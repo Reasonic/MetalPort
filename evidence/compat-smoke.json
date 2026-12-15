@@ -1,0 +1,35 @@
+{
+  "device": "cpu",
+  "calls": {
+    "tensor.cuda": 1,
+    "to": 1,
+    "flash_attn_func/sdpa": 1,
+    "synchronize": 1
+  },
+  "files": {
+    "inference.py": [
+      {
+        "line": 10,
+        "kind": "device",
+        "action": "Redirect Tensor/Module.cuda on device 0"
+      },
+      {
+        "line": 11,
+        "kind": "device",
+        "action": "Only supported PyTorch placement calls are redirected"
+      },
+      {
+        "line": 13,
+        "kind": "runtime",
+        "action": "torch.cuda.synchronize"
+      }
+    ],
+    "network.py": [
+      {
+        "line": 3,
+        "kind": "adapter",
+        "action": "flash_attn -> metalport.attention"
+      }
+    ]
+  }
+}

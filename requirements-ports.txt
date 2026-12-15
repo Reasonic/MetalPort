@@ -1,0 +1,4 @@
+-r requirements-wan.txt
+mlx==0.32.5
+pyarrow==24.0.0
+pillow==11.3.0

@@ -1,0 +1,44 @@
+{
+  "device": "cpu",
+  "calls": {
+    "hub_load": 1,
+    "tensor.cuda": 219,
+    "cost_volume/shifted": 5
+  },
+  "files": {
+    "run.py": [
+      {
+        "line": 51,
+        "kind": "device",
+        "action": "Redirect Tensor/Module.cuda on device 0"
+      },
+      {
+        "line": 300,
+        "kind": "runtime",
+        "action": "torch.hub.load_state_dict_from_url"
+      },
+      {
+        "line": 343,
+        "kind": "device",
+        "action": "Redirect Tensor/Module.cuda on device 0"
+      },
+      {
+        "line": 355,
+        "kind": "device",
+        "action": "Redirect Tensor/Module.cuda on device 0"
+      },
+      {
+        "line": 356,
+        "kind": "device",
+        "action": "Redirect Tensor/Module.cuda on device 0"
+      }
+    ],
+    "correlation/correlation.py": [
+      {
+        "line": 1,
+        "kind": "adapter",
+        "action": "CuPy -> strided radius-3 correlation"
+      }
+    ]
+  }
+}

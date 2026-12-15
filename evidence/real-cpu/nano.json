@@ -1,0 +1,61 @@
+{
+  "device": "cpu",
+  "calls": {
+    "cuda_seed": 1,
+    "autocast/cpu": 1,
+    "load": 1,
+    "to": 1,
+    "device_kwarg": 1
+  },
+  "files": {
+    "sample.py": [
+      {
+        "line": 20,
+        "kind": "device",
+        "action": "Only supported PyTorch placement calls are redirected"
+      },
+      {
+        "line": 21,
+        "kind": "review",
+        "action": "Native CUDA capability guard remains unchanged"
+      },
+      {
+        "line": 21,
+        "kind": "review",
+        "action": "Unsupported runtime call torch.cuda.is_bf16_supported"
+      },
+      {
+        "line": 27,
+        "kind": "runtime",
+        "action": "torch.cuda.manual_seed"
+      },
+      {
+        "line": 30,
+        "kind": "device",
+        "action": "Only supported PyTorch placement calls are redirected"
+      },
+      {
+        "line": 30,
+        "kind": "device",
+        "action": "Only supported PyTorch placement calls are redirected"
+      },
+      {
+        "line": 32,
+        "kind": "runtime",
+        "action": "torch.amp.autocast"
+      },
+      {
+        "line": 38,
+        "kind": "runtime",
+        "action": "torch.load"
+      }
+    ],
+    "model.py": [
+      {
+        "line": 282,
+        "kind": "device",
+        "action": "Only supported PyTorch placement calls are redirected"
+      }
+    ]
+  }
+}

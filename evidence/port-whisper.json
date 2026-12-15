@@ -1,0 +1,109 @@
+{
+  "task": "whisper",
+  "torch": "2.9.1",
+  "transformers": "4.57.3",
+  "input_shapes": {
+    "input_features": [
+      1,
+      80,
+      3000
+    ],
+    "attention_mask": [
+      1,
+      3000
+    ]
+  },
+  "policies": {
+    "cpu": {
+      "first_ms": 140.98795782774687,
+      "warm_ms": [
+        130.58912474662066,
+        129.74016554653645,
+        131.47570751607418,
+        130.65791688859463,
+        130.17237465828657
+      ],
+      "median_ms": 130.58912474662066,
+      "passed": true,
+      "exact": true,
+      "additional_exact_matches": [
+        true,
+        true
+      ]
+    },
+    "mps": {
+      "first_ms": 257.56045896559954,
+      "warm_ms": [
+        125.34379214048386,
+        123.37654177099466,
+        124.29504189640284,
+        125.4157917574048,
+        127.47349962592125
+      ],
+      "median_ms": 125.34379214048386,
+      "passed": true,
+      "exact": true,
+      "additional_exact_matches": [
+        true,
+        true
+      ]
+    },
+    "half": {
+      "first_ms": 426.9781671464443,
+      "warm_ms": [
+        109.48445927351713,
+        104.59791775792837,
+        100.62474943697453,
+        100.82541592419147,
+        101.34733282029629
+      ],
+      "median_ms": 101.34733282029629,
+      "passed": false,
+      "exact": true,
+      "additional_exact_matches": [
+        true,
+        true
+      ],
+      "reason": "Full reduced precision failed a transcript regression on this checkpoint"
+    },
+    "bf16": {
+      "first_ms": 420.54054234176874,
+      "warm_ms": [
+        108.25175046920776,
+        103.16304210573435,
+        100.78754089772701,
+        100.77437479048967,
+        101.00150015205145
+      ],
+      "median_ms": 101.00150015205145,
+      "passed": false,
+      "exact": true,
+      "additional_exact_matches": [
+        false,
+        true
+      ],
+      "reason": "Full reduced precision failed a transcript regression on this checkpoint"
+    },
+    "conv16": {
+      "first_ms": 130.87575044482946,
+      "warm_ms": [
+        126.93687528371811,
+        127.54904106259346,
+        125.43208338320255,
+        125.84629189223051,
+        127.44016572833061
+      ],
+      "median_ms": 126.93687528371811,
+      "passed": true,
+      "exact": true,
+      "additional_exact_matches": [
+        true,
+        true
+      ]
+    }
+  },
+  "selected": "mps",
+  "result": " Mr. Quilter is the apostle of the middle classes, and we are glad to welcome his gospel.",
+  "cpu_speedup": 1.0418475659349598,
+  "mps_speedup": 1.0
+}

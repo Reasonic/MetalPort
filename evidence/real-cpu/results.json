@@ -1,0 +1,167 @@
+{
+  "device": "cpu",
+  "python": "3.13.9",
+  "wheel_sha256": "e9617b76db5feb2466471e11e6cb5a0559ee7db57096afd67b253c3fef650022",
+  "lock_sha256": "e2762ab8019c29d8071746d59499491c9e80ac8a96f91d4281928c107fff0087",
+  "models": {
+    "pwc": {
+      "previous_cpu_exit": 1,
+      "previous_error": "metalport run: No module named 'cupy'",
+      "review_items": [
+        {
+          "file": "run.py",
+          "line": 12,
+          "kind": "review",
+          "action": "Verify package context for relative import"
+        }
+      ],
+      "calls": {
+        "hub_load": 1,
+        "tensor.cuda": 132,
+        "cost_volume/shifted": 5
+      },
+      "checks": {
+        "shape": [
+          436,
+          1024,
+          2
+        ],
+        "valid_fraction": 0.9795392237672018,
+        "rgb_mae_no_warp": 8.808863639831543,
+        "rgb_mae_warped": 4.373684630944863
+      },
+      "output_sha256": "4ed3b733b84369a785baa943ddc5a7952857a4e6b1f995ae2751baa5cc2412a4",
+      "source_unchanged": true
+    },
+    "liteflownet": {
+      "previous_cpu_exit": 1,
+      "previous_error": "metalport run: No module named 'cupy'",
+      "review_items": [
+        {
+          "file": "run.py",
+          "line": 12,
+          "kind": "review",
+          "action": "Verify package context for relative import"
+        }
+      ],
+      "calls": {
+        "hub_load": 1,
+        "tensor.cuda": 219,
+        "cost_volume/shifted": 5
+      },
+      "checks": {
+        "shape": [
+          436,
+          1024,
+          2
+        ],
+        "valid_fraction": 0.9813333213876146,
+        "rgb_mae_no_warp": 8.804110527038574,
+        "rgb_mae_warped": 4.062827958237548
+      },
+      "output_sha256": "7799b0a41ab8f600648b62967bf2e41f1fc710de30c58db08f104872d052691c",
+      "source_unchanged": true
+    },
+    "unflow": {
+      "previous_cpu_exit": 1,
+      "previous_error": "metalport run: No module named 'cupy'",
+      "review_items": [
+        {
+          "file": "run.py",
+          "line": 12,
+          "kind": "review",
+          "action": "Verify package context for relative import"
+        }
+      ],
+      "calls": {
+        "hub_load": 1,
+        "tensor.cuda": 146,
+        "cost_volume/shifted": 1
+      },
+      "checks": {
+        "shape": [
+          384,
+          1280,
+          2
+        ],
+        "valid_fraction": 0.82900390625,
+        "rgb_mae_no_warp": 20.80912971496582,
+        "rgb_mae_warped": 7.727118681456408
+      },
+      "output_sha256": "d64185677600b02330dac745b38fefa36185f6674e90f930d3a6a76dce244b51",
+      "source_unchanged": true
+    },
+    "sepconv": {
+      "previous_cpu_exit": 1,
+      "previous_error": "metalport run: No module named 'cupy'",
+      "review_items": [],
+      "calls": {
+        "hub_load": 1,
+        "tensor.cuda": 96,
+        "adaptive_separable/tiled": 2
+      },
+      "checks": {
+        "psnr_db": 35.540348052978516,
+        "average_frames_psnr_db": 23.27912139892578,
+        "shape": [
+          480,
+          640,
+          3
+        ]
+      },
+      "output_sha256": "0628e0f7b81ff52511340d3dd841460292b6091f7b3f9c05fffb7d8af114782f",
+      "source_unchanged": true
+    },
+    "hed": {
+      "previous_cpu_exit": 0,
+      "previous_output_sha256": "1d7c3881f1b7c181f10e10b9d223f8e5f924e1c033ca0800d9125df5c510bbf6",
+      "review_items": [],
+      "calls": {
+        "hub_load": 1,
+        "tensor.cuda": 39
+      },
+      "checks": {
+        "shape": [
+          320,
+          480
+        ],
+        "pixel_std": 81.98352813720703
+      },
+      "output_sha256": "1d7c3881f1b7c181f10e10b9d223f8e5f924e1c033ca0800d9125df5c510bbf6",
+      "source_unchanged": true
+    },
+    "nano": {
+      "previous_cpu_exit": 0,
+      "previous_cuda_amp_disabled": true,
+      "review_items": [
+        {
+          "file": "sample.py",
+          "line": 21,
+          "kind": "review",
+          "action": "Native CUDA capability guard remains unchanged"
+        },
+        {
+          "file": "sample.py",
+          "line": 21,
+          "kind": "review",
+          "action": "Unsupported runtime call torch.cuda.is_bf16_supported"
+        }
+      ],
+      "calls": {
+        "cuda_seed": 1,
+        "autocast/cpu": 1,
+        "load": 1,
+        "to": 1,
+        "device_kwarg": 1
+      },
+      "checks": {
+        "characters_generated": 100,
+        "native_cpu_match": true
+      },
+      "output_sha256": "a02dbd5e10f58479eb350c2703397ac5e15b76c0c5250ac8b02eab22cbe8b0a6",
+      "source_unchanged": true
+    }
+  },
+  "previous_sha256": "800f70c8e7267c82f925790e47da8a7df37f56135125f669f6eb8a1da16c51cf",
+  "torch": "2.9.1"
+}

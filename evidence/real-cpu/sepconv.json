@@ -1,0 +1,39 @@
+{
+  "device": "cpu",
+  "calls": {
+    "hub_load": 1,
+    "tensor.cuda": 96,
+    "adaptive_separable/tiled": 2
+  },
+  "files": {
+    "run.py": [
+      {
+        "line": 103,
+        "kind": "runtime",
+        "action": "torch.hub.load_state_dict_from_url"
+      },
+      {
+        "line": 140,
+        "kind": "device",
+        "action": "Redirect Tensor/Module.cuda on device 0"
+      },
+      {
+        "line": 152,
+        "kind": "device",
+        "action": "Redirect Tensor/Module.cuda on device 0"
+      },
+      {
+        "line": 153,
+        "kind": "device",
+        "action": "Redirect Tensor/Module.cuda on device 0"
+      }
+    ],
+    "sepconv.py": [
+      {
+        "line": 1,
+        "kind": "adapter",
+        "action": "CuPy -> adaptive separable convolution"
+      }
+    ]
+  }
+}

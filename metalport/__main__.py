@@ -1,0 +1,64 @@
+import argparse
+import json
+import sys
+from pathlib import Path
+from .audit import audit
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description="Inspect or run PyTorch inference code on one device")
+    commands = p.add_subparsers(dest="mode", required=True)
+    for mode, help_text in (("audit", "Inspect source without importing it"),
+                            ("diff", "Print proposed source changes"),
+                            ("prepare", "Plan in-memory routes and flag dependencies for review")):
+        cmd = commands.add_parser(mode, help=help_text)
+        cmd.add_argument("path")
+        cmd.add_argument("--json", action="store_true", help="Machine-readable findings")
+        cmd.add_argument("--strict", action="store_true", help="Fail on unresolved findings or zero scanned files")
+    cmd = commands.add_parser("run", help="Execute a trusted inference script with in-memory CUDA compatibility")
+    cmd.add_argument("--device", choices=("mps","cpu"), default="mps")
+    cmd.add_argument("--root", help="Project import root (default is the script directory)")
+    cmd.add_argument("--report", type=Path, help="Create a JSON record of routes and calls")
+    cmd.add_argument("path")
+    cmd.add_argument("arguments", nargs=argparse.REMAINDER, help="Arguments passed to the script")
+    args = p.parse_args(argv)
+    if args.mode == "run":
+        from .compat import run_script
+        from .runtime import Unsupported
+        if args.report and args.report.exists():
+            p.error("Choose a new --report file")
+        try:
+            record = run_script(args.path, args.arguments, args.device, args.root)
+            if args.report:
+                with args.report.open("x", encoding="utf-8") as output:
+                    json.dump(record, output, indent=2)
+                    output.write("\n")
+        except (Unsupported, ImportError, OSError, SyntaxError, ValueError, RuntimeError) as error:
+            p.exit(1, f"metalport run: {error}\n")
+        return
+    try:
+        if args.mode == "prepare":
+            from .compat import prepare
+            report = prepare(args.path)
+        else:
+            report, patch = audit(args.path)
+    except OSError as error:
+        p.error(str(error))
+    if args.mode == "diff":
+        print(patch, end="")
+        print(f'{len(report["findings"])} findings. Review the full audit before use.', file=sys.stderr)
+    elif args.json:
+        print(json.dumps(report, indent=2))
+    else:
+        for row in report["findings"]:
+            print(f'{row["file"]}:{row["line"] or "-"} [{row["kind"]}] {row["action"]}')
+        if args.mode == "prepare":
+            print(f'{report["files_checked"]} files, {report["review_count"]} findings need review. Static plan only.')
+        else:
+            print(f'{report["files_checked"]} files, {len(report["findings"])} findings. Static hints only.')
+    if args.strict and (report.get("review_count", len(report["findings"])) or not report["files_checked"]):
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

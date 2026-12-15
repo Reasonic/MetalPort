@@ -1,0 +1,31 @@
+{
+  "prompt": "The capital of France is",
+  "prefill": [
+    {
+      "tokens": 5,
+      "cpu_ms": 477.4200404062867,
+      "mps_eager_ms": 11.141915805637836,
+      "metal_ms": 7.732749916613102,
+      "speedup": 1.4408736769956125,
+      "relative_l2": 2.79060486718663e-06,
+      "streaming_l2": 2.5367430680489633e-06,
+      "baseline_l2": 2.368060449953191e-06
+    },
+    {
+      "tokens": 128,
+      "cpu_ms": 606.4490415155888,
+      "mps_eager_ms": 86.25108283013105,
+      "metal_ms": 16.679625026881695,
+      "speedup": 5.17104447438864,
+      "relative_l2": 1.4862283705951995e-06,
+      "streaming_l2": 1.7468354371885653e-06,
+      "baseline_l2": 2.493689635230112e-06
+    }
+  ],
+  "text": " in the city of Paris.\n\nThe city of Paris is in the city",
+  "new_tokens": 16,
+  "cached_ms": 74.11237433552742,
+  "recompute_ms": 95.14550026506186,
+  "decode_tokens_s": 202.3953507695059,
+  "cache_speedup": 1.2838004600191542
+}

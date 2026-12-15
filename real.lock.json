@@ -1,0 +1,142 @@
+{
+  "pwc/run.py": {
+    "url": "https://raw.githubusercontent.com/sniklaus/pytorch-pwc/fc2188815595b9fe3db94c7218c6f051eea0b012/run.py",
+    "sha256": "ee96a1b5cf5f80a78fc068f8cca1079833e38c5a581f0e66990922317cb185a8",
+    "size": 16139
+  },
+  "pwc/correlation/correlation.py": {
+    "url": "https://raw.githubusercontent.com/sniklaus/pytorch-pwc/fc2188815595b9fe3db94c7218c6f051eea0b012/correlation/correlation.py",
+    "sha256": "f0edb20d88bd9546fcea7132408f2bd64859c10cce1fc9aa8ad614643740dd72",
+    "size": 15211
+  },
+  "images/one.png": {
+    "url": "https://raw.githubusercontent.com/sniklaus/pytorch-pwc/fc2188815595b9fe3db94c7218c6f051eea0b012/images/one.png",
+    "sha256": "0d28e99c9025692196c3a2f2ebf86451aea00839d322fe1ba8c67c92edea627e",
+    "size": 541484
+  },
+  "images/two.png": {
+    "url": "https://raw.githubusercontent.com/sniklaus/pytorch-pwc/fc2188815595b9fe3db94c7218c6f051eea0b012/images/two.png",
+    "sha256": "9656c13e9c01458bffbfee4e834dc800d30b180dfe8c17f0069a1ca3f7e9f99c",
+    "size": 544065
+  },
+  "hub/hub/checkpoints/pwc-default": {
+    "url": "https://content.sniklaus.com/github/pytorch-pwc/network-default.pytorch",
+    "sha256": "ad2dc62b63b9d10ad42a6969179b3f996d4115e2ec6421bf532f99cf278ffcd2",
+    "size": 37524179
+  },
+  "liteflownet/run.py": {
+    "url": "https://raw.githubusercontent.com/sniklaus/pytorch-liteflownet/a81ea7b0d23306412b2b96a55ff28dcc1ae076d8/run.py",
+    "sha256": "f8fcc442bade28f683d330e6e4307a4fed6f6ed16c4c83aad79004bd737042b2",
+    "size": 19245
+  },
+  "liteflownet/correlation/correlation.py": {
+    "url": "https://raw.githubusercontent.com/sniklaus/pytorch-liteflownet/a81ea7b0d23306412b2b96a55ff28dcc1ae076d8/correlation/correlation.py",
+    "sha256": "33541dde638e944db7e115a827d8f7b8719550f39a820b5c5b6e04334dc78017",
+    "size": 16541
+  },
+  "hub/hub/checkpoints/liteflownet-default": {
+    "url": "https://content.sniklaus.com/github/pytorch-liteflownet/network-default.pytorch",
+    "sha256": "801de3f3f7df8dc0c5935e91f84852ebd3481ab60d89f175027a5321eebd95dc",
+    "size": 21576446
+  },
+  "unflow/run.py": {
+    "url": "https://raw.githubusercontent.com/sniklaus/pytorch-unflow/65e7840dc6e811764abc60b155c4f1a86d732e52/run.py",
+    "sha256": "1396aecd9a84c4b0833f505fdcaf5ffbb0f08520a981b5a2d8dc8606e9761e3d",
+    "size": 17098
+  },
+  "unflow/correlation/correlation.py": {
+    "url": "https://raw.githubusercontent.com/sniklaus/pytorch-unflow/65e7840dc6e811764abc60b155c4f1a86d732e52/correlation/correlation.py",
+    "sha256": "487aa1b4cce73b9bfe68c47cf00eb07dbe3d5d9e016fdfc59d4065561719aff0",
+    "size": 15304
+  },
+  "images/un-one.png": {
+    "url": "https://raw.githubusercontent.com/sniklaus/pytorch-unflow/65e7840dc6e811764abc60b155c4f1a86d732e52/images/one.png",
+    "sha256": "21b7782256527687fa9e258b9db60a16e3ec955038646b69a1e54e3e352a7d66",
+    "size": 1109010
+  },
+  "images/un-two.png": {
+    "url": "https://raw.githubusercontent.com/sniklaus/pytorch-unflow/65e7840dc6e811764abc60b155c4f1a86d732e52/images/two.png",
+    "sha256": "ee2ad8619dec2a30f03e0f4faffbbcb5a3bdca632aa7920036d96acb24074e53",
+    "size": 1114940
+  },
+  "hub/hub/checkpoints/unflow-css": {
+    "url": "https://content.sniklaus.com/github/pytorch-unflow/network-css.pytorch",
+    "sha256": "a5e067f51f36470fa807abdf10bbba73052b0f8adcda4316d2dfabed0e3c8841",
+    "size": 466348224
+  },
+  "hed/run.py": {
+    "url": "https://raw.githubusercontent.com/sniklaus/pytorch-hed/eea18d23dd1f961d3166b67eac5956157aecff17/run.py",
+    "sha256": "89cf8bc9ef449400d49739028883ff8f242b127d59c4f90d7b99591155429ccf",
+    "size": 7224
+  },
+  "images/sample.png": {
+    "url": "https://raw.githubusercontent.com/sniklaus/pytorch-hed/eea18d23dd1f961d3166b67eac5956157aecff17/images/sample.png",
+    "sha256": "bae48b1e37e4f0d39d7ae01c06c742822283aecc243f056806f203c7d84ff107",
+    "size": 305922
+  },
+  "hub/hub/checkpoints/hed-bsds500": {
+    "url": "https://content.sniklaus.com/github/pytorch-hed/network-bsds500.pytorch",
+    "sha256": "58a858782f5fa3e0ca3dc92e7a1a609add93987d77be3dfa54f8f8419d881a94",
+    "size": 58871680
+  },
+  "sepconv/run.py": {
+    "url": "https://raw.githubusercontent.com/sniklaus/pytorch-sepconv/3d94cda8d971c28d43225c8383592703f968b27f/run.py",
+    "sha256": "9f46310eeb28637607e65aaaee1bb9813618c257f6f9171081b04a63a5e0882d",
+    "size": 10894
+  },
+  "sepconv/sepconv.py": {
+    "url": "https://raw.githubusercontent.com/sniklaus/pytorch-sepconv/3d94cda8d971c28d43225c8383592703f968b27f/sepconv.py",
+    "sha256": "9c2161f50bb41b0cfafe780a60290b296f17f12f7aa2af8f8c483b1bd01270c7",
+    "size": 19775
+  },
+  "images/frame10.png": {
+    "url": "https://raw.githubusercontent.com/sniklaus/pytorch-sepconv/3d94cda8d971c28d43225c8383592703f968b27f/middlebury/Grove2/frame10.png",
+    "sha256": "91f8ceefe5fe477e654a40603431145754fee477c7537fd37c5f0690a60ed648",
+    "size": 589660
+  },
+  "images/frame10i11.png": {
+    "url": "https://raw.githubusercontent.com/sniklaus/pytorch-sepconv/3d94cda8d971c28d43225c8383592703f968b27f/middlebury/Grove2/frame10i11.png",
+    "sha256": "b936a327ced78f0a237faa0da7e8be8c4528674d9e085a6107c36515ed9c4b58",
+    "size": 589226
+  },
+  "images/frame11.png": {
+    "url": "https://raw.githubusercontent.com/sniklaus/pytorch-sepconv/3d94cda8d971c28d43225c8383592703f968b27f/middlebury/Grove2/frame11.png",
+    "sha256": "deba56fc09462ac644977054a9ff60b8ee726e18f7e6b0d6cab72ab7c5624385",
+    "size": 589780
+  },
+  "hub/hub/checkpoints/sepconv-lf": {
+    "url": "https://content.sniklaus.com/sepconv/network-lf.pytorch",
+    "sha256": "00969aaa8054affb72d187d21df7a4aa437200ae7fe3d8c65b942bcd9d912940",
+    "size": 86713362
+  },
+  "nano/model.py": {
+    "url": "https://raw.githubusercontent.com/karpathy/nanoGPT/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/model.py",
+    "sha256": "7c01703240dbec5d554527dc666e35b3df8391d0b117fddc07afcf325a21d11c",
+    "size": 16345
+  },
+  "nano/sample.py": {
+    "url": "https://raw.githubusercontent.com/karpathy/nanoGPT/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/sample.py",
+    "sha256": "1c4bb3716ec55395be2e6ad136693614b0b38de9defda889041efe2057a0c1f1",
+    "size": 3942
+  },
+  "nano/configurator.py": {
+    "url": "https://raw.githubusercontent.com/karpathy/nanoGPT/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/configurator.py",
+    "sha256": "5cc23aca26b4ab3c0d9e5f82740f4781f9444f42718c15abcee70d93c5aabe8f",
+    "size": 1758
+  },
+  "nano/data/shakespeare_char/prepare.py": {
+    "url": "https://raw.githubusercontent.com/karpathy/nanoGPT/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/data/shakespeare_char/prepare.py",
+    "sha256": "d5fbea0686d146748cf36017d6c34136a2fe9c41f065f1429529ad55a992c692",
+    "size": 2344
+  },
+  "nano/data/shakespeare_char/input.txt": {
+    "url": "https://raw.githubusercontent.com/karpathy/char-rnn/master/data/tinyshakespeare/input.txt",
+    "sha256": "86c4e6aa9db7c042ec79f339dcb96d42b0075e16b8fc2e86bf0ca57e2dc565ed",
+    "size": 1115394
+  },
+  "nano/out/ckpt.pt": {
+    "url": "https://huggingface.co/kenpusney/nanoGPT-shakespeare-char-2502/resolve/ff8af9de6d66202bae9ea77b6018cd8515cb8c49/ckpt.pt",
+    "sha256": "068258998046d93dfaf5cd816d00d28c98e59e739bc072c071618889bf4a2e23",
+    "size": 128982869
+  }
+}

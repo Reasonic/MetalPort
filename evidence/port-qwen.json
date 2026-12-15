@@ -1,0 +1,123 @@
+{
+  "task": "qwen",
+  "torch": "2.9.1",
+  "transformers": "4.57.3",
+  "input_shapes": {
+    "input_ids": [
+      1,
+      41
+    ],
+    "attention_mask": [
+      1,
+      41
+    ]
+  },
+  "policies": {
+    "cpu": {
+      "first_ms": 288.3280422538519,
+      "warm_ms": [
+        280.13299964368343,
+        255.98283391445875,
+        256.16608280688524,
+        256.4759999513626,
+        256.4967079088092
+      ],
+      "median_ms": 256.4759999513626,
+      "passed": true,
+      "exact": true,
+      "additional_exact_matches": [
+        true,
+        true
+      ]
+    },
+    "mps": {
+      "first_ms": 261.7076672613621,
+      "warm_ms": [
+        160.88850051164627,
+        160.58074962347746,
+        160.2207086980343,
+        159.95383262634277,
+        160.30083410441875
+      ],
+      "median_ms": 160.30083410441875,
+      "passed": true,
+      "exact": true,
+      "additional_exact_matches": [
+        true,
+        true
+      ]
+    },
+    "half": {
+      "first_ms": 138.47320899367332,
+      "warm_ms": [
+        109.52766705304384,
+        107.29545820504427,
+        107.01383370906115,
+        107.46187530457973,
+        107.62050002813339
+      ],
+      "median_ms": 107.46187530457973,
+      "passed": true,
+      "exact": true,
+      "additional_exact_matches": [
+        true,
+        true
+      ]
+    },
+    "bf16": {
+      "first_ms": 138.78404162824154,
+      "warm_ms": [
+        109.5363749191165,
+        108.81008300930262,
+        108.24316740036011,
+        108.16525015980005,
+        106.5315417945385
+      ],
+      "median_ms": 108.24316740036011,
+      "passed": true,
+      "exact": true,
+      "additional_exact_matches": [
+        true,
+        true
+      ]
+    },
+    "mlx16": {
+      "first_ms": 83.67533329874277,
+      "warm_ms": [
+        73.58979154378176,
+        73.10775015503168,
+        73.489791713655,
+        73.49008228629827,
+        73.67645855993032
+      ],
+      "median_ms": 73.49008228629827,
+      "passed": true,
+      "exact": true,
+      "additional_exact_matches": [
+        true,
+        true
+      ]
+    },
+    "mlx8": {
+      "first_ms": 48.763333819806576,
+      "warm_ms": [
+        46.72124981880188,
+        46.761250123381615,
+        46.897999942302704,
+        46.36758379638195,
+        46.687000431120396
+      ],
+      "median_ms": 46.72124981880188,
+      "passed": true,
+      "exact": true,
+      "additional_exact_matches": [
+        true,
+        true
+      ]
+    }
+  },
+  "selected": "mlx8",
+  "result": "The capital of Japan is Tokyo.",
+  "cpu_speedup": 5.489493559056072,
+  "mps_speedup": 3.431004836688025
+}

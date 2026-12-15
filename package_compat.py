@@ -1,0 +1,58 @@
+"""Build a local wheel and a source-only review kit from an explicit file list."""
+from pathlib import Path
+import argparse
+import hashlib
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import tomllib
+from zipfile import ZIP_DEFLATED, ZipFile
+
+ROOT = Path(__file__).resolve().parent
+VERSION = tomllib.loads((ROOT/"pyproject.toml").read_text())["project"]["version"]
+DIST = ROOT/"dist"
+NAME = f"metalport-{VERSION}"
+
+
+def build(source_only=False):
+    DIST.mkdir(exist_ok=True)
+    (ROOT/".cache").mkdir(exist_ok=True)
+    sources = [p for p in (ROOT/"metalport").iterdir() if p.suffix in {".py",".metal",".cu"}]
+    extras = ["pyproject.toml","LICENSE","validate_compat.py","validate_real.py","real.lock.json",
+              "REAL_MODELS.md","evidence/real-cpu/results.json",
+              "tests/test_motion.py","examples/compat/network.py",
+              "examples/compat/inference.py","tests/test_compat.py","tests/test_framework.py",
+              "evidence/compat-smoke.json","evidence/compat-ngpt.json"]
+    sources.extend(ROOT/name for name in extras)
+    with tempfile.TemporaryDirectory(dir=ROOT/".cache") as tmp:
+        stage = Path(tmp)/NAME
+        for src in sorted(sources):
+            dst = stage/src.relative_to(ROOT)
+            dst.parent.mkdir(parents=True,exist_ok=True)
+            shutil.copyfile(src,dst)
+        shutil.copyfile(ROOT/"COMPATIBILITY.md",stage/"README.md")
+        archive = DIST/(NAME+"-source.zip")
+        with ZipFile(archive,"w",compression=ZIP_DEFLATED) as kit:
+            for p in sorted(stage.rglob("*")):
+                if p.is_file():
+                    kit.write(p,p.relative_to(tmp))
+        if not source_only:
+            subprocess.run([sys.executable,"-m","pip","wheel","--disable-pip-version-check",
+                            "--no-deps","--no-build-isolation","--no-index","-w",str(DIST),"."],
+                           cwd=stage,check=True)
+        else:
+            with ZipFile(DIST/(NAME+"-py3-none-any.whl")) as built:
+                for src in (stage/"metalport").iterdir():
+                    assert built.read(str(src.relative_to(stage))) == src.read_bytes()
+    wheel = DIST/(NAME+"-py3-none-any.whl")
+    sums = {p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (archive,wheel)}
+    (DIST/(NAME+"-sha256.json")).write_text(json.dumps(sums,indent=2)+"\n")
+    print(sums)
+
+
+if __name__=="__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--source-only", action="store_true")
+    build(parser.parse_args().source_only)

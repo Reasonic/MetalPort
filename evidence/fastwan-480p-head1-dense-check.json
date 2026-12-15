@@ -1,0 +1,30 @@
+{
+  "original": "fastwan-480p-ref2",
+  "trial": "fastwan-480p-head1",
+  "reference_video": "fastwan-480p-ref2",
+  "denoise_s": [
+    113.25431787408888,
+    92.49372966680676
+  ],
+  "denoise_speedup": 1.224454006580432,
+  "trial_total_s": 112.64457674976438,
+  "latents": {
+    "1000": {
+      "equal": true,
+      "max_abs": 0.0
+    },
+    "757": {
+      "equal": true,
+      "max_abs": 0.0
+    },
+    "522": {
+      "equal": true,
+      "max_abs": 0.0
+    }
+  },
+  "identical_mp4": true,
+  "rgb_psnr_db": null,
+  "identical_rgb": true,
+  "original_total_s": 141.79429649934173,
+  "total_speedup": 1.258776059981408
+}

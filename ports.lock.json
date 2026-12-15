@@ -1,0 +1,462 @@
+{
+  "mamba": {
+    "repo": "state-spaces/mamba-130m-hf",
+    "url": "https://huggingface.co/state-spaces/mamba-130m-hf/resolve/1e76775f628fbf1350fbe4dbb3d971ba64af25a1/",
+    "files": {
+      "config.json": {
+        "path": "config.json",
+        "size": 895,
+        "hash": "sha1",
+        "digest": "65cacc293f83d920b3a79690ce835426950f8b4d"
+      },
+      "generation_config.json": {
+        "path": "generation_config.json",
+        "size": 137,
+        "hash": "sha1",
+        "digest": "7711d625ad3a8016f08d55aa9c64171dae37a12c"
+      },
+      "model.safetensors": {
+        "path": "model.safetensors",
+        "size": 516567560,
+        "hash": "sha256",
+        "digest": "1a5ed29c492ef4d485df3b7c2c8109771696589855b2162ad1ba618b6067cbea"
+      },
+      "tokenizer.json": {
+        "path": "tokenizer.json",
+        "size": 2113837,
+        "hash": "sha1",
+        "digest": "f4b9ef760738eaa3ff5a29eb338b4da006fe1761"
+      },
+      "tokenizer_config.json": {
+        "path": "tokenizer_config.json",
+        "size": 4793,
+        "hash": "sha1",
+        "digest": "0f8da8f0bf3fbd3b8d570f77d7206b6089d4fdda"
+      }
+    }
+  },
+  "minilm": {
+    "repo": "sentence-transformers/all-MiniLM-L6-v2",
+    "url": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/resolve/1110a243fdf4706b3f48f1d95db1a4f5529b4d41/",
+    "files": {
+      "config.json": {
+        "path": "config.json",
+        "size": 612,
+        "hash": "sha1",
+        "digest": "72b987fd805cfa2b58c4c8c952b274a11bfd5a00"
+      },
+      "model.safetensors": {
+        "path": "model.safetensors",
+        "size": 90868376,
+        "hash": "sha256",
+        "digest": "53aa51172d142c89d9012cce15ae4d6cc0ca6895895114379cacb4fab128d9db"
+      },
+      "special_tokens_map.json": {
+        "path": "special_tokens_map.json",
+        "size": 112,
+        "hash": "sha1",
+        "digest": "e7b0375001f109a6b8873d756ad4f7bbb15fbaa5"
+      },
+      "tokenizer.json": {
+        "path": "tokenizer.json",
+        "size": 466247,
+        "hash": "sha1",
+        "digest": "cb202bfe2e3c98645018a6d12f182a434c9d3e02"
+      },
+      "tokenizer_config.json": {
+        "path": "tokenizer_config.json",
+        "size": 350,
+        "hash": "sha1",
+        "digest": "c79f2b6a0cea6f4b564fed1938984bace9d30ff0"
+      },
+      "vocab.txt": {
+        "path": "vocab.txt",
+        "size": 231508,
+        "hash": "sha1",
+        "digest": "fb140275c155a9c7c5a3b3e0e77a9e839594a938"
+      }
+    }
+  },
+  "classify": {
+    "repo": "google/mobilenet_v2_1.0_224",
+    "url": "https://huggingface.co/google/mobilenet_v2_1.0_224/resolve/75e607b00aeae1297cc89d026a118bce012f5c5a/",
+    "files": {
+      "config.json": {
+        "path": "config.json",
+        "size": 69770,
+        "hash": "sha1",
+        "digest": "44038c0eb2d04612dd0e29bc41255677b2bb6a07"
+      },
+      "model.safetensors": {
+        "path": "model.safetensors",
+        "size": 14199388,
+        "hash": "sha256",
+        "digest": "94f61c6902b411e6b730cfe2443c8b2d983a2d50d289c4bd7083e0583ccdfe76"
+      },
+      "preprocessor_config.json": {
+        "path": "preprocessor_config.json",
+        "size": 406,
+        "hash": "sha1",
+        "digest": "90c6123bb634104d514eee772c6718d1debe64f4"
+      }
+    }
+  },
+  "objects": {
+    "repo": "hustvl/yolos-tiny",
+    "url": "https://huggingface.co/hustvl/yolos-tiny/resolve/95a90f3c189fbfca3bcfc6d7315b9e84d95dc2de/",
+    "files": {
+      "config.json": {
+        "path": "config.json",
+        "size": 4133,
+        "hash": "sha1",
+        "digest": "9b1dc5fbaca6c50cb8a92488448be33bf7a60260"
+      },
+      "model.safetensors": {
+        "path": "model.safetensors",
+        "size": 25978888,
+        "hash": "sha256",
+        "digest": "5a6a017a20cb522dd347271fa5bd670467e456176aaccd940090e50985ac6e74"
+      },
+      "preprocessor_config.json": {
+        "path": "preprocessor_config.json",
+        "size": 291,
+        "hash": "sha1",
+        "digest": "79bb34ebb0f2c7ba7a8f0a3d99148a2cfb61019c"
+      }
+    }
+  },
+  "seg": {
+    "repo": "nvidia/segformer-b0-finetuned-ade-512-512",
+    "url": "https://huggingface.co/nvidia/segformer-b0-finetuned-ade-512-512/resolve/489d5cd81a0b59fab9b7ea758d3548ebe99677da/",
+    "files": {
+      "config.json": {
+        "path": "config.json",
+        "size": 6884,
+        "hash": "sha1",
+        "digest": "ba9e66725a3c53aeff1e9fede9ed14e6800f76d5"
+      },
+      "model.safetensors": {
+        "path": "model.safetensors",
+        "size": 15036944,
+        "hash": "sha256",
+        "digest": "6ae39addd01de6b1b8bde2cf677d43a5cd733424b8d186de3f95d1c51fee23f9"
+      },
+      "preprocessor_config.json": {
+        "path": "preprocessor_config.json",
+        "size": 271,
+        "hash": "sha1",
+        "digest": "731939640bb201ce03c59a5b2d6bc1ee4f4162b3"
+      }
+    }
+  },
+  "depth": {
+    "repo": "depth-anything/Depth-Anything-V2-Small-hf",
+    "url": "https://huggingface.co/depth-anything/Depth-Anything-V2-Small-hf/resolve/5426e4f0f36572d16453bbda7a8389317b1bef99/",
+    "files": {
+      "config.json": {
+        "path": "config.json",
+        "size": 950,
+        "hash": "sha1",
+        "digest": "9207d3a304e86517dab21638c559d8b3195d41b6"
+      },
+      "model.safetensors": {
+        "path": "model.safetensors",
+        "size": 99173660,
+        "hash": "sha256",
+        "digest": "3152477ce0d8d6978d76b995120de97cb5b928701fd0f817769f59e249a16b70"
+      },
+      "preprocessor_config.json": {
+        "path": "preprocessor_config.json",
+        "size": 775,
+        "hash": "sha1",
+        "digest": "a7822a90a0e91a14d50d1996953bac8f389a4377"
+      }
+    }
+  },
+  "whisper": {
+    "repo": "openai/whisper-tiny.en",
+    "url": "https://huggingface.co/openai/whisper-tiny.en/resolve/87c7102498dcde7456f24cfd30239ca606ed9063/",
+    "files": {
+      "added_tokens.json": {
+        "path": "added_tokens.json",
+        "size": 34604,
+        "hash": "sha1",
+        "digest": "0b661e7eeafa60f4366f802cc18d99a08574861c"
+      },
+      "config.json": {
+        "path": "config.json",
+        "size": 1937,
+        "hash": "sha1",
+        "digest": "31c9f364d610705cd391e465d49df5f8e77fd868"
+      },
+      "generation_config.json": {
+        "path": "generation_config.json",
+        "size": 1621,
+        "hash": "sha1",
+        "digest": "974cd4239d99b2a5e21151e9d5023f073bbfc4d6"
+      },
+      "merges.txt": {
+        "path": "merges.txt",
+        "size": 456318,
+        "hash": "sha1",
+        "digest": "226b0752cac7789c48f0cb3ec53eda48b7be36cc"
+      },
+      "model.safetensors": {
+        "path": "model.safetensors",
+        "size": 151060136,
+        "hash": "sha256",
+        "digest": "db59695928ded6043adaef491a53ef4e12da9611184d77c53baa691a60b958ad"
+      },
+      "normalizer.json": {
+        "path": "normalizer.json",
+        "size": 52666,
+        "hash": "sha1",
+        "digest": "dd6ae819ad738ac1a546e9f9282ef325c33b9ea0"
+      },
+      "preprocessor_config.json": {
+        "path": "preprocessor_config.json",
+        "size": 184990,
+        "hash": "sha1",
+        "digest": "c2048dfa9fd94a052e62e908d2c4dfb18534b4d2"
+      },
+      "special_tokens_map.json": {
+        "path": "special_tokens_map.json",
+        "size": 1830,
+        "hash": "sha1",
+        "digest": "7e6b5b4f006274b7085b597005a9ad73c639eb80"
+      },
+      "tokenizer.json": {
+        "path": "tokenizer.json",
+        "size": 2405679,
+        "hash": "sha1",
+        "digest": "b5bd266de2f9b9a68efe13fb48ac6830ca71c0bb"
+      },
+      "tokenizer_config.json": {
+        "path": "tokenizer_config.json",
+        "size": 805,
+        "hash": "sha1",
+        "digest": "6b53d4f2b480c9267ffc419c7628159d25f3072a"
+      },
+      "vocab.json": {
+        "path": "vocab.json",
+        "size": 798156,
+        "hash": "sha1",
+        "digest": "84ef7fb594b5c0979e48bdeddb60a0adef33df0b"
+      }
+    }
+  },
+  "wav": {
+    "repo": "facebook/wav2vec2-base-960h",
+    "url": "https://huggingface.co/facebook/wav2vec2-base-960h/resolve/22aad52d435eb6dbaf354bdad9b0da84ce7d6156/",
+    "files": {
+      "config.json": {
+        "path": "config.json",
+        "size": 1596,
+        "hash": "sha1",
+        "digest": "8ca9cc7496e145e37d09cec17d0c3bf9b8523c8e"
+      },
+      "model.safetensors": {
+        "path": "model.safetensors",
+        "size": 377607901,
+        "hash": "sha256",
+        "digest": "8aa76ab2243c81747a1f832954586bc566090c83a0ac167df6f31f0fa917d74a"
+      },
+      "preprocessor_config.json": {
+        "path": "preprocessor_config.json",
+        "size": 159,
+        "hash": "sha1",
+        "digest": "3f24dc078fcba55ee1d417a413847ead40c093a3"
+      },
+      "special_tokens_map.json": {
+        "path": "special_tokens_map.json",
+        "size": 85,
+        "hash": "sha1",
+        "digest": "25bc39604f72700b3b8e10bd69bb2f227157edd1"
+      },
+      "tokenizer_config.json": {
+        "path": "tokenizer_config.json",
+        "size": 163,
+        "hash": "sha1",
+        "digest": "978a15a96dbb2d23e2afbc70137cae6c5ce38c8d"
+      },
+      "vocab.json": {
+        "path": "vocab.json",
+        "size": 291,
+        "hash": "sha1",
+        "digest": "88181b954aa14df68be9b444b3c36585f3078c0a"
+      }
+    }
+  },
+  "qwen": {
+    "repo": "Qwen/Qwen2.5-0.5B-Instruct",
+    "url": "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/resolve/7ae557604adf67be50417f59c2c2f167def9a775/",
+    "files": {
+      "config.json": {
+        "path": "config.json",
+        "size": 659,
+        "hash": "sha1",
+        "digest": "0dbb161213629a23f0fc00ef286e6b1e366d180f"
+      },
+      "generation_config.json": {
+        "path": "generation_config.json",
+        "size": 242,
+        "hash": "sha1",
+        "digest": "dfc11073787daf1b0f9c0f1499487ab5f4c93738"
+      },
+      "merges.txt": {
+        "path": "merges.txt",
+        "size": 1671839,
+        "hash": "sha1",
+        "digest": "20024bfe7c83998e9aeaf98a0cd6a2ce6306c2f0"
+      },
+      "model.safetensors": {
+        "path": "model.safetensors",
+        "size": 988097824,
+        "hash": "sha256",
+        "digest": "fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe"
+      },
+      "tokenizer.json": {
+        "path": "tokenizer.json",
+        "size": 7031645,
+        "hash": "sha1",
+        "digest": "443909a61d429dff23010e5bddd28ff530edda00"
+      },
+      "tokenizer_config.json": {
+        "path": "tokenizer_config.json",
+        "size": 7305,
+        "hash": "sha1",
+        "digest": "07bfe0640cb5a0037f9322287fbfc682806cf672"
+      },
+      "vocab.json": {
+        "path": "vocab.json",
+        "size": 2776833,
+        "hash": "sha1",
+        "digest": "4783fe10ac3adce15ac8f358ef5462739852c569"
+      }
+    }
+  },
+  "siglip": {
+    "repo": "google/siglip-base-patch16-224",
+    "url": "https://huggingface.co/google/siglip-base-patch16-224/resolve/7fd15f0689c79d79e38b1c2e2e2370a7bf2761ed/",
+    "files": {
+      "config.json": {
+        "path": "config.json",
+        "size": 432,
+        "hash": "sha1",
+        "digest": "54bbd19bf5ee8f3dad513be4042dfa5dd9d85f15"
+      },
+      "model.safetensors": {
+        "path": "model.safetensors",
+        "size": 812672320,
+        "hash": "sha256",
+        "digest": "2c63cb7d1f2e95ba501893cbb8faeb4ea9a3af295498d35097126228659c2af8"
+      },
+      "preprocessor_config.json": {
+        "path": "preprocessor_config.json",
+        "size": 368,
+        "hash": "sha1",
+        "digest": "3c352ecee4198efe2f6c6ba7446892b86203ed32"
+      },
+      "special_tokens_map.json": {
+        "path": "special_tokens_map.json",
+        "size": 409,
+        "hash": "sha1",
+        "digest": "6555f2261d409dea394d6b6973129a53b8725803"
+      },
+      "spiece.model": {
+        "path": "spiece.model",
+        "size": 798330,
+        "hash": "sha256",
+        "digest": "1e5036bed065526c3c212dfbe288752391797c4bb1a284aa18c9a0b23fcaf8ec"
+      },
+      "tokenizer.json": {
+        "path": "tokenizer.json",
+        "size": 2399357,
+        "hash": "sha1",
+        "digest": "6d6fd0bd6cc263099dc98e4fa383f90c9baa3521"
+      },
+      "tokenizer_config.json": {
+        "path": "tokenizer_config.json",
+        "size": 711,
+        "hash": "sha1",
+        "digest": "70741c5c1f6d21423ebf51ee77ef2fce868c33f2"
+      }
+    }
+  },
+  "fastwan": {
+    "repo": "FastVideo/FastWan2.1-T2V-1.3B-Diffusers",
+    "url": "https://huggingface.co/FastVideo/FastWan2.1-T2V-1.3B-Diffusers/resolve/25e7ed7f41fd8ce2fdd108688c65e8caf0ce3aef/",
+    "files": {
+      "config.json": {
+        "path": "transformer/config.json",
+        "size": 471,
+        "hash": "sha1",
+        "digest": "fd102b50948e05e6637e48f54209e70c8f4bc40e"
+      },
+      "diffusion_pytorch_model.safetensors": {
+        "path": "transformer/diffusion_pytorch_model.safetensors",
+        "size": 5959377056,
+        "hash": "sha256",
+        "digest": "b01c847916349edb53f93338142b78077277140a8247332e354bcf6a00840b49"
+      }
+    }
+  },
+  "image": {
+    "url": "https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/",
+    "files": {
+      "cats.png": {
+        "path": "coco_sample.png",
+        "size": 694498,
+        "hash": "sha256",
+        "digest": "cf6f3c4befa148732c7453e0de5afab00f682427435fead2d88b07a9615cdac2"
+      }
+    }
+  },
+  "speech": {
+    "url": "https://huggingface.co/datasets/hf-internal-testing/librispeech_asr_dummy/resolve/main/clean/",
+    "files": {
+      "speech.parquet": {
+        "path": "validation-00000-of-00001.parquet",
+        "size": 9192059,
+        "hash": "sha256",
+        "digest": "4e69a06fa5edc90921e5e7e39a7084881f8b3ed9c805c574f4f39c6fde27c603"
+      }
+    }
+  },
+  "tts": {
+    "repo": "facebook/mms-tts-eng",
+    "url": "https://huggingface.co/facebook/mms-tts-eng/resolve/c71de0fe7204c83f1c10820a7d696d0b450048ba/",
+    "files": {
+      "config.json": {
+        "path": "config.json",
+        "size": 1641,
+        "hash": "sha1",
+        "digest": "5f06bace91bc2be88912491d4575ddef044cb273"
+      },
+      "model.safetensors": {
+        "path": "model.safetensors",
+        "size": 145227512,
+        "hash": "sha256",
+        "digest": "69cf8b651c1493f1801dfd2311c298d694a38357bc9a1e41f410491ea6f0e1be"
+      },
+      "special_tokens_map.json": {
+        "path": "special_tokens_map.json",
+        "size": 47,
+        "hash": "sha1",
+        "digest": "106a9a4c07ec6f37211ce6032423f67e6ed7af16"
+      },
+      "tokenizer_config.json": {
+        "path": "tokenizer_config.json",
+        "size": 287,
+        "hash": "sha1",
+        "digest": "b6ca2175b8c7e731f3840b9e23018aa393cdb9c6"
+      },
+      "vocab.json": {
+        "path": "vocab.json",
+        "size": 413,
+        "hash": "sha1",
+        "digest": "30097ea3f9c56d26292cab7ef5fc56feaa370131"
+      }
+    }
+  }
+}

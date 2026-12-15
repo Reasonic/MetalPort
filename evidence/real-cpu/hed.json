@@ -1,0 +1,26 @@
+{
+  "device": "cpu",
+  "calls": {
+    "hub_load": 1,
+    "tensor.cuda": 39
+  },
+  "files": {
+    "run.py": [
+      {
+        "line": 94,
+        "kind": "runtime",
+        "action": "torch.hub.load_state_dict_from_url"
+      },
+      {
+        "line": 131,
+        "kind": "device",
+        "action": "Redirect Tensor/Module.cuda on device 0"
+      },
+      {
+        "line": 140,
+        "kind": "device",
+        "action": "Redirect Tensor/Module.cuda on device 0"
+      }
+    ]
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "original": "fastwan-sailboat-720p-10s",
+  "trial": "fastwan-720p-10s-head1",
+  "reference_video": "fastwan-sailboat-720p-10s-tiny",
+  "denoise_s": [
+    1381.1574303759262,
+    1321.8430974176154
+  ],
+  "denoise_speedup": 1.0448724459613918,
+  "trial_total_s": 1358.3024442084134,
+  "latents": {
+    "1000": {
+      "equal": true,
+      "max_abs": 0.0
+    },
+    "757": {
+      "equal": true,
+      "max_abs": 0.0
+    },
+    "522": {
+      "equal": true,
+      "max_abs": 0.0
+    }
+  },
+  "identical_mp4": true,
+  "rgb_psnr_db": null,
+  "identical_rgb": true
+}

@@ -1,0 +1,30 @@
+{
+  "torch": "2.9.1",
+  "device": "cpu",
+  "seed": 108,
+  "source_sha256": "e59107d7f0f80f05f7ef91e6cd8ca7fa42d54f057dd34224d5f1d7116f6ebba2",
+  "parameters": 3679488,
+  "random_weights": true,
+  "tokens": 512,
+  "output": [
+    1,
+    1,
+    1024
+  ],
+  "relative_l2": 0.0001722338201943785,
+  "top_token_agrees": true,
+  "calls": {
+    "tensor.cuda": 33,
+    "device_kwarg": 1,
+    "flash_attn_func/sdpa": 3
+  },
+  "sources": {
+    "ngpt.py": [
+      {
+        "line": 41,
+        "kind": "adapter",
+        "action": "flash_attn -> metalport.attention"
+      }
+    ]
+  }
+}
