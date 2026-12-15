@@ -1,4 +1,4 @@
-# MetalPort 0.13 · Automatic PyTorch inference on Apple silicon
+# MetalPort 0.14 · Automatic PyTorch inference on Apple silicon
 
 MetalPort redirects common single-GPU CUDA device requests and selected imports in trusted Python inference scripts. It uses local rules and PyTorch. Execution requires no LLM, API key, conversion service or Internet connection once the needed packages and weights are present.
 

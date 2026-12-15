@@ -2,9 +2,10 @@
 import contextlib
 import io
 import unittest
+from unittest.mock import patch
 
 try:
-    from fastwan_long import parse_args, resolve_head_chunk
+    from fastwan_long import parse_args, resolve_head_chunk, resolve_fusion
 except ModuleNotFoundError as exc:
     if exc.name not in {"mlx","safetensors","transformers","diffusers","imageio_ffmpeg"}:
         raise
@@ -37,3 +38,27 @@ class FastWanDefaults(unittest.TestCase):
             self.assertEqual(resolve_head_chunk(args,{"settings":settings}),settings.get("head_chunk"))
         args = parse_args(["--resume","--head-chunk","2"])
         self.assertEqual(resolve_head_chunk(args,{"settings":{}}),2)
+
+    def test_fusion_only_for_supported_dense_layout(self):
+        with patch("metalport.mlx_rotary.available", return_value=True):
+            self.assertTrue(resolve_fusion(parse_args([])))
+            self.assertTrue(resolve_fusion(parse_args(["--tiny"])))
+            for flags in (["--standard-attention"], ["--head-chunk", "2"], ["--kv-stride", "6"],
+                          ["--no-fused-rotary"], ["--rows", "2048"]):
+                self.assertFalse(resolve_fusion(parse_args(flags)))
+        with patch("metalport.mlx_rotary.available", return_value=False):
+            self.assertFalse(resolve_fusion(parse_args([])))
+            with self.assertRaises(ValueError):
+                resolve_fusion(parse_args(["--fused-rotary"]))
+
+    def test_resume_retains_rotary_implementation(self):
+        old = {"settings": {"head_chunk": 1}}
+        new = {**old, "fused_rotary": True}
+        with patch("metalport.mlx_rotary.available", return_value=True):
+            self.assertFalse(resolve_fusion(parse_args(["--resume"]), old))
+            self.assertTrue(resolve_fusion(parse_args(["--resume"]), new))
+            with self.assertRaises(ValueError):
+                resolve_fusion(parse_args(["--resume", "--no-fused-rotary"]), new)
+        with patch("metalport.mlx_rotary.available", return_value=False):
+            with self.assertRaises(ValueError):
+                resolve_fusion(parse_args(["--resume"]), new)

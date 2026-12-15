@@ -189,6 +189,25 @@ After one warmup, medians used three CPU and eager trials and five tuned trials.
 
 ## FastWan
 
+### v0.14 fused normalization and rotary encoding
+
+**FastWan took 19 min 11 s to generate 10 seconds of 720p video, saving 15.8 seconds (1.4%) against a fresh run with fusion disabled.** The two files matched byte for byte. This is one full run per path on a 10-core Apple M5 with 32 GB of unified memory, macOS 26.6.2, MLX 0.32.5 and PyTorch 2.9.1. The fused run came first. We ran a paired block benchmark between the two renders.
+
+| Implementation | Step 1000 (s) | Step 757 (s) | Step 522 (s) | Denoising (s) | Total after imports (s) | MLX peak |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Fresh reference](evidence/performance/fastwan-720p-reference.json) | 377.85 | 379.89 | 380.10 | 1137.84 | 1166.36 | 4.89 GiB |
+| [Fused](evidence/performance/fastwan-720p-fused.json) | 372.06 | 374.05 | 375.24 | 1121.35 | 1150.57 | 4.89 GiB |
+
+The [comparison record](evidence/performance/fastwan-720p-pair.json) lists reference first in each pair. The same sailboat prompt, seed 108, checkpoint, FP16 projections, dense attention, TAEHV and H.264 settings produced 161 native frames trimmed to 160 at 16 fps. All three FP32 latent tensors were bit-identical. All 160 decoded RGB frames matched. The encoded files shared SHA-256 `2b53b8c8791cde955e89fc7d1157f0eb4fd6eaf86eee47e3c37ca19b779e6f45`. The kernel handled 19 chunks per projection including the final 144 tokens, for 3,420 calls across 30 layers and three steps. The full render timings include text encoding, model loading, checkpoint writes, decoding and export. The candidate ran with explicit fusion during development. Automatic selection adds a small one-time device and rounding check outside the stage timer.
+
+The [paired block test](evidence/performance/fastwan-720p-replay.json) replayed the first complete 147,600-token transformer block with the same inputs and weights. After one warmup per path, the fused kernel won four of four alternating pairs. Median time dropped from 12.820 to 12.568 seconds (2.0%). Every output hash matched. The [older render](evidence/performance/fastwan-720p.json) also [matched exactly](evidence/performance/fastwan-720p-fusion-check.json). The fused run took 15.3% less time than that older 22 min 38 s run. Timing varied across sessions. Use the fresh pair and block timings to judge the change.
+
+The [new kernel](metalport/mlx_rotary.py) keeps FP16 rounding before weight scaling and rounds the rotary products separately to FP32. The default applies to the tested M5 stack with dense one-head attention, 8,192-row chunks and compatible inputs. Other configurations retain the previous implementation. See the [runner guide](RUNNERS.md#fastwan-video-generation) for controls and reproduction. This changes the specialized FastWan runner only.
+
+A separate [default-path check](evidence/performance/fastwan-480p-default-check.json) ran the staged code at 832×480 without a fusion flag. It recorded all 720 expected calls, reproduced the three saved latents and matched all 81 frames and the encoded file. This checks automatic selection and output equality. The [wheel verification](evidence/metalport-0.14.0-wheel.json) covers the installed package separately.
+
+### Earlier dense attention layout tests
+
 FastWan 1.3B used the same sailboat prompt, seed 108, three denoising steps, 16 fps and TAEHV decoding. The optimized layout evaluates one attention head at a time with 8,192 query rows per chunk. Every query still attends to all keys. No interpolation or upscaling was used.
 
 | Output | Reference denoise | Optimized denoise | Total after imports | Including imports | Peak MLX allocation |

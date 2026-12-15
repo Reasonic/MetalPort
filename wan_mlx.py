@@ -32,6 +32,9 @@ def gelu(x):
 
 
 class Block:
+    fused_calls = 0
+    fused_rotary = False
+
     def __init__(self, source, bits):
         self.heads = source.attn1.heads
         self.linears = {name: Linear(array(layer.weight), array(layer.bias), bits=bits)
@@ -46,6 +49,12 @@ class Block:
     def project(self, name, x, rope=None):
         branch, _, which = name.partition(".")
         y = self.linears[branch+".to_"+which](x)
+        if self.fused_rotary and rope is not None and which in ("q", "k"):
+            from metalport.mlx_rotary import fused_rms_rotary
+            result = fused_rms_rotary(y, self.other[branch+".norm_"+which+".weight"], *rope, self.heads)
+            if result is not None:
+                self.fused_calls += 1
+                return result
         if which != "v":
             y = mx.fast.rms_norm(y, self.other[branch+".norm_"+which+".weight"], 1e-6)
         y = y.reshape(*y.shape[:2],self.heads,-1)

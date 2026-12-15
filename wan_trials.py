@@ -14,7 +14,20 @@ FASTWAN_ROWS = 8192
 FASTWAN_HEAD_CHUNK = 1
 
 
-def fastwan(*, rows=FASTWAN_ROWS, head_chunk=FASTWAN_HEAD_CHUNK, kv_stride=1):
+def select_fusion(requested, rows, head_chunk, kv_stride):
+    """Choose the measured dense layout and preserve an explicit opt-out."""
+    if requested is False:
+        return False
+    from metalport.mlx_rotary import available
+    eligible = (rows == FASTWAN_ROWS and head_chunk == FASTWAN_HEAD_CHUNK
+                and kv_stride == 1 and available())
+    if requested and not eligible:
+        raise ValueError("Fused rotary requires the validated GPU, software and default dense layout")
+    return eligible
+
+
+def fastwan(*, rows=FASTWAN_ROWS, head_chunk=FASTWAN_HEAD_CHUNK, kv_stride=1, fused_rotary=None):
+    enabled = select_fusion(fused_rotary, rows, head_chunk, kv_stride)
     path = ROOT/".cache/ports/fastwan"
     net,info = WanTransformer3DModel.from_pretrained(
         path,torch_dtype=torch.float16,local_files_only=True,use_safetensors=True,output_loading_info=True)
@@ -25,6 +38,8 @@ def fastwan(*, rows=FASTWAN_ROWS, head_chunk=FASTWAN_HEAD_CHUNK, kv_stride=1):
     model.stack.chunk_rows = rows
     model.stack.head_chunk = head_chunk
     model.stack.kv_stride = kv_stride
+    for layer in model.stack.layers:
+        layer.fused_rotary = enabled
     return model
 
 
@@ -86,7 +101,9 @@ def run(args):
     if distilled:
         rows = None if args.standard_attention else FASTWAN_ROWS
         report["query_rows"]=rows
-        net = stage("load",lambda: fastwan(rows=rows,head_chunk=cfg.get("head_chunk")))
+        net = stage("load",lambda: fastwan(rows=rows,head_chunk=cfg.get("head_chunk"),
+                                           fused_rotary=args.fused_rotary))
+        report["fused_rotary"] = net.stack.layers[0].fused_rotary
     else:
         net = stage("load",lambda: transformer(torch.float16,"mlx"))
     z = noise(cfg["frames"],cfg["height"],cfg["width"],cfg["seed"])
@@ -122,6 +139,8 @@ if __name__=="__main__":
     parser.add_argument("output")
     parser.add_argument("--decoder",choices=["window16","balanced16"],default="window16")
     parser.add_argument("--prompt",help="Generate from new text instead of a saved fixture")
+    parser.add_argument("--fused-rotary", action=argparse.BooleanOptionalAction, default=None,
+                        help="Use fused RMS normalization and rotary encoding for supported FastWan runs")
     parser.add_argument("--standard-attention",action="store_true",help="Use the original unchunked FastWan attention for comparison")
     for key,default in dict(frames=17,width=512,height=320,seed=42,fps=16).items():
         parser.add_argument("--"+key,type=int,default=default)

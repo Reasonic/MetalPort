@@ -70,3 +70,31 @@ class MLXTests(unittest.TestCase):
             head_major_chunks([])
         with self.assertRaises(ValueError):
             full_attention_by_head(q,pk,pv[:,:,:1])
+
+    def test_fused_rotary_contract(self):
+        from metalport.mlx_rotary import fused_rms_rotary
+        x = mx.zeros((1, 5, 1536), dtype=mx.float16)
+        w = mx.ones((1536,), dtype=x.dtype)
+        c = mx.ones((1, 5, 1, 64), dtype=mx.float32)
+        s = mx.zeros_like(c)
+        for inputs in ((x, w, c, s, 24), (x, w, c, s[:, :4], 12),
+                       (x, w, c.astype(x.dtype), s, 12), (x, w[:128], c, s, 12),
+                       (x.astype(mx.float32), w, c, s, 12)):
+            self.assertIsNone(fused_rms_rotary(*inputs))
+
+    def test_fused_rotary_rounding(self):
+        from metalport.mlx_rotary import fused_rms_rotary, supported
+        if mx.default_device() != mx.gpu or not supported():
+            self.skipTest("Requires the validated GPU and compiler")
+        # Include the partial chunks from 480p and 720p and sliced position arrays.
+        rng = np.random.default_rng(108)
+        for n in (1, 144, 8184, 8192):
+            x = mx.array(rng.standard_normal((1, n, 1536), dtype=np.float32)).astype(mx.float16)
+            w = mx.array(rng.standard_normal((1536,), dtype=np.float32)).astype(mx.float16)
+            pos = mx.array(rng.standard_normal((1, n, 1, 128), dtype=np.float32))
+            c, s = mx.cos(pos)[..., ::2], mx.sin(pos)[..., ::2]
+            ref = rotary(mx.fast.rms_norm(x, w, 1e-6).reshape(1, n, 12, 128), c, s)
+            got = fused_rms_rotary(x, w, c, s, 12)
+            self.assertIsNotNone(got)
+            self.assertEqual(got.dtype, ref.dtype)
+            np.testing.assert_array_equal(np.array(got).view(np.uint16), np.array(ref).view(np.uint16))

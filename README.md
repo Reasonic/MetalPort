@@ -16,9 +16,9 @@ Run supported CUDA-dependent PyTorch inference scripts on Apple silicon without 
 | nanoGPT, one-token forward | **0.2%** median overhead vs native CPU with source placement, down from 15.8% with default dynamic placement | Automatic runner, v0.13 |
 | Mamba-130M, 128-token prefill | **5.17×** faster than eager MPS, from 86.25 to 16.68 ms | Specialized runner with fused Metal recurrence and final-token projection |
 | BasicVSR++, 4× upscaling to 720p | **10.29 frames/s** vs 7.47 for the previous prototype, both at 32.385 dB RGB PSNR | Specialized runner, four 100-frame REDS4 clips |
-| FastWan 1.3B, 10 seconds of 720p video at 16 fps | **22 min 38 s** after imports, including encoding, in one run | Specialized MLX runner with full attention and the lightweight TAEHV decoder |
+| FastWan 1.3B, 10 seconds of 720p video at 16 fps | **19 min 11 s** vs 19 min 26 s with fusion disabled. [Identical MP4](PERFORMANCE.md#v014-fused-normalization-and-rotary-encoding), one run each | Specialized MLX runner with full attention and the lightweight TAEHV decoder |
 
-The specialized runners use model-specific optimizations. Their timings are separate from the automatic runner's overhead. See the [full performance report](PERFORMANCE.md) for baselines, accuracy checks, raw measurements and reproduction steps.
+Version 0.14 enables fused RMS normalization and rotary encoding by default for the [tested FastWan configuration](RUNNERS.md#fastwan-video-generation). The specialized runners use model-specific optimizations. Their timings are separate from the automatic runner's overhead. See the [full performance report](PERFORMANCE.md) for baselines, accuracy checks, raw measurements and reproduction steps.
 
 ## Try it
 

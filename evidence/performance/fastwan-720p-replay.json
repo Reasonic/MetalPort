@@ -1,0 +1,82 @@
+{
+  "input_record": "evidence/performance/fastwan-720p.json",
+  "timestep": 1000,
+  "layer": 0,
+  "warmup": {
+    "reference": {
+      "seconds": 12.377470083534718,
+      "peak_mlx_bytes": 5154056224,
+      "fused_calls": 0,
+      "sha256": "83eacca66c44633bb2bc4c61ef9fa4b506c75a79450ac836bb011300a5f0354d"
+    },
+    "fused": {
+      "seconds": 12.248826541006565,
+      "peak_mlx_bytes": 5154056240,
+      "fused_calls": 38,
+      "sha256": "83eacca66c44633bb2bc4c61ef9fa4b506c75a79450ac836bb011300a5f0354d"
+    }
+  },
+  "trials": [
+    {
+      "fused": {
+        "seconds": 12.599430459551513,
+        "peak_mlx_bytes": 5154056240,
+        "fused_calls": 38,
+        "sha256": "83eacca66c44633bb2bc4c61ef9fa4b506c75a79450ac836bb011300a5f0354d"
+      },
+      "reference": {
+        "seconds": 12.907508665695786,
+        "peak_mlx_bytes": 5154056240,
+        "fused_calls": 0,
+        "sha256": "83eacca66c44633bb2bc4c61ef9fa4b506c75a79450ac836bb011300a5f0354d"
+      }
+    },
+    {
+      "reference": {
+        "seconds": 12.852849457412958,
+        "peak_mlx_bytes": 5154056240,
+        "fused_calls": 0,
+        "sha256": "83eacca66c44633bb2bc4c61ef9fa4b506c75a79450ac836bb011300a5f0354d"
+      },
+      "fused": {
+        "seconds": 12.6242540422827,
+        "peak_mlx_bytes": 5154056240,
+        "fused_calls": 38,
+        "sha256": "83eacca66c44633bb2bc4c61ef9fa4b506c75a79450ac836bb011300a5f0354d"
+      }
+    },
+    {
+      "fused": {
+        "seconds": 12.536119917407632,
+        "peak_mlx_bytes": 5154056240,
+        "fused_calls": 38,
+        "sha256": "83eacca66c44633bb2bc4c61ef9fa4b506c75a79450ac836bb011300a5f0354d"
+      },
+      "reference": {
+        "seconds": 12.788058917038143,
+        "peak_mlx_bytes": 5154056240,
+        "fused_calls": 0,
+        "sha256": "83eacca66c44633bb2bc4c61ef9fa4b506c75a79450ac836bb011300a5f0354d"
+      }
+    },
+    {
+      "reference": {
+        "seconds": 12.582722375169396,
+        "peak_mlx_bytes": 5154056240,
+        "fused_calls": 0,
+        "sha256": "83eacca66c44633bb2bc4c61ef9fa4b506c75a79450ac836bb011300a5f0354d"
+      },
+      "fused": {
+        "seconds": 12.360156416893005,
+        "peak_mlx_bytes": 5154056240,
+        "fused_calls": 38,
+        "sha256": "83eacca66c44633bb2bc4c61ef9fa4b506c75a79450ac836bb011300a5f0354d"
+      }
+    }
+  ],
+  "median_seconds": {
+    "reference": 12.82045418722555,
+    "fused": 12.567775188479573
+  },
+  "reduction_percent": 1.9709052039494024
+}

@@ -7,7 +7,7 @@ import resource
 from pathlib import Path
 
 import numpy as np
-from wan_trials import (FASTWAN_HEAD_CHUNK, FASTWAN_ROWS, fastwan, mx, torch,
+from wan_trials import (FASTWAN_HEAD_CHUNK, FASTWAN_ROWS, fastwan, mx, torch, select_fusion,
                         session, now, release, encode, write_video, check)
 from wan_video import Memory, decode
 
@@ -29,6 +29,16 @@ def resolve_head_chunk(args, previous=None):
     return FASTWAN_HEAD_CHUNK
 
 
+def resolve_fusion(args, previous=None):
+    requested = args.fused_rotary
+    if previous is not None:
+        original = previous.get("fused_rotary", False)
+        if requested is not None and requested != original:
+            raise ValueError("Resume requires the original rotary implementation")
+        requested = original
+    return select_fusion(requested, args.rows, resolve_head_chunk(args, previous), args.kv_stride)
+
+
 def run(args):
     cfg = dict(width=args.width,height=args.height,fps=args.fps,frames=args.frames,
                seed=args.seed,steps=3,decoder="balanced16",prompt=args.prompt)
@@ -48,6 +58,7 @@ def run(args):
     head_chunk=resolve_head_chunk(args,prev)
     if head_chunk is not None:
         cfg["head_chunk"]=head_chunk
+    use_fusion = resolve_fusion(args, prev)
     checkpoint_dir = Path(".cache/ports")/args.name
     checkpoint_dir.mkdir(exist_ok=True,parents=True)
     steps = ((1000,757),(757,522),(522,0))
@@ -55,6 +66,7 @@ def run(args):
                   generated_frames=frames,attention="global dense",query_rows=args.rows,
                   tokens=shape[2]*shape[3]*shape[4]//4,torch=torch.__version__,mlx=mx.__version__,
                   stages={},blocks={},resumes=0)
+    report["fused_rotary"] = use_fusion
     if args.kv_stride != 1:
         report["attention"]="stratified global KV, rotating by layer"
         report["keys_per_layer"]=(report["tokens"]+args.kv_stride-1)//args.kv_stride
@@ -103,7 +115,8 @@ def run(args):
     if done<len(steps):
         ctx=stage("text",lambda:encode([cfg["prompt"]]))
         release()
-        net=stage("load",lambda: fastwan(rows=args.rows,head_chunk=head_chunk,kv_stride=args.kv_stride))
+        net=stage("load",lambda: fastwan(rows=args.rows,head_chunk=head_chunk,
+                                       kv_stride=args.kv_stride,fused_rotary=use_fusion))
         net.stack.progress=progress
         z=z.to("mps")
         with net.predictor(ctx.half()) as predict:
@@ -118,6 +131,10 @@ def run(args):
                     return clean
                 step_start=now()
                 z=stage(str(t),step)
+                report.setdefault("fused_calls", {})[str(t)] = sum(b.fused_calls for b in net.stack.layers)
+                for b in net.stack.layers:
+                    b.fused_calls = 0
+                save(meta,report)
                 temp=checkpoint_dir/"saving.npy"
                 np.save(temp,z.cpu().numpy())
                 temp.replace(checkpoint_dir/f"{t}.npy")
@@ -155,6 +172,8 @@ def parse_args(argv=None):
     p.add_argument("--resume",action="store_true")
     p.add_argument("--tiny",action="store_true",help="Use the approximate Wan 2.1 TAEHV decoder")
     p.add_argument("--kv-stride",type=int,default=1,help="Keep one global key/value per group (1 is dense)")
+    p.add_argument("--fused-rotary", action=argparse.BooleanOptionalAction, default=None,
+                   help="Combine FP16 RMS normalization and rotary encoding on a validated GPU")
     layout=p.add_mutually_exclusive_group()
     layout.add_argument("--head-chunk",type=int,help="Heads per full-attention call (default 1 for new dense runs)")
     layout.add_argument("--standard-attention",action="store_true",help="Use the original full-attention layout for comparison")

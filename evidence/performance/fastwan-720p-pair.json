@@ -1,0 +1,61 @@
+{
+  "reference": "fastwan-v014-720p-reference",
+  "trial": "fastwan-v014-720p-fused",
+  "times": {
+    "denoise_seconds": [
+      1137.8430416267365,
+      1121.3478030404076
+    ],
+    "total_seconds": [
+      1166.3611890831962,
+      1150.5680857924744
+    ]
+  },
+  "reduction_percent": {
+    "denoise_seconds": 1.4496936732808268,
+    "total_seconds": 1.3540491091902456
+  },
+  "faster": true,
+  "latents": {
+    "1000": {
+      "sha256": [
+        "bd94d0799213b5c0abe360fa22ef12e6f905e353cd623114c7760ea3a06af9e4",
+        "bd94d0799213b5c0abe360fa22ef12e6f905e353cd623114c7760ea3a06af9e4"
+      ],
+      "identical": true,
+      "max_abs": 0.0
+    },
+    "757": {
+      "sha256": [
+        "28c5a9b9937eae98ef678331bb6fb10cbe00bac0d034f7b5393d7798af283908",
+        "28c5a9b9937eae98ef678331bb6fb10cbe00bac0d034f7b5393d7798af283908"
+      ],
+      "identical": true,
+      "max_abs": 0.0
+    },
+    "522": {
+      "sha256": [
+        "a083c20e779f6cc60f8f4df9875e3f0eb342207f28e3bd456affdb6dd37d9085",
+        "a083c20e779f6cc60f8f4df9875e3f0eb342207f28e3bd456affdb6dd37d9085"
+      ],
+      "identical": true,
+      "max_abs": 0.0
+    }
+  },
+  "fused_calls": {
+    "1000": 1140,
+    "757": 1140,
+    "522": 1140
+  },
+  "mp4_sha256": [
+    "2b53b8c8791cde955e89fc7d1157f0eb4fd6eaf86eee47e3c37ca19b779e6f45",
+    "2b53b8c8791cde955e89fc7d1157f0eb4fd6eaf86eee47e3c37ca19b779e6f45"
+  ],
+  "rgb_sha256": [
+    "ef93a29ec0a2649b99f0af781da0803073e3c0defb6a3fb449888af458db2e11",
+    "ef93a29ec0a2649b99f0af781da0803073e3c0defb6a3fb449888af458db2e11"
+  ],
+  "frames": 160,
+  "identical_frames": 160,
+  "identical": true
+}
