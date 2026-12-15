@@ -15,6 +15,7 @@ from .extensions import extension
 
 _HELPER = "_metalport_placement"
 _RUNTIME = {"torch.load", "torch.cuda.empty_cache", "torch.cuda.synchronize",
+            "torch.nn.functional.grid_sample",
             "torch.cuda.manual_seed", "torch.cuda.manual_seed_all",
             "torch.autocast", "torch.amp.autocast", "torch.cuda.amp.autocast",
             "torch.hub.load_state_dict_from_url", "torch.utils.model_zoo.load_url"}
@@ -24,7 +25,8 @@ _NATIVE = {".cu", ".cuh", ".ptx", ".cubin", ".fatbin"}
 
 class Plan(ast.NodeTransformer):
     """Use the same import and call rules for prepare and run."""
-    def __init__(self, tree):
+    def __init__(self, tree, placement="dynamic"):
+        self.placement = placement
         self.events = []
         self.aliases = {}
         self.helper = _HELPER
@@ -132,6 +134,14 @@ class Plan(ast.NodeTransformer):
                 device = kind
         if isinstance(device, ast.Constant) and type(device.value) is int and device.value != 0:
             self.note(node, "review", f"Unsupported device index {device.value}")
+        if self.placement == "source" and name not in _RUNTIME:
+            direct = name == "torch.device" or (
+                isinstance(node.func, ast.Attribute) and node.func.attr in ("cuda", "to"))
+            if direct or any(k.arg in ("device", None) for k in node.keywords):
+                method = "place" if direct else "place_keyword"
+                wrapped = self.helper_call(node, method, [node.func, *node.args])
+                wrapped.keywords = node.keywords
+                return wrapped
         return node
 
     def visit_Constant(self, node):
@@ -143,7 +153,7 @@ class Plan(ast.NodeTransformer):
         return node
 
 
-def transform(path, project=None):
+def transform(path, project=None, *, placement="dynamic"):
     with tokenize.open(path) as stream:
         source = stream.read()
     kernel = extension(source)
@@ -152,7 +162,7 @@ def transform(path, project=None):
         code = compile(f"from metalport.motion import {exports}", str(path), "exec", dont_inherit=True)
         return code, [dict(line=1, kind="adapter", action=f"CuPy -> {label}")]
     tree = ast.parse(source, filename=str(path))
-    plan = Plan(tree)
+    plan = Plan(tree, placement)
     plan.visit(tree)
     if project is not None:
         check_imports(tree, plan, path, project)
@@ -257,7 +267,7 @@ class LocalSource(SourceFileLoader):
 
     def get_code(self, fullname):
         # Never read or persist a .pyc containing a different execution policy.
-        code, events = transform(Path(self.path))
+        code, events = transform(Path(self.path), placement=self.active.placement)
         if events:
             self.active.files[str(Path(self.path).relative_to(self.active.root))] = events
         return code
@@ -297,14 +307,14 @@ def local_sources(root, active):
         sys.meta_path.remove(finder)
 
 
-def run_script(path, arguments, device="mps", root=None):
+def run_script(path, arguments, device="mps", root=None, *, placement="dynamic", tune_metal=False):
     """Execute one trusted entry point with normal script arguments and __file__."""
     from . import enable
     entry = Path(path).resolve(strict=True)
     root = Path(root).resolve(strict=True) if root else entry.parent
     if not entry.is_file() or entry.suffix != ".py" or not entry.is_relative_to(root):
         raise ValueError("Choose a .py entry point inside the project root")
-    with enable(device, root=root) as active:
+    with enable(device, root=root, placement=placement, tune_metal=tune_metal) as active:
         module = ModuleType("__main__")
         module.__file__ = str(entry)
         module.__loader__ = LocalSource("__main__", entry, active)
@@ -320,4 +330,9 @@ def run_script(path, arguments, device="mps", root=None):
                     raise
         finally:
             sys.argv, sys.path, sys.modules["__main__"] = old_argv, old_path, old_main
-        return dict(device=device, calls=dict(active.counts), files=active.files)
+        report = dict(device=device, calls=dict(active.counts), files=active.files)
+        if placement != "dynamic":
+            report["placement"] = placement
+        if active.choices is not None:
+            report["kernel_trials"] = active.choices.reports
+        return report

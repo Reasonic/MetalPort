@@ -35,7 +35,7 @@ def synchronizer(device):
 
 
 @contextmanager
-def session(device, overrides=None):
+def session(device, overrides=None, *, choices=None):
     """Enforce one device at adapter boundaries and count the selected implementations."""
     dev = torch.device(device)
     if dev.type == "mps":
@@ -53,7 +53,7 @@ def session(device, overrides=None):
     elif dev.type != "cpu":
         raise ValueError("Expected cpu, mps or cuda")
     counts = Counter()
-    token = _active.set((dev, dict(overrides or {}), counts))
+    token = _active.set((dev, dict(overrides or {}), counts, choices))
     try:
         with torch.inference_mode():
             yield counts
@@ -67,10 +67,12 @@ def dispatch(op, default, first, *args, output_shape=None):
     state = _active.get()
     selected = default
     if state:
-        dev, overrides, counts = state
+        dev, overrides, counts, choices = state
         if first.device.type != dev.type or (dev.index is not None and dev != first.device):
             raise RuntimeError(f"{op} expected {dev}, got {first.device}")
         selected = overrides.get(op, default)
+        if choices is not None and dev.type == "mps" and op not in overrides:
+            selected = choices.choose(op, default, (first, *args))
     out = selected.run(first, *args)
     expected = first.shape if output_shape is None else tuple(output_shape)
     if not isinstance(out, torch.Tensor) or (out.shape, out.dtype, out.device) != (

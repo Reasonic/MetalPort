@@ -9,12 +9,17 @@ from torch.overrides import TorchFunctionMode
 from .runtime import Unsupported, session
 
 _active = ContextVar("metalport_placement", default=None)
+_TENSOR_CUDA = torch.Tensor.cuda
+_TENSOR_TO = torch.Tensor.to
+_PARSE_TO = torch._C._nn._parse_to
+_DEVICE = torch.device
+_CUDA_INDEX = re.compile(r"cuda:[0-9]+").fullmatch
 
 
 def _cuda(value):
-    return (isinstance(value, torch.device) and value.type == "cuda" or
-            isinstance(value, str) and re.fullmatch(r"cuda(?::[0-9]+)?", value) is not None or
-            type(value) is int)
+    if isinstance(value, str):
+        return value == "cuda" or _CUDA_INDEX(value) is not None
+    return type(value) is int or (isinstance(value, _DEVICE) and value.type == "cuda")
 
 
 def _check(value):
@@ -37,10 +42,17 @@ class Placement(TorchFunctionMode):
         return tensor.to(self.target, non_blocking=non_blocking, memory_format=memory_format)
 
     def __torch_function__(self, func, types, args=(), kwargs=None):
+        # Most operators have neither a device argument nor keyword arguments.
+        # Skip all device parsing and avoid building an empty keyword dictionary.
+        if func is not _TENSOR_TO and func is not _TENSOR_CUDA and func is not _DEVICE and func is not _PARSE_TO:
+            if not kwargs:
+                return func(*args)
+            if "device" not in kwargs:
+                return func(*args, **kwargs)
         kwargs = kwargs or {}
-        if func is torch.Tensor.cuda:
+        if func is _TENSOR_CUDA:
             return self.move(*args, **kwargs)
-        if func is torch.device:
+        if func is _DEVICE:
             value = args[0] if args else kwargs.get("type")
             if _cuda(value):
                 _check(value)
@@ -53,8 +65,8 @@ class Placement(TorchFunctionMode):
             _check(kwargs["device"])
             kwargs = {**kwargs, "device": self.target}
             self.counts["device_kwarg"] += 1
-        if func is torch.Tensor.to or func is torch._C._nn._parse_to:
-            i = 1 if func is torch.Tensor.to else 0
+        if func is _TENSOR_TO or func is _PARSE_TO:
+            i = 1 if func is _TENSOR_TO else 0
             if len(args) > i and _cuda(args[i]):
                 _check(args[i])
                 args = (*args[:i], self.target, *args[i+1:])
@@ -64,16 +76,29 @@ class Placement(TorchFunctionMode):
 
 class Compatibility:
     """A handle that is active immediately and can also be used with 'with'."""
-    def __init__(self, device, root):
+    def __init__(self, device, root, placement="dynamic", *, tune_metal=False):
         if device not in ("cpu", "mps"):
             raise ValueError("Choose mps or cpu")
+        if placement not in ("dynamic", "source"):
+            raise ValueError("Choose dynamic or source placement")
+        if placement == "source" and root is None:
+            raise ValueError("Source placement requires a project root")
         if _active.get() is not None:
             raise RuntimeError("MetalPort is already enabled in this context")
         self.device = device
+        self.placement = placement
         self.files = {}
+        self.choices = None
+        if tune_metal:
+            if device != "mps":
+                raise ValueError("Metal tuning requires the mps device")
+            from .metal_candidates import MetalChoices
+            self.choices = MetalChoices()
         with ExitStack() as stack:
-            self.counts = stack.enter_context(session(device))
-            stack.enter_context(Placement(device, self.counts))
+            self.counts = stack.enter_context(session(device, choices=self.choices))
+            self.mode = Placement(device, self.counts)
+            if placement == "dynamic":
+                stack.enter_context(self.mode)
             token = _active.set(self)
             stack.callback(_active.reset, token)
             if root is not None:
@@ -115,6 +140,14 @@ class Compatibility:
             return self.device
         return location
 
+    def grid_sample(self, input, grid, mode="bilinear", padding_mode="zeros", align_corners=None):
+        if (self.device == "mps" and input.device.type == "mps" and input.ndim == 4
+                and mode == "bilinear" and padding_mode == "border" and align_corners is True):
+            from .warp import sample_flow
+            self.counts["grid_sample/border"] += 1
+            return sample_flow(input, grid, padding_mode)
+        return torch.nn.functional.grid_sample(input, grid, mode, padding_mode, align_corners)
+
     def synchronize(self, device=None):
         if str(device) != self.device:
             _check(device)
@@ -154,12 +187,33 @@ def disable():
         active.close()
 
 
+def place(fn, /, *args, **kwargs):
+    """Activate the PyTorch mode only for a candidate call in transformed code."""
+    active = _active.get()
+    if active is None or active.placement != "source":
+        return fn(*args, **kwargs)
+    # Only TorchFunctionMode decides which operations to redirect. In particular
+    # passing device="cuda" to an unrelated library must not change its arguments.
+    with active.mode:
+        return fn(*args, **kwargs)
+
+
+def place_keyword(fn, /, *args, **kwargs):
+    # In particular, do not activate a mode across model(**batch) when the
+    # unpacked arguments don't request a device.
+    if "device" not in kwargs or not _cuda(kwargs["device"]):
+        return fn(*args, **kwargs)
+    return place(fn, *args, **kwargs)
+
+
 def route(fn):
     """Only redirect actual Torch callables, even if a project name was rebound."""
     active = _active.get()
     if active is not None:
         if fn is torch.load:
             return active.load
+        if fn is torch.nn.functional.grid_sample:
+            return active.grid_sample
         if fn is torch.hub.load_state_dict_from_url:
             return active.hub_load
         if fn is torch.cuda.synchronize:

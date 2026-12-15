@@ -1,0 +1,220 @@
+{
+  "device": "mps",
+  "placement": "dynamic",
+  "tune_metal": false,
+  "python": "3.13.9",
+  "wheel_sha256": "e9617b76db5feb2466471e11e6cb5a0559ee7db57096afd67b253c3fef650022",
+  "lock_sha256": "e2762ab8019c29d8071746d59499491c9e80ac8a96f91d4281928c107fff0087",
+  "models": {
+    "pwc": {
+      "review_items": [
+        {
+          "file": "run.py",
+          "line": 12,
+          "kind": "review",
+          "action": "Verify package context for relative import"
+        }
+      ],
+      "placement_check": {
+        "mps_input_weight_output": {
+          "Conv2d/torch.float32": 73,
+          "ConvTranspose2d/torch.float32": 8
+        },
+        "implicit_fallback": false,
+        "synchronized": true,
+        "live_driver_bytes": 1270956032
+      },
+      "calls": {
+        "hub_load": 1,
+        "tensor.cuda": 132,
+        "cost_volume/shifted": 5
+      },
+      "checks": {
+        "shape": [
+          436,
+          1024,
+          2
+        ],
+        "valid_fraction": 0.9795369839449541,
+        "rgb_mae_no_warp": 8.808881759643555,
+        "rgb_mae_warped": 4.373693810023492
+      },
+      "output_sha256": "f6102afdd5155110883720cb4e2a0fe4247b713ff552320ad834c32a0330dffd",
+      "source_unchanged": true,
+      "vs_cpu": {
+        "identical": false,
+        "mean_epe": 9.45531722260312e-06,
+        "p99_epe": 6.350552409106893e-05,
+        "max_epe": 0.000187315237489548
+      }
+    },
+    "liteflownet": {
+      "review_items": [
+        {
+          "file": "run.py",
+          "line": 12,
+          "kind": "review",
+          "action": "Verify package context for relative import"
+        }
+      ],
+      "placement_check": {
+        "mps_input_weight_output": {
+          "Conv2d/torch.float32": 115,
+          "ConvTranspose2d/torch.float32": 6
+        },
+        "implicit_fallback": false,
+        "synchronized": true,
+        "live_driver_bytes": 1170243584
+      },
+      "calls": {
+        "hub_load": 1,
+        "tensor.cuda": 219,
+        "cost_volume/shifted": 5
+      },
+      "checks": {
+        "shape": [
+          436,
+          1024,
+          2
+        ],
+        "valid_fraction": 0.9813333213876146,
+        "rgb_mae_no_warp": 8.804110527038574,
+        "rgb_mae_warped": 4.062828497459469
+      },
+      "output_sha256": "f5be3ab1411c544526c486bb85693e5ede941a94b0c876a8d6353a39df79e7a2",
+      "source_unchanged": true,
+      "vs_cpu": {
+        "identical": false,
+        "mean_epe": 7.249201164750164e-06,
+        "p99_epe": 4.5356545738746346e-05,
+        "max_epe": 0.00020828902601923173
+      }
+    },
+    "sepconv": {
+      "review_items": [],
+      "placement_check": {
+        "mps_input_weight_output": {
+          "Conv2d/torch.float32": 47
+        },
+        "implicit_fallback": false,
+        "synchronized": true,
+        "live_driver_bytes": 1227603968
+      },
+      "calls": {
+        "hub_load": 1,
+        "tensor.cuda": 96,
+        "adaptive_separable/tiled": 2
+      },
+      "checks": {
+        "psnr_db": 35.54035568237305,
+        "average_frames_psnr_db": 23.27912139892578,
+        "shape": [
+          480,
+          640,
+          3
+        ]
+      },
+      "output_sha256": "4844c94594f8a5d84ec46d79c676e0d33f41038caa441e9798297b2360c78553",
+      "source_unchanged": true,
+      "vs_cpu": {
+        "identical": false,
+        "changed_values": 7,
+        "values": 921600,
+        "max_abs": 1.0,
+        "mean_abs": 7.595486111111111e-06,
+        "psnr_db": 99.3252478693279
+      }
+    },
+    "hed": {
+      "review_items": [],
+      "placement_check": {
+        "mps_input_weight_output": {
+          "Conv2d/torch.float32": 19
+        },
+        "implicit_fallback": false,
+        "synchronized": true,
+        "live_driver_bytes": 1160462336
+      },
+      "calls": {
+        "hub_load": 1,
+        "tensor.cuda": 39
+      },
+      "checks": {
+        "shape": [
+          320,
+          480
+        ],
+        "pixel_std": 81.98351287841797
+      },
+      "output_sha256": "6b826247dd86b1371232b8cf6ab2168e1d0dbbf0cc88e47030bf642b8067ad4f",
+      "source_unchanged": true,
+      "vs_cpu": {
+        "identical": false,
+        "changed_values": 2,
+        "values": 153600,
+        "max_abs": 1.0,
+        "mean_abs": 1.3020833333333334e-05,
+        "psnr_db": 96.98441580899421
+      }
+    },
+    "nano": {
+      "review_items": [
+        {
+          "file": "sample.py",
+          "line": 21,
+          "kind": "review",
+          "action": "Native CUDA capability guard remains unchanged"
+        },
+        {
+          "file": "sample.py",
+          "line": 21,
+          "kind": "review",
+          "action": "Unsupported runtime call torch.cuda.is_bf16_supported"
+        }
+      ],
+      "placement_check": {
+        "mps_input_weight_output": {
+          "Embedding/torch.float32": 200,
+          "Linear/torch.float16": 2500
+        },
+        "implicit_fallback": false,
+        "synchronized": true,
+        "live_driver_bytes": 284622848
+      },
+      "first_logits": {
+        "relative_l2": 0.0003438084853384104,
+        "max_abs": 0.0028285980224609375,
+        "same_top_token": true
+      },
+      "calls": {
+        "cuda_seed": 1,
+        "autocast/mps": 1,
+        "load": 1,
+        "to": 1,
+        "device_kwarg": 1
+      },
+      "checks": {
+        "characters_generated": 100,
+        "native_cpu_match": false
+      },
+      "output_sha256": "b11bd0c126ddd25e82e3edfccd265011ab3367768dfb25ce94a6177715245c24",
+      "source_unchanged": true,
+      "vs_cpu": {
+        "identical": false,
+        "relative_l2": 0.0003438084853384104,
+        "max_abs": 0.0028285980224609375,
+        "same_top_token": true,
+        "characters_generated": 100
+      }
+    }
+  },
+  "torch": "2.9.1",
+  "failures": {
+    "unflow": "MPS: Unsupported Border padding mode"
+  },
+  "pre_fix_013": {
+    "wheel_sha256": "62cea226139a82e18e5dbebfe2fd8ac1ee91ca3dac75115c07965d98b2910f54",
+    "placement": "source",
+    "unflow": "MPS: Unsupported Border padding mode"
+  }
+}

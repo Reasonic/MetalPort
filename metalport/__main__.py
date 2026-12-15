@@ -17,6 +17,10 @@ def main(argv=None):
         cmd.add_argument("--strict", action="store_true", help="Fail on unresolved findings or zero scanned files")
     cmd = commands.add_parser("run", help="Execute a trusted inference script with in-memory CUDA compatibility")
     cmd.add_argument("--device", choices=("mps","cpu"), default="mps")
+    cmd.add_argument("--placement", choices=("dynamic","source"), default="dynamic",
+                     help="Intercept all PyTorch operations or only placement sites in project source")
+    cmd.add_argument("--tune-metal", action="store_true",
+                     help="Test optional Metal kernels for accuracy and latency per input signature")
     cmd.add_argument("--root", help="Project import root (default is the script directory)")
     cmd.add_argument("--report", type=Path, help="Create a JSON record of routes and calls")
     cmd.add_argument("path")
@@ -28,7 +32,8 @@ def main(argv=None):
         if args.report and args.report.exists():
             p.error("Choose a new --report file")
         try:
-            record = run_script(args.path, args.arguments, args.device, args.root)
+            record = run_script(args.path, args.arguments, args.device, args.root,
+                                placement=args.placement, tune_metal=args.tune_metal)
             if args.report:
                 with args.report.open("x", encoding="utf-8") as output:
                     json.dump(record, output, indent=2)

@@ -1,0 +1,64 @@
+{
+  "classify": {
+    "relative_l2": 2.6365019039076287e-06,
+    "task_pass": true,
+    "passed": true,
+    "policy": "layout"
+  },
+  "objects": {
+    "relative_l2": 0.0008116255048662424,
+    "task_pass": true,
+    "passed": true,
+    "policy": "linear16"
+  },
+  "depth": {
+    "relative_l2": 0.00045663490891456604,
+    "task_pass": true,
+    "passed": true,
+    "policy": "linear16"
+  },
+  "seg": {
+    "relative_l2": 0.00042979614227078855,
+    "task_pass": true,
+    "passed": true,
+    "policy": "half"
+  },
+  "minilm": {
+    "relative_l2": 0.001118898275308311,
+    "task_pass": true,
+    "passed": true,
+    "policy": "half"
+  },
+  "siglip": {
+    "relative_l2": 0.0006870820070616901,
+    "task_pass": true,
+    "passed": true,
+    "policy": "half_layout"
+  },
+  "wav": {
+    "relative_l2": 0.00028893217677250504,
+    "task_pass": true,
+    "passed": true,
+    "policy": "conv16"
+  },
+  "whisper": {
+    "passed": true,
+    "exact": true,
+    "policy": "mps"
+  },
+  "qwen": {
+    "passed": true,
+    "exact": true,
+    "prefill_16": {
+      "relative_l2": 0.0016320947324857116,
+      "task_pass": true,
+      "passed": true
+    },
+    "prefill_8": {
+      "relative_l2": 0.01629488728940487,
+      "task_pass": true,
+      "passed": true
+    },
+    "policy": "mlx8"
+  }
+}

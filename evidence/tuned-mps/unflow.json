@@ -1,0 +1,150 @@
+{
+  "device": "mps",
+  "calls": {
+    "hub_load": 1,
+    "tensor.cuda": 146,
+    "cost_volume/metal": 1,
+    "grid_sample/border": 2
+  },
+  "files": {
+    "run.py": [
+      {
+        "line": 51,
+        "kind": "device",
+        "action": "Redirect Tensor/Module.cuda on device 0"
+      },
+      {
+        "line": 56,
+        "kind": "runtime",
+        "action": "torch.nn.functional.grid_sample"
+      },
+      {
+        "line": 287,
+        "kind": "runtime",
+        "action": "torch.hub.load_state_dict_from_url"
+      },
+      {
+        "line": 320,
+        "kind": "device",
+        "action": "Redirect Tensor/Module.cuda on device 0"
+      },
+      {
+        "line": 332,
+        "kind": "device",
+        "action": "Redirect Tensor/Module.cuda on device 0"
+      },
+      {
+        "line": 333,
+        "kind": "device",
+        "action": "Redirect Tensor/Module.cuda on device 0"
+      }
+    ],
+    "correlation/correlation.py": [
+      {
+        "line": 1,
+        "kind": "adapter",
+        "action": "CuPy -> dilated radius-10 correlation"
+      }
+    ]
+  },
+  "placement": "source",
+  "kernel_trials": [
+    {
+      "op": "cost_volume",
+      "signature": [
+        [
+          "mps:0",
+          "torch.float32",
+          [
+            1,
+            256,
+            48,
+            160
+          ],
+          [
+            1966080,
+            7680,
+            160,
+            1
+          ],
+          false
+        ],
+        [
+          "mps:0",
+          "torch.float32",
+          [
+            1,
+            256,
+            48,
+            160
+          ],
+          [
+            1966080,
+            7680,
+            160,
+            1
+          ],
+          false
+        ],
+        10,
+        1,
+        2
+      ],
+      "reference": "shifted",
+      "candidate": "metal",
+      "trial": {
+        "selected": "metal",
+        "reference": "shifted",
+        "results": {
+          "shifted": {
+            "errors": [],
+            "warm_ms": [
+              [
+                168.65400038659573,
+                168.5095839202404,
+                168.50487515330315,
+                168.4620836749673,
+                168.22495870292187,
+                168.47779043018818
+              ]
+            ],
+            "medians_ms": [
+              168.49133279174566
+            ],
+            "total_ms": 168.49133279174566,
+            "speedup": 1.0
+          },
+          "metal": {
+            "errors": [
+              {
+                "max_abs": 1.1175870895385742e-08,
+                "relative_l2": 2.599205502304718e-07
+              }
+            ],
+            "warm_ms": [
+              [
+                28.004957363009453,
+                27.831791900098324,
+                28.32716703414917,
+                28.139707632362843,
+                28.182457201182842,
+                28.23649998754263
+              ]
+            ],
+            "medians_ms": [
+              28.161082416772842
+            ],
+            "total_ms": 28.161082416772842,
+            "speedup": 5.983127008335149
+          }
+        },
+        "limits": {
+          "max_abs": 2e-05,
+          "max_relative_l2": 1e-05,
+          "min_speedup": 1.05
+        }
+      },
+      "selected": "metal"
+    }
+  ]
+}

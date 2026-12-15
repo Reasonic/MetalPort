@@ -24,6 +24,53 @@ EXPECTED = dict(pwc=("cost_volume/shifted",5), liteflownet=("cost_volume/shifted
                 unflow=("cost_volume/shifted",1), sepconv=("adaptive_separable/tiled",2),
                 hed=("tensor.cuda",39), nano=("load",1))
 
+# Run inside the isolated wheel process. Check real module boundaries even
+# when a CLI reports the requested device or an adapter takes a different path.
+MPS_PROBE = """
+import collections, json, os, runpy, sys, torch
+assert os.environ["PYTORCH_ENABLE_MPS_FALLBACK"] == "0"
+assert torch.backends.mps.is_available()
+seen = collections.Counter()
+logits = []
+def observe(module, inputs, output):
+    if type(module).__name__ == "GPT" and not logits:
+        assert output[0].device.type == "mps"
+        logits.extend(output[0][0,-1].detach().float().cpu().tolist())
+    if not isinstance(module, (torch.nn.Conv2d, torch.nn.ConvTranspose2d,
+                               torch.nn.Linear, torch.nn.Embedding)):
+        return
+    x = inputs[0]
+    devices = [t.device.type for t in (x, module.weight, output)]
+    if devices != ["mps"] * 3:
+        raise RuntimeError((type(module).__name__, devices))
+    seen[type(module).__name__ + "/" + str(output.dtype)] += 1
+path = sys.argv.pop(1)
+handle = torch.nn.modules.module.register_module_forward_hook(observe)
+try:
+    runpy.run_module("metalport", run_name="__main__", alter_sys=True)
+finally:
+    handle.remove()
+torch.mps.synchronize()
+assert seen
+with open(path, "x") as stream:
+    json.dump(dict(mps_input_weight_output=dict(seen), implicit_fallback=False, first_logits=logits,
+                   synchronized=True, live_driver_bytes=torch.mps.driver_allocated_memory()), stream)
+"""
+
+CPU_LOGITS = """
+import json, runpy, sys, torch
+path = sys.argv.pop(1)
+sys.argv.pop(0)
+first = []
+def observe(module, inputs, output):
+    if type(module).__name__ == "GPT" and not first:
+        first.extend(output[0][0,-1].detach().float().cpu().tolist())
+torch.nn.modules.module.register_module_forward_hook(observe)
+runpy.run_path(sys.argv[0], run_name="__main__")
+with open(path,"x") as stream:
+    json.dump(first, stream)
+"""
+
 
 def digest(path):
     with path.open("rb") as f:
@@ -113,12 +160,15 @@ def main():
     p.add_argument("--wheel",type=Path,required=True)
     p.add_argument("--previous",type=Path,help="Optionally reproduce the 0.11 CPU controls")
     p.add_argument("--device",choices=["cpu","mps"],default="cpu")
+    p.add_argument("--placement",choices=["dynamic","source"],default="dynamic")
+    p.add_argument("--tune-metal",action="store_true")
     p.add_argument("--out",type=Path,required=True,help="New directory for outputs and reports")
     p.add_argument("--models",nargs="+",choices=MODELS,default=MODELS)
     args = p.parse_args()
     out = args.out.resolve()
     out.mkdir(parents=True)
-    summary = dict(device=args.device, python=sys.version.split()[0], wheel_sha256=digest(args.wheel),
+    summary = dict(device=args.device, placement=args.placement, tune_metal=args.tune_metal,
+                   python=sys.version.split()[0], wheel_sha256=digest(args.wheel),
                    lock_sha256=digest(ROOT/"real.lock.json"),models={})
     if args.previous:
         summary["previous_sha256"] = digest(args.previous)
@@ -149,7 +199,8 @@ def main():
             if name=="nano":
                 invoke(cwd,"data/shakespeare_char/prepare.py")
                 task = ["sample.py","--seed=108","--num_samples=1","--max_new_tokens=100","--start=KING"]
-                reference = invoke(cwd,*task,"--device=cpu").stdout
+                control = ["-c",CPU_LOGITS,root/"cpu-logits.json"] if args.device=="mps" else []
+                reference = invoke(cwd,*control,*task,"--device=cpu").stdout
                 dest = out/"nano.txt"
             else:
                 dest = out/(name+(".flo" if name in FLOW else ".png"))
@@ -174,12 +225,35 @@ def main():
             plan = json.loads(invoke(cwd,"-m","metalport","prepare",".","--json").stdout)
             record["review_items"] = [f for f in plan["findings"] if f["kind"]=="review"]
             report = out/(name+".json")
-            r = invoke(cwd,"-m","metalport","run","--device",args.device,"--report",report,*task)
+            flags = []
+            if args.placement != "dynamic":
+                flags.extend(["--placement",args.placement])
+            if args.tune_metal:
+                flags.append("--tune-metal")
+            probe = out/(name+"-placement.json")
+            entry = ["-c",MPS_PROBE,probe] if args.device == "mps" else ["-m","metalport"]
+            r = invoke(cwd,*entry,"run","--device",args.device,*flags,"--report",report,*task)
+            if args.device == "mps":
+                record["placement_check"] = json.loads(probe.read_text())
+                assert record["placement_check"]["live_driver_bytes"] > 0
+                logits = record["placement_check"].pop("first_logits")
+                if name=="nano":
+                    cpu = np.array(json.loads((root/"cpu-logits.json").read_text()))
+                    gpu = np.array(logits)
+                    assert cpu.shape==gpu.shape and gpu.size and np.isfinite(gpu).all()
+                    relative = float(np.linalg.norm(cpu-gpu)/np.linalg.norm(cpu))
+                    record["first_logits"] = dict(relative_l2=relative, max_abs=float(np.abs(cpu-gpu).max()),
+                                                   same_top_token=bool(cpu.argmax()==gpu.argmax()))
+                    assert relative < 0.01 and cpu.argmax()==gpu.argmax()
             stats = json.loads(report.read_text())
             assert stats["device"] == args.device
             calls = record["calls"] = stats["calls"]
             key,n = EXPECTED[name]
-            assert calls[key] == n
+            if args.tune_metal and name in (*FLOW,"sepconv"):
+                assert calls.get(key,0)+calls.get(key.split("/")[0]+"/metal",0) == n
+                assert stats["kernel_trials"]
+            else:
+                assert calls[key] == n
             if name=="nano":
                 assert calls["autocast/"+args.device]==1 and "Disabling" not in r.stderr
             else:

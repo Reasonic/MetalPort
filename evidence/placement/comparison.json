@@ -1,0 +1,91 @@
+{
+  "device": "cpu",
+  "model": "nanoGPT",
+  "warm_groups_per_path": 96,
+  "latency": {
+    "1": {
+      "native": {
+        "median_ms": 0.8075494999999999,
+        "median_paired_overhead_percent": 0.0
+      },
+      "previous": {
+        "median_ms": 0.958471375,
+        "median_paired_overhead_percent": 18.515928265389103
+      },
+      "dynamic": {
+        "median_ms": 0.9265000624999999,
+        "median_paired_overhead_percent": 15.828316001657218
+      },
+      "source": {
+        "median_ms": 0.8038385625,
+        "median_paired_overhead_percent": 0.19769144769470337
+      }
+    },
+    "128": {
+      "native": {
+        "median_ms": 8.4727395,
+        "median_paired_overhead_percent": 0.0
+      },
+      "previous": {
+        "median_ms": 8.728197999999999,
+        "median_paired_overhead_percent": 2.888764132758892
+      },
+      "dynamic": {
+        "median_ms": 8.74152075,
+        "median_paired_overhead_percent": 2.532854249810468
+      },
+      "source": {
+        "median_ms": 8.40122925,
+        "median_paired_overhead_percent": 0.4277382911368033
+      }
+    },
+    "256": {
+      "native": {
+        "median_ms": 15.856625000000001,
+        "median_paired_overhead_percent": 0.0
+      },
+      "previous": {
+        "median_ms": 16.3559165,
+        "median_paired_overhead_percent": 1.358380991044461
+      },
+      "dynamic": {
+        "median_ms": 16.488521,
+        "median_paired_overhead_percent": 1.3885420420390648
+      },
+      "source": {
+        "median_ms": 15.9940835,
+        "median_paired_overhead_percent": -1.0388166902479012
+      }
+    }
+  },
+  "demos": {
+    "pwc": {
+      "source": "4ed3b733b84369a785baa943ddc5a7952857a4e6b1f995ae2751baa5cc2412a4",
+      "dynamic": "4ed3b733b84369a785baa943ddc5a7952857a4e6b1f995ae2751baa5cc2412a4"
+    },
+    "liteflownet": {
+      "source": "7799b0a41ab8f600648b62967bf2e41f1fc710de30c58db08f104872d052691c",
+      "dynamic": "7799b0a41ab8f600648b62967bf2e41f1fc710de30c58db08f104872d052691c"
+    },
+    "unflow": {
+      "source": "d64185677600b02330dac745b38fefa36185f6674e90f930d3a6a76dce244b51",
+      "dynamic": "d64185677600b02330dac745b38fefa36185f6674e90f930d3a6a76dce244b51"
+    },
+    "sepconv": {
+      "source": "0628e0f7b81ff52511340d3dd841460292b6091f7b3f9c05fffb7d8af114782f",
+      "dynamic": "0628e0f7b81ff52511340d3dd841460292b6091f7b3f9c05fffb7d8af114782f"
+    },
+    "hed": {
+      "source": "1d7c3881f1b7c181f10e10b9d223f8e5f924e1c033ca0800d9125df5c510bbf6",
+      "dynamic": "1d7c3881f1b7c181f10e10b9d223f8e5f924e1c033ca0800d9125df5c510bbf6"
+    },
+    "nano": {
+      "source": "a02dbd5e10f58479eb350c2703397ac5e15b76c0c5250ac8b02eab22cbe8b0a6",
+      "dynamic": "a02dbd5e10f58479eb350c2703397ac5e15b76c0c5250ac8b02eab22cbe8b0a6"
+    }
+  },
+  "wheel_sha256": "8d0948ee63c3f17aaca2808637e792de4ab9233d0b2f947f22cbecc41582f64e",
+  "reference_sha256": "e9617b76db5feb2466471e11e6cb5a0559ee7db57096afd67b253c3fef650022",
+  "original_timing_build": "62cea226139a82e18e5dbebfe2fd8ac1ee91ca3dac75115c07965d98b2910f54",
+  "note": "CPU placement timing preceded the MPS border fix. Six CPU output hashes were rechecked in both modes on the final wheel."
+}

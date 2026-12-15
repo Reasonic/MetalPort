@@ -21,7 +21,14 @@ def build(source_only=False):
     (ROOT/".cache").mkdir(exist_ok=True)
     sources = [p for p in (ROOT/"metalport").iterdir() if p.suffix in {".py",".metal",".cu"}]
     extras = ["pyproject.toml","LICENSE","validate_compat.py","validate_real.py","real.lock.json",
-              "REAL_MODELS.md","evidence/real-cpu/results.json",
+              "REAL_MODELS.md","evidence/real-cpu/results.json","SPEED.md",
+              "compare_real.py","evidence/kernel-checks.json","evidence/performance/gpu-accuracy.json",
+              "evidence/performance/v012-mps.json","evidence/dynamic-mps/results.json",
+              "evidence/tuned-mps/results.json","evidence/tuned-mps/sepconv.json",
+              "evidence/tuned-mps/pwc.json","evidence/tuned-mps/liteflownet.json",
+              "evidence/tuned-mps/unflow.json",
+              "tests/test_speed.py","benchmark_placement.py","validate_metal_candidates.py",
+              "evidence/placement/run-1.json","evidence/placement/run-2.json","evidence/placement/run-3.json",
               "tests/test_motion.py","examples/compat/network.py",
               "examples/compat/inference.py","tests/test_compat.py","tests/test_framework.py",
               "evidence/compat-smoke.json","evidence/compat-ngpt.json"]

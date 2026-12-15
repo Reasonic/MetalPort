@@ -1,0 +1,81 @@
+{
+  "text": "The sun is setting behind the lighthouse. Waves break against the rocks below.",
+  "seed": 42,
+  "rate": 16000,
+  "duration_s": 5.024,
+  "policies": {
+    "cpu": {
+      "first_ms": 523.3692498877645,
+      "warm_ms": [
+        486.7495000362396,
+        490.9577500075102,
+        488.1354160606861,
+        482.4711252003908,
+        480.9552924707532
+      ],
+      "median_ms": 486.7495000362396,
+      "checks": [
+        {
+          "relative_l2": 0.0,
+          "task_pass": true,
+          "passed": true
+        },
+        {
+          "relative_l2": 0.0,
+          "task_pass": true,
+          "passed": true
+        }
+      ],
+      "passed": true
+    },
+    "mps": {
+      "first_ms": 699.047040194273,
+      "warm_ms": [
+        149.87291768193245,
+        145.9836671128869,
+        148.00358284264803,
+        148.2039587572217,
+        147.80070912092924
+      ],
+      "median_ms": 148.00358284264803,
+      "checks": [
+        {
+          "relative_l2": 4.640715360437753e-06,
+          "task_pass": true,
+          "passed": true
+        },
+        {
+          "relative_l2": 2.3711195353826042e-06,
+          "task_pass": true,
+          "passed": true
+        }
+      ],
+      "passed": true
+    },
+    "half": {
+      "first_ms": 4870.167791843414,
+      "warm_ms": [
+        96.0555411875248,
+        95.15475016087294,
+        94.7360834106803,
+        94.6309994906187,
+        94.44658365100622
+      ],
+      "median_ms": 94.7360834106803,
+      "checks": [
+        {
+          "relative_l2": 0.0021892788354307413,
+          "task_pass": true,
+          "passed": true
+        },
+        {
+          "relative_l2": 0.0014402511296793818,
+          "task_pass": true,
+          "passed": true
+        }
+      ],
+      "passed": true
+    }
+  },
+  "selected": "half"
+}

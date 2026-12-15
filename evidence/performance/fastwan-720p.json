@@ -1,0 +1,91 @@
+{
+  "model": "FastVideo/FastWan2.1-T2V-1.3B-Diffusers",
+  "settings": {
+    "width": 1280,
+    "height": 720,
+    "fps": 16,
+    "frames": 160,
+    "seed": 108,
+    "steps": 3,
+    "decoder": "taew2_1",
+    "prompt": "A small sailboat with a vivid orange sail glides across a blue alpine lake, wind fills the sail, a narrow trail of ripples follows the boat, misty mountains in the distance, realistic wide shot, natural light, steady camera",
+    "head_chunk": 1
+  },
+  "generated_frames": 161,
+  "attention": "global dense",
+  "query_rows": 8192,
+  "tokens": 147600,
+  "torch": "2.9.1",
+  "mlx": "0.32.5",
+  "stages": {
+    "text": {
+      "seconds": 10.266230042092502,
+      "tensor_bytes": 777326336,
+      "driver_bytes": 1268465664,
+      "mlx_peak_bytes": 0,
+      "process_maxrss_bytes": 5157552128
+    },
+    "load": {
+      "seconds": 8.541756374761462,
+      "tensor_bytes": 66505984,
+      "driver_bytes": 3873652736,
+      "mlx_peak_bytes": 2787993600,
+      "process_maxrss_bytes": 5157552128
+    },
+    "1000": {
+      "seconds": 457.5388467917219,
+      "tensor_bytes": 1640437248,
+      "driver_bytes": 7930675200,
+      "mlx_peak_bytes": 5246855216,
+      "process_maxrss_bytes": 5157552128
+    },
+    "757": {
+      "seconds": 451.7992502087727,
+      "tensor_bytes": 1186973184,
+      "driver_bytes": 10198564864,
+      "mlx_peak_bytes": 5245282352,
+      "process_maxrss_bytes": 5157552128
+    },
+    "522": {
+      "seconds": 412.50500041712075,
+      "tensor_bytes": 1640437248,
+      "driver_bytes": 10148233216,
+      "mlx_peak_bytes": 5245282352,
+      "process_maxrss_bytes": 5157552128
+    },
+    "decode": {
+      "seconds": 13.946006875485182,
+      "tensor_bytes": 37785600,
+      "driver_bytes": 3742007296,
+      "mlx_peak_bytes": 1826565966,
+      "process_maxrss_bytes": 5157552128
+    },
+    "export": {
+      "seconds": 2.2923554172739387,
+      "tensor_bytes": 37785600,
+      "driver_bytes": 1887272960,
+      "mlx_peak_bytes": 0,
+      "process_maxrss_bytes": 5157552128
+    }
+  },
+  "resumes": 0,
+  "invocation_seconds": 1358.3024442084134,
+  "invocation_with_imports_seconds": 1361.7621665000916,
+  "denoise_seconds": 1321.8430974176154,
+  "total_seconds": 1358.3024442084134,
+  "encoded": {
+    "sha256": "2b53b8c8791cde955e89fc7d1157f0eb4fd6eaf86eee47e3c37ca19b779e6f45",
+    "frames": 160,
+    "duration_s": 10.0,
+    "distinct": 160,
+    "min_spatial_std": 46.608764762241414,
+    "resolution": [
+      1280,
+      720
+    ],
+    "fps": 16.0,
+    "mean_delta": 3.3681075115012815,
+    "min_delta": 2.6418406394675924,
+    "first_to_last": 22.482532552083335
+  }
+}

@@ -62,15 +62,30 @@ class Paired(unittest.TestCase):
 
     def test_paired_report_gates(self):
         import race_tripo as race
-        import json
-        saved=json.loads((race.ROOT/"evidence/paired_mps.json").read_text())
-        self.assertEqual(saved["protocol"],race.protocol())
-        self.assertEqual(saved["median_ms"],paired.summarize(saved["protocol"],saved["rows"]))
-        # In-memory duplicate for comparator tests, never persisted as a measurement.
+        # A local benchmark is tied to a source digest and is not distributed.
+        # Build deterministic unit-test inputs without persisting fake timings.
+        protocol = race.protocol()
+        mask = race.encode_array(race.np.ones(race.SIZE**3//8,dtype=race.np.uint8))
+        rgb = race.encode_array(race.np.zeros(16**3*3,dtype="<f4"))
+        def row(mode):
+            calls = {"flash_attn_func/sdpa":32}
+            if mode=="fused_mixed":
+                calls["triplane_project/separable"] = 1
+            sample = dict(encoder=1.,density=2.,mesh_color=3.,total=6.)
+            return dict(calls=calls, samples=[sample.copy() for _ in range(protocol["repeats"])],
+                        quality=dict(mode=mode,occupancy=mask,rgb=rgb,components=1,faces=12))
+        rows = {case:{mode:row(mode) for mode in race.MODES} for case in race.INPUTS}
+        saved = dict(host=dict(backend="mps",torch=protocol["torch"],gpu="test fixture"),
+                     protocol=protocol,rows=rows)
+        self.assertEqual(paired.summarize(protocol,rows)["horse"]["direct_fp32"]["total"],6.)
         other=copy.deepcopy(saved)
         with self.assertRaises(ValueError):
             race.compare(saved,other)
         other["host"].update(backend="cuda",gpu="test fixture")
+        stale=copy.deepcopy(saved)
+        stale["protocol"]["source"]="older build"
+        with self.assertRaisesRegex(ValueError,"same runner"):
+            race.compare(stale,other)
         result=race.compare(saved,other)
         self.assertEqual(result["ratios"]["fused_mixed"]["candidate_speedup"],1.)
         other["rows"]["horse"]["direct_fp32"]["quality"]["occupancy"]=race.encode_array(

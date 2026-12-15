@@ -1,8 +1,10 @@
-# MetalPort 0.12 · Automatic PyTorch inference on Apple silicon
+# MetalPort 0.13 · Automatic PyTorch inference on Apple silicon
 
 MetalPort redirects common single-GPU CUDA device requests and selected imports in trusted Python inference scripts. It uses local rules and PyTorch. Execution requires no LLM, API key, conversion service or Internet connection once the needed packages and weights are present.
 
 Read the [six-model validation report](REAL_MODELS.md) for tested versions and limitations.
+
+See [placement and Metal tuning](SPEED.md) for the optional lower-overhead source mode and per-shape kernel trials. Both are opt-in.
 
 ## Try the included example
 
@@ -58,6 +60,7 @@ To route dependency imports and recognized runtime calls in local source modules
 | Direct `torch.cuda.synchronize()` and `empty_cache()` | Call MPS equivalents or finish immediately on CPU. |
 | Torch Hub URL loaders and model zoo aliases | Apply the same checkpoint mapping while preserving loader options. |
 | CUDA seeds and autocast contexts | Seed the selected device and route FP16 or BF16 autocast scopes. Availability probes retain PyTorch behavior. |
+| Local `torch.nn.functional.grid_sample` calls | For 2D bilinear border sampling with `align_corners=True`, clamp normalized coordinates to the outer pixel centers on MPS. Other modes use PyTorch directly. |
 | Recognized local CuPy modules | Replace four reviewed extensions with correlation and adaptive separable convolution in FP32. See the [registry](metalport/extensions.py). |
 | FlashAttention function and packed QKV imports | Dense BTHD inference through PyTorch SDPA. Restrictions include equal heads, no local windows, no dropout and no ragged sequences. |
 | Mamba selective scan imports | Supported grouped FP32 subset, with CPU reference or Metal implementation. |
@@ -71,8 +74,9 @@ Source rules support explicit imports of known symbols. The authoritative list i
 python -m unittest discover -s tests -p 'test_compat.py'
 python -m unittest discover -s tests -p 'test_framework.py'
 python -m unittest discover -s tests -p 'test_motion.py'
+python -m unittest discover -s tests -p 'test_speed.py'
 ```
 
-The [example report](evidence/compat-smoke.json) shows an unchanged two-file script using SDPA. The [nGPT check](evidence/compat-ngpt.json) uses the unedited NVIDIA model definition with a small random configuration, FP32 outer layers and BF16 attention inputs. The final logits had 0.0172% relative L2 error versus an explicit CPU attention reference and the same top token. This checks wiring and one numerical example. The new runner has been exercised on CPU. MPS validation of this release remains pending.
+The [example report](evidence/compat-smoke.json) shows an unchanged two-file script using SDPA. The [nGPT check](evidence/compat-ngpt.json) uses the unedited NVIDIA model definition with a small random configuration, FP32 outer layers and BF16 attention inputs. The final logits had 0.0172% relative L2 error versus an explicit CPU attention reference and the same top token. This checks wiring and one numerical example. The [six pretrained projects](REAL_MODELS.md) also passed on MPS with dynamic placement and with tuned source placement.
 
 To repeat that optional check, place the [pinned nGPT model file](https://github.com/NVIDIA/ngpt/blob/ed19eb232380d41a9d71024b58d2403937d8f2c9/model.py) at `.cache/sources/ngpt.py`, install NumPy, then run `python validate_compat.py`. The check verifies its SHA-256 before import. The source bundle omits third-party models, weights, caches and generated media.

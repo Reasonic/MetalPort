@@ -1,0 +1,272 @@
+{
+  "fused": true,
+  "torch": "2.9.1",
+  "transformers": "4.57.3",
+  "macOS": "26.6.2",
+  "checkpoint": "429e2c6b22a0923967459de24d67f05962b235f79cde6b032aa7ed2ffcd970ee",
+  "fallback": "0",
+  "resolution": 256,
+  "chunk": 262144,
+  "samples": {
+    "horse": {
+      "fp32_vs_cpu": {
+        "scene": {
+          "relative_l2": 1.2313970501054428e-06,
+          "max_abs": 0.006103515625,
+          "mae": 0.0003469043003860861
+        },
+        "field": {
+          "relative_l2": 6.978227247600444e-06,
+          "max_abs": 6.070733070373535e-05,
+          "mae": 4.293176658620723e-08,
+          "iou": 1.0
+        },
+        "color": {
+          "relative_l2": 1.2238330100444728e-06,
+          "max_abs": 7.152557373046875e-05,
+          "mae": 3.260230130308628e-07
+        }
+      },
+      "fast_vs_cpu": {
+        "scene": {
+          "relative_l2": 0.0008134405943565071,
+          "max_abs": 3.694091796875,
+          "mae": 0.22424626350402832
+        },
+        "field": {
+          "relative_l2": 0.0022729772608727217,
+          "max_abs": 0.02520233392715454,
+          "mae": 1.410979893989861e-05,
+          "iou": 1.0
+        },
+        "color": {
+          "relative_l2": 0.0005748989060521126,
+          "max_abs": 0.029451221227645874,
+          "mae": 0.00020422182569745928
+        }
+      },
+      "direct": {
+        "seconds": [
+          {
+            "encoder": 1.770526665262878,
+            "density": 2.514813417568803,
+            "surface_color": 0.029215166345238686,
+            "total": 4.3145552491769195
+          },
+          {
+            "encoder": 1.7705712914466858,
+            "density": 2.5210491670295596,
+            "surface_color": 0.018086915835738182,
+            "total": 4.309707374311984
+          },
+          {
+            "encoder": 1.766596334055066,
+            "density": 2.524735040962696,
+            "surface_color": 0.018667000345885754,
+            "total": 4.309998375363648
+          }
+        ],
+        "geometry": {
+          "mean_nearest": 0.0,
+          "p95_nearest": 0.0,
+          "max_nearest": 0.0,
+          "vertices": 45006,
+          "faces": 89992,
+          "watertight": true,
+          "outward_volume": true,
+          "components": 6
+        },
+        "density_vs_direct": {
+          "relative_l2": 0.0,
+          "max_abs": 0.0,
+          "mae": 0.0,
+          "iou": 1.0
+        },
+        "median_s": {
+          "encoder": 1.770526665262878,
+          "density": 2.5210491670295596,
+          "surface_color": 0.018667000345885754,
+          "total": 4.309998375363648
+        }
+      },
+      "fast": {
+        "seconds": [
+          {
+            "encoder": 0.8398859594017267,
+            "density": 0.5798264155164361,
+            "surface_color": 0.01940187532454729,
+            "total": 1.4391142502427101
+          },
+          {
+            "encoder": 0.8384115006774664,
+            "density": 0.5828474164009094,
+            "surface_color": 0.013346041552722454,
+            "total": 1.4346049586310983
+          },
+          {
+            "encoder": 0.8455026242882013,
+            "density": 0.5771382097154856,
+            "surface_color": 0.013566874898970127,
+            "total": 1.436207708902657
+          }
+        ],
+        "geometry": {
+          "mean_nearest": 8.731431901328718e-05,
+          "p95_nearest": 0.0002821981906890869,
+          "max_nearest": 0.003400798847216938,
+          "vertices": 44954,
+          "faces": 89892,
+          "watertight": true,
+          "outward_volume": true,
+          "components": 5
+        },
+        "density_vs_direct": {
+          "relative_l2": 0.0021523868199437857,
+          "max_abs": 0.037888675928115845,
+          "mae": 1.4451191418629605e-05,
+          "iou": 0.9990302920341492
+        },
+        "median_s": {
+          "encoder": 0.8398859594017267,
+          "density": 0.5798264155164361,
+          "surface_color": 0.013566874898970127,
+          "total": 1.436207708902657
+        }
+      },
+      "calls": {
+        "flash_attn_func/sdpa": 192,
+        "triplane_project/separable": 3
+      }
+    },
+    "hamburger": {
+      "fp32_vs_cpu": {
+        "scene": {
+          "relative_l2": 1.5346041664088261e-06,
+          "max_abs": 0.012451171875,
+          "mae": 0.00044258564594201744
+        },
+        "field": {
+          "relative_l2": 4.332568551035365e-06,
+          "max_abs": 5.245208740234375e-05,
+          "mae": 2.9339888740764763e-08,
+          "iou": 1.0
+        },
+        "color": {
+          "relative_l2": 2.533733777454472e-06,
+          "max_abs": 5.094707012176514e-05,
+          "mae": 5.962860427644046e-07
+        }
+      },
+      "fast_vs_cpu": {
+        "scene": {
+          "relative_l2": 0.0008989203488454223,
+          "max_abs": 8.3062744140625,
+          "mae": 0.2868064045906067
+        },
+        "field": {
+          "relative_l2": 0.0011848349822685122,
+          "max_abs": 0.017090514302253723,
+          "mae": 8.835394510242622e-06,
+          "iou": 0.9992260336875916
+        },
+        "color": {
+          "relative_l2": 0.0011777145555242896,
+          "max_abs": 0.01688024401664734,
+          "mae": 0.00030827513546682894
+        }
+      },
+      "direct": {
+        "seconds": [
+          {
+            "encoder": 1.7706153327599168,
+            "density": 2.5125193744897842,
+            "surface_color": 0.026176667772233486,
+            "total": 4.3093113750219345
+          },
+          {
+            "encoder": 1.7722346670925617,
+            "density": 2.5268564578145742,
+            "surface_color": 0.01988887507468462,
+            "total": 4.318979999981821
+          },
+          {
+            "encoder": 1.773282208479941,
+            "density": 2.5233887499198318,
+            "surface_color": 0.019952042028307915,
+            "total": 4.316623000428081
+          }
+        ],
+        "geometry": {
+          "mean_nearest": 0.0,
+          "p95_nearest": 0.0,
+          "max_nearest": 0.0,
+          "vertices": 55412,
+          "faces": 110796,
+          "watertight": true,
+          "outward_volume": true,
+          "components": 7
+        },
+        "density_vs_direct": {
+          "relative_l2": 0.0,
+          "max_abs": 0.0,
+          "mae": 0.0,
+          "iou": 1.0
+        },
+        "median_s": {
+          "encoder": 1.7722346670925617,
+          "density": 2.5233887499198318,
+          "surface_color": 0.019952042028307915,
+          "total": 4.316623000428081
+        }
+      },
+      "fast": {
+        "seconds": [
+          {
+            "encoder": 0.839971374720335,
+            "density": 0.5758517505601048,
+            "surface_color": 0.020282916724681854,
+            "total": 1.4361060420051217
+          },
+          {
+            "encoder": 0.8413981245830655,
+            "density": 0.5831725420430303,
+            "surface_color": 0.014367500320076942,
+            "total": 1.4389381669461727
+          },
+          {
+            "encoder": 0.8410604996606708,
+            "density": 0.5737657500430942,
+            "surface_color": 0.014267459511756897,
+            "total": 1.4290937092155218
+          }
+        ],
+        "geometry": {
+          "mean_nearest": 4.229617165356225e-05,
+          "p95_nearest": 0.00014501747937174453,
+          "max_nearest": 0.003340514607958919,
+          "vertices": 55398,
+          "faces": 110768,
+          "watertight": true,
+          "outward_volume": true,
+          "components": 7
+        },
+        "density_vs_direct": {
+          "relative_l2": 0.0010861977934837341,
+          "max_abs": 0.018188893795013428,
+          "mae": 8.770201020524837e-06,
+          "iou": 0.9995927214622498
+        },
+        "median_s": {
+          "encoder": 0.8410604996606708,
+          "density": 0.5758517505601048,
+          "surface_color": 0.014367500320076942,
+          "total": 1.4361060420051217
+        }
+      },
+      "calls": {
+        "flash_attn_func/sdpa": 192,
+        "triplane_project/separable": 3
+      }
+    }
+  }
+}

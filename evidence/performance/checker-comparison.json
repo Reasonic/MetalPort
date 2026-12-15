@@ -1,0 +1,91 @@
+{
+  "metalport": "a5d56ae4aaa934093e9572aa28f9c7787e753b74",
+  "mpsify": "3514a37cbecaf533e663fd4926306c1afc80ebc5",
+  "files": {
+    "examples/compat/network.py": {
+      "doctor_status": 1,
+      "review_count": 0,
+      "routes": [
+        "flash_attn -> metalport.attention"
+      ]
+    },
+    "examples/compat/inference.py": {
+      "doctor_status": 0,
+      "review_count": 0,
+      "routes": []
+    },
+    "pwc/run.py": {
+      "doctor_status": 0,
+      "review_count": 1,
+      "routes": []
+    },
+    "pwc/correlation/correlation.py": {
+      "doctor_status": 0,
+      "review_count": 0,
+      "routes": [
+        "CuPy -> radius-4 correlation"
+      ]
+    },
+    "liteflownet/run.py": {
+      "doctor_status": 0,
+      "review_count": 1,
+      "routes": []
+    },
+    "liteflownet/correlation/correlation.py": {
+      "doctor_status": 0,
+      "review_count": 0,
+      "routes": [
+        "CuPy -> strided radius-3 correlation"
+      ]
+    },
+    "unflow/run.py": {
+      "doctor_status": 0,
+      "review_count": 1,
+      "routes": []
+    },
+    "unflow/correlation/correlation.py": {
+      "doctor_status": 0,
+      "review_count": 0,
+      "routes": [
+        "CuPy -> dilated radius-10 correlation"
+      ]
+    },
+    "hed/run.py": {
+      "doctor_status": 0,
+      "review_count": 0,
+      "routes": []
+    },
+    "sepconv/run.py": {
+      "doctor_status": 0,
+      "review_count": 0,
+      "routes": []
+    },
+    "sepconv/sepconv.py": {
+      "doctor_status": 0,
+      "review_count": 0,
+      "routes": [
+        "CuPy -> adaptive separable convolution"
+      ]
+    },
+    "nano/model.py": {
+      "doctor_status": 0,
+      "review_count": 0,
+      "routes": []
+    },
+    "nano/sample.py": {
+      "doctor_status": 0,
+      "review_count": 2,
+      "routes": []
+    },
+    "nano/configurator.py": {
+      "doctor_status": 0,
+      "review_count": 0,
+      "routes": []
+    },
+    "nano/data/shakespeare_char/prepare.py": {
+      "doctor_status": 0,
+      "review_count": 0,
+      "routes": []
+    }
+  }
+}

@@ -1,6 +1,6 @@
-# MetalPort 0.12 · Six unchanged upstream demos
+# MetalPort 0.13 · Six unchanged upstream demos
 
-These are offline CPU results on the M5 Mac with Python 3.13.9 and PyTorch 2.9.1. The [validation report](evidence/real-cpu/results.json) records the wheel hashes, call counts, static findings and output checks. All six demos loaded pretrained weights. Every upstream Python file matched its pinned SHA-256 after each run. The GPU validation pass is pending.
+These are offline CPU results on the M5 Mac with Python 3.13.9 and PyTorch 2.9.1. The [validation report](evidence/real-cpu/results.json) records the wheel hashes, call counts, static findings and output checks. All six demos loaded pretrained weights. Every upstream Python file matched its pinned SHA-256 after each run.
 
 | Original entry point | MetalPort 0.11 CPU | MetalPort 0.12 CPU |
 |---|---|---|
@@ -10,6 +10,23 @@ These are offline CPU results on the M5 Mac with Python 3.13.9 and PyTorch 2.9.1
 | [SepConv](https://github.com/sniklaus/pytorch-sepconv/blob/3d94cda8d971c28d43225c8383592703f968b27f/run.py) | Missing CuPy | 2 adaptive convolutions, 35.54 dB on Grove2 |
 | [HED](https://github.com/sniklaus/pytorch-hed/blob/eea18d23dd1f961d3166b67eac5956157aecff17/run.py) | Passed | Identical 480×320 PNG to 0.11 |
 | [nanoGPT](https://github.com/karpathy/nanoGPT/blob/3adf61e154c3fe3fca428ad6bc3818b27a3b8291/sample.py) | PyTorch disabled CUDA autocast | CPU FP16 autocast active. All 100 sampled characters match the project's native CPU path |
+
+## M5 GPU results
+
+The [v0.12 wheel](evidence/performance/v012-mps.json) ran five projects on MPS. UnFlow hit PyTorch 2.9.1's unsupported border padding in `grid_sample`. We reproduced it in the first v0.13 build. The [shared route](metalport/placement.py) now uses [normalized coordinate clamping](metalport/warp.py) for corner-aligned 2D bilinear sampling on MPS. It applies to matching calls in local source files. UnFlow exercised it twice.
+
+The rebuilt wheel passed **6 of 6** with [dynamic placement](evidence/dynamic-mps/results.json) and **6 of 6** with [source placement and tuning](evidence/tuned-mps/results.json). Both runs disabled implicit MPS fallback. Hooks checked the input, weight and output of every observed convolution, transposed convolution, embedding and linear layer. Each process synchronized MPS before exit. This covers model computation at those boundaries. It permits CPU preprocessing, explicit transfers and output encoding.
+
+| Project | Dynamic vs CPU | Tuned source vs CPU |
+|---|---:|---:|
+| PWC-Net mean endpoint difference, pixels | 0.00000946 | 0.00000945 |
+| LiteFlowNet mean endpoint difference, pixels | 0.00000725 | 0.00000720 |
+| UnFlow mean endpoint difference, pixels | 0.00009946 | 0.00010824 |
+| SepConv changed RGB values out of 921,600 | 7 | 13 |
+| HED changed pixels out of 153,600 | 2 | 2 |
+| nanoGPT first-step relative logit error vs native FP32 CPU | 0.0344% | 0.0344% |
+
+[Detailed differences](evidence/performance/gpu-accuracy.json) use the saved v0.12 CPU results for vision. Every changed image value differed by one level. Both SepConv outputs reached 35.54 dB against the real middle frame. Both GPU runs generated the same 100 characters and matched the CPU's top token on the shared prefix. MPS sampling produced a different continuation from CPU. The CPU control uses FP32 and a different random number generator. The five outputs produced on v0.12 MPS matched v0.13 dynamic byte for byte.
 
 ## What generalized
 
@@ -34,7 +51,11 @@ From the extracted source kit with the wheel in the current directory, use Pytho
 
 ```sh
 python -m pip install '.[validation]'
-python validate_real.py --fetch --device cpu --wheel metalport-0.12.0-py3-none-any.whl --out replay-cpu
+python validate_real.py --fetch --device cpu --wheel metalport-0.13.0-py3-none-any.whl --out replay-cpu
+python validate_real.py --device mps --wheel metalport-0.13.0-py3-none-any.whl --out replay-mps
+python validate_real.py --device mps --placement source --tune-metal --wheel metalport-0.13.0-py3-none-any.whl --out replay-tuned
+python compare_real.py replay-cpu replay-mps
+python compare_real.py replay-cpu replay-tuned
 ```
 
 The initial download is about 807 MB. Omit `--fetch` to require the local cache. Add `--previous path/to/metalport-0.11.0-py3-none-any.whl` to include the CPU controls. Select a subset with `--models pwc sepconv`. The staging step verifies the whole manifest even for a subset. On an idle Mac, use `--device mps` and a different output directory for the Metal pass. The runner disables implicit PyTorch MPS fallback. A script can still explicitly move tensors to CPU for output.

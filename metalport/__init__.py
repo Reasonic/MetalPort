@@ -1,10 +1,10 @@
 """PyTorch inference porting utilities. Inspection does not import PyTorch."""
 
 
-def enable(device="mps", *, root=None):
+def enable(device="mps", *, root=None, placement="dynamic", tune_metal=False):
     """Redirect CUDA placement in this thread. Pass a project root for new imports."""
     from .placement import Compatibility
-    return Compatibility(device, root)
+    return Compatibility(device, root, placement, tune_metal=tune_metal)
 
 
 def disable():

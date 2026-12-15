@@ -1,0 +1,153 @@
+{
+  "device": "mps",
+  "calls": {
+    "hub_load": 1,
+    "tensor.cuda": 96,
+    "adaptive_separable/metal": 2
+  },
+  "files": {
+    "run.py": [
+      {
+        "line": 103,
+        "kind": "runtime",
+        "action": "torch.hub.load_state_dict_from_url"
+      },
+      {
+        "line": 140,
+        "kind": "device",
+        "action": "Redirect Tensor/Module.cuda on device 0"
+      },
+      {
+        "line": 152,
+        "kind": "device",
+        "action": "Redirect Tensor/Module.cuda on device 0"
+      },
+      {
+        "line": 153,
+        "kind": "device",
+        "action": "Redirect Tensor/Module.cuda on device 0"
+      }
+    ],
+    "sepconv.py": [
+      {
+        "line": 1,
+        "kind": "adapter",
+        "action": "CuPy -> adaptive separable convolution"
+      }
+    ]
+  },
+  "placement": "source",
+  "kernel_trials": [
+    {
+      "op": "adaptive_separable",
+      "signature": [
+        [
+          "mps:0",
+          "torch.float32",
+          [
+            1,
+            3,
+            562,
+            690
+          ],
+          [
+            1163340,
+            387780,
+            690,
+            1
+          ],
+          false
+        ],
+        [
+          "mps:0",
+          "torch.float32",
+          [
+            1,
+            51,
+            512,
+            640
+          ],
+          [
+            16711680,
+            327680,
+            640,
+            1
+          ],
+          false
+        ],
+        [
+          "mps:0",
+          "torch.float32",
+          [
+            1,
+            51,
+            512,
+            640
+          ],
+          [
+            16711680,
+            327680,
+            640,
+            1
+          ],
+          false
+        ]
+      ],
+      "reference": "tiled",
+      "candidate": "metal",
+      "trial": {
+        "selected": "metal",
+        "reference": "tiled",
+        "results": {
+          "tiled": {
+            "errors": [],
+            "warm_ms": [
+              [
+                737.8674997016788,
+                738.2739586755633,
+                738.259207457304,
+                738.2655004039407,
+                738.2926251739264,
+                738.215540535748
+              ]
+            ],
+            "medians_ms": [
+              738.2623539306223
+            ],
+            "total_ms": 738.2623539306223,
+            "speedup": 1.0
+          },
+          "metal": {
+            "errors": [
+              {
+                "max_abs": 3.2782554626464844e-07,
+                "relative_l2": 1.964794061924224e-07
+              }
+            ],
+            "warm_ms": [
+              [
+                60.65579131245613,
+                60.36679167300463,
+                60.59266719967127,
+                60.925875790417194,
+                60.613625682890415,
+                60.59475056827068
+              ]
+            ],
+            "medians_ms": [
+              60.60418812558055
+            ],
+            "total_ms": 60.60418812558055,
+            "speedup": 12.181705204941235
+          }
+        },
+        "limits": {
+          "max_abs": 2e-05,
+          "max_relative_l2": 1e-05,
+          "min_speedup": 1.05
+        }
+      },
+      "selected": "metal"
+    }
+  ]
+}

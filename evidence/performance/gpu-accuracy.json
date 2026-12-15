@@ -1,0 +1,148 @@
+{
+  "dynamic-mps-vs-real-cpu": {
+    "reference_wheel": "e9617b76db5feb2466471e11e6cb5a0559ee7db57096afd67b253c3fef650022",
+    "wheel": "8d0948ee63c3f17aaca2808637e792de4ab9233d0b2f947f22cbecc41582f64e",
+    "placement": "dynamic",
+    "tuned": false,
+    "differences": {
+      "pwc": {
+        "identical": false,
+        "mean_epe": 9.45531722260312e-06,
+        "p99_epe": 6.350552409106893e-05,
+        "max_epe": 0.000187315237489548
+      },
+      "liteflownet": {
+        "identical": false,
+        "mean_epe": 7.249201164750164e-06,
+        "p99_epe": 4.5356545738746346e-05,
+        "max_epe": 0.00020828902601923173
+      },
+      "unflow": {
+        "identical": false,
+        "mean_epe": 9.946348183697617e-05,
+        "p99_epe": 0.0005175573804720439,
+        "max_epe": 0.0018778861964347884
+      },
+      "sepconv": {
+        "identical": false,
+        "changed_values": 7,
+        "values": 921600,
+        "max_abs": 1.0,
+        "mean_abs": 7.595486111111111e-06,
+        "psnr_db": 99.3252478693279
+      },
+      "hed": {
+        "identical": false,
+        "changed_values": 2,
+        "values": 153600,
+        "max_abs": 1.0,
+        "mean_abs": 1.3020833333333334e-05,
+        "psnr_db": 96.98441580899421
+      },
+      "nano": {
+        "identical": false,
+        "relative_l2": 0.0003438084853384104,
+        "max_abs": 0.0028285980224609375,
+        "same_top_token": true,
+        "characters_generated": 100
+      }
+    }
+  },
+  "tuned-mps-vs-real-cpu": {
+    "reference_wheel": "e9617b76db5feb2466471e11e6cb5a0559ee7db57096afd67b253c3fef650022",
+    "wheel": "8d0948ee63c3f17aaca2808637e792de4ab9233d0b2f947f22cbecc41582f64e",
+    "placement": "source",
+    "tuned": true,
+    "differences": {
+      "pwc": {
+        "identical": false,
+        "mean_epe": 9.453799747617928e-06,
+        "p99_epe": 6.5856323655602e-05,
+        "max_epe": 0.00021763646619317082
+      },
+      "liteflownet": {
+        "identical": false,
+        "mean_epe": 7.199244438369762e-06,
+        "p99_epe": 4.6432793937126185e-05,
+        "max_epe": 0.00019490817270992816
+      },
+      "unflow": {
+        "identical": false,
+        "mean_epe": 0.00010824330898836224,
+        "p99_epe": 0.0005972194573404978,
+        "max_epe": 0.002076178775235464
+      },
+      "sepconv": {
+        "identical": false,
+        "changed_values": 13,
+        "values": 921600,
+        "max_abs": 1.0,
+        "mean_abs": 1.4105902777777777e-05,
+        "psnr_db": 96.6367947464021
+      },
+      "hed": {
+        "identical": false,
+        "changed_values": 2,
+        "values": 153600,
+        "max_abs": 1.0,
+        "mean_abs": 1.3020833333333334e-05,
+        "psnr_db": 96.98441580899421
+      },
+      "nano": {
+        "identical": false,
+        "relative_l2": 0.0003438084853384104,
+        "max_abs": 0.0028285980224609375,
+        "same_top_token": true,
+        "characters_generated": 100
+      }
+    }
+  },
+  "tuned-mps-vs-dynamic-mps": {
+    "reference_wheel": "8d0948ee63c3f17aaca2808637e792de4ab9233d0b2f947f22cbecc41582f64e",
+    "wheel": "8d0948ee63c3f17aaca2808637e792de4ab9233d0b2f947f22cbecc41582f64e",
+    "placement": "source",
+    "tuned": true,
+    "differences": {
+      "pwc": {
+        "identical": false,
+        "mean_epe": 1.8163447302975766e-06,
+        "p99_epe": 9.847582067519847e-06,
+        "max_epe": 4.392146520642545e-05
+      },
+      "liteflownet": {
+        "identical": false,
+        "mean_epe": 1.1944600269601299e-06,
+        "p99_epe": 6.271813601477578e-06,
+        "max_epe": 7.773798549839764e-05
+      },
+      "unflow": {
+        "identical": false,
+        "mean_epe": 3.9321587852299436e-05,
+        "p99_epe": 0.00023678794178525535,
+        "max_epe": 0.0006494066947863255
+      },
+      "sepconv": {
+        "identical": false,
+        "changed_values": 6,
+        "values": 921600,
+        "max_abs": 1.0,
+        "mean_abs": 6.510416666666667e-06,
+        "psnr_db": 99.99471576563403
+      },
+      "hed": {
+        "identical": true,
+        "changed_values": 0,
+        "values": 153600,
+        "max_abs": 0.0,
+        "mean_abs": 0.0
+      },
+      "nano": {
+        "identical": true,
+        "relative_l2": 0.0003438084853384104,
+        "max_abs": 0.0028285980224609375,
+        "same_top_token": true,
+        "characters_generated": 100
+      }
+    }
+  }
+}

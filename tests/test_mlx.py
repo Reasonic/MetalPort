@@ -21,7 +21,9 @@ class MLXTests(unittest.TestCase):
             w = rng.normal(0,.1,(out,width)).astype("float16")
             b = rng.normal(0,.1,out).astype("float16")
             x = rng.normal(0,1,(2,13,width)).astype("float16")
-            ref = x.astype("float32") @ w.T + b
+            # Use independent, higher-precision accumulation for the CPU oracle.
+            ref = np.einsum("bti,oi->bto", x, w, dtype=np.float64) + b
+            self.assertTrue(np.isfinite(ref).all())
             for bits,limit in ((16,.001),(8,.01)):
                 op = Linear(mx.array(w),mx.array(b),bits=bits)
                 y = np.array(op(mx.array(x)))

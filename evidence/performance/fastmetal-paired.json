@@ -1,0 +1,226 @@
+{
+  "device": "Apple M5 10-core GPU, 32 GB",
+  "torch": "2.9.1",
+  "mlx": "0.32.5",
+  "settings": {
+    "width": 832,
+    "height": 480,
+    "fps": 16,
+    "frames": 81,
+    "seed": 108,
+    "steps": 3,
+    "decoder": "taew2_1",
+    "prompt": "A small sailboat with a vivid orange sail glides across a blue alpine lake, wind fills the sail, a narrow trail of ripples follows the boat, misty mountains in the distance, realistic wide shot, natural light, steady camera",
+    "denoising_steps": [
+      1000,
+      757,
+      522
+    ],
+    "dense": true,
+    "interpolation": false,
+    "upscaling": false,
+    "prompt_cache": false
+  },
+  "upstream_code": "4c41c999980f4597d768342d5be3dd7dcd5d25b9",
+  "upstream_weights": "2dac0154b217adabf8895d6cde7d6d93e68b7bec",
+  "trials": [
+    {
+      "model": "mp",
+      "round": 1,
+      "total_s": 96.21354516688734,
+      "denoise_s": 75.85727341659367,
+      "prompt_s": 10.17939483281225,
+      "load_s": 6.285879833623767,
+      "decode_export_s": 3.7139971256256104,
+      "denoise_mlx_peak_bytes": 4053706800,
+      "maxrss_bytes": 11811241984,
+      "encoded": {
+        "sha256": "9328b29f2484d9ff53e296524139320012223654c73c98edf561ddb936af3abc",
+        "frames": 81,
+        "duration_s": 5.0625,
+        "distinct": 81,
+        "min_spatial_std": 73.98491282557238,
+        "resolution": [
+          832,
+          480
+        ],
+        "fps": 16.0,
+        "mean_delta": 4.79434837406517,
+        "min_delta": 3.721095419337607,
+        "first_to_last": 15.89623063568376
+      }
+    },
+    {
+      "model": "qad",
+      "round": 1,
+      "total_s": 132.1204276252538,
+      "denoise_s": 93.47676916699857,
+      "prompt_s": 19.55148454196751,
+      "load_s": 0.03585895802825689,
+      "decode_export_s": 18.9357319585979,
+      "denoise_mlx_peak_bytes": 3974927578,
+      "maxrss_bytes": 16353935360,
+      "encoded": {
+        "sha256": "5f7d06f5f526cbb0ad305c774a9d417d3b2541fba0f3f78ca71ce05693828c02",
+        "frames": 81,
+        "duration_s": 5.0625,
+        "distinct": 81,
+        "min_spatial_std": 74.17067348226895,
+        "resolution": [
+          832,
+          480
+        ],
+        "fps": 16.0,
+        "mean_delta": 7.814336542634882,
+        "min_delta": 5.334587840544872,
+        "first_to_last": 28.515199318910255
+      }
+    },
+    {
+      "model": "qad",
+      "round": 2,
+      "total_s": 119.72148929163814,
+      "denoise_s": 91.87753670942038,
+      "prompt_s": 10.772573708556592,
+      "load_s": 0.030452624894678593,
+      "decode_export_s": 16.922611041925848,
+      "denoise_mlx_peak_bytes": 3974927578,
+      "maxrss_bytes": 23492968448,
+      "encoded": {
+        "sha256": "5f7d06f5f526cbb0ad305c774a9d417d3b2541fba0f3f78ca71ce05693828c02",
+        "frames": 81,
+        "duration_s": 5.0625,
+        "distinct": 81,
+        "min_spatial_std": 74.17067348226895,
+        "resolution": [
+          832,
+          480
+        ],
+        "fps": 16.0,
+        "mean_delta": 7.814336542634882,
+        "min_delta": 5.334587840544872,
+        "first_to_last": 28.515199318910255
+      }
+    },
+    {
+      "model": "mp",
+      "round": 2,
+      "total_s": 88.45568358246237,
+      "denoise_s": 75.39159137476236,
+      "prompt_s": 6.139773833565414,
+      "load_s": 3.1367019172757864,
+      "decode_export_s": 3.618513958528638,
+      "denoise_mlx_peak_bytes": 4053805104,
+      "maxrss_bytes": 12287000576,
+      "encoded": {
+        "sha256": "9328b29f2484d9ff53e296524139320012223654c73c98edf561ddb936af3abc",
+        "frames": 81,
+        "duration_s": 5.0625,
+        "distinct": 81,
+        "min_spatial_std": 73.98491282557238,
+        "resolution": [
+          832,
+          480
+        ],
+        "fps": 16.0,
+        "mean_delta": 4.79434837406517,
+        "min_delta": 3.721095419337607,
+        "first_to_last": 15.89623063568376
+      }
+    },
+    {
+      "model": "mp",
+      "round": 3,
+      "total_s": 82.10778354108334,
+      "denoise_s": 74.64225091412663,
+      "prompt_s": 3.0106159169226885,
+      "load_s": 0.6691300421953201,
+      "decode_export_s": 3.617226875387132,
+      "denoise_mlx_peak_bytes": 4053805104,
+      "maxrss_bytes": 12078137344,
+      "encoded": {
+        "sha256": "9328b29f2484d9ff53e296524139320012223654c73c98edf561ddb936af3abc",
+        "frames": 81,
+        "duration_s": 5.0625,
+        "distinct": 81,
+        "min_spatial_std": 73.98491282557238,
+        "resolution": [
+          832,
+          480
+        ],
+        "fps": 16.0,
+        "mean_delta": 4.79434837406517,
+        "min_delta": 3.721095419337607,
+        "first_to_last": 15.89623063568376
+      }
+    },
+    {
+      "model": "qad",
+      "round": 3,
+      "total_s": 120.29849499929696,
+      "denoise_s": 91.48883704189211,
+      "prompt_s": 10.958114958368242,
+      "load_s": 0.031006667762994766,
+      "decode_export_s": 17.71284304279834,
+      "denoise_mlx_peak_bytes": 3974927578,
+      "maxrss_bytes": 22106734592,
+      "encoded": {
+        "sha256": "5f7d06f5f526cbb0ad305c774a9d417d3b2541fba0f3f78ca71ce05693828c02",
+        "frames": 81,
+        "duration_s": 5.0625,
+        "distinct": 81,
+        "min_spatial_std": 74.17067348226895,
+        "resolution": [
+          832,
+          480
+        ],
+        "fps": 16.0,
+        "mean_delta": 7.814336542634882,
+        "min_delta": 5.334587840544872,
+        "first_to_last": 28.515199318910255
+      }
+    }
+  ],
+  "medians": {
+    "mp": {
+      "total_s": 88.45568358246237,
+      "denoise_s": 75.39159137476236,
+      "prompt_s": 6.139773833565414,
+      "load_s": 3.1367019172757864,
+      "decode_export_s": 3.618513958528638,
+      "denoise_mlx_peak_bytes": 4053805104,
+      "maxrss_bytes": 12078137344
+    },
+    "qad": {
+      "total_s": 120.29849499929696,
+      "denoise_s": 91.87753670942038,
+      "prompt_s": 10.958114958368242,
+      "load_s": 0.031006667762994766,
+      "decode_export_s": 17.71284304279834,
+      "denoise_mlx_peak_bytes": 3974927578,
+      "maxrss_bytes": 22106734592
+    }
+  },
+  "metalport": {
+    "head_chunk": 1,
+    "query_rows": 8192,
+    "kv_stride": 1,
+    "checkpoint": "FastVideo/FastWan2.1-T2V-1.3B-Diffusers",
+    "dit_dtype": "fp16",
+    "taehv_dtype": "fp16"
+  },
+  "fastmetal": {
+    "window": 0,
+    "checkpoint": "FastVideo/FastMetal-1.3B-QAD",
+    "dit_weights": "int8 affine group 64",
+    "mlx_dtype": "fp16",
+    "taehv_dtype": "fp32",
+    "mlx_compile": true
+  },
+  "checksums": {
+    "ports/taew2_1.pth": "d26151e76cdc2c9424bef988de874b33d9a53f30ef3060cd556c429c469c797e",
+    "compare/mlx_dit.json": "db5603223f17a03051d36e4a3a218477dd48a7723117743d5d916d1db3f87691",
+    "compare/official/examples/inference/basic/mlx_wan_prompt_to_video.py": "1cfb8050c12ddc5d1ca9e973178426f665ab288b1617edc517a43343bd1829d4",
+    "compare/mlx_dit.safetensors": "a48f7370cab9664ebc71afefa6cbc2ea2ab1970b06aa9ad77712179cf52213ff"
+  }
+}

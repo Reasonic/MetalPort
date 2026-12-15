@@ -2,7 +2,23 @@
 
 Run supported CUDA-dependent PyTorch inference scripts on Apple silicon without editing their source. MetalPort redirects common device requests to MPS and replaces selected CUDA operations with PyTorch or Metal implementations. The compatibility layer runs locally and requires no AI service.
 
-[Getting started](COMPATIBILITY.md) · [Model results](REAL_MODELS.md) · [Specialized runners](RUNNERS.md) · [Contributing](CONTRIBUTING.md)
+[Getting started](COMPATIBILITY.md) · [Performance report](PERFORMANCE.md) · [Compare alternatives](PERFORMANCE.md#comparison-with-other-projects) · [Model results](REAL_MODELS.md) · [Specialized runners](RUNNERS.md) · [Contributing](CONTRIBUTING.md)
+
+## Support and performance on Apple M5
+
+**Six pretrained demos ran unchanged on the M5 GPU.** Both v0.13 placement modes passed PWC-Net, LiteFlowNet, UnFlow, SepConv, HED and nanoGPT with implicit CPU fallback disabled. MetalPort replaces four reviewed CuPy extensions. The [validation report](REAL_MODELS.md) covers the tested inputs, GPU placement and differences from CPU output.
+
+| Workload | Measured result | Execution path |
+| --- | --- | --- |
+| HED edge detection, 480×320 | **20.51 ms** per FP32 forward with source placement vs 20.52 ms native MPS. Identical output | Automatic runner, resident model |
+| SepConv, 51×51 filter | **60.60 ms** vs 738.26 ms for tiled PyTorch MPS on one input signature | Opt-in Metal operator after calibration |
+| FastWan 1.3B, 81 frames at 832×480 | **88.46 s** median vs 120.30 s for FastMetal-QAD. Different checkpoints produced visibly different clips | Specialized runners, full attention and TAEHV, three runs each |
+| nanoGPT, one-token forward | **0.2%** median overhead vs native CPU with source placement, down from 15.8% with default dynamic placement | Automatic runner, v0.13 |
+| Mamba-130M, 128-token prefill | **5.17×** faster than eager MPS, from 86.25 to 16.68 ms | Specialized runner with fused Metal recurrence and final-token projection |
+| BasicVSR++, 4× upscaling to 720p | **10.29 frames/s** vs 7.47 for the previous prototype, both at 32.385 dB RGB PSNR | Specialized runner, four 100-frame REDS4 clips |
+| FastWan 1.3B, 10 seconds of 720p video at 16 fps | **22 min 38 s** after imports, including encoding, in one run | Specialized MLX runner with full attention and the lightweight TAEHV decoder |
+
+The specialized runners use model-specific optimizations. Their timings are separate from the automatic runner's overhead. See the [full performance report](PERFORMANCE.md) for baselines, accuracy checks, raw measurements and reproduction steps.
 
 ## Try it
 
@@ -23,6 +39,8 @@ The example checks its output against an independent attention calculation. To t
 ```sh
 metalport run --report routes.json examples/compat/inference.py --tokens 19
 ```
+
+[Version 0.13](SPEED.md) adds opt-in source placement for lower CPU overhead and experimental Metal kernel selection. The default placement policy remains dynamic.
 
 ## Try your own project
 
@@ -57,10 +75,6 @@ with metalport.enable() as run:
 | Specialized examples | [FastWan video, speech, vision, language, upscaling and 3D](RUNNERS.md) |
 
 The automatic runner targets **single-device inference**. Training, distributed execution, arbitrary CUDA binaries, unfamiliar CuPy kernels and Triton programs can require new adapters. See the [compatibility guide](COMPATIBILITY.md) for supported signatures, import boundaries and failure modes.
-
-## Evidence
-
-MetalPort 0.12 ran [six unmodified pretrained demos](REAL_MODELS.md) on CPU. Four previously stopped at a missing CuPy import. The suite checks output quality and source integrity. These six demos still need a full MPS validation pass. The specialized Mac runners have separate tests and measurements.
 
 ## License
 

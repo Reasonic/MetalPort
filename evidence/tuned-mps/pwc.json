@@ -1,0 +1,537 @@
+{
+  "device": "mps",
+  "calls": {
+    "hub_load": 1,
+    "tensor.cuda": 132,
+    "cost_volume/metal": 5
+  },
+  "files": {
+    "run.py": [
+      {
+        "line": 52,
+        "kind": "device",
+        "action": "Redirect Tensor/Module.cuda on device 0"
+      },
+      {
+        "line": 62,
+        "kind": "runtime",
+        "action": "torch.nn.functional.grid_sample"
+      },
+      {
+        "line": 260,
+        "kind": "runtime",
+        "action": "torch.hub.load_state_dict_from_url"
+      },
+      {
+        "line": 285,
+        "kind": "device",
+        "action": "Redirect Tensor/Module.cuda on device 0"
+      },
+      {
+        "line": 297,
+        "kind": "device",
+        "action": "Redirect Tensor/Module.cuda on device 0"
+      },
+      {
+        "line": 298,
+        "kind": "device",
+        "action": "Redirect Tensor/Module.cuda on device 0"
+      }
+    ],
+    "correlation/correlation.py": [
+      {
+        "line": 1,
+        "kind": "adapter",
+        "action": "CuPy -> radius-4 correlation"
+      }
+    ]
+  },
+  "placement": "source",
+  "kernel_trials": [
+    {
+      "op": "cost_volume",
+      "signature": [
+        [
+          "mps:0",
+          "torch.float32",
+          [
+            1,
+            196,
+            7,
+            16
+          ],
+          [
+            21952,
+            112,
+            16,
+            1
+          ],
+          false
+        ],
+        [
+          "mps:0",
+          "torch.float32",
+          [
+            1,
+            196,
+            7,
+            16
+          ],
+          [
+            21952,
+            112,
+            16,
+            1
+          ],
+          false
+        ],
+        4,
+        1,
+        1
+      ],
+      "reference": "shifted",
+      "candidate": "metal",
+      "trial": {
+        "selected": "metal",
+        "reference": "shifted",
+        "results": {
+          "shifted": {
+            "errors": [],
+            "warm_ms": [
+              [
+                2.7862079441547394,
+                4.337292164564133,
+                2.84416601061821,
+                2.723958343267441,
+                2.659125253558159,
+                2.8180843219161034
+              ]
+            ],
+            "medians_ms": [
+              2.8021461330354214
+            ],
+            "total_ms": 2.8021461330354214,
+            "speedup": 1.0
+          },
+          "metal": {
+            "errors": [
+              {
+                "max_abs": 0.0,
+                "relative_l2": 0.0
+              }
+            ],
+            "warm_ms": [
+              [
+                0.46504195779561996,
+                0.4718741402029991,
+                0.2894587814807892,
+                0.2899579703807831,
+                0.27954205870628357,
+                0.3198748454451561
+              ]
+            ],
+            "medians_ms": [
+              0.3049164079129696
+            ],
+            "total_ms": 0.3049164079129696,
+            "speedup": 9.189883064066597
+          }
+        },
+        "limits": {
+          "max_abs": 2e-05,
+          "max_relative_l2": 1e-05,
+          "min_speedup": 1.05
+        }
+      },
+      "selected": "metal"
+    },
+    {
+      "op": "cost_volume",
+      "signature": [
+        [
+          "mps:0",
+          "torch.float32",
+          [
+            1,
+            128,
+            14,
+            32
+          ],
+          [
+            57344,
+            448,
+            32,
+            1
+          ],
+          false
+        ],
+        [
+          "mps:0",
+          "torch.float32",
+          [
+            1,
+            128,
+            14,
+            32
+          ],
+          [
+            57344,
+            448,
+            32,
+            1
+          ],
+          false
+        ],
+        4,
+        1,
+        1
+      ],
+      "reference": "shifted",
+      "candidate": "metal",
+      "trial": {
+        "selected": "metal",
+        "reference": "shifted",
+        "results": {
+          "shifted": {
+            "errors": [],
+            "warm_ms": [
+              [
+                3.933750092983246,
+                4.596374928951263,
+                3.809957765042782,
+                3.097125329077244,
+                2.1588746458292007,
+                1.9943751394748688
+              ]
+            ],
+            "medians_ms": [
+              3.453541547060013
+            ],
+            "total_ms": 3.453541547060013,
+            "speedup": 1.0
+          },
+          "metal": {
+            "errors": [
+              {
+                "max_abs": 7.152557373046875e-07,
+                "relative_l2": 1.788936403487708e-07
+              }
+            ],
+            "warm_ms": [
+              [
+                0.5695829167962074,
+                0.6062500178813934,
+                0.35516731441020966,
+                0.35849958658218384,
+                0.23858249187469482,
+                0.23999996483325958
+              ]
+            ],
+            "medians_ms": [
+              0.35683345049619675
+            ],
+            "total_ms": 0.35683345049619675,
+            "speedup": 9.678301017625088
+          }
+        },
+        "limits": {
+          "max_abs": 2e-05,
+          "max_relative_l2": 1e-05,
+          "min_speedup": 1.05
+        }
+      },
+      "selected": "metal"
+    },
+    {
+      "op": "cost_volume",
+      "signature": [
+        [
+          "mps:0",
+          "torch.float32",
+          [
+            1,
+            96,
+            28,
+            64
+          ],
+          [
+            172032,
+            1792,
+            64,
+            1
+          ],
+          false
+        ],
+        [
+          "mps:0",
+          "torch.float32",
+          [
+            1,
+            96,
+            28,
+            64
+          ],
+          [
+            172032,
+            1792,
+            64,
+            1
+          ],
+          false
+        ],
+        4,
+        1,
+        1
+      ],
+      "reference": "shifted",
+      "candidate": "metal",
+      "trial": {
+        "selected": "metal",
+        "reference": "shifted",
+        "results": {
+          "shifted": {
+            "errors": [],
+            "warm_ms": [
+              [
+                6.141207180917263,
+                3.574666567146778,
+                3.5939589142799377,
+                3.564874641597271,
+                3.5934997722506523,
+                3.594166599214077
+              ]
+            ],
+            "medians_ms": [
+              3.593729343265295
+            ],
+            "total_ms": 3.593729343265295,
+            "speedup": 1.0
+          },
+          "metal": {
+            "errors": [
+              {
+                "max_abs": 4.172325134277344e-07,
+                "relative_l2": 1.6597901290491822e-07
+              }
+            ],
+            "warm_ms": [
+              [
+                0.31441543251276016,
+                0.3404589369893074,
+                0.3314996138215065,
+                0.33395830541849136,
+                0.31791720539331436,
+                0.3132494166493416
+              ]
+            ],
+            "medians_ms": [
+              0.32470840960741043
+            ],
+            "total_ms": 0.32470840960741043,
+            "speedup": 11.067558575431732
+          }
+        },
+        "limits": {
+          "max_abs": 2e-05,
+          "max_relative_l2": 1e-05,
+          "min_speedup": 1.05
+        }
+      },
+      "selected": "metal"
+    },
+    {
+      "op": "cost_volume",
+      "signature": [
+        [
+          "mps:0",
+          "torch.float32",
+          [
+            1,
+            64,
+            56,
+            128
+          ],
+          [
+            458752,
+            7168,
+            128,
+            1
+          ],
+          false
+        ],
+        [
+          "mps:0",
+          "torch.float32",
+          [
+            1,
+            64,
+            56,
+            128
+          ],
+          [
+            458752,
+            7168,
+            128,
+            1
+          ],
+          false
+        ],
+        4,
+        1,
+        1
+      ],
+      "reference": "shifted",
+      "candidate": "metal",
+      "trial": {
+        "selected": "metal",
+        "reference": "shifted",
+        "results": {
+          "shifted": {
+            "errors": [],
+            "warm_ms": [
+              [
+                7.932000793516636,
+                7.938917726278305,
+                7.943916134536266,
+                7.892333902418613,
+                7.922125048935413,
+                7.9454174265265465
+              ]
+            ],
+            "medians_ms": [
+              7.9354592598974705
+            ],
+            "total_ms": 7.9354592598974705,
+            "speedup": 1.0
+          },
+          "metal": {
+            "errors": [
+              {
+                "max_abs": 1.4901161193847656e-07,
+                "relative_l2": 1.3732434464378355e-07
+              }
+            ],
+            "warm_ms": [
+              [
+                1.0631652548909187,
+                1.0009165853261948,
+                1.0022502392530441,
+                0.9831655770540237,
+                1.0793749243021011,
+                1.060708425939083
+              ]
+            ],
+            "medians_ms": [
+              1.0314793325960636
+            ],
+            "total_ms": 1.0314793325960636,
+            "speedup": 7.693279941853247
+          }
+        },
+        "limits": {
+          "max_abs": 2e-05,
+          "max_relative_l2": 1e-05,
+          "min_speedup": 1.05
+        }
+      },
+      "selected": "metal"
+    },
+    {
+      "op": "cost_volume",
+      "signature": [
+        [
+          "mps:0",
+          "torch.float32",
+          [
+            1,
+            32,
+            112,
+            256
+          ],
+          [
+            917504,
+            28672,
+            256,
+            1
+          ],
+          false
+        ],
+        [
+          "mps:0",
+          "torch.float32",
+          [
+            1,
+            32,
+            112,
+            256
+          ],
+          [
+            917504,
+            28672,
+            256,
+            1
+          ],
+          false
+        ],
+        4,
+        1,
+        1
+      ],
+      "reference": "shifted",
+      "candidate": "metal",
+      "trial": {
+        "selected": "metal",
+        "reference": "shifted",
+        "results": {
+          "shifted": {
+            "errors": [],
+            "warm_ms": [
+              [
+                15.066667459905148,
+                15.144207514822483,
+                14.982207678258419,
+                15.243290923535824,
+                15.082458034157753,
+                15.111667104065418
+              ]
+            ],
+            "medians_ms": [
+              15.097062569111586
+            ],
+            "total_ms": 15.097062569111586,
+            "speedup": 1.0
+          },
+          "metal": {
+            "errors": [
+              {
+                "max_abs": 8.940696716308594e-08,
+                "relative_l2": 1.0044649081474172e-07
+              }
+            ],
+            "warm_ms": [
+              [
+                3.76204214990139,
+                3.847625106573105,
+                3.77812422811985,
+                3.8074571639299393,
+                3.803499974310398,
+                3.777541220188141
+              ]
+            ],
+            "medians_ms": [
+              3.790812101215124
+            ],
+            "total_ms": 3.790812101215124,
+            "speedup": 3.982540459937939
+          }
+        },
+        "limits": {
+          "max_abs": 2e-05,
+          "max_relative_l2": 1e-05,
+          "min_speedup": 1.05
+        }
+      },
+      "selected": "metal"
+    }
+  ]
+}

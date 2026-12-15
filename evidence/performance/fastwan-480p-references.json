@@ -1,0 +1,72 @@
+[
+  {
+    "settings": {
+      "width": 832,
+      "height": 480,
+      "fps": 16,
+      "frames": 81,
+      "seed": 108,
+      "steps": 3,
+      "decoder": "taew2_1",
+      "prompt": "A small sailboat with a vivid orange sail glides across a blue alpine lake, wind fills the sail, a narrow trail of ripples follows the boat, misty mountains in the distance, realistic wide shot, natural light, steady camera"
+    },
+    "attention": "global dense",
+    "model": "FastVideo/FastWan2.1-T2V-1.3B-Diffusers",
+    "torch": "2.9.1",
+    "mlx": "0.32.5",
+    "query_rows": 8192,
+    "tokens": 32760,
+    "denoise_seconds": 84.01742637436837,
+    "total_seconds": 102.89903941657394,
+    "encoded": {
+      "sha256": "9328b29f2484d9ff53e296524139320012223654c73c98edf561ddb936af3abc",
+      "frames": 81,
+      "duration_s": 5.0625,
+      "distinct": 81,
+      "min_spatial_std": 73.98491282557238,
+      "resolution": [
+        832,
+        480
+      ],
+      "fps": 16.0,
+      "mean_delta": 4.79434837406517,
+      "min_delta": 3.721095419337607,
+      "first_to_last": 15.89623063568376
+    }
+  },
+  {
+    "settings": {
+      "width": 832,
+      "height": 480,
+      "fps": 16,
+      "frames": 81,
+      "seed": 108,
+      "steps": 3,
+      "decoder": "taew2_1",
+      "prompt": "A small sailboat with a vivid orange sail glides across a blue alpine lake, wind fills the sail, a narrow trail of ripples follows the boat, misty mountains in the distance, realistic wide shot, natural light, steady camera"
+    },
+    "attention": "global dense",
+    "model": "FastVideo/FastWan2.1-T2V-1.3B-Diffusers",
+    "torch": "2.9.1",
+    "mlx": "0.32.5",
+    "query_rows": 8192,
+    "tokens": 32760,
+    "denoise_seconds": 113.25431787408888,
+    "total_seconds": 141.79429649934173,
+    "encoded": {
+      "sha256": "9328b29f2484d9ff53e296524139320012223654c73c98edf561ddb936af3abc",
+      "frames": 81,
+      "duration_s": 5.0625,
+      "distinct": 81,
+      "min_spatial_std": 73.98491282557238,
+      "resolution": [
+        832,
+        480
+      ],
+      "fps": 16.0,
+      "mean_delta": 4.79434837406517,
+      "min_delta": 3.721095419337607,
+      "first_to_last": 15.89623063568376
+    }
+  }
+]

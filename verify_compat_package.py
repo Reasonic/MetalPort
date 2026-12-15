@@ -50,9 +50,14 @@ def verify():
         report = base / "run.json"
         result = invoke(cli,"run","--device","cpu","--report",report,example/"inference.py","--tokens","19")
         assert json.loads(report.read_text()) == json.loads((kit/"evidence"/"compat-smoke.json").read_text())
+        fast_report = base / "source.json"
+        fast = invoke(cli,"run","--device","cpu","--placement","source","--report",fast_report,
+                      example/"inference.py","--tokens","19")
+        assert fast.stdout == result.stdout
+        assert json.loads(fast_report.read_text()) == dict(json.loads(report.read_text()),placement="source")
         suite = invoke(sys.executable, "-m", "unittest", "discover", "-s", kit/"tests")
         count = int(re.search(r"Ran (\d+) tests", suite.stderr)[1])
-        assert count >= 33 and suite.stderr.strip().endswith("OK")
+        assert count >= 44 and suite.stderr.strip().endswith("OK")
         output = dict(sha256=sums, python=sys.version.split()[0], torch=torch_version,
                       device="cpu", tests_passed=count, installed_outside_checkout=True,
                       prepare_review_items=plan["review_count"], report_matches=True,
