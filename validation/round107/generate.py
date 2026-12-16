@@ -1,6 +1,5 @@
 """Paged attention throughout Qwen prompt prefill and decode. Include cache repacking in timings."""
 from collections import Counter
-from contextlib import nullcontext
 import hashlib
 import json
 import os
@@ -56,7 +55,8 @@ def run(mode):
     errors=[]
     for step in range(5):
         for j in (step%2,1-step%2):
-            with metalport.enable('mps',root=HERE,placement=mode) if j else nullcontext() as ctx:
+            with metalport.enable('mps',root=HERE,placement=mode) if j else torch.inference_mode() as ctx:
+                assert torch.is_inference_mode_enabled() and not torch.is_grad_enabled()
                 if j:
                     import prefill107
                     wrapper=prefill107.create('NHD')
@@ -90,7 +90,7 @@ def run(mode):
                     counts.update(ctx.counts)
     assert lib.ALL_ATTENTION_FUNCTIONS is original
     print(mode,[median(t[1:]) for t in trials],errors[-1],dict(counts))
-    return dict(mode=mode,device='mps',fallback='0',setup=setup,first=[s.pop(0) for s in trials],
+    return dict(mode=mode,device='mps',fallback='0',inference_both=True,setup=setup,first=[s.pop(0) for s in trials],
                 warm=trials,median=list(map(median,trials)),errors=errors,tokens=base['generated'],
                 sha256=base['sha256'],calls=dict(counts))
 

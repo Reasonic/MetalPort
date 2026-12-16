@@ -33,7 +33,7 @@ def _require(condition):
 
 
 @lru_cache(maxsize=64)
-def lower(source, name):
+def lower(source, name, *, output_slot=None):
     try:
         from pycparser import c_ast as ast, c_parser
     except ImportError:
@@ -52,7 +52,7 @@ def lower(source, name):
             return None
         body=re.sub(r'\b__restrict__\b','restrict',body)
         tree=c_parser.CParser().parse(body)
-        return _lower(ast,tree,name)
+        return _lower(ast,tree,name,output_slot)
     except (c_parser.ParseError,ValueError,TypeError,IndexError,AttributeError,RecursionError):
         return None
 
@@ -90,7 +90,7 @@ def _volume_layout(node, addresses, dimensions):
     return result
 
 
-def _lower(a,tree,name):
+def _lower(a,tree,name,output_slot):
     lane_alias=None
 
     def simple(t,kind):
@@ -135,7 +135,9 @@ def _lower(a,tree,name):
         slots[key]=i
         if isinstance(p.type,a.PtrDecl):
             _require(p.type.quals in ([],['restrict']) and simple(p.type.type,'float') and p.quals in ([],['const']))
-            kinds.append('read' if p.quals else 'write')
+            # An explicit host ABI can prove a plain float pointer is only
+            # read. The store checker still requires the designated target.
+            kinds.append('read' if p.quals or output_slot is not None and i!=output_slot else 'write')
         elif simple(p.type,'float') and p.quals in ([],['const']):
             kinds.append('scalar')
         else:
@@ -264,6 +266,11 @@ def _lower(a,tree,name):
             return ('select',test.op,expression(test.left,depth+1),expression(test.right,depth+1),
                     expression(node.iftrue,depth+1),expression(node.iffalse,depth+1))
         if isinstance(node,a.BinaryOp):
+            if node.op=='/':
+                _require(isinstance(node.left,a.Constant) and isinstance(node.right,a.Constant))
+                left,right=expression(node.left,depth+1),expression(node.right,depth+1)
+                _require(right[1]>0 and 1.18e-38<=left[1]/right[1]<=3.4e38)
+                return '/',left,right
             _require(node.op in ('+','-','*'))
             return node.op,expression(node.left,depth+1),expression(node.right,depth+1)
         if isinstance(node,a.UnaryOp):
@@ -465,11 +472,25 @@ def _lower(a,tree,name):
     if loop is None and not shared:
         while len(lines)>1 and isinstance(lines[-2],a.If) and lines[-2].iffalse is None:
             test=lines[-2]
-            _require(isinstance(test.iftrue,a.Compound))
-            arm=test.iftrue.block_items
-            _require(arm and len(arm)==2 and isinstance(arm[0],a.Assignment)
-                     and isinstance(arm[1],a.Return) and arm[1].expr is None)
+            arm=test.iftrue.block_items if isinstance(test.iftrue,a.Compound) else None
+            if not (arm and len(arm)==2 and isinstance(arm[0],a.Assignment)
+                    and isinstance(arm[1],a.Return) and arm[1].expr is None):
+                break
             lines[-2:]=[a.If(test.cond,arm[0],lines[-1])]
+
+    mutable=set()
+    def update_arm(stmt):
+        if isinstance(stmt,a.Compound):
+            _require(stmt.block_items and len(stmt.block_items)==1)
+            stmt=stmt.block_items[0]
+        _require(isinstance(stmt,a.Assignment) and stmt.op in ('=','+=','-=','*='))
+        key=ident(stmt.lvalue)
+        _require(key in mutable)
+        rhs=stmt.rvalue
+        if stmt.op!='=':
+            rhs=a.BinaryOp(stmt.op[0],a.ID(key),rhs)
+        return key,rhs
+
     values=[]
     declarations=list(lines[:-1])
     count=0
@@ -477,6 +498,17 @@ def _lower(a,tree,name):
         count+=1
         _require(count<=8)
         var=declarations.pop(0)
+        if isinstance(var,a.If):
+            # Resolve both arms and the predicate against the prior version.
+            # A missing else keeps that version. Never rewrite a buffer store.
+            key,yes=update_arm(var.iftrue)
+            no=a.ID(key)
+            if var.iffalse is not None:
+                other,no=update_arm(var.iffalse)
+                _require(other==key)
+            values.append(expression(a.TernaryOp(var.cond,yes,no)))
+            local_ids[key]=len(values)-1
+            continue
         if plane and isinstance(var,a.Decl) and simple(var.type,'int'):
             key=integer(var)
             layout=layout_for(index(var.init))
@@ -493,6 +525,8 @@ def _lower(a,tree,name):
         # A newly declared local must not read its own uninitialized value.
         values.append(expression(value))
         local_ids[var.name]=len(values)-1
+        if not var.quals:
+            mutable.add(var.name)
         used.add(var.name)
 
     destination=None
@@ -678,7 +712,7 @@ def _emit(node):
         idx={'same':'lane','reverse':'BLOCK-1-lane','next':'(lane+1)%BLOCK'}[x]
         suffix=str(rest[0]) if rest else ''
         return f'tile{suffix}[{idx}]'
-    _require(op in ('+','-','*'))
+    _require(op in ('+','-','*','/'))
     return f'({_emit(x)} {op} {_emit(rest[0])})'
 
 

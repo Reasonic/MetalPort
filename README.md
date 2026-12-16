@@ -24,6 +24,7 @@ with metalport.enable():
 
 | Workload | MetalPort on M5 | Comparison |
 | --- | ---: | --- |
+| [Qwen2.5-0.5B-Instruct · BF16 grouped attention](PERFORMANCE.md#dense-grouped-query-decode) | **88.69 ms** for 8 tokens | Masked native MPS 122.94 ms · same greedy tokens after a 1,024-token prefix. Source placement, cached decode only. |
 | [BasicVSR++ · 4× to 720p](PERFORMANCE.md#basicvsr-on-m5-and-nvidia) | **97.20 ms/frame** | [RTX 4090 · 98 ms](https://arxiv.org/pdf/2512.23709v3#page=11) · [RTX 2080 Ti · 110 ms](https://openaccess.thecvf.com/content/WACV2023/papers/Fuoli_Fast_Online_Video_Super-Resolution_With_Deformable_Attention_Pyramid_WACV_2023_paper.pdf#page=7) · [V100 · 77 ms](https://openaccess.thecvf.com/content/CVPR2022/papers/Chan_Investigating_Tradeoffs_in_Real-World_Video_Super-Resolution_CVPR_2022_paper.pdf#page=7) |
 | [SDXL Turbo · 512×512, one step](PERFORMANCE.md#sdxl-turbo) | **1.046 s** | Native MPS 1.045 s · mpsify 1.046 s · identical outputs on the tested input. Source placement. |
 | [FastVideo FlashInfer · dense FastWan](PERFORMANCE.md#fastvideo-flashinfer-on-fastwan) | **5.853 s** | Native MPS 5.855 s · identical latents and nine 320 × 192 frames. Local backend test via a hook. |
@@ -50,10 +51,12 @@ These [separate power measurements](PERFORMANCE.md#energy-efficiency-on-apple-m5
 
 ## What ran on one Apple M5
 
-**MetalPort v0.16** passed [428 tests](evidence/round107/results.json) from both source and the extracted wheel. The [compatibility checklist](CHECKLIST.md) tracks 22 verified milestones, seven partial and four blocked. It distinguishes unchanged applications from model tests that use hooks, native backends and individual operator checks.
+**MetalPort v0.17** passed [466 tests](evidence/round117/results.json) from both source and the extracted wheel. The [compatibility checklist](CHECKLIST.md) tracks 22 verified milestones, seven partial and four blocked. It distinguishes unchanged applications from model tests that use hooks, native backends and individual operator checks.
 
 | Result | What we measured |
 | :--- | :--- |
+| **156/156** | [Long-cache grouped attention](PERFORMANCE.md#dense-grouped-query-decode) passed the FP64 accuracy check in each placement. The previous adapter missed 52 cases. |
+| **Two CUDA exports** | The unchanged [KernelBench GELU module](PERFORMANCE.md#kernelbench-gelu-and-siglip) ran with both allocating and caller-provided output buffers. The two paths matched exactly on seven sizes. |
 | **25/25** | [Selected CUDA-dependent scripts](PERFORMANCE.md#cuda-extensions-and-block-fp8) ran unchanged in both placement modes with implicit CPU fallback disabled. |
 | **17 identical frames** | [LTX-Video 2B](PERFORMANCE.md#ltx-video-text-generation) matched native MPS, mpsify and TorchDevice at 320 × 192. All five paths took about 2.68 s with the same precomputed prompt. |
 | **3 functions, 4 source files** | [One CUDA extension](PERFORMANCE.md#multi-file-cuda-extension-timing) linked and ran as Metal. The largest synthetic input took 0.338 ms versus 0.553 ms for PyTorch MPS in source mode. Smaller inputs had mixed results. |

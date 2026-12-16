@@ -463,6 +463,84 @@ def translate(fn, *, fp16=False, enabled=(), rows=False, helpers=(), loop_bound=
     return names, sources, block, length, tuple(guards), tuple(steps), tuple(outputs), tiled
 
 
+def _row_loop(fn,tree):
+    """Collapse a tiled row loop only when its iterations share no values."""
+    import copy
+    loop=fn.body[-1]
+    require(isinstance(loop,ast.For) and not loop.orelse and isinstance(loop.target,ast.Name)
+            and isinstance(loop.iter,ast.Call) and ast.unparse(loop.iter.func)=='range'
+            and len(loop.iter.args)==3 and not loop.iter.keywords,"expected a final row range")
+    require(not any((isinstance(n,ast.Name) and n.id=='range' and not isinstance(n.ctx,ast.Load))
+                    or (isinstance(n,ast.alias) and (n.asname or n.name.split('.')[0]) in ('range','*'))
+                    or getattr(n,'name',None)=='range' or getattr(n,'arg',None)=='range'
+                    for n in ast.walk(tree)),"shadowed range")
+    zero,width,block=loop.iter.args
+    require(ast.unparse(zero)=='0' and isinstance(width,ast.Name) and isinstance(block,ast.Name),
+            "expected range(0, width, block)")
+    width,block=width.id,block.id
+    args=fn.args.args
+    names=tuple(a.arg for a in args)
+    index=loop.target.id
+    require(len(set(names))==len(names) and index not in names and index not in ('tl','range')
+            and not {'tl','triton','range','num_warps'}.intersection(names),"ambiguous loop names")
+    # A row pointer prefix may finish with a redundant initialization of
+    # the exact same lane and mask expressions as the start of the loop.
+    prefix=fn.body[:-1]
+    require(len(loop.body)>=4 and prefix,"empty row loop")
+    def target(node):
+        require(isinstance(node,ast.Assign) and len(node.targets)==1
+                and isinstance(node.targets[0],ast.Name),"expected a lane assignment")
+        return node.targets[0].id
+    off,mask=map(target,loop.body[:2])
+    require(off!=mask and {off,mask}.isdisjoint((*names,index,'tl','range')),"ambiguous offset names")
+    lanes=f"tl.arange(0, {block})"
+    require(ast.unparse(loop.body[0].value)==f"{index} + {lanes}"
+            and ast.unparse(loop.body[1].value)==f"{off} < {width}","unproved loop coverage")
+    if len(prefix)>2 and ast.unparse(prefix[-2])==f"{off} = {lanes}" and ast.unparse(prefix[-1])==ast.unparse(loop.body[1]):
+        prefix=prefix[:-2]
+    require(prefix and target(prefix[0]) not in (off,mask,index)
+            and ast.unparse(prefix[0].value) in ('tl.program_id(0)','tl.program_id(0).to(tl.int64)')
+            and all(isinstance(s,ast.AugAssign) for s in prefix[1:]),"unproved row prefix")
+    guards=[s for s in loop.body if isinstance(s,ast.If)]
+    require(len(guards)==1,"expected one uniform branch")
+    branch=guards[0]
+    test=branch.test
+    negated=isinstance(test,ast.UnaryOp) and isinstance(test.op,ast.Not)
+    flag=test.operand if negated else test
+    require(isinstance(flag,ast.Name) and flag.id in names and flag.id not in (width,block)
+            and len(branch.body)==len(branch.orelse)==1 and target(branch.body[0])==target(branch.orelse[0]),
+            "expected two assignments controlled by a constexpr flag")
+    key=flag.id
+    arg=args[names.index(key)]
+    require(arg.annotation and ast.unparse(arg.annotation)=='tl.constexpr'
+            and all(n is flag for n in ast.walk(fn) if isinstance(n,ast.Name) and n.id==key)
+            and all(n is loop.target or n is loop.body[0].value.left
+                    for n in ast.walk(fn) if isinstance(n,ast.Name) and n.id==index),
+            "loop control reused as data")
+    defaults=fn.args.defaults
+    require(not defaults or (len(defaults)==1 and key==names[-1] and isinstance(defaults[0],ast.Constant)
+            and type(defaults[0].value) is bool),"unsupported row defaults")
+    plans=[]
+    for enabled in (False,True):
+        rewritten=copy.copy(fn)
+        rewritten.args=copy.copy(fn.args)
+        rewritten.args.args=[a for a in args if a is not arg]
+        rewritten.args.defaults=[]
+        start=copy.copy(loop.body[0])
+        start.value=start.value.right
+        arm=branch.body[0] if enabled!=negated else branch.orelse[0]
+        rewritten.body=prefix+[start]+[arm if s is branch else s for s in loop.body[1:]]
+        # Translate each arm from an empty environment. The row prefix
+        # defines only pointer offsets, so a loop-carried read cannot bind.
+        spec=translate(rewritten,rows=True)
+        require(spec[2:4]==(block,width) and not any(spec[7:]) and len(spec[6])==1
+                and spec[6][0][0] not in spec[1],"unsupported loop layout")
+        plans.append(spec)
+    require(plans[0][:5]==plans[1][:5] and plans[0][6][0][0]==plans[1][6][0][0],
+            "inconsistent row loop roles")
+    return names,key,defaults[0].value if defaults else None,tuple(plans)
+
+
 def _counted_plan(fn):
     """Prove each allowed constexpr stop separately, with one consistent memory contract."""
     loops=[stmt for stmt in fn.body if isinstance(stmt,ast.For)]
@@ -631,7 +709,10 @@ def route(tree, plan):
                 elif matrix := matrix_plan(n):
                     kernels[n] = ("Matrix", matrix, "masked matrix product")
                 elif any(isinstance(stmt,ast.AugAssign) for stmt in n.body):
-                    kernels[n] = ("RowPointwise", translate(n,rows=True,helpers=helpers,math_names=math_names), "masked row pointwise")
+                    if isinstance(n.body[-1],ast.For):
+                        kernels[n] = ("RowLoop", _row_loop(n,tree), "masked tiled row loop")
+                    else:
+                        kernels[n] = ("RowPointwise", translate(n,rows=True,helpers=helpers,math_names=math_names), "masked row pointwise")
                 elif counted := _counted_plan(n):
                     kernels[n] = ("CountedKernel", counted, "bounded constexpr vector loop")
                 else:

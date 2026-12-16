@@ -28,6 +28,44 @@ def packbits(x, bitorder='big'):
     return result
 
 
+@lru_cache(maxsize=1)
+def _segment_kernel():
+    return torch.mps.compile_shader(Path(__file__).with_name('segment_pack.metal').read_text()).pack_segments
+
+
+def segment_packbits(x, indptr, bitorder='big'):
+    """Start each boolean segment at a byte boundary. Return data and int32 byte offsets."""
+    if (not isinstance(x,torch.Tensor) or x.ndim!=1 or x.layout!=torch.strided
+            or x.device.type not in ('cpu','mps') or x.dtype!=torch.bool or x.numel()>=2**31
+            or not isinstance(indptr,torch.Tensor) or indptr.ndim!=1 or indptr.layout!=torch.strided
+            or indptr.device!=x.device or indptr.dtype not in (torch.int32,torch.int64)
+            or not 1<=len(indptr)<=65537 or type(bitorder) is not str or bitorder not in ('little','big')):
+        raise Unsupported("Expected a flat boolean mask and colocated int32 or int64 segment boundaries")
+    check_inference('flashinfer/segment_packbits',x)
+    edges=indptr.tolist()
+    if edges[0]!=0 or edges[-1]!=len(x) or any(a>b for a,b in zip(edges,edges[1:])):
+        raise Unsupported("Expected ordered segment boundaries spanning the mask")
+    offsets=[0]
+    for a,b in zip(edges,edges[1:]):
+        offsets.append(offsets[-1]+(b-a+7)//8)
+    ptr=torch.tensor(offsets,dtype=torch.int32,device=x.device)
+    if not offsets[-1]:
+        y=x.to(torch.uint8)
+    elif x.is_mps:
+        from .spatial import _base
+        # Snapshot checked metadata. Reading the original indptr again could
+        # change the bounds of a kernel after the output allocation.
+        src=torch.tensor(edges,dtype=torch.int32,device=x.device)
+        y=torch.empty(offsets[-1],dtype=torch.uint8,device=x.device)
+        _segment_kernel()(_base(x.contiguous()),src,ptr,y,len(edges)-1,
+                          int(bitorder=='little'),threads=len(y))
+        record('flashinfer/segment_packbits_metal')
+    else:
+        y=torch.cat([packbits(x[a:b],bitorder) for a,b in zip(edges,edges[1:]) if a<b])
+    record('flashinfer/segment_packbits')
+    return y,ptr
+
+
 def _mask_rows(mask, start, end, n):
     if mask is None or mask.dtype == torch.bool:
         return None if mask is None else mask[start:end]

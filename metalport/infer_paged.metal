@@ -1,30 +1,129 @@
 #include <metal_stdlib>
 using namespace metal;
 
-// One 128-thread group per request and query head. The CSR index is
+#if COMPENSATE
+// Keep the low bits of a dot product until after softmax centering.
+// Reassociation would discard the rounding error recovered by TwoSum.
+#pragma METAL fp math_mode(safe)
+inline float2 add_term(float2 acc, float x) {
+    float sum=acc.x+x;
+    float v=sum-acc.x;
+    float error=(acc.x-(sum-v))+(x-v);
+    return float2(sum,acc.y+error);
+}
+#endif
+
+#if MASK_BITS
+inline bool visible(device const uchar *mask, uint i) {
+#if MASK_BITS == 1
+    return (mask[i >> 3] & (1u << (i & 7u))) != 0;
+#else
+    return mask[i] != 0;
+#endif
+}
+#endif
+
+#if SPLIT
+#define CAPACITY 128
+#else
+#define CAPACITY 4096
+#endif
+
+// One 128-thread group per query, head and key interval. The CSR index is
 // validated once at plan time. Keys and values stay in physical page order.
 kernel void batch_read(device const T *query, device const T *keys, device const T *values,
-        device T *out, device float *lse, device const int *pages, device const int *requests,
+#if SPLIT
+        device float *partials, constant uint &parts,
+#else
+        device T *out, device float *lse,
+#endif
+#if !DENSE
+        device const int *pages, device const int *requests,
+#endif
+#if MASK_BITS
+        device const uchar *mask,
+#endif
         constant uint &ko, constant uint &vo, constant uint &planes, constant uint &heads,
         constant uint &groups, constant uint &width, constant uint &size, constant uint &hnd,
         constant uint &window, constant float &scale, constant float &cap,
-        uint row [[threadgroup_position_in_grid]], uint lane [[thread_index_in_threadgroup]]) {
-    threadgroup float score[4096];
+        uint slot [[threadgroup_position_in_grid]], uint lane [[thread_index_in_threadgroup]]) {
+    threadgroup float score[CAPACITY];
     threadgroup float scratch[4];
+#if COMPENSATE
+    threadgroup bfloat residual[CAPACITY];
+#endif
+#if SPLIT
+    uint row=slot/parts, first=(slot%parts)*CAPACITY;
+    uint dst=slot*(width+3);
+#else
+    uint row=slot;
+#endif
     uint batch=row/heads, group=(row%heads)/(heads/groups);
-    uint offset=uint(requests[batch*2]), length=uint(requests[batch*2+1]);
+#if DENSE
+    // A dense KV batch is one physical page per request.
+    uint length=size, origin=0;
+#else
+#if MASK_BITS
+    uint meta=batch*3, origin=uint(requests[meta+2]);
+#else
+    uint meta=batch*2;
+#endif
+    uint offset=uint(requests[meta]), length=uint(requests[meta+1]);
+#endif
     uint count=min(length,window), start=length-count;
+#if SPLIT
+    if(first>=count) return;
+    start+=first;
+    count=min(count-first,uint(CAPACITY));
+#endif
     uint vec=lane%32, simd=lane/32;
     for (uint t=simd;t<count;t+=4) {
         uint pos=start+t;
+#if MASK_BITS
+        // The entire SIMD group sees the same logical key position.
+        if (!visible(mask,origin+pos)) {
+            if(vec==0) {
+                score[t]=-INFINITY;
+#if COMPENSATE
+                residual[t]=bfloat(0.f);
+#endif
+            }
+            continue;
+        }
+#endif
+#if DENSE
+        uint page=batch;
+        uint idx=hnd ? group*size+pos : pos*groups+group;
+#else
         uint page=uint(pages[offset+pos/size]);
         uint idx=hnd ? group*size+pos%size : (pos%size)*groups+group;
+#endif
         uint base=ko+(page*planes*size*groups+idx)*width;
+#if COMPENSATE
+        // Each finite BF16 product fits the FP32 significand. The
+        // intermediate sums can still lose small terms to cancellation.
+        float2 dot=0.f;
+        for (uint j=vec;j<width;j+=32)
+            dot=add_term(dot,float(query[row*width+j])*float(keys[base+j]));
+        for (ushort stride=16;stride;stride>>=1) {
+            float2 rhs=simd_shuffle_xor(dot,stride);
+            dot=add_term(dot,rhs.x);
+            dot.y+=rhs.y;
+        }
+        if (vec==0) {
+            float z=dot.x*scale;
+            float correction=fma(dot.x,scale,-z)+dot.y*scale;
+            float2 scaled=add_term(float2(z,0.f),correction);
+            score[t]=cap>0.f ? cap*precise::tanh(scaled.x/cap) : scaled.x;
+            residual[t]=bfloat(cap>0.f ? 0.f : scaled.y);
+        }
+#else
         float dot=0.f;
         for (uint j=vec;j<width;j+=32)
             dot=fma(float(query[row*width+j]),float(keys[base+j]),dot);
         float z=simd_sum(dot)*scale;
         if (vec==0) score[t]=cap>0.f ? cap*precise::tanh(z/cap) : z;
+#endif
     }
     threadgroup_barrier(mem_flags::mem_threadgroup);
     float high=-INFINITY;
@@ -34,9 +133,45 @@ kernel void batch_read(device const T *query, device const T *keys, device const
     threadgroup_barrier(mem_flags::mem_threadgroup);
     high=simd_max(vec<4 ? scratch[vec] : -INFINITY);
     threadgroup_barrier(mem_flags::mem_threadgroup);
+#if MASK_BITS
+    // All lanes have the same maximum after the group reduction.
+    if (high == -INFINITY) {
+#if SPLIT
+        if(lane==0) {
+            partials[dst]=-INFINITY;
+            partials[dst+1]=0.f;
+            partials[dst+2]=0.f;
+        }
+        for(uint j=lane;j<width;j+=128) partials[dst+3+j]=0.f;
+#else
+        if(lane==0) lse[row]=-INFINITY;
+        for(uint j=lane;j<width;j+=128) out[row*width+j]=T(0.f);
+#endif
+        return;
+    }
+#endif
+#if COMPENSATE
+    // A shared large offset can put even a low part outside exp's
+    // representable range. Center the corrected scores as well.
+    float shift=0.f;
+    if (abs(high)>=1048576.f) {
+        shift=-INFINITY;
+        for(uint t=lane;t<count;t+=128)
+            shift=max(shift,(score[t]-high)+float(residual[t]));
+        shift=simd_max(shift);
+        if(vec==0) scratch[simd]=shift;
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+        shift=simd_max(vec<4 ? scratch[vec] : -INFINITY);
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+    }
+#endif
     float total=0.f;
     for(uint t=lane;t<count;t+=128) {
-        float weight=precise::exp(score[t]-high);
+        float centered=score[t]-high;
+#if COMPENSATE
+        centered=(centered+float(residual[t]))-shift;
+#endif
+        float weight=precise::exp(centered);
         score[t]=weight;
         total+=weight;
     }
@@ -44,19 +179,95 @@ kernel void batch_read(device const T *query, device const T *keys, device const
     if(vec==0) scratch[simd]=total;
     threadgroup_barrier(mem_flags::mem_threadgroup);
     total=simd_sum(vec<4 ? scratch[vec] : 0.f);
-    if(lane==0) lse[row]=(high+precise::log(total))*1.4426950408889634f;
+    if(lane==0) {
+#if SPLIT
+        partials[dst]=high;
+#if COMPENSATE
+        partials[dst+1]=shift;
+#else
+        partials[dst+1]=0.f;
+#endif
+        partials[dst+2]=total;
+#else
+        float normalizer=precise::log(total);
+#if COMPENSATE
+        normalizer+=shift;
+#endif
+        lse[row]=(high+normalizer)*1.4426950408889634f;
+#endif
+    }
     for(uint j=lane;j<width;j+=128) {
         float acc=0.f;
         for(uint t=0;t<count;) {
             uint pos=start+t;
+#if DENSE
+            uint page=batch;
+            uint idx=hnd ? group*size+pos : pos*groups+group;
+            uint stop=count-t;
+#else
             uint page=uint(pages[offset+pos/size]);
             uint idx=hnd ? group*size+pos%size : (pos%size)*groups+group;
+            uint stop=min(count-t,size-pos%size);
+#endif
             uint base=vo+(page*planes*size*groups+idx)*width+j;
             uint step=hnd ? width : groups*width;
-            uint stop=min(count-t,size-pos%size);
-            for(uint r=0;r<stop;r++) acc=fma(score[t+r],float(values[base+r*step]),acc);
+            for(uint r=0;r<stop;r++) {
+#if MASK_BITS
+                if(!visible(mask,origin+pos+r)) continue;
+#endif
+                acc=fma(score[t+r],float(values[base+r*step]),acc);
+            }
             t+=stop;
         }
+#if SPLIT
+        partials[dst+3+j]=acc;
+#else
+        out[row*width+j]=T(acc/total);
+#endif
+    }
+}
+
+#if SPLIT
+// Keep partial numerators, denominators and both center components in
+// FP32. Round once after rescaling every interval to the same maximum.
+kernel void merge_intervals(device const float *partials, device T *out,
+#if !DENSE
+        device float *lse, device const int *requests, constant uint &heads,
+#endif
+        constant uint &width, constant uint &window, constant uint &parts,
+        uint row [[threadgroup_position_in_grid]], uint lane [[thread_index_in_threadgroup]]) {
+    threadgroup float factors[32];
+#if DENSE
+    uint n=parts;
+#else
+    uint length=min(window,uint(requests[(row/heads)*2+1]));
+    uint n=(length+CAPACITY-1)/CAPACITY;
+#endif
+    uint base=row*parts*(width+3);
+    uint i=lane%32, p=base+i*(width+3);
+    // Inactive intervals in a ragged batch have no initialized partials.
+    float peak=i<n ? partials[p] : -INFINITY;
+    float high=simd_max(peak);
+#if MASK_BITS
+    if(high==-INFINITY) {
+        for(uint j=lane;j<width;j+=128) out[row*width+j]=T(0.f);
+        return;
+    }
+#endif
+    float delta=i<n ? (peak-high)+partials[p+1] : -INFINITY;
+    float shift=simd_max(delta);
+    float factor=precise::exp(delta-shift);
+    float total=simd_sum(i<n ? factor*partials[p+2] : 0.f);
+    if(lane<n) factors[lane]=factor;
+#if !DENSE
+    if(lane==0) lse[row]=(high+(shift+precise::log(total)))*1.4426950408889634f;
+#endif
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    for(uint j=lane;j<width;j+=128) {
+        float acc=0.f;
+        for(uint t=0;t<n;t++)
+            acc=fma(factors[t],partials[base+t*(width+3)+3+j],acc);
         out[row*width+j]=T(acc/total);
     }
 }
+#endif

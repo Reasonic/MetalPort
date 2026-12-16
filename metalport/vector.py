@@ -205,9 +205,33 @@ class DeviceOnly:
         raise Unsupported("A Triton device helper is only valid inside a checked kernel")
 
 
+class RowLoop:
+    """Dispatch the two checked variants of a full-width block loop."""
+    def __init__(self,spec):
+        names,self.flag,default,plans=spec
+        self.signature=Signature(Parameter(k,Parameter.POSITIONAL_OR_KEYWORD,
+            default=default if k==self.flag and default is not None else Parameter.empty) for k in names)
+        self.variants=tuple(RowPointwise(plan,loop=True) for plan in plans)
+
+    def __getitem__(self,grid):
+        def launch(*args,**kwargs):
+            warps=kwargs.pop('num_warps',4)
+            bound=self.signature.bind(*args,**kwargs)
+            bound.apply_defaults()
+            params=bound.arguments
+            enabled=params.pop(self.flag)
+            if type(enabled) is not bool:
+                raise Unsupported("Expected a boolean row loop specialization")
+            shape=grid(dict(params,**{self.flag:enabled})) if callable(grid) else grid
+            self.variants[enabled][shape](**params,num_warps=warps)
+            record('triton.rows/loop')
+        return launch
+
+
 class RowPointwise:
     """Masked pointwise rows with independently checked pitches and column grids."""
-    def __init__(self,spec):
+    def __init__(self,spec,*,loop=False):
+        self.loop=loop
         (names,self.sources,self.block,self.width,self.strides,self.steps,
          self.outputs,self.uniforms,self.columns,self.packed)=spec
         self.signature=Signature(Parameter(k,Parameter.POSITIONAL_OR_KEYWORD) for k in names)
@@ -222,7 +246,7 @@ class RowPointwise:
                     or type(width) is not int or not 0<width<2**31
                     or not isinstance(shape,tuple) or len(shape)!=1+int(self.columns)
                     or (self.columns and (type(shape[1]) is not int or shape[1]!=cdiv(width,block)))
-                    or (not self.columns and width>block)
+                    or (not self.columns and not self.loop and width>block)
                     or type(shape[0]) is not int or not 0<shape[0]<2**31):
                 raise Unsupported("Expected the exact row and column grid with power-of-two blocks")
             for key in self.uniforms:
@@ -254,7 +278,7 @@ class RowPointwise:
                         raise Unsupported("Unsafe alias between row parameters")
             check_inference('triton.rows',out)
             if (not self.packed and out.is_mps and not self.uniforms
-                    and any(s[0]=='tanh' for s in self.steps)
+                    and (self.loop or any(s[0]=='tanh' for s in self.steps))
                     and len(set(ptrs.values()))==len(ptrs)):
                 from .row_fusion import packed_shader
                 layout=tuple((key,i,False) for i,key in enumerate(ptrs))

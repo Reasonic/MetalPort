@@ -7,16 +7,63 @@ import torch
 from .runtime import Unsupported,check_inference,record
 
 
-@lru_cache(maxsize=3)
-def _kernel(dtype):
+@lru_cache(maxsize=16)
+def _library(dtype,bits,split,dense=False):
     t={torch.float32:'float',torch.float16:'half',torch.bfloat16:'bfloat'}[dtype]
-    return torch.mps.compile_shader('#define T '+t+'\n'+Path(__file__).with_suffix('.metal').read_text()).batch_read
+    defines=f'#define T {t}\n#define MASK_BITS {bits}\n#define COMPENSATE {int(dtype==torch.bfloat16)}\n'
+    defines+=f'#define SPLIT {int(split)}\n#define DENSE {int(dense)}\n'
+    return torch.mps.compile_shader(defines+Path(__file__).with_suffix('.metal').read_text())
+
+
+def _kernel(dtype,bits):
+    return _library(dtype,bits,False).batch_read
+
+
+def _intervals(rows,h,d,limit):
+    # At most 32 intervals per row, one lane per interval in the merge.
+    longest=min(limit,max(length for _,length in rows))
+    parts=(longest+127)//128
+    if longest<256 or len(rows)*h*parts*(d+3)>4*1024**2:
+        return 1
+    return parts
 
 
 def _contig(x):
     return (isinstance(x,torch.Tensor) and x.layout==torch.strided and x.is_contiguous()
             and not x.is_neg() and not x.is_conj() and 0<x.numel()<2**31
             and x.storage_offset()+x.numel()<2**31)
+
+
+def dense_decode(q,k,v,mask,scale):
+    """Try unexpanded grouped KV for a single dense decode position."""
+    from .spatial import _base
+    if (not _contig(q) or not _contig(k) or not _contig(v) or k.shape!=v.shape
+            or q.shape[0]!=k.shape[0] or q.shape[3]!=k.shape[3]):
+        return None
+    b,h,_,d=q.shape
+    g,n=k.shape[1:3]
+    if not (0<g<h and h%g==0 and 1024<=n<=4096 and d<=256):
+        return None
+    if mask is not None and (not _contig(mask) or mask.device!=q.device or mask.dtype!=torch.bool
+                             or not 2<=mask.ndim<=4 or mask.shape[-1]!=n or mask.numel()!=n):
+        return None
+    scale=d**-.5 if scale is None else scale
+    if type(scale) not in (int,float) or not -3.4e38<=scale<=3.4e38:
+        return None
+    parts=(n+127)//128
+    if b*h*parts*(d+3)>4*1024**2:
+        return None
+    def storage(x):
+        return x.as_strided((x.numel()+x.storage_offset(),),(1,),0)
+    lib=_library(q.dtype,0 if mask is None else 8,True,True)
+    tmp=torch.empty((b*h*parts,d+3),device=q.device,dtype=torch.float32)
+    out=torch.empty(q.shape,dtype=q.dtype,device=q.device)
+    masks=() if mask is None else (_base(mask),)
+    lib.batch_read(_base(q),storage(k),storage(v),tmp,parts,*masks,k.storage_offset(),v.storage_offset(),
+                   1,h,g,d,n,1,n,float(scale),0.,threads=b*h*parts*128,group_size=128)
+    lib.merge_intervals(tmp,out,d,n,parts,threads=b*h*128,group_size=128)
+    record('attention/dense_gqa_metal')
+    return out
 
 
 def _requests(indptr,indices,last,size,window):
@@ -66,6 +113,31 @@ def _query_rows(ptr,rows,causal):
     return expanded
 
 
+def _mask_rows(rows,requests,custom,packed,device,segmented=False):
+    # Boolean masks concatenate all request matrices without row padding.
+    # Only explicit batch-invariant prefill specifies per-request padding.
+    bits=1 if packed is not None else 8
+    mask=packed if bits==1 else custom
+    if (bits==1 and requests!=1 and not segmented or not _contig(mask) or mask.ndim!=1
+            or mask.device.type not in ('cpu','mps')
+            or mask.dtype!=(torch.uint8 if bits==1 else torch.bool)):
+        raise Unsupported("Expected a flat boolean mask or a supported little-endian packed layout")
+    offsets=[]
+    total=0
+    previous=None
+    for start,length in rows:
+        # Every nonempty request has a distinct page-table start, even
+        # when two requests refer to the same physical prefix pages.
+        if bits==1 and segmented and start!=previous:
+            total=(total+7)//8*8
+            previous=start
+        offsets.append((start,length,total))
+        total+=length
+    if total>=2**31 or len(mask)!=(total*bits+7)//8:
+        raise Unsupported("Mask length disagrees with the query and key intervals")
+    return offsets,bits,mask.to(device=device,dtype=torch.uint8,copy=True)
+
+
 class _Paged:
     def __init__(self,float_workspace_buffer,kv_layout='NHD',use_cuda_graph=False,use_tensor_cores=False,
                  *,backend='auto',**options):
@@ -78,7 +150,8 @@ class _Paged:
         self._layout=kv_layout
         self._plan=None
 
-    def _build(self,indptr,indices,last_page_len,h,g,d,size,args,options,queries=None,causal=False):
+    def _build(self,indptr,indices,last_page_len,h,g,d,size,args,options,queries=None,causal=False,
+               custom=None,packed=None):
         self._plan=None
         position=options.pop('pos_encoding_mode','NONE')
         window=options.pop('window_left',-1)
@@ -101,22 +174,31 @@ class _Paged:
             raise Unsupported("Expected matched head types and finite FP32 scaling")
         limit=4097 if window<0 else window+1
         rows,pages=_requests(indptr,indices,last_page_len,size,limit)
+        bits,mask=0,None
         if queries is not None:
-            if not causal and window!=-1:
-                raise Unsupported("Left windows require causal prefill")
-            rows=_query_rows(queries,rows,causal)
+            masked=custom is not None or packed is not None
+            if (masked or not causal) and window!=-1:
+                raise Unsupported("Left windows require causal prefill without a custom mask")
+            if self._invariant and (not masked or dtype!=torch.bfloat16 or cap!=0.):
+                raise Unsupported("Batch-invariant prefill requires an explicit mask, BF16 and no soft cap")
+            requests=len(rows)
+            rows=_query_rows(queries,rows,causal and not masked)
+            if masked:
+                rows,bits,mask=_mask_rows(rows,requests,custom,packed,self._workspace.device,self._invariant)
         if len(rows)*h*max(d,128)>=2**31:
             raise Unsupported("Paged attention grid exceeds address bounds")
         def snapshot(data):
             return torch.tensor(data,dtype=torch.int32,device=self._workspace.device)
-        self._plan=(h,g,d,size,dtype,window,float(scale),float(cap),max(pages),snapshot(rows),snapshot(pages))
+        parts=_intervals(rows,h,d,limit) if queries is None else 1
+        self._plan=(h,g,d,size,dtype,window,float(scale),float(cap),max(pages),
+                    snapshot(rows),snapshot(pages),bits,mask,parts)
         record(self._plan_event)
 
     def run(self,q,paged_kv_cache,*args,out=None,lse=None,return_lse=False,window_left=None,**options):
         if (not self._plan or args or options or type(return_lse) is not bool
                 or lse is not None and not return_lse):
             raise Unsupported("Expected a valid paged attention plan and no unsupported run options")
-        h,g,d,size,dtype,window,scale,cap,last,rows,pages=self._plan
+        h,g,d,size,dtype,window,scale,cap,last,rows,pages,bits,mask,parts=self._plan
         b=len(rows)
         device=self._workspace.device
         if (not _contig(q) or q.device!=device or q.dtype!=dtype or q.shape!=(b,h,d)
@@ -144,6 +226,8 @@ class _Paged:
         if last>=len(k):
             raise Unsupported("Physical page is outside the supplied cache")
         seen={t.untyped_storage().data_ptr() for t in (self._workspace,q,k,v,rows,pages)}
+        if bits:
+            seen.add(mask.untyped_storage().data_ptr())
         for dst,shape,kind in ((out,(b,h,d),dtype),(lse,(b,h),torch.float32)):
             if dst is not None:
                 if (not _contig(dst) or dst.device!=device or dst.shape!=shape or dst.dtype!=kind
@@ -155,13 +239,24 @@ class _Paged:
         result=torch.empty((b,h,d),device=device,dtype=dtype) if out is None or out.storage_offset() else out
         state=torch.empty((b,h),device=device,dtype=torch.float32) if lse is None or lse.storage_offset() else lse
         from .spatial import _base
-        _kernel(dtype)(_base(q),storage(k),storage(v),result,state,pages,rows,
-                       k.storage_offset(),vo,planes,h,g,d,size,int(hnd),4097 if window<0 else min(4097,window+1),
-                       scale,cap,threads=b*h*128,group_size=128)
+        masks=(mask,) if bits else ()
+        visible=4097 if window<0 else min(4097,window+1)
+        src=(_base(q),storage(k),storage(v))
+        args=(pages,rows,*masks,k.storage_offset(),vo,planes,h,g,d,size,int(hnd),visible,scale,cap)
+        if parts>1:
+            lib=_library(dtype,0,True)
+            tmp=torch.empty((b*h*parts,d+3),device=device,dtype=torch.float32)
+            lib.batch_read(*src,tmp,parts,*args,threads=b*h*parts*128,group_size=128)
+            lib.merge_intervals(tmp,result,state,rows,h,d,visible,parts,threads=b*h*128,group_size=128)
+            record('flashinfer/split_decode')
+        else:
+            _kernel(dtype,bits)(*src,result,state,*args,threads=b*h*128,group_size=128)
         if out is not None and result is not out:
             result=out.copy_(result)
         if lse is not None and state is not lse:
             state=lse.copy_(state)
+        if bits:
+            record('flashinfer/paged_packed_mask' if bits==1 else 'flashinfer/paged_bool_mask')
         record(self._run_event)
         return (result,state) if return_lse else result
 
@@ -182,8 +277,10 @@ class BatchPrefillWithPagedKVCacheWrapper(_Paged):
     _plan_event='flashinfer/paged_prefill_plan'
     _run_event='flashinfer/paged_prefill_metal'
 
-    def __init__(self,float_workspace_buffer,kv_layout='NHD',use_cuda_graph=False,*,backend='auto',**options):
-        if options:
+    def __init__(self,float_workspace_buffer,kv_layout='NHD',use_cuda_graph=False,*,backend='auto',
+                 batch_invariant=False,**options):
+        self._invariant=batch_invariant
+        if options or type(batch_invariant) is not bool:
             raise Unsupported("Unsupported paged prefill workspace options")
         super().__init__(float_workspace_buffer,kv_layout,use_cuda_graph,backend=backend)
 
@@ -193,12 +290,12 @@ class BatchPrefillWithPagedKVCacheWrapper(_Paged):
              sm_scale=None,window_left=-1,logits_soft_cap=None,*,q_data_type='float16',
              kv_data_type=None,o_data_type=None,**options):
         self._plan=None
-        if (options or qo_indptr is None or type(causal) is not bool or custom_mask is not None
-                or packed_custom_mask is not None or use_fp16_qk_reduction is not False
+        if (options or qo_indptr is None or type(causal) is not bool
+                or use_fp16_qk_reduction is not False
                 or head_dim_vo is not None and (type(head_dim_vo) is not int or head_dim_vo!=head_dim_qk)):
             raise Unsupported("Expected dense paged prefill with matching key and value widths")
         settings=dict(pos_encoding_mode=pos_encoding_mode,sm_scale=sm_scale,window_left=window_left,
                       logits_soft_cap=logits_soft_cap,q_data_type=q_data_type,
                       kv_data_type=kv_data_type,o_data_type=o_data_type)
         self._build(paged_kv_indptr,paged_kv_indices,paged_kv_last_page_len,num_qo_heads,
-                    num_kv_heads,head_dim_qk,page_size,(),settings,qo_indptr,causal)
+                    num_kv_heads,head_dim_qk,page_size,(),settings,qo_indptr,causal,custom_mask,packed_custom_mask)

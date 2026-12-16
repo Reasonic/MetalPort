@@ -85,20 +85,21 @@ def packed_shader(dtype,layout,steps,outputs,*,pitched=False):
         if op=='load':
             kind=typ
             value=address(args[0])
-        elif op in ('float','cast','sigmoid','tanh'):
+        elif op in ('float','cast','sigmoid','tanh','exp','neg'):
             if not all(tag=='tensor' and type(v) is int and 0<=v<i for tag,v in args):
                 return None
             src=args[0][1]
             kind=types[args[1][1]] if op=='cast' else 'float'
             value=f'v{src}'
-            if op=='tanh':
-                if types[src]!='float':
+            if op in ('tanh','sigmoid','exp','neg'):
+                if types[src]!='float' or len(args)!=1:
                     return None
-                value=f'precise::tanh(v{src})'
-            if op=='sigmoid':
-                if types[src]!='float':
-                    return None
-                value=f'1.0f / (1.0f + precise::exp(-v{src}))'
+                if op=='sigmoid':
+                    value=f'1.0f / (1.0f + precise::exp(-v{src}))'
+                elif op=='neg':
+                    value=f'-v{src}'
+                else:
+                    value=f'precise::{op}(v{src})'
         elif op in arithmetic:
             terms=[]
             kind=typ

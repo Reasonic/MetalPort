@@ -2,7 +2,7 @@
 
 [Automatic runner](#automatic-runner) · [CUDA extensions and FP8](#cuda-extensions-and-block-fp8) · [Transfer tests](#spynet-and-attention-transfer) · [Energy efficiency](#energy-efficiency-on-apple-m5) · [Compare alternatives](#comparison-with-other-projects) · [Language, vision and speech](#language-vision-and-speech) · [Mamba](#mamba) · [FastWan](#fastwan) · [Upscaling and 3D](#upscaling-and-3d) · [Reproduction](#reproduction)
 
-**v0.16** · [428 regression tests](evidence/round107/results.json) passed from source and the extracted wheel. See the [compatibility checklist](CHECKLIST.md) for verified scopes and [paged prefill](#prefill-from-page-tables) for the latest attention measurements. Earlier timings reflect the versions tested in each study.
+**v0.17** · [466 regression tests](evidence/round117/results.json) passed from source and the extracted wheel. See the [compatibility checklist](CHECKLIST.md) for verified scopes and [dense grouped decode](#dense-grouped-query-decode) for the latest attention measurements. Earlier timings reflect the versions tested in each study.
 
 These measurements come from a MacBook Pro with an Apple M5, a 10-core GPU and 32 GB of unified memory. The PyTorch tests used 2.9.1. FastWan used MLX 0.32.5. The report separates two questions.
 
@@ -1793,6 +1793,204 @@ The [FlashInfer prefill wrapper](COMPATIBILITY.md#batched-paged-prefill) ran 72 
 
 Each operator time is the median across cases of four synchronized warm measurements after a separate first call. The FP32 MPS control gathers logical tokens, constructs dense masks where needed and loops over requests. The Metal kernel reads physical pages directly. The paired speedup excludes planning. A single use can lose that advantage. The two pinned competitors, mpsify and TorchDevice, both stopped at the missing FlashInfer import, so neither provided a timing.
 
-**Qwen2.5-0.5B-Instruct remained faster with native SDPA.** A temporary hook used paged attention in all 24 layers for a six-token prompt and seven cached steps. The eight greedy tokens matched in both placements. Maximum relative L2 was 1.35e-6 for logits and 2.13e-7 for final caches. The source run took 148.43 ms versus 145.39 ms native and dynamic took 150.41 ms versus 145.73 ms native. These four-run warm medians include planning and repacking each dense cache into reversed four-token pages. Model load, workspace initialization and the first generation are separate. This checks transfer to a pretrained model. It leaves default attention unchanged.
+**Qwen2.5-0.5B-Instruct remained faster with native SDPA.** A temporary hook used paged attention in all 24 layers for a six-token prompt and seven cached steps. The eight greedy tokens matched in both placements. With [matched inference controls](#matched-qwen-inference-controls), the source run took 156.28 ms versus 140.59 ms native and dynamic took 156.34 ms versus 139.72 ms native. These four-run warm medians include planning and repacking each dense cache into reversed four-token pages. Model load, workspace initialization and the first generation are separate. This checks transfer to a pretrained model. It leaves default attention unchanged.
 
 [Reproduction](validation/round107/README.md) · [Raw samples](evidence/round107/results.json)
+
+### Conditional activation checks on CPU
+
+The v0.16 parser rejected both local CUDA examples. The updated parser translated hard sigmoid and hard swish without a model-specific rule. For this [host experiment](validation/round108/README.md), clang++ compiled each input and its generated scalar body as C++ with simulated thread indices. All 16 operator comparisons matched exactly between the two bodies. The largest absolute difference from native PyTorch CPU was 1.20e-7, rounded up. The saved Wan and HunyuanVideo arrays served only as operator inputs.
+
+A separate CPU transfer replaced nine hard sigmoid and 19 hard swish calls in pretrained MobileNetV3 Small. The ordered top five matched native CPU on a photo and its mirror. Relative L2 across the logits was 7.91e-7. The [host evidence](evidence/round108/host.json) establishes arithmetic agreement on these inputs. The [M5 rerun](#guarded-activation-assignments-on-m5) covers device execution separately.
+
+### Liger KL derivative on CPU
+
+The original planner flagged the [extracted Liger derivative kernel](validation/round109/README.md) for review. The new loop translation passed 36 cases per placement across six shapes, two target conventions and three dtypes. Both placements had a worst relative L2 of 0.00180 against FP64, rounded up. The BF16 log-target case at 32 × 32,768 took 1.54 ms in source placement and 1.52 ms in dynamic placement, versus 1.31 and 1.29 ms for their native CPU controls. The [samples](evidence/round109/cpu.json) report one-thread medians over four warm trials with first calls separate.
+
+The classifier transfer used a photo and its mirror. With MobileNetV3 Small predictions as targets, both variants agreed with the FP64 autograd derivative to within 2.27e-8 relative L2. This is an isolated derivative on real logits. Model inference, setup and derivative timing are recorded separately. No M5 or competitive speed claim follows from these CPU tests.
+
+### Guarded activation assignments on M5
+
+The two FP32 kernels passed all 32 operator cases across source and dynamic placement. Outputs from the inline extension and CuPy RawKernel routes matched each other exactly. Worst absolute error against the FP64 reference was below 8e-8. The native controls were PyTorch hard sigmoid and hard swish. Both pinned competitors stopped at the missing CuPy import.
+
+| Median warm time in ms | Native MPS | Inline | RawKernel |
+| --- | ---: | ---: | ---: |
+| Hard swish, 1,048,575 elements, source | 0.606 | 0.833 | 0.788 |
+| Hard swish, 1,048,575 elements, dynamic | 0.354 | 0.759 | 0.802 |
+| MobileNetV3 Small, source | 3.897 | 5.022 | 4.891 |
+| MobileNetV3 Small, dynamic | 5.016 | 5.539 | 5.974 |
+
+The classifier processed two views together. The test replaced 28 activations in memory, including in-place updates. Both routes preserved all five leading predictions in order on each view with relative logit L2 below 8.21e-7. Native MPS was faster. Operator medians use eight warm samples and model medians use six. Initial model and image preparation took 107–115 ms. Normal desktop compositing was active. First calls, setup times and individual synchronized trials are in the [measurements](evidence/round108/results.json). [Reproduction](validation/round108/README.md#m5-validation).
+
+### Liger KL derivative on M5
+
+Both placements ran the same 36 cases per mode as the [CPU test](#liger-kl-derivative-on-cpu). The extracted derivative kernel ran on MPS with implicit fallback disabled. Maximum relative L2 against FP64 was below 0.00180. In the separate two-view MobileNetV3 Small transfer, the derivative of summed KL divergence matched CPU autograd within 4.17e-8 relative L2. The model supplied the target values. The probe ran after inference and did not train the model.
+
+In the 32 × 32,768 BF16 log-target case the staged translation took 0.459 ms versus 0.290 ms for native MPS in source mode and 0.469 ms versus 0.317 ms in dynamic mode. These are medians of four synchronized warm calls. The [evidence](evidence/round109/results.json) separates import, first call, classifier inference and derivative timings. Both pinned competitors stopped at the missing Triton import. [Reproduction](validation/round109/README.md#m5-validation).
+
+### Fusing tiled row loops
+
+The fused path produced **byte-identical outputs in 72 comparisons** against the previous staged tensor operations. Each placement checked 6,774,852 elements and the untouched borders of padded outputs. The test uses one extracted Liger derivative kernel. It covers both boolean branches, contiguous and pitched storage, unequal row widths, tails and three input precisions.
+
+| M5 placement | Median speedup vs staged | Cases faster | BF16 log-target, 32 × 32,768, staged → fused | Native MPS in fused run |
+| --- | ---: | ---: | ---: | ---: |
+| Source | 1.07× | 26/36 | 0.404 → 0.206 ms | 0.303 ms |
+| Dynamic | 1.22× | 36/36 | 0.468 → 0.424 ms | 0.462 ms |
+
+Each ratio compares matched case medians from four synchronized warm calls per implementation. The builds ran in separate processes with order reversed between placements. Desktop compositing was active. Native controls varied between runs, so small differences and the gap between placements may reflect timing noise. On the smaller two-view classifier targets, only one of the two branches improved in each placement. Classifier inference took place before the measured derivative. The earlier [competitor probes](#liger-kl-derivative-on-m5) stopped at import.
+
+[Method](validation/round110/README.md) · [First calls, warm timings and byte checks](evidence/round110/results.json)
+
+### Masked prefill from page tables
+
+The [masked Metal implementation](COMPATIBILITY.md#custom-masks-on-paged-attention) passed 72 cases per placement. These included boolean masks over shared prefix pages and packed masks for single requests. Compared with CPU FP64, maximum relative output L2 was below 4.56e-7 for FP32, 0.000208 for FP16 and 0.00168 for BF16. The base-two log normalizers passed absolute tolerance 0.0001 and relative tolerance 0.00001. Fully masked rows returned zero and a negative infinite log normalizer. The two pinned competitors stopped at the missing FlashInfer import.
+
+| Placement | Plan ms | Dense MPS ms | Paged Metal ms | Median paired speedup | Faster cases |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Source | 1.092 | 1.167 | 0.811 | 1.76× | 45/72 |
+| Dynamic | 1.086 | 1.017 | 0.523 | 2.27× | 47/72 |
+
+The dense FP32 MPS control gathers logical tokens, applies a boolean mask and loops over requests. Each operator time is a median across cases of four synchronized warm measurements. Speedups are medians of within-case ratios and exclude planning. Plan reuse matters because a single plan can cost more than the attention call. Desktop compositing was active.
+
+**Qwen2.5-0.5B-Instruct** generated all eight expected greedy tokens. The test supplied a packed causal mask at prompt time and a boolean mask on cached steps, with all 24 layers routed through a temporary hook. With [matched inference controls](#matched-qwen-inference-controls), including mask creation, planning and repacking, source took 151.91 ms versus 137.89 ms native SDPA. Dynamic took 156.18 ms versus 138.21 ms native. These are four-run warm medians. Native SDPA remains the default.
+
+[Reproduction](validation/round111/README.md) · [Raw measurements](evidence/round111/results.json)
+
+### KernelBench addition and Qwen residuals
+
+The original [KernelBench example](validation/round112/README.md) now imports and executes directly. The previous MetalPort runtime rejected its binding. Both mpsify and TorchDevice stopped at the CUDA toolkit prerequisite. The GELU module with two exports and additional validation macros failed the binding checks in this run. A [later run](#kernelbench-gelu-and-siglip) verified both exports.
+
+Both placements reproduced the FP32 CPU sums exactly for all five shapes. Each rejected six invalid input pairs. At 1,048,575 elements, source took 0.355 ms versus 0.264 ms for native MPS and dynamic took 0.387 ms versus 0.265 ms. These are medians of nine synchronized warm calls. Import took about 72 ms and the first call was measured separately.
+
+For a transfer check, a temporary hook used the imported operator at both residual additions in each of 24 Qwen2.5-0.5B-Instruct layers. All eight greedy tokens, measured logits and cache tensors matched native MPS exactly in both placements. The four-run warm medians were 141.21 ms versus 141.86 ms native in source and 151.02 ms versus 147.87 ms native in dynamic. Model setup took about 525 ms. The small differences do not establish a generation speedup. [Raw evidence](evidence/round112/results.json).
+
+### Matched Qwen inference controls
+
+The original generation controls in rounds 107 and 111 left autograd enabled on the native path. MetalPort automatically enabled inference mode. The [repeat measurements](validation/round112/recheck.py) used each original runtime snapshot and asserted inference mode with gradients disabled on both paths. The [corrected samples](evidence/round112/results.json) supersede only the earlier Qwen generation comparisons. The original operator tests and recorded data remain available.
+
+| Generation path | Placement | Native SDPA ms | Paged attention ms | Extra time |
+| --- | --- | ---: | ---: | ---: |
+| Round 107, causal flag | Source | 140.59 | 156.28 | 11.2% |
+| Round 107, causal flag | Dynamic | 139.72 | 156.34 | 11.9% |
+| Round 111, explicit mask | Source | 137.89 | 151.91 | 10.2% |
+| Round 111, explicit mask | Dynamic | 138.21 | 156.18 | 13.0% |
+
+All four comparisons preserved the greedy tokens. Relative L2 stayed below 2.13e-6 for logits and 2.43e-7 for final caches. The paged tests include dense cache repacking. These four-trial medians measure one short generation workload, with normal desktop compositing active.
+
+### KernelBench GELU and SigLIP
+
+The unchanged KernelBench GELU module now runs through both [paired exports](COMPATIBILITY.md#paired-cuda-exports) on M5 with implicit fallback disabled. Both produced identical FP32 outputs across seven element counts (1, 255, 256, 257, 3,073, 602,112 and 1,048,575). Maximum absolute error against the CPU FP64 tanh approximation was 5.64e-7. Each placement rejected eight invalid calls. The pinned mpsify and TorchDevice runs stopped at the missing `CUDA_HOME` prerequisite, so neither provided timings on this Mac.
+
+Synchronized warm medians in milliseconds compare PyTorch MPS GELU with `approximate="tanh"` against the two translated entry points. The operator used nine trials and a preallocated output with a nonzero offset. Each SigLIP trial used fresh output allocations at every site. Setup took about 73 ms for the extension and 285–301 ms for the model probe. Setup and first calls are excluded.
+
+| Workload | Placement | Native MPS | Allocating export | Output argument |
+| --- | --- | ---: | ---: | ---: |
+| GELU, 1,048,575 elements | Source | 0.392 | 0.930 | 0.737 |
+| GELU, 1,048,575 elements | Dynamic | 0.424 | 0.637 | 0.700 |
+| SigLIP, both towers | Source | 41.842 | 41.797 | 41.841 |
+| SigLIP, both towers | Dynamic | 41.711 | 41.926 | 41.617 |
+
+Native MPS was faster for the isolated operation. The four warm SigLIP trials per variant show no clear end-to-end speed advantage. A temporary validation hook replaced 25 tanh GELU sites across the frozen Google SigLIP base patch16-224 text and vision towers. Both routes preserved the complete three-caption ranking for the sailboat and cats images, with the correct caption first. Relative L2 error stayed below 3.20e-7 for similarity logits, 1.25e-6 for image embeddings and 5.74e-7 for text embeddings. This checks transfer of the operator into an existing model. Only the KernelBench example exercised automatic extension loading.
+
+[Reproduction](validation/round113/README.md) · [Raw samples](evidence/round113/results.json)
+
+### Segmented masks and BF16 generation
+
+On M5, 20 batched prefill cases per placement produced **bit-identical outputs and log normalizers** to 60 isolated boolean-mask calls. The five shapes used two to four requests with shared pages, up to 4,096 keys, both cache layouts and both separate and stacked key/value tensors. Relative output L2 error against CPU FP64 stayed below 0.00167. Both bit orders passed independent packing checks. The pinned competitors mpsify and TorchDevice lacked FlashInfer on this machine.
+
+| Synchronized measurement | Source | Dynamic |
+| --- | ---: | ---: |
+| Per-request MPS packing loop, ms | 0.625 | 0.567 |
+| Segmented Metal packing including boundary checks, ms | 1.227 | 0.733 |
+| Median plan time, ms | 0.955 | 0.779 |
+| Reconstructed dense FP32 time divided by planned BF16 paged time | 3.85× | 4.19× |
+| Native BF16 Qwen SDPA, ms | 134.00 | 127.43 |
+| Qwen with boolean paged masks, ms | 149.84 | 158.00 |
+| Qwen with segmented masks, ms | 152.46 | 160.17 |
+
+Packing medians use five warm trials per shape. The loop starts with separate masks and builds the byte offsets from known sizes. The segmented API checks a device boundary vector on the host. The loop won on these small batches. The attention ratio uses four warm trials per case and excludes planning. The dense comparison gathers pages and computes in FP32. It does not measure a native fused BF16 baseline. Model setup took 192–198 ms. Model medians include cache repacking and generation for two prompts over eight steps, with four warm trials after the first call.
+
+**The first BF16 greedy comparison failed.** The [precision update](#bf16-paged-attention-precision) below retests the failure. The segmented and boolean paged executions matched each other exactly for tokens, logits and final caches in both modes. Both diverged from native MPS SDPA at token three of the prime-number prompt. The Japan prompt matched all eight tokens. Feeding the native history back to the segmented path isolated one differing prediction out of 16. Relative L2 errors on that replay were 0.02554 for logits and 0.00472 for the cache.
+
+An untimed diagnostic replay compared 192 attention calls on identical native inputs. Of 559,104 elements, 174 paged and 117,679 native values differed from the CPU FP64 reference rounded to BF16. A separate generation run using CPU FP64 attention with the rest of the model on MPS reproduced the native tokens. Smaller individual attention errors did not guarantee the same sequence. No default changed.
+
+[Reproduction and controls](validation/round114/README.md) · [Samples and failure record](evidence/round114/results.json)
+
+### BF16 paged attention precision
+
+The [compensated BF16 shader](COMPATIBILITY.md#bf16-paged-dot-products) recovered the original Qwen prediction at token three. All **48 greedy tokens per placement** matched native MPS SDPA and the independent FP64 attention control, across six prompts in three batches. Boolean and segmented masks produced identical logits and caches to one another. Relative L2 error against native MPS remained as high as 0.02555 for logits and 0.00556 for caches.
+
+On the original native trajectory, the first layer had 30 differences against FP64 rounded to BF16 before the change and zero afterward. Across 192 calls, differences fell from 174 to 27 of 559,104 elements. The extra two pairs had 30 and 33 differences. This test holds the inputs of each attention call fixed. A separate full-generation comparison allows previous layers and tokens to change.
+
+| Two prompts, eight steps each | Placement | Native SDPA ms | Boolean paged ms | Segmented paged ms |
+| --- | --- | ---: | ---: | ---: |
+| Original | Source | 127.51 | 144.56 | 145.03 |
+| Story | Source | 126.96 | 145.15 | 148.78 |
+| Facts | Source | 133.45 | 148.97 | 151.00 |
+| Original | Dynamic | 124.82 | 155.48 | 159.48 |
+| Story | Dynamic | 124.91 | 158.03 | 159.04 |
+| Facts | Dynamic | 135.63 | 170.50 | 172.29 |
+
+Each cell is the median of four synchronized warm trials. Setup took 154–201 ms. Paged times include repacking dense caches. Native SDPA remained faster. The two pinned competitors lacked FlashInfer for the prefill test.
+
+An interleaved decode test compared ten cases per placement with nine warm trials each. With a large shared offset in every score, the maximum relative L2 error against FP64 fell from 0.1340 to 0.00168 or less. With ordinary random inputs both paged shaders stayed below 0.00175. The previous shader missed two rounded values across those five random cases and the updated shader missed three. Accuracy can vary by input.
+
+The median ratio of updated to previous decode latency was 1.002 in source mode and 1.005 in dynamic mode. At 4,096 keys on ordinary inputs, the updated paged call took 1.74 ms and 1.65 ms respectively, versus 0.43 ms and 0.42 ms for native dense SDPA. Native inputs were already contiguous with KV heads expanded. The paged shader reads the page table and also writes log normalizers. These measurements support an accuracy improvement on offset-sensitive inputs. The next [parallel decode test](#parallel-paged-decode) revisits that gap.
+
+[Reproduction](validation/round115/README.md) · [Samples](evidence/round115/results.json)
+
+### Parallel paged decode
+
+At 4,096 ordinary BF16 keys the [split kernel](COMPATIBILITY.md#parallel-paged-decode) cut latency from **1.960 to 0.427 ms** in source mode and **1.927 to 0.438 ms** in dynamic mode. Native dense MPS SDPA took 0.433 and 0.413 ms respectively. This compares a single operator with prepared inputs on M5.
+
+| Ordinary BF16 keys | Placement | Dense SDPA ms | Previous paged ms | Split paged ms |
+| ---: | --- | ---: | ---: | ---: |
+| 512 | Source | 0.198 | 0.335 | 0.218 |
+| 512 | Dynamic | 0.169 | 0.333 | 0.219 |
+| 1,024 | Source | 0.340 | 1.089 | 0.287 |
+| 1,024 | Dynamic | 0.352 | 1.045 | 0.312 |
+| 4,096 | Source | 0.433 | 1.960 | 0.427 |
+| 4,096 | Dynamic | 0.413 | 1.927 | 0.438 |
+
+The median speedup over the previous paged shader across 16 eligible cases was 1.95× in source mode and 1.89× in dynamic mode. Each timing uses nine synchronized warm trials. The dense control used pre-expanded K/V and omitted log normalizers. Paged times include partial storage and reduction. Relative output L2 error against FP64 was below 0.00173 across ordinary and large-offset BF16 inputs. The 72 irregular page cases per placement passed in FP16, BF16 and FP32. The pinned mpsify and TorchDevice probes lacked FlashInfer on this host.
+
+#### Qwen after a 1,024-token prefix
+
+| Precision | Placement | Native SDPA ms | Single interval ms | Split paged ms |
+| --- | --- | ---: | ---: | ---: |
+| BF16 | Source | 121.70 | 126.45 | 116.99 |
+| BF16 | Dynamic | 122.01 | 137.34 | 135.96 |
+| FP32 | Source | 186.29 | 184.71 | 156.15 |
+| FP32 | Dynamic | 190.62 | 190.96 | 159.38 |
+
+All three paths generated the same eight greedy tokens on one long prompt. Medians cover four warm trials, including page planning and repacking in the paged paths. Model setup took 198–245 ms and shared prefill took 249–392 ms, excluded along with cache cloning and the first trial. The BF16 native control used an all-valid mask for the [long-cache issue](#paged-cache-and-short-query-attention). Relative L2 errors against native were 0.0146 for BF16 logits and 0.00342 for new cache entries, below 4.1e-7 and 1.3e-7 in FP32. The BF16 dynamic result shows little improvement over the previous algorithm. This one prompt cannot establish a general model speedup.
+
+Two early BF16 runs failed checks, one for repeatability and one for nonfinite values. Those runs did not identify the failing path. A diagnostic rerun tracked each path separately. Masked native, unmasked native, single interval and split paged execution each returned finite, repeatable results in ten trials per placement. The timed reruns also passed. A [follow-up test](#dense-grouped-query-decode) reproduced variability in native grouped attention. The original runs lack enough information to assign both failures to that path.
+
+[Reproduction](validation/round116/README.md) · [Results and diagnostic hashes](evidence/round116/results.json)
+
+### Dense grouped-query decode
+
+The [new path](COMPATIBILITY.md#dense-grouped-query-decode) reads dense grouped KV directly. On the same M5 and PyTorch 2.9.1, the previous adapter passed unequal-head GQA to native SDPA. **52 of 156 calls exceeded the error threshold** in a probe varying storage offsets and allocation order. The affected cases had 14 query heads, two KV heads and 1,025 or 1,032 keys. Adding a boolean mask to native GQA also failed some comparisons. Both MetalPort placements passed all 156 calls each. Maximum relative L2 error against CPU FP64 was 0.001704. Results apply to these inputs and runtime.
+
+#### Qwen with a 1,024-token prefix
+
+| Placement | Native unmasked ms | Native masked ms | Paged with repacking ms | Direct grouped ms |
+| --- | ---: | ---: | ---: | ---: |
+| Source | 116.85 | 122.94 | 130.82 | **88.69** |
+| Dynamic | 116.99 | 122.66 | 134.57 | **90.51** |
+
+Each cell covers eight greedy decode steps, using the median of seven synchronized warm trials. Model setup took 194–195 ms and the shared prefill took 244–247 ms. Setup, prefill, cache cloning and first calls are excluded. The direct path took 26–28% less time than the masked native control. All paths returned the same eight tokens as the FP64 attention reference. Direct and paged logits and new cache entries matched one another exactly. Relative L2 errors against the reference were 0.01238 for logits and 0.00163 for the new cache.
+
+Native unmasked attention in the source comparison varied across allocations. Its first logit error was 0.1660 and later calls measured 0.01265. This control ran outside MetalPort. Both Metal paths were repeatable in both placements. No nonfinite model output recurred, so the original nonfinite result from the [previous round](#parallel-paged-decode) remains unattributed.
+
+#### Same CUDA caller across adapters
+
+MetalPort passed all six FP16 and BF16 cases in each placement. The pinned mpsify and TorchDevice builds each passed two cases. The 1,025-key and 4,096-key cases missed the 0.012 relative L2 threshold under those adapters. The table includes only cases where every adapter passed all ten checks. It measures a single operator using already placed inputs, with nine warm trials per case.
+
+| 2,048 keys, eight query heads and two KV heads | Source ms | Dynamic ms | mpsify ms | TorchDevice ms |
+| --- | ---: | ---: | ---: | ---: |
+| BF16 | 0.689 | 0.235 | 0.726 | 0.781 |
+| FP16 | 0.248 | 0.215 | 0.744 | 0.718 |
+
+[Reproduction](validation/round117/README.md) · [Raw samples and error checks](evidence/round117/results.json)

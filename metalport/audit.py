@@ -14,9 +14,9 @@ _X_BIASES = {"LowerTriangularMask", "LowerTriangularFromBottomRightMask",
              "BlockDiagonalPaddedKeysMask", "BlockDiagonalCausalWithOffsetPaddedKeysMask"}
 
 ROUTES = {
-    "flashinfer": ("metalport.infer_attention", {"BatchPrefillWithPagedKVCacheWrapper", "BatchDecodeWithPagedKVCacheWrapper", "single_prefill_with_kv_cache", "single_decode_with_kv_cache", "merge_state", "merge_states", "merge_state_in_place"}),
+    "flashinfer": ("metalport.infer_attention", {"segment_packbits", "BatchPrefillWithPagedKVCacheWrapper", "BatchDecodeWithPagedKVCacheWrapper", "single_prefill_with_kv_cache", "single_decode_with_kv_cache", "merge_state", "merge_states", "merge_state_in_place"}),
     "flashinfer.cascade": ("metalport.infer_attention", {"merge_state", "merge_states", "merge_state_in_place"}),
-    "flashinfer.quantization": ("metalport.infer_attention", {"packbits"}),
+    "flashinfer.quantization": ("metalport.infer_attention", {"packbits", "segment_packbits"}),
     "flashinfer.prefill": ("metalport.infer_attention", {"BatchPrefillWithPagedKVCacheWrapper", "single_prefill_with_kv_cache"}),
     "flashinfer.decode": ("metalport.infer_attention", {"BatchDecodeWithPagedKVCacheWrapper", "single_decode_with_kv_cache"}),
     "diff_gaussian_rasterization": ("metalport.raster", {"GaussianRasterizationSettings", "GaussianRasterizer"}),

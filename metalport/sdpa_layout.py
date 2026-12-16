@@ -15,6 +15,22 @@ def checked(*args,**kwargs):
         k=argument(1,'key')
         v=argument(2,'value')
         mask=argument(3,'attn_mask')
+        # Explicit GQA with unequal head counts bypasses the ordinary
+        # long-cache mask guard. Keep invalid calls on PyTorch's own path.
+        if (kwargs.get('enable_gqa') is True and q.ndim==4 and q.size(2)==1
+                and q.dtype in (torch.float16,torch.bfloat16)
+                and not torch.is_autocast_enabled('mps')
+                and len(args)<=6 and kwargs.keys()<=set(('query','key','value','attn_mask',
+                    'dropout_p','is_causal')[len(args):])|{'scale','enable_gqa'}
+                and type(argument(4,'dropout_p',0.)) in (float,int)
+                and argument(4,'dropout_p',0.)==0 and argument(5,'is_causal',False) is False
+                and all(type(t) is torch.Tensor and t.ndim==4 and not t.is_nested
+                        and t.device==q.device and t.dtype==q.dtype for t in (q,k,v))
+                and (mask is None or type(mask) is torch.Tensor and not mask.is_nested)):
+            from .infer_paged import dense_decode
+            result=dense_decode(q,k,v,mask,kwargs.get('scale'))
+            if result is not None:
+                return result
         if (all(isinstance(t,torch.Tensor) and t.ndim==q.ndim and t.layout==torch.strided
                 and t.device==q.device and t.dtype==q.dtype and not t.is_nested for t in (q,k,v))
                 and not argument(4,'dropout_p',0.) and not argument(5,'is_causal',False)

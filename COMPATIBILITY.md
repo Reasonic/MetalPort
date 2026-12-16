@@ -1,8 +1,8 @@
-# MetalPort 0.16 · Automatic PyTorch inference on Apple silicon
+# MetalPort 0.17 · Automatic PyTorch inference on Apple silicon
 
 MetalPort redirects common single-GPU CUDA device requests and selected imports in trusted Python inference scripts. It uses local rules and PyTorch. Execution requires no LLM, API key, conversion service or Internet connection once the needed packages and weights are present.
 
-See the [v0.16 checklist](CHECKLIST.md) for current coverage, the [validation report](PERFORMANCE.md) for measured results and the [original six-model study](REAL_MODELS.md) for the first set of scripts.
+See the [v0.17 checklist](CHECKLIST.md) for current coverage, the [validation report](PERFORMANCE.md) for measured results and the [original six-model study](REAL_MODELS.md) for the first set of scripts.
 
 ## Masked Triton kernels
 
@@ -353,7 +353,7 @@ MetalPort routes calls from checked Python source to four [vLLM v0.11.0 custom-o
 
 ### Short-query MPS attention
 
-In inference, checked SDPA promotes matching three-dimensional short-query tensors to a four-dimensional call with a singleton batch. For unmasked noncausal FP16 and BF16 calls with one to eight query positions and at least 1,024 keys, the [guard](metalport/sdpa_layout.py) supplies one all-valid boolean row. This avoids a large error reproduced in one MPS 2.9.1 allocation sequence. The threshold is a conservative implementation choice. Exact triggering conditions remain unknown. The long-cache guard leaves existing masks, dropout, causal requests and native GQA calls alone. For calls in external dependencies, source placement needs `external_sdpa=True`. See [tests](tests/test_sdpa_layout.py) and [measurements](PERFORMANCE.md#paged-cache-and-short-query-attention).
+In inference, checked SDPA promotes matching three-dimensional short-query tensors to a four-dimensional call with a singleton batch. For unmasked noncausal FP16 and BF16 calls with one to eight query positions and at least 1,024 keys, the [guard](metalport/sdpa_layout.py) supplies one all-valid boolean row. This avoids a large error reproduced in one MPS 2.9.1 allocation sequence. The threshold is a conservative implementation choice. Exact triggering conditions remain unknown. The all-valid mask guard leaves existing masks, dropout, causal requests and GQA calls alone. A separate [grouped decode path](#dense-grouped-query-decode) handles eligible GQA calls. For calls in external dependencies, source placement needs `external_sdpa=True`. See [tests](tests/test_sdpa_layout.py) and [measurements](PERFORMANCE.md#paged-cache-and-short-query-attention).
 
 ### Default queue contexts and storage lifetime
 
@@ -580,7 +580,7 @@ The pointwise planner now accepts sine and cosine in the [Triton math namespace]
 
 ### Batched paged decode
 
-For the [FlashInfer batch decode wrapper](https://github.com/flashinfer-ai/flashinfer/blob/main/flashinfer/decode.py), use a contiguous MPS byte or FP32 workspace, NHD or HND layout, and the automatic backend. The [implementation](metalport/infer_paged.py) checks and snapshots int32 CSR page metadata on each plan. Reading metadata from the GPU synchronizes at planning. The [Metal kernel](metalport/infer_paged.metal) reads pages in place and uses threadgroup scratch. It does not allocate a dense padded KV batch or write into the workspace. Page IDs may be shared between read-only requests.
+For the [FlashInfer batch decode wrapper](https://github.com/flashinfer-ai/flashinfer/blob/main/flashinfer/decode.py), use a contiguous MPS byte or FP32 workspace, NHD or HND layout, and the automatic backend. The [implementation](metalport/infer_paged.py) checks and snapshots int32 CSR page metadata on each plan. Reading metadata from the GPU synchronizes at planning. The [Metal kernel](metalport/infer_paged.metal) reads pages in place and uses threadgroup scratch. [Parallel decode](#parallel-paged-decode) can also allocate bounded FP32 partial results. It does not allocate a dense padded KV batch or write into the workspace. Page IDs may be shared between read-only requests.
 
 Use one query per request, matched FP32, FP16 or BF16 Q/K/V, contiguous separate or packed pages, an integer head grouping ratio, head width up to 256, page width up to 1,024 and at most 4,096 visible keys per request. The optional left window can select a suffix from a longer cache. Scale, soft cap, base-two log normalizers and independent output buffers are supported. Every request needs at least one live key. Replan after changing the page map. A failed plan invalidates the previous mapping. Position encoding inside the batch kernel, low-bit KV, custom backends, graph buffers and serving remain outside this test. [Results](PERFORMANCE.md#batched-decode-from-page-tables).
 
@@ -598,6 +598,72 @@ A Triton vector kernel can end a top-level `if FLAG` or `if not FLAG` with a bar
 
 ### Batched paged prefill
 
-Import `BatchPrefillWithPagedKVCacheWrapper` from `flashinfer` or `flashinfer.prefill`. The [wrapper](metalport/infer_paged.py) uses the [batched decode](#batched-paged-decode) layouts, head limits and read-only Metal kernel. Supply `qo_indptr` before the three page metadata vectors. It is a contiguous int32 vector on CPU or MPS, beginning at zero with one strictly increasing endpoint per request. Concatenate up to 65,536 queries in request order. Plan once and reuse across layers that share the mapping. Planning reads metadata on the host. Only the row offsets, visible prefix lengths and page indices are saved on MPS.
+Import `BatchPrefillWithPagedKVCacheWrapper` from `flashinfer` or `flashinfer.prefill`. The [wrapper](metalport/infer_paged.py) uses the [batched decode](#batched-paged-decode) layouts, head limits and read-only Metal kernel. Supply `qo_indptr` before the three page metadata vectors. It is a contiguous int32 vector on CPU or MPS, beginning at zero with one strictly increasing endpoint per request. Concatenate up to 65,536 queries in request order. Plan once and reuse across layers that share the mapping. Planning reads metadata on the host. Plans save row offsets, visible prefix lengths, page indices and any supplied mask on MPS.
 
-For a causal suffix of Q queries over K keys, zero-based query i sees the first K − Q + i + 1 keys. A left window limits that prefix to its last `window_left + 1` keys. Causal requests require Q ≤ K. Unmasked noncausal requests may have independent lengths. The [tests](tests/test_infer_paged.py) cover snapshots, invalid intervals, stale plans, aliasing and guards. Custom masks, noncausal windows, unequal key and value widths, embedded position encoding and quantized caches remain unsupported. [Measurements](PERFORMANCE.md#prefill-from-page-tables).
+For a causal suffix of Q queries over K keys, zero-based query i sees the first K − Q + i + 1 keys. A left window limits that prefix to its last `window_left + 1` keys. Causal requests require Q ≤ K. Unmasked noncausal requests may have independent lengths. The [tests](tests/test_infer_paged.py) cover snapshots, invalid intervals, stale plans, aliasing and guards. For custom masks see the [mask layout](#custom-masks-on-paged-attention). Noncausal windows, unequal key and value widths, embedded position encoding and quantized caches remain unsupported. [Measurements](PERFORMANCE.md#prefill-from-page-tables).
+
+### Guarded local assignments
+
+The v0.17 [CUDA translator](metalport/cuda_subset.py) now accepts a comparison followed by one assignment to an initialized, mutable FP32 local. The optional else arm must write the same local. Plain assignment and `+=`, `-=` and `*=` use the previous value when reading the target. A missing else keeps that value. Later statements see the selected result while earlier copies retain their original values. Each update consumes one of the eight available local steps.
+
+The [negative cases](tests/test_cuda_updates.py) include immutable targets, uninitialized reads, indexing beyond the current element, divergent destinations and extra statements. The [host checks](validation/round108/README.md) verify the emitted arithmetic only. The [separate M5 test](PERFORMANCE.md#guarded-activation-assignments-on-m5) checks both RawKernel and generated extension execution.
+
+### Tiled row loops
+
+The local [Triton planner](metalport/vector_plan.py) can collapse a final `range(0, width, block)` loop into pointwise operations on the active columns. The row ID selects the base pointers using explicit strides. Each iteration must create its own offsets and matching strict upper bound mask. One boolean constexpr, optionally negated, chooses between two assignments to the same variable. Both branches must pass the row checks and agree on buffer roles before the plan can run. The [launcher](metalport/vector.py) checks the boolean, row grid, pitches, width, block and storage aliases before dispatch.
+
+The [tests](tests/test_row_loop.py) reject loop-carried reads, changed bounds, overlapping outputs, invalid grid dimensions and reductions across columns. One extracted upstream kernel passed the [M5 derivative tests](PERFORMANCE.md#liger-kl-derivative-on-m5). Full Liger loss execution remains open.
+
+### Fused tiled row loops
+
+For [checked tiled row loops](#tiled-row-loops), MetalPort now tries a [single Metal dispatch](metalport/row_fusion.py) on disjoint buffers. The shader handles contiguous rows or explicit row pitches and storage offsets. Exponential and negation require FP32 operands, including explicit promotion after an FP16 or BF16 load. Unsupported instruction sequences retain the existing checked tensor implementation. The [M5 comparison](PERFORMANCE.md#fusing-tiled-row-loops) checks output bytes, placement and sentinel padding.
+
+### Custom masks on paged attention
+
+For [batched paged prefill](#batched-paged-prefill), pass a contiguous flat boolean `custom_mask` on CPU or MPS to `plan`. Concatenate one query × key matrix per request in row-major order, without padding. Columns follow logical key positions even when two requests share physical pages. True permits a key. A mask replaces the causal flag and requires `window_left=-1`. Each request can have up to 4,096 keys.
+
+For a single request, `packed_custom_mask` also accepts a flat uint8 vector. Pack the whole matrix in little-endian order across row boundaries. Packed input takes priority when both arguments are supplied. The default [planner](metalport/infer_paged.py) rejects prepacked batches with multiple requests because per-request byte alignment can differ from whole-batch packing. Use flat boolean masks or the explicit [segmented mask path](#segmented-mask-packing).
+
+The plan takes its own copy, so changing a mask requires replanning. The [Metal kernel](metalport/infer_paged.metal) skips masked key and value reads and returns zero output and negative infinite log normalizer for an empty row. Separate compiled variants keep mask reads out of unmasked calls. [Guard tests](tests/test_paged_mask.py) · [M5 measurements](PERFORMANCE.md#masked-prefill-from-page-tables).
+
+### One-dimensional CUDA output allocation
+
+The [binding parser](metalport/cuda_binding.py) accepts a single `numel()` count and an output allocation in either order before a checked one-dimensional launch. The count can use `int` or `auto`, optionally const. Both expressions must reference the first tensor argument. The output can use `torch::empty_like` or `torch::zeros_like`. The translated kernel writes every live output without reading it first, so the allocator can omit the separate zero fill. This proof excludes scatter, accumulation and partial output writes.
+
+Inline callers may supply the literal CUDA runtime header and empty compiler or linker flag entries. The [guard tests](tests/test_generated_binding.py) reject actual link flags, unexpected includes, altered grid bounds and mismatched tensor layouts. The [KernelBench probe](PERFORMANCE.md#kernelbench-addition-and-qwen-residuals) imports the addition example unchanged. The GELU example uses the [paired export path](#paired-cuda-exports).
+
+### Paired CUDA exports
+
+The [binding parser](metalport/cuda_pair.py) recognizes a pair of inline exports around one unary kernel. One takes an output tensor and a const input reference, launches the kernel and returns the same output object. The other calls `torch::empty_like` and delegates to the first. The parser verifies both signatures, the kernel argument order, the count, the block size and the grid calculation. Only recognized headers, validation macros and a checked ceiling division helper are accepted. Unknown host code, arbitrary preprocessing and additional launches remain unsupported.
+
+Both routes require nonempty, contiguous FP32 MPS tensors with matching shapes and independent storage for input and output. A caller can supply a contiguous view with a nonzero offset. MetalPort checks every property even when the upstream guard would accept a match on only one. The generated shader may read through a pointer without a const qualifier only when the binding proves its role and all writes target the output. [Guard tests](tests/test_cuda_pair.py) · [KernelBench and SigLIP measurements](PERFORMANCE.md#kernelbench-gelu-and-siglip).
+
+### Segmented mask packing
+
+`flashinfer.segment_packbits` and `flashinfer.quantization.segment_packbits` accept a flat boolean tensor and a colocated int32 or int64 vector of bit boundaries. Boundaries must start at zero, span the input and never decrease. Empty segments are valid. The [packer](metalport/infer_attention.py) returns uint8 bytes and int32 byte boundaries. It supports up to 65,536 segments and fewer than 2³¹ bits. On MPS, it checks the boundary vector on the host and packs the data in [one Metal dispatch](metalport/segment_pack.metal). CPU inputs use explicit PyTorch operations.
+
+For multiple requests, pass `batch_invariant=True` to the paged prefill constructor and use BF16 queries and cache, an explicit mask, no window and no soft cap. Flatten each query × key matrix in row-major order. Pack with `bitorder="little"` and a boundary before each request. Pass only the packed data as `packed_custom_mask`. Each request starts at a fresh byte. Rows within it have no padding. A buffer alone cannot identify the bit order or validate its contents.
+
+[Tests](tests/test_segment_pack.py) and [measurements](PERFORMANCE.md#segmented-masks-and-bf16-generation) cover isolated versus batched requests on M5. Cross-device bit identity, CUDA fingerprints, cache quantization and general batch invariance remain unverified. The [precision update](#bf16-paged-dot-products) resolved the observed Qwen token divergence. This path requires explicit selection.
+
+### BF16 paged dot products
+
+The [paged shader](metalport/infer_paged.metal) uses compensated summation for BF16 in both prefill and decode. It keeps the rounding error from each FP32 addition during the dot product and SIMD reduction. For uncapped scores it stores the remaining correction separately until subtracting the row maximum. A second reduction centers very large corrected scores before exponentiation. This uses an extra 8 KiB of threadgroup memory per group. FP16 and FP32 use the existing arithmetic.
+
+[Precision tests](tests/test_paged_precision.py) cover cancellation, positive and negative shared offsets, capped scores, both mask formats and mismatched KV types. The [model checks](PERFORMANCE.md#bf16-paged-attention-precision) verify greedy tokens on six prompts. Intermediate values can differ. Inputs that overflow FP32 arithmetic and cross-device reproducibility remain unverified.
+
+### Parallel paged decode
+
+The [planner](metalport/infer_paged.py) splits a decode batch when the longest visible suffix has at least 256 keys and the temporary tensor fits in 16 MiB. Smaller batches by key length and larger temporary storage requirements select the single-pass kernel. Prefill uses the original path. The 4,096 visible-key limit still applies.
+
+Each 128-key interval produces FP32 weighted values, a denominator and two components of the softmax center. The [merge](metalport/infer_paged.metal) uses each request's own visible length, skips unused slots and rescales the partial results before the final output conversion. The extra allocation uses four bytes × requests × query heads × maximum intervals × (head width + 3). The caller's workspace remains untouched. Summation order changes, so output bits can differ.
+
+[Tests](tests/test_split_decode.py) cover thresholds, memory bounds, invalid buffers, a left window starting inside a page and BF16 score offsets. [Measurements](PERFORMANCE.md#parallel-paged-decode) include the long-cache Qwen comparison and an unresolved exploratory repeatability failure.
+
+### Dense grouped-query decode
+
+The [SDPA adapter](metalport/sdpa_layout.py) recognizes inference calls with `enable_gqa=True`, a single query position, zero dropout and no causal flag. It accepts contiguous MPS FP16 or BF16 tensors with shapes `[batch, query_heads, 1, width]` and `[batch, kv_heads, length, width]`. Query heads must be a larger integer multiple of KV heads. The supported cache length is 1,024–4,096, with widths up to 256. A shared contiguous boolean mask can have shape `[1, length]`, `[1, 1, length]` or `[1, 1, 1, length]`. An entirely masked row returns zeros.
+
+The [Metal implementation](metalport/infer_paged.metal) treats each dense request as one page. It reads KV groups in place and uses the existing 128-key reduction with a 16 MiB temporary limit. Calls outside the checked subset, including autocast and per-head masks, retain PyTorch behavior. For source placement, pass `external_sdpa=True` when the SDPA call occurs inside a dependency such as Transformers. Dynamic placement covers these calls directly.
+
+[Guard tests](tests/test_dense_gqa.py) · [M5 accuracy and latency](PERFORMANCE.md#dense-grouped-query-decode)

@@ -1,4 +1,4 @@
-"""Prove a single tensor wrapper and its launch before generating any Metal."""
+"""Prove tensor wrappers and launch arguments before generating any Metal."""
 from math import isfinite, prod
 from types import SimpleNamespace
 import re
@@ -8,7 +8,8 @@ from .runtime import Unsupported,record
 
 _ID=r'[a-zA-Z][a-zA-Z0-9_]*'
 _TOKEN=re.compile(r'[a-zA-Z_][a-zA-Z_0-9]*|[0-9]+|::|<<<|>>>|"[a-zA-Z][a-zA-Z0-9_]*"|[^\s]',re.ASCII)
-_HEADER=re.compile(r'\s*#include[ \t]+<torch/extension.h>[ \t]*\r?\n',re.ASCII)
+_HEADER=re.compile(r'\s*#include[ \t]+<torch/extension\.h>[ \t]*\r?\n',re.ASCII)
+_CUDA_HEADER=re.compile(r'\s*#include[ \t]+<cuda_runtime\.h>[ \t]*\r?\n',re.ASCII)
 
 
 def require(ok):
@@ -141,21 +142,39 @@ def _compact(host,src,kernel,block,taken):
 
 
 def _linear(host,src,kernel,plan,taken):
-    """Prove an empty_like launch with literal or named one-dimensional geometry."""
+    """Prove full output coverage for a one-dimensional launch."""
     def fresh():
         key=host.word()
         require(key not in taken)
         taken.add(key)
         return key
 
-    out=host.output()
-    require(out not in taken)
-    taken.add(out)
-    host.expect('empty_like','(',src,')',';')
-    host.accept('const')
-    host.expect('int')
-    count=fresh()
-    host.expect('=',src,'.','numel','(',')',';')
+    def extent():
+        host.accept('const')
+        require(host.take() in ('int','auto'))
+        key=fresh()
+        host.expect('=',src,'.','numel','(',')',';')
+        return key
+
+    def allocate():
+        key=host.output()
+        require(key not in taken)
+        taken.add(key)
+        # Every live lane makes exactly one store without reading the output.
+        # This allows eliminating a redundant zero fill on the proved grid.
+        require(host.take() in ('empty_like','zeros_like'))
+        host.expect('(',src,')',';')
+        return key
+
+    # The two declarations are independent. Infer the order by the type
+    # and initializer, then consume both declarations in full.
+    first=host.tokens[-1] if host.tokens else None
+    if first in ('int','const') or (first=='auto' and len(host.tokens)>=4 and host.tokens[-4]==src):
+        count=extent()
+        out=allocate()
+    else:
+        out=allocate()
+        count=extent()
     groups=None
     if host.tokens and host.tokens[-1] in ('constexpr','const','int'):
         if not host.accept('constexpr'):
@@ -351,19 +370,32 @@ def resolve(cpp,cu,functions,options):
     allowed={'extra_cflags','extra_cuda_cflags','verbose'}
     if functions is not None:
         # Inline source is compiled in memory. Never create or read build paths.
-        allowed.update(('with_cuda','build_directory'))
+        allowed.update(('with_cuda','build_directory','extra_ldflags'))
+        link=options.get('extra_ldflags',[])
+        require(isinstance(link,(list,tuple)) and all(type(f) is str and f=='' for f in link))
         require(options.get('with_cuda',True) is True)
         directory=options.get('build_directory')
         require(directory is None or (type(directory) is str and directory and '\x00' not in directory))
     require(not options.keys()-allowed)
     for key in ('extra_cflags','extra_cuda_cflags'):
         flags=options.get(key,[])
-        require(isinstance(flags,(list,tuple)) and all(f in ('-O2','-O3') for f in flags))
+        accepted=('-O2','-O3','') if functions is not None else ('-O2','-O3')
+        require(isinstance(flags,(list,tuple)) and all(type(f) is str and f in accepted for f in flags))
+    paired=isinstance(functions,(list,tuple)) and len(functions)==2
     def unit(text):
         if isinstance(text,(tuple,list)) and len(text)==1:
             text=text[0]
-        require(isinstance(text,str) and len(text)<=16384 and text.isascii())
+        require(isinstance(text,str) and len(text)<=16384)
+        if paired:
+            # Only single-line comments. Reject line splices and trigraphs
+            # before removing them, including ones hidden in comments.
+            require('\\' not in text and '??' not in text and '\x00' not in text)
+            text=re.sub(r'//[^\r\n]*','',text)
+        require(text.isascii())
         return _HEADER.sub('',text,count=1).strip()
+    if paired:
+        from .cuda_pair import resolve_pair
+        return resolve_pair(unit(cpp),unit(cu),functions)
     decl=Tokens(unit(cpp))
     name,args=decl.signature()
     decl.expect(';')
@@ -379,7 +411,7 @@ def resolve(cpp,cu,functions,options):
         require(functions==name or functions==[name])
         public=name
     require(not decl.tokens)
-    cuda=unit(cu)
+    cuda=_CUDA_HEADER.sub('',unit(cu),count=1).strip()
     # The host calls the sole definition directly in this translation unit.
     # No symbol lookup or mangled-name resolution is needed. RawKernel still
     # requires C linkage since it looks up its entry point by string.
