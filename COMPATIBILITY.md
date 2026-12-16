@@ -1,8 +1,24 @@
-# MetalPort 0.14 · Automatic PyTorch inference on Apple silicon
+# MetalPort 0.15 · Automatic PyTorch inference on Apple silicon
 
 MetalPort redirects common single-GPU CUDA device requests and selected imports in trusted Python inference scripts. It uses local rules and PyTorch. Execution requires no LLM, API key, conversion service or Internet connection once the needed packages and weights are present.
 
 Read the [six-model validation report](REAL_MODELS.md) for tested versions and limitations.
+
+## New in v0.15
+
+The [CUDA and Triton adapters](PERFORMANCE.md#custom-cuda-and-triton-kernels) add inference support for three operator families. The [replay guide](experiments/next/round18/README.md) shows how to set the project root and run the original scripts. Keep model sources beneath the root. Installed packages outside it remain outside the transformation scope.
+
+| Upstream contract | Local implementation and limits |
+| --- | --- |
+| Compiled filtered Snake activation | A reviewed build recipe and matching CUDA, C++ and header digests select a Metal shader. FP32 batch × channels × time, 2× sampling, replication padding, 12-tap filters and per-channel log parameters only |
+| Gated selective scan and Triton state update | Metal recurrence with FP32 accumulation, FP16 or FP32 inputs, up to 32 state elements, shared input-dependent B/C, softplus, bias, skip and gate. The single-step route updates the caller's state in place |
+| Triton residual RMSNorm and LayerNorm | PyTorch operations on the selected device with FP32 normalization and optional residual output. Inference only |
+
+For the reviewed graph-enabled decoder, MetalPort selects upstream eager decoding and reports `cuda_graph/eager`. The adapter rejects CUDA event timing. Unknown graph dispatchers and arbitrary CUDA or Triton source still need review. A simple if/else that only selects a Torch device, optionally seeding CUDA, now follows the requested accelerator. Standalone capability checks keep their native behavior.
+
+MetalPort supports legacy `tensor.type(name)` calls with common CUDA tensor type strings and the corresponding strings returned by MPS tensors. This lets code construct a grid on CPU and convert it with `grid.type(features.type())` on MPS. Explicit unsupported types still use PyTorch's error handling.
+
+For projects that pass NumPy float64 arrays directly to `torch.as_tensor` or `torch.tensor` with an MPS or redirected CUDA device, the runner offers `--exact-fp32-inputs` before the script path. The Python equivalent is `exact_fp32_inputs=True`. The option permits FP32 only when the dtype is inferred and every value is finite and survives the FP32 round trip. Explicit dtypes and CPU inputs keep their usual behavior. The check protects the input values. Later calculations can still differ in FP32, so compare outputs with a reference. This option is off by default and was tested on [SAM point prompts](PERFORMANCE.md#three-more-vision-projects).
 
 See [placement and Metal tuning](SPEED.md) for the optional lower-overhead source mode and per-shape kernel trials. Both are opt-in.
 
@@ -63,7 +79,8 @@ To route dependency imports and recognized runtime calls in local source modules
 | Local `torch.nn.functional.grid_sample` calls | For 2D bilinear border sampling with `align_corners=True`, clamp normalized coordinates to the outer pixel centers on MPS. Other modes use PyTorch directly. |
 | Recognized local CuPy modules | Replace four reviewed extensions with correlation and adaptive separable convolution in FP32. See the [registry](metalport/extensions.py). |
 | FlashAttention function and packed QKV imports | Dense BTHD inference through PyTorch SDPA. Restrictions include equal heads, no local windows, no dropout and no ragged sequences. |
-| Mamba selective scan imports | Supported grouped FP32 subset, with CPU reference or Metal implementation. |
+| Single-device DataParallel | Keep the wrapped module and checkpoint key prefixes on one device. Multiple GPUs and interprocess CUDA memory sharing remain unsupported. |
+| Mamba selective scan imports | Grouped FP32 scan and the gated FP16/FP32 inference subset described above. |
 | MMCV modulated deformable convolution imports | Supported FP32 subset. Install compatible torchvision, for example via `python -m pip install '.[vision]'`. Other MMCV imports may still require MMCV. |
 
 Source rules support explicit imports of known symbols. The authoritative list is in [audit.py](metalport/audit.py). Alias handling is heuristic. Dynamic imports, arbitrary CUDA extensions, custom Triton programs, streams, CUDA graphs, fused quantization formats, distributed execution and training may require new adapters. Other precision policies, generators and compiled graphs need individual review. The package provides no binary emulation. Choose representative inputs and compare model outputs with a known reference before relying on a new port.

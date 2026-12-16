@@ -1,4 +1,4 @@
-# MetalPort 0.13 · Placement overhead and Metal kernel selection
+# MetalPort 0.15 · Placement overhead and Metal kernel selection
 
 ## Choosing a placement mode
 
@@ -12,6 +12,24 @@ metalport run --placement source --root . --report routes.json scripts/infer.py
 Source mode activates placement only around direct calls to `.cuda()`, `.to()`, recognized `torch.device` constructors and calls carrying a CUDA device keyword. It checks unpacked keyword arguments before activating the mode. The ordinary tensor operations in a model forward pass bypass Python interception. Script files stay unchanged. Runtime routing for recognized operator imports, checkpoint loading, autocast and synchronization remains active.
 
 Source mode cannot intercept arbitrary dynamically constructed functions, stored method aliases, or device requests hidden in other packages. Use dynamic mode if a model uses those patterns. In Python, use `with metalport.enable(root=".", placement="source") as run:` and import the local module inside the scope. The calling file has already been compiled. Calls outside transformed code keep their original behavior. Always compare outputs on representative inputs before switching modes.
+
+## Local experiment with temporary tensors
+
+Version 0.15 adds an optional Python helper for deterministic inference with resident MPS inputs. A temporary mask or grid constructed without a device normally starts on CPU. Moving the factory to MPS can avoid a transfer. Scoping this behavior to a single forward keeps checkpoint loading and CPU preprocessing unchanged.
+
+```python
+import torch
+from metalport.factories import tune_factories
+
+# model is already in eval mode on MPS. Both examples are MPS tensors.
+with torch.inference_mode():
+    predict, report = tune_factories(model, [(example_a,), (example_b,)])
+    prediction = predict(next_input)
+```
+
+Use a pure callable with positional tensor inputs and one floating tensor output. Calibration executes it repeatedly. Avoid random sampling, stateful decoders, in-place input updates, CPU-only operations and data-dependent device choices. The helper checks the sample outputs for finite values, matching layouts and identical bytes. It requires a median speedup of at least 1.03× and a majority of paired wins on **each** example. The scoped path uses PyTorch's MPS device context only during the forward. Unseen shapes, strides, offsets, dtypes and devices use the original callable, as do keyword calls and changes to inference or autocast settings.
+
+The choice lives in the returned callable. Recalibrate after changing the model, weights, runtime or precision policy. The checks cover only the supplied examples. Validate held-out inputs before relying on a choice. The [M5 comparison](PERFORMANCE.md#unimatch-and-swin2sr) reports calibration separately from resident latency. The CLI defaults are unchanged.
 
 ## CPU results
 

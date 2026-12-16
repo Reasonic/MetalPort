@@ -38,7 +38,10 @@ def _metal(u, delta, A, B, C, D, bias):
 
 def selective_scan_fn(u, delta, A, B, C, D=None, z=None, delta_bias=None,
                       delta_softplus=False, return_last_state=False):
-    if z is not None or not delta_softplus or return_last_state or D is None or delta_bias is None:
+    if z is not None:
+        from .ssm import scan_gated
+        return scan_gated(u, delta, A, B, C, D, z, delta_bias, delta_softplus, return_last_state)
+    if not delta_softplus or return_last_state or D is None or delta_bias is None:
         raise Unsupported("Requires D, bias, softplus. No gate or last state")
     if u.ndim != 3 or B.ndim != 4 or A.ndim != 2:
         raise Unsupported("Expected u[N,D,L], A[D,S], B/C[N,G,S,L]")
@@ -62,3 +65,25 @@ def selective_scan_ref(u, *args, **kwargs):
     if u.device.type != "cpu":
         raise Unsupported("Reference scan requires CPU tensors")
     return selective_scan_fn(u, *args, **kwargs)
+
+
+def mamba_inner_fn(xz, conv1d_weight, conv1d_bias, x_proj_weight, delta_proj_weight,
+                   out_proj_weight, out_proj_bias, A, B=None, C=None, D=None,
+                   delta_bias=None, B_proj_bias=None, C_proj_bias=None, delta_softplus=True):
+    """Real-valued, input-dependent B/C, causal depthwise convolution and gated scan."""
+    from torch.nn import functional as F
+    from .ssm import _check
+    _check(xz, conv1d_weight, conv1d_bias, x_proj_weight, delta_proj_weight, out_proj_weight,
+           out_proj_bias, A, D, delta_bias)
+    if (xz.ndim != 3 or xz.shape[1] % 2 or conv1d_weight.shape[:2] != (xz.shape[1]//2, 1)
+            or any(t is not None for t in (B, C, B_proj_bias, C_proj_bias))):
+        raise Unsupported("Requires packed X/Z and input-dependent B/C without projection bias")
+    x, z = xz.chunk(2, 1)
+    x = F.silu(F.conv1d(x, conv1d_weight, conv1d_bias, padding=conv1d_weight.size(-1)-1,
+                        groups=x.size(1))[..., :x.size(-1)])
+    packed = F.linear(x.transpose(1, 2), x_proj_weight)
+    dt, b, c = packed.split([delta_proj_weight.size(1), A.size(1), A.size(1)], -1)
+    dt = F.linear(dt, delta_proj_weight)
+    y = selective_scan_fn(x, dt.transpose(1, 2), A, b.transpose(1, 2), c.transpose(1, 2),
+                          D, z, delta_bias, delta_softplus)
+    return F.linear(y.transpose(1, 2), out_proj_weight, out_proj_bias)

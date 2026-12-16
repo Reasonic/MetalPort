@@ -1,0 +1,1708 @@
+{
+  "validation_sha256": "0286c5b2368e3005084c1e3aa433d002993404879be4d1bdcbad76e3d87c60d4",
+  "harness_sha256": "a2404679f75e8cfea7274ac3c81d96893202345629c69396d02e79e44a4794c2",
+  "method": "CPU fixture construction before shim activation, then GPU placement. FP32. Separate process per trial. One placement check, two warmups and five synchronized calls. Median of three process medians. Setup includes torch import, CPU fixture and placement. Peak RSS is process memory.",
+  "work": {
+    "yolo": "YOLOX-S forward without grid decode or NMS",
+    "swin": "SwinIR-S x2 padded butterfly",
+    "sam": "SAM ViT-B image encoder only"
+  },
+  "order": [
+    [
+      0,
+      "yolo",
+      "native"
+    ],
+    [
+      0,
+      "yolo",
+      "source"
+    ],
+    [
+      0,
+      "yolo",
+      "TorchDevice"
+    ],
+    [
+      0,
+      "yolo",
+      "dynamic"
+    ],
+    [
+      0,
+      "yolo",
+      "mpsify"
+    ],
+    [
+      0,
+      "swin",
+      "source"
+    ],
+    [
+      0,
+      "swin",
+      "TorchDevice"
+    ],
+    [
+      0,
+      "swin",
+      "dynamic"
+    ],
+    [
+      0,
+      "swin",
+      "mpsify"
+    ],
+    [
+      0,
+      "swin",
+      "native"
+    ],
+    [
+      0,
+      "sam",
+      "TorchDevice"
+    ],
+    [
+      0,
+      "sam",
+      "dynamic"
+    ],
+    [
+      0,
+      "sam",
+      "mpsify"
+    ],
+    [
+      0,
+      "sam",
+      "native"
+    ],
+    [
+      0,
+      "sam",
+      "source"
+    ],
+    [
+      1,
+      "yolo",
+      "TorchDevice"
+    ],
+    [
+      1,
+      "yolo",
+      "dynamic"
+    ],
+    [
+      1,
+      "yolo",
+      "mpsify"
+    ],
+    [
+      1,
+      "yolo",
+      "native"
+    ],
+    [
+      1,
+      "yolo",
+      "source"
+    ],
+    [
+      1,
+      "swin",
+      "dynamic"
+    ],
+    [
+      1,
+      "swin",
+      "mpsify"
+    ],
+    [
+      1,
+      "swin",
+      "native"
+    ],
+    [
+      1,
+      "swin",
+      "source"
+    ],
+    [
+      1,
+      "swin",
+      "TorchDevice"
+    ],
+    [
+      1,
+      "sam",
+      "mpsify"
+    ],
+    [
+      1,
+      "sam",
+      "native"
+    ],
+    [
+      1,
+      "sam",
+      "source"
+    ],
+    [
+      1,
+      "sam",
+      "TorchDevice"
+    ],
+    [
+      1,
+      "sam",
+      "dynamic"
+    ],
+    [
+      2,
+      "yolo",
+      "mpsify"
+    ],
+    [
+      2,
+      "yolo",
+      "native"
+    ],
+    [
+      2,
+      "yolo",
+      "source"
+    ],
+    [
+      2,
+      "yolo",
+      "TorchDevice"
+    ],
+    [
+      2,
+      "yolo",
+      "dynamic"
+    ],
+    [
+      2,
+      "swin",
+      "native"
+    ],
+    [
+      2,
+      "swin",
+      "source"
+    ],
+    [
+      2,
+      "swin",
+      "TorchDevice"
+    ],
+    [
+      2,
+      "swin",
+      "dynamic"
+    ],
+    [
+      2,
+      "swin",
+      "mpsify"
+    ],
+    [
+      2,
+      "sam",
+      "source"
+    ],
+    [
+      2,
+      "sam",
+      "TorchDevice"
+    ],
+    [
+      2,
+      "sam",
+      "dynamic"
+    ],
+    [
+      2,
+      "sam",
+      "mpsify"
+    ],
+    [
+      2,
+      "sam",
+      "native"
+    ]
+  ],
+  "summary": {
+    "yolo": {
+      "native": {
+        "median_ms": 12.0559586212039,
+        "delta_native_pct": 0,
+        "setup_s": 1.0035018753260374,
+        "peak_rss_mib": 495.21875
+      },
+      "source": {
+        "median_ms": 11.790917254984379,
+        "delta_native_pct": -2.198426309736734,
+        "setup_s": 1.009201250039041,
+        "peak_rss_mib": 498.8125
+      },
+      "TorchDevice": {
+        "median_ms": 12.02066708356142,
+        "delta_native_pct": -0.2927310780613368,
+        "setup_s": 1.020687417127192,
+        "peak_rss_mib": 503.40625
+      },
+      "dynamic": {
+        "median_ms": 11.83770876377821,
+        "delta_native_pct": -1.8103069551170692,
+        "setup_s": 1.0181576665490866,
+        "peak_rss_mib": 497.03125
+      },
+      "mpsify": {
+        "median_ms": 11.815999634563923,
+        "delta_native_pct": -1.9903766608649343,
+        "setup_s": 1.001773875206709,
+        "peak_rss_mib": 500.203125
+      }
+    },
+    "swin": {
+      "native": {
+        "median_ms": 150.85833426564932,
+        "delta_native_pct": 0,
+        "setup_s": 1.204322749748826,
+        "peak_rss_mib": 450.578125
+      },
+      "source": {
+        "median_ms": 149.5600827038288,
+        "delta_native_pct": -0.8605766251763014,
+        "setup_s": 1.2162344576790929,
+        "peak_rss_mib": 451.40625
+      },
+      "TorchDevice": {
+        "median_ms": 138.31254094839096,
+        "delta_native_pct": -8.316274588559514,
+        "setup_s": 1.2175416247919202,
+        "peak_rss_mib": 428.140625
+      },
+      "dynamic": {
+        "median_ms": 152.8252074494958,
+        "delta_native_pct": 1.303788215229118,
+        "setup_s": 1.2122422503307462,
+        "peak_rss_mib": 449.96875
+      },
+      "mpsify": {
+        "median_ms": 151.4523746445775,
+        "delta_native_pct": 0.3937736564703975,
+        "setup_s": 1.2118619168177247,
+        "peak_rss_mib": 454.8125
+      }
+    },
+    "sam": {
+      "native": {
+        "median_ms": 821.9920825213194,
+        "delta_native_pct": 0,
+        "setup_s": 1.0533972913399339,
+        "peak_rss_mib": 1067.484375
+      },
+      "source": {
+        "median_ms": 822.9550002142787,
+        "delta_native_pct": 0.11714439998080639,
+        "setup_s": 1.0626949993893504,
+        "peak_rss_mib": 1067.171875
+      },
+      "TorchDevice": {
+        "median_ms": 814.1838749870658,
+        "delta_native_pct": -0.9499127425051657,
+        "setup_s": 1.0796404583379626,
+        "peak_rss_mib": 1078.140625
+      },
+      "dynamic": {
+        "median_ms": 824.0442918613553,
+        "delta_native_pct": 0.2496629083994506,
+        "setup_s": 1.053004958666861,
+        "peak_rss_mib": 1068.046875
+      },
+      "mpsify": {
+        "median_ms": 822.2195841372013,
+        "delta_native_pct": 0.02767686218876353,
+        "setup_s": 1.0665661245584488,
+        "peak_rss_mib": 1068.765625
+      }
+    }
+  },
+  "trials": {
+    "yolo": {
+      "native": [
+        {
+          "input_sha256": "7b797f2d3dc87c2c83128ed170edff2ca3bee5639d98c6653eb094e5d7531edb",
+          "output_sha256": "23163a0c91b78e077bef2ab974914e6ecd243180cc68a192d0988a1bac5e6954",
+          "input_shape": [
+            1,
+            3,
+            640,
+            640
+          ],
+          "output_shape": [
+            1,
+            8400,
+            85
+          ],
+          "dtype": "torch.float32",
+          "layers": 83,
+          "setup_s": 0.9679576670750976,
+          "median_ms": 12.0559586212039,
+          "samples_ms": [
+            11.812208220362663,
+            12.36374955624342,
+            12.12158240377903,
+            12.0559586212039,
+            11.779083870351315
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 524140544
+        },
+        {
+          "input_sha256": "7b797f2d3dc87c2c83128ed170edff2ca3bee5639d98c6653eb094e5d7531edb",
+          "output_sha256": "23163a0c91b78e077bef2ab974914e6ecd243180cc68a192d0988a1bac5e6954",
+          "input_shape": [
+            1,
+            3,
+            640,
+            640
+          ],
+          "output_shape": [
+            1,
+            8400,
+            85
+          ],
+          "dtype": "torch.float32",
+          "layers": 83,
+          "setup_s": 1.0118177495896816,
+          "median_ms": 11.857541278004646,
+          "samples_ms": [
+            11.941833421587944,
+            11.857541278004646,
+            11.738374829292297,
+            11.777582578361034,
+            11.876665987074375
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 519274496
+        },
+        {
+          "input_sha256": "7b797f2d3dc87c2c83128ed170edff2ca3bee5639d98c6653eb094e5d7531edb",
+          "output_sha256": "23163a0c91b78e077bef2ab974914e6ecd243180cc68a192d0988a1bac5e6954",
+          "input_shape": [
+            1,
+            3,
+            640,
+            640
+          ],
+          "output_shape": [
+            1,
+            8400,
+            85
+          ],
+          "dtype": "torch.float32",
+          "layers": 83,
+          "setup_s": 1.0035018753260374,
+          "median_ms": 12.12970819324255,
+          "samples_ms": [
+            13.983333483338356,
+            12.803332880139351,
+            12.12970819324255,
+            11.753540486097336,
+            11.798582971096039
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 515227648
+        }
+      ],
+      "source": [
+        {
+          "input_sha256": "7b797f2d3dc87c2c83128ed170edff2ca3bee5639d98c6653eb094e5d7531edb",
+          "output_sha256": "23163a0c91b78e077bef2ab974914e6ecd243180cc68a192d0988a1bac5e6954",
+          "input_shape": [
+            1,
+            3,
+            640,
+            640
+          ],
+          "output_shape": [
+            1,
+            8400,
+            85
+          ],
+          "dtype": "torch.float32",
+          "layers": 83,
+          "setup_s": 0.9690392073243856,
+          "median_ms": 11.752375401556492,
+          "samples_ms": [
+            11.957249604165554,
+            11.747541837394238,
+            11.803500354290009,
+            11.752375401556492,
+            11.722542345523834
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 527319040
+        },
+        {
+          "input_sha256": "7b797f2d3dc87c2c83128ed170edff2ca3bee5639d98c6653eb094e5d7531edb",
+          "output_sha256": "23163a0c91b78e077bef2ab974914e6ecd243180cc68a192d0988a1bac5e6954",
+          "input_shape": [
+            1,
+            3,
+            640,
+            640
+          ],
+          "output_shape": [
+            1,
+            8400,
+            85
+          ],
+          "dtype": "torch.float32",
+          "layers": 83,
+          "setup_s": 1.009201250039041,
+          "median_ms": 11.790917254984379,
+          "samples_ms": [
+            12.306124903261662,
+            11.781166307628155,
+            11.790917254984379,
+            11.873499490320683,
+            11.787540279328823
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 519520256
+        },
+        {
+          "input_sha256": "7b797f2d3dc87c2c83128ed170edff2ca3bee5639d98c6653eb094e5d7531edb",
+          "output_sha256": "23163a0c91b78e077bef2ab974914e6ecd243180cc68a192d0988a1bac5e6954",
+          "input_shape": [
+            1,
+            3,
+            640,
+            640
+          ],
+          "output_shape": [
+            1,
+            8400,
+            85
+          ],
+          "dtype": "torch.float32",
+          "layers": 83,
+          "setup_s": 1.0144442077726126,
+          "median_ms": 11.960792355239391,
+          "samples_ms": [
+            12.053541839122772,
+            11.921833269298077,
+            11.796750128269196,
+            11.960792355239391,
+            12.007124722003937
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 523042816
+        }
+      ],
+      "TorchDevice": [
+        {
+          "input_sha256": "7b797f2d3dc87c2c83128ed170edff2ca3bee5639d98c6653eb094e5d7531edb",
+          "output_sha256": "23163a0c91b78e077bef2ab974914e6ecd243180cc68a192d0988a1bac5e6954",
+          "input_shape": [
+            1,
+            3,
+            640,
+            640
+          ],
+          "output_shape": [
+            1,
+            8400,
+            85
+          ],
+          "dtype": "torch.float32",
+          "layers": 83,
+          "setup_s": 0.9783252915367484,
+          "median_ms": 12.02066708356142,
+          "samples_ms": [
+            11.911707930266857,
+            11.93016767501831,
+            12.173665687441826,
+            12.106457725167274,
+            12.02066708356142
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 528760832
+        },
+        {
+          "input_sha256": "7b797f2d3dc87c2c83128ed170edff2ca3bee5639d98c6653eb094e5d7531edb",
+          "output_sha256": "23163a0c91b78e077bef2ab974914e6ecd243180cc68a192d0988a1bac5e6954",
+          "input_shape": [
+            1,
+            3,
+            640,
+            640
+          ],
+          "output_shape": [
+            1,
+            8400,
+            85
+          ],
+          "dtype": "torch.float32",
+          "layers": 83,
+          "setup_s": 1.020687417127192,
+          "median_ms": 12.247083708643913,
+          "samples_ms": [
+            13.882333412766457,
+            12.745333835482597,
+            12.247083708643913,
+            11.84016652405262,
+            11.857333593070507
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 515538944
+        },
+        {
+          "input_sha256": "7b797f2d3dc87c2c83128ed170edff2ca3bee5639d98c6653eb094e5d7531edb",
+          "output_sha256": "23163a0c91b78e077bef2ab974914e6ecd243180cc68a192d0988a1bac5e6954",
+          "input_shape": [
+            1,
+            3,
+            640,
+            640
+          ],
+          "output_shape": [
+            1,
+            8400,
+            85
+          ],
+          "dtype": "torch.float32",
+          "layers": 83,
+          "setup_s": 1.0352672496810555,
+          "median_ms": 11.889457702636719,
+          "samples_ms": [
+            12.699540704488754,
+            12.000791728496552,
+            11.889457702636719,
+            11.882041580975056,
+            11.874624527990818
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 527859712
+        }
+      ],
+      "dynamic": [
+        {
+          "input_sha256": "7b797f2d3dc87c2c83128ed170edff2ca3bee5639d98c6653eb094e5d7531edb",
+          "output_sha256": "23163a0c91b78e077bef2ab974914e6ecd243180cc68a192d0988a1bac5e6954",
+          "input_shape": [
+            1,
+            3,
+            640,
+            640
+          ],
+          "output_shape": [
+            1,
+            8400,
+            85
+          ],
+          "dtype": "torch.float32",
+          "layers": 83,
+          "setup_s": 1.017745666205883,
+          "median_ms": 11.83770876377821,
+          "samples_ms": [
+            12.472291477024555,
+            11.918207630515099,
+            11.745291762053967,
+            11.81699987500906,
+            11.83770876377821
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 517783552
+        },
+        {
+          "input_sha256": "7b797f2d3dc87c2c83128ed170edff2ca3bee5639d98c6653eb094e5d7531edb",
+          "output_sha256": "23163a0c91b78e077bef2ab974914e6ecd243180cc68a192d0988a1bac5e6954",
+          "input_shape": [
+            1,
+            3,
+            640,
+            640
+          ],
+          "output_shape": [
+            1,
+            8400,
+            85
+          ],
+          "dtype": "torch.float32",
+          "layers": 83,
+          "setup_s": 1.0184511672705412,
+          "median_ms": 11.822250671684742,
+          "samples_ms": [
+            12.671500444412231,
+            11.918875388801098,
+            11.805249378085136,
+            11.775082908570766,
+            11.822250671684742
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 521175040
+        },
+        {
+          "input_sha256": "7b797f2d3dc87c2c83128ed170edff2ca3bee5639d98c6653eb094e5d7531edb",
+          "output_sha256": "23163a0c91b78e077bef2ab974914e6ecd243180cc68a192d0988a1bac5e6954",
+          "input_shape": [
+            1,
+            3,
+            640,
+            640
+          ],
+          "output_shape": [
+            1,
+            8400,
+            85
+          ],
+          "dtype": "torch.float32",
+          "layers": 83,
+          "setup_s": 1.0181576665490866,
+          "median_ms": 11.950166895985603,
+          "samples_ms": [
+            11.836458928883076,
+            11.764749884605408,
+            11.950166895985603,
+            15.025791712105274,
+            13.610375113785267
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 522469376
+        }
+      ],
+      "mpsify": [
+        {
+          "input_sha256": "7b797f2d3dc87c2c83128ed170edff2ca3bee5639d98c6653eb094e5d7531edb",
+          "output_sha256": "23163a0c91b78e077bef2ab974914e6ecd243180cc68a192d0988a1bac5e6954",
+          "input_shape": [
+            1,
+            3,
+            640,
+            640
+          ],
+          "output_shape": [
+            1,
+            8400,
+            85
+          ],
+          "dtype": "torch.float32",
+          "layers": 83,
+          "setup_s": 0.9845381677150726,
+          "median_ms": 11.840792372822762,
+          "samples_ms": [
+            13.183333911001682,
+            12.305624783039093,
+            11.840792372822762,
+            11.71554159373045,
+            11.772582307457924
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 517095424
+        },
+        {
+          "input_sha256": "7b797f2d3dc87c2c83128ed170edff2ca3bee5639d98c6653eb094e5d7531edb",
+          "output_sha256": "23163a0c91b78e077bef2ab974914e6ecd243180cc68a192d0988a1bac5e6954",
+          "input_shape": [
+            1,
+            3,
+            640,
+            640
+          ],
+          "output_shape": [
+            1,
+            8400,
+            85
+          ],
+          "dtype": "torch.float32",
+          "layers": 83,
+          "setup_s": 1.001773875206709,
+          "median_ms": 11.7854168638587,
+          "samples_ms": [
+            12.647334486246109,
+            11.796332895755768,
+            11.773332953453064,
+            11.735165491700172,
+            11.7854168638587
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 525221888
+        },
+        {
+          "input_sha256": "7b797f2d3dc87c2c83128ed170edff2ca3bee5639d98c6653eb094e5d7531edb",
+          "output_sha256": "23163a0c91b78e077bef2ab974914e6ecd243180cc68a192d0988a1bac5e6954",
+          "input_shape": [
+            1,
+            3,
+            640,
+            640
+          ],
+          "output_shape": [
+            1,
+            8400,
+            85
+          ],
+          "dtype": "torch.float32",
+          "layers": 83,
+          "setup_s": 1.0104488329961896,
+          "median_ms": 11.815999634563923,
+          "samples_ms": [
+            11.841707862913609,
+            11.815999634563923,
+            11.78229134529829,
+            11.790209449827671,
+            11.827708221971989
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 524500992
+        }
+      ]
+    },
+    "swin": {
+      "native": [
+        {
+          "input_sha256": "57aeb8493d51033612d378168c84ec40f5d5f1a91b711427a7ff25cb2fa13df1",
+          "output_sha256": "7648e03a940b1f2ece74f3167440e38a3101631ce6904d323997446bcfd172b4",
+          "input_shape": [
+            1,
+            3,
+            136,
+            136
+          ],
+          "output_shape": [
+            1,
+            3,
+            272,
+            272
+          ],
+          "dtype": "torch.float32",
+          "layers": 103,
+          "setup_s": 1.1735484590753913,
+          "median_ms": 150.85833426564932,
+          "samples_ms": [
+            149.44537542760372,
+            149.44112487137318,
+            150.85833426564932,
+            151.69333294034004,
+            152.472416870296
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 468779008
+        },
+        {
+          "input_sha256": "57aeb8493d51033612d378168c84ec40f5d5f1a91b711427a7ff25cb2fa13df1",
+          "output_sha256": "7648e03a940b1f2ece74f3167440e38a3101631ce6904d323997446bcfd172b4",
+          "input_shape": [
+            1,
+            3,
+            136,
+            136
+          ],
+          "output_shape": [
+            1,
+            3,
+            272,
+            272
+          ],
+          "dtype": "torch.float32",
+          "layers": 103,
+          "setup_s": 1.204322749748826,
+          "median_ms": 150.26058442890644,
+          "samples_ms": [
+            150.4032500088215,
+            150.02195723354816,
+            150.26058442890644,
+            149.92154203355312,
+            150.72016697376966
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 472465408
+        },
+        {
+          "input_sha256": "57aeb8493d51033612d378168c84ec40f5d5f1a91b711427a7ff25cb2fa13df1",
+          "output_sha256": "7648e03a940b1f2ece74f3167440e38a3101631ce6904d323997446bcfd172b4",
+          "input_shape": [
+            1,
+            3,
+            136,
+            136
+          ],
+          "output_shape": [
+            1,
+            3,
+            272,
+            272
+          ],
+          "dtype": "torch.float32",
+          "layers": 103,
+          "setup_s": 1.2114044995978475,
+          "median_ms": 152.13337447494268,
+          "samples_ms": [
+            151.24799963086843,
+            152.45754085481167,
+            152.82562468200922,
+            152.13337447494268,
+            150.86250007152557
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 480968704
+        }
+      ],
+      "source": [
+        {
+          "input_sha256": "57aeb8493d51033612d378168c84ec40f5d5f1a91b711427a7ff25cb2fa13df1",
+          "output_sha256": "7648e03a940b1f2ece74f3167440e38a3101631ce6904d323997446bcfd172b4",
+          "input_shape": [
+            1,
+            3,
+            136,
+            136
+          ],
+          "output_shape": [
+            1,
+            3,
+            272,
+            272
+          ],
+          "dtype": "torch.float32",
+          "layers": 103,
+          "setup_s": 1.1656249575316906,
+          "median_ms": 149.5600827038288,
+          "samples_ms": [
+            150.4758344963193,
+            150.01379139721394,
+            149.5600827038288,
+            149.54029116779566,
+            149.3746256455779
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 469975040
+        },
+        {
+          "input_sha256": "57aeb8493d51033612d378168c84ec40f5d5f1a91b711427a7ff25cb2fa13df1",
+          "output_sha256": "7648e03a940b1f2ece74f3167440e38a3101631ce6904d323997446bcfd172b4",
+          "input_shape": [
+            1,
+            3,
+            136,
+            136
+          ],
+          "output_shape": [
+            1,
+            3,
+            272,
+            272
+          ],
+          "dtype": "torch.float32",
+          "layers": 103,
+          "setup_s": 1.2201540423557162,
+          "median_ms": 151.0914582759142,
+          "samples_ms": [
+            150.95391683280468,
+            150.3135422244668,
+            151.0914582759142,
+            151.163499802351,
+            151.19400061666965
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 478396416
+        },
+        {
+          "input_sha256": "57aeb8493d51033612d378168c84ec40f5d5f1a91b711427a7ff25cb2fa13df1",
+          "output_sha256": "7648e03a940b1f2ece74f3167440e38a3101631ce6904d323997446bcfd172b4",
+          "input_shape": [
+            1,
+            3,
+            136,
+            136
+          ],
+          "output_shape": [
+            1,
+            3,
+            272,
+            272
+          ],
+          "dtype": "torch.float32",
+          "layers": 103,
+          "setup_s": 1.2162344576790929,
+          "median_ms": 149.55858327448368,
+          "samples_ms": [
+            149.55858327448368,
+            150.3329575061798,
+            149.5492085814476,
+            148.58108293265104,
+            149.69350025057793
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 473333760
+        }
+      ],
+      "TorchDevice": [
+        {
+          "input_sha256": "57aeb8493d51033612d378168c84ec40f5d5f1a91b711427a7ff25cb2fa13df1",
+          "output_sha256": "7648e03a940b1f2ece74f3167440e38a3101631ce6904d323997446bcfd172b4",
+          "input_shape": [
+            1,
+            3,
+            136,
+            136
+          ],
+          "output_shape": [
+            1,
+            3,
+            272,
+            272
+          ],
+          "dtype": "torch.float32",
+          "layers": 103,
+          "setup_s": 1.1908825412392616,
+          "median_ms": 138.31254094839096,
+          "samples_ms": [
+            138.36354110389948,
+            138.17420788109303,
+            138.2595831528306,
+            138.43700010329485,
+            138.31254094839096
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 448348160
+        },
+        {
+          "input_sha256": "57aeb8493d51033612d378168c84ec40f5d5f1a91b711427a7ff25cb2fa13df1",
+          "output_sha256": "7648e03a940b1f2ece74f3167440e38a3101631ce6904d323997446bcfd172b4",
+          "input_shape": [
+            1,
+            3,
+            136,
+            136
+          ],
+          "output_shape": [
+            1,
+            3,
+            272,
+            272
+          ],
+          "dtype": "torch.float32",
+          "layers": 103,
+          "setup_s": 1.2208079155534506,
+          "median_ms": 138.65699991583824,
+          "samples_ms": [
+            138.71112558990717,
+            138.83491698652506,
+            138.60900048166513,
+            138.62279150635004,
+            138.65699991583824
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 451936256
+        },
+        {
+          "input_sha256": "57aeb8493d51033612d378168c84ec40f5d5f1a91b711427a7ff25cb2fa13df1",
+          "output_sha256": "7648e03a940b1f2ece74f3167440e38a3101631ce6904d323997446bcfd172b4",
+          "input_shape": [
+            1,
+            3,
+            136,
+            136
+          ],
+          "output_shape": [
+            1,
+            3,
+            272,
+            272
+          ],
+          "dtype": "torch.float32",
+          "layers": 103,
+          "setup_s": 1.2175416247919202,
+          "median_ms": 138.0512909963727,
+          "samples_ms": [
+            137.8937503322959,
+            138.0512909963727,
+            137.8804175183177,
+            138.11958394944668,
+            138.08495923876762
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 448937984
+        }
+      ],
+      "dynamic": [
+        {
+          "input_sha256": "57aeb8493d51033612d378168c84ec40f5d5f1a91b711427a7ff25cb2fa13df1",
+          "output_sha256": "7648e03a940b1f2ece74f3167440e38a3101631ce6904d323997446bcfd172b4",
+          "input_shape": [
+            1,
+            3,
+            136,
+            136
+          ],
+          "output_shape": [
+            1,
+            3,
+            272,
+            272
+          ],
+          "dtype": "torch.float32",
+          "layers": 103,
+          "setup_s": 1.2016378743574023,
+          "median_ms": 153.4735420718789,
+          "samples_ms": [
+            153.502999804914,
+            153.7142088636756,
+            152.0563755184412,
+            152.5894170626998,
+            153.4735420718789
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 471826432
+        },
+        {
+          "input_sha256": "57aeb8493d51033612d378168c84ec40f5d5f1a91b711427a7ff25cb2fa13df1",
+          "output_sha256": "7648e03a940b1f2ece74f3167440e38a3101631ce6904d323997446bcfd172b4",
+          "input_shape": [
+            1,
+            3,
+            136,
+            136
+          ],
+          "output_shape": [
+            1,
+            3,
+            272,
+            272
+          ],
+          "dtype": "torch.float32",
+          "layers": 103,
+          "setup_s": 1.2122422503307462,
+          "median_ms": 152.8252074494958,
+          "samples_ms": [
+            154.1029578074813,
+            152.71899942308664,
+            152.1107079461217,
+            152.8252074494958,
+            153.02037447690964
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 470024192
+        },
+        {
+          "input_sha256": "57aeb8493d51033612d378168c84ec40f5d5f1a91b711427a7ff25cb2fa13df1",
+          "output_sha256": "7648e03a940b1f2ece74f3167440e38a3101631ce6904d323997446bcfd172b4",
+          "input_shape": [
+            1,
+            3,
+            136,
+            136
+          ],
+          "output_shape": [
+            1,
+            3,
+            272,
+            272
+          ],
+          "dtype": "torch.float32",
+          "layers": 103,
+          "setup_s": 1.2274239584803581,
+          "median_ms": 152.27208379656076,
+          "samples_ms": [
+            152.51962561160326,
+            153.3050835132599,
+            152.2304592654109,
+            152.27208379656076,
+            151.87091752886772
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 476577792
+        }
+      ],
+      "mpsify": [
+        {
+          "input_sha256": "57aeb8493d51033612d378168c84ec40f5d5f1a91b711427a7ff25cb2fa13df1",
+          "output_sha256": "7648e03a940b1f2ece74f3167440e38a3101631ce6904d323997446bcfd172b4",
+          "input_shape": [
+            1,
+            3,
+            136,
+            136
+          ],
+          "output_shape": [
+            1,
+            3,
+            272,
+            272
+          ],
+          "dtype": "torch.float32",
+          "layers": 103,
+          "setup_s": 1.1813653754070401,
+          "median_ms": 151.4523746445775,
+          "samples_ms": [
+            151.87508333474398,
+            151.0399580001831,
+            151.31804253906012,
+            151.4523746445775,
+            154.12212535738945
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 476905472
+        },
+        {
+          "input_sha256": "57aeb8493d51033612d378168c84ec40f5d5f1a91b711427a7ff25cb2fa13df1",
+          "output_sha256": "7648e03a940b1f2ece74f3167440e38a3101631ce6904d323997446bcfd172b4",
+          "input_shape": [
+            1,
+            3,
+            136,
+            136
+          ],
+          "output_shape": [
+            1,
+            3,
+            272,
+            272
+          ],
+          "dtype": "torch.float32",
+          "layers": 103,
+          "setup_s": 1.2244999166578054,
+          "median_ms": 151.1822072789073,
+          "samples_ms": [
+            150.74949990957975,
+            151.1822072789073,
+            151.22595895081758,
+            151.0426662862301,
+            151.84612572193146
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 493551616
+        },
+        {
+          "input_sha256": "57aeb8493d51033612d378168c84ec40f5d5f1a91b711427a7ff25cb2fa13df1",
+          "output_sha256": "7648e03a940b1f2ece74f3167440e38a3101631ce6904d323997446bcfd172b4",
+          "input_shape": [
+            1,
+            3,
+            136,
+            136
+          ],
+          "output_shape": [
+            1,
+            3,
+            272,
+            272
+          ],
+          "dtype": "torch.float32",
+          "layers": 103,
+          "setup_s": 1.2118619168177247,
+          "median_ms": 151.68774966150522,
+          "samples_ms": [
+            152.2757913917303,
+            151.28904208540916,
+            151.68774966150522,
+            151.40641573816538,
+            152.67762541770935
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 476364800
+        }
+      ]
+    },
+    "sam": {
+      "native": [
+        {
+          "input_sha256": "61cab9f8103ff18e30ee46354ee43258d326bfc1af55de51fa68ef3208853352",
+          "output_sha256": "28368b640354053a93ebd2c57f3568e32ae0ec0d095499aeb2d2562202c78c54",
+          "input_shape": [
+            1,
+            3,
+            1024,
+            1024
+          ],
+          "output_shape": [
+            1,
+            256,
+            64,
+            64
+          ],
+          "dtype": "torch.float32",
+          "layers": 51,
+          "setup_s": 1.0533972913399339,
+          "median_ms": 820.8068748936057,
+          "samples_ms": [
+            820.2352086082101,
+            820.4719582572579,
+            820.8068748936057,
+            820.8080409094691,
+            822.337250225246
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 1119338496
+        },
+        {
+          "input_sha256": "61cab9f8103ff18e30ee46354ee43258d326bfc1af55de51fa68ef3208853352",
+          "output_sha256": "28368b640354053a93ebd2c57f3568e32ae0ec0d095499aeb2d2562202c78c54",
+          "input_shape": [
+            1,
+            3,
+            1024,
+            1024
+          ],
+          "output_shape": [
+            1,
+            256,
+            64,
+            64
+          ],
+          "dtype": "torch.float32",
+          "layers": 51,
+          "setup_s": 1.0558588756248355,
+          "median_ms": 824.8104592785239,
+          "samples_ms": [
+            823.7672504037619,
+            825.2031253650784,
+            823.5842920839787,
+            824.8104592785239,
+            825.5988750606775
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 1116880896
+        },
+        {
+          "input_sha256": "61cab9f8103ff18e30ee46354ee43258d326bfc1af55de51fa68ef3208853352",
+          "output_sha256": "28368b640354053a93ebd2c57f3568e32ae0ec0d095499aeb2d2562202c78c54",
+          "input_shape": [
+            1,
+            3,
+            1024,
+            1024
+          ],
+          "output_shape": [
+            1,
+            256,
+            64,
+            64
+          ],
+          "dtype": "torch.float32",
+          "layers": 51,
+          "setup_s": 1.0515784174203873,
+          "median_ms": 821.9920825213194,
+          "samples_ms": [
+            821.3900830596685,
+            821.582374162972,
+            821.9920825213194,
+            823.2929175719619,
+            822.3855420947075
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 1120485376
+        }
+      ],
+      "source": [
+        {
+          "input_sha256": "61cab9f8103ff18e30ee46354ee43258d326bfc1af55de51fa68ef3208853352",
+          "output_sha256": "28368b640354053a93ebd2c57f3568e32ae0ec0d095499aeb2d2562202c78c54",
+          "input_shape": [
+            1,
+            3,
+            1024,
+            1024
+          ],
+          "output_shape": [
+            1,
+            256,
+            64,
+            64
+          ],
+          "dtype": "torch.float32",
+          "layers": 51,
+          "setup_s": 1.0632708752527833,
+          "median_ms": 822.2985407337546,
+          "samples_ms": [
+            830.0539590418339,
+            827.3486671969295,
+            822.2985407337546,
+            820.9920842200518,
+            821.5901674702764
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 1118535680
+        },
+        {
+          "input_sha256": "61cab9f8103ff18e30ee46354ee43258d326bfc1af55de51fa68ef3208853352",
+          "output_sha256": "28368b640354053a93ebd2c57f3568e32ae0ec0d095499aeb2d2562202c78c54",
+          "input_shape": [
+            1,
+            3,
+            1024,
+            1024
+          ],
+          "output_shape": [
+            1,
+            256,
+            64,
+            64
+          ],
+          "dtype": "torch.float32",
+          "layers": 51,
+          "setup_s": 1.0591430831700563,
+          "median_ms": 822.9550002142787,
+          "samples_ms": [
+            822.9257492348552,
+            822.4332500249147,
+            823.5292928293347,
+            822.9550002142787,
+            823.5144168138504
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 1119010816
+        },
+        {
+          "input_sha256": "61cab9f8103ff18e30ee46354ee43258d326bfc1af55de51fa68ef3208853352",
+          "output_sha256": "28368b640354053a93ebd2c57f3568e32ae0ec0d095499aeb2d2562202c78c54",
+          "input_shape": [
+            1,
+            3,
+            1024,
+            1024
+          ],
+          "output_shape": [
+            1,
+            256,
+            64,
+            64
+          ],
+          "dtype": "torch.float32",
+          "layers": 51,
+          "setup_s": 1.0626949993893504,
+          "median_ms": 823.3861662447453,
+          "samples_ms": [
+            823.4007498249412,
+            822.6439161226153,
+            823.3861662447453,
+            822.8084174916148,
+            823.6218746751547
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 1121910784
+        }
+      ],
+      "TorchDevice": [
+        {
+          "input_sha256": "61cab9f8103ff18e30ee46354ee43258d326bfc1af55de51fa68ef3208853352",
+          "output_sha256": "28368b640354053a93ebd2c57f3568e32ae0ec0d095499aeb2d2562202c78c54",
+          "input_shape": [
+            1,
+            3,
+            1024,
+            1024
+          ],
+          "output_shape": [
+            1,
+            256,
+            64,
+            64
+          ],
+          "dtype": "torch.float32",
+          "layers": 51,
+          "setup_s": 1.0605249172076583,
+          "median_ms": 814.1838749870658,
+          "samples_ms": [
+            814.4175000488758,
+            814.1838749870658,
+            813.5189171880484,
+            813.9779595658183,
+            814.5289579406381
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 1131003904
+        },
+        {
+          "input_sha256": "61cab9f8103ff18e30ee46354ee43258d326bfc1af55de51fa68ef3208853352",
+          "output_sha256": "28368b640354053a93ebd2c57f3568e32ae0ec0d095499aeb2d2562202c78c54",
+          "input_shape": [
+            1,
+            3,
+            1024,
+            1024
+          ],
+          "output_shape": [
+            1,
+            256,
+            64,
+            64
+          ],
+          "dtype": "torch.float32",
+          "layers": 51,
+          "setup_s": 1.0844225836917758,
+          "median_ms": 813.0132080987096,
+          "samples_ms": [
+            813.0132080987096,
+            813.8758325949311,
+            811.9632499292493,
+            814.1878331080079,
+            812.0912499725819
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 1130512384
+        },
+        {
+          "input_sha256": "61cab9f8103ff18e30ee46354ee43258d326bfc1af55de51fa68ef3208853352",
+          "output_sha256": "28368b640354053a93ebd2c57f3568e32ae0ec0d095499aeb2d2562202c78c54",
+          "input_shape": [
+            1,
+            3,
+            1024,
+            1024
+          ],
+          "output_shape": [
+            1,
+            256,
+            64,
+            64
+          ],
+          "dtype": "torch.float32",
+          "layers": 51,
+          "setup_s": 1.0796404583379626,
+          "median_ms": 815.5976654961705,
+          "samples_ms": [
+            817.0616254210472,
+            815.3804587200284,
+            817.5617922097445,
+            815.5143754556775,
+            815.5976654961705
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 1128218624
+        }
+      ],
+      "dynamic": [
+        {
+          "input_sha256": "61cab9f8103ff18e30ee46354ee43258d326bfc1af55de51fa68ef3208853352",
+          "output_sha256": "28368b640354053a93ebd2c57f3568e32ae0ec0d095499aeb2d2562202c78c54",
+          "input_shape": [
+            1,
+            3,
+            1024,
+            1024
+          ],
+          "output_shape": [
+            1,
+            256,
+            64,
+            64
+          ],
+          "dtype": "torch.float32",
+          "layers": 51,
+          "setup_s": 1.0492340000346303,
+          "median_ms": 823.9834997802973,
+          "samples_ms": [
+            823.9834997802973,
+            824.0579590201378,
+            825.9324999526143,
+            822.7402493357658,
+            821.2949177250266
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 1119928320
+        },
+        {
+          "input_sha256": "61cab9f8103ff18e30ee46354ee43258d326bfc1af55de51fa68ef3208853352",
+          "output_sha256": "28368b640354053a93ebd2c57f3568e32ae0ec0d095499aeb2d2562202c78c54",
+          "input_shape": [
+            1,
+            3,
+            1024,
+            1024
+          ],
+          "output_shape": [
+            1,
+            256,
+            64,
+            64
+          ],
+          "dtype": "torch.float32",
+          "layers": 51,
+          "setup_s": 1.0618746662512422,
+          "median_ms": 825.3230834379792,
+          "samples_ms": [
+            828.5723756998777,
+            827.7430003508925,
+            824.0138748660684,
+            822.8350002318621,
+            825.3230834379792
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 1130086400
+        },
+        {
+          "input_sha256": "61cab9f8103ff18e30ee46354ee43258d326bfc1af55de51fa68ef3208853352",
+          "output_sha256": "28368b640354053a93ebd2c57f3568e32ae0ec0d095499aeb2d2562202c78c54",
+          "input_shape": [
+            1,
+            3,
+            1024,
+            1024
+          ],
+          "output_shape": [
+            1,
+            256,
+            64,
+            64
+          ],
+          "dtype": "torch.float32",
+          "layers": 51,
+          "setup_s": 1.053004958666861,
+          "median_ms": 824.0442918613553,
+          "samples_ms": [
+            823.2718743383884,
+            823.8275004550815,
+            825.0537076964974,
+            824.0442918613553,
+            825.2684595063329
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 1116569600
+        }
+      ],
+      "mpsify": [
+        {
+          "input_sha256": "61cab9f8103ff18e30ee46354ee43258d326bfc1af55de51fa68ef3208853352",
+          "output_sha256": "28368b640354053a93ebd2c57f3568e32ae0ec0d095499aeb2d2562202c78c54",
+          "input_shape": [
+            1,
+            3,
+            1024,
+            1024
+          ],
+          "output_shape": [
+            1,
+            256,
+            64,
+            64
+          ],
+          "dtype": "torch.float32",
+          "layers": 51,
+          "setup_s": 1.0576015003025532,
+          "median_ms": 822.2195841372013,
+          "samples_ms": [
+            823.517500422895,
+            821.274041198194,
+            826.2147912755609,
+            822.2195841372013,
+            821.3497502729297
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 1117962240
+        },
+        {
+          "input_sha256": "61cab9f8103ff18e30ee46354ee43258d326bfc1af55de51fa68ef3208853352",
+          "output_sha256": "28368b640354053a93ebd2c57f3568e32ae0ec0d095499aeb2d2562202c78c54",
+          "input_shape": [
+            1,
+            3,
+            1024,
+            1024
+          ],
+          "output_shape": [
+            1,
+            256,
+            64,
+            64
+          ],
+          "dtype": "torch.float32",
+          "layers": 51,
+          "setup_s": 1.0665661245584488,
+          "median_ms": 821.002708747983,
+          "samples_ms": [
+            824.1580836474895,
+            820.8752917125821,
+            821.472791954875,
+            821.002708747983,
+            820.5448752269149
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 1122353152
+        },
+        {
+          "input_sha256": "61cab9f8103ff18e30ee46354ee43258d326bfc1af55de51fa68ef3208853352",
+          "output_sha256": "28368b640354053a93ebd2c57f3568e32ae0ec0d095499aeb2d2562202c78c54",
+          "input_shape": [
+            1,
+            3,
+            1024,
+            1024
+          ],
+          "output_shape": [
+            1,
+            256,
+            64,
+            64
+          ],
+          "dtype": "torch.float32",
+          "layers": 51,
+          "setup_s": 1.0698520420119166,
+          "median_ms": 824.3057085201144,
+          "samples_ms": [
+            824.3057085201144,
+            824.6086249127984,
+            824.8170418664813,
+            823.4243746846914,
+            823.4319174662232
+          ],
+          "torch": "2.9.1",
+          "fallback": "0",
+          "rss_bytes": 1120681984
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,2736 @@
+{
+  "summary": {
+    "voice": {
+      "native": {
+        "median_ms": 266.3564579561353,
+        "range_ms": [
+          266.121624968946,
+          266.67304150760174
+        ],
+        "median_setup_s": 1.2971394173800945,
+        "median_peak_rss_mib": 593.078125,
+        "quality": {
+          "max_abs": 1.8298625946044922e-05,
+          "relative_l2": 1.1035085504164177e-05,
+          "snr_db": 99.1444859481112
+        }
+      },
+      "kernel-source": {
+        "median_ms": 83.39104149490595,
+        "range_ms": [
+          83.32508243620396,
+          83.55141710489988
+        ],
+        "median_setup_s": 1.3789199581369758,
+        "median_peak_rss_mib": 561.421875,
+        "quality": {
+          "max_abs": 1.755356788635254e-05,
+          "relative_l2": 1.1225368347213188e-05,
+          "snr_db": 98.99598798459978
+        }
+      },
+      "TorchDevice": {
+        "median_ms": 266.58441685140133,
+        "range_ms": [
+          266.5301663801074,
+          267.11566653102636
+        ],
+        "median_setup_s": 1.321539374999702,
+        "median_peak_rss_mib": 587.421875,
+        "quality": {
+          "max_abs": 1.8298625946044922e-05,
+          "relative_l2": 1.1035085504164177e-05,
+          "snr_db": 99.1444859481112
+        }
+      },
+      "dynamic": {
+        "median_ms": 266.30462519824505,
+        "range_ms": [
+          266.17537532001734,
+          266.7304165661335
+        ],
+        "median_setup_s": 1.3616816671565175,
+        "median_peak_rss_mib": 594.28125,
+        "quality": {
+          "max_abs": 1.8298625946044922e-05,
+          "relative_l2": 1.1035085504164177e-05,
+          "snr_db": 99.1444859481112
+        }
+      },
+      "mpsify": {
+        "median_ms": 266.93479157984257,
+        "range_ms": [
+          266.34729094803333,
+          267.2963757067919
+        ],
+        "median_setup_s": 1.2960020005702972,
+        "median_peak_rss_mib": 582.484375,
+        "quality": {
+          "max_abs": 1.8298625946044922e-05,
+          "relative_l2": 1.1035085504164177e-05,
+          "snr_db": 99.1444859481112
+        }
+      },
+      "kernel-dynamic": {
+        "median_ms": 83.46941694617271,
+        "range_ms": [
+          83.39783269912004,
+          83.64324923604727
+        ],
+        "median_setup_s": 1.4013454588130116,
+        "median_peak_rss_mib": 568.578125,
+        "quality": {
+          "max_abs": 1.755356788635254e-05,
+          "relative_l2": 1.1225368347213188e-05,
+          "snr_db": 98.99598798459978
+        }
+      },
+      "source": {
+        "median_ms": 266.77566673606634,
+        "range_ms": [
+          266.525125131011,
+          267.0499999076128
+        ],
+        "median_setup_s": 1.361970791593194,
+        "median_peak_rss_mib": 591.15625,
+        "quality": {
+          "max_abs": 1.8298625946044922e-05,
+          "relative_l2": 1.1035085504164177e-05,
+          "snr_db": 99.1444859481112
+        }
+      }
+    },
+    "lm": {
+      "native": {
+        "median_ms": 83.2030838355422,
+        "range_ms": [
+          81.6466249525547,
+          85.76124999672174
+        ],
+        "median_setup_s": 1.986167749390006,
+        "median_peak_rss_mib": 1270.078125,
+        "quality": {
+          "max_abs": 0.2624397277832031,
+          "relative_l2": 0.0017320844071179425,
+          "snr_db": 55.22861895939478,
+          "greedy_ids": [
+            275,
+            253,
+            2846,
+            273,
+            7785,
+            15,
+            187,
+            187
+          ]
+        }
+      },
+      "kernel-source": {
+        "median_ms": 60.45516673475504,
+        "range_ms": [
+          58.15491545945406,
+          61.88833341002464
+        ],
+        "median_setup_s": 2.75882454123348,
+        "median_peak_rss_mib": 1274.375,
+        "quality": {
+          "max_abs": 0.19805908203125,
+          "relative_l2": 0.0016162789184300198,
+          "snr_db": 55.82967383307735,
+          "greedy_ids": [
+            275,
+            253,
+            2846,
+            273,
+            7785,
+            15,
+            187,
+            187
+          ]
+        }
+      },
+      "TorchDevice": {
+        "median_ms": 132.33374990522861,
+        "range_ms": [
+          123.50920867174864,
+          133.7867919355631
+        ],
+        "median_setup_s": 2.0453914999961853,
+        "median_peak_rss_mib": 1269.78125,
+        "quality": {
+          "max_abs": 0.2624397277832031,
+          "relative_l2": 0.0017320844071179425,
+          "snr_db": 55.22861895939478,
+          "greedy_ids": [
+            275,
+            253,
+            2846,
+            273,
+            7785,
+            15,
+            187,
+            187
+          ]
+        }
+      },
+      "dynamic": {
+        "median_ms": 91.50329232215881,
+        "range_ms": [
+          89.8605827242136,
+          92.04520843923092
+        ],
+        "median_setup_s": 2.0737962909042835,
+        "median_peak_rss_mib": 1269.796875,
+        "quality": {
+          "max_abs": 0.2624397277832031,
+          "relative_l2": 0.0017320844071179425,
+          "snr_db": 55.22861895939478,
+          "greedy_ids": [
+            275,
+            253,
+            2846,
+            273,
+            7785,
+            15,
+            187,
+            187
+          ]
+        }
+      },
+      "mpsify": {
+        "median_ms": 84.60087515413761,
+        "range_ms": [
+          81.5194584429264,
+          85.25995910167694
+        ],
+        "median_setup_s": 2.016725165769458,
+        "median_peak_rss_mib": 1268.84375,
+        "quality": {
+          "max_abs": 0.2624397277832031,
+          "relative_l2": 0.0017320844071179425,
+          "snr_db": 55.22861895939478,
+          "greedy_ids": [
+            275,
+            253,
+            2846,
+            273,
+            7785,
+            15,
+            187,
+            187
+          ]
+        }
+      },
+      "kernel-dynamic": {
+        "median_ms": 79.5043334364891,
+        "range_ms": [
+          78.58979143202305,
+          80.00729139894247
+        ],
+        "median_setup_s": 2.756110250018537,
+        "median_peak_rss_mib": 1273.484375,
+        "quality": {
+          "max_abs": 0.19805908203125,
+          "relative_l2": 0.0016162789184300198,
+          "snr_db": 55.82967383307735,
+          "greedy_ids": [
+            275,
+            253,
+            2846,
+            273,
+            7785,
+            15,
+            187,
+            187
+          ]
+        }
+      },
+      "source": {
+        "median_ms": 79.9555005505681,
+        "range_ms": [
+          77.47154030948877,
+          80.38083370774984
+        ],
+        "median_setup_s": 2.0839008754119277,
+        "median_peak_rss_mib": 1270.65625,
+        "quality": {
+          "max_abs": 0.2624397277832031,
+          "relative_l2": 0.0017320844071179425,
+          "snr_db": 55.22861895939478,
+          "greedy_ids": [
+            275,
+            253,
+            2846,
+            273,
+            7785,
+            15,
+            187,
+            187
+          ]
+        }
+      }
+    },
+    "other": {
+      "native": {
+        "median_ms": 163.59225008636713,
+        "range_ms": [
+          160.669207572937,
+          164.23512529581785
+        ],
+        "median_setup_s": 2.1306368745863438,
+        "median_peak_rss_mib": 2680.296875,
+        "quality": {
+          "max_abs": 0.3041229248046875,
+          "relative_l2": 0.004489013420224781,
+          "snr_db": 46.956981924843504,
+          "greedy_ids": [
+            253,
+            5347,
+            273,
+            253,
+            5112,
+            4687,
+            15,
+            733
+          ]
+        }
+      },
+      "kernel-source": {
+        "median_ms": 120.3239168971777,
+        "range_ms": [
+          118.38791705667973,
+          121.11620791256428
+        ],
+        "median_setup_s": 3.6102925837039948,
+        "median_peak_rss_mib": 2650.421875,
+        "quality": {
+          "max_abs": 0.23943328857421875,
+          "relative_l2": 0.003420372951686172,
+          "snr_db": 49.31853073251189,
+          "greedy_ids": [
+            253,
+            5347,
+            273,
+            253,
+            5112,
+            4687,
+            15,
+            733
+          ]
+        }
+      },
+      "TorchDevice": {
+        "median_ms": 259.19645745307207,
+        "range_ms": [
+          248.73691704124212,
+          262.0342094451189
+        ],
+        "median_setup_s": 2.1346287094056606,
+        "median_peak_rss_mib": 2680.640625,
+        "quality": {
+          "max_abs": 0.3041229248046875,
+          "relative_l2": 0.004489013420224781,
+          "snr_db": 46.956981924843504,
+          "greedy_ids": [
+            253,
+            5347,
+            273,
+            253,
+            5112,
+            4687,
+            15,
+            733
+          ]
+        }
+      },
+      "dynamic": {
+        "median_ms": 180.41574954986572,
+        "range_ms": [
+          176.04483384639025,
+          183.3379166200757
+        ],
+        "median_setup_s": 2.2282008342444897,
+        "median_peak_rss_mib": 2678.78125,
+        "quality": {
+          "max_abs": 0.3041229248046875,
+          "relative_l2": 0.004489013420224781,
+          "snr_db": 46.956981924843504,
+          "greedy_ids": [
+            253,
+            5347,
+            273,
+            253,
+            5112,
+            4687,
+            15,
+            733
+          ]
+        }
+      },
+      "mpsify": {
+        "median_ms": 166.81895777583122,
+        "range_ms": [
+          161.7995835840702,
+          167.5108326599002
+        ],
+        "median_setup_s": 2.135511958040297,
+        "median_peak_rss_mib": 2679.875,
+        "quality": {
+          "max_abs": 0.3041229248046875,
+          "relative_l2": 0.004489013420224781,
+          "snr_db": 46.956981924843504,
+          "greedy_ids": [
+            253,
+            5347,
+            273,
+            253,
+            5112,
+            4687,
+            15,
+            733
+          ]
+        }
+      },
+      "kernel-dynamic": {
+        "median_ms": 156.60412423312664,
+        "range_ms": [
+          152.8199166059494,
+          157.18487557023764
+        ],
+        "median_setup_s": 3.614435540512204,
+        "median_peak_rss_mib": 2650.03125,
+        "quality": {
+          "max_abs": 0.23943328857421875,
+          "relative_l2": 0.003420372951686172,
+          "snr_db": 49.31853073251189,
+          "greedy_ids": [
+            253,
+            5347,
+            273,
+            253,
+            5112,
+            4687,
+            15,
+            733
+          ]
+        }
+      },
+      "source": {
+        "median_ms": 158.99591706693172,
+        "range_ms": [
+          154.89016752690077,
+          159.87408254295588
+        ],
+        "median_setup_s": 2.2157819578424096,
+        "median_peak_rss_mib": 2680.0625,
+        "quality": {
+          "max_abs": 0.3041229248046875,
+          "relative_l2": 0.004489013420224781,
+          "snr_db": 46.956981924843504,
+          "greedy_ids": [
+            253,
+            5347,
+            273,
+            253,
+            5112,
+            4687,
+            15,
+            733
+          ]
+        }
+      }
+    }
+  },
+  "order": [
+    [
+      "voice",
+      "native",
+      0
+    ],
+    [
+      "voice",
+      "kernel-source",
+      0
+    ],
+    [
+      "voice",
+      "TorchDevice",
+      0
+    ],
+    [
+      "voice",
+      "dynamic",
+      0
+    ],
+    [
+      "voice",
+      "mpsify",
+      0
+    ],
+    [
+      "voice",
+      "kernel-dynamic",
+      0
+    ],
+    [
+      "voice",
+      "source",
+      0
+    ],
+    [
+      "lm",
+      "kernel-source",
+      0
+    ],
+    [
+      "lm",
+      "TorchDevice",
+      0
+    ],
+    [
+      "lm",
+      "dynamic",
+      0
+    ],
+    [
+      "lm",
+      "mpsify",
+      0
+    ],
+    [
+      "lm",
+      "kernel-dynamic",
+      0
+    ],
+    [
+      "lm",
+      "source",
+      0
+    ],
+    [
+      "lm",
+      "native",
+      0
+    ],
+    [
+      "other",
+      "TorchDevice",
+      0
+    ],
+    [
+      "other",
+      "dynamic",
+      0
+    ],
+    [
+      "other",
+      "mpsify",
+      0
+    ],
+    [
+      "other",
+      "kernel-dynamic",
+      0
+    ],
+    [
+      "other",
+      "source",
+      0
+    ],
+    [
+      "other",
+      "native",
+      0
+    ],
+    [
+      "other",
+      "kernel-source",
+      0
+    ],
+    [
+      "voice",
+      "dynamic",
+      1
+    ],
+    [
+      "voice",
+      "mpsify",
+      1
+    ],
+    [
+      "voice",
+      "kernel-dynamic",
+      1
+    ],
+    [
+      "voice",
+      "source",
+      1
+    ],
+    [
+      "voice",
+      "native",
+      1
+    ],
+    [
+      "voice",
+      "kernel-source",
+      1
+    ],
+    [
+      "voice",
+      "TorchDevice",
+      1
+    ],
+    [
+      "lm",
+      "mpsify",
+      1
+    ],
+    [
+      "lm",
+      "kernel-dynamic",
+      1
+    ],
+    [
+      "lm",
+      "source",
+      1
+    ],
+    [
+      "lm",
+      "native",
+      1
+    ],
+    [
+      "lm",
+      "kernel-source",
+      1
+    ],
+    [
+      "lm",
+      "TorchDevice",
+      1
+    ],
+    [
+      "lm",
+      "dynamic",
+      1
+    ],
+    [
+      "other",
+      "kernel-dynamic",
+      1
+    ],
+    [
+      "other",
+      "source",
+      1
+    ],
+    [
+      "other",
+      "native",
+      1
+    ],
+    [
+      "other",
+      "kernel-source",
+      1
+    ],
+    [
+      "other",
+      "TorchDevice",
+      1
+    ],
+    [
+      "other",
+      "dynamic",
+      1
+    ],
+    [
+      "other",
+      "mpsify",
+      1
+    ],
+    [
+      "voice",
+      "source",
+      2
+    ],
+    [
+      "voice",
+      "native",
+      2
+    ],
+    [
+      "voice",
+      "kernel-source",
+      2
+    ],
+    [
+      "voice",
+      "TorchDevice",
+      2
+    ],
+    [
+      "voice",
+      "dynamic",
+      2
+    ],
+    [
+      "voice",
+      "mpsify",
+      2
+    ],
+    [
+      "voice",
+      "kernel-dynamic",
+      2
+    ],
+    [
+      "lm",
+      "native",
+      2
+    ],
+    [
+      "lm",
+      "kernel-source",
+      2
+    ],
+    [
+      "lm",
+      "TorchDevice",
+      2
+    ],
+    [
+      "lm",
+      "dynamic",
+      2
+    ],
+    [
+      "lm",
+      "mpsify",
+      2
+    ],
+    [
+      "lm",
+      "kernel-dynamic",
+      2
+    ],
+    [
+      "lm",
+      "source",
+      2
+    ],
+    [
+      "other",
+      "kernel-source",
+      2
+    ],
+    [
+      "other",
+      "TorchDevice",
+      2
+    ],
+    [
+      "other",
+      "dynamic",
+      2
+    ],
+    [
+      "other",
+      "mpsify",
+      2
+    ],
+    [
+      "other",
+      "kernel-dynamic",
+      2
+    ],
+    [
+      "other",
+      "source",
+      2
+    ],
+    [
+      "other",
+      "native",
+      2
+    ]
+  ],
+  "trials": {
+    "voice": {
+      "native": [
+        {
+          "samples_ms": [
+            266.6137907654047,
+            266.83591678738594,
+            266.67304150760174
+          ],
+          "median_ms": 266.67304150760174,
+          "setup_s": 1.2819043742492795,
+          "rss_bytes": 623689728,
+          "placement": {
+            "Conv1d": 74,
+            "ConvTranspose1d": 4
+          },
+          "input_sha256": "ab354e75308ce4ffc5e5b1cdec7ece4aad11f3b38fbedceba3794249923bb0b5",
+          "shape": [
+            1,
+            80,
+            173
+          ],
+          "output_sha256": "e02718af499526e207ae55ba18122676a5ec75f60ff045519e636a5796994926",
+          "device": "mps",
+          "dtype": "torch.float32",
+          "fallback": "0",
+          "precision": {
+            "torch.float32": 13943361
+          },
+          "routes": {}
+        },
+        {
+          "samples_ms": [
+            265.9724587574601,
+            266.121624968946,
+            266.38437528163195
+          ],
+          "median_ms": 266.121624968946,
+          "setup_s": 1.2971394173800945,
+          "rss_bytes": 609484800,
+          "placement": {
+            "Conv1d": 74,
+            "ConvTranspose1d": 4
+          },
+          "input_sha256": "ab354e75308ce4ffc5e5b1cdec7ece4aad11f3b38fbedceba3794249923bb0b5",
+          "shape": [
+            1,
+            80,
+            173
+          ],
+          "output_sha256": "e02718af499526e207ae55ba18122676a5ec75f60ff045519e636a5796994926",
+          "device": "mps",
+          "dtype": "torch.float32",
+          "fallback": "0",
+          "precision": {
+            "torch.float32": 13943361
+          },
+          "routes": {}
+        },
+        {
+          "samples_ms": [
+            266.3564579561353,
+            266.53674989938736,
+            266.2553330883384
+          ],
+          "median_ms": 266.3564579561353,
+          "setup_s": 1.307589165866375,
+          "rss_bytes": 621887488,
+          "placement": {
+            "Conv1d": 74,
+            "ConvTranspose1d": 4
+          },
+          "input_sha256": "ab354e75308ce4ffc5e5b1cdec7ece4aad11f3b38fbedceba3794249923bb0b5",
+          "shape": [
+            1,
+            80,
+            173
+          ],
+          "output_sha256": "e02718af499526e207ae55ba18122676a5ec75f60ff045519e636a5796994926",
+          "device": "mps",
+          "dtype": "torch.float32",
+          "fallback": "0",
+          "precision": {
+            "torch.float32": 13943361
+          },
+          "routes": {}
+        }
+      ],
+      "kernel-source": [
+        {
+          "samples_ms": [
+            83.32508243620396,
+            83.45266710966825,
+            83.30495934933424
+          ],
+          "median_ms": 83.32508243620396,
+          "setup_s": 1.3237685421481729,
+          "rss_bytes": 589529088,
+          "placement": {
+            "Conv1d": 74,
+            "ConvTranspose1d": 4
+          },
+          "input_sha256": "ab354e75308ce4ffc5e5b1cdec7ece4aad11f3b38fbedceba3794249923bb0b5",
+          "shape": [
+            1,
+            80,
+            173
+          ],
+          "output_sha256": "31e3df7e88530bdbd8bfc06a51d75f461da56610b615025f052f85ba85653103",
+          "device": "mps",
+          "dtype": "torch.float32",
+          "fallback": "0",
+          "precision": {
+            "torch.float32": 13943361
+          },
+          "routes": {
+            "tensor.cuda": 449,
+            "alias_free/metal": 365
+          }
+        },
+        {
+          "samples_ms": [
+            83.55141710489988,
+            83.6319588124752,
+            83.39700009673834
+          ],
+          "median_ms": 83.55141710489988,
+          "setup_s": 1.3789199581369758,
+          "rss_bytes": 583630848,
+          "placement": {
+            "Conv1d": 74,
+            "ConvTranspose1d": 4
+          },
+          "input_sha256": "ab354e75308ce4ffc5e5b1cdec7ece4aad11f3b38fbedceba3794249923bb0b5",
+          "shape": [
+            1,
+            80,
+            173
+          ],
+          "output_sha256": "31e3df7e88530bdbd8bfc06a51d75f461da56610b615025f052f85ba85653103",
+          "device": "mps",
+          "dtype": "torch.float32",
+          "fallback": "0",
+          "precision": {
+            "torch.float32": 13943361
+          },
+          "routes": {
+            "tensor.cuda": 449,
+            "alias_free/metal": 365
+          }
+        },
+        {
+          "samples_ms": [
+            83.39104149490595,
+            83.5871659219265,
+            83.33991654217243
+          ],
+          "median_ms": 83.39104149490595,
+          "setup_s": 1.3850300824269652,
+          "rss_bytes": 588693504,
+          "placement": {
+            "Conv1d": 74,
+            "ConvTranspose1d": 4
+          },
+          "input_sha256": "ab354e75308ce4ffc5e5b1cdec7ece4aad11f3b38fbedceba3794249923bb0b5",
+          "shape": [
+            1,
+            80,
+            173
+          ],
+          "output_sha256": "31e3df7e88530bdbd8bfc06a51d75f461da56610b615025f052f85ba85653103",
+          "device": "mps",
+          "dtype": "torch.float32",
+          "fallback": "0",
+          "precision": {
+            "torch.float32": 13943361
+          },
+          "routes": {
+            "tensor.cuda": 449,
+            "alias_free/metal": 365
+          }
+        }
+      ],
+      "TorchDevice": [
+        {
+          "samples_ms": [
+            267.11566653102636,
+            267.2515418380499,
+            266.97800029069185
+          ],
+          "median_ms": 267.11566653102636,
+          "setup_s": 1.2610520822927356,
+          "rss_bytes": 615956480,
+          "placement": {
+            "Conv1d": 74,
+            "ConvTranspose1d": 4
+          },
+          "input_sha256": "ab354e75308ce4ffc5e5b1cdec7ece4aad11f3b38fbedceba3794249923bb0b5",
+          "shape": [
+            1,
+            80,
+            173
+          ],
+          "output_sha256": "e02718af499526e207ae55ba18122676a5ec75f60ff045519e636a5796994926",
+          "device": "mps",
+          "dtype": "torch.float32",
+          "fallback": "0",
+          "precision": {
+            "torch.float32": 13943361
+          },
+          "routes": {}
+        },
+        {
+          "samples_ms": [
+            266.69720746576786,
+            266.5301663801074,
+            266.28945767879486
+          ],
+          "median_ms": 266.5301663801074,
+          "setup_s": 1.3354422505944967,
+          "rss_bytes": 618561536,
+          "placement": {
+            "Conv1d": 74,
+            "ConvTranspose1d": 4
+          },
+          "input_sha256": "ab354e75308ce4ffc5e5b1cdec7ece4aad11f3b38fbedceba3794249923bb0b5",
+          "shape": [
+            1,
+            80,
+            173
+          ],
+          "output_sha256": "e02718af499526e207ae55ba18122676a5ec75f60ff045519e636a5796994926",
+          "device": "mps",
+          "dtype": "torch.float32",
+          "fallback": "0",
+          "precision": {
+            "torch.float32": 13943361
+          },
+          "routes": {}
+        },
+        {
+          "samples_ms": [
+            266.4335407316685,
+            266.58441685140133,
+            266.59233309328556
+          ],
+          "median_ms": 266.58441685140133,
+          "setup_s": 1.321539374999702,
+          "rss_bytes": 612990976,
+          "placement": {
+            "Conv1d": 74,
+            "ConvTranspose1d": 4
+          },
+          "input_sha256": "ab354e75308ce4ffc5e5b1cdec7ece4aad11f3b38fbedceba3794249923bb0b5",
+          "shape": [
+            1,
+            80,
+            173
+          ],
+          "output_sha256": "e02718af499526e207ae55ba18122676a5ec75f60ff045519e636a5796994926",
+          "device": "mps",
+          "dtype": "torch.float32",
+          "fallback": "0",
+          "precision": {
+            "torch.float32": 13943361
+          },
+          "routes": {}
+        }
+      ],
+      "dynamic": [
+        {
+          "samples_ms": [
+            266.26587472856045,
+            266.4541248232126,
+            266.30462519824505
+          ],
+          "median_ms": 266.30462519824505,
+          "setup_s": 1.3341232920065522,
+          "rss_bytes": 615366656,
+          "placement": {
+            "Conv1d": 74,
+            "ConvTranspose1d": 4
+          },
+          "input_sha256": "ab354e75308ce4ffc5e5b1cdec7ece4aad11f3b38fbedceba3794249923bb0b5",
+          "shape": [
+            1,
+            80,
+            173
+          ],
+          "output_sha256": "e02718af499526e207ae55ba18122676a5ec75f60ff045519e636a5796994926",
+          "device": "mps",
+          "dtype": "torch.float32",
+          "fallback": "0",
+          "precision": {
+            "torch.float32": 13943361
+          },
+          "routes": {
+            "tensor.cuda": 449
+          }
+        },
+        {
+          "samples_ms": [
+            266.13262575119734,
+            266.39208290725946,
+            266.17537532001734
+          ],
+          "median_ms": 266.17537532001734,
+          "setup_s": 1.3616816671565175,
+          "rss_bytes": 623149056,
+          "placement": {
+            "Conv1d": 74,
+            "ConvTranspose1d": 4
+          },
+          "input_sha256": "ab354e75308ce4ffc5e5b1cdec7ece4aad11f3b38fbedceba3794249923bb0b5",
+          "shape": [
+            1,
+            80,
+            173
+          ],
+          "output_sha256": "e02718af499526e207ae55ba18122676a5ec75f60ff045519e636a5796994926",
+          "device": "mps",
+          "dtype": "torch.float32",
+          "fallback": "0",
+          "precision": {
+            "torch.float32": 13943361
+          },
+          "routes": {
+            "tensor.cuda": 449
+          }
+        },
+        {
+          "samples_ms": [
+            266.5091250091791,
+            267.32654217630625,
+            266.7304165661335
+          ],
+          "median_ms": 266.7304165661335,
+          "setup_s": 1.397312874905765,
+          "rss_bytes": 638992384,
+          "placement": {
+            "Conv1d": 74,
+            "ConvTranspose1d": 4
+          },
+          "input_sha256": "ab354e75308ce4ffc5e5b1cdec7ece4aad11f3b38fbedceba3794249923bb0b5",
+          "shape": [
+            1,
+            80,
+            173
+          ],
+          "output_sha256": "e02718af499526e207ae55ba18122676a5ec75f60ff045519e636a5796994926",
+          "device": "mps",
+          "dtype": "torch.float32",
+          "fallback": "0",
+          "precision": {
+            "torch.float32": 13943361
+          },
+          "routes": {
+            "tensor.cuda": 449
+          }
+        }
+      ],
+      "mpsify": [
+        {
+          "samples_ms": [
+            266.2339163944125,
+            266.4992921054363,
+            266.34729094803333
+          ],
+          "median_ms": 266.34729094803333,
+          "setup_s": 1.255465041846037,
+          "rss_bytes": 610779136,
+          "placement": {
+            "Conv1d": 74,
+            "ConvTranspose1d": 4
+          },
+          "input_sha256": "ab354e75308ce4ffc5e5b1cdec7ece4aad11f3b38fbedceba3794249923bb0b5",
+          "shape": [
+            1,
+            80,
+            173
+          ],
+          "output_sha256": "e02718af499526e207ae55ba18122676a5ec75f60ff045519e636a5796994926",
+          "device": "mps",
+          "dtype": "torch.float32",
+          "fallback": "0",
+          "precision": {
+            "torch.float32": 13943361
+          },
+          "routes": {}
+        },
+        {
+          "samples_ms": [
+            267.2682087868452,
+            266.93479157984257,
+            266.58366713672876
+          ],
+          "median_ms": 266.93479157984257,
+          "setup_s": 1.2960020005702972,
+          "rss_bytes": 610107392,
+          "placement": {
+            "Conv1d": 74,
+            "ConvTranspose1d": 4
+          },
+          "input_sha256": "ab354e75308ce4ffc5e5b1cdec7ece4aad11f3b38fbedceba3794249923bb0b5",
+          "shape": [
+            1,
+            80,
+            173
+          ],
+          "output_sha256": "e02718af499526e207ae55ba18122676a5ec75f60ff045519e636a5796994926",
+          "device": "mps",
+          "dtype": "torch.float32",
+          "fallback": "0",
+          "precision": {
+            "torch.float32": 13943361
+          },
+          "routes": {}
+        },
+        {
+          "samples_ms": [
+            267.08933245390654,
+            267.41812471300364,
+            267.2963757067919
+          ],
+          "median_ms": 267.2963757067919,
+          "setup_s": 1.318667790852487,
+          "rss_bytes": 622411776,
+          "placement": {
+            "Conv1d": 74,
+            "ConvTranspose1d": 4
+          },
+          "input_sha256": "ab354e75308ce4ffc5e5b1cdec7ece4aad11f3b38fbedceba3794249923bb0b5",
+          "shape": [
+            1,
+            80,
+            173
+          ],
+          "output_sha256": "e02718af499526e207ae55ba18122676a5ec75f60ff045519e636a5796994926",
+          "device": "mps",
+          "dtype": "torch.float32",
+          "fallback": "0",
+          "precision": {
+            "torch.float32": 13943361
+          },
+          "routes": {}
+        }
+      ],
+      "kernel-dynamic": [
+        {
+          "samples_ms": [
+            83.46941694617271,
+            83.63866619765759,
+            83.37166626006365
+          ],
+          "median_ms": 83.46941694617271,
+          "setup_s": 1.3352095829322934,
+          "rss_bytes": 596197376,
+          "placement": {
+            "Conv1d": 74,
+            "ConvTranspose1d": 4
+          },
+          "input_sha256": "ab354e75308ce4ffc5e5b1cdec7ece4aad11f3b38fbedceba3794249923bb0b5",
+          "shape": [
+            1,
+            80,
+            173
+          ],
+          "output_sha256": "31e3df7e88530bdbd8bfc06a51d75f461da56610b615025f052f85ba85653103",
+          "device": "mps",
+          "dtype": "torch.float32",
+          "fallback": "0",
+          "precision": {
+            "torch.float32": 13943361
+          },
+          "routes": {
+            "tensor.cuda": 449,
+            "alias_free/metal": 365
+          }
+        },
+        {
+          "samples_ms": [
+            83.35591666400433,
+            83.58304109424353,
+            83.39783269912004
+          ],
+          "median_ms": 83.39783269912004,
+          "setup_s": 1.4013454588130116,
+          "rss_bytes": 580616192,
+          "placement": {
+            "Conv1d": 74,
+            "ConvTranspose1d": 4
+          },
+          "input_sha256": "ab354e75308ce4ffc5e5b1cdec7ece4aad11f3b38fbedceba3794249923bb0b5",
+          "shape": [
+            1,
+            80,
+            173
+          ],
+          "output_sha256": "31e3df7e88530bdbd8bfc06a51d75f461da56610b615025f052f85ba85653103",
+          "device": "mps",
+          "dtype": "torch.float32",
+          "fallback": "0",
+          "precision": {
+            "torch.float32": 13943361
+          },
+          "routes": {
+            "tensor.cuda": 449,
+            "alias_free/metal": 365
+          }
+        },
+        {
+          "samples_ms": [
+            83.64324923604727,
+            83.69183354079723,
+            83.63845851272345
+          ],
+          "median_ms": 83.64324923604727,
+          "setup_s": 1.4123752498999238,
+          "rss_bytes": 597606400,
+          "placement": {
+            "Conv1d": 74,
+            "ConvTranspose1d": 4
+          },
+          "input_sha256": "ab354e75308ce4ffc5e5b1cdec7ece4aad11f3b38fbedceba3794249923bb0b5",
+          "shape": [
+            1,
+            80,
+            173
+          ],
+          "output_sha256": "31e3df7e88530bdbd8bfc06a51d75f461da56610b615025f052f85ba85653103",
+          "device": "mps",
+          "dtype": "torch.float32",
+          "fallback": "0",
+          "precision": {
+            "torch.float32": 13943361
+          },
+          "routes": {
+            "tensor.cuda": 449,
+            "alias_free/metal": 365
+          }
+        }
+      ],
+      "source": [
+        {
+          "samples_ms": [
+            266.525125131011,
+            266.98825042694807,
+            266.48866664618254
+          ],
+          "median_ms": 266.525125131011,
+          "setup_s": 1.3286343747749925,
+          "rss_bytes": 619872256,
+          "placement": {
+            "Conv1d": 74,
+            "ConvTranspose1d": 4
+          },
+          "input_sha256": "ab354e75308ce4ffc5e5b1cdec7ece4aad11f3b38fbedceba3794249923bb0b5",
+          "shape": [
+            1,
+            80,
+            173
+          ],
+          "output_sha256": "e02718af499526e207ae55ba18122676a5ec75f60ff045519e636a5796994926",
+          "device": "mps",
+          "dtype": "torch.float32",
+          "fallback": "0",
+          "precision": {
+            "torch.float32": 13943361
+          },
+          "routes": {
+            "tensor.cuda": 449
+          }
+        },
+        {
+          "samples_ms": [
+            266.84862561523914,
+            267.1167077496648,
+            267.0499999076128
+          ],
+          "median_ms": 267.0499999076128,
+          "setup_s": 1.361970791593194,
+          "rss_bytes": 622985216,
+          "placement": {
+            "Conv1d": 74,
+            "ConvTranspose1d": 4
+          },
+          "input_sha256": "ab354e75308ce4ffc5e5b1cdec7ece4aad11f3b38fbedceba3794249923bb0b5",
+          "shape": [
+            1,
+            80,
+            173
+          ],
+          "output_sha256": "e02718af499526e207ae55ba18122676a5ec75f60ff045519e636a5796994926",
+          "device": "mps",
+          "dtype": "torch.float32",
+          "fallback": "0",
+          "precision": {
+            "torch.float32": 13943361
+          },
+          "routes": {
+            "tensor.cuda": 449
+          }
+        },
+        {
+          "samples_ms": [
+            266.8408751487732,
+            266.77566673606634,
+            266.5569167584181
+          ],
+          "median_ms": 266.77566673606634,
+          "setup_s": 1.3775753751397133,
+          "rss_bytes": 615432192,
+          "placement": {
+            "Conv1d": 74,
+            "ConvTranspose1d": 4
+          },
+          "input_sha256": "ab354e75308ce4ffc5e5b1cdec7ece4aad11f3b38fbedceba3794249923bb0b5",
+          "shape": [
+            1,
+            80,
+            173
+          ],
+          "output_sha256": "e02718af499526e207ae55ba18122676a5ec75f60ff045519e636a5796994926",
+          "device": "mps",
+          "dtype": "torch.float32",
+          "fallback": "0",
+          "precision": {
+            "torch.float32": 13943361
+          },
+          "routes": {
+            "tensor.cuda": 449
+          }
+        }
+      ]
+    },
+    "lm": {
+      "native": [
+        {
+          "samples_ms": [
+            80.52004128694534,
+            81.6466249525547,
+            82.64383301138878
+          ],
+          "median_ms": 81.6466249525547,
+          "setup_s": 1.9321901658549905,
+          "rss_bytes": 1331773440,
+          "placement": {
+            "Linear": 776,
+            "Conv1d": 24
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "acf3ca40d451922d54e3c9b160d8a41ce6dc45f81159f1c9798a3f11dd142abf",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 167750400
+          },
+          "routes": {}
+        },
+        {
+          "samples_ms": [
+            83.33816658705473,
+            83.2030838355422,
+            82.65883382409811
+          ],
+          "median_ms": 83.2030838355422,
+          "setup_s": 2.02467545773834,
+          "rss_bytes": 1331806208,
+          "placement": {
+            "Linear": 776,
+            "Conv1d": 24
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "acf3ca40d451922d54e3c9b160d8a41ce6dc45f81159f1c9798a3f11dd142abf",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 167750400
+          },
+          "routes": {}
+        },
+        {
+          "samples_ms": [
+            84.51179135590792,
+            85.76124999672174,
+            85.7976246625185
+          ],
+          "median_ms": 85.76124999672174,
+          "setup_s": 1.986167749390006,
+          "rss_bytes": 1331658752,
+          "placement": {
+            "Linear": 776,
+            "Conv1d": 24
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "acf3ca40d451922d54e3c9b160d8a41ce6dc45f81159f1c9798a3f11dd142abf",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 167750400
+          },
+          "routes": {}
+        }
+      ],
+      "kernel-source": [
+        {
+          "samples_ms": [
+            58.516290970146656,
+            58.15491545945406,
+            58.05858317762613
+          ],
+          "median_ms": 58.15491545945406,
+          "setup_s": 2.6876544998958707,
+          "rss_bytes": 1336279040,
+          "placement": {
+            "Conv1d": 24,
+            "Linear": 560
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "3a3efdad2daab55884736fe35f0c9d9c2da3ec2746a1807ecb3461e498163389",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 128508672,
+            "torch.float32": 626688
+          },
+          "routes": {
+            "load": 1,
+            "tensor.cuda": 244,
+            "rms_norm/torch": 1000,
+            "gated_scan/metal": 120,
+            "state_update/metal": 840
+          }
+        },
+        {
+          "samples_ms": [
+            60.74112467467785,
+            60.45516673475504,
+            60.36166660487652
+          ],
+          "median_ms": 60.45516673475504,
+          "setup_s": 2.75882454123348,
+          "rss_bytes": 1335558144,
+          "placement": {
+            "Conv1d": 24,
+            "Linear": 560
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "3a3efdad2daab55884736fe35f0c9d9c2da3ec2746a1807ecb3461e498163389",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 128508672,
+            "torch.float32": 626688
+          },
+          "routes": {
+            "load": 1,
+            "tensor.cuda": 244,
+            "rms_norm/torch": 1000,
+            "gated_scan/metal": 120,
+            "state_update/metal": 840
+          }
+        },
+        {
+          "samples_ms": [
+            62.06254102289677,
+            61.731708236038685,
+            61.88833341002464
+          ],
+          "median_ms": 61.88833341002464,
+          "setup_s": 2.810488666407764,
+          "rss_bytes": 1336590336,
+          "placement": {
+            "Conv1d": 24,
+            "Linear": 560
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "3a3efdad2daab55884736fe35f0c9d9c2da3ec2746a1807ecb3461e498163389",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 128508672,
+            "torch.float32": 626688
+          },
+          "routes": {
+            "load": 1,
+            "tensor.cuda": 244,
+            "rms_norm/torch": 1000,
+            "gated_scan/metal": 120,
+            "state_update/metal": 840
+          }
+        }
+      ],
+      "TorchDevice": [
+        {
+          "samples_ms": [
+            123.50920867174864,
+            121.80737499147654,
+            124.26141742616892
+          ],
+          "median_ms": 123.50920867174864,
+          "setup_s": 1.946220082230866,
+          "rss_bytes": 1331216384,
+          "placement": {
+            "Linear": 776,
+            "Conv1d": 24
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "acf3ca40d451922d54e3c9b160d8a41ce6dc45f81159f1c9798a3f11dd142abf",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 167750400
+          },
+          "routes": {}
+        },
+        {
+          "samples_ms": [
+            132.33374990522861,
+            135.13441756367683,
+            130.71920815855265
+          ],
+          "median_ms": 132.33374990522861,
+          "setup_s": 2.0453914999961853,
+          "rss_bytes": 1336557568,
+          "placement": {
+            "Linear": 776,
+            "Conv1d": 24
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "acf3ca40d451922d54e3c9b160d8a41ce6dc45f81159f1c9798a3f11dd142abf",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 167750400
+          },
+          "routes": {}
+        },
+        {
+          "samples_ms": [
+            136.04912534356117,
+            133.14341567456722,
+            133.7867919355631
+          ],
+          "median_ms": 133.7867919355631,
+          "setup_s": 2.0506143337115645,
+          "rss_bytes": 1331462144,
+          "placement": {
+            "Linear": 776,
+            "Conv1d": 24
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "acf3ca40d451922d54e3c9b160d8a41ce6dc45f81159f1c9798a3f11dd142abf",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 167750400
+          },
+          "routes": {}
+        }
+      ],
+      "dynamic": [
+        {
+          "samples_ms": [
+            89.5323334261775,
+            89.8605827242136,
+            90.47654084861279
+          ],
+          "median_ms": 89.8605827242136,
+          "setup_s": 2.028113874606788,
+          "rss_bytes": 1331478528,
+          "placement": {
+            "Linear": 776,
+            "Conv1d": 24
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "acf3ca40d451922d54e3c9b160d8a41ce6dc45f81159f1c9798a3f11dd142abf",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 167750400
+          },
+          "routes": {
+            "tensor.cuda": 244
+          }
+        },
+        {
+          "samples_ms": [
+            91.50329232215881,
+            91.70691668987274,
+            91.23354218900204
+          ],
+          "median_ms": 91.50329232215881,
+          "setup_s": 2.0737962909042835,
+          "rss_bytes": 1328676864,
+          "placement": {
+            "Linear": 776,
+            "Conv1d": 24
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "acf3ca40d451922d54e3c9b160d8a41ce6dc45f81159f1c9798a3f11dd142abf",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 167750400
+          },
+          "routes": {
+            "tensor.cuda": 244
+          }
+        },
+        {
+          "samples_ms": [
+            93.09616684913635,
+            92.04520843923092,
+            91.94725006818771
+          ],
+          "median_ms": 92.04520843923092,
+          "setup_s": 2.083482458256185,
+          "rss_bytes": 1332428800,
+          "placement": {
+            "Linear": 776,
+            "Conv1d": 24
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "acf3ca40d451922d54e3c9b160d8a41ce6dc45f81159f1c9798a3f11dd142abf",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 167750400
+          },
+          "routes": {
+            "tensor.cuda": 244
+          }
+        }
+      ],
+      "mpsify": [
+        {
+          "samples_ms": [
+            81.62845857441425,
+            81.5194584429264,
+            80.9747502207756
+          ],
+          "median_ms": 81.5194584429264,
+          "setup_s": 1.930700208991766,
+          "rss_bytes": 1330479104,
+          "placement": {
+            "Linear": 776,
+            "Conv1d": 24
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "acf3ca40d451922d54e3c9b160d8a41ce6dc45f81159f1c9798a3f11dd142abf",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 167750400
+          },
+          "routes": {}
+        },
+        {
+          "samples_ms": [
+            84.9973326548934,
+            85.25995910167694,
+            86.03670727461576
+          ],
+          "median_ms": 85.25995910167694,
+          "setup_s": 2.016725165769458,
+          "rss_bytes": 1333903360,
+          "placement": {
+            "Linear": 776,
+            "Conv1d": 24
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "acf3ca40d451922d54e3c9b160d8a41ce6dc45f81159f1c9798a3f11dd142abf",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 167750400
+          },
+          "routes": {}
+        },
+        {
+          "samples_ms": [
+            84.28416587412357,
+            85.24900022894144,
+            84.60087515413761
+          ],
+          "median_ms": 84.60087515413761,
+          "setup_s": 2.038830208592117,
+          "rss_bytes": 1329905664,
+          "placement": {
+            "Linear": 776,
+            "Conv1d": 24
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "acf3ca40d451922d54e3c9b160d8a41ce6dc45f81159f1c9798a3f11dd142abf",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 167750400
+          },
+          "routes": {}
+        }
+      ],
+      "kernel-dynamic": [
+        {
+          "samples_ms": [
+            77.64679100364447,
+            79.5288747176528,
+            78.58979143202305
+          ],
+          "median_ms": 78.58979143202305,
+          "setup_s": 2.6958295833319426,
+          "rss_bytes": 1335345152,
+          "placement": {
+            "Conv1d": 24,
+            "Linear": 560
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "3a3efdad2daab55884736fe35f0c9d9c2da3ec2746a1807ecb3461e498163389",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 128508672,
+            "torch.float32": 626688
+          },
+          "routes": {
+            "load": 1,
+            "tensor.cuda": 244,
+            "rms_norm/torch": 1000,
+            "gated_scan/metal": 120,
+            "state_update/metal": 840
+          }
+        },
+        {
+          "samples_ms": [
+            80.45824989676476,
+            79.5043334364891,
+            79.48162499815226
+          ],
+          "median_ms": 79.5043334364891,
+          "setup_s": 2.756110250018537,
+          "rss_bytes": 1338245120,
+          "placement": {
+            "Conv1d": 24,
+            "Linear": 560
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "3a3efdad2daab55884736fe35f0c9d9c2da3ec2746a1807ecb3461e498163389",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 128508672,
+            "torch.float32": 626688
+          },
+          "routes": {
+            "load": 1,
+            "tensor.cuda": 244,
+            "rms_norm/torch": 1000,
+            "gated_scan/metal": 120,
+            "state_update/metal": 840
+          }
+        },
+        {
+          "samples_ms": [
+            80.00729139894247,
+            79.6861657872796,
+            80.4182505235076
+          ],
+          "median_ms": 80.00729139894247,
+          "setup_s": 2.7745824167504907,
+          "rss_bytes": 1334280192,
+          "placement": {
+            "Conv1d": 24,
+            "Linear": 560
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "3a3efdad2daab55884736fe35f0c9d9c2da3ec2746a1807ecb3461e498163389",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 128508672,
+            "torch.float32": 626688
+          },
+          "routes": {
+            "load": 1,
+            "tensor.cuda": 244,
+            "rms_norm/torch": 1000,
+            "gated_scan/metal": 120,
+            "state_update/metal": 840
+          }
+        }
+      ],
+      "source": [
+        {
+          "samples_ms": [
+            78.48870847374201,
+            77.3022910580039,
+            77.47154030948877
+          ],
+          "median_ms": 77.47154030948877,
+          "setup_s": 2.0141542917117476,
+          "rss_bytes": 1334394880,
+          "placement": {
+            "Linear": 776,
+            "Conv1d": 24
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "acf3ca40d451922d54e3c9b160d8a41ce6dc45f81159f1c9798a3f11dd142abf",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 167750400
+          },
+          "routes": {
+            "tensor.cuda": 244
+          }
+        },
+        {
+          "samples_ms": [
+            80.2913336083293,
+            80.38083370774984,
+            80.81954251974821
+          ],
+          "median_ms": 80.38083370774984,
+          "setup_s": 2.0998178757727146,
+          "rss_bytes": 1332379648,
+          "placement": {
+            "Linear": 776,
+            "Conv1d": 24
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "acf3ca40d451922d54e3c9b160d8a41ce6dc45f81159f1c9798a3f11dd142abf",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 167750400
+          },
+          "routes": {
+            "tensor.cuda": 244
+          }
+        },
+        {
+          "samples_ms": [
+            80.47566749155521,
+            79.9555005505681,
+            79.66466620564461
+          ],
+          "median_ms": 79.9555005505681,
+          "setup_s": 2.0839008754119277,
+          "rss_bytes": 1330561024,
+          "placement": {
+            "Linear": 776,
+            "Conv1d": 24
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "acf3ca40d451922d54e3c9b160d8a41ce6dc45f81159f1c9798a3f11dd142abf",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 167750400
+          },
+          "routes": {
+            "tensor.cuda": 244
+          }
+        }
+      ]
+    },
+    "other": {
+      "native": [
+        {
+          "samples_ms": [
+            161.85299959033728,
+            160.669207572937,
+            160.40312498807907
+          ],
+          "median_ms": 160.669207572937,
+          "setup_s": 2.08342391718179,
+          "rss_bytes": 2810494976,
+          "placement": {
+            "Linear": 1544,
+            "Conv1d": 48
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "07522fb960874d7cd6d52263593bf258c1ceeb00d6492eac0bbf8e2af4742149",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 423003136
+          },
+          "routes": {}
+        },
+        {
+          "samples_ms": [
+            164.23512529581785,
+            166.27387516200542,
+            164.233791641891
+          ],
+          "median_ms": 164.23512529581785,
+          "setup_s": 2.1306368745863438,
+          "rss_bytes": 2811281408,
+          "placement": {
+            "Linear": 1544,
+            "Conv1d": 48
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "07522fb960874d7cd6d52263593bf258c1ceeb00d6492eac0bbf8e2af4742149",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 423003136
+          },
+          "routes": {}
+        },
+        {
+          "samples_ms": [
+            166.54250025749207,
+            163.59225008636713,
+            162.71883249282837
+          ],
+          "median_ms": 163.59225008636713,
+          "setup_s": 2.1487513333559036,
+          "rss_bytes": 2810183680,
+          "placement": {
+            "Linear": 1544,
+            "Conv1d": 48
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "07522fb960874d7cd6d52263593bf258c1ceeb00d6492eac0bbf8e2af4742149",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 423003136
+          },
+          "routes": {}
+        }
+      ],
+      "kernel-source": [
+        {
+          "samples_ms": [
+            117.20070894807577,
+            118.38791705667973,
+            118.51029098033905
+          ],
+          "median_ms": 118.38791705667973,
+          "setup_s": 3.56220187433064,
+          "rss_bytes": 2777300992,
+          "placement": {
+            "Conv1d": 48,
+            "Linear": 1112
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "b147358e3584a9cee989de70dddb7f6da91a6baeec666a14b38fcc713d48942d",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 369845248,
+            "torch.float32": 1671168
+          },
+          "routes": {
+            "load": 1,
+            "tensor.cuda": 484,
+            "rms_norm/torch": 1960,
+            "gated_scan/metal": 240,
+            "state_update/metal": 1680
+          }
+        },
+        {
+          "samples_ms": [
+            121.11620791256428,
+            121.22004106640816,
+            119.92095783352852
+          ],
+          "median_ms": 121.11620791256428,
+          "setup_s": 3.6102925837039948,
+          "rss_bytes": 2779201536,
+          "placement": {
+            "Conv1d": 48,
+            "Linear": 1112
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "b147358e3584a9cee989de70dddb7f6da91a6baeec666a14b38fcc713d48942d",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 369845248,
+            "torch.float32": 1671168
+          },
+          "routes": {
+            "load": 1,
+            "tensor.cuda": 484,
+            "rms_norm/torch": 1960,
+            "gated_scan/metal": 240,
+            "state_update/metal": 1680
+          }
+        },
+        {
+          "samples_ms": [
+            120.29995862394571,
+            120.3239168971777,
+            120.40454056113958
+          ],
+          "median_ms": 120.3239168971777,
+          "setup_s": 3.6266435822471976,
+          "rss_bytes": 2779168768,
+          "placement": {
+            "Conv1d": 48,
+            "Linear": 1112
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "b147358e3584a9cee989de70dddb7f6da91a6baeec666a14b38fcc713d48942d",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 369845248,
+            "torch.float32": 1671168
+          },
+          "routes": {
+            "load": 1,
+            "tensor.cuda": 484,
+            "rms_norm/torch": 1960,
+            "gated_scan/metal": 240,
+            "state_update/metal": 1680
+          }
+        }
+      ],
+      "TorchDevice": [
+        {
+          "samples_ms": [
+            248.73691704124212,
+            259.02166590094566,
+            248.19570872932673
+          ],
+          "median_ms": 248.73691704124212,
+          "setup_s": 2.1147995833307505,
+          "rss_bytes": 2810855424,
+          "placement": {
+            "Linear": 1544,
+            "Conv1d": 48
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "07522fb960874d7cd6d52263593bf258c1ceeb00d6492eac0bbf8e2af4742149",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 423003136
+          },
+          "routes": {}
+        },
+        {
+          "samples_ms": [
+            257.95020908117294,
+            259.19645745307207,
+            259.24479123204947
+          ],
+          "median_ms": 259.19645745307207,
+          "setup_s": 2.1346287094056606,
+          "rss_bytes": 2809495552,
+          "placement": {
+            "Linear": 1544,
+            "Conv1d": 48
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "07522fb960874d7cd6d52263593bf258c1ceeb00d6492eac0bbf8e2af4742149",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 423003136
+          },
+          "routes": {}
+        },
+        {
+          "samples_ms": [
+            262.0342094451189,
+            262.1933752670884,
+            260.86712535470724
+          ],
+          "median_ms": 262.0342094451189,
+          "setup_s": 2.1547534177079797,
+          "rss_bytes": 2811953152,
+          "placement": {
+            "Linear": 1544,
+            "Conv1d": 48
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "07522fb960874d7cd6d52263593bf258c1ceeb00d6492eac0bbf8e2af4742149",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 423003136
+          },
+          "routes": {}
+        }
+      ],
+      "dynamic": [
+        {
+          "samples_ms": [
+            176.53887532651424,
+            176.04483384639025,
+            174.8701250180602
+          ],
+          "median_ms": 176.04483384639025,
+          "setup_s": 2.1670119166374207,
+          "rss_bytes": 2808905728,
+          "placement": {
+            "Linear": 1544,
+            "Conv1d": 48
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "07522fb960874d7cd6d52263593bf258c1ceeb00d6492eac0bbf8e2af4742149",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 423003136
+          },
+          "routes": {
+            "tensor.cuda": 484
+          }
+        },
+        {
+          "samples_ms": [
+            180.96333276480436,
+            180.41574954986572,
+            180.35245779901743
+          ],
+          "median_ms": 180.41574954986572,
+          "setup_s": 2.231560291722417,
+          "rss_bytes": 2813116416,
+          "placement": {
+            "Linear": 1544,
+            "Conv1d": 48
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "07522fb960874d7cd6d52263593bf258c1ceeb00d6492eac0bbf8e2af4742149",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 423003136
+          },
+          "routes": {
+            "tensor.cuda": 484
+          }
+        },
+        {
+          "samples_ms": [
+            183.68904199451208,
+            183.3379166200757,
+            181.60695862025023
+          ],
+          "median_ms": 183.3379166200757,
+          "setup_s": 2.2282008342444897,
+          "rss_bytes": 2808627200,
+          "placement": {
+            "Linear": 1544,
+            "Conv1d": 48
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "07522fb960874d7cd6d52263593bf258c1ceeb00d6492eac0bbf8e2af4742149",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 423003136
+          },
+          "routes": {
+            "tensor.cuda": 484
+          }
+        }
+      ],
+      "mpsify": [
+        {
+          "samples_ms": [
+            161.3207496702671,
+            164.31645769625902,
+            161.7995835840702
+          ],
+          "median_ms": 161.7995835840702,
+          "setup_s": 2.084929708391428,
+          "rss_bytes": 2809823232,
+          "placement": {
+            "Linear": 1544,
+            "Conv1d": 48
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "07522fb960874d7cd6d52263593bf258c1ceeb00d6492eac0bbf8e2af4742149",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 423003136
+          },
+          "routes": {}
+        },
+        {
+          "samples_ms": [
+            166.12312477082014,
+            168.23429241776466,
+            166.81895777583122
+          ],
+          "median_ms": 166.81895777583122,
+          "setup_s": 2.1645772075280547,
+          "rss_bytes": 2811183104,
+          "placement": {
+            "Linear": 1544,
+            "Conv1d": 48
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "07522fb960874d7cd6d52263593bf258c1ceeb00d6492eac0bbf8e2af4742149",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 423003136
+          },
+          "routes": {}
+        },
+        {
+          "samples_ms": [
+            167.5108326599002,
+            166.7972905561328,
+            167.6408750936389
+          ],
+          "median_ms": 167.5108326599002,
+          "setup_s": 2.135511958040297,
+          "rss_bytes": 2810052608,
+          "placement": {
+            "Linear": 1544,
+            "Conv1d": 48
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "07522fb960874d7cd6d52263593bf258c1ceeb00d6492eac0bbf8e2af4742149",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 423003136
+          },
+          "routes": {}
+        }
+      ],
+      "kernel-dynamic": [
+        {
+          "samples_ms": [
+            152.8199166059494,
+            151.83941554278135,
+            154.93254270404577
+          ],
+          "median_ms": 152.8199166059494,
+          "setup_s": 3.593617333099246,
+          "rss_bytes": 2778759168,
+          "placement": {
+            "Conv1d": 48,
+            "Linear": 1112
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "b147358e3584a9cee989de70dddb7f6da91a6baeec666a14b38fcc713d48942d",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 369845248,
+            "torch.float32": 1671168
+          },
+          "routes": {
+            "load": 1,
+            "tensor.cuda": 484,
+            "rms_norm/torch": 1960,
+            "gated_scan/metal": 240,
+            "state_update/metal": 1680
+          }
+        },
+        {
+          "samples_ms": [
+            157.9536246135831,
+            156.60412423312664,
+            155.63895925879478
+          ],
+          "median_ms": 156.60412423312664,
+          "setup_s": 3.614435540512204,
+          "rss_bytes": 2780643328,
+          "placement": {
+            "Conv1d": 48,
+            "Linear": 1112
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "b147358e3584a9cee989de70dddb7f6da91a6baeec666a14b38fcc713d48942d",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 369845248,
+            "torch.float32": 1671168
+          },
+          "routes": {
+            "load": 1,
+            "tensor.cuda": 484,
+            "rms_norm/torch": 1960,
+            "gated_scan/metal": 240,
+            "state_update/metal": 1680
+          }
+        },
+        {
+          "samples_ms": [
+            157.77708310633898,
+            157.11916610598564,
+            157.18487557023764
+          ],
+          "median_ms": 157.18487557023764,
+          "setup_s": 3.637621333822608,
+          "rss_bytes": 2777858048,
+          "placement": {
+            "Conv1d": 48,
+            "Linear": 1112
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "b147358e3584a9cee989de70dddb7f6da91a6baeec666a14b38fcc713d48942d",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 369845248,
+            "torch.float32": 1671168
+          },
+          "routes": {
+            "load": 1,
+            "tensor.cuda": 484,
+            "rms_norm/torch": 1960,
+            "gated_scan/metal": 240,
+            "state_update/metal": 1680
+          }
+        }
+      ],
+      "source": [
+        {
+          "samples_ms": [
+            154.52658291906118,
+            155.0449999049306,
+            154.89016752690077
+          ],
+          "median_ms": 154.89016752690077,
+          "setup_s": 2.1934267496690154,
+          "rss_bytes": 2810249216,
+          "placement": {
+            "Linear": 1544,
+            "Conv1d": 48
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "07522fb960874d7cd6d52263593bf258c1ceeb00d6492eac0bbf8e2af4742149",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 423003136
+          },
+          "routes": {
+            "tensor.cuda": 484
+          }
+        },
+        {
+          "samples_ms": [
+            160.33458337187767,
+            158.99591706693172,
+            157.15112537145615
+          ],
+          "median_ms": 158.99591706693172,
+          "setup_s": 2.2157819578424096,
+          "rss_bytes": 2810806272,
+          "placement": {
+            "Linear": 1544,
+            "Conv1d": 48
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "07522fb960874d7cd6d52263593bf258c1ceeb00d6492eac0bbf8e2af4742149",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 423003136
+          },
+          "routes": {
+            "tensor.cuda": 484
+          }
+        },
+        {
+          "samples_ms": [
+            157.9294577240944,
+            160.6208747252822,
+            159.87408254295588
+          ],
+          "median_ms": 159.87408254295588,
+          "setup_s": 2.2381997499614954,
+          "rss_bytes": 2809085952,
+          "placement": {
+            "Linear": 1544,
+            "Conv1d": 48
+          },
+          "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+          "shape": [
+            1,
+            5
+          ],
+          "output_sha256": "07522fb960874d7cd6d52263593bf258c1ceeb00d6492eac0bbf8e2af4742149",
+          "device": "mps",
+          "dtype": "torch.float16",
+          "fallback": "0",
+          "precision": {
+            "torch.float16": 423003136
+          },
+          "routes": {
+            "tensor.cuda": 484
+          }
+        }
+      ]
+    }
+  },
+  "cpu": {
+    "voice": {
+      "samples_ms": [],
+      "median_ms": null,
+      "setup_s": 1.1573197077959776,
+      "rss_bytes": 737394688,
+      "placement": {
+        "Conv1d": 74,
+        "ConvTranspose1d": 4
+      },
+      "input_sha256": "ab354e75308ce4ffc5e5b1cdec7ece4aad11f3b38fbedceba3794249923bb0b5",
+      "shape": [
+        1,
+        80,
+        173
+      ],
+      "output_sha256": "bc94d54fe85fcf5e005c6ced8dcb1d1cb9c2b52d1b166e8a15c1dc44a0b0c9eb",
+      "device": "cpu",
+      "dtype": "torch.float32",
+      "fallback": "0",
+      "routes": {}
+    },
+    "lm": {
+      "samples_ms": [],
+      "median_ms": null,
+      "setup_s": 2.195944417268038,
+      "rss_bytes": 1050066944,
+      "placement": {
+        "Linear": 776,
+        "Conv1d": 24
+      },
+      "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+      "shape": [
+        1,
+        5
+      ],
+      "output_sha256": "b9345230e905bf30752748a113bef16da7227d114ad88ebfb983963d3885bd96",
+      "device": "cpu",
+      "dtype": "torch.float32",
+      "fallback": "0",
+      "routes": {}
+    },
+    "other": {
+      "samples_ms": [],
+      "median_ms": null,
+      "setup_s": 1.8639861671254039,
+      "rss_bytes": 2002403328,
+      "placement": {
+        "Linear": 1544,
+        "Conv1d": 48
+      },
+      "input_sha256": "b76412767653fb8e0df41e67acb04ec6032732d3d729e07a9ae9fbd80112afb0",
+      "shape": [
+        1,
+        5
+      ],
+      "output_sha256": "2b85ec150c8e5d51462852da374569bd830685241d7503e3310d27f6ed41946f",
+      "device": "cpu",
+      "dtype": "torch.float32",
+      "fallback": "0",
+      "routes": {}
+    }
+  },
+  "cli_sha256": "1fbd2e8a6b1abe786f77ecb3c209b80444a817e1e56cc1aefcb95aa794db5c6a",
+  "protocol": "Three fresh processes per mode, rotated order. Placement check, one warmup, three synchronized calls. Portable controls use BigVGAN unfused or Transformers Mamba. Kernel modes use original BigVGAN CUDA request or state-spaces Mamba."
+}

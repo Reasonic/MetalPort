@@ -1,0 +1,113 @@
+{
+  "projects": {
+    "PeterL1n/RobustVideoMatting": {
+      "revision": "53d74c6826735f01f4406b5ca9075eee27bec094",
+      "archive_sha256": "dfc067a77e56bd88590264f7392a22328654acbabca8a2f9c66bcd4f3b107e1e",
+      "python": {
+        "dataset/augmentation.py": "21c511f2ba3cdf73c05f677610fd127e3e4abba41268afeeab665cfe8ca03ce2",
+        "dataset/coco.py": "abe9f62fad242530bd3f474198a912213825803669c678e1b174ac2b9b02cfb4",
+        "dataset/imagematte.py": "65e426b3926a83534ebb6134d6b97a9792868a269fd78bf0bed0c02c522bf065",
+        "dataset/spd.py": "b3773e0b4e4b8b27999faf695f83e97c9a0232d0a397f9ce2cb6a9a08155f890",
+        "dataset/videomatte.py": "d5ea2d5250fc5a1741a0566a44fdc37aa13ff2067a498b5a78a2a31ea38a30e4",
+        "dataset/youtubevis.py": "dacf71b0e144a51bd10543da64511c6aedc6ed999093baa3c1545e75fcc87595",
+        "documentation/misc/spd_preprocess.py": "3c723ea2f8f83b0e72bf109ba31b4db916ba171a0dc89506b009452d421ebd2a",
+        "evaluation/evaluate_hr.py": "734eb5a6ea1771fcf4f426fa59e14cb5c8ca1ca68cabe2a1c776ef89b194e19e",
+        "evaluation/evaluate_lr.py": "a110e8cb59231e5636a0032de7f15ef4daa6d9b547cc670a8be02672cd4b2116",
+        "evaluation/generate_imagematte_with_background_image.py": "3de1d2ddd546c01768327577b60736b6d1c3bd8d47b5d58b6412219a8183616f",
+        "evaluation/generate_imagematte_with_background_video.py": "cc3cc12a2455352abd28098ccc3d202177b8e4ffac66c87c143b6b2c241e5d07",
+        "evaluation/generate_videomatte_with_background_image.py": "78219c9073322f198f3220cd399a9dabd3a9c78a94f546c2a3ab86178676f36c",
+        "evaluation/generate_videomatte_with_background_video.py": "b20125b1d47b5a23c9015eb5a9d961be129c1b39211c84d8b021c8f592bb7ae9",
+        "hubconf.py": "dd0ba81acb5fc4a2390a5d152df9d869a285b46ac47190fa0e7ffebc766469f2",
+        "inference.py": "2647ce5d01bcdfe2a3bc134e593521702d4d03fd9a9695e7880cfbabb94add92",
+        "inference_speed_test.py": "7822575bc4e82657127597a5530dd0be107cb922f129af8bb8b6312aceb4bc7f",
+        "inference_utils.py": "0f91a6a166f398ef4184d595e4746b4241602c5ec14ca88baad57a63dd7cec13",
+        "model/__init__.py": "b0897f863332e0ef783017ab2c24211c633dc10b904a92dde1342c02c714c7ba",
+        "model/decoder.py": "f3a8c237ddd6756bf231106d03a00e45ead3c265ae57fb2661aa6bf1f9167af5",
+        "model/deep_guided_filter.py": "b0576d4513b6238f77bce018219bd0bbc10c628948c296024cae09f64437fece",
+        "model/fast_guided_filter.py": "7d984c58f691eb18d1ac62c00b325714dbf7f464b59ba947e56027a876474fe4",
+        "model/lraspp.py": "c35712af044cecca8c216d4fa28611c44df88e8f4a40aad89f2618a14cf5ee17",
+        "model/mobilenetv3.py": "6932676d3e0cc100a48d2d2b90a37e45973fce16cefc764b26ac52cd46bc748c",
+        "model/model.py": "d8378170659fd21d114096120f9a0ad2fed0550c4d4664927d68f2def3ccd960",
+        "model/resnet.py": "639822fcd9469daeb9bff3b9ce24eed9c1fe6e9547d1177d7aea61783268e85b",
+        "train.py": "ff35ebb227e46fb88bfc504eb8c5e02ba4aafd928dd02e610e917cb21cee6164",
+        "train_config.py": "e48d673e25a4db105b1adff1aa0a8176888bd73d152fb34cd8ebf830f262e0ac",
+        "train_loss.py": "dfb589f3eda20add833534bb8e502d7e29dc752731a9e3bec20aae4e78bbb1b9"
+      }
+    },
+    "seungwonpark/melgan": {
+      "revision": "aca59909f6dd028ec808f987b154535a7ca3400c",
+      "archive_sha256": "040024bc3a2b2ff8a4fb303aee0aa955fd84498aec758b7551ffe04804c2b44d",
+      "python": {
+        "datasets/dataloader.py": "e9d8a22861e3d1868d94d2c52fb9a1bbddf468d85bde12f5a49c78a62a93d398",
+        "hubconf.py": "322d5ecfd7a9629e3cdda2d70171ac977e65f8f29ddc411c3300b13efc3b9f07",
+        "inference.py": "3a3f2c8f4f60b477b5ccfbb176e39a70aa06afe88a04df1ea5cc09e7bea3dbe1",
+        "model/discriminator.py": "5b4b66b5397ca87e929e0d5d7c0728b5c7540b96d2d56866507d19c8f5c58c7b",
+        "model/generator.py": "709ba2ee86a5d0d6a39b2aa1e2ea793dcbb9ede1888a5b26d835ac77805e1be8",
+        "model/identity.py": "c0e8002e762e4691b5fc42a0653bfa071c3093bbf6fb22505ea9f89e77586c38",
+        "model/multiscale.py": "e3ad16fedfb641a4c840b905653147ebf82c5ac177bbd76c7cae83d3cd530048",
+        "model/res_stack.py": "2927d38ca2b870ffe2e2f474d4c9c1ff14fe8a96b6a8f8274d56c381626de6cf",
+        "preprocess.py": "b40132898e1d3b004c9965882690eb98393a183ae16d23c6851cfb65b717f47e",
+        "trainer.py": "6164491920436b63611472795e733f304319287f65d87d6af54660861b0dd493",
+        "utils/audio_processing.py": "628d33e3eefdbca16f0836d31ade45659c2e90e828696c91fee43268b1f9af41",
+        "utils/hparams.py": "520df9fe1848f1f9616c2864edcbd51d4b8ff96a554564a7a07c6702654c1ede",
+        "utils/plotting.py": "b6a694b48b5f8ef9639b19740148f29e62928d9ffa9826d686cb4fdbdd241bee",
+        "utils/stft.py": "8e513734f8b9031f39a3648a516962c59c79444d00d72478402f073e26ce8ee9",
+        "utils/train.py": "2914e478fd0127f3a9c658349301391af76814e1c4913377ebccb26de9d30363",
+        "utils/utils.py": "be6c8138dc19b91e8c3f75fd7a3fcbef3a902beb06d9320dac7606ac3bae24dd",
+        "utils/validation.py": "80581e738e091a3588bfa288884dfa689ec659e892cc1aaad58caa39da92660b",
+        "utils/writer.py": "75628b53b54274db3a72022b0c8e60cbdb7a66bc847ffc871750b285a574b3b1"
+      }
+    },
+    "Li-Chongyi/Zero-DCE": {
+      "revision": "e0f4adc54d0f23348c4a9b84acc08fe8778d5bfd",
+      "archive_sha256": "5a711e6005eb1de7e0a63a697cc52658ee5e14193ed95cbd530a345c60460a38",
+      "python": {
+        "Zero-DCE_code/Myloss.py": "8555a3b0c7f74cc5601e7edcf648df5524a604fe2e10357722f1c65ea2e74f80",
+        "Zero-DCE_code/dataloader.py": "adecd0309298365db79a5b8426fa70b156854d64746bf085a13cf6292113d0c4",
+        "Zero-DCE_code/lowlight_test.py": "3481f8065395bb43a84c312092fa03f128a1d086f19d3457d5c90bbc864db0f3",
+        "Zero-DCE_code/lowlight_train.py": "089d52391755b22265828308059b8be1148466989cd0a15b6f6ce7c61ca3c9ee",
+        "Zero-DCE_code/model.py": "8adcc8b73b5bfdb1b6e5a16e672c59a7f8f664ee21aafc3eea44bb316d4b97f8"
+      }
+    },
+    "biubug6/Pytorch_Retinaface": {
+      "revision": "b984b4b775b2c4dced95c1eadd195a5c7d32a60b",
+      "archive_sha256": "f1dfbdbf2b7619ef8d1975e6f0ae583b93d3995c6aa6a7aec2126057b59b6000",
+      "python": {
+        "convert_to_onnx.py": "c117201d7d0a13022974be7b1b19a1747ea9e81205c7cbba571c309d24ba1d7a",
+        "data/__init__.py": "7042b01993ad7df86d5dd99a3d526a39ff11b6db611ebb4c8144afd89bef69a0",
+        "data/config.py": "70a8c14459ee47637785b1537da839e03e30d6500dec89e42fb646447d1349ba",
+        "data/data_augment.py": "98cd104d693d25e3b76be6680762b5c130193a5b632e48d73d03df0ea1450881",
+        "data/wider_face.py": "ce0da4b0c234684d49677ebe38cbf39fb628702c61872be75e7106928e816223",
+        "detect.py": "ab7d6c3e9d5590f65e6b2fe4ab4f8504d9469b50219e16a618b52e7f58c79c64",
+        "layers/__init__.py": "e4a6bf6c44d23bce70391a4ace320c3ca1082ea54bf0947fcb47a4dcde5a936e",
+        "layers/functions/prior_box.py": "8185ffb26bdf0e10ec83cb286c0834e7a48d4832cb31d7bd7da4810309de6321",
+        "layers/modules/__init__.py": "caf17e0318ed2c2112a20f1182876e254df430b83ec3ffbad20ec5b9ede9a46a",
+        "layers/modules/multibox_loss.py": "cc26dd3a1fb79ff1bf1b92bff7ab6b5cd370aabfbc08a6ce9a46a9a78abad436",
+        "models/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "models/net.py": "dbb885c0d7bd02865c38f6c9f06a03b0c586201a824f797c57ce87ca466a896f",
+        "models/retinaface.py": "367da7b58830d340952b5676504b25d3af3b05992793fc29e100d6ebe17a24c9",
+        "test_fddb.py": "e92ff91b058b5ad5eb20a4544eb14aae2e49474d3adf3c56dd240bf758581198",
+        "test_widerface.py": "488fe56a131268df16ba5e8c160f6aeac26ffe4cb80730fa512530e4bbc83534",
+        "train.py": "1de67880c22795208458381e08d7cf5a0a3b63f8edd9cb9e4d28cd6056430b76",
+        "utils/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "utils/box_utils.py": "734588d011237ad33a937f2278a7927a02e299edfa19ac21d38626e75888d260",
+        "utils/nms/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "utils/nms/py_cpu_nms.py": "d9f6e53641524e2a77d44af4c880dca4f82006967a5b46063375639a47535336",
+        "utils/timer.py": "e6aa29c9f87b834b9d0f9b7198e2e5be527dafda1ab6fab8cf70424eb84524c5",
+        "widerface_evaluate/evaluation.py": "47a90ec64ae120aabf8ffd6b5cb8e9a254452d3c7ca719e6055c179283b8e575",
+        "widerface_evaluate/setup.py": "1fd1eeff3b969ba473022fafc88290ffc07e91ae8a5341b0223a9cce72630224"
+      }
+    }
+  },
+  "files": {
+    "melgan.pt": "06ead35b0169ee0c560dde9b3fe5fb8ccea2989ef9b7385487fbdd4dd22dda19",
+    "rvm.pth": "3c7c1d92033f7c38d6577c481d13a195d7d80a159b960f4f3119ac7b534cf4f8",
+    "Zero-DCE/Zero-DCE_code/snapshots/Epoch99.pth": "a4395acb874f320375d9704997cef874eaaaaa26a1777ceb29a92b70f74c3612",
+    "Pytorch_Retinaface/weights/Alignment_RetinaFace.pth": "2979b33ffafda5d74b6948cd7a5b9a7a62f62b949cef24e95fd15d2883a65220",
+    "Pytorch_Retinaface/weights/mobilenetV1X0.25_pretrain.tar": "75c37f8d438b7c6aed2e6b310fd0540c40dabf0dd820770bd7082668dfd7c1c1",
+    "melgan/config/default.yaml": "713b44ceb3f14da2f2a1438b3a63cda9e8b06fc367d95a9db34fb865ce20f0ea",
+    "Pytorch_Retinaface/curve/test.jpg": "0502c018d80d96f17c315fa096c88d6ed89775ce7c15754d4d697f09f36e84fa",
+    "RVM/documentation/image/showreel.gif": "5325432c8dab92e52eb9b4793556415d591f9168bf045ce76cb51e176233d01a"
+  },
+  "wheel": "cb78a446f2809a8e388aac6031933b7ad7e5f4e3b2d297b4dd0c39570726f90d"
+}

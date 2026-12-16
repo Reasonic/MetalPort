@@ -1,0 +1,135 @@
+{
+  "model": "FastVideo/FastWan2.1-T2V-1.3B-Diffusers",
+  "settings": {
+    "width": 832,
+    "height": 480,
+    "fps": 16,
+    "frames": 81,
+    "seed": 108,
+    "steps": 3,
+    "decoder": "taew2_1",
+    "prompt": "A small sailboat with a vivid orange sail glides across a blue alpine lake, wind fills the sail, a narrow trail of ripples follows the boat, misty mountains in the distance, realistic wide shot, natural light, steady camera",
+    "head_chunk": 1
+  },
+  "generated_frames": 81,
+  "attention": "global dense",
+  "query_rows": 8192,
+  "tokens": 32760,
+  "torch": "2.9.1",
+  "mlx": "0.32.5",
+  "stages": {
+    "text": {
+      "seconds": 1.8300226256251335,
+      "tensor_bytes": 604939520,
+      "driver_bytes": 1268482048,
+      "mlx_peak_bytes": 0,
+      "process_maxrss_bytes": 10325999616
+    },
+    "load": {
+      "seconds": 1.9230364169925451,
+      "tensor_bytes": 66505984,
+      "driver_bytes": 3875749888,
+      "mlx_peak_bytes": 2787993608,
+      "process_maxrss_bytes": 10325999616
+    },
+    "1000": {
+      "seconds": 23.695289166644216,
+      "tensor_bytes": 219062784,
+      "driver_bytes": 5404311552,
+      "mlx_peak_bytes": 3902892088,
+      "process_maxrss_bytes": 10325999616
+    },
+    "757": {
+      "seconds": 24.435542667284608,
+      "tensor_bytes": 219062784,
+      "driver_bytes": 5436227584,
+      "mlx_peak_bytes": 3901270072,
+      "process_maxrss_bytes": 10325999616
+    },
+    "522": {
+      "seconds": 24.389810875058174,
+      "tensor_bytes": 328088064,
+      "driver_bytes": 5411078144,
+      "mlx_peak_bytes": 3901270072,
+      "process_maxrss_bytes": 10325999616
+    },
+    "decode": {
+      "seconds": 3.104417959228158,
+      "tensor_bytes": 8386560,
+      "driver_bytes": 2933800960,
+      "mlx_peak_bytes": 1045524322,
+      "process_maxrss_bytes": 10325999616
+    },
+    "export": {
+      "seconds": 0.5833326671272516,
+      "tensor_bytes": 8386560,
+      "driver_bytes": 1909948416,
+      "mlx_peak_bytes": 0,
+      "process_maxrss_bytes": 10325999616
+    }
+  },
+  "blocks": {
+    "1000/1": 0.9458542503416538,
+    "1000/5": 4.040234375745058,
+    "1000/10": 7.895630124956369,
+    "1000/15": 11.763697417452931,
+    "1000/20": 15.668599459342659,
+    "1000/25": 19.631165584549308,
+    "1000/30": 23.63632120937109,
+    "757/1": 0.8409666251391172,
+    "757/5": 4.09494904242456,
+    "757/10": 8.151654209010303,
+    "757/15": 12.215698666870594,
+    "757/20": 16.27957320958376,
+    "757/25": 20.33191725052893,
+    "757/30": 24.382954084314406,
+    "522/1": 0.8433342091739178,
+    "522/5": 4.08461679238826,
+    "522/10": 8.137641792185605,
+    "522/15": 12.179496667347848,
+    "522/20": 16.228776750154793,
+    "522/25": 20.28779812529683,
+    "522/30": 24.336269792169333
+  },
+  "resumes": 0,
+  "invocation_seconds": 80.1531038749963,
+  "invocation_with_imports_seconds": 80.16284662485123,
+  "denoise_seconds": 72.520642708987,
+  "total_seconds": 80.1531038749963,
+  "encoded": {
+    "sha256": "9328b29f2484d9ff53e296524139320012223654c73c98edf561ddb936af3abc",
+    "frames": 81,
+    "duration_s": 5.0625,
+    "distinct": 81,
+    "min_spatial_std": 73.98491282557238,
+    "resolution": [
+      832,
+      480
+    ],
+    "fps": 16.0,
+    "mean_delta": 4.79434837406517,
+    "min_delta": 3.721095419337607,
+    "first_to_last": 15.89623063568376
+  },
+  "against": "paired-mp-2",
+  "step_checks": {
+    "1000": {
+      "identical": true,
+      "relative_l2": 0.0,
+      "max_abs": 0.0
+    },
+    "757": {
+      "identical": true,
+      "relative_l2": 0.0,
+      "max_abs": 0.0
+    },
+    "522": {
+      "identical": true,
+      "relative_l2": 0.0,
+      "max_abs": 0.0
+    }
+  },
+  "same_file": true,
+  "sha": "9328b29f2484d9ff53e296524139320012223654c73c98edf561ddb936af3abc",
+  "reference_sha": "9328b29f2484d9ff53e296524139320012223654c73c98edf561ddb936af3abc"
+}

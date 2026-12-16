@@ -1,0 +1,1343 @@
+{
+  "commit": "eb245a18ccdba9375857f544cdea832c5de01d94",
+  "commits": {
+    "raft": "6e93ed2169bd858dbb43033988563f3b0bb49506",
+    "rest": "68dc6ac472db26f16361150cb7a96a1bc87da93f",
+    "craft": "e332dd8b718e291f51b66ff8f9ef2c98ee4474c8"
+  },
+  "tests": {
+    "raft": {
+      "dynamic": {
+        "exit": 0,
+        "wall_s": 1.8424775833263993,
+        "output": true,
+        "name": "raft",
+        "mode": "next",
+        "device": "mps",
+        "torch": "2.9.1",
+        "layers": {
+          "Conv2d/torch.float32": 634
+        },
+        "fallback": "0",
+        "calls": {
+          "data_parallel/single": 1,
+          "load": 1,
+          "to": 3
+        },
+        "seconds": 1.6762095000594854,
+        "peak_rss": 427802624,
+        "quality": {
+          "cpu_hash": "3d35b05d4e4c3462c12ca8ec24000aa3b0effba2a7db3d4f59aae945af98ffc8",
+          "mps_hash": "6c3104b16987cc73e2774fc398e493131b2123c5a65c88de83d6a59314a92ea0",
+          "mean_abs": 0.0018632355640552662,
+          "p99": 0.029556350708007884,
+          "max_abs": 1.3071517944335938,
+          "bad1_vs_cpu": 8.296296296296296e-05,
+          "mean_epe_vs_gt": 0.5536221638461928,
+          "cpu_epe_vs_gt": 0.553829239373878,
+          "bad1_vs_gt": 0.0832532252435388
+        }
+      },
+      "source": {
+        "exit": 0,
+        "wall_s": 1.7991727497428656,
+        "output": true,
+        "name": "raft",
+        "mode": "next-source",
+        "device": "mps",
+        "torch": "2.9.1",
+        "layers": {
+          "Conv2d/torch.float32": 634
+        },
+        "fallback": "0",
+        "calls": {
+          "data_parallel/single": 1,
+          "load": 1,
+          "to": 3
+        },
+        "seconds": 1.632860416546464,
+        "peak_rss": 427294720,
+        "quality": {
+          "cpu_hash": "3d35b05d4e4c3462c12ca8ec24000aa3b0effba2a7db3d4f59aae945af98ffc8",
+          "mps_hash": "6c3104b16987cc73e2774fc398e493131b2123c5a65c88de83d6a59314a92ea0",
+          "mean_abs": 0.0018632355640552662,
+          "p99": 0.029556350708007884,
+          "max_abs": 1.3071517944335938,
+          "bad1_vs_cpu": 8.296296296296296e-05,
+          "mean_epe_vs_gt": 0.5536221638461928,
+          "cpu_epe_vs_gt": 0.553829239373878,
+          "bad1_vs_gt": 0.0832532252435388
+        }
+      },
+      "release": {
+        "exit": 0,
+        "wall_s": 9.60765029117465,
+        "output": true,
+        "name": "raft",
+        "mode": "release",
+        "device": "mps",
+        "torch": "2.9.1",
+        "layers": {
+          "Conv2d/torch.float32": 634
+        },
+        "fallback": "0",
+        "calls": {
+          "load": 1,
+          "to": 3
+        },
+        "seconds": 9.439442249946296,
+        "peak_rss": 428802048,
+        "quality": {
+          "cpu_hash": "3d35b05d4e4c3462c12ca8ec24000aa3b0effba2a7db3d4f59aae945af98ffc8",
+          "mps_hash": "6c3104b16987cc73e2774fc398e493131b2123c5a65c88de83d6a59314a92ea0",
+          "mean_abs": 0.0018632355640552662,
+          "p99": 0.029556350708007884,
+          "max_abs": 1.3071517944335938,
+          "bad1_vs_cpu": 8.296296296296296e-05,
+          "mean_epe_vs_gt": 0.5536221638461928,
+          "cpu_epe_vs_gt": 0.553829239373878,
+          "bad1_vs_gt": 0.0832532252435388
+        }
+      },
+      "release-source": {
+        "exit": 0,
+        "wall_s": 1.8117661252617836,
+        "output": true,
+        "name": "raft",
+        "mode": "release-source",
+        "device": "mps",
+        "torch": "2.9.1",
+        "layers": {
+          "Conv2d/torch.float32": 634
+        },
+        "fallback": "0",
+        "calls": {
+          "load": 1,
+          "to": 3
+        },
+        "seconds": 1.65286666713655,
+        "peak_rss": 429654016,
+        "quality": {
+          "cpu_hash": "3d35b05d4e4c3462c12ca8ec24000aa3b0effba2a7db3d4f59aae945af98ffc8",
+          "mps_hash": "6c3104b16987cc73e2774fc398e493131b2123c5a65c88de83d6a59314a92ea0",
+          "mean_abs": 0.0018632355640552662,
+          "p99": 0.029556350708007884,
+          "max_abs": 1.3071517944335938,
+          "bad1_vs_cpu": 8.296296296296296e-05,
+          "mean_epe_vs_gt": 0.5536221638461928,
+          "cpu_epe_vs_gt": 0.553829239373878,
+          "bad1_vs_gt": 0.0832532252435388
+        }
+      },
+      "TorchDevice": {
+        "exit": 1,
+        "wall_s": 0.9938404578715563,
+        "output": false,
+        "exception": "ValueError: Expected a cuda device, but got: mps:0"
+      },
+      "mpsify": {
+        "exit": 1,
+        "wall_s": 0.7901769587770104,
+        "output": false,
+        "exception": "TypeError: isinstance() arg 2 must be a type, a tuple of types, or a union"
+      }
+    },
+    "rest": {
+      "dynamic": {
+        "exit": 0,
+        "wall_s": 3.2633207086473703,
+        "output": true,
+        "name": "rest",
+        "mode": "next",
+        "device": "mps",
+        "torch": "2.9.1",
+        "layers": {
+          "Conv2d/torch.float32": 274
+        },
+        "fallback": "0",
+        "calls": {
+          "load": 1,
+          "tensor.cuda": 495,
+          "data_parallel/single": 1,
+          "ipc_collect/no_cuda": 1,
+          "empty_cache": 1
+        },
+        "seconds": 2.995427125133574,
+        "peak_rss": 671629312,
+        "quality": {
+          "cpu_hash": "b95d08bd04fff2c2a91accd162ed7413da94fa4c8b9630719ac7b862217b77d2",
+          "mps_hash": "d1b5d959e2e5dd8b4c1b37ca70a6bbf3b1de39564da920748a77bfde3f1ef206",
+          "max_abs": 1.0,
+          "changed": 2,
+          "values": 547200,
+          "psnr_db": 102.50196453915989
+        }
+      },
+      "source": {
+        "exit": 0,
+        "wall_s": 2.542951957322657,
+        "output": true,
+        "name": "rest",
+        "mode": "next-source",
+        "device": "mps",
+        "torch": "2.9.1",
+        "layers": {
+          "Conv2d/torch.float32": 274
+        },
+        "fallback": "0",
+        "calls": {
+          "load": 1,
+          "tensor.cuda": 495,
+          "data_parallel/single": 1,
+          "ipc_collect/no_cuda": 1,
+          "empty_cache": 1
+        },
+        "seconds": 2.284639375284314,
+        "peak_rss": 675217408,
+        "quality": {
+          "cpu_hash": "b95d08bd04fff2c2a91accd162ed7413da94fa4c8b9630719ac7b862217b77d2",
+          "mps_hash": "d1b5d959e2e5dd8b4c1b37ca70a6bbf3b1de39564da920748a77bfde3f1ef206",
+          "max_abs": 1.0,
+          "changed": 2,
+          "values": 547200,
+          "psnr_db": 102.50196453915989
+        }
+      },
+      "release": {
+        "exit": 1,
+        "wall_s": 1.3601889172568917,
+        "output": false,
+        "exception": "AssertionError: Torch not compiled with CUDA enabled"
+      },
+      "release-source": {
+        "exit": 1,
+        "wall_s": 1.3428550828248262,
+        "output": false,
+        "exception": "AssertionError: Torch not compiled with CUDA enabled"
+      },
+      "TorchDevice": {
+        "exit": 1,
+        "wall_s": 1.5500067910179496,
+        "output": false,
+        "exception": "RuntimeError: module must have its parameters and buffers on device mps (device_ids[0]) but found one of them on device: mps:0"
+      },
+      "mpsify": {
+        "exit": 1,
+        "wall_s": 1.3277471661567688,
+        "output": false,
+        "exception": "AssertionError: Torch not compiled with CUDA enabled"
+      }
+    },
+    "craft": {
+      "dynamic": {
+        "exit": 0,
+        "wall_s": 2.0872050002217293,
+        "output": true,
+        "name": "craft",
+        "mode": "next",
+        "device": "mps",
+        "torch": "2.9.1",
+        "layers": {
+          "Conv2d/torch.float32": 27
+        },
+        "fallback": "0",
+        "calls": {
+          "load": 1,
+          "tensor.cuda": 155,
+          "data_parallel/single": 1
+        },
+        "seconds": 1.9525164999067783,
+        "peak_rss": 960593920,
+        "quality": {
+          "cpu_hash": "47759606bf118c321a42208c959d2c0348dd421ec4ee000874eff699335f8b75",
+          "mps_hash": "47759606bf118c321a42208c959d2c0348dd421ec4ee000874eff699335f8b75",
+          "boxes": 56,
+          "identical": true
+        }
+      },
+      "source": {
+        "exit": 0,
+        "wall_s": 2.093600332736969,
+        "output": true,
+        "name": "craft",
+        "mode": "next-source",
+        "device": "mps",
+        "torch": "2.9.1",
+        "layers": {
+          "Conv2d/torch.float32": 27
+        },
+        "fallback": "0",
+        "calls": {
+          "load": 1,
+          "tensor.cuda": 155,
+          "data_parallel/single": 1
+        },
+        "seconds": 1.9595003323629498,
+        "peak_rss": 974700544,
+        "quality": {
+          "cpu_hash": "47759606bf118c321a42208c959d2c0348dd421ec4ee000874eff699335f8b75",
+          "mps_hash": "47759606bf118c321a42208c959d2c0348dd421ec4ee000874eff699335f8b75",
+          "boxes": 56,
+          "identical": true
+        }
+      },
+      "release": {
+        "exit": 0,
+        "wall_s": 2.096678207628429,
+        "output": true,
+        "name": "craft",
+        "mode": "release",
+        "device": "mps",
+        "torch": "2.9.1",
+        "layers": {
+          "Conv2d/torch.float32": 27
+        },
+        "fallback": "0",
+        "calls": {
+          "load": 1,
+          "tensor.cuda": 155
+        },
+        "seconds": 1.9609594997018576,
+        "peak_rss": 965820416,
+        "quality": {
+          "cpu_hash": "47759606bf118c321a42208c959d2c0348dd421ec4ee000874eff699335f8b75",
+          "mps_hash": "47759606bf118c321a42208c959d2c0348dd421ec4ee000874eff699335f8b75",
+          "boxes": 56,
+          "identical": true
+        }
+      },
+      "release-source": {
+        "exit": 0,
+        "wall_s": 2.0696058329194784,
+        "output": true,
+        "name": "craft",
+        "mode": "release-source",
+        "device": "mps",
+        "torch": "2.9.1",
+        "layers": {
+          "Conv2d/torch.float32": 27
+        },
+        "fallback": "0",
+        "calls": {
+          "load": 1,
+          "tensor.cuda": 155
+        },
+        "seconds": 1.9312461242079735,
+        "peak_rss": 957480960,
+        "quality": {
+          "cpu_hash": "47759606bf118c321a42208c959d2c0348dd421ec4ee000874eff699335f8b75",
+          "mps_hash": "47759606bf118c321a42208c959d2c0348dd421ec4ee000874eff699335f8b75",
+          "boxes": 56,
+          "identical": true
+        }
+      },
+      "TorchDevice": {
+        "exit": 1,
+        "wall_s": 0.8338985424488783,
+        "output": false,
+        "exception": "ValueError: Expected a cuda device, but got: mps:0"
+      },
+      "mpsify": {
+        "exit": 1,
+        "wall_s": 1.5821663327515125,
+        "output": false,
+        "exception": "TypeError: isinstance() arg 2 must be a type, a tuple of types, or a union"
+      }
+    },
+    "pwc": {
+      "dynamic": {
+        "review_items": [
+          {
+            "file": "run.py",
+            "line": 12,
+            "kind": "review",
+            "action": "Verify package context for relative import"
+          }
+        ],
+        "placement_check": {
+          "mps_input_weight_output": {
+            "Conv2d/torch.float32": 73,
+            "ConvTranspose2d/torch.float32": 8
+          },
+          "implicit_fallback": false,
+          "synchronized": true,
+          "live_driver_bytes": 1270972416
+        },
+        "calls": {
+          "hub_load": 1,
+          "tensor.cuda": 132,
+          "cost_volume/shifted": 5
+        },
+        "checks": {
+          "shape": [
+            436,
+            1024,
+            2
+          ],
+          "valid_fraction": 0.9795369839449541,
+          "rgb_mae_no_warp": 8.808881759643555,
+          "rgb_mae_warped": 4.373693810023492
+        },
+        "output_sha256": "f6102afdd5155110883720cb4e2a0fe4247b713ff552320ad834c32a0330dffd",
+        "source_unchanged": true
+      },
+      "release": {
+        "review_items": [
+          {
+            "file": "run.py",
+            "line": 12,
+            "kind": "review",
+            "action": "Verify package context for relative import"
+          }
+        ],
+        "placement_check": {
+          "mps_input_weight_output": {
+            "Conv2d/torch.float32": 73,
+            "ConvTranspose2d/torch.float32": 8
+          },
+          "implicit_fallback": false,
+          "synchronized": true,
+          "live_driver_bytes": 1270972416
+        },
+        "calls": {
+          "hub_load": 1,
+          "tensor.cuda": 132,
+          "cost_volume/shifted": 5
+        },
+        "checks": {
+          "shape": [
+            436,
+            1024,
+            2
+          ],
+          "valid_fraction": 0.9795369839449541,
+          "rgb_mae_no_warp": 8.808881759643555,
+          "rgb_mae_warped": 4.373693810023492
+        },
+        "output_sha256": "f6102afdd5155110883720cb4e2a0fe4247b713ff552320ad834c32a0330dffd",
+        "source_unchanged": true
+      },
+      "source": {
+        "review_items": [
+          {
+            "file": "run.py",
+            "line": 12,
+            "kind": "review",
+            "action": "Verify package context for relative import"
+          }
+        ],
+        "placement_check": {
+          "mps_input_weight_output": {
+            "Conv2d/torch.float32": 73,
+            "ConvTranspose2d/torch.float32": 8
+          },
+          "implicit_fallback": false,
+          "synchronized": true,
+          "live_driver_bytes": 1285652480
+        },
+        "calls": {
+          "hub_load": 1,
+          "tensor.cuda": 132,
+          "cost_volume/metal": 5
+        },
+        "checks": {
+          "shape": [
+            436,
+            1024,
+            2
+          ],
+          "valid_fraction": 0.9795369839449541,
+          "rgb_mae_no_warp": 8.808881759643555,
+          "rgb_mae_warped": 4.373693798581205
+        },
+        "output_sha256": "defd3be1577317bb7d96f7ff5ea94c1db07520a53869c64aecb060f070a75d13",
+        "source_unchanged": true
+      },
+      "release-source": {
+        "review_items": [
+          {
+            "file": "run.py",
+            "line": 12,
+            "kind": "review",
+            "action": "Verify package context for relative import"
+          }
+        ],
+        "placement_check": {
+          "mps_input_weight_output": {
+            "Conv2d/torch.float32": 73,
+            "ConvTranspose2d/torch.float32": 8
+          },
+          "implicit_fallback": false,
+          "synchronized": true,
+          "live_driver_bytes": 1285652480
+        },
+        "calls": {
+          "hub_load": 1,
+          "tensor.cuda": 132,
+          "cost_volume/metal": 5
+        },
+        "checks": {
+          "shape": [
+            436,
+            1024,
+            2
+          ],
+          "valid_fraction": 0.9795369839449541,
+          "rgb_mae_no_warp": 8.808881759643555,
+          "rgb_mae_warped": 4.373693798581205
+        },
+        "output_sha256": "defd3be1577317bb7d96f7ff5ea94c1db07520a53869c64aecb060f070a75d13",
+        "source_unchanged": true
+      },
+      "mpsify": {
+        "exit": 1,
+        "wall_s": 0.4735472910106182,
+        "error": "ModuleNotFoundError: No module named 'cupy'"
+      },
+      "TorchDevice": {
+        "exit": 1,
+        "wall_s": 0.4894938748329878,
+        "error": "ModuleNotFoundError: No module named 'cupy'"
+      }
+    },
+    "liteflownet": {
+      "dynamic": {
+        "review_items": [
+          {
+            "file": "run.py",
+            "line": 12,
+            "kind": "review",
+            "action": "Verify package context for relative import"
+          }
+        ],
+        "placement_check": {
+          "mps_input_weight_output": {
+            "Conv2d/torch.float32": 115,
+            "ConvTranspose2d/torch.float32": 6
+          },
+          "implicit_fallback": false,
+          "synchronized": true,
+          "live_driver_bytes": 1170259968
+        },
+        "calls": {
+          "hub_load": 1,
+          "tensor.cuda": 219,
+          "cost_volume/shifted": 5
+        },
+        "checks": {
+          "shape": [
+            436,
+            1024,
+            2
+          ],
+          "valid_fraction": 0.9813333213876146,
+          "rgb_mae_no_warp": 8.804110527038574,
+          "rgb_mae_warped": 4.062828497459469
+        },
+        "output_sha256": "f5be3ab1411c544526c486bb85693e5ede941a94b0c876a8d6353a39df79e7a2",
+        "source_unchanged": true
+      },
+      "release": {
+        "review_items": [
+          {
+            "file": "run.py",
+            "line": 12,
+            "kind": "review",
+            "action": "Verify package context for relative import"
+          }
+        ],
+        "placement_check": {
+          "mps_input_weight_output": {
+            "Conv2d/torch.float32": 115,
+            "ConvTranspose2d/torch.float32": 6
+          },
+          "implicit_fallback": false,
+          "synchronized": true,
+          "live_driver_bytes": 1170259968
+        },
+        "calls": {
+          "hub_load": 1,
+          "tensor.cuda": 219,
+          "cost_volume/shifted": 5
+        },
+        "checks": {
+          "shape": [
+            436,
+            1024,
+            2
+          ],
+          "valid_fraction": 0.9813333213876146,
+          "rgb_mae_no_warp": 8.804110527038574,
+          "rgb_mae_warped": 4.062828497459469
+        },
+        "output_sha256": "f5be3ab1411c544526c486bb85693e5ede941a94b0c876a8d6353a39df79e7a2",
+        "source_unchanged": true
+      },
+      "source": {
+        "review_items": [
+          {
+            "file": "run.py",
+            "line": 12,
+            "kind": "review",
+            "action": "Verify package context for relative import"
+          }
+        ],
+        "placement_check": {
+          "mps_input_weight_output": {
+            "Conv2d/torch.float32": 115,
+            "ConvTranspose2d/torch.float32": 6
+          },
+          "implicit_fallback": false,
+          "synchronized": true,
+          "live_driver_bytes": 1176551424
+        },
+        "calls": {
+          "hub_load": 1,
+          "tensor.cuda": 219,
+          "cost_volume/metal": 5
+        },
+        "checks": {
+          "shape": [
+            436,
+            1024,
+            2
+          ],
+          "valid_fraction": 0.9813333213876146,
+          "rgb_mae_no_warp": 8.804110527038574,
+          "rgb_mae_warped": 4.06282857318646
+        },
+        "output_sha256": "18643830591d7ab885084285c624811fd4d68f65d848df44c5f04f67b28f2477",
+        "source_unchanged": true
+      },
+      "release-source": {
+        "review_items": [
+          {
+            "file": "run.py",
+            "line": 12,
+            "kind": "review",
+            "action": "Verify package context for relative import"
+          }
+        ],
+        "placement_check": {
+          "mps_input_weight_output": {
+            "Conv2d/torch.float32": 115,
+            "ConvTranspose2d/torch.float32": 6
+          },
+          "implicit_fallback": false,
+          "synchronized": true,
+          "live_driver_bytes": 1176551424
+        },
+        "calls": {
+          "hub_load": 1,
+          "tensor.cuda": 219,
+          "cost_volume/metal": 5
+        },
+        "checks": {
+          "shape": [
+            436,
+            1024,
+            2
+          ],
+          "valid_fraction": 0.9813333213876146,
+          "rgb_mae_no_warp": 8.804110527038574,
+          "rgb_mae_warped": 4.06282857318646
+        },
+        "output_sha256": "18643830591d7ab885084285c624811fd4d68f65d848df44c5f04f67b28f2477",
+        "source_unchanged": true
+      },
+      "mpsify": {
+        "exit": 1,
+        "wall_s": 0.4668922917917371,
+        "error": "ModuleNotFoundError: No module named 'cupy'"
+      },
+      "TorchDevice": {
+        "exit": 1,
+        "wall_s": 0.4986396664753556,
+        "error": "ModuleNotFoundError: No module named 'cupy'"
+      }
+    },
+    "unflow": {
+      "dynamic": {
+        "review_items": [
+          {
+            "file": "run.py",
+            "line": 12,
+            "kind": "review",
+            "action": "Verify package context for relative import"
+          }
+        ],
+        "placement_check": {
+          "mps_input_weight_output": {
+            "Conv2d/torch.float32": 49,
+            "ConvTranspose2d/torch.float32": 30
+          },
+          "implicit_fallback": false,
+          "synchronized": true,
+          "live_driver_bytes": 1250967552
+        },
+        "calls": {
+          "hub_load": 1,
+          "tensor.cuda": 146,
+          "cost_volume/shifted": 1,
+          "grid_sample/border": 2
+        },
+        "checks": {
+          "shape": [
+            384,
+            1280,
+            2
+          ],
+          "valid_fraction": 0.82900390625,
+          "rgb_mae_no_warp": 20.80912971496582,
+          "rgb_mae_warped": 7.727124416703509
+        },
+        "output_sha256": "9f710e707c5a9386a134c85eca8da117bfa29e5ddbc8cd52a7fa81c5013efe1a",
+        "source_unchanged": true
+      },
+      "release": {
+        "review_items": [
+          {
+            "file": "run.py",
+            "line": 12,
+            "kind": "review",
+            "action": "Verify package context for relative import"
+          }
+        ],
+        "placement_check": {
+          "mps_input_weight_output": {
+            "Conv2d/torch.float32": 49,
+            "ConvTranspose2d/torch.float32": 30
+          },
+          "implicit_fallback": false,
+          "synchronized": true,
+          "live_driver_bytes": 1250967552
+        },
+        "calls": {
+          "hub_load": 1,
+          "tensor.cuda": 146,
+          "cost_volume/shifted": 1,
+          "grid_sample/border": 2
+        },
+        "checks": {
+          "shape": [
+            384,
+            1280,
+            2
+          ],
+          "valid_fraction": 0.82900390625,
+          "rgb_mae_no_warp": 20.80912971496582,
+          "rgb_mae_warped": 7.727124416703509
+        },
+        "output_sha256": "9f710e707c5a9386a134c85eca8da117bfa29e5ddbc8cd52a7fa81c5013efe1a",
+        "source_unchanged": true
+      },
+      "source": {
+        "review_items": [
+          {
+            "file": "run.py",
+            "line": 12,
+            "kind": "review",
+            "action": "Verify package context for relative import"
+          }
+        ],
+        "placement_check": {
+          "mps_input_weight_output": {
+            "Conv2d/torch.float32": 49,
+            "ConvTranspose2d/torch.float32": 30
+          },
+          "implicit_fallback": false,
+          "synchronized": true,
+          "live_driver_bytes": 1257242624
+        },
+        "calls": {
+          "hub_load": 1,
+          "tensor.cuda": 146,
+          "cost_volume/metal": 1,
+          "grid_sample/border": 2
+        },
+        "checks": {
+          "shape": [
+            384,
+            1280,
+            2
+          ],
+          "valid_fraction": 0.82900390625,
+          "rgb_mae_no_warp": 20.80912971496582,
+          "rgb_mae_warped": 7.727124615422824
+        },
+        "output_sha256": "ce82164f7d2a60090c9bb4a269aa97bc80a7ba99e84126d1ab879953fff7037f",
+        "source_unchanged": true
+      },
+      "release-source": {
+        "review_items": [
+          {
+            "file": "run.py",
+            "line": 12,
+            "kind": "review",
+            "action": "Verify package context for relative import"
+          }
+        ],
+        "placement_check": {
+          "mps_input_weight_output": {
+            "Conv2d/torch.float32": 49,
+            "ConvTranspose2d/torch.float32": 30
+          },
+          "implicit_fallback": false,
+          "synchronized": true,
+          "live_driver_bytes": 1257242624
+        },
+        "calls": {
+          "hub_load": 1,
+          "tensor.cuda": 146,
+          "cost_volume/metal": 1,
+          "grid_sample/border": 2
+        },
+        "checks": {
+          "shape": [
+            384,
+            1280,
+            2
+          ],
+          "valid_fraction": 0.82900390625,
+          "rgb_mae_no_warp": 20.80912971496582,
+          "rgb_mae_warped": 7.727124615422824
+        },
+        "output_sha256": "ce82164f7d2a60090c9bb4a269aa97bc80a7ba99e84126d1ab879953fff7037f",
+        "source_unchanged": true
+      },
+      "mpsify": {
+        "exit": 1,
+        "wall_s": 0.4665740840137005,
+        "error": "ModuleNotFoundError: No module named 'cupy'"
+      },
+      "TorchDevice": {
+        "exit": 1,
+        "wall_s": 0.48488979041576385,
+        "error": "ModuleNotFoundError: No module named 'cupy'"
+      }
+    },
+    "sepconv": {
+      "dynamic": {
+        "review_items": [],
+        "placement_check": {
+          "mps_input_weight_output": {
+            "Conv2d/torch.float32": 47
+          },
+          "implicit_fallback": false,
+          "synchronized": true,
+          "live_driver_bytes": 1227603968
+        },
+        "calls": {
+          "hub_load": 1,
+          "tensor.cuda": 96,
+          "adaptive_separable/tiled": 2
+        },
+        "checks": {
+          "psnr_db": 35.54035568237305,
+          "average_frames_psnr_db": 23.27912139892578,
+          "shape": [
+            480,
+            640,
+            3
+          ]
+        },
+        "output_sha256": "4844c94594f8a5d84ec46d79c676e0d33f41038caa441e9798297b2360c78553",
+        "source_unchanged": true
+      },
+      "release": {
+        "review_items": [],
+        "placement_check": {
+          "mps_input_weight_output": {
+            "Conv2d/torch.float32": 47
+          },
+          "implicit_fallback": false,
+          "synchronized": true,
+          "live_driver_bytes": 1227603968
+        },
+        "calls": {
+          "hub_load": 1,
+          "tensor.cuda": 96,
+          "adaptive_separable/tiled": 2
+        },
+        "checks": {
+          "psnr_db": 35.54035568237305,
+          "average_frames_psnr_db": 23.27912139892578,
+          "shape": [
+            480,
+            640,
+            3
+          ]
+        },
+        "output_sha256": "4844c94594f8a5d84ec46d79c676e0d33f41038caa441e9798297b2360c78553",
+        "source_unchanged": true
+      },
+      "source": {
+        "review_items": [],
+        "placement_check": {
+          "mps_input_weight_output": {
+            "Conv2d/torch.float32": 47
+          },
+          "implicit_fallback": false,
+          "synchronized": true,
+          "live_driver_bytes": 1242284032
+        },
+        "calls": {
+          "hub_load": 1,
+          "tensor.cuda": 96,
+          "adaptive_separable/metal": 2
+        },
+        "checks": {
+          "psnr_db": 35.54036331176758,
+          "average_frames_psnr_db": 23.27912139892578,
+          "shape": [
+            480,
+            640,
+            3
+          ]
+        },
+        "output_sha256": "eb5fb43615f23d51778b014c19cd415457b7651e6b8f962035776c0eb2c63c5f",
+        "source_unchanged": true
+      },
+      "release-source": {
+        "review_items": [],
+        "placement_check": {
+          "mps_input_weight_output": {
+            "Conv2d/torch.float32": 47
+          },
+          "implicit_fallback": false,
+          "synchronized": true,
+          "live_driver_bytes": 1242284032
+        },
+        "calls": {
+          "hub_load": 1,
+          "tensor.cuda": 96,
+          "adaptive_separable/metal": 2
+        },
+        "checks": {
+          "psnr_db": 35.54036331176758,
+          "average_frames_psnr_db": 23.27912139892578,
+          "shape": [
+            480,
+            640,
+            3
+          ]
+        },
+        "output_sha256": "eb5fb43615f23d51778b014c19cd415457b7651e6b8f962035776c0eb2c63c5f",
+        "source_unchanged": true
+      },
+      "mpsify": {
+        "exit": 1,
+        "wall_s": 0.4632317088544369,
+        "error": "ModuleNotFoundError: No module named 'cupy'"
+      },
+      "TorchDevice": {
+        "exit": 1,
+        "wall_s": 0.4797777496278286,
+        "error": "ModuleNotFoundError: No module named 'cupy'"
+      }
+    },
+    "hed": {
+      "dynamic": {
+        "review_items": [],
+        "placement_check": {
+          "mps_input_weight_output": {
+            "Conv2d/torch.float32": 19
+          },
+          "implicit_fallback": false,
+          "synchronized": true,
+          "live_driver_bytes": 1160462336
+        },
+        "calls": {
+          "hub_load": 1,
+          "tensor.cuda": 39
+        },
+        "checks": {
+          "shape": [
+            320,
+            480
+          ],
+          "pixel_std": 81.98351287841797
+        },
+        "output_sha256": "6b826247dd86b1371232b8cf6ab2168e1d0dbbf0cc88e47030bf642b8067ad4f",
+        "source_unchanged": true
+      },
+      "release": {
+        "review_items": [],
+        "placement_check": {
+          "mps_input_weight_output": {
+            "Conv2d/torch.float32": 19
+          },
+          "implicit_fallback": false,
+          "synchronized": true,
+          "live_driver_bytes": 1160462336
+        },
+        "calls": {
+          "hub_load": 1,
+          "tensor.cuda": 39
+        },
+        "checks": {
+          "shape": [
+            320,
+            480
+          ],
+          "pixel_std": 81.98351287841797
+        },
+        "output_sha256": "6b826247dd86b1371232b8cf6ab2168e1d0dbbf0cc88e47030bf642b8067ad4f",
+        "source_unchanged": true
+      },
+      "source": {
+        "review_items": [],
+        "placement_check": {
+          "mps_input_weight_output": {
+            "Conv2d/torch.float32": 19
+          },
+          "implicit_fallback": false,
+          "synchronized": true,
+          "live_driver_bytes": 1160462336
+        },
+        "calls": {
+          "hub_load": 1,
+          "tensor.cuda": 39
+        },
+        "checks": {
+          "shape": [
+            320,
+            480
+          ],
+          "pixel_std": 81.98351287841797
+        },
+        "output_sha256": "6b826247dd86b1371232b8cf6ab2168e1d0dbbf0cc88e47030bf642b8067ad4f",
+        "source_unchanged": true
+      },
+      "release-source": {
+        "review_items": [],
+        "placement_check": {
+          "mps_input_weight_output": {
+            "Conv2d/torch.float32": 19
+          },
+          "implicit_fallback": false,
+          "synchronized": true,
+          "live_driver_bytes": 1160462336
+        },
+        "calls": {
+          "hub_load": 1,
+          "tensor.cuda": 39
+        },
+        "checks": {
+          "shape": [
+            320,
+            480
+          ],
+          "pixel_std": 81.98351287841797
+        },
+        "output_sha256": "6b826247dd86b1371232b8cf6ab2168e1d0dbbf0cc88e47030bf642b8067ad4f",
+        "source_unchanged": true
+      },
+      "mpsify": {
+        "exit": 0,
+        "wall_s": 0.6144053749740124,
+        "matches": true,
+        "layers": {
+          "Conv2d/torch.float32": 19
+        }
+      },
+      "TorchDevice": {
+        "exit": 1,
+        "wall_s": 0.68666454218328,
+        "error": "TypeError: numpy_replacement() got an unexpected keyword argument 'force'"
+      }
+    },
+    "nano": {
+      "dynamic": {
+        "review_items": [
+          {
+            "file": "sample.py",
+            "line": 21,
+            "kind": "review",
+            "action": "Native CUDA capability guard remains unchanged"
+          },
+          {
+            "file": "sample.py",
+            "line": 21,
+            "kind": "review",
+            "action": "Unsupported runtime call torch.cuda.is_bf16_supported"
+          }
+        ],
+        "placement_check": {
+          "mps_input_weight_output": {
+            "Embedding/torch.float32": 200,
+            "Linear/torch.float16": 2500
+          },
+          "implicit_fallback": false,
+          "synchronized": true,
+          "live_driver_bytes": 284606464
+        },
+        "first_logits": {
+          "relative_l2": 0.0003438084853384104,
+          "max_abs": 0.0028285980224609375,
+          "same_top_token": true
+        },
+        "calls": {
+          "cuda_seed": 1,
+          "autocast/mps": 1,
+          "load": 1,
+          "to": 1,
+          "device_kwarg": 1
+        },
+        "checks": {
+          "characters_generated": 100,
+          "native_cpu_match": false
+        },
+        "output_sha256": "b11bd0c126ddd25e82e3edfccd265011ab3367768dfb25ce94a6177715245c24",
+        "source_unchanged": true
+      },
+      "release": {
+        "review_items": [
+          {
+            "file": "sample.py",
+            "line": 21,
+            "kind": "review",
+            "action": "Native CUDA capability guard remains unchanged"
+          },
+          {
+            "file": "sample.py",
+            "line": 21,
+            "kind": "review",
+            "action": "Unsupported runtime call torch.cuda.is_bf16_supported"
+          }
+        ],
+        "placement_check": {
+          "mps_input_weight_output": {
+            "Embedding/torch.float32": 200,
+            "Linear/torch.float16": 2500
+          },
+          "implicit_fallback": false,
+          "synchronized": true,
+          "live_driver_bytes": 284622848
+        },
+        "first_logits": {
+          "relative_l2": 0.0003438084853384104,
+          "max_abs": 0.0028285980224609375,
+          "same_top_token": true
+        },
+        "calls": {
+          "cuda_seed": 1,
+          "autocast/mps": 1,
+          "load": 1,
+          "to": 1,
+          "device_kwarg": 1
+        },
+        "checks": {
+          "characters_generated": 100,
+          "native_cpu_match": false
+        },
+        "output_sha256": "b11bd0c126ddd25e82e3edfccd265011ab3367768dfb25ce94a6177715245c24",
+        "source_unchanged": true
+      },
+      "source": {
+        "review_items": [
+          {
+            "file": "sample.py",
+            "line": 21,
+            "kind": "review",
+            "action": "Native CUDA capability guard remains unchanged"
+          },
+          {
+            "file": "sample.py",
+            "line": 21,
+            "kind": "review",
+            "action": "Unsupported runtime call torch.cuda.is_bf16_supported"
+          }
+        ],
+        "placement_check": {
+          "mps_input_weight_output": {
+            "Embedding/torch.float32": 200,
+            "Linear/torch.float16": 2500
+          },
+          "implicit_fallback": false,
+          "synchronized": true,
+          "live_driver_bytes": 284557312
+        },
+        "first_logits": {
+          "relative_l2": 0.0003438084853384104,
+          "max_abs": 0.0028285980224609375,
+          "same_top_token": true
+        },
+        "calls": {
+          "cuda_seed": 1,
+          "autocast/mps": 1,
+          "load": 1,
+          "to": 1,
+          "device_kwarg": 1
+        },
+        "checks": {
+          "characters_generated": 100,
+          "native_cpu_match": false
+        },
+        "output_sha256": "b11bd0c126ddd25e82e3edfccd265011ab3367768dfb25ce94a6177715245c24",
+        "source_unchanged": true
+      },
+      "release-source": {
+        "review_items": [
+          {
+            "file": "sample.py",
+            "line": 21,
+            "kind": "review",
+            "action": "Native CUDA capability guard remains unchanged"
+          },
+          {
+            "file": "sample.py",
+            "line": 21,
+            "kind": "review",
+            "action": "Unsupported runtime call torch.cuda.is_bf16_supported"
+          }
+        ],
+        "placement_check": {
+          "mps_input_weight_output": {
+            "Embedding/torch.float32": 200,
+            "Linear/torch.float16": 2500
+          },
+          "implicit_fallback": false,
+          "synchronized": true,
+          "live_driver_bytes": 284557312
+        },
+        "first_logits": {
+          "relative_l2": 0.0003438084853384104,
+          "max_abs": 0.0028285980224609375,
+          "same_top_token": true
+        },
+        "calls": {
+          "cuda_seed": 1,
+          "autocast/mps": 1,
+          "load": 1,
+          "to": 1,
+          "device_kwarg": 1
+        },
+        "checks": {
+          "characters_generated": 100,
+          "native_cpu_match": false
+        },
+        "output_sha256": "b11bd0c126ddd25e82e3edfccd265011ab3367768dfb25ce94a6177715245c24",
+        "source_unchanged": true
+      },
+      "mpsify": {
+        "exit": 0,
+        "wall_s": 4.790500332601368,
+        "characters": 104,
+        "starts": true,
+        "layers": {
+          "Embedding/torch.float32": 200,
+          "Linear/torch.float32": 2500
+        },
+        "relative_l2_vs_fp16_mps": 0.00034360802586595377,
+        "same_top": true
+      },
+      "TorchDevice": {
+        "exit": 1,
+        "wall_s": 0.4769587917253375,
+        "error": "ValueError: Expected a cuda device, but got: mps"
+      }
+    }
+  },
+  "modes": {
+    "dynamic": {
+      "reference_wheel": "8d0948ee63c3f17aaca2808637e792de4ab9233d0b2f947f22cbecc41582f64e",
+      "wheel": "f1fefd78e0fe2ef7e44bee75d59a3acf17590e57f36aaf06042bed7a5c30d83e",
+      "placement": "dynamic",
+      "tuned": false,
+      "differences": {
+        "pwc": {
+          "identical": true,
+          "mean_epe": 0.0,
+          "p99_epe": 0.0,
+          "max_epe": 0.0
+        },
+        "liteflownet": {
+          "identical": true,
+          "mean_epe": 0.0,
+          "p99_epe": 0.0,
+          "max_epe": 0.0
+        },
+        "unflow": {
+          "identical": true,
+          "mean_epe": 0.0,
+          "p99_epe": 0.0,
+          "max_epe": 0.0
+        },
+        "sepconv": {
+          "identical": true,
+          "changed_values": 0,
+          "values": 921600,
+          "max_abs": 0.0,
+          "mean_abs": 0.0
+        },
+        "hed": {
+          "identical": true,
+          "changed_values": 0,
+          "values": 153600,
+          "max_abs": 0.0,
+          "mean_abs": 0.0
+        },
+        "nano": {
+          "identical": true,
+          "relative_l2": 0.0003438084853384104,
+          "max_abs": 0.0028285980224609375,
+          "same_top_token": true,
+          "characters_generated": 100
+        }
+      }
+    },
+    "source": {
+      "reference_wheel": "8d0948ee63c3f17aaca2808637e792de4ab9233d0b2f947f22cbecc41582f64e",
+      "wheel": "f1fefd78e0fe2ef7e44bee75d59a3acf17590e57f36aaf06042bed7a5c30d83e",
+      "placement": "source",
+      "tuned": true,
+      "differences": {
+        "pwc": {
+          "identical": true,
+          "mean_epe": 0.0,
+          "p99_epe": 0.0,
+          "max_epe": 0.0
+        },
+        "liteflownet": {
+          "identical": true,
+          "mean_epe": 0.0,
+          "p99_epe": 0.0,
+          "max_epe": 0.0
+        },
+        "unflow": {
+          "identical": true,
+          "mean_epe": 0.0,
+          "p99_epe": 0.0,
+          "max_epe": 0.0
+        },
+        "sepconv": {
+          "identical": true,
+          "changed_values": 0,
+          "values": 921600,
+          "max_abs": 0.0,
+          "mean_abs": 0.0
+        },
+        "hed": {
+          "identical": true,
+          "changed_values": 0,
+          "values": 153600,
+          "max_abs": 0.0,
+          "mean_abs": 0.0
+        },
+        "nano": {
+          "identical": true,
+          "relative_l2": 0.0003438084853384104,
+          "max_abs": 0.0028285980224609375,
+          "same_top_token": true,
+          "characters_generated": 100
+        }
+      }
+    }
+  },
+  "dependencies": {
+    "craft": "stock torchvision 0.24.1 lacks model_urls. Pure Python torchvision 0.14.1 VGG imported in isolated namespace.",
+    "raft": "opt_einsum 3.4.0",
+    "rest": "lmdb 1.7.5, natsort 8.4.0"
+  }
+}

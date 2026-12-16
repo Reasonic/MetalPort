@@ -17,6 +17,8 @@ def main(argv=None):
         cmd.add_argument("--strict", action="store_true", help="Fail on unresolved findings or zero scanned files")
     cmd = commands.add_parser("run", help="Execute a trusted inference script with in-memory CUDA compatibility")
     cmd.add_argument("--device", choices=("mps","cpu"), default="mps")
+    cmd.add_argument("--exact-fp32-inputs", action="store_true",
+                     help="Allow exactly representable NumPy double inputs on MPS as FP32")
     cmd.add_argument("--placement", choices=("dynamic","source"), default="dynamic",
                      help="Intercept all PyTorch operations or only placement sites in project source")
     cmd.add_argument("--tune-metal", action="store_true",
@@ -33,7 +35,8 @@ def main(argv=None):
             p.error("Choose a new --report file")
         try:
             record = run_script(args.path, args.arguments, args.device, args.root,
-                                placement=args.placement, tune_metal=args.tune_metal)
+                                placement=args.placement, tune_metal=args.tune_metal,
+                                exact_fp32_inputs=args.exact_fp32_inputs)
             if args.report:
                 with args.report.open("x", encoding="utf-8") as output:
                     json.dump(record, output, indent=2)

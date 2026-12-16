@@ -105,3 +105,10 @@ def benchmark(fn, device, repeats=10, overrides=None):
         return y, dict(first_ms=times[0], median_ms=statistics.median(warm),
                        p95_ms=sorted(warm)[math.ceil(.95 * repeats)-1],
                        warm_ms=warm, calls=dict(counts))
+
+
+def record(operation):
+    """Count a completed operation with multiple outputs or an in-place state update."""
+    active = _active.get()
+    if active is not None:
+        active[2][operation] += 1

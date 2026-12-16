@@ -1,0 +1,56 @@
+[
+  {
+    "name": "control",
+    "level": 965,
+    "seconds": 0.3596509173512459,
+    "peak": 3076577268
+  },
+  {
+    "name": "fused",
+    "level": 965,
+    "seconds": 0.2787549998611212,
+    "peak": 3076577268,
+    "prediction_exact": true,
+    "psnr": null,
+    "exact": true,
+    "mae": 0.0,
+    "max_abs": 0.0,
+    "temporal_mae": 0.0
+  },
+  {
+    "name": "fused",
+    "level": 590,
+    "seconds": 0.277877583168447,
+    "peak": 3076577268
+  },
+  {
+    "name": "control",
+    "level": 590,
+    "seconds": 0.3093818752095103,
+    "peak": 3076577268,
+    "prediction_exact": true,
+    "psnr": null,
+    "exact": true,
+    "mae": 0.0,
+    "max_abs": 0.0,
+    "temporal_mae": 0.0
+  },
+  {
+    "name": "control",
+    "level": 210,
+    "seconds": 0.3047370407730341,
+    "peak": 3076577268
+  },
+  {
+    "name": "fused",
+    "level": 210,
+    "seconds": 0.28205208387225866,
+    "peak": 3076577268,
+    "prediction_exact": true,
+    "psnr": null,
+    "exact": true,
+    "mae": 0.0,
+    "max_abs": 0.0,
+    "temporal_mae": 0.0
+  }
+]

@@ -30,6 +30,8 @@ def build(source_only=False):
               "tests/test_speed.py","benchmark_placement.py","validate_metal_candidates.py",
               "evidence/placement/run-1.json","evidence/placement/run-2.json","evidence/placement/run-3.json",
               "tests/test_motion.py","examples/compat/network.py",
+              "tests/test_factories.py","tests/test_kernel_adapters.py","tests/test_legacy_inputs.py",
+              "tests/test_single_device.py","tests/test_storage.py",
               "examples/compat/inference.py","tests/test_compat.py","tests/test_framework.py",
               "evidence/compat-smoke.json","evidence/compat-ngpt.json"]
     sources.extend(ROOT/name for name in extras)
@@ -40,6 +42,14 @@ def build(source_only=False):
             dst.parent.mkdir(parents=True,exist_ok=True)
             shutil.copyfile(src,dst)
         shutil.copyfile(ROOT/"COMPATIBILITY.md",stage/"README.md")
+        # The compact source kit omits the research scripts and full report.
+        tag = "v" + VERSION.removesuffix(".0") if VERSION.count(".") == 2 else "v" + VERSION
+        url = f"https://github.com/Reasonic/MetalPort/blob/{tag}/"
+        for doc in (stage/"README.md", stage/"SPEED.md"):
+            text = doc.read_text()
+            for link in ("PERFORMANCE.md", "experiments/next/round18/README.md"):
+                text = text.replace(f"]({link}", f"]({url}{link}")
+            doc.write_text(text)
         archive = DIST/(NAME+"-source.zip")
         with ZipFile(archive,"w",compression=ZIP_DEFLATED) as kit:
             for p in sorted(stage.rglob("*")):

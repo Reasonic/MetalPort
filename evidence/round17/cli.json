@@ -1,0 +1,756 @@
+{
+  "lock_sha256": "74ba152b2257902684bee1b4505820f9ac4ae40bda7ff97355d61377460cc5bb",
+  "torch": "2.9.1",
+  "runtime": {
+    "__init__.py": "1ecd4bd44c0db5bb121e80f40afea23eb0a99ac2072ef56730b47079e0143cee",
+    "__main__.py": "e8ac6ca84ed9fb44354efcb8891d174569caf1b753a4440ec60ee446f5fc60c5",
+    "attention.py": "720f63e06d67bf4a1d7824afa883bce3559f04f485c8dec5c7a3a5eb0f692adc",
+    "audit.py": "212078acca0ef4aacb95660b9953297b8878ce6306cac50cea48c42fc16c4ac0",
+    "compat.py": "b29547655fe6a5d597e3c8b4ae17f5959a37dd7b8b86bcc98647a8c51312a593",
+    "cubes.py": "117df81599e97ef3a24057985367d8bc979d72bf6530dae8c0a3c1f627a2fb1c",
+    "cuda_geometry.py": "50d93c9af4311e7a184e05bf9c3536ac0fe25c11595c27c84f097ed230258fde",
+    "deform.py": "7c59ed54aa07d6e3201360134a13c74e99f4bf9120981a280601312bf64e3416",
+    "diffusion.py": "0f65560474c9b273b4479a0e32ad6713bd3d8e6ce35afa4e6a77e5b8376102d7",
+    "directions.py": "5f2485ee3b423e11146f5e15d912825e32ad8f5d4411fa60c01921f67a6df57a",
+    "extensions.py": "0f85a5a6f68156d9fd608f75f1a74c6166a59b94cf371e6bab2fa69c6596d717",
+    "factories.py": "47d787aaf9b7ea840b5a9444ff526beaaaebe905d9ccd7ae4856a0e831a94230",
+    "gaussian.py": "1e9b38360c150a8bd394339b3f79bf93f733d1f90cf9eba812fe5213c4284364",
+    "guided.py": "540746ca2b0c7fe14485c7f18f56ad95d5cba533957f43a44f189f74fe2d43c0",
+    "language.py": "1ca8dffa2103f8b436e8a7c06b881ee92ea218b55d0fa4cb1e4ec9cceb1e7afb",
+    "matching.py": "87bfec9f72824477a653012bcc27fa4ddee01ea67735fe8f08b779de68c59160",
+    "metal_candidates.py": "2a394bca98cedf26ad1185dffccf5c68199399991b40e43634fa1d69ce455615",
+    "mlx_ops.py": "971f76944321a6274b29571a2c5312c3aa45454214705a2a2fca12e2840e4e55",
+    "mlx_rotary.py": "4e62b2b1ae779ba41a5cd35f3d748d075407198fcdd121995e3a6a2a20c12532",
+    "motion.py": "0de8be517f98bb3eb84f9fe8f6e7a9e8ab373efd11b30196eed9a0bac858594b",
+    "normalize.py": "18390eac392dcef1efbc79b9a10e4f45e680689f9235535a6b494d40ddec2bc2",
+    "paired.py": "5bc08a441d87e00b2fa740b1008d1bba653501bb3586f1e046acf852f281b072",
+    "placement.py": "bd44ac3e816af78fc55821096c538edd9ea60d90a92e8c1de82c29d5c8528857",
+    "portable.py": "68081bc3b84e76a0684dd678d98490db98f3aaaba082c56daed77fcf871ff437",
+    "precision.py": "aaa41de7e49383155ba97d4a898188056098ea1717e57c2ea284ede225bcf3f2",
+    "recurrent.py": "a00a831b71a45ba3228568d1df19fa7e6bf50aaa5b23b3fd27620be2e4b8da4e",
+    "resident.py": "cd9080ce0be0b4a5430bad19067c41b6334d8367f035d4d5f330b5a5f17bf7c0",
+    "runtime.py": "02e2316a03f1ce31b3756a761cf3a092d09decb42b3fcb461d36a20adf5858e2",
+    "sampling.py": "e7a5be8ed309350816a2186b90962348242c557bb87079ff2ac1a004da5e34ae",
+    "scan.py": "08802a3009abdfcf3ab96f8ba16f5b9cb7a45331d9e743fc67c5a3faecf32494",
+    "sparse.py": "1a845eb8a6ef6e2e41461070adc657ab09a5cc57f896e67ebd680a0a121089d7",
+    "spatial.py": "076435050f6070d5d9d096223eb151b510dadbd3a27e80484e2feaca733e2fb4",
+    "steps.py": "caff2945692d5b7c7c19e767460aba84e90105d0fd8c69d113440ac2a01172f8",
+    "trace.py": "ac38179b3dc0fc9670f105d42991e4a12260d81496e83d457ac5500d2a61812c",
+    "triplane.py": "91bfbaf7da215fa6282161c4aad8cb36abac89ae9ed358b16640cf2e026a62ee",
+    "tuning.py": "963f41a802200f9c2268bcc3e9cfc71ab33163132ecccd57e2bd4157be8db747",
+    "warp.py": "e671697d7c8117fcf56e6a24fcf9178db27d112146958191e652eb440c8193c9"
+  },
+  "conditions": "Initial uses local MetalPort. Other runs use pinned competitors. Implicit fallback disabled except defaults with variable unset and shim first. Weights-only loading.",
+  "units": "Flow Euclidean endpoint error in pixels, disparity absolute error in pixels, RGB absolute channel difference vs native CPU files.",
+  "results": {
+    "flow": {
+      "cpu/cpu": {
+        "exit": 0,
+        "wall_s": 6.649638541974127,
+        "placement": {
+          "Conv2d": 224,
+          "Linear": 248,
+          "passes": 2
+        },
+        "device": "cpu",
+        "torch": "2.9.1",
+        "fallback": "0",
+        "routes": {},
+        "rss_bytes": 2060156928,
+        "elapsed_s": 6.447030999697745,
+        "quality": {
+          "00000_pred.flo": {
+            "shape": [
+              480,
+              854,
+              2
+            ],
+            "sha256": "9a494c940e5d961771f53c1db72a760730207c54f7e4b24e307d460ee57cfdb8",
+            "mean": 0.0,
+            "maximum": 0.0,
+            "p99": 0.0,
+            "changed": 0,
+            "values": 409920,
+            "over_one_pixel": 0
+          },
+          "00001_pred.flo": {
+            "shape": [
+              480,
+              854,
+              2
+            ],
+            "sha256": "93a2b473292701fb9bc7b7167dc7425ce5002a770303f8e79780fb01a3defd3e",
+            "mean": 0.0,
+            "maximum": 0.0,
+            "p99": 0.0,
+            "changed": 0,
+            "values": 409920,
+            "over_one_pixel": 0
+          }
+        }
+      },
+      "initial/source": {
+        "exit": 0,
+        "wall_s": 5.262814417481422,
+        "placement": {
+          "Conv2d": 224,
+          "Linear": 248,
+          "passes": 2
+        },
+        "device": "mps",
+        "torch": "2.9.1",
+        "fallback": "0",
+        "routes": {
+          "torch.device": 2,
+          "cuda_seed": 1,
+          "device_choice": 2,
+          "load": 1
+        },
+        "rss_bytes": 652738560,
+        "elapsed_s": 4.892691499553621,
+        "quality": {
+          "00000_pred.flo": {
+            "shape": [
+              480,
+              854,
+              2
+            ],
+            "sha256": "0642ccb3c19cf2415b413e3f03e78a0691db5638464db3bfd7cb335c05706944",
+            "mean": 4.342412041186263e-05,
+            "maximum": 0.022191297366125406,
+            "p99": 0.00027717316075201903,
+            "changed": 409909,
+            "values": 409920,
+            "over_one_pixel": 0
+          },
+          "00001_pred.flo": {
+            "shape": [
+              480,
+              854,
+              2
+            ],
+            "sha256": "82f88beae6a709d90b5187d3fd29161eb2f79aecd0fe489f6277d50bf7abdcee",
+            "mean": 4.055131270275556e-05,
+            "maximum": 0.003985299430344014,
+            "p99": 0.00035024607939534075,
+            "changed": 409912,
+            "values": 409920,
+            "over_one_pixel": 0
+          }
+        }
+      },
+      "initial/dynamic": {
+        "exit": 0,
+        "wall_s": 2.9816052922978997,
+        "placement": {
+          "Conv2d": 224,
+          "Linear": 248,
+          "passes": 2
+        },
+        "device": "mps",
+        "torch": "2.9.1",
+        "fallback": "0",
+        "routes": {
+          "torch.device": 2,
+          "cuda_seed": 1,
+          "device_choice": 2,
+          "load": 1
+        },
+        "rss_bytes": 611680256,
+        "elapsed_s": 2.6116636246442795,
+        "quality": {
+          "00000_pred.flo": {
+            "shape": [
+              480,
+              854,
+              2
+            ],
+            "sha256": "0642ccb3c19cf2415b413e3f03e78a0691db5638464db3bfd7cb335c05706944",
+            "mean": 4.342412041186263e-05,
+            "maximum": 0.022191297366125406,
+            "p99": 0.00027717316075201903,
+            "changed": 409909,
+            "values": 409920,
+            "over_one_pixel": 0
+          },
+          "00001_pred.flo": {
+            "shape": [
+              480,
+              854,
+              2
+            ],
+            "sha256": "82f88beae6a709d90b5187d3fd29161eb2f79aecd0fe489f6277d50bf7abdcee",
+            "mean": 4.055131270275556e-05,
+            "maximum": 0.003985299430344014,
+            "p99": 0.00035024607939534075,
+            "changed": 409912,
+            "values": 409920,
+            "over_one_pixel": 0
+          }
+        }
+      },
+      "other/mpsify": {
+        "exit": 0,
+        "wall_s": 2.2928142491728067,
+        "placement": {
+          "Conv2d": 224,
+          "Linear": 248,
+          "passes": 2
+        },
+        "device": "mps",
+        "torch": "2.9.1",
+        "fallback": "0",
+        "routes": {},
+        "rss_bytes": 562233344,
+        "elapsed_s": 2.0758767500519753,
+        "quality": {
+          "00000_pred.flo": {
+            "shape": [
+              480,
+              854,
+              2
+            ],
+            "sha256": "0642ccb3c19cf2415b413e3f03e78a0691db5638464db3bfd7cb335c05706944",
+            "mean": 4.342412041186263e-05,
+            "maximum": 0.022191297366125406,
+            "p99": 0.00027717316075201903,
+            "changed": 409909,
+            "values": 409920,
+            "over_one_pixel": 0
+          },
+          "00001_pred.flo": {
+            "shape": [
+              480,
+              854,
+              2
+            ],
+            "sha256": "82f88beae6a709d90b5187d3fd29161eb2f79aecd0fe489f6277d50bf7abdcee",
+            "mean": 4.055131270275556e-05,
+            "maximum": 0.003985299430344014,
+            "p99": 0.00035024607939534075,
+            "changed": 409912,
+            "values": 409920,
+            "over_one_pixel": 0
+          }
+        }
+      },
+      "other/TorchDevice": {
+        "exit": 1,
+        "wall_s": 1.3539709998294711,
+        "error": "ValueError: Expected a cuda device, but got: mps:0"
+      },
+      "defaults/mpsify": {
+        "exit": 0,
+        "wall_s": 2.2916785003617406,
+        "placement": {
+          "Conv2d": 224,
+          "Linear": 248,
+          "passes": 2
+        },
+        "device": "mps",
+        "torch": "2.9.1",
+        "fallback": "1",
+        "routes": {},
+        "rss_bytes": 615137280,
+        "elapsed_s": 2.0777800418436527,
+        "quality": {
+          "00000_pred.flo": {
+            "shape": [
+              480,
+              854,
+              2
+            ],
+            "sha256": "0642ccb3c19cf2415b413e3f03e78a0691db5638464db3bfd7cb335c05706944",
+            "mean": 4.342412041186263e-05,
+            "maximum": 0.022191297366125406,
+            "p99": 0.00027717316075201903,
+            "changed": 409909,
+            "values": 409920,
+            "over_one_pixel": 0
+          },
+          "00001_pred.flo": {
+            "shape": [
+              480,
+              854,
+              2
+            ],
+            "sha256": "82f88beae6a709d90b5187d3fd29161eb2f79aecd0fe489f6277d50bf7abdcee",
+            "mean": 4.055131270275556e-05,
+            "maximum": 0.003985299430344014,
+            "p99": 0.00035024607939534075,
+            "changed": 409912,
+            "values": 409920,
+            "over_one_pixel": 0
+          }
+        }
+      },
+      "defaults/TorchDevice": {
+        "exit": 1,
+        "wall_s": 1.275262332521379,
+        "error": "ValueError: Expected a cuda device, but got: mps:0"
+      }
+    },
+    "stereo": {
+      "cpu/cpu": {
+        "exit": 0,
+        "wall_s": 2.836833333596587,
+        "placement": {
+          "Conv2d": 64,
+          "Linear": 124,
+          "passes": 1
+        },
+        "device": "cpu",
+        "torch": "2.9.1",
+        "fallback": "0",
+        "routes": {},
+        "rss_bytes": 1947910144,
+        "elapsed_s": 2.6230446668341756,
+        "quality": {
+          "im0_disp.pfm": {
+            "shape": [
+              1984,
+              2840
+            ],
+            "sha256": "d1451ac49ad2ae04027e4d6c107ebb7a7b0653a0e9c5a6817a5b7c77094e72b1",
+            "mean": 0.0,
+            "maximum": 0.0,
+            "p99": 0.0,
+            "changed": 0,
+            "values": 5634560,
+            "over_one_pixel": 0
+          }
+        }
+      },
+      "initial/source": {
+        "exit": 0,
+        "wall_s": 4.226192167028785,
+        "placement": {
+          "Conv2d": 64,
+          "Linear": 124,
+          "passes": 1
+        },
+        "device": "mps",
+        "torch": "2.9.1",
+        "fallback": "0",
+        "routes": {
+          "device_choice": 2,
+          "torch.device": 2,
+          "cuda_seed": 1,
+          "load": 1
+        },
+        "rss_bytes": 1036369920,
+        "elapsed_s": 3.9943607496097684,
+        "quality": {
+          "im0_disp.pfm": {
+            "shape": [
+              1984,
+              2840
+            ],
+            "sha256": "9b0676baf872d3776b839f1ee912ab7ce5a9fc29d91127cb85610146416fede7",
+            "mean": 7.555759183957543e-05,
+            "maximum": 0.01218414306640625,
+            "p99": 0.0007171630859375,
+            "changed": 5016396,
+            "values": 5634560,
+            "over_one_pixel": 0
+          }
+        }
+      },
+      "initial/dynamic": {
+        "exit": 0,
+        "wall_s": 2.222668208181858,
+        "placement": {
+          "Conv2d": 64,
+          "Linear": 124,
+          "passes": 1
+        },
+        "device": "mps",
+        "torch": "2.9.1",
+        "fallback": "0",
+        "routes": {
+          "device_choice": 2,
+          "torch.device": 2,
+          "cuda_seed": 1,
+          "load": 1
+        },
+        "rss_bytes": 1019133952,
+        "elapsed_s": 2.0062865829095244,
+        "quality": {
+          "im0_disp.pfm": {
+            "shape": [
+              1984,
+              2840
+            ],
+            "sha256": "9b0676baf872d3776b839f1ee912ab7ce5a9fc29d91127cb85610146416fede7",
+            "mean": 7.555759183957543e-05,
+            "maximum": 0.01218414306640625,
+            "p99": 0.0007171630859375,
+            "changed": 5016396,
+            "values": 5634560,
+            "over_one_pixel": 0
+          }
+        }
+      },
+      "other/mpsify": {
+        "exit": 0,
+        "wall_s": 2.0917109167203307,
+        "placement": {
+          "Conv2d": 64,
+          "Linear": 124,
+          "passes": 1
+        },
+        "device": "mps",
+        "torch": "2.9.1",
+        "fallback": "0",
+        "routes": {},
+        "rss_bytes": 994181120,
+        "elapsed_s": 1.8718672096729279,
+        "quality": {
+          "im0_disp.pfm": {
+            "shape": [
+              1984,
+              2840
+            ],
+            "sha256": "9b0676baf872d3776b839f1ee912ab7ce5a9fc29d91127cb85610146416fede7",
+            "mean": 7.555759183957543e-05,
+            "maximum": 0.01218414306640625,
+            "p99": 0.0007171630859375,
+            "changed": 5016396,
+            "values": 5634560,
+            "over_one_pixel": 0
+          }
+        }
+      },
+      "other/TorchDevice": {
+        "exit": 1,
+        "wall_s": 1.36887133307755,
+        "error": "ValueError: Expected a cuda device, but got: mps:0"
+      },
+      "defaults/mpsify": {
+        "exit": 0,
+        "wall_s": 2.101971250027418,
+        "placement": {
+          "Conv2d": 64,
+          "Linear": 124,
+          "passes": 1
+        },
+        "device": "mps",
+        "torch": "2.9.1",
+        "fallback": "1",
+        "routes": {},
+        "rss_bytes": 964132864,
+        "elapsed_s": 1.8768524583429098,
+        "quality": {
+          "im0_disp.pfm": {
+            "shape": [
+              1984,
+              2840
+            ],
+            "sha256": "9b0676baf872d3776b839f1ee912ab7ce5a9fc29d91127cb85610146416fede7",
+            "mean": 7.555759183957543e-05,
+            "maximum": 0.01218414306640625,
+            "p99": 0.0007171630859375,
+            "changed": 5016396,
+            "values": 5634560,
+            "over_one_pixel": 0
+          }
+        }
+      },
+      "defaults/TorchDevice": {
+        "exit": 1,
+        "wall_s": 1.3679188331589103,
+        "error": "ValueError: Expected a cuda device, but got: mps:0"
+      }
+    },
+    "s2": {
+      "cpu/cpu": {
+        "exit": 0,
+        "wall_s": 17.095164417289197,
+        "placement": {
+          "Conv2d": 90,
+          "Linear": 900,
+          "passes": 5
+        },
+        "device": "cpu",
+        "torch": "2.9.1",
+        "fallback": "0",
+        "routes": {},
+        "rss_bytes": 2640478208,
+        "elapsed_s": 16.836513625457883,
+        "quality": {
+          "baby_Swin2SR.png": {
+            "shape": [
+              512,
+              512,
+              3
+            ],
+            "sha256": "dccee51b927a1d6eec63f0a78eeaf1eb5911e76c705ddb46446f4839fbe9e050",
+            "mean": 0.0,
+            "maximum": 0.0,
+            "p99": 0.0,
+            "changed": 0,
+            "values": 786432,
+            "gt_psnr_db": 37.5294682735599
+          },
+          "bird_Swin2SR.png": {
+            "shape": [
+              288,
+              288,
+              3
+            ],
+            "sha256": "0705784e26b600e7ed7e150d7bb92b8e81f22bd0085e6a02e243d9538a74166a",
+            "mean": 0.0,
+            "maximum": 0.0,
+            "p99": 0.0,
+            "changed": 0,
+            "values": 248832,
+            "gt_psnr_db": 40.966894351907
+          },
+          "butterfly_Swin2SR.png": {
+            "shape": [
+              256,
+              256,
+              3
+            ],
+            "sha256": "723b2d5a113127bad0b3a8de21f8358dba907d0af2a16edf34f7454ab7b5aa57",
+            "mean": 0.0,
+            "maximum": 0.0,
+            "p99": 0.0,
+            "changed": 0,
+            "values": 196608,
+            "gt_psnr_db": 34.71621472587914
+          },
+          "head_Swin2SR.png": {
+            "shape": [
+              280,
+              280,
+              3
+            ],
+            "sha256": "22451d5af9aa5152e7f603e40dc7ae965c4242f3e45e560cd78dc9aed088439b",
+            "mean": 0.0,
+            "maximum": 0.0,
+            "p99": 0.0,
+            "changed": 0,
+            "values": 235200,
+            "gt_psnr_db": 32.37111315791648
+          },
+          "woman_Swin2SR.png": {
+            "shape": [
+              344,
+              228,
+              3
+            ],
+            "sha256": "c4a190e0d34fc1ac3e4e1e9bc35ff76aa7e9540b405b2fc00a5abcdfa085c505",
+            "mean": 0.0,
+            "maximum": 0.0,
+            "p99": 0.0,
+            "changed": 0,
+            "values": 235296,
+            "gt_psnr_db": 35.5429014003116
+          }
+        }
+      },
+      "initial/source": {
+        "exit": 0,
+        "wall_s": 7.370148291811347,
+        "placement": {
+          "Conv2d": 90,
+          "Linear": 900,
+          "passes": 5
+        },
+        "device": "mps",
+        "torch": "2.9.1",
+        "fallback": "0",
+        "routes": {
+          "device_choice": 1,
+          "load": 1
+        },
+        "rss_bytes": 670285824,
+        "elapsed_s": 7.149745250120759,
+        "quality": {
+          "baby_Swin2SR.png": {
+            "shape": [
+              512,
+              512,
+              3
+            ],
+            "sha256": "75d29b7a8f578a1f1f0282b60127e5189bed5e5e17c758576b1528761805cc19",
+            "mean": 4.0690104166666664e-05,
+            "maximum": 1.0,
+            "p99": 0.0,
+            "changed": 32,
+            "values": 786432,
+            "gt_psnr_db": 37.52946241240699
+          },
+          "bird_Swin2SR.png": {
+            "shape": [
+              288,
+              288,
+              3
+            ],
+            "sha256": "9929aaa339308ce1f5095a68f21b670a2c861f7dc91332da4512dba305aa24f3",
+            "mean": 3.616898148148148e-05,
+            "maximum": 1.0,
+            "p99": 0.0,
+            "changed": 9,
+            "values": 248832,
+            "gt_psnr_db": 40.96690469754368
+          },
+          "butterfly_Swin2SR.png": {
+            "shape": [
+              256,
+              256,
+              3
+            ],
+            "sha256": "56bc879301208ab2517b50de2d7a6ba44791982b9d8b92d65ee53a75deca940b",
+            "mean": 5.0862630208333336e-05,
+            "maximum": 1.0,
+            "p99": 0.0,
+            "changed": 10,
+            "values": 196608,
+            "gt_psnr_db": 34.716193956092084
+          },
+          "head_Swin2SR.png": {
+            "shape": [
+              280,
+              280,
+              3
+            ],
+            "sha256": "27eb1660848ca1fc44418c710900dbe6005a064af85ac6891e2f79c2894441b4",
+            "mean": 1.7006802721088435e-05,
+            "maximum": 1.0,
+            "p99": 0.0,
+            "changed": 4,
+            "values": 235200,
+            "gt_psnr_db": 32.37110912178196
+          },
+          "woman_Swin2SR.png": {
+            "shape": [
+              344,
+              228,
+              3
+            ],
+            "sha256": "15933676ea3e1593bb6b85073ec9bab41fe838660efc3ece27f0499d97d9435b",
+            "mean": 5.949952400380797e-05,
+            "maximum": 1.0,
+            "p99": 0.0,
+            "changed": 14,
+            "values": 235296,
+            "gt_psnr_db": 35.54286997601365
+          }
+        }
+      },
+      "initial/dynamic": {
+        "exit": 0,
+        "wall_s": 6.904831582680345,
+        "placement": {
+          "Conv2d": 90,
+          "Linear": 900,
+          "passes": 5
+        },
+        "device": "mps",
+        "torch": "2.9.1",
+        "fallback": "0",
+        "routes": {
+          "torch.device": 2,
+          "device_choice": 1,
+          "load": 1
+        },
+        "rss_bytes": 666599424,
+        "elapsed_s": 6.686142375692725,
+        "quality": {
+          "baby_Swin2SR.png": {
+            "shape": [
+              512,
+              512,
+              3
+            ],
+            "sha256": "75d29b7a8f578a1f1f0282b60127e5189bed5e5e17c758576b1528761805cc19",
+            "mean": 4.0690104166666664e-05,
+            "maximum": 1.0,
+            "p99": 0.0,
+            "changed": 32,
+            "values": 786432,
+            "gt_psnr_db": 37.52946241240699
+          },
+          "bird_Swin2SR.png": {
+            "shape": [
+              288,
+              288,
+              3
+            ],
+            "sha256": "9929aaa339308ce1f5095a68f21b670a2c861f7dc91332da4512dba305aa24f3",
+            "mean": 3.616898148148148e-05,
+            "maximum": 1.0,
+            "p99": 0.0,
+            "changed": 9,
+            "values": 248832,
+            "gt_psnr_db": 40.96690469754368
+          },
+          "butterfly_Swin2SR.png": {
+            "shape": [
+              256,
+              256,
+              3
+            ],
+            "sha256": "56bc879301208ab2517b50de2d7a6ba44791982b9d8b92d65ee53a75deca940b",
+            "mean": 5.0862630208333336e-05,
+            "maximum": 1.0,
+            "p99": 0.0,
+            "changed": 10,
+            "values": 196608,
+            "gt_psnr_db": 34.716193956092084
+          },
+          "head_Swin2SR.png": {
+            "shape": [
+              280,
+              280,
+              3
+            ],
+            "sha256": "27eb1660848ca1fc44418c710900dbe6005a064af85ac6891e2f79c2894441b4",
+            "mean": 1.7006802721088435e-05,
+            "maximum": 1.0,
+            "p99": 0.0,
+            "changed": 4,
+            "values": 235200,
+            "gt_psnr_db": 32.37110912178196
+          },
+          "woman_Swin2SR.png": {
+            "shape": [
+              344,
+              228,
+              3
+            ],
+            "sha256": "15933676ea3e1593bb6b85073ec9bab41fe838660efc3ece27f0499d97d9435b",
+            "mean": 5.949952400380797e-05,
+            "maximum": 1.0,
+            "p99": 0.0,
+            "changed": 14,
+            "values": 235296,
+            "gt_psnr_db": 35.54286997601365
+          }
+        }
+      },
+      "other/mpsify": {
+        "exit": 1,
+        "wall_s": 0.5255566667765379,
+        "error": "torch.jit.frontend.NotSupportedError: Compiled functions can't take variable number of arguments or use keyword-only arguments with defaults:"
+      },
+      "other/TorchDevice": {
+        "exit": 1,
+        "wall_s": 0.5390442088246346,
+        "error": "TypeError: module, class, method, function, traceback, frame, or code object was expected, got builtin_function_or_method"
+      },
+      "defaults/mpsify": {
+        "exit": 1,
+        "wall_s": 0.5296450825408101,
+        "error": "torch.jit.frontend.NotSupportedError: Compiled functions can't take variable number of arguments or use keyword-only arguments with defaults:"
+      },
+      "defaults/TorchDevice": {
+        "exit": 1,
+        "wall_s": 0.5384560422971845,
+        "error": "TypeError: module, class, method, function, traceback, frame, or code object was expected, got builtin_function_or_method"
+      }
+    }
+  }
+}

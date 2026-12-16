@@ -11,10 +11,12 @@ import tomllib
 from types import ModuleType
 
 from .audit import IGNORE, ROUTES, reason
-from .extensions import extension
+from .extensions import extension, filtered_activation_loader, fingerprint
 
 _HELPER = "_metalport_placement"
 _RUNTIME = {"torch.load", "torch.cuda.empty_cache", "torch.cuda.synchronize",
+            "torch.cuda.ipc_collect", "torch.cuda.current_device",
+            "torch.nn.DataParallel", "torch.nn.parallel.DataParallel",
             "torch.nn.functional.grid_sample",
             "torch.cuda.manual_seed", "torch.cuda.manual_seed_all",
             "torch.autocast", "torch.amp.autocast", "torch.cuda.amp.autocast",
@@ -96,6 +98,28 @@ class Plan(ast.NodeTransformer):
                 self.note(node, "review", f"Unsupported adapter symbol {module}.{node.attr}")
         return self.generic_visit(node)
 
+    def visit_If(self, node):
+        # Only treat a pure device choice (optionally seeded) as placement.
+        # Never force general CUDA capability or native-extension guards.
+        def target(stmt, choices):
+            if (isinstance(stmt, ast.Assign) and len(stmt.targets) == 1
+                    and isinstance(stmt.targets[0], ast.Name)
+                    and isinstance(stmt.value, ast.Call) and self.qualified(stmt.value.func) == "torch.device"
+                    and not stmt.value.keywords and len(stmt.value.args) == 1
+                    and isinstance(stmt.value.args[0], ast.Constant) and stmt.value.args[0].value in choices):
+                return stmt.targets[0].id
+
+        if (isinstance(node.test, ast.Call) and not node.test.args and not node.test.keywords
+                and self.qualified(node.test.func) == "torch.cuda.is_available" and len(node.orelse) == 1):
+            name = target(node.orelse[0], ("cpu",))
+            if (name and target(node.body[-1], ("cuda", "cuda:0")) == name
+                    and all(isinstance(s, ast.Expr) and isinstance(s.value, ast.Call)
+                            and self.qualified(s.value.func) in ("torch.cuda.manual_seed", "torch.cuda.manual_seed_all")
+                            for s in node.body[:-1])):
+                self.note(node, "device", "Use the selected accelerator for a device assignment")
+                node.test = self.helper_call(node.test, "use_accelerator", [node.test.func])
+        return self.generic_visit(node)
+
     def visit_IfExp(self, node):
         # A device selection is different from a CUDA-specific feature guard.
         if (isinstance(node.test, ast.Call) and not node.test.args and not node.test.keywords
@@ -134,9 +158,16 @@ class Plan(ast.NodeTransformer):
                 device = kind
         if isinstance(device, ast.Constant) and type(device.value) is int and device.value != 0:
             self.note(node, "review", f"Unsupported device index {device.value}")
+        # UntypedStorage.cuda does not dispatch through TorchFunctionMode.
+        # Check the bound method in both modes, including map_location callbacks.
+        if isinstance(node.func, ast.Attribute) and node.func.attr == "cuda":
+            wrapped = self.helper_call(node, "place", [node.func, *node.args])
+            wrapped.keywords = node.keywords
+            return wrapped
         if self.placement == "source" and name not in _RUNTIME:
             direct = name == "torch.device" or (
-                isinstance(node.func, ast.Attribute) and node.func.attr in ("cuda", "to"))
+                isinstance(node.func, ast.Attribute) and (node.func.attr == "to" or
+                    (node.func.attr == "type" and bool(node.args or node.keywords))))
             if direct or any(k.arg in ("device", None) for k in node.keywords):
                 method = "place" if direct else "place_keyword"
                 wrapped = self.helper_call(node, method, [node.func, *node.args])
@@ -156,6 +187,9 @@ class Plan(ast.NodeTransformer):
 def transform(path, project=None, *, placement="dynamic"):
     with tokenize.open(path) as stream:
         source = stream.read()
+    if filtered_activation_loader(path, source):
+        code = compile("from metalport.aliasfree import load", str(path), "exec", dont_inherit=True)
+        return code, [dict(line=1, kind="adapter", action="CUDA -> filtered Snake activation")]
     kernel = extension(source)
     if kernel:
         label, exports = kernel
@@ -163,6 +197,20 @@ def transform(path, project=None, *, placement="dynamic"):
         return code, [dict(line=1, kind="adapter", action=f"CuPy -> {label}")]
     tree = ast.parse(source, filename=str(path))
     plan = Plan(tree, placement)
+    # This reviewed graph dispatcher has a complete eager branch. Its two
+    # timing events have no consumers when enable_timing is false. Do not
+    # infer these properties from a flag or method name in unknown programs.
+    if ("update_graph_cache" in source and "torch.cuda.CUDAGraph" in source and
+            fingerprint(source) == "4e61268d100318cf4d5c9fb57b1a1af088df6b2a95a81bdd4ca4d1e69788a36c"):
+        fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "decode")
+        option = plan.helper_call(fn, "eager_graph_option", [ast.Name("cg", ast.Load()),
+                                                             ast.Name("enable_timing", ast.Load())])
+        fn.body.insert(1, ast.copy_location(ast.Assign([ast.Name("cg", ast.Store())], option), fn))
+        for stmt in fn.body:
+            if (isinstance(stmt, ast.Assign) and isinstance(stmt.value, ast.Call)
+                    and plan.qualified(stmt.value.func) == "torch.cuda.Event"):
+                stmt.value = ast.copy_location(ast.Constant(None), stmt.value)
+        plan.note(fn, "adapter", "Use reviewed eager decoding without CUDA graph capture or event timing")
     plan.visit(tree)
     if project is not None:
         check_imports(tree, plan, path, project)
@@ -307,14 +355,16 @@ def local_sources(root, active):
         sys.meta_path.remove(finder)
 
 
-def run_script(path, arguments, device="mps", root=None, *, placement="dynamic", tune_metal=False):
+def run_script(path, arguments, device="mps", root=None, *, placement="dynamic", tune_metal=False,
+               exact_fp32_inputs=False):
     """Execute one trusted entry point with normal script arguments and __file__."""
     from . import enable
     entry = Path(path).resolve(strict=True)
     root = Path(root).resolve(strict=True) if root else entry.parent
     if not entry.is_file() or entry.suffix != ".py" or not entry.is_relative_to(root):
         raise ValueError("Choose a .py entry point inside the project root")
-    with enable(device, root=root, placement=placement, tune_metal=tune_metal) as active:
+    with enable(device, root=root, placement=placement, tune_metal=tune_metal,
+                exact_fp32_inputs=exact_fp32_inputs) as active:
         module = ModuleType("__main__")
         module.__file__ = str(entry)
         module.__loader__ = LocalSource("__main__", entry, active)

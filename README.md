@@ -4,6 +4,21 @@ Run supported CUDA-dependent PyTorch inference scripts on Apple silicon without 
 
 [Getting started](COMPATIBILITY.md) · [Performance report](PERFORMANCE.md) · [Compare alternatives](PERFORMANCE.md#comparison-with-other-projects) · [Model results](REAL_MODELS.md) · [Specialized runners](RUNNERS.md) · [Contributing](CONTRIBUTING.md)
 
+## MetalPort v0.15 on Apple M5
+
+MetalPort ran **21 unchanged entry points** in both placement modes on the M5. Twenty ran without a precision opt-in. Segment Anything required exactly representable prompt coordinates. The pinned mpsify and TorchDevice versions completed 4/21 and 0/21 in this strict suite. Each encountered four missing CuPy imports. These results cover specific scripts and inputs. Arbitrary CUDA extensions and Triton programs still need an adapter.
+
+- **[Custom CUDA and Triton kernels](PERFORMANCE.md#custom-cuda-and-triton-kernels)** — BigVGAN synthesized two seconds of audio in 83.4 ms with the fused Metal activation, 3.19× faster than the portable MPS forward. Both Mamba sizes matched all 48 greedy token IDs from the CPU controls across three prompts.
+- **[Motion and restoration](PERFORMANCE.md#unimatch-and-swin2sr)** — MetalPort source placement stayed within 0.4% of native MPS latency on both UniMatch demos and Swin2SR. The optional [factory placement helper](SPEED.md#local-experiment-with-temporary-tensors) reduced SwinIR latency by 5.4% on a held-out input.
+- **[Detection and segmentation](PERFORMANCE.md#three-more-vision-projects)** — YOLOX and SwinIR ran unchanged. SAM reproduced all three CPU masks pixel for pixel with `--exact-fp32-inputs`.
+- **[Audio, imaging and video](PERFORMANCE.md#four-additional-projects-on-the-m5)** — MelGAN, Zero-DCE and Robust Video Matting ran on v0.14. A checkpoint-loading fix in v0.15 added RetinaFace.
+
+## Earlier comparisons
+
+The [nine-project comparison](PERFORMANCE.md#local-nine-project-comparison) covers the same six demos plus RAFT-Stereo, Restormer and CRAFT. The v0.13 wheel completed eight. Single-device DataParallel support brought that to nine in both placement modes. CRAFT required isolated legacy torchvision components for every runtime. The two modes reproduced every output hash from the original six on MPS. Other runtimes matched some resident network speeds even when their unchanged scripts failed. These are local findings for specific pinned scripts.
+
+In [local optimization tests](PERFORMANCE.md#local-optimization-experiments), a revised Metal kernel reduced median denoising by 6.6% on short clips. All nine comparisons matched the reference latents and RGB frames exactly. One 81-frame run also reproduced the exact MP4. The kernel passed the 720p check and is enabled on the validated M5 configuration. Approximate attention and frame reduction changed visible details.
+
 ## Support and performance on Apple M5
 
 **Six pretrained demos ran unchanged on the M5 GPU.** Both v0.13 placement modes passed PWC-Net, LiteFlowNet, UnFlow, SepConv, HED and nanoGPT with implicit CPU fallback disabled. MetalPort replaces four reviewed CuPy extensions. The [validation report](REAL_MODELS.md) covers the tested inputs, GPU placement and differences from CPU output.

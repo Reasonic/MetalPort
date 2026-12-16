@@ -1,0 +1,695 @@
+{
+  "host": "Apple M5, 10 GPU cores, 32 GB, macOS 26.6.2",
+  "competitors": {
+    "mpsify": "3514a37cbecaf533e663fd4926306c1afc80ebc5",
+    "TorchDevice": "8314b79d78822817e3db2931bdd035d1526296cc"
+  },
+  "model_lock_sha256": "3d63fa68c77039b92063b3f9bb3fc64051cee278f70bb30bdcbb2f359d47f2b7",
+  "runtime_sha256": {
+    "__init__.py": "1ecd4bd44c0db5bb121e80f40afea23eb0a99ac2072ef56730b47079e0143cee",
+    "__main__.py": "e8ac6ca84ed9fb44354efcb8891d174569caf1b753a4440ec60ee446f5fc60c5",
+    "attention.py": "720f63e06d67bf4a1d7824afa883bce3559f04f485c8dec5c7a3a5eb0f692adc",
+    "audit.py": "212078acca0ef4aacb95660b9953297b8878ce6306cac50cea48c42fc16c4ac0",
+    "compat.py": "b29547655fe6a5d597e3c8b4ae17f5959a37dd7b8b86bcc98647a8c51312a593",
+    "cubes.py": "117df81599e97ef3a24057985367d8bc979d72bf6530dae8c0a3c1f627a2fb1c",
+    "cuda_geometry.py": "50d93c9af4311e7a184e05bf9c3536ac0fe25c11595c27c84f097ed230258fde",
+    "deform.py": "7c59ed54aa07d6e3201360134a13c74e99f4bf9120981a280601312bf64e3416",
+    "diffusion.py": "0f65560474c9b273b4479a0e32ad6713bd3d8e6ce35afa4e6a77e5b8376102d7",
+    "directions.py": "5f2485ee3b423e11146f5e15d912825e32ad8f5d4411fa60c01921f67a6df57a",
+    "extensions.py": "0f85a5a6f68156d9fd608f75f1a74c6166a59b94cf371e6bab2fa69c6596d717",
+    "gaussian.py": "1e9b38360c150a8bd394339b3f79bf93f733d1f90cf9eba812fe5213c4284364",
+    "guided.py": "540746ca2b0c7fe14485c7f18f56ad95d5cba533957f43a44f189f74fe2d43c0",
+    "language.py": "1ca8dffa2103f8b436e8a7c06b881ee92ea218b55d0fa4cb1e4ec9cceb1e7afb",
+    "matching.py": "87bfec9f72824477a653012bcc27fa4ddee01ea67735fe8f08b779de68c59160",
+    "metal_candidates.py": "2a394bca98cedf26ad1185dffccf5c68199399991b40e43634fa1d69ce455615",
+    "mlx_ops.py": "971f76944321a6274b29571a2c5312c3aa45454214705a2a2fca12e2840e4e55",
+    "mlx_rotary.py": "4e62b2b1ae779ba41a5cd35f3d748d075407198fcdd121995e3a6a2a20c12532",
+    "motion.py": "0de8be517f98bb3eb84f9fe8f6e7a9e8ab373efd11b30196eed9a0bac858594b",
+    "normalize.py": "18390eac392dcef1efbc79b9a10e4f45e680689f9235535a6b494d40ddec2bc2",
+    "paired.py": "5bc08a441d87e00b2fa740b1008d1bba653501bb3586f1e046acf852f281b072",
+    "placement.py": "bd44ac3e816af78fc55821096c538edd9ea60d90a92e8c1de82c29d5c8528857",
+    "portable.py": "68081bc3b84e76a0684dd678d98490db98f3aaaba082c56daed77fcf871ff437",
+    "precision.py": "aaa41de7e49383155ba97d4a898188056098ea1717e57c2ea284ede225bcf3f2",
+    "recurrent.py": "a00a831b71a45ba3228568d1df19fa7e6bf50aaa5b23b3fd27620be2e4b8da4e",
+    "resident.py": "cd9080ce0be0b4a5430bad19067c41b6334d8367f035d4d5f330b5a5f17bf7c0",
+    "runtime.py": "02e2316a03f1ce31b3756a761cf3a092d09decb42b3fcb461d36a20adf5858e2",
+    "sampling.py": "e7a5be8ed309350816a2186b90962348242c557bb87079ff2ac1a004da5e34ae",
+    "scan.py": "08802a3009abdfcf3ab96f8ba16f5b9cb7a45331d9e743fc67c5a3faecf32494",
+    "sparse.py": "1a845eb8a6ef6e2e41461070adc657ab09a5cc57f896e67ebd680a0a121089d7",
+    "spatial.py": "076435050f6070d5d9d096223eb151b510dadbd3a27e80484e2feaca733e2fb4",
+    "steps.py": "caff2945692d5b7c7c19e767460aba84e90105d0fd8c69d113440ac2a01172f8",
+    "trace.py": "ac38179b3dc0fc9670f105d42991e4a12260d81496e83d457ac5500d2a61812c",
+    "triplane.py": "91bfbaf7da215fa6282161c4aad8cb36abac89ae9ed358b16640cf2e026a62ee",
+    "tuning.py": "963f41a802200f9c2268bcc3e9cfc71ab33163132ecccd57e2bd4157be8db747",
+    "warp.py": "e671697d7c8117fcf56e6a24fcf9178db27d112146958191e652eb440c8193c9"
+  },
+  "conditions": "Weights only. Strict MPS runs disable implicit fallback. Competitor defaults import shim first with fallback unset. Only final SAM enables exact_fp32_inputs.",
+  "cli": {
+    "yolo": {
+      "cpu": {
+        "cpu": {
+          "exit": 0,
+          "wall_s": 1.2277134582400322,
+          "device": "cpu",
+          "version": "2.9.1",
+          "placement": {
+            "Conv2d": 166,
+            "YOLOX": 1
+          },
+          "routes": {},
+          "rss_bytes": 658178048,
+          "elapsed_s": 1.0438743745908141,
+          "fallback": "0",
+          "quality": {
+            "detections": 4,
+            "class_ids": [
+              1,
+              16,
+              7,
+              58
+            ],
+            "max_box_px": 0.0,
+            "max_score_error": 0.0,
+            "frame_changed_values": 0,
+            "raw_sha256": "9a9a212d11e0da84f2d7c2cc22c0836bfefa8a573320dca5b09e99ccd51ca9e0",
+            "frame_sha256": "5350ebc472febc0fb9b8da7a42a8f545ce478715aa9a23767bd444f1b090118a"
+          }
+        }
+      },
+      "initial": {
+        "source": {
+          "exit": 1,
+          "wall_s": 2.4002067502588034,
+          "error": "ValueError: invalid type: 'torch.mps.FloatTensor'"
+        },
+        "dynamic": {
+          "exit": 1,
+          "wall_s": 1.642678958363831,
+          "error": "ValueError: invalid type: 'torch.mps.FloatTensor'"
+        }
+      },
+      "final": {
+        "source": {
+          "exit": 0,
+          "wall_s": 1.7901902506127954,
+          "device": "mps",
+          "version": "2.9.1",
+          "placement": {
+            "profile_or_cpu": 83,
+            "Conv2d": 83,
+            "YOLOX": 1
+          },
+          "routes": {
+            "tensor.cuda": 463,
+            "load": 1,
+            "tensor.type/device": 2
+          },
+          "rss_bytes": 577503232,
+          "elapsed_s": 1.5965455835685134,
+          "fallback": "0",
+          "quality": {
+            "detections": 4,
+            "class_ids": [
+              1,
+              16,
+              7,
+              58
+            ],
+            "max_box_px": 0.00018310546875,
+            "max_score_error": 7.748603820800781e-07,
+            "frame_changed_values": 0,
+            "raw_sha256": "29e2bfef09729fa80070dca9fd94a9e97a571d4b2cb7b616d435171411aeb465",
+            "frame_sha256": "5350ebc472febc0fb9b8da7a42a8f545ce478715aa9a23767bd444f1b090118a"
+          }
+        },
+        "dynamic": {
+          "exit": 0,
+          "wall_s": 1.6490872502326965,
+          "device": "mps",
+          "version": "2.9.1",
+          "placement": {
+            "profile_or_cpu": 83,
+            "Conv2d": 83,
+            "YOLOX": 1
+          },
+          "routes": {
+            "tensor.cuda": 463,
+            "load": 1,
+            "tensor.type/device": 2
+          },
+          "rss_bytes": 572080128,
+          "elapsed_s": 1.454225624911487,
+          "fallback": "0",
+          "quality": {
+            "detections": 4,
+            "class_ids": [
+              1,
+              16,
+              7,
+              58
+            ],
+            "max_box_px": 0.00018310546875,
+            "max_score_error": 7.748603820800781e-07,
+            "frame_changed_values": 0,
+            "raw_sha256": "29e2bfef09729fa80070dca9fd94a9e97a571d4b2cb7b616d435171411aeb465",
+            "frame_sha256": "5350ebc472febc0fb9b8da7a42a8f545ce478715aa9a23767bd444f1b090118a"
+          }
+        }
+      },
+      "other": {
+        "mpsify": {
+          "exit": 1,
+          "wall_s": 1.518431874923408,
+          "error": "ValueError: invalid type: 'torch.mps.FloatTensor'"
+        },
+        "TorchDevice": {
+          "exit": 1,
+          "wall_s": 1.208518374711275,
+          "error": "TypeError: Cannot convert a MPS Tensor to float64 dtype as the MPS framework doesn't support float64. Please use float32 instead."
+        }
+      },
+      "defaults": {
+        "mpsify": {
+          "exit": 1,
+          "wall_s": 1.5480505004525185,
+          "error": "ValueError: invalid type: 'torch.mps.FloatTensor'"
+        },
+        "TorchDevice": {
+          "exit": 1,
+          "wall_s": 1.236814083531499,
+          "error": "TypeError: Cannot convert a MPS Tensor to float64 dtype as the MPS framework doesn't support float64. Please use float32 instead."
+        }
+      }
+    },
+    "sam": {
+      "cpu": {
+        "cpu": {
+          "exit": 0,
+          "wall_s": 3.494517541490495,
+          "device": "cpu",
+          "version": "2.9.1",
+          "placement": {
+            "Conv2d": 3,
+            "Linear": 236,
+            "ImageEncoderViT": 1,
+            "ConvTranspose2d": 8,
+            "MaskDecoder": 4
+          },
+          "routes": {},
+          "rss_bytes": 3943481344,
+          "elapsed_s": 3.3041897090151906,
+          "fallback": "0",
+          "quality": {
+            "count": 3,
+            "iou": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "pixels_changed": 0,
+            "max_score_error": 0.0,
+            "hashes": {
+              "0.png": "732a1f2daa6c47494a9a344076827718b8b6b238eac253a80f83b038d848445f",
+              "1.png": "9fee60a24105fef668f4be7854f5b69e7215c0358675681f6ad3372ad3e206a9",
+              "2.png": "5aa260b9440ad00c192336a3ff8cdef35172d0a6bb179e5b2cac6e12285b8a5f",
+              "metadata.csv": "1451874f7b7bb992c0faf2de060c91c944768231687967b6184ea2007dd76fb2"
+            }
+          }
+        }
+      },
+      "initial": {
+        "source": {
+          "exit": 1,
+          "wall_s": 2.5679697077721357,
+          "error": "TypeError: Cannot convert a MPS Tensor to float64 dtype as the MPS framework doesn't support float64. Please use float32 instead."
+        },
+        "dynamic": {
+          "exit": 1,
+          "wall_s": 2.223503208719194,
+          "error": "TypeError: Cannot convert a MPS Tensor to float64 dtype as the MPS framework doesn't support float64. Please use float32 instead."
+        }
+      },
+      "final": {
+        "source": {
+          "exit": 0,
+          "wall_s": 6.237798540852964,
+          "device": "mps",
+          "version": "2.9.1",
+          "placement": {
+            "Conv2d": 3,
+            "Linear": 236,
+            "ImageEncoderViT": 1,
+            "ConvTranspose2d": 8,
+            "MaskDecoder": 4
+          },
+          "routes": {
+            "load": 1,
+            "device_kwarg": 1,
+            "input/exact_fp32": 4
+          },
+          "rss_bytes": 1219264512,
+          "elapsed_s": 5.978171499446034,
+          "fallback": "0",
+          "quality": {
+            "count": 3,
+            "iou": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "pixels_changed": 0,
+            "max_score_error": 8.881092071533203e-06,
+            "hashes": {
+              "0.png": "732a1f2daa6c47494a9a344076827718b8b6b238eac253a80f83b038d848445f",
+              "1.png": "9fee60a24105fef668f4be7854f5b69e7215c0358675681f6ad3372ad3e206a9",
+              "2.png": "5aa260b9440ad00c192336a3ff8cdef35172d0a6bb179e5b2cac6e12285b8a5f",
+              "metadata.csv": "54d61fb2b0f27f4eaf273b2fd95ab10e4dc2f80e1254b056e84f75bc05aa0084"
+            }
+          }
+        },
+        "dynamic": {
+          "exit": 0,
+          "wall_s": 2.710677874274552,
+          "device": "mps",
+          "version": "2.9.1",
+          "placement": {
+            "Conv2d": 3,
+            "Linear": 236,
+            "ImageEncoderViT": 1,
+            "ConvTranspose2d": 8,
+            "MaskDecoder": 4
+          },
+          "routes": {
+            "load": 1,
+            "device_kwarg": 1,
+            "input/exact_fp32": 4
+          },
+          "rss_bytes": 1219723264,
+          "elapsed_s": 2.485403792001307,
+          "fallback": "0",
+          "quality": {
+            "count": 3,
+            "iou": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "pixels_changed": 0,
+            "max_score_error": 8.881092071533203e-06,
+            "hashes": {
+              "0.png": "732a1f2daa6c47494a9a344076827718b8b6b238eac253a80f83b038d848445f",
+              "1.png": "9fee60a24105fef668f4be7854f5b69e7215c0358675681f6ad3372ad3e206a9",
+              "2.png": "5aa260b9440ad00c192336a3ff8cdef35172d0a6bb179e5b2cac6e12285b8a5f",
+              "metadata.csv": "54d61fb2b0f27f4eaf273b2fd95ab10e4dc2f80e1254b056e84f75bc05aa0084"
+            }
+          }
+        }
+      },
+      "other": {
+        "mpsify": {
+          "exit": 1,
+          "wall_s": 2.173578125424683,
+          "error": "TypeError: Cannot convert a MPS Tensor to float64 dtype as the MPS framework doesn't support float64. Please use float32 instead."
+        },
+        "TorchDevice": {
+          "exit": 1,
+          "wall_s": 2.042186957783997,
+          "error": "TypeError: Cannot convert a MPS Tensor to float64 dtype as the MPS framework doesn't support float64. Please use float32 instead."
+        },
+        "native": {
+          "exit": 1,
+          "wall_s": 2.191427749581635,
+          "error": "TypeError: Cannot convert a MPS Tensor to float64 dtype as the MPS framework doesn't support float64. Please use float32 instead."
+        }
+      },
+      "defaults": {
+        "mpsify": {
+          "exit": 1,
+          "wall_s": 2.2212619995698333,
+          "error": "TypeError: Cannot convert a MPS Tensor to float64 dtype as the MPS framework doesn't support float64. Please use float32 instead."
+        },
+        "TorchDevice": {
+          "exit": 1,
+          "wall_s": 2.0958500830456614,
+          "error": "TypeError: Cannot convert a MPS Tensor to float64 dtype as the MPS framework doesn't support float64. Please use float32 instead."
+        }
+      }
+    },
+    "swin": {
+      "cpu": {
+        "cpu": {
+          "exit": 0,
+          "wall_s": 6.053739707916975,
+          "device": "cpu",
+          "version": "2.9.1",
+          "placement": {
+            "Conv2d": 35,
+            "Linear": 480,
+            "SwinIR": 5
+          },
+          "routes": {},
+          "rss_bytes": 1212481536,
+          "elapsed_s": 5.759630833752453,
+          "fallback": "0",
+          "quality": {
+            "images": {
+              "baby_SwinIR.png": {
+                "sha256": "c0d31e983086827fecb2d0402bd5d7777f1b8e19d84e558b713c4b9b90aa244b",
+                "max_delta": 0,
+                "changed": 0,
+                "channels": 786432,
+                "cpu_psnr_db": null,
+                "gt_psnr_db": 37.40236442664363
+              },
+              "bird_SwinIR.png": {
+                "sha256": "88a9915f80759d5f8950d2e83d9933ed1c0fdccb252b4a453a4a4e92190b36d5",
+                "max_delta": 0,
+                "changed": 0,
+                "channels": 248832,
+                "cpu_psnr_db": null,
+                "gt_psnr_db": 40.59004889018873
+              },
+              "butterfly_SwinIR.png": {
+                "sha256": "0414af2c8c6c9eb782e6b27c152a270b94bd9e7be15cbb0baab840c548baee94",
+                "max_delta": 0,
+                "changed": 0,
+                "channels": 196608,
+                "cpu_psnr_db": null,
+                "gt_psnr_db": 34.13160328918958
+              },
+              "head_SwinIR.png": {
+                "sha256": "a07f7f4bd4dac1ad477a63bf85f0d88ee7ae94fe27fb280c1a18e5e460d6d503",
+                "max_delta": 0,
+                "changed": 0,
+                "channels": 235200,
+                "cpu_psnr_db": null,
+                "gt_psnr_db": 32.324975818939244
+              },
+              "woman_SwinIR.png": {
+                "sha256": "c508cfe6468c31664a3567c40df40fa6ff978b55427d875d9db1ae161356af80",
+                "max_delta": 0,
+                "changed": 0,
+                "channels": 235296,
+                "cpu_psnr_db": null,
+                "gt_psnr_db": 35.28238755212544
+              }
+            },
+            "mean_rgb_psnr_db": 35.946275995417324,
+            "changed": 0,
+            "total": 1702368
+          }
+        }
+      },
+      "initial": {
+        "source": {
+          "exit": 0,
+          "wall_s": 3.4366008741781116,
+          "device": "mps",
+          "version": "2.9.1",
+          "placement": {
+            "Conv2d": 35,
+            "Linear": 480,
+            "SwinIR": 5
+          },
+          "routes": {
+            "device_choice": 1,
+            "load": 1
+          },
+          "rss_bytes": 602963968,
+          "elapsed_s": 3.2022520005702972,
+          "fallback": "0",
+          "quality": {
+            "images": {
+              "baby_SwinIR.png": {
+                "sha256": "136a3c16fc76a1bc71042b12fe4d085677f0d32db46c0e3950fcfddc75b21866",
+                "max_delta": 1,
+                "changed": 21,
+                "channels": 786432,
+                "cpu_psnr_db": 93.86522242805314,
+                "gt_psnr_db": 37.402373439153756
+              },
+              "bird_SwinIR.png": {
+                "sha256": "f287c0993f67ab2c2837c36e94ad89270f5f6690b042ea68725f798759d06b43",
+                "max_delta": 1,
+                "changed": 4,
+                "channels": 248832,
+                "cpu_psnr_db": 96.06926599778072,
+                "gt_psnr_db": 40.59003624252637
+              },
+              "butterfly_SwinIR.png": {
+                "sha256": "2df0350309119ffa132ee957113f50225fa5e273726805c46dcc28c257560624",
+                "max_delta": 1,
+                "changed": 9,
+                "channels": 196608,
+                "cpu_psnr_db": 91.52439036771946,
+                "gt_psnr_db": 34.13156788906584
+              },
+              "head_SwinIR.png": {
+                "sha256": "fd62f6bd8c496bd1d53c44fcb70dc4d55280f0c69ba1313124d2ecf97c470b0c",
+                "max_delta": 1,
+                "changed": 5,
+                "channels": 235200,
+                "cpu_psnr_db": 94.85547673935991,
+                "gt_psnr_db": 32.32496533605273
+              },
+              "woman_SwinIR.png": {
+                "sha256": "2e5c03d1ba281da6eb6a67a170f9b7eb648e548423e18077157f79ebfb07faec",
+                "max_delta": 1,
+                "changed": 4,
+                "channels": 235296,
+                "cpu_psnr_db": 95.82634913831595,
+                "gt_psnr_db": 35.28234611956864
+              }
+            },
+            "mean_rgb_psnr_db": 35.946257805273476,
+            "changed": 43,
+            "total": 1702368
+          }
+        },
+        "dynamic": {
+          "exit": 0,
+          "wall_s": 3.2046565832570195,
+          "device": "mps",
+          "version": "2.9.1",
+          "placement": {
+            "Conv2d": 35,
+            "Linear": 480,
+            "SwinIR": 5
+          },
+          "routes": {
+            "torch.device": 2,
+            "device_choice": 1,
+            "load": 1
+          },
+          "rss_bytes": 586055680,
+          "elapsed_s": 2.9828359158709645,
+          "fallback": "0",
+          "quality": {
+            "images": {
+              "baby_SwinIR.png": {
+                "sha256": "136a3c16fc76a1bc71042b12fe4d085677f0d32db46c0e3950fcfddc75b21866",
+                "max_delta": 1,
+                "changed": 21,
+                "channels": 786432,
+                "cpu_psnr_db": 93.86522242805314,
+                "gt_psnr_db": 37.402373439153756
+              },
+              "bird_SwinIR.png": {
+                "sha256": "f287c0993f67ab2c2837c36e94ad89270f5f6690b042ea68725f798759d06b43",
+                "max_delta": 1,
+                "changed": 4,
+                "channels": 248832,
+                "cpu_psnr_db": 96.06926599778072,
+                "gt_psnr_db": 40.59003624252637
+              },
+              "butterfly_SwinIR.png": {
+                "sha256": "2df0350309119ffa132ee957113f50225fa5e273726805c46dcc28c257560624",
+                "max_delta": 1,
+                "changed": 9,
+                "channels": 196608,
+                "cpu_psnr_db": 91.52439036771946,
+                "gt_psnr_db": 34.13156788906584
+              },
+              "head_SwinIR.png": {
+                "sha256": "fd62f6bd8c496bd1d53c44fcb70dc4d55280f0c69ba1313124d2ecf97c470b0c",
+                "max_delta": 1,
+                "changed": 5,
+                "channels": 235200,
+                "cpu_psnr_db": 94.85547673935991,
+                "gt_psnr_db": 32.32496533605273
+              },
+              "woman_SwinIR.png": {
+                "sha256": "2e5c03d1ba281da6eb6a67a170f9b7eb648e548423e18077157f79ebfb07faec",
+                "max_delta": 1,
+                "changed": 4,
+                "channels": 235296,
+                "cpu_psnr_db": 95.82634913831595,
+                "gt_psnr_db": 35.28234611956864
+              }
+            },
+            "mean_rgb_psnr_db": 35.946257805273476,
+            "changed": 43,
+            "total": 1702368
+          }
+        }
+      },
+      "final": {
+        "source": {
+          "exit": 0,
+          "wall_s": 3.2039587097242475,
+          "device": "mps",
+          "version": "2.9.1",
+          "placement": {
+            "Conv2d": 35,
+            "Linear": 480,
+            "SwinIR": 5
+          },
+          "routes": {
+            "device_choice": 1,
+            "load": 1
+          },
+          "rss_bytes": 597557248,
+          "elapsed_s": 2.9772451668977737,
+          "fallback": "0",
+          "quality": {
+            "images": {
+              "baby_SwinIR.png": {
+                "sha256": "136a3c16fc76a1bc71042b12fe4d085677f0d32db46c0e3950fcfddc75b21866",
+                "max_delta": 1,
+                "changed": 21,
+                "channels": 786432,
+                "cpu_psnr_db": 93.86522242805314,
+                "gt_psnr_db": 37.402373439153756
+              },
+              "bird_SwinIR.png": {
+                "sha256": "f287c0993f67ab2c2837c36e94ad89270f5f6690b042ea68725f798759d06b43",
+                "max_delta": 1,
+                "changed": 4,
+                "channels": 248832,
+                "cpu_psnr_db": 96.06926599778072,
+                "gt_psnr_db": 40.59003624252637
+              },
+              "butterfly_SwinIR.png": {
+                "sha256": "2df0350309119ffa132ee957113f50225fa5e273726805c46dcc28c257560624",
+                "max_delta": 1,
+                "changed": 9,
+                "channels": 196608,
+                "cpu_psnr_db": 91.52439036771946,
+                "gt_psnr_db": 34.13156788906584
+              },
+              "head_SwinIR.png": {
+                "sha256": "fd62f6bd8c496bd1d53c44fcb70dc4d55280f0c69ba1313124d2ecf97c470b0c",
+                "max_delta": 1,
+                "changed": 5,
+                "channels": 235200,
+                "cpu_psnr_db": 94.85547673935991,
+                "gt_psnr_db": 32.32496533605273
+              },
+              "woman_SwinIR.png": {
+                "sha256": "2e5c03d1ba281da6eb6a67a170f9b7eb648e548423e18077157f79ebfb07faec",
+                "max_delta": 1,
+                "changed": 4,
+                "channels": 235296,
+                "cpu_psnr_db": 95.82634913831595,
+                "gt_psnr_db": 35.28234611956864
+              }
+            },
+            "mean_rgb_psnr_db": 35.946257805273476,
+            "changed": 43,
+            "total": 1702368
+          }
+        },
+        "dynamic": {
+          "exit": 0,
+          "wall_s": 3.191955292597413,
+          "device": "mps",
+          "version": "2.9.1",
+          "placement": {
+            "Conv2d": 35,
+            "Linear": 480,
+            "SwinIR": 5
+          },
+          "routes": {
+            "torch.device": 2,
+            "device_choice": 1,
+            "load": 1
+          },
+          "rss_bytes": 588660736,
+          "elapsed_s": 2.9686289597302675,
+          "fallback": "0",
+          "quality": {
+            "images": {
+              "baby_SwinIR.png": {
+                "sha256": "136a3c16fc76a1bc71042b12fe4d085677f0d32db46c0e3950fcfddc75b21866",
+                "max_delta": 1,
+                "changed": 21,
+                "channels": 786432,
+                "cpu_psnr_db": 93.86522242805314,
+                "gt_psnr_db": 37.402373439153756
+              },
+              "bird_SwinIR.png": {
+                "sha256": "f287c0993f67ab2c2837c36e94ad89270f5f6690b042ea68725f798759d06b43",
+                "max_delta": 1,
+                "changed": 4,
+                "channels": 248832,
+                "cpu_psnr_db": 96.06926599778072,
+                "gt_psnr_db": 40.59003624252637
+              },
+              "butterfly_SwinIR.png": {
+                "sha256": "2df0350309119ffa132ee957113f50225fa5e273726805c46dcc28c257560624",
+                "max_delta": 1,
+                "changed": 9,
+                "channels": 196608,
+                "cpu_psnr_db": 91.52439036771946,
+                "gt_psnr_db": 34.13156788906584
+              },
+              "head_SwinIR.png": {
+                "sha256": "fd62f6bd8c496bd1d53c44fcb70dc4d55280f0c69ba1313124d2ecf97c470b0c",
+                "max_delta": 1,
+                "changed": 5,
+                "channels": 235200,
+                "cpu_psnr_db": 94.85547673935991,
+                "gt_psnr_db": 32.32496533605273
+              },
+              "woman_SwinIR.png": {
+                "sha256": "2e5c03d1ba281da6eb6a67a170f9b7eb648e548423e18077157f79ebfb07faec",
+                "max_delta": 1,
+                "changed": 4,
+                "channels": 235296,
+                "cpu_psnr_db": 95.82634913831595,
+                "gt_psnr_db": 35.28234611956864
+              }
+            },
+            "mean_rgb_psnr_db": 35.946257805273476,
+            "changed": 43,
+            "total": 1702368
+          }
+        }
+      },
+      "other": {
+        "mpsify": {
+          "exit": 1,
+          "wall_s": 0.5378869585692883,
+          "error": "torch.jit.frontend.NotSupportedError: Compiled functions can't take variable number of arguments or use keyword-only arguments with defaults:"
+        },
+        "TorchDevice": {
+          "exit": 1,
+          "wall_s": 0.5470572495833039,
+          "error": "TypeError: module, class, method, function, traceback, frame, or code object was expected, got builtin_function_or_method"
+        }
+      },
+      "defaults": {
+        "mpsify": {
+          "exit": 1,
+          "wall_s": 0.6220207922160625,
+          "error": "torch.jit.frontend.NotSupportedError: Compiled functions can't take variable number of arguments or use keyword-only arguments with defaults:"
+        },
+        "TorchDevice": {
+          "exit": 1,
+          "wall_s": 0.6705307923257351,
+          "error": "TypeError: module, class, method, function, traceback, frame, or code object was expected, got builtin_function_or_method"
+        }
+      }
+    }
+  }
+}

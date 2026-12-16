@@ -1,0 +1,947 @@
+{
+  "shape": [
+    320,
+    192,
+    17
+  ],
+  "runs": {
+    "reference": [
+      {
+        "config": {
+          "rows": 512,
+          "heads": 1,
+          "packed": false,
+          "fence_interval": 1
+        },
+        "records": [
+          {
+            "seed": 108,
+            "prompt": "A small sailboat with a vivid orange sail glides across a blue alpine lake, wind fills the sail, a narrow trail of ripples follows the boat, misty mountains in the distance, realistic wide shot, natural light, steady camera",
+            "request": 0,
+            "encode": 7.2348299995064735,
+            "load_model": 5.8788897497579455,
+            "stored_extra_qkv_bytes": 0,
+            "infer": 1.4714195001870394,
+            "latent_sha": "5ad09d76db72ddf8b53df0f387f4c680596ba9f0f38eaa6612f26598db6ab550",
+            "load_decoder": 0.025107083842158318,
+            "decode": 0.13503141701221466,
+            "seconds": 14.74621441680938,
+            "hits": {
+              "prompt": false,
+              "model": false,
+              "decoder": false
+            },
+            "mlx_peak": 3025065988,
+            "mlx_live": 2807748406,
+            "driver": 4130897920,
+            "rss": 12034588672,
+            "sha": "a8c10be474632e20c59b72aacaf01a045054e794d77bbef288295fd838326b19"
+          },
+          {
+            "seed": 108,
+            "prompt": "A small sailboat with a vivid orange sail glides across a blue alpine lake, wind fills the sail, a narrow trail of ripples follows the boat, misty mountains in the distance, realistic wide shot, natural light, steady camera",
+            "request": 1,
+            "infer": 1.258657082915306,
+            "latent_sha": "5ad09d76db72ddf8b53df0f387f4c680596ba9f0f38eaa6612f26598db6ab550",
+            "decode": 0.13229716662317514,
+            "seconds": 1.3916128752753139,
+            "hits": {
+              "prompt": true,
+              "model": true,
+              "decoder": true
+            },
+            "mlx_peak": 3025065988,
+            "mlx_live": 2807748406,
+            "driver": 4132995072,
+            "rss": 12034588672,
+            "sha": "a8c10be474632e20c59b72aacaf01a045054e794d77bbef288295fd838326b19"
+          },
+          {
+            "seed": 209,
+            "prompt": "Macro shot of a honeybee crawling over a sunflower, fine pollen grains on the petals, natural light, slow camera drift",
+            "request": 2,
+            "encode": 7.643881582655013,
+            "infer": 1.2925003748387098,
+            "latent_sha": "25b254a45bb2267cb855f8cbaae9dfb4170c0ce5b0a8d95522e22d4dc40838b7",
+            "decode": 0.13275354262441397,
+            "seconds": 9.07010995876044,
+            "hits": {
+              "prompt": false,
+              "model": true,
+              "decoder": true
+            },
+            "mlx_peak": 3025065988,
+            "mlx_live": 2807748406,
+            "driver": 4128833536,
+            "rss": 13964640256,
+            "sha": "ce946e23cbd9a510297033bb48cbf58426a79b7d59ef3c9402d85f1534020569"
+          },
+          {
+            "seed": 882,
+            "prompt": "A cyclist in a green jacket rides beside a white picket fence, steady lateral tracking shot in morning sunlight",
+            "request": 3,
+            "encode": 1.813169457949698,
+            "infer": 1.2730129165574908,
+            "latent_sha": "4f4f6fb58144c36ca6136752b20ea4a638f0bb2d97688ceef5edddfa6cbaac11",
+            "decode": 0.1322070825845003,
+            "seconds": 3.2193028330802917,
+            "hits": {
+              "prompt": false,
+              "model": true,
+              "decoder": true
+            },
+            "mlx_peak": 3025065988,
+            "mlx_live": 2807748406,
+            "driver": 4130963456,
+            "rss": 13978697728,
+            "sha": "ef82441502d72e3d04634bfa32c87cfe3ddce70d5dbfe7397588a35030d97f81"
+          }
+        ]
+      },
+      {
+        "config": {
+          "rows": 512,
+          "heads": 1,
+          "packed": false,
+          "fence_interval": 1
+        },
+        "records": [
+          {
+            "seed": 108,
+            "prompt": "A small sailboat with a vivid orange sail glides across a blue alpine lake, wind fills the sail, a narrow trail of ripples follows the boat, misty mountains in the distance, realistic wide shot, natural light, steady camera",
+            "request": 0,
+            "encode": 1.9441415425390005,
+            "load_model": 1.205461292527616,
+            "stored_extra_qkv_bytes": 0,
+            "infer": 1.4154371246695518,
+            "latent_sha": "5ad09d76db72ddf8b53df0f387f4c680596ba9f0f38eaa6612f26598db6ab550",
+            "load_decoder": 0.027941125445067883,
+            "decode": 0.13348795752972364,
+            "seconds": 4.72711587511003,
+            "hits": {
+              "prompt": false,
+              "model": false,
+              "decoder": false
+            },
+            "mlx_peak": 3025065988,
+            "mlx_live": 2807748406,
+            "driver": 4130897920,
+            "rss": 10947411968,
+            "sha": "a8c10be474632e20c59b72aacaf01a045054e794d77bbef288295fd838326b19"
+          },
+          {
+            "seed": 108,
+            "prompt": "A small sailboat with a vivid orange sail glides across a blue alpine lake, wind fills the sail, a narrow trail of ripples follows the boat, misty mountains in the distance, realistic wide shot, natural light, steady camera",
+            "request": 1,
+            "infer": 1.2627566661685705,
+            "latent_sha": "5ad09d76db72ddf8b53df0f387f4c680596ba9f0f38eaa6612f26598db6ab550",
+            "decode": 0.13197574950754642,
+            "seconds": 1.3958766674622893,
+            "hits": {
+              "prompt": true,
+              "model": true,
+              "decoder": true
+            },
+            "mlx_peak": 3025065988,
+            "mlx_live": 2807748406,
+            "driver": 4130897920,
+            "rss": 10947411968,
+            "sha": "a8c10be474632e20c59b72aacaf01a045054e794d77bbef288295fd838326b19"
+          },
+          {
+            "seed": 209,
+            "prompt": "Macro shot of a honeybee crawling over a sunflower, fine pollen grains on the petals, natural light, slow camera drift",
+            "request": 2,
+            "encode": 3.246284207329154,
+            "infer": 1.2854245826601982,
+            "latent_sha": "25b254a45bb2267cb855f8cbaae9dfb4170c0ce5b0a8d95522e22d4dc40838b7",
+            "decode": 0.1322797080501914,
+            "seconds": 4.664970084093511,
+            "hits": {
+              "prompt": false,
+              "model": true,
+              "decoder": true
+            },
+            "mlx_peak": 3025065988,
+            "mlx_live": 2807748406,
+            "driver": 4130930688,
+            "rss": 12925698048,
+            "sha": "ce946e23cbd9a510297033bb48cbf58426a79b7d59ef3c9402d85f1534020569"
+          },
+          {
+            "seed": 882,
+            "prompt": "A cyclist in a green jacket rides beside a white picket fence, steady lateral tracking shot in morning sunlight",
+            "request": 3,
+            "encode": 1.8055529166013002,
+            "infer": 1.2736271247267723,
+            "latent_sha": "4f4f6fb58144c36ca6136752b20ea4a638f0bb2d97688ceef5edddfa6cbaac11",
+            "decode": 0.13278804160654545,
+            "seconds": 3.21304062474519,
+            "hits": {
+              "prompt": false,
+              "model": true,
+              "decoder": true
+            },
+            "mlx_peak": 3025065988,
+            "mlx_live": 2807748406,
+            "driver": 4133060608,
+            "rss": 12925698048,
+            "sha": "ef82441502d72e3d04634bfa32c87cfe3ddce70d5dbfe7397588a35030d97f81"
+          }
+        ]
+      },
+      {
+        "config": {
+          "rows": 512,
+          "heads": 1,
+          "packed": false,
+          "fence_interval": 1
+        },
+        "records": [
+          {
+            "seed": 108,
+            "prompt": "A small sailboat with a vivid orange sail glides across a blue alpine lake, wind fills the sail, a narrow trail of ripples follows the boat, misty mountains in the distance, realistic wide shot, natural light, steady camera",
+            "request": 0,
+            "encode": 1.9479883331805468,
+            "load_model": 1.1715380419045687,
+            "stored_extra_qkv_bytes": 0,
+            "infer": 1.4838772499933839,
+            "latent_sha": "5ad09d76db72ddf8b53df0f387f4c680596ba9f0f38eaa6612f26598db6ab550",
+            "load_decoder": 0.027200874872505665,
+            "decode": 0.13343670777976513,
+            "seconds": 4.765476291999221,
+            "hits": {
+              "prompt": false,
+              "model": false,
+              "decoder": false
+            },
+            "mlx_peak": 3025065988,
+            "mlx_live": 2807748406,
+            "driver": 4130897920,
+            "rss": 11575083008,
+            "sha": "a8c10be474632e20c59b72aacaf01a045054e794d77bbef288295fd838326b19"
+          },
+          {
+            "seed": 108,
+            "prompt": "A small sailboat with a vivid orange sail glides across a blue alpine lake, wind fills the sail, a narrow trail of ripples follows the boat, misty mountains in the distance, realistic wide shot, natural light, steady camera",
+            "request": 1,
+            "infer": 1.2631798330694437,
+            "latent_sha": "5ad09d76db72ddf8b53df0f387f4c680596ba9f0f38eaa6612f26598db6ab550",
+            "decode": 0.13193837460130453,
+            "seconds": 1.396082917228341,
+            "hits": {
+              "prompt": true,
+              "model": true,
+              "decoder": true
+            },
+            "mlx_peak": 3025065988,
+            "mlx_live": 2807748406,
+            "driver": 4130897920,
+            "rss": 11575083008,
+            "sha": "a8c10be474632e20c59b72aacaf01a045054e794d77bbef288295fd838326b19"
+          },
+          {
+            "seed": 209,
+            "prompt": "Macro shot of a honeybee crawling over a sunflower, fine pollen grains on the petals, natural light, slow camera drift",
+            "request": 2,
+            "encode": 1.9307625005021691,
+            "infer": 1.2748682079836726,
+            "latent_sha": "25b254a45bb2267cb855f8cbaae9dfb4170c0ce5b0a8d95522e22d4dc40838b7",
+            "decode": 0.13198908232152462,
+            "seconds": 3.3388630831614137,
+            "hits": {
+              "prompt": false,
+              "model": true,
+              "decoder": true
+            },
+            "mlx_peak": 3025065988,
+            "mlx_live": 2807748406,
+            "driver": 4130930688,
+            "rss": 11854839808,
+            "sha": "ce946e23cbd9a510297033bb48cbf58426a79b7d59ef3c9402d85f1534020569"
+          },
+          {
+            "seed": 882,
+            "prompt": "A cyclist in a green jacket rides beside a white picket fence, steady lateral tracking shot in morning sunlight",
+            "request": 3,
+            "encode": 1.818077958188951,
+            "infer": 1.2724939165636897,
+            "latent_sha": "4f4f6fb58144c36ca6136752b20ea4a638f0bb2d97688ceef5edddfa6cbaac11",
+            "decode": 0.1324523752555251,
+            "seconds": 3.223784332163632,
+            "hits": {
+              "prompt": false,
+              "model": true,
+              "decoder": true
+            },
+            "mlx_peak": 3025065988,
+            "mlx_live": 2807748406,
+            "driver": 4130963456,
+            "rss": 11854839808,
+            "sha": "ef82441502d72e3d04634bfa32c87cfe3ddce70d5dbfe7397588a35030d97f81"
+          }
+        ]
+      }
+    ],
+    "packed": [
+      {
+        "config": {
+          "rows": 512,
+          "heads": 1,
+          "packed": true,
+          "fence_interval": 1
+        },
+        "records": [
+          {
+            "seed": 108,
+            "prompt": "A small sailboat with a vivid orange sail glides across a blue alpine lake, wind fills the sail, a narrow trail of ripples follows the boat, misty mountains in the distance, realistic wide shot, natural light, steady camera",
+            "request": 0,
+            "encode": 1.915752874687314,
+            "load_model": 2.4200128335505724,
+            "stored_extra_qkv_bytes": 424949760,
+            "infer": 1.3869892908260226,
+            "latent_sha": "5ad09d76db72ddf8b53df0f387f4c680596ba9f0f38eaa6612f26598db6ab550",
+            "load_decoder": 0.02979650069028139,
+            "decode": 0.13340658321976662,
+            "seconds": 5.887063708156347,
+            "hits": {
+              "prompt": false,
+              "model": false,
+              "decoder": false
+            },
+            "mlx_peak": 3450015748,
+            "mlx_live": 3232698166,
+            "driver": 4557930496,
+            "rss": 10794188800,
+            "sha": "a8c10be474632e20c59b72aacaf01a045054e794d77bbef288295fd838326b19"
+          },
+          {
+            "seed": 108,
+            "prompt": "A small sailboat with a vivid orange sail glides across a blue alpine lake, wind fills the sail, a narrow trail of ripples follows the boat, misty mountains in the distance, realistic wide shot, natural light, steady camera",
+            "request": 1,
+            "infer": 1.2602423327043653,
+            "latent_sha": "5ad09d76db72ddf8b53df0f387f4c680596ba9f0f38eaa6612f26598db6ab550",
+            "decode": 0.13322262465953827,
+            "seconds": 1.3943700827658176,
+            "hits": {
+              "prompt": true,
+              "model": true,
+              "decoder": true
+            },
+            "mlx_peak": 3450015748,
+            "mlx_live": 3232698166,
+            "driver": 4557930496,
+            "rss": 10794188800,
+            "sha": "a8c10be474632e20c59b72aacaf01a045054e794d77bbef288295fd838326b19"
+          },
+          {
+            "seed": 209,
+            "prompt": "Macro shot of a honeybee crawling over a sunflower, fine pollen grains on the petals, natural light, slow camera drift",
+            "request": 2,
+            "encode": 5.682442041113973,
+            "infer": 1.4112632917240262,
+            "latent_sha": "25b254a45bb2267cb855f8cbaae9dfb4170c0ce5b0a8d95522e22d4dc40838b7",
+            "decode": 0.13209895882755518,
+            "seconds": 7.227279042825103,
+            "hits": {
+              "prompt": false,
+              "model": true,
+              "decoder": true
+            },
+            "mlx_peak": 3450015748,
+            "mlx_live": 3232698166,
+            "driver": 4557963264,
+            "rss": 13435928576,
+            "sha": "ce946e23cbd9a510297033bb48cbf58426a79b7d59ef3c9402d85f1534020569"
+          },
+          {
+            "seed": 882,
+            "prompt": "A cyclist in a green jacket rides beside a white picket fence, steady lateral tracking shot in morning sunlight",
+            "request": 3,
+            "encode": 1.8583320006728172,
+            "infer": 1.2839691247791052,
+            "latent_sha": "4f4f6fb58144c36ca6136752b20ea4a638f0bb2d97688ceef5edddfa6cbaac11",
+            "decode": 0.1323542920872569,
+            "seconds": 3.2754568327218294,
+            "hits": {
+              "prompt": false,
+              "model": true,
+              "decoder": true
+            },
+            "mlx_peak": 3450015748,
+            "mlx_live": 3232698166,
+            "driver": 4555898880,
+            "rss": 13675741184,
+            "sha": "ef82441502d72e3d04634bfa32c87cfe3ddce70d5dbfe7397588a35030d97f81"
+          }
+        ]
+      },
+      {
+        "config": {
+          "rows": 512,
+          "heads": 1,
+          "packed": true,
+          "fence_interval": 1
+        },
+        "records": [
+          {
+            "seed": 108,
+            "prompt": "A small sailboat with a vivid orange sail glides across a blue alpine lake, wind fills the sail, a narrow trail of ripples follows the boat, misty mountains in the distance, realistic wide shot, natural light, steady camera",
+            "request": 0,
+            "encode": 1.8998144157230854,
+            "load_model": 1.4317004578188062,
+            "stored_extra_qkv_bytes": 424949760,
+            "infer": 1.4636944998055696,
+            "latent_sha": "5ad09d76db72ddf8b53df0f387f4c680596ba9f0f38eaa6612f26598db6ab550",
+            "load_decoder": 0.026018916629254818,
+            "decode": 0.13269274961203337,
+            "seconds": 4.95456475019455,
+            "hits": {
+              "prompt": false,
+              "model": false,
+              "decoder": false
+            },
+            "mlx_peak": 3450015748,
+            "mlx_live": 3232698166,
+            "driver": 4557930496,
+            "rss": 11809947648,
+            "sha": "a8c10be474632e20c59b72aacaf01a045054e794d77bbef288295fd838326b19"
+          },
+          {
+            "seed": 108,
+            "prompt": "A small sailboat with a vivid orange sail glides across a blue alpine lake, wind fills the sail, a narrow trail of ripples follows the boat, misty mountains in the distance, realistic wide shot, natural light, steady camera",
+            "request": 1,
+            "infer": 1.2475758334621787,
+            "latent_sha": "5ad09d76db72ddf8b53df0f387f4c680596ba9f0f38eaa6612f26598db6ab550",
+            "decode": 0.13184058386832476,
+            "seconds": 1.3807509178295732,
+            "hits": {
+              "prompt": true,
+              "model": true,
+              "decoder": true
+            },
+            "mlx_peak": 3450015748,
+            "mlx_live": 3232698166,
+            "driver": 4557930496,
+            "rss": 11809947648,
+            "sha": "a8c10be474632e20c59b72aacaf01a045054e794d77bbef288295fd838326b19"
+          },
+          {
+            "seed": 209,
+            "prompt": "Macro shot of a honeybee crawling over a sunflower, fine pollen grains on the petals, natural light, slow camera drift",
+            "request": 2,
+            "encode": 1.8380252923816442,
+            "infer": 1.2726836251094937,
+            "latent_sha": "25b254a45bb2267cb855f8cbaae9dfb4170c0ce5b0a8d95522e22d4dc40838b7",
+            "decode": 0.13209854252636433,
+            "seconds": 3.243638541549444,
+            "hits": {
+              "prompt": false,
+              "model": true,
+              "decoder": true
+            },
+            "mlx_peak": 3450015748,
+            "mlx_live": 3232698166,
+            "driver": 4557963264,
+            "rss": 12306530304,
+            "sha": "ce946e23cbd9a510297033bb48cbf58426a79b7d59ef3c9402d85f1534020569"
+          },
+          {
+            "seed": 882,
+            "prompt": "A cyclist in a green jacket rides beside a white picket fence, steady lateral tracking shot in morning sunlight",
+            "request": 3,
+            "encode": 1.7999261673539877,
+            "infer": 1.2744919173419476,
+            "latent_sha": "4f4f6fb58144c36ca6136752b20ea4a638f0bb2d97688ceef5edddfa6cbaac11",
+            "decode": 0.13222929183393717,
+            "seconds": 3.207601916976273,
+            "hits": {
+              "prompt": false,
+              "model": true,
+              "decoder": true
+            },
+            "mlx_peak": 3450015748,
+            "mlx_live": 3232698166,
+            "driver": 4557996032,
+            "rss": 12306530304,
+            "sha": "ef82441502d72e3d04634bfa32c87cfe3ddce70d5dbfe7397588a35030d97f81"
+          }
+        ]
+      },
+      {
+        "config": {
+          "rows": 512,
+          "heads": 1,
+          "packed": true,
+          "fence_interval": 1
+        },
+        "records": [
+          {
+            "seed": 108,
+            "prompt": "A small sailboat with a vivid orange sail glides across a blue alpine lake, wind fills the sail, a narrow trail of ripples follows the boat, misty mountains in the distance, realistic wide shot, natural light, steady camera",
+            "request": 0,
+            "encode": 1.9800691660493612,
+            "load_model": 0.8725044997408986,
+            "stored_extra_qkv_bytes": 424949760,
+            "infer": 1.433368000201881,
+            "latent_sha": "5ad09d76db72ddf8b53df0f387f4c680596ba9f0f38eaa6612f26598db6ab550",
+            "load_decoder": 0.029488250613212585,
+            "decode": 0.1330890003591776,
+            "seconds": 4.4492712914943695,
+            "hits": {
+              "prompt": false,
+              "model": false,
+              "decoder": false
+            },
+            "mlx_peak": 3450015748,
+            "mlx_live": 3232698166,
+            "driver": 4557930496,
+            "rss": 11444060160,
+            "sha": "a8c10be474632e20c59b72aacaf01a045054e794d77bbef288295fd838326b19"
+          },
+          {
+            "seed": 108,
+            "prompt": "A small sailboat with a vivid orange sail glides across a blue alpine lake, wind fills the sail, a narrow trail of ripples follows the boat, misty mountains in the distance, realistic wide shot, natural light, steady camera",
+            "request": 1,
+            "infer": 1.2572459587827325,
+            "latent_sha": "5ad09d76db72ddf8b53df0f387f4c680596ba9f0f38eaa6612f26598db6ab550",
+            "decode": 0.13230929151177406,
+            "seconds": 1.390942458063364,
+            "hits": {
+              "prompt": true,
+              "model": true,
+              "decoder": true
+            },
+            "mlx_peak": 3450015748,
+            "mlx_live": 3232698166,
+            "driver": 4557930496,
+            "rss": 11444060160,
+            "sha": "a8c10be474632e20c59b72aacaf01a045054e794d77bbef288295fd838326b19"
+          },
+          {
+            "seed": 209,
+            "prompt": "Macro shot of a honeybee crawling over a sunflower, fine pollen grains on the petals, natural light, slow camera drift",
+            "request": 2,
+            "encode": 2.785455417819321,
+            "infer": 1.3047462906688452,
+            "latent_sha": "25b254a45bb2267cb855f8cbaae9dfb4170c0ce5b0a8d95522e22d4dc40838b7",
+            "decode": 0.13233641535043716,
+            "seconds": 4.223504833877087,
+            "hits": {
+              "prompt": false,
+              "model": true,
+              "decoder": true
+            },
+            "mlx_peak": 3450015748,
+            "mlx_live": 3232698166,
+            "driver": 4557963264,
+            "rss": 12703989760,
+            "sha": "ce946e23cbd9a510297033bb48cbf58426a79b7d59ef3c9402d85f1534020569"
+          },
+          {
+            "seed": 882,
+            "prompt": "A cyclist in a green jacket rides beside a white picket fence, steady lateral tracking shot in morning sunlight",
+            "request": 3,
+            "encode": 1.8276333743706346,
+            "infer": 1.2884080838412046,
+            "latent_sha": "4f4f6fb58144c36ca6136752b20ea4a638f0bb2d97688ceef5edddfa6cbaac11",
+            "decode": 0.13235916569828987,
+            "seconds": 3.249149000272155,
+            "hits": {
+              "prompt": false,
+              "model": true,
+              "decoder": true
+            },
+            "mlx_peak": 3450015748,
+            "mlx_live": 3232698166,
+            "driver": 4557996032,
+            "rss": 12703989760,
+            "sha": "ef82441502d72e3d04634bfa32c87cfe3ddce70d5dbfe7397588a35030d97f81"
+          }
+        ]
+      }
+    ],
+    "delay": [
+      {
+        "config": {
+          "rows": 512,
+          "heads": 1,
+          "packed": true,
+          "fence_interval": 2
+        },
+        "records": [
+          {
+            "seed": 108,
+            "prompt": "A small sailboat with a vivid orange sail glides across a blue alpine lake, wind fills the sail, a narrow trail of ripples follows the boat, misty mountains in the distance, realistic wide shot, natural light, steady camera",
+            "request": 0,
+            "encode": 1.8981525832787156,
+            "load_model": 2.5095815425738692,
+            "stored_extra_qkv_bytes": 424949760,
+            "infer": 1.377419332973659,
+            "latent_sha": "5ad09d76db72ddf8b53df0f387f4c680596ba9f0f38eaa6612f26598db6ab550",
+            "load_decoder": 0.031595999374985695,
+            "decode": 0.13388520758599043,
+            "seconds": 5.951440708711743,
+            "hits": {
+              "prompt": false,
+              "model": false,
+              "decoder": false
+            },
+            "mlx_peak": 3450015748,
+            "mlx_live": 3232698166,
+            "driver": 4555833344,
+            "rss": 10481827840,
+            "sha": "a8c10be474632e20c59b72aacaf01a045054e794d77bbef288295fd838326b19"
+          },
+          {
+            "seed": 108,
+            "prompt": "A small sailboat with a vivid orange sail glides across a blue alpine lake, wind fills the sail, a narrow trail of ripples follows the boat, misty mountains in the distance, realistic wide shot, natural light, steady camera",
+            "request": 1,
+            "infer": 1.2228884575888515,
+            "latent_sha": "5ad09d76db72ddf8b53df0f387f4c680596ba9f0f38eaa6612f26598db6ab550",
+            "decode": 0.13224674947559834,
+            "seconds": 1.35585012473166,
+            "hits": {
+              "prompt": true,
+              "model": true,
+              "decoder": true
+            },
+            "mlx_peak": 3450015748,
+            "mlx_live": 3232698166,
+            "driver": 4555833344,
+            "rss": 10481827840,
+            "sha": "a8c10be474632e20c59b72aacaf01a045054e794d77bbef288295fd838326b19"
+          },
+          {
+            "seed": 209,
+            "prompt": "Macro shot of a honeybee crawling over a sunflower, fine pollen grains on the petals, natural light, slow camera drift",
+            "request": 2,
+            "encode": 3.0990814585238695,
+            "infer": 1.3891227087005973,
+            "latent_sha": "25b254a45bb2267cb855f8cbaae9dfb4170c0ce5b0a8d95522e22d4dc40838b7",
+            "decode": 0.13263866677880287,
+            "seconds": 4.621660416945815,
+            "hits": {
+              "prompt": false,
+              "model": true,
+              "decoder": true
+            },
+            "mlx_peak": 3450015748,
+            "mlx_live": 3232698166,
+            "driver": 4557963264,
+            "rss": 12452446208,
+            "sha": "ce946e23cbd9a510297033bb48cbf58426a79b7d59ef3c9402d85f1534020569"
+          },
+          {
+            "seed": 882,
+            "prompt": "A cyclist in a green jacket rides beside a white picket fence, steady lateral tracking shot in morning sunlight",
+            "request": 3,
+            "encode": 1.8821707079187036,
+            "infer": 1.2265165410935879,
+            "latent_sha": "4f4f6fb58144c36ca6136752b20ea4a638f0bb2d97688ceef5edddfa6cbaac11",
+            "decode": 0.13215454202145338,
+            "seconds": 3.241661083884537,
+            "hits": {
+              "prompt": false,
+              "model": true,
+              "decoder": true
+            },
+            "mlx_peak": 3450015748,
+            "mlx_live": 3232698166,
+            "driver": 4557996032,
+            "rss": 12756418560,
+            "sha": "ef82441502d72e3d04634bfa32c87cfe3ddce70d5dbfe7397588a35030d97f81"
+          }
+        ]
+      },
+      {
+        "config": {
+          "rows": 512,
+          "heads": 1,
+          "packed": true,
+          "fence_interval": 2
+        },
+        "records": [
+          {
+            "seed": 108,
+            "prompt": "A small sailboat with a vivid orange sail glides across a blue alpine lake, wind fills the sail, a narrow trail of ripples follows the boat, misty mountains in the distance, realistic wide shot, natural light, steady camera",
+            "request": 0,
+            "encode": 1.9328007502481341,
+            "load_model": 1.6090406253933907,
+            "stored_extra_qkv_bytes": 424949760,
+            "infer": 1.3443752089515328,
+            "latent_sha": "5ad09d76db72ddf8b53df0f387f4c680596ba9f0f38eaa6612f26598db6ab550",
+            "load_decoder": 0.032341958954930305,
+            "decode": 0.13280962500721216,
+            "seconds": 5.052160416729748,
+            "hits": {
+              "prompt": false,
+              "model": false,
+              "decoder": false
+            },
+            "mlx_peak": 3450015748,
+            "mlx_live": 3232698166,
+            "driver": 4555833344,
+            "rss": 11347132416,
+            "sha": "a8c10be474632e20c59b72aacaf01a045054e794d77bbef288295fd838326b19"
+          },
+          {
+            "seed": 108,
+            "prompt": "A small sailboat with a vivid orange sail glides across a blue alpine lake, wind fills the sail, a narrow trail of ripples follows the boat, misty mountains in the distance, realistic wide shot, natural light, steady camera",
+            "request": 1,
+            "infer": 1.2322333324700594,
+            "latent_sha": "5ad09d76db72ddf8b53df0f387f4c680596ba9f0f38eaa6612f26598db6ab550",
+            "decode": 0.13192233350127935,
+            "seconds": 1.365178874693811,
+            "hits": {
+              "prompt": true,
+              "model": true,
+              "decoder": true
+            },
+            "mlx_peak": 3450015748,
+            "mlx_live": 3232698166,
+            "driver": 4555833344,
+            "rss": 11347132416,
+            "sha": "a8c10be474632e20c59b72aacaf01a045054e794d77bbef288295fd838326b19"
+          },
+          {
+            "seed": 209,
+            "prompt": "Macro shot of a honeybee crawling over a sunflower, fine pollen grains on the petals, natural light, slow camera drift",
+            "request": 2,
+            "encode": 1.8993319999426603,
+            "infer": 1.246585457585752,
+            "latent_sha": "25b254a45bb2267cb855f8cbaae9dfb4170c0ce5b0a8d95522e22d4dc40838b7",
+            "decode": 0.1322938334196806,
+            "seconds": 3.27902908436954,
+            "hits": {
+              "prompt": false,
+              "model": true,
+              "decoder": true
+            },
+            "mlx_peak": 3450015748,
+            "mlx_live": 3232698166,
+            "driver": 4555866112,
+            "rss": 11927011328,
+            "sha": "ce946e23cbd9a510297033bb48cbf58426a79b7d59ef3c9402d85f1534020569"
+          },
+          {
+            "seed": 882,
+            "prompt": "A cyclist in a green jacket rides beside a white picket fence, steady lateral tracking shot in morning sunlight",
+            "request": 3,
+            "encode": 1.8133398331701756,
+            "infer": 1.249956707470119,
+            "latent_sha": "4f4f6fb58144c36ca6136752b20ea4a638f0bb2d97688ceef5edddfa6cbaac11",
+            "decode": 0.13214991707354784,
+            "seconds": 3.1963711669668555,
+            "hits": {
+              "prompt": false,
+              "model": true,
+              "decoder": true
+            },
+            "mlx_peak": 3450015748,
+            "mlx_live": 3232698166,
+            "driver": 4557996032,
+            "rss": 12088508416,
+            "sha": "ef82441502d72e3d04634bfa32c87cfe3ddce70d5dbfe7397588a35030d97f81"
+          }
+        ]
+      },
+      {
+        "config": {
+          "rows": 512,
+          "heads": 1,
+          "packed": true,
+          "fence_interval": 2
+        },
+        "records": [
+          {
+            "seed": 108,
+            "prompt": "A small sailboat with a vivid orange sail glides across a blue alpine lake, wind fills the sail, a narrow trail of ripples follows the boat, misty mountains in the distance, realistic wide shot, natural light, steady camera",
+            "request": 0,
+            "encode": 1.882719125598669,
+            "load_model": 1.4868732495233417,
+            "stored_extra_qkv_bytes": 424949760,
+            "infer": 1.3907931661233306,
+            "latent_sha": "5ad09d76db72ddf8b53df0f387f4c680596ba9f0f38eaa6612f26598db6ab550",
+            "load_decoder": 0.03105116542428732,
+            "decode": 0.13326633255928755,
+            "seconds": 4.925525291822851,
+            "hits": {
+              "prompt": false,
+              "model": false,
+              "decoder": false
+            },
+            "mlx_peak": 3450015748,
+            "mlx_live": 3232698166,
+            "driver": 4555833344,
+            "rss": 11422793728,
+            "sha": "a8c10be474632e20c59b72aacaf01a045054e794d77bbef288295fd838326b19"
+          },
+          {
+            "seed": 108,
+            "prompt": "A small sailboat with a vivid orange sail glides across a blue alpine lake, wind fills the sail, a narrow trail of ripples follows the boat, misty mountains in the distance, realistic wide shot, natural light, steady camera",
+            "request": 1,
+            "infer": 1.2081214170902967,
+            "latent_sha": "5ad09d76db72ddf8b53df0f387f4c680596ba9f0f38eaa6612f26598db6ab550",
+            "decode": 0.13204420823603868,
+            "seconds": 1.3406838327646255,
+            "hits": {
+              "prompt": true,
+              "model": true,
+              "decoder": true
+            },
+            "mlx_peak": 3450015748,
+            "mlx_live": 3232698166,
+            "driver": 4555833344,
+            "rss": 11422793728,
+            "sha": "a8c10be474632e20c59b72aacaf01a045054e794d77bbef288295fd838326b19"
+          },
+          {
+            "seed": 209,
+            "prompt": "Macro shot of a honeybee crawling over a sunflower, fine pollen grains on the petals, natural light, slow camera drift",
+            "request": 2,
+            "encode": 1.9421926252543926,
+            "infer": 1.229732290841639,
+            "latent_sha": "25b254a45bb2267cb855f8cbaae9dfb4170c0ce5b0a8d95522e22d4dc40838b7",
+            "decode": 0.13226983230561018,
+            "seconds": 3.305061833001673,
+            "hits": {
+              "prompt": false,
+              "model": true,
+              "decoder": true
+            },
+            "mlx_peak": 3450015748,
+            "mlx_live": 3232698166,
+            "driver": 4555866112,
+            "rss": 11687723008,
+            "sha": "ce946e23cbd9a510297033bb48cbf58426a79b7d59ef3c9402d85f1534020569"
+          },
+          {
+            "seed": 882,
+            "prompt": "A cyclist in a green jacket rides beside a white picket fence, steady lateral tracking shot in morning sunlight",
+            "request": 3,
+            "encode": 1.7966547086834908,
+            "infer": 1.2345839999616146,
+            "latent_sha": "4f4f6fb58144c36ca6136752b20ea4a638f0bb2d97688ceef5edddfa6cbaac11",
+            "decode": 0.13256837520748377,
+            "seconds": 3.1645642081275582,
+            "hits": {
+              "prompt": false,
+              "model": true,
+              "decoder": true
+            },
+            "mlx_peak": 3450015748,
+            "mlx_live": 3232698166,
+            "driver": 4553801728,
+            "rss": 11885379584,
+            "sha": "ef82441502d72e3d04634bfa32c87cfe3ddce70d5dbfe7397588a35030d97f81"
+          }
+        ]
+      }
+    ]
+  },
+  "checks": {
+    "reference": [
+      {
+        "same_pixels": true,
+        "same_latent": true,
+        "max_abs": 0.0,
+        "temporal_mae": 0.0,
+        "median_s": 4.765476291999221,
+        "median_denoise_s": 1.4714195001870394
+      },
+      {
+        "same_pixels": true,
+        "same_latent": true,
+        "max_abs": 0.0,
+        "temporal_mae": 0.0,
+        "median_s": 1.3958766674622893,
+        "median_denoise_s": 1.2627566661685705
+      },
+      {
+        "same_pixels": true,
+        "same_latent": true,
+        "max_abs": 0.0,
+        "temporal_mae": 0.0,
+        "median_s": 4.664970084093511,
+        "median_denoise_s": 1.2854245826601982
+      },
+      {
+        "same_pixels": true,
+        "same_latent": true,
+        "max_abs": 0.0,
+        "temporal_mae": 0.0,
+        "median_s": 3.2193028330802917,
+        "median_denoise_s": 1.2730129165574908
+      }
+    ],
+    "packed": [
+      {
+        "same_pixels": true,
+        "same_latent": true,
+        "max_abs": 0.0,
+        "temporal_mae": 0.0,
+        "median_s": 4.95456475019455,
+        "median_denoise_s": 1.433368000201881
+      },
+      {
+        "same_pixels": true,
+        "same_latent": true,
+        "max_abs": 0.0,
+        "temporal_mae": 0.0,
+        "median_s": 1.390942458063364,
+        "median_denoise_s": 1.2572459587827325
+      },
+      {
+        "same_pixels": true,
+        "same_latent": true,
+        "max_abs": 0.0,
+        "temporal_mae": 0.0,
+        "median_s": 4.223504833877087,
+        "median_denoise_s": 1.3047462906688452
+      },
+      {
+        "same_pixels": true,
+        "same_latent": true,
+        "max_abs": 0.0,
+        "temporal_mae": 0.0,
+        "median_s": 3.249149000272155,
+        "median_denoise_s": 1.2839691247791052
+      }
+    ],
+    "delay": [
+      {
+        "same_pixels": true,
+        "same_latent": true,
+        "max_abs": 0.0,
+        "temporal_mae": 0.0,
+        "median_s": 5.052160416729748,
+        "median_denoise_s": 1.377419332973659
+      },
+      {
+        "same_pixels": true,
+        "same_latent": true,
+        "max_abs": 0.0,
+        "temporal_mae": 0.0,
+        "median_s": 1.35585012473166,
+        "median_denoise_s": 1.2228884575888515
+      },
+      {
+        "same_pixels": true,
+        "same_latent": true,
+        "max_abs": 0.0,
+        "temporal_mae": 0.0,
+        "median_s": 3.305061833001673,
+        "median_denoise_s": 1.246585457585752
+      },
+      {
+        "same_pixels": true,
+        "same_latent": true,
+        "max_abs": 0.0,
+        "temporal_mae": 0.0,
+        "median_s": 3.1963711669668555,
+        "median_denoise_s": 1.2345839999616146
+      }
+    ]
+  }
+}

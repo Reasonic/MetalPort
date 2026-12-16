@@ -8,7 +8,9 @@ ROUTES = {
     "mmcv.ops": ("metalport.deform", {"modulated_deform_conv2d", "ModulatedDeformConv2d"}),
     "flash_attn": ("metalport.attention", {"flash_attn_func", "flash_attn_qkvpacked_func"}),
     "flash_attn.flash_attn_interface": ("metalport.attention", {"flash_attn_func", "flash_attn_qkvpacked_func"}),
-    "mamba_ssm.ops.selective_scan_interface": ("metalport.scan", {"selective_scan_fn", "selective_scan_ref"}),
+    "mamba_ssm.ops.selective_scan_interface": ("metalport.scan", {"selective_scan_fn", "selective_scan_ref", "mamba_inner_fn"}),
+    "mamba_ssm.ops.triton.layernorm": ("metalport.ssm", {"RMSNorm", "layer_norm_fn", "rms_norm_fn"}),
+    "mamba_ssm.ops.triton.selective_state_update": ("metalport.ssm", {"selective_state_update"}),
 }
 REVIEW = {
     "diff_gaussian_rasterization": "Review metalport.gaussian.rasterize, camera, SH and gradient semantics",

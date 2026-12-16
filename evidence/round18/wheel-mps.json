@@ -1,0 +1,195 @@
+{
+  "wheel_sha256": "36eb6db5a71cfad18ccd82d21775c89de6a881d71e0a002a6963e00682b5a718",
+  "cli_sha256": "1fbd2e8a6b1abe786f77ecb3c209b80444a817e1e56cc1aefcb95aa794db5c6a",
+  "tests_passed": 140,
+  "runtime_files": {
+    "__init__.py": "1ecd4bd44c0db5bb121e80f40afea23eb0a99ac2072ef56730b47079e0143cee",
+    "__main__.py": "e8ac6ca84ed9fb44354efcb8891d174569caf1b753a4440ec60ee446f5fc60c5",
+    "aliasfree.metal": "2ed3bb646e6a214ec8e058fad8c5cfdfa6cfb3cc21a9fa8b24c4f084a3783eff",
+    "aliasfree.py": "b15d5383b340f8d7ff86e5eb385d264e0c7f43d41ba27531c958d9f977329c73",
+    "attention.py": "720f63e06d67bf4a1d7824afa883bce3559f04f485c8dec5c7a3a5eb0f692adc",
+    "audit.py": "a65e2382979f801218945ab3f8652c129fde23eed3b032aeaa69b237513562a9",
+    "compat.py": "05cb6ed6b373d2e04b377923ceeff541e64fd40a737308382b85e4f16c7d335b",
+    "cubes.metal": "0bcac40d2c1c13e7523ac3ce927968c4c31b5821af35e8b9f4e2e78629f82db5",
+    "cubes.py": "117df81599e97ef3a24057985367d8bc979d72bf6530dae8c0a3c1f627a2fb1c",
+    "cuda_geometry.py": "50d93c9af4311e7a184e05bf9c3536ac0fe25c11595c27c84f097ed230258fde",
+    "deform.py": "7c59ed54aa07d6e3201360134a13c74e99f4bf9120981a280601312bf64e3416",
+    "diffusion.metal": "883ac66e2d84f381aa8e71d948104c21f9a394458aca3d7b33a373294ac99b8a",
+    "diffusion.py": "0f65560474c9b273b4479a0e32ad6713bd3d8e6ce35afa4e6a77e5b8376102d7",
+    "directions.metal": "bc7205145da4268c2c32ef158d458926818a12a73dee6b1e8f034869a1f71dc2",
+    "directions.py": "5f2485ee3b423e11146f5e15d912825e32ad8f5d4411fa60c01921f67a6df57a",
+    "extensions.py": "00a86743ee9c0295ee03debc7eb609d221959b646a48501fa18c8babe164aa75",
+    "factories.py": "47d787aaf9b7ea840b5a9444ff526beaaaebe905d9ccd7ae4856a0e831a94230",
+    "gaussian.metal": "1ca075b58b700ec50a29ea5deaa3f13c2eb0f96a2f92b1c32a1ceb8af1d4c48c",
+    "gaussian.py": "1e9b38360c150a8bd394339b3f79bf93f733d1f90cf9eba812fe5213c4284364",
+    "geometry.cu": "4c441ddf3a79beebaa7c0f7cbd5bf6b111eb38cb9d9ca5b71daadfed8f226e86",
+    "guided.metal": "25ed70e83a790bddd98015a06cc207c31195d671101feff918a07a2e7b044641",
+    "guided.py": "540746ca2b0c7fe14485c7f18f56ad95d5cba533957f43a44f189f74fe2d43c0",
+    "language.py": "1ca8dffa2103f8b436e8a7c06b881ee92ea218b55d0fa4cb1e4ec9cceb1e7afb",
+    "matching.metal": "28513e83f97aeee9de9afeb3768718dbe7e96fb549392564691e7c0bcb6e0d8d",
+    "matching.py": "87bfec9f72824477a653012bcc27fa4ddee01ea67735fe8f08b779de68c59160",
+    "metal_candidates.py": "2a394bca98cedf26ad1185dffccf5c68199399991b40e43634fa1d69ce455615",
+    "mlx_ops.py": "971f76944321a6274b29571a2c5312c3aa45454214705a2a2fca12e2840e4e55",
+    "mlx_rotary.py": "4e62b2b1ae779ba41a5cd35f3d748d075407198fcdd121995e3a6a2a20c12532",
+    "motion.metal": "b1a62fbcc93361951fa916c78cb949a610b4f802d22c9aeb36260c11ad4c58cd",
+    "motion.py": "0de8be517f98bb3eb84f9fe8f6e7a9e8ab373efd11b30196eed9a0bac858594b",
+    "normalize.metal": "2c91afa9209604699ef7c3589699fa715ea903e39bf7e785704c8352c1facc21",
+    "normalize.py": "18390eac392dcef1efbc79b9a10e4f45e680689f9235535a6b494d40ddec2bc2",
+    "paired.py": "5bc08a441d87e00b2fa740b1008d1bba653501bb3586f1e046acf852f281b072",
+    "placement.py": "8d40716a900889ef68d8dd6de21f477364912842e109a25a469c9703ca912f3b",
+    "portable.py": "68081bc3b84e76a0684dd678d98490db98f3aaaba082c56daed77fcf871ff437",
+    "precision.py": "aaa41de7e49383155ba97d4a898188056098ea1717e57c2ea284ede225bcf3f2",
+    "recurrent.metal": "c61112cc4a1c58caf86167fd8422985b6ac18df4e372107fb4aaa419c5467c87",
+    "recurrent.py": "a00a831b71a45ba3228568d1df19fa7e6bf50aaa5b23b3fd27620be2e4b8da4e",
+    "resident.py": "cd9080ce0be0b4a5430bad19067c41b6334d8367f035d4d5f330b5a5f17bf7c0",
+    "runtime.py": "0d56a1c2e2dbdb06a18f6e7e136f0073ad65408f07fedf41378b6a767692eb31",
+    "sampling.py": "e7a5be8ed309350816a2186b90962348242c557bb87079ff2ac1a004da5e34ae",
+    "scan.metal": "d2a6e10f2b82b9df6c067dac086d7e7cea0276fe11cf0f26780393a36657e0e2",
+    "scan.py": "7c38931b2580ee72864aeeba6621bba518569c596b99d65927609c5c20199777",
+    "sparse.metal": "f7dd5630f0c7d1e7850ab00766dd9a48a17a28e7f685e922be8d7368922df8fe",
+    "sparse.py": "1a845eb8a6ef6e2e41461070adc657ab09a5cc57f896e67ebd680a0a121089d7",
+    "spatial.metal": "44e2ba796a157697c9f874b9e2267604d776a1ac5cf6ba61353ac2d2b49c04d5",
+    "spatial.py": "076435050f6070d5d9d096223eb151b510dadbd3a27e80484e2feaca733e2fb4",
+    "ssm.py": "dbfab313ea460ba3d72251f264601507c72652e085ac677aac7adc707e381636",
+    "steps.py": "caff2945692d5b7c7c19e767460aba84e90105d0fd8c69d113440ac2a01172f8",
+    "trace.py": "ac38179b3dc0fc9670f105d42991e4a12260d81496e83d457ac5500d2a61812c",
+    "triplane.metal": "5143ee84d20ffd9731fd0e5316dad0135be87106fe31df942732abccb3c8aec8",
+    "triplane.py": "91bfbaf7da215fa6282161c4aad8cb36abac89ae9ed358b16640cf2e026a62ee",
+    "tuning.py": "963f41a802200f9c2268bcc3e9cfc71ab33163132ecccd57e2bd4157be8db747",
+    "warp.py": "e671697d7c8117fcf56e6a24fcf9178db27d112146958191e652eb440c8193c9"
+  },
+  "trials": {
+    "BigVGAN/source": {
+      "device": "mps",
+      "torch": "2.9.1",
+      "placement": {
+        "Conv1d": 148,
+        "ConvTranspose1d": 8,
+        "Activation1d": 146,
+        "BigVGAN": 2
+      },
+      "routes": {
+        "device_choice": 1,
+        "cuda_seed": 1,
+        "torch.device": 1,
+        "load": 1,
+        "alias_free/metal": 146
+      },
+      "fallback": "0",
+      "output_sha256": {
+        "speech0_generated_e2e.wav": "9da76d29a1a41965dca10930a1add6689ce75e3aaf2e2b6c1f4d62051a513d6c",
+        "speech1_generated_e2e.wav": "a4cf5f72318c409d5a291c226b2046bccc487408f87196fdad6a17ec12749e3b"
+      }
+    },
+    "BigVGAN/dynamic": {
+      "device": "mps",
+      "torch": "2.9.1",
+      "placement": {
+        "Conv1d": 148,
+        "ConvTranspose1d": 8,
+        "Activation1d": 146,
+        "BigVGAN": 2
+      },
+      "routes": {
+        "device_choice": 1,
+        "cuda_seed": 1,
+        "torch.device": 1,
+        "load": 1,
+        "alias_free/metal": 146
+      },
+      "fallback": "0",
+      "output_sha256": {
+        "speech0_generated_e2e.wav": "9da76d29a1a41965dca10930a1add6689ce75e3aaf2e2b6c1f4d62051a513d6c",
+        "speech1_generated_e2e.wav": "a4cf5f72318c409d5a291c226b2046bccc487408f87196fdad6a17ec12749e3b"
+      }
+    },
+    "Mamba-130M/source": {
+      "device": "mps",
+      "torch": "2.9.1",
+      "placement": {
+        "Conv1d": 96,
+        "Linear": 2240,
+        "MambaLMHeadModel": 32
+      },
+      "routes": {
+        "device_kwarg": 269,
+        "load": 1,
+        "cuda_graph/eager": 4,
+        "rms_norm/torch": 800,
+        "gated_scan/metal": 96,
+        "state_update/metal": 672,
+        "synchronize": 2
+      },
+      "fallback": "0",
+      "output_sha256": {
+        "logits.npy": "3a3efdad2daab55884736fe35f0c9d9c2da3ec2746a1807ecb3461e498163389"
+      }
+    },
+    "Mamba-130M/dynamic": {
+      "device": "mps",
+      "torch": "2.9.1",
+      "placement": {
+        "Conv1d": 96,
+        "Linear": 2240,
+        "MambaLMHeadModel": 32
+      },
+      "routes": {
+        "device_kwarg": 269,
+        "load": 1,
+        "cuda_graph/eager": 4,
+        "rms_norm/torch": 800,
+        "gated_scan/metal": 96,
+        "state_update/metal": 672,
+        "synchronize": 2
+      },
+      "fallback": "0",
+      "output_sha256": {
+        "logits.npy": "3a3efdad2daab55884736fe35f0c9d9c2da3ec2746a1807ecb3461e498163389"
+      }
+    },
+    "Mamba-370M/source": {
+      "device": "mps",
+      "torch": "2.9.1",
+      "placement": {
+        "Conv1d": 192,
+        "Linear": 4448,
+        "MambaLMHeadModel": 32
+      },
+      "routes": {
+        "device_kwarg": 533,
+        "load": 1,
+        "cuda_graph/eager": 4,
+        "rms_norm/torch": 1568,
+        "gated_scan/metal": 192,
+        "state_update/metal": 1344,
+        "synchronize": 2
+      },
+      "fallback": "0",
+      "output_sha256": {
+        "logits.npy": "b147358e3584a9cee989de70dddb7f6da91a6baeec666a14b38fcc713d48942d"
+      }
+    },
+    "Mamba-370M/dynamic": {
+      "device": "mps",
+      "torch": "2.9.1",
+      "placement": {
+        "Conv1d": 192,
+        "Linear": 4448,
+        "MambaLMHeadModel": 32
+      },
+      "routes": {
+        "device_kwarg": 533,
+        "load": 1,
+        "cuda_graph/eager": 4,
+        "rms_norm/torch": 1568,
+        "gated_scan/metal": 192,
+        "state_update/metal": 1344,
+        "synchronize": 2
+      },
+      "fallback": "0",
+      "output_sha256": {
+        "logits.npy": "b147358e3584a9cee989de70dddb7f6da91a6baeec666a14b38fcc713d48942d"
+      }
+    }
+  }
+}

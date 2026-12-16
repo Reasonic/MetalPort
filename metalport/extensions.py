@@ -37,3 +37,25 @@ def extension(source):
         return _KERNELS.get(fingerprint(source))
     except (tokenize.TokenError, SyntaxError):
         return None  # Let the ordinary parser report malformed source.
+
+
+# Pin both the Python build recipe and the native code. A reused extension
+# name or a loader with a different kernel must never select this adapter.
+_FIR_FILES = {
+    "anti_alias_activation_cuda.cu": "e3fa60fbf80fd95cad6f05dd605c85393b6539d6684502a56b64c348c655de7d",
+    "anti_alias_activation.cpp": "222ce6cd687fdc1d541a4bedbf5f3578f321bc2649996b2747ebc60ddd2e1d8e",
+    "type_shim.h": "3e32f2fec72b2b6749389acd64c336b2932a3764b686634c696af8151df0e38c",
+    "compat.h": "39e530d6d9cf5eda60c25b899cf0ba87c70cdca3424de7cb1716adad8f212388",
+}
+
+
+def filtered_activation_loader(path, source):
+    if "cpp_extension.load" not in source:
+        return False
+    try:
+        if fingerprint(source) != "bb34791934a979eb9df6861df9a970cb2a08fabdb362dea2428b6a9d7f7f62e7":
+            return False
+        return all(sha256((path.parent / fn).read_bytes()).hexdigest() == digest
+                   for fn, digest in _FIR_FILES.items())
+    except (OSError, tokenize.TokenError, SyntaxError):
+        return False
