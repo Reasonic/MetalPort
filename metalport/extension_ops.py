@@ -105,6 +105,11 @@ def load(name, sources, *args, **kwargs):
     if not any(str(p).endswith(".cu") for p in paths):
         return original(name, sources, *args, **kwargs)
     from ._compiler_state import enabled
+    def local_source(path,text):
+        if enabled() and '#' in text:
+            from .compiler.headers import expand
+            return expand(path,text)
+        return text
     safe_options = not args and not kwargs.keys()-{"verbose","extra_cflags","extra_cuda_cflags"}
     if safe_options and 3 <= len(paths) <= 9:
         from .cuda_binding import require
@@ -118,7 +123,7 @@ def load(name, sources, *args, **kwargs):
             require(path.is_file() and path.stat().st_size <= 16384)
             data = path.read_bytes()
             require(len(data) <= 16384 and data.isascii())
-            return data.decode("ascii")
+            return local_source(path,data.decode("ascii"))
         return _binding(read_unit(cpp[0]), [read_unit(p) for p in cuda],None,kwargs,multi=True)
     if safe_options and len(paths)==2:
         if [Path(p).suffix for p in paths]==[".cu",".cpp"]:
@@ -131,7 +136,7 @@ def load(name, sources, *args, **kwargs):
             return _resolve(key)
         if (Path(paths[0]).suffix==".cpp" and Path(paths[1]).suffix==".cu"
                 and all(len(data)<=16384 and (data.isascii() or enabled()) for data in units)):
-            return _binding(units[0].decode(),units[1].decode(),None,kwargs)
+            return _binding(local_source(paths[0],units[0].decode()),local_source(paths[1],units[1].decode()),None,kwargs)
     raise Unsupported("Unrecognized CUDA extension sources or build options")
 
 

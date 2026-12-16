@@ -80,6 +80,31 @@ class ndarray:
     def __len__(self):
         return len(_tensor(self))
 
+    def __dlpack_device__(self):
+        if not enabled() or _device().type!='mps':
+            raise Unsupported('DLPack requires a Metal compiler session')
+        return _tensor(self).__dlpack_device__()
+
+    def __dlpack__(self,stream=None,*,max_version=None,dl_device=None,copy=None):
+        device=self.__dlpack_device__()
+        if (stream is not None or dl_device is not None and dl_device!=device
+                or copy is not None and type(copy) is not bool):
+            raise Unsupported('Cannot transfer external streams or change devices')
+        value=_tensor(self)
+        if copy:
+            value=value.clone(memory_format=torch.contiguous_format)
+        # PyTorch 2.9 MPS storage with a nonzero offset is unsafe to export.
+        if (value.storage_offset() or not value.is_contiguous() or value.numel()==0
+                or value.is_neg() or value.is_conj() or value.requires_grad):
+            raise Unsupported('Export a dense base array or make an explicit copy')
+        from .compiler.queues import session
+        session().current_queue().synchronize()
+        record('cupy/dlpack_export')
+        return value.__dlpack__()
+
+    def toDlpack(self):
+        return self.__dlpack__()
+
     def __array__(self,*args,**kwargs):
         raise Unsupported("Use asnumpy for an explicit device-to-host copy")
 
@@ -180,6 +205,16 @@ def asarray(a,dtype=None,order=None,*,copy=None):
     result=torch.from_numpy(host.copy(order='C')).to(device=_device(),dtype=target)
     record("cupy/from_host")
     return ndarray(result)
+
+
+def from_dlpack(array, *, device=None, copy=None):
+    """Keep the producer storage and its offset alive on the same MPS device."""
+    if (not enabled() or _device().type!='mps' or type(array) not in (torch.Tensor,ndarray)
+            or device is not None and (type(device) is not int or device!=0)):
+        raise Unsupported('Expected a resident tensor or local array on Metal device 0')
+    result=asarray(array,copy=copy)
+    record('cupy/dlpack_import')
+    return result
 
 
 def array(a,dtype=None,copy=True,order='C'):

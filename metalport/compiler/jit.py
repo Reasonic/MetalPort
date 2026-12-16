@@ -6,6 +6,7 @@ import inspect
 import json
 from pathlib import Path
 import subprocess
+import textwrap
 
 from .ir import require
 from .session import TritonKernel
@@ -52,6 +53,16 @@ def compile_triton(path,name,*,command):
             'Provide a local Triton compiler argv')
     text=Path(path).read_text()
     defs=_definitions(text)
+    if '.' in name:
+        owner,_,name=name.partition('.')
+        classes=[n for n in ast.parse(text).body if isinstance(n,ast.ClassDef) and n.name==owner]
+        require(len(classes)==1 and name not in defs,'Missing or ambiguous kernel class')
+        methods=[n for n in classes[0].body if isinstance(n,ast.FunctionDef) and n.name==name]
+        require(len(methods)==1 and [ast.unparse(d) for d in methods[0].decorator_list]
+                ==['staticmethod','triton.jit'],'Expected a static Triton JIT method')
+        method=methods[0]
+        method.decorator_list=method.decorator_list[1:]
+        defs[name]=method
     require(name in defs,'Missing JIT definition')
     fn=defs[name]
     require(not any((fn.args.kwonlyargs,fn.args.posonlyargs,fn.args.defaults,fn.args.vararg,fn.args.kwarg)),
@@ -62,7 +73,7 @@ def compile_triton(path,name,*,command):
     # module initializers. The worker gets no tensor data or project directory.
     lines=text.splitlines(keepends=True)
     prefix='import triton\nimport triton.language as tl\n'
-    source=prefix+'\n'.join(''.join(lines[n.decorator_list[-1].lineno-1:n.end_lineno]) for n in defs.values())
+    source=prefix+'\n'.join(textwrap.dedent(''.join(lines[n.decorator_list[-1].lineno-1:n.end_lineno])) for n in defs.values())
     command=tuple(command)
 
     class JIT:
@@ -71,6 +82,13 @@ def compile_triton(path,name,*,command):
                 compiled,shape,_=self.prepare(grid,args,options)
                 return compiled[shape](*args,**options)
             return launch
+
+        def geometry(self,grid,args,options):
+            from .launch import geometry
+            if callable(grid):
+                params={k:v for k,v in options.items() if k not in ('num_warps','num_stages','enable_fp_fusion')}
+                return geometry(grid(dict(sig.bind(*args,**params).arguments)))
+            return geometry(grid)
 
         def prepare(self,grid,args,options):
             import torch
@@ -89,7 +107,7 @@ def compile_triton(path,name,*,command):
                     constants[key]=value
                     kinds.append('constexpr')
                 elif type(value) is torch.Tensor:
-                    types={torch.float32:'*fp32',torch.float16:'*fp16',torch.bfloat16:'*bf16',torch.int32:'*i32'}
+                    types={torch.float32:'*fp32',torch.float16:'*fp16',torch.bfloat16:'*bf16',torch.int32:'*i32',torch.int64:'*i64'}
                     require(value.is_mps and value.dtype in types)
                     kinds.append(types[value.dtype])
                 else:

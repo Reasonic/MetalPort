@@ -37,6 +37,17 @@ __device__ __forceinline__ int atomicExch(int *p,int v){return __atomic_exchange
 __device__ __forceinline__ int atomicMax(int *p,int v){return __atomic_fetch_max(p,v,__ATOMIC_RELAXED);}
 __device__ __forceinline__ int atomicMin(int *p,int v){return __atomic_fetch_min(p,v,__ATOMIC_RELAXED);}
 typedef unsigned int uint32_t;
+__device__ __forceinline__ int atomicAnd(int *p,int v){return __atomic_fetch_and(p,v,__ATOMIC_RELAXED);}
+__device__ __forceinline__ int atomicOr(int *p,int v){return __atomic_fetch_or(p,v,__ATOMIC_RELAXED);}
+__device__ __forceinline__ int atomicXor(int *p,int v){return __atomic_fetch_xor(p,v,__ATOMIC_RELAXED);}
+extern "C" __device__ unsigned __activemask();
+extern "C" __device__ unsigned __ballot_sync(unsigned,int);
+extern "C" __device__ int __all_sync(unsigned,int);
+extern "C" __device__ int __any_sync(unsigned,int);
+__device__ __forceinline__ int __popc(unsigned v){return __builtin_popcount(v);}
+__device__ __forceinline__ int __ffs(int v){return __builtin_ffs(v);}
+__device__ __forceinline__ int __clz(int v){return v?__builtin_clz(v):32;}
+__device__ __forceinline__ unsigned __brev(unsigned v){return __builtin_bitreverse32(v);}
 #define warpSize 32
 #define MP_SHFL(mode, type, suffix) \
 extern "C" __device__ type mp_shuffle_##mode##_##suffix(unsigned,type,int,int); \

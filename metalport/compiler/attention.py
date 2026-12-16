@@ -1,5 +1,6 @@
 """Lower pure scalar Torch FX graphs into a split-K Metal attention kernel."""
-from functools import partial
+from functools import partial, lru_cache
+from dataclasses import replace
 import math
 import operator as op
 
@@ -37,6 +38,8 @@ def _value(arg,env):
 def _expression(node,args):
     f=node.target
     (a,ta),*rest=args
+    if ta=='int' and not rest and f in (op.neg,op.abs,torch.abs):
+        return (f'int(0u-uint({a}))' if f==op.neg else f'int(abs({a}))'),'int'
     if f in _UNARY and not rest and ta!='bool':
         return f'{_UNARY[f]}(float({a}))','float'
     if f==op.invert and not rest and ta=='bool':
@@ -52,7 +55,9 @@ def _expression(node,args):
         return f'{a} {_BINARY[f]} {b}','bool'
     require('bool' not in (ta,tb))
     if f==op.mod and ta==tb=='int' and type(node.args[1]) is int and node.args[1]>0:
-        return f'(({a}%{b})+{b})%{b}','int'
+        return f'((({a})%{b})+{b})%{b}','int'
+    if f==op.floordiv and ta==tb=='int' and type(node.args[1]) is int and node.args[1]>0:
+        return f'(({a})/{b}-int((({a})%{b})<0))','int'
     require(f in _BINARY, 'Unsupported score operation')
     if f in (op.eq,op.ne,op.lt,op.gt,op.le,op.ge):
         return f'{a} {_BINARY[f]} {b}','bool'
@@ -83,7 +88,10 @@ def _emit(fn,mask,code,bindings):
             env[node]=getattr(module,node.target)
         elif node.op=='call_method' and node.target=='__getitem__':
             from .masks import capture
-            env[node]=capture(node,env,bindings)
+            text,dtype=capture(node,env,bindings)
+            temp='v'+str(len(code))
+            code.append(f'    {dtype} {temp} = {text};')
+            env[node]=(temp,dtype)
         elif node.op=='call_function':
             require(node.args,'Empty modifier call')
             text,dtype=_expression(node,[_value(arg,env) for arg in node.args])
@@ -118,14 +126,20 @@ def _compile(score_mod, mask_mod, *, block_lookup=None):
     slots=[(item.word,f'mp_data{i}') for i,item in enumerate(bindings)]
     if block_lookup:
         slots.append(('uchar','mp_blocks'))
-    require(len(slots)<=6,'Too many attention buffers')
+    from .masks import needs_guard,CHECK_INDEX
+    guarded=needs_guard(bindings)
+    require(len(slots)+int(guarded)<=6,'Too many attention buffers')
     macros=['#define MP_DECL '+''.join(f', device const {t} *{n}' for t,n in slots),
             '#define MP_PASS '+''.join(f', {n}' for _,n in slots)]
+    if guarded:
+        macros[0]+=', device atomic_uint *mp_fault'
+        macros[1]+=', mp_fault'
+        macros.append(CHECK_INDEX)
     return partial(_run,'\n'.join(macros+code),tuple(bindings))
 
 
 def _run(modifier,bindings,q,k,v,*,scale=None,mask=None,block_data=None,aux=False):
-    from .masks import bind
+    from .masks import bind,needs_guard
     require(all(type(t) is torch.Tensor and t.is_mps and t.ndim==4 and t.layout==torch.strided
                 and t.device==q.device and t.dtype==q.dtype and not t.requires_grad and not t.is_nested
                 for t in (q,k,v)) and q.dtype in (torch.float16,torch.bfloat16,torch.float32)
@@ -135,8 +149,15 @@ def _run(modifier,bindings,q,k,v,*,scale=None,mask=None,block_data=None,aux=Fals
     buffers=bind(bindings,q,k)
     if block_data is not None:
         buffers.append(block_data)
+    fault=None
+    if needs_guard(bindings):
+        fault=torch.zeros(1,dtype=torch.int32,device=q.device)
+        buffers.append(fault)
     result=dense_decode(q,k,v,mask,scale,modifier=modifier,buffers=tuple(buffers),aux=aux)
     require(result is not None,'Unsupported attention geometry, layout or mask')
+    if fault is not None:
+        require(not fault.item(),'Computed capture index out of bounds')
+        record('compiler/indexed_attention')
     record('compiler/fx_attention')
     return result
 
@@ -173,9 +194,7 @@ def flex_attention(query,key,value,score_mod=None,block_mask=None,scale=None,ena
                          max_scores=stats[...,1].contiguous() if return_aux.max_scores else None)
 
 
-def cache_attention(q,k,v,scale,causal,window,cap,slopes):
-    """Compile suffix-aligned visibility and bias after staging a logical KV row."""
-    shift=k.size(1)-q.size(1)
+def _cache_modifier(shift,causal,window,cap,slopes):
     left,right=window
     if causal:
         right=0
@@ -197,6 +216,66 @@ def cache_attention(q,k,v,scale,causal,window,cap,slopes):
             s=s-slopes[h]*abs(j-(i+shift))
         return s
 
-    op=compile_attention(score,visible)
+    return compile_attention(score,visible)
+
+
+def cache_attention(q,k,v,scale,causal,window,cap,slopes):
+    """Compile suffix-aligned visibility and bias after staging a logical KV row."""
+    op=_cache_modifier(k.size(1)-q.size(1),causal,window,cap,slopes)
     out,stats=op(q.transpose(1,2),k.transpose(1,2),v.transpose(1,2),scale=scale,aux=True)
+    return out.transpose(1,2).contiguous(),stats[...,0].contiguous()
+
+
+@lru_cache(maxsize=32)
+def _physical_plan(causal,window,cap,heads):
+    # No user storage is retained. Bind the actual slope tensor per launch.
+    # The read kernel supplies suffix-aligned query indices at runtime.
+    template=torch.empty(heads,device='cpu',dtype=torch.float32) if heads else None
+    return _cache_modifier(0,causal,window,cap,template).args
+
+
+def physical_cache(q,kc,vc,row,old,k,v,scale,causal,window,cap,slopes):
+    """Read one validated logical sequence from physical pages plus a pending append."""
+    from ..infer_paged import _contig,_library,_split
+    from ..spatial import _base
+    from .masks import bind
+    if not (_contig(kc) and _contig(vc)):
+        return None
+    check_inference('physical cache attention',q)
+    require(not torch.is_autocast_enabled('mps') and not q.requires_grad and not q.is_neg()
+            and not kc.requires_grad and not vc.requires_grad,'Expected inference cache')
+    _,m,h,d=q.shape
+    groups=kc.size(2)
+    width=kc.size(1)
+    n=old+(len(k) if k is not None else 0)
+    require(1<=m<=4096 and 1<=n<=32768 and 1<=d<=256 and m*h*max(128,d)<2**31)
+    require(width>0 and old>=0 and q.size(0)==1 and q.is_mps and h>0 and groups>0 and h%groups==0 and kc.shape==vc.shape
+            and kc.size(3)==d and q.dtype==kc.dtype==vc.dtype and q.device==kc.device==vc.device)
+    pages=([row] if type(row) is int else row)[:(old+width-1)//width]
+    require(len(pages)==(old+width-1)//width and all(type(p) is int and 0<=p<len(kc) for p in pages))
+    if k is not None and len(k):
+        require(k.shape==v.shape==(n-old,groups,d) and not k.requires_grad and not v.requires_grad
+                and k.device==v.device==q.device and k.dtype==v.dtype==q.dtype
+                and not k.is_neg() and not v.is_neg() and k.numel()<2**31)
+        pending=(_base(k),_base(v))
+    else:
+        pending=(kc,vc)
+    scale=d**-.5 if scale is None else scale
+    require(abs(scale)<=3.4e38)
+    modifier,slots=_physical_plan(bool(causal),tuple(window),float(cap),h if slopes is not None else 0)
+    bindings=tuple(replace(item,tensor=slopes) for item in slots)
+    query=_base(q.transpose(1,2))
+    extra=bind(bindings,query,kc)
+    parts=(n+127)//128
+    mapping=torch.tensor([old,width,*pages],device=q.device,dtype=torch.int32)
+    lib=_library(q.dtype,0,True,True,parts>32,None,'#define MP_CACHE 1\n'+modifier,True)
+    out=torch.empty_like(query)
+    stats=torch.empty((1,h,m,2),device=q.device,dtype=torch.float32)
+    args=(kc.storage_offset(),vc.storage_offset(),1,h,groups,d,n,0,n,float(scale),0.,m,
+          0,0,0,d,0,mapping,*pending,*extra)
+    def storage(t):
+        return t.as_strided((t.numel()+t.storage_offset(),),(1,),0)
+    _split(lib,(query,storage(kc),storage(vc)),args,(out,stats,d,n),m*h,parts,d)
+    record('compiler/physical_cache')
+    record('compiler/fx_attention')
     return out.transpose(1,2).contiguous(),stats[...,0].contiguous()

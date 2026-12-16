@@ -57,7 +57,7 @@ class TritonKernel:
         require(type(self.stages) is int and 1<=self.stages<=16 and type(self.fusion) is bool,
                 'Invalid Triton launch options')
         require(all(type(x) in (int,float,bool) for x in self.constants.values()),'Invalid constexpr')
-        kinds = {'fp32':'float', 'i32':'i32','fp16':'half','bf16':'bfloat'}
+        kinds = {'fp32':'float', 'i32':'i32','i64':'i64','fp16':'half','bf16':'bfloat'}
         params=[]
         types=[k for n,k in export['args'] if k!='constexpr']
         require(len(types)==len(self.kernel.parameters) and
@@ -67,7 +67,7 @@ class TritonKernel:
             pointer=kind.startswith('*')
             scalar=kinds.get(kind.removeprefix('*'))
             require(pointer==(role!='scalar') and scalar is not None and
-                    (ir==scalar or pointer and (ir in ('bfloat','half'))==(scalar in ('bfloat','half'))),
+                    (ir==scalar or pointer and ir!='i64' and scalar!='i64' and (ir in ('bfloat','half'))==(scalar in ('bfloat','half'))),
                     'Triton storage width or scalar mismatch')
             params.append((role,scalar))
         self.kernel=replace(self.kernel,parameters=tuple(params))
@@ -106,7 +106,7 @@ class _Variants:
         def launch(*args, **kwargs):
             import torch
             import numpy as np
-            types = {'float':torch.float32, 'i32':torch.int32, 'half':torch.float16, 'bfloat':torch.bfloat16}
+            types = {'float':torch.float32, 'i32':torch.int32,'i64':torch.int64, 'half':torch.float16, 'bfloat':torch.bfloat16}
             scalars = {'float':(float,np.float32), 'i32':(int,np.int32)}
             opts = ('num_warps','num_stages','enable_fp_fusion')
             bound = self.signature.bind(*args,**{k:v for k,v in kwargs.items() if k not in opts}).arguments

@@ -9,12 +9,17 @@ TYPES={'ptr addrspace(3)':'long','<1 x i32>':'uint','<1 x i16>':'ushort',
 _LDS='ptr asm sideeffect "@$2 ld.shared.b32 $0, [ $1 + 0 ];", "=r,r,b"'
 _STS='ptr asm sideeffect "@$2 st.shared.b32 [ $0 + 0 ], $1;", "r,r,b"'
 _LD16=r'ptr asm sideeffect "mov.u16 $0, 0x0;\0A\09ld.global.b16 { $0 }, [ $1 + 0 ];", "=c,l"'
+_LOADS={_LD16.replace('.u16 ',f'.u{n} ').replace('.b16 ',f'.b{n} ').replace('=c,l',f'={reg},l'):f'i{n}'
+        for n,reg in ((16,'c'),(32,'r'),(64,'l'))}
 _ST32='ptr asm sideeffect "st.global.b32 [ $1 + 0 ], { $0 };", "r,l"'
 _LDM='ptr asm sideeffect "ldmatrix.sync.aligned.m8n8.x4.shared.b16 {$0, $1, $2, $3}, [$4];", "=r,=r,=r,=r,r"'
 _TRANS=_LDM.replace('x4.shared','x4.trans.shared')
 _MMA=('ptr asm sideeffect "mma.sync.aligned.m16n8k16.row.col.f32.f16.f16.f32 '
       '{ $0, $1, $2, $3 }, { $8, $9, $10, $11 }, { $12, $13 }, { $4, $5, $6, $7 };", '
       '"=f,=f,=f,=f,0,1,2,3,r,r,r,r,r,r"')
+
+
+_DOT={_MMA:'half',_MMA.replace('.f16.f16.', '.bf16.bf16.'):'bfloat'}
 
 
 def configure(gen,capacity):
@@ -39,7 +44,7 @@ def configure(gen,capacity):
         'threadgroup_barrier(mem_flags::mem_threadgroup);'])
 
 
-def access(g,offset,expr,size,write=False):
+def access(g,offset,expr,size,write=False,cast=False):
     # One atomic cell per 16-bit word. Its high bit records uninitialized
     # scratch. Trust the upstream schedule for synchronization between phases.
     require(size<=g.capacity,'Scratch access exceeds allocation')
@@ -56,6 +61,8 @@ def access(g,offset,expr,size,write=False):
             out(f'if(t{j}>65535u)'+'{fail(16u);return;}')
     if not write:
         rhs={2:'ushort(t0)',4:'(t0|(t1<<16))',8:'uint2(t0|(t1<<16),t2|(t3<<16))'}[size]
+        if cast:
+            rhs=f'as_type<float>({rhs})'
         out(f'{expr}={rhs};')
     out('}')
 
@@ -63,9 +70,9 @@ def access(g,offset,expr,size,write=False):
 def memory(g,i,ptr,data):
     index=g.value(ptr)
     if data is None:
-        size={'i32':4,'<2 x i32>':8}.get(_type(i))
+        size={'float':4,'i32':4,'<2 x i32>':8}.get(_type(i))
         require(size,'Unsupported scratch read')
-        access(g,index,g.env[i],size)
+        access(g,index,g.env[i],size,cast=_type(i)=='float')
     else:
         rhs=g.value(data)
         kind=_type(data)
@@ -110,8 +117,12 @@ def intrinsic(g,i,asm,args):
     types=[_type(a) for a in args]
     v=g.value
     out=g.code.append
-    if asm==_LD16:
-        require(types==['ptr addrspace(1)'] and _type(i)=='i16')
+    if len(g.blocks)>1 and (asm in (_LDM,_TRANS) or asm in _DOT):
+        # The outer continuation machine checks block barriers. Each matrix
+        # instruction additionally requires all 32 lanes at this program point.
+        out('if(simd_sum(1u)!=32u){fail(64u);return;}')
+    if asm in _LOADS:
+        require(types==['ptr addrspace(1)'] and _type(i)==_LOADS[asm])
         g.memory(i,args[0])
     elif asm==_ST32:
         require(types==['i32','ptr addrspace(1)'])
@@ -127,7 +138,7 @@ def intrinsic(g,i,asm,args):
         memory(g,i,args[0],args[1] if asm==_STS else None)
         out('}')
     elif asm in (_LDM,_TRANS):
-        require(g.capacity and types==['i32'] and len(g.blocks)==1 and _type(i)=='{ i32, i32, i32, i32 }')
+        require(g.capacity and types==['i32'] and _type(i)=='{ i32, i32, i32, i32 }')
         # Each eight-lane group supplies the row bases of an 8x8 tile.
         # Each lane receives two adjacent halves per tile, packed in a uint.
         out('{uint row=(lane.x%32u)/4u, col=2u*(lane.x%4u);')
@@ -137,8 +148,10 @@ def intrinsic(g,i,asm,args):
         out(f'long base=long(simd_shuffle({v(args[0])},ushort(8*m+{r})));')
         access(g,f'base+2L*long({c})','pair[j]',2)
         out('}'+f'{g.env[i]}[m]=as_type<uint>(pair);'+'}}')
-    elif asm==_MMA:
-        require(types==['float']*4+['i32']*6 and len(g.blocks)==1 and _type(i)=='{ float, float, float, float }')
+    elif asm in _DOT:
+        require(getattr(g,'matrix_kind',_DOT[asm])==_DOT[asm],'Mixed matrix types')
+        g.matrix_kind=_DOT[asm]
+        require(types==['float']*4+['i32']*6 and _type(i)=='{ float, float, float, float }')
         out(f'{g.env[i]}=mp_mma(lane.x%32u,float4('+','.join(map(v,args[:4]))+
             '),uint4('+','.join(map(v,args[4:8]))+'),uint2('+','.join(map(v,args[8:]))+'));')
     else:
@@ -196,3 +209,8 @@ inline float4 mp_mma(uint lane,float4 acc,uint4 a,uint2 b) {
                   simd_shuffle(c1.thread_elements()[0],back),simd_shuffle(c1.thread_elements()[1],back));
 }
 """
+
+def matrix_source(kind, native=False):
+    """Use the storage type specified by the verified MMA opcode."""
+    require(kind in ('half','bfloat'))
+    return (MATRIX if native else MMA).replace('half',kind)

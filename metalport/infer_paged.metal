@@ -55,6 +55,9 @@ kernel void batch_read(device const T *query, device const T *keys, device const
 #if DENSE
         constant uint &queries, constant uint &mb, constant uint &mh, constant uint &mq,
         constant uint &key_width, constant uint &value_hnd
+#if MP_CACHE
+        , device const int *mapping, device const T *new_keys, device const T *new_vals
+#endif
 #if CUSTOM
         MP_DECL
 #endif
@@ -85,6 +88,12 @@ kernel void batch_read(device const T *query, device const T *keys, device const
 #endif
     uint offset=uint(requests[meta]), length=uint(requests[meta+1]);
 #endif
+#if CUSTOM
+    int qindex=int(row%queries);
+#if MP_CACHE
+    qindex+=int(size)-int(queries);
+#endif
+#endif
     uint count=min(length,window), start=length-count;
 #if SPLIT
     if(first>=count) return;
@@ -95,7 +104,7 @@ kernel void batch_read(device const T *query, device const T *keys, device const
     for (uint t=simd;t<count;t+=4) {
         uint pos=start+t;
 #if CUSTOM
-        if (!mp_visible(int(batch),int(head%heads),int(row%queries),int(pos) MP_PASS)) {
+        if (!mp_visible(int(batch),int(head%heads),qindex,int(pos) MP_PASS)) {
             if(vec==0) {
                 score[t]=-INFINITY;
 #if COMPENSATE
@@ -117,6 +126,13 @@ kernel void batch_read(device const T *query, device const T *keys, device const
             continue;
         }
 #endif
+#if MP_CACHE
+        uint old_count=uint(mapping[0]),page_size=uint(mapping[1]);
+        bool fresh=pos>=old_count;
+        uint token=fresh ? pos-old_count : uint(mapping[2+pos/page_size])*page_size+pos%page_size;
+        uint base=(fresh ? 0u : ko)+(token*groups+group)*key_width;
+        device const T *key_source=fresh ? new_keys : keys;
+#else
 #if DENSE
         uint page=batch;
         uint idx=hnd ? group*size+pos : pos*groups+group;
@@ -125,12 +141,14 @@ kernel void batch_read(device const T *query, device const T *keys, device const
         uint idx=hnd ? group*size+pos%size : (pos%size)*groups+group;
 #endif
         uint base=ko+(page*planes*size*groups+idx)*key_width;
+        device const T *key_source=keys;
+#endif
 #if COMPENSATE
         // Each finite BF16 product fits the FP32 significand. The
         // intermediate sums can still lose small terms to cancellation.
         float2 dot=0.f;
         for (uint j=vec;j<key_width;j+=32)
-            dot=add_term(dot,float(query[row*key_width+j])*float(keys[base+j]));
+            dot=add_term(dot,float(query[row*key_width+j])*float(key_source[base+j]));
         for (ushort stride=16;stride;stride>>=1) {
             float2 rhs=simd_shuffle_xor(dot,stride);
             dot=add_term(dot,rhs.x);
@@ -150,7 +168,7 @@ kernel void batch_read(device const T *query, device const T *keys, device const
 #else
         float dot=0.f;
         for (uint j=vec;j<key_width;j+=32)
-            dot=fma(float(query[row*key_width+j]),float(keys[base+j]),dot);
+            dot=fma(float(query[row*key_width+j]),float(key_source[base+j]),dot);
         float z=simd_sum(dot)*scale;
 #if MASK_BITS == 32
         float bias=mask[origin+pos];
@@ -164,7 +182,7 @@ kernel void batch_read(device const T *query, device const T *keys, device const
     if (lane<count) {
         float z=score[lane];
         if(z!=-INFINITY) {
-            score[lane]=mp_modify(z,int(batch),int(head%heads),int(row%queries),int(start+lane) MP_PASS);
+            score[lane]=mp_modify(z,int(batch),int(head%heads),qindex,int(start+lane) MP_PASS);
         }
 #if COMPENSATE
         residual[lane]=bfloat(0.f);
@@ -246,6 +264,14 @@ kernel void batch_read(device const T *query, device const T *keys, device const
         float acc=0.f;
         for(uint t=0;t<count;) {
             uint pos=start+t;
+#if MP_CACHE
+            uint old_count=uint(mapping[0]),page_size=uint(mapping[1]);
+            bool fresh=pos>=old_count;
+            uint token=fresh ? pos-old_count : uint(mapping[2+pos/page_size])*page_size+pos%page_size;
+            uint stop=fresh ? count-t : min(min(count-t,page_size-pos%page_size),old_count-pos);
+            device const T *value_source=fresh ? new_vals : values;
+            uint base=(fresh ? 0u : vo)+(token*groups+group)*width+j;
+#else
 #if DENSE
             uint page=batch;
             uint idx=value_hnd ? group*size+pos : pos*groups+group;
@@ -256,12 +282,14 @@ kernel void batch_read(device const T *query, device const T *keys, device const
             uint stop=min(count-t,size-pos%size);
 #endif
             uint base=vo+(page*planes*size*groups+idx)*width+j;
+            device const T *value_source=values;
+#endif
             uint step=value_hnd ? width : groups*width;
             for(uint r=0;r<stop;r++) {
 #if MASK_BITS
                 if(!visible(mask,origin+pos+r)) continue;
 #endif
-                acc=fma(score[t+r],float(values[base+r*step]),acc);
+                acc=fma(score[t+r],float(value_source[base+r*step]),acc);
             }
             t+=stop;
         }

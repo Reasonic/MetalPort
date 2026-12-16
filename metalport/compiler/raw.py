@@ -6,17 +6,21 @@ from .frontend import clang,_source,from_llvm
 from .ir import require
 
 
-def preprocess(code,options):
+def defines(options):
     require(type(options) is tuple and len(options)<=32,'Invalid compiler options')
     definitions={}
     for flag in options:
         require(type(flag) is str,'Expected string options')
         if flag in ('--std=c++17','-std=c++17','--fmad=false'):
             continue
-        m=re.fullmatch(r'(?:-D|--define-macro=)([A-Za-z][A-Za-z_0-9]{0,62})(?:=(-?[0-9]{1,9}))?',flag)
+        m=re.fullmatch(r'(?:-D|--define-macro=)([A-Za-z][A-Za-z_0-9]{0,62})(?:=(-?(?:0|[1-9][0-9]{0,8})(?:[.][0-9]{1,9}[fF]?)?))?',flag)
         require(m and m[1] not in definitions,'Unsupported or repeated compiler options')
-        definitions[m[1]]=int(m[2] or '1')
-    return ''.join(f'#define {key} {value}\n' for key,value in definitions.items())+_source(code)
+        definitions[m[1]]=m[2] or '1'
+    return ''.join(f'#define {key} {value}\n' for key,value in definitions.items())
+
+
+def preprocess(code,options):
+    return defines(options)+_source(code)
 
 
 @lru_cache(maxsize=16)

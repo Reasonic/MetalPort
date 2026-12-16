@@ -58,10 +58,15 @@ class Autotuner:
                 return (type(x),x)
             key=(tuple(map(signature,args)),tuple((k,signature(v)) for k,v in sorted(kwargs.items())))
             require(len(tensors)==len(set(tensors)),'Autotune requires disjoint inputs')
-            def invoke(config,trial=False):
+            # A callable grid can depend on values outside the signature.
+            # Resolve its geometry once per configuration, including on hits.
+            grids=tuple(self.jit.geometry(grid,args,{**kwargs,**cfg}) for cfg in self.configs)
+            key=(key,grids)
+            def invoke(index,trial=False):
+                config=self.configs[index]
                 require(not config.keys() & kwargs.keys(),'Conflicting specialization')
                 opts={**kwargs,**config}
-                compiled,shape,bound=self.jit.prepare(grid,args,opts)
+                compiled,shape,bound=self.jit.prepare(grids[index],args,opts)
                 if not trial:
                     return compiled[shape](*args,**opts)
                 buffers=[]
@@ -83,9 +88,9 @@ class Autotuner:
             if key not in self.cache:
                 scores=[]
                 gold=None
-                for i,config in enumerate(self.configs):
+                for i in range(len(self.configs)):
                     try:
-                        cost,outputs=invoke(config,trial=True)
+                        cost,outputs=invoke(i,trial=True)
                     except Unsupported:
                         record('compiler/tuning_rejected')
                         continue
@@ -103,5 +108,5 @@ class Autotuner:
                 self.cache[key]=min(scores)[1]
             else:
                 record('compiler/tuning_hit')
-            return invoke(self.configs[self.cache[key]])
+            return invoke(self.cache[key])
         return launch

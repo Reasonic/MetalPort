@@ -56,8 +56,8 @@ def atomic(slot,idx,src,dst,op,capacity,compare=None):
           f'threadgroup atomic_uint *cell=&cell{slot}[{idx}];']
     if op=='cas':
         code.extend(compare_exchange(dst,compare,src,'cell',False))
-    elif op in ('add','xchg'):
-        method='fetch_add' if op=='add' else 'exchange'
+    elif op in ('add','xchg','or','xor','and'):
+        method='exchange' if op=='xchg' else 'fetch_'+op
         code.append(f'{dst}=atomic_{method}_explicit(cell,{src},memory_order_relaxed);')
     else:
         expr=(f'as_type<uint>(as_type<float>(old)+{src})' if op=='fadd'

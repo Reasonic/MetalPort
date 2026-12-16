@@ -270,11 +270,20 @@ def flash_attn_with_kvcache(q, k_cache, v_cache, k=None, v=None, rotary_cos=None
         raise Unsupported("Invalid cache indices, lengths or capacity")
     if rotary_cos is not None or rotary_sin is not None:
         q,k=cache_pages.rotate(q,k,rotary_cos,rotary_sin,sizes,rotary_interleaved,
-                              causal or tuple(window_size)!=(-1,-1))
+                              causal or tuple(window_size)!=(-1,-1),compiled=compiled)
     # Stage all results before committing any append, including for a reordered batch.
     outputs = []
     normalizers = []
     for i, (r, n) in enumerate(zip(rows, sizes)):
+        if compiled:
+            from .compiler.attention import physical_cache
+            pending=(k[i],v[i]) if k is not None else (None,None)
+            direct=physical_cache(q[i:i+1],k_cache,v_cache,r,n,*pending,softmax_scale,causal,
+                                  window_size,softcap,_slope(alibi_slopes,i))
+            if direct is not None:
+                outputs.append(direct[0])
+                normalizers.append(direct[1])
+                continue
         keys, vals = cache_pages.read(k_cache,r,n), cache_pages.read(v_cache,r,n)
         if k is not None:
             keys, vals = torch.cat((keys, k[i])), torch.cat((vals, v[i]))

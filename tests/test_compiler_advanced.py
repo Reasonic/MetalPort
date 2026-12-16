@@ -49,8 +49,8 @@ class Contracts(unittest.TestCase):
 
     def test_invalid_captured_indices(self):
         bias=torch.randn(8)
-        with self.assertRaisesRegex(Unsupported,'direct'):
-            compile_attention(lambda s,b,h,i,j:s+bias[i+1])
+        with self.assertRaisesRegex(Unsupported,'integer capture'):
+            compile_attention(lambda s,b,h,i,j:s+bias[i+1.])
 
     @unittest.skipUnless(MPS,'MPS required')
     def test_event_wait(self):
@@ -138,8 +138,8 @@ class Compilation(unittest.TestCase):
         cuda(src,'extrema').launch((1,),(128,),(y,),full=True)
         self.assertEqual(y.tolist(),[-61,66,-17])
 
-    def test_partial_mask(self):
-        src=(HERE/'shuffle.cu').read_text().replace('0xffffffff','0x0000ffff')
+    def test_empty_lane_mask(self):
+        src=(HERE/'shuffle.cu').read_text().replace('0xffffffff','0x00000000')
         with self.assertRaisesRegex(Unsupported,'shuffle'):
             cuda(src,'warp_sum')
 

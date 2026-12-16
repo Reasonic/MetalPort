@@ -141,6 +141,8 @@ def route(tree,plan):
     parent = {c:n for n in ast.walk(tree) for c in ast.iter_child_nodes(n)}
     allowed = {'asarray','array','arange','asnumpy','empty','empty_like','zeros','zeros_like',
                'ones','float32','float16','int32','int64','RawKernel','RawModule','ndarray'}
+    if enabled():
+        allowed.add('from_dlpack')
     found = False
     for n,p in parent.items():
         if isinstance(n,ast.arg) and n.arg==alias:

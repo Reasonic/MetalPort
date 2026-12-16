@@ -45,7 +45,7 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False):
                 params.append(int(v))
             continue
         require(type(v) is torch.Tensor and v.is_mps and v.layout==torch.strided and not v.is_nested
-                and v.dtype=={'float':torch.float32,'i32':torch.int32,'half':torch.float16,'bfloat':torch.bfloat16}[kind] and not v.is_neg()
+                and v.dtype=={'float':torch.float32,'i32':torch.int32,'i64':torch.int64,'half':torch.float16,'bfloat':torch.bfloat16}[kind] and not v.is_neg()
                 and v.is_contiguous() and not v.requires_grad and 0<v.numel()<=2**26,
                 'Expected matching contiguous MPS inference buffers')
         check_inference('compiled kernel',v)
@@ -90,8 +90,8 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False):
         record('compiler/llvm_metal')
 
 
-@lru_cache(maxsize=1)
-def _native_layout():
+@lru_cache(maxsize=2)
+def _native_layout(kind):
     """The physical 8x8 fragment ordering is device dependent. Measure it first."""
     code="""
     #include <metal_stdlib>
@@ -112,7 +112,8 @@ def _native_layout():
     try:
         x=torch.arange(64,dtype=torch.float32,device='mps')
         ok=torch.zeros(32,dtype=torch.int32,device='mps')
-        torch.mps.compile_shader(code).inspect_layout(x,x.half(),ok,threads=32,group_size=32)
+        layout=torch.mps.compile_shader(code.replace('half',kind))
+        layout.inspect_layout(x,x.to(torch.bfloat16 if kind=='bfloat' else torch.float16),ok,threads=32,group_size=32)
         return ok.sum().item()==32
     except RuntimeError:
         return False
@@ -122,12 +123,15 @@ def _choose_matrix(choices,kernel,grid,block,args):
     from dataclasses import replace
     from statistics import median
     from time import perf_counter
-    from .tile import MATRIX,MMA
+    from .tile import matrix_source
+    kind='bfloat' if matrix_source('bfloat') in kernel.source else 'half'
+    MMA=matrix_source(kind)
+    MATRIX=matrix_source(kind,True)
 
     sig=tuple((tuple(t.shape),str(t.dtype),t.storage_offset()) if type(t) is torch.Tensor else t for t in args)
     key=('compiler/mma',kernel.source,grid,block,sig)
     if key not in choices.cache:
-        if len(choices.cache)>=choices.limit or MMA not in kernel.source or not _native_layout():
+        if len(choices.cache)>=choices.limit or MMA not in kernel.source or not _native_layout(kind):
             return kernel.source
         programs=(kernel,replace(kernel,source=kernel.source.replace(MMA,MATRIX)))
         slots=[j for j,(role,_) in enumerate(kernel.parameters) if role=='write']
@@ -136,7 +140,7 @@ def _choose_matrix(choices,kernel,grid,block,args):
             for j in slots:
                 trial[j]=torch.empty_like(args[j])
         times=[[],[]]
-        report=dict(op='compiler/mma',grid=grid,block=block,reference='shuffle',candidate='matrix')
+        report=dict(op='compiler/mma',dtype=kind,grid=grid,block=block,reference='shuffle',candidate='matrix')
         selected=False
         try:
             for repeat in range(9):

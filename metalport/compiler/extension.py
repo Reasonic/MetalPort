@@ -13,6 +13,10 @@ from .frontend import clang, _source, from_llvm, link_device
 from .ir import require
 
 _ABI = """
+namespace std {
+template<class T> struct initializer_list {const T* ptr; const T* end;};
+template<class T> struct vector {vector(initializer_list<T>);};
+}
 namespace torch {
 struct Device {bool is_cuda() const; operator int() const;};
 struct Tensor {
@@ -25,7 +29,13 @@ template<class T> T wrap_pybind_function(T f){return f;}
 Tensor empty_like(Tensor);
 Tensor zeros_like(Tensor);
 }
+namespace at {using Tensor=torch::Tensor; using Half=half;}
 void mp_check(bool);
+bool mp_fp32(int);
+bool mp_fp16(int);
+#define MP_DISPATCH(T,...) {using scalar_t=T; __VA_ARGS__();}
+#define AT_DISPATCH_FLOATING_TYPES_AND_HALF(type,label,...) if(mp_fp32(type)) MP_DISPATCH(float,__VA_ARGS__) else if(mp_fp16(type)) MP_DISPATCH(half,__VA_ARGS__) else mp_check(false)
+#define AT_DISPATCH_FLOATING_TYPES(type,label,...) if(mp_fp32(type)) MP_DISPATCH(float,__VA_ARGS__) else mp_check(false)
 #define TORCH_CHECK(test,...) mp_check(bool(test))
 #define C10_CUDA_KERNEL_LAUNCH_CHECK() mp_check(true)
 struct dim3 { constexpr dim3(unsigned=1,unsigned=1,unsigned=1){} };
@@ -59,7 +69,7 @@ def functions(tree):
     for n in children(tree):
         if n['kind']=='FunctionDecl':
             yield n
-        if n['kind'] in ('LinkageSpecDecl','NamespaceDecl'):
+        if n['kind'] in ('LinkageSpecDecl','NamespaceDecl','FunctionTemplateDecl'):
             yield from functions(n)
 
 
@@ -70,7 +80,7 @@ def unit(src):
     # Permit single-line function-like macros. Keep all includes in the
     # fixed declaration ABI, disallow token pasting and escaped directives.
     src=re.sub(r'//[^\\\n]*$','',src,flags=re.M)
-    src=re.sub(r'^[ \t]*#include <(?:torch/types|stdio|c10/cuda/CUDAException)\.h>[ \t]*$','',src,flags=re.M)
+    src=re.sub(r'^[ \t]*#include <(?:torch/types|stdio|c10/cuda/CUDAException|ATen/Dispatch)\.h>[ \t]*$','',src,flags=re.M)
     lines=[]
     for line in src.split('\n'):
         if re.fullmatch(r'[ \t]*#define [A-Za-z_]\w*\([A-Za-z_, ]*\) +[^\\]+',line):
@@ -115,6 +125,12 @@ def expr(n):
     xs=children(n)
     if k=='DeclRefExpr':
         return ('get',reference(n)['id'])
+    if k=='CXXStdInitializerListExpr':
+        arr,=xs
+        require(arr['kind']=='MaterializeTemporaryExpr' and typ(n)=='std::initializer_list<torch::Tensor>')
+        values,=children(arr)
+        require(values['kind']=='InitListExpr' and 1<=len(children(values))<=32)
+        return ('vector',*map(expr,children(values)))
     if k=='CXXBoolLiteralExpr':
         return ('int',n['value'])
     if k=='IntegerLiteral':
@@ -144,7 +160,7 @@ def expr(n):
         return (name,expr(children(member)[0]),*map(expr,args))
     if k=='CallExpr':
         name=reference(xs[0])['name']
-        if name in ('empty_like','zeros_like','mp_check'):
+        if name in ('empty_like','zeros_like','mp_check','mp_fp32','mp_fp16'):
             require(len(xs)==2)
             return (name,expr(xs[1]))
         return ('invoke',reference(xs[0])['id'],*map(expr,xs[1:]))
@@ -156,8 +172,25 @@ def statements(nodes, devices, ir):
     for n in nodes:
         k=n['kind']
         xs=children(n)
-        if k=='DeclStmt':
+        if k=='ExprWithCleanups' and len(xs)==1 and xs[0]['kind']=='CXXOperatorCallExpr':
+            # Accept only an immediately invoked, void lambda capturing by
+            # reference. Clang has already resolved the template arguments.
+            method,lam=children(xs[0])
+            require(reference(method)['name']=='operator()' and typ(xs[0])=='void')
+            while lam['kind'] in ('MaterializeTemporaryExpr','ImplicitCastExpr','ParenExpr'):
+                lam,=children(lam)
+            require(lam['kind']=='LambdaExpr')
+            record,*captures,body=children(lam)
+            require(record['kind']=='CXXRecordDecl' and body['kind']=='CompoundStmt')
+            require(all(x['kind']=='DeclRefExpr' for x in captures) and
+                    all(typ(x).endswith('&') for x in children(record) if x['kind']=='FieldDecl'),
+                    'Only reference captures are supported')
+            inline=statements(children(body),devices,ir)
+            actions.append(('scope',inline))
+        elif k=='DeclStmt':
             for v in xs:
+                if v['kind']=='TypeAliasDecl':
+                    continue
                 require(v['kind']=='VarDecl' and not v.get('storageClass'))
                 arg,=children(v)
                 actions.append(('set',v['id'],expr(arg)))
@@ -208,7 +241,8 @@ def make_host(fn, devices, ir, nodes):
         plans[key]=params,program
     link(fn['id'])
     params,program=plans[fn['id']]
-    require(typ(fn).startswith('torch::Tensor ('))
+    vector=typ(fn).startswith('std::vector<torch::Tensor> (')
+    require(vector or typ(fn).startswith('torch::Tensor ('))
     returned=program[-1][1] if program and program[-1][0]=='return' else None
 
     def call(*values):
@@ -264,6 +298,12 @@ def make_host(fn, devices, ir, nodes):
                 return bool(value(xs[0]) and value(xs[1]))
             if tag=='||':
                 return bool(value(xs[0]) or value(xs[1]))
+            if tag=='vector':
+                items=list(map(value,xs))
+                require(all(type(v) is torch.Tensor and v in ready for v in items),'Uninitialized vector result')
+                return items
+            if tag in ('mp_fp32','mp_fp16'):
+                return value(xs[0])==(torch.float32 if tag=='mp_fp32' else torch.float16)
             if tag=='mp_check':
                 require(value(xs[0]),'Tensor precondition failed')
                 return
@@ -303,7 +343,9 @@ def make_host(fn, devices, ir, nodes):
 
         def execute(ops):
             for tag,*xs in ops:
-                if tag=='eval':
+                if tag=='scope':
+                    require(execute(xs[0]) is None,'Unexpected lambda result')
+                elif tag=='eval':
                     value(xs[0])
                 elif tag=='set':
                     env[xs[0]]=value(xs[1])
@@ -326,9 +368,12 @@ def make_host(fn, devices, ir, nodes):
                     ready.update(writes)
                 else:
                     out=value(xs[0])
-                    require(type(out) in (float,int,bool) or out in ready,'Uninitialized result')
+                    require(type(out) in (float,int,bool,list) or out in ready,'Uninitialized result')
                     return out
         result=execute(program)
+        if vector:
+            require(type(result) is list,'Missing vector return')
+            return result
         require(type(result) is torch.Tensor,'Missing tensor return')
         if original is not None and result is external:
             original.copy_(result)
@@ -342,22 +387,24 @@ def resolve(cpp, cu, requested, options):
             and options.get('with_cuda',True) is True,'Unsupported build options')
     link=options.get('extra_ldflags',())
     require(type(link) in (tuple,list) and all(f=='' for f in link),'No native linking options')
+    from .raw import defines
+    flags_by_unit={}
     for key in ('extra_cuda_cflags','extra_cflags'):
         flags=options.get(key,())
-        require(type(flags) in (list,tuple) and all(f in ('','-std=c++17','--std=c++17') for f in flags),
-                'Compiler mode uses fixed C++17 options')
+        require(type(flags) in (list,tuple) and all(type(f) is str for f in flags),'Invalid build flags')
+        flags_by_unit[key]=defines(tuple(f for f in flags if f))
     try:
-        declarations=list(functions(json.loads(clang(unit(cpp),ast=True))))
+        declarations=list(functions(json.loads(clang(flags_by_unit['extra_cflags']+unit(cpp),ast=True))))
         names=bindings(declarations,requested)
         require(names and all(type(n) is str and n.isidentifier() and not n.startswith('__') for n in names))
         sources=cu if type(cu) in (tuple,list) else [cu]
         require(1<=len(sources)<=8,'Expected one to eight CUDA units')
         modules=[]
         for src in sources:
-            code=unit(src)
+            code=flags_by_unit['extra_cuda_cflags']+unit(src)
             nodes=list(functions(json.loads(clang(code,ast='device'))))
             devices={n['id']:n['mangledName'] for n in nodes
-                     if any(x['kind']=='CUDAGlobalAttr' for x in children(n))}
+                     if 'mangledName' in n and any(x['kind']=='CUDAGlobalAttr' for x in children(n))}
             modules.append((nodes,devices,clang(code)))
         linked=link_device(tuple(mod[2] for mod in modules))
         exports={}

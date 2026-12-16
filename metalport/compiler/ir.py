@@ -170,7 +170,7 @@ class _Emitter:
             return tile.memory(self,i,ptr,data)
         write=data is not None
         dtype=_type(data if write else i)
-        require(dtype in ('float','i32',*_SMALL),'Only 16- and 32-bit memory operations are supported')
+        require(dtype in ('float','i32','i64',*_SMALL),'Unsupported memory type')
         if slot in self.shared:
             from .shared import access
             n,kind=self.shared[slot]
@@ -179,12 +179,12 @@ class _Emitter:
             self.code.extend(access(slot,self.value(ptr),value,_TYPES[dtype],write,n))
             return
         kind='write' if write else 'read'
-        abi=dtype if mask is None and dtype!='i16' else ('half' if dtype=='i16' else 'float')
+        abi=dtype if dtype=='i64' or mask is None and dtype!='i16' else ('half' if dtype=='i16' else 'float')
         if slot in self.access:
             require(self.access[slot]==(kind,abi),'Mixed access or conflicting element types')
         self.access[slot]=(kind,abi)
-        size=2 if dtype in _SMALL else 4
-        bits='ushort' if size==2 else 'uint'
+        size=8 if dtype=='i64' else 2 if dtype in _SMALL else 4
+        bits={2:'ushort',4:'uint',8:'ulong'}[size]
         offset=self.value(ptr)
         idx=f'(ulong({offset})/{size}ul)'
         emit=self.code.append
@@ -205,7 +205,7 @@ class _Emitter:
     def atomic(self,i,ptr,data,compare=None):
         slot=self.ptr[ptr]
         dtype=_type(i)
-        match=re.search(r'atomicrmw (add|fadd|max|min|xchg) ptr ',str(i))
+        match=re.search(r'atomicrmw (add|fadd|max|min|xchg|and|or|xor) ptr ',str(i))
         if compare is not None:
             require(dtype=='{ i32, i1 }' and 'cmpxchg ptr ' in str(i)
                     and ' monotonic monotonic,' in str(i),'Expected a strong relaxed int32 CAS')
@@ -234,7 +234,8 @@ class _Emitter:
             self.code.extend(compare_exchange(self.env[i],compare,value,f'b{slot}+{idx}',True))
             self.code.append('}')
             return
-        op={'add':'fetch_add','fadd':'fetch_add','max':'fetch_max','min':'fetch_min','xchg':'exchange'}[match[1]]
+        op={'add':'fetch_add','fadd':'fetch_add','max':'fetch_max','min':'fetch_min','xchg':'exchange',
+            'and':'fetch_and','or':'fetch_or','xor':'fetch_xor'}[match[1]]
         if dtype=='i32':
             value=f'int({value})'
         self.code.append(f'{self.env[i]}=atomic_{op}_explicit(b{slot}+{idx},{value},memory_order_relaxed);')
@@ -269,6 +270,9 @@ class _Emitter:
             self.code.append(f'next={self.continuation}u; break; }} case {self.continuation}: '+'{')
             self.continuation+=1
             return
+        if fn=='llvm.nvvm.div.full':
+            require(len(args)==2 and all(_type(t)=='float' for t in args))
+            return f'({self.value(args[0])}/{self.value(args[1])})'
         if fn=='__nvvm_reflect':
             require(len(args)==1 and args[0].value_kind.name=='global_variable' and
                     r'constant [11 x i8] c"__CUDA_FTZ\00"' in str(args[0]),'Unknown reflection key')
@@ -278,16 +282,35 @@ class _Emitter:
             if '.ftz.' in fn:
                 x=f'(abs({x})<0x1p-126f ? copysign(0.f,{x}) : {x})'
             return f'precise::rsqrt({x})'
+        if fn in ('llvm.ctpop.i32','llvm.cttz.i32','llvm.ctlz.i32','llvm.bitreverse.i32'):
+            op={'ctpop':'popcount','cttz':'ctz','ctlz':'clz','bitreverse':'reverse_bits'}[fn.split('.')[1]]
+            return f'{op}({self.value(args[0])})'
+        if fn in ('__activemask','__ballot_sync','__any_sync','__all_sync'):
+            require(_type(i)=='i32' and len(args)==(0 if fn=='__activemask' else 2)
+                    and all(_type(a)=='i32' for a in args),'Invalid vote')
+            self.code.extend(['{','uint bit=1u<<((lane.x+size.x*(lane.y+size.y*lane.z))%32u);',
+                              'uint active_bits=simd_sum(bit);'])
+            expr='active_bits'
+            if args:
+                mask,pred=map(self.value,args)
+                self.code.append(f'if({mask}!=active_bits){{fail(64u);return;}}')
+                expr={'__ballot_sync':f'simd_sum({pred}!=0u ? bit:0u)',
+                      '__any_sync':f'uint(simd_any({pred}!=0u))',
+                      '__all_sync':f'uint(simd_all({pred}!=0u))'}[fn]
+            self.code.append(f'{self.env[i]}={expr};'+'}')
+            return
         shuffle=re.fullmatch(r'mp_shuffle_(down|up|idx|xor)_([fi])',fn)
         if shuffle:
-            require(len(args)==4 and args[0].is_constant and args[0].get_constant_value()==0xffffffff
+            require(len(args)==4 and _type(args[0])=='i32'
+                    and (not args[0].is_constant or args[0].get_constant_value()!=0)
                     and args[3].is_constant and args[3].get_constant_value() in (2,4,8,16,32)
                     and _type(i)==('float' if shuffle[2]=='f' else 'i32')
                     and _type(args[1])==_type(i) and _type(args[2])=='i32','Invalid warp shuffle')
             v,d=self.value(args[1]),self.value(args[2])
             width=args[3].get_constant_value()
             self.code.extend(['{','uint warp_lane=(lane.x+size.x*(lane.y+size.y*lane.z))%32u;',
-                              'if(simd_sum(1u)!=32u){fail(64u);return;}',
+                              'uint active_bits=simd_sum(1u<<warp_lane);',
+                              f'if(active_bits!={self.value(args[0])}){{fail(64u);return;}}',
                               f'uint sub=warp_lane%{width}u,delta=uint({d});'])
             dest={'idx':f'delta%{width}u','up':'sub-delta','down':'sub+delta','xor':'warp_lane^delta'}[shuffle[1]]
             self.code.append(f'uint local_src={dest};')
@@ -297,13 +320,16 @@ class _Emitter:
                 self.code.append(f'uint target_lane=local_src<warp_lane-sub+{width}u ? local_src : warp_lane;')
             else:
                 self.code.append(f'uint target_lane=local_src<{width}u ? warp_lane-sub+local_src : warp_lane;')
+            self.code.append('if(!(active_bits&(1u<<target_lane))){fail(64u);return;}')
             self.code.append(f'{self.env[i]}=simd_shuffle({v},ushort(target_lane));'+'}')
             return
         if fn=='llvm.nvvm.shfl.sync.bfly.i32':
-            require(self.warps and len(self.blocks)==1 and len(args)==4
+            require(self.warps and len(args)==4
                     and all(args[j].is_constant for j in (0,2,3))
                     and args[0].get_constant_value()==0xffffffff and args[3].get_constant_value()==31
                     and args[2].get_constant_value()<32, 'Only convergent full-warp shuffles')
+            if len(self.blocks)>1:
+                self.code.append('if(simd_sum(1u)!=32u){fail(64u);return;}')
             return f'simd_shuffle_xor({self.value(args[1])},ushort({self.value(args[2])}))'
         reg=re.fullmatch(r'llvm\.nvvm\.read\.ptx\.sreg\.(tid|ctaid|ntid|nctaid)\.([xyz])',fn)
         if reg:
@@ -377,10 +403,10 @@ class _Emitter:
                         f'[{n} x {elem}],' in text,'Invalid shared offset')
                 out(f'{self.env[i]}=long(ulong({x})+ulong({_SIGN[_type(args[2])]}({xs[2]})));')
                 return
-            gep=re.search(r'getelementptr (?:(?:inbounds|nuw|nusw) )*(float|i32|i8|i16|half|bfloat),',text)
+            gep=re.search(r'getelementptr (?:(?:inbounds|nuw|nusw) )*(float|i32|i64|i8|i16|half|bfloat),',text)
             require(len(args)==2 and gep,'Expected a scalar pointer stride')
             offset=f'{_SIGN[_type(args[1])]}({xs[1]})'
-            size=1 if gep[1]=='i8' else 2 if gep[1] in _SMALL else 4
+            size=8 if gep[1]=='i64' else 1 if gep[1]=='i8' else 2 if gep[1] in _SMALL else 4
             if self.ptr[i] in self.shared:
                 require(size==4,'Shared pointer stride mismatch')
                 size=1
@@ -451,7 +477,7 @@ class _Emitter:
                 spec=self.access[j]
                 abi.append(spec)
                 const='const ' if spec[0]=='read' else ''
-                word='ushort' if spec[1] in _SMALL else 'uint'
+                word='ulong' if spec[1]=='i64' else 'ushort' if spec[1] in _SMALL else 'uint'
                 if spec[0]=='atomic':
                     word='atomic_float' if spec[1]=='float' else 'atomic_int'
                 self.signature.extend([f'device {const}{word} *b{j}',f'constant int &n{j}'])
@@ -470,11 +496,11 @@ class _Emitter:
         else:
             body=['uint pc=0; for(uint step=0;step<16384;step++){switch(pc){',*self.code,
                   'default: fail(8u);return;}}fail(8u); }']
-        from .tile import MMA
+        from .tile import matrix_source
         return tuple(abi),'\n'.join(['#include <metal_stdlib>','using namespace metal;',
            '#pragma METAL fp math_mode(safe)','#pragma METAL fp contract(off)',
            '#define fail(e) atomic_fetch_or_explicit(errors,e,memory_order_relaxed)',
-           MMA if self.capacity and any('mp_mma(' in x for x in self.code) else '',
+           matrix_source(self.matrix_kind) if hasattr(self,'matrix_kind') else '',
            'kernel void mp_run('+', '.join(self.signature)+'){',*self.declarations,
            *body])
 

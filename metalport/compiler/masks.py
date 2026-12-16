@@ -22,11 +22,16 @@ def capture(node,env,bindings):
     require(type(tensor) is torch.Tensor and tensor.ndim==len(indices) and 1<=tensor.ndim<=4)
     names=[]
     for i in indices:
-        require(i in env and env[i] in [('b','int'),('h','int'),('q','int'),('k','int')],
-                'Only direct batch, head and position indices are supported')
-        names.append(env[i][0])
-    types={torch.float32:('float','float'),torch.int32:('int','int'),torch.bool:('uchar','bool')}
-    require(tensor.dtype in types,'Use FP32, int32 or boolean indexed data')
+        if type(i) is int:
+            require(abs(i)<2**31,'Invalid constant index')
+            names.append(str(i))
+            continue
+        item=env.get(i)
+        require(type(item) is tuple and item[1]=='int','Expected integer capture index')
+        names.append(item[0])
+    types={torch.float32:('float','float'),torch.int32:('int','int'),torch.bool:('uchar','bool'),
+           torch.float16:('half','float'),torch.bfloat16:('bfloat','float')}
+    require(tensor.dtype in types,'Unsupported captured tensor dtype')
     word,kind=types[tensor.dtype]
     require(tensor.layout==torch.strided and not tensor.requires_grad and 0<tensor.numel()<2**31)
     binding=Binding(tensor,tuple(tensor.shape),tensor.dtype,tuple(names),word)
@@ -36,8 +41,23 @@ def capture(node,env,bindings):
         bindings.append(binding)
     expr='0'
     for axis,name in enumerate(names):
+        if name not in ('b','h','q','k'):
+            name=f'mp_checked_index({name},{tensor.size(axis)},mp_fault)'
         expr=f'({expr}*{tensor.size(axis)}+{name})'
     return f'{kind}(mp_data{slot}[{expr}])',kind
+
+
+def needs_guard(bindings):
+    return any(name not in ('b','h','q','k') for item in bindings for name in item.indices)
+
+
+CHECK_INDEX="""
+inline int mp_checked_index(int i,int n,device atomic_uint *err) {
+    if(i>=-n && i<n) return i<0 ? i+n : i;
+    atomic_store_explicit(err,1u,memory_order_relaxed);
+    return 0;
+}
+"""
 
 
 def bind(bindings,q,k):
@@ -47,7 +67,7 @@ def bind(bindings,q,k):
         t=item.tensor
         require(t.device==q.device and tuple(t.shape)==item.dims and t.dtype==item.dtype
                 and not t.requires_grad and not t.is_neg() and not t.is_conj()
-                and all(limits[name]<=n for name,n in zip(item.indices,item.dims)),
+                and all(limits.get(name,0)<=n for name,n in zip(item.indices,item.dims)),
                 'Captured tensor device, shape or index mismatch')
         t=t.contiguous()
         buffers.append(t.clone() if t.storage_offset() else t)
