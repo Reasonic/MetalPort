@@ -96,7 +96,7 @@ class ScriptRouting(unittest.TestCase):
         self.assertEqual(list(self.root.iterdir()),[self.entry])
 
     def test_manifest_and_unsupported(self):
-        self.entry.write_text("from flash_attn import flash_attn_varlen_func\nimport missing_metalport_fixture\nobj.cuda(2)\n")
+        self.entry.write_text("from flash_attn import flash_attn_varlen_unknown\nimport missing_metalport_fixture\nobj.cuda(2)\n")
         (self.root/"requirements.txt").write_text("triton==3\n# tests\n")
         (self.root/"pyproject.toml").write_text('[project]\ndependencies = ["bitsandbytes"]')
         (self.root/"custom.cu").write_text("")
@@ -111,10 +111,10 @@ class ScriptRouting(unittest.TestCase):
     def test_aliased_adapter_members(self):
         self.entry.write_text("import flash_attn as fa\nf = fa.flash_attn_func\n")
         self.assertEqual(prepare(self.entry)["review_count"], 0)
-        self.entry.write_text("import flash_attn as fa\nf = fa.flash_attn_varlen_func\n")
+        self.entry.write_text("import flash_attn as fa\nf = fa.flash_attn_varlen_unknown\n")
         plan = prepare(self.entry)
         self.assertEqual(plan["review_count"], 1)
-        self.assertIn("flash_attn.flash_attn_varlen_func", str(plan["findings"]))
+        self.assertIn("flash_attn.flash_attn_varlen_unknown", str(plan["findings"]))
 
     def test_device_index_plan(self):
         self.entry.write_text("""import torch as t

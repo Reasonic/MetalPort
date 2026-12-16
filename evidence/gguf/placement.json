@@ -1,0 +1,184 @@
+{
+  "qwen4": {
+    "mtp1": {
+      "layers": "42/42",
+      "flash_attention": true,
+      "device": "Apple M5",
+      "microbatch": 512
+    },
+    "mtp2": {
+      "layers": "42/42",
+      "flash_attention": true,
+      "device": "Apple M5",
+      "microbatch": 512
+    },
+    "ngram": {
+      "layers": "42/42",
+      "flash_attention": true,
+      "device": "Apple M5",
+      "microbatch": 512
+    },
+    "plain": {
+      "layers": "42/42",
+      "flash_attention": true,
+      "device": "Apple M5",
+      "microbatch": 512
+    },
+    "recheck": {
+      "layers": "42/42",
+      "flash_attention": true,
+      "device": "Apple M5",
+      "microbatch": 512
+    },
+    "ub1024": {
+      "layers": "42/42",
+      "flash_attention": true,
+      "device": "Apple M5",
+      "microbatch": 1024
+    }
+  },
+  "qwen4-chat": {
+    "mtp1": {
+      "layers": "42/42",
+      "flash_attention": true,
+      "device": "Apple M5",
+      "microbatch": 512
+    },
+    "mtp3": {
+      "layers": "42/42",
+      "flash_attention": true,
+      "device": "Apple M5",
+      "microbatch": 512
+    },
+    "ngram": {
+      "layers": "42/42",
+      "flash_attention": true,
+      "device": "Apple M5",
+      "microbatch": 512
+    },
+    "plain": {
+      "layers": "42/42",
+      "flash_attention": true,
+      "device": "Apple M5",
+      "microbatch": 512
+    },
+    "recheck": {
+      "layers": "42/42",
+      "flash_attention": true,
+      "device": "Apple M5",
+      "microbatch": 512
+    }
+  },
+  "smollm2": {
+    "ngram+ub1024": {
+      "layers": "33/33",
+      "flash_attention": true,
+      "device": "Apple M5",
+      "microbatch": 1024
+    },
+    "ngram": {
+      "layers": "33/33",
+      "flash_attention": true,
+      "device": "Apple M5",
+      "microbatch": 512
+    },
+    "plain": {
+      "layers": "33/33",
+      "flash_attention": true,
+      "device": "Apple M5",
+      "microbatch": 512
+    },
+    "ub1024": {
+      "layers": "33/33",
+      "flash_attention": true,
+      "device": "Apple M5",
+      "microbatch": 1024
+    },
+    "ub256": {
+      "layers": "33/33",
+      "flash_attention": true,
+      "device": "Apple M5",
+      "microbatch": 256
+    }
+  },
+  "qdoc": {
+    "plain": {
+      "layers": "42/42",
+      "flash_attention": true,
+      "device": "Apple M5",
+      "microbatch": 512
+    }
+  },
+  "sdoc": {
+    "plain": {
+      "layers": "33/33",
+      "flash_attention": true,
+      "device": "Apple M5",
+      "microbatch": 512
+    }
+  },
+  "qshared": {
+    "checkpoint512": {
+      "layers": "42/42",
+      "flash_attention": true,
+      "device": "Apple M5",
+      "microbatch": 512
+    },
+    "plain": {
+      "layers": "42/42",
+      "flash_attention": true,
+      "device": "Apple M5",
+      "microbatch": 512
+    }
+  },
+  "sshared": {
+    "checkpoint512": {
+      "layers": "33/33",
+      "flash_attention": true,
+      "device": "Apple M5",
+      "microbatch": 512
+    },
+    "plain": {
+      "layers": "33/33",
+      "flash_attention": true,
+      "device": "Apple M5",
+      "microbatch": 512
+    }
+  },
+  "iq2-raw": {
+    "mtp1": {
+      "layers": "42/42",
+      "flash_attention": true,
+      "device": "Apple M5",
+      "microbatch": 512
+    },
+    "plain": {
+      "layers": "42/42",
+      "flash_attention": true,
+      "device": "Apple M5",
+      "microbatch": 512
+    }
+  },
+  "iq2-chat": {
+    "mtp1": {
+      "layers": "42/42",
+      "flash_attention": true,
+      "device": "Apple M5",
+      "microbatch": 512
+    },
+    "plain": {
+      "layers": "42/42",
+      "flash_attention": true,
+      "device": "Apple M5",
+      "microbatch": 512
+    }
+  },
+  "iq2-doc": {
+    "plain": {
+      "layers": "42/42",
+      "flash_attention": true,
+      "device": "Apple M5",
+      "microbatch": 512
+    }
+  }
+}

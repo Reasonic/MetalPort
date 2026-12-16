@@ -1,0 +1,280 @@
+"""Dense arrays for selected CuPy inference calls. No CUDA driver or fake pointers."""
+import operator
+
+import numpy as np
+import torch
+
+from .cupy_plan import parse
+from .runtime import Unsupported, _active, record
+
+float32, float16, int32, int64 = np.float32, np.float16, np.int32, np.int64
+_TYPES = {np.dtype(k):v for k,v in ((float32,torch.float32),(float16,torch.float16),
+                                   (int32,torch.int32),(int64,torch.int64))}
+_NUMPY = {v:k for k,v in _TYPES.items()}
+
+
+def _dtype(dtype):
+    if np.dtype(dtype) not in _TYPES:
+        raise Unsupported("Expected an explicit supported dtype. No implicit FP64 downcast")
+    return _TYPES[np.dtype(dtype)]
+
+
+def _device():
+    state = _active.get()
+    if not state or state[0].type not in ('cpu','mps') or torch.is_grad_enabled():
+        raise Unsupported("Use a CPU or MPS inference session")
+    return state[0]
+
+
+def _tensor(a):
+    if not isinstance(a,ndarray) or a._value.device.type!=_device().type:
+        raise Unsupported("Expected an array on the selected device")
+    return a._value
+
+
+def _index(key):
+    for i in key if isinstance(key,tuple) else (key,):
+        if i is Ellipsis or i is None or type(i) is int:
+            continue
+        if isinstance(i,slice) and (i.step is None or type(i.step) is int and i.step>0):
+            continue
+        raise Unsupported("Only basic indexing and positive slice strides are supported")
+    return key
+
+
+class ndarray:
+    def __init__(self, value):
+        if not isinstance(value,torch.Tensor) or value.device.type!=_device().type or value.dtype not in _NUMPY:
+            raise Unsupported("Use array factories to create a resident array")
+        self._value=value
+
+    @property
+    def shape(self):
+        return tuple(_tensor(self).shape)
+
+    @property
+    def ndim(self):
+        return _tensor(self).ndim
+
+    @property
+    def size(self):
+        return _tensor(self).numel()
+
+    @property
+    def dtype(self):
+        return _NUMPY[_tensor(self).dtype]
+
+    @property
+    def strides(self):
+        return tuple(s*self.dtype.itemsize for s in _tensor(self).stride())
+
+    @property
+    def T(self):
+        return ndarray(_tensor(self).permute(tuple(reversed(range(self.ndim)))))
+
+    @property
+    def device(self):
+        return _tensor(self).device
+
+    def __len__(self):
+        return len(_tensor(self))
+
+    def __array__(self,*args,**kwargs):
+        raise Unsupported("Use asnumpy for an explicit device-to-host copy")
+
+    def __bool__(self):
+        raise Unsupported("Implicit host scalar reads are unavailable")
+
+    def __getitem__(self,key):
+        return ndarray(_tensor(self)[_index(key)])
+
+    def __setitem__(self,key,value):
+        dst=_tensor(self)
+        if isinstance(value,ndarray):
+            value=_tensor(value)
+            if value.dtype!=dst.dtype:
+                raise Unsupported("Assignment requires matching dtypes")
+            if dst.untyped_storage().data_ptr()==value.untyped_storage().data_ptr():
+                value=value.clone()
+        elif type(value) not in (int,float):
+            raise Unsupported("Assign a matching array or a scalar")
+        dst[_index(key)]=value
+
+    def reshape(self,*shape):
+        return ndarray(_tensor(self).reshape(*shape))
+
+    def copy(self):
+        return ndarray(_tensor(self).clone(memory_format=torch.contiguous_format))
+
+    def get(self):
+        return asnumpy(self)
+
+    def _binary(self,other,op):
+        a,b=_tensor(self),_tensor(other)
+        if a.dtype!=b.dtype:
+            raise Unsupported("Mixed dtype promotion is unavailable")
+        return ndarray(op(a,b))
+
+    def __add__(self,other):
+        return self._binary(other,operator.add)
+
+    def __sub__(self,other):
+        return self._binary(other,operator.sub)
+
+    def __mul__(self,other):
+        return self._binary(other,operator.mul)
+
+
+class _Cuda:
+    @staticmethod
+    def get_current_stream():
+        from .placement import _active as current
+        active=current.get()
+        if _device().type!='mps' or active is None:
+            raise Unsupported("Expected the active MPS queue")
+        return active.current_queue()
+
+
+cuda=_Cuda()
+
+
+def asarray(a,dtype=None,order=None,*,copy=None):
+    if order not in (None,'C') or copy is not None and type(copy) is not bool:
+        raise Unsupported("Expected C order and a boolean copy flag")
+    if isinstance(a,torch.Tensor):
+        if (a.layout!=torch.strided or a.requires_grad or a.is_neg() or a.is_conj()
+                or a.device.type!=_device().type or not a.is_mps):
+            raise Unsupported("Expected resident MPS inference storage")
+        a=ndarray(a)
+        record('cupy/resident_tensor')
+    if isinstance(a,ndarray):
+        value=_tensor(a)
+        target=_dtype(dtype) if dtype is not None else value.dtype
+        if target==value.dtype and (order is None or value.is_contiguous()):
+            return a.copy() if copy else a
+        if copy is False:
+            raise ValueError("A conversion requires a copy")
+        return ndarray(value.to(target).contiguous())
+    if copy is False:
+        raise ValueError("A host input requires a device copy")
+    if not isinstance(a,(np.ndarray,list,tuple)):
+        raise Unsupported("Expected host array data")
+    if dtype is not None:
+        _dtype(dtype)
+    host=np.asarray(a,dtype=dtype)
+    target=_dtype(host.dtype)
+    result=torch.from_numpy(host.copy(order='C')).to(device=_device(),dtype=target)
+    record("cupy/from_host")
+    return ndarray(result)
+
+
+def array(a,dtype=None,copy=True,order='C'):
+    return asarray(a,dtype,order,copy=copy)
+
+
+def asnumpy(a):
+    host=_tensor(a).cpu().numpy().copy(order='C')
+    record("cupy/to_host")
+    return host
+
+
+def _create(fn,shape,dtype):
+    return ndarray(fn(shape,dtype=_dtype(dtype),device=_device()))
+
+
+def zeros(shape,dtype=float):
+    return _create(torch.zeros,shape,dtype)
+
+
+def ones(shape,dtype=float):
+    return _create(torch.ones,shape,dtype)
+
+
+def empty(shape,dtype=float):
+    return _create(torch.empty,shape,dtype)
+
+
+def empty_like(a):
+    return ndarray(torch.empty_like(_tensor(a)))
+
+
+def zeros_like(a):
+    return ndarray(torch.zeros_like(_tensor(a)))
+
+
+def arange(start,stop=None,step=1,dtype=None):
+    if stop is None:
+        start,stop=0,start
+    if any(type(x) is not int for x in (start,stop,step)) or not step:
+        raise Unsupported("Expected integer arange bounds and a nonzero integer step")
+    dtype = _dtype(int64 if dtype is None else dtype)
+    if (stop-start)*step<=0:
+        return ndarray(torch.empty(0,device=_device(),dtype=dtype))
+    return ndarray(torch.arange(start,stop,step,device=_device(),dtype=dtype))
+
+
+class RawKernel:
+    """A checked pointwise operation or restricted numeric CUDA program."""
+    def __init__(self,code,name,options=(),backend='nvrtc'):
+        from .cupy_plan import kernel_options
+        if not kernel_options(options,backend):
+            raise Unsupported("Unverified source dialect or compiler options")
+        spec=parse(code,name)
+        if spec is None:
+            raise Unsupported("Unverified CUDA source")
+        self.program=None if isinstance(spec,tuple) else spec
+        if self.program is None:
+            self.op,self.bounded=spec
+
+    def compile(self,log_stream=None):
+        from .cuda_launch import _kernel
+        if (log_stream is not None or self.program is None or self.program.dynamic_shared
+                or _device().type!='mps'):
+            raise Unsupported("Expected a static Metal program without a compiler log")
+        _kernel(self.program)
+        record('cupy/compile_metal')
+
+    def __call__(self,grid,block,args,*,shared_mem=0,stream=None):
+        if stream is not None:
+            if stream is not cuda.get_current_stream():
+                raise Unsupported("Expected the originating default MPS queue")
+            stream.check()
+            stream=None
+            record('cupy/current_stream')
+        if self.program is not None:
+            from .cuda_launch import launch
+            return launch(self.program,grid,block,args,shared_mem,stream)
+        if (stream is not None or shared_mem!=0 or not isinstance(args,tuple)
+                or len(args)!=3+int(self.bounded)
+                or any(not isinstance(t,tuple) or len(t)!=1 or type(t[0]) is not int
+                       or t[0]<=0 for t in (grid,block)) or block[0]>1024):
+            raise Unsupported("Expected a plain 1D launch with no stream or shared memory")
+        x,y,out=map(_tensor,args[:3])
+        n=out.numel()
+        if (any(t.dtype!=torch.float32 or not t.is_contiguous() or t.numel()!=n for t in (x,y,out))
+                or not 0<n<2**31 or grid[0]*block[0]>=2**31
+                or any(t.untyped_storage().data_ptr()==out.untyped_storage().data_ptr() for t in (x,y))):
+            raise Unsupported("Expected contiguous FP32 arrays with equal sizes and separate output storage")
+        if self.bounded:
+            if type(args[3]) is not np.int32 or int(args[3])!=n or grid[0]!=(n+block[0]-1)//block[0]:
+                raise Unsupported("Expected int32 length and an exact covering grid")
+        elif grid[0]*block[0]!=n:
+            raise Unsupported("The unguarded kernel must launch exactly one thread per element")
+        fn={'+':torch.add,'-':torch.sub,'*':torch.mul}[self.op]
+        fn(x.view(-1),y.view(-1),out=out.view(-1))
+        record('cupy.pointwise/torch')
+
+
+class RawModule:
+    """Literal CUDA functions only, with no binary loader or driver handles."""
+    def __init__(self, *, code, options=()):
+        from .cupy_plan import module_sources
+        functions=module_sources(code,options)
+        if functions is None:
+            raise Unsupported("Expected a complete module of independent checked kernels")
+        self._kernels={name:RawKernel(source,name) for name,source in functions.items()}
+
+    def get_function(self,name):
+        if type(name) is not str or name not in self._kernels:
+            raise Unsupported("No checked entry point with that name")
+        return self._kernels[name]

@@ -35,7 +35,7 @@ def synchronizer(device):
 
 
 @contextmanager
-def session(device, overrides=None, *, choices=None):
+def session(device, overrides=None, *, choices=None, _training=False):
     """Enforce one device at adapter boundaries and count the selected implementations."""
     dev = torch.device(device)
     if dev.type == "mps":
@@ -55,21 +55,29 @@ def session(device, overrides=None, *, choices=None):
     counts = Counter()
     token = _active.set((dev, dict(overrides or {}), counts, choices))
     try:
-        with torch.inference_mode():
+        with (torch.enable_grad() if _training else torch.inference_mode()):
             yield counts
     finally:
         _active.reset(token)
 
 
-def dispatch(op, default, first, *args, output_shape=None):
+def check_inference(op, first):
+    """Enforce the session boundary for single- and multiple-output operations."""
     if torch.is_grad_enabled():
         raise Unsupported("Inference only. Use metalport.runtime.session or torch.inference_mode()")
     state = _active.get()
+    if state:
+        dev = state[0]
+        if first.device.type != dev.type or (dev.index is not None and dev != first.device):
+            raise RuntimeError(f"{op} expected {dev}, got {first.device}")
+    return state
+
+
+def dispatch(op, default, first, *args, output_shape=None):
+    state = check_inference(op, first)
     selected = default
     if state:
         dev, overrides, counts, choices = state
-        if first.device.type != dev.type or (dev.index is not None and dev != first.device):
-            raise RuntimeError(f"{op} expected {dev}, got {first.device}")
         selected = overrides.get(op, default)
         if choices is not None and dev.type == "mps" and op not in overrides:
             selected = choices.choose(op, default, (first, *args))

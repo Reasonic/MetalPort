@@ -1,0 +1,20 @@
+{
+  "384x640x17x20-5-1-native": {
+    "sha256": "9a68bcb687e1158506b1feee6cbf47af9ea872c66ade44a57bbea6ed0843cfe8",
+    "result": "fail",
+    "frame": 0,
+    "notes": "Grid, blur, blown highlights and no clear sail."
+  },
+  "384x640x17x20-5-2-native": {
+    "sha256": "615c29bb1c0de2191a4aec9404a0450d12110d68a4ff030824e7573e209eaf6a",
+    "result": "fail",
+    "frame": 0,
+    "notes": "Strong grid, blur and overexposure."
+  },
+  "384x640x17x20-5-5-source": {
+    "sha256": "426c63304b35c46e389625969aadb06cae15b32d7751e564fed92a29411c0da9",
+    "result": "fail",
+    "frame": 0,
+    "notes": "Strong grid, blur and overexposure."
+  }
+}

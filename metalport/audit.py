@@ -4,15 +4,41 @@ import difflib
 from pathlib import Path
 import re
 
+_FLASH = {"flash_attn_func", "flash_attn_qkvpacked_func", "flash_attn_kvpacked_func",
+          "flash_attn_varlen_func", "flash_attn_varlen_qkvpacked_func",
+          "flash_attn_varlen_kvpacked_func", "flash_attn_with_kvcache"}
+
+_X_BIASES = {"LowerTriangularMask", "LowerTriangularFromBottomRightMask",
+             "LowerTriangularFromBottomRightLocalAttentionMask", "BlockDiagonalMask",
+             "BlockDiagonalCausalMask", "BlockDiagonalCausalFromBottomRightMask",
+             "BlockDiagonalPaddedKeysMask", "BlockDiagonalCausalWithOffsetPaddedKeysMask"}
+
 ROUTES = {
-    "mmcv.ops": ("metalport.deform", {"modulated_deform_conv2d", "ModulatedDeformConv2d"}),
-    "flash_attn": ("metalport.attention", {"flash_attn_func", "flash_attn_qkvpacked_func"}),
-    "flash_attn.flash_attn_interface": ("metalport.attention", {"flash_attn_func", "flash_attn_qkvpacked_func"}),
+    "flashinfer": ("metalport.infer_attention", {"BatchPrefillWithPagedKVCacheWrapper", "BatchDecodeWithPagedKVCacheWrapper", "single_prefill_with_kv_cache", "single_decode_with_kv_cache", "merge_state", "merge_states", "merge_state_in_place"}),
+    "flashinfer.cascade": ("metalport.infer_attention", {"merge_state", "merge_states", "merge_state_in_place"}),
+    "flashinfer.quantization": ("metalport.infer_attention", {"packbits"}),
+    "flashinfer.prefill": ("metalport.infer_attention", {"BatchPrefillWithPagedKVCacheWrapper", "single_prefill_with_kv_cache"}),
+    "flashinfer.decode": ("metalport.infer_attention", {"BatchDecodeWithPagedKVCacheWrapper", "single_decode_with_kv_cache"}),
+    "diff_gaussian_rasterization": ("metalport.raster", {"GaussianRasterizationSettings", "GaussianRasterizer"}),
+    "torch_scatter": ("metalport.indexed", {"scatter", "scatter_add", "scatter_sum", "scatter_mean"}),
+    "bitsandbytes.functional": ("metalport.quantized", {"QuantState", "dequantize_4bit", "int8_vectorwise_dequant"}),
+    "xformers.ops": ("metalport.xops", _X_BIASES | {"memory_efficient_attention", "unbind", "fmha"}),
+    "xformers.ops.fmha": ("metalport.xops", _X_BIASES | {"memory_efficient_attention", "attn_bias"}),
+    "xformers.ops.fmha.attn_bias": ("metalport.xops", _X_BIASES),
+    "mmcv.ops": ("metalport.deform", {"modulated_deform_conv2d", "ModulatedDeformConv2d",
+        "ModulatedDeformConv2dPack", "deform_conv2d", "DeformConv2d", "DeformConv2dPack",
+        "roi_align", "RoIAlign", "nms", "batched_nms"}),
+    "flash_attn": ("metalport.attention", _FLASH),
+    "flash_attn.flash_attn_interface": ("metalport.attention", _FLASH),
     "mamba_ssm.ops.selective_scan_interface": ("metalport.scan", {"selective_scan_fn", "selective_scan_ref", "mamba_inner_fn"}),
+    "mamba_ssm.ops.triton.ssd_combined": ("metalport.ssd", {"mamba_chunk_scan_combined", "mamba_split_conv1d_scan_combined"}),
+    "mamba_ssm.ops.triton.layernorm_gated": ("metalport.ssd", {"RMSNorm", "LayerNorm"}),
+    "mamba_ssm.ops.triton.layer_norm": ("metalport.ssm_v2", {"RMSNorm", "layer_norm_fn", "rms_norm_fn"}),
     "mamba_ssm.ops.triton.layernorm": ("metalport.ssm", {"RMSNorm", "layer_norm_fn", "rms_norm_fn"}),
     "mamba_ssm.ops.triton.selective_state_update": ("metalport.ssm", {"selective_state_update"}),
 }
 REVIEW = {
+    "flashinfer": "Check attention layout, masking and paged cache options",
     "diff_gaussian_rasterization": "Review metalport.gaussian.rasterize, camera, SH and gradient semantics",
     "gsplat": "Check metalport.gaussian.rasterize projection and compositing options",
     "warpconvnet": "Review sparse support and spatial kernel order before using metalport.sparse",
@@ -42,6 +68,17 @@ REVIEW = {
 IGNORE = {".git", ".venv", "venv", "__pycache__", ".cache", "node_modules", "build", "dist"}
 
 
+def optional_xformers(tree):
+    """Keep a project's optional import and native fallback available by default."""
+    return {node for guard in ast.walk(tree) if isinstance(guard, ast.Try)
+            and any(h.type is None or any(isinstance(t, ast.Name) and
+                    t.id in {"ImportError","ModuleNotFoundError","Exception","BaseException"}
+                    for t in ast.walk(h.type)) for h in guard.handlers)
+            for stmt in guard.body for node in ast.walk(stmt)
+            if (isinstance(node, ast.ImportFrom) and (node.module or "").startswith("xformers.")
+                or isinstance(node, ast.Import) and any(a.name.startswith("xformers.") for a in node.names))}
+
+
 def reason(name):
     for prefix, message in REVIEW.items():
         if name == prefix or name.startswith(prefix + "."):
@@ -67,6 +104,7 @@ def inspect_source(source, filename="model.py"):
             end = starts[node.end_lineno-1] + node.end_col_offset
             edits.append((start, end, replacement.encode()))
 
+    optional = optional_xformers(tree)
     aliases = {}
     parents = {child: parent for parent in ast.walk(tree) for child in ast.iter_child_nodes(parent)}
     for node in ast.walk(tree):
@@ -79,7 +117,7 @@ def inspect_source(source, filename="model.py"):
             module = node.module
             for item in node.names:
                 aliases[item.asname or item.name] = module + "." + item.name
-            if module in ROUTES:
+            if module in ROUTES and node not in optional:
                 target, names = ROUTES[module]
                 if all(item.name in names for item in node.names) and node.lineno == node.end_lineno:
                     text = ast.get_source_segment(source, node)

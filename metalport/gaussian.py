@@ -15,7 +15,7 @@ def _library():
     return torch.mps.compile_shader(Path(__file__).with_suffix(".metal").read_text())
 
 
-def _project(xyz, scale, quat, opacity, sh, camera, size, focal):
+def _project(xyz, scale, quat, opacity, sh, camera, size, focal, *, radii_only=False):
     """Torch projection for autograd. Columns of each rotation are principal axes."""
     h, w = size
     fx, fy = focal
@@ -35,6 +35,17 @@ def _project(xyz, scale, quat, opacity, sh, camera, size, focal):
     dy = (axes[:,1] - v[:,None]*axes[:,2]) * (fy/z)[:,None]
     xx, xy, yy = (dx*dx).sum(1)+.3, (dx*dy).sum(1), (dy*dy).sum(1)+.3
     det = xx*yy-xy*xy
+    if radii_only:
+        # Legacy two-output rasterizer uses a three-sigma radius and 16-pixel bins.
+        mid = (xx+yy)*.5
+        radius = (3*(mid+(mid.square()-det).clamp_min(.1).sqrt()).sqrt()).ceil()
+        if not (radius < 2**30).all().item():
+            raise Unsupported("Unrepresentable screen radius")
+        extent = mu.new_tensor([(w+15)//16, (h+15)//16])
+        low = ((mu-radius[:,None])/16).trunc().clamp_min(0).minimum(extent)
+        high = ((mu+radius[:,None]+15)/16).trunc().clamp_min(0).minimum(extent)
+        visible = (pos[:,2]>.2) & (det>0) & (high>low).all(1)
+        return torch.where(visible,radius,0).to(torch.int32)
     conic = torch.stack((yy,-xy,xx),1) / det.clamp_min(1e-12)[:,None]
     rgb = .5 + .28209479177387814 * sh[:,0]
     if sh.shape[1] == 4:

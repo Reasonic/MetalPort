@@ -1,0 +1,31 @@
+{
+  "sha256": "f37f7860d49e3b5dcd10ad18aad6ab2bffd2abaefbdf0562eae22c4e8b0690b9",
+  "frame": 0,
+  "result": "pass",
+  "full_sha256": "75b13257395f62108eb9ef7a82a018610481324f6591c4d9e65db975c2b97520",
+  "frames": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16
+  ],
+  "full_size_frames": [
+    0,
+    8,
+    16
+  ],
+  "notes": "The blue sailboat, pale sail and mountain lake are coherent. No severe grid or temporal break was visible on the contact sheet. Water and boat motion are subtle. Bright highlights and a cropped sail tip remain."
+}

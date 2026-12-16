@@ -19,6 +19,10 @@ def fingerprint(source):
 # Only replace a whole module whose executable content has been reviewed.
 # The keys describe kernel implementations, never the caller or its weights.
 _KERNELS = {
+    "3dc6d404ade07313ec0ae784c186a200d3657db0e5e722bad379a779a0cb79c5":
+        ("radius-4 correlation", "correlate4 as FunctionCorrelation, Correlation4 as ModuleCorrelation"),
+    "e97bae31798d02d2980688a169623352017a5da88dbf7937e3b9fbc753e89944":
+        ("bilinear forward splatting", "softsplat, softsplat_func"),
     "ae9fbb3d0a1982595186be921b9c7be78d5a603a123cc5f82490b7bf07d7300f":
         ("dilated radius-10 correlation", "correlate10 as FunctionCorrelation, Correlation10 as ModuleCorrelation"),
     "7cd2bb109bc9964713d67f706622239c2a2004151a60adecdd688cf6c5ad8e9b":
@@ -59,3 +63,35 @@ def filtered_activation_loader(path, source):
                    for fn, digest in _FIR_FILES.items())
     except (OSError, tokenize.TokenError, SyntaxError):
         return False
+
+
+# The native module has a generic name. Check its build recipe, binding and
+# implementation together. No setup.py is ever imported or executed.
+SAMPLER_PAIR = ("ece57524d981f4ed46ed75b351554906a8f26b8151af9fac01631b8f0f31bac4",
+                "35582e9208b35c8a033d2dd57a8deca565eeb9ffe1995aa97d4b73a0dc805e54")
+_PACKAGES = {
+    "corr_sampler": ("metalport.corr_sample", {
+        "setup.py":"30f104606a9054d7db2d806a5a40b41f760aa6ac671cc287053f1fe94bc172e6",
+        "sampler.cpp":SAMPLER_PAIR[0], "sampler_kernel.cu":SAMPLER_PAIR[1],
+    })
+}
+
+
+def packaged(name,root):
+    if root is None or name not in _PACKAGES:
+        return None
+    module, files = _PACKAGES[name]
+    try:
+        # Only direct build directories. Refuse ambiguous, changed or linked sources.
+        dirs = [root, *(p for p in root.iterdir() if p.is_dir() and not p.is_symlink())]
+        candidates = [d for d in dirs if all((d/file).is_file() for file in files)]
+        if len(candidates)!=1:
+            return None
+        for filename,expected in files.items():
+            path = candidates[0]/filename
+            if (path.is_symlink() or path.stat().st_size>2**20 or
+                    sha256(path.read_bytes()).hexdigest()!=expected):
+                return None
+        return module
+    except OSError:
+        return None

@@ -1,8 +1,62 @@
-# MetalPort 0.15 · Automatic PyTorch inference on Apple silicon
+# MetalPort 0.16 · Automatic PyTorch inference on Apple silicon
 
 MetalPort redirects common single-GPU CUDA device requests and selected imports in trusted Python inference scripts. It uses local rules and PyTorch. Execution requires no LLM, API key, conversion service or Internet connection once the needed packages and weights are present.
 
-Read the [six-model validation report](REAL_MODELS.md) for tested versions and limitations.
+See the [v0.16 checklist](CHECKLIST.md) for current coverage, the [validation report](PERFORMANCE.md) for measured results and the [original six-model study](REAL_MODELS.md) for the first set of scripts.
+
+## Masked Triton kernels
+
+MetalPort can translate a small class of original Triton functions without a model-specific adapter. Run `metalport prepare path/to/project` to see which functions qualify. A successful static match still needs a valid launch. Pointwise calls appear as `triton.pointwise/torch` and block reductions as `triton.reduce/torch`. The [source planner](metalport/vector_plan.py) reads Python syntax without importing Triton or executing the target. The [runtime](metalport/vector.py) applies vectorized PyTorch operations on the selected device. It does not generate a fused GPU kernel.
+
+* Use top-level `import triton`, `import triton.language as tl` and plain `@triton.jit`. All decorated kernels in the module must fit. The supported host helper is `triton.cdiv`. A mixed module with unsupported kernels or additional Triton APIs stays on its original import path.
+* Use a linear lane index from `program_id(0) * BLOCK + arange(0, BLOCK)`. Each lane load and store uses that offset and the keyword mask `offsets < n`. Both addition orders work. Arithmetic includes comparisons with `tl.where`, minimum, maximum, sigmoid, exponential, logarithm, square root, reciprocal square root, absolute value, erf and explicit casts. A constexpr condition can specialize to false. An FP16 pointer-type test with two validated branches can select a dtype-specific expression.
+* Launch exactly `ceil(n / BLOCK)` programs on a 1D grid with a power-of-two block up to 2²⁰. Use a positive int32 length and contiguous buffers with the same device and FP16, BF16 or FP32 dtype. Each lane buffer must have n elements. Multiple trailing stores use distinct destinations. A pointwise input can be updated through its own parameter. A separate parameter cannot share storage with a destination. Multi-output execution stages all results before writing and records `/multi_output`. Rounding can differ from CUDA.
+* FP32 operations include `tl.sum`, `tl.min`, `tl.max` and inclusive `tl.cumsum` with an explicit scan axis. Lower precision data must be promoted before reduction. Use zero or signed infinity for masked loads. One program can reshape lanes into a static 1D or 2D power-of-two tile and reduce in stages. Flatten lane results before a masked store. A scalar store at `output + program_id` needs one element per program. No cross-program scan or reduction, overlapping writes or in-place tile reduction.
+* Atomics, arbitrary vector strides, general branches, autotuning and inline assembly still need other implementations. See the [operator checks](PERFORMANCE.md#attention-and-multi-output-kernels). An isolated mathematical backward formula can run as an inference operation. This does not enable training.
+
+## Reviewed tile programs
+
+The [planner](metalport/vector_plan.py) also compares the syntax of two reviewed Triton kernels after normalizing function and local binding names. The original softmax route accepts FP16 or FP32 rows with unit column stride and a block covering the row. The grouped matrix multiplication route accepts FP16 operands and output, matching positive matrix strides, an exact 1D launch grid and an empty activation. It accumulates in FP32. These routes implement the numerical operation in PyTorch. Different address formulas or loop bodies need review. The [measurements](PERFORMANCE.md#cuda-extensions-and-block-fp8) isolate the JIT definitions from CUDA driver setup and autotuning.
+
+The local [matrix planner](metalport/matrix_plan.py) additionally checks explicit row, column and optional batch axes with zero-filled, masked K loops. It supports FP16 or BF16 inputs and output, FP32 accumulation, explicit matching strides, transposed views and optional ReLU, sigmoid or SiLU before the output cast. Input batches may share a weight. The output must have independent storage and provably non-overlapping stores. Launch an exact two- or three-dimensional grid with power-of-two tile edges of at least 16. The adapter uses PyTorch matrix multiplication and a separate activation. See the [tested syntax](validation/round23/fixtures.py) and [measurements](PERFORMANCE.md#masked-matrix-products). Unrecognized indexing, scheduling or epilogue code still requires review.
+
+The [row planner](metalport/softmax_plan.py) also supports direct and three-pass stable softmax with checked row strides, single-program row ownership, explicit FP32 arithmetic, and a full-width store with optional prefix or causal masking. Padded rows have unit column stride. Int32 prefix lengths at or below zero yield zeros. Larger lengths clamp to the width. The single-pass block must cover the row. The loop may span many blocks. No arbitrary attention bias, dropout or shared cross-program reductions. [Very wide FP16 rows](PERFORMANCE.md#stable-row-softmax) may lose normalization accuracy.
+
+## Block FP8 and extension loaders
+
+[Block-scaled FP8](metalport/fp8.py) provides `act_quant`, `weight_dequant` and `fp8_gemm` for the reviewed inference kernel module. Metal kernels encode and decode E4M3FN byte storage. Activation scales cover contiguous blocks in each row. Weight scales cover square tiles. The GEMM uses 128-wide blocks with FP32 products and tile scales. The output follows the default floating dtype. Quantization can change model behavior. Existing floating-point weights are never automatically quantized. There is no general FP8 arithmetic backend, distributed execution or automatic model sharding.
+
+For `torch.utils.cpp_extension.load` and `load_inline`, [the adapter](metalport/extension_ops.py) checks both source-file digests and the requested build options before replacing a CUDA extension. It recognizes forward linear or leaky ReLU with optional bias, and 2D upsampling, FIR filtering and decimation with padding or cropping. Other CUDA builds are rejected at this boundary. Ordinary non-CUDA builds retain their original loader. The legacy torchvision `range` keyword maps to `value_range` on verified save-image and grid functions. The [replay guide](validation/round21/README.md) identifies the tested revisions.
+
+The [correlation sampler](metalport/corr_sample.py) implements one-dimensional, zero-extended linear interpolation on contiguous B × H × W × D volumes. The [package check](metalport/extensions.py) recognizes a missing `corr_sampler` import only with one matching setup script, C++ binding and CUDA source under the project root or an immediate subdirectory. It leaves a resolvable module and modified source alone. It does not run setup code. Static scans still flag native build files and calls whose arguments cannot be checked until execution.
+
+Use FP32 or FP16 volumes, contiguous FP32 B × 1 × H × W or B × 2 × H × W coordinates and radius 0–128. Only the horizontal coordinate contributes. The FP32 MPS route uses [Metal](metalport/corr_sample.metal) within its supported indexing range. The reference uses PyTorch gathers. No backward pass. The inline loader accepts one exact source per language, existing bindings and default build options with optional verbosity. See the [unchanged demo and independent loader probes](validation/round25/README.md).
+
+## Checked CuPy arrays
+
+The local [planner](metalport/cupy_plan.py) routes selected top-level `import cupy as cp` programs through [PyTorch-backed arrays](metalport/cupy_ops.py) with NumPy for explicit host transfers. Optional imports and unknown raw source remain under review. Use FP16, FP32, int32 or int64 for array creation. Implicit FP64 is rejected. Positive slices, reshape and transpose support views. Host transfers copy, including the CPU control. A same-device `asarray` with compatible order and dtype can share storage. Explicit no-copy requests fail when a conversion is needed. Use arrays only inside a matching inference session.
+
+A checked RawKernel accepts two contiguous FP32 inputs and a separate contiguous output of equal size. A literal kernel can apply addition, subtraction or multiplication at a linear thread index. Launch exactly one thread per element or use the checked int32 upper-bound guard and covering 1D grid. The planner and runtime both validate the source. There is no CUDA compilation, raw pointer interop, stream support, shared memory, implicit host conversion or general CuPy API. [Validation](validation/round26/README.md) covers the exact cases measured.
+
+## FlashAttention inference
+
+The [local adapter](metalport/attention.py) supports dense Q/K/V, packed KV and packed QKV plus the corresponding three variable-length functions. Use BTHD or packed token-major data with matching FP32, FP16 or BF16 type and head width. The query head count must be a multiple of the KV head count. Causal masks align at the bottom right. Local windows, softcap and FP32 ALiBi slopes use tiled FP32 scores. Uniform sequences use one batch. Ragged segments run separately, including empty segments, without a globally padded tensor. Reading int32 offsets on the host synchronizes execution.
+
+`flash_attn_with_kvcache` reads or appends to a contiguous or paged cache with per-query lengths and optional cache batch indices. Supply a valid prefix length to append. Repeated update indices, left padding, manual split counts, log-sum-exp output, dropout and attention probability output remain unsupported. The [transfer probes](PERFORMANCE.md#attention-and-multi-output-kernels) cover only the listed inference calls.
+
+## Dense xFormers attention
+
+Required imports of `memory_efficient_attention` and `unbind` from `xformers.ops` can use [PyTorch SDPA](metalport/xops.py) for BMK, BMHK and BMGHK. Expand grouped KV heads explicitly. Use matching batch, heads, dtype and device. Value width may differ. Supported biases include exact-shape additive tensors, upper-left and bottom-right causal masks, block-diagonal sequences, local windows and selected padded keys through `fmha.attn_bias`. The adapter can pack and split compatible tensor lists. Dropout, forced operators, output type conversion and unknown biases are unsupported.
+
+Imports guarded by a conventional `try` with an `ImportError` handler retain upstream behavior. Set `METALPORT_OPTIONAL_XFORMERS=1` for both preparation and execution to try routing supported optional imports. [Depth Anything V2](PERFORMANCE.md#spynet-and-attention-transfer) ran faster with its built-in implementation. Leave the variable unset unless you have measured the effect.
+
+## Local vision adapters
+
+MetalPort extends the ungated FP32 selective scan to B and C shaped [batch, state, length]. Each state sequence is shared across channels. The same grouped Metal implementation handles both shapes. The [MambaVision tests](PERFORMANCE.md#vision-and-frame-interpolation) use timm 1.0.32 with zero data loader workers. Spawned child processes do not inherit the local import hooks.
+
+Two additional reviewed CuPy modules route to radius-four correlation and forward splatting. The splat accepts FP32 NCHW values, pixel displacements shaped [batch, 2, height, width] and optional one-channel weights. Supported modes are sum, average, linear and exponential weighting. Source pixels outside the destination contribute only through in-bounds neighbors. Nonfinite destinations contribute nothing. The Metal implementation uses floating-point atomics, so bitwise repeatability is not guaranteed.
+
+For code that uses `torch.ops.aten.grid_sampler_2d_backward(...)[0]` as an inference operator, the in-memory transformation handles only the input projection with an input-only mask, zero padding, bilinear sampling, equal spatial sizes, FP32 MPS tensors and `align_corners=False`. Other calls retain PyTorch behavior. This does not add general backward or training support. See the [replay guide](validation/round19/README.md).
 
 ## New in v0.15
 
@@ -77,8 +131,8 @@ To route dependency imports and recognized runtime calls in local source modules
 | Torch Hub URL loaders and model zoo aliases | Apply the same checkpoint mapping while preserving loader options. |
 | CUDA seeds and autocast contexts | Seed the selected device and route FP16 or BF16 autocast scopes. Availability probes retain PyTorch behavior. |
 | Local `torch.nn.functional.grid_sample` calls | For 2D bilinear border sampling with `align_corners=True`, clamp normalized coordinates to the outer pixel centers on MPS. Other modes use PyTorch directly. |
-| Recognized local CuPy modules | Replace four reviewed extensions with correlation and adaptive separable convolution in FP32. See the [registry](metalport/extensions.py). |
-| FlashAttention function and packed QKV imports | Dense BTHD inference through PyTorch SDPA. Restrictions include equal heads, no local windows, no dropout and no ragged sequences. |
+| Recognized local CuPy modules | Replace reviewed kernels with FP32 correlation, adaptive separable convolution or bilinear forward splatting. See the [registry](metalport/extensions.py). |
+| FlashAttention function and packed QKV imports | [Dense, packed and ragged inference](#flashattention-inference), including grouped heads, windowing and selected cache calls. |
 | Single-device DataParallel | Keep the wrapped module and checkpoint key prefixes on one device. Multiple GPUs and interprocess CUDA memory sharing remain unsupported. |
 | Mamba selective scan imports | Grouped FP32 scan and the gated FP16/FP32 inference subset described above. |
 | MMCV modulated deformable convolution imports | Supported FP32 subset. Install compatible torchvision, for example via `python -m pip install '.[vision]'`. Other MMCV imports may still require MMCV. |
@@ -97,3 +151,453 @@ python -m unittest discover -s tests -p 'test_speed.py'
 The [example report](evidence/compat-smoke.json) shows an unchanged two-file script using SDPA. The [nGPT check](evidence/compat-ngpt.json) uses the unedited NVIDIA model definition with a small random configuration, FP32 outer layers and BF16 attention inputs. The final logits had 0.0172% relative L2 error versus an explicit CPU attention reference and the same top token. This checks wiring and one numerical example. The [six pretrained projects](REAL_MODELS.md) also passed on MPS with dynamic placement and with tuned source placement.
 
 To repeat that optional check, place the [pinned nGPT model file](https://github.com/NVIDIA/ngpt/blob/ed19eb232380d41a9d71024b58d2403937d8f2c9/model.py) at `.cache/sources/ngpt.py`, install NumPy, then run `python validate_compat.py`. The check verifies its SHA-256 before import. The source bundle omits third-party models, weights, caches and generated media.
+
+## Local precision and state updates
+
+The [FP8 helpers](metalport/fp8.py) support E4M3FN and E5M2 storage. Use `encode(x, dtype, saturate=True)` for clamped conversion. Default conversion follows the PyTorch cast. For a CPU checkpoint mapping, `load_scaled_weights(state, {"q.weight": ("q.scale", "row", 128)}, device="mps")` decodes selected matrices to FP32 by default. Scale tensors are positive FP32 scalars, rows sized M×1, columns sized 1×N or a ceiling-divided square-block grid. The last parameter specifies the block size. No automatic quantization occurs.
+
+Redirected enabled autocast checks that the requested dtype took effect. The mixed normalization and explicit BF16 FlashAttention and xFormers adapters widen their calculation to FP32. The session reports these conversions. See [numerical differences](PERFORMANCE.md#precision-on-two-transformers).
+
+The [grouped scan](metalport/state_scan.py) supports up to 256 states and FP32 recurrence, including widening FP16 or BF16 inputs. [Mamba-2](metalport/ssd.py) accepts dense BTHP activations and matching grouped BTGS coefficients. Int32 sequence changes reset recurrence and the split convolution. Single-device eager inference supports token updates and final state retrieval. Packed variable-length returns and general graph capture remain unsupported.
+
+## Local MMCV detection operators
+
+Use direct imports from `mmcv.ops` for `DeformConv2d`, `DeformConv2dPack`, their modulated variants, `deform_conv2d`, `modulated_deform_conv2d`, `RoIAlign`, `roi_align`, `nms` and `batched_nms`. Use FP32 tensors and matching torchvision. Average ROI alignment supports aligned and legacy coordinates and fixed or adaptive sampling. Batch indices and region bounds are validated on the host via synchronized scalar checks. NMS handles axis-aligned boxes with integer labels. Ties may differ between backends. Rotated boxes, soft NMS, max ROI pooling and general MMCV extensions are outside this subset. See [detector measurements](PERFORMANCE.md#faster-r-cnn-detection).
+
+## Eager inference and explicit gradients
+
+The [single replay matcher](metalport/eager.py) can select an explicit eager branch for one CUDA graph recording of an identical callable and arguments, followed by exactly one replay. It preserves ordinary updates and RNG behavior for the [tested wrappers](tests/test_eager_choice.py). Graph caches, additional statements and real capture remain unsupported.
+
+Direct seven-argument positional `torch.ops.aten.grid_sampler_2d_backward` calls now support FP32 MPS input and grid gradients for bilinear and nearest sampling, both alignments and zeros, border or reflection padding. Grid magnitudes must be finite and at most 128. Input accumulation uses unordered atomic adds. Strict deterministic input accumulation is unsupported. The original narrow input projection retains its optimized route. There is no general autograd backend.
+
+For consistent tie ordering across CPU and GPU, set `METALPORT_STABLE_TOPK=1` before importing project code in the runner. Direct `torch.topk` calls on floating tensors use a stable sort with smaller indices first for equal scores. This can change native results and increase workspace. The option excludes tensor methods, scalar inputs and output buffers. See [routing results](PERFORMANCE.md#deepseek-v3-component-results).
+
+## Restricted CUDA source compilation
+
+Install `metalport[cuda-source]` for the [optional CUDA parser](metalport/cuda_subset.py). The [original one-dimensional forms](validation/round31/fixtures.py) use one literal CuPy RawKernel, a single extern C global function, a one-dimensional index, contiguous const FP32 inputs, optional FP32 scalars and a separate output. The compiler emits Metal from a validated expression tree. Arithmetic includes addition, subtraction, negation, multiplication and decimal FP32 literals. The [extended forms](validation/round44/fixtures.py) allow up to eight initialized FP32 locals and conditional expressions comparing two values with `<`, `>`, `<=` or `>=`. Each local is assigned once. A trailing int32 length permits an `i < n` guard or an `i >= n` early return before pointwise work.
+
+A static shared tile must match the block width. Every lane initializes its own slot and reaches the barrier before any exit. A partial tile requires an explicit `i < n ? expression : padding` store with a literal or scalar padding arm. After the barrier, only in-range lanes compute and store results. Reads can address the same, reversed or next lane with wraparound. No macros, arbitrary C++, arbitrary addresses, CUDA compiler flags, streams or device interop. Normal floating-point differences from fusion are possible.
+
+### Rectangular grids
+
+The local [compiler](metalport/cuda_subset.py) also recognizes guarded two-dimensional FP32 RawKernel programs. Derive each coordinate from its matching block index, block dimension and thread index. The two trailing int32 extents are identified by the guard, so either argument order works. Guard the body with both strict upper bounds or return if either coordinate is out of range. One output element belongs to each valid lane. Row-major and transposed indexing can be written directly or stored in local integers inside the guard. A read may also address a width or height vector using a single coordinate.
+
+Pass two-element grid and block tuples in X,Y order. Each grid extent must equal the corresponding dimension divided by its block size, rounded up. The [launch checks](metalport/cuda_launch.py) validate buffer lengths as flat element counts, reject overlapping input and output storage, and require contiguous FP32 storage. The caller chooses the array shape appropriate to the output layout. Mixed access patterns on one input, arbitrary strides, overlapping writes, general two-dimensional shared memory and three-dimensional grids are unsupported. This path applies to [literal RawKernel calls](validation/round45/fixtures.py). The generated C++ wrapper still requires a one-dimensional launch.
+
+### Shared transpose tiles
+
+The [tile examples](validation/round48/fixtures.py) declare a static FP32 array of B rows and B or B+1 columns, with a B × B block of at most 1,024 lanes. Each input lane writes its own shared slot under strict X and Y bounds. After a uniform barrier, the kernel swaps block coordinates, reverses the two bounds and reads the shared slot with exchanged lane indices. The output is row-major in the transposed shape. The compiler checks both guards, the read and write addresses and the square launch. Every active output must have one initialized producer. That producer can then write its value directly to the transposed destination in Metal. General shared-memory communication, looping over multiple rows per lane, and dynamic tiles remain unsupported.
+
+### Block reductions
+
+The [reduction examples](validation/round46/fixtures.py) use a static one-dimensional FP32 tile with a power-of-two width from 2 to 1,024. Each lane stages one value. A guarded tail must supply its own padding value, which participates in the reduction. An unguarded launch must fill every block. An optional local integer can name the X lane.
+
+After the initial barrier, start at half the block width and halve the stride until zero. Only lanes strictly below the stride can combine their slot with the one a stride away using addition, `fminf` or `fmaxf`. Every lane must reach the barrier on every iteration. Only lane zero writes the result to `out[blockIdx.x]`. Supply one contiguous output value per block with separate storage. The generated `empty_like` tensor wrapper cannot represent this compact output.
+
+The [M5 checks](PERFORMANCE.md#cuda-block-reductions) cover finite data and explicit reduction order. NaN handling, signed zero, arbitrary reduction loops, warp shuffles and cross-block synchronization remain unverified.
+
+## Triton constexpr choices
+
+The local [vector planner](metalport/vector_plan.py) can validate both outcomes of up to three independent boolean constexpr flags. Every launch must match a proven variant with the same argument and output roles. Unsupported alternatives fail before writing. Widening a program index, lane range or verified length to int64 is accepted within the original int32 length bound. There is no general control-flow compiler, autotuning or cross-program barrier implementation.
+
+## Triton row operations
+
+One-dimensional grids can advance separate input and output pointers by the program ID times a checked row stride. The [planner](metalport/vector_plan.py) accepts masked pointwise operations with a common row width and a covering power-of-two block. Each tensor must be a matching 2D FP32, FP16 or BF16 matrix with unit column stride. The supplied row pitches must match storage, keep rows disjoint and fit signed 32-bit indexing. Distinct output parameters require independent storage. A parameter can be read and updated at the same checked offsets. The runtime accepts a power-of-two warp count up to 32 as a launch hint. It does not simulate NVIDIA warp execution.
+
+A [Metal emitter](metalport/row_fusion.py) combines straight-line addition, subtraction, multiplication and clamps with small integer bounds. It limits the program to eight sources and 32 steps, with a contiguous destination at zero offset. Other validated operations and padded output rows use resident PyTorch operations. Masked lanes are omitted only for lane-independent arithmetic. Unsupported pointer updates, reductions and conditional row addressing remain outside this route. The [Liger test](PERFORMANCE.md#triton-row-arithmetic) covers a single operator module with isolated helper imports.
+
+### Two-dimensional Triton grids
+
+A second program index may select column tiles. The column index must be that ID times the block width plus the lane. Both load and store masks must use the same column expression, with a strict upper bound on the row width. The launch must cover exactly the indicated rows and column tiles. The checked subset also handles runtime FP32 multipliers, a pure sigmoid-product helper, dtype casts and multiple trailing stores. Results are staged before in-place updates. [SwiGLU checks](PERFORMANCE.md#tiled-triton-swiglu) exercise the resident tensor implementation. Arbitrary device functions and general Triton control flow are still unsupported.
+
+## Generated tensor bindings
+
+The [bounded wrapper parser](metalport/cuda_binding.py) can also infer a single tensor function from a declaration and a CUDA source string with `load_inline(functions=[...])`, or one C++ binding and one CUDA file with `load`. The [checked grammar](validation/round33/fixtures.py) also accepts the [bounded shared tile](validation/round44/fixtures.py) when the inferred block matches its declared width. Inputs are same-shape contiguous MPS FP32 tensors. Pointwise wrappers allocate an output like the first input, derive the length from it, use a proven one-dimensional launch and return that output. Default flags, -O2 and -O3 are accepted. The generated route does not execute native build code. More complex bindings still need separate review.
+
+The [compact output forms](validation/round47/fixtures.py) use a checked block reduction. The wrapper derives an integer length from the first input, allocates `torch::empty({groups}, x.options())` and launches exactly that many blocks. The allocation and grid must independently match the input length divided by the static tile width, rounded up. Inline expressions and named sizes are supported. Kernels without a length require complete blocks. The output is a flat vector even for a multidimensional input. Both source orders work for one C++ and one CUDA file.
+
+## Video interpolation and checkpoints
+
+In inference sessions, direct functional grid sampling calls in project code can use a [Metal forward kernel](metalport/grid_adjoint.metal) on nonempty 4D MPS FP32 images and XY grids. It handles bilinear and nearest sampling, both alignments and zero, border and reflection padding. Inputs must be finite and fit signed 32-bit indexing. Spatial input extents are at most 2²⁰ and reflection coordinates must have magnitude at most 128. Logical layout and storage offsets are normalized before sampling. This avoids incorrect native results seen with channels-last data in PyTorch 2.9.1 on M5. The training adapter remains separate.
+
+For an immediate `model.load_state_dict(torch.load(path))` or a single literal string lookup inside the same call, the [loader](metalport/placement.py) can keep CUDA device-zero tensors on CPU when the receiving module already uses ordinary CPU parameters and copy semantics. Explicit mappings, assignment options, custom loaders, load hooks, extra state and device-resident targets stay outside the optimization. It does not change pickle policy. The [AMT-S benchmark](validation/round47/README.md) separately provides a temporary alias for one legacy OrderedDict spelling after digest verification.
+
+## Quantized checkpoint subset
+
+The [local bitsandbytes adapter](metalport/quantized.py) routes direct imports of `QuantState`, `dequantize_4bit` and `int8_vectorwise_dequant` from `bitsandbytes.functional`. Load a single linear projection with `metalport.quantized.load_linear(state, prefix, device="mps", threshold=3.)` inside a session. The prefix omits the final weight suffix. Use an explicit CPU tensor mapping. Packed FP4 and NF4 use two values per byte, high nibble first, a 16-value lookup table and FP32 scales or nested 256-element scale groups. The adapter decodes the matrix once to the declared floating type. INT8 supports row weights with SCB statistics, FP32 activations and optional outlier correction. Products use FP32 arithmetic. The adapter does not implement the full bitsandbytes package, automatic Transformers loading, native low-bit GEMM, optimizers or training.
+
+## Packed weight conversion
+
+Use `metalport.packed.unpack_state_dict(state, layout="gptq-v1", group_size=128, device="mps")` inside an inference session for a CPU tensor mapping. The returned mapping contains decoded MPS FP32 matrices and preserves unrelated tensors on their original device. Load it strictly. Select the layout explicitly. GPTQ v1 uses stored zero minus one and a required g_idx vector. AWQ GEMM uses interleaved nibbles and direct zero points. Marlin supports the original symmetric B and s format with group size 128 or -1. Use `awq-gemm` or `marlin` for those layouts. GPTQ v2, arbitrary packed formats and compressed matrix multiplication remain unsupported. See the [checkpoint tests](PERFORMANCE.md#packed-qwen-projections).
+
+## Paged and indexed attention
+
+Use an int32 block table on the KV device and pages with a positive multiple of 256 tokens. Both varlen reads and cache appends resolve physical pages per sequence. Provide explicit lengths and use -1 for unused page slots. Shared read-only prefixes are allowed. Appending requires exclusive ownership of each touched page in the supplied table. The caller must include all reservations and avoid concurrent writes. Do not combine page tables with cache batch remapping.
+
+Cache appends accept paired rotary cosine and sine tables with a rotated width divisible by 16. Both interleaved and split layouts are supported. Keys use sequential positions. Queries advance when causal or local. Arithmetic widens to FP32. Separately, `metalport.attention.block_sparse_attention` accepts batch-major CSR query rows with distinct key block IDs and a shared head mask. Empty rows return zeros. The [performance report](PERFORMANCE.md#paged-and-sparse-attention) includes the measured costs.
+
+## Indexed reductions
+
+Direct imports of `scatter`, `scatter_add`, `scatter_sum` and `scatter_mean` from torch_scatter accept FP32 sources, one shared int64 index vector and one reduction axis. Optional contiguous destination tensors must own independent storage. Bounds checks synchronize on the host. Sums use atomic addition by default. Means and deterministic sums use sorted groups with a fixed reduction order. The existing bilinear splat rejects deterministic mode. This does not provide general atomic instructions, min/max reductions or a complete sparse framework.
+
+## Queue dependencies and memory
+
+MetalPort routes [untimed events](metalport/events.py) from CUDA callers under the project root to the actual MPS default queue. Both stream getters return that one queue. Record an event before waiting on it. A handle belongs to its active session. See [timing pairs](#timing-pairs-on-the-default-queue) for measured intervals. IPC handles, external streams and concurrent queues remain unsupported.
+
+The checked `torch.cuda.memory_allocated()` calls read live MPS tensor bytes. Peak and reserved memory calls in this subset raise an explicit error. Driver allocations, tensor allocations and a sampled high-water mark have different meanings. No CUDA allocator, pinned pool or asynchronous transfer semantics are implied. [Tests and limitations](PERFORMANCE.md#default-queue-and-interchange).
+
+## Scaled FP8 arithmetic
+
+Under the project root, explicit `torch._scaled_mm` calls accept a contiguous FP8 matrix and the transpose of contiguous FP8 weights. Choose E4M3FN or E5M2 for each operand. Supply scalar FP32 scales or one column of scales for input rows and one row of scales for output columns. Choose FP32, FP16 or BF16 output explicitly. A one-dimensional bias must match that output dtype. Disable autocast. Fast accumulation and output scaling are unsupported. This [implementation](metalport/fp8.py) decodes into FP32, multiplies and applies scales. Existing dense models keep their precision. See [speed and storage](PERFORMANCE.md#fp8-arithmetic-versus-dense-projections).
+
+## Experimental training
+
+The ordinary entry point keeps inference mode. For reviewed, single-device training code, use a fresh process and import the caller inside a separate [training session](metalport/training.py).
+
+```python
+from metalport import training
+
+with training.enable("mps", root="my_project", placement="source"):
+    from my_project import train
+    train.main()
+```
+
+This provides PyTorch autograd, device redirection, selected runtime calls and an FP32 first derivative for corner-aligned bilinear border sampling. Input gradients use atomic accumulation and reject deterministic mode. Other sampling contracts use PyTorch directly. Do not rely on inference-only adapters in a training graph. The loader rejects unreviewed transformations for newly imported project code. It cannot audit preloaded or external dependencies. [Validation](PERFORMANCE.md#single-device-training) covers AdamW, FP32 and BF16 autocast on a small regression problem. No general backward coverage, gradient scaling, FP8 training or distributed training claim.
+
+## Short query layout
+
+On this M5, PyTorch 2.9.1 can return incorrect FP32 attention for short noncontiguous queries. The [guard](metalport/sdpa_layout.py) materializes only a noncontiguous four-dimensional MPS query with one to eight positions. Keys, values, masks, scale and the native attention operator stay unchanged.
+
+Dynamic placement handles calls from dependencies. Source placement redirects direct calls inside the transformed project. To include external packages such as Transformers in source placement, use `metalport.enable("mps", root=project, placement="source", external_sdpa=True)`. This adds a thread-local TorchFunctionMode during the session and can add Python dispatch overhead. [SAM 2.1](PERFORMANCE.md#sam-21-image-segmentation) exercises that case.
+
+## Legacy Gaussian rasterization
+
+The [local adapter](metalport/raster.py) recognizes `GaussianRasterizationSettings` and `GaussianRasterizer` from `diff_gaussian_rasterization`. It returns a CHW image and int32 screen radii. Supply a centered positive-Z perspective transform, a rigid row-vector view, matching camera center, FP32 positions, opacity, positive scales, unit WXYZ rotations, background and SH coefficients of degree zero or one. The screen-space input is a placeholder. Camera and input validation synchronize to the host.
+
+The [Metal compositor](metalport/gaussian.metal) uses its own tile coverage and threshold rules. No equivalence to a specific CUDA binary is claimed. Precomputed colors or covariance, off-axis cameras, debug or prefiltered modes, extra depth outputs, backward and the separate gsplat API are outside this adapter. See [tests](tests/test_raster.py) and [measurements](PERFORMANCE.md#splatter-image-gaussian-rendering).
+
+
+## Constant vector padding
+
+The local [padding helper](metalport/padding.py) handles directly imported project calls to PyTorch functional constant padding, torch.constant_pad_nd and the masked Triton vector planner. It concatenates independent fill buffers to one-dimensional FP32, FP16 and BF16 MPS inputs during inference. Negative bounds crop the selected vector before concatenation. [Mixed padding and cropping](validation/round81/README.md) checks cover both APIs. Other ranks, gradient-enabled calls and other modes retain native behavior. There is no global patch to PyTorch. See [large vector checks](PERFORMANCE.md#partial-cuda-blocks-and-vector-padding).
+
+### Single-request FlashInfer attention
+
+The [shared adapter](metalport/infer_attention.py) maps the top-level functions and named imports from [prefill](https://docs.flashinfer.ai/generated/flashinfer.prefill.single_prefill_with_kv_cache.html) and [decode](https://docs.flashinfer.ai/generated/flashinfer.decode.single_decode_with_kv_cache.html). Queries are time × heads × width for prefill and heads × width for decode. K and V accept NHD or HND. Use a nonempty contiguous sequence of positions, an integer head ratio and a common FP32, FP16 or BF16 dtype. The cache may be strided and stays read-only. For cached attention the caller supplies the complete KV sequence, including the new positions. Unpositioned cross-attention permits an independent query length longer than the context. Rotary, causal and windowed suffix positions must fit within the KV length.
+
+Causal and left-window bounds align to the suffix. An unpacked boolean mask replaces causal masking, with true for a participating key. A left window can further narrow the mask. Empty rows return zero. Llama rotary encoding uses split halves in FP32. Grouped decode, explicit masks and different value widths use grouped FP32 scores and products without duplicating the KV heads. Other dense cases use the existing FlashAttention adapter. Output is cast to the query dtype. See [split attention](#flashinfer-split-attention) for LSE returns. For ALiBi see [single-request bias](#single-request-bias). Quantized KV caches, forced backends, tensor-core requests and FP16 score reduction are rejected. These functions do not install FlashInfer or provide its batched serving runtime.
+
+### Multi-file CUDA bindings
+
+The [file loader](metalport/extension_ops.py) accepts one explicit PyBind11 binding unit and two through eight independent CUDA translation units. Each CUDA file must contain one supported FP32 kernel and its tensor wrapper. Every declaration, definition and export must match exactly once. Python aliases are permitted. File order does not control dispatch. [Resolution](metalport/cuda_binding.py) checks the complete symbol set and the same allocation, launch, argument and flag rules as the single-pair path before returning any callable. Only default compilation and -O2 or -O3 are accepted. Additional headers, cross-unit calls, arbitrary compiler flags, unverified layouts, overloads and general C++ linking remain outside this subset.
+
+### Wan 2.2 text pipeline
+
+[Wan 2.2 TI2V 5B](PERFORMANCE.md#wan-22-ti2v-5b-text-inference) runs in both placements with precomputed text embeddings. Only the caller uses CUDA device placement. The unchanged Diffusers pipeline handles generation. Both modes match native MPS for the short numerical check. Guided samples show visible artifacts, so this model is still under review. Image conditioning, other variants and HD quality are unverified.
+
+
+### Packed single-request masks
+
+The [packbits API](https://docs.flashinfer.ai/generated/flashinfer.quantization.packbits.html) accepts a flat boolean input with either bit order. For prefill, use a flat uint8 array with the exact packed length. The [mask layout](https://docs.flashinfer.ai/tutorials/kv_layout.html) concatenates rows before little-endian bit packing. A valid packed mask takes precedence over an unpacked one. The [adapter](metalport/infer_attention.py) expands only the current query tile, handles offsets inside a byte and ignores padding bits. Segmented packing and paged requests are outside this path.
+
+### CUDA grid-stride loops
+
+[Lowering](metalport/cuda_subset.py) accepts one bounded FP32 elementwise loop with a signed int index initialized either immediately before the loop or inside it. The index starts at the global one-dimensional CUDA lane and advances by the product of block width and grid width. The guard must be a strict upper bound on the same index. Only proven same-element reads, local expressions and a single separate output store are accepted.
+
+For any positive stride, every valid element belongs to exactly one original lane and iteration. No accepted body can observe a lane identifier, change the index, share memory or depend on another iteration. Metal therefore uses a direct, guarded assignment per element. [Launch checks](metalport/cuda_launch.py) reject overlapping buffers, a different length or possible signed overflow on the final CUDA increment. Other kernel classes retain their original launch constraints.
+
+### LTX-Video text pipeline
+
+The [pretrained LTX-Video test](validation/round57/README.md) keeps the original Diffusers pipeline and checkpoints intact. A standalone CPU step runs T5-XXL and saves text embeddings and masks before any GPU trials. A small deployment caller then places the transformer, VAE and inputs through CUDA requests. Source and dynamic modes both run the denoiser and decoder on MPS with implicit fallback disabled. This covers the pinned 2B text pipeline. Image conditioning, LoRA, upscaling, other LTX versions and the full resolution range remain unverified.
+
+### Two-rank CPU and MPS sharding
+
+[The opt-in GatedMLPShard](metalport/sharding.py) partitions a bias-free SiLU-gated feed-forward layer from a safetensors file. Pass the same checkpoint and the gate, up and down key names in that order on every rank. It supports FP32, FP16 and BF16 stored matrices, materialized locally as FP32. The gate and up matrices split by rows and the down projection splits by columns. Each rank hashes the full file to reject inconsistent inputs, even though only slices are materialized. Use an immutable file and install safetensors for this path.
+
+For block-scaled E4M3FN or E5M2, pass `scale_names=(gate_scale, up_scale, down_scale)` with the three FP32 multiplicative scale keys and `block_size=128` for 128 × 128 tiles. Each scale grid must cover its entire matrix. All ranks must agree on these keys and the tile size. The loader decodes only the local slices to FP32, including partial tiles on either edge. A key suffix alone cannot establish whether a checkpoint stores scales or reciprocals. Verify the convention before using this option. The [pretrained expert test](validation/round61/README.md) demonstrates the explicit setup.
+
+Initialize the default Gloo process group explicitly with a finite timeout. All ranks must call the constructor and each forward in order. Rank zero supplies an FP32 matrix on its local device. Other ranks call the shard without inputs. Broadcast and all-reduce use CPU buffers. Each rank receives a replicated result on its own device. The adapter validates rank agreement and reports a failed local calculation before summing. A missing worker can stall until the group timeout. Destroy the group after a transport error.
+
+[Two local ranks](validation/round59/README.md) used CPU and MPS on one Mac. The generation harness selects one partitioned layer explicitly. MetalPort does not silently redirect NCCL traffic or partition arbitrary model code. Peer GPU transfers, a second accelerator, remote hosts and whole-model sharded loading remain unverified.
+
+### FLUX.2 Klein inference setup
+
+The [4B text-to-image harness](validation/round60/README.md) uses the distilled Klein checkpoint. The original Qwen3 prompt encoder runs in a separate process on CPU, with its chat template and hidden-state selection. The CUDA-facing deployment script places the BF16 transformer, VAE, prompt embeddings and starting latent on MPS. The unmodified Diffusers 0.37.1 pipeline handles the four-step image generation. This scope excludes FLUX.1, the 9B checkpoint, image editing, adapters, quantization and training.
+
+### Loading scaled blocks and caches
+
+`metalport.diffusion.load_block` accepts two optional declarations for an eval-mode template on the meta device. Use `fp8_specs={"proj.weight": ("proj.scale", "block", 128)}` for multiplicative FP32 scales. Names are relative to the supplied prefix. The loader rejects implicit FP8 casts. Declare nonpersistent cache names with `zero_buffers=("attn.kv_cache", "attn.pe_cache")` only when zero initialization is valid. Each load creates fresh storage. A persistent buffer still requires a checkpoint value. Missing or extra cache declarations fail.
+
+The [DeepSeek-V3 block test](validation/round62/README.md) uses these options with both original attention implementations. Checkpoint name mapping and choice of expert subset remain explicit in the test caller.
+
+### Dynamic shared-memory tiles
+
+The CUDA subset accepts a single leading `extern __shared__ float tile[]` in verified one-dimensional kernels. Pass exactly four bytes per thread via `shared_mem`. The launch checker specializes Metal threadgroup storage to the actual width. Reductions must start at half the block width, use a power of two from 2 to 1,024, and synchronize every lane at each level. Pointwise neighbors can use non-power-of-two widths. The existing bounds, fill, alias and barrier requirements still apply.
+
+The [tensor wrapper parser](metalport/cuda_binding.py) accepts a checked third launch argument for these kernels. Compact reduction wrappers declare a literal thread count and multiply that count by `sizeof(float)`. The pointwise form uses a literal width times `sizeof(float)`. Multiple dynamic arrays, arbitrary byte arithmetic, unproved pointer offsets and custom streams remain outside this path.
+
+### Packed Triton rows
+
+The row planner accepts two adjacent equal-width segments within each row. The second address must add exactly the masked compile-time width. Each packed pointer must use both halves in each access direction. MetalPort validates the double width, each pitch, index range, launch coverage, device and dtype before writing. One input and its packed destination may be the identical tensor object. Aliased views and collisions between outputs fail.
+
+For aligned contiguous storage with zero offset, [Metal code generation](metalport/row_fusion.py) can fuse bounded loads, FP32 promotion, sigmoid, arithmetic, casts and trailing stores. All loads precede stores within each lane. Checked layouts and operations outside the shader subset keep the staged tensor implementation. [Tests](tests/test_packed_rows.py) cover padded rows, in-place swaps and invalid spans. The [pretrained Qwen comparison](validation/round64/README.md) uses an explicit test module to combine two projections. The library does not repack arbitrary transformers automatically.
+
+### Paged cache operators
+
+MetalPort routes calls from checked Python source to four [vLLM v0.11.0 custom-op wrappers](https://github.com/vllm-project/vllm/blob/v0.11.0/vllm/_custom_ops.py) within a CPU or MPS session. It checks the actual Torch namespace and leaves the global registry untouched. The [local adapter](metalport/paged_ops.py) implements these specific calls.
+
+- `reshape_and_cache` writes packed 16-byte key vectors and transposed values. `reshape_and_cache_flash` writes contiguous pages in token, head, channel order. Both accept unquantized FP32, FP16 or BF16, integer slots on the same device, and page widths of 8, 16 or 32. A slot of −1 skips a padded input. Duplicate active slots, aliasing writes and out-of-bounds indices fail before mutation.
+- `paged_attention_v1` supports single-rank dense decoding, grouped heads and optional FP32 ALiBi slopes. It checks all active page IDs and logical lengths before accessing storage. The [direct Metal kernel](metalport/paged_ops.metal) reads up to 2,048 positions per sequence. Longer contexts and offset outputs use the checked PyTorch implementation. Metadata validation reads small index tensors on the host. The adapter requires the unquantized auto format. It does not implement FP8 KV caching, sparse attention or the vLLM scheduler.
+
+- [paged_attention_v2](#partitioned-attention-with-paged-caches) writes partition statistics and partial vectors for the dense grouped layout.
+
+### Short-query MPS attention
+
+In inference, checked SDPA promotes matching three-dimensional short-query tensors to a four-dimensional call with a singleton batch. For unmasked noncausal FP16 and BF16 calls with one to eight query positions and at least 1,024 keys, the [guard](metalport/sdpa_layout.py) supplies one all-valid boolean row. This avoids a large error reproduced in one MPS 2.9.1 allocation sequence. The threshold is a conservative implementation choice. Exact triggering conditions remain unknown. The long-cache guard leaves existing masks, dropout, causal requests and native GQA calls alone. For calls in external dependencies, source placement needs `external_sdpa=True`. See [tests](tests/test_sdpa_layout.py) and [measurements](PERFORMANCE.md#paged-cache-and-short-query-attention).
+
+### Default queue contexts and storage lifetime
+
+Inside checked local Python source, `torch.cuda.stream` accepts this session's current or default MPS queue. Passing `None` leaves the context unchanged. A [tensor lifetime call](https://docs.pytorch.org/docs/2.9/generated/torch.Tensor.record_stream.html) on the same queue retains the underlying MPS storage, including a view's backing allocation. A real MPS event marks the preceding work. Completed entries are collected at the next retain, live-allocation check or cache cleanup. Synchronizing the queue or leaving the session drains remaining references. Other methods named record_stream retain their original behavior.
+
+The default configuration covers one ordered MPS queue and plain tensor method calls from transformed source. No extra stream is created. Cross-session selectors, CPU storage and foreign queues are rejected. For independent MPS streams and pinned transfers see [native queues](#native-queues-and-allocator). Unrestricted event reuse and overlapping copy engines remain unverified. [Transfer and lifetime results](PERFORMANCE.md#default-queue-lifetimes)
+
+### Demand loading for routed experts
+
+The [expert loader](metalport/experts.py) accepts an eval meta block with a named PyTorch ModuleList. It materializes the rest of the block normally. The original routing code calls each selected expert by integer index. The first call reads its weights and a least recently used cache retains up to the chosen number of experts. The bank evicts before reading a miss. A missing checkpoint raises an error even if the bank already has a usable expert of the same shape.
+
+```python
+from metalport.experts import load_expert_block
+
+with torch.inference_mode():
+    block = load_expert_block(
+        meta_block, read_shared_tensor, "layers.3.", "mps", torch.float32,
+        path="ffn.experts", read_expert=read_expert, capacity=8,
+        expert_specs=expert_specs, fp8_specs=shared_specs,
+        zero_buffers=("attn.kv_cache", "attn.pe_cache"),
+    )
+    bank = block.ffn.experts
+```
+
+The caller supplies the path and checkpoint readers. The first reader accepts a prefixed tensor name. The second accepts one integer and returns all the expert's CPU tensors under local state names, including any separate scale tensors. The two optional FP8 mappings follow the existing block loader contract. Set the capacity in experts. The bound excludes shared weights, input storage, loader temporaries, queued GPU work and allocator reserves. The [validation caller](validation/round68/measure.py) shows a complete mapping.
+
+Use one bank per serial inference worker and fixed checkpoint. Experts must be stateless, take one tensor, and return a tensor with the same dtype and placement. The bank exposes indexed calls, resident indices, logical parameter bytes, hit and miss counts, eviction count and a clear method. Training, retargeting, state dict export and reloading are rejected. Materialized experts are private to the cache and excluded from ordinary parameter traversal. Models that iterate parameters, inspect expert submodules, mutate expert state or use packed expert tensors need other integration. This is an opt-in loader. [Layer measurements](PERFORMANCE.md#deepseek-v3-and-r1-expert-residency) · [Boundary tests](tests/test_expert_bank.py)
+
+### Three-axis CUDA launch geometry
+
+The [CUDA parser](metalport/cuda_subset.py) now accepts a guarded FP32 assignment on a three-dimensional grid. Each coordinate must come from the corresponding block, block width and thread coordinate. The three bounds must use distinct trailing int32 extents. The accepted guards either test every coordinate with a strict upper bound or return early when any coordinate reaches its bound.
+
+For example, both `(z * height + y) * width + x` and `x + width * (y + height * z)` access the same packed volume. The compiler expands sums and products into coordinate and stride terms, then matches the complete result against a finite set of layouts. A read may use one, two or three axes in any order. Each input has one layout. A store must include all three axes exactly once. This permits broadcasting a per-channel bias or a spatial mask without allowing overlapping stores.
+
+The [launcher](metalport/cuda_launch.py) checks the exact grid, positive dimensions, signed index limits, device, dtype, contiguity, per-buffer lengths and separate output storage before dispatch. It accepts at most 1,024 lanes per block, 64 in its third axis and 65,535 grid blocks on each of the last two axes. Metal receives a three-dimensional thread position and a bounds check ahead of every access. Pitched storage, general pointer arithmetic, shared memory in this path, arbitrary CUDA C++ and CUDA device parity remain open. [Negative and layout tests](tests/test_cuda_volume.py) · [Measurements](PERFORMANCE.md#three-axis-cuda-launches)
+
+### Explicit row pitches
+
+The CUDA source subset accepts guarded 2D FP32 pointwise kernels using one to four extra trailing int32 parameters for row pitches. For example, a transpose may read `src[row * src_pitch + col]` and write `dst[col * dst_pitch + row]`. The checker identifies width and height from their guards and requires each extra integer to participate in a proven access. Several buffers may share a pitch.
+
+The launch must provide contiguous physical storage for every row including its trailing padding. Pitches count float elements. They must cover the corresponding logical width and the product of pitch and row count must fit signed indexing. Offsets into a larger allocation are supported. A nonzero-offset padded destination is copied with its original contents before the kernel and copied back afterward. Padding is never used as a logical input. Byte pitches, arbitrary tensor strides, negative strides and multiple shared arrays are outside this path. [Tests](tests/test_cuda_pitch.py) · [Measurements](PERFORMANCE.md#pitched-cuda-buffers)
+
+### Literal Triton loops and multidimensional CUDA wrappers
+
+The checker can unroll one to sixteen iterations of a literal `tl.static_range` with up to eight top-level statements per iteration and a bounded vector plan. It rejects data-dependent iteration, nested loops, loads or stores in the loop body and reductions on this route. Contiguous FP32 inputs with independent output storage can fuse short arithmetic chains into one Metal dispatch. Offset views use temporary buffers. Other supported cases retain the staged tensor path. [Guard tests](tests/test_compiler.py)
+
+The inline extension parser also accepts checked packed two- and three-dimensional tensor wrappers that allocate an empty_like result and compute a ceiling-divided dim3 grid from tensor sizes. The runtime validates the wrapper, kernel, sizes and actual tensor layouts before dispatch. A dynamic source string still requires review. MetalPort never builds arbitrary host code here. [Results](PERFORMANCE.md#literal-loops-and-dim3-wrappers)
+
+### Two-output Triton RMS normalization
+
+The [row checker](metalport/rms_plan.py) recognizes operations and data flow in two RMS forward patterns. Standard RMS casts the normalized input before multiplying. The offset variant multiplies by one plus the weight in FP32. Both write FP32 reciprocal RMS values as a second output. A 128-thread Metal group handles each packed row. Explicit tensor operations handle validated row padding and offsets on the input device.
+
+The fast path requires independent storage, matching FP32, FP16 or BF16 values and weights, a finite positive normal epsilon, one program per nonempty row and a covering power-of-two block of at most 65,536 elements. Wide-index flags are accepted only within the checked signed indexing range. Mismatched strides, overlapping rows and unsupported expressions are rejected. Backward kernels and general Triton compilation remain open. [Tests](tests/test_row_rms.py) · [Measurements](PERFORMANCE.md#translated-rms-on-qwen)
+
+### Native Apple inference paths
+
+[Unsloth](validation/round73/README.md) selected MLX for its Python loader. [vLLM Metal](validation/round74/README.md) selected the Apple platform plugin in an isolated environment. Both ran a short single-request Qwen test while MetalPort was enabled. Users who already have a native backend can run these particular paths directly. These tests cover coexistence with MetalPort. They give no assurance about CUDA engine translation, serving, fine-tuning, quantization or other models. [Measurements](PERFORMANCE.md#native-apple-inference-on-qwen)
+
+### Partitioned attention with paged caches
+
+The vLLM v2 operator accepts the same checked dense grouped layouts as v1 and writes the caller's partition sums, maximum logits and temporary values. Each partition covers up to 512 positions. The Metal kernel reads shuffled physical pages directly, applies optional ALiBi using full sequence positions and leaves inactive scratch slots untouched. A second dispatch combines partial outputs on a common logit scale. A single partition writes the final result directly.
+
+Scratch buffers must be disjoint from inputs, each other and the output. FP32 sums and maxima have shape [batch, heads, ceil(max length / 512)]. Temporary vectors append the head dimension and match query precision. The checked tensor path handles storage offsets in output buffers. Quantized pages, sparse blocks and multiple ranks remain outside this route. [Tests](tests/test_partition.py) · [Measurements](PERFORMANCE.md#partitioned-cache-decoding)
+
+### Timing pairs on the default queue
+
+Use two fresh local CUDA timing events, record each once in order, synchronize and call `start.elapsed_time(end)`. MetalPort reads the native MPS result in milliseconds once and caches it on the end marker. PyTorch's [MPS event implementation](https://github.com/pytorch/pytorch/blob/v2.9.1/aten/src/ATen/mps/MPSEvent.mm) consumes the end notification during elapsed time measurement. A second direct native read stalled in a [bounded subprocess](validation/round75/watch.py).
+
+Timed synchronization drains the default MPS queue. Repeated reads of the same pair return the original value. After a successful read, the same two handles can be recorded again. Each gets a fresh native marker and the cached duration is cleared. An untimed event synchronization also releases completed retained storage. See [repeated timing](PERFORMANCE.md#repeated-timing-and-storage-release). A second start for a consumed end, premature reuse, an incomplete pair, crossed sessions and unresolved native timestamps raise an error. Failed reads consume the marker as well. This route does not emulate independent queues or graph timing. [Tests](tests/test_events.py) · [Performance](PERFORMANCE.md#default-queue-timing-pairs)
+
+### Verified host pinning
+
+On MPS, transformed tensor pin_memory and is_pinned calls can name CUDA device zero. For a pin allocation MetalPort first tests the installed host allocator and then checks the actual result for CPU placement and a positive native is_pinned query. Checked factory calls include torch.empty with pin_memory enabled. On the local PyTorch 2.9.1 build the allocator probe produced an unpinned MPS tensor. The checked path raises an explicit error on this build. The isolated 2.14.0 build passed. No simulated pin or silent pageable substitution is used. [Transfer cases](PERFORMANCE.md#pinned-host-transfers)
+
+### Multiple static shared arrays
+
+The CUDA subset can stage up to four independent static FP32 arrays in a single one-dimensional thread block. Each allocation must have the same literal extent as the block, up to 1,024 lanes. In a single phase every array receives one write per lane before an unconditional barrier. Stores may arrive in any declaration order. A partial block needs explicit padding for each initial load. See [multiple phases](#uniform-shared-memory-phases) for later writes. Subsequent reads can select the same, reversed or cyclic next lane. The checker rejects duplicate initialization, pre-barrier shared reads, conflicting sizes and multiple arrays in a reduction or dynamic allocation.
+
+The CUDA pointer spelling `__restrict__` is accepted on checked FP32 parameters. Independent output storage remains mandatory. Input text is parsed to numeric operations. No arbitrary qualifier is copied into a shader. [Boundary tests](tests/test_cuda_tiles.py) · [Workloads](validation/round79/README.md)
+
+### Wan 2.2 text inference with Euler
+
+The [verified harness](validation/round82/README.md) explicitly passes a FlowMatchEulerDiscreteScheduler with 1,000 training timesteps and shift 5 to the original Diffusers WanPipeline. It separates CPU prompt encoding, MPS denoising and FP32 MPS decoding into processes to bound memory. It does not replace the scheduler in user programs. The short TI2V 5B generation passed with native MPS and both MetalPort placements producing identical latent bytes. [Scope and measurements](PERFORMANCE.md#wan-22-with-flow-match-euler)
+
+### HunyuanVideo storage preflight
+
+The original 480p checkpoint needs 53.37 GB of weights. Replacing just the transformer with the [5.09 GB Q4_K_M candidate](validation/round83/README.md) would reduce that to 25.15 GB before caches and scratch space. Its 1,361 tensor records include 220 fused QKV tensors. Splitting those shapes into three yields the same shape counts as all 1,801 Diffusers parameters. This is [header evidence](evidence/round83/results.json) only. Neither key mapping nor numerical equivalence has been verified.
+
+### GGUF Q4_K and Q5_K unpacking
+
+A direct call to dequantize_gguf_tensor from Diffusers 0.35.2 or 0.37.1 in transformed project code can unpack contiguous Q4_K and Q5_K MPS parameters in one [Metal dispatch](metalport/gguf_blocks.metal). The adapter verifies the callable and parameter class. Each row contains whole 256-element super-blocks. Output is FP16 with explicit intermediate rounding. Unrelated functions, other versions and other formats keep their existing behavior. The adapter does not patch Diffusers internals or change how its internal GGUFLinear calls resolve. This is an operator path. [Measured scope](PERFORMANCE.md#packed-hunyuanvideo-projections)
+
+### Uniform shared memory phases
+
+The one-dimensional FP32 CUDA source path accepts up to eight phases across two to four equal-sized static shared arrays. The first phase initializes at least one array, including a safe padding value for every inactive lane on bounded launches. Each later phase can read previously initialized arrays and write other arrays. A later barrier permits reuse of an earlier buffer, so two arrays can alternate roles. Every declared array must be initialized before the output phase.
+
+The [checker](metalport/cuda_subset.py) requires distinct read and write sets within each intermediate phase. All lanes execute each barrier before the output bounds check. Conditional barriers, global memory reads in intermediate phases, same-phase dependencies, repeated destinations, divergent exits and dynamic multi-array storage are rejected. Each accepted sequence lowers to a single Metal kernel. [Boundary tests](tests/test_cuda_phases.py) · [Measurements](PERFORMANCE.md#multi-stage-shared-memory-kernels)
+
+### Named launches and static branches
+
+The [tensor binding parser](metalport/cuda_binding.py) can verify a one-dimensional empty_like wrapper with a named integer block width, a ceiling division by that same width and an optional named grid count. The width must agree with static shared storage. The wrapper can permute input pointers once each. Binding checks run before launch even when the source is supplied as a Python argument.
+
+[Static Triton loops](metalport/vector_plan.py) can select register assignments by comparing the induction variable or its nonnegative remainder to a bounded integer literal. Both arms undergo structural checks. Nested and data-dependent branches remain unsupported. FP32 vector fusion accepts bounded multiples of 1/256, and stages offset views through separate contiguous buffers. Existing alias and precision checks still apply. [Tests](tests/test_static_geometry.py) · [Measurements](PERFORMANCE.md#named-launches-and-static-branches)
+
+### Diffusers 0.37.1 block conversion
+
+The shared unpack helper also passed on Diffusers 0.37.1. The [validation loader](validation/round87/weights.py) splits packed QKV rows and binds all 32 parameters of the original dual-stream block. [Mapping checks](validation/round87/mapping.py) match 1,361 packed entries to 1,801 target names and shapes across the full transformer. Sampled final modulation parameters require swapping scale and shift. The model-specific mapping stays in validation code. [Block comparisons](PERFORMANCE.md#hunyuanvideo-dual-stream-block)
+
+### HunyuanVideo streaming scope
+
+The [full transformer harness](validation/round88/measure.py) loads an unchanged upstream Diffusers transformer on the meta device and materializes one dual-stream block at a time. Forward hooks restore storage-free parameters after every block. All 1,801 destination entries are checked against the model before inference. The model-specific checkpoint conversion and lifetime management live in the harness. The runtime acceleration comes from a shared Metal path for Q4_K and Q5_K.
+
+This covers the pretrained transformer on small synthetic latent and text inputs. A real prompt, repeated scheduler steps and VAE decoding remain open. It does not provide a general GGUF pipeline loader. [Measured scope](PERFORMANCE.md#streaming-the-hunyuanvideo-transformer)
+
+### Streaming inference blocks
+
+The [stream_blocks context manager](metalport/streaming.py) lets an inference loader supply the parameters of each block just before it runs. The caller builds separate evaluation blocks on the meta device and provides a function returning a complete local state dictionary for each index. The loader decides whether to read compressed device data or a file. The context manager validates the keys, tensor layouts, precision, placement and shapes. It synchronizes the target device, restores the original meta parameters after each forward and removes its hooks at context exit.
+
+```python
+import torch
+from metalport.streaming import stream_blocks
+
+with torch.inference_mode(), stream_blocks(blocks, load_block, device="mps"):
+    output = model(**inputs)
+```
+
+Use this with an exclusively owned inference model. Shared parameters, persistent or nonpersistent buffers, nested execution, parallel requests and training are outside the contract. Restrict streaming to independent blocks and keep shared embeddings and caches outside the managed parameters. The caller owns persistent backing storage. Tests cover [missing shards, wrong states, failed forwards and cleanup](tests/test_streaming.py). Synchronization and repeated loading cost time. Streaming is useful when expanded weights are too large to keep resident.
+
+### HunyuanVideo text to video
+
+The [staged generation harness](validation/round89/README.md) uses the original HunyuanVideo 1.5 prompt and denoising pipeline and its matching VAE. It uses the [previously verified conversion](validation/round88/README.md) to bind a Q4_K_M transformer. Packed tensors remain on MPS, and each of the 54 dual-stream blocks expands to FP16 just before it runs. The upstream text encoder runs on CPU. The VAE runs on MPS in a separate process.
+
+The case covers one short text-only prompt, reduced padding and a 384 × 224 output. It does not establish automatic conversion of arbitrary GGUF checkpoints, original FP32 quality, nominal 480p generation, a glyph prompt or image conditioning. [Measurements](PERFORMANCE.md#hunyuanvideo-text-to-video)
+
+### Complete CUDA branch trees
+
+The [CUDA source checker](metalport/cuda_subset.py) accepts FP32 if/else trees up to four decisions deep after a checked index guard or inside the existing grid-stride body. Each path must assign the same previously uninitialized local or the same final output element. A local becomes visible only after all paths have supplied a value. Predicates use the existing ordered comparison grammar. The compiler lowers validated trees to nested Metal selections and checks every read and both arms before launch.
+
+Missing branches, self-references, extra writes, different output indices, conditional barriers and unproved reads fail preparation. Validation covers finite data on one-dimensional, grid-stride and packed plane layouts. General control flow and parity with a CUDA device remain open. [Tests](tests/test_cuda_branches.py) · [Measurements](PERFORMANCE.md#cuda-branch-tree-comparisons)
+
+### Launch-selected Triton loop stops
+
+A checked vector kernel with one top-level `tl.static_range` can now take a dedicated `tl.constexpr` stop. [Preparation](metalport/vector_plan.py) tries each integer stop from 1 through 16. Only nonempty ranges with up to 16 iterations, a valid register plan and consistent input and output roles enter the table. Start and stride must still be literal integers when supplied. One argument cannot control both the block size and loop stop.
+
+At [launch](metalport/vector.py) a Python integer selects the immutable plan before the grid callback or any write. Booleans, tensor bounds, out-of-range values and unproved specializations raise Unsupported. Register assignments and the existing induction comparisons are supported. See [feature flags](#triton-loops-with-feature-flags) for conditional updates. Nested loops, loads or stores in the body, reductions and data-dependent trip counts remain outside this path. [Boundary tests](tests/test_counted_vector.py) · [M5 measurements](PERFORMANCE.md#launch-selected-triton-loop-stops)
+
+### Scalar arguments in tensor bindings
+
+[Checked wrappers](metalport/cuda_binding.py) accept up to eight named inputs, including at least one contiguous MPS FP32 tensor. A C++ float can receive a finite Python float within FP32 range or a finite NumPy float32. Python values round to FP32. The device call must use each declared argument exactly once in a compatible slot. The first tensor defines the result shape for empty_like. Both binding styles and packed dim3 launches share the checks. [Tests](tests/test_cuda_binding_scalars.py) cover mismatched declarations, duplicate arguments and invalid scalar values. No implicit conversion from boolean, tensor, string or integer.
+
+### FlashInfer split attention
+
+For single-request prefill or decode, return_lse=True returns the output and FP32 base-two log normalizers per query head. [FlashInfer state arithmetic](https://github.com/flashinfer-ai/flashinfer/blob/main/include/flashinfer/attention/state.cuh) uses base two. Empty mask rows return zero values and negative infinity. The [cascade interfaces](https://github.com/flashinfer-ai/flashinfer/blob/main/flashinfer/cascade.py) merge disjoint partitions of the same attention request. The caller must preserve positions and scaling. Use token × head × width values for merge_state and merge_state_in_place. For merge_states, insert a segment dimension after the token dimension. The in-place form needs independent contiguous destinations and permits one boolean mask entry per token. MPS uses a [pair kernel](metalport/infer_attention.metal) for contiguous, zero-offset inputs with supported precision and a shader compiler. Other layouts use grouped PyTorch operations. [Validation](PERFORMANCE.md#flashinfer-split-cache-and-metal-merge) includes a pretrained Qwen test hook.
+
+### Loading multiple gated layers
+
+Use GatedMLPShard.load_many(path, layers, device) with one immutable safetensors file and the same ordered sequence of gate, up and down key triples on every Gloo rank. The [loader](metalport/sharding.py) hashes the file once per worker, checks file identity and metadata after slicing, and agrees on a digest of the ordered layers before returning them. The batch interface accepts dense FP32, FP16 or BF16 storage and requires distinct keys. Use the single-layer interface for block-scaled FP8. [All Qwen MLPs](PERFORMANCE.md#splitting-all-qwen-feed-forward-layers) were split explicitly, while attention, embeddings and the language head stayed local to rank zero.
+
+### Triton loops with feature flags
+
+The [vector planner](metalport/vector_plan.py) can combine a checked constexpr stop with up to two independent boolean constexpr arguments. Supported branches can select register updates before, inside or after one static loop. The planner checks up to 64 combinations and verifies a common input and output contract. Flags must be bool or integer zero or one. Invalid combinations stop before the grid callback and before writes. [Tests](tests/test_counted_vector.py) cover unsupported branches, invalid flag types and reuse of launch roles. This scope excludes data-dependent loop counts and nested feature branches.
+
+### CuPy source modules
+
+The [planner](metalport/cupy_plan.py) accepts a literal RawModule code keyword containing one to eight independent extern C global kernels. Each must pass the same source checks as RawKernel. One unsupported entry rejects the entire module. Use get_function with an exact exported name. Only default options or the single --std=c++17 option are accepted. Source may contain at most 32,768 ASCII characters and each kernel is limited to 8,192. File paths, linked device functions, macros, CUDA binary loading and globals are outside this support.
+
+A one-dimensional kernel may take the guarded int32 count in any argument position. By-value float and int parameters can be const. The compiler checks the count slot in the CUDA guard, generated Metal and tensor wrapper. Multi-axis programs still require trailing dimensions. [Tests](tests/test_raw_module.py) cover invalid modules, unsupported flags, bad count values and lookup failures.
+
+### Native queues and allocator
+
+With the tested macOS PyTorch 2.14.0 revision [08187d9](https://github.com/pytorch/pytorch/blob/08187d9e0fba026dc8217405802ab5381dc88d90/torch/csrc/mps/Module.cpp), opt in with `metalport.enable("mps", root=source_dir, native_streams=True)`. This requires the wheel headers and Apple command line tools. MetalPort compiles its own temporary [Objective-C++ bridge](metalport/queue_bridge.py) and places shared event markers on the selected MPS command queues. The bridge uses internal APIs and checks the revision. The installed 2.9.1 environment retains the single ordered queue.
+
+Use normal priority, one thread, default entry and at most 32 worker wrappers per session. Use events for live completion and timing, and query a worker after leaving its context. Keep storage alive through the last consumer with record_stream. Queue switches, explicit waits, timed markers, nested exception recovery and storage release are exercised in [the test](validation/round98/queues.py). Overlapping submissions do not guarantee parallel GPU execution. Foreign handles, user-created CUDA memory pools, graph capture and stream priorities are outside this scope.
+
+The allocator route reads the native allocated_bytes.all and reserved_bytes.all families including current, peak, allocated and freed bytes where available. It checks actual pinning and supports nonblocking copies on the verified build. Wait for completion before accessing a destination or mutating a source. Unsupported counters fail explicitly. See [memory and transfer results](PERFORMANCE.md#native-queues-and-held-out-kernels).
+
+### Checked source units and tuning
+
+Within a compatibility context call `ctx.load_aten(path)` before importing a local caller of `torch.ops.namespace.operation(...)`. The [parser](metalport/aten_binding.py) checks a complete CUDA registration unit, including contiguous inputs, allocation or output references and one-dimensional launches. The checked calls stay local to the context. This does not build a package or register a global operator. The CuPy route can reference eligible resident MPS tensors with copy=False and pass the current queue explicitly. See [callers](validation/round98/callers/raw98.py).
+
+For pure FP32 pointwise programs the autotune route accepts one length key and one to eight distinct literal power-of-two widths from 32 through 512. Explicit warp counts must agree with the width. Each candidate runs three synchronized trials on scratch storage. Outputs must agree before a choice is cached. Entries are bounded to 32 keys. General Triton IR, arbitrary side effects, CUDA compiler flags and external streams remain open.
+
+### Single-request bias
+
+The FlashInfer prefill and decode routes accept ALIBI with [optional soft capping](#alibi-with-a-soft-cap). They derive [head slopes](https://github.com/flashinfer-ai/flashinfer/blob/main/flashinfer/utils.py) including non-power-of-two tails. The key term enters FP32 scores and the row constant is restored for base-two LSE using the [local query convention](https://github.com/flashinfer-ai/flashinfer/blob/main/include/flashinfer/attention/variants.cuh). See [independent checks](validation/round98/bias.py) for masking and empty rows.
+
+### Multi-file scaled layers
+
+GatedMLPShard.load_many accepts one checkpoint path or one per gate/up/down triple. Optional scale_layers gives a corresponding triple of scale names per file. Ranks check an ordered manifest before use. The [split expert test](validation/round98/routed.py) binds nine known modules for one cached token. Automatic routing of an entire sharded model on multiple accelerators remains open.
+
+### Automatic source registration
+
+A [standalone loader statement](validation/round99/callers/registration99.py) with literal is_python_module=False can now use one declaration file and one CUDA file without calling load_aten. It requires an active MPS inference context. The declaration unit may contain a checked dummy initializer, pointwise CPU definitions and matching registrations. Only the validated CUDA operations are routed. Schema names, input counts, scalar positions and mutable outputs must agree. The implementation never runs the CPU body or installs a shared library. Consumed library paths, custom compiler options, arbitrary C++ initializers, autograd registration and global dispatch are outside this path.
+
+### Math in CUDA and Triton rows
+
+The CUDA expression grammar now handles tanhf, expf, logf, fabsf, sqrtf, sinf and cosf with one FP32 argument. Each maps to a fixed Metal operation. The [RawKernel example](validation/round99/callers/unary99.py) uses literal keyword arguments, default backend spelling and the C++17 dialect. A static numeric program can compile ahead of launch. CUDA compiler logs, alternate backends, dynamic shared memory specialization before launch and arbitrary flags remain unsupported.
+
+The row planner accepts a direct unshadowed Triton device tanh import or tl.math.tanh. For eligible plain rows the Metal emitter uses explicit per-buffer origins and pitches with bounds checked before launch. Both loads and intermediate casts precede the stores. Independent outputs cannot alias. This covers the two extracted Liger definitions and leaves package initialization and general Triton control flow open.
+
+### ALiBi with a soft cap
+
+For the [FlashInfer default variant](https://github.com/flashinfer-ai/flashinfer/blob/main/include/flashinfer/attention/variants.cuh), the bias uses key index minus local query index. Scaling occurs in the ALiBi transform and again in the pre-tanh factor. The [Metal transform](metalport/infer_attention.metal) works in place on FP32 score tiles, before masking. This scope excludes alternate vendor implementations. [Validation](validation/round99/capped.py) uses an independent dense implementation of that formula. No CUDA hardware comparison was available.
+
+### Distributed routing and stage ownership
+
+[RoutedMLPGroup](metalport/sharding.py) accepts the same mapping of nonnegative IDs to local GatedMLPShard objects on each rank. Workers enter group.run() while rank zero calls group.run(callback). The callback can use group(index, input) in any order and may make zero calls. Each rank checks the mapping against an ordered digest of the shard identities. A failed callback or unknown ID aborts the sequence. Work is serial. Every referenced shard must already be resident.
+
+PipelineStage(path, stages, device) takes the complete list of key groups for a single safetensors file. Each rank checks the file digest and partition, then materializes only its own floating weights as FP32. All ranks call stage.run(fn, x) in the same order, with input only on rank zero. Each stage accepts and returns one FP32 batch × time × hidden tensor of identical shape. Intermediate states move via host Gloo collectives. Shape or communication failures invalidate the stage. Use finite timeouts and discard caches after failure. The [Qwen example](validation/round100/pipeline.py) owns the model-specific module construction and cache handling. Generic model partition discovery, concurrent microbatches, multi-accelerator transport and transparent recovery are outside the test.
+
+### Rotary head pairs
+
+The [pair planner](metalport/pair_plan.py) checks a two-dimensional program grid, an early bounds return, static masked column loops, a shared FP32 coefficient table, two independent head counts and two stores per pair. It derives the FMA sources and signs separately for each output. The [Metal implementation](metalport/pair_rows.py) accepts distinct contiguous MPS buffers in batch × time × head × width order, with even widths and FP32, FP16 or BF16 values. It checks the original strides and storage bounds, including nonzero offsets. Expressions with changed indexing or masks stay under review. [Tests](tests/test_pair_rows.py) include different formulas for the two groups.
+
+For half-split rather than interleaved rotary embeddings, rotate_halves accepts FP32 MPS query and key tensors in batch × head × time × width order and full-width sine and cosine tables. It returns fresh tensors. This is an opt-in helper. The [Qwen transfer test](validation/round101/generate.py) uses a temporary test hook. It does not automatically replace every transformer implementation.
+
+### Sectioned head pairs
+
+The [section planner](metalport/pair_plan.py) checks three disjoint column masks, separate query and key head counts, paired half-width input loads and both directions of a compile-time branch. It derives each output sign from the source. The [Metal executor](metalport/pair_rows.py) accepts consecutive buffers with independent offsets for two head arrays and two FP32 coefficient tables of shape 3 × batch × time × width. Inputs use FP32, FP16 or BF16 and even head widths. The first two section widths determine the two boundaries, leaving the remainder to the last section. Empty sections are legal. Aliasing, invalid padded extents, other table dtypes and invalid dimensions are rejected. See [validation](validation/round102/README.md) for the exact scope.
+
+### Fused vector math
+
+The pointwise planner now accepts sine and cosine in the [Triton math namespace](https://github.com/triton-lang/triton/blob/main/python/triton/language/__init__.py) through tl.sin and tl.cos. FP32 programs of 6–32 checked steps can combine them with exponential, logarithm, square root, absolute value and arithmetic in one [Metal shader](metalport/row_fusion.py). Unsupported fusion layouts still use the validated tensor implementation on the selected device. The vector planner rejects changed masks and unproven addresses. [Numerical tests](tests/test_vector_math.py) include finite tails, negative inputs, NaNs and infinities.
+
+### Batched paged decode
+
+For the [FlashInfer batch decode wrapper](https://github.com/flashinfer-ai/flashinfer/blob/main/flashinfer/decode.py), use a contiguous MPS byte or FP32 workspace, NHD or HND layout, and the automatic backend. The [implementation](metalport/infer_paged.py) checks and snapshots int32 CSR page metadata on each plan. Reading metadata from the GPU synchronizes at planning. The [Metal kernel](metalport/infer_paged.metal) reads pages in place and uses threadgroup scratch. It does not allocate a dense padded KV batch or write into the workspace. Page IDs may be shared between read-only requests.
+
+Use one query per request, matched FP32, FP16 or BF16 Q/K/V, contiguous separate or packed pages, an integer head grouping ratio, head width up to 256, page width up to 1,024 and at most 4,096 visible keys per request. The optional left window can select a suffix from a longer cache. Scale, soft cap, base-two log normalizers and independent output buffers are supported. Every request needs at least one live key. Replan after changing the page map. A failed plan invalidates the previous mapping. Position encoding inside the batch kernel, low-bit KV, custom backends, graph buffers and serving remain outside this test. [Results](PERFORMANCE.md#batched-decode-from-page-tables).
+
+### Inline CUDA matrix wrappers
+
+The [GPU MODE loader](validation/round105/README.md) exercises a C++-linkage CUDA definition and a direct launch in one translation unit. A checked inline wrapper can request `with_cuda=True` and supply a build directory. MetalPort generates the Metal kernel in memory and leaves the build directory untouched. Unrecognized flags, mixed declarations, extra side effects and unproved launch dimensions still fail validation. CuPy kernels looked up by name still require C linkage.
+
+For packed 2D and 3D wrappers, the allocation and per-axis size reads can be interleaved. Tensor sizes may use `auto`, `const auto` or the existing integer forms. Each size must be read from the correct input dimension and pass the signed indexing and grid limits before narrowing. The shared CUDA parser also accepts the lane index before the block offset on each axis. It still rejects cross-axis arithmetic and incomplete tail guards.
+
+### Guarded returns in elementwise kernels
+
+A CUDA kernel can write its output and immediately return in a conditional arm before a final fallback store. The parser checks each destination, bounds, expression and nesting level against the existing complete-branch rules. This conversion is limited to independent elements. In a grid-stride loop, returning would skip subsequent elements. Shared-memory kernels also remain outside this conversion.
+
+A Triton vector kernel can end a top-level `if FLAG` or `if not FLAG` with a bare return before the fallback statements. The flag must be a boolean constexpr specialization. Each selected path must pass the existing load, mask, store and argument checks. Unsupported specializations fail before writing. Per-lane return predicates, row pointer updates and returns inside loops are excluded. See [guard tests](tests/test_terminal_returns.py).
+
+### Batched paged prefill
+
+Import `BatchPrefillWithPagedKVCacheWrapper` from `flashinfer` or `flashinfer.prefill`. The [wrapper](metalport/infer_paged.py) uses the [batched decode](#batched-paged-decode) layouts, head limits and read-only Metal kernel. Supply `qo_indptr` before the three page metadata vectors. It is a contiguous int32 vector on CPU or MPS, beginning at zero with one strictly increasing endpoint per request. Concatenate up to 65,536 queries in request order. Plan once and reuse across layers that share the mapping. Planning reads metadata on the host. Only the row offsets, visible prefix lengths and page indices are saved on MPS.
+
+For a causal suffix of Q queries over K keys, zero-based query i sees the first K − Q + i + 1 keys. A left window limits that prefix to its last `window_left + 1` keys. Causal requests require Q ≤ K. Unmasked noncausal requests may have independent lengths. The [tests](tests/test_infer_paged.py) cover snapshots, invalid intervals, stale plans, aliasing and guards. Custom masks, noncausal windows, unequal key and value widths, embedded position encoding and quantized caches remain unsupported. [Measurements](PERFORMANCE.md#prefill-from-page-tables).

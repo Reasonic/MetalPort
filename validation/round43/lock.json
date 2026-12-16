@@ -1,0 +1,89 @@
+{
+  "revision": "71153311d3dbb46851df1931d3ca6e939de83304",
+  "files": {
+    "LICENSE.md": {
+      "size": 11852,
+      "digest": "1d9ce2ee1067327543544de197291726e4fc57a4"
+    },
+    "model_index.json": {
+      "size": 685,
+      "digest": "f857cf2f828fff2ee319b1a47e6ce820e8affb9d"
+    },
+    "scheduler/scheduler_config.json": {
+      "size": 459,
+      "digest": "0359d7abb0b9c7b4a433be2db87cefea03c06ea5"
+    },
+    "text_encoder/config.json": {
+      "size": 565,
+      "digest": "8e91c97936ad0b2c1356f03de8d47589b5232704"
+    },
+    "text_encoder/model.fp16.safetensors": {
+      "size": 246144152,
+      "digest": "660c6f5b1abae9dc498ac2d21e1347d2abdb0cf6c0c0c8576cd796491d9a6cdd"
+    },
+    "text_encoder_2/config.json": {
+      "size": 575,
+      "digest": "f9e084535c55110233f44ccc6c7f9d0e1540f8be"
+    },
+    "text_encoder_2/model.fp16.safetensors": {
+      "size": 1389382176,
+      "digest": "ec310df2af79c318e24d20511b601a591ca8cd4f1fce1d8dff822a356bcdb1f4"
+    },
+    "tokenizer/merges.txt": {
+      "size": 524619,
+      "digest": "76e821f1b6f0a9709293c3b6b51ed90980b3166b"
+    },
+    "tokenizer/special_tokens_map.json": {
+      "size": 586,
+      "digest": "1f467f3b057c46a21f88d9ab2f1070af9916c78c"
+    },
+    "tokenizer/tokenizer_config.json": {
+      "size": 704,
+      "digest": "1bf819b6621086dc92428e2c9c8bbab39211fd55"
+    },
+    "tokenizer/vocab.json": {
+      "size": 1059962,
+      "digest": "469be27c5c010538f845f518c4f5e8574c78f7c8"
+    },
+    "tokenizer_2/merges.txt": {
+      "size": 524619,
+      "digest": "76e821f1b6f0a9709293c3b6b51ed90980b3166b"
+    },
+    "tokenizer_2/special_tokens_map.json": {
+      "size": 460,
+      "digest": "ae0c5be6f35217e51c4c000fd325d8de0294e99c"
+    },
+    "tokenizer_2/tokenizer_config.json": {
+      "size": 855,
+      "digest": "bd2abe19377557ff5771584921f9b65fa041fef0"
+    },
+    "tokenizer_2/vocab.json": {
+      "size": 1059962,
+      "digest": "469be27c5c010538f845f518c4f5e8574c78f7c8"
+    },
+    "unet/config.json": {
+      "size": 1776,
+      "digest": "220d7ae3e59ce3484c7eeb47ef2ac9db5097e29a"
+    },
+    "unet/diffusion_pytorch_model.fp16.safetensors": {
+      "size": 5135149760,
+      "digest": "48fa46161a745f48d4054df3fe13804ee255486bca893403b60373c188fd1bdb"
+    },
+    "vae/config.json": {
+      "size": 607,
+      "digest": "ae14cf90e29b12134a53383691c98c73dee5d422"
+    },
+    "vae/diffusion_pytorch_model.fp16.safetensors": {
+      "size": 167335342,
+      "digest": "02ee4bd18e5d16e7fe5fc5b85b4aefa2cba6db28897f674226c9d6ddd2f34f06"
+    },
+    "vae_decoder/config.json": {
+      "size": 607,
+      "digest": "ae14cf90e29b12134a53383691c98c73dee5d422"
+    },
+    "vae_encoder/config.json": {
+      "size": 607,
+      "digest": "ae14cf90e29b12134a53383691c98c73dee5d422"
+    }
+  }
+}

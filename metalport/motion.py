@@ -1,6 +1,7 @@
 """Inference operators for optical flow and adaptive frame interpolation."""
 import torch
 from torch.nn import functional as F
+from .splat import softsplat, softsplat_func
 from .runtime import Adapter, Unsupported, dispatch
 
 

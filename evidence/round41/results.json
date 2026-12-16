@@ -1,0 +1,2425 @@
+{
+  "host": "M5 10-core GPU, 32 GB, macOS 26.6.2",
+  "tests": 230,
+  "runtime": {
+    "__init__.py": "c5cace876e139f93b43a796dfb9f472ec064366241cfa7a51e33b4f72559f6ff",
+    "__main__.py": "e8ac6ca84ed9fb44354efcb8891d174569caf1b753a4440ec60ee446f5fc60c5",
+    "aliasfree.metal": "2ed3bb646e6a214ec8e058fad8c5cfdfa6cfb3cc21a9fa8b24c4f084a3783eff",
+    "aliasfree.py": "b15d5383b340f8d7ff86e5eb385d264e0c7f43d41ba27531c958d9f977329c73",
+    "attention.py": "013dfdb052558f45cb7aebe20396ba89f7da07f824d474dfc9c5981cd6c4c85d",
+    "audit.py": "840b10daa03d8ace527a90339de3586c5c46eae98df98cef7ed158131380ab36",
+    "cache_pages.py": "5a968aba25150f1a6a72f538f7ef63df88be9da26388aac61a349afd9c2cf3c3",
+    "compat.py": "ca21d4f578df0d1cab8141c208c8c818d7adc85fe42704b4e64ae33517b52277",
+    "corr_sample.metal": "f7e978dac4d1344b40f82fb7fb7d8449a2ba585534a35366688b5a0bf49ce0a6",
+    "corr_sample.py": "6f6b84eefcd5bbfff078ae84bdb37975888b50318043675181a9c74bc17ab001",
+    "cubes.metal": "0bcac40d2c1c13e7523ac3ce927968c4c31b5821af35e8b9f4e2e78629f82db5",
+    "cubes.py": "117df81599e97ef3a24057985367d8bc979d72bf6530dae8c0a3c1f627a2fb1c",
+    "cuda_binding.py": "fad5c155dc47facaecebfc80e377d1942bce60503126dae9761bf9c87032169e",
+    "cuda_geometry.py": "50d93c9af4311e7a184e05bf9c3536ac0fe25c11595c27c84f097ed230258fde",
+    "cuda_launch.py": "5e7a49460e0b053d2ad8d094fceab66111b1d62efbfbb5850f39fcd45260b1a3",
+    "cuda_subset.py": "782a70fec4efcd30508a43acbacb6fa8dc6ecc6592071b3807cf5af20471aff4",
+    "cupy_ops.py": "acbad3d9063f16e6a01e840c35cc4a133ea0030a45555f0cb2de29aa2a1ca2cf",
+    "cupy_plan.py": "334200dec4c86b8dead150cd7d12691cecdf80eea6d2cb07dc5ba032d96fb5b7",
+    "deform.py": "228a32b08fe91499a7620c99b879971b901d97faa1d3f514bc3128e9d5c99ea6",
+    "diffusion.metal": "883ac66e2d84f381aa8e71d948104c21f9a394458aca3d7b33a373294ac99b8a",
+    "diffusion.py": "0f65560474c9b273b4479a0e32ad6713bd3d8e6ce35afa4e6a77e5b8376102d7",
+    "directions.metal": "bc7205145da4268c2c32ef158d458926818a12a73dee6b1e8f034869a1f71dc2",
+    "directions.py": "5f2485ee3b423e11146f5e15d912825e32ad8f5d4411fa60c01921f67a6df57a",
+    "eager.py": "365e3fffa924f7ca5c51f7d4528630cc31efbe31c38a9411d0ea3b35f5c436b0",
+    "events.py": "ceb90a2cdfd53b72616e342354dabfdc2e8c6eed27bf16c1ceeea0f5f0b6555c",
+    "extension_ops.py": "0960c0a3acfaf1b6387d0e877725634ce09bdd68b153d56f2519afd05a2a0b52",
+    "extensions.py": "c0e4707cedd23bfa06988c066646ff66cb919d45e745f9b24949cd2235f9a148",
+    "factories.py": "47d787aaf9b7ea840b5a9444ff526beaaaebe905d9ccd7ae4856a0e831a94230",
+    "fp8.metal": "e6f621e306baeda9318425ff3fff3e172d23ffcbe92e091a7ef0431b02cc5617",
+    "fp8.py": "6f0bbb93a9ecec119ee81f60d64826b5627a4880b7a5b653a2e033d05a6a1d41",
+    "gaussian.metal": "1ca075b58b700ec50a29ea5deaa3f13c2eb0f96a2f92b1c32a1ceb8af1d4c48c",
+    "gaussian.py": "1e9b38360c150a8bd394339b3f79bf93f733d1f90cf9eba812fe5213c4284364",
+    "geometry.cu": "4c441ddf3a79beebaa7c0f7cbd5bf6b111eb38cb9d9ca5b71daadfed8f226e86",
+    "grid_adjoint.metal": "17f110b14b0dc76f25d911518c2f1e24183d3e94e9f6a26e28dd128f3fb8caa1",
+    "grid_adjoint.py": "c17298271cf0a536306664bcbf149bf6b764e57e68917462ed0879ec50d3fe71",
+    "guided.metal": "25ed70e83a790bddd98015a06cc207c31195d671101feff918a07a2e7b044641",
+    "guided.py": "540746ca2b0c7fe14485c7f18f56ad95d5cba533957f43a44f189f74fe2d43c0",
+    "indexed.metal": "6c127ef6413b731bb32713adb830405c618c5fa814f32950d1bd2ec297a5c948",
+    "indexed.py": "4456abdc7f6fb7832f5496415ce4c173519d1137e805dc66818ae6b3aeea80e6",
+    "language.py": "1ca8dffa2103f8b436e8a7c06b881ee92ea218b55d0fa4cb1e4ec9cceb1e7afb",
+    "matching.metal": "28513e83f97aeee9de9afeb3768718dbe7e96fb549392564691e7c0bcb6e0d8d",
+    "matching.py": "87bfec9f72824477a653012bcc27fa4ddee01ea67735fe8f08b779de68c59160",
+    "matrix_plan.py": "69286d3d0e94106d1e2f209e9c9442517434b3a90b3d81722da4781bcda18dbc",
+    "metal_candidates.py": "2a394bca98cedf26ad1185dffccf5c68199399991b40e43634fa1d69ce455615",
+    "mlx_ops.py": "971f76944321a6274b29571a2c5312c3aa45454214705a2a2fca12e2840e4e55",
+    "mlx_rotary.py": "4e62b2b1ae779ba41a5cd35f3d748d075407198fcdd121995e3a6a2a20c12532",
+    "motion.metal": "b1a62fbcc93361951fa916c78cb949a610b4f802d22c9aeb36260c11ad4c58cd",
+    "motion.py": "2fccfc784182a02a9ff93259fc7caaaed95d435a0b69350c3a13f4597df36052",
+    "normalize.metal": "2c91afa9209604699ef7c3589699fa715ea903e39bf7e785704c8352c1facc21",
+    "normalize.py": "18390eac392dcef1efbc79b9a10e4f45e680689f9235535a6b494d40ddec2bc2",
+    "packed.metal": "04f78cd38bc1708de270a1291abf74c0e9876890680d90015eea01dd4caaf4dc",
+    "packed.py": "c258bde0b6aa443ac35f24c7b439778684e330955039fd061fdd01433970162d",
+    "paired.py": "5bc08a441d87e00b2fa740b1008d1bba653501bb3586f1e046acf852f281b072",
+    "placement.py": "ec235c20a02333ded6681c2832d280f95079ab8af8d1fc6e3efc9f4392b2c069",
+    "portable.py": "68081bc3b84e76a0684dd678d98490db98f3aaaba082c56daed77fcf871ff437",
+    "precision.py": "aaa41de7e49383155ba97d4a898188056098ea1717e57c2ea284ede225bcf3f2",
+    "quantized.py": "fca77d971f87f5d17dd27bea61d6ae247ca90c846da5f41681a10628bb8b1da6",
+    "recurrent.metal": "c61112cc4a1c58caf86167fd8422985b6ac18df4e372107fb4aaa419c5467c87",
+    "recurrent.py": "a00a831b71a45ba3228568d1df19fa7e6bf50aaa5b23b3fd27620be2e4b8da4e",
+    "regions.metal": "459e7fb9fa3c8f9ba9972008b428ebad98b3b2223666e427b224dad23177b176",
+    "regions.py": "b7c335b48fb1de37ef8abc3aff4fd4e1290321d6871696df7c5b9d3f12e8cb81",
+    "resident.py": "cd9080ce0be0b4a5430bad19067c41b6334d8367f035d4d5f330b5a5f17bf7c0",
+    "runtime.py": "6d5d8b3a23f22f2c31dc8c34155a9c5c6658efac24757d694d40662d72436399",
+    "sampling.py": "e7a5be8ed309350816a2186b90962348242c557bb87079ff2ac1a004da5e34ae",
+    "scan.metal": "d2a6e10f2b82b9df6c067dac086d7e7cea0276fe11cf0f26780393a36657e0e2",
+    "scan.py": "245a9735012a7ed50f89b2e94b845effb645e55112ef8dcba987ba24891531f4",
+    "sdpa_layout.py": "bd784de8e9db5e5969042c37f99e610ff73eb0d130b445413829bd8ee3abdcaa",
+    "softmax_plan.py": "b687a0c4fc0bba4aa9d930c96223f9ab405cf7c7aed2bc740fa05d2eaf14ba98",
+    "sparse.metal": "f7dd5630f0c7d1e7850ab00766dd9a48a17a28e7f685e922be8d7368922df8fe",
+    "sparse.py": "1a845eb8a6ef6e2e41461070adc657ab09a5cc57f896e67ebd680a0a121089d7",
+    "spatial.metal": "44e2ba796a157697c9f874b9e2267604d776a1ac5cf6ba61353ac2d2b49c04d5",
+    "spatial.py": "076435050f6070d5d9d096223eb151b510dadbd3a27e80484e2feaca733e2fb4",
+    "splat.metal": "fbc6b6fd990b95fa0c9977fa4bb1412dbf746f08e514d75dc93ed59713c51e30",
+    "splat.py": "aa2b1a975e8731c36cf7df491e14130bd4ec048a13a9e803b91a2f0f827b644c",
+    "ssd.py": "3521acc123e01cadcb90732b8b315abc01988fc930b4f4718050d3f1dea978be",
+    "ssm.py": "66274ec30bd9e8acc1664a70bba3c9dfc7d6caf7b24e68580fdb7168f7626b8b",
+    "ssm_v2.py": "5fdada00ce4ca76b6d6f1efecc3d4e82b6340fd306d60066ed9d409e5682d0d6",
+    "state_scan.metal": "9a8d15307f9903d1568fddd7fd0017e6538fba2f0a4ad02165257370cbf132c9",
+    "state_scan.py": "78ac5d724960e61296f4bc171fab9b8a2d91d674d305e1f20025b166ef10c9e3",
+    "steps.py": "caff2945692d5b7c7c19e767460aba84e90105d0fd8c69d113440ac2a01172f8",
+    "trace.py": "ac38179b3dc0fc9670f105d42991e4a12260d81496e83d457ac5500d2a61812c",
+    "training.py": "90a7a38c0698c119d50c2b68cb6ae2609582cafa44e888e0254a8eccb679cb26",
+    "triplane.metal": "5143ee84d20ffd9731fd0e5316dad0135be87106fe31df942732abccb3c8aec8",
+    "triplane.py": "91bfbaf7da215fa6282161c4aad8cb36abac89ae9ed358b16640cf2e026a62ee",
+    "tuning.py": "963f41a802200f9c2268bcc3e9cfc71ab33163132ecccd57e2bd4157be8db747",
+    "vector.py": "ef47ded6e04b75fdc342146bbfa8f76dd474dfa9b2e35f339682604aa6517fc2",
+    "vector_plan.py": "2b37286f507165d2ab4afbb992b40b3cad21b7b51aa035730ab85385abda3dd0",
+    "warp.py": "e671697d7c8117fcf56e6a24fcf9178db27d112146958191e652eb440c8193c9",
+    "xops.py": "dcaeffb372c73f9405f1dc8a8c7eb09d5e1f2fcba62cfcbf65869e4ddefcc0aa"
+  },
+  "cpu": {
+    "attention": "sdpa",
+    "device": "cpu",
+    "mode": "cpu",
+    "fallback": "0",
+    "transformers": "4.57.3",
+    "torch": "2.9.1",
+    "inputs": {
+      "pixel_values": "b3e7a7f780fd52902c17016207dc996468a1c19128a5f2e9ca6edf01963213df",
+      "reshaped_input_sizes": "58aeb4a0fb18fc5df259845157047d232840534ef1a30c47a6dbfea48f7374c6",
+      "input_points": "b228eb7afeefbf69d6a5771ca6ddf559ee7a989b3aaf675f7b7b088bd218de2b",
+      "input_labels": "814dd7b9784d57c15b9c2972e9b4fd6cf7e164f8162a934bdb2452a413dab1f7"
+    },
+    "setup_ms": 17.971540801227093,
+    "first_ms": 555.6547921150923,
+    "shapes": [
+      [
+        1,
+        32,
+        32,
+        768
+      ],
+      [
+        1,
+        2,
+        3,
+        256,
+        256
+      ]
+    ],
+    "ms": [
+      545.672208070755,
+      542.7483329549432,
+      552.088082768023
+    ],
+    "median_ms": 545.672208070755,
+    "live_bytes": null,
+    "model_scores": [
+      [
+        [
+          0.2736620306968689,
+          0.06788572669029236,
+          0.11329661309719086
+        ],
+        [
+          0.09677645564079285,
+          0.7336767911911011,
+          0.726024329662323
+        ]
+      ]
+    ]
+  },
+  "lock": {
+    "dog": "828986ba0cdd909e3f6029d357938efba67d236350f724224b2e45cf0af0841f",
+    "revision": "de431c4043854a71d8101e17995dfe596bf101a5",
+    "files": {
+      "config.json": "860aff9751b139d83a4ad7df1e5535416fded533e0ead02625edbefcb9953cce",
+      "model.safetensors": "48c14467e5cf9e51870511feb72c89688e82dd74523142c0538b663e193ac2a7",
+      "preprocessor_config.json": "6ebf229ee259368ce4a8d4f2fe893a72b053023710853e257253939e601f583d",
+      "processor_config.json": "f8a68e865cfad115c1c2763f3d93eca7b1c622da06da2a9273eb437fb2389b6d"
+    }
+  },
+  "layout": [
+    {
+      "shape": [
+        1024,
+        4,
+        1,
+        96
+      ],
+      "native": 8.344650268554688e-07,
+      "q": 8.344650268554688e-07,
+      "kv": 8.344650268554688e-07,
+      "all": 8.344650268554688e-07
+    },
+    {
+      "shape": [
+        1024,
+        4,
+        4,
+        96
+      ],
+      "native": 3.066263198852539,
+      "q": 9.5367431640625e-07,
+      "kv": 3.066263198852539,
+      "all": 9.5367431640625e-07
+    },
+    {
+      "shape": [
+        1024,
+        4,
+        8,
+        96
+      ],
+      "native": 3.100059986114502,
+      "q": 1.1920928955078125e-06,
+      "kv": 3.100059986114502,
+      "all": 1.1920928955078125e-06
+    },
+    {
+      "shape": [
+        1024,
+        4,
+        9,
+        96
+      ],
+      "native": 1.430511474609375e-06,
+      "q": 1.430511474609375e-06,
+      "kv": 1.430511474609375e-06,
+      "all": 1.430511474609375e-06
+    },
+    {
+      "shape": [
+        1024,
+        4,
+        16,
+        96
+      ],
+      "native": 9.5367431640625e-07,
+      "q": 9.5367431640625e-07,
+      "kv": 9.5367431640625e-07,
+      "all": 9.5367431640625e-07
+    },
+    {
+      "shape": [
+        6,
+        2,
+        1,
+        64
+      ],
+      "native": 4.76837158203125e-07,
+      "q": 4.76837158203125e-07,
+      "kv": 4.76837158203125e-07,
+      "all": 4.76837158203125e-07
+    },
+    {
+      "shape": [
+        6,
+        2,
+        4,
+        64
+      ],
+      "native": 2.4912757873535156,
+      "q": 4.76837158203125e-07,
+      "kv": 2.4912757873535156,
+      "all": 4.76837158203125e-07
+    },
+    {
+      "shape": [
+        6,
+        2,
+        8,
+        64
+      ],
+      "native": 2.1166977882385254,
+      "q": 3.5762786865234375e-07,
+      "kv": 2.1166977882385254,
+      "all": 3.5762786865234375e-07
+    },
+    {
+      "shape": [
+        6,
+        2,
+        9,
+        64
+      ],
+      "native": 4.172325134277344e-07,
+      "q": 4.172325134277344e-07,
+      "kv": 4.172325134277344e-07,
+      "all": 4.172325134277344e-07
+    },
+    {
+      "shape": [
+        6,
+        2,
+        16,
+        64
+      ],
+      "native": 3.5762786865234375e-07,
+      "q": 3.5762786865234375e-07,
+      "kv": 3.5762786865234375e-07,
+      "all": 3.5762786865234375e-07
+    },
+    {
+      "shape": [
+        2,
+        4,
+        1,
+        32
+      ],
+      "native": 3.5762786865234375e-07,
+      "q": 3.5762786865234375e-07,
+      "kv": 3.5762786865234375e-07,
+      "all": 3.5762786865234375e-07
+    },
+    {
+      "shape": [
+        2,
+        4,
+        4,
+        32
+      ],
+      "native": 2.384185791015625e-07,
+      "q": 2.384185791015625e-07,
+      "kv": 2.384185791015625e-07,
+      "all": 2.384185791015625e-07
+    },
+    {
+      "shape": [
+        2,
+        4,
+        8,
+        32
+      ],
+      "native": 5.960464477539062e-07,
+      "q": 5.960464477539062e-07,
+      "kv": 5.960464477539062e-07,
+      "all": 5.960464477539062e-07
+    },
+    {
+      "shape": [
+        2,
+        4,
+        9,
+        32
+      ],
+      "native": 4.76837158203125e-07,
+      "q": 4.76837158203125e-07,
+      "kv": 4.76837158203125e-07,
+      "all": 4.76837158203125e-07
+    },
+    {
+      "shape": [
+        2,
+        4,
+        16,
+        32
+      ],
+      "native": 3.5762786865234375e-07,
+      "q": 3.5762786865234375e-07,
+      "kv": 3.5762786865234375e-07,
+      "all": 3.5762786865234375e-07
+    },
+    {
+      "shape": [
+        3,
+        8,
+        1,
+        128
+      ],
+      "native": 4.172325134277344e-07,
+      "q": 4.172325134277344e-07,
+      "kv": 4.172325134277344e-07,
+      "all": 4.172325134277344e-07
+    },
+    {
+      "shape": [
+        3,
+        8,
+        4,
+        128
+      ],
+      "native": 1.9080485105514526,
+      "q": 7.152557373046875e-07,
+      "kv": 1.9080485105514526,
+      "all": 7.152557373046875e-07
+    },
+    {
+      "shape": [
+        3,
+        8,
+        8,
+        128
+      ],
+      "native": 2.122119903564453,
+      "q": 7.152557373046875e-07,
+      "kv": 2.122119903564453,
+      "all": 7.152557373046875e-07
+    },
+    {
+      "shape": [
+        3,
+        8,
+        9,
+        128
+      ],
+      "native": 7.450580596923828e-07,
+      "q": 7.450580596923828e-07,
+      "kv": 7.450580596923828e-07,
+      "all": 7.450580596923828e-07
+    },
+    {
+      "shape": [
+        3,
+        8,
+        16,
+        128
+      ],
+      "native": 5.960464477539062e-07,
+      "q": 5.960464477539062e-07,
+      "kv": 5.960464477539062e-07,
+      "all": 5.960464477539062e-07
+    }
+  ],
+  "competitors": {
+    "mpsify": "3514a37cbecaf533e663fd4926306c1afc80ebc5",
+    "TorchDevice": "8314b79d78822817e3db2931bdd035d1526296cc"
+  },
+  "accelerate_TorchDevice": "1.11.0",
+  "before": {
+    "native": {
+      "attention": "sdpa",
+      "device": "mps",
+      "mode": "native",
+      "fallback": "0",
+      "transformers": "4.57.3",
+      "torch": "2.9.1",
+      "inputs": {
+        "pixel_values": "b3e7a7f780fd52902c17016207dc996468a1c19128a5f2e9ca6edf01963213df",
+        "reshaped_input_sizes": "58aeb4a0fb18fc5df259845157047d232840534ef1a30c47a6dbfea48f7374c6",
+        "input_points": "b228eb7afeefbf69d6a5771ca6ddf559ee7a989b3aaf675f7b7b088bd218de2b",
+        "input_labels": "814dd7b9784d57c15b9c2972e9b4fd6cf7e164f8162a934bdb2452a413dab1f7"
+      },
+      "setup_ms": 159.6945822238922,
+      "first_ms": 368.77558287233114,
+      "shapes": [
+        [
+          1,
+          32,
+          32,
+          768
+        ],
+        [
+          1,
+          2,
+          3,
+          256,
+          256
+        ]
+      ],
+      "ms": [
+        245.99749967455864,
+        238.91391698271036,
+        238.518750295043
+      ],
+      "median_ms": 238.91391698271036,
+      "live_bytes": 258415104,
+      "mask_iou": [
+        [
+          0.9832177011063191,
+          0.9263803680981595,
+          0.6720257234726688
+        ],
+        [
+          0.06578094620868438,
+          0.7764227642276422,
+          0.4470391993327773
+        ]
+      ],
+      "changed_pixels": 47475,
+      "score_error": 0.2642306983470917,
+      "logit_error": 18.366191864013672,
+      "accepted": false,
+      "model_scores": [
+        [
+          [
+            0.08201470971107483,
+            0.1453523337841034,
+            0.22451606392860413
+          ],
+          [
+            0.027951613068580627,
+            0.6947934031486511,
+            0.4617936313152313
+          ]
+        ]
+      ]
+    },
+    "source": {
+      "attention": "sdpa",
+      "device": "mps",
+      "mode": "source",
+      "fallback": "0",
+      "transformers": "4.57.3",
+      "torch": "2.9.1",
+      "inputs": {
+        "pixel_values": "b3e7a7f780fd52902c17016207dc996468a1c19128a5f2e9ca6edf01963213df",
+        "reshaped_input_sizes": "58aeb4a0fb18fc5df259845157047d232840534ef1a30c47a6dbfea48f7374c6",
+        "input_points": "b228eb7afeefbf69d6a5771ca6ddf559ee7a989b3aaf675f7b7b088bd218de2b",
+        "input_labels": "814dd7b9784d57c15b9c2972e9b4fd6cf7e164f8162a934bdb2452a413dab1f7"
+      },
+      "setup_ms": 107.08720795810223,
+      "first_ms": 367.58212465792894,
+      "shapes": [
+        [
+          1,
+          32,
+          32,
+          768
+        ],
+        [
+          1,
+          2,
+          3,
+          256,
+          256
+        ]
+      ],
+      "ms": [
+        244.90895960479975,
+        238.95362485200167,
+        238.4485825896263
+      ],
+      "median_ms": 238.95362485200167,
+      "live_bytes": 258415104,
+      "calls": {
+        "tensor.cuda": 313
+      },
+      "mask_iou": [
+        [
+          0.9832177011063191,
+          0.9263803680981595,
+          0.6720257234726688
+        ],
+        [
+          0.06578094620868438,
+          0.7764227642276422,
+          0.4470391993327773
+        ]
+      ],
+      "changed_pixels": 47475,
+      "score_error": 0.2642306983470917,
+      "logit_error": 18.366191864013672,
+      "accepted": false,
+      "model_scores": [
+        [
+          [
+            0.08201470971107483,
+            0.1453523337841034,
+            0.22451606392860413
+          ],
+          [
+            0.027951613068580627,
+            0.6947934031486511,
+            0.4617936313152313
+          ]
+        ]
+      ]
+    },
+    "dynamic": {
+      "attention": "sdpa",
+      "device": "mps",
+      "mode": "dynamic",
+      "fallback": "0",
+      "transformers": "4.57.3",
+      "torch": "2.9.1",
+      "inputs": {
+        "pixel_values": "b3e7a7f780fd52902c17016207dc996468a1c19128a5f2e9ca6edf01963213df",
+        "reshaped_input_sizes": "58aeb4a0fb18fc5df259845157047d232840534ef1a30c47a6dbfea48f7374c6",
+        "input_points": "b228eb7afeefbf69d6a5771ca6ddf559ee7a989b3aaf675f7b7b088bd218de2b",
+        "input_labels": "814dd7b9784d57c15b9c2972e9b4fd6cf7e164f8162a934bdb2452a413dab1f7"
+      },
+      "setup_ms": 112.10125032812357,
+      "first_ms": 367.5871677696705,
+      "shapes": [
+        [
+          1,
+          32,
+          32,
+          768
+        ],
+        [
+          1,
+          2,
+          3,
+          256,
+          256
+        ]
+      ],
+      "ms": [
+        245.53566705435514,
+        238.27154096215963,
+        238.04254177957773
+      ],
+      "median_ms": 238.27154096215963,
+      "live_bytes": 258415104,
+      "calls": {
+        "tensor.cuda": 313
+      },
+      "mask_iou": [
+        [
+          0.9832177011063191,
+          0.9263803680981595,
+          0.6720257234726688
+        ],
+        [
+          0.06578094620868438,
+          0.7764227642276422,
+          0.4470391993327773
+        ]
+      ],
+      "changed_pixels": 47475,
+      "score_error": 0.2642306983470917,
+      "logit_error": 18.366191864013672,
+      "accepted": false,
+      "model_scores": [
+        [
+          [
+            0.08201470971107483,
+            0.1453523337841034,
+            0.22451606392860413
+          ],
+          [
+            0.027951613068580627,
+            0.6947934031486511,
+            0.4617936313152313
+          ]
+        ]
+      ]
+    },
+    "mpsify": {
+      "attention": "sdpa",
+      "device": "mps",
+      "mode": "mpsify",
+      "fallback": "0",
+      "transformers": "4.57.3",
+      "torch": "2.9.1",
+      "inputs": {
+        "pixel_values": "b3e7a7f780fd52902c17016207dc996468a1c19128a5f2e9ca6edf01963213df",
+        "reshaped_input_sizes": "58aeb4a0fb18fc5df259845157047d232840534ef1a30c47a6dbfea48f7374c6",
+        "input_points": "b228eb7afeefbf69d6a5771ca6ddf559ee7a989b3aaf675f7b7b088bd218de2b",
+        "input_labels": "814dd7b9784d57c15b9c2972e9b4fd6cf7e164f8162a934bdb2452a413dab1f7"
+      },
+      "setup_ms": 109.2938743531704,
+      "first_ms": 368.0054172873497,
+      "shapes": [
+        [
+          1,
+          32,
+          32,
+          768
+        ],
+        [
+          1,
+          2,
+          3,
+          256,
+          256
+        ]
+      ],
+      "ms": [
+        246.12079188227654,
+        238.46499994397163,
+        238.39204106479883
+      ],
+      "median_ms": 238.46499994397163,
+      "live_bytes": 258415104,
+      "mask_iou": [
+        [
+          0.9832177011063191,
+          0.9263803680981595,
+          0.6720257234726688
+        ],
+        [
+          0.06578094620868438,
+          0.7764227642276422,
+          0.4470391993327773
+        ]
+      ],
+      "changed_pixels": 47475,
+      "score_error": 0.2642306983470917,
+      "logit_error": 18.366191864013672,
+      "accepted": false,
+      "model_scores": [
+        [
+          [
+            0.08201470971107483,
+            0.1453523337841034,
+            0.22451606392860413
+          ],
+          [
+            0.027951613068580627,
+            0.6947934031486511,
+            0.4617936313152313
+          ]
+        ]
+      ]
+    },
+    "TorchDevice": {
+      "attention": "sdpa",
+      "device": "mps",
+      "mode": "TorchDevice",
+      "fallback": "0",
+      "transformers": "4.57.3",
+      "torch": "2.9.1",
+      "inputs": {
+        "pixel_values": "b3e7a7f780fd52902c17016207dc996468a1c19128a5f2e9ca6edf01963213df",
+        "reshaped_input_sizes": "58aeb4a0fb18fc5df259845157047d232840534ef1a30c47a6dbfea48f7374c6",
+        "input_points": "b228eb7afeefbf69d6a5771ca6ddf559ee7a989b3aaf675f7b7b088bd218de2b",
+        "input_labels": "814dd7b9784d57c15b9c2972e9b4fd6cf7e164f8162a934bdb2452a413dab1f7"
+      },
+      "setup_ms": 273.3204159885645,
+      "first_ms": 305.4643329232931,
+      "shapes": [
+        [
+          1,
+          32,
+          32,
+          768
+        ],
+        [
+          1,
+          2,
+          3,
+          256,
+          256
+        ]
+      ],
+      "ms": [
+        246.20858393609524,
+        246.43795751035213,
+        239.31120801717043
+      ],
+      "median_ms": 246.20858393609524,
+      "live_bytes": 272447488,
+      "mask_iou": [
+        [
+          0.9832177011063191,
+          0.9263803680981595,
+          0.6720257234726688
+        ],
+        [
+          0.06578094620868438,
+          0.7764227642276422,
+          0.4470391993327773
+        ]
+      ],
+      "changed_pixels": 47475,
+      "score_error": 0.2642306983470917,
+      "logit_error": 18.366191864013672,
+      "accepted": false,
+      "model_scores": [
+        [
+          [
+            0.08201470971107483,
+            0.1453523337841034,
+            0.22451606392860413
+          ],
+          [
+            0.027951613068580627,
+            0.6947934031486511,
+            0.4617936313152313
+          ]
+        ]
+      ]
+    }
+  },
+  "sdpa": {
+    "source": {
+      "ms": 238.3919581770897,
+      "trials": [
+        {
+          "attention": "sdpa",
+          "device": "mps",
+          "mode": "source",
+          "fallback": "0",
+          "transformers": "4.57.3",
+          "torch": "2.9.1",
+          "inputs": {
+            "pixel_values": "b3e7a7f780fd52902c17016207dc996468a1c19128a5f2e9ca6edf01963213df",
+            "reshaped_input_sizes": "58aeb4a0fb18fc5df259845157047d232840534ef1a30c47a6dbfea48f7374c6",
+            "input_points": "b228eb7afeefbf69d6a5771ca6ddf559ee7a989b3aaf675f7b7b088bd218de2b",
+            "input_labels": "814dd7b9784d57c15b9c2972e9b4fd6cf7e164f8162a934bdb2452a413dab1f7"
+          },
+          "setup_ms": 108.35254192352295,
+          "first_ms": 363.4650418534875,
+          "shapes": [
+            [
+              1,
+              32,
+              32,
+              768
+            ],
+            [
+              1,
+              2,
+              3,
+              256,
+              256
+            ]
+          ],
+          "ms": [
+            244.7879994288087,
+            237.77954187244177,
+            238.19387424737215
+          ],
+          "median_ms": 238.19387424737215,
+          "live_bytes": 258415104,
+          "calls": {
+            "tensor.cuda": 313,
+            "attention/short_query_copy": 24
+          },
+          "mask_iou": [
+            [
+              1.0,
+              1.0,
+              1.0
+            ],
+            [
+              1.0,
+              1.0,
+              1.0
+            ]
+          ],
+          "changed_pixels": 0,
+          "score_error": 5.155801773071289e-06,
+          "logit_error": 0.00028228759765625,
+          "accepted": true,
+          "model_scores": [
+            [
+              [
+                0.2736568748950958,
+                0.06788509339094162,
+                0.11329521238803864
+              ],
+              [
+                0.09677639603614807,
+                0.7336776852607727,
+                0.7260241508483887
+              ]
+            ]
+          ]
+        },
+        {
+          "attention": "sdpa",
+          "device": "mps",
+          "mode": "source",
+          "fallback": "0",
+          "transformers": "4.57.3",
+          "torch": "2.9.1",
+          "inputs": {
+            "pixel_values": "b3e7a7f780fd52902c17016207dc996468a1c19128a5f2e9ca6edf01963213df",
+            "reshaped_input_sizes": "58aeb4a0fb18fc5df259845157047d232840534ef1a30c47a6dbfea48f7374c6",
+            "input_points": "b228eb7afeefbf69d6a5771ca6ddf559ee7a989b3aaf675f7b7b088bd218de2b",
+            "input_labels": "814dd7b9784d57c15b9c2972e9b4fd6cf7e164f8162a934bdb2452a413dab1f7"
+          },
+          "setup_ms": 110.75941752642393,
+          "first_ms": 368.13300009816885,
+          "shapes": [
+            [
+              1,
+              32,
+              32,
+              768
+            ],
+            [
+              1,
+              2,
+              3,
+              256,
+              256
+            ]
+          ],
+          "ms": [
+            244.95883285999298,
+            237.94629238545895,
+            238.9712082222104
+          ],
+          "median_ms": 238.9712082222104,
+          "live_bytes": 258415104,
+          "calls": {
+            "tensor.cuda": 313,
+            "attention/short_query_copy": 24
+          },
+          "mask_iou": [
+            [
+              1.0,
+              1.0,
+              1.0
+            ],
+            [
+              1.0,
+              1.0,
+              1.0
+            ]
+          ],
+          "changed_pixels": 0,
+          "score_error": 5.155801773071289e-06,
+          "logit_error": 0.00028228759765625,
+          "accepted": true,
+          "model_scores": [
+            [
+              [
+                0.2736568748950958,
+                0.06788509339094162,
+                0.11329521238803864
+              ],
+              [
+                0.09677639603614807,
+                0.7336776852607727,
+                0.7260241508483887
+              ]
+            ]
+          ]
+        },
+        {
+          "attention": "sdpa",
+          "device": "mps",
+          "mode": "source",
+          "fallback": "0",
+          "transformers": "4.57.3",
+          "torch": "2.9.1",
+          "inputs": {
+            "pixel_values": "b3e7a7f780fd52902c17016207dc996468a1c19128a5f2e9ca6edf01963213df",
+            "reshaped_input_sizes": "58aeb4a0fb18fc5df259845157047d232840534ef1a30c47a6dbfea48f7374c6",
+            "input_points": "b228eb7afeefbf69d6a5771ca6ddf559ee7a989b3aaf675f7b7b088bd218de2b",
+            "input_labels": "814dd7b9784d57c15b9c2972e9b4fd6cf7e164f8162a934bdb2452a413dab1f7"
+          },
+          "setup_ms": 133.16749967634678,
+          "first_ms": 412.5761669129133,
+          "shapes": [
+            [
+              1,
+              32,
+              32,
+              768
+            ],
+            [
+              1,
+              2,
+              3,
+              256,
+              256
+            ]
+          ],
+          "ms": [
+            245.14954164624214,
+            238.3919581770897,
+            238.0120838060975
+          ],
+          "median_ms": 238.3919581770897,
+          "live_bytes": 258415104,
+          "calls": {
+            "tensor.cuda": 313,
+            "attention/short_query_copy": 24
+          },
+          "mask_iou": [
+            [
+              1.0,
+              1.0,
+              1.0
+            ],
+            [
+              1.0,
+              1.0,
+              1.0
+            ]
+          ],
+          "changed_pixels": 0,
+          "score_error": 5.155801773071289e-06,
+          "logit_error": 0.00028228759765625,
+          "accepted": true,
+          "model_scores": [
+            [
+              [
+                0.2736568748950958,
+                0.06788509339094162,
+                0.11329521238803864
+              ],
+              [
+                0.09677639603614807,
+                0.7336776852607727,
+                0.7260241508483887
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    "dynamic": {
+      "ms": 239.35049958527088,
+      "trials": [
+        {
+          "attention": "sdpa",
+          "device": "mps",
+          "mode": "dynamic",
+          "fallback": "0",
+          "transformers": "4.57.3",
+          "torch": "2.9.1",
+          "inputs": {
+            "pixel_values": "b3e7a7f780fd52902c17016207dc996468a1c19128a5f2e9ca6edf01963213df",
+            "reshaped_input_sizes": "58aeb4a0fb18fc5df259845157047d232840534ef1a30c47a6dbfea48f7374c6",
+            "input_points": "b228eb7afeefbf69d6a5771ca6ddf559ee7a989b3aaf675f7b7b088bd218de2b",
+            "input_labels": "814dd7b9784d57c15b9c2972e9b4fd6cf7e164f8162a934bdb2452a413dab1f7"
+          },
+          "setup_ms": 116.28658324480057,
+          "first_ms": 369.6290832012892,
+          "shapes": [
+            [
+              1,
+              32,
+              32,
+              768
+            ],
+            [
+              1,
+              2,
+              3,
+              256,
+              256
+            ]
+          ],
+          "ms": [
+            244.67308353632689,
+            238.42012509703636,
+            238.34487423300743
+          ],
+          "median_ms": 238.42012509703636,
+          "live_bytes": 258415104,
+          "calls": {
+            "tensor.cuda": 313,
+            "attention/short_query_copy": 24
+          },
+          "mask_iou": [
+            [
+              1.0,
+              1.0,
+              1.0
+            ],
+            [
+              1.0,
+              1.0,
+              1.0
+            ]
+          ],
+          "changed_pixels": 0,
+          "score_error": 5.155801773071289e-06,
+          "logit_error": 0.00028228759765625,
+          "accepted": true,
+          "model_scores": [
+            [
+              [
+                0.2736568748950958,
+                0.06788509339094162,
+                0.11329521238803864
+              ],
+              [
+                0.09677639603614807,
+                0.7336776852607727,
+                0.7260241508483887
+              ]
+            ]
+          ]
+        },
+        {
+          "attention": "sdpa",
+          "device": "mps",
+          "mode": "dynamic",
+          "fallback": "0",
+          "transformers": "4.57.3",
+          "torch": "2.9.1",
+          "inputs": {
+            "pixel_values": "b3e7a7f780fd52902c17016207dc996468a1c19128a5f2e9ca6edf01963213df",
+            "reshaped_input_sizes": "58aeb4a0fb18fc5df259845157047d232840534ef1a30c47a6dbfea48f7374c6",
+            "input_points": "b228eb7afeefbf69d6a5771ca6ddf559ee7a989b3aaf675f7b7b088bd218de2b",
+            "input_labels": "814dd7b9784d57c15b9c2972e9b4fd6cf7e164f8162a934bdb2452a413dab1f7"
+          },
+          "setup_ms": 111.37362476438284,
+          "first_ms": 362.25983407348394,
+          "shapes": [
+            [
+              1,
+              32,
+              32,
+              768
+            ],
+            [
+              1,
+              2,
+              3,
+              256,
+              256
+            ]
+          ],
+          "ms": [
+            245.31454220414162,
+            241.6981253772974,
+            238.7976674363017
+          ],
+          "median_ms": 241.6981253772974,
+          "live_bytes": 258415104,
+          "calls": {
+            "tensor.cuda": 313,
+            "attention/short_query_copy": 24
+          },
+          "mask_iou": [
+            [
+              1.0,
+              1.0,
+              1.0
+            ],
+            [
+              1.0,
+              1.0,
+              1.0
+            ]
+          ],
+          "changed_pixels": 0,
+          "score_error": 5.155801773071289e-06,
+          "logit_error": 0.00028228759765625,
+          "accepted": true,
+          "model_scores": [
+            [
+              [
+                0.2736568748950958,
+                0.06788509339094162,
+                0.11329521238803864
+              ],
+              [
+                0.09677639603614807,
+                0.7336776852607727,
+                0.7260241508483887
+              ]
+            ]
+          ]
+        },
+        {
+          "attention": "sdpa",
+          "device": "mps",
+          "mode": "dynamic",
+          "fallback": "0",
+          "transformers": "4.57.3",
+          "torch": "2.9.1",
+          "inputs": {
+            "pixel_values": "b3e7a7f780fd52902c17016207dc996468a1c19128a5f2e9ca6edf01963213df",
+            "reshaped_input_sizes": "58aeb4a0fb18fc5df259845157047d232840534ef1a30c47a6dbfea48f7374c6",
+            "input_points": "b228eb7afeefbf69d6a5771ca6ddf559ee7a989b3aaf675f7b7b088bd218de2b",
+            "input_labels": "814dd7b9784d57c15b9c2972e9b4fd6cf7e164f8162a934bdb2452a413dab1f7"
+          },
+          "setup_ms": 114.67370763421059,
+          "first_ms": 370.64054142683744,
+          "shapes": [
+            [
+              1,
+              32,
+              32,
+              768
+            ],
+            [
+              1,
+              2,
+              3,
+              256,
+              256
+            ]
+          ],
+          "ms": [
+            249.77770820260048,
+            238.8029582798481,
+            239.35049958527088
+          ],
+          "median_ms": 239.35049958527088,
+          "live_bytes": 258415104,
+          "calls": {
+            "tensor.cuda": 313,
+            "attention/short_query_copy": 24
+          },
+          "mask_iou": [
+            [
+              1.0,
+              1.0,
+              1.0
+            ],
+            [
+              1.0,
+              1.0,
+              1.0
+            ]
+          ],
+          "changed_pixels": 0,
+          "score_error": 5.155801773071289e-06,
+          "logit_error": 0.00028228759765625,
+          "accepted": true,
+          "model_scores": [
+            [
+              [
+                0.2736568748950958,
+                0.06788509339094162,
+                0.11329521238803864
+              ],
+              [
+                0.09677639603614807,
+                0.7336776852607727,
+                0.7260241508483887
+              ]
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "eager": {
+    "native": {
+      "ms": 221.01854253560305,
+      "trials": [
+        {
+          "attention": "eager",
+          "device": "mps",
+          "mode": "native",
+          "fallback": "0",
+          "transformers": "4.57.3",
+          "torch": "2.9.1",
+          "inputs": {
+            "pixel_values": "b3e7a7f780fd52902c17016207dc996468a1c19128a5f2e9ca6edf01963213df",
+            "reshaped_input_sizes": "58aeb4a0fb18fc5df259845157047d232840534ef1a30c47a6dbfea48f7374c6",
+            "input_points": "b228eb7afeefbf69d6a5771ca6ddf559ee7a989b3aaf675f7b7b088bd218de2b",
+            "input_labels": "814dd7b9784d57c15b9c2972e9b4fd6cf7e164f8162a934bdb2452a413dab1f7"
+          },
+          "setup_ms": 117.76979174464941,
+          "first_ms": 352.4803752079606,
+          "shapes": [
+            [
+              1,
+              32,
+              32,
+              768
+            ],
+            [
+              1,
+              2,
+              3,
+              256,
+              256
+            ]
+          ],
+          "ms": [
+            224.586958065629,
+            220.76787520200014,
+            221.01854253560305
+          ],
+          "median_ms": 221.01854253560305,
+          "live_bytes": 262347264,
+          "mask_iou": [
+            [
+              1.0,
+              1.0,
+              1.0
+            ],
+            [
+              1.0,
+              1.0,
+              1.0
+            ]
+          ],
+          "changed_pixels": 0,
+          "score_error": 2.3990869522094727e-06,
+          "logit_error": 0.000286102294921875,
+          "accepted": true,
+          "model_scores": [
+            [
+              [
+                0.2736629843711853,
+                0.06788349151611328,
+                0.11329421401023865
+              ],
+              [
+                0.09677650034427643,
+                0.7336776852607727,
+                0.7260241508483887
+              ]
+            ]
+          ]
+        },
+        {
+          "attention": "eager",
+          "device": "mps",
+          "mode": "native",
+          "fallback": "0",
+          "transformers": "4.57.3",
+          "torch": "2.9.1",
+          "inputs": {
+            "pixel_values": "b3e7a7f780fd52902c17016207dc996468a1c19128a5f2e9ca6edf01963213df",
+            "reshaped_input_sizes": "58aeb4a0fb18fc5df259845157047d232840534ef1a30c47a6dbfea48f7374c6",
+            "input_points": "b228eb7afeefbf69d6a5771ca6ddf559ee7a989b3aaf675f7b7b088bd218de2b",
+            "input_labels": "814dd7b9784d57c15b9c2972e9b4fd6cf7e164f8162a934bdb2452a413dab1f7"
+          },
+          "setup_ms": 119.94133330881596,
+          "first_ms": 352.2885413840413,
+          "shapes": [
+            [
+              1,
+              32,
+              32,
+              768
+            ],
+            [
+              1,
+              2,
+              3,
+              256,
+              256
+            ]
+          ],
+          "ms": [
+            220.99812515079975,
+            221.109458245337,
+            220.92070803046227
+          ],
+          "median_ms": 220.99812515079975,
+          "live_bytes": 262347264,
+          "mask_iou": [
+            [
+              1.0,
+              1.0,
+              1.0
+            ],
+            [
+              1.0,
+              1.0,
+              1.0
+            ]
+          ],
+          "changed_pixels": 0,
+          "score_error": 2.3990869522094727e-06,
+          "logit_error": 0.000286102294921875,
+          "accepted": true,
+          "model_scores": [
+            [
+              [
+                0.2736629843711853,
+                0.06788349151611328,
+                0.11329421401023865
+              ],
+              [
+                0.09677650034427643,
+                0.7336776852607727,
+                0.7260241508483887
+              ]
+            ]
+          ]
+        },
+        {
+          "attention": "eager",
+          "device": "mps",
+          "mode": "native",
+          "fallback": "0",
+          "transformers": "4.57.3",
+          "torch": "2.9.1",
+          "inputs": {
+            "pixel_values": "b3e7a7f780fd52902c17016207dc996468a1c19128a5f2e9ca6edf01963213df",
+            "reshaped_input_sizes": "58aeb4a0fb18fc5df259845157047d232840534ef1a30c47a6dbfea48f7374c6",
+            "input_points": "b228eb7afeefbf69d6a5771ca6ddf559ee7a989b3aaf675f7b7b088bd218de2b",
+            "input_labels": "814dd7b9784d57c15b9c2972e9b4fd6cf7e164f8162a934bdb2452a413dab1f7"
+          },
+          "setup_ms": 117.96066723763943,
+          "first_ms": 350.2127919346094,
+          "shapes": [
+            [
+              1,
+              32,
+              32,
+              768
+            ],
+            [
+              1,
+              2,
+              3,
+              256,
+              256
+            ]
+          ],
+          "ms": [
+            221.4420000091195,
+            223.38620759546757,
+            220.67929152399302
+          ],
+          "median_ms": 221.4420000091195,
+          "live_bytes": 262347264,
+          "mask_iou": [
+            [
+              1.0,
+              1.0,
+              1.0
+            ],
+            [
+              1.0,
+              1.0,
+              1.0
+            ]
+          ],
+          "changed_pixels": 0,
+          "score_error": 2.3990869522094727e-06,
+          "logit_error": 0.000286102294921875,
+          "accepted": true,
+          "model_scores": [
+            [
+              [
+                0.2736629843711853,
+                0.06788349151611328,
+                0.11329421401023865
+              ],
+              [
+                0.09677650034427643,
+                0.7336776852607727,
+                0.7260241508483887
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    "source": {
+      "ms": 221.1990412324667,
+      "trials": [
+        {
+          "attention": "eager",
+          "device": "mps",
+          "mode": "source",
+          "fallback": "0",
+          "transformers": "4.57.3",
+          "torch": "2.9.1",
+          "inputs": {
+            "pixel_values": "b3e7a7f780fd52902c17016207dc996468a1c19128a5f2e9ca6edf01963213df",
+            "reshaped_input_sizes": "58aeb4a0fb18fc5df259845157047d232840534ef1a30c47a6dbfea48f7374c6",
+            "input_points": "b228eb7afeefbf69d6a5771ca6ddf559ee7a989b3aaf675f7b7b088bd218de2b",
+            "input_labels": "814dd7b9784d57c15b9c2972e9b4fd6cf7e164f8162a934bdb2452a413dab1f7"
+          },
+          "setup_ms": 103.41845732182264,
+          "first_ms": 350.5086665973067,
+          "shapes": [
+            [
+              1,
+              32,
+              32,
+              768
+            ],
+            [
+              1,
+              2,
+              3,
+              256,
+              256
+            ]
+          ],
+          "ms": [
+            222.0554994419217,
+            221.2325008586049,
+            230.5470835417509
+          ],
+          "median_ms": 222.0554994419217,
+          "live_bytes": 262347264,
+          "calls": {
+            "tensor.cuda": 313
+          },
+          "mask_iou": [
+            [
+              1.0,
+              1.0,
+              1.0
+            ],
+            [
+              1.0,
+              1.0,
+              1.0
+            ]
+          ],
+          "changed_pixels": 0,
+          "score_error": 2.3990869522094727e-06,
+          "logit_error": 0.000286102294921875,
+          "accepted": true,
+          "model_scores": [
+            [
+              [
+                0.2736629843711853,
+                0.06788349151611328,
+                0.11329421401023865
+              ],
+              [
+                0.09677650034427643,
+                0.7336776852607727,
+                0.7260241508483887
+              ]
+            ]
+          ]
+        },
+        {
+          "attention": "eager",
+          "device": "mps",
+          "mode": "source",
+          "fallback": "0",
+          "transformers": "4.57.3",
+          "torch": "2.9.1",
+          "inputs": {
+            "pixel_values": "b3e7a7f780fd52902c17016207dc996468a1c19128a5f2e9ca6edf01963213df",
+            "reshaped_input_sizes": "58aeb4a0fb18fc5df259845157047d232840534ef1a30c47a6dbfea48f7374c6",
+            "input_points": "b228eb7afeefbf69d6a5771ca6ddf559ee7a989b3aaf675f7b7b088bd218de2b",
+            "input_labels": "814dd7b9784d57c15b9c2972e9b4fd6cf7e164f8162a934bdb2452a413dab1f7"
+          },
+          "setup_ms": 106.92091565579176,
+          "first_ms": 401.7502497881651,
+          "shapes": [
+            [
+              1,
+              32,
+              32,
+              768
+            ],
+            [
+              1,
+              2,
+              3,
+              256,
+              256
+            ]
+          ],
+          "ms": [
+            221.60041704773903,
+            221.1990412324667,
+            220.4793756827712
+          ],
+          "median_ms": 221.1990412324667,
+          "live_bytes": 262347264,
+          "calls": {
+            "tensor.cuda": 313
+          },
+          "mask_iou": [
+            [
+              1.0,
+              1.0,
+              1.0
+            ],
+            [
+              1.0,
+              1.0,
+              1.0
+            ]
+          ],
+          "changed_pixels": 0,
+          "score_error": 2.3990869522094727e-06,
+          "logit_error": 0.000286102294921875,
+          "accepted": true,
+          "model_scores": [
+            [
+              [
+                0.2736629843711853,
+                0.06788349151611328,
+                0.11329421401023865
+              ],
+              [
+                0.09677650034427643,
+                0.7336776852607727,
+                0.7260241508483887
+              ]
+            ]
+          ]
+        },
+        {
+          "attention": "eager",
+          "device": "mps",
+          "mode": "source",
+          "fallback": "0",
+          "transformers": "4.57.3",
+          "torch": "2.9.1",
+          "inputs": {
+            "pixel_values": "b3e7a7f780fd52902c17016207dc996468a1c19128a5f2e9ca6edf01963213df",
+            "reshaped_input_sizes": "58aeb4a0fb18fc5df259845157047d232840534ef1a30c47a6dbfea48f7374c6",
+            "input_points": "b228eb7afeefbf69d6a5771ca6ddf559ee7a989b3aaf675f7b7b088bd218de2b",
+            "input_labels": "814dd7b9784d57c15b9c2972e9b4fd6cf7e164f8162a934bdb2452a413dab1f7"
+          },
+          "setup_ms": 121.3186252862215,
+          "first_ms": 351.80145781487226,
+          "shapes": [
+            [
+              1,
+              32,
+              32,
+              768
+            ],
+            [
+              1,
+              2,
+              3,
+              256,
+              256
+            ]
+          ],
+          "ms": [
+            220.34462541341782,
+            220.12387495487928,
+            221.0532920435071
+          ],
+          "median_ms": 220.34462541341782,
+          "live_bytes": 262347264,
+          "calls": {
+            "tensor.cuda": 313
+          },
+          "mask_iou": [
+            [
+              1.0,
+              1.0,
+              1.0
+            ],
+            [
+              1.0,
+              1.0,
+              1.0
+            ]
+          ],
+          "changed_pixels": 0,
+          "score_error": 2.3990869522094727e-06,
+          "logit_error": 0.000286102294921875,
+          "accepted": true,
+          "model_scores": [
+            [
+              [
+                0.2736629843711853,
+                0.06788349151611328,
+                0.11329421401023865
+              ],
+              [
+                0.09677650034427643,
+                0.7336776852607727,
+                0.7260241508483887
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    "dynamic": {
+      "ms": 221.95724956691265,
+      "trials": [
+        {
+          "attention": "eager",
+          "device": "mps",
+          "mode": "dynamic",
+          "fallback": "0",
+          "transformers": "4.57.3",
+          "torch": "2.9.1",
+          "inputs": {
+            "pixel_values": "b3e7a7f780fd52902c17016207dc996468a1c19128a5f2e9ca6edf01963213df",
+            "reshaped_input_sizes": "58aeb4a0fb18fc5df259845157047d232840534ef1a30c47a6dbfea48f7374c6",
+            "input_points": "b228eb7afeefbf69d6a5771ca6ddf559ee7a989b3aaf675f7b7b088bd218de2b",
+            "input_labels": "814dd7b9784d57c15b9c2972e9b4fd6cf7e164f8162a934bdb2452a413dab1f7"
+          },
+          "setup_ms": 112.66587488353252,
+          "first_ms": 385.7616251334548,
+          "shapes": [
+            [
+              1,
+              32,
+              32,
+              768
+            ],
+            [
+              1,
+              2,
+              3,
+              256,
+              256
+            ]
+          ],
+          "ms": [
+            220.65158281475306,
+            220.71225009858608,
+            219.92199961096048
+          ],
+          "median_ms": 220.65158281475306,
+          "live_bytes": 262347264,
+          "calls": {
+            "tensor.cuda": 313
+          },
+          "mask_iou": [
+            [
+              1.0,
+              1.0,
+              1.0
+            ],
+            [
+              1.0,
+              1.0,
+              1.0
+            ]
+          ],
+          "changed_pixels": 0,
+          "score_error": 2.3990869522094727e-06,
+          "logit_error": 0.000286102294921875,
+          "accepted": true,
+          "model_scores": [
+            [
+              [
+                0.2736629843711853,
+                0.06788349151611328,
+                0.11329421401023865
+              ],
+              [
+                0.09677650034427643,
+                0.7336776852607727,
+                0.7260241508483887
+              ]
+            ]
+          ]
+        },
+        {
+          "attention": "eager",
+          "device": "mps",
+          "mode": "dynamic",
+          "fallback": "0",
+          "transformers": "4.57.3",
+          "torch": "2.9.1",
+          "inputs": {
+            "pixel_values": "b3e7a7f780fd52902c17016207dc996468a1c19128a5f2e9ca6edf01963213df",
+            "reshaped_input_sizes": "58aeb4a0fb18fc5df259845157047d232840534ef1a30c47a6dbfea48f7374c6",
+            "input_points": "b228eb7afeefbf69d6a5771ca6ddf559ee7a989b3aaf675f7b7b088bd218de2b",
+            "input_labels": "814dd7b9784d57c15b9c2972e9b4fd6cf7e164f8162a934bdb2452a413dab1f7"
+          },
+          "setup_ms": 111.5764593705535,
+          "first_ms": 347.91787527501583,
+          "shapes": [
+            [
+              1,
+              32,
+              32,
+              768
+            ],
+            [
+              1,
+              2,
+              3,
+              256,
+              256
+            ]
+          ],
+          "ms": [
+            222.35266771167517,
+            222.12254256010056,
+            222.6410424336791
+          ],
+          "median_ms": 222.35266771167517,
+          "live_bytes": 262347264,
+          "calls": {
+            "tensor.cuda": 313
+          },
+          "mask_iou": [
+            [
+              1.0,
+              1.0,
+              1.0
+            ],
+            [
+              1.0,
+              1.0,
+              1.0
+            ]
+          ],
+          "changed_pixels": 0,
+          "score_error": 2.3990869522094727e-06,
+          "logit_error": 0.000286102294921875,
+          "accepted": true,
+          "model_scores": [
+            [
+              [
+                0.2736629843711853,
+                0.06788349151611328,
+                0.11329421401023865
+              ],
+              [
+                0.09677650034427643,
+                0.7336776852607727,
+                0.7260241508483887
+              ]
+            ]
+          ]
+        },
+        {
+          "attention": "eager",
+          "device": "mps",
+          "mode": "dynamic",
+          "fallback": "0",
+          "transformers": "4.57.3",
+          "torch": "2.9.1",
+          "inputs": {
+            "pixel_values": "b3e7a7f780fd52902c17016207dc996468a1c19128a5f2e9ca6edf01963213df",
+            "reshaped_input_sizes": "58aeb4a0fb18fc5df259845157047d232840534ef1a30c47a6dbfea48f7374c6",
+            "input_points": "b228eb7afeefbf69d6a5771ca6ddf559ee7a989b3aaf675f7b7b088bd218de2b",
+            "input_labels": "814dd7b9784d57c15b9c2972e9b4fd6cf7e164f8162a934bdb2452a413dab1f7"
+          },
+          "setup_ms": 112.99125012010336,
+          "first_ms": 354.75012473762035,
+          "shapes": [
+            [
+              1,
+              32,
+              32,
+              768
+            ],
+            [
+              1,
+              2,
+              3,
+              256,
+              256
+            ]
+          ],
+          "ms": [
+            221.95724956691265,
+            222.28800039738417,
+            221.3985836133361
+          ],
+          "median_ms": 221.95724956691265,
+          "live_bytes": 262347264,
+          "calls": {
+            "tensor.cuda": 313
+          },
+          "mask_iou": [
+            [
+              1.0,
+              1.0,
+              1.0
+            ],
+            [
+              1.0,
+              1.0,
+              1.0
+            ]
+          ],
+          "changed_pixels": 0,
+          "score_error": 2.3990869522094727e-06,
+          "logit_error": 0.000286102294921875,
+          "accepted": true,
+          "model_scores": [
+            [
+              [
+                0.2736629843711853,
+                0.06788349151611328,
+                0.11329421401023865
+              ],
+              [
+                0.09677650034427643,
+                0.7336776852607727,
+                0.7260241508483887
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    "mpsify": {
+      "ms": 220.96716612577438,
+      "trials": [
+        {
+          "attention": "eager",
+          "device": "mps",
+          "mode": "mpsify",
+          "fallback": "0",
+          "transformers": "4.57.3",
+          "torch": "2.9.1",
+          "inputs": {
+            "pixel_values": "b3e7a7f780fd52902c17016207dc996468a1c19128a5f2e9ca6edf01963213df",
+            "reshaped_input_sizes": "58aeb4a0fb18fc5df259845157047d232840534ef1a30c47a6dbfea48f7374c6",
+            "input_points": "b228eb7afeefbf69d6a5771ca6ddf559ee7a989b3aaf675f7b7b088bd218de2b",
+            "input_labels": "814dd7b9784d57c15b9c2972e9b4fd6cf7e164f8162a934bdb2452a413dab1f7"
+          },
+          "setup_ms": 121.72654084861279,
+          "first_ms": 349.33133237063885,
+          "shapes": [
+            [
+              1,
+              32,
+              32,
+              768
+            ],
+            [
+              1,
+              2,
+              3,
+              256,
+              256
+            ]
+          ],
+          "ms": [
+            222.378458827734,
+            222.9598741978407,
+            220.03070916980505
+          ],
+          "median_ms": 222.378458827734,
+          "live_bytes": 262347264,
+          "mask_iou": [
+            [
+              1.0,
+              1.0,
+              1.0
+            ],
+            [
+              1.0,
+              1.0,
+              1.0
+            ]
+          ],
+          "changed_pixels": 0,
+          "score_error": 2.3990869522094727e-06,
+          "logit_error": 0.000286102294921875,
+          "accepted": true,
+          "model_scores": [
+            [
+              [
+                0.2736629843711853,
+                0.06788349151611328,
+                0.11329421401023865
+              ],
+              [
+                0.09677650034427643,
+                0.7336776852607727,
+                0.7260241508483887
+              ]
+            ]
+          ]
+        },
+        {
+          "attention": "eager",
+          "device": "mps",
+          "mode": "mpsify",
+          "fallback": "0",
+          "transformers": "4.57.3",
+          "torch": "2.9.1",
+          "inputs": {
+            "pixel_values": "b3e7a7f780fd52902c17016207dc996468a1c19128a5f2e9ca6edf01963213df",
+            "reshaped_input_sizes": "58aeb4a0fb18fc5df259845157047d232840534ef1a30c47a6dbfea48f7374c6",
+            "input_points": "b228eb7afeefbf69d6a5771ca6ddf559ee7a989b3aaf675f7b7b088bd218de2b",
+            "input_labels": "814dd7b9784d57c15b9c2972e9b4fd6cf7e164f8162a934bdb2452a413dab1f7"
+          },
+          "setup_ms": 107.60404169559479,
+          "first_ms": 349.1452084854245,
+          "shapes": [
+            [
+              1,
+              32,
+              32,
+              768
+            ],
+            [
+              1,
+              2,
+              3,
+              256,
+              256
+            ]
+          ],
+          "ms": [
+            220.6023745238781,
+            220.31216602772474,
+            220.20866628736258
+          ],
+          "median_ms": 220.31216602772474,
+          "live_bytes": 262347264,
+          "mask_iou": [
+            [
+              1.0,
+              1.0,
+              1.0
+            ],
+            [
+              1.0,
+              1.0,
+              1.0
+            ]
+          ],
+          "changed_pixels": 0,
+          "score_error": 2.3990869522094727e-06,
+          "logit_error": 0.000286102294921875,
+          "accepted": true,
+          "model_scores": [
+            [
+              [
+                0.2736629843711853,
+                0.06788349151611328,
+                0.11329421401023865
+              ],
+              [
+                0.09677650034427643,
+                0.7336776852607727,
+                0.7260241508483887
+              ]
+            ]
+          ]
+        },
+        {
+          "attention": "eager",
+          "device": "mps",
+          "mode": "mpsify",
+          "fallback": "0",
+          "transformers": "4.57.3",
+          "torch": "2.9.1",
+          "inputs": {
+            "pixel_values": "b3e7a7f780fd52902c17016207dc996468a1c19128a5f2e9ca6edf01963213df",
+            "reshaped_input_sizes": "58aeb4a0fb18fc5df259845157047d232840534ef1a30c47a6dbfea48f7374c6",
+            "input_points": "b228eb7afeefbf69d6a5771ca6ddf559ee7a989b3aaf675f7b7b088bd218de2b",
+            "input_labels": "814dd7b9784d57c15b9c2972e9b4fd6cf7e164f8162a934bdb2452a413dab1f7"
+          },
+          "setup_ms": 108.0790413543582,
+          "first_ms": 349.76241644471884,
+          "shapes": [
+            [
+              1,
+              32,
+              32,
+              768
+            ],
+            [
+              1,
+              2,
+              3,
+              256,
+              256
+            ]
+          ],
+          "ms": [
+            220.96716612577438,
+            221.32191713899374,
+            220.95862496644258
+          ],
+          "median_ms": 220.96716612577438,
+          "live_bytes": 262347264,
+          "mask_iou": [
+            [
+              1.0,
+              1.0,
+              1.0
+            ],
+            [
+              1.0,
+              1.0,
+              1.0
+            ]
+          ],
+          "changed_pixels": 0,
+          "score_error": 2.3990869522094727e-06,
+          "logit_error": 0.000286102294921875,
+          "accepted": true,
+          "model_scores": [
+            [
+              [
+                0.2736629843711853,
+                0.06788349151611328,
+                0.11329421401023865
+              ],
+              [
+                0.09677650034427643,
+                0.7336776852607727,
+                0.7260241508483887
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    "TorchDevice": {
+      "ms": 222.34829049557447,
+      "trials": [
+        {
+          "attention": "eager",
+          "device": "mps",
+          "mode": "TorchDevice",
+          "fallback": "0",
+          "transformers": "4.57.3",
+          "torch": "2.9.1",
+          "inputs": {
+            "pixel_values": "b3e7a7f780fd52902c17016207dc996468a1c19128a5f2e9ca6edf01963213df",
+            "reshaped_input_sizes": "58aeb4a0fb18fc5df259845157047d232840534ef1a30c47a6dbfea48f7374c6",
+            "input_points": "b228eb7afeefbf69d6a5771ca6ddf559ee7a989b3aaf675f7b7b088bd218de2b",
+            "input_labels": "814dd7b9784d57c15b9c2972e9b4fd6cf7e164f8162a934bdb2452a413dab1f7"
+          },
+          "setup_ms": 272.1587074920535,
+          "first_ms": 287.29462530463934,
+          "shapes": [
+            [
+              1,
+              32,
+              32,
+              768
+            ],
+            [
+              1,
+              2,
+              3,
+              256,
+              256
+            ]
+          ],
+          "ms": [
+            222.7475829422474,
+            222.69774973392487,
+            223.04487507790327
+          ],
+          "median_ms": 222.7475829422474,
+          "live_bytes": 272447488,
+          "mask_iou": [
+            [
+              1.0,
+              1.0,
+              1.0
+            ],
+            [
+              1.0,
+              1.0,
+              1.0
+            ]
+          ],
+          "changed_pixels": 0,
+          "score_error": 2.3990869522094727e-06,
+          "logit_error": 0.000286102294921875,
+          "accepted": true,
+          "model_scores": [
+            [
+              [
+                0.2736629843711853,
+                0.06788349151611328,
+                0.11329421401023865
+              ],
+              [
+                0.09677650034427643,
+                0.7336776852607727,
+                0.7260241508483887
+              ]
+            ]
+          ]
+        },
+        {
+          "attention": "eager",
+          "device": "mps",
+          "mode": "TorchDevice",
+          "fallback": "0",
+          "transformers": "4.57.3",
+          "torch": "2.9.1",
+          "inputs": {
+            "pixel_values": "b3e7a7f780fd52902c17016207dc996468a1c19128a5f2e9ca6edf01963213df",
+            "reshaped_input_sizes": "58aeb4a0fb18fc5df259845157047d232840534ef1a30c47a6dbfea48f7374c6",
+            "input_points": "b228eb7afeefbf69d6a5771ca6ddf559ee7a989b3aaf675f7b7b088bd218de2b",
+            "input_labels": "814dd7b9784d57c15b9c2972e9b4fd6cf7e164f8162a934bdb2452a413dab1f7"
+          },
+          "setup_ms": 282.1814166381955,
+          "first_ms": 289.7092495113611,
+          "shapes": [
+            [
+              1,
+              32,
+              32,
+              768
+            ],
+            [
+              1,
+              2,
+              3,
+              256,
+              256
+            ]
+          ],
+          "ms": [
+            222.40870911628008,
+            222.24304173141718,
+            221.90887480974197
+          ],
+          "median_ms": 222.24304173141718,
+          "live_bytes": 272447488,
+          "mask_iou": [
+            [
+              1.0,
+              1.0,
+              1.0
+            ],
+            [
+              1.0,
+              1.0,
+              1.0
+            ]
+          ],
+          "changed_pixels": 0,
+          "score_error": 2.3990869522094727e-06,
+          "logit_error": 0.000286102294921875,
+          "accepted": true,
+          "model_scores": [
+            [
+              [
+                0.2736629843711853,
+                0.06788349151611328,
+                0.11329421401023865
+              ],
+              [
+                0.09677650034427643,
+                0.7336776852607727,
+                0.7260241508483887
+              ]
+            ]
+          ]
+        },
+        {
+          "attention": "eager",
+          "device": "mps",
+          "mode": "TorchDevice",
+          "fallback": "0",
+          "transformers": "4.57.3",
+          "torch": "2.9.1",
+          "inputs": {
+            "pixel_values": "b3e7a7f780fd52902c17016207dc996468a1c19128a5f2e9ca6edf01963213df",
+            "reshaped_input_sizes": "58aeb4a0fb18fc5df259845157047d232840534ef1a30c47a6dbfea48f7374c6",
+            "input_points": "b228eb7afeefbf69d6a5771ca6ddf559ee7a989b3aaf675f7b7b088bd218de2b",
+            "input_labels": "814dd7b9784d57c15b9c2972e9b4fd6cf7e164f8162a934bdb2452a413dab1f7"
+          },
+          "setup_ms": 274.19583313167095,
+          "first_ms": 289.7757086902857,
+          "shapes": [
+            [
+              1,
+              32,
+              32,
+              768
+            ],
+            [
+              1,
+              2,
+              3,
+              256,
+              256
+            ]
+          ],
+          "ms": [
+            223.3970845118165,
+            221.45366668701172,
+            222.34829049557447
+          ],
+          "median_ms": 222.34829049557447,
+          "live_bytes": 272447488,
+          "mask_iou": [
+            [
+              1.0,
+              1.0,
+              1.0
+            ],
+            [
+              1.0,
+              1.0,
+              1.0
+            ]
+          ],
+          "changed_pixels": 0,
+          "score_error": 2.3990869522094727e-06,
+          "logit_error": 0.000286102294921875,
+          "accepted": true,
+          "model_scores": [
+            [
+              [
+                0.2736629843711853,
+                0.06788349151611328,
+                0.11329421401023865
+              ],
+              [
+                0.09677650034427643,
+                0.7336776852607727,
+                0.7260241508483887
+              ]
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "qwen": {
+    "name": "qwen",
+    "digests": {
+      "config.json": "18e18afcaccafade98daf13a54092927904649e1dd4eba8299ab717d5d94ff45",
+      "model.safetensors": "fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe"
+    },
+    "device": "mps",
+    "fallback": "0",
+    "native": {
+      "rows": [
+        {
+          "length": 4,
+          "relative_l2": 1.4326186828839127e-05,
+          "max_abs": 0.00025856494903564453,
+          "same_top1": 8
+        },
+        {
+          "length": 8,
+          "relative_l2": 1.2278463145776186e-05,
+          "max_abs": 0.0003066062927246094,
+          "same_top1": 16
+        },
+        {
+          "length": 9,
+          "relative_l2": 1.2085285561624914e-05,
+          "max_abs": 0.0003066062927246094,
+          "same_top1": 18
+        }
+      ],
+      "calls": {}
+    },
+    "source": {
+      "rows": [
+        {
+          "length": 4,
+          "relative_l2": 1.4326186828839127e-05,
+          "max_abs": 0.00025856494903564453,
+          "same_top1": 8
+        },
+        {
+          "length": 8,
+          "relative_l2": 1.2278463145776186e-05,
+          "max_abs": 0.0003066062927246094,
+          "same_top1": 16
+        },
+        {
+          "length": 9,
+          "relative_l2": 1.2085285561624914e-05,
+          "max_abs": 0.0003066062927246094,
+          "same_top1": 18
+        }
+      ],
+      "calls": {
+        "attention/short_query_copy": 48
+      }
+    },
+    "dynamic": {
+      "rows": [
+        {
+          "length": 4,
+          "relative_l2": 1.4326186828839127e-05,
+          "max_abs": 0.00025856494903564453,
+          "same_top1": 8
+        },
+        {
+          "length": 8,
+          "relative_l2": 1.2278463145776186e-05,
+          "max_abs": 0.0003066062927246094,
+          "same_top1": 16
+        },
+        {
+          "length": 9,
+          "relative_l2": 1.2085285561624914e-05,
+          "max_abs": 0.0003066062927246094,
+          "same_top1": 18
+        }
+      ],
+      "calls": {
+        "attention/short_query_copy": 48
+      }
+    }
+  },
+  "minilm": {
+    "name": "minilm",
+    "digests": {
+      "config.json": "953f9c0d463486b10a6871cc2fd59f223b2c70184f49815e7efbcab5d8908b41",
+      "model.safetensors": "53aa51172d142c89d9012cce15ae4d6cc0ca6895895114379cacb4fab128d9db"
+    },
+    "device": "mps",
+    "fallback": "0",
+    "native": {
+      "rows": [
+        {
+          "length": 4,
+          "relative_l2": 1.330596887783031e-06,
+          "max_abs": 3.0994415283203125e-06,
+          "min_cosine": 0.9999999403953552
+        },
+        {
+          "length": 8,
+          "relative_l2": 1.4174236184771871e-06,
+          "max_abs": 2.86102294921875e-06,
+          "min_cosine": 0.9999998211860657
+        },
+        {
+          "length": 9,
+          "relative_l2": 1.2678642633545678e-06,
+          "max_abs": 2.9802322387695312e-06,
+          "min_cosine": 0.9999998211860657
+        }
+      ],
+      "calls": {}
+    },
+    "source": {
+      "rows": [
+        {
+          "length": 4,
+          "relative_l2": 1.330596887783031e-06,
+          "max_abs": 3.0994415283203125e-06,
+          "min_cosine": 0.9999999403953552
+        },
+        {
+          "length": 8,
+          "relative_l2": 1.4174236184771871e-06,
+          "max_abs": 2.86102294921875e-06,
+          "min_cosine": 0.9999998211860657
+        },
+        {
+          "length": 9,
+          "relative_l2": 1.2678642633545678e-06,
+          "max_abs": 2.9802322387695312e-06,
+          "min_cosine": 0.9999998211860657
+        }
+      ],
+      "calls": {
+        "attention/short_query_copy": 12
+      }
+    },
+    "dynamic": {
+      "rows": [
+        {
+          "length": 4,
+          "relative_l2": 1.330596887783031e-06,
+          "max_abs": 3.0994415283203125e-06,
+          "min_cosine": 0.9999999403953552
+        },
+        {
+          "length": 8,
+          "relative_l2": 1.4174236184771871e-06,
+          "max_abs": 2.86102294921875e-06,
+          "min_cosine": 0.9999998211860657
+        },
+        {
+          "length": 9,
+          "relative_l2": 1.2678642633545678e-06,
+          "max_abs": 2.9802322387695312e-06,
+          "min_cosine": 0.9999998211860657
+        }
+      ],
+      "calls": {
+        "attention/short_query_copy": 12
+      }
+    }
+  }
+}

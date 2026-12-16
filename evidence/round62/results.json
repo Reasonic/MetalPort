@@ -1,0 +1,611 @@
+{
+  "runtime": {
+    "__init__.py": "c5cace876e139f93b43a796dfb9f472ec064366241cfa7a51e33b4f72559f6ff",
+    "__main__.py": "e8ac6ca84ed9fb44354efcb8891d174569caf1b753a4440ec60ee446f5fc60c5",
+    "aliasfree.metal": "2ed3bb646e6a214ec8e058fad8c5cfdfa6cfb3cc21a9fa8b24c4f084a3783eff",
+    "aliasfree.py": "b15d5383b340f8d7ff86e5eb385d264e0c7f43d41ba27531c958d9f977329c73",
+    "attention.py": "013dfdb052558f45cb7aebe20396ba89f7da07f824d474dfc9c5981cd6c4c85d",
+    "audit.py": "21c69f874b7c8e46b813bd28abdafdb0643f3dad9383a007b5704b6bc17c3511",
+    "cache_pages.py": "5a968aba25150f1a6a72f538f7ef63df88be9da26388aac61a349afd9c2cf3c3",
+    "compat.py": "a0b21f577afcd2b97a7627165dbfafad7f0912593877850b9fcca2c4f975fb25",
+    "corr_sample.metal": "f7e978dac4d1344b40f82fb7fb7d8449a2ba585534a35366688b5a0bf49ce0a6",
+    "corr_sample.py": "6f6b84eefcd5bbfff078ae84bdb37975888b50318043675181a9c74bc17ab001",
+    "cubes.metal": "0bcac40d2c1c13e7523ac3ce927968c4c31b5821af35e8b9f4e2e78629f82db5",
+    "cubes.py": "117df81599e97ef3a24057985367d8bc979d72bf6530dae8c0a3c1f627a2fb1c",
+    "cuda_binding.py": "d97fd6c21564fde8f96eac9b34c60242e65b75c50a2868f8af14f4511766e560",
+    "cuda_geometry.py": "50d93c9af4311e7a184e05bf9c3536ac0fe25c11595c27c84f097ed230258fde",
+    "cuda_launch.py": "a8325fe3d0dbf58b34531b68c9463e3feb8dbebd04a161b5f7cd4b89d0a39f5c",
+    "cuda_subset.py": "b76f1dadd6cd61c8533e50df1e29392091fb99c146f05f75f639424223905f65",
+    "cupy_ops.py": "acbad3d9063f16e6a01e840c35cc4a133ea0030a45555f0cb2de29aa2a1ca2cf",
+    "cupy_plan.py": "334200dec4c86b8dead150cd7d12691cecdf80eea6d2cb07dc5ba032d96fb5b7",
+    "deform.py": "228a32b08fe91499a7620c99b879971b901d97faa1d3f514bc3128e9d5c99ea6",
+    "diffusion.metal": "883ac66e2d84f381aa8e71d948104c21f9a394458aca3d7b33a373294ac99b8a",
+    "diffusion.py": "f66b7a909df3f003c743de99d19875f018b738028209582806e99a6659763833",
+    "directions.metal": "bc7205145da4268c2c32ef158d458926818a12a73dee6b1e8f034869a1f71dc2",
+    "directions.py": "5f2485ee3b423e11146f5e15d912825e32ad8f5d4411fa60c01921f67a6df57a",
+    "eager.py": "365e3fffa924f7ca5c51f7d4528630cc31efbe31c38a9411d0ea3b35f5c436b0",
+    "events.py": "ceb90a2cdfd53b72616e342354dabfdc2e8c6eed27bf16c1ceeea0f5f0b6555c",
+    "extension_ops.py": "76f7e47ce0475562de1fb2c811f857dfd34d40e7b7b363c7c2b93acf67203e38",
+    "extensions.py": "c0e4707cedd23bfa06988c066646ff66cb919d45e745f9b24949cd2235f9a148",
+    "factories.py": "47d787aaf9b7ea840b5a9444ff526beaaaebe905d9ccd7ae4856a0e831a94230",
+    "fp8.metal": "e6f621e306baeda9318425ff3fff3e172d23ffcbe92e091a7ef0431b02cc5617",
+    "fp8.py": "7ff2e6265a04de237c941e2814dff7c3d59cc48cb9786da8c3d7c353becb3578",
+    "gaussian.metal": "1ca075b58b700ec50a29ea5deaa3f13c2eb0f96a2f92b1c32a1ceb8af1d4c48c",
+    "gaussian.py": "f3de27433cb53d9eebb7e04e614e146b4d4f0f634a4f989276f09e60dd296c1c",
+    "geometry.cu": "4c441ddf3a79beebaa7c0f7cbd5bf6b111eb38cb9d9ca5b71daadfed8f226e86",
+    "grid_adjoint.metal": "d7540e28d203a53486eba0f9210b9e63cee78479c5f3e59d4366d804c6ab3b1a",
+    "grid_adjoint.py": "36768c7686503dd878bab365ceb7a130841e320ba5336c366e14876123dfe108",
+    "guided.metal": "25ed70e83a790bddd98015a06cc207c31195d671101feff918a07a2e7b044641",
+    "guided.py": "540746ca2b0c7fe14485c7f18f56ad95d5cba533957f43a44f189f74fe2d43c0",
+    "indexed.metal": "6c127ef6413b731bb32713adb830405c618c5fa814f32950d1bd2ec297a5c948",
+    "indexed.py": "4456abdc7f6fb7832f5496415ce4c173519d1137e805dc66818ae6b3aeea80e6",
+    "infer_attention.py": "662343fe3760f0d0b442a08687c453e96c06f3caf1f819777629c3e0bbd641c7",
+    "language.py": "1ca8dffa2103f8b436e8a7c06b881ee92ea218b55d0fa4cb1e4ec9cceb1e7afb",
+    "matching.metal": "28513e83f97aeee9de9afeb3768718dbe7e96fb549392564691e7c0bcb6e0d8d",
+    "matching.py": "87bfec9f72824477a653012bcc27fa4ddee01ea67735fe8f08b779de68c59160",
+    "matrix_plan.py": "69286d3d0e94106d1e2f209e9c9442517434b3a90b3d81722da4781bcda18dbc",
+    "metal_candidates.py": "2a394bca98cedf26ad1185dffccf5c68199399991b40e43634fa1d69ce455615",
+    "mlx_ops.py": "971f76944321a6274b29571a2c5312c3aa45454214705a2a2fca12e2840e4e55",
+    "mlx_rotary.py": "4e62b2b1ae779ba41a5cd35f3d748d075407198fcdd121995e3a6a2a20c12532",
+    "motion.metal": "b1a62fbcc93361951fa916c78cb949a610b4f802d22c9aeb36260c11ad4c58cd",
+    "motion.py": "2fccfc784182a02a9ff93259fc7caaaed95d435a0b69350c3a13f4597df36052",
+    "normalize.metal": "2c91afa9209604699ef7c3589699fa715ea903e39bf7e785704c8352c1facc21",
+    "normalize.py": "18390eac392dcef1efbc79b9a10e4f45e680689f9235535a6b494d40ddec2bc2",
+    "packed.metal": "04f78cd38bc1708de270a1291abf74c0e9876890680d90015eea01dd4caaf4dc",
+    "packed.py": "c258bde0b6aa443ac35f24c7b439778684e330955039fd061fdd01433970162d",
+    "padding.py": "37a73a7324e8fe1e02d5f88d73d1c9de870759e0717453829cd7948883f6be48",
+    "paired.py": "5bc08a441d87e00b2fa740b1008d1bba653501bb3586f1e046acf852f281b072",
+    "placement.py": "537676dbbac6d113f96e5ba104b8618d20e960a517429b5ee42b6a7867223cfe",
+    "portable.py": "68081bc3b84e76a0684dd678d98490db98f3aaaba082c56daed77fcf871ff437",
+    "precision.py": "aaa41de7e49383155ba97d4a898188056098ea1717e57c2ea284ede225bcf3f2",
+    "quantized.py": "fca77d971f87f5d17dd27bea61d6ae247ca90c846da5f41681a10628bb8b1da6",
+    "raster.py": "171669db2f76589009db1a2b49a46c85df674014caab06487f059d37dd9e945b",
+    "recurrent.metal": "c61112cc4a1c58caf86167fd8422985b6ac18df4e372107fb4aaa419c5467c87",
+    "recurrent.py": "a00a831b71a45ba3228568d1df19fa7e6bf50aaa5b23b3fd27620be2e4b8da4e",
+    "regions.metal": "459e7fb9fa3c8f9ba9972008b428ebad98b3b2223666e427b224dad23177b176",
+    "regions.py": "b7c335b48fb1de37ef8abc3aff4fd4e1290321d6871696df7c5b9d3f12e8cb81",
+    "resident.py": "cd9080ce0be0b4a5430bad19067c41b6334d8367f035d4d5f330b5a5f17bf7c0",
+    "row_fusion.py": "18601b5177e4e7adba2ce3cabafa2ea50102665ada59a915b6fd26cb0ae4877d",
+    "runtime.py": "6d5d8b3a23f22f2c31dc8c34155a9c5c6658efac24757d694d40662d72436399",
+    "sampling.py": "e7a5be8ed309350816a2186b90962348242c557bb87079ff2ac1a004da5e34ae",
+    "scan.metal": "d2a6e10f2b82b9df6c067dac086d7e7cea0276fe11cf0f26780393a36657e0e2",
+    "scan.py": "245a9735012a7ed50f89b2e94b845effb645e55112ef8dcba987ba24891531f4",
+    "sdpa_layout.py": "bd784de8e9db5e5969042c37f99e610ff73eb0d130b445413829bd8ee3abdcaa",
+    "sharding.py": "3a76d89d93eff1d73ba63b3471d255c5a8cb24b2b5a88e46e8bbebb4f0a79921",
+    "softmax_plan.py": "b687a0c4fc0bba4aa9d930c96223f9ab405cf7c7aed2bc740fa05d2eaf14ba98",
+    "sparse.metal": "f7dd5630f0c7d1e7850ab00766dd9a48a17a28e7f685e922be8d7368922df8fe",
+    "sparse.py": "1a845eb8a6ef6e2e41461070adc657ab09a5cc57f896e67ebd680a0a121089d7",
+    "spatial.metal": "44e2ba796a157697c9f874b9e2267604d776a1ac5cf6ba61353ac2d2b49c04d5",
+    "spatial.py": "076435050f6070d5d9d096223eb151b510dadbd3a27e80484e2feaca733e2fb4",
+    "splat.metal": "fbc6b6fd990b95fa0c9977fa4bb1412dbf746f08e514d75dc93ed59713c51e30",
+    "splat.py": "aa2b1a975e8731c36cf7df491e14130bd4ec048a13a9e803b91a2f0f827b644c",
+    "ssd.py": "3521acc123e01cadcb90732b8b315abc01988fc930b4f4718050d3f1dea978be",
+    "ssm.py": "66274ec30bd9e8acc1664a70bba3c9dfc7d6caf7b24e68580fdb7168f7626b8b",
+    "ssm_v2.py": "5fdada00ce4ca76b6d6f1efecc3d4e82b6340fd306d60066ed9d409e5682d0d6",
+    "state_scan.metal": "9a8d15307f9903d1568fddd7fd0017e6538fba2f0a4ad02165257370cbf132c9",
+    "state_scan.py": "78ac5d724960e61296f4bc171fab9b8a2d91d674d305e1f20025b166ef10c9e3",
+    "steps.py": "caff2945692d5b7c7c19e767460aba84e90105d0fd8c69d113440ac2a01172f8",
+    "trace.py": "ac38179b3dc0fc9670f105d42991e4a12260d81496e83d457ac5500d2a61812c",
+    "training.py": "174967e3dd74634cd9c8005ac7f6159b969d906842c81a45323f30b812430a56",
+    "triplane.metal": "5143ee84d20ffd9731fd0e5316dad0135be87106fe31df942732abccb3c8aec8",
+    "triplane.py": "91bfbaf7da215fa6282161c4aad8cb36abac89ae9ed358b16640cf2e026a62ee",
+    "tuning.py": "963f41a802200f9c2268bcc3e9cfc71ab33163132ecccd57e2bd4157be8db747",
+    "vector.py": "66559bfc20a00f7f47ceef4728d8d058c0b3484850bb79c2da5f677abcb99b27",
+    "vector_plan.py": "0435002d872c3849e853cd686e9867095e249baa90afdd7f17780bf7ddd5a2ce",
+    "warp.py": "e671697d7c8117fcf56e6a24fcf9178db27d112146958191e652eb440c8193c9",
+    "xops.py": "dcaeffb372c73f9405f1dc8a8c7eb09d5e1f2fcba62cfcbf65869e4ddefcc0aa"
+  },
+  "host": "M5 10-core GPU, 32 GB, macOS 26.6.2",
+  "tests": 277,
+  "before": {
+    "unscaled_relative_l2": 6333.39404296875,
+    "cache": "Non-persistent buffers must be initialized separately"
+  },
+  "expert_ranges_sha256": "1260a5796e423fe2e4c68fde344b6278b573bd8e3b646e4dba6724633ab0abc0",
+  "cpu": {
+    "mode": "cpu",
+    "device": "cpu",
+    "fallback": "0",
+    "revision": "e815299b0bcbac849fa540c768ef21845365c9eb",
+    "ids": [
+      [
+        238,
+        147,
+        90,
+        103,
+        152,
+        131,
+        156,
+        99
+      ],
+      [
+        123,
+        35,
+        154,
+        242,
+        247,
+        117,
+        142,
+        143
+      ],
+      [
+        240,
+        152,
+        237,
+        249,
+        183,
+        189,
+        131,
+        98
+      ]
+    ],
+    "results": [
+      {
+        "layout": "absorb",
+        "load_s": 1.0520867500454187,
+        "relative_l2": {
+          "prefill": 2.6545004416789197e-08,
+          "decode": 6.608844671518455e-08,
+          "kv_cache": 7.307482405849441e-07,
+          "pe_cache": 6.576098030564026e-07,
+          "full": 2.7833502613816563e-08,
+          "cached_vs_full": 3.822821526000553e-08,
+          "attn": 4.029503486435715e-07,
+          "ffn": 2.7109021516480425e-07,
+          "coeff": 3.8883527508914995e-08
+        },
+        "first_ms": [
+          71.95179257541895,
+          43.0495822802186
+        ],
+        "warm_ms": [
+          [
+            62.42962460964918,
+            62.50495929270983,
+            62.923542223870754,
+            62.11754214018583,
+            61.95474974811077
+          ],
+          [
+            31.878750771284103,
+            31.797749921679497,
+            31.819041818380356,
+            31.77291713654995,
+            31.734040938317776
+          ]
+        ],
+        "median_ms": [
+          62.42962460964918,
+          31.797749921679497
+        ],
+        "cache_bytes": 9439488,
+        "unchanged_prefix": true,
+        "unused_zero": true
+      },
+      {
+        "layout": "naive",
+        "load_s": 0.9392843330278993,
+        "relative_l2": {
+          "prefill": 1.491835455169621e-08,
+          "decode": 6.616109970991602e-08,
+          "k_cache": 6.576050282092183e-07,
+          "v_cache": 5.198104418013827e-07,
+          "full": 1.673968164084272e-08,
+          "cached_vs_full": 3.8303628713265425e-08,
+          "attn": 1.0672996353378039e-07,
+          "ffn": 2.086805892531629e-07,
+          "coeff": 1.9441763754457497e-08
+        },
+        "first_ms": [
+          65.64512476325035,
+          35.92908475548029
+        ],
+        "warm_ms": [
+          [
+            61.918916180729866,
+            61.469958163797855,
+            61.65025010704994,
+            62.00087536126375,
+            61.62900011986494
+          ],
+          [
+            31.673667021095753,
+            31.61283303052187,
+            31.639874912798405,
+            31.688707880675793,
+            31.56083356589079
+          ]
+        ],
+        "median_ms": [
+          61.65025010704994,
+          31.639874912798405
+        ],
+        "cache_bytes": 671252480,
+        "unchanged_prefix": true,
+        "unused_zero": true
+      }
+    ],
+    "calls": {}
+  },
+  "control": {
+    "mode": "control",
+    "device": "mps",
+    "fallback": "0",
+    "revision": "e815299b0bcbac849fa540c768ef21845365c9eb",
+    "ids": [
+      [
+        238,
+        147,
+        90,
+        103,
+        152,
+        131,
+        156,
+        99
+      ],
+      [
+        123,
+        35,
+        154,
+        242,
+        247,
+        117,
+        142,
+        143
+      ],
+      [
+        240,
+        152,
+        237,
+        249,
+        183,
+        189,
+        131,
+        98
+      ]
+    ],
+    "results": [
+      {
+        "layout": "absorb",
+        "load_s": 1.3604008750990033,
+        "relative_l2": {
+          "prefill": 9.708008974484983e-08,
+          "decode": 6.815472630705699e-08,
+          "kv_cache": 1.446163537366374e-06,
+          "pe_cache": 1.1945923006351222e-06,
+          "full": 8.854898680965562e-08,
+          "cached_vs_full": 0,
+          "attn": 2.370704351051245e-06,
+          "ffn": 1.3161175047571305e-06,
+          "coeff": 2.7148945491717313e-07
+        },
+        "first_ms": [
+          102.83304192125797,
+          58.1385837867856
+        ],
+        "warm_ms": [
+          [
+            42.51237493008375,
+            42.27379243820906,
+            42.070457711815834,
+            42.57525037974119,
+            42.396875098347664
+          ],
+          [
+            25.57729184627533,
+            25.517459027469158,
+            25.585290975868702,
+            25.86141601204872,
+            25.56041721254587
+          ]
+        ],
+        "median_ms": [
+          42.396875098347664,
+          25.57729184627533
+        ],
+        "cache_bytes": 9439488,
+        "unchanged_prefix": true,
+        "unused_zero": true
+      },
+      {
+        "layout": "naive",
+        "load_s": 1.3156675416976213,
+        "relative_l2": {
+          "prefill": 9.712722714994015e-08,
+          "decode": 6.807101726735709e-08,
+          "k_cache": 1.194585024677508e-06,
+          "v_cache": 1.0772446330520324e-06,
+          "full": 8.856220290454075e-08,
+          "cached_vs_full": 0,
+          "attn": 2.3706627416686388e-06,
+          "ffn": 1.3144966715117334e-06,
+          "coeff": 2.728781396399427e-07
+        },
+        "first_ms": [
+          48.582250252366066,
+          30.3742503747344
+        ],
+        "warm_ms": [
+          [
+            42.32341609895229,
+            42.42920782417059,
+            42.29958262294531,
+            42.35283378511667,
+            41.982791386544704
+          ],
+          [
+            26.012166403234005,
+            25.579667650163174,
+            25.582834146916866,
+            25.588249787688255,
+            25.914041325449944
+          ]
+        ],
+        "median_ms": [
+          42.32341609895229,
+          25.588249787688255
+        ],
+        "cache_bytes": 671252480,
+        "unchanged_prefix": true,
+        "unused_zero": true
+      }
+    ],
+    "calls": {}
+  },
+  "source": {
+    "mode": "source",
+    "device": "mps",
+    "fallback": "0",
+    "revision": "e815299b0bcbac849fa540c768ef21845365c9eb",
+    "ids": [
+      [
+        238,
+        147,
+        90,
+        103,
+        152,
+        131,
+        156,
+        99
+      ],
+      [
+        123,
+        35,
+        154,
+        242,
+        247,
+        117,
+        142,
+        143
+      ],
+      [
+        240,
+        152,
+        237,
+        249,
+        183,
+        189,
+        131,
+        98
+      ]
+    ],
+    "results": [
+      {
+        "layout": "absorb",
+        "load_s": 1.9412829587236047,
+        "relative_l2": {
+          "prefill": 9.708008974484983e-08,
+          "decode": 6.815472630705699e-08,
+          "kv_cache": 1.446163537366374e-06,
+          "pe_cache": 1.1945923006351222e-06,
+          "full": 8.854898680965562e-08,
+          "cached_vs_full": 0,
+          "attn": 2.370704351051245e-06,
+          "ffn": 1.3161175047571305e-06,
+          "coeff": 2.7148945491717313e-07
+        },
+        "first_ms": [
+          599.9384997412562,
+          375.1763328909874
+        ],
+        "warm_ms": [
+          [
+            42.560833506286144,
+            42.254374362528324,
+            42.222040705382824,
+            42.66366641968489,
+            42.3615425825119
+          ],
+          [
+            25.64033307135105,
+            25.509624741971493,
+            25.301082991063595,
+            26.0242922231555,
+            25.447124615311623
+          ]
+        ],
+        "median_ms": [
+          42.3615425825119,
+          25.509624741971493
+        ],
+        "cache_bytes": 9439488,
+        "unchanged_prefix": true,
+        "unused_zero": true
+      },
+      {
+        "layout": "naive",
+        "load_s": 1.7239375840872526,
+        "relative_l2": {
+          "prefill": 9.712722714994015e-08,
+          "decode": 6.807101726735709e-08,
+          "k_cache": 1.194585024677508e-06,
+          "v_cache": 1.0772446330520324e-06,
+          "full": 8.856220290454075e-08,
+          "cached_vs_full": 0,
+          "attn": 2.3706627416686388e-06,
+          "ffn": 1.3144966715117334e-06,
+          "coeff": 2.728781396399427e-07
+        },
+        "first_ms": [
+          297.3613329231739,
+          260.69233287125826
+        ],
+        "warm_ms": [
+          [
+            42.67745744436979,
+            42.21554286777973,
+            42.36675053834915,
+            42.21354238688946,
+            43.25983300805092
+          ],
+          [
+            25.71683283895254,
+            25.85091721266508,
+            25.680541060864925,
+            25.72337444871664,
+            25.790042243897915
+          ]
+        ],
+        "median_ms": [
+          42.36675053834915,
+          25.72337444871664
+        ],
+        "cache_bytes": 671252480,
+        "unchanged_prefix": true,
+        "unused_zero": true
+      }
+    ],
+    "calls": {
+      "e4m3.unpack/metal": 148,
+      "fp8.scaled_weight/block": 148
+    }
+  },
+  "dynamic": {
+    "mode": "dynamic",
+    "device": "mps",
+    "fallback": "0",
+    "revision": "e815299b0bcbac849fa540c768ef21845365c9eb",
+    "ids": [
+      [
+        238,
+        147,
+        90,
+        103,
+        152,
+        131,
+        156,
+        99
+      ],
+      [
+        123,
+        35,
+        154,
+        242,
+        247,
+        117,
+        142,
+        143
+      ],
+      [
+        240,
+        152,
+        237,
+        249,
+        183,
+        189,
+        131,
+        98
+      ]
+    ],
+    "results": [
+      {
+        "layout": "absorb",
+        "load_s": 1.854257958009839,
+        "relative_l2": {
+          "prefill": 9.708008974484983e-08,
+          "decode": 6.815472630705699e-08,
+          "kv_cache": 1.446163537366374e-06,
+          "pe_cache": 1.1945923006351222e-06,
+          "full": 8.854898680965562e-08,
+          "cached_vs_full": 0,
+          "attn": 2.370704351051245e-06,
+          "ffn": 1.3161175047571305e-06,
+          "coeff": 2.7148945491717313e-07
+        },
+        "first_ms": [
+          97.96279203146696,
+          60.49841642379761
+        ],
+        "warm_ms": [
+          [
+            43.4347502887249,
+            42.96737443655729,
+            42.566374875605106,
+            42.35008358955383,
+            42.78162494301796
+          ],
+          [
+            25.78316628932953,
+            25.98395850509405,
+            25.717999786138535,
+            25.83666704595089,
+            26.13320853561163
+          ]
+        ],
+        "median_ms": [
+          42.78162494301796,
+          25.83666704595089
+        ],
+        "cache_bytes": 9439488,
+        "unchanged_prefix": true,
+        "unused_zero": true
+      },
+      {
+        "layout": "naive",
+        "load_s": 1.6596880834549665,
+        "relative_l2": {
+          "prefill": 9.712722714994015e-08,
+          "decode": 6.807101726735709e-08,
+          "k_cache": 1.194585024677508e-06,
+          "v_cache": 1.0772446330520324e-06,
+          "full": 8.856220290454075e-08,
+          "cached_vs_full": 0,
+          "attn": 2.3706627416686388e-06,
+          "ffn": 1.3144966715117334e-06,
+          "coeff": 2.728781396399427e-07
+        },
+        "first_ms": [
+          49.78787433356047,
+          30.293875373899937
+        ],
+        "warm_ms": [
+          [
+            42.991832830011845,
+            42.974499985575676,
+            42.28645842522383,
+            42.370582930743694,
+            42.40437503904104
+          ],
+          [
+            25.759375654160976,
+            26.247874833643436,
+            25.836249813437462,
+            25.612416677176952,
+            25.839458219707012
+          ]
+        ],
+        "median_ms": [
+          42.40437503904104,
+          25.836249813437462
+        ],
+        "cache_bytes": 671252480,
+        "unchanged_prefix": true,
+        "unused_zero": true
+      }
+    ],
+    "calls": {
+      "e4m3.unpack/metal": 148,
+      "fp8.scaled_weight/block": 148
+    }
+  }
+}

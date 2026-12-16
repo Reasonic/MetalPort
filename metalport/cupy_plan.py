@@ -1,0 +1,142 @@
+"""Check complete CUDA launch expressions. Never execute source during preparation."""
+import ast
+import re
+
+
+# Only one read per input and one same-index output. No arbitrary pointer math,
+# compiler options, declarations, macros, synchronization or extra statements.
+_ID = r"[A-Za-z_][A-Za-z0-9_]*"
+_KERNEL = re.compile(rf'''
+    \s*extern\s+"C"\s+__global__\s+void\s+(?P<name>{_ID})\s*\(
+    \s*const\s+float\s*\*\s*(?P<x>{_ID})\s*,
+    \s*const\s+float\s*\*\s*(?P<y>{_ID})\s*,
+    \s*float\s*\*\s*(?P<out>{_ID})
+    (?:\s*,\s*int\s+(?P<n>{_ID}))?\s*\)\s*\{{
+    \s*int\s+(?P<i>{_ID})\s*=\s*
+    (?:blockIdx\.x\s*\*\s*blockDim\.x|blockDim\.x\s*\*\s*blockIdx\.x)
+    \s*\+\s*threadIdx\.x\s*;
+    (?(n)\s*if\s*\(\s*(?P=i)\s*<\s*(?P=n)\s*\)\s*\{{)
+    \s*(?P=out)\s*\[\s*(?P=i)\s*\]\s*=\s*
+    (?P=x)\s*\[\s*(?P=i)\s*\]\s*(?P<op>[+*-])\s*
+    (?P=y)\s*\[\s*(?P=i)\s*\]\s*;
+    (?(n)\s*\}})\s*\}}\s*
+''',re.VERBOSE|re.ASCII)
+
+
+def parse(source,name):
+    if not isinstance(source,str) or not isinstance(name,str) or len(source)>8192:
+        return None
+    m = _KERNEL.fullmatch(source)
+    if not m or m['name']!=name:
+        from .cuda_subset import lower
+        return lower(source,name)
+    identifiers = [m[key] for key in ('x','y','out','n','i') if m[key] is not None]
+    if len(set(identifiers))!=len(identifiers) or set(identifiers).intersection(
+            ('blockIdx','blockDim','threadIdx','float','int','void','if','const','extern')):
+        return None
+    return m['op'],m['n'] is not None
+
+
+_ENTRY = re.compile(r'extern\s+"C"\s+__global__\s+void\s+('+_ID+r')\s*\(', re.ASCII)
+
+
+def module_sources(code, options=()):
+    """Check all definitions before exposing a single module entry point."""
+    if (not isinstance(code,str) or not code.isascii() or len(code)>32768
+            or type(options) is not tuple or options not in ((),('--std=c++17',))):
+        return None
+    entries=list(_ENTRY.finditer(code))
+    if not 1<=len(entries)<=8 or code[:entries[0].start()].strip():
+        return None
+    functions={}
+    for index,entry in enumerate(entries):
+        end=entries[index+1].start() if index+1<len(entries) else len(code)
+        source=code[entry.start():end].strip()
+        name=entry[1]
+        if name in functions or parse(source,name) is None:
+            return None
+        functions[name]=source
+    return functions
+
+
+def kernel_options(options,backend):
+    return (type(backend) is str and backend=='nvrtc' and type(options) is tuple
+            and all(type(v) is str for v in options)
+            and options in ((),('--std=c++17',)))
+
+
+def _kernel_call(call):
+    if not isinstance(call,ast.Call) or len(call.args)>4:
+        return False
+    args=('code','name','options','backend')
+    fields=dict(zip(args,call.args))
+    for kw in call.keywords:
+        if kw.arg not in args or kw.arg in fields:
+            return False
+        fields[kw.arg]=kw.value
+    if not all(isinstance(fields.get(k),ast.Constant) for k in args[:2]):
+        return False
+    options=fields.get('options',ast.Tuple(elts=[]))
+    backend=fields.get('backend',ast.Constant('nvrtc'))
+    return (isinstance(options,ast.Tuple) and all(isinstance(x,ast.Constant) for x in options.elts)
+            and isinstance(backend,ast.Constant)
+            and kernel_options(tuple(x.value for x in options.elts),backend.value)
+            and parse(fields['code'].value,fields['name'].value) is not None)
+
+
+def _module_call(call):
+    if not isinstance(call,ast.Call) or call.args:
+        return False
+    fields={kw.arg:kw.value for kw in call.keywords}
+    if len(fields)!=len(call.keywords) or fields.keys()-{'code','options'}:
+        return False
+    code=fields.get('code')
+    options=fields.get('options',ast.Tuple(elts=[]))
+    if (not isinstance(code,ast.Constant) or not isinstance(options,ast.Tuple)
+            or not all(isinstance(x,ast.Constant) for x in options.elts)):
+        return False
+    return module_sources(code.value,tuple(x.value for x in options.elts)) is not None
+
+
+def route(tree,plan):
+    # Scope only unconditional, plain imports. Leave optional dependencies,
+    # unsupported module members and dynamic source strings on their native path.
+    imports = [n for n in tree.body if isinstance(n,ast.Import)
+               and len(n.names)==1 and n.names[0].name=='cupy']
+    if len(imports)!=1:
+        return
+    link = imports[0].names[0]
+    alias = link.asname or 'cupy'
+    parent = {c:n for n in ast.walk(tree) for c in ast.iter_child_nodes(n)}
+    allowed = {'asarray','array','arange','asnumpy','empty','empty_like','zeros','zeros_like',
+               'ones','float32','float16','int32','int64','RawKernel','RawModule','ndarray'}
+    found = False
+    for n,p in parent.items():
+        if isinstance(n,ast.arg) and n.arg==alias:
+            return
+        if not isinstance(n,ast.Name) or n.id!=alias:
+            continue
+        if isinstance(p,ast.Attribute) and p.attr=='cuda':
+            method=parent[p]
+            if not isinstance(method,ast.Attribute) or method.attr!='get_current_stream':
+                return
+            call=parent[method]
+            if not isinstance(call,ast.Call) or call.func is not method or call.args or call.keywords:
+                return
+            found=True
+            continue
+        if not isinstance(p,ast.Attribute) or p.attr not in allowed or not isinstance(p.ctx,ast.Load):
+            return
+        found=True
+        if p.attr=='RawModule':
+            call=parent[p]
+            if not _module_call(call) or call.func is not p:
+                return
+        if p.attr=='RawKernel':
+            call=parent[p]
+            if not _kernel_call(call) or call.func is not p:
+                return
+    if found:
+        link.name='metalport.cupy_ops'
+        link.asname=alias
+        plan.note(imports[0],"adapter","CuPy arrays and checked kernel launches")

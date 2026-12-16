@@ -10,16 +10,30 @@ from .runtime import Adapter, Unsupported, dispatch
 from .spatial import _base
 
 
-def load_block(template, get_tensor, prefix, device, dtype):
+def load_block(template, get_tensor, prefix, device, dtype, *, fp8_specs=None, zero_buffers=()):
     """Materialize an independent, strict copy of a meta block from a lazy tensor reader.
 
-    The checkpoint must include every parameter and buffer. The caller controls
-    lifetime and can release each returned block before requesting the next.
+    Declare FP8 weights by local name with (scale name, layout, block size).
+    Both names are relative to prefix. Only explicitly named nonpersistent
+    meta buffers can be initialized to zero. The template is never mutated.
     """
     if template.training or torch.is_grad_enabled():
         raise Unsupported("Expected an eval module and inference mode")
     if not dtype.is_floating_point:
         raise Unsupported("Use a floating point dtype")
+    from .fp8 import load_scaled_weights
+    if fp8_specs is None:
+        fp8_specs = {}
+    fields = template.state_dict()
+    if not isinstance(fp8_specs, dict) or fp8_specs.keys() - fields.keys():
+        raise Unsupported("FP8 declarations must name fields in the template")
+    if (not isinstance(zero_buffers, (list, tuple))
+            or any(not isinstance(k, str) for k in zero_buffers)
+            or len(set(zero_buffers)) != len(zero_buffers)):
+        raise Unsupported("Specify distinct nonpersistent buffer names")
+    buffers = dict(template.named_buffers())
+    if set(zero_buffers) != {k for k, v in buffers.items() if v.is_meta and k not in fields}:
+        raise Unsupported("Explicitly declare every nonpersistent meta buffer for zero initialization")
     block = deepcopy(template)
     state = {}
     for key, param in block.state_dict().items():
@@ -28,8 +42,25 @@ def load_block(template, get_tensor, prefix, device, dtype):
         value = get_tensor(prefix + key)
         if value.shape != param.shape or value.is_floating_point() != param.is_floating_point():
             raise ValueError(f"Incompatible weight {prefix}{key}")
-        state[key] = value.to(device=device, dtype=dtype if param.is_floating_point() else param.dtype)
+        if key in fp8_specs:
+            spec = fp8_specs[key]
+            if (not isinstance(spec, tuple) or len(spec) != 3 or not isinstance(spec[0], str)
+                    or not spec[0] or spec[0] in fields):
+                raise Unsupported("Expected a separate FP8 scale name, layout and tile size")
+            scale = get_tensor(prefix + spec[0])
+            state[key] = load_scaled_weights(
+                {key: value, spec[0]: scale}, {key: spec}, device=device, dtype=dtype)[key]
+        elif value.is_floating_point() and value.element_size() == 1:
+            raise Unsupported("FP8 weights require explicit scaling metadata")
+        else:
+            state[key] = value.to(device=device, dtype=dtype if param.is_floating_point() else param.dtype)
     block.load_state_dict(state, strict=True, assign=True)
+    for key in zero_buffers:
+        path, _, name = key.rpartition(".")
+        parent = block.get_submodule(path)
+        buf = buffers[key]
+        setattr(parent, name, torch.zeros_like(buf, device=device,
+                                              dtype=dtype if buf.is_floating_point() else buf.dtype))
     if any(t.is_meta for t in block.buffers()):
         raise Unsupported("Non-persistent buffers must be initialized separately")
     return block

@@ -1,0 +1,1145 @@
+{
+  "runtime": {
+    "__init__.py": "c5cace876e139f93b43a796dfb9f472ec064366241cfa7a51e33b4f72559f6ff",
+    "__main__.py": "e8ac6ca84ed9fb44354efcb8891d174569caf1b753a4440ec60ee446f5fc60c5",
+    "aliasfree.metal": "2ed3bb646e6a214ec8e058fad8c5cfdfa6cfb3cc21a9fa8b24c4f084a3783eff",
+    "aliasfree.py": "b15d5383b340f8d7ff86e5eb385d264e0c7f43d41ba27531c958d9f977329c73",
+    "attention.py": "917b0e65c4badbe42d54d8f612be514893afba8206fb1d5e7ba5d81a92baac15",
+    "audit.py": "21c69f874b7c8e46b813bd28abdafdb0643f3dad9383a007b5704b6bc17c3511",
+    "cache_pages.py": "5a968aba25150f1a6a72f538f7ef63df88be9da26388aac61a349afd9c2cf3c3",
+    "compat.py": "0c5c0feec140b75076bec760b19f1e5fd149bc59d3506721bd0ee5610fbfefe5",
+    "corr_sample.metal": "f7e978dac4d1344b40f82fb7fb7d8449a2ba585534a35366688b5a0bf49ce0a6",
+    "corr_sample.py": "6f6b84eefcd5bbfff078ae84bdb37975888b50318043675181a9c74bc17ab001",
+    "cubes.metal": "0bcac40d2c1c13e7523ac3ce927968c4c31b5821af35e8b9f4e2e78629f82db5",
+    "cubes.py": "117df81599e97ef3a24057985367d8bc979d72bf6530dae8c0a3c1f627a2fb1c",
+    "cuda_binding.py": "3b42f12f9d0dc1d0ae69df559c622104e992b5213cc618ecb5b1e5fca968a0f9",
+    "cuda_geometry.py": "50d93c9af4311e7a184e05bf9c3536ac0fe25c11595c27c84f097ed230258fde",
+    "cuda_launch.py": "29b8a394dc167e5f9570c7ffd599e31cc3da08daa54ecf4a06634f4eecab8084",
+    "cuda_subset.py": "7c7ecc096d621ac6fa2aea39c179e8c0f59d0f84892b24d5327b8369cd443710",
+    "cupy_ops.py": "acbad3d9063f16e6a01e840c35cc4a133ea0030a45555f0cb2de29aa2a1ca2cf",
+    "cupy_plan.py": "334200dec4c86b8dead150cd7d12691cecdf80eea6d2cb07dc5ba032d96fb5b7",
+    "deform.py": "228a32b08fe91499a7620c99b879971b901d97faa1d3f514bc3128e9d5c99ea6",
+    "diffusion.metal": "883ac66e2d84f381aa8e71d948104c21f9a394458aca3d7b33a373294ac99b8a",
+    "diffusion.py": "f66b7a909df3f003c743de99d19875f018b738028209582806e99a6659763833",
+    "directions.metal": "bc7205145da4268c2c32ef158d458926818a12a73dee6b1e8f034869a1f71dc2",
+    "directions.py": "5f2485ee3b423e11146f5e15d912825e32ad8f5d4411fa60c01921f67a6df57a",
+    "eager.py": "365e3fffa924f7ca5c51f7d4528630cc31efbe31c38a9411d0ea3b35f5c436b0",
+    "events.py": "d52e0e7bd8ffc7f1eaa7c6e9bdab7f6aa672a83fd41876699204873a35bd0521",
+    "experts.py": "a127c6002acf6c1b688c73636eb7b0629937eaee55a85fd1ba72ca1788117061",
+    "extension_ops.py": "76f7e47ce0475562de1fb2c811f857dfd34d40e7b7b363c7c2b93acf67203e38",
+    "extensions.py": "c0e4707cedd23bfa06988c066646ff66cb919d45e745f9b24949cd2235f9a148",
+    "factories.py": "47d787aaf9b7ea840b5a9444ff526beaaaebe905d9ccd7ae4856a0e831a94230",
+    "fp8.metal": "e6f621e306baeda9318425ff3fff3e172d23ffcbe92e091a7ef0431b02cc5617",
+    "fp8.py": "7ff2e6265a04de237c941e2814dff7c3d59cc48cb9786da8c3d7c353becb3578",
+    "gaussian.metal": "1ca075b58b700ec50a29ea5deaa3f13c2eb0f96a2f92b1c32a1ceb8af1d4c48c",
+    "gaussian.py": "f3de27433cb53d9eebb7e04e614e146b4d4f0f634a4f989276f09e60dd296c1c",
+    "geometry.cu": "4c441ddf3a79beebaa7c0f7cbd5bf6b111eb38cb9d9ca5b71daadfed8f226e86",
+    "gguf_blocks.metal": "5dbc260a653e17eb572a09ec25c6d72af0f3ea9a30593c6948655203f009272e",
+    "gguf_blocks.py": "97672eda500813084ef469571db60a6349f548b80bd7d73be936b2e816b6a0f1",
+    "grid_adjoint.metal": "d7540e28d203a53486eba0f9210b9e63cee78479c5f3e59d4366d804c6ab3b1a",
+    "grid_adjoint.py": "36768c7686503dd878bab365ceb7a130841e320ba5336c366e14876123dfe108",
+    "guided.metal": "25ed70e83a790bddd98015a06cc207c31195d671101feff918a07a2e7b044641",
+    "guided.py": "540746ca2b0c7fe14485c7f18f56ad95d5cba533957f43a44f189f74fe2d43c0",
+    "indexed.metal": "6c127ef6413b731bb32713adb830405c618c5fa814f32950d1bd2ec297a5c948",
+    "indexed.py": "4456abdc7f6fb7832f5496415ce4c173519d1137e805dc66818ae6b3aeea80e6",
+    "infer_attention.py": "662343fe3760f0d0b442a08687c453e96c06f3caf1f819777629c3e0bbd641c7",
+    "language.py": "1ca8dffa2103f8b436e8a7c06b881ee92ea218b55d0fa4cb1e4ec9cceb1e7afb",
+    "matching.metal": "28513e83f97aeee9de9afeb3768718dbe7e96fb549392564691e7c0bcb6e0d8d",
+    "matching.py": "87bfec9f72824477a653012bcc27fa4ddee01ea67735fe8f08b779de68c59160",
+    "matrix_plan.py": "69286d3d0e94106d1e2f209e9c9442517434b3a90b3d81722da4781bcda18dbc",
+    "metal_candidates.py": "2a394bca98cedf26ad1185dffccf5c68199399991b40e43634fa1d69ce455615",
+    "mlx_ops.py": "971f76944321a6274b29571a2c5312c3aa45454214705a2a2fca12e2840e4e55",
+    "mlx_rotary.py": "4e62b2b1ae779ba41a5cd35f3d748d075407198fcdd121995e3a6a2a20c12532",
+    "motion.metal": "b1a62fbcc93361951fa916c78cb949a610b4f802d22c9aeb36260c11ad4c58cd",
+    "motion.py": "2fccfc784182a02a9ff93259fc7caaaed95d435a0b69350c3a13f4597df36052",
+    "normalize.metal": "2c91afa9209604699ef7c3589699fa715ea903e39bf7e785704c8352c1facc21",
+    "normalize.py": "18390eac392dcef1efbc79b9a10e4f45e680689f9235535a6b494d40ddec2bc2",
+    "packed.metal": "04f78cd38bc1708de270a1291abf74c0e9876890680d90015eea01dd4caaf4dc",
+    "packed.py": "c258bde0b6aa443ac35f24c7b439778684e330955039fd061fdd01433970162d",
+    "padding.py": "245981b43f5820a2376b82aa60bed727168be715cdc5a591bcd5456c2701dcc1",
+    "paged_ops.metal": "0d4401f362c6face80bc738d6387682de140a80ee9261152e6bcc06d517f98a1",
+    "paged_ops.py": "e95f14b92f1028b2414a61b21768d2bb2dfec5787745ee59433295ceaef75333",
+    "paired.py": "5bc08a441d87e00b2fa740b1008d1bba653501bb3586f1e046acf852f281b072",
+    "placement.py": "42e9ff311583ee2eccc7cc0221c26f51be790bdcacf9d6e3d02cc4041b28f69c",
+    "portable.py": "68081bc3b84e76a0684dd678d98490db98f3aaaba082c56daed77fcf871ff437",
+    "precision.py": "aaa41de7e49383155ba97d4a898188056098ea1717e57c2ea284ede225bcf3f2",
+    "quantized.py": "fca77d971f87f5d17dd27bea61d6ae247ca90c846da5f41681a10628bb8b1da6",
+    "raster.py": "171669db2f76589009db1a2b49a46c85df674014caab06487f059d37dd9e945b",
+    "recurrent.metal": "c61112cc4a1c58caf86167fd8422985b6ac18df4e372107fb4aaa419c5467c87",
+    "recurrent.py": "a00a831b71a45ba3228568d1df19fa7e6bf50aaa5b23b3fd27620be2e4b8da4e",
+    "regions.metal": "459e7fb9fa3c8f9ba9972008b428ebad98b3b2223666e427b224dad23177b176",
+    "regions.py": "b7c335b48fb1de37ef8abc3aff4fd4e1290321d6871696df7c5b9d3f12e8cb81",
+    "resident.py": "cd9080ce0be0b4a5430bad19067c41b6334d8367f035d4d5f330b5a5f17bf7c0",
+    "rms_plan.py": "3e59745aebda43649110dea86a607d4e1b72b441c18a0ca44ba3a044203909f6",
+    "row_fusion.py": "a77cbdc4ec2e4604af135ec0e35682294e1c85d06ce7db87bb1cac95a702b373",
+    "row_rms.metal": "15ef243b416bf312ef31bb583abff166f9a2a96f4a1894f05ff8cb5390341543",
+    "row_rms.py": "9f503885c01003c59726679c0e838ddf222a56e34d14feedf3de60395f7aca85",
+    "runtime.py": "6d5d8b3a23f22f2c31dc8c34155a9c5c6658efac24757d694d40662d72436399",
+    "sampling.py": "e7a5be8ed309350816a2186b90962348242c557bb87079ff2ac1a004da5e34ae",
+    "scan.metal": "d2a6e10f2b82b9df6c067dac086d7e7cea0276fe11cf0f26780393a36657e0e2",
+    "scan.py": "245a9735012a7ed50f89b2e94b845effb645e55112ef8dcba987ba24891531f4",
+    "sdpa_layout.py": "0f44e469ad22d0e5c6c5f3bba2607bfdb1d8daab8bcb64403b5f30f057c4507e",
+    "sharding.py": "3a76d89d93eff1d73ba63b3471d255c5a8cb24b2b5a88e46e8bbebb4f0a79921",
+    "softmax_plan.py": "b687a0c4fc0bba4aa9d930c96223f9ab405cf7c7aed2bc740fa05d2eaf14ba98",
+    "sparse.metal": "f7dd5630f0c7d1e7850ab00766dd9a48a17a28e7f685e922be8d7368922df8fe",
+    "sparse.py": "1a845eb8a6ef6e2e41461070adc657ab09a5cc57f896e67ebd680a0a121089d7",
+    "spatial.metal": "44e2ba796a157697c9f874b9e2267604d776a1ac5cf6ba61353ac2d2b49c04d5",
+    "spatial.py": "076435050f6070d5d9d096223eb151b510dadbd3a27e80484e2feaca733e2fb4",
+    "splat.metal": "fbc6b6fd990b95fa0c9977fa4bb1412dbf746f08e514d75dc93ed59713c51e30",
+    "splat.py": "aa2b1a975e8731c36cf7df491e14130bd4ec048a13a9e803b91a2f0f827b644c",
+    "ssd.py": "3521acc123e01cadcb90732b8b315abc01988fc930b4f4718050d3f1dea978be",
+    "ssm.py": "66274ec30bd9e8acc1664a70bba3c9dfc7d6caf7b24e68580fdb7168f7626b8b",
+    "ssm_v2.py": "5fdada00ce4ca76b6d6f1efecc3d4e82b6340fd306d60066ed9d409e5682d0d6",
+    "state_scan.metal": "9a8d15307f9903d1568fddd7fd0017e6538fba2f0a4ad02165257370cbf132c9",
+    "state_scan.py": "78ac5d724960e61296f4bc171fab9b8a2d91d674d305e1f20025b166ef10c9e3",
+    "steps.py": "caff2945692d5b7c7c19e767460aba84e90105d0fd8c69d113440ac2a01172f8",
+    "streaming.py": "5b0345aa91e583a3a7511417a6df347244fa95f7ffbc40d65c9dca950ea81bf0",
+    "trace.py": "ac38179b3dc0fc9670f105d42991e4a12260d81496e83d457ac5500d2a61812c",
+    "training.py": "174967e3dd74634cd9c8005ac7f6159b969d906842c81a45323f30b812430a56",
+    "triplane.metal": "5143ee84d20ffd9731fd0e5316dad0135be87106fe31df942732abccb3c8aec8",
+    "triplane.py": "91bfbaf7da215fa6282161c4aad8cb36abac89ae9ed358b16640cf2e026a62ee",
+    "tuning.py": "963f41a802200f9c2268bcc3e9cfc71ab33163132ecccd57e2bd4157be8db747",
+    "vector.py": "efaf712841c617038f24cd0112f3de983d44f2ec6a465ac1aae31ad32519892e",
+    "vector_plan.py": "0ec03ec17654297c9b72840558b7807a9cb4dfb144928f36b31f5a78a3f33839",
+    "warp.py": "e671697d7c8117fcf56e6a24fcf9178db27d112146958191e652eb440c8193c9",
+    "xops.py": "dcaeffb372c73f9405f1dc8a8c7eb09d5e1f2fcba62cfcbf65869e4ddefcc0aa"
+  },
+  "host": "M5 10-core GPU, 32 GB, macOS 26.6.2",
+  "tests": 346,
+  "wheel_tests": 346,
+  "revision": "286be7ce72277246578a3e3cc2487e95ddae5bcf",
+  "diffusers": "0.37.1",
+  "stages": {
+    "config": {
+      "guider/guider_config.json": {
+        "size": 224,
+        "sha256": "690862ec179f7a295fe79a4dad8d0c4835bc071cd39655115c611e704dd6c5aa"
+      },
+      "model_index.json": {
+        "size": 644,
+        "sha256": "e6573b14a5b008a680f5ff1606003bf8715f82adaf89674917950939578403bb"
+      },
+      "scheduler/scheduler_config.json": {
+        "size": 487,
+        "sha256": "d116e24fb2de6b9a3e3e78fe16d19cb89e5b0bdca6a70e4cd56cc142bdb14970"
+      },
+      "text_encoder/config.json": {
+        "size": 1471,
+        "sha256": "6848bb40490cbc356d531c6ec405b6b12ee54d1367b609169db6c311a00aaa78"
+      },
+      "text_encoder/model.safetensors.index.json": {
+        "size": 25702,
+        "sha256": "3374ab25b3226ec4416e0f036c157d577b36329a2c45ba710f8843547ef8ba00"
+      },
+      "text_encoder_2/config.json": {
+        "size": 782,
+        "sha256": "093eb86b182657d3c6ab6c32e9c1373082c4ca3c4554e6ccc0dea28094ed8427"
+      },
+      "tokenizer/added_tokens.json": {
+        "size": 605,
+        "sha256": "58b54bbe36fc752f79a24a271ef66a0a0830054b4dfad94bde757d851968060b"
+      },
+      "tokenizer/chat_template.jinja": {
+        "size": 1017,
+        "sha256": "a0bc6f6fc7a29a80017a433e8f03a1cc1236e838a944a2d034295a60c4f2fddb"
+      },
+      "tokenizer/merges.txt": {
+        "size": 1671853,
+        "sha256": "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5"
+      },
+      "tokenizer/special_tokens_map.json": {
+        "size": 613,
+        "sha256": "76862e765266b85aa9459767e33cbaf13970f327a0e88d1c65846c2ddd3a1ecd"
+      },
+      "tokenizer/tokenizer.json": {
+        "size": 11421896,
+        "sha256": "9c5ae00e602b8860cbd784ba82a8aa14e8feecec692e7076590d014d7b7fdafa"
+      },
+      "tokenizer/tokenizer_config.json": {
+        "size": 4713,
+        "sha256": "11d20a741a0eda1e7482d29b5d17553328922ed9e7391ec6f44d390215390f3d"
+      },
+      "tokenizer/vocab.json": {
+        "size": 2776833,
+        "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+      },
+      "tokenizer_2/added_tokens.json": {
+        "size": 29726,
+        "sha256": "6dbf3df426e1c529b1823b2a9b10b6cd72fab3b375b6d55cbf7608e89f081151"
+      },
+      "tokenizer_2/special_tokens_map.json": {
+        "size": 167786,
+        "sha256": "aca482f95fc225629e1a4bf8d2e3784422f03def7d99210fe8101e839a92a00f"
+      },
+      "tokenizer_2/tokenizer_config.json": {
+        "size": 247408,
+        "sha256": "56adeaeff12e5819883501744cfc1bea3b6daa1f72d870c5558f0e4794c24c0f"
+      },
+      "transformer/config.json": {
+        "size": 550,
+        "sha256": "0124be9f1c90d44c591a3b15e92b7a90d13fb3f4775315df4af25db616571af1"
+      },
+      "vae/config.json": {
+        "size": 427,
+        "sha256": "e80c0186b8b41b135d4b3937df727ad314e08719d1f36af06577439259b74243"
+      },
+      "vae/diffusion_pytorch_model.safetensors.index.json": {
+        "size": 23187,
+        "sha256": "fdf1ba922364183eb76f24139fb911c0f0e0678222c7b7402a7896846e20ceaf"
+      }
+    },
+    "text": {
+      "text_encoder/model-00001-of-00003.safetensors": {
+        "size": 4877660152,
+        "sha256": "a1b9f95e60d6844963933dc20c11cf712d902441ef50d0926e5f2b3521a2f01d"
+      },
+      "text_encoder/model-00002-of-00003.safetensors": {
+        "size": 4932750280,
+        "sha256": "ab32a0fe73edfa4af4eb0c7f17633c44704335d80755f9230200cf16fea42b7e"
+      },
+      "text_encoder/model-00003-of-00003.safetensors": {
+        "size": 4330864528,
+        "sha256": "fe26b2e0da51f3c6522b46056b26603f0642f866a60eacec09ebe66a025cb7ee"
+      },
+      "text_encoder_2/model.safetensors": {
+        "size": 877273128,
+        "sha256": "3f3b22f7926015b76022ca4842a3130d83c477d4ecee8a5275252650d96bf97a"
+      }
+    },
+    "vae": {
+      "vae/diffusion_pytorch_model-00001-of-00002.safetensors": {
+        "size": 4929270112,
+        "sha256": "59574f24717e0306bd1c0af33fc5006c42625f615cda08f57246cc14d7f82571"
+      },
+      "vae/diffusion_pytorch_model-00002-of-00002.safetensors": {
+        "size": 113292844,
+        "sha256": "7258d3080448036656835e8cf1bfa78e5e4d33b2c56fab6deab844dd2a5fdcc6"
+      }
+    }
+  },
+  "encode": {
+    "prompts": [
+      "A cinematic close-up of a bright orange goldfish slowly swimming from left to right through clear turquoise water. Its long translucent orange fins ripple gently. Tiny bubbles drift upwards. Soft sunlight filters through the water above. A single goldfish fills the frame, vivid orange against a deep teal background. Steady underwater camera, natural motion, realistic photography.",
+      "blurry, low quality, distorted, static, text, logo, subtitles, watermark, flicker, artifacts"
+    ],
+    "lengths": [
+      182,
+      135
+    ],
+    "shapes": [
+      [
+        2,
+        128,
+        3584
+      ],
+      [
+        2,
+        128
+      ],
+      [
+        2,
+        256,
+        1472
+      ],
+      [
+        2,
+        256
+      ]
+    ],
+    "device": "cpu",
+    "setup_s": 0.23304350022226572,
+    "encode_s": 31.070670708082616,
+    "sha256": "ec68ce67c173db4d5a213708632df9d4a0b71599c8b1128ac4d10cb9f4c415dc"
+  },
+  "decode": {
+    "input_sha256": "3d7759a31b773697d14c5da277af8457896e59478c3f258c57d94ddd403406e0",
+    "device": "mps",
+    "dtype": "float16",
+    "tiled": false,
+    "setup_s": 0.3919876255095005,
+    "decode_s": 37.15497350040823,
+    "shape": [
+      17,
+      224,
+      384,
+      3
+    ],
+    "pixels_sha256": "10b5073b6ad1b6bdbed4f0c49b01e58130a09b8a93e3ccbb1c8537190a4c1659",
+    "clipped": 0.0674409412202381,
+    "motion": [
+      0.02753332443535328,
+      0.01854548417031765,
+      0.034251853823661804,
+      0.015264932997524738,
+      0.043758392333984375,
+      0.01892937161028385,
+      0.0318036787211895,
+      0.017821436747908592,
+      0.043430812656879425,
+      0.021935515105724335,
+      0.033771220594644547,
+      0.020821310579776764,
+      0.04508848860859871,
+      0.01749984174966812,
+      0.030323350802063942,
+      0.01591184176504612
+    ],
+    "frame_std": [
+      0.27912700176239014,
+      0.27882933616638184,
+      0.27815675735473633,
+      0.27815401554107666,
+      0.2776572108268738,
+      0.27837106585502625,
+      0.27903687953948975,
+      0.2792622148990631,
+      0.27878284454345703,
+      0.2791807949542999,
+      0.28018420934677124,
+      0.2798841893672943,
+      0.2787671387195587,
+      0.27543944120407104,
+      0.27539321780204773,
+      0.2746812403202057,
+      0.2736090123653412
+    ]
+  },
+  "source": {
+    "mode": "source",
+    "case": "224x384x17x20",
+    "seed": 89,
+    "checkpoint": "3b6c3a2703b07e14538993cadca08a5364822f93a303665204c055ffe254aea8",
+    "setup_s": 2.670784750021994,
+    "denoise_s": 109.24541699979454,
+    "timesteps": [
+      1000.0,
+      989.5833129882812,
+      978.2608642578125,
+      965.9090576171875,
+      952.3810424804688,
+      937.5,
+      921.0526123046875,
+      902.7777709960938,
+      882.3529052734375,
+      859.375,
+      833.3333129882812,
+      803.5714721679688,
+      769.2307739257812,
+      729.1666259765625,
+      681.8181762695312,
+      625.0,
+      555.5556030273438,
+      468.75,
+      357.1428527832031,
+      208.3333282470703
+    ],
+    "shift": 5,
+    "guidance": 6,
+    "rows": [
+      {
+        "s": 3.684133540838957,
+        "sha256": "cfb4eaa041bc628edc36209ea48bf6545673d292a7b7133ccf910d8362cb1d47",
+        "driver": 7159693312
+      },
+      {
+        "s": 2.649236916564405,
+        "sha256": "3906baacab24946b9d34ab1220c4bc41fa67aab6198ed81fcf40c6177d8963a2",
+        "driver": 7159693312
+      },
+      {
+        "s": 2.6400495832785964,
+        "sha256": "7cb57864df32868dcce1c4db68b37e9b892dda8a92fa39d84245723f9655279b",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.63552812486887,
+        "sha256": "eb4f4d14d8752c242e9f537d014967f88b816b5af794399ee571536807843484",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.635580124333501,
+        "sha256": "06c8e187cdaf977d9fd1ee22f2a36ffc6e31a051899608b593759302717b8ea1",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.632204375229776,
+        "sha256": "23322ac906853c8e143fddfa0fb39d0a90ec8edfc8829c50697e1bf45b7eeb10",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.6811059582978487,
+        "sha256": "9c09a629254217ade762cee52be2420f5041a79b3fee5fc2e7fb54b47cf37ade",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.718763875775039,
+        "sha256": "15567ee9c8322c6539b49a51ef1c428fd98e66048b8a59d9af8b5c4683259168",
+        "driver": 7159726080
+      },
+      {
+        "s": 3.027469040825963,
+        "sha256": "762196737b372ddb6f91ca9dddeb9685df28985b28822d6e4e57f6a8fa1dd811",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.6768802078440785,
+        "sha256": "ec1e4d7c65ab5a2653b367ced4cb81781f64291465e9eb84899ba757e29fab49",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.680922499857843,
+        "sha256": "130e31ca924e9562b97e759cc7e1615c972199c0b027f1b2ebc0832ea90df345",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.666470124386251,
+        "sha256": "1f27b8eb08ac486f9db34d6b8100d2494460db621f32d089ecdbf31d1d778827",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.6959323342889547,
+        "sha256": "1ed3972a06773edc0e1bcdac03a8a873ff753dd4e7b15ceee952bd93fd2fe14b",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.7157968748360872,
+        "sha256": "b5ee90f41753f289a06411618074cd1710793d696e0df103c5299481231467ee",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.713743207976222,
+        "sha256": "f25b45b08fb2c2e2e8420f25ff0f9f111bf2a4ca77bf2b72486ad33e6f7a782d",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.7173964167013764,
+        "sha256": "67df8dbe85a6e3ce42a537fc2afba7f2ee01f8db8a0d2e5a655bdef29d9669a8",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.7209556251764297,
+        "sha256": "20df8340e3565b3b9c4e9545b5df638540aac3c47061a5d16ec5be2ddb238e8c",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.713820541277528,
+        "sha256": "3c0a2b0d883caaa5fe245d891b93d4a4bda1cf136abb383658ba57eeecba2866",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.7188344169408083,
+        "sha256": "1e3834ec19e965445a556487b8f347f907f0c84c917c2b4ad97653dd16a516f3",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.7250637086108327,
+        "sha256": "4efb7946d0ed502ce0fef0180394ba00c7fe767dbb9fbadc44d96229ef019e9f",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.7246727496385574,
+        "sha256": "6f7ae7ee6363da08b47edd01023be2e90f20c44952181cd0d42f9bf83983e3c7",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.6835669158026576,
+        "sha256": "e87e62d1ffe110899f85522081b8f5524614979d4e5d7f7b9c9454c64dc2dad9",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.7156582083553076,
+        "sha256": "fe376985dfac0253b4c753f25b5a617228d5ac867bb53023d1d74ae010c63094",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.7204156247898936,
+        "sha256": "43ed5168bec7727e05b5fa1f11b3348a5388232c8f6f452f00c570bbddd2365f",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.736960125155747,
+        "sha256": "7221bbe8002fd6e6b8ae1d1342bc12274311228969261b90ac9a876d4212d64c",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.724004166200757,
+        "sha256": "683e5d3f4dad13fd7c23b7e8bf54fc50e835ad07f7ca715a9c66397f59327d01",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.7201967500150204,
+        "sha256": "796011942d6e6565fd5a39c46d692cdfd01d5ff227906625951b5a1b206ce7ce",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.718013667501509,
+        "sha256": "e1cb3d0d4b2580297d19505d0810ef2ac20d5ac0dbf7a60258069bc3f78628ae",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.7241435004398227,
+        "sha256": "2ce6d7341759c94efb196a4bda17604000d678f1e4f0ed1d7dc46eb267482cae",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.719433708116412,
+        "sha256": "a0f5ba388c92c161b134e35af50ebdf4d73b315506cadbf9dda9f1d13848ee25",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.6927545415237546,
+        "sha256": "e78a5cfd42b46d8524051a9db16a5e1369fb5fe62b8216548507a5c49f24ce6b",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.6574395410716534,
+        "sha256": "2ec2c81eac7fe1afbbdc90a7b7f02e47da0e6e285a01f43bb02d61cda0a91c42",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.6674809576943517,
+        "sha256": "b34e84fe3556afdfcb6a4a50387d7317f5343e796da83bfece17d8e3df807fd9",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.6566053749993443,
+        "sha256": "6dda2094a68e51e1c6a875dc9fca96e7f706ebcb9412716a3848a7565bcadb17",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.660534957423806,
+        "sha256": "a77f6394a4ce468be2a5a17229470dfc1d31a1b0bf6c675aba7bd7bb145a3c9a",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.663562041707337,
+        "sha256": "f0eacf15a1ebc29e7457bd72a08056afd9f8e0dda0e0a52c34dde18c91a242ba",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.6560754999518394,
+        "sha256": "57a365bafa78460712b9bf028a5d3dca4ed46e932375d9897c3fd13ed0dcff97",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.655366708524525,
+        "sha256": "fa9cf00a72db9f678af1e743bc6462c6799c99f3b4400e2681ce14c54584a851",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.658657791092992,
+        "sha256": "27f19fde9237e2355b3c91deacd0ee71b4f218aa6ba4c7a731d2f39af40f5118",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.6588690001517534,
+        "sha256": "0c093139aa64fbef11fad8f74265daadca6d834714c6ed0c4aa3c86ecc237482",
+        "driver": 7159726080
+      }
+    ],
+    "device": "mps",
+    "sha256": "3d7759a31b773697d14c5da277af8457896e59478c3f258c57d94ddd403406e0",
+    "fallback": "0",
+    "calls": {
+      "gguf/Q4_K": 17282,
+      "tensor.cuda": 1305,
+      "gguf/Q5_K": 4320
+    },
+    "max_sample_driver_bytes": 7159726080,
+    "median_warm_forward_s": 2.6943434379063547,
+    "stage_sum_s": 177.4710612082854
+  },
+  "dynamic": {
+    "mode": "dynamic",
+    "case": "224x384x17x20",
+    "seed": 89,
+    "checkpoint": "3b6c3a2703b07e14538993cadca08a5364822f93a303665204c055ffe254aea8",
+    "setup_s": 2.6329634999856353,
+    "denoise_s": 106.24497037474066,
+    "timesteps": [
+      1000.0,
+      989.5833129882812,
+      978.2608642578125,
+      965.9090576171875,
+      952.3810424804688,
+      937.5,
+      921.0526123046875,
+      902.7777709960938,
+      882.3529052734375,
+      859.375,
+      833.3333129882812,
+      803.5714721679688,
+      769.2307739257812,
+      729.1666259765625,
+      681.8181762695312,
+      625.0,
+      555.5556030273438,
+      468.75,
+      357.1428527832031,
+      208.3333282470703
+    ],
+    "shift": 5,
+    "guidance": 6,
+    "rows": [
+      {
+        "s": 2.773792208172381,
+        "sha256": "cfb4eaa041bc628edc36209ea48bf6545673d292a7b7133ccf910d8362cb1d47",
+        "driver": 7159693312
+      },
+      {
+        "s": 2.6434404589235783,
+        "sha256": "3906baacab24946b9d34ab1220c4bc41fa67aab6198ed81fcf40c6177d8963a2",
+        "driver": 7159693312
+      },
+      {
+        "s": 2.6412398759275675,
+        "sha256": "7cb57864df32868dcce1c4db68b37e9b892dda8a92fa39d84245723f9655279b",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.6659445418044925,
+        "sha256": "eb4f4d14d8752c242e9f537d014967f88b816b5af794399ee571536807843484",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.641010540537536,
+        "sha256": "06c8e187cdaf977d9fd1ee22f2a36ffc6e31a051899608b593759302717b8ea1",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.647919957526028,
+        "sha256": "23322ac906853c8e143fddfa0fb39d0a90ec8edfc8829c50697e1bf45b7eeb10",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.6467930423095822,
+        "sha256": "9c09a629254217ade762cee52be2420f5041a79b3fee5fc2e7fb54b47cf37ade",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.6420051250606775,
+        "sha256": "15567ee9c8322c6539b49a51ef1c428fd98e66048b8a59d9af8b5c4683259168",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.64282629173249,
+        "sha256": "762196737b372ddb6f91ca9dddeb9685df28985b28822d6e4e57f6a8fa1dd811",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.645090041682124,
+        "sha256": "ec1e4d7c65ab5a2653b367ced4cb81781f64291465e9eb84899ba757e29fab49",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.6508113341405988,
+        "sha256": "130e31ca924e9562b97e759cc7e1615c972199c0b027f1b2ebc0832ea90df345",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.6463958332315087,
+        "sha256": "1f27b8eb08ac486f9db34d6b8100d2494460db621f32d089ecdbf31d1d778827",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.6439288752153516,
+        "sha256": "1ed3972a06773edc0e1bcdac03a8a873ff753dd4e7b15ceee952bd93fd2fe14b",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.6438142089173198,
+        "sha256": "b5ee90f41753f289a06411618074cd1710793d696e0df103c5299481231467ee",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.6461342088878155,
+        "sha256": "f25b45b08fb2c2e2e8420f25ff0f9f111bf2a4ca77bf2b72486ad33e6f7a782d",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.6437494168058038,
+        "sha256": "67df8dbe85a6e3ce42a537fc2afba7f2ee01f8db8a0d2e5a655bdef29d9669a8",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.6443107910454273,
+        "sha256": "20df8340e3565b3b9c4e9545b5df638540aac3c47061a5d16ec5be2ddb238e8c",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.6504549579694867,
+        "sha256": "3c0a2b0d883caaa5fe245d891b93d4a4bda1cf136abb383658ba57eeecba2866",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.6509715002030134,
+        "sha256": "1e3834ec19e965445a556487b8f347f907f0c84c917c2b4ad97653dd16a516f3",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.6413310831412673,
+        "sha256": "4efb7946d0ed502ce0fef0180394ba00c7fe767dbb9fbadc44d96229ef019e9f",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.642879624851048,
+        "sha256": "6f7ae7ee6363da08b47edd01023be2e90f20c44952181cd0d42f9bf83983e3c7",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.6442978344857693,
+        "sha256": "e87e62d1ffe110899f85522081b8f5524614979d4e5d7f7b9c9454c64dc2dad9",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.6566781671717763,
+        "sha256": "fe376985dfac0253b4c753f25b5a617228d5ac867bb53023d1d74ae010c63094",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.652890833094716,
+        "sha256": "43ed5168bec7727e05b5fa1f11b3348a5388232c8f6f452f00c570bbddd2365f",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.6473445827141404,
+        "sha256": "7221bbe8002fd6e6b8ae1d1342bc12274311228969261b90ac9a876d4212d64c",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.644464290700853,
+        "sha256": "683e5d3f4dad13fd7c23b7e8bf54fc50e835ad07f7ca715a9c66397f59327d01",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.645832125097513,
+        "sha256": "796011942d6e6565fd5a39c46d692cdfd01d5ff227906625951b5a1b206ce7ce",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.6435170844197273,
+        "sha256": "e1cb3d0d4b2580297d19505d0810ef2ac20d5ac0dbf7a60258069bc3f78628ae",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.6486026672646403,
+        "sha256": "2ce6d7341759c94efb196a4bda17604000d678f1e4f0ed1d7dc46eb267482cae",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.6466648746281862,
+        "sha256": "a0f5ba388c92c161b134e35af50ebdf4d73b315506cadbf9dda9f1d13848ee25",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.653585458174348,
+        "sha256": "e78a5cfd42b46d8524051a9db16a5e1369fb5fe62b8216548507a5c49f24ce6b",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.6448363745585084,
+        "sha256": "2ec2c81eac7fe1afbbdc90a7b7f02e47da0e6e285a01f43bb02d61cda0a91c42",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.646746249869466,
+        "sha256": "b34e84fe3556afdfcb6a4a50387d7317f5343e796da83bfece17d8e3df807fd9",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.6562950406223536,
+        "sha256": "6dda2094a68e51e1c6a875dc9fca96e7f706ebcb9412716a3848a7565bcadb17",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.6431327080354095,
+        "sha256": "a77f6394a4ce468be2a5a17229470dfc1d31a1b0bf6c675aba7bd7bb145a3c9a",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.6451358748599887,
+        "sha256": "f0eacf15a1ebc29e7457bd72a08056afd9f8e0dda0e0a52c34dde18c91a242ba",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.645078250207007,
+        "sha256": "57a365bafa78460712b9bf028a5d3dca4ed46e932375d9897c3fd13ed0dcff97",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.640885624103248,
+        "sha256": "fa9cf00a72db9f678af1e743bc6462c6799c99f3b4400e2681ce14c54584a851",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.6431334167718887,
+        "sha256": "27f19fde9237e2355b3c91deacd0ee71b4f218aa6ba4c7a731d2f39af40f5118",
+        "driver": 7159726080
+      },
+      {
+        "s": 2.66097854077816,
+        "sha256": "0c093139aa64fbef11fad8f74265daadca6d834714c6ed0c4aa3c86ecc237482",
+        "driver": 7159726080
+      }
+    ],
+    "device": "mps",
+    "sha256": "3d7759a31b773697d14c5da277af8457896e59478c3f258c57d94ddd403406e0",
+    "fallback": "0",
+    "calls": {
+      "gguf/Q4_K": 17282,
+      "tensor.cuda": 1305,
+      "gguf/Q5_K": 4320
+    },
+    "max_sample_driver_bytes": 7159726080,
+    "median_warm_forward_s": 2.6451129582710564,
+    "stage_sum_s": 174.4706145832315
+  },
+  "native": {
+    "mode": "native",
+    "case": "224x384x17x20",
+    "seed": 89,
+    "checkpoint": "3b6c3a2703b07e14538993cadca08a5364822f93a303665204c055ffe254aea8",
+    "setup_s": 2.6076764166355133,
+    "denoise_s": 249.64280095789582,
+    "timesteps": [
+      1000.0,
+      989.5833129882812,
+      978.2608642578125,
+      965.9090576171875,
+      952.3810424804688,
+      937.5,
+      921.0526123046875,
+      902.7777709960938,
+      882.3529052734375,
+      859.375,
+      833.3333129882812,
+      803.5714721679688,
+      769.2307739257812,
+      729.1666259765625,
+      681.8181762695312,
+      625.0,
+      555.5556030273438,
+      468.75,
+      357.1428527832031,
+      208.3333282470703
+    ],
+    "shift": 5,
+    "guidance": 6,
+    "rows": [
+      {
+        "s": 6.367051417008042,
+        "sha256": "cfb4eaa041bc628edc36209ea48bf6545673d292a7b7133ccf910d8362cb1d47",
+        "driver": 7151337472
+      },
+      {
+        "s": 6.252493457868695,
+        "sha256": "3906baacab24946b9d34ab1220c4bc41fa67aab6198ed81fcf40c6177d8963a2",
+        "driver": 7151337472
+      },
+      {
+        "s": 6.232682209461927,
+        "sha256": "7cb57864df32868dcce1c4db68b37e9b892dda8a92fa39d84245723f9655279b",
+        "driver": 7151370240
+      },
+      {
+        "s": 6.227843042463064,
+        "sha256": "eb4f4d14d8752c242e9f537d014967f88b816b5af794399ee571536807843484",
+        "driver": 7151370240
+      },
+      {
+        "s": 6.216988124884665,
+        "sha256": "06c8e187cdaf977d9fd1ee22f2a36ffc6e31a051899608b593759302717b8ea1",
+        "driver": 7151370240
+      },
+      {
+        "s": 6.24386650044471,
+        "sha256": "23322ac906853c8e143fddfa0fb39d0a90ec8edfc8829c50697e1bf45b7eeb10",
+        "driver": 7151370240
+      },
+      {
+        "s": 6.224504750221968,
+        "sha256": "9c09a629254217ade762cee52be2420f5041a79b3fee5fc2e7fb54b47cf37ade",
+        "driver": 7151370240
+      },
+      {
+        "s": 6.23087958432734,
+        "sha256": "15567ee9c8322c6539b49a51ef1c428fd98e66048b8a59d9af8b5c4683259168",
+        "driver": 7151370240
+      },
+      {
+        "s": 6.23162233363837,
+        "sha256": "762196737b372ddb6f91ca9dddeb9685df28985b28822d6e4e57f6a8fa1dd811",
+        "driver": 7151370240
+      },
+      {
+        "s": 6.229404750280082,
+        "sha256": "ec1e4d7c65ab5a2653b367ced4cb81781f64291465e9eb84899ba757e29fab49",
+        "driver": 7151370240
+      },
+      {
+        "s": 6.251080791465938,
+        "sha256": "130e31ca924e9562b97e759cc7e1615c972199c0b027f1b2ebc0832ea90df345",
+        "driver": 7151370240
+      },
+      {
+        "s": 6.23827987536788,
+        "sha256": "1f27b8eb08ac486f9db34d6b8100d2494460db621f32d089ecdbf31d1d778827",
+        "driver": 7151370240
+      },
+      {
+        "s": 6.237847042270005,
+        "sha256": "1ed3972a06773edc0e1bcdac03a8a873ff753dd4e7b15ceee952bd93fd2fe14b",
+        "driver": 7151370240
+      },
+      {
+        "s": 6.23280908446759,
+        "sha256": "b5ee90f41753f289a06411618074cd1710793d696e0df103c5299481231467ee",
+        "driver": 7151370240
+      },
+      {
+        "s": 6.239210874773562,
+        "sha256": "f25b45b08fb2c2e2e8420f25ff0f9f111bf2a4ca77bf2b72486ad33e6f7a782d",
+        "driver": 7151370240
+      },
+      {
+        "s": 6.27600104175508,
+        "sha256": "67df8dbe85a6e3ce42a537fc2afba7f2ee01f8db8a0d2e5a655bdef29d9669a8",
+        "driver": 7151370240
+      },
+      {
+        "s": 6.227423207834363,
+        "sha256": "20df8340e3565b3b9c4e9545b5df638540aac3c47061a5d16ec5be2ddb238e8c",
+        "driver": 7151370240
+      },
+      {
+        "s": 6.2169440826401114,
+        "sha256": "3c0a2b0d883caaa5fe245d891b93d4a4bda1cf136abb383658ba57eeecba2866",
+        "driver": 7151370240
+      },
+      {
+        "s": 6.227738957852125,
+        "sha256": "1e3834ec19e965445a556487b8f347f907f0c84c917c2b4ad97653dd16a516f3",
+        "driver": 7151370240
+      },
+      {
+        "s": 6.219064416363835,
+        "sha256": "4efb7946d0ed502ce0fef0180394ba00c7fe767dbb9fbadc44d96229ef019e9f",
+        "driver": 7151370240
+      },
+      {
+        "s": 6.231033458374441,
+        "sha256": "6f7ae7ee6363da08b47edd01023be2e90f20c44952181cd0d42f9bf83983e3c7",
+        "driver": 7151370240
+      },
+      {
+        "s": 6.2365134581923485,
+        "sha256": "e87e62d1ffe110899f85522081b8f5524614979d4e5d7f7b9c9454c64dc2dad9",
+        "driver": 7151370240
+      },
+      {
+        "s": 6.224069832824171,
+        "sha256": "fe376985dfac0253b4c753f25b5a617228d5ac867bb53023d1d74ae010c63094",
+        "driver": 7151370240
+      },
+      {
+        "s": 6.22286441642791,
+        "sha256": "43ed5168bec7727e05b5fa1f11b3348a5388232c8f6f452f00c570bbddd2365f",
+        "driver": 7151370240
+      },
+      {
+        "s": 6.223062625154853,
+        "sha256": "7221bbe8002fd6e6b8ae1d1342bc12274311228969261b90ac9a876d4212d64c",
+        "driver": 7151370240
+      },
+      {
+        "s": 6.242663709446788,
+        "sha256": "683e5d3f4dad13fd7c23b7e8bf54fc50e835ad07f7ca715a9c66397f59327d01",
+        "driver": 7151370240
+      },
+      {
+        "s": 6.2252024579793215,
+        "sha256": "796011942d6e6565fd5a39c46d692cdfd01d5ff227906625951b5a1b206ce7ce",
+        "driver": 7151370240
+      },
+      {
+        "s": 6.236784209497273,
+        "sha256": "e1cb3d0d4b2580297d19505d0810ef2ac20d5ac0dbf7a60258069bc3f78628ae",
+        "driver": 7151370240
+      },
+      {
+        "s": 6.21791912522167,
+        "sha256": "2ce6d7341759c94efb196a4bda17604000d678f1e4f0ed1d7dc46eb267482cae",
+        "driver": 7151370240
+      },
+      {
+        "s": 6.221984124742448,
+        "sha256": "a0f5ba388c92c161b134e35af50ebdf4d73b315506cadbf9dda9f1d13848ee25",
+        "driver": 7151370240
+      },
+      {
+        "s": 6.246349707245827,
+        "sha256": "e78a5cfd42b46d8524051a9db16a5e1369fb5fe62b8216548507a5c49f24ce6b",
+        "driver": 7151370240
+      },
+      {
+        "s": 6.232071957550943,
+        "sha256": "2ec2c81eac7fe1afbbdc90a7b7f02e47da0e6e285a01f43bb02d61cda0a91c42",
+        "driver": 7151370240
+      },
+      {
+        "s": 6.223346083424985,
+        "sha256": "b34e84fe3556afdfcb6a4a50387d7317f5343e796da83bfece17d8e3df807fd9",
+        "driver": 7151370240
+      },
+      {
+        "s": 6.230636541731656,
+        "sha256": "6dda2094a68e51e1c6a875dc9fca96e7f706ebcb9412716a3848a7565bcadb17",
+        "driver": 7151370240
+      },
+      {
+        "s": 6.230463999323547,
+        "sha256": "a77f6394a4ce468be2a5a17229470dfc1d31a1b0bf6c675aba7bd7bb145a3c9a",
+        "driver": 7151370240
+      },
+      {
+        "s": 6.227521666325629,
+        "sha256": "f0eacf15a1ebc29e7457bd72a08056afd9f8e0dda0e0a52c34dde18c91a242ba",
+        "driver": 7151370240
+      },
+      {
+        "s": 6.2182267075404525,
+        "sha256": "57a365bafa78460712b9bf028a5d3dca4ed46e932375d9897c3fd13ed0dcff97",
+        "driver": 7151370240
+      },
+      {
+        "s": 6.234822332859039,
+        "sha256": "fa9cf00a72db9f678af1e743bc6462c6799c99f3b4400e2681ce14c54584a851",
+        "driver": 7151370240
+      },
+      {
+        "s": 6.2160131661221385,
+        "sha256": "27f19fde9237e2355b3c91deacd0ee71b4f218aa6ba4c7a731d2f39af40f5118",
+        "driver": 7151370240
+      },
+      {
+        "s": 6.241066625341773,
+        "sha256": "0c093139aa64fbef11fad8f74265daadca6d834714c6ed0c4aa3c86ecc237482",
+        "driver": 7151370240
+      }
+    ],
+    "device": "mps",
+    "sha256": "3d7759a31b773697d14c5da277af8457896e59478c3f258c57d94ddd403406e0",
+    "fallback": "0",
+    "calls": {},
+    "max_sample_driver_bytes": 7151370240,
+    "median_warm_forward_s": 6.230550270527601,
+    "stage_sum_s": 317.86844516638666
+  },
+  "transfer": {
+    "source": {
+      "mode": "source",
+      "device": "mps",
+      "fallback": "0",
+      "checkpoint": "fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe",
+      "loads": 384,
+      "resident_ms": [
+        182.070417329669,
+        67.30770878493786,
+        68.30466724932194,
+        68.0049592629075
+      ],
+      "streamed_ms": [
+        679.6979997307062,
+        657.1750836446881,
+        655.7848751544952,
+        653.5222912207246
+      ],
+      "logits_sha256": "e8dd2182a72297d78bae4de7f893426ca60663a7553cf858b11f8737a3b6772d",
+      "tokens": [
+        12095,
+        13,
+        1084,
+        374
+      ],
+      "resident_allocated": 1978562560,
+      "idle_allocated": 546973696,
+      "max_loader_allocated": 624374272,
+      "calls": {
+        "tensor.cuda": 4608
+      }
+    },
+    "dynamic": {
+      "mode": "dynamic",
+      "device": "mps",
+      "fallback": "0",
+      "checkpoint": "fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe",
+      "loads": 384,
+      "resident_ms": [
+        165.13262502849102,
+        68.30566748976707,
+        68.57037451118231,
+        67.8115002810955
+      ],
+      "streamed_ms": [
+        707.9084999859333,
+        688.3257078006864,
+        683.7520003318787,
+        678.8128335028887
+      ],
+      "logits_sha256": "e8dd2182a72297d78bae4de7f893426ca60663a7553cf858b11f8737a3b6772d",
+      "tokens": [
+        12095,
+        13,
+        1084,
+        374
+      ],
+      "resident_allocated": 1978562560,
+      "idle_allocated": 546973696,
+      "max_loader_allocated": 624375040,
+      "calls": {
+        "tensor.cuda": 4608,
+        "attention/short_query_copy": 96
+      }
+    }
+  },
+  "stream": {
+    "codec_name": "h264",
+    "width": 384,
+    "height": 224,
+    "r_frame_rate": "15/1",
+    "duration": "1.133333",
+    "nb_read_frames": "17"
+  },
+  "review": {
+    "video_sha256": "2eecad93377ef832af810d70b47487b97194b82120afd5804c9dff2073ac5228",
+    "contact_sheet_sha256": "d27cdc203ae5193b855e2c9a74191a221c5b2d6ee1481b4c0f51ad80deb7b32a",
+    "frame_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16
+    ],
+    "reviewed_original_png": [
+      0,
+      16
+    ],
+    "subject": "Single orange goldfish in turquoise water with bubbles",
+    "motion": "The fish faces left and moves slightly left, with visible fin motion and rising bubbles.",
+    "limitations": "Direction is opposite the requested rightward movement. The tail is cropped and fine details are soft. This is a short clip.",
+    "visible_grid_or_black_frames": false
+  },
+  "encoded_mean_abs_error": 1.9977956677462652
+}

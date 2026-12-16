@@ -1,0 +1,49 @@
+{
+  "revision": "b8fff7315c768468a5333511427288870b2e9635",
+  "files": {
+    "model_index.json": {
+      "size": 499,
+      "digest": "fe52bfbdc8e5bbc8a6a607dd301f6e1ab0889cd1"
+    },
+    "scheduler/scheduler_config.json": {
+      "size": 820,
+      "digest": "950d26faea717c8902ee197982026cb9c1b6463e"
+    },
+    "transformer/config.json": {
+      "size": 495,
+      "digest": "8180887e8ed86e4fd842824fb15fcabf43d19512"
+    },
+    "transformer/diffusion_pytorch_model-00001-of-00005.safetensors": {
+      "size": 4978254344,
+      "digest": "511bec832a201caa410d09c5ce7dbbf8ad2708c345d82038f684fc74cce982be"
+    },
+    "transformer/diffusion_pytorch_model-00002-of-00005.safetensors": {
+      "size": 4846784976,
+      "digest": "7c42724912b1911429125dc50c0e9a49ccbada5a601b657d4ed2e15e7597c193"
+    },
+    "transformer/diffusion_pytorch_model-00003-of-00005.safetensors": {
+      "size": 4972658392,
+      "digest": "e9c3d0c76de786566382f8258101fea973ae37681c6e9fe0e5fe1fb93b806424"
+    },
+    "transformer/diffusion_pytorch_model-00004-of-00005.safetensors": {
+      "size": 4846785080,
+      "digest": "a331121771790939678db6f585553fd5184609f7d02593c699a4d241b0d834c5"
+    },
+    "transformer/diffusion_pytorch_model-00005-of-00005.safetensors": {
+      "size": 354751840,
+      "digest": "78b655685c47efdb2349f36826bb101264e9f212a16325d584aeb5f53c88e719"
+    },
+    "transformer/diffusion_pytorch_model.safetensors.index.json": {
+      "size": 73297,
+      "digest": "4ced518ff3eb023a0477eeab55f2a4d45d6fd43a"
+    },
+    "vae/config.json": {
+      "size": 1701,
+      "digest": "29f65bc63e9daadb95e4c1a8344d162be4b7d533"
+    },
+    "vae/diffusion_pytorch_model.safetensors": {
+      "size": 2818777808,
+      "digest": "62cd18f19438e35b32ac63020e2852f566e9b02f46b6cdbd87972a356e3c6f4b"
+    }
+  }
+}

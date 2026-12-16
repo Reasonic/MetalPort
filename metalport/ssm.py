@@ -7,16 +7,19 @@ from .runtime import Unsupported, record
 from .recurrent import gated_scan
 
 
-def _check(x, *others):
+def _check(x, *others, norm=False):
+    allowed = (torch.float16,torch.float32,torch.bfloat16) if norm else (torch.float16,torch.float32)
     if (torch.is_grad_enabled() or x.device.type not in ("mps", "cpu")
-            or any(t.device != x.device or t.dtype not in (torch.float16, torch.float32)
+            or any(t.device != x.device or t.dtype not in allowed
                    for t in (x, *others) if t is not None)):
-        raise Unsupported("Requires inference and FP16 or FP32 tensors on one CPU or MPS device")
+        raise Unsupported("Requires supported floating tensors on one inference device")
 
 
 def layer_norm_fn(x, weight, bias, residual=None, eps=1e-6, prenorm=False,
                   residual_in_fp32=False, is_rms_norm=False):
-    _check(x, weight, bias, residual)
+    _check(x, weight, bias, residual, norm=True)
+    if any(t is not None and t.dtype==torch.bfloat16 for t in (x,weight,bias,residual)):
+        record("norm/bf16_to_fp32")
     if (not x.ndim or weight.shape != (x.shape[-1],) or (bias is not None and bias.shape != weight.shape)
             or (residual is not None and residual.shape != x.shape)):
         raise Unsupported("Expected a last-axis affine vector and matching residual")
@@ -65,6 +68,10 @@ def scan_gated(u, delta, A, B, C, D, z, delta_bias, delta_softplus, return_last_
 
 
 def selective_state_update(state, x, dt, A, B, C, D=None, z=None, dt_bias=None, dt_softplus=False):
+    if (x.ndim==3 or (state.ndim>0 and state.shape[-1]>32) or z is None or D is None
+            or dt_bias is None or not dt_softplus or x.dtype==torch.bfloat16):
+        from .state_scan import update
+        return update(state,x,dt,A,B,C,D,z,dt_bias,dt_softplus)
     _check(x, state, dt, A, B, C, D, z, dt_bias)
     if (x.ndim != 2 or state.ndim != 3 or state.shape[:2] != x.shape or dt.shape != x.shape
             or B.shape != (x.shape[0], state.shape[-1]) or C.shape != B.shape or A.shape != state.shape[1:]

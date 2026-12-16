@@ -13,7 +13,7 @@ class Audit(unittest.TestCase):
     def test_review(self):
         text = """import torch as th
 from triton import jit
-from flash_attn import flash_attn_varlen_func
+from flash_attn import flash_attn_varlen_unknown
 x.cuda(1)
 th.cuda.synchronize()
 """
@@ -70,13 +70,13 @@ class Ops(unittest.TestCase):
         with self.assertRaises(Unsupported):
             flash_attn_func(q,q,q)
         with session("cpu"):
-            for options in [dict(dropout_p=.5),dict(window_size=(2,2)),dict(return_attn_probs=True)]:
+            for options in [dict(dropout_p=.5),dict(window_size=(-2,2)),dict(return_attn_probs=True)]:
                 with self.assertRaises(Unsupported):
                     flash_attn_func(q,q,q,**options)
             with self.assertRaises(Unsupported):
-                flash_attn_func(q,q[:,:2],q[:,:2],causal=True)
+                flash_attn_func(q,q[:,:2],q,causal=True)
             with self.assertRaises(Unsupported):
-                flash_attn_func(q,q[:,:,:1],q[:,:,:1])
+                flash_attn_func(q[:,:,:1],q,q)
 
     def test_nested_overrides_and_output_check(self):
         q = torch.randn(1,2,1,4)
@@ -95,8 +95,11 @@ class Ops(unittest.TestCase):
             y = selective_scan_fn(*args,delta_bias=torch.zeros(6),delta_softplus=True)
             expected = 1 + 2*torch.log(torch.tensor(2.))*torch.arange(1,4)
             torch.testing.assert_close(y,expected.expand_as(x))
+            y,state=selective_scan_fn(*args,delta_bias=torch.zeros(6),delta_softplus=True,return_last_state=True)
+            torch.testing.assert_close(y,expected.expand_as(x))
+            torch.testing.assert_close(state,torch.full((1,6,2),3*torch.log(torch.tensor(2.)).item()))
             with self.assertRaises(Unsupported):
-                selective_scan_fn(*args,delta_bias=torch.zeros(6),delta_softplus=True,return_last_state=True)
+                selective_scan_fn(*args,delta_bias=torch.zeros(5),delta_softplus=True,return_last_state=True)
 
     def test_benchmark(self):
         with self.assertRaises(ValueError):

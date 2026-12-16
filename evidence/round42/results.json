@@ -1,0 +1,676 @@
+{
+  "runtime": {
+    "__init__.py": "c5cace876e139f93b43a796dfb9f472ec064366241cfa7a51e33b4f72559f6ff",
+    "__main__.py": "e8ac6ca84ed9fb44354efcb8891d174569caf1b753a4440ec60ee446f5fc60c5",
+    "aliasfree.metal": "2ed3bb646e6a214ec8e058fad8c5cfdfa6cfb3cc21a9fa8b24c4f084a3783eff",
+    "aliasfree.py": "b15d5383b340f8d7ff86e5eb385d264e0c7f43d41ba27531c958d9f977329c73",
+    "attention.py": "013dfdb052558f45cb7aebe20396ba89f7da07f824d474dfc9c5981cd6c4c85d",
+    "audit.py": "3e6d0cb00008943cc559ba60c0a807aa0c62664f97f0e3fc5f9a1d52a42d9151",
+    "cache_pages.py": "5a968aba25150f1a6a72f538f7ef63df88be9da26388aac61a349afd9c2cf3c3",
+    "compat.py": "ca21d4f578df0d1cab8141c208c8c818d7adc85fe42704b4e64ae33517b52277",
+    "corr_sample.metal": "f7e978dac4d1344b40f82fb7fb7d8449a2ba585534a35366688b5a0bf49ce0a6",
+    "corr_sample.py": "6f6b84eefcd5bbfff078ae84bdb37975888b50318043675181a9c74bc17ab001",
+    "cubes.metal": "0bcac40d2c1c13e7523ac3ce927968c4c31b5821af35e8b9f4e2e78629f82db5",
+    "cubes.py": "117df81599e97ef3a24057985367d8bc979d72bf6530dae8c0a3c1f627a2fb1c",
+    "cuda_binding.py": "fad5c155dc47facaecebfc80e377d1942bce60503126dae9761bf9c87032169e",
+    "cuda_geometry.py": "50d93c9af4311e7a184e05bf9c3536ac0fe25c11595c27c84f097ed230258fde",
+    "cuda_launch.py": "5e7a49460e0b053d2ad8d094fceab66111b1d62efbfbb5850f39fcd45260b1a3",
+    "cuda_subset.py": "782a70fec4efcd30508a43acbacb6fa8dc6ecc6592071b3807cf5af20471aff4",
+    "cupy_ops.py": "acbad3d9063f16e6a01e840c35cc4a133ea0030a45555f0cb2de29aa2a1ca2cf",
+    "cupy_plan.py": "334200dec4c86b8dead150cd7d12691cecdf80eea6d2cb07dc5ba032d96fb5b7",
+    "deform.py": "228a32b08fe91499a7620c99b879971b901d97faa1d3f514bc3128e9d5c99ea6",
+    "diffusion.metal": "883ac66e2d84f381aa8e71d948104c21f9a394458aca3d7b33a373294ac99b8a",
+    "diffusion.py": "0f65560474c9b273b4479a0e32ad6713bd3d8e6ce35afa4e6a77e5b8376102d7",
+    "directions.metal": "bc7205145da4268c2c32ef158d458926818a12a73dee6b1e8f034869a1f71dc2",
+    "directions.py": "5f2485ee3b423e11146f5e15d912825e32ad8f5d4411fa60c01921f67a6df57a",
+    "eager.py": "365e3fffa924f7ca5c51f7d4528630cc31efbe31c38a9411d0ea3b35f5c436b0",
+    "events.py": "ceb90a2cdfd53b72616e342354dabfdc2e8c6eed27bf16c1ceeea0f5f0b6555c",
+    "extension_ops.py": "0960c0a3acfaf1b6387d0e877725634ce09bdd68b153d56f2519afd05a2a0b52",
+    "extensions.py": "c0e4707cedd23bfa06988c066646ff66cb919d45e745f9b24949cd2235f9a148",
+    "factories.py": "47d787aaf9b7ea840b5a9444ff526beaaaebe905d9ccd7ae4856a0e831a94230",
+    "fp8.metal": "e6f621e306baeda9318425ff3fff3e172d23ffcbe92e091a7ef0431b02cc5617",
+    "fp8.py": "6f0bbb93a9ecec119ee81f60d64826b5627a4880b7a5b653a2e033d05a6a1d41",
+    "gaussian.metal": "1ca075b58b700ec50a29ea5deaa3f13c2eb0f96a2f92b1c32a1ceb8af1d4c48c",
+    "gaussian.py": "f3de27433cb53d9eebb7e04e614e146b4d4f0f634a4f989276f09e60dd296c1c",
+    "geometry.cu": "4c441ddf3a79beebaa7c0f7cbd5bf6b111eb38cb9d9ca5b71daadfed8f226e86",
+    "grid_adjoint.metal": "17f110b14b0dc76f25d911518c2f1e24183d3e94e9f6a26e28dd128f3fb8caa1",
+    "grid_adjoint.py": "c17298271cf0a536306664bcbf149bf6b764e57e68917462ed0879ec50d3fe71",
+    "guided.metal": "25ed70e83a790bddd98015a06cc207c31195d671101feff918a07a2e7b044641",
+    "guided.py": "540746ca2b0c7fe14485c7f18f56ad95d5cba533957f43a44f189f74fe2d43c0",
+    "indexed.metal": "6c127ef6413b731bb32713adb830405c618c5fa814f32950d1bd2ec297a5c948",
+    "indexed.py": "4456abdc7f6fb7832f5496415ce4c173519d1137e805dc66818ae6b3aeea80e6",
+    "language.py": "1ca8dffa2103f8b436e8a7c06b881ee92ea218b55d0fa4cb1e4ec9cceb1e7afb",
+    "matching.metal": "28513e83f97aeee9de9afeb3768718dbe7e96fb549392564691e7c0bcb6e0d8d",
+    "matching.py": "87bfec9f72824477a653012bcc27fa4ddee01ea67735fe8f08b779de68c59160",
+    "matrix_plan.py": "69286d3d0e94106d1e2f209e9c9442517434b3a90b3d81722da4781bcda18dbc",
+    "metal_candidates.py": "2a394bca98cedf26ad1185dffccf5c68199399991b40e43634fa1d69ce455615",
+    "mlx_ops.py": "971f76944321a6274b29571a2c5312c3aa45454214705a2a2fca12e2840e4e55",
+    "mlx_rotary.py": "4e62b2b1ae779ba41a5cd35f3d748d075407198fcdd121995e3a6a2a20c12532",
+    "motion.metal": "b1a62fbcc93361951fa916c78cb949a610b4f802d22c9aeb36260c11ad4c58cd",
+    "motion.py": "2fccfc784182a02a9ff93259fc7caaaed95d435a0b69350c3a13f4597df36052",
+    "normalize.metal": "2c91afa9209604699ef7c3589699fa715ea903e39bf7e785704c8352c1facc21",
+    "normalize.py": "18390eac392dcef1efbc79b9a10e4f45e680689f9235535a6b494d40ddec2bc2",
+    "packed.metal": "04f78cd38bc1708de270a1291abf74c0e9876890680d90015eea01dd4caaf4dc",
+    "packed.py": "c258bde0b6aa443ac35f24c7b439778684e330955039fd061fdd01433970162d",
+    "paired.py": "5bc08a441d87e00b2fa740b1008d1bba653501bb3586f1e046acf852f281b072",
+    "placement.py": "ec235c20a02333ded6681c2832d280f95079ab8af8d1fc6e3efc9f4392b2c069",
+    "portable.py": "68081bc3b84e76a0684dd678d98490db98f3aaaba082c56daed77fcf871ff437",
+    "precision.py": "aaa41de7e49383155ba97d4a898188056098ea1717e57c2ea284ede225bcf3f2",
+    "quantized.py": "fca77d971f87f5d17dd27bea61d6ae247ca90c846da5f41681a10628bb8b1da6",
+    "raster.py": "171669db2f76589009db1a2b49a46c85df674014caab06487f059d37dd9e945b",
+    "recurrent.metal": "c61112cc4a1c58caf86167fd8422985b6ac18df4e372107fb4aaa419c5467c87",
+    "recurrent.py": "a00a831b71a45ba3228568d1df19fa7e6bf50aaa5b23b3fd27620be2e4b8da4e",
+    "regions.metal": "459e7fb9fa3c8f9ba9972008b428ebad98b3b2223666e427b224dad23177b176",
+    "regions.py": "b7c335b48fb1de37ef8abc3aff4fd4e1290321d6871696df7c5b9d3f12e8cb81",
+    "resident.py": "cd9080ce0be0b4a5430bad19067c41b6334d8367f035d4d5f330b5a5f17bf7c0",
+    "runtime.py": "6d5d8b3a23f22f2c31dc8c34155a9c5c6658efac24757d694d40662d72436399",
+    "sampling.py": "e7a5be8ed309350816a2186b90962348242c557bb87079ff2ac1a004da5e34ae",
+    "scan.metal": "d2a6e10f2b82b9df6c067dac086d7e7cea0276fe11cf0f26780393a36657e0e2",
+    "scan.py": "245a9735012a7ed50f89b2e94b845effb645e55112ef8dcba987ba24891531f4",
+    "sdpa_layout.py": "bd784de8e9db5e5969042c37f99e610ff73eb0d130b445413829bd8ee3abdcaa",
+    "softmax_plan.py": "b687a0c4fc0bba4aa9d930c96223f9ab405cf7c7aed2bc740fa05d2eaf14ba98",
+    "sparse.metal": "f7dd5630f0c7d1e7850ab00766dd9a48a17a28e7f685e922be8d7368922df8fe",
+    "sparse.py": "1a845eb8a6ef6e2e41461070adc657ab09a5cc57f896e67ebd680a0a121089d7",
+    "spatial.metal": "44e2ba796a157697c9f874b9e2267604d776a1ac5cf6ba61353ac2d2b49c04d5",
+    "spatial.py": "076435050f6070d5d9d096223eb151b510dadbd3a27e80484e2feaca733e2fb4",
+    "splat.metal": "fbc6b6fd990b95fa0c9977fa4bb1412dbf746f08e514d75dc93ed59713c51e30",
+    "splat.py": "aa2b1a975e8731c36cf7df491e14130bd4ec048a13a9e803b91a2f0f827b644c",
+    "ssd.py": "3521acc123e01cadcb90732b8b315abc01988fc930b4f4718050d3f1dea978be",
+    "ssm.py": "66274ec30bd9e8acc1664a70bba3c9dfc7d6caf7b24e68580fdb7168f7626b8b",
+    "ssm_v2.py": "5fdada00ce4ca76b6d6f1efecc3d4e82b6340fd306d60066ed9d409e5682d0d6",
+    "state_scan.metal": "9a8d15307f9903d1568fddd7fd0017e6538fba2f0a4ad02165257370cbf132c9",
+    "state_scan.py": "78ac5d724960e61296f4bc171fab9b8a2d91d674d305e1f20025b166ef10c9e3",
+    "steps.py": "caff2945692d5b7c7c19e767460aba84e90105d0fd8c69d113440ac2a01172f8",
+    "trace.py": "ac38179b3dc0fc9670f105d42991e4a12260d81496e83d457ac5500d2a61812c",
+    "training.py": "90a7a38c0698c119d50c2b68cb6ae2609582cafa44e888e0254a8eccb679cb26",
+    "triplane.metal": "5143ee84d20ffd9731fd0e5316dad0135be87106fe31df942732abccb3c8aec8",
+    "triplane.py": "91bfbaf7da215fa6282161c4aad8cb36abac89ae9ed358b16640cf2e026a62ee",
+    "tuning.py": "963f41a802200f9c2268bcc3e9cfc71ab33163132ecccd57e2bd4157be8db747",
+    "vector.py": "ef47ded6e04b75fdc342146bbfa8f76dd474dfa9b2e35f339682604aa6517fc2",
+    "vector_plan.py": "2b37286f507165d2ab4afbb992b40b3cad21b7b51aa035730ab85385abda3dd0",
+    "warp.py": "e671697d7c8117fcf56e6a24fcf9178db27d112146958191e652eb440c8193c9",
+    "xops.py": "dcaeffb372c73f9405f1dc8a8c7eb09d5e1f2fcba62cfcbf65869e4ddefcc0aa"
+  },
+  "host": "M5 10-core GPU, 32 GB, macOS 26.6.2",
+  "tests": 232,
+  "before": {
+    "missing": "diff_gaussian_rasterization"
+  },
+  "capabilities": {
+    "mps_devices": 1,
+    "cuda_devices": 0,
+    "cuda_build": null,
+    "nccl": false,
+    "mps": {
+      "Stream": false,
+      "Graph": false,
+      "MemPool": false,
+      "max_memory_allocated": false
+    },
+    "gloo": true,
+    "pinned": false,
+    "False": {
+      "upload": true,
+      "add": true,
+      "square_max_abs": 256.0,
+      "square_max_rel": 1.1920903375539638e-07,
+      "square_mismatches": 26348,
+      "multiply": true
+    },
+    "True": {
+      "upload": true,
+      "add": true,
+      "square_max_abs": 256.0,
+      "square_max_rel": 1.1920903375539638e-07,
+      "square_mismatches": 26348,
+      "multiply": true
+    }
+  },
+  "cpu": {
+    "device": "cpu",
+    "placement": "source",
+    "fallback": "0",
+    "lock": {
+      "model.pth": "9f7aaf451fcbf655dc7ac2e1bd84751153957ac0b75eb7670b489bc88fd22832",
+      "source.tgz": "d668ebba7fb46b5606853165196dbba01c711d91129b51fa413e1f9200449eed",
+      "config.yaml": "045f7ef524e160a9af9d490ea22c4e9488e5727e96c7e497bd9f3caf49dbb68e"
+    },
+    "views": [
+      {
+        "angle": 0,
+        "ms": [
+          906.6004166379571
+        ],
+        "visible": 16384
+      },
+      {
+        "angle": 35,
+        "ms": [
+          907.539707608521
+        ],
+        "visible": 15975
+      },
+      {
+        "angle": -60,
+        "ms": [
+          901.0506672784686
+        ],
+        "visible": 15682
+      }
+    ],
+    "torch": "2.9.1",
+    "setup_ms": 107.36500006169081,
+    "prediction_ms": [
+      497.82316759228706
+    ],
+    "points": 16384,
+    "calls": {
+      "gaussian_rasterize/torch": 3,
+      "rasterizer/legacy_pair": 3
+    }
+  },
+  "mpsify": {
+    "missing": "diff_gaussian_rasterization"
+  },
+  "TorchDevice": {
+    "missing": "diff_gaussian_rasterization"
+  },
+  "competitors": {
+    "mpsify": "3514a37cbecaf533e663fd4926306c1afc80ebc5",
+    "TorchDevice": "8314b79d78822817e3db2931bdd035d1526296cc"
+  },
+  "source": {
+    "trials": [
+      {
+        "device": "mps",
+        "placement": "source",
+        "fallback": "0",
+        "lock": {
+          "model.pth": "9f7aaf451fcbf655dc7ac2e1bd84751153957ac0b75eb7670b489bc88fd22832",
+          "source.tgz": "d668ebba7fb46b5606853165196dbba01c711d91129b51fa413e1f9200449eed",
+          "config.yaml": "045f7ef524e160a9af9d490ea22c4e9488e5727e96c7e497bd9f3caf49dbb68e"
+        },
+        "views": [
+          {
+            "angle": 0,
+            "ms": [
+              567.8927917033434,
+              13.400374911725521,
+              6.473583169281483,
+              6.315874867141247,
+              6.1928750947117805,
+              6.137583404779434
+            ],
+            "visible": 16384,
+            "psnr": 130.49939425052034,
+            "mae": 1.0452708920638543e-07,
+            "max_abs": 4.6193599700927734e-06,
+            "radii_differ": 0,
+            "visibility_differ": 0
+          },
+          {
+            "angle": 35,
+            "ms": [
+              17.527291551232338,
+              9.532625786960125,
+              6.478250026702881,
+              6.570042110979557,
+              6.058958359062672,
+              6.10958319157362
+            ],
+            "visible": 15975,
+            "psnr": 102.95391503411543,
+            "mae": 6.163203352116398e-07,
+            "max_abs": 0.0005474090576171875,
+            "radii_differ": 0,
+            "visibility_differ": 0
+          },
+          {
+            "angle": -60,
+            "ms": [
+              6.816582754254341,
+              6.130250170826912,
+              6.134500727057457,
+              6.1797089874744415,
+              6.1902496963739395,
+              6.0822926461696625
+            ],
+            "visible": 15682,
+            "psnr": 88.74316778318897,
+            "mae": 8.152455848176032e-07,
+            "max_abs": 0.005124777555465698,
+            "radii_differ": 0,
+            "visibility_differ": 0
+          }
+        ],
+        "torch": "2.9.1",
+        "setup_ms": 291.0390831530094,
+        "prediction_ms": [
+          692.6996251568198,
+          154.85624969005585,
+          154.3323341757059,
+          154.51158303767443,
+          154.5920418575406,
+          154.23925034701824
+        ],
+        "points": 16384,
+        "calls": {
+          "gaussian_rasterize/metal": 18,
+          "rasterizer/legacy_pair": 18
+        },
+        "live_bytes": 230124288
+      },
+      {
+        "device": "mps",
+        "placement": "source",
+        "fallback": "0",
+        "lock": {
+          "model.pth": "9f7aaf451fcbf655dc7ac2e1bd84751153957ac0b75eb7670b489bc88fd22832",
+          "source.tgz": "d668ebba7fb46b5606853165196dbba01c711d91129b51fa413e1f9200449eed",
+          "config.yaml": "045f7ef524e160a9af9d490ea22c4e9488e5727e96c7e497bd9f3caf49dbb68e"
+        },
+        "views": [
+          {
+            "angle": 0,
+            "ms": [
+              94.8073323816061,
+              10.352209210395813,
+              7.047208026051521,
+              6.9320835173130035,
+              6.216124631464481,
+              6.212499924004078
+            ],
+            "visible": 16384,
+            "psnr": 130.49939425052034,
+            "mae": 1.0452708920638543e-07,
+            "max_abs": 4.6193599700927734e-06,
+            "radii_differ": 0,
+            "visibility_differ": 0
+          },
+          {
+            "angle": 35,
+            "ms": [
+              6.36083260178566,
+              6.20545819401741,
+              6.174542009830475,
+              6.103583611547947,
+              6.165624596178532,
+              6.135165691375732
+            ],
+            "visible": 15975,
+            "psnr": 102.95391503411543,
+            "mae": 6.163203352116398e-07,
+            "max_abs": 0.0005474090576171875,
+            "radii_differ": 0,
+            "visibility_differ": 0
+          },
+          {
+            "angle": -60,
+            "ms": [
+              6.513125263154507,
+              6.2207914888858795,
+              6.237374618649483,
+              6.171875633299351,
+              6.074749864637852,
+              5.975875072181225
+            ],
+            "visible": 15682,
+            "psnr": 88.74316778318897,
+            "mae": 8.152455848176032e-07,
+            "max_abs": 0.005124777555465698,
+            "radii_differ": 0,
+            "visibility_differ": 0
+          }
+        ],
+        "torch": "2.9.1",
+        "setup_ms": 227.076624520123,
+        "prediction_ms": [
+          243.19983460009098,
+          154.48837541043758,
+          154.32250034064054,
+          154.3572498485446,
+          154.27079051733017,
+          154.20920867472887
+        ],
+        "points": 16384,
+        "calls": {
+          "gaussian_rasterize/metal": 18,
+          "rasterizer/legacy_pair": 18
+        },
+        "live_bytes": 230124288
+      },
+      {
+        "device": "mps",
+        "placement": "source",
+        "fallback": "0",
+        "lock": {
+          "model.pth": "9f7aaf451fcbf655dc7ac2e1bd84751153957ac0b75eb7670b489bc88fd22832",
+          "source.tgz": "d668ebba7fb46b5606853165196dbba01c711d91129b51fa413e1f9200449eed",
+          "config.yaml": "045f7ef524e160a9af9d490ea22c4e9488e5727e96c7e497bd9f3caf49dbb68e"
+        },
+        "views": [
+          {
+            "angle": 0,
+            "ms": [
+              95.25662567466497,
+              10.242708027362823,
+              7.5259581208229065,
+              6.448165513575077,
+              6.162249483168125,
+              6.221291609108448
+            ],
+            "visible": 16384,
+            "psnr": 130.49939425052034,
+            "mae": 1.0452708920638543e-07,
+            "max_abs": 4.6193599700927734e-06,
+            "radii_differ": 0,
+            "visibility_differ": 0
+          },
+          {
+            "angle": 35,
+            "ms": [
+              6.788667291402817,
+              6.535542197525501,
+              6.130792200565338,
+              6.133833900094032,
+              6.153374910354614,
+              6.136957556009293
+            ],
+            "visible": 15975,
+            "psnr": 102.95391503411543,
+            "mae": 6.163203352116398e-07,
+            "max_abs": 0.0005474090576171875,
+            "radii_differ": 0,
+            "visibility_differ": 0
+          },
+          {
+            "angle": -60,
+            "ms": [
+              6.210125051438808,
+              6.175000220537186,
+              6.166249513626099,
+              6.297624669969082,
+              6.1362506821751595,
+              6.081915460526943
+            ],
+            "visible": 15682,
+            "psnr": 88.74316778318897,
+            "mae": 8.152455848176032e-07,
+            "max_abs": 0.005124777555465698,
+            "radii_differ": 0,
+            "visibility_differ": 0
+          }
+        ],
+        "torch": "2.9.1",
+        "setup_ms": 228.27587462961674,
+        "prediction_ms": [
+          245.88633328676224,
+          154.8415832221508,
+          154.87983264029026,
+          154.405833221972,
+          154.34004180133343,
+          154.36345804482698
+        ],
+        "points": 16384,
+        "calls": {
+          "gaussian_rasterize/metal": 18,
+          "rasterizer/legacy_pair": 18
+        },
+        "live_bytes": 230124288
+      }
+    ],
+    "predict_ms": 154.405833221972,
+    "render_ms": [
+      6.448165513575077,
+      6.165624596178532,
+      6.166249513626099
+    ]
+  },
+  "dynamic": {
+    "trials": [
+      {
+        "device": "mps",
+        "placement": "dynamic",
+        "fallback": "0",
+        "lock": {
+          "model.pth": "9f7aaf451fcbf655dc7ac2e1bd84751153957ac0b75eb7670b489bc88fd22832",
+          "source.tgz": "d668ebba7fb46b5606853165196dbba01c711d91129b51fa413e1f9200449eed",
+          "config.yaml": "045f7ef524e160a9af9d490ea22c4e9488e5727e96c7e497bd9f3caf49dbb68e"
+        },
+        "views": [
+          {
+            "angle": 0,
+            "ms": [
+              97.48666733503342,
+              11.410582810640335,
+              8.693416602909565,
+              6.801959127187729,
+              6.499500013887882,
+              6.479292176663876
+            ],
+            "visible": 16384,
+            "psnr": 130.49939425052034,
+            "mae": 1.0452708920638543e-07,
+            "max_abs": 4.6193599700927734e-06,
+            "radii_differ": 0,
+            "visibility_differ": 0
+          },
+          {
+            "angle": 35,
+            "ms": [
+              6.825833581387997,
+              6.564999930560589,
+              6.456958130002022,
+              6.524791941046715,
+              6.469042040407658,
+              6.434375420212746
+            ],
+            "visible": 15975,
+            "psnr": 102.95391503411543,
+            "mae": 6.163203352116398e-07,
+            "max_abs": 0.0005474090576171875,
+            "radii_differ": 0,
+            "visibility_differ": 0
+          },
+          {
+            "angle": -60,
+            "ms": [
+              6.593000143766403,
+              6.45783357322216,
+              6.345333531498909,
+              6.430375389754772,
+              6.439416669309139,
+              6.402540951967239
+            ],
+            "visible": 15682,
+            "psnr": 88.74316778318897,
+            "mae": 8.152455848176032e-07,
+            "max_abs": 0.005124777555465698,
+            "radii_differ": 0,
+            "visibility_differ": 0
+          }
+        ],
+        "torch": "2.9.1",
+        "setup_ms": 228.5547498613596,
+        "prediction_ms": [
+          244.11179218441248,
+          154.54258304089308,
+          154.33170925825834,
+          154.33591604232788,
+          154.36466690152884,
+          154.30700033903122
+        ],
+        "points": 16384,
+        "calls": {
+          "gaussian_rasterize/metal": 18,
+          "rasterizer/legacy_pair": 18
+        },
+        "live_bytes": 230124288
+      },
+      {
+        "device": "mps",
+        "placement": "dynamic",
+        "fallback": "0",
+        "lock": {
+          "model.pth": "9f7aaf451fcbf655dc7ac2e1bd84751153957ac0b75eb7670b489bc88fd22832",
+          "source.tgz": "d668ebba7fb46b5606853165196dbba01c711d91129b51fa413e1f9200449eed",
+          "config.yaml": "045f7ef524e160a9af9d490ea22c4e9488e5727e96c7e497bd9f3caf49dbb68e"
+        },
+        "views": [
+          {
+            "angle": 0,
+            "ms": [
+              97.47979138046503,
+              10.576916858553886,
+              7.8689586371183395,
+              7.303916849195957,
+              6.380332633852959,
+              6.5589165315032005
+            ],
+            "visible": 16384,
+            "psnr": 130.49939425052034,
+            "mae": 1.0452708920638543e-07,
+            "max_abs": 4.6193599700927734e-06,
+            "radii_differ": 0,
+            "visibility_differ": 0
+          },
+          {
+            "angle": 35,
+            "ms": [
+              7.296166382730007,
+              6.817207671701908,
+              6.492915563285351,
+              6.597417406737804,
+              6.463625468313694,
+              6.512541323900223
+            ],
+            "visible": 15975,
+            "psnr": 102.95391503411543,
+            "mae": 6.163203352116398e-07,
+            "max_abs": 0.0005474090576171875,
+            "radii_differ": 0,
+            "visibility_differ": 0
+          },
+          {
+            "angle": -60,
+            "ms": [
+              6.575834006071091,
+              6.426249630749226,
+              6.452041678130627,
+              6.480750627815723,
+              6.3924165442585945,
+              6.286625750362873
+            ],
+            "visible": 15682,
+            "psnr": 88.74316778318897,
+            "mae": 8.152455848176032e-07,
+            "max_abs": 0.005124777555465698,
+            "radii_differ": 0,
+            "visibility_differ": 0
+          }
+        ],
+        "torch": "2.9.1",
+        "setup_ms": 290.9153327345848,
+        "prediction_ms": [
+          249.35724958777428,
+          154.5584173873067,
+          154.71616759896278,
+          154.4949160888791,
+          154.35124933719635,
+          154.3410001322627
+        ],
+        "points": 16384,
+        "calls": {
+          "gaussian_rasterize/metal": 18,
+          "rasterizer/legacy_pair": 18
+        },
+        "live_bytes": 230124288
+      },
+      {
+        "device": "mps",
+        "placement": "dynamic",
+        "fallback": "0",
+        "lock": {
+          "model.pth": "9f7aaf451fcbf655dc7ac2e1bd84751153957ac0b75eb7670b489bc88fd22832",
+          "source.tgz": "d668ebba7fb46b5606853165196dbba01c711d91129b51fa413e1f9200449eed",
+          "config.yaml": "045f7ef524e160a9af9d490ea22c4e9488e5727e96c7e497bd9f3caf49dbb68e"
+        },
+        "views": [
+          {
+            "angle": 0,
+            "ms": [
+              94.18474975973368,
+              10.563291609287262,
+              7.931750267744064,
+              6.495707668364048,
+              6.474167108535767,
+              6.44970778375864
+            ],
+            "visible": 16384,
+            "psnr": 130.49939425052034,
+            "mae": 1.0452708920638543e-07,
+            "max_abs": 4.6193599700927734e-06,
+            "radii_differ": 0,
+            "visibility_differ": 0
+          },
+          {
+            "angle": 35,
+            "ms": [
+              6.7886244505643845,
+              6.4634159207344055,
+              6.443957798182964,
+              6.484292447566986,
+              6.404999643564224,
+              6.470999680459499
+            ],
+            "visible": 15975,
+            "psnr": 102.95391503411543,
+            "mae": 6.163203352116398e-07,
+            "max_abs": 0.0005474090576171875,
+            "radii_differ": 0,
+            "visibility_differ": 0
+          },
+          {
+            "angle": -60,
+            "ms": [
+              6.518540903925896,
+              6.446625106036663,
+              6.469083949923515,
+              6.460291333496571,
+              6.542542017996311,
+              6.327000446617603
+            ],
+            "visible": 15682,
+            "psnr": 88.74316778318897,
+            "mae": 8.152455848176032e-07,
+            "max_abs": 0.005124777555465698,
+            "radii_differ": 0,
+            "visibility_differ": 0
+          }
+        ],
+        "torch": "2.9.1",
+        "setup_ms": 226.02387517690659,
+        "prediction_ms": [
+          245.6718347966671,
+          154.42179143428802,
+          154.22395803034306,
+          154.07670848071575,
+          154.35462538152933,
+          154.21683341264725
+        ],
+        "points": 16384,
+        "calls": {
+          "gaussian_rasterize/metal": 18,
+          "rasterizer/legacy_pair": 18
+        },
+        "live_bytes": 230124288
+      }
+    ],
+    "predict_ms": 154.33591604232788,
+    "render_ms": [
+      6.801959127187729,
+      6.469042040407658,
+      6.430375389754772
+    ]
+  }
+}

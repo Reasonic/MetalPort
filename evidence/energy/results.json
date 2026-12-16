@@ -1,0 +1,450 @@
+{
+  "sensor": "SMC PSTR, whole system W, no idle subtraction",
+  "samples_sha256": "f7d63b96d13cdc23780dac03b8bbf0f0f787cb839fa6d7e3fd3abcaf5805ecd7",
+  "samples_format": "[seconds from first sample, watts]",
+  "macOS": "26.6.2",
+  "torch": "2.9.1",
+  "device": "mps",
+  "implicit_fallback": false,
+  "competitor_commits": {
+    "mpsify": "3514a37cbecaf533e663fd4926306c1afc80ebc5",
+    "TorchDevice": "8314b79d78822817e3db2931bdd035d1526296cc"
+  },
+  "source_sha256": {
+    "validation/energy/meter.py": "e651fa181fb69cb23dbafbaf5d501cd1dc07f5d06ce06adac7400a0c5ddee7c6",
+    "validation/energy/reds.py": "d25316a483607d662d1ad48e70901f1f1ae0f7690eb1b30c96f622b5b49ab099",
+    "validation/energy/resident.py": "98147907329aa33acf7e395068346ae015bd1beb2af0707da1556fcb5439ae20",
+    "validation/energy/score.py": "046bb3682e24a5a9a4a5e128cbe79dea612e862bfd274bf3124e415bd064c1dc",
+    "benchmark_hed.py": "fc54bf3b6724d2781b24c9584d83e69020824ec9a3e172ccb15b034aac5fe2c8",
+    "validation/round19/bench.py": "e3899cfed02136f4d217a603983dacd66cbe4c008afa21866eec8aab1b2ae178",
+    "validation/round19/run.py": "6f65f3d390926a419db78e0c83ef63de17c28ca2d0a75d16e9208db26ae5dd4c",
+    "validation/round19/lock.json": "f25b719470889f2044ac7dc0aab2f7cb95de2ff76ba317fc1c0bba98a3c71023",
+    "real.lock.json": "e2762ab8019c29d8071746d59499491c9e80ac8a96f91d4281928c107fff0087",
+    "basicvsr.py": "e201190a17f191db93979095ab6840676e571ab07a2c37aa7321374e5b45b3f2"
+  },
+  "summary": {
+    "reds": {
+      "items": 400,
+      "joules": 1409.6028122974094,
+      "seconds": 37.80230787675828,
+      "watts": 37.288803024750386,
+      "items_per_s": 10.581364537426275,
+      "joules_per_item": 3.5240070307435234,
+      "items_per_wh": 1021.5643636898315,
+      "range_items_per_wh": [
+        996.838988586204,
+        1059.5967984296217
+      ]
+    },
+    "hed-native": {
+      "items": 2045,
+      "joules": 1469.255341331917,
+      "seconds": 42.03147145919502,
+      "watts": 34.956076728322465,
+      "items_per_s": 48.65401873891868,
+      "joules_per_item": 0.7184622695999594,
+      "items_per_wh": 5010.701539002854,
+      "range_items_per_wh": [
+        4848.22890017172,
+        5300.77822681192
+      ]
+    },
+    "hed-source": {
+      "items": 2046,
+      "joules": 1480.782700246455,
+      "seconds": 42.03918350022286,
+      "watts": 35.223869184771516,
+      "items_per_s": 48.66888054543575,
+      "joules_per_item": 0.723745210286635,
+      "items_per_wh": 4974.126182575,
+      "range_items_per_wh": [
+        4871.41464378283,
+        5114.849671005666
+      ]
+    },
+    "hed-mpsify": {
+      "items": 2047,
+      "joules": 1482.5187999077252,
+      "seconds": 42.04381237644702,
+      "watts": 35.261283792100485,
+      "items_per_s": 48.687306985194596,
+      "joules_per_item": 0.7242397654654251,
+      "items_per_wh": 4970.729545189358,
+      "range_items_per_wh": [
+        4846.779078239411,
+        5098.414325546354
+      ]
+    },
+    "hed-TorchDevice": {
+      "items": 2043,
+      "joules": 1478.9101823444312,
+      "seconds": 42.02355983387679,
+      "watts": 35.19240607389538,
+      "items_per_s": 48.615586306257185,
+      "joules_per_item": 0.7238914255234612,
+      "items_per_wh": 4973.121483510823,
+      "range_items_per_wh": [
+        4863.618702901678,
+        5071.408921519307
+      ]
+    },
+    "splat-source": {
+      "items": 188,
+      "joules": 1397.8570676034342,
+      "seconds": 42.46788095869124,
+      "watts": 32.91563026097624,
+      "items_per_s": 4.426874987778851,
+      "joules_per_item": 7.43540993406082,
+      "items_per_wh": 484.1696734848181,
+      "range_items_per_wh": [
+        478.3610103735361,
+        495.250821002002
+      ]
+    },
+    "splat-calibrated": {
+      "items": 246,
+      "joules": 1445.013686622098,
+      "seconds": 42.38108104187995,
+      "watts": 34.0957250522744,
+      "items_per_s": 5.804476760677926,
+      "joules_per_item": 5.874039376512593,
+      "items_per_wh": 612.8661674272455,
+      "range_items_per_wh": [
+        604.5136796766467,
+        624.7791065708561
+      ]
+    }
+  },
+  "trials": {
+    "reds-000": {
+      "items": 100,
+      "seconds": 9.428909542039037,
+      "joules": 339.75187593388256,
+      "watts": 36.03299770976591,
+      "items_per_s": 10.605680280858293,
+      "joules_per_item": 3.3975187593388254,
+      "items_per_wh": 1059.5967984296217,
+      "max_gap_s": 0.34913312550634146,
+      "power_changes": 9,
+      "psnr_db": 29.059894231620362
+    },
+    "reds-011": {
+      "items": 100,
+      "seconds": 9.565038125030696,
+      "joules": 353.3569581282007,
+      "watts": 36.942556162270044,
+      "items_per_s": 10.45474139181009,
+      "joules_per_item": 3.533569581282007,
+      "items_per_wh": 1018.7998048969766,
+      "max_gap_s": 0.44707329105585814,
+      "power_changes": 10,
+      "psnr_db": 33.85971139551239
+    },
+    "reds-015": {
+      "items": 100,
+      "seconds": 9.40479133464396,
+      "joules": 355.3524056022367,
+      "watts": 37.7841881821708,
+      "items_per_s": 10.632878119436313,
+      "joules_per_item": 3.5535240560223667,
+      "items_per_wh": 1013.0788319552439,
+      "max_gap_s": 0.41311754286289215,
+      "power_changes": 9,
+      "psnr_db": 35.149188722418614
+    },
+    "reds-020": {
+      "items": 100,
+      "seconds": 9.403568875044584,
+      "joules": 361.1415726330894,
+      "watts": 38.404735205534095,
+      "items_per_s": 10.63426038866822,
+      "joules_per_item": 3.611415726330894,
+      "items_per_wh": 996.838988586204,
+      "max_gap_s": 0.38943149987608194,
+      "power_changes": 9,
+      "psnr_db": 31.47254335249655
+    },
+    "hed-0-native": {
+      "items": 682,
+      "seconds": 14.010983041487634,
+      "joules": 463.177272269443,
+      "watts": 33.05815665452869,
+      "items_per_s": 48.67609917023979,
+      "joules_per_item": 0.6791455605123797,
+      "items_per_wh": 5300.77822681192,
+      "max_gap_s": 0.12494799960404634,
+      "power_changes": 14,
+      "sha256": "64abd22bd716197ce5bc30f9137f88fe3b3d4a8e14f4d84db6d0983ce2d2e48f"
+    },
+    "hed-0-source": {
+      "items": 682,
+      "seconds": 14.017705082893372,
+      "joules": 480.014107534321,
+      "watts": 34.243416072443296,
+      "items_per_s": 48.65275706451298,
+      "joules_per_item": 0.7038330022497375,
+      "items_per_wh": 5114.849671005666,
+      "max_gap_s": 0.1451639160513878,
+      "power_changes": 14,
+      "sha256": "64abd22bd716197ce5bc30f9137f88fe3b3d4a8e14f4d84db6d0983ce2d2e48f"
+    },
+    "hed-0-mpsify": {
+      "items": 683,
+      "seconds": 14.02014399971813,
+      "joules": 482.26759203931726,
+      "watts": 34.398191063445076,
+      "items_per_s": 48.71561946965249,
+      "joules_per_item": 0.7061018917120311,
+      "items_per_wh": 5098.414325546354,
+      "max_gap_s": 0.12454208359122276,
+      "power_changes": 14,
+      "sha256": "64abd22bd716197ce5bc30f9137f88fe3b3d4a8e14f4d84db6d0983ce2d2e48f"
+    },
+    "hed-0-TorchDevice": {
+      "items": 682,
+      "seconds": 14.016090417280793,
+      "joules": 484.12581947039365,
+      "watts": 34.54071749376721,
+      "items_per_s": 48.658361903769176,
+      "joules_per_item": 0.7098619053818088,
+      "items_per_wh": 5071.408921519307,
+      "max_gap_s": 0.12403508368879557,
+      "power_changes": 14,
+      "sha256": "64abd22bd716197ce5bc30f9137f88fe3b3d4a8e14f4d84db6d0983ce2d2e48f"
+    },
+    "splat-0-source": {
+      "items": 63,
+      "seconds": 14.226778209209442,
+      "joules": 457.94977086788754,
+      "watts": 32.18928165840402,
+      "items_per_s": 4.428268935774799,
+      "joules_per_item": 7.269043982029961,
+      "items_per_wh": 495.250821002002,
+      "max_gap_s": 0.23700099997222424,
+      "power_changes": 15,
+      "sha256": "4df6b0b15337fd0303e0fe1db6fca94d34927baf390b5329994fe511a7008bd4",
+      "max_abs_vs_source": 0.0,
+      "routes": {
+        "hub_load": 1,
+        "tensor.cuda": 286,
+        "cost_volume/shifted": 1020,
+        "splat/metal": 510
+      }
+    },
+    "splat-0-calibrated": {
+      "items": 82,
+      "seconds": 14.11718820873648,
+      "joules": 472.4869908346101,
+      "watts": 33.46891632019254,
+      "items_per_s": 5.808522121229068,
+      "joules_per_item": 5.762036473592806,
+      "items_per_wh": 624.7791065708561,
+      "max_gap_s": 0.17568112537264824,
+      "power_changes": 15,
+      "sha256": "e2f9cda0d3b4bf72419522eebe8ee93baa18f781c178a130bbb9ebfc257b9eeb",
+      "max_abs_vs_source": 2.8014183044433594e-06,
+      "routes": {
+        "hub_load": 1,
+        "tensor.cuda": 286,
+        "cost_volume/metal": 1296,
+        "splat/metal": 648
+      },
+      "selected": [
+        "metal",
+        "metal",
+        "metal",
+        "metal",
+        "metal",
+        "metal"
+      ]
+    },
+    "hed-1-TorchDevice": {
+      "items": 680,
+      "seconds": 14.000110208056867,
+      "joules": 490.7152427891605,
+      "watts": 35.05081285051319,
+      "items_per_s": 48.571046219955434,
+      "joules_per_item": 0.7216400629252361,
+      "items_per_wh": 4988.636558517913,
+      "max_gap_s": 0.12477483320981264,
+      "power_changes": 14,
+      "sha256": "64abd22bd716197ce5bc30f9137f88fe3b3d4a8e14f4d84db6d0983ce2d2e48f"
+    },
+    "hed-1-mpsify": {
+      "items": 682,
+      "seconds": 14.007607584819198,
+      "joules": 493.6879912730584,
+      "watts": 35.24427624658009,
+      "items_per_s": 48.68782880090961,
+      "joules_per_item": 0.723882685151112,
+      "items_per_wh": 4973.181530441625,
+      "max_gap_s": 0.12450387515127659,
+      "power_changes": 14,
+      "sha256": "64abd22bd716197ce5bc30f9137f88fe3b3d4a8e14f4d84db6d0983ce2d2e48f"
+    },
+    "hed-1-source": {
+      "items": 683,
+      "seconds": 14.019337709061801,
+      "joules": 497.5061567934696,
+      "watts": 35.487136918878285,
+      "items_per_s": 48.71842123886661,
+      "joules_per_item": 0.7284131138996627,
+      "items_per_wh": 4942.250395145813,
+      "max_gap_s": 0.12368812505155802,
+      "power_changes": 14,
+      "sha256": "64abd22bd716197ce5bc30f9137f88fe3b3d4a8e14f4d84db6d0983ce2d2e48f"
+    },
+    "hed-1-native": {
+      "items": 681,
+      "seconds": 14.000234792008996,
+      "joules": 499.6663359215244,
+      "watts": 35.68985401635708,
+      "items_per_s": 48.642041374098866,
+      "joules_per_item": 0.7337244286659683,
+      "items_per_wh": 4906.474228403969,
+      "max_gap_s": 0.12622691690921783,
+      "power_changes": 14,
+      "sha256": "64abd22bd716197ce5bc30f9137f88fe3b3d4a8e14f4d84db6d0983ce2d2e48f"
+    },
+    "splat-1-calibrated": {
+      "items": 82,
+      "seconds": 14.158225582912564,
+      "joules": 488.32641828370527,
+      "watts": 34.49065106527629,
+      "items_per_s": 5.791686219420396,
+      "joules_per_item": 5.955200222972016,
+      "items_per_wh": 604.5136796766467,
+      "max_gap_s": 0.20850416645407677,
+      "power_changes": 14,
+      "sha256": "718ae1b92d03fd32d523c5452709462b50058dc1433b81d044c180d707d1d889",
+      "max_abs_vs_source": 2.86102294921875e-06,
+      "routes": {
+        "hub_load": 1,
+        "tensor.cuda": 286,
+        "cost_volume/metal": 1296,
+        "splat/metal": 648
+      },
+      "selected": [
+        "metal",
+        "metal",
+        "metal",
+        "metal",
+        "metal",
+        "metal"
+      ]
+    },
+    "splat-1-source": {
+      "items": 63,
+      "seconds": 14.20896004140377,
+      "joules": 474.11890827578,
+      "watts": 33.3676009288671,
+      "items_per_s": 4.4338220261316135,
+      "joules_per_item": 7.525696956758412,
+      "items_per_wh": 478.3610103735361,
+      "max_gap_s": 0.23040237557142973,
+      "power_changes": 14,
+      "sha256": "a1a5b99f62cdec0df64415b0ea6236dbeb35eacc8d5b6723424348b00530f4dd",
+      "max_abs_vs_source": 2.384185791015625e-07,
+      "routes": {
+        "hub_load": 1,
+        "tensor.cuda": 286,
+        "cost_volume/shifted": 1020,
+        "splat/metal": 510
+      }
+    },
+    "hed-2-mpsify": {
+      "items": 682,
+      "seconds": 14.016060791909695,
+      "joules": 506.5632165953497,
+      "watts": 36.141625248068735,
+      "items_per_s": 48.65846475164133,
+      "joules_per_item": 0.742761314655938,
+      "items_per_wh": 4846.779078239411,
+      "max_gap_s": 0.12484099995344877,
+      "power_changes": 14,
+      "sha256": "64abd22bd716197ce5bc30f9137f88fe3b3d4a8e14f4d84db6d0983ce2d2e48f"
+    },
+    "hed-2-TorchDevice": {
+      "items": 681,
+      "seconds": 14.007359208539128,
+      "joules": 504.06912008487706,
+      "watts": 35.986020818084526,
+      "items_per_s": 48.61730108162362,
+      "joules_per_item": 0.740189603648865,
+      "items_per_wh": 4863.618702901678,
+      "max_gap_s": 0.1262332908809185,
+      "power_changes": 14,
+      "sha256": "64abd22bd716197ce5bc30f9137f88fe3b3d4a8e14f4d84db6d0983ce2d2e48f"
+    },
+    "hed-2-native": {
+      "items": 682,
+      "seconds": 14.020253625698388,
+      "joules": 506.4117331409495,
+      "watts": 36.120012280856564,
+      "items_per_s": 48.64391317072395,
+      "joules_per_item": 0.7425391981538849,
+      "items_per_wh": 4848.22890017172,
+      "max_gap_s": 0.12475620862096548,
+      "power_changes": 14,
+      "sha256": "64abd22bd716197ce5bc30f9137f88fe3b3d4a8e14f4d84db6d0983ce2d2e48f"
+    },
+    "hed-2-source": {
+      "items": 681,
+      "seconds": 14.002140708267689,
+      "joules": 503.2624359186644,
+      "watts": 35.94182106893902,
+      "items_per_s": 48.63542041095884,
+      "joules_per_item": 0.7390050454018566,
+      "items_per_wh": 4871.41464378283,
+      "max_gap_s": 0.12569329235702753,
+      "power_changes": 14,
+      "sha256": "64abd22bd716197ce5bc30f9137f88fe3b3d4a8e14f4d84db6d0983ce2d2e48f"
+    },
+    "splat-2-source": {
+      "items": 62,
+      "seconds": 14.032142708078027,
+      "joules": 465.78838845976657,
+      "watts": 33.19438792420643,
+      "items_per_s": 4.418427127619492,
+      "joules_per_item": 7.512715942899461,
+      "items_per_wh": 479.1875571180739,
+      "max_gap_s": 0.24202295951545238,
+      "power_changes": 14,
+      "sha256": "ca50165876b2d87c35966d3e420bcb392ab8eac09aab6ced452659228cedadb9",
+      "max_abs_vs_source": 2.384185791015625e-07,
+      "routes": {
+        "hub_load": 1,
+        "tensor.cuda": 286,
+        "cost_volume/shifted": 1008,
+        "splat/metal": 504
+      }
+    },
+    "splat-2-calibrated": {
+      "items": 82,
+      "seconds": 14.105667250230908,
+      "joules": 484.2002775037826,
+      "watts": 34.32664821267893,
+      "items_per_s": 5.813266295407448,
+      "joules_per_item": 5.904881432972958,
+      "items_per_wh": 609.6650780992043,
+      "max_gap_s": 0.17369483318179846,
+      "power_changes": 14,
+      "sha256": "923468e44431b8ccc6e01c44a9e4184e709457a1151549f8f79f84ffb297d988",
+      "max_abs_vs_source": 2.8014183044433594e-06,
+      "routes": {
+        "hub_load": 1,
+        "tensor.cuda": 286,
+        "cost_volume/metal": 1296,
+        "splat/metal": 648
+      },
+      "selected": [
+        "metal",
+        "metal",
+        "metal",
+        "metal",
+        "metal",
+        "metal"
+      ]
+    }
+  }
+}

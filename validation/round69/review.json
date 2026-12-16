@@ -1,0 +1,7 @@
+{
+  "frame_indices": [0, 8, 16],
+  "cpu": "13ff92f0384a17fd60d189cf2e8e0011a4675a9dc467e0bb80b59154c3c996fd",
+  "mps": "89c690f6b48c1bfd6bb4d6c87e2ab98485abeb4c18d593ec4a98188282c4e097",
+  "verdict": "fail",
+  "observations": "Both decodes show distorted multicolored bands and patches. No coherent sailboat is visible."
+}

@@ -19,7 +19,7 @@ PINS = {"mpsify":"3514a37cbecaf533e663fd4926306c1afc80ebc5",
 ORDER = ["native","dynamic","mpsify","source","TorchDevice"]
 
 
-def trial(runtime, path):
+def trial(runtime, path, *, meter=None):
     start = time.perf_counter()
     import numpy as np
     from PIL import Image
@@ -81,11 +81,14 @@ def trial(runtime, path):
             y = net(x)
             sync()
             samples.append(1000*(time.perf_counter()-t0))
+        energy = {}
+        if meter is not None:
+            y, energy["energy"] = meter(lambda: net(x), sync)
         verify(y)
         result = y.cpu().numpy()
         assert np.isfinite(result).all() and result.std()>0.01
         np.save(path.with_suffix(".npy"),result,allow_pickle=False)
-        return dict(setup_s=setup,default_factory_device=default,matched="mps/float32",
+        return dict(**energy,setup_s=setup,default_factory_device=default,matched="mps/float32",
                     implicit_mps_fallback=False,convolution_outputs=seen,
                     torch=torch.__version__,resident_ms=samples,median_ms=statistics.median(samples),
                     process_maxrss_bytes=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)

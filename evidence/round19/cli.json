@@ -1,0 +1,1169 @@
+{
+  "successes": {
+    "tiny": {
+      "inputs": {
+        "cpu_reference": {
+          "exit": 0,
+          "wall_s": 2.02395333442837,
+          "device": "cpu",
+          "torch": "2.9.1",
+          "shape": [
+            2,
+            1000
+          ],
+          "layers": {
+            "Conv2d": 39,
+            "Linear": 183,
+            "MambaVisionMixer": 18,
+            "MambaVision": 3
+          },
+          "calls": {
+            "torch.device": 1,
+            "selective_scan_fn/serial": 18
+          },
+          "rss_bytes": 902742016,
+          "fallback": "0",
+          "sha256": "a2009b74fce8e2266e54f10ed28b549f7e39ddd13ffb4ca93e4e62b0ef754934",
+          "top5": [
+            [
+              978,
+              738,
+              977,
+              976,
+              951
+            ],
+            [
+              721,
+              492,
+              785,
+              588,
+              893
+            ]
+          ]
+        },
+        "plain-source": {
+          "exit": 0,
+          "wall_s": 1.9180332506075501,
+          "device": "mps",
+          "torch": "2.9.1",
+          "shape": [
+            2,
+            1000
+          ],
+          "layers": {
+            "Conv2d": 39,
+            "Linear": 183,
+            "MambaVisionMixer": 18,
+            "MambaVision": 3
+          },
+          "calls": {
+            "torch.device": 1,
+            "selective_scan_fn/metal": 18
+          },
+          "rss_bytes": 934428672,
+          "fallback": "0",
+          "sha256": "ff0b72ce61398837657c74150bbf36377090cfc69f9d01a8f9dd94d015f4b726"
+        },
+        "source": {
+          "exit": 0,
+          "wall_s": 2.338472249917686,
+          "device": "mps",
+          "torch": "2.9.1",
+          "shape": [
+            2,
+            1000
+          ],
+          "layers": {
+            "Conv2d": 39,
+            "Linear": 183,
+            "MambaVisionMixer": 18,
+            "MambaVision": 3
+          },
+          "calls": {
+            "torch.device": 1,
+            "selective_scan_fn/metal": 18
+          },
+          "rss_bytes": 942817280,
+          "fallback": "0",
+          "sha256": "ff0b72ce61398837657c74150bbf36377090cfc69f9d01a8f9dd94d015f4b726",
+          "max_abs": 9.5367431640625e-06,
+          "relative_l2": 2.142741777788615e-06,
+          "top5": [
+            [
+              978,
+              738,
+              977,
+              976,
+              951
+            ],
+            [
+              721,
+              492,
+              785,
+              588,
+              893
+            ]
+          ]
+        },
+        "plain-dynamic": {
+          "exit": 0,
+          "wall_s": 1.9266439592465758,
+          "device": "mps",
+          "torch": "2.9.1",
+          "shape": [
+            2,
+            1000
+          ],
+          "layers": {
+            "Conv2d": 39,
+            "Linear": 183,
+            "MambaVisionMixer": 18,
+            "MambaVision": 3
+          },
+          "calls": {
+            "torch.device": 5,
+            "selective_scan_fn/metal": 18
+          },
+          "rss_bytes": 934920192,
+          "fallback": "0",
+          "sha256": "ff0b72ce61398837657c74150bbf36377090cfc69f9d01a8f9dd94d015f4b726"
+        },
+        "dynamic": {
+          "exit": 0,
+          "wall_s": 2.0446137925609946,
+          "device": "mps",
+          "torch": "2.9.1",
+          "shape": [
+            2,
+            1000
+          ],
+          "layers": {
+            "Conv2d": 39,
+            "Linear": 183,
+            "MambaVisionMixer": 18,
+            "MambaVision": 3
+          },
+          "calls": {
+            "torch.device": 5,
+            "selective_scan_fn/metal": 18
+          },
+          "rss_bytes": 942145536,
+          "fallback": "0",
+          "sha256": "ff0b72ce61398837657c74150bbf36377090cfc69f9d01a8f9dd94d015f4b726",
+          "max_abs": 9.5367431640625e-06,
+          "relative_l2": 2.142741777788615e-06,
+          "top5": [
+            [
+              978,
+              738,
+              977,
+              976,
+              951
+            ],
+            [
+              721,
+              492,
+              785,
+              588,
+              893
+            ]
+          ]
+        }
+      }
+    },
+    "tiny2": {
+      "inputs": {
+        "cpu_reference": {
+          "exit": 0,
+          "wall_s": 2.0968901673331857,
+          "device": "cpu",
+          "torch": "2.9.1",
+          "shape": [
+            2,
+            1000
+          ],
+          "layers": {
+            "Conv2d": 39,
+            "Linear": 231,
+            "MambaVisionMixer": 24,
+            "MambaVision": 3
+          },
+          "calls": {
+            "torch.device": 1,
+            "selective_scan_fn/serial": 24
+          },
+          "rss_bytes": 926105600,
+          "fallback": "0",
+          "sha256": "a03e67476e2b06993935dbe0b87f6657d692d3b70439f54e6c58c7a6b970662e",
+          "top5": [
+            [
+              978,
+              738,
+              976,
+              977,
+              825
+            ],
+            [
+              492,
+              893,
+              721,
+              684,
+              641
+            ]
+          ]
+        },
+        "plain-source": {
+          "exit": 0,
+          "wall_s": 1.947961125522852,
+          "device": "mps",
+          "torch": "2.9.1",
+          "shape": [
+            2,
+            1000
+          ],
+          "layers": {
+            "Conv2d": 39,
+            "Linear": 231,
+            "MambaVisionMixer": 24,
+            "MambaVision": 3
+          },
+          "calls": {
+            "torch.device": 1,
+            "selective_scan_fn/metal": 24
+          },
+          "rss_bytes": 984989696,
+          "fallback": "0",
+          "sha256": "9eb5830dbecf5495bbcaa1f7ed43b4464ba40e31cb35207aed7d2c6cf2be53e1"
+        },
+        "source": {
+          "exit": 0,
+          "wall_s": 2.1047748746350408,
+          "device": "mps",
+          "torch": "2.9.1",
+          "shape": [
+            2,
+            1000
+          ],
+          "layers": {
+            "Conv2d": 39,
+            "Linear": 231,
+            "MambaVisionMixer": 24,
+            "MambaVision": 3
+          },
+          "calls": {
+            "torch.device": 1,
+            "selective_scan_fn/metal": 24
+          },
+          "rss_bytes": 991264768,
+          "fallback": "0",
+          "sha256": "9eb5830dbecf5495bbcaa1f7ed43b4464ba40e31cb35207aed7d2c6cf2be53e1",
+          "max_abs": 1.5974044799804688e-05,
+          "relative_l2": 2.595831119833747e-06,
+          "top5": [
+            [
+              978,
+              738,
+              976,
+              977,
+              825
+            ],
+            [
+              492,
+              893,
+              721,
+              684,
+              641
+            ]
+          ]
+        },
+        "plain-dynamic": {
+          "exit": 0,
+          "wall_s": 1.9683550000190735,
+          "device": "mps",
+          "torch": "2.9.1",
+          "shape": [
+            2,
+            1000
+          ],
+          "layers": {
+            "Conv2d": 39,
+            "Linear": 231,
+            "MambaVisionMixer": 24,
+            "MambaVision": 3
+          },
+          "calls": {
+            "torch.device": 5,
+            "selective_scan_fn/metal": 24
+          },
+          "rss_bytes": 988266496,
+          "fallback": "0",
+          "sha256": "9eb5830dbecf5495bbcaa1f7ed43b4464ba40e31cb35207aed7d2c6cf2be53e1"
+        },
+        "dynamic": {
+          "exit": 0,
+          "wall_s": 2.135659582912922,
+          "device": "mps",
+          "torch": "2.9.1",
+          "shape": [
+            2,
+            1000
+          ],
+          "layers": {
+            "Conv2d": 39,
+            "Linear": 231,
+            "MambaVisionMixer": 24,
+            "MambaVision": 3
+          },
+          "calls": {
+            "torch.device": 5,
+            "selective_scan_fn/metal": 24
+          },
+          "rss_bytes": 990511104,
+          "fallback": "0",
+          "sha256": "9eb5830dbecf5495bbcaa1f7ed43b4464ba40e31cb35207aed7d2c6cf2be53e1",
+          "max_abs": 1.5974044799804688e-05,
+          "relative_l2": 2.595831119833747e-06,
+          "top5": [
+            [
+              978,
+              738,
+              976,
+              977,
+              825
+            ],
+            [
+              492,
+              893,
+              721,
+              684,
+              641
+            ]
+          ]
+        }
+      }
+    },
+    "cuda": {
+      "RubberWhale": {
+        "cpu_reference": {
+          "exit": 0,
+          "wall_s": 2.8502282919362187,
+          "device": "cpu",
+          "torch": "2.9.1",
+          "shape": [
+            1,
+            3,
+            388,
+            584
+          ],
+          "layers": {
+            "Conv2d": 224,
+            "Network": 1
+          },
+          "calls": {
+            "hub_load": 1,
+            "tensor.cuda": 286
+          },
+          "rss_bytes": 2086141952,
+          "fallback": "0",
+          "sha256": "32741fca9b62edb23d8bb734abe11ed45921e49c0c18175e01fefa919dc15482",
+          "target_db": 45.90707152995038
+        },
+        "cpu": {
+          "exit": 0,
+          "wall_s": 2.02425879240036,
+          "device": "cpu",
+          "torch": "2.9.1",
+          "shape": [
+            1,
+            3,
+            388,
+            584
+          ],
+          "layers": {
+            "Conv2d": 224,
+            "Network": 1
+          },
+          "calls": {
+            "hub_load": 1,
+            "tensor.cuda": 286,
+            "cost_volume/shifted": 12,
+            "splat/scatter": 6
+          },
+          "rss_bytes": 2396569600,
+          "fallback": "0",
+          "sha256": "fb66fbacd303314e119103255151106f81187e0b64c3b2e0d0e20684e2420924",
+          "max_abs": 7.62939453125e-06,
+          "float_db": 128.6800525160432,
+          "pixel_db": 91.01378143943904,
+          "max_pixel": 1,
+          "target_db": 45.90692221530152,
+          "changed_channels": 35,
+          "png_sha256": "c5120695e6ee772ad842618461b365286c841ba15098cabeca810e131463b346"
+        },
+        "source": {
+          "exit": 0,
+          "wall_s": 1.3149524992331862,
+          "device": "mps",
+          "torch": "2.9.1",
+          "shape": [
+            1,
+            3,
+            388,
+            584
+          ],
+          "layers": {
+            "Conv2d": 224,
+            "Network": 1
+          },
+          "calls": {
+            "hub_load": 1,
+            "tensor.cuda": 286,
+            "cost_volume/shifted": 12,
+            "splat/metal": 6
+          },
+          "rss_bytes": 417071104,
+          "fallback": "0",
+          "sha256": "8cf4ed2b54c77d283568776f622eca963ef23b523f08f60ea33ba193c7d2fffa",
+          "max_abs": 1.3142824172973633e-05,
+          "float_db": 126.69567908073671,
+          "pixel_db": 89.55250108265666,
+          "max_pixel": 1,
+          "target_db": 45.90697581484123,
+          "changed_channels": 49,
+          "png_sha256": "cfb568b8aae805bc22c0485b031f894de514c606ee6957ecfdd2afd809a84011"
+        },
+        "dynamic": {
+          "exit": 0,
+          "wall_s": 1.1799268331378698,
+          "device": "mps",
+          "torch": "2.9.1",
+          "shape": [
+            1,
+            3,
+            388,
+            584
+          ],
+          "layers": {
+            "Conv2d": 224,
+            "Network": 1
+          },
+          "calls": {
+            "hub_load": 1,
+            "tensor.cuda": 286,
+            "cost_volume/shifted": 12,
+            "splat/metal": 6
+          },
+          "rss_bytes": 421462016,
+          "fallback": "0",
+          "sha256": "381967fb5c382d6c6c63e9f281da45e62d170859b3da321736c7ddfc8765e53b",
+          "max_abs": 1.3142824172973633e-05,
+          "float_db": 126.69651727118787,
+          "pixel_db": 89.55250108265666,
+          "max_pixel": 1,
+          "target_db": 45.90698347197233,
+          "changed_channels": 49,
+          "png_sha256": "eee1e4a4be74409444cc6b30dd0fe16f543287071cb6da0f69e4d01fd50072b6"
+        },
+        "tuned": {
+          "exit": 0,
+          "wall_s": 1.5595194175839424,
+          "device": "mps",
+          "torch": "2.9.1",
+          "shape": [
+            1,
+            3,
+            388,
+            584
+          ],
+          "layers": {
+            "Conv2d": 224,
+            "Network": 1
+          },
+          "calls": {
+            "hub_load": 1,
+            "tensor.cuda": 286,
+            "cost_volume/metal": 12,
+            "splat/metal": 6
+          },
+          "rss_bytes": 494469120,
+          "fallback": "0",
+          "sha256": "68a149a92c87a430cf99e648e21f573af59c41b3c80239ce0befe689b3c2c41a",
+          "max_abs": 1.3172626495361328e-05,
+          "float_db": 126.71213892252473,
+          "pixel_db": 89.64204950918592,
+          "max_pixel": 1,
+          "target_db": 45.90696432916989,
+          "changed_channels": 48,
+          "png_sha256": "a5bd3140a9f51048274854142ee7ea8d1c3308e98e839eb96689d447b74265a2"
+        }
+      },
+      "Grove2": {
+        "cpu_reference": {
+          "exit": 0,
+          "wall_s": 3.598643667064607,
+          "device": "cpu",
+          "torch": "2.9.1",
+          "shape": [
+            1,
+            3,
+            480,
+            640
+          ],
+          "layers": {
+            "Conv2d": 224,
+            "Network": 1
+          },
+          "calls": {
+            "hub_load": 1,
+            "tensor.cuda": 286
+          },
+          "rss_bytes": 2732965888,
+          "fallback": "0",
+          "sha256": "fed17712557bdd3486dd378377017d4cfdedaf1ecf78997e69da87d604deffcc",
+          "target_db": 38.081610644629876
+        },
+        "cpu": {
+          "exit": 0,
+          "wall_s": 2.798769415356219,
+          "device": "cpu",
+          "torch": "2.9.1",
+          "shape": [
+            1,
+            3,
+            480,
+            640
+          ],
+          "layers": {
+            "Conv2d": 224,
+            "Network": 1
+          },
+          "calls": {
+            "hub_load": 1,
+            "tensor.cuda": 286,
+            "cost_volume/shifted": 12,
+            "splat/scatter": 6
+          },
+          "rss_bytes": 3215245312,
+          "fallback": "0",
+          "sha256": "30dfa17ea8148eaf0c3de5fe23c3738be82d8fe784c97dd89397e3aa60d86e1e",
+          "max_abs": 1.576542854309082e-05,
+          "float_db": 119.65971055911659,
+          "pixel_db": 85.98645879653878,
+          "max_pixel": 1,
+          "target_db": 38.081598064483806,
+          "changed_channels": 151,
+          "png_sha256": "7fc92c9fdf615d4b9b1998c914de5d08edb8d28794c264193efd66c72be06490"
+        },
+        "source": {
+          "exit": 0,
+          "wall_s": 1.3712280839681625,
+          "device": "mps",
+          "torch": "2.9.1",
+          "shape": [
+            1,
+            3,
+            480,
+            640
+          ],
+          "layers": {
+            "Conv2d": 224,
+            "Network": 1
+          },
+          "calls": {
+            "hub_load": 1,
+            "tensor.cuda": 286,
+            "cost_volume/shifted": 12,
+            "splat/metal": 6
+          },
+          "rss_bytes": 416022528,
+          "fallback": "0",
+          "sha256": "5ee91fa1d57d12dd1508dff4bcd8b401d53c2c20c7f5850d1f962bec59215223",
+          "max_abs": 0.005986213684082031,
+          "float_db": 97.18687872517813,
+          "pixel_db": 85.19944252077863,
+          "max_pixel": 2,
+          "target_db": 38.08158688216233,
+          "changed_channels": 178,
+          "png_sha256": "1d44e3b4f966a62962aaebdc6a665a8dc4c294f4c926a64ac96ceda606a35b82"
+        },
+        "dynamic": {
+          "exit": 0,
+          "wall_s": 1.2402713745832443,
+          "device": "mps",
+          "torch": "2.9.1",
+          "shape": [
+            1,
+            3,
+            480,
+            640
+          ],
+          "layers": {
+            "Conv2d": 224,
+            "Network": 1
+          },
+          "calls": {
+            "hub_load": 1,
+            "tensor.cuda": 286,
+            "cost_volume/shifted": 12,
+            "splat/metal": 6
+          },
+          "rss_bytes": 422264832,
+          "fallback": "0",
+          "sha256": "3b0ae66e6e11a76fce5e0cebfe52ad7ad13293e1741c2c688857fe5aaa29e6cf",
+          "max_abs": 0.005986213684082031,
+          "float_db": 97.1868751757599,
+          "pixel_db": 85.19944252077863,
+          "max_pixel": 2,
+          "target_db": 38.081583154728236,
+          "changed_channels": 178,
+          "png_sha256": "d01761343a926119f289567945606349d2a7a5788907b09b899548e7e96cf8f0"
+        },
+        "tuned": {
+          "exit": 0,
+          "wall_s": 1.7137026665732265,
+          "device": "mps",
+          "torch": "2.9.1",
+          "shape": [
+            1,
+            3,
+            480,
+            640
+          ],
+          "layers": {
+            "Conv2d": 224,
+            "Network": 1
+          },
+          "calls": {
+            "hub_load": 1,
+            "tensor.cuda": 286,
+            "cost_volume/metal": 12,
+            "splat/metal": 6
+          },
+          "rss_bytes": 534151168,
+          "fallback": "0",
+          "sha256": "cd8ed45c5fba4de8ecf08eaa67fd600dea8d24a5a5cb0ff3f5c588369c33cb9e",
+          "max_abs": 0.005986243486404419,
+          "float_db": 97.18679584796078,
+          "pixel_db": 85.24769795967154,
+          "max_pixel": 2,
+          "target_db": 38.08156731316903,
+          "changed_channels": 176,
+          "png_sha256": "de63ae3761759bdf3147456f3c6187a8a7fb7e3b4dfcd3df453386b6edaa2113"
+        }
+      }
+    },
+    "splat": {
+      "RubberWhale": {
+        "cpu_reference": {
+          "exit": 0,
+          "wall_s": 2.8502282919362187,
+          "device": "cpu",
+          "torch": "2.9.1",
+          "shape": [
+            1,
+            3,
+            388,
+            584
+          ],
+          "layers": {
+            "Conv2d": 224,
+            "Network": 1
+          },
+          "calls": {
+            "hub_load": 1,
+            "tensor.cuda": 286
+          },
+          "rss_bytes": 2086141952,
+          "fallback": "0",
+          "sha256": "32741fca9b62edb23d8bb734abe11ed45921e49c0c18175e01fefa919dc15482",
+          "target_db": 45.90707152995038
+        },
+        "source": {
+          "exit": 0,
+          "wall_s": 1.9366855407133698,
+          "device": "mps",
+          "torch": "2.9.1",
+          "shape": [
+            1,
+            3,
+            388,
+            584
+          ],
+          "layers": {
+            "Conv2d": 224,
+            "Network": 1
+          },
+          "calls": {
+            "hub_load": 1,
+            "tensor.cuda": 286,
+            "grid_input/metal": 6
+          },
+          "rss_bytes": 545046528,
+          "fallback": "0",
+          "sha256": "5e2daf105e820876face0d18799a5352d20d3c6ffb4be68570815f4403087809",
+          "max_abs": 1.2159347534179688e-05,
+          "float_db": 124.05075957275399,
+          "pixel_db": 88.25902252752311,
+          "max_pixel": 1,
+          "target_db": 45.90711747395207,
+          "changed_channels": 66,
+          "png_sha256": "71c0cd33d14f17bc5eab4390f94e30a1a6cb59e325e18f7e0a362bc3d2765e22"
+        },
+        "dynamic": {
+          "exit": 0,
+          "wall_s": 1.9277097079902887,
+          "device": "mps",
+          "torch": "2.9.1",
+          "shape": [
+            1,
+            3,
+            388,
+            584
+          ],
+          "layers": {
+            "Conv2d": 224,
+            "Network": 1
+          },
+          "calls": {
+            "hub_load": 1,
+            "tensor.cuda": 286,
+            "grid_input/metal": 6
+          },
+          "rss_bytes": 544407552,
+          "fallback": "0",
+          "sha256": "97eaecf5f7aed48e3a83ea5fcfdfb80549ce679008aa73a153a63b7dce1a59fe",
+          "max_abs": 1.2159347534179688e-05,
+          "float_db": 124.05074031358308,
+          "pixel_db": 88.25902252752311,
+          "max_pixel": 1,
+          "target_db": 45.90714044613517,
+          "changed_channels": 66,
+          "png_sha256": "7214d2f380e83790a684b84f4f05981e7b6a7e80a0177d3771a26c22a257d38b"
+        },
+        "compiler-source": {
+          "exit": 0,
+          "wall_s": 3.446021208539605,
+          "device": "mps",
+          "torch": "2.9.1",
+          "shape": [
+            1,
+            3,
+            388,
+            584
+          ],
+          "layers": {
+            "Conv2d": 224,
+            "Network": 1
+          },
+          "calls": {
+            "hub_load": 1,
+            "tensor.cuda": 286,
+            "grid_input/metal": 6
+          },
+          "rss_bytes": 593674240,
+          "fallback": "0",
+          "sha256": "8b96a8ffa3f401bd930ec273bc4026fb2d5276ab44c94229354ec1a21a4692f7",
+          "max_abs": 1.2099742889404297e-05,
+          "float_db": 124.04974059797257,
+          "pixel_db": 88.25902252752311,
+          "max_pixel": 1,
+          "target_db": 45.90714810355656,
+          "changed_channels": 66,
+          "png_sha256": "e943239761c86c3058fa053a4846b43961709864fa4df0e5f360ccbe0f530a6c"
+        },
+        "compiler-dynamic": {
+          "exit": 0,
+          "wall_s": 2.942167875356972,
+          "device": "mps",
+          "torch": "2.9.1",
+          "shape": [
+            1,
+            3,
+            388,
+            584
+          ],
+          "layers": {
+            "Conv2d": 224,
+            "Network": 1
+          },
+          "calls": {
+            "hub_load": 1,
+            "tensor.cuda": 286,
+            "grid_input/metal": 6
+          },
+          "rss_bytes": 598769664,
+          "fallback": "0",
+          "sha256": "0afa99f7705c99834c5c7d8367cdf7db8d7e0f1db8e32deccce9f3ff2e259082",
+          "max_abs": 1.2159347534179688e-05,
+          "float_db": 124.05108977518654,
+          "pixel_db": 88.25902252752311,
+          "max_pixel": 1,
+          "target_db": 45.90717107590169,
+          "changed_channels": 66,
+          "png_sha256": "558a6e7cfc5985870d2045d5eb5009dfe8a333f7ec461baf61da415cfd7b63a5"
+        }
+      },
+      "Grove2": {
+        "cpu_reference": {
+          "exit": 0,
+          "wall_s": 3.598643667064607,
+          "device": "cpu",
+          "torch": "2.9.1",
+          "shape": [
+            1,
+            3,
+            480,
+            640
+          ],
+          "layers": {
+            "Conv2d": 224,
+            "Network": 1
+          },
+          "calls": {
+            "hub_load": 1,
+            "tensor.cuda": 286
+          },
+          "rss_bytes": 2732965888,
+          "fallback": "0",
+          "sha256": "fed17712557bdd3486dd378377017d4cfdedaf1ecf78997e69da87d604deffcc",
+          "target_db": 38.081610644629876
+        },
+        "source": {
+          "exit": 0,
+          "wall_s": 2.0692686242982745,
+          "device": "mps",
+          "torch": "2.9.1",
+          "shape": [
+            1,
+            3,
+            480,
+            640
+          ],
+          "layers": {
+            "Conv2d": 224,
+            "Network": 1
+          },
+          "calls": {
+            "hub_load": 1,
+            "tensor.cuda": 286,
+            "grid_input/metal": 6
+          },
+          "rss_bytes": 543997952,
+          "fallback": "0",
+          "sha256": "5ec606cc0c578600f2448e117c98a6b1dd4043e18803964be8d3ef717401e79e",
+          "max_abs": 0.0059851109981536865,
+          "float_db": 97.14019497556679,
+          "pixel_db": 83.10755206592937,
+          "max_pixel": 2,
+          "target_db": 38.08169870667276,
+          "changed_channels": 290,
+          "png_sha256": "a714a7264d72c8c59ff39cf5ec9fd6007e588ab23a1824716309d5f3262c1a79"
+        },
+        "dynamic": {
+          "exit": 0,
+          "wall_s": 2.0195874171331525,
+          "device": "mps",
+          "torch": "2.9.1",
+          "shape": [
+            1,
+            3,
+            480,
+            640
+          ],
+          "layers": {
+            "Conv2d": 224,
+            "Network": 1
+          },
+          "calls": {
+            "hub_load": 1,
+            "tensor.cuda": 286,
+            "grid_input/metal": 6
+          },
+          "rss_bytes": 554598400,
+          "fallback": "0",
+          "sha256": "1b5dc898e3982a68ad218189e5e9ce4c8555c499acf24f2fe9ac5e38db1cdcbc",
+          "max_abs": 0.005985140800476074,
+          "float_db": 97.14017546874375,
+          "pixel_db": 83.09275496534889,
+          "max_pixel": 2,
+          "target_db": 38.08170010449736,
+          "changed_channels": 291,
+          "png_sha256": "e47dbca44b22b24bcbfb8e2d529af5ef7c767b3758eab81f3de4659cfa74ea96"
+        }
+      }
+    }
+  },
+  "other_runs": {
+    "release/cuda/RubberWhale/dynamic": {
+      "exit": 1,
+      "wall_s": 0.4726842502132058,
+      "error": "ModuleNotFoundError: No module named 'cupy'"
+    },
+    "release/cuda/RubberWhale/source": {
+      "exit": 1,
+      "wall_s": 0.4792283745482564,
+      "error": "ModuleNotFoundError: No module named 'cupy'"
+    },
+    "release/tiny/inputs/dynamic": {
+      "exit": 1,
+      "wall_s": 1.6243760827928782,
+      "error": "Checkpoint contains argparse.Namespace metadata"
+    },
+    "release/tiny/inputs/source": {
+      "exit": 1,
+      "wall_s": 1.5904109999537468,
+      "error": "Checkpoint contains argparse.Namespace metadata"
+    },
+    "release/tiny2/inputs/dynamic": {
+      "exit": 1,
+      "wall_s": 1.5976660000160336,
+      "error": "Checkpoint contains argparse.Namespace metadata"
+    },
+    "release/tiny2/inputs/source": {
+      "exit": 1,
+      "wall_s": 1.5845977496355772,
+      "error": "Checkpoint contains argparse.Namespace metadata"
+    },
+    "release_checked/tiny/inputs/dynamic": {
+      "exit": 1,
+      "wall_s": 1.7837295001372695,
+      "error": "ValueError: persistent_workers option needs num_workers > 0"
+    },
+    "release_checked/tiny/inputs/source": {
+      "exit": 1,
+      "wall_s": 1.777498916722834,
+      "error": "ValueError: persistent_workers option needs num_workers > 0"
+    },
+    "release_checked/tiny2/inputs/dynamic": {
+      "exit": 1,
+      "wall_s": 1.8458212912082672,
+      "error": "ValueError: persistent_workers option needs num_workers > 0"
+    },
+    "release_checked/tiny2/inputs/source": {
+      "exit": 1,
+      "wall_s": 1.8168129157274961,
+      "error": "ValueError: persistent_workers option needs num_workers > 0"
+    },
+    "release_valid/tiny/inputs/dynamic": {
+      "exit": 1,
+      "wall_s": 1.8582939999178052,
+      "error": "metalport.runtime.Unsupported: Expected u[N,D,L], A[D,S], B/C[N,G,S,L]"
+    },
+    "release_valid/tiny/inputs/source": {
+      "exit": 1,
+      "wall_s": 2.047995208762586,
+      "error": "metalport.runtime.Unsupported: Expected u[N,D,L], A[D,S], B/C[N,G,S,L]"
+    },
+    "release_valid/tiny2/inputs/dynamic": {
+      "exit": 1,
+      "wall_s": 1.9065824998542666,
+      "error": "metalport.runtime.Unsupported: Expected u[N,D,L], A[D,S], B/C[N,G,S,L]"
+    },
+    "release_valid/tiny2/inputs/source": {
+      "exit": 1,
+      "wall_s": 1.8994454592466354,
+      "error": "metalport.runtime.Unsupported: Expected u[N,D,L], A[D,S], B/C[N,G,S,L]"
+    },
+    "release_alt/tiny/inputs/dynamic": {
+      "exit": 1,
+      "wall_s": 1.9601906668394804,
+      "error": "metalport.runtime.Unsupported: Expected u[N,D,L], A[D,S], B/C[N,G,S,L]"
+    },
+    "release_alt/tiny/inputs/source": {
+      "exit": 1,
+      "wall_s": 1.9568408746272326,
+      "error": "metalport.runtime.Unsupported: Expected u[N,D,L], A[D,S], B/C[N,G,S,L]"
+    },
+    "release_alt/tiny2/inputs/dynamic": {
+      "exit": 1,
+      "wall_s": 2.007175582461059,
+      "error": "metalport.runtime.Unsupported: Expected u[N,D,L], A[D,S], B/C[N,G,S,L]"
+    },
+    "release_alt/tiny2/inputs/source": {
+      "exit": 1,
+      "wall_s": 2.0087999580428004,
+      "error": "metalport.runtime.Unsupported: Expected u[N,D,L], A[D,S], B/C[N,G,S,L]"
+    },
+    "scan/tiny/inputs/cpu": {
+      "exit": 1,
+      "wall_s": 5.025047875009477,
+      "error": "Spawned loader reimported mamba_ssm outside the compatibility context"
+    },
+    "scan/tiny/inputs/source": {
+      "exit": 1,
+      "wall_s": 5.8879811661317945,
+      "error": "Spawned loader reimported mamba_ssm outside the compatibility context"
+    },
+    "strict/cuda/RubberWhale/TorchDevice": {
+      "exit": 1,
+      "wall_s": 0.47543554194271564,
+      "error": "ModuleNotFoundError: No module named 'cupy'"
+    },
+    "strict/cuda/RubberWhale/mpsify": {
+      "exit": 1,
+      "wall_s": 0.45856479182839394,
+      "error": "ModuleNotFoundError: No module named 'cupy'"
+    },
+    "strict/splat/RubberWhale/TorchDevice": {
+      "exit": 1,
+      "wall_s": 1.312098540365696,
+      "error": "ValueError: Expected a cuda device, but got: mps:0"
+    },
+    "strict/splat/RubberWhale/mpsify": {
+      "exit": 1,
+      "wall_s": 1.1532564582303166,
+      "error": "TypeError: isinstance() arg 2 must be a type, a tuple of types, or a union"
+    },
+    "strict/tiny/inputs/TorchDevice": {
+      "exit": 1,
+      "wall_s": 1.1780072497203946,
+      "error": "ModuleNotFoundError: No module named 'mamba_ssm'"
+    },
+    "strict/tiny/inputs/mpsify": {
+      "exit": 1,
+      "wall_s": 1.1645712908357382,
+      "error": "ModuleNotFoundError: No module named 'mamba_ssm'"
+    },
+    "strict/tiny2/inputs/TorchDevice": {
+      "exit": 1,
+      "wall_s": 1.1899522077292204,
+      "error": "ModuleNotFoundError: No module named 'mamba_ssm'"
+    },
+    "strict/tiny2/inputs/mpsify": {
+      "exit": 1,
+      "wall_s": 1.1663664588704705,
+      "error": "ModuleNotFoundError: No module named 'mamba_ssm'"
+    },
+    "compare/tiny/inputs/TorchDevice": {
+      "exit": 1,
+      "wall_s": 1.413747999817133,
+      "error": "ModuleNotFoundError: No module named 'mamba_ssm'"
+    },
+    "compare/tiny/inputs/mpsify": {
+      "exit": 1,
+      "wall_s": 1.3890834171324968,
+      "error": "ModuleNotFoundError: No module named 'mamba_ssm'"
+    },
+    "compare/tiny2/inputs/TorchDevice": {
+      "exit": 1,
+      "wall_s": 1.429748416878283,
+      "error": "ModuleNotFoundError: No module named 'mamba_ssm'"
+    },
+    "compare/tiny2/inputs/mpsify": {
+      "exit": 1,
+      "wall_s": 1.38816920761019,
+      "error": "ModuleNotFoundError: No module named 'mamba_ssm'"
+    },
+    "native/splat/RubberWhale/source": {
+      "exit": 1,
+      "wall_s": 2.5970509173348546,
+      "error": "MPS lacks aten::grid_sampler_2d_backward"
+    },
+    "defaults/cuda/RubberWhale/TorchDevice": {
+      "exit": 1,
+      "wall_s": 0.4947093743830919,
+      "error": "ModuleNotFoundError: No module named 'cupy'",
+      "fallback": null
+    },
+    "defaults/cuda/RubberWhale/mpsify": {
+      "exit": 1,
+      "wall_s": 0.4835010413080454,
+      "error": "ModuleNotFoundError: No module named 'cupy'",
+      "fallback": "1"
+    },
+    "defaults/splat/RubberWhale/TorchDevice": {
+      "exit": 1,
+      "wall_s": 1.3416557498276234,
+      "error": "ValueError: Expected a cuda device, but got: mps:0",
+      "fallback": null
+    },
+    "defaults/splat/RubberWhale/mpsify": {
+      "exit": 1,
+      "wall_s": 1.2219544993713498,
+      "error": "TypeError: isinstance() arg 2 must be a type, a tuple of types, or a union",
+      "fallback": "1"
+    },
+    "defaults/tiny/inputs/TorchDevice": {
+      "exit": 1,
+      "wall_s": 1.4643310410901904,
+      "error": "ModuleNotFoundError: No module named 'mamba_ssm'",
+      "fallback": null
+    },
+    "defaults/tiny/inputs/mpsify": {
+      "exit": 1,
+      "wall_s": 1.518692041747272,
+      "error": "ModuleNotFoundError: No module named 'mamba_ssm'",
+      "fallback": "1"
+    },
+    "defaults/tiny2/inputs/TorchDevice": {
+      "exit": 1,
+      "wall_s": 1.4764134995639324,
+      "error": "ModuleNotFoundError: No module named 'mamba_ssm'",
+      "fallback": null
+    },
+    "defaults/tiny2/inputs/mpsify": {
+      "exit": 1,
+      "wall_s": 1.4652538327500224,
+      "error": "ModuleNotFoundError: No module named 'mamba_ssm'",
+      "fallback": "1"
+    }
+  },
+  "source_lock_sha256": "f25b719470889f2044ac7dc0aab2f7cb95de2ff76ba317fc1c0bba98a3c71023",
+  "runtime": {
+    "__init__.py": "1ecd4bd44c0db5bb121e80f40afea23eb0a99ac2072ef56730b47079e0143cee",
+    "__main__.py": "e8ac6ca84ed9fb44354efcb8891d174569caf1b753a4440ec60ee446f5fc60c5",
+    "aliasfree.metal": "2ed3bb646e6a214ec8e058fad8c5cfdfa6cfb3cc21a9fa8b24c4f084a3783eff",
+    "aliasfree.py": "b15d5383b340f8d7ff86e5eb385d264e0c7f43d41ba27531c958d9f977329c73",
+    "attention.py": "720f63e06d67bf4a1d7824afa883bce3559f04f485c8dec5c7a3a5eb0f692adc",
+    "audit.py": "a65e2382979f801218945ab3f8652c129fde23eed3b032aeaa69b237513562a9",
+    "compat.py": "f6c51558994fb05e5e38027b5f8ce63b59b7c51238e00c87d31fb3c480d1cc86",
+    "cubes.metal": "0bcac40d2c1c13e7523ac3ce927968c4c31b5821af35e8b9f4e2e78629f82db5",
+    "cubes.py": "117df81599e97ef3a24057985367d8bc979d72bf6530dae8c0a3c1f627a2fb1c",
+    "cuda_geometry.py": "50d93c9af4311e7a184e05bf9c3536ac0fe25c11595c27c84f097ed230258fde",
+    "deform.py": "7c59ed54aa07d6e3201360134a13c74e99f4bf9120981a280601312bf64e3416",
+    "diffusion.metal": "883ac66e2d84f381aa8e71d948104c21f9a394458aca3d7b33a373294ac99b8a",
+    "diffusion.py": "0f65560474c9b273b4479a0e32ad6713bd3d8e6ce35afa4e6a77e5b8376102d7",
+    "directions.metal": "bc7205145da4268c2c32ef158d458926818a12a73dee6b1e8f034869a1f71dc2",
+    "directions.py": "5f2485ee3b423e11146f5e15d912825e32ad8f5d4411fa60c01921f67a6df57a",
+    "extensions.py": "2e5eb32097fc143846404688c291671608b6635daa671d5b1caf71cab8ab8c5a",
+    "factories.py": "47d787aaf9b7ea840b5a9444ff526beaaaebe905d9ccd7ae4856a0e831a94230",
+    "gaussian.metal": "1ca075b58b700ec50a29ea5deaa3f13c2eb0f96a2f92b1c32a1ceb8af1d4c48c",
+    "gaussian.py": "1e9b38360c150a8bd394339b3f79bf93f733d1f90cf9eba812fe5213c4284364",
+    "guided.metal": "25ed70e83a790bddd98015a06cc207c31195d671101feff918a07a2e7b044641",
+    "guided.py": "540746ca2b0c7fe14485c7f18f56ad95d5cba533957f43a44f189f74fe2d43c0",
+    "language.py": "1ca8dffa2103f8b436e8a7c06b881ee92ea218b55d0fa4cb1e4ec9cceb1e7afb",
+    "matching.metal": "28513e83f97aeee9de9afeb3768718dbe7e96fb549392564691e7c0bcb6e0d8d",
+    "matching.py": "87bfec9f72824477a653012bcc27fa4ddee01ea67735fe8f08b779de68c59160",
+    "metal_candidates.py": "2a394bca98cedf26ad1185dffccf5c68199399991b40e43634fa1d69ce455615",
+    "mlx_ops.py": "971f76944321a6274b29571a2c5312c3aa45454214705a2a2fca12e2840e4e55",
+    "mlx_rotary.py": "4e62b2b1ae779ba41a5cd35f3d748d075407198fcdd121995e3a6a2a20c12532",
+    "motion.metal": "b1a62fbcc93361951fa916c78cb949a610b4f802d22c9aeb36260c11ad4c58cd",
+    "motion.py": "2fccfc784182a02a9ff93259fc7caaaed95d435a0b69350c3a13f4597df36052",
+    "normalize.metal": "2c91afa9209604699ef7c3589699fa715ea903e39bf7e785704c8352c1facc21",
+    "normalize.py": "18390eac392dcef1efbc79b9a10e4f45e680689f9235535a6b494d40ddec2bc2",
+    "paired.py": "5bc08a441d87e00b2fa740b1008d1bba653501bb3586f1e046acf852f281b072",
+    "placement.py": "9ac4725a91f5366dc7127c46ed7a82b0cb623acdbe8d8f3dba46a73ed3009226",
+    "portable.py": "68081bc3b84e76a0684dd678d98490db98f3aaaba082c56daed77fcf871ff437",
+    "precision.py": "aaa41de7e49383155ba97d4a898188056098ea1717e57c2ea284ede225bcf3f2",
+    "recurrent.metal": "c61112cc4a1c58caf86167fd8422985b6ac18df4e372107fb4aaa419c5467c87",
+    "recurrent.py": "a00a831b71a45ba3228568d1df19fa7e6bf50aaa5b23b3fd27620be2e4b8da4e",
+    "resident.py": "cd9080ce0be0b4a5430bad19067c41b6334d8367f035d4d5f330b5a5f17bf7c0",
+    "runtime.py": "0d56a1c2e2dbdb06a18f6e7e136f0073ad65408f07fedf41378b6a767692eb31",
+    "sampling.py": "e7a5be8ed309350816a2186b90962348242c557bb87079ff2ac1a004da5e34ae",
+    "scan.metal": "d2a6e10f2b82b9df6c067dac086d7e7cea0276fe11cf0f26780393a36657e0e2",
+    "scan.py": "df005cfdc0c3a069f0385d9ca7d11b2d5786e884f1fa5de3293022651ffc3529",
+    "sparse.metal": "f7dd5630f0c7d1e7850ab00766dd9a48a17a28e7f685e922be8d7368922df8fe",
+    "sparse.py": "1a845eb8a6ef6e2e41461070adc657ab09a5cc57f896e67ebd680a0a121089d7",
+    "spatial.metal": "44e2ba796a157697c9f874b9e2267604d776a1ac5cf6ba61353ac2d2b49c04d5",
+    "spatial.py": "076435050f6070d5d9d096223eb151b510dadbd3a27e80484e2feaca733e2fb4",
+    "splat.metal": "fbc6b6fd990b95fa0c9977fa4bb1412dbf746f08e514d75dc93ed59713c51e30",
+    "splat.py": "15549c1f56007f622d22e2ac145a0fe05f794cc84db3bc05e5fea312b2820ca3",
+    "ssm.py": "dbfab313ea460ba3d72251f264601507c72652e085ac677aac7adc707e381636",
+    "steps.py": "caff2945692d5b7c7c19e767460aba84e90105d0fd8c69d113440ac2a01172f8",
+    "trace.py": "ac38179b3dc0fc9670f105d42991e4a12260d81496e83d457ac5500d2a61812c",
+    "triplane.metal": "5143ee84d20ffd9731fd0e5316dad0135be87106fe31df942732abccb3c8aec8",
+    "triplane.py": "91bfbaf7da215fa6282161c4aad8cb36abac89ae9ed358b16640cf2e026a62ee",
+    "tuning.py": "963f41a802200f9c2268bcc3e9cfc71ab33163132ecccd57e2bd4157be8db747",
+    "warp.py": "e671697d7c8117fcf56e6a24fcf9178db27d112146958191e652eb440c8193c9"
+  }
+}

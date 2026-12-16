@@ -1,6 +1,8 @@
 # MetalPort performance on Apple M5
 
-[Automatic runner](#automatic-runner) · [Compare alternatives](#comparison-with-other-projects) · [Language, vision and speech](#language-vision-and-speech) · [Mamba](#mamba) · [FastWan](#fastwan) · [Upscaling and 3D](#upscaling-and-3d) · [Reproduction](#reproduction)
+[Automatic runner](#automatic-runner) · [CUDA extensions and FP8](#cuda-extensions-and-block-fp8) · [Transfer tests](#spynet-and-attention-transfer) · [Energy efficiency](#energy-efficiency-on-apple-m5) · [Compare alternatives](#comparison-with-other-projects) · [Language, vision and speech](#language-vision-and-speech) · [Mamba](#mamba) · [FastWan](#fastwan) · [Upscaling and 3D](#upscaling-and-3d) · [Reproduction](#reproduction)
+
+**v0.16** · [428 regression tests](evidence/round107/results.json) passed from source and the extracted wheel. See the [compatibility checklist](CHECKLIST.md) for verified scopes and [paged prefill](#prefill-from-page-tables) for the latest attention measurements. Earlier timings reflect the versions tested in each study.
 
 These measurements come from a MacBook Pro with an Apple M5, a 10-core GPU and 32 GB of unified memory. The PyTorch tests used 2.9.1. FastWan used MLX 0.32.5. The report separates two questions.
 
@@ -8,6 +10,219 @@ These measurements come from a MacBook Pro with an Apple M5, a 10-core GPU and 3
 - **How fast can a tuned Mac implementation run?** Earlier GPU experiments used [specialized runners](RUNNERS.md). They change kernels, precision, layout or the amount of work. Their gains apply to those implementations and inputs.
 
 On MPS, both placement modes passed the original six unchanged demos. The v0.15 suite covers 21 entry points. The earlier tables retain their original runtime versions and timings. HED ran within 0.2% of native PyTorch across the five median timings. The specialized FastWan runner took 26.5% less time than FastMetal-QAD on the tested prompt, with visibly different output. The measurements below cannot separate the cost of CUDA from differences in GPU hardware or establish a ranking against NVIDIA GPUs.
+
+## CuPy pointwise launches
+
+[Round 26 evidence](evidence/round26/results.json) · [Replay](validation/round26/README.md)
+
+The local build ran the [CuPy RawKernel addition example](https://docs.cupy.dev/en/stable/user_guide/kernel.html#raw-kernels) and a separate length-guarded multiply. All 18 cases matched NumPy exactly across two placements with MPS fallback disabled. At 1,048,593 FP32 elements, the guarded multiply took 0.268 ms versus 0.259 ms native in source mode and 0.270 ms versus 0.261 ms in dynamic mode. These are resident medians over eight alternating samples. The small 25-element addition was more variable, including 0.578 ms versus 0.345 ms native in dynamic mode. No consistent speed advantage was established.
+
+Both pinned competitors stopped at the missing CuPy import when loaded before Torch. They also repeated the same RAFT-Stereo checkpoint failures in this order. No competitor speed ratio is available. All 190 tests passed. The wheel reproduced all six original project output hashes in both placement modes. Four additional splatting checks differed by at most 2.99e-7. The array and kernel cases count as operator tests only.
+
+## Stereo correlation sampling
+
+[Round 25 evidence](evidence/round25/results.json) · [Replay and pinned inputs](validation/round25/README.md)
+
+The unchanged RAFT-Stereo demo previously failed on a missing `corr_sampler` when selecting `reg_cuda`. The local adapter now runs that option on the M5. The regular `reg` path was already supported, so the application count is unchanged. The same pretrained Middlebury checkpoint processed the Cones pair at 32 updates. Each forward verified 634 FP32 convolutions on MPS during the instrumented CLI run. The extension path recorded 128 sampler calls. Implicit MPS fallback was disabled.
+
+| Placement | Original reg | reg_cuda via PyTorch gathers | reg_cuda via Metal | Latency saved vs reg |
+|---|---:|---:|---:|---:|
+| Source | 620.88 ms | 608.37 ms | **589.25 ms** | 5.1% |
+| Dynamic | 622.78 ms | 613.35 ms | **590.40 ms** | 5.2% |
+
+Three alternating rounds used separate processes and four synchronized resident samples per path after warmup. The corrected shader matched the gather result exactly in all six runs. Against regular CPU inference, mean absolute disparity error was 0.001714 pixels and the 99th percentile was 0.0227 pixels. One of 168,750 pixels differed by over a pixel, with a maximum of 1.048 pixels. The original regular MPS path had 0.001863 pixels mean error. These are implementation comparisons on one input, not a ground-truth accuracy benchmark.
+
+An earlier shader allowed multiply-add contraction. Small interpolation differences grew to 2.14 pixels versus gather after recurrence. It was rejected. The selected [Metal kernel](metalport/corr_sample.metal) rounds each product separately. The [extension loader](metalport/extension_ops.py) also passed 12 independent file and inline probes and rejected 18 modified source or build contracts. Both StyleGAN2 placements preserved the fixed latent output. All 186 tests passed.
+
+In isolated `reg_cuda` runs, mpsify hit a CUDA device type check while restoring the checkpoint. TorchDevice expected a CUDA device and received MPS. Neither reached the sampler, so no competitor latency is reported. The [evidence](evidence/round25/results.json) includes commits, errors, raw trials, process peak RSS and total process times. No direct CUDA hardware measurement was made.
+
+## Stable row softmax
+
+[Round 24 evidence](evidence/round24/results.json) · [Reproduction](validation/round24/README.md)
+
+Four synthetic Triton programs exercised widths from 127 through 1,048,589 in FP32, FP16 and BF16. Of 36 comparisons across both placement modes, 34 matched native MPS exactly. The two wide FP32 cases differed by at most 1.87e-9. The 151,936-column dense FP32 source call took 0.284 ms versus 0.310 ms native. At 1,048,589 columns the masked FP32 call took 2.20 ms versus 1.04 ms native. The adapter bounds temporary tensors by revisiting chunks for maximum, sum and output. This costs time on very wide inputs.
+
+**Precision limit.** The wide FP16 stress row summed to 1.020579 on both paths. Casting the CPU FP64 reference to FP16 reproduced every value and the same sum. For workloads requiring accurately normalized probabilities across so many nearly uniform entries, retain FP32 storage. Empty prefixes produced zero and padding guards survived. All 182 tests and 26 focused regression cases passed with implicit MPS fallback off.
+
+## Masked matrix products
+
+[Round 23 evidence](evidence/round23/results.json) · [Reproduction](validation/round23/README.md)
+
+All 16 operator cases matched native MPS exactly. Against a CPU FP64 product and activation using the same inputs, the largest relative L2 error was 0.0216% for FP16 and 0.177% for BF16, including output rounding. The tests exercise three new synthetic Triton programs with random inputs, including two using real pretrained weights. They do not measure entire models or CUDA execution.
+
+| FP16 weight and activation | Native MPS | MetalPort source | Native MPS | MetalPort dynamic |
+|---|---:|---:|---:|---:|
+| MiniLM query | 0.778 ms | 0.813 ms | 0.613 ms | 0.572 ms |
+| Qwen gate with SiLU | 1.797 ms | 1.812 ms | 1.803 ms | 1.840 ms |
+
+Each placement used its own paired native control. Medians cover eight synchronized, alternating calls after a first call. The sign of the MiniLM difference changed across processes. These results do not establish a consistent speedup. All 178 tests passed on the M5 with implicit fallback disabled. The five earlier Triton examples passed in both modes. The broader regression archive below predates this matrix change.
+
+## Attention and multi-output kernels
+
+[Round 22 results](evidence/round22/results.json) · [Reproduction](validation/round22/README.md) · [Scope](COMPATIBILITY.md#flashattention-inference) · [Checklist](CHECKLIST.md)
+
+The local build matched native FP32 MPS output exactly in 24 attention comparisons across two checkpoints, two backends, three input shapes and both placement modes. These are test-only backend substitutions. They add no new unchanged applications to the 25-script total. No CUDA hardware was involved.
+
+The table gives source-placement median milliseconds per forward. Each cell compares **native → adapter** within the same process over six paired trials in alternating order after warmup. Qwen used causal grouped-query attention without a KV cache. MiniLM used packed equal-length sequences. Dynamic placement and all samples are in the results file.
+
+| Model | Batch × tokens | FlashAttention API | xFormers API |
+|---|---:|---:|---:|
+| Qwen2.5-0.5B-Instruct | 1 × 9 | 20.62 → 18.92 | 20.78 → 18.99 |
+| Qwen2.5-0.5B-Instruct | 1 × 77 | 45.91 → 44.49 | 46.04 → 44.64 |
+| Qwen2.5-0.5B-Instruct | 1 × 161 | 75.71 → 74.32 | 75.90 → 74.38 |
+| MiniLM-L6-v2 | 3 × 13 | 2.94 → 5.34 | 2.80 → 3.13 |
+| MiniLM-L6-v2 | 2 × 73 | 3.16 → 5.91 | 3.27 → 3.41 |
+| MiniLM-L6-v2 | 1 × 191 | 3.59 → 6.14 | 3.63 → 3.84 |
+
+Qwen was faster in these short trials. MiniLM includes a test hook, packing and, for FlashAttention, a host read of the length vector. Even with uniform sequences batched together, these costs make the short encoder calls slower. Keep native SDPA where it works. Tests of ragged segments, local attention, cache writes and empty rows used independent CPU references. They are separate from the timings above.
+
+Two more [Unsloth definitions](validation/round22/operators.py) went from review to checked execution. Each writes three buffers. Across both placements, five lengths and three dtypes, all 60 MPS cases passed mixed absolute and relative tolerances against CPU formulas. Maximum absolute errors were 1.91e-6 in FP32, 0.000977 in FP16 and 0.0625 in BF16. Buffer guards remained intact. These are isolated gradient formulas, with no autograd session or full Unsloth run.
+
+An independent [scan and reduction probe](validation/round22/scans.py) passed 24 cases. Maximum absolute errors were 0.000977 for the scan and 0.0000153 for energy. At 65,537 FP16 elements the source route took 0.373 ms versus 0.301 ms for native MPS. The adapter runs several PyTorch operations. It offers compatibility without a consistent speed advantage.
+
+All 174 tests passed on the M5. The [44 original regression checks](evidence/round22/regression.json) matched prior hashes. Another 30 placement and fixture checks passed, including two MambaVision checkpoints, SPyNet, both splatting revisions, StyleGAN2 and the previous kernel probes. Splatting differed by at most 2.39e-7. The random StyleGAN2 CLI run checks execution and generated output. The fixed latent test checks the output hash. Four additional Depth Anything V2 and DINOv2 runs with optional xFormers routing reproduced the earlier hashes. Implicit MPS fallback was disabled.
+
+## Energy efficiency on Apple M5
+
+**How much work did one watt-hour buy?** We integrated [system power readings](evidence/energy/samples.json) over synchronized inference windows on the 32 GB MacBook Pro. Each row pools the completed outputs, joules and seconds from its own trials. Higher outputs per watt-hour and lower joules per output indicate better efficiency for the same task. The last column gives the lowest and highest individual trial rates.
+
+| Workload and runtime | Outputs | Outputs/s | Mean W | J/output | Outputs/Wh | Trial range per Wh |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| BasicVSR++ · fast | 400 | 10.58 | 37.29 | 3.524 | 1,022 | 997–1,060 |
+| HED · MetalPort source | 2,046 | 48.67 | 35.22 | 0.724 | 4,974 | 4,871–5,115 |
+| HED · native MPS | 2,045 | 48.65 | 34.96 | 0.718 | 5,011 | 4,848–5,301 |
+| HED · mpsify | 2,047 | 48.69 | 35.26 | 0.724 | 4,971 | 4,847–5,098 |
+| HED · TorchDevice | 2,043 | 48.62 | 35.19 | 0.724 | 4,973 | 4,864–5,071 |
+| Softmax Splatting · source | 188 | 4.43 | 32.92 | 7.435 | 484 | 478–495 |
+| Softmax Splatting · tuned source | 246 | 5.80 | 34.10 | 5.874 | 613 | 605–625 |
+
+**Upscaling.** The specialized BasicVSR++ runner upscaled 400 frames from 320×180 to 1280×720 using 0.392 Wh over 37.80 seconds. Each REDS4 clip had two 16-frame warmups followed by a single 100-frame forward. Mean RGB PSNR was 32.3853 dB. These new runs have their own timings, separate from the [earlier NVIDIA comparison](#basicvsr-on-m5-and-nvidia).
+
+**Edge detection.** Four runtimes processed the same 480×320 input with the same HED weights and FP32 precision. We verified all 19 convolution outputs were on MPS. Final tensors were bitwise identical. Power increased between rounds in every runtime, from 33.1–34.5 W in the first to 35.9–36.1 W in the third, even though throughput held near 49 images/s. The trial ranges overlap, so the small differences do not establish an efficiency winner.
+
+**Frame interpolation.** On the same 584×388 RubberWhale pair, selecting Metal correlation with `--tune-metal` changed resident energy from 7.44 to 5.87 J per midpoint. That is **21.0% less energy per frame** or **26.6% more frames per Wh**. All six final outputs stayed within 0.00001 of the first source output in FP32. The [one-time calibration](#tuning-frame-interpolation) is excluded, so this result applies to repeated calls in the same process.
+
+### Power measurement method
+
+The Mac was on AC with a charged battery. We polled the [SMC PSTR system power sensor](https://chromium.googlesource.com/chromium/src/%2B/refs/tags/143.0.7473.1/components/power_metrics/smc_internal_types_mac.h) about ten times a second. Values typically changed once a second. We used actual timestamps and trapezoidal integration, with no idle subtraction. The sensor estimates total Mac power, including display, background work and monitoring. It does not measure AC outlet losses or isolate the GPU. Display settings, thermal state and background activity can move the results. The published NVIDIA timings do not give us equivalent system power traces. Rated GPU power cannot establish a cross-device efficiency ratio.
+
+The HED and interpolation trials used three interleaved rounds with fresh processes and MPS fallback disabled. After placement checks, timing setup and at least three extra seconds of warmup, each worker repeated complete synchronized forwards for at least 14 seconds. HED runtime order changed between rounds and the two interpolation settings alternated. All tasks excluded model loading, data preparation, readback and quality scoring. A watt-hour is 3,600 joules, so outputs per Wh equal 3,600 divided by joules per output.
+
+[Raw results and checks](evidence/energy/results.json) · [Sensor traces](evidence/energy/samples.json) · [Reproduce or audit](validation/energy/README.md)
+
+## CUDA extensions and block FP8
+
+The local runner now passes **25/25 selected CUDA-dependent entry points** with both placement modes. The pinned mpsify and TorchDevice versions completed 4/25 and 0/25 in the combined tests. SAM still requires the precision option. The selection includes failures that guided development. The numbers describe these inputs and versions only. The additional isolated operator probes below do not increase the model count.
+
+### StyleGAN2 FFHQ
+
+The unchanged [generator script](https://github.com/rosinality/stylegan2-pytorch/blob/bef283a1c24087da704d16c30abc8e36e63efa0e/generate.py) produced a 1024×1024 PNG using [mirrored config F weights](https://huggingface.co/akhaliq/jojogan-stylegan2-ffhq-config-f/tree/992fd1a800980ec0440896efeb51ce38a2020d94). The old build and both competitors stopped when the extension loader required CUDA_HOME. The new build verified both C++ and CUDA source pairs, then executed 25 bias/activation calls and 16 filter calls per forward on MPS. No CUDA compiler was used.
+
+For numerical comparison we replayed the original Generator with a common CPU-generated latent and the checkpoint's noise buffers. The source median was **142.78 ms** and dynamic placement took **144.31 ms**. Each is the median of three fresh-process medians, with two warmups and five synchronized forwards per process. All six MPS tensors matched bitwise. Against CPU, mean absolute error was 0.00000126, maximum error was 0.00006791 and PSNR after clipping to [−1, 1] was 118.81 dB. The CLI draws device-specific random inputs, so its PNG hashes are recorded separately.
+
+### Triton reductions and matrix multiplication
+
+The expression planner now handles masked FP32 block sums, minima, maxima and normalization. For the larger official tutorial kernels we used narrower structural matches. Neither the previous build nor the competitors could import Triton. Table entries are synchronized resident medians in milliseconds. Native controls compute the same formula with PyTorch on MPS. The adapter also writes to the caller's output buffer.
+
+| Isolated operation | Source | Dynamic | Native in source trial |
+| --- | ---: | ---: | ---: |
+| Row softmax, 257×1024 FP32 | 0.207 | 0.229 | 0.189 |
+| Row softmax, 257×1024 FP16 | 0.193 | 0.217 | 0.189 |
+| GEMM, M 513, N 511, K 256, FP16 with FP32 accumulation | 0.299 | 0.325 | 0.284 |
+
+Eight softmax inputs and four GEMM inputs per mode included odd dimensions, padded rows and transposed matrices. Maximum absolute error against CPU was 0.00000763 for softmax. All tested GEMM outputs matched exactly after FP16 rounding. Timing differences on small kernels are sensitive to dispatch and synchronization. No NVIDIA measurements were made.
+
+### DeepSeek FP8 linear transfer
+
+The original [DeepSeek-V3 inference linear function](https://github.com/deepseek-ai/DeepSeek-V3/blob/9b4e9788e4a3a731f7567338ed15d3ec549ce03b/inference/model.py) ran with a replacement for the reviewed Triton module. The M5 could store FP8 bytes but failed direct PyTorch arithmetic conversion. Two Metal kernels handled E4M3FN packing and unpacking. Decoding all 256 codes agreed with CPU including NaNs, and 108,450 encoding probes matched the CPU bytes. Products accumulate in FP32. The implementation caps each decoded weight chunk at roughly 32 MiB or a single row.
+
+We exercised an incomplete final weight tile, a zero activation row, and two [Qwen2.5-0.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct/tree/7ae557604adf67be50417f59c2c2f167def9a775) projections with 32 embedding rows. We quantized the weights for this test only. Maximum relative L2 difference against CPU using the same quantized operands was **5.14 × 10⁻⁷** or less. The table compares against the original unquantized operands to show the separate precision cost.
+
+| Qwen projection | Activation scale | Source ms | Dynamic ms | Relative L2 vs original |
+| --- | --- | ---: | ---: | ---: |
+| Query, 896→896 | FP32 | 0.554 | 0.603 | 2.49% |
+| Query, 896→896 | Power of two | 0.529 | 0.603 | 2.51% |
+| Gate, 896→4864 | FP32 | 1.026 | 1.185 | 3.39% |
+| Gate, 896→4864 | Power of two | 1.002 | 1.045 | 3.43% |
+
+This was an operator transfer test. It does not establish end-to-end DeepSeek support, task accuracy, or a speedup over native dense inference. The [raw evidence](evidence/round21/results.json) records checksums, fallback status, error metrics, resident samples, peak process RSS and process wall time including repeats. The [replay guide](validation/round21/README.md) includes the source pins, checkpoint provenance, comparison conditions and [earlier regression checks](evidence/round21/regression.json).
+
+## SPyNet and attention transfer
+
+The local build ran the original [SPyNet demo](https://github.com/sniklaus/pytorch-spynet/tree/ef759f6a5be949e4f44ff7949d2abc6f5b6f03ed) on the first attempt in both placement modes. The existing border sampler handled six pyramid levels. Both pinned comparison tools reached an unsupported MPS border operation. Across the selected CUDA-dependent scripts this brings MetalPort to **24/24**, mpsify to **4/24** and TorchDevice to **0/24**. One script, SAM, requires an explicit precision option. Most of this set informed development. It is not a blind compatibility estimate.
+
+The other two tests probe attention. Both projects already have a non-xFormers path, so neither increases the CUDA-dependent count. These are median **milliseconds per resident FP32 forward** from three fresh processes per configuration. Each process synchronized MPS around seven forwards after two warmups. We varied order across trials. Small differences of a fraction of a millisecond are inconclusive.
+
+| Workload | Source | Dynamic | Native MPS | mpsify | TorchDevice |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| SPyNet Sintel Final, 1024×416 pair | 83.00 | 83.33 | CUDA-only script | Border error | Border error |
+| Depth Anything V2 Small, 728×294 network input | 38.60 | 38.64 | 38.60 | 38.62 | 38.92 |
+| DINOv2 ViT-S/14, two 518×518 inputs | 143.38 | 143.25 | 142.68 | 142.57 | 142.97 |
+
+SPyNet saved a valid flow file and averaged **0.00000743 px** endpoint difference against MetalPort CPU. Depth Anything ran its unchanged CLI. Maximum absolute raw depth difference from the CPU model was 0.0000678 or less. Both DINOv2 embeddings had cosine similarity above 0.99999999 to CPU. DINOv2 used the original pretrained backbone through a test harness. TorchDevice initially mixed CPU and MPS during harness normalization. Preparing inputs before activating the runtime gave identical input hashes and a successful comparison. Successful MPS configurations produced identical saved network tensors for each workload. These checks measure agreement on selected inputs, not task accuracy.
+
+Forcing all 12 dense attention calls through the xFormers adapter gave **54.71 ms** for Depth Anything and **142.92 ms** for DINOv2 in source mode. The 42% latency increase on depth is why optional imports keep their original path by default. With unequal query and value widths we observed PyTorch 2.9.1 MPS SDPA returning the query width. Zero-padding the narrower operand, preserving the original scale and trimming extra channels passed 72 comparisons against CPU. A further run of both pretrained models in both placement modes preserved their output hashes.
+
+The [raw trials](evidence/round20/results.json) include per-process wall time including checks and repeats, peak process RSS, placement counts, hashes and per-forward timings. The [original 44 artifact checks](evidence/round20/regression.json) still match. MambaVision logits were identical on T and T2, and both interpolation revisions stayed within 2.69 × 10⁻⁷ of their saved outputs. See the [replay instructions](validation/round20/README.md).
+
+## Masked Triton transfer
+
+The old local build, mpsify and TorchDevice all stopped at the missing Triton import. The new planner lowered three isolated, unedited upstream kernel definitions to resident tensor operations. The M5 ran 60 cases across two placement modes, FP16 and FP32, and five lengths including partial blocks. Output guards stayed intact. References were CPU PyTorch formulas. There was no CUDA reference machine.
+
+| Extracted kernel | Maximum absolute FP32 error | Maximum absolute FP16 error |
+| --- | ---: | ---: |
+| Triton tutorial vector addition | 0 | 0 |
+| Unsloth SwiGLU forward | 9.54 × 10⁻⁷ | 0.0001221 |
+| Unsloth exact GeGLU forward | 9.54 × 10⁻⁷ | 0.0002442 |
+
+A separate [Qwen2.5-0.5B-Instruct experiment](evidence/round20/qwen.json) substituted the translated SwiGLU inside all 24 feed-forward layers in memory. The top token agreed at **60/60** prompt positions. Maximum absolute logit difference was 0.000126 or less. No generation or training was measured. Six alternating synchronized forwards per path gave these FP32 medians with KV caching off.
+
+| Prompt tokens | Native MPS | Translated SwiGLU |
+| ---: | ---: | ---: |
+| 5 | 22.10 ms | 22.39 ms |
+| 24 | 36.65 ms | 37.26 ms |
+| 31 | 36.26 ms | 37.51 ms |
+
+The translation adds 1.3–3.5% here. It enables supported source code when Triton is absent. Existing native Qwen operations stay unchanged. This is an operator transfer experiment, separate from running Unsloth or an unchanged CUDA-only Qwen application.
+
+## Vision and frame interpolation
+
+The local build adds two unchanged entry points to the [v0.15 suite](#unchanged-script-results). We count each script once across checkpoint sizes and upstream revisions. Both source and dynamic placement ran on MPS with implicit CPU fallback disabled. All [44 regression checks](evidence/round19/regression.json) across the original 21 scripts reproduced their stored outputs. The [replay guide](validation/round19/README.md) links revisions and checksums.
+
+| Unchanged script | v0.15 | Local MetalPort | mpsify | TorchDevice |
+| --- | --- | --- | --- | --- |
+| [MambaVision validation](https://github.com/NVlabs/MambaVision/blob/7860a506b2eb844eaaae676f08461ce8c3c26f43/mambavision/validate.py), T and T2 | Unsupported scan layout | Both passed | Missing mamba_ssm | Missing mamba_ssm |
+| [Softmax Splatting](https://github.com/sniklaus/softmax-splatting/blob/0d1e3c5a9748bb553ac00a4d35e35a3afbb60133/run.py), CUDA revision | Missing CuPy | Passed | Missing CuPy | Missing CuPy |
+| [Same script, newer PyTorch revision](https://github.com/sniklaus/softmax-splatting/blob/1f3cdf3f645e063d14f48640ccb47086836cd4e1/run.py) | Untested on the wheel | Passed | CUDA checkpoint type error | CUDA checkpoint device error |
+
+Across the 23 scripts, the local runner completed 22 without the precision opt-in and 23 with it for SAM. The pinned mpsify and TorchDevice versions completed 4 and 0 respectively. Both competitors also failed the new scripts when imported first with their default fallback settings. Missing extensions are dependency failures. This count describes these environments and commands, including the earlier six-project and nine-project trials.
+
+**MambaVision.** The scan now accepts shared B and C tensors shaped [batch, state, length] as a single group. The T and T2 checkpoints executed 18 and 24 Metal scans respectively, including warmup. The top five classes in order matched the CPU serial scan on both 224×224 inputs. Relative L2 logit differences were 0.000214% and 0.000260%. These two Middlebury frames measure consistency only. Their folder labels are placeholders, so the script's classification accuracy is meaningless. The isolated timm 1.0.32 run used zero workers and handled checkpoint metadata itself. Both checkpoints also passed with the normal compiler settings and no harness allowlist. The upstream timm 1.0.15 configuration had separate metadata and worker issues.
+
+**Softmax Splatting.** A Metal kernel distributes each source value to up to four neighbors using atomic additions. The CUDA revision made six splats and twelve correlation calls per midpoint. The newer revision exercised the input-only grid projection six times. For the CPU control we ran the newer upstream implementation with its own correlation and grid operators. Both M5 paths kept all 224 convolutions on device. Atomics can change low-order bits.
+
+| Scene | CUDA revision vs CPU, float PSNR | Newer revision vs CPU | Max 8-bit difference | M5 vs actual middle frame |
+| --- | ---: | ---: | ---: | ---: |
+| RubberWhale, 584×388 | 126.70 dB | 124.05 dB | 1 | 45.91 dB |
+| Grove2, 640×480 | 97.19 dB | 97.14 dB | 2 | 38.08 dB |
+
+The [script traces and quality measurements](evidence/round19/cli.json) include original failures, CPU outputs by digest, per-layer counts, the two placement modes and the separate run with compiler defaults. The main comparison used eager FP32. The newer upstream revision requests compilation in its correlation module, so the default compiler check used RubberWhale as a separate trial.
+
+### Shared operator timings
+
+Neither competing shim could run the new CUDA scripts alone. For the following **assisted controls**, direct PyTorch, mpsify and TorchDevice received MetalPort's scan, correlation and splat functions explicitly. Video controls also loaded CUDA-tagged weights on CPU before placement. Direct PyTorch initialized the cached backwarp grid with the placement shim before timing. The timings isolate resident execution with the same operators and cannot establish standalone support. The untouched CLI tests above used no injected imports.
+
+| FP32 forward, ms | Direct MPS | MetalPort source | Dynamic | mpsify | TorchDevice | Source setup | Source peak RSS |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| MambaVision T | 5.646 | 5.721 | 6.152 | 5.691 | 6.051 | 1.57 s | 876 MiB |
+| MambaVision T2 | 6.808 | 6.620 | 7.490 | 6.823 | 7.123 | 1.63 s | 926 MiB |
+| Softmax Splatting, RubberWhale | 224.227 | 224.551 | 226.352 | 224.535 | 225.283 | 0.65 s | 418 MiB |
+
+[All 48 trials](evidence/round19/resident.json) used three interleaved rounds of fresh processes, one placement check, two warmups and five synchronized forwards each. We report medians of process medians. Setup ends after placement, excluding interpreter startup and first forward. RSS measures the process, including setup. Inputs were Grove2 for vision and the RubberWhale pair for interpolation. All vision logits matched the corresponding MPS script exactly. Maximum absolute pixel differences in floating-point output were below 0.000001. Small timing gaps varied by round. The same video control with PyTorch scatter took 267.916 ms versus 224.227 ms with Metal splatting, a 16.3% reduction.
+
+### Tuning frame interpolation
+
+In a separate [alternating comparison](evidence/round19/calibration.json), source placement with `--tune-metal` selected Metal correlation on all six input shapes. The three resident medians were 169.74, 170.97 and 169.98 ms versus 222.19, 222.84 and 222.60 ms without calibration. Median latency fell **23.6%**. The instrumented first pass rose from 377 to 778 ms including calibration, so roughly eight additional similar frames would recover the difference in a resident session. The one-shot CLI cannot amortize that cost across processes. Both scenes stayed within two 8-bit levels of the CPU control. Tuning remains opt-in.
 
 ## Custom CUDA and Triton kernels
 
@@ -446,6 +661,10 @@ The M5 Air figures average repeated runs. The historical local figure is a singl
 
 ## Language, vision and speech
 
+In a separate [native GGUF experiment](docs/QWEN4_TUNING.md), reusing shared chat context reduced median 64-token follow-up time from 4.50 to 1.52 seconds on Qwen4 UD-IQ1_S, 4.69 to 1.63 seconds on UD-IQ2_XXS and 554 to 309 ms on SmolLM2. All 27 paired responses matched token for token. The [opt-in runner](validation/gguf/README.md) also supports one-token drafting, which passed all 18 IQ2 output checks but changed the IQ1 writing sample.
+
+The [Qwen4-35B-A3B hardware comparison](docs/QWEN4_BENCHMARK.md) measures native llama.cpp on Metal separately from MetalPort. The M5 generated 47.28 tokens/s with Unsloth UD-IQ1_S and 45.24 tokens/s with 4,096 tokens already in context. The report includes public NVIDIA results, cache controls and per-run timings.
+
 These earlier specialized tests report **median milliseconds per resident request** after one warmup and five synchronized trials. CPU used four Torch threads. Timing excludes loading, tokenization, preprocessing, transfers at the request boundary and encoding. Speedup divides FP32 MPS latency by selected latency. Model links open trial records.
 
 | Model | Selected policy | CPU FP32 | MPS FP32 | Selected | Speedup |
@@ -516,6 +735,19 @@ The [480p comparison](evidence/fastwan-480p-head1-dense-check.json) and [720p co
 
 A [separate interleaved test](evidence/performance/fastwan-blocks.json) timed one transformer block four times per layout. Median latency fell from 0.906 to 0.814 seconds at 32,760 tokens and from 15.769 to 13.115 seconds at 147,600 tokens. Outputs matched exactly. The 16.8% reduction for the larger block applies only to that block.
 
+## BasicVSR++ on M5 and NVIDIA
+
+These studies all report BasicVSR++ at 720p output. The M5 result uses the specialized mixed-precision fast path. The NVIDIA numbers are published results from other implementations. Lower time per output frame is better.
+
+| Hardware | ms/frame | Measurement |
+| --- | ---: | --- |
+| Apple M5, 10 GPU cores | **97.20** | [Local REDS4 results](evidence/performance/reds4.json), 10.29 frames/s, 32.3853 dB RGB PSNR |
+| NVIDIA RTX 4090 | **98** | [Stream-DiffVSR, Table 3](https://arxiv.org/pdf/2512.23709v3#page=11), REDS4, 0.098 s per frame |
+| NVIDIA RTX 2080 Ti | **110** | [Fuoli et al., WACV 2023, Table 3](https://openaccess.thecvf.com/content/WACV2023/papers/Fuoli_Fast_Online_Video_Super-Resolution_With_Deformable_Attention_Pyramid_WACV_2023_paper.pdf#page=7), BasicVSR++ row |
+| NVIDIA V100 | **77** | [Chan et al., CVPR 2022, Table 2](https://openaccess.thecvf.com/content/CVPR2022/papers/Chan_Investigating_Tradeoffs_in_Real-World_Video_Super-Resolution_CVPR_2022_paper.pdf#page=7), BasicVSR++ baseline in the VideoLQ comparison |
+
+The M5 processed each of four 100-frame sequences once after warmup, with resident 320×180 inputs and 1280×720 outputs. Synchronized forward time excludes media I/O, readback and scoring. The RTX 4090 paper also uses 100-frame sequences for time to first frame. We compare its per-frame column only. The papers do not establish identical precision, checkpoint, preprocessing or timing boundaries. A 0.8 ms gap between studies is too small to rank the GPUs or claim RTX 4090 parity. We have no matched NVIDIA run or RTX 5090 result.
+
 ## Upscaling and 3D
 
 | Workload | Baseline | Tuned | Quality check |
@@ -550,3 +782,1017 @@ python check_fastwan_long.py outputs/replay-720p.mp4
 ```
 
 The linked JSON files preserve measurements and selected checks. Some historical experiments require external fixtures or earlier harnesses. The repository excludes checkpoints and generated media. For new comparisons, record software versions, input sizes, precision, warmups and fallback behavior. Synchronize GPU work before stopping each timer and report cold startup separately from resident inference.
+
+## Precision on two transformers
+
+[Round 27 evidence](evidence/round27/results.json) · [Replay](validation/round27/README.md)
+
+Both placement modes matched the CPU decoding of every FP8 code in both formats and the encoding of 25,603 E4M3FN and 25,585 E5M2 values per overflow policy. Both matched every decoded query matrix. Only query weights were converted, using per-row scales. Inference used FP32 after conversion.
+
+| Opt-in change | Qwen2.5 0.5B top tokens matching FP32 | MiniLM minimum pooled cosine |
+| --- | ---: | ---: |
+| E5M2 query weights, decoded to FP32 | 47/47 | 0.999741 |
+| BF16 autocast | 44/47 | 0.999987 |
+
+The three final Qwen predictions were unchanged in both tests. Redirected BF16 matched native MPS BF16 exactly across both models, both placements and all three prompts. Qwen BF16 logit relative L2 error reached 3.93% against FP32. In the 22-token source test, six warm calls per variant gave medians of 32.82 ms FP32, 37.13 ms native BF16 and 37.21 ms redirected BF16. The model runs used native SDPA. A separate 103-token gated precision check on the explicit attention adapter reduced peak absolute error against CPU FP32 from 0.04261 to 0.01527 by widening the attention calculation. Latency went from 0.346 to 0.421 ms. Reduced precision remains opt-in.
+
+## Mamba-2 generation
+
+[Round 28 evidence](evidence/round28/results.json) · [Replay](validation/round28/README.md)
+
+The unchanged upstream Mamba-2 130M generation benchmark used 24 layers, a five-token prompt and eight greedy FP16 tokens. Each process reported the rounded mean of three generations after one warmup. CUDA graph requests took the reviewed eager path. MPS fallback was disabled.
+
+| Placement | Process means in ms | Median | FP32 full forward on 15 tokens |
+| --- | --- | ---: | ---: |
+| Source | 85, 86, 85 | 85 ms | 11.14 ms |
+| Dynamic | 113, 111, 111 | 111 ms | 13.03 ms |
+
+All six MPS runs agreed with CPU on all eight tokens. FP16 logits differed by 0.104% relative L2. For two FP32 prompts, all 20 top predictions agreed and relative L2 stayed below 2.05e-6 for logits and 1.06e-6 for the concatenated states. Incremental decoding was also checked against full prefill. All eight historical Mamba-1 and MambaVision output files matched. The prior build, mpsify and TorchDevice all failed at the Triton import. There is no competitor latency for that run. The CPU control uses the Torch recurrence with MetalPort. No NVIDIA comparison was run.
+
+## Faster R-CNN detection
+
+[Round 29 evidence](evidence/round29/results.json) · [Replay](validation/round29/README.md)
+
+A pretrained MobileNet V3 Large 320 FPN detector ran on one dog photograph and its mirror. A validation bridge directed the detector's ROI alignment and NMS calls through the MMCV interfaces. A dedicated Metal average ROI shader removed a large bottleneck in torchvision 0.24.1 on this M5. The full FP32 detector produced exactly the same boxes, labels and scores as native MPS in both placements. Compared with CPU the largest coordinate difference was 0.000092 pixels and the largest score difference was 4.18e-7.
+
+| Full resident detector | Original | Mirrored |
+| --- | ---: | ---: |
+| Native PyTorch CPU, one process | 57.72 ms | 57.75 ms |
+| Native torchvision MPS | 506.17 ms | 441.81 ms |
+| MetalPort source | **22.69 ms** | **22.64 ms** |
+| MetalPort dynamic | 23.38 ms | 23.26 ms |
+
+Source placement was **22.3× and 19.5× faster** than this native MPS control. Each MPS figure is the median of three process medians, five synchronized calls per view after warmup. This compares two implementations of the same detector. It does not measure general MMCV support, accuracy on a dataset, standalone shader latency or performance against NVIDIA.
+
+## Routing and explicit gradients
+
+[Round 30 evidence](evidence/round30/results.json) · [Replay](validation/round30/README.md)
+
+The previous build stopped on graph construction and lacked the native MPS 2D sampler backward operator. A checked one-replay wrapper now runs its existing eager call. Source placement measured 0.0385 ms versus 0.0376 ms explicitly eager for a state update. Six repeated updates preserved the same state object, values and next random draw. No actual CUDA graph was captured.
+
+Direct sampler gradients on 2×8×47×64 inputs and 35×50 output grids took 0.317 ms bilinear and 0.260 ms nearest in source mode, 0.270 and 0.242 ms in dynamic mode. These are medians of seven synchronized batches of 20 calls including coordinate checks. Peak absolute error was 0.0000611 or less. The suite also checks three geometries, both alignments and three padding modes against CPU autograd. All six earlier Mamba-2 and interpolation regression checks passed.
+
+### DeepSeek-V3 component results
+
+Real layer 3 router weights and correction bias occupied 3,671,040 bytes of the first official shard. The unchanged upstream gate took 64 generated feature vectors, choosing eight of 256 experts each. All 512 FP32 choices matched CPU in order. BF16 selected the same sets for all 64 rows and matched 487 of 512 ordered positions. With stable top-k enabled on both devices, all 512 matched in order. The ordering policy can change outputs and adds full sorts. It is opt-in.
+
+A separate three-layer transformer used generated parameters, one dense block, two mixture-of-experts blocks and both naive and absorbed latent attention. Both FP32 implementations matched all 88 incremental expert selections and all 14 top tokens. Native BF16 absorbed attention selected different experts at an exact tie of 0.431640625. Stable ordering restored 88/88 incremental choices. Relative L2 error for incremental logits dropped from 3.49% to zero against CPU using the same policy. Full prefill still differed by 0.304% and its cache by 0.093%. Source placement took 13.92 ms for stable BF16 absorbed prefill versus 2.35 ms on CPU for this small configuration. The five-call medians are diagnostic. There is no full-checkpoint throughput or pretrained language quality result.
+
+## Restricted CUDA source compilation
+
+[Round 31 evidence](evidence/round31/results.json) · [Replay](validation/round31/README.md)
+
+Three previously rejected examples exercised a guarded arithmetic expression, shared tile reversal and a circular neighbor operation. Both placements passed all 18 cases with implicit fallback disabled. Peak absolute error versus NumPy was 4.77e-7 for the fused expression. Both shared examples were exact on the measured inputs. The large arithmetic case with 1,048,587 values took 0.719 ms compiled versus 1.737 ms in native tensor operations in source mode, and 0.282 versus 0.516 ms in dynamic mode. The compiled path reused the output. Timing varied substantially between processes and small cases could lose. The test measures operator latency only. Both competing runtimes stopped at the missing CuPy import. There is no NVIDIA hardware control.
+
+## Triton constexpr specialization
+
+[Round 32 evidence](evidence/round32/results.json) · [Replay](validation/round32/README.md)
+
+The two unchanged upstream SwiGLU and GeGLU definitions now accept both LONG_INDEXING modes on verified lengths. All 60 pairs matched exactly between flags across two placements, three dtypes and five sizes. The CPU reference comparison uses the original dtype-specific tolerances. At 98,304 FP32 values, the source SwiGLU median was 0.272 ms with the flag off and 0.277 ms with it on over six calls per variant. This expands supported control flow. No speedup or large-address support is claimed.
+
+## Generated tensor bindings
+
+[Round 33 trials](evidence/round33/results.json) · [Replay](validation/round33/README.md)
+
+Three previously rejected bindings passed 24 checks. Worst absolute error versus the FP32 CPU expression was 9.54e-7. At 1,048,583 values the source-placement inline blend measured 0.380 ms versus 0.787 ms for ordinary MPS tensor expressions. The same operation through a file binding measured 0.335 ms versus 0.443 ms. Separate processes and measurement order affect these short timings. All 12 earlier extension calls passed and all 18 invalid source or option combinations were rejected. These are synthetic launch checks without a native CUDA control.
+
+## Quantized nanoGPT
+
+[Round 34 measurements](evidence/round34/results.json) · [Replay](validation/round34/README.md)
+
+The pretrained six-layer character model ran with 24 serialized linear projections per format. Both MPS placements produced identical logits to each other and matched the generated tokens from their corresponding CPU controls. Checkpoint formats were tested through an explicit loader. This is separate from the unchanged CLI count.
+
+| Projection format | Matching quantized CPU tokens | Matching original FP32 tokens | Relative logit L2 vs matched CPU |
+| --- | ---: | ---: | ---: |
+| NF4 with nested scales | 24/24 | 24/24 | 3.35e-7 |
+| FP4 | 24/24 | 15/24 | 3.23e-7 |
+| Row INT8, threshold 3 | 24/24 | 24/24 | 0.492% |
+
+These are short greedy trajectories. Once a token differs, later predictions see a different context. Four-bit weights decode to FP32 before inference. INT8 products are emulated. A dense outlier mask avoided synchronizing for every variable-length list of columns. Ten alternating resident trials reduced source placement median latency from 32.04 to **7.04 ms** and dynamic placement from 35.37 to **8.14 ms**. The largest logit change between those approaches was 0.0000334. INT8 remained slower than the dense model. No quantization is enabled by default.
+
+## Packed Qwen projections
+
+[Round 35 evidence](evidence/round35/results.json) · [Pinned checkpoints and replay](validation/round35/README.md)
+
+A Metal unpacker restored all 168 GPTQ v1 projections and all 168 AWQ GEMM projections in two official Qwen2.5 0.5B Instruct checkpoints. Every restored FP32 matrix matched the independent NumPy decoder exactly in both placements. Each model matched its own CPU control for all 16 greedy tokens across two prompts. Logit relative L2 errors were 4.51e-6 or less for GPTQ and 5.33e-6 or less for AWQ.
+
+| Format | Unpack once, source | Source forward medians | Dynamic forward medians |
+| --- | ---: | ---: | ---: |
+| GPTQ v1 | 215 ms | 31.19 and 31.96 ms | 31.80 and 32.65 ms |
+| AWQ GEMM | 188 ms | 31.12 and 32.41 ms | 31.62 and 32.37 ms |
+
+Unpack timings include validation and projection transfer. They exclude loading files and copying dense parameters into the model. Resident forwards use FP32. These are storage compatibility results. They do not show native INT4 arithmetic or compressed resident memory.
+
+For Marlin, the original upstream packer converted three Qwen gate projections using both 128-wide and full-row groups. All six restored matrices matched their references exactly. Maximum absolute projection error was below 3.58e-6. Full Marlin model generation remains untested.
+
+## Paged and sparse attention
+
+[Round 36 evidence](evidence/round36/results.json) · [Replay](validation/round36/README.md)
+
+On synthetic hidden states projected through Qwen's first attention layer, the paged adapter rotated and appended four tokens at lengths 254, 510 and 1,022. The source median was 4.39 ms versus 2.41 ms for preassembled dense inputs. Extra live tensor allocations sampled at dispatch boundaries were 9.76 versus 7.21 MiB. This comparison includes rotation and cache updates on the paged side only. Metadata validation and per-sequence gathering add overhead.
+
+The sparse test selected two 64-key blocks per 64-query tile out of 4,096 keys. The dense control masked the same omitted positions. In source mode, the sparse median was **1.18 ms versus 5.68 ms** with 4.37 versus 32.88 MiB of sampled additional live tensors. Dynamic medians were 1.24 versus 5.72 ms. These samples do not measure absolute peak memory. Sparse results require an explicit sparsity pattern. They do not imply lossless pruning of dense attention.
+
+Uncentered FP32 dense and sparse calculations reached 0.000139 maximum absolute error against an FP64 reference. Subtracting a shared key offset before the dot products reduced the sparse error to 0.00000561 and the masked dense error to 0.00000740. The benchmark uses centering for both. The new behavior is local to the explicit FP32 sparse helper.
+
+## Contended scatter on point clouds
+
+[Round 37 data](evidence/round37/results.json) · [Replay](validation/round37/README.md)
+
+The 15,953-point input produced 1,274 occupied voxels. Sparse convolution after mean pooling differed from the FP64 coordinate reference by at most 6.74e-7. In a stress test, all points contributed to a single three-channel destination. Source-placement medians were 0.650 ms for unordered atomic writes and 0.934 ms with deterministic algorithms enabled. Atomic outputs varied. Across both placements the largest observed absolute differences from CPU were 0.462 for atomic and 0.032 for ordered accumulation on these large sums. The ordered result was identical over nine calls per placement and had relative L2 error below 8.8e-7. This tests repeatability on this M5.
+
+## Default queue and interchange
+
+The [MPS checks](validation/round38/README.md) ran in source and dynamic placement with implicit fallback disabled. Before the change the CUDA event constructor failed, and live tensor memory reported zero during a 4,194,304-byte allocation. Both placements now observed 0 → 4,194,304 → 0 bytes. Five intervals each tested eight 1024-square matrix products, a queue wait, release of an intermediate, a dependent add and completion checks. The GPU output passed against the reference. [Individual wall times](evidence/round38/results.json) include synchronization. The native timed-event call stalled in elapsed time after completion queries passed. Timed events remain disabled.
+
+The same run exported a pretrained MiniLM projection to ONNX and ran it with ONNX Runtime CPU. Both PyTorch MPS placements differed by at most 5.73e-6. This tests interchange for a single operation. No TensorRT engine, GPU ONNX provider or CUDA graph was executed. The installed MPS interface exposes one device, with no independent stream or graph class in this build.
+
+## FP8 arithmetic versus dense projections
+
+[Round 39](validation/round39/README.md) used the first Qwen and MiniLM query projections with 1 or 256 rows. Source and dynamic modes each ran 12 comparisons. The original MPS `aten::_scaled_mm` call failed. The new path and the existing blocked operator matched independently scaled FP8 CPU arithmetic to 5.97e-7 maximum absolute error. The two inputs are already quantized when timing starts. Both paths include decoding and FP32 products. Dense controls use the original unquantized matrices.
+
+| Storage and scaling | Time divided by dense time | Relative L2 error against dense |
+| --- | ---: | ---: |
+| E4M3FN rows | 1.03–1.48× | 3.50–5.24% |
+| E5M2 rows | 0.95–1.37× | 7.15–14.28% |
+| E4M3FN blocks | 1.63–3.30× | 3.62–5.01% |
+
+For 256 Qwen rows, row-scaled operands took 1,036,800 bytes versus 4,128,768 bytes for dense FP32. Decoding also allocated 4,128,768 bytes of FP32 operands before the product. These are tensor sizes, excluding workspaces. Source E4M3FN took 0.427 ms versus 0.329 ms dense. Packed storage saves space at rest. There is no repeatable acceleration here. [All trials and byte counts](evidence/round39/results.json).
+
+## Single-device training
+
+The [training fixture](validation/round40/README.md) ran 64 AdamW updates on a linear projection of warped features. A separate CPU loop used standard PyTorch. Each MPS mode executed 192 Metal backward calls across both precisions and checkpoint reruns. Initial gradient differences were at most 1.05e-7. Final parameter and optimizer differences were at most 5.97e-8 for FP32 and 0.000719 for mixed BF16. In both modes, restoring step 32 reproduced the remaining 32 losses, final weights, moments and step counters exactly on this fixture.
+
+| Precision | First loss | Last loss | Source step | Dynamic step |
+| --- | ---: | ---: | ---: | ---: |
+| FP32 | 0.29765 | 0.00009115 | 1.042 ms | 1.014 ms |
+| BF16 linear, FP32 warp and loss | 0.29765 | 0.00009734 | 1.045 ms | 1.094 ms |
+
+Medians exclude the first four steps. Timings include forward, backward and update with synchronization. The fixed input and grid received gradients, and the optimizer updated only the linear parameters. [All losses, timings and state errors](evidence/round40/results.json). This synthetic exercise does not establish training quality for a pretrained model.
+
+## SAM 2.1 image segmentation
+
+A pretrained SAM 2.1 Hiera Tiny image forward produced six 500×500 masks for two point prompts on one photo. Native MPS, both previous MetalPort modes, mpsify and TorchDevice all differed from CPU on **47,475 of 1,500,000 mask pixels** with PyTorch SDPA. The worst intersection over union was 0.066. These timings are excluded from speed comparisons.
+
+A short, strided query caused the discrepancy. Six of 20 independent FP32 attention cases reproduced it. Making only the query contiguous fixed all 20. Copying only the keys and values left the discrepancy. The [local guard](COMPATIBILITY.md#short-query-layout) in dynamic placement and source placement with `external_sdpa=True` gave **zero differing mask pixels**. The logits still differed by up to 0.000283. Median times were 238.39 ms source and 239.35 ms dynamic. Short-input checks on Qwen preserved all 42 top predictions per mode and MiniLM minimum cosine exceeded 0.999999.
+
+Using Transformers eager attention, every runtime matched the six CPU masks. All runtime medians fell within 0.7% of one another.
+
+| FP32 eager attention | Median resident forward |
+| --- | ---: |
+| Native MPS | 221.02 ms |
+| MetalPort source | 221.20 ms |
+| MetalPort dynamic | 221.96 ms |
+| mpsify | 220.97 ms |
+| TorchDevice | 222.35 ms |
+
+Three interleaved processes per runtime, each with one warmup and three synchronized forwards. Setup excludes preprocessing and imports. Image, prompt and model input digests match. TorchDevice needed isolated Accelerate 1.11.0 for loading and an independent CPU transfer for comparisons. Measurements use unmodified Transformers model code and a CUDA placement caller. This is a separate transfer test from the 25-script suite. It measures agreement on one image, without a ground-truth accuracy claim. [Reproduction](validation/round41/README.md) and [raw trials including failed outputs](evidence/round41/results.json).
+
+## Splatter Image Gaussian rendering
+
+The [unchanged upstream predictor and renderer](validation/round42/README.md) processed one backpack image into 16,384 Gaussians. Both MetalPort placements matched every CPU radius and visibility decision in three 128×128 views. FP32 RGB differences are measured against a CPU predictor and the PyTorch compositor. Radii share the projection formula across both implementations. This is a CPU consistency check, without an NVIDIA reference.
+
+| Operation | Source | Dynamic | Image PSNR |
+| --- | ---: | ---: | ---: |
+| Predict the scene once | 154.41 ms | 154.34 ms | — |
+| Render front view | 6.45 ms | 6.80 ms | 130.50 dB |
+| Render 35° | 6.17 ms | 6.47 ms | 102.95 dB |
+| Render −60° | 6.17 ms | 6.43 ms | 88.74 dB |
+
+The maximum absolute RGB error was 0.00513 on a unit scale. Each number uses the median of three fresh process medians with five synchronized forwards after one warmup. Rendering includes parameter checks, projection, sorting, compositing and visibility. The previous local build, mpsify and TorchDevice stopped at the missing rasterizer module. No speed ratios are available. [Trials, memory samples and import checks](evidence/round42/results.json).
+
+The separate device probe in the same report tested 65,536 values. Both transfer flags gave identical data after synchronization, including exact addition and multiplication. MPS square differed from CPU by up to 1.20e-7 relative with either flag. Requesting pinned storage returned unpinned storage. There is no evidence of transfer overlap.
+
+## SDXL Turbo
+
+The [full Diffusers pipeline](validation/round43/README.md) ran at 512×512, one step, no classifier-free guidance, seed 108. FP16 inputs and both text encoders, the denoiser, the upcast FP32 decoder and the image output were checked on MPS. Three fresh processes per runtime each ran a warmup and three synchronized generations. Times cover text encoding through decoded tensor output. Model loading, placement and image file encoding are excluded.
+
+| Runtime | Three resident medians in ms | Median | Agreement with native MPS |
+| --- | --- | ---: | --- |
+| Native MPS | 1047.61, 1044.95, 1044.71 | 1044.95 ms | Reference |
+| MetalPort source | 1050.11, 1045.20, 1046.14 | 1046.14 ms | Exact |
+| MetalPort dynamic | 1044.25, 1044.70, 1047.90 | 1044.70 ms | Exact |
+| mpsify | 1046.35, 1044.54, 1046.94 | 1046.35 ms | Exact |
+| TorchDevice | Scheduler noise allocation failed with the CPU generator | — | No output |
+
+The spread is below 0.14%. Native and MetalPort trials were interleaved. A harness import collision required rerunning the competitor trials afterward. The small differences do not establish a speed lead. The median source placement took 1.29 s and the first forward took 1.26 s. The live MPS tensor sample after generation was 6.47 GiB, excluding peak workspace. Default CPU fallback was disabled.
+
+Both placements matched the native MPS image tensor exactly. Relative to an FP32 CPU run from the same FP16 checkpoint, the MPS output measured 46.47 dB PSNR with 0.00203 mean absolute error. Both images showed a lighthouse on a lake and omitted the requested sailboat. This is an execution and equivalence test on a single prompt. It does not establish general prompt fidelity or compatibility with full SDXL base and refiner models.
+
+A separate diagnostic changed the scheduler generator to MPS while holding the initial latent fixed. The native control still matched the original native output exactly. TorchDevice then ran, with 72.30 dB PSNR and 0.02163 maximum absolute difference from the native control. The diagnostic medians were 1031.42 ms native and 1052.15 ms TorchDevice. The changed generator and differing tensor exclude those results from the matched table. [Raw trials and hashes](evidence/round43/results.json).
+
+## Partial CUDA blocks and vector padding
+
+The earlier build flagged all three CUDA fixtures and rejected the inline extension. The new compiler accepted all four paths across six lengths in both placements. All **48 cases** matched the NumPy FP32 outputs exactly at the checked iterations. The inputs range from one value to 1,048,587 values. Both competitor imports stopped at the missing CuPy module.
+
+| 1,048,587 elements, 64 lanes | Source control | Source translated | Dynamic control | Dynamic translated |
+| --- | ---: | ---: | ---: | ---: |
+| Reverse with negative padding | 0.267 ms | 0.237 ms | 0.279 ms | 0.243 ms |
+| Conditional activation | 0.560 ms | 0.261 ms | 0.560 ms | 0.250 ms |
+| Adjacent squared difference | 0.391 ms | 0.245 ms | 0.396 ms | 0.257 ms |
+| Same difference, inline extension | 0.413 ms | 0.257 ms | 0.407 ms | 0.238 ms |
+
+Resident medians of eight alternating synchronized trials in one process per mode. The native PyTorch control allocates its results. RawKernel reuses a destination. The extension includes allocation. These are operator timings. They do not establish a whole-model speedup or equivalence to NVIDIA CUDA.
+
+The first native MPS control failed for long vectors. A separate test isolated incorrect constant padding on this PyTorch 2.9.1 M5 setup. The timings above use verified concatenation instead. On 1,051,008 pretrained MiniLM feature values, the old masked Triton maximum disagreed with the CPU reduction in 3 of 1,027 groups. Both new placements matched all groups on all nine calls. Median source and dynamic times were 0.287 and 0.312 ms versus 0.244 and 0.253 ms for native concatenation plus reduction. This reduction was applied after MiniLM inference. [Reproduction and limits](validation/round44/README.md) and [all samples](evidence/round44/results.json).
+
+## Rectangular CUDA launches
+
+Both placements passed all **56 cases** across four CUDA expressions and seven shapes, including single-axis tails, odd blocks and both axes partially filled. The maximum absolute difference from NumPy was 4.77e-7. The earlier MetalPort build flagged all four kernels for review. mpsify and TorchDevice stopped at the missing CuPy import, so neither has a comparable time.
+
+| FP32 operation on 721 × 1,281 | Source native MPS | Source translated | Dynamic native MPS | Dynamic translated |
+| --- | ---: | ---: | ---: | ---: |
+| Scaled sum and conditional activation | 0.453 ms | 0.283 ms | 0.497 ms | 0.278 ms |
+| Transpose | 0.262 ms | 0.238 ms | 0.253 ms | 0.225 ms |
+| Column bias and row gain | 0.425 ms | 0.241 ms | 0.424 ms | 0.217 ms |
+| Transposed read and subtraction | 0.324 ms | 0.268 ms | 0.312 ms | 0.248 ms |
+
+Both paths reused the destination. Native compound expressions may allocate intermediate tensors. Times are medians of eight synchronized alternating samples per path in one process per placement. Speed varied with size. For example, the 1×1 source bias and gain took 0.192 ms translated versus 0.188 ms native.
+
+A fifth kernel combined bias addition and transposition on pretrained query projections from MiniLM (383×384) and FastWan (1,027×1,536). Both matched the CPU results exactly for these seeded inputs. The FastWan operator took 0.249 ms versus 0.391 ms for a single native transposed addition in source placement and 0.261 versus 0.401 ms in dynamic placement. MiniLM took 0.379 versus 0.445 ms and 0.373 versus 0.445 ms respectively. These measurements exclude the projection itself. They establish operator transfer only. No end-to-end generation or CUDA hardware comparison was performed. [Reproduction and methodology](validation/round45/README.md) and [raw measurements](evidence/round45/results.json).
+
+## CUDA block reductions
+
+The M5 matched an independent NumPy FP32 reduction tree in **54 of 54 cases** across source and dynamic placement with implicit MPS fallback disabled. The largest absolute difference from an FP64 reduction of the staged FP32 values was 2.13e-5 or less. The prior runtime flagged every fixture for review. Both mpsify and TorchDevice stopped at the CuPy import, so no competitor timings are available.
+
+| FP32 operation | Source native MPS | Source translated | Dynamic native MPS | Dynamic translated |
+| --- | ---: | ---: | ---: | ---: |
+| Sum, 256 lanes | 0.246 ms | 0.240 ms | 0.252 ms | 0.227 ms |
+| Dot product, 128 lanes | 0.305 ms | 0.249 ms | 0.312 ms | 0.233 ms |
+| Maximum, 64 lanes | 0.258 ms | 0.228 ms | 0.257 ms | 0.229 ms |
+| Minimum, 64 lanes | 0.256 ms | 0.240 ms | 0.252 ms | 0.213 ms |
+| Sum of squares, 128 lanes | 0.227 ms | 0.244 ms | 0.238 ms | 0.213 ms |
+
+Each result covers one block. The first four rows process 1,048,587 resident values with a short final block. The last uses 1,048,576 values in full blocks. These are medians of eight synchronized alternating trials per path after a separate first call. Native PyTorch MPS uses explicit tail concatenation and separate products where needed. Translation combines these steps. Both paths reuse the output. Small differences in a single process per placement may reflect timing noise.
+
+**Native RMS normalization stayed faster in all eight layer checks.** A sixth kernel supplied partial sums of squares for a PyTorch normalization step on pretrained FastWan query features and Qwen embeddings. Relative L2 error versus CPU FP64 stayed below 7.3e-8 for the combined path. At 1,027 rows, FastWan took 1.890 ms translated versus 0.398 ms native in source mode and 0.751 versus 0.270 ms in dynamic mode. Qwen took 0.479 versus 0.254 ms and 0.496 versus 0.250 ms respectively. Native RMS normalization remains the default. These tests cover individual operations and exclude projection and model startup. [Method and reproduction](validation/round46/README.md) and [measurements](evidence/round46/results.json).
+
+## Compact CUDA extension outputs
+
+The previous build rejected all three wrappers. Both inference placements now allocate one FP32 result per block in an inline sum, inline dot product and file-based sum of squares. All 30 shape and placement cases matched the NumPy FP32 tree exactly. The last kernel requires full blocks.
+
+| Operation | Source native MPS | Source translated | Dynamic native MPS | Dynamic translated |
+| --- | ---: | ---: | ---: | ---: |
+| Sum | 0.342 ms | 0.422 ms | 0.260 ms | 0.230 ms |
+| Dot product | 0.317 ms | 0.258 ms | 0.310 ms | 0.245 ms |
+| Sum of squares | 0.234 ms | 0.208 ms | 0.427 ms | 0.508 ms |
+
+M5 medians of eight synchronized alternating samples, with output allocation included. The first two rows use 1,048,587 values. The last uses 1,048,576. Each process measures setup and first calls separately. The mixed results give no general speed advantage. [Fixtures](validation/round47/fixtures.py) and [samples](evidence/round47/results.json).
+
+## ComfyUI video interpolation
+
+Two unchanged [ComfyUI Frame Interpolation](https://github.com/Fannovel16/ComfyUI-Frame-Interpolation/tree/1dc610da0a3785753c8746eea1ffda77db1b2665) nodes ran with pretrained weights and the real ComfyUI device manager. Two photographs at 256 × 144 produced three frames. Both endpoints were preserved. Only the generated frame counts toward the error metrics.
+
+| Model and timing | CPU | Assisted MPS | MetalPort source | MetalPort dynamic |
+| --- | ---: | ---: | ---: | ---: |
+| IFRNet-S resident forward | 10.39 ms | 6.06 ms | 5.78 ms | 6.25 ms |
+| IFRNet-S complete node | 46.75 ms | 73.56 ms | 71.30 ms | 73.45 ms |
+| AMT-S resident forward | 41.88 ms | 14.07 ms | 13.71 ms | 15.43 ms |
+| AMT-S complete node | 85.26 ms | 104.61 ms | 106.12 ms | 116.07 ms |
+
+**CPU was fastest for complete node calls at this size.** Resident M5 inference was faster than CPU for both models. The original nodes rebuild the model and reload weights on each invocation. Keeping eligible checkpoint copies on CPU until the model moves to MPS reduced AMT-S's complete node median from 182.29 to 106.12 ms in source mode and from 182.31 to 116.07 ms in dynamic mode. Five synchronized forward samples and three complete calls per placement, excluding a separate initial call.
+
+The previous runtime produced AMT-S root mean square error of 0.0441 versus CPU. The new Metal sampler reduced that to 1.29e-7. The maximum absolute difference on a 0–1 scale was 3.10e-6 for AMT-S and 8.23e-6 for IFRNet-S in both modes. This checks numerical fidelity to the upstream calls. The upstream IFRNet node passes timestep and scale in a different order than its model signature. Timing and error results preserve that behavior.
+
+Unassisted PyTorch MPS, mpsify and TorchDevice stopped on IFRNet-S border sampling and failed AMT-S CUDA checkpoint placement. No comparable timings were available. The assisted MPS control explicitly remapped checkpoint storage, made both sampling inputs contiguous and clamped border coordinates. All modes used the same temporary legacy OrderedDict alias for the verified AMT checkpoint. The model results cover direct node calls only. [Method, limitations and reproduction](validation/round47/README.md) and [evidence](evidence/round47/results.json).
+
+## Shared CUDA transpose tiles
+
+All **42 cases** matched NumPy exactly in both placements, including shapes smaller than the block and partial tiles on both axes. The prior runtime flagged all three kernels for review. Both competitor tools stopped at the missing CuPy import. The compiler proves the shared copy redundant and emits a direct transposed store.
+
+| FP32, 721 × 1,281 | Source native MPS | Source translated | Dynamic native MPS | Dynamic translated |
+| --- | ---: | ---: | ---: | ---: |
+| Transpose | 0.304 ms | 0.256 ms | 0.263 ms | 0.210 ms |
+| Bias and transpose | 0.315 ms | 0.235 ms | 0.318 ms | 0.228 ms |
+| Subtract and transpose | 0.368 ms | 0.260 ms | 0.364 ms | 0.247 ms |
+
+The M5 used resident buffers and eight alternating synchronized samples per path after separate first calls. A fourth kernel matched CPU bias addition and transposition exactly on seeded MiniLM and FastWan query projections. The FastWan operation took 0.261 versus 0.392 ms native in source mode and 0.252 versus 0.394 ms native in dynamic mode. This excludes projection, startup and the rest of the video pipeline. [Reproduction](validation/round48/README.md) and [evidence](evidence/round48/results.json).
+
+## Triton row arithmetic
+
+MetalPort ran the unchanged squared ReLU operator file from [Liger Kernel](https://github.com/linkedin/Liger-Kernel/tree/b7d2917956cfdd0a5a047c472506cecc9f61b86b), including both its forward and explicit backward launch wrappers. The test isolated three upstream helpers from other package initialization. **All 72 cases matched CPU FP64 rounded to the output precision exactly.** The previous runtime flagged the module for review. mpsify and TorchDevice stopped at the Triton import.
+
+| 128 × 8,192 | Source native MPS | Source fused | Dynamic native MPS | Dynamic fused |
+| --- | ---: | ---: | ---: | ---: |
+| FP32 forward | 0.235 ms | 0.221 ms | 0.241 ms | 0.212 ms |
+| FP32 backward | 0.380 ms | 0.263 ms | 0.963 ms | 0.389 ms |
+| FP16 forward | 0.227 ms | 0.247 ms | 0.427 ms | 0.512 ms |
+| FP16 backward | 0.322 ms | 0.238 ms | 0.352 ms | 0.273 ms |
+| BF16 forward | 0.215 ms | 0.216 ms | 0.211 ms | 0.229 ms |
+| BF16 backward | 0.352 ms | 0.258 ms | 0.311 ms | 0.244 ms |
+
+The fused path had lower medians in 45 of 72 comparisons with native MPS and 59 of 72 comparisons with the initial unfused MetalPort implementation. At the largest size the backward calls benefited in both placements, while FP16 and BF16 forward calls took longer. Times include allocating an output. Each median uses eight synchronized samples after a separate first call. Native MPS alternates with the tested implementation in the same process. The unfused implementation runs in a separate process. The dynamic FP32 backward timing was particularly variable. These operator tests do not establish whole-model acceleration, general training support or equivalence to NVIDIA Triton. [Method](validation/round49/README.md) and [all timings](evidence/round49/results.json).
+
+## Tiled Triton SwiGLU
+
+MetalPort now accepts four previously rejected [Liger kernels](validation/round50/README.md). All 96 cases matched native MPS exactly across two placements, two grid layouts, three dtypes, four shapes and forward or explicit backward execution. Both in-place backward outputs were checked. Maximum relative L2 error against the CPU reference was 3.21e-5. Both competing tools stopped at the Triton import.
+
+| FP32, 32 × 8,193 with 256-column tiles | Source native | Source MetalPort | Dynamic native | Dynamic MetalPort |
+| --- | ---: | ---: | ---: | ---: |
+| Forward | 0.245 ms | 0.248 ms | 0.235 ms | 0.264 ms |
+| Backward | 0.330 ms | 0.354 ms | 0.338 ms | 0.393 ms |
+
+The translated path uses resident PyTorch operations. It was slower in every wide tiled case on this run. The medians cover eight alternating synchronized samples per path. Startup, input reset and accuracy checks are excluded. [Full measurements](evidence/round50/results.json).
+
+### FlashInfer single-request attention
+
+[Sixty M5 comparisons](evidence/round52/results.json) exercised the [single-request adapter](COMPATIBILITY.md#single-request-flashinfer-attention). Maximum relative L2 error against CPU FP64 was 1.45e-6 in FP32, 5.42e-4 in FP16 and 1.68e-3 in BF16. Warm medians ranged from 0.259 to 1.883 ms over five shapes, both KV layouts and both placements. Neither mpsify nor TorchDevice could import flashinfer in this environment. There is no competitor timing for that API.
+
+The [Transformers test callback](validation/round52/README.md) used prefill and cached decode in each of 24 Qwen2.5 0.5B layers. Eight greedy tokens matched SDPA exactly. Relative L2 over all eight full logit vectors was 5.82e-7 or less. Timings include model execution and cache updates, separate from model load and the first run.
+
+| Placement | Native SDPA median | FlashInfer adapter median | Added time |
+| --- | ---: | ---: | ---: |
+| Source | 134.00 ms | 139.77 ms | 4.3% |
+| Dynamic | 134.53 ms | 141.07 ms | 4.9% |
+
+Each median uses four warmed, synchronized trials. The SDPA control ran inside the same placement context. This compares PyTorch paths on one M5. An unchanged FlashInfer application, CUDA kernel timing and paged serving remain untested.
+
+### Wan 2.2 TI2V 5B text inference
+
+The [reproduction](validation/round51/README.md) uses the upstream Diffusers transformer, VAE and UniPC scheduler with the separately streamed FP16 UMT5-XXL encoder. The [M5 data](evidence/round51/results.json) cover the text path with BF16 denoising and FP32 decoding, using the same seed, prompt embeddings and input dimensions. Prompt encoding took 2.28 seconds once. Loading, placement, encoding the MP4 and transferring output to the host are outside generation timing.
+
+| Placement | Load (s) | Place (s) | First (s) | Warm median (s) | Final frames vs native |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Native MPS | 16.94 | 6.81 | 10.73 | 7.841 | Reference |
+| Source | 14.58 | 4.97 | 9.51 | 7.829 | Identical |
+| Dynamic | 14.38 | 5.91 | 9.94 | 7.825 | Identical |
+| mpsify | 14.15 | 3.83 | 9.25 | 7.817 | Identical |
+| TorchDevice | 14.19 | 4.16 | 8.99 | 7.836 | Mean absolute difference 0.121 |
+
+Nine frames at 256 × 160, four steps, guidance 1, one first invocation and three synchronized repeats. The entire spread in medians was under 0.4%. No speed advantage can be established. TorchDevice's difference is unexplained. Sampled live MPS allocations were about 12.9 GB after generation. These samples exclude transient peaks. Diffusers 0.35.2 ignores the VAE clip_output setting. The output comparison uses the resulting bounded, postprocessed frames.
+
+| Single guided trial | Steps | Guidance | Seconds | Visual inspection |
+| --- | ---: | ---: | ---: | --- |
+| Source 320 × 192, 17 frames | 20 | 5 | 40.53 | Severe color artifacts, no recognizable subject |
+| Source 640 × 384, 17 frames | 25 | 5 | 167.59 | Recognizable sail and mountains, soft image with a visible grid |
+| Dynamic 960 × 544, 9 frames | 28 | 3.5 | 233.55 | Clearer boat, persistent color clipping and grid artifacts |
+
+The guided trials changed several settings and cannot isolate a cause. A separate seeded FP32 VAE decode agreed with CPU to 1.85e-6 relative L2. That control checks arithmetic on one input only. No guided quality parity or 720p readiness is claimed.
+
+### Multi-file CUDA extension timing
+
+The [four-file extension](validation/round53/README.md) previously failed to load. Both modes now run the three functions in sequence using Metal. All 12 input sizes and placements produced exact FP32 block sums against CPU and native MPS on bounded binary fractions. [Raw medians and trials](evidence/round53/results.json) include separate setup and first calls.
+
+| Elements | Source native → generated | Dynamic native → generated |
+| ---: | ---: | ---: |
+| 257 | 0.349 → 0.322 ms | 0.212 → 0.233 ms |
+| 65,539 | 0.442 → 0.358 ms | 0.234 → 0.242 ms |
+| 1,048,576 | 0.553 → 0.338 ms | 0.569 → 0.398 ms |
+
+Eight warmed synchronized calls per path. The largest input was 1.64× and 1.43× faster respectively. Some smaller dynamic cases regressed. Competitor preflight found the original PyTorch loader and no CUDA toolkit in both environments. No competitor CUDA build or timing was attempted.
+
+### FastVideo FlashInfer on FastWan
+
+The unchanged [FastVideo single-request backend](https://github.com/hao-ai-lab/FastVideo/blob/4c41c999980f4597d768342d5be3dd7dcd5d25b9/fastvideo/attention/backends/flashinfer.py) was exercised on the pretrained 1.3B dense FastWan text-to-video path. A validation hook selected it for every transformer self-attention and cross-attention layer. The previous adapter rejected 720 queries against a 512-token text context. The revised implementation permits independent lengths for noncausal, unpositioned cross-attention.
+
+| M5 placement | Native SDPA median | FastVideo backend median | Latents and frames |
+| --- | ---: | ---: | --- |
+| Source | 5.855 s | 5.853 s | Identical |
+| Dynamic | 5.864 s | 5.873 s | Identical |
+
+The [three-step comparison](validation/round54/README.md) included FP16 denoising and FP32 decoding of nine 320 × 192 frames. [Results](evidence/round54/results.json) cover 720 FlashInfer calls per mode over one first and three warmed trials. The difference was below 0.2% in both modes. The backend ran from an isolated namespace with a test hook. The distributed FastVideo entry point, its cuDNN backend and its sparse gate weights were outside scope. This is independent of MLX benchmarks.
+
+#### Wan guided failure controls
+
+[Independent checks](evidence/round55/results.json) reproduced the 17-frame, 320 × 192 failure. With the same BF16 denoiser, native MPS returned byte-identical postprocessed frames in 39.51 s compared with 40.53 s for MetalPort source mode. Each was a single invocation. Switching source mode to an FP16 denoiser took 40.01 s and changed the pixels but left severe corruption. A separate encode and decode round trip of the nine-frame FastWan reference through the Wan 2.2 VAE gave 34.91 dB PSNR and 0.00957 mean absolute error on [0,1]. These results rule out a placement-induced difference for the failed sample. They do not identify a cause. The upstream [model card example](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B-Diffusers) uses 121 frames at 1280 × 704, far outside the guided configurations tested here.
+
+### Bit-packed attention masks
+
+All [24 M5 cases](evidence/round56/results.json) matched the unpacked attention output exactly. The largest relative L2 error against independent CPU FP64 was 0.00169 or less. The 521 × 1,027 mask required 66,884 bytes packed versus 535,067 bytes as booleans. The score buffers still use FP32. At that size the FP32 source median increased from 3.218 to 3.355 ms and dynamic from 3.163 to 3.348 ms. This trades storage for unpacking work. [Reproduction](validation/round56/README.md) excludes initial mask creation.
+
+### CUDA grid-stride indexing
+
+[Two FP32 CUDA loops](validation/round58/README.md) ran through CuPy RawKernel imports. All 20 cases across five grid configurations and both placements matched native MPS and NumPy exactly. A launch with one CUDA thread and 65,541 logical indices is lowered to independent Metal work after checking that no iteration can observe another one. The [measurements](evidence/round58/results.json) include an offset output view with sentinel checks. Both mpsify and TorchDevice stopped at the missing CuPy import.
+
+| 1,048,579 elements | Source native → generated | Dynamic native → generated |
+| --- | ---: | ---: |
+| Affine with local value | 0.369 → 0.277 ms | 0.342 → 0.263 ms |
+| Conditional product | 0.398 → 0.358 ms | 0.407 → 0.366 ms |
+
+Six alternating synchronized trials after the first invocation. Small cases were mixed. GPU timings compare paths on the M5. No CUDA run was available to check device-specific behavior.
+
+### LTX-Video text generation
+
+The [LTX-Video 2B transfer](validation/round57/README.md) used 17 frames at 320 × 192, eight denoising steps, guidance 3, a BF16 transformer and FP32 VAE. All five paths generated byte-identical postprocessed frame arrays. The CPU T5-XXL prompt stage took 2.329 s once after loading. It ran outside generation timing, and its process exited before video inference.
+
+| M5 path | Model load (s) | Placement (s) | First generation (s) | Warm median (s) |
+| --- | ---: | ---: | ---: | ---: |
+| Native | 0.359 | 0.520 | 3.984 | 2.6810 |
+| Source | 0.355 | 0.517 | 2.796 | 2.6805 |
+| Dynamic | 0.359 | 0.519 | 2.783 | 2.6764 |
+| mpsify | 0.358 | 0.511 | 2.791 | 2.6787 |
+| TorchDevice | 0.358 | 0.547 | 2.791 | 2.6800 |
+
+[Three synchronized warm trials per process](evidence/round57/results.json) show less than 0.2% spread between medians. This is a timing tie. Native ran first and may have incurred additional one-time setup. The post-call live allocation was about 5.56 GB. This excludes transient peaks. The unchanged Diffusers pipeline receives text embeddings, masks and latents prepared by the harness. Video encoding and final host copies are excluded.
+
+A separate 25-frame source-mode sample at 512 × 320 and 30 steps took 24.811 s for generation. The one-second, 25 fps MP4 shows a red boat with a white sail crossing a mountain lake. That single run has no matched competitor timing.
+
+### Qwen across two local processes
+
+[The layer test](validation/round59/README.md) split the first pretrained Qwen2.5 0.5B Instruct MLP into two 2,432-feature slices. A CPU worker and an MPS worker exchanged activations through Gloo over loopback. Relative L2 against local full-precision controls was at most 1.31e-6 across 1, 17 and 128 rows. All ranks rejected missing or mismatched weights, invalid input providers, a failed calculation and inconsistent collective phases. A disconnected worker produced a timeout after 6.01 s with a six-second group timeout.
+
+| Eight cached generation positions | All layers on MPS | One MLP split across CPU and MPS |
+| --- | ---: | ---: |
+| Source | 132.46 ms | 155.45 ms |
+| Dynamic | 132.88 ms | 155.95 ms |
+
+[Three warmed trials per path](evidence/round59/results.json) preserved all eight token IDs. The maximum relative L2 error over logits was 7.40e-7 or less. The split cost about 17% on this workload. Keep the MPS path for speed. The test retains the original full model for control, so it does not demonstrate reduced whole-model memory use. These are measurements on one Mac and do not predict a cluster speedup.
+
+### FLUX.2 Klein 4B
+
+[Distilled text-to-image generation](validation/round60/README.md) used four steps, guidance 1, a BF16 transformer and BF16 decoder. All five 384 × 384 outputs matched byte for byte before PNG encoding. Each process reused the same prompt embedding and latent seed. The explicit CPU Qwen3 step took 29.20 s after 0.19 s of setup. This cost matters for a new prompt and is excluded from every generation measurement.
+
+| M5 path | Placement (s) | First generation (s) | Warm median (s) |
+| --- | ---: | ---: | ---: |
+| Native | 1.547 | 6.843 | 4.0534 |
+| Source | 1.151 | 4.209 | 4.0557 |
+| Dynamic | 1.103 | 4.249 | 4.0594 |
+| mpsify | 0.964 | 4.202 | 4.0555 |
+| TorchDevice | 1.018 | 4.262 | 4.0595 |
+
+The [three warm trials](evidence/round60/results.json) per process showed less than 0.2% spread between medians. Native ran first and its first call may include additional setup. Post-generation live MPS allocations were about 7.93 GB, excluding peak usage. The initial host load outside placement took 0.024–0.027 s with local, memory-mapped weights after verification. These numbers do not represent disk-cold startup.
+
+The separate 768 × 576 source run produced a recognizable red sailboat and lake scene in 10.739 s. This is one generation with the prompt already encoded.
+
+### DeepSeek-V3 pretrained expert routing
+
+One synthetic 7,168-element vector passed through the original layer 3 mixture-of-experts forward using the [pinned DeepSeek-V3 checkpoint](https://huggingface.co/deepseek-ai/DeepSeek-V3/tree/e815299b0bcbac849fa540c768ef21845365c9eb). The router picked eight experts from 256. We loaded all eight and the shared MLP, leaving the other 248 experts on the meta device without storage. Both modes matched the independent CPU routing order. The final relative L2 error was 2.13 × 10⁻⁷ for the split computation and 2.66 × 10⁻⁷ for the MPS control. The reference decoded the FP8 matrices with FP32 block multipliers and evaluated the selected projections on CPU.
+
+| Forward on M5 | Source MPS | Source MPS + CPU | Dynamic MPS | Dynamic MPS + CPU |
+|---|---:|---:|---:|---:|
+| All active branches, one vector | 19.78 ms | 27.97 ms | 26.41 ms | 28.80 ms |
+| Shared MLP alone, 256 vectors | 6.97 ms | 15.20 ms | 8.45 ms | 15.83 ms |
+| Expert 0 alone, 13 vectors | 2.06 ms | 3.89 ms | 2.01 ms | 4.20 ms |
+
+**Keep one-device execution for speed on this Mac.** Splitting each projection adds CPU work, host transfers and nine Gloo reductions per routed forward. The split path was slower in every pair. The single-device control runs the original upstream modules with full FP32 weights inside each MetalPort context. Both paths use FP32 compute after loading. The two-rank load took 0.61 s as measured on rank zero, including rank agreement and decoding. Timing excludes download, file preparation, process startup, loading and the first forward. Each cell is a median of five synchronized forwards with alternating execution order. These short runs show variability and cannot establish a general difference between placement modes.
+
+The separate 256-vector test matched 2,048 routing decisions. It evaluated only two branches. Their combined relative L2 error was 7.05 × 10⁻⁷ or lower. Both mpsify and TorchDevice stopped at the original Triton import, so neither has a matched latency. No transformer block, token generation, arbitrary routing, second GPU or full checkpoint was tested here. See the [reproduction steps](validation/round61/README.md) and [raw samples and counters](evidence/round61/results.json).
+
+### DeepSeek-V3 pretrained transformer block
+
+[Layer 3](validation/round62/README.md) passed at full width for three synthetic positions with real checkpoint weights. The original block ran the attention, residuals, normalization, router, shared MLP and 22 selected experts. Both modes agreed with the CPU reference on all 24 routing decisions. A two-position prefill followed by one cached step matched a full causal pass with zero measured relative L2 difference on MPS. Relative L2 error against the independent CPU block calculation stayed below 1 × 10⁻⁷ for the final outputs and 2.4 × 10⁻⁶ for the intermediates. The previous generic loader dropped scaling metadata on a raw FP8 projection and refused to initialize the nonpersistent attention cache.
+
+| Execution | Absorbed prefill / decode | Expanded prefill / decode | Absorbed load |
+|---|---:|---:|---:|
+| CPU, four threads | 62.43 / 31.80 ms | 61.65 / 31.64 ms | 1.05 s |
+| MPS with host-decoded weights | 42.40 / 25.58 ms | 42.32 / 25.59 ms | 1.36 s |
+| MetalPort source | 42.36 / 25.51 ms | 42.37 / 25.72 ms | 1.94 s |
+| MetalPort dynamic | 42.78 / 25.84 ms | 42.40 / 25.84 ms | 1.85 s |
+
+The absorbed layout used **71.1× less cache storage** at 4,097 allocated positions, 9,439,488 versus 671,252,480 bytes. These counts cover only the cache tensors. The two layouts took similar time for this short sequence. The MPS control uses MetalPort for import and ordinary host decoding, then runs the same FP32 torch operations. It avoids the scaled loader's extra validation. Cold loading with the scaled loader was slower. Timings are synchronized medians of five calls after a separate first call, excluding load, CPU reference and checkpoint preparation. The [earlier import controls](validation/round61/README.md) for this same upstream source stopped at Triton.
+
+The caller selects the checkpoint ranges with a CPU routing calculation. No weights were loaded for the other 234 routed experts. The test covers a single real block for a fixed trajectory. It cannot measure whole-model tokens per second or validate text quality. See the [measurements](evidence/round62/results.json).
+
+### Launch-sized CUDA shared memory
+
+In two placements, [132 paired cases](validation/round63/README.md) matched NumPy exactly on the M5. The original compiler rejected all four dynamic kernels and both wrappers. The new path checked the byte count and reused a width-specific Metal shader. Each timing below is a synchronized warm median of five trials over 1,048,583 FP32 elements with resident inputs. Times include output handling. The RawKernel tests deliberately use an offset output with canaries.
+
+| Source mode | Native MPS | Translated |
+|---|---:|---:|
+| Sum per 256 threads | 0.256 ms | 0.236 ms |
+| Dot product per 256 threads | 0.323 ms | 0.234 ms |
+| Reverse each 256-element tile | 0.319 ms | 0.283 ms |
+| Squared neighbor difference, 64-thread wrapper | 0.607 ms | 0.246 ms |
+
+The native sequence uses concatenation when padding is necessary. [The separate control](validation/round63/singleton.py) reproduced PyTorch 2.9.1 MPS corruption on long 1D constant padding even at zero pad width. Reversal alone was correct. Neither pinned competitor imported CuPy here.
+
+Eight held-out normalization comparisons on Qwen and FastWan features matched a CPU FP64 formula within 7.3 × 10⁻⁸ relative L2. Keep native RMS normalization enabled. At 1,027 rows in source mode the composed reduction took 2.56 ms versus 0.71 ms for FastWan and 1.30 ms versus 0.41 ms for Qwen. These are operator measurements. NVIDIA hardware equivalence remains open. [Samples and rejection evidence](evidence/round63/results.json)
+
+### Packed Triton projections
+
+[Two original Liger Kernel definitions](https://github.com/linkedin/Liger-Kernel/blob/b7d2917956cfdd0a5a047c472506cecc9f61b86b/src/liger_kernel/ops/swiglu.py) passed forward, backward and in-place backward checks over four shapes and three dtypes in both modes. The previous planner left them for review. All 72 fused cases and the paired staged runs stayed within 0.000020 relative L2 of a rounded FP64 formula. Both comparison adapters stopped at the Triton import.
+
+| 257 rows × 4,096 FP16 output channels, source mode | PyTorch MPS | Staged MetalPort | Fused MetalPort |
+|---|---:|---:|---:|
+| Forward | 0.397 ms | 0.596 ms | 0.245 ms |
+| Backward | 1.002 ms | 1.099 ms | 0.258 ms |
+| In-place backward | 0.959 ms | 1.081 ms | 0.272 ms |
+
+Each operator median covers eight synchronized warm samples after a separate first call. Staged measurements came from a separate process. The native column uses the control paired with the fused implementation. The backward kernels are explicitly invoked formulas, without a training run.
+
+**Qwen generation was effectively unchanged.** The caller combined gate and up projections across all 24 pretrained layers and called Liger's original packed launch. All variants emitted the same eight greedy tokens. The maximum logit relative L2 error was 6.71 × 10⁻⁷. Median time in milliseconds over six warm generations, including prompt processing and the KV cache, was as follows.
+
+| Placement | Original | Combined projections with PyTorch | Combined projections with Liger on Metal |
+|---|---:|---:|---:|
+| Source | 133.14 | 133.20 | 133.62 |
+| Dynamic | 133.90 | 133.93 | 134.22 |
+
+Model loading and weight concatenation are measured separately. The control and candidate both run inside a MetalPort context. Activation fusion made a difference on the larger operator inputs. The short generation test provides no reason to repack Qwen by default. [Reproduction](validation/round64/README.md) · [Raw measurements](evidence/round64/results.json)
+
+### Wan scheduler and guidance controls
+
+The Wan 2.2 TI2V 5B sailboat trajectory still failed at 320 × 192, 17 frames and 20 steps. We varied the UniPC flow shift and classifier-free guidance while retaining the prompt, encoder outputs, CPU noise, BF16 denoiser and FP32 decoder. All four settings produced severe color corruption and grid artifacts at frames 0, 8 and 16. Decreasing clipping did not restore a recognizable scene.
+
+| Flow shift | Guidance | Clipped channel samples | Final latent SD | Placement |
+|---:|---:|---:|---:|---|
+| 5 | 5 | 27.9% | 3.71 | Dynamic |
+| 2 | 5 | 31.0% | 4.64 | Source |
+| 5 | 2 | 20.7% | 3.33 | Source |
+| 2 | 2 | 25.3% | 3.86 | Both |
+
+The first row exactly reproduced the prior native and source frame files. The last row was byte-identical between placements. These checks rule out the two tested single-parameter changes and their combination as sufficient fixes for this input. No default changed. These runs include instrumentation and serve as quality diagnostics. [Method](validation/round65/README.md) · [Stepwise latent and frame statistics](evidence/round65/results.json)
+
+### Paged cache and short-query attention
+
+The [three pinned vLLM wrappers](validation/round66/README.md) ran in both modes. All 36 cache cases preserved the exact key and value layout, skipped padded rows and respected nonsequential page IDs. The maximum paged attention relative L2 error against a CPU FP64 formula was 0.00276 or less across FP32, FP16 and BF16. The original runtime, mpsify and TorchDevice lacked all three registered operators. These probes use extracted Python functions. They do not run the vLLM engine.
+
+Direct Metal attention beat the staged paged implementation in all 36 pairs. The median per-case speedup was **1.72× in source and 1.74× in dynamic mode**. For the 1,027-position FP16 case without ALiBi, source mode took 0.803 ms versus 0.968 ms staged. Dense PyTorch MPS took 0.480 ms with already expanded keys and values. The dense control avoids page validation, address translation and KV gathering. It uses explicit matrix products and softmax after a three-dimensional native SDPA attempt crashed. The cause of that crash remains unconfirmed.
+
+| Pretrained Qwen, eight tokens | Unmodified attention | Staged pages | Direct Metal pages |
+|---|---:|---:|---:|
+| Source | 132.75 ms | 174.19 ms | 149.89 ms |
+| Dynamic | 133.31 ms | 172.56 ms | 153.37 ms |
+
+One layer used the original vLLM wrappers to write keys and values and decode seven positions after prefill. All runs returned the same eight greedy tokens and logit error stayed below 2.5 × 10⁻⁷. The test preserves the Transformers cache as well. It includes host validation and duplicate cache maintenance. Native timings come from the run paired with direct Metal. These results favor keeping the original path for this short request.
+
+**A separate attention correctness issue** appeared when testing the dense control. On this M5 with PyTorch 2.9.1, an isolated native four-dimensional single-query test at 1,027 cached positions reached relative L2 error 2.62 after interleaved allocations. Repeating the matched workload with an all-valid mask reduced the worst error to 0.00395 in both modes. Other allocation sequences did not reproduce the severe failure. On the 60-case grouped sweep the worst error rose from 0.00243 native to 0.00524 guarded. The mask trades some low-precision accuracy on otherwise successful cases for protection against the observed large discrepancy. [Raw comparisons](evidence/round66/results.json)
+
+### Default queue lifetimes
+
+The [queue caller](validation/round67/measure.py) submitted matrix multiplication, recorded a dependency event, released references and submitted more work before synchronization. In 53 of 54 calls the event was still pending at the second query. Every event completed after synchronization. Both placements agreed with the CPU FP64 calculation within 9.4 × 10⁻⁷ relative L2. At width 512 the source median increased from 0.214 ms to 0.415 ms with the explicit event, wait and retention calls. Each configuration had eight warm trials after the first run. The same caller failed with mpsify and TorchDevice before completion, so no timing ratio is available.
+
+A separate test used the original [Diffusers 0.37.1 transfer method](https://github.com/huggingface/diffusers/blob/v0.37.1/src/diffusers/hooks/group_offloading.py) on pretrained FastWan and Qwen query projections. All eight transfer cases produced bit-identical outputs to direct MPS transfers. The table shows source-mode medians for copying the weight and bias, evaluating 33 rows and synchronizing, in milliseconds over six warm trials.
+
+| Projection | Blocking direct / helper | Nonblocking direct / helper |
+|---|---:|---:|
+| FastWan | 1.546 / 1.327 | 0.394 / 0.398 |
+| Qwen | 1.185 / 1.191 | 0.198 / 0.201 |
+
+The nonblocking flag lowered elapsed time in this sequence. Every trial synchronized before reading its result. These measurements cannot establish overlap or pinned-memory support. [Reproduction](validation/round67/README.md) · [Evidence](evidence/round67/results.json)
+
+### DeepSeek-V3 and R1 expert residency
+
+On the 32 GB M5, an eight-entry [expert cache](COMPATIBILITY.md#demand-loading-for-routed-experts) reduced the live MPS allocation increase for each tested layer from **4.49 to 2.23 GiB**. Both placements returned bit-identical outputs to the eager control. Loading new routes was expensive. The first decode after prefill took **416–454 ms**, compared with about **26 ms** when the control already had all participating experts.
+
+Each checkpoint ran the unchanged upstream layer 3 forward path on three synthetic hidden states, with two positions of prefill and one cached decode. Both runs used the original absorbed MLA implementation, shared branch and full-width routed experts. FP8 weights were decoded into FP32. The eager control used host scale expansion and a list of the 22 active experts from the preceding run. The bounded path took its requests directly from the router, with no such list supplied to the loader. Its reader had only verified local slices. A request for an absent expert failed explicitly.
+
+| Checkpoint and placement | Setup ms | Prefill ms | First decode ms | Repeated decode ms | Eager repeated ms |
+|---|---:|---:|---:|---:|---:|
+| DeepSeek-V3 source | 427 | 1,017 | 454 | 25.72 | 25.86 |
+| DeepSeek-V3 dynamic | 441 | 1,016 | 449 | 25.82 | 26.02 |
+| DeepSeek-R1 source | 283 | 962 | 416 | 25.82 | 25.77 |
+| DeepSeek-R1 dynamic | 289 | 965 | 421 | 25.97 | 25.89 |
+
+Setup includes block construction after reading shared metadata and preparing inputs. On-demand misses include local file reads, digest checks, conversion and placement. Each block incurred 23 loads and 15 evictions through the first decode. The eager setup alone took 1,102–1,157 ms. Repeated times are synchronized medians of nine replays of the same final position, all cache hits. Generating fresh tokens may change the routes. These figures cannot predict generation throughput. Both checkpoints matched all 24 CPU routing choices per placement. Relative L2 output error was below 9e-8, with unchanged earlier cache entries.
+
+The live memory measurement subtracts the MPS allocation before setup from the synchronized allocation after the initial decode. It excludes later repeats and does not measure peak memory or process RSS. Routed FP32 parameter storage alone fell from 3.61 to 1.31 GiB. The bank limits resident modules, with additional memory needed for allocation and execution.
+
+A separate one-position R1 MoE test had eight active routed experts and one shared branch. Repeated medians were **19.54 ms source, 19.64 ms dynamic and 19.28 ms direct PyTorch MPS**. All eight fit, so resident storage was unchanged. The direct control implemented the same route selection and expert arithmetic outside MetalPort. Both pinned mpsify and TorchDevice checks stopped at the upstream Triton import. No competitor latency was available.
+
+This verifies checkpoint slices and a single layer per model. Arbitrary prompts, the complete 61-layer checkpoints and end-to-end generation remain open. [Reproduction](validation/round68/README.md) · [Evidence](evidence/round68/results.json)
+
+### Three-axis CUDA launches
+
+The [packed layout compiler](COMPATIBILITY.md#three-axis-cuda-launch-geometry) produced exact NumPy results on **90 of 90** paired M5 cases with implicit MPS fallback disabled. Three kernels each ran on five shapes and three block geometries in both placements. Translation had a lower warm median than direct PyTorch MPS in 38 of 45 source cases and 43 of 45 dynamic cases. The table shows the largest shape, 513 × 41 × 49. Each entry gives the median of the three block-specific medians in milliseconds. Each block had nine synchronized warm trials with alternating order.
+
+| Operation | Source direct / translated | Dynamic direct / translated |
+|---|---:|---:|
+| Add channel bias and multiply by spatial mask | 0.452 / 0.252 | 0.451 / 0.228 |
+| Permute two axes | 0.247 / 0.243 | 0.246 / 0.237 |
+| Scaled broadcast, absolute value and reordering | 0.477 / 0.319 | 0.475 / 0.314 |
+
+Fusion helped the two arithmetic cases more than the plain permutation. Both implementations wrote into provided output buffers. Startup can dominate small calls. The first source-mode bias and mask call took 55.77 ms including shader preparation. The pinned mpsify and TorchDevice runs both stopped at the CuPy import. No CUDA hardware comparison or competitor timing was possible. [Reproduction](validation/round69/README.md) · [Evidence](evidence/round69/results.json)
+
+### Wan 2.2 fixed denoiser input
+
+The first step of the earlier 17-frame sailboat failure was reproduced at timestep 999. In both MetalPort placements, **all ten saved tensors matched native MPS exactly**. These were three block outputs on each branch, the two predictions, the guided prediction and the next latent. The first latent's mean, standard deviation and absolute maximum also matched the earlier failed video run.
+
+An independent CPU execution of the same pretrained transformer expanded its BF16 weights to FP32 one block at a time. The initial inputs were rounded identically. Relative L2 differences against CPU were 1.11% for the positive prediction, 1.21% for the negative prediction, 3.35% after guidance and 0.081% in the next latent. This comparison changes both device and arithmetic precision. It cannot assign the difference to either one alone.
+
+A separate translated three-axis guidance kernel on these predictions matched direct FP32 MPS exactly. Median times for direct and translated calls were 0.378 and 0.303 ms in source mode, 0.168 and 0.179 ms in dynamic mode. The first source call cost 88.22 ms. The kernel ran separately from the BF16 pipeline. No production setting changed.
+
+The CPU run continued through all 20 denoising and scheduling steps with FP32 arithmetic after the matched first input. It used the same saved MPS text embeddings. The resulting latent had a standard deviation of 1.70, versus 3.71 in the earlier MPS BF16 run. Both produced unusable images. [Frames 0, 8 and 16](validation/round69/review.json) of the CPU trajectory showed multicolored patches without a recognizable sailboat. Decoding that same latent on CPU and MPS yielded mean absolute pixel difference 2.85e-7 and maximum 1.13e-5 on a zero-to-one scale.
+
+The visual failure therefore occurs even with the denoiser, scheduler and decoder on CPU. Changing the decoder device had little effect on the same latent. The shared prompt embeddings, model settings, scheduler and small spatial and temporal dimensions remain candidates. No working Wan 2.2 text-to-video result is claimed. [Reproduction](validation/round69/README.md) · [Evidence](evidence/round69/results.json)
+
+### Pitched CUDA buffers
+
+All 60 source and dynamic cases agreed exactly with NumPy, including untouched padding and storage outside offset outputs. The same path extracted all active UMT5 tokens from the two padded 4,096 × 512 prompt matrices. The translated kernels had lower warm medians than direct PyTorch MPS in **35 of 60** comparisons. The advantage depended on the operation and destination offset. Both pinned competitors stopped at the CuPy import.
+
+The table gives synchronized median milliseconds over nine warm calls for 513 × 2,049 logical elements with 31 extra elements per input row on the first source. Each cell lists direct MPS then translated Metal in source placement. The caller provided the destination for both paths.
+
+| Operation | Base output | Output offset by five floats |
+|---|---:|---:|
+| Scaled blend | 0.330 / 0.263 | 0.338 / 0.346 |
+| Bias and transpose | 0.328 / 0.239 | 0.332 / 0.316 |
+| Copy into packed rows | 0.230 / 0.239 | 0.239 / 0.267 |
+
+The offset case includes staging and copy-back. The padded path preserves destination contents for this reason. These are MPS comparisons with the original CUDA indexing represented in Metal. [Reproduction](validation/round70/README.md) · [Evidence](evidence/round70/results.json)
+
+### Independent Wan conditioning and larger input
+
+An independent Transformers UMT5-XXL CPU run used the original Diffusers prompt routine, the same checkpoint and full 512-token padding. Its two embeddings differed from the streamed MPS encoder by 5.59e-6 and 5.11e-6 relative L2. There were 820 and 400 differing elements after BF16 rounding. Small differences remain possible even with matching token counts.
+
+A combined native run at 640 × 384 was stopped when system swap usage exceeded 30 GB. No usable timing or output came from that attempt. A separate source-mode run saved the latent after 20 guided steps in 68.24 seconds. Sampled driver allocation at step boundaries stayed around 13.35 GiB. A second process used the upstream FP32 decoder in 76.77 seconds. Tiling was enabled but the latent was below the implementation’s tile threshold. These timings exclude model loading and placement. The resulting 17 frames showed a recognizable sail against mountains. Strong blur, a grid pattern and 56.69% clipped channel values failed [visual review](validation/round70/review.json). This experiment changed resolution and conditioning together. It cannot isolate one cause.
+
+### Literal loops and dim3 wrappers
+
+[All 32 checks](evidence/round71/results.json) matched the FP32 CPU reference exactly. The table shows synchronized warm medians in milliseconds for 1,098,931 elements. Each pair lists direct MPS followed by MetalPort. Nine repeats rotated execution order. The separately measured staged loop evaluator took 0.971 and 1.418 ms in source mode.
+
+| Operation | Source | Dynamic |
+|---|---:|---:|
+| Polynomial | 0.913 / 0.261 | 0.922 / 0.272 |
+| Iterative refinement | 1.280 / 0.280 | 1.271 / 0.290 |
+| Two-axis combine | 0.331 / 0.290 | 0.328 / 0.264 |
+| Three-axis transform | 0.379 / 0.241 | 0.372 / 0.232 |
+
+The smaller cases include a saved Wan latent. The faster loops remove intermediate dispatches. They do not measure denoiser speed. Both mpsify and TorchDevice stopped at the Triton import in this environment. [Reproduction](validation/round71/README.md)
+
+A separate 640 × 384, 17-frame Wan 2.2 run in dynamic mode took 137.01 s for 40 steps with shift 5 and guidance 3.5, then 76.78 s for standard decoding with the tiling flag enabled below its activation threshold. Clipping fell to 47.39% but a grid remained across the water and mountains. [Review failed](validation/round71/review.json). The changed step count and guidance preclude a placement comparison.
+
+### Translated RMS on Qwen
+
+Two original Unsloth 2026.12.9 forward kernels were extracted intact. In [48 paired trials](evidence/round72/results.json), 47 translated warm medians beat the direct PyTorch MPS equivalents. At 257 × 4,096 the standard source-mode FP16 path took 0.222 ms versus 0.667 ms. BF16 took 0.226 ms versus 0.635 ms. Worst relative L2 errors against a CPU float64 reference with explicit casting boundaries were 4.58e-5 for output and 9.73e-8 for the reciprocal statistic. Neither comparison package supplied the Triton import.
+
+The [transfer harness](validation/round72/README.md) swapped all 49 RMS modules in pretrained Qwen2.5 0.5B in memory. All eight greedy IDs matched. Relative logit L2 stayed below 1.01e-6. Six warm repeats gave 133.30 ms direct and 131.21 ms translated in source mode, 133.92 and 132.61 ms in dynamic mode. That small difference cannot establish a general model speedup.
+
+### Native Apple inference on Qwen
+
+One prompt, the same pretrained checkpoint and eight greedy IDs. The timings exclude imports, model setup and first generation. Each median covers six subsequent synchronized requests. Compare within a row only. Different stacks use different MLX-LM revisions and cache implementations.
+
+| Engine | Native ms | Inside source ms | Inside dynamic ms |
+|---|---:|---:|---:|
+| [Unsloth Python on MLX](evidence/round73/results.json) | 155.28 | 153.67 | 154.04 |
+| [vLLM Metal 0.35.0](evidence/round74/results.json) | 68.34 | 68.25 | 68.26 |
+
+[Unsloth](validation/round73/README.md) loaded 290 FP32 arrays. Direct MLX-LM took 153.33 ms. No translated calls were recorded. [vLLM Metal](validation/round74/README.md) used its own paged attention implementation. The dynamic run recorded 13 torch.device calls. Both precision controls requesting FP32 matched all eight IDs. Both automatic BF16 controls diverged at token three, regardless of generation defaults. This isolates the observed difference to the requested precision setting on this input. It does not establish a universal accuracy preference. Neither stack demonstrates a speedup from MetalPort.
+
+### Partitioned cache decoding
+
+The [vLLM v2 wrapper](validation/round75/README.md) passed 36 paired cases with shuffled pages, grouped query heads, FP32, FP16 and BF16, optional ALiBi and lengths from 1 to 4,099. The final output, active scratch values and untouched inactive slots were checked independently. The largest relative output L2 error for Metal was 0.00295 or less. The previous runtime, mpsify and TorchDevice lacked the operator here.
+
+| Median of 18 warm case medians, ms | Source | Dynamic |
+|---|---:|---:|
+| Pre-expanded dense MPS | 0.628 | 0.576 |
+| Staged paged MPS | 1.673 | 1.962 |
+| Metal with separate metadata reads | 1.276 | 0.958 |
+| Metal with combined metadata read | 0.722 | 0.779 |
+
+The final kernel was faster in 33 of 36 comparisons against staged paged MPS and 11 of 36 against pre-expanded dense MPS. The latter avoids cache lookup and scratch writes. The single-partition shortcut alone had little effect on Qwen. With both changes, eight tokens took 149.06 versus 132.81 ms in source mode and 152.12 versus 134.02 ms in dynamic mode. In this one-layer substitution the short prompt still favored standard Transformers. All IDs matched and relative logit L2 was below 2.48e-7. [Evidence](evidence/round75/results.json)
+
+### Wan first-frame guidance checks
+
+At 640 × 384, 17 frames, 20 steps and shift 5, the initial frame had 23.34% clipped channel values for native guidance 1 and 23.40% for native guidance 2. The prior source-mode guidance 5 latent gave 33.22% on this frame. All three showed a grid and severe blur. [Review](validation/round75/review.json) covers only the initial frame. The guidance 5 comparison also changes placement.
+
+### Default queue timing pairs
+
+[PyTorch 2.9.1 and 2.14.0](evidence/round76/results.json) measured 96 translated pairs and returned exactly the original duration for all 480 subsequent reads. The [test](validation/round76/README.md) alternated native and translated calls, with one initial and seven warm trials per case. The 32-product workload used 1,024 × 1,024 FP32 matrices. Across both placements and versions, warm event medians were 18.52–18.56 ms native and 18.53–18.58 ms translated. The end marker synchronizes the entire default queue when explicitly synchronized through MetalPort. No concurrency speedup is implied.
+
+### Pinned host transfers
+
+[12 paired cases](evidence/round77/results.json) in the isolated PyTorch 2.14.0 environment round-tripped FP32, FP16 and BF16 tensors exactly, with verified CPU pinning on both sides. Each of the two placements used 8 × 896 and 512 × 4,096 shapes. Timings exclude allocation. For the larger FP32 case the warm source median was 0.552 ms versus 0.558 ms direct. Dynamic took 1.025 ms versus 0.561 ms direct. The larger FP16 and BF16 cases took 0.295–0.322 ms across both modes. No general transfer speedup is established. The [runner](validation/round77/README.md) checks explicit completion before reading the host result. It does not prove overlap with GPU computation.
+
+### Crossing the attention partition boundary
+
+The [all-layer Qwen transfer](validation/round78/README.md) grew from a 509-token prompt to a cache of 516 positions. In each mode 360 calls used one partition and 480 merged two. All 24 layers used shuffled physical pages for cached decode. Eight greedy tokens matched the original Transformers control and relative logit L2 was 8.52e-7.
+
+For prefill and eight generated tokens the [warm medians](evidence/round78/results.json) were 298.85 ms native and 477.72 ms translated in source mode, 298.61 and 507.11 ms in dynamic mode. The substituted path maintains both caches, validates indices on the host and invokes separate scatter and decode kernels. It was 60–70% slower here. This test does not isolate the cost of each operation or benchmark vLLM serving.
+
+### Several shared arrays in one CUDA block
+
+[84 cases](validation/round79/README.md) across two placements, three kernels, seven lengths and two offsets matched NumPy exactly, including output guards. The translated warm median was lower than direct MPS in 79 cases. At 1,048,591 elements with no offset, the two-array source operation took 0.533 versus 0.929 ms. Three arrays took 0.442 versus 1.083 ms. A separate restricted-pointer arithmetic kernel took 0.305 versus 0.516 ms. [Recorded samples](evidence/round79/results.json) include the saved Wan latent. mpsify and TorchDevice stopped at the CuPy import here.
+
+The initial MPS reference used functional padding outside the transformed project. It returned incorrect values for large vectors. The measured reference explicitly concatenates fill values, independently checked against NumPy. These numbers do not measure a CUDA GPU.
+
+### Wan reference spatial resolution
+
+At 1,280 × 704, 17 frames, 20 steps, guidance 5 and shift 5, [source-mode denoising](evidence/round80/results.json) took 331.89 seconds, excluding load and placement. Driver allocation sampled at step boundaries peaked at 17.59 GiB. The latent standard deviation rose from 0.89 to 3.82 in the last five steps. The same trend occurred at 640 × 384.
+
+Diffusers 0.35.2 raised a temporal size mismatch in its tiled VAE path, consistent with the [upstream Wan 2.2 tiling issue](https://github.com/huggingface/diffusers/pull/12191). The smaller 24 × 40 latent was below both internal thresholds of 28 and 44, even with tiling enabled. The 44 × 80 latent entered that path. [Standard decoding](validation/round80/README.md) of the initial frame succeeded in 21.08 seconds but 30.06% of channel values were clipped. The grid and blur failed [visual review](validation/round80/review.json). No full clip was decoded at this size. Increasing spatial resolution alone did not resolve the quality failure.
+
+### Long vector padding and cropping
+
+A [repeatable control](validation/round81/README.md) found 42 mismatches in 60 cases on the previous runtime. Direct torch.constant_pad_nd and mixed negative bounds still reached native MPS. The extended implementation matched CPU values exactly in all 120 cases across both modes, three floating dtypes, two lengths and five padding patterns. For the 230,400-element Wan latent the median of warm case medians was 0.195 ms source and 0.197 ms dynamic. At 1,048,591 elements it was 0.224 and 0.214 ms. The [timings](evidence/round81/results.json) exclude CPU validation. This one-dimensional issue does not explain the earlier video quality failure on CPU.
+
+### Wan 2.2 with Flow Match Euler
+
+The [TI2V 5B comparison](validation/round82/README.md) used the same pretrained transformer, independently encoded CPU prompts, seed 108, 20 steps, shift 5, guidance 5 and 640 × 384 × 17 output as the original guided run. The test supplied Diffusers FlowMatchEulerDiscreteScheduler explicitly. Its time grid also differs from UniPC, so this comparison cannot isolate the solver alone. Neither the upstream model files nor MetalPort defaults changed.
+
+| Placement | Denoising in seconds | Latent versus native |
+|---|---:|---|
+| Native MPS | 68.85 | Reference |
+| Source | 68.99 | Byte-identical |
+| Dynamic | 69.14 | Byte-identical |
+
+These are single synchronized runs excluding setup, model placement, encoding prompts and decoding. A single separate FP32 MPS decode of the common latent took 76.74 s. Source denoising plus decoding took 145.73 s, excluding those other stages. The small timing spread does not establish a speed advantage. [Measurements and hashes](evidence/round82/results.json)
+
+The final latent standard deviation fell from 3.70 with UniPC to 1.18 with Euler. Clipped channels fell from 56.69% to 11.84% across the full clip. [Review](validation/round82/review.json) included all frames on a contact sheet and frames 0, 8 and 16 at full size. The boat, mountains and lake stayed coherent with subtle motion. Some highlights remained bright and the sail tip was cropped. This is one short text-conditioned generation. The default solver remains a failed control. The higher resolution Euler case, 121-frame generation, image conditioning and other checkpoints have no passing result here.
+
+### Packed HunyuanVideo projections
+
+The [range-limited test](validation/round84/README.md) sampled 64 × 2,048 real weights from each of four block zero projections. The Q4_K_M file uses Q5_K for packed image QKV and Q4_K for the feed-forward input. All eight measured comparisons returned identical FP16 arrays to unmodified Diffusers on CPU and MPS. The sampled FP32 linear outputs also matched the corresponding MPS projections using those rounded arrays.
+
+| Projection | Direct / translated source ms | Direct / translated dynamic ms | Quantized weight relative L2 vs FP32 |
+|---|---:|---:|---:|
+| Query | 1.586 / 0.307 | 1.379 / 0.307 | 3.37% |
+| Key | 0.658 / 0.169 | 0.710 / 0.177 | 3.27% |
+| Value | 0.644 / 0.162 | 0.711 / 0.166 | 3.14% |
+| Feed-forward input | 0.577 / 0.165 | 0.608 / 0.171 | 8.38% |
+
+Warm medians for unpacking alone improved by 3.49–5.17×. The independent gguf decoder uses higher precision, giving at most 0.097% relative L2 difference from the FP16 arrays. Projection error against original FP32 weights on 17 random inputs ranged from 3.23% to 8.47%. These [samples](evidence/round84/results.json) do not measure the whole transformer, generation quality or model speed. The smaller checkpoint remains experimental.
+
+### Multi-stage shared memory kernels
+
+The previous source planner rejected both [CUDA inputs](validation/round85/fixtures.py). Across two placements, eight lengths, two kernels and two destination offsets, all 64 comparisons matched independent NumPy output and untouched guards exactly. A saved Wan 2.2 Euler latent and a HunyuanVideo query weight sample supply two of the eight input lengths. This measures only the array operations. Neither video pipeline uses these test kernels.
+
+| Kernel and length | Direct / translated source ms | Direct / translated dynamic ms |
+|---|---:|---:|
+| Two phases, 131,072 | 0.239 / 0.202 | 0.232 / 0.179 |
+| Three phases, 230,400 | 0.351 / 0.201 | 0.395 / 0.191 |
+| Two phases, 1,048,591 | 1.136 / 0.330 | 1.116 / 0.545 |
+| Three phases, 1,048,591 | 1.053 / 0.459 | 0.927 / 0.329 |
+
+These zero-offset figures are synchronized medians from seven warm trials in alternating order. The translated median was lower than direct MPS in 63 of 64 cases across both offsets. The [samples](evidence/round85/results.json) separate setup and first calls. mpsify and TorchDevice both stopped at the CuPy import in the comparison environment. No CUDA hardware comparison was made. [Reproduction](validation/round85/README.md)
+
+### Named launches and static branches
+
+The M5 passed 128 of 128 FP32 cases with exact NumPy agreement in both placement modes. For the two phased CUDA extensions, 61 of 64 medians beat direct PyTorch MPS and the median paired speed ratio was 1.32×. For the two specialized Triton loops, 54 of 64 medians were faster, with a median ratio of 1.12×. The slowest ratios were 0.82× and 0.92× respectively. Each case alternated the two implementations and used seven synchronized warm trials. Input creation, first calls and validation were excluded.
+
+Both comparison environments lacked Triton, so no competitor latency ratio is available. The Wan and HunyuanVideo inputs exercise the kernels only. [Evidence](evidence/round86/results.json) · [Reproduction](validation/round86/README.md)
+
+### HunyuanVideo dual-stream block
+
+One pretrained HunyuanVideo 1.5 transformer block, measured in separate M5 processes with fallback disabled. The unpack column sums the synchronized warm medians for ten resident packed matrices. The block columns give forward medians with FP16 weights already unpacked, by number of video and text tokens. All times are in milliseconds.
+
+| Path | Unpack | 20 + 7 | 128 + 17 | 576 + 32 |
+|---|---:|---:|---:|---:|
+| Native MPS | 74.32 | 3.46 | 4.76 | 12.32 |
+| mpsify | 74.46 | 3.36 | 4.70 | 12.02 |
+| TorchDevice | 75.02 | 3.86 | 4.93 | 12.26 |
+| MetalPort source | 10.30 | 3.35 | 4.76 | 12.14 |
+| MetalPort dynamic | 10.30 | 3.68 | 5.35 | 12.16 |
+
+The unpacking speedup was 7.21× against the separate native process. All five paths produced the same image and text output bytes for all three inputs. Forward times were close, with dynamic slower on the middle case. Relative L2 error against a CPU FP32 forward with the same unpacked weights was below 0.075%. Matrix samples differed from the original FP32 checkpoint by 3.11–8.49% due to quantization. This experiment does not establish full-video quality or speed.
+
+[Reproduction](validation/round87/README.md) · [Timings and hashes](evidence/round87/results.json)
+
+### Streaming the HunyuanVideo transformer
+
+All five paths matched at the output of each of the 54 dual-stream blocks and at the final projection. The 5.09 GB Q4_K_M checkpoint was verified against its published SHA-256. Each process used the same upstream Diffusers 0.37.1 model and the same streaming harness. A seeded 2 × 8 × 8 latent, short synthetic text states and a single timestep keep this test small. It is a transformer comparison only.
+
+| M5 path | Warm forward | Inside block loading | Highest sampled driver memory |
+|---|---:|---:|---:|
+| Native MPS | 4.904 s | 4.583 s | 1.11 GiB |
+| mpsify | 4.885 s | 4.571 s | 1.11 GiB |
+| TorchDevice | 4.894 s | 4.578 s | 1.11 GiB |
+| MetalPort source | **1.298 s** | 0.984 s | 1.07 GiB |
+| MetalPort dynamic | 1.324 s | 0.998 s | 1.07 GiB |
+
+Source mode was 3.78× as fast as the native streaming control. Almost the entire saving came from materializing each layer, including Metal Q4_K and Q5_K unpacking. This advantage depends on how often packed weights are reloaded. It does not predict a speedup for a model that stays unpacked in memory or for a full video.
+
+Times are medians of three synchronized passes after a separate traced pass. Setup, checkpoint hashing and imports are excluded. The loading column is part of the forward time and includes file reads, device transfer, unpacking, strict assignment and synchronization for 54 blocks. Driver memory was sampled after each block and excludes CPU and filesystem cache usage. The same original meta tensors are restored after each block for every backend. TorchDevice's default redirection prevented release with an earlier to_empty approach. [Method](validation/round88/README.md) · [Evidence](evidence/round88/results.json)
+
+### HunyuanVideo text to video
+
+The M5 generated 17 frames at 384 × 224 from an underwater goldfish prompt with the pretrained HunyuanVideo 1.5 480p text-to-video checkpoint and the Q4_K_M transformer. The H.264 review copy runs for 1.13 seconds at 15 fps. All 17 frames show a recognizable orange fish against turquoise water with moving fins and rising bubbles. The fish faces left despite the rightward direction in the prompt. Its tail is partly cropped and fine detail is soft.
+
+The CPU prompt stage used the original BF16 Qwen text encoder. Both inputs fit without truncation and had no quoted glyphs. Diffusers supplied masked zeros for the ByT5 branch. The denoiser retained one masked glyph token and one masked image token. All three paths use that padding choice, identical FP16 inputs, seed 89, 20 FlowMatch Euler steps, shift 5 and guidance 6. The pipeline issued 40 transformer calls. The standalone FP16 decoder ran once on MPS with tiling disabled. Implicit CPU fallback was disabled throughout.
+
+[Method and commands](validation/round89/README.md) · [Visual review](validation/round89/review.json) · [Measurements](evidence/round89/results.json)
+
+| M5 path | Denoiser setup | 20 guided steps | Median warm forward | Three-stage sum |
+|---|---:|---:|---:|---:|
+| Native MPS | 2.61 s | 249.64 s | 6.23 s | 317.87 s |
+| MetalPort source | 2.67 s | 109.25 s | 2.69 s | 177.47 s |
+| MetalPort dynamic | 2.63 s | **106.24 s** | 2.65 s | **174.47 s** |
+
+All 40 prediction hashes and the complete final latent file matched across all three runs. With identical packed weights, placement, streaming and prompts, dynamic denoising was 2.35× as fast as native MPS using stock Diffusers unpacking. The memory samples after transformer calls reached 6.67 GiB of driver allocation on MetalPort. They exclude transient peaks and other processes. The largest benefit came from repeatedly unpacking the transformer weights. Do not apply this ratio to an already resident uncompressed model.
+
+The three-stage sum adds one shared CPU encoding (31.07 s) and one shared VAE decode (37.15 s) to each denoising time. The resulting ratio was 1.82× for dynamic mode versus native. This excludes setup, downloads, process startup and MP4 encoding. These are single generation runs per mode. The warm forward median excludes the first guided pair. The round 87 competitor numbers are for one block and round 88 used a smaller synthetic input. Neither is a whole-video competitor result.
+
+### Streaming Qwen transfer
+
+The same loader ran all 24 layers of pretrained Qwen with four cached predictions and three warm repetitions after a cold run. Each streamed result matched the full FP32 logits of the resident MPS model exactly. At layer-loading boundaries, live tensor samples reached 624 MB compared with 1,979 MB for the resident model. The tradeoff was substantial. Source mode took 656 ms versus 68 ms resident, and dynamic mode took 684 ms versus 68 ms resident, using median warm times. The file-backed loader re-reads CPU tensors and transfers each layer for every token. Keep this model resident when memory permits. [Validation script](validation/round89/transfer.py) · [Evidence](evidence/round89/results.json)
+
+### CUDA branch tree comparisons
+
+The prior runtime rejected all three branch kernels and their inline tensor bindings. On M5 both new paths matched independent NumPy arithmetic in all 96 cases across source and dynamic placement. Each case used nine synchronized warm measurements per path with rotating timing order and separate first-call samples.
+
+| API | Cases faster than direct MPS | Median paired speed ratio | Lowest ratio |
+|---|---:|---:|---:|
+| CuPy RawKernel | 85/96 | 1.14× | 0.86× |
+| Inline tensor binding | 85/96 | 1.16× | 0.90× |
+
+Both paths beat the direct PyTorch expressions on each of the 24 cases using saved Wan and HunyuanVideo latents. Those timings measure only elementwise operations. mpsify and TorchDevice stopped at the missing CuPy import, so neither has a matched runtime comparison. [Samples](evidence/round90/results.json) · [Reproduction](validation/round90/README.md)
+
+### Launch-selected Triton loop stops
+
+Both placement modes passed all 128 finite FP32 cases against NumPy. The two vector recurrences use four combinations of kernel and stop, eight input sets and two storage offsets. All 1,024 measured MetalPort launches reached generated Metal. Six invalid launches per mode preserved the destination. The M5 suites also check CPU FP16, BF16 and FP32 results across valid stops and rejection before grid evaluation.
+
+| Input | Faster than direct MPS | Median paired speed ratio |
+|---|---:|---:|
+| Synthetic | 74/96 | 1.06× |
+| Wan latent | 16/16 | 1.87× |
+| HunyuanVideo latent | 15/16 | 1.17× |
+| All | 105/128 | 1.09× |
+
+Each ratio uses the medians of seven warm synchronized calls. Ratios ranged from 0.88× to 5.39×. The [measurements](evidence/round91/results.json) separate first calls and import time. These are vector operations on saved inputs. Neither video generator ran in this test. The comparison environments for mpsify and TorchDevice lacked Triton, so no competitor timing is reported. [Reproduction](validation/round91/README.md)
+
+### Scalar arguments in tensor bindings
+
+The [M5 results](evidence/round92/results.json) cover 192 comparisons of branch, grid-stride and plane kernels in source and dynamic placement. RawKernel, inline and three-file CUDA bindings each matched NumPy exactly on every trial. Median speed ratios against direct PyTorch MPS were 1.17×, 1.21× and 1.20× respectively. Each won 169 of 192 cases. The slowest relative inline case was 0.89×. Each path has a separate first sample and five warm synchronized trials. The old runtime accepted the raw kernels and rejected all three wrappers. Both competitor environments stopped at the fixture's CuPy import. There is no competitor latency result. Saved Wan and HunyuanVideo latents provide operator inputs only. [Reproduction](validation/round92/README.md).
+
+### FlashInfer split cache and Metal merge
+
+[Results](evidence/round93/results.json) · [Reproduction](validation/round93/README.md)
+
+The 60 single-request tests used FP32, FP16 and BF16 in both placements. Maximum finite log2 normalizer error was 0.00000290 against CPU double precision. Maximum relative output error was 0.00168. The 48 prefill cases also combined disjoint masks using both multi-state and successive pair merges. The two competitor environments stopped at the FlashInfer import.
+
+A Transformers test hook split the last token from the preceding cache in every Qwen decode layer. Each timed run included prefill and seven cached calls. All eight greedy IDs matched the native SDPA control, with full-logit relative error below 0.0000011. Four warmed trials per path followed the first sample. Values are synchronized medians in ms.
+
+| Placement | PyTorch merge | Fused Metal merge | SDPA during fused run |
+|---|---:|---:|---:|
+| Source | 200.85 | 165.67 | 133.74 |
+| Dynamic | 220.31 | 198.47 | 135.29 |
+
+The Metal pair kernel reduced total time by 17.5% and 9.9% in separate runs. Both split paths still cost more than ordinary single-cache SDPA. The tests use short prompts. Serving throughput and CUDA latency are unverified.
+
+### Repeated timing and storage release
+
+[96 translated intervals](evidence/round94/results.json) used four reusable event pairs across both placements on PyTorch 2.9.1 and isolated 2.14.0. All 480 repeat queries returned the cached result. Across 32 products of 1,024 × 1,024 FP32 matrices, native event medians were 18.52–18.56 ms and translated medians were 18.55–18.57 ms. The [bounded runner](validation/round94/README.md) verified 48 nonblocking round trips, including 24 with pinned host buffers. An untimed event fence released the retained intermediate storage after each exact copy. Overlap between queues and concurrent transfer speed are unverified.
+
+### Splitting all Qwen feed-forward layers
+
+[Two local Gloo ranks](evidence/round95/results.json) split the 4,864 intermediate features of each of the 24 Qwen2.5 0.5B Instruct gated feed-forward layers evenly between CPU and MPS. All eight tokens matched native MPS in each placement. Relative full-logit error was 0.00000140. Three warmed trials followed the first sample for each configuration.
+
+| Placement | Native MPS | Sharded | Time ratio |
+|---|---:|---:|---:|
+| Source | 133.03 ms | 470.01 ms | 3.53× |
+| Dynamic | 133.73 ms | 463.92 ms | 3.47× |
+
+Live MPS tensor allocation after loading fell from 1,976,131,584 to 1,348,558,848 bytes (31.8%). This excludes CPU allocations and describes one boundary, not peak or total unified memory. Each run completed 768 reductions per rank. The [runner](validation/round95/README.md) separately records setup and tests mismatched manifests, a missing file, crossed forward order and post-teardown access. Native execution finished first so the split run did not keep a copy of the dense model on MPS.
+
+### Triton loops with feature flags
+
+The [384 M5 comparisons](evidence/round96/results.json) combined a launch-selected loop stop with one or two independent flags. The translated path matched NumPy on every invocation in both placements. Synchronized medians favored MetalPort in 299 cases and direct PyTorch MPS in 85. Median native time divided by translated time was 1.09× overall, ranging from 0.82× to 5.62×. On the Wan and HunyuanVideo operator inputs the respective medians were 1.85× and 1.21×. Video generation was not timed in this test. Each case used one first call and seven warmed samples. The local competitor environments could not import Triton. [Reproduction](validation/round96/README.md).
+
+### Multiple kernels in one CuPy module
+
+[192 M5 comparisons](evidence/round97/results.json) measured three kernels loaded together and two extension interfaces. All outputs matched NumPy in source and dynamic placement, including offset views and six synthetic shapes alongside Wan and HunyuanVideo operator inputs. Ratios use direct PyTorch MPS time divided by translated time. Each case records the first call separately and rotates the order for five warmed synchronized trials.
+
+| Interface | Median | Wins | Slowest relative case |
+|---|---:|---:|---:|
+| RawModule | 1.19× | 169/192 | 0.81× |
+| Inline tensor binding | 1.20× | 173/192 | 0.86× |
+| Multi-file tensor binding | 1.20× | 171/192 | 0.79× |
+
+The older runtime rejected these three signatures. Both comparison packages stopped at the CuPy import. [Reproduction](validation/round97/README.md) includes the previous rejection and both launch paths. No NVIDIA timing or end-to-end video speedup is implied.
+
+### Native queues and held-out kernels
+
+[Round 98 measurements](evidence/round98/results.json) · [Reproduction](validation/round98/README.md) · [Opt-in requirements](COMPATIBILITY.md#native-queues-and-allocator)
+
+On M5 with implicit fallback disabled, both installed PyTorch 2.9.1 source and extracted wheel passed 381 tests. The isolated PyTorch 2.14 build also passed native stream tests from both trees. All 24 paired trials saw both worker queues pending before the dependency wait. Results matched serial execution exactly. Source medians after the first call were 5.15 ms serial and 5.47 ms with queues in source placement, 5.18 and 5.53 ms in dynamic placement. This measures end-to-end ordering overhead. There was no speedup. The default pool reserved 32 MiB for a 4 MiB tensor, kept the reserve after release, reused it and released cached memory on request. Peak counters survived until reset. All 40 pinned nonblocking round trips matched the original data after synchronization.
+
+Each number below is the median across cases of direct MPS time divided by MetalPort time, using synchronized warm medians. Values above one favor MetalPort. Startup and first calls are separate.
+
+| Case | Per mode | Source | Dynamic |
+| --- | ---: | ---: | ---: |
+| PyTorch ATen trio | 12 | 0.971× | 0.690× |
+| CuPy current stream | 6 | 1.064× | 0.966× |
+| Tuned Triton add | 20 | 0.949× | 1.054× |
+| FlashInfer ALiBi, 2.9.1 | 26 | 0.929× | 0.901× |
+| FlashInfer ALiBi, 2.14 | 26 | 0.965× | 0.887× |
+
+The unchanged [PyTorch CUDA file](https://github.com/pytorch/extension-cpp/blob/9f8446e25710c83d85ec26fc55f3ebed2b937767/extension_cpp/extension_cpp/csrc/cuda/muladd.cu) and a separate RawKernel fixture matched exactly. Thirteen invalid changes or calls were rejected per placement. The [Triton tutorial](https://github.com/triton-lang/triton/blob/main/python/tutorials/01-vector-add.py) function ran unmodified and with a test tuning decorator. Each mode recorded 10 searches and 150 hits. mpsify and TorchDevice lacked the required registered operator or CuPy, Triton and FlashInfer imports in the comparison environments. No timing ratio is available for them.
+
+At 513 queries, 1,025 keys and 8 query heads over 2 KV heads, the tiled FP32 ALiBi path peaked at 53,083,904 extra bytes versus 91,129,600 for dense MPS with expanded KV heads, a 41.7% reduction in live tensor allocation. Smaller cases often took longer. Checks against CPU FP64 covered 104 attention cases across both builds and modes.
+
+| Pretrained layer 3 cached token | All MPS | CPU + MPS via Gloo |
+| --- | ---: | ---: |
+| V3 source | 26.04 ms | 40.03 ms |
+| V3 dynamic | 27.97 ms | 36.08 ms |
+| R1 source | 25.93 ms | 35.91 ms |
+| R1 dynamic | 26.19 ms | 36.27 ms |
+
+The two-token prefix ran locally. Eight routed experts and one shared expert then used checked FP8 slices repackaged into temporary files. The known routing set is specific to this test. Four warm repeats followed the first call. Routes and cached prefixes stayed exact. Relative L2 stayed below 1.01e-8 against local MPS and 8.86e-8 against CPU. Both ranks rejected mismatched files and scale names. This tests one layer and one decode step. Full generation and peer accelerator performance remain unmeasured.
+
+### Automatic registration and fused math
+
+[Round 99 data](evidence/round99/results.json) · [Reproduction](validation/round99/README.md) · [Scope](COMPATIBILITY.md#automatic-source-registration)
+
+Source and extracted wheel each passed 387 tests. Each ratio is the median across cases of direct MPS time divided by MetalPort time, excluding initialization and first calls. Values above one favor MetalPort.
+
+| Workload | Cases per mode | Source | Dynamic |
+| --- | ---: | ---: | ---: |
+| Liger GEGLU forward and explicit backward | 18 | 1.199× | 1.105× |
+| PyTorch extension trio with automatic registration | 14 | 0.974× | 0.697× |
+| Seven CUDA math functions in one RawKernel | 16 | 1.122× | 1.069× |
+| Capped ALiBi on 2.9.1 | 26 | 1.060× | 1.002× |
+| Capped ALiBi on isolated 2.14 | 26 | 0.990× | 0.983× |
+
+Both extracted [Liger kernel bodies](https://github.com/linkedin/Liger-Kernel/blob/b7d2917956cfdd0a5a047c472506cecc9f61b86b/src/liger_kernel/ops/geglu.py) passed against FP64 autograd with relative L2 below 2e-6 in FP32, 0.001 in FP16 and 0.008 in BF16. The direct MPS reference returns fresh gradients. The kernels overwrite their two gradient destinations. The unchanged [PyTorch companion](https://github.com/pytorch/extension-cpp/blob/9f8446e25710c83d85ec26fc55f3ebed2b937767/extension_cpp/extension_cpp/csrc/muladd.cpp) and CUDA implementation produced exact results on strided and contiguous inputs without manual registration. Larger workloads can still lose time on copies and dispatch.
+
+The RawKernel matched FP64 within 1.06e-6 absolute on synthetic tails and saved Wan and HunyuanVideo latents. mpsify and TorchDevice stopped on the missing Triton and CuPy imports, so neither yielded a timing comparison. The latent tests are operator measurements. For 513 × 1,025 capped attention with eight query heads and two KV heads, HND source placement on 2.14 took 4.55 ms versus 5.86 ms for expanded dense MPS. Extra peak allocation was 53,050,880 versus 91,129,600 bytes. Smaller cases had mixed results.
+
+### Live routing and checkpoint partitions
+
+[Round 100 data](evidence/round100/results.json) · [Tests and reproduction](validation/round100/README.md) · [API](COMPATIBILITY.md#distributed-routing-and-stage-ownership)
+
+The installed M5 runtime passed 391 tests from source and 391 from the extracted wheel with implicit fallback disabled. Each figure below is a synchronized warm median in milliseconds. DeepSeek covers two-token prefill plus one cached position through pretrained **layer 3 only**, with four repeats after the first call. Qwen covers eight generated IDs with three repeats after the first run.
+
+| Workload | Local MPS | CPU + MPS |
+| --- | ---: | ---: |
+| V3 source | 68.00 | 98.54 |
+| V3 dynamic | 68.77 | 103.69 |
+| R1 source | 69.29 | 102.13 |
+| R1 dynamic | 68.33 | 105.48 |
+| Qwen source | 172.00 | 232.82 |
+| Qwen dynamic | 158.83 | 257.53 |
+
+The upstream DeepSeek router selected 22 distinct routed experts plus a shared expert in 26 calls per pass. Both ranks completed 260 routed reductions per placement. Routes matched the independent CPU calculation. The live MLA cache values matched local MPS exactly. Full-output relative L2 was below 8.77e-8 against CPU and 2.52e-8 against MPS. Both ranks rejected four invalid cases per checkpoint and then resumed valid work. Preloading the available slices does not validate an entire checkpoint.
+
+Qwen generated the same eight IDs in both placements. Relative L2 across logits was 3.43e-6 or less. MPS live tensor allocation after load fell 36.2%, from 1,976,131,584 to 1,260,333,568 bytes. Rank one held another 715,798,016 bytes of weights in shared system memory. The split took 1.35× and 1.62× as long as direct MPS. This arrangement lowers MPS allocation without reducing the total weight footprint on a unified-memory Mac. In two isolated peer-loss tests the controller returned an error after about 12 seconds, at the configured timeout. No result or reusable stage was returned. These are CPU and MPS processes on one machine. Accelerator-to-accelerator failure handling remains untested.
+
+### Rotary layouts in cached generation
+
+[Measurements](evidence/round101/results.json) · [Reproduction](validation/round101/README.md) · [Supported layouts](COMPATIBILITY.md#rotary-head-pairs)
+
+The unchanged [Liger rotary module](https://github.com/linkedin/Liger-Kernel/blob/b7d2917956cfdd0a5a047c472506cecc9f61b86b/src/liger_kernel/ops/llama4_rope.py) passed 42 cases per placement including conjugation, grouped heads, masked tails, multiple tiles and storage offsets. Maximum relative L2 versus complex FP64 was 6.06e-8 in FP32, 2.80e-4 in FP16 and 0.00217 in BF16. Median direct MPS time divided by translated time was 3.06× in source and 2.53× in dynamic placement. The direct reference allocates fresh outputs, while the Liger module updates its inputs. mpsify and TorchDevice stopped at the required Triton import. These are module measurements. No full Llama 4 generation was tested.
+
+| Eight Qwen tokens, warm median | Native Transformers | Interleaved with conversion | Direct split halves |
+| --- | ---: | ---: | ---: |
+| Source | 158.64 ms | 157.85 ms | 155.34 ms |
+| Dynamic | 158.78 ms | 158.86 ms | 155.46 ms |
+
+Each path ran five times with the first call excluded. All eight IDs matched across all trials. Interleaving before the translated kernel and converting back yielded relative L2 below 8.01e-7 for logits and 1.09e-7 for cache tensors. The direct FP32 helper matched native logits and cache tensors exactly. Its medians were about 2% faster on this short prompt, too little evidence for a general speed claim. Both source and wheel passed all 394 tests.
+
+### Multimodal rotary sections
+
+[Results](evidence/round102/results.json) · [Reproduction](validation/round102/README.md) · [Supported layouts](COMPATIBILITY.md#sectioned-head-pairs)
+
+The [Liger Qwen2-VL rotary source file](https://github.com/linkedin/Liger-Kernel/blob/b7d2917956cfdd0a5a047c472506cecc9f61b86b/src/liger_kernel/ops/qwen2vl_mrope.py) passed 36 cases per mode on M5. Three table selections and both directions ran with independent head counts, non-power-of-two shapes and empty sections. Relative L2 against complex FP64 stayed below 3.69e-8 in FP32, 3.07e-4 in FP16 and 0.00297 in BF16. Fourteen invalid programs or launches were rejected per mode.
+
+Median direct MPS time divided by translated time was 3.17× for source placement and 2.55× for dynamic placement. The eager reference allocates fresh results and constructs phase slices. The translated implementation writes in place. The mpsify and TorchDevice comparison environments lacked Triton. These are single-operator measurements. The explicit inverse wrapper does not establish autograd or whole Qwen2-VL support. Both regression suites passed 396 tests.
+
+### Cross-checking generated source
+
+[Round 103 results](evidence/round103/results.json) · [Generator and reproduction](validation/round103/README.md)
+
+Twenty-four seeded FP32 arithmetic programs each ran at three lengths in both placements. Each translated path used one Metal kernel. Compared with independently evaluated CPU FP64, the largest absolute error was 5.91e-7 or less. Each mode rejected all 120 altered addresses, masks, bounds or launch sizes. Source and extracted wheel passed 399 tests.
+
+| Direct eager MPS time divided by translated time | Source | Dynamic |
+| --- | ---: | ---: |
+| Triton pointwise | 1.132× | 1.197× |
+| CuPy RawKernel | 1.133× | 1.265× |
+| PyTorch inline extension | 1.185× | 1.208× |
+
+These are median ratios over the 72 cases in each mode. They include Python dispatch and synchronized execution, with first calls recorded separately. The direct expression and inline extension allocate their results. The Triton and CuPy callers supply output storage. The two competitor environments stopped at missing Triton and CuPy imports. This tests a constrained expression family and finite inputs. CUDA driver behavior, cross-device numerical parity and model speedups require separate measurements.
+
+### Batched decode from page tables
+
+[Round 104 measurements](evidence/round104/results.json) · [Reproduction](validation/round104/README.md) · [Supported requests](COMPATIBILITY.md#batched-paged-decode)
+
+In 144 operator comparisons, the new M5 kernel read physical pages directly. Relative L2 versus CPU FP64 stayed below 4.41e-7 for FP32 and 0.00172 overall. The reference reconstructed dense keys and values per request on MPS. Median reference time divided by kernel path time was 3.44× in source mode and 3.28× in dynamic mode. Planning and first calls are recorded separately. Both competitor environments lacked FlashInfer. These ratios do not measure native NVIDIA or FlashInfer execution.
+
+| Eight Qwen IDs | Native SDPA | Repaginated decode |
+| --- | ---: | ---: |
+| Source | 133.38 ms | 145.96 ms |
+| Dynamic | 134.92 ms | 148.37 ms |
+
+The transfer used real Qwen decode caches in every layer and native prefill. The second path includes forming pages from dense caches, so starting from dense tensors cost 9.4–10.0% more than native SDPA. Both placements retained all IDs. Relative L2 was below 6.34e-7 for logits and 1.27e-7 for cache contents. Keep native dense execution for dense callers. There were 840 paged attention calls per mode across five runs. The source and extracted wheel suites each passed 404 tests.
+
+The same source and wheel also passed a separate [native queue and allocator rerun](validation/round104/native.py) on the opt-in PyTorch 2.14 build. Both workers had pending work in 24 of 24 trials. All 40 pinned round trips matched. Queue medians were 5.48–5.55 ms versus 5.14–5.16 ms for serial execution. The installed PyTorch 2.9.1 was left unchanged.
+
+### GPU MODE matrix extension and Qwen transfer
+
+The original [GPU MODE example](https://github.com/gpu-mode/profiling-cuda-in-torch/blob/333ba64033f6fdcbd690bf47f3529f833e45e0c1/load_inline.py) failed at binding resolution in round 104. It now runs unchanged on the M5 in both placements. Both pinned competitors reached a missing CUDA_HOME requirement. The [measurements](evidence/round105/results.json) include five matrix shapes per mode. The extension and native multiplication matched CPU FP32 exactly, including odd sizes and offset inputs. Native torch.square differed by at most 1.91e-6.
+
+| 1,025 × 1,023, median of nine synchronized trials | Native square | Generated Metal | Native multiply |
+| --- | ---: | ---: | ---: |
+| Source | 0.345 ms | 0.354 ms | 0.227 ms |
+| Dynamic | 0.363 ms | 0.467 ms | 0.233 ms |
+
+Importing the example and running its demonstration took 167–171 ms separately. Native multiplication was faster on the largest matrix. The [transfer experiment](validation/round105/generate.py) temporarily used the translated square at all 49 RMSNorm sites of pretrained Qwen2.5-0.5B-Instruct. All eight greedy tokens matched. Relative L2 error stayed below 8.30e-7 for logits and 1.00e-7 for the KV cache. Four warm eight-token runs had median latency of 145.92 ms versus 147.69 ms native in source placement and 148.54 ms versus 148.36 ms in dynamic placement. These small differences do not establish a model speedup. No automatic substitution is enabled.
+
+[Reproduction and limits](validation/round105/README.md) · [Compatibility](COMPATIBILITY.md#inline-cuda-matrix-wrappers)
+
+### Guarded activation transfer
+
+The [round 106 fixtures](validation/round106/fixtures.py) previously failed CUDA source checks and Triton translation. Clipping now matched NumPy exactly in both placements on six synthetic inputs and the saved Wan and HunyuanVideo latent arrays. These are operator tests. Both pinned competitors stopped at missing CuPy and Triton imports.
+
+| M5 median in ms | Native | Inline CUDA via Metal | CuPy via Metal | Triton via Torch |
+| --- | ---: | ---: | ---: | ---: |
+| 1,048,575 elements, source | 0.352 | 0.401 | 0.464 | 0.525 |
+| 1,048,575 elements, dynamic | 0.456 | 0.460 | 0.512 | 0.683 |
+| MobileNetV2, source | 6.61 | 6.49 | — | 7.74 |
+| MobileNetV2, dynamic | 6.86 | 8.10 | — | 9.70 |
+
+The classifier used the same local image and pretrained weights for each trial. The test temporarily routed 35 ReLU6 sites through either extension or Triton code. Every FP32 logit matched native MPS exactly. The native implementation remains the default. Operator timings use eight synchronized warm samples and classifier timings use six. Separate setup took 73–75 ms for the kernels and 255–271 ms for the model and image.
+
+[Reproduction](validation/round106/README.md) · [Raw samples](evidence/round106/results.json) · [Scope](COMPATIBILITY.md#guarded-returns-in-elementwise-kernels)
+
+### Prefill from page tables
+
+The [FlashInfer prefill wrapper](COMPATIBILITY.md#batched-paged-prefill) ran 72 cases per placement with implicit fallback disabled on the 10-core M5. Tests covered uneven query lengths, shared page prefixes, causal windows and unmasked attention in FP32, FP16 and BF16. Against dense CPU FP64, maximum relative output L2 was 3.60e-7, 2.10e-4 and 1.65e-3 respectively, rounded up. Base-two log normalizers passed with absolute tolerance 1e-4 and relative tolerance 1e-5.
+
+| Placement | Plan ms | Dense MPS ms | Paged Metal ms | Median paired speedup | Faster cases |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Source | 0.905 | 1.015 | 0.232 | 4.45× | 59/72 |
+| Dynamic | 0.815 | 1.063 | 0.259 | 4.29× | 60/72 |
+
+Each operator time is the median across cases of four synchronized warm measurements after a separate first call. The FP32 MPS control gathers logical tokens, constructs dense masks where needed and loops over requests. The Metal kernel reads physical pages directly. The paired speedup excludes planning. A single use can lose that advantage. The two pinned competitors, mpsify and TorchDevice, both stopped at the missing FlashInfer import, so neither provided a timing.
+
+**Qwen2.5-0.5B-Instruct remained faster with native SDPA.** A temporary hook used paged attention in all 24 layers for a six-token prompt and seven cached steps. The eight greedy tokens matched in both placements. Maximum relative L2 was 1.35e-6 for logits and 2.13e-7 for final caches. The source run took 148.43 ms versus 145.39 ms native and dynamic took 150.41 ms versus 145.73 ms native. These four-run warm medians include planning and repacking each dense cache into reversed four-token pages. Model load, workspace initialization and the first generation are separate. This checks transfer to a pretrained model. It leaves default attention unchanged.
+
+[Reproduction](validation/round107/README.md) · [Raw samples](evidence/round107/results.json)

@@ -1,0 +1,309 @@
+{
+  "runtime": {
+    "__init__.py": "1ecd4bd44c0db5bb121e80f40afea23eb0a99ac2072ef56730b47079e0143cee",
+    "__main__.py": "e8ac6ca84ed9fb44354efcb8891d174569caf1b753a4440ec60ee446f5fc60c5",
+    "aliasfree.metal": "2ed3bb646e6a214ec8e058fad8c5cfdfa6cfb3cc21a9fa8b24c4f084a3783eff",
+    "aliasfree.py": "b15d5383b340f8d7ff86e5eb385d264e0c7f43d41ba27531c958d9f977329c73",
+    "attention.py": "013dfdb052558f45cb7aebe20396ba89f7da07f824d474dfc9c5981cd6c4c85d",
+    "audit.py": "840b10daa03d8ace527a90339de3586c5c46eae98df98cef7ed158131380ab36",
+    "cache_pages.py": "5a968aba25150f1a6a72f538f7ef63df88be9da26388aac61a349afd9c2cf3c3",
+    "compat.py": "053117b83d6da190d24bee8296de4db01d50cb540926522827094ac313c56eef",
+    "corr_sample.metal": "f7e978dac4d1344b40f82fb7fb7d8449a2ba585534a35366688b5a0bf49ce0a6",
+    "corr_sample.py": "6f6b84eefcd5bbfff078ae84bdb37975888b50318043675181a9c74bc17ab001",
+    "cubes.metal": "0bcac40d2c1c13e7523ac3ce927968c4c31b5821af35e8b9f4e2e78629f82db5",
+    "cubes.py": "117df81599e97ef3a24057985367d8bc979d72bf6530dae8c0a3c1f627a2fb1c",
+    "cuda_binding.py": "fad5c155dc47facaecebfc80e377d1942bce60503126dae9761bf9c87032169e",
+    "cuda_geometry.py": "50d93c9af4311e7a184e05bf9c3536ac0fe25c11595c27c84f097ed230258fde",
+    "cuda_launch.py": "5e7a49460e0b053d2ad8d094fceab66111b1d62efbfbb5850f39fcd45260b1a3",
+    "cuda_subset.py": "782a70fec4efcd30508a43acbacb6fa8dc6ecc6592071b3807cf5af20471aff4",
+    "cupy_ops.py": "acbad3d9063f16e6a01e840c35cc4a133ea0030a45555f0cb2de29aa2a1ca2cf",
+    "cupy_plan.py": "334200dec4c86b8dead150cd7d12691cecdf80eea6d2cb07dc5ba032d96fb5b7",
+    "deform.py": "228a32b08fe91499a7620c99b879971b901d97faa1d3f514bc3128e9d5c99ea6",
+    "diffusion.metal": "883ac66e2d84f381aa8e71d948104c21f9a394458aca3d7b33a373294ac99b8a",
+    "diffusion.py": "0f65560474c9b273b4479a0e32ad6713bd3d8e6ce35afa4e6a77e5b8376102d7",
+    "directions.metal": "bc7205145da4268c2c32ef158d458926818a12a73dee6b1e8f034869a1f71dc2",
+    "directions.py": "5f2485ee3b423e11146f5e15d912825e32ad8f5d4411fa60c01921f67a6df57a",
+    "eager.py": "365e3fffa924f7ca5c51f7d4528630cc31efbe31c38a9411d0ea3b35f5c436b0",
+    "extension_ops.py": "0960c0a3acfaf1b6387d0e877725634ce09bdd68b153d56f2519afd05a2a0b52",
+    "extensions.py": "c0e4707cedd23bfa06988c066646ff66cb919d45e745f9b24949cd2235f9a148",
+    "factories.py": "47d787aaf9b7ea840b5a9444ff526beaaaebe905d9ccd7ae4856a0e831a94230",
+    "fp8.metal": "e6f621e306baeda9318425ff3fff3e172d23ffcbe92e091a7ef0431b02cc5617",
+    "fp8.py": "d6a885aec0cd53ace1761c4f2b2b217082dce36c1560752b0425bc1f84761f39",
+    "gaussian.metal": "1ca075b58b700ec50a29ea5deaa3f13c2eb0f96a2f92b1c32a1ceb8af1d4c48c",
+    "gaussian.py": "1e9b38360c150a8bd394339b3f79bf93f733d1f90cf9eba812fe5213c4284364",
+    "geometry.cu": "4c441ddf3a79beebaa7c0f7cbd5bf6b111eb38cb9d9ca5b71daadfed8f226e86",
+    "grid_adjoint.metal": "17f110b14b0dc76f25d911518c2f1e24183d3e94e9f6a26e28dd128f3fb8caa1",
+    "grid_adjoint.py": "c17298271cf0a536306664bcbf149bf6b764e57e68917462ed0879ec50d3fe71",
+    "guided.metal": "25ed70e83a790bddd98015a06cc207c31195d671101feff918a07a2e7b044641",
+    "guided.py": "540746ca2b0c7fe14485c7f18f56ad95d5cba533957f43a44f189f74fe2d43c0",
+    "indexed.metal": "6c127ef6413b731bb32713adb830405c618c5fa814f32950d1bd2ec297a5c948",
+    "indexed.py": "4456abdc7f6fb7832f5496415ce4c173519d1137e805dc66818ae6b3aeea80e6",
+    "language.py": "1ca8dffa2103f8b436e8a7c06b881ee92ea218b55d0fa4cb1e4ec9cceb1e7afb",
+    "matching.metal": "28513e83f97aeee9de9afeb3768718dbe7e96fb549392564691e7c0bcb6e0d8d",
+    "matching.py": "87bfec9f72824477a653012bcc27fa4ddee01ea67735fe8f08b779de68c59160",
+    "matrix_plan.py": "69286d3d0e94106d1e2f209e9c9442517434b3a90b3d81722da4781bcda18dbc",
+    "metal_candidates.py": "2a394bca98cedf26ad1185dffccf5c68199399991b40e43634fa1d69ce455615",
+    "mlx_ops.py": "971f76944321a6274b29571a2c5312c3aa45454214705a2a2fca12e2840e4e55",
+    "mlx_rotary.py": "4e62b2b1ae779ba41a5cd35f3d748d075407198fcdd121995e3a6a2a20c12532",
+    "motion.metal": "b1a62fbcc93361951fa916c78cb949a610b4f802d22c9aeb36260c11ad4c58cd",
+    "motion.py": "2fccfc784182a02a9ff93259fc7caaaed95d435a0b69350c3a13f4597df36052",
+    "normalize.metal": "2c91afa9209604699ef7c3589699fa715ea903e39bf7e785704c8352c1facc21",
+    "normalize.py": "18390eac392dcef1efbc79b9a10e4f45e680689f9235535a6b494d40ddec2bc2",
+    "packed.metal": "04f78cd38bc1708de270a1291abf74c0e9876890680d90015eea01dd4caaf4dc",
+    "packed.py": "c258bde0b6aa443ac35f24c7b439778684e330955039fd061fdd01433970162d",
+    "paired.py": "5bc08a441d87e00b2fa740b1008d1bba653501bb3586f1e046acf852f281b072",
+    "placement.py": "cd10db7237fbd2fc8d437a3457200c1f953bfd6359e05236662035529b1d9e5b",
+    "portable.py": "68081bc3b84e76a0684dd678d98490db98f3aaaba082c56daed77fcf871ff437",
+    "precision.py": "aaa41de7e49383155ba97d4a898188056098ea1717e57c2ea284ede225bcf3f2",
+    "quantized.py": "fca77d971f87f5d17dd27bea61d6ae247ca90c846da5f41681a10628bb8b1da6",
+    "recurrent.metal": "c61112cc4a1c58caf86167fd8422985b6ac18df4e372107fb4aaa419c5467c87",
+    "recurrent.py": "a00a831b71a45ba3228568d1df19fa7e6bf50aaa5b23b3fd27620be2e4b8da4e",
+    "regions.metal": "459e7fb9fa3c8f9ba9972008b428ebad98b3b2223666e427b224dad23177b176",
+    "regions.py": "b7c335b48fb1de37ef8abc3aff4fd4e1290321d6871696df7c5b9d3f12e8cb81",
+    "resident.py": "cd9080ce0be0b4a5430bad19067c41b6334d8367f035d4d5f330b5a5f17bf7c0",
+    "runtime.py": "e1aefe0be8dba0edf3b1caab0976c284e86d5d28bd53dac5bbf21a28923ecde6",
+    "sampling.py": "e7a5be8ed309350816a2186b90962348242c557bb87079ff2ac1a004da5e34ae",
+    "scan.metal": "d2a6e10f2b82b9df6c067dac086d7e7cea0276fe11cf0f26780393a36657e0e2",
+    "scan.py": "245a9735012a7ed50f89b2e94b845effb645e55112ef8dcba987ba24891531f4",
+    "softmax_plan.py": "b687a0c4fc0bba4aa9d930c96223f9ab405cf7c7aed2bc740fa05d2eaf14ba98",
+    "sparse.metal": "f7dd5630f0c7d1e7850ab00766dd9a48a17a28e7f685e922be8d7368922df8fe",
+    "sparse.py": "1a845eb8a6ef6e2e41461070adc657ab09a5cc57f896e67ebd680a0a121089d7",
+    "spatial.metal": "44e2ba796a157697c9f874b9e2267604d776a1ac5cf6ba61353ac2d2b49c04d5",
+    "spatial.py": "076435050f6070d5d9d096223eb151b510dadbd3a27e80484e2feaca733e2fb4",
+    "splat.metal": "fbc6b6fd990b95fa0c9977fa4bb1412dbf746f08e514d75dc93ed59713c51e30",
+    "splat.py": "aa2b1a975e8731c36cf7df491e14130bd4ec048a13a9e803b91a2f0f827b644c",
+    "ssd.py": "3521acc123e01cadcb90732b8b315abc01988fc930b4f4718050d3f1dea978be",
+    "ssm.py": "66274ec30bd9e8acc1664a70bba3c9dfc7d6caf7b24e68580fdb7168f7626b8b",
+    "ssm_v2.py": "5fdada00ce4ca76b6d6f1efecc3d4e82b6340fd306d60066ed9d409e5682d0d6",
+    "state_scan.metal": "9a8d15307f9903d1568fddd7fd0017e6538fba2f0a4ad02165257370cbf132c9",
+    "state_scan.py": "78ac5d724960e61296f4bc171fab9b8a2d91d674d305e1f20025b166ef10c9e3",
+    "steps.py": "caff2945692d5b7c7c19e767460aba84e90105d0fd8c69d113440ac2a01172f8",
+    "trace.py": "ac38179b3dc0fc9670f105d42991e4a12260d81496e83d457ac5500d2a61812c",
+    "triplane.metal": "5143ee84d20ffd9731fd0e5316dad0135be87106fe31df942732abccb3c8aec8",
+    "triplane.py": "91bfbaf7da215fa6282161c4aad8cb36abac89ae9ed358b16640cf2e026a62ee",
+    "tuning.py": "963f41a802200f9c2268bcc3e9cfc71ab33163132ecccd57e2bd4157be8db747",
+    "vector.py": "ef47ded6e04b75fdc342146bbfa8f76dd474dfa9b2e35f339682604aa6517fc2",
+    "vector_plan.py": "2b37286f507165d2ab4afbb992b40b3cad21b7b51aa035730ab85385abda3dd0",
+    "warp.py": "e671697d7c8117fcf56e6a24fcf9178db27d112146958191e652eb440c8193c9",
+    "xops.py": "dcaeffb372c73f9405f1dc8a8c7eb09d5e1f2fcba62cfcbf65869e4ddefcc0aa"
+  },
+  "host": "M5 10-core GPU, 32 GB, macOS 26.6.2",
+  "tests": 222,
+  "before": {
+    "review": 1
+  },
+  "source": {
+    "mode": "source",
+    "device": "mps",
+    "fallback": "0",
+    "points": 15953,
+    "voxels": 1274,
+    "pin": "266f01df95375b33b4d259c40d9009f2f86dd7219ec23a9fb4fca92e3b3a1b02",
+    "sum": [
+      {
+        "deterministic_requested": false,
+        "identical": false,
+        "ms": [
+          1.7360830679535866,
+          1.6281669959425926,
+          1.475541852414608,
+          1.7980420961976051,
+          1.5910007059574127,
+          1.7598746344447136,
+          1.710374839603901,
+          1.6809161752462387
+        ],
+        "median_ms": 1.6956455074250698,
+        "max_abs": 5.054473876953125e-05,
+        "relative_l2": 1.250518356052819e-07
+      },
+      {
+        "deterministic_requested": true,
+        "identical": true,
+        "ms": [
+          1.369750127196312,
+          1.1447081342339516,
+          1.109166070818901,
+          1.058916561305523,
+          0.9724153205752373,
+          0.9176246821880341,
+          0.9394166991114616,
+          0.9041670709848404
+        ],
+        "median_ms": 1.01566594094038,
+        "max_abs": 4.076957702636719e-05,
+        "relative_l2": 1.336958440617337e-07
+      }
+    ],
+    "contention": [
+      {
+        "deterministic_requested": false,
+        "identical": false,
+        "ms": [
+          0.6222501397132874,
+          0.6626248359680176,
+          0.6098747253417969,
+          0.629916787147522,
+          0.6382493302226067,
+          0.6636669859290123,
+          0.7177498191595078,
+          0.6796661764383316
+        ],
+        "median_ms": 0.6504370830953121,
+        "max_abs": 0.2104000449180603,
+        "relative_l2": 2.4114793575119074e-06
+      },
+      {
+        "deterministic_requested": true,
+        "identical": true,
+        "ms": [
+          1.041625626385212,
+          0.9207911789417267,
+          1.0027922689914703,
+          0.9470842778682709,
+          0.9656669571995735,
+          0.9099151939153671,
+          0.9071668609976768,
+          0.8619576692581177
+        ],
+        "median_ms": 0.9339377284049988,
+        "max_abs": 0.0317874550819397,
+        "relative_l2": 8.79602915389262e-07
+      }
+    ],
+    "mean": [
+      {
+        "deterministic_requested": false,
+        "identical": true,
+        "ms": [
+          0.7059173658490181,
+          0.7218345999717712,
+          0.698666088283062,
+          0.7288744673132896,
+          0.7002921774983406,
+          0.6700418889522552,
+          0.706416554749012,
+          0.6602080538868904
+        ],
+        "median_ms": 0.7031047716736794,
+        "max_abs": 1.0684684470518846e-06,
+        "relative_l2": 9.167760624407844e-08
+      }
+    ],
+    "sparse_max_abs": 6.732153168265143e-07,
+    "calls": {
+      "tensor.cuda": 5,
+      "scatter/atomic": 18,
+      "scatter/ordered": 18,
+      "scatter/grouped": 9,
+      "sparse_conv3d/metal": 1
+    }
+  },
+  "dynamic": {
+    "mode": "dynamic",
+    "device": "mps",
+    "fallback": "0",
+    "points": 15953,
+    "voxels": 1274,
+    "pin": "266f01df95375b33b4d259c40d9009f2f86dd7219ec23a9fb4fca92e3b3a1b02",
+    "sum": [
+      {
+        "deterministic_requested": false,
+        "identical": false,
+        "ms": [
+          1.7320839688181877,
+          2.046666108071804,
+          1.9349996000528336,
+          1.6833748668432236,
+          1.4814594760537148,
+          1.0766247287392616,
+          1.7125410959124565,
+          1.6258340328931808
+        ],
+        "median_ms": 1.69795798137784,
+        "max_abs": 4.458427429199219e-05,
+        "relative_l2": 1.1227543763172439e-07
+      },
+      {
+        "deterministic_requested": true,
+        "identical": true,
+        "ms": [
+          0.8589578792452812,
+          0.7873335853219032,
+          0.7250839844346046,
+          0.7525421679019928,
+          0.735708512365818,
+          0.7225414738059044,
+          0.7315417751669884,
+          0.7358333095908165
+        ],
+        "median_ms": 0.7357709109783173,
+        "max_abs": 4.076957702636719e-05,
+        "relative_l2": 1.336958440617337e-07
+      }
+    ],
+    "contention": [
+      {
+        "deterministic_requested": false,
+        "identical": false,
+        "ms": [
+          0.5979165434837341,
+          0.546417199075222,
+          0.5415007472038269,
+          0.6128335371613503,
+          0.5474155768752098,
+          0.5316250026226044,
+          0.5823755636811256,
+          0.588749535381794
+        ],
+        "median_ms": 0.5648955702781677,
+        "max_abs": 0.4614749550819397,
+        "relative_l2": 1.22501022941482e-06
+      },
+      {
+        "deterministic_requested": true,
+        "identical": true,
+        "ms": [
+          0.8846251294016838,
+          0.8096657693386078,
+          0.8203750476241112,
+          0.8167494088411331,
+          0.8311672136187553,
+          0.8450839668512344,
+          0.842999666929245,
+          0.8119586855173111
+        ],
+        "median_ms": 0.8257711306214333,
+        "max_abs": 0.0317874550819397,
+        "relative_l2": 8.79602915389262e-07
+      }
+    ],
+    "mean": [
+      {
+        "deterministic_requested": false,
+        "identical": true,
+        "ms": [
+          0.733083114027977,
+          0.6683329120278358,
+          0.6928341463208199,
+          0.677250325679779,
+          0.7477914914488792,
+          0.7315408438444138,
+          0.7168324664235115,
+          0.6959158927202225
+        ],
+        "median_ms": 0.706374179571867,
+        "max_abs": 1.0684684470518846e-06,
+        "relative_l2": 9.167760624407844e-08
+      }
+    ],
+    "sparse_max_abs": 6.732153168265143e-07,
+    "calls": {
+      "tensor.cuda": 5,
+      "scatter/atomic": 18,
+      "scatter/ordered": 18,
+      "scatter/grouped": 9,
+      "sparse_conv3d/metal": 1
+    }
+  }
+}

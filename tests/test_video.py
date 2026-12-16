@@ -16,7 +16,7 @@ class Video(unittest.TestCase):
         rows, result = inspect_source(source)
         self.assertEqual(rows[0]["kind"],"adapter")
         self.assertEqual(result,source.replace("mmcv.ops","metalport.deform"))
-        mixed = "from mmcv.ops import ModulatedDeformConv2d, roi_align"
+        mixed = "from mmcv.ops import ModulatedDeformConv2d, roi_pool"
         self.assertEqual(inspect_source(mixed)[1],mixed)
 
     def test_shape_changing_deform(self):

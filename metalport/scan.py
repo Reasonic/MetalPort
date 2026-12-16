@@ -38,11 +38,20 @@ def _metal(u, delta, A, B, C, D, bias):
 
 def selective_scan_fn(u, delta, A, B, C, D=None, z=None, delta_bias=None,
                       delta_softplus=False, return_last_state=False):
+    if (A.ndim==2 and (A.shape[1]>32 or D is None or delta_bias is None or not delta_softplus
+            or (z is None and return_last_state) or (z is not None and B.ndim==4)
+            or u.dtype==torch.bfloat16)):
+        from .state_scan import scan1
+        return scan1(u,delta,A,B,C,D,z,delta_bias,delta_softplus,return_last_state)
     if z is not None:
         from .ssm import scan_gated
         return scan_gated(u, delta, A, B, C, D, z, delta_bias, delta_softplus, return_last_state)
     if not delta_softplus or return_last_state or D is None or delta_bias is None:
         raise Unsupported("Requires D, bias, softplus. No gate or last state")
+    # One input-dependent state vector shared by all channels is one
+    # group. A singleton view preserves the layout and avoids expansion.
+    if B.ndim == C.ndim == 3:
+        B, C = B.unsqueeze(1), C.unsqueeze(1)
     if u.ndim != 3 or B.ndim != 4 or A.ndim != 2:
         raise Unsupported("Expected u[N,D,L], A[D,S], B/C[N,G,S,L]")
     n, d, length = u.shape

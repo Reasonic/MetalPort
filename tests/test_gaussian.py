@@ -17,7 +17,12 @@ def fixture(n=3, degree=1):
 
 class Gaussians(unittest.TestCase):
     def test_audit(self):
-        for code in ("from diff_gaussian_rasterization import GaussianRasterizer", "import gsplat"):
+        for name in ("GaussianRasterizer", "GaussianRasterizationSettings"):
+            findings, out = inspect_source(f"from diff_gaussian_rasterization import {name}")
+            self.assertEqual(out, f"from metalport.raster import {name}")
+            self.assertEqual(findings[0]["kind"], "adapter")
+        for code in ("from diff_gaussian_rasterization import rasterize_gaussians",
+                     "from diff_gaussian_rasterization import GaussianRasterizer, _C", "import gsplat"):
             findings, out = inspect_source(code)
             self.assertEqual(code, out)
             self.assertIn("metalport.gaussian", findings[0]["action"])

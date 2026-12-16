@@ -1,0 +1,13 @@
+{
+  "01-vector-add.py": "842430949e0ccde4fbce07606cce3ac4bac36bf21b2b12619a31b795ca4029b3",
+  "Depth-Anything-V2.tgz": "b2669539dd6d9d1bfe1b28ee50989525c1c13d44226d59d7574a618b4fe2f798",
+  "checkpoints/depth_anything_v2_vits.pth": "715fade13be8f229f8a70cc02066f656f2423a59effd0579197bbf57860e1378",
+  "checkpoints/dinov2_vits14_pretrain.pth": "b938bf1bc15cd2ec0feacfe3a1bb553fe8ea9ca46a7e1d8d00217f29aef60cd9",
+  "dinov2.tgz": "c27dcdaf50e9fb5bbdf2bb529da357716372e19c6afab17d5350f3f0094aed4b",
+  "geglu.py": "f8a955e5610701406cdf2334a4b79d28409d9b8fc163c8ff43f2229e3cee4ca9",
+  "pytorch-spynet-ef759f6a5be949e4f44ff7949d2abc6f5b6f03ed/images/one.png": "0f60e35bb501682a383802dc75a577f9015837e2fa459f3807c42deb8a247de2",
+  "pytorch-spynet-ef759f6a5be949e4f44ff7949d2abc6f5b6f03ed/images/two.png": "053d2cd362d4b61e04158de7e7882d26505bd062679c0ad3196c2597ecd90a6c",
+  "pytorch-spynet.tgz": "dc43a3c88191d2fab75cc9941d5d79d9493e21cc35887faf87e567985a382480",
+  "swiglu.py": "b85d40ebfd4b7a6a62adff4d0141fd18bd6c99c523fdffac8385b0b61fc6cb2e",
+  "torch/hub/checkpoints/spynet-sintel-final": "01d20cb07e77a7e3474c5df58f7ce6ccd70932af06b0ab8507e96a1d6ab6f38c"
+}

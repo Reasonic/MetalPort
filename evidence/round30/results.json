@@ -1,0 +1,1088 @@
+{
+  "tests": 208,
+  "host": "M5 10-core GPU, 32 GB, macOS 26.6.2",
+  "runtime": {
+    "__init__.py": "1ecd4bd44c0db5bb121e80f40afea23eb0a99ac2072ef56730b47079e0143cee",
+    "__main__.py": "e8ac6ca84ed9fb44354efcb8891d174569caf1b753a4440ec60ee446f5fc60c5",
+    "aliasfree.metal": "2ed3bb646e6a214ec8e058fad8c5cfdfa6cfb3cc21a9fa8b24c4f084a3783eff",
+    "aliasfree.py": "b15d5383b340f8d7ff86e5eb385d264e0c7f43d41ba27531c958d9f977329c73",
+    "attention.py": "7f3111f5dc4b9ffc29627a954ecf62c8cecf7e53be4873c1ec9b416163e26687",
+    "audit.py": "8d873caa64c9d9af5fca79d88543a109b6b2b87f4438bad15ab640af4c34010f",
+    "compat.py": "053117b83d6da190d24bee8296de4db01d50cb540926522827094ac313c56eef",
+    "corr_sample.metal": "f7e978dac4d1344b40f82fb7fb7d8449a2ba585534a35366688b5a0bf49ce0a6",
+    "corr_sample.py": "6f6b84eefcd5bbfff078ae84bdb37975888b50318043675181a9c74bc17ab001",
+    "cubes.metal": "0bcac40d2c1c13e7523ac3ce927968c4c31b5821af35e8b9f4e2e78629f82db5",
+    "cubes.py": "117df81599e97ef3a24057985367d8bc979d72bf6530dae8c0a3c1f627a2fb1c",
+    "cuda_geometry.py": "50d93c9af4311e7a184e05bf9c3536ac0fe25c11595c27c84f097ed230258fde",
+    "cupy_ops.py": "297b28d0e0a29ed81cec4b6ba18b8db89c62eb5cac5085f6271bf3dad4491620",
+    "cupy_plan.py": "3e14ba63b10c91b7f0952107af20814c80aa869c78708454c2f5cb7b8f44f662",
+    "deform.py": "228a32b08fe91499a7620c99b879971b901d97faa1d3f514bc3128e9d5c99ea6",
+    "diffusion.metal": "883ac66e2d84f381aa8e71d948104c21f9a394458aca3d7b33a373294ac99b8a",
+    "diffusion.py": "0f65560474c9b273b4479a0e32ad6713bd3d8e6ce35afa4e6a77e5b8376102d7",
+    "directions.metal": "bc7205145da4268c2c32ef158d458926818a12a73dee6b1e8f034869a1f71dc2",
+    "directions.py": "5f2485ee3b423e11146f5e15d912825e32ad8f5d4411fa60c01921f67a6df57a",
+    "eager.py": "365e3fffa924f7ca5c51f7d4528630cc31efbe31c38a9411d0ea3b35f5c436b0",
+    "extension_ops.py": "3f08a1e12b45b43d4095517d2a169386c34cbc860ccd6f2168336ef06e2a339a",
+    "extensions.py": "c0e4707cedd23bfa06988c066646ff66cb919d45e745f9b24949cd2235f9a148",
+    "factories.py": "47d787aaf9b7ea840b5a9444ff526beaaaebe905d9ccd7ae4856a0e831a94230",
+    "fp8.metal": "e6f621e306baeda9318425ff3fff3e172d23ffcbe92e091a7ef0431b02cc5617",
+    "fp8.py": "d6a885aec0cd53ace1761c4f2b2b217082dce36c1560752b0425bc1f84761f39",
+    "gaussian.metal": "1ca075b58b700ec50a29ea5deaa3f13c2eb0f96a2f92b1c32a1ceb8af1d4c48c",
+    "gaussian.py": "1e9b38360c150a8bd394339b3f79bf93f733d1f90cf9eba812fe5213c4284364",
+    "geometry.cu": "4c441ddf3a79beebaa7c0f7cbd5bf6b111eb38cb9d9ca5b71daadfed8f226e86",
+    "grid_adjoint.metal": "17f110b14b0dc76f25d911518c2f1e24183d3e94e9f6a26e28dd128f3fb8caa1",
+    "grid_adjoint.py": "c17298271cf0a536306664bcbf149bf6b764e57e68917462ed0879ec50d3fe71",
+    "guided.metal": "25ed70e83a790bddd98015a06cc207c31195d671101feff918a07a2e7b044641",
+    "guided.py": "540746ca2b0c7fe14485c7f18f56ad95d5cba533957f43a44f189f74fe2d43c0",
+    "language.py": "1ca8dffa2103f8b436e8a7c06b881ee92ea218b55d0fa4cb1e4ec9cceb1e7afb",
+    "matching.metal": "28513e83f97aeee9de9afeb3768718dbe7e96fb549392564691e7c0bcb6e0d8d",
+    "matching.py": "87bfec9f72824477a653012bcc27fa4ddee01ea67735fe8f08b779de68c59160",
+    "matrix_plan.py": "69286d3d0e94106d1e2f209e9c9442517434b3a90b3d81722da4781bcda18dbc",
+    "metal_candidates.py": "2a394bca98cedf26ad1185dffccf5c68199399991b40e43634fa1d69ce455615",
+    "mlx_ops.py": "971f76944321a6274b29571a2c5312c3aa45454214705a2a2fca12e2840e4e55",
+    "mlx_rotary.py": "4e62b2b1ae779ba41a5cd35f3d748d075407198fcdd121995e3a6a2a20c12532",
+    "motion.metal": "b1a62fbcc93361951fa916c78cb949a610b4f802d22c9aeb36260c11ad4c58cd",
+    "motion.py": "2fccfc784182a02a9ff93259fc7caaaed95d435a0b69350c3a13f4597df36052",
+    "normalize.metal": "2c91afa9209604699ef7c3589699fa715ea903e39bf7e785704c8352c1facc21",
+    "normalize.py": "18390eac392dcef1efbc79b9a10e4f45e680689f9235535a6b494d40ddec2bc2",
+    "paired.py": "5bc08a441d87e00b2fa740b1008d1bba653501bb3586f1e046acf852f281b072",
+    "placement.py": "cd10db7237fbd2fc8d437a3457200c1f953bfd6359e05236662035529b1d9e5b",
+    "portable.py": "68081bc3b84e76a0684dd678d98490db98f3aaaba082c56daed77fcf871ff437",
+    "precision.py": "aaa41de7e49383155ba97d4a898188056098ea1717e57c2ea284ede225bcf3f2",
+    "recurrent.metal": "c61112cc4a1c58caf86167fd8422985b6ac18df4e372107fb4aaa419c5467c87",
+    "recurrent.py": "a00a831b71a45ba3228568d1df19fa7e6bf50aaa5b23b3fd27620be2e4b8da4e",
+    "regions.metal": "459e7fb9fa3c8f9ba9972008b428ebad98b3b2223666e427b224dad23177b176",
+    "regions.py": "b7c335b48fb1de37ef8abc3aff4fd4e1290321d6871696df7c5b9d3f12e8cb81",
+    "resident.py": "cd9080ce0be0b4a5430bad19067c41b6334d8367f035d4d5f330b5a5f17bf7c0",
+    "runtime.py": "e1aefe0be8dba0edf3b1caab0976c284e86d5d28bd53dac5bbf21a28923ecde6",
+    "sampling.py": "e7a5be8ed309350816a2186b90962348242c557bb87079ff2ac1a004da5e34ae",
+    "scan.metal": "d2a6e10f2b82b9df6c067dac086d7e7cea0276fe11cf0f26780393a36657e0e2",
+    "scan.py": "245a9735012a7ed50f89b2e94b845effb645e55112ef8dcba987ba24891531f4",
+    "softmax_plan.py": "b687a0c4fc0bba4aa9d930c96223f9ab405cf7c7aed2bc740fa05d2eaf14ba98",
+    "sparse.metal": "f7dd5630f0c7d1e7850ab00766dd9a48a17a28e7f685e922be8d7368922df8fe",
+    "sparse.py": "1a845eb8a6ef6e2e41461070adc657ab09a5cc57f896e67ebd680a0a121089d7",
+    "spatial.metal": "44e2ba796a157697c9f874b9e2267604d776a1ac5cf6ba61353ac2d2b49c04d5",
+    "spatial.py": "076435050f6070d5d9d096223eb151b510dadbd3a27e80484e2feaca733e2fb4",
+    "splat.metal": "fbc6b6fd990b95fa0c9977fa4bb1412dbf746f08e514d75dc93ed59713c51e30",
+    "splat.py": "15549c1f56007f622d22e2ac145a0fe05f794cc84db3bc05e5fea312b2820ca3",
+    "ssd.py": "3521acc123e01cadcb90732b8b315abc01988fc930b4f4718050d3f1dea978be",
+    "ssm.py": "66274ec30bd9e8acc1664a70bba3c9dfc7d6caf7b24e68580fdb7168f7626b8b",
+    "ssm_v2.py": "5fdada00ce4ca76b6d6f1efecc3d4e82b6340fd306d60066ed9d409e5682d0d6",
+    "state_scan.metal": "9a8d15307f9903d1568fddd7fd0017e6538fba2f0a4ad02165257370cbf132c9",
+    "state_scan.py": "78ac5d724960e61296f4bc171fab9b8a2d91d674d305e1f20025b166ef10c9e3",
+    "steps.py": "caff2945692d5b7c7c19e767460aba84e90105d0fd8c69d113440ac2a01172f8",
+    "trace.py": "ac38179b3dc0fc9670f105d42991e4a12260d81496e83d457ac5500d2a61812c",
+    "triplane.metal": "5143ee84d20ffd9731fd0e5316dad0135be87106fe31df942732abccb3c8aec8",
+    "triplane.py": "91bfbaf7da215fa6282161c4aad8cb36abac89ae9ed358b16640cf2e026a62ee",
+    "tuning.py": "963f41a802200f9c2268bcc3e9cfc71ab33163132ecccd57e2bd4157be8db747",
+    "vector.py": "863d4499ce88b0e3a4f190aed29d02afc012657838a38e33365edf1053ff620d",
+    "vector_plan.py": "e053beffaca1f64e319052b979ff0e7d558d5a8554764ea97c0aed593852e363",
+    "warp.py": "e671697d7c8117fcf56e6a24fcf9178db27d112146958191e652eb440c8193c9",
+    "xops.py": "dcaeffb372c73f9405f1dc8a8c7eb09d5e1f2fcba62cfcbf65869e4ddefcc0aa"
+  },
+  "regression": {
+    "source/mamba2": {
+      "exit": 0,
+      "wall_s": 2.5288789169862866,
+      "calls": {
+        "device_kwarg": 221,
+        "load": 1,
+        "cuda_graph/eager": 4,
+        "rms_norm/torch": 800,
+        "grouped_scan/metal": 768,
+        "gated_norm/fp32": 768,
+        "synchronize": 2
+      },
+      "ids": [
+        247,
+        2846,
+        273,
+        253,
+        5112,
+        952,
+        13,
+        285
+      ],
+      "dtype": "torch.float16",
+      "mode": "source",
+      "device": "mps",
+      "fallback": "0",
+      "peak_rss": 823902208
+    },
+    "source/cuda": {
+      "max_abs": 2.384185791015625e-07,
+      "device": "mps",
+      "calls": {
+        "hub_load": 1,
+        "tensor.cuda": 286,
+        "cost_volume/shifted": 12,
+        "splat/metal": 6
+      }
+    },
+    "source/splat": {
+      "max_abs": 2.384185791015625e-07,
+      "device": "mps",
+      "calls": {
+        "hub_load": 1,
+        "tensor.cuda": 286,
+        "grid_input/metal": 6
+      }
+    },
+    "dynamic/mamba2": {
+      "exit": 0,
+      "wall_s": 2.6189126251265407,
+      "calls": {
+        "device_kwarg": 221,
+        "load": 1,
+        "cuda_graph/eager": 4,
+        "rms_norm/torch": 800,
+        "grouped_scan/metal": 768,
+        "gated_norm/fp32": 768,
+        "synchronize": 2
+      },
+      "ids": [
+        247,
+        2846,
+        273,
+        253,
+        5112,
+        952,
+        13,
+        285
+      ],
+      "dtype": "torch.float16",
+      "mode": "dynamic",
+      "device": "mps",
+      "fallback": "0",
+      "peak_rss": 799440896
+    },
+    "dynamic/cuda": {
+      "max_abs": 2.682209014892578e-07,
+      "device": "mps",
+      "calls": {
+        "hub_load": 1,
+        "tensor.cuda": 286,
+        "cost_volume/shifted": 12,
+        "splat/metal": 6
+      }
+    },
+    "dynamic/splat": {
+      "max_abs": 2.384185791015625e-07,
+      "device": "mps",
+      "calls": {
+        "hub_load": 1,
+        "tensor.cuda": 286,
+        "grid_input/metal": 6
+      }
+    }
+  },
+  "probes": {
+    "source": {
+      "before": {
+        "graph": {
+          "error": "RuntimeError",
+          "detail": "Tried to instantiate dummy base class CUDAGraph"
+        },
+        "eager": {
+          "ms": [
+            0.020504137501120567,
+            0.04300419241189957,
+            0.022589601576328278,
+            0.04354165866971016,
+            0.020835408940911293,
+            0.037679122760891914,
+            0.041922880336642265
+          ],
+          "median_ms": 0.037679122760891914,
+          "max_abs": [
+            0.0
+          ]
+        },
+        "bilinear": {
+          "error": "NotImplementedError",
+          "detail": "The operator 'aten::grid_sampler_2d_backward' is not currently implemented for the MPS device. If you want this op to be"
+        },
+        "nearest": {
+          "error": "NotImplementedError",
+          "detail": "The operator 'aten::grid_sampler_2d_backward' is not currently implemented for the MPS device. If you want this op to be"
+        },
+        "calls": {}
+      },
+      "after": {
+        "graph": {
+          "ms": [
+            0.020756246522068977,
+            0.03853128291666508,
+            0.04085414111614227,
+            0.0215812586247921,
+            0.03938539884984493,
+            0.040093762800097466,
+            0.03504999913275242
+          ],
+          "median_ms": 0.03853128291666508,
+          "max_abs": [
+            0.0
+          ]
+        },
+        "eager": {
+          "ms": [
+            0.03369376063346863,
+            0.03757709637284279,
+            0.04339795559644699,
+            0.03967294469475746,
+            0.043949997052550316,
+            0.021602073684334755,
+            0.037458306178450584
+          ],
+          "median_ms": 0.03757709637284279,
+          "max_abs": [
+            0.0
+          ]
+        },
+        "bilinear": {
+          "ms": [
+            0.7626249920576811,
+            0.591539591550827,
+            0.3358666319400072,
+            0.31661251559853554,
+            0.31321668066084385,
+            0.3041770774871111,
+            0.3062062431126833
+          ],
+          "median_ms": 0.31661251559853554,
+          "max_abs": [
+            1.1444091796875e-05,
+            6.103515625e-05
+          ]
+        },
+        "nearest": {
+          "ms": [
+            0.2699124626815319,
+            0.26516877114772797,
+            0.2597854007035494,
+            0.2670979592949152,
+            0.2477145753800869,
+            0.23084376007318497,
+            0.22369162179529667
+          ],
+          "median_ms": 0.2597854007035494,
+          "max_abs": [
+            3.814697265625e-06,
+            0.0
+          ]
+        },
+        "calls": {
+          "cuda_graph/eager": 141,
+          "grid_adjoint/metal": 282
+        }
+      }
+    },
+    "dynamic": {
+      "before": {
+        "graph": {
+          "error": "RuntimeError",
+          "detail": "Tried to instantiate dummy base class CUDAGraph"
+        },
+        "eager": {
+          "ms": [
+            0.03662705421447754,
+            0.02341042272746563,
+            0.03888122737407684,
+            0.042783329263329506,
+            0.020620878785848618,
+            0.038849981501698494,
+            0.04351041279733181
+          ],
+          "median_ms": 0.038849981501698494,
+          "max_abs": [
+            0.0
+          ]
+        },
+        "bilinear": {
+          "error": "NotImplementedError",
+          "detail": "The operator 'aten::grid_sampler_2d_backward' is not currently implemented for the MPS device. If you want this op to be"
+        },
+        "nearest": {
+          "error": "NotImplementedError",
+          "detail": "The operator 'aten::grid_sampler_2d_backward' is not currently implemented for the MPS device. If you want this op to be"
+        },
+        "calls": {}
+      },
+      "after": {
+        "graph": {
+          "ms": [
+            0.029287487268447876,
+            0.039462512359023094,
+            0.021650036796927452,
+            0.04009581170976162,
+            0.036035431548953056,
+            0.03966041840612888,
+            0.022864574566483498
+          ],
+          "median_ms": 0.036035431548953056,
+          "max_abs": [
+            0.0
+          ]
+        },
+        "eager": {
+          "ms": [
+            0.03627501428127289,
+            0.023552030324935913,
+            0.03801453858613968,
+            0.03803125582635403,
+            0.04093749448657036,
+            0.022268760949373245,
+            0.03773537464439869
+          ],
+          "median_ms": 0.03773537464439869,
+          "max_abs": [
+            0.0
+          ]
+        },
+        "bilinear": {
+          "ms": [
+            0.39546871557831764,
+            0.2990479115396738,
+            0.26969374157488346,
+            0.26190835051238537,
+            0.27545210905373096,
+            0.26995413936674595,
+            0.26033753529191017
+          ],
+          "median_ms": 0.26995413936674595,
+          "max_abs": [
+            5.7220458984375e-06,
+            6.103515625e-05
+          ]
+        },
+        "nearest": {
+          "ms": [
+            0.24193539284169674,
+            0.23884791880846024,
+            0.24176249280571938,
+            0.23727710358798504,
+            0.23670201189815998,
+            0.24666874669492245,
+            0.24421662092208862
+          ],
+          "median_ms": 0.24176249280571938,
+          "max_abs": [
+            3.814697265625e-06,
+            0.0
+          ]
+        },
+        "calls": {
+          "cuda_graph/eager": 141,
+          "grid_adjoint/metal": 282
+        }
+      }
+    }
+  },
+  "stable": {
+    "cpu": {
+      "stable": true,
+      "mode": "cpu",
+      "device": "cpu",
+      "revision": "e815299b0bcbac849fa540c768ef21845365c9eb",
+      "sha256": {
+        "index.json": "a2c5d238ab1e8301a117336e9797e0d3551cb8f6dc9dc787318b23d8f54c9248",
+        "header.bin": "482aa57df49be87b7e4569b2b23eedcd7c7202ee8e60e9ebc3ecc55441af5c05",
+        "gate.bin": "df8bf74bc2fb033797ecda785ea03616951e2b8774bf60fc33baa88673aa8cbd"
+      },
+      "fallback": "0",
+      "router_float32": {
+        "ms": [
+          0.634707510471344,
+          0.5838330835103989,
+          0.5462495610117912,
+          0.502333976328373,
+          0.4815412685275078
+        ],
+        "median_ms": 0.5462495610117912
+      },
+      "router_bfloat16": {
+        "ms": [
+          1.7996663227677345,
+          1.7422502860426903,
+          1.8038339912891388,
+          1.607874408364296,
+          1.6167080029845238
+        ],
+        "median_ms": 1.7422502860426903
+      },
+      "naive_float32": {
+        "ms": [
+          1.185583882033825,
+          1.1336654424667358,
+          1.0756663978099823,
+          1.064208336174488,
+          1.0619573295116425
+        ],
+        "median_ms": 1.0756663978099823
+      },
+      "naive_bfloat16": {
+        "ms": [
+          2.148750238120556,
+          2.1585002541542053,
+          2.113582566380501,
+          2.146082930266857,
+          2.1500419825315475
+        ],
+        "median_ms": 2.148750238120556
+      },
+      "absorb_float32": {
+        "ms": [
+          1.0627498850226402,
+          1.0850420221686363,
+          1.1577922850847244,
+          1.0395403951406479,
+          1.0921657085418701
+        ],
+        "median_ms": 1.0850420221686363
+      },
+      "absorb_bfloat16": {
+        "ms": [
+          2.3541245609521866,
+          2.390792593359947,
+          2.3088324815034866,
+          2.3324573412537575,
+          2.3479992523789406
+        ],
+        "median_ms": 2.3479992523789406
+      },
+      "calls": {
+        "topk/stable": 116
+      }
+    },
+    "source": {
+      "stable": true,
+      "mode": "source",
+      "device": "mps",
+      "revision": "e815299b0bcbac849fa540c768ef21845365c9eb",
+      "sha256": {
+        "index.json": "a2c5d238ab1e8301a117336e9797e0d3551cb8f6dc9dc787318b23d8f54c9248",
+        "header.bin": "482aa57df49be87b7e4569b2b23eedcd7c7202ee8e60e9ebc3ecc55441af5c05",
+        "gate.bin": "df8bf74bc2fb033797ecda785ea03616951e2b8774bf60fc33baa88673aa8cbd"
+      },
+      "fallback": "0",
+      "router_float32": {
+        "ms": [
+          5.687332712113857,
+          3.982625901699066,
+          4.282999783754349,
+          3.143874928355217,
+          1.878250390291214
+        ],
+        "median_ms": 3.982625901699066
+      },
+      "router_bfloat16": {
+        "ms": [
+          2.194625325500965,
+          2.055542543530464,
+          1.9967500120401382,
+          1.9688745960593224,
+          2.2110827267169952
+        ],
+        "median_ms": 2.055542543530464
+      },
+      "naive_float32": {
+        "ms": [
+          17.54437480121851,
+          14.188832603394985,
+          14.030000194907188,
+          13.645708560943604,
+          13.739916495978832
+        ],
+        "median_ms": 14.030000194907188
+      },
+      "naive_bfloat16": {
+        "ms": [
+          14.339874498546124,
+          14.53358307480812,
+          13.868791982531548,
+          13.679374940693378,
+          13.718917034566402
+        ],
+        "median_ms": 13.868791982531548
+      },
+      "absorb_float32": {
+        "ms": [
+          13.96841648966074,
+          13.91054131090641,
+          14.112332835793495,
+          13.852667063474655,
+          13.617250137031078
+        ],
+        "median_ms": 13.91054131090641
+      },
+      "absorb_bfloat16": {
+        "ms": [
+          14.34891764074564,
+          13.90495803207159,
+          13.919665478169918,
+          13.75508401542902,
+          14.184082858264446
+        ],
+        "median_ms": 13.919665478169918
+      },
+      "calls": {
+        "topk/stable": 116
+      },
+      "vs_matching_cpu": {
+        "router_float32": {
+          "sets_of_64": 64,
+          "ordered_of_512": 512,
+          "weights_relative_l2": 1.735721468776319e-07
+        },
+        "router_bfloat16": {
+          "sets_of_64": 64,
+          "ordered_of_512": 512,
+          "weights_relative_l2": 0.0
+        },
+        "naive_float32": {
+          "relative_l2": {
+            "full": 3.9430440779142373e-07,
+            "prefill_cache": 2.903678364418738e-07,
+            "incremental": 4.217777131998446e-07,
+            "cache": 3.099908951753605e-07
+          },
+          "routes_of_88": 88,
+          "top_of_14": 14,
+          "decode_vs_prefill": 3.904234517904115e-07,
+          "final_state_vs_prefill": 3.2963026797006023e-07
+        },
+        "naive_bfloat16": {
+          "relative_l2": {
+            "full": 0.0,
+            "prefill_cache": 0.0,
+            "incremental": 1.1360435081542164e-07,
+            "cache": 0.0
+          },
+          "routes_of_88": 88,
+          "top_of_14": 14,
+          "decode_vs_prefill": 0.0,
+          "final_state_vs_prefill": 0.0
+        },
+        "absorb_float32": {
+          "relative_l2": {
+            "full": 3.9481858493672917e-07,
+            "prefill_cache": 2.7188275453227106e-07,
+            "incremental": 4.113556144602626e-07,
+            "cache": 3.1199439831652853e-07
+          },
+          "routes_of_88": 88,
+          "top_of_14": 14,
+          "decode_vs_prefill": 3.82129627496397e-07,
+          "final_state_vs_prefill": 3.276545328390057e-07
+        },
+        "absorb_bfloat16": {
+          "relative_l2": {
+            "full": 0.003044344484806061,
+            "prefill_cache": 0.0009295057971030474,
+            "incremental": 0.0,
+            "cache": 2.03410817078975e-08
+          },
+          "routes_of_88": 88,
+          "top_of_14": 14,
+          "decode_vs_prefill": 0.003043807577341795,
+          "final_state_vs_prefill": 0.0009294992778450251
+        }
+      }
+    },
+    "dynamic": {
+      "stable": true,
+      "mode": "dynamic",
+      "device": "mps",
+      "revision": "e815299b0bcbac849fa540c768ef21845365c9eb",
+      "sha256": {
+        "index.json": "a2c5d238ab1e8301a117336e9797e0d3551cb8f6dc9dc787318b23d8f54c9248",
+        "header.bin": "482aa57df49be87b7e4569b2b23eedcd7c7202ee8e60e9ebc3ecc55441af5c05",
+        "gate.bin": "df8bf74bc2fb033797ecda785ea03616951e2b8774bf60fc33baa88673aa8cbd"
+      },
+      "fallback": "0",
+      "router_float32": {
+        "ms": [
+          5.583708174526691,
+          3.9219586178660393,
+          1.4537088572978973,
+          1.7335833981633186,
+          1.6771676018834114
+        ],
+        "median_ms": 1.7335833981633186
+      },
+      "router_bfloat16": {
+        "ms": [
+          1.481667160987854,
+          1.5127500519156456,
+          1.4386670663952827,
+          1.401958055794239,
+          1.3929996639490128
+        ],
+        "median_ms": 1.4386670663952827
+      },
+      "naive_float32": {
+        "ms": [
+          20.740999840199947,
+          14.634833671152592,
+          14.258334413170815,
+          14.418583363294601,
+          14.033999294042587
+        ],
+        "median_ms": 14.418583363294601
+      },
+      "naive_bfloat16": {
+        "ms": [
+          15.627083368599415,
+          14.816083014011383,
+          14.829917810857296,
+          14.423999935388565,
+          14.676209539175034
+        ],
+        "median_ms": 14.816083014011383
+      },
+      "absorb_float32": {
+        "ms": [
+          14.548749662935734,
+          14.590291306376457,
+          14.569791965186596,
+          14.688958413898945,
+          14.442458748817444
+        ],
+        "median_ms": 14.569791965186596
+      },
+      "absorb_bfloat16": {
+        "ms": [
+          16.372624784708023,
+          15.280707739293575,
+          15.145915560424328,
+          14.793124981224537,
+          14.847416430711746
+        ],
+        "median_ms": 15.145915560424328
+      },
+      "calls": {
+        "topk/stable": 116
+      },
+      "vs_matching_cpu": {
+        "router_float32": {
+          "sets_of_64": 64,
+          "ordered_of_512": 512,
+          "weights_relative_l2": 1.735721468776319e-07
+        },
+        "router_bfloat16": {
+          "sets_of_64": 64,
+          "ordered_of_512": 512,
+          "weights_relative_l2": 0.0
+        },
+        "naive_float32": {
+          "relative_l2": {
+            "full": 3.9430440779142373e-07,
+            "prefill_cache": 2.903678364418738e-07,
+            "incremental": 4.217777131998446e-07,
+            "cache": 3.099908951753605e-07
+          },
+          "routes_of_88": 88,
+          "top_of_14": 14,
+          "decode_vs_prefill": 3.904234517904115e-07,
+          "final_state_vs_prefill": 3.2963026797006023e-07
+        },
+        "naive_bfloat16": {
+          "relative_l2": {
+            "full": 0.0,
+            "prefill_cache": 0.0,
+            "incremental": 1.1360435081542164e-07,
+            "cache": 0.0
+          },
+          "routes_of_88": 88,
+          "top_of_14": 14,
+          "decode_vs_prefill": 0.0,
+          "final_state_vs_prefill": 0.0
+        },
+        "absorb_float32": {
+          "relative_l2": {
+            "full": 3.9481858493672917e-07,
+            "prefill_cache": 2.7188275453227106e-07,
+            "incremental": 4.113556144602626e-07,
+            "cache": 3.1199439831652853e-07
+          },
+          "routes_of_88": 88,
+          "top_of_14": 14,
+          "decode_vs_prefill": 3.82129627496397e-07,
+          "final_state_vs_prefill": 3.276545328390057e-07
+        },
+        "absorb_bfloat16": {
+          "relative_l2": {
+            "full": 0.003044344484806061,
+            "prefill_cache": 0.0009295057971030474,
+            "incremental": 0.0,
+            "cache": 2.03410817078975e-08
+          },
+          "routes_of_88": 88,
+          "top_of_14": 14,
+          "decode_vs_prefill": 0.003043807577341795,
+          "final_state_vs_prefill": 0.0009294992778450251
+        }
+      }
+    }
+  },
+  "default": {
+    "cpu": {
+      "mode": "cpu",
+      "device": "cpu",
+      "revision": "e815299b0bcbac849fa540c768ef21845365c9eb",
+      "sha256": {
+        "index.json": "a2c5d238ab1e8301a117336e9797e0d3551cb8f6dc9dc787318b23d8f54c9248",
+        "header.bin": "482aa57df49be87b7e4569b2b23eedcd7c7202ee8e60e9ebc3ecc55441af5c05",
+        "gate.bin": "df8bf74bc2fb033797ecda785ea03616951e2b8774bf60fc33baa88673aa8cbd"
+      },
+      "fallback": "0",
+      "router_float32": {
+        "ms": [
+          0.6180824711918831,
+          0.40854141116142273,
+          0.3791246563196182,
+          0.37120841443538666,
+          0.3531668335199356
+        ],
+        "median_ms": 0.3791246563196182
+      },
+      "router_bfloat16": {
+        "ms": [
+          1.5117088332772255,
+          1.7386246472597122,
+          1.542665995657444,
+          1.4578327536582947,
+          1.4485837891697884
+        ],
+        "median_ms": 1.5117088332772255
+      },
+      "naive_float32": {
+        "ms": [
+          1.2173745781183243,
+          1.0666660964488983,
+          1.0272497311234474,
+          1.003834418952465,
+          0.9945007041096687
+        ],
+        "median_ms": 1.0272497311234474
+      },
+      "naive_bfloat16": {
+        "ms": [
+          2.1466249600052834,
+          2.114875242114067,
+          2.1811658516526222,
+          2.1773334592580795,
+          2.1162088960409164
+        ],
+        "median_ms": 2.1466249600052834
+      },
+      "absorb_float32": {
+        "ms": [
+          1.2062918394804,
+          1.0507917031645775,
+          1.0612495243549347,
+          1.0186666622757912,
+          1.172834075987339
+        ],
+        "median_ms": 1.0612495243549347
+      },
+      "absorb_bfloat16": {
+        "ms": [
+          2.4350835010409355,
+          2.3553743958473206,
+          2.366499975323677,
+          2.3969588801264763,
+          2.3764995858073235
+        ],
+        "median_ms": 2.3764995858073235
+      },
+      "calls": {}
+    },
+    "source": {
+      "mode": "source",
+      "device": "mps",
+      "revision": "e815299b0bcbac849fa540c768ef21845365c9eb",
+      "sha256": {
+        "index.json": "a2c5d238ab1e8301a117336e9797e0d3551cb8f6dc9dc787318b23d8f54c9248",
+        "header.bin": "482aa57df49be87b7e4569b2b23eedcd7c7202ee8e60e9ebc3ecc55441af5c05",
+        "gate.bin": "df8bf74bc2fb033797ecda785ea03616951e2b8774bf60fc33baa88673aa8cbd"
+      },
+      "fallback": "0",
+      "router_float32": {
+        "ms": [
+          5.438541993498802,
+          5.235500633716583,
+          5.137083120644093,
+          5.127250216901302,
+          1.4377497136592865
+        ],
+        "median_ms": 5.137083120644093
+      },
+      "router_bfloat16": {
+        "ms": [
+          5.644959397614002,
+          5.175583064556122,
+          4.990000277757645,
+          4.259915091097355,
+          1.299041323363781
+        ],
+        "median_ms": 4.990000277757645
+      },
+      "naive_float32": {
+        "ms": [
+          26.652167551219463,
+          13.807167299091816,
+          14.01012483984232,
+          14.259332790970802,
+          14.015291817486286
+        ],
+        "median_ms": 14.015291817486286
+      },
+      "naive_bfloat16": {
+        "ms": [
+          30.362749472260475,
+          17.304709181189537,
+          14.38899990171194,
+          14.233207330107689,
+          13.798709027469158
+        ],
+        "median_ms": 14.38899990171194
+      },
+      "absorb_float32": {
+        "ms": [
+          14.020792208611965,
+          14.065541326999664,
+          14.203040860593319,
+          13.770999386906624,
+          13.820166699588299
+        ],
+        "median_ms": 14.020792208611965
+      },
+      "absorb_bfloat16": {
+        "ms": [
+          14.721916988492012,
+          14.216583222150803,
+          14.479583129286766,
+          14.557624235749245,
+          14.365625567734241
+        ],
+        "median_ms": 14.479583129286766
+      },
+      "calls": {},
+      "vs_matching_cpu": {
+        "router_float32": {
+          "sets_of_64": 64,
+          "ordered_of_512": 512,
+          "weights_relative_l2": 1.735721468776319e-07
+        },
+        "router_bfloat16": {
+          "sets_of_64": 64,
+          "ordered_of_512": 487,
+          "weights_relative_l2": 0.0
+        },
+        "naive_float32": {
+          "relative_l2": {
+            "full": 3.9430440779142373e-07,
+            "prefill_cache": 2.903678364418738e-07,
+            "incremental": 4.217777131998446e-07,
+            "cache": 3.099908951753605e-07
+          },
+          "routes_of_88": 88,
+          "top_of_14": 14,
+          "decode_vs_prefill": 3.904234517904115e-07,
+          "final_state_vs_prefill": 3.2963026797006023e-07
+        },
+        "naive_bfloat16": {
+          "relative_l2": {
+            "full": 0.0,
+            "prefill_cache": 0.0,
+            "incremental": 1.1360435081542164e-07,
+            "cache": 0.0
+          },
+          "routes_of_88": 88,
+          "top_of_14": 14,
+          "decode_vs_prefill": 0.0,
+          "final_state_vs_prefill": 0.0
+        },
+        "absorb_float32": {
+          "relative_l2": {
+            "full": 3.9481858493672917e-07,
+            "prefill_cache": 2.7188275453227106e-07,
+            "incremental": 4.113556144602626e-07,
+            "cache": 3.1199439831652853e-07
+          },
+          "routes_of_88": 88,
+          "top_of_14": 14,
+          "decode_vs_prefill": 3.82129627496397e-07,
+          "final_state_vs_prefill": 3.276545328390057e-07
+        },
+        "absorb_bfloat16": {
+          "relative_l2": {
+            "full": 0.007333382498472929,
+            "prefill_cache": 0.020625699311494827,
+            "incremental": 0.03492952883243561,
+            "cache": 0.02043203078210354
+          },
+          "routes_of_88": 87,
+          "top_of_14": 14,
+          "decode_vs_prefill": 0.003043807577341795,
+          "final_state_vs_prefill": 0.0009294992778450251
+        }
+      }
+    },
+    "dynamic": {
+      "mode": "dynamic",
+      "device": "mps",
+      "revision": "e815299b0bcbac849fa540c768ef21845365c9eb",
+      "sha256": {
+        "index.json": "a2c5d238ab1e8301a117336e9797e0d3551cb8f6dc9dc787318b23d8f54c9248",
+        "header.bin": "482aa57df49be87b7e4569b2b23eedcd7c7202ee8e60e9ebc3ecc55441af5c05",
+        "gate.bin": "df8bf74bc2fb033797ecda785ea03616951e2b8774bf60fc33baa88673aa8cbd"
+      },
+      "fallback": "0",
+      "router_float32": {
+        "ms": [
+          5.309334024786949,
+          4.4219158589839935,
+          4.9674175679683685,
+          1.8704161047935486,
+          1.5279175713658333
+        ],
+        "median_ms": 4.4219158589839935
+      },
+      "router_bfloat16": {
+        "ms": [
+          1.445249654352665,
+          1.4920001849532127,
+          1.4981674030423164,
+          1.498292200267315,
+          1.4011664316058159
+        ],
+        "median_ms": 1.4920001849532127
+      },
+      "naive_float32": {
+        "ms": [
+          15.292917378246784,
+          14.354375191032887,
+          14.487541280686855,
+          14.53095767647028,
+          14.359500259160995
+        ],
+        "median_ms": 14.487541280686855
+      },
+      "naive_bfloat16": {
+        "ms": [
+          15.474332496523857,
+          14.821000397205353,
+          14.137333258986473,
+          14.35733214020729,
+          14.222958125174046
+        ],
+        "median_ms": 14.35733214020729
+      },
+      "absorb_float32": {
+        "ms": [
+          14.18629102408886,
+          14.301875606179237,
+          14.155416749417782,
+          14.20558337122202,
+          14.021624810993671
+        ],
+        "median_ms": 14.18629102408886
+      },
+      "absorb_bfloat16": {
+        "ms": [
+          14.713624492287636,
+          14.765625819563866,
+          14.328500255942345,
+          14.397958293557167,
+          14.541457407176495
+        ],
+        "median_ms": 14.541457407176495
+      },
+      "calls": {},
+      "vs_matching_cpu": {
+        "router_float32": {
+          "sets_of_64": 64,
+          "ordered_of_512": 512,
+          "weights_relative_l2": 1.735721468776319e-07
+        },
+        "router_bfloat16": {
+          "sets_of_64": 64,
+          "ordered_of_512": 487,
+          "weights_relative_l2": 0.0
+        },
+        "naive_float32": {
+          "relative_l2": {
+            "full": 3.9430440779142373e-07,
+            "prefill_cache": 2.903678364418738e-07,
+            "incremental": 4.217777131998446e-07,
+            "cache": 3.099908951753605e-07
+          },
+          "routes_of_88": 88,
+          "top_of_14": 14,
+          "decode_vs_prefill": 3.904234517904115e-07,
+          "final_state_vs_prefill": 3.2963026797006023e-07
+        },
+        "naive_bfloat16": {
+          "relative_l2": {
+            "full": 0.0,
+            "prefill_cache": 0.0,
+            "incremental": 1.1360435081542164e-07,
+            "cache": 0.0
+          },
+          "routes_of_88": 88,
+          "top_of_14": 14,
+          "decode_vs_prefill": 0.0,
+          "final_state_vs_prefill": 0.0
+        },
+        "absorb_float32": {
+          "relative_l2": {
+            "full": 3.9481858493672917e-07,
+            "prefill_cache": 2.7188275453227106e-07,
+            "incremental": 4.113556144602626e-07,
+            "cache": 3.1199439831652853e-07
+          },
+          "routes_of_88": 88,
+          "top_of_14": 14,
+          "decode_vs_prefill": 3.82129627496397e-07,
+          "final_state_vs_prefill": 3.276545328390057e-07
+        },
+        "absorb_bfloat16": {
+          "relative_l2": {
+            "full": 0.007333382498472929,
+            "prefill_cache": 0.020625699311494827,
+            "incremental": 0.03492952883243561,
+            "cache": 0.02043203078210354
+          },
+          "routes_of_88": 87,
+          "top_of_14": 14,
+          "decode_vs_prefill": 0.003043807577341795,
+          "final_state_vs_prefill": 0.0009294992778450251
+        }
+      }
+    }
+  },
+  "first_tie": {
+    "call": 78,
+    "row": 19,
+    "scores": [
+      null,
+      null,
+      null,
+      null,
+      0.37890625,
+      0.60546875,
+      0.431640625,
+      0.431640625
+    ],
+    "cpu": [
+      5,
+      7
+    ],
+    "mps": [
+      5,
+      6
+    ]
+  }
+}

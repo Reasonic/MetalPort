@@ -1,0 +1,639 @@
+{
+  "runtime": {
+    "__init__.py": "c5cace876e139f93b43a796dfb9f472ec064366241cfa7a51e33b4f72559f6ff",
+    "__main__.py": "e8ac6ca84ed9fb44354efcb8891d174569caf1b753a4440ec60ee446f5fc60c5",
+    "aliasfree.metal": "2ed3bb646e6a214ec8e058fad8c5cfdfa6cfb3cc21a9fa8b24c4f084a3783eff",
+    "aliasfree.py": "b15d5383b340f8d7ff86e5eb385d264e0c7f43d41ba27531c958d9f977329c73",
+    "attention.py": "013dfdb052558f45cb7aebe20396ba89f7da07f824d474dfc9c5981cd6c4c85d",
+    "audit.py": "21c69f874b7c8e46b813bd28abdafdb0643f3dad9383a007b5704b6bc17c3511",
+    "cache_pages.py": "5a968aba25150f1a6a72f538f7ef63df88be9da26388aac61a349afd9c2cf3c3",
+    "compat.py": "a0b21f577afcd2b97a7627165dbfafad7f0912593877850b9fcca2c4f975fb25",
+    "corr_sample.metal": "f7e978dac4d1344b40f82fb7fb7d8449a2ba585534a35366688b5a0bf49ce0a6",
+    "corr_sample.py": "6f6b84eefcd5bbfff078ae84bdb37975888b50318043675181a9c74bc17ab001",
+    "cubes.metal": "0bcac40d2c1c13e7523ac3ce927968c4c31b5821af35e8b9f4e2e78629f82db5",
+    "cubes.py": "117df81599e97ef3a24057985367d8bc979d72bf6530dae8c0a3c1f627a2fb1c",
+    "cuda_binding.py": "d97fd6c21564fde8f96eac9b34c60242e65b75c50a2868f8af14f4511766e560",
+    "cuda_geometry.py": "50d93c9af4311e7a184e05bf9c3536ac0fe25c11595c27c84f097ed230258fde",
+    "cuda_launch.py": "a8325fe3d0dbf58b34531b68c9463e3feb8dbebd04a161b5f7cd4b89d0a39f5c",
+    "cuda_subset.py": "b76f1dadd6cd61c8533e50df1e29392091fb99c146f05f75f639424223905f65",
+    "cupy_ops.py": "acbad3d9063f16e6a01e840c35cc4a133ea0030a45555f0cb2de29aa2a1ca2cf",
+    "cupy_plan.py": "334200dec4c86b8dead150cd7d12691cecdf80eea6d2cb07dc5ba032d96fb5b7",
+    "deform.py": "228a32b08fe91499a7620c99b879971b901d97faa1d3f514bc3128e9d5c99ea6",
+    "diffusion.metal": "883ac66e2d84f381aa8e71d948104c21f9a394458aca3d7b33a373294ac99b8a",
+    "diffusion.py": "0f65560474c9b273b4479a0e32ad6713bd3d8e6ce35afa4e6a77e5b8376102d7",
+    "directions.metal": "bc7205145da4268c2c32ef158d458926818a12a73dee6b1e8f034869a1f71dc2",
+    "directions.py": "5f2485ee3b423e11146f5e15d912825e32ad8f5d4411fa60c01921f67a6df57a",
+    "eager.py": "365e3fffa924f7ca5c51f7d4528630cc31efbe31c38a9411d0ea3b35f5c436b0",
+    "events.py": "ceb90a2cdfd53b72616e342354dabfdc2e8c6eed27bf16c1ceeea0f5f0b6555c",
+    "extension_ops.py": "76f7e47ce0475562de1fb2c811f857dfd34d40e7b7b363c7c2b93acf67203e38",
+    "extensions.py": "c0e4707cedd23bfa06988c066646ff66cb919d45e745f9b24949cd2235f9a148",
+    "factories.py": "47d787aaf9b7ea840b5a9444ff526beaaaebe905d9ccd7ae4856a0e831a94230",
+    "fp8.metal": "e6f621e306baeda9318425ff3fff3e172d23ffcbe92e091a7ef0431b02cc5617",
+    "fp8.py": "6f0bbb93a9ecec119ee81f60d64826b5627a4880b7a5b653a2e033d05a6a1d41",
+    "gaussian.metal": "1ca075b58b700ec50a29ea5deaa3f13c2eb0f96a2f92b1c32a1ceb8af1d4c48c",
+    "gaussian.py": "f3de27433cb53d9eebb7e04e614e146b4d4f0f634a4f989276f09e60dd296c1c",
+    "geometry.cu": "4c441ddf3a79beebaa7c0f7cbd5bf6b111eb38cb9d9ca5b71daadfed8f226e86",
+    "grid_adjoint.metal": "d7540e28d203a53486eba0f9210b9e63cee78479c5f3e59d4366d804c6ab3b1a",
+    "grid_adjoint.py": "36768c7686503dd878bab365ceb7a130841e320ba5336c366e14876123dfe108",
+    "guided.metal": "25ed70e83a790bddd98015a06cc207c31195d671101feff918a07a2e7b044641",
+    "guided.py": "540746ca2b0c7fe14485c7f18f56ad95d5cba533957f43a44f189f74fe2d43c0",
+    "indexed.metal": "6c127ef6413b731bb32713adb830405c618c5fa814f32950d1bd2ec297a5c948",
+    "indexed.py": "4456abdc7f6fb7832f5496415ce4c173519d1137e805dc66818ae6b3aeea80e6",
+    "infer_attention.py": "662343fe3760f0d0b442a08687c453e96c06f3caf1f819777629c3e0bbd641c7",
+    "language.py": "1ca8dffa2103f8b436e8a7c06b881ee92ea218b55d0fa4cb1e4ec9cceb1e7afb",
+    "matching.metal": "28513e83f97aeee9de9afeb3768718dbe7e96fb549392564691e7c0bcb6e0d8d",
+    "matching.py": "87bfec9f72824477a653012bcc27fa4ddee01ea67735fe8f08b779de68c59160",
+    "matrix_plan.py": "69286d3d0e94106d1e2f209e9c9442517434b3a90b3d81722da4781bcda18dbc",
+    "metal_candidates.py": "2a394bca98cedf26ad1185dffccf5c68199399991b40e43634fa1d69ce455615",
+    "mlx_ops.py": "971f76944321a6274b29571a2c5312c3aa45454214705a2a2fca12e2840e4e55",
+    "mlx_rotary.py": "4e62b2b1ae779ba41a5cd35f3d748d075407198fcdd121995e3a6a2a20c12532",
+    "motion.metal": "b1a62fbcc93361951fa916c78cb949a610b4f802d22c9aeb36260c11ad4c58cd",
+    "motion.py": "2fccfc784182a02a9ff93259fc7caaaed95d435a0b69350c3a13f4597df36052",
+    "normalize.metal": "2c91afa9209604699ef7c3589699fa715ea903e39bf7e785704c8352c1facc21",
+    "normalize.py": "18390eac392dcef1efbc79b9a10e4f45e680689f9235535a6b494d40ddec2bc2",
+    "packed.metal": "04f78cd38bc1708de270a1291abf74c0e9876890680d90015eea01dd4caaf4dc",
+    "packed.py": "c258bde0b6aa443ac35f24c7b439778684e330955039fd061fdd01433970162d",
+    "padding.py": "37a73a7324e8fe1e02d5f88d73d1c9de870759e0717453829cd7948883f6be48",
+    "paired.py": "5bc08a441d87e00b2fa740b1008d1bba653501bb3586f1e046acf852f281b072",
+    "placement.py": "537676dbbac6d113f96e5ba104b8618d20e960a517429b5ee42b6a7867223cfe",
+    "portable.py": "68081bc3b84e76a0684dd678d98490db98f3aaaba082c56daed77fcf871ff437",
+    "precision.py": "aaa41de7e49383155ba97d4a898188056098ea1717e57c2ea284ede225bcf3f2",
+    "quantized.py": "fca77d971f87f5d17dd27bea61d6ae247ca90c846da5f41681a10628bb8b1da6",
+    "raster.py": "171669db2f76589009db1a2b49a46c85df674014caab06487f059d37dd9e945b",
+    "recurrent.metal": "c61112cc4a1c58caf86167fd8422985b6ac18df4e372107fb4aaa419c5467c87",
+    "recurrent.py": "a00a831b71a45ba3228568d1df19fa7e6bf50aaa5b23b3fd27620be2e4b8da4e",
+    "regions.metal": "459e7fb9fa3c8f9ba9972008b428ebad98b3b2223666e427b224dad23177b176",
+    "regions.py": "b7c335b48fb1de37ef8abc3aff4fd4e1290321d6871696df7c5b9d3f12e8cb81",
+    "resident.py": "cd9080ce0be0b4a5430bad19067c41b6334d8367f035d4d5f330b5a5f17bf7c0",
+    "row_fusion.py": "18601b5177e4e7adba2ce3cabafa2ea50102665ada59a915b6fd26cb0ae4877d",
+    "runtime.py": "6d5d8b3a23f22f2c31dc8c34155a9c5c6658efac24757d694d40662d72436399",
+    "sampling.py": "e7a5be8ed309350816a2186b90962348242c557bb87079ff2ac1a004da5e34ae",
+    "scan.metal": "d2a6e10f2b82b9df6c067dac086d7e7cea0276fe11cf0f26780393a36657e0e2",
+    "scan.py": "245a9735012a7ed50f89b2e94b845effb645e55112ef8dcba987ba24891531f4",
+    "sdpa_layout.py": "bd784de8e9db5e5969042c37f99e610ff73eb0d130b445413829bd8ee3abdcaa",
+    "sharding.py": "b77a8d36cf7857b2a06f27eb8f84a2adbc146f224faf1ba58e656ff4c6c5c1c3",
+    "softmax_plan.py": "b687a0c4fc0bba4aa9d930c96223f9ab405cf7c7aed2bc740fa05d2eaf14ba98",
+    "sparse.metal": "f7dd5630f0c7d1e7850ab00766dd9a48a17a28e7f685e922be8d7368922df8fe",
+    "sparse.py": "1a845eb8a6ef6e2e41461070adc657ab09a5cc57f896e67ebd680a0a121089d7",
+    "spatial.metal": "44e2ba796a157697c9f874b9e2267604d776a1ac5cf6ba61353ac2d2b49c04d5",
+    "spatial.py": "076435050f6070d5d9d096223eb151b510dadbd3a27e80484e2feaca733e2fb4",
+    "splat.metal": "fbc6b6fd990b95fa0c9977fa4bb1412dbf746f08e514d75dc93ed59713c51e30",
+    "splat.py": "aa2b1a975e8731c36cf7df491e14130bd4ec048a13a9e803b91a2f0f827b644c",
+    "ssd.py": "3521acc123e01cadcb90732b8b315abc01988fc930b4f4718050d3f1dea978be",
+    "ssm.py": "66274ec30bd9e8acc1664a70bba3c9dfc7d6caf7b24e68580fdb7168f7626b8b",
+    "ssm_v2.py": "5fdada00ce4ca76b6d6f1efecc3d4e82b6340fd306d60066ed9d409e5682d0d6",
+    "state_scan.metal": "9a8d15307f9903d1568fddd7fd0017e6538fba2f0a4ad02165257370cbf132c9",
+    "state_scan.py": "78ac5d724960e61296f4bc171fab9b8a2d91d674d305e1f20025b166ef10c9e3",
+    "steps.py": "caff2945692d5b7c7c19e767460aba84e90105d0fd8c69d113440ac2a01172f8",
+    "trace.py": "ac38179b3dc0fc9670f105d42991e4a12260d81496e83d457ac5500d2a61812c",
+    "training.py": "174967e3dd74634cd9c8005ac7f6159b969d906842c81a45323f30b812430a56",
+    "triplane.metal": "5143ee84d20ffd9731fd0e5316dad0135be87106fe31df942732abccb3c8aec8",
+    "triplane.py": "91bfbaf7da215fa6282161c4aad8cb36abac89ae9ed358b16640cf2e026a62ee",
+    "tuning.py": "963f41a802200f9c2268bcc3e9cfc71ab33163132ecccd57e2bd4157be8db747",
+    "vector.py": "66559bfc20a00f7f47ceef4728d8d058c0b3484850bb79c2da5f677abcb99b27",
+    "vector_plan.py": "0435002d872c3849e853cd686e9867095e249baa90afdd7f17780bf7ddd5a2ce",
+    "warp.py": "e671697d7c8117fcf56e6a24fcf9178db27d112146958191e652eb440c8193c9",
+    "xops.py": "dcaeffb372c73f9405f1dc8a8c7eb09d5e1f2fcba62cfcbf65869e4ddefcc0aa"
+  },
+  "host": "M5 10-core GPU, 32 GB, macOS 26.6.2",
+  "tests": 271,
+  "before": {
+    "sharding": false
+  },
+  "failure": {
+    "phase_mismatch_rejected": true,
+    "peer_departure_detected": true,
+    "seconds": 6.011119375005364,
+    "timeout_s": 6,
+    "signal": "timed out"
+  },
+  "source-0": {
+    "mode": "source",
+    "device": "mps",
+    "rank": 0,
+    "interval": [
+      0,
+      2432
+    ],
+    "backend": "gloo",
+    "load_s": 0.3182933749631047,
+    "rows": [
+      {
+        "n": 1,
+        "relative_l2": 2.000775936039645e-07,
+        "first_ms": [
+          5.988791584968567,
+          5.854791030287743
+        ],
+        "warm_ms": [
+          [
+            1.0352497920393944,
+            1.0129576548933983,
+            0.9882915765047073,
+            0.973166897892952,
+            1.006249338388443,
+            1.0119583457708359
+          ],
+          [
+            2.633083611726761,
+            2.669207751750946,
+            2.061375416815281,
+            2.364417538046837,
+            2.0585842430591583,
+            2.0254170522093773
+          ]
+        ],
+        "median_ms": [
+          1.0091038420796394,
+          2.212896477431059
+        ]
+      },
+      {
+        "n": 17,
+        "relative_l2": 5.916153327234497e-07,
+        "first_ms": [
+          4.690957255661488,
+          5.686124786734581
+        ],
+        "warm_ms": [
+          [
+            1.8127504736185074,
+            1.7910003662109375,
+            1.7708325758576393,
+            1.7562508583068848,
+            1.775125041604042,
+            1.776459626853466
+          ],
+          [
+            2.4137096479535103,
+            2.3673754185438156,
+            2.2005410864949226,
+            2.1256674081087112,
+            2.247958444058895,
+            2.2737905383110046
+          ]
+        ],
+        "median_ms": [
+          1.775792334228754,
+          2.26087449118495
+        ]
+      },
+      {
+        "n": 128,
+        "relative_l2": 1.172884026345855e-06,
+        "first_ms": [
+          7.499874569475651,
+          3.135458566248417
+        ],
+        "warm_ms": [
+          [
+            4.290291108191013,
+            2.950207330286503,
+            2.918332815170288,
+            2.91300006210804,
+            2.8920406475663185,
+            2.9478752985596657
+          ],
+          [
+            3.1127501279115677,
+            4.481167532503605,
+            4.665625281631947,
+            4.528791643679142,
+            4.578917287290096,
+            4.5524174347519875
+          ]
+        ],
+        "median_ms": [
+          2.933104056864977,
+          4.540604539215565
+        ]
+      }
+    ],
+    "calls": {
+      "torch.device": 3,
+      "sharding/gloo_load": 1,
+      "tensor.cuda": 1,
+      "sharding/gloo_all_reduce": 21
+    },
+    "fallback": "0",
+    "rejections": 5
+  },
+  "source-1": {
+    "mode": "source",
+    "device": "cpu",
+    "rank": 1,
+    "interval": [
+      2432,
+      4864
+    ],
+    "backend": "gloo",
+    "load_s": 0.3183040414005518,
+    "rows": [
+      {
+        "n": 1,
+        "relative_l2": 2.0578254122938233e-07,
+        "first_ms": [
+          0.8687078952789307,
+          5.418541841208935
+        ],
+        "warm_ms": [
+          [
+            0.8218325674533844,
+            0.7993755862116814,
+            0.8177077397704124,
+            0.8253343403339386,
+            0.824958086013794,
+            0.8232090622186661
+          ],
+          [
+            3.319624811410904,
+            3.14220879226923,
+            2.3340005427598953,
+            2.6508336886763573,
+            2.457999624311924,
+            2.3016249760985374
+          ]
+        ],
+        "median_ms": [
+          0.8225208148360252,
+          2.5544166564941406
+        ]
+      },
+      {
+        "n": 17,
+        "relative_l2": 1.3092533208691748e-06,
+        "first_ms": [
+          1.9103335216641426,
+          6.010125391185284
+        ],
+        "warm_ms": [
+          [
+            1.7877072095870972,
+            1.7900839447975159,
+            1.8326248973608017,
+            1.8818750977516174,
+            1.8260832875967026,
+            1.3957498595118523
+          ],
+          [
+            2.765042707324028,
+            2.6112087070941925,
+            2.542708069086075,
+            2.3002922534942627,
+            2.383500337600708,
+            2.471333369612694
+          ]
+        ],
+        "median_ms": [
+          1.8080836161971092,
+          2.5070207193493843
+        ]
+      },
+      {
+        "n": 128,
+        "relative_l2": 1.1754573279176839e-06,
+        "first_ms": [
+          3.819124773144722,
+          3.3334586769342422
+        ],
+        "warm_ms": [
+          [
+            3.572833724319935,
+            3.557874821126461,
+            3.5976245999336243,
+            3.533042035996914,
+            3.3815838396549225,
+            3.384958952665329
+          ],
+          [
+            3.245750442147255,
+            4.486417397856712,
+            4.9053337424993515,
+            5.027583800256252,
+            4.74612507969141,
+            4.9092089757323265
+          ]
+        ],
+        "median_ms": [
+          3.5454584285616875,
+          4.825729411095381
+        ]
+      }
+    ],
+    "calls": {
+      "torch.device": 3,
+      "sharding/gloo_load": 1,
+      "sharding/gloo_all_reduce": 21
+    },
+    "fallback": "0",
+    "rejections": 5
+  },
+  "generate-source": {
+    "mode": "source",
+    "device": "mps",
+    "fallback": "0",
+    "tokens": [
+      3694,
+      3786,
+      323,
+      1221,
+      54916,
+      553,
+      279,
+      1790
+    ],
+    "sha256": "fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe",
+    "relative_l2": 7.392776524284272e-07,
+    "model_load_s": 0.5059900004416704,
+    "first_ms": [
+      219.2403757944703,
+      161.28341667354107
+    ],
+    "warm_ms": [
+      [
+        132.43158254772425,
+        132.8042084351182,
+        132.4570421129465
+      ],
+      [
+        154.40324973315,
+        155.44841717928648,
+        156.336042098701
+      ]
+    ],
+    "median_ms": [
+      132.4570421129465,
+      155.44841717928648
+    ],
+    "calls": {
+      "torch.device": 1,
+      "sharding/gloo_load": 1,
+      "sharding/gloo_all_reduce": 32
+    }
+  },
+  "dynamic-0": {
+    "mode": "dynamic",
+    "device": "mps",
+    "rank": 0,
+    "interval": [
+      0,
+      2432
+    ],
+    "backend": "gloo",
+    "load_s": 0.318057750351727,
+    "rows": [
+      {
+        "n": 1,
+        "relative_l2": 2.000775936039645e-07,
+        "first_ms": [
+          5.979166366159916,
+          8.127916604280472
+        ],
+        "warm_ms": [
+          [
+            1.0409168899059296,
+            1.0066675022244453,
+            0.9849173948168755,
+            0.9837504476308823,
+            0.9879171848297119,
+            0.9922925382852554
+          ],
+          [
+            2.2239582613110542,
+            2.149667590856552,
+            2.1553756669163704,
+            2.0369580015540123,
+            2.2866250947117805,
+            2.1272506564855576
+          ]
+        ],
+        "median_ms": [
+          0.9901048615574837,
+          2.1525216288864613
+        ]
+      },
+      {
+        "n": 17,
+        "relative_l2": 5.916153327234497e-07,
+        "first_ms": [
+          4.379750229418278,
+          5.502624437212944
+        ],
+        "warm_ms": [
+          [
+            1.8488746136426926,
+            1.8659159541130066,
+            1.7906669527292252,
+            1.7538750544190407,
+            1.7731674015522003,
+            1.7978344112634659
+          ],
+          [
+            2.479082904756069,
+            2.599249593913555,
+            2.4792496114969254,
+            2.415291965007782,
+            2.4566669017076492,
+            2.4312911555171013
+          ]
+        ],
+        "median_ms": [
+          1.7942506819963455,
+          2.467874903231859
+        ]
+      },
+      {
+        "n": 128,
+        "relative_l2": 1.172884026345855e-06,
+        "first_ms": [
+          7.055208086967468,
+          4.623250104486942
+        ],
+        "warm_ms": [
+          [
+            5.348333157598972,
+            4.087583161890507,
+            3.7773335352540016,
+            3.584916703402996,
+            2.937999553978443,
+            2.932916395366192
+          ],
+          [
+            4.813750274479389,
+            4.75766696035862,
+            4.567124880850315,
+            4.68862522393465,
+            4.768624901771545,
+            3.173583187162876
+          ]
+        ],
+        "median_ms": [
+          3.681125119328499,
+          4.723146092146635
+        ]
+      }
+    ],
+    "calls": {
+      "torch.device": 3,
+      "sharding/gloo_load": 1,
+      "tensor.cuda": 1,
+      "sharding/gloo_all_reduce": 21
+    },
+    "fallback": "0",
+    "rejections": 5
+  },
+  "dynamic-1": {
+    "mode": "dynamic",
+    "device": "cpu",
+    "rank": 1,
+    "interval": [
+      2432,
+      4864
+    ],
+    "backend": "gloo",
+    "load_s": 0.3180701248347759,
+    "rows": [
+      {
+        "n": 1,
+        "relative_l2": 2.0578254122938233e-07,
+        "first_ms": [
+          0.9031249210238457,
+          7.9582082107663155
+        ],
+        "warm_ms": [
+          [
+            0.7840003818273544,
+            0.8136657997965813,
+            0.8094999939203262,
+            0.8113747462630272,
+            0.8139582350850105,
+            0.8230414241552353
+          ],
+          [
+            2.459750510752201,
+            2.421291545033455,
+            2.44170892983675,
+            2.3444583639502525,
+            2.5532925501465797,
+            2.4081245064735413
+          ]
+        ],
+        "median_ms": [
+          0.8125202730298042,
+          2.4315002374351025
+        ]
+      },
+      {
+        "n": 17,
+        "relative_l2": 1.3092533208691748e-06,
+        "first_ms": [
+          1.9668331369757652,
+          5.814790725708008
+        ],
+        "warm_ms": [
+          [
+            1.9136657938361168,
+            1.9015418365597725,
+            1.8839174881577492,
+            1.86262559145689,
+            1.8568756058812141,
+            1.3320418074727058
+          ],
+          [
+            2.7656666934490204,
+            2.8708744794130325,
+            2.8382083401083946,
+            2.7190418913960457,
+            2.738417126238346,
+            2.7254167944192886
+          ]
+        ],
+        "median_ms": [
+          1.8732715398073196,
+          2.7520419098436832
+        ]
+      },
+      {
+        "n": 128,
+        "relative_l2": 1.1754573279176839e-06,
+        "first_ms": [
+          3.8513755425810814,
+          4.927292466163635
+        ],
+        "warm_ms": [
+          [
+            3.6017922684550285,
+            3.591291606426239,
+            3.5732919350266457,
+            3.5581672564148903,
+            3.4742075949907303,
+            3.480374813079834
+          ],
+          [
+            4.965250380337238,
+            5.068625323474407,
+            4.850291647017002,
+            5.176916718482971,
+            4.854166880249977,
+            3.5715000703930855
+          ]
+        ],
+        "median_ms": [
+          3.565729595720768,
+          4.909708630293608
+        ]
+      }
+    ],
+    "calls": {
+      "torch.device": 3,
+      "sharding/gloo_load": 1,
+      "sharding/gloo_all_reduce": 21
+    },
+    "fallback": "0",
+    "rejections": 5
+  },
+  "generate-dynamic": {
+    "mode": "dynamic",
+    "device": "mps",
+    "fallback": "0",
+    "tokens": [
+      3694,
+      3786,
+      323,
+      1221,
+      54916,
+      553,
+      279,
+      1790
+    ],
+    "sha256": "fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe",
+    "relative_l2": 7.392776524284272e-07,
+    "model_load_s": 0.5068506663665175,
+    "first_ms": [
+      226.55733302235603,
+      162.5883337110281
+    ],
+    "warm_ms": [
+      [
+        132.57866632193327,
+        133.6728325113654,
+        132.88433384150267
+      ],
+      [
+        155.95441684126854,
+        157.109915278852,
+        155.58774955570698
+      ]
+    ],
+    "median_ms": [
+      132.88433384150267,
+      155.95441684126854
+    ],
+    "calls": {
+      "torch.device": 1,
+      "sharding/gloo_load": 1,
+      "attention/short_query_copy": 192,
+      "sharding/gloo_all_reduce": 32
+    }
+  }
+}

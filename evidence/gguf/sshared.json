@@ -1,0 +1,292 @@
+{
+  "summary": {
+    "checkpoint512": {
+      "fresh_ms": 511.76937483251095,
+      "reused_ms": 294.56216655671597,
+      "speedup": 1.73739004168403,
+      "questions": 3,
+      "pairs": 3,
+      "matches": 3,
+      "cache_hits": 3
+    },
+    "plain": {
+      "fresh_ms": 511.9835836812854,
+      "reused_ms": 295.9984578192234,
+      "speedup": 1.7296832809648341,
+      "questions": 3,
+      "pairs": 3,
+      "matches": 3,
+      "cache_hits": 3
+    }
+  },
+  "records": {
+    "checkpoint512": {
+      "profile": "checkpoint512",
+      "model": "smollm2-360m-instruct-q8_0.gguf",
+      "server_hash": "4f93ed7028b726f0df2db407d81621d939c7afff92625abd48ae1bba8f74bed6",
+      "context": 4608,
+      "cpu_ple": false,
+      "setup_s": 0.21237833332270384,
+      "warm": {
+        "case": "warmup",
+        "input_hash": "2ae3483b45fc65e6f0f97b3b44e70633e6234f78ca7024eca23e093647b1d424",
+        "output_hash": "625cfcad034ee3cc6d595fa020835376d066ad65f6fdf09825ee271c8eb3cef5",
+        "wall_ms": 149.60570819675922,
+        "cache_n": 0,
+        "unique_tokens": 28,
+        "unique_4grams": 29,
+        "prompt_n": 23,
+        "prompt_ms": 20.441,
+        "predicted_n": 32,
+        "predicted_ms": 128.599,
+        "predicted_per_second": 241.05941725829908
+      },
+      "rows": [],
+      "shared": {
+        "prime": {
+          "case": "document",
+          "input_hash": "5d8f544fcbace41f367526251bb2d2ff3cdfd031d721a6059a685e9b0d59730a",
+          "output_hash": "b8cdf25f1af60b4bbd7fbdda23994d28329a462f006977237633cb0828748459",
+          "wall_ms": 506.0047497972846,
+          "cache_n": 0,
+          "unique_tokens": 40,
+          "unique_4grams": 61,
+          "prompt_n": 2048,
+          "prompt_ms": 217.636,
+          "predicted_n": 64,
+          "predicted_ms": 287.238,
+          "predicted_per_second": 219.33031144904226
+        },
+        "pairs": [
+          {
+            "reused": {
+              "case": "cost",
+              "input_hash": "6bb0aaea5d637f7f29e5266b1c207f1c58960f52a284f98c1aca7a645db4a30b",
+              "output_hash": "77421089c82edc26d9f3a94ec4e55272a3c41ffb868caa14523cf71ff3ea7c09",
+              "wall_ms": 294.56216655671597,
+              "cache_n": 2048,
+              "unique_tokens": 21,
+              "unique_4grams": 48,
+              "prompt_n": 7,
+              "prompt_ms": 7.556,
+              "predicted_n": 64,
+              "predicted_ms": 286.318,
+              "predicted_per_second": 220.0350659057412
+            },
+            "fresh": {
+              "case": "cost",
+              "input_hash": "6bb0aaea5d637f7f29e5266b1c207f1c58960f52a284f98c1aca7a645db4a30b",
+              "output_hash": "77421089c82edc26d9f3a94ec4e55272a3c41ffb868caa14523cf71ff3ea7c09",
+              "wall_ms": 511.76937483251095,
+              "cache_n": 0,
+              "unique_tokens": 21,
+              "unique_4grams": 48,
+              "prompt_n": 2055,
+              "prompt_ms": 222.779,
+              "predicted_n": 64,
+              "predicted_ms": 288.21,
+              "predicted_per_second": 218.59061101280318
+            },
+            "exact": true
+          },
+          {
+            "reused": {
+              "case": "volume",
+              "input_hash": "e47c15dc31a1d2103f98c99e31317930a3c58174128a5ce876d0659adc9dc816",
+              "output_hash": "458522b6301f216c23c30170fa6c86cc21a48a031ccca146bda0caa1b1280382",
+              "wall_ms": 294.43524964153767,
+              "cache_n": 2048,
+              "unique_tokens": 22,
+              "unique_4grams": 45,
+              "prompt_n": 6,
+              "prompt_ms": 6.756,
+              "predicted_n": 64,
+              "predicted_ms": 286.951,
+              "predicted_per_second": 219.54967921352423
+            },
+            "fresh": {
+              "case": "volume",
+              "input_hash": "e47c15dc31a1d2103f98c99e31317930a3c58174128a5ce876d0659adc9dc816",
+              "output_hash": "458522b6301f216c23c30170fa6c86cc21a48a031ccca146bda0caa1b1280382",
+              "wall_ms": 510.9927086159587,
+              "cache_n": 0,
+              "unique_tokens": 22,
+              "unique_4grams": 45,
+              "prompt_n": 2054,
+              "prompt_ms": 222.601,
+              "predicted_n": 64,
+              "predicted_ms": 287.603,
+              "predicted_per_second": 219.0519570380003
+            },
+            "exact": true
+          },
+          {
+            "reused": {
+              "case": "checks",
+              "input_hash": "36e721d16790e32c85054088118003d47a30ad76df2eb97ad99e2fcc5995426d",
+              "output_hash": "a98ad0c591dfed397bacefa7ed3a15ea4a2fc67c17a8cf49a1e111aaa35fefbb",
+              "wall_ms": 296.92012537270784,
+              "cache_n": 2048,
+              "unique_tokens": 26,
+              "unique_4grams": 44,
+              "prompt_n": 9,
+              "prompt_ms": 9.061,
+              "predicted_n": 64,
+              "predicted_ms": 287.067,
+              "predicted_per_second": 219.46096207505565
+            },
+            "fresh": {
+              "case": "checks",
+              "input_hash": "36e721d16790e32c85054088118003d47a30ad76df2eb97ad99e2fcc5995426d",
+              "output_hash": "a98ad0c591dfed397bacefa7ed3a15ea4a2fc67c17a8cf49a1e111aaa35fefbb",
+              "wall_ms": 511.9678331539035,
+              "cache_n": 0,
+              "unique_tokens": 26,
+              "unique_4grams": 44,
+              "prompt_n": 2057,
+              "prompt_ms": 223.793,
+              "predicted_n": 64,
+              "predicted_ms": 287.364,
+              "predicted_per_second": 219.23414206372408
+            },
+            "exact": true
+          }
+        ]
+      }
+    },
+    "plain": {
+      "profile": "plain",
+      "model": "smollm2-360m-instruct-q8_0.gguf",
+      "server_hash": "4f93ed7028b726f0df2db407d81621d939c7afff92625abd48ae1bba8f74bed6",
+      "context": 4608,
+      "cpu_ple": false,
+      "setup_s": 0.32658712565898895,
+      "warm": {
+        "case": "warmup",
+        "input_hash": "2ae3483b45fc65e6f0f97b3b44e70633e6234f78ca7024eca23e093647b1d424",
+        "output_hash": "625cfcad034ee3cc6d595fa020835376d066ad65f6fdf09825ee271c8eb3cef5",
+        "wall_ms": 146.2181257084012,
+        "cache_n": 0,
+        "unique_tokens": 28,
+        "unique_4grams": 29,
+        "prompt_n": 23,
+        "prompt_ms": 18.26,
+        "predicted_n": 32,
+        "predicted_ms": 127.394,
+        "predicted_per_second": 243.33956073284455
+      },
+      "rows": [],
+      "shared": {
+        "prime": {
+          "case": "document",
+          "input_hash": "5d8f544fcbace41f367526251bb2d2ff3cdfd031d721a6059a685e9b0d59730a",
+          "output_hash": "b8cdf25f1af60b4bbd7fbdda23994d28329a462f006977237633cb0828748459",
+          "wall_ms": 510.863957926631,
+          "cache_n": 0,
+          "unique_tokens": 40,
+          "unique_4grams": 61,
+          "prompt_n": 2048,
+          "prompt_ms": 221.186,
+          "predicted_n": 64,
+          "predicted_ms": 288.303,
+          "predicted_per_second": 218.52009864621596
+        },
+        "pairs": [
+          {
+            "reused": {
+              "case": "cost",
+              "input_hash": "6bb0aaea5d637f7f29e5266b1c207f1c58960f52a284f98c1aca7a645db4a30b",
+              "output_hash": "77421089c82edc26d9f3a94ec4e55272a3c41ffb868caa14523cf71ff3ea7c09",
+              "wall_ms": 295.9984578192234,
+              "cache_n": 2048,
+              "unique_tokens": 21,
+              "unique_4grams": 48,
+              "prompt_n": 7,
+              "prompt_ms": 8.216,
+              "predicted_n": 64,
+              "predicted_ms": 287.065,
+              "predicted_per_second": 219.46249107345028
+            },
+            "fresh": {
+              "case": "cost",
+              "input_hash": "6bb0aaea5d637f7f29e5266b1c207f1c58960f52a284f98c1aca7a645db4a30b",
+              "output_hash": "77421089c82edc26d9f3a94ec4e55272a3c41ffb868caa14523cf71ff3ea7c09",
+              "wall_ms": 512.5327911227942,
+              "cache_n": 0,
+              "unique_tokens": 21,
+              "unique_4grams": 48,
+              "prompt_n": 2055,
+              "prompt_ms": 223.963,
+              "predicted_n": 64,
+              "predicted_ms": 287.755,
+              "predicted_per_second": 218.9362478497333
+            },
+            "exact": true
+          },
+          {
+            "reused": {
+              "case": "volume",
+              "input_hash": "e47c15dc31a1d2103f98c99e31317930a3c58174128a5ce876d0659adc9dc816",
+              "output_hash": "458522b6301f216c23c30170fa6c86cc21a48a031ccca146bda0caa1b1280382",
+              "wall_ms": 294.6582920849323,
+              "cache_n": 2048,
+              "unique_tokens": 22,
+              "unique_4grams": 45,
+              "prompt_n": 6,
+              "prompt_ms": 6.839,
+              "predicted_n": 64,
+              "predicted_ms": 287.061,
+              "predicted_per_second": 219.46554913415616
+            },
+            "fresh": {
+              "case": "volume",
+              "input_hash": "e47c15dc31a1d2103f98c99e31317930a3c58174128a5ce876d0659adc9dc816",
+              "output_hash": "458522b6301f216c23c30170fa6c86cc21a48a031ccca146bda0caa1b1280382",
+              "wall_ms": 511.9835836812854,
+              "cache_n": 0,
+              "unique_tokens": 22,
+              "unique_4grams": 45,
+              "prompt_n": 2054,
+              "prompt_ms": 223.108,
+              "predicted_n": 64,
+              "predicted_ms": 288.06,
+              "predicted_per_second": 218.70443657571337
+            },
+            "exact": true
+          },
+          {
+            "reused": {
+              "case": "checks",
+              "input_hash": "36e721d16790e32c85054088118003d47a30ad76df2eb97ad99e2fcc5995426d",
+              "output_hash": "a98ad0c591dfed397bacefa7ed3a15ea4a2fc67c17a8cf49a1e111aaa35fefbb",
+              "wall_ms": 408.9224161580205,
+              "cache_n": 2048,
+              "unique_tokens": 26,
+              "unique_4grams": 44,
+              "prompt_n": 9,
+              "prompt_ms": 118.655,
+              "predicted_n": 64,
+              "predicted_ms": 289.502,
+              "predicted_per_second": 217.61507692520257
+            },
+            "fresh": {
+              "case": "checks",
+              "input_hash": "36e721d16790e32c85054088118003d47a30ad76df2eb97ad99e2fcc5995426d",
+              "output_hash": "a98ad0c591dfed397bacefa7ed3a15ea4a2fc67c17a8cf49a1e111aaa35fefbb",
+              "wall_ms": 511.5520004183054,
+              "cache_n": 0,
+              "unique_tokens": 26,
+              "unique_4grams": 44,
+              "prompt_n": 2057,
+              "prompt_ms": 223.85,
+              "predicted_n": 64,
+              "predicted_ms": 286.875,
+              "predicted_per_second": 219.60784313725492
+            },
+            "exact": true
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,292 @@
+{
+  "summary": {
+    "checkpoint512": {
+      "fresh_ms": 4314.627499319613,
+      "reused_ms": 2216.402624733746,
+      "speedup": 1.9466803780012327,
+      "questions": 3,
+      "pairs": 3,
+      "matches": 2,
+      "cache_hits": 3
+    },
+    "plain": {
+      "fresh_ms": 4284.936874173582,
+      "reused_ms": 2227.6164162904024,
+      "speedup": 1.9235523866847717,
+      "questions": 3,
+      "pairs": 3,
+      "matches": 1,
+      "cache_hits": 3
+    }
+  },
+  "records": {
+    "checkpoint512": {
+      "profile": "checkpoint512",
+      "model": "Qwen4-35B-A3B-UD-IQ1_S-00001-of-00002.gguf",
+      "server_hash": "4f93ed7028b726f0df2db407d81621d939c7afff92625abd48ae1bba8f74bed6",
+      "context": 4608,
+      "cpu_ple": true,
+      "setup_s": 0.6378577072173357,
+      "warm": {
+        "case": "warmup",
+        "input_hash": "7978cc38946f2ba8700572616e823c237d77e388913306a5acca31497ba09b10",
+        "output_hash": "1925b51d18469de7d6a0d015123162558dfb51e932195afa4e77530c8ad63c84",
+        "wall_ms": 836.0575838014483,
+        "cache_n": 0,
+        "unique_tokens": 29,
+        "unique_4grams": 29,
+        "prompt_n": 27,
+        "prompt_ms": 185.219,
+        "predicted_n": 32,
+        "predicted_ms": 650.351,
+        "predicted_per_second": 47.666567745725004
+      },
+      "rows": [],
+      "shared": {
+        "prime": {
+          "case": "document",
+          "input_hash": "906b131ef15af89ae4c7a8d6914037e6d2f24664050f34f07f8e45e39594b914",
+          "output_hash": "d564570801cfdc7164143d7b476381bee8de54ac7c87f945139fed208b103618",
+          "wall_ms": 4229.1651256382465,
+          "cache_n": 0,
+          "unique_tokens": 29,
+          "unique_4grams": 59,
+          "prompt_n": 2048,
+          "prompt_ms": 2863.215,
+          "predicted_n": 64,
+          "predicted_ms": 1361.396,
+          "predicted_per_second": 46.276028429641336
+        },
+        "pairs": [
+          {
+            "reused": {
+              "case": "cost",
+              "input_hash": "02cba05d9ff88302e62b4c666d8fe69cd595d675b4b04daeede40bc08356c07f",
+              "output_hash": "d89167855377d2641c661255f724163d27f453613642f0bbf1a1df5a5e821b87",
+              "wall_ms": 1452.7807077392936,
+              "cache_n": 2044,
+              "unique_tokens": 23,
+              "unique_4grams": 44,
+              "prompt_n": 11,
+              "prompt_ms": 87.856,
+              "predicted_n": 64,
+              "predicted_ms": 1364.14,
+              "predicted_per_second": 46.18294309968184
+            },
+            "fresh": {
+              "case": "cost",
+              "input_hash": "02cba05d9ff88302e62b4c666d8fe69cd595d675b4b04daeede40bc08356c07f",
+              "output_hash": "d89167855377d2641c661255f724163d27f453613642f0bbf1a1df5a5e821b87",
+              "wall_ms": 4262.6469591632485,
+              "cache_n": 0,
+              "unique_tokens": 23,
+              "unique_4grams": 44,
+              "prompt_n": 2055,
+              "prompt_ms": 2902.055,
+              "predicted_n": 64,
+              "predicted_ms": 1359.711,
+              "predicted_per_second": 46.333375254006185
+            },
+            "exact": true
+          },
+          {
+            "reused": {
+              "case": "volume",
+              "input_hash": "fcbcb30167466eb0d4406be8f0de7f5acb68a94af3f1fdbd402a467de1c4a528",
+              "output_hash": "af17a9bb2cda567d08dd17c600796a5a21bf77128e4c4f05574fa4acd16a027d",
+              "wall_ms": 2216.402624733746,
+              "cache_n": 1543,
+              "unique_tokens": 48,
+              "unique_4grams": 61,
+              "prompt_n": 511,
+              "prompt_ms": 838.244,
+              "predicted_n": 64,
+              "predicted_ms": 1377.153,
+              "predicted_per_second": 45.7465510368129
+            },
+            "fresh": {
+              "case": "volume",
+              "input_hash": "fcbcb30167466eb0d4406be8f0de7f5acb68a94af3f1fdbd402a467de1c4a528",
+              "output_hash": "ff7005299753c25df867602dcde9e282c8aec56a9fd8bbde24db834ee79543b1",
+              "wall_ms": 4314.627499319613,
+              "cache_n": 0,
+              "unique_tokens": 44,
+              "unique_4grams": 61,
+              "prompt_n": 2054,
+              "prompt_ms": 2930.216,
+              "predicted_n": 64,
+              "predicted_ms": 1383.18,
+              "predicted_per_second": 45.547217281915586
+            },
+            "exact": false
+          },
+          {
+            "reused": {
+              "case": "checks",
+              "input_hash": "f3c1c4fdd8be88a94b6cf429f30eea1f638c8aa5e420d5ab4ecd2b6b0dc84c41",
+              "output_hash": "7610ca1d9fb8196585345d36dd1af7c9d62fd590b35766dbc3e2715093573ac8",
+              "wall_ms": 2245.715250261128,
+              "cache_n": 1542,
+              "unique_tokens": 10,
+              "unique_4grams": 10,
+              "prompt_n": 515,
+              "prompt_ms": 878.722,
+              "predicted_n": 64,
+              "predicted_ms": 1366.168,
+              "predicted_per_second": 46.11438710319668
+            },
+            "fresh": {
+              "case": "checks",
+              "input_hash": "f3c1c4fdd8be88a94b6cf429f30eea1f638c8aa5e420d5ab4ecd2b6b0dc84c41",
+              "output_hash": "7610ca1d9fb8196585345d36dd1af7c9d62fd590b35766dbc3e2715093573ac8",
+              "wall_ms": 4700.70462487638,
+              "cache_n": 0,
+              "unique_tokens": 10,
+              "unique_4grams": 10,
+              "prompt_n": 2057,
+              "prompt_ms": 3332.117,
+              "predicted_n": 64,
+              "predicted_ms": 1367.666,
+              "predicted_per_second": 46.06387816908514
+            },
+            "exact": true
+          }
+        ]
+      }
+    },
+    "plain": {
+      "profile": "plain",
+      "model": "Qwen4-35B-A3B-UD-IQ1_S-00001-of-00002.gguf",
+      "server_hash": "4f93ed7028b726f0df2db407d81621d939c7afff92625abd48ae1bba8f74bed6",
+      "context": 4608,
+      "cpu_ple": true,
+      "setup_s": 0.6530172498896718,
+      "warm": {
+        "case": "warmup",
+        "input_hash": "7978cc38946f2ba8700572616e823c237d77e388913306a5acca31497ba09b10",
+        "output_hash": "1925b51d18469de7d6a0d015123162558dfb51e932195afa4e77530c8ad63c84",
+        "wall_ms": 839.6832505241036,
+        "cache_n": 0,
+        "unique_tokens": 29,
+        "unique_4grams": 29,
+        "prompt_n": 27,
+        "prompt_ms": 187.613,
+        "predicted_n": 32,
+        "predicted_ms": 651.521,
+        "predicted_per_second": 47.58096822665732
+      },
+      "rows": [],
+      "shared": {
+        "prime": {
+          "case": "document",
+          "input_hash": "906b131ef15af89ae4c7a8d6914037e6d2f24664050f34f07f8e45e39594b914",
+          "output_hash": "d564570801cfdc7164143d7b476381bee8de54ac7c87f945139fed208b103618",
+          "wall_ms": 4246.273291297257,
+          "cache_n": 0,
+          "unique_tokens": 29,
+          "unique_4grams": 59,
+          "prompt_n": 2048,
+          "prompt_ms": 2866.568,
+          "predicted_n": 64,
+          "predicted_ms": 1375.213,
+          "predicted_per_second": 45.81108526460992
+        },
+        "pairs": [
+          {
+            "reused": {
+              "case": "cost",
+              "input_hash": "02cba05d9ff88302e62b4c666d8fe69cd595d675b4b04daeede40bc08356c07f",
+              "output_hash": "d89167855377d2641c661255f724163d27f453613642f0bbf1a1df5a5e821b87",
+              "wall_ms": 1480.814958922565,
+              "cache_n": 2044,
+              "unique_tokens": 23,
+              "unique_4grams": 44,
+              "prompt_n": 11,
+              "prompt_ms": 92.751,
+              "predicted_n": 64,
+              "predicted_ms": 1387.271,
+              "predicted_per_second": 45.41290057962719
+            },
+            "fresh": {
+              "case": "cost",
+              "input_hash": "02cba05d9ff88302e62b4c666d8fe69cd595d675b4b04daeede40bc08356c07f",
+              "output_hash": "650b0e047d5fed276778e9c18d9ebb90aa9ed72b4e20cc6c0327079d7e2cde67",
+              "wall_ms": 4284.936874173582,
+              "cache_n": 0,
+              "unique_tokens": 35,
+              "unique_4grams": 51,
+              "prompt_n": 2055,
+              "prompt_ms": 2897.935,
+              "predicted_n": 64,
+              "predicted_ms": 1386.122,
+              "predicted_per_second": 45.450544757243584
+            },
+            "exact": false
+          },
+          {
+            "reused": {
+              "case": "volume",
+              "input_hash": "fcbcb30167466eb0d4406be8f0de7f5acb68a94af3f1fdbd402a467de1c4a528",
+              "output_hash": "139328d6dd8db7626334758d468f504eefaf8fada021d7d3da268c4d8ef929f3",
+              "wall_ms": 2227.6164162904024,
+              "cache_n": 1539,
+              "unique_tokens": 48,
+              "unique_4grams": 61,
+              "prompt_n": 515,
+              "prompt_ms": 846.084,
+              "predicted_n": 64,
+              "predicted_ms": 1380.662,
+              "predicted_per_second": 45.63028460260368
+            },
+            "fresh": {
+              "case": "volume",
+              "input_hash": "fcbcb30167466eb0d4406be8f0de7f5acb68a94af3f1fdbd402a467de1c4a528",
+              "output_hash": "af17a9bb2cda567d08dd17c600796a5a21bf77128e4c4f05574fa4acd16a027d",
+              "wall_ms": 4272.846958599985,
+              "cache_n": 0,
+              "unique_tokens": 48,
+              "unique_4grams": 61,
+              "prompt_n": 2054,
+              "prompt_ms": 2897.688,
+              "predicted_n": 64,
+              "predicted_ms": 1374.217,
+              "predicted_per_second": 45.84428805639866
+            },
+            "exact": false
+          },
+          {
+            "reused": {
+              "case": "checks",
+              "input_hash": "f3c1c4fdd8be88a94b6cf429f30eea1f638c8aa5e420d5ab4ecd2b6b0dc84c41",
+              "output_hash": "7610ca1d9fb8196585345d36dd1af7c9d62fd590b35766dbc3e2715093573ac8",
+              "wall_ms": 2251.128791831434,
+              "cache_n": 1538,
+              "unique_tokens": 10,
+              "unique_4grams": 10,
+              "prompt_n": 519,
+              "prompt_ms": 883.121,
+              "predicted_n": 64,
+              "predicted_ms": 1367.209,
+              "predicted_per_second": 46.07927537048103
+            },
+            "fresh": {
+              "case": "checks",
+              "input_hash": "f3c1c4fdd8be88a94b6cf429f30eea1f638c8aa5e420d5ab4ecd2b6b0dc84c41",
+              "output_hash": "7610ca1d9fb8196585345d36dd1af7c9d62fd590b35766dbc3e2715093573ac8",
+              "wall_ms": 4355.276792310178,
+              "cache_n": 0,
+              "unique_tokens": 10,
+              "unique_4grams": 10,
+              "prompt_n": 2057,
+              "prompt_ms": 2974.765,
+              "predicted_n": 64,
+              "predicted_ms": 1379.599,
+              "predicted_per_second": 45.665443364339936
+            },
+            "exact": true
+          }
+        ]
+      }
+    }
+  }
+}

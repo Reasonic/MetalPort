@@ -1,0 +1,31 @@
+{
+  "video_sha256": "2eecad93377ef832af810d70b47487b97194b82120afd5804c9dff2073ac5228",
+  "contact_sheet_sha256": "d27cdc203ae5193b855e2c9a74191a221c5b2d6ee1481b4c0f51ad80deb7b32a",
+  "frame_indices": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16
+  ],
+  "reviewed_original_png": [
+    0,
+    16
+  ],
+  "subject": "Single orange goldfish in turquoise water with bubbles",
+  "motion": "The fish faces left and moves slightly left, with visible fin motion and rising bubbles.",
+  "limitations": "Direction is opposite the requested rightward movement. The tail is cropped and fine details are soft. This is a short clip.",
+  "visible_grid_or_black_frames": false
+}

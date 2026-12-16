@@ -1,43 +1,77 @@
-# MetalPort
+# ![MetalPort — Same script. Mac GPU.](docs/assets/metalport.svg)
 
-Run supported CUDA-dependent PyTorch inference scripts on Apple silicon without editing their source. MetalPort redirects common device requests to MPS and replaces selected CUDA operations with PyTorch or Metal implementations. The compatibility layer runs locally and requires no AI service.
+<p align="center">
+  <a href="#quick-start"><strong>Quick start</strong></a> ·
+  <a href="COMPATIBILITY.md">Support</a> · <a href="CHECKLIST.md">Checklist</a> ·
+  <a href="PERFORMANCE.md">Benchmarks</a> ·
+  <a href="RUNNERS.md">Runners</a>
+</p>
 
-[Getting started](COMPATIBILITY.md) · [Performance report](PERFORMANCE.md) · [Compare alternatives](PERFORMANCE.md#comparison-with-other-projects) · [Model results](REAL_MODELS.md) · [Specialized runners](RUNNERS.md) · [Contributing](CONTRIBUTING.md)
+**Run CUDA-dependent PyTorch inference on Apple silicon without editing the script.** MetalPort routes supported CUDA calls to the Mac GPU and replaces selected CUDA and Triton kernels with PyTorch or Metal. It runs locally without an AI service.
 
-## MetalPort v0.15 on Apple M5
+```python
+import torch
+import metalport
 
-MetalPort ran **21 unchanged entry points** in both placement modes on the M5. Twenty ran without a precision opt-in. Segment Anything required exactly representable prompt coordinates. The pinned mpsify and TorchDevice versions completed 4/21 and 0/21 in this strict suite. Each encountered four missing CuPy imports. These results cover specific scripts and inputs. Arbitrary CUDA extensions and Triton programs still need an adapter.
+with metalport.enable():
+    x = torch.ones(4).cuda()
+    print(x.device)  # mps:0
+```
 
-- **[Custom CUDA and Triton kernels](PERFORMANCE.md#custom-cuda-and-triton-kernels)** — BigVGAN synthesized two seconds of audio in 83.4 ms with the fused Metal activation, 3.19× faster than the portable MPS forward. Both Mamba sizes matched all 48 greedy token IDs from the CPU controls across three prompts.
-- **[Motion and restoration](PERFORMANCE.md#unimatch-and-swin2sr)** — MetalPort source placement stayed within 0.4% of native MPS latency on both UniMatch demos and Swin2SR. The optional [factory placement helper](SPEED.md#local-experiment-with-temporary-tensors) reduced SwinIR latency by 5.4% on a held-out input.
-- **[Detection and segmentation](PERFORMANCE.md#three-more-vision-projects)** — YOLOX and SwinIR ran unchanged. SAM reproduced all three CPU masks pixel for pixel with `--exact-fp32-inputs`.
-- **[Audio, imaging and video](PERFORMANCE.md#four-additional-projects-on-the-m5)** — MelGAN, Zero-DCE and Robust Video Matting ran on v0.14. A checkpoint-loading fix in v0.15 added RetinaFace.
+**Already have a script?** Use `metalport run inference.py` with your usual arguments. No wrapper code needed.
 
-## Earlier comparisons
+## How fast is it?
 
-The [nine-project comparison](PERFORMANCE.md#local-nine-project-comparison) covers the same six demos plus RAFT-Stereo, Restormer and CRAFT. The v0.13 wheel completed eight. Single-device DataParallel support brought that to nine in both placement modes. CRAFT required isolated legacy torchvision components for every runtime. The two modes reproduced every output hash from the original six on MPS. Other runtimes matched some resident network speeds even when their unchanged scripts failed. These are local findings for specific pinned scripts.
+| Workload | MetalPort on M5 | Comparison |
+| --- | ---: | --- |
+| [BasicVSR++ · 4× to 720p](PERFORMANCE.md#basicvsr-on-m5-and-nvidia) | **97.20 ms/frame** | [RTX 4090 · 98 ms](https://arxiv.org/pdf/2512.23709v3#page=11) · [RTX 2080 Ti · 110 ms](https://openaccess.thecvf.com/content/WACV2023/papers/Fuoli_Fast_Online_Video_Super-Resolution_With_Deformable_Attention_Pyramid_WACV_2023_paper.pdf#page=7) · [V100 · 77 ms](https://openaccess.thecvf.com/content/CVPR2022/papers/Chan_Investigating_Tradeoffs_in_Real-World_Video_Super-Resolution_CVPR_2022_paper.pdf#page=7) |
+| [SDXL Turbo · 512×512, one step](PERFORMANCE.md#sdxl-turbo) | **1.046 s** | Native MPS 1.045 s · mpsify 1.046 s · identical outputs on the tested input. Source placement. |
+| [FastVideo FlashInfer · dense FastWan](PERFORMANCE.md#fastvideo-flashinfer-on-fastwan) | **5.853 s** | Native MPS 5.855 s · identical latents and nine 320 × 192 frames. Local backend test via a hook. |
+| [HunyuanVideo 1.5 · 17 frames at 384 × 224](PERFORMANCE.md#hunyuanvideo-text-to-video) | **106.24 s** denoising | Native MPS 249.64 s · identical latents on a local Q4_K_M streaming run. Prompt encoding and decode add 68.23 s. |
+| [HED · edge detection](PERFORMANCE.md#matched-hed-inference-on-mps) | **20.51 ms** | mpsify 20.48 ms · native MPS 20.52 ms · TorchDevice 20.53 ms |
+| [FastWan · 81 frames at 480p](PERFORMANCE.md#matched-fastwan-and-fastmetal-qad-video) | **88.46 s** | FastMetal-QAD 120.30 s · **26.5% less time** with FastWan |
 
-In [local optimization tests](PERFORMANCE.md#local-optimization-experiments), a revised Metal kernel reduced median denoising by 6.6% on short clips. All nine comparisons matched the reference latents and RGB frames exactly. One 81-frame run also reproduced the exact MP4. The kernel passed the 720p check and is enabled on the validated M5 configuration. Approximate attention and frame reduction changed visible details.
+**The NVIDIA figures come from separate studies.** The M5 and RTX 4090 results both cover REDS4 at 720p, but precision and timing boundaries can differ. The small gap cannot establish GPU parity. HED and video were timed on the same M5. HED produced identical output across runtimes. The video checkpoints produced visibly different clips.
 
-## Support and performance on Apple M5
+## How much work per watt-hour?
 
-**Six pretrained demos ran unchanged on the M5 GPU.** Both v0.13 placement modes passed PWC-Net, LiteFlowNet, UnFlow, SepConv, HED and nanoGPT with implicit CPU fallback disabled. MetalPort replaces four reviewed CuPy extensions. The [validation report](REAL_MODELS.md) covers the tested inputs, GPU placement and differences from CPU output.
+**27% more interpolated frames per Wh** with Metal tuning on the M5. Power rose from 32.9 to 34.1 W, but the shorter runtime cut energy per frame by 21% after calibration.
 
-| Workload | Measured result | Execution path |
-| --- | --- | --- |
-| HED edge detection, 480×320 | **20.51 ms** per FP32 forward with source placement vs 20.52 ms native MPS. Identical output | Automatic runner, resident model |
-| SepConv, 51×51 filter | **60.60 ms** vs 738.26 ms for tiled PyTorch MPS on one input signature | Opt-in Metal operator after calibration |
-| FastWan 1.3B, 81 frames at 832×480 | **88.46 s** median vs 120.30 s for FastMetal-QAD. Different checkpoints produced visibly different clips | Specialized runners, full attention and TAEHV, three runs each |
-| nanoGPT, one-token forward | **0.2%** median overhead vs native CPU with source placement, down from 15.8% with default dynamic placement | Automatic runner, v0.13 |
-| Mamba-130M, 128-token prefill | **5.17×** faster than eager MPS, from 86.25 to 16.68 ms | Specialized runner with fused Metal recurrence and final-token projection |
-| BasicVSR++, 4× upscaling to 720p | **10.29 frames/s** vs 7.47 for the previous prototype, both at 32.385 dB RGB PSNR | Specialized runner, four 100-frame REDS4 clips |
-| FastWan 1.3B, 10 seconds of 720p video at 16 fps | **19 min 11 s** vs 19 min 26 s with fusion disabled. [Identical MP4](PERFORMANCE.md#v014-fused-normalization-and-rotary-encoding), one run each | Specialized MLX runner with full attention and the lightweight TAEHV decoder |
+| Workload | Outputs per Wh ↑ | Energy per output ↓ | Average power |
+| --- | ---: | ---: | ---: |
+| BasicVSR++ · 720p frames | **1,022** | 3.52 J | 37.3 W |
+| HED · 480×320 images | **4,974** | 0.724 J | 35.2 W |
+| Softmax Splatting · 584×388 frames | **484** | 7.44 J | 32.9 W |
+| Same input · tuned | **613** | 5.87 J | 34.1 W |
 
-Version 0.14 enables fused RMS normalization and rotary encoding by default for the [tested FastWan configuration](RUNNERS.md#fastwan-video-generation). The specialized runners use model-specific optimizations. Their timings are separate from the automatic runner's overhead. See the [full performance report](PERFORMANCE.md) for baselines, accuracy checks, raw measurements and reproduction steps.
+**HED was a close match.** MetalPort processed 4,974 images/Wh, TorchDevice 4,973 and mpsify 4,971. All three produced identical output and their trial ranges overlapped.
 
-## Try it
+These [separate power measurements](PERFORMANCE.md#energy-efficiency-on-apple-m5) cover the whole Mac during inference, including background activity. They exclude loading, warmup and charger losses. The NVIDIA studies above lack comparable energy readings.
 
-Use Python 3.11 or newer. For GPU execution, use native arm64 Python on a Mac with MPS support. The CPU example also works without Apple hardware.
+## What ran on one Apple M5
+
+**MetalPort v0.16** passed [428 tests](evidence/round107/results.json) from both source and the extracted wheel. The [compatibility checklist](CHECKLIST.md) tracks 22 verified milestones, seven partial and four blocked. It distinguishes unchanged applications from model tests that use hooks, native backends and individual operator checks.
+
+| Result | What we measured |
+| :--- | :--- |
+| **25/25** | [Selected CUDA-dependent scripts](PERFORMANCE.md#cuda-extensions-and-block-fp8) ran unchanged in both placement modes with implicit CPU fallback disabled. |
+| **17 identical frames** | [LTX-Video 2B](PERFORMANCE.md#ltx-video-text-generation) matched native MPS, mpsify and TorchDevice at 320 × 192. All five paths took about 2.68 s with the same precomputed prompt. |
+| **3 functions, 4 source files** | [One CUDA extension](PERFORMANCE.md#multi-file-cuda-extension-timing) linked and ran as Metal. The largest synthetic input took 0.338 ms versus 0.553 ms for PyTorch MPS in source mode. Smaller inputs had mixed results. |
+| **142.78 ms** | [StyleGAN2 at 1024×1024](PERFORMANCE.md#cuda-extensions-and-block-fp8) with two CUDA extensions replaced on the M5. Median resident forward with fixed noise. |
+| **7 Triton examples** | MetalPort [translates masked vector expressions](COMPATIBILITY.md#masked-triton-kernels) and recognizes two reviewed tile programs. [Two additional multi-output kernels](PERFORMANCE.md#attention-and-multi-output-kernels) passed 60 M5 cases. The translated SwiGLU preserved Qwen’s top prediction at all 60 tested positions. |
+| **23.6% less time** | [Frame interpolation](PERFORMANCE.md#tuning-frame-interpolation) fell from 222.60 to **169.98 ms** per frame after opt-in Metal calibration. The first frame took longer. |
+| **3.19×** | [BigVGAN](PERFORMANCE.md#resident-speed-with-the-kernel-adapters) synthesized two seconds of audio in **83.39 ms**. A fused Metal activation made the generator 3.19× faster than the same model using standard MPS operations. |
+| **19.5–22.3×** | [Faster R-CNN with Metal ROI alignment](PERFORMANCE.md#faster-r-cnn-detection) versus torchvision 0.24.1 MPS on two views of one photo. Identical boxes, scores and labels. |
+| **6/6 masks** | [SAM 2.1 Tiny](PERFORMANCE.md#sam-21-image-segmentation) matched the CPU masks pixel for pixel after a short-query layout fix. On matched eager attention, all five runtimes finished within 0.7% of one another. |
+| **85 ms** | [Mamba-2 130M](PERFORMANCE.md#mamba-2-generation) processed five prompt tokens and generated eight greedy tokens on M5. Both competitors stopped at the Triton import. |
+| **48/48** | [Mamba 130M and 370M](PERFORMANCE.md#output-agreement) matched every greedy token from the FP32 CPU reference across three short prompts. |
+| **≤0.4% gap** | With source placement, [UniMatch and Swin2SR](PERFORMANCE.md#matched-fp32-inference) stayed close to native MPS latency on optical flow, stereo depth and upscaling. |
+
+Measured on a 10-core M5 GPU with 32 GB of unified memory and PyTorch 2.9.1. HED, speech and interpolation timings use resident models. BasicVSR++ and FastWan use specialized runners. The [full report](PERFORMANCE.md) includes startup costs, output differences, competitor results and raw trials.
+
+## Quick start
+
+Use Python 3.11+ on an Apple silicon Mac with MPS support. The included demo needs no model download.
 
 ```sh
 git clone https://github.com/Reasonic/MetalPort.git
@@ -45,52 +79,103 @@ cd MetalPort
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install .
+
 metalport prepare examples/compat --strict
-metalport run --device cpu examples/compat/inference.py --tokens 19
+metalport run examples/compat/inference.py --tokens 19
 ```
 
-The example checks its output against an independent attention calculation. To target the Mac GPU, run it without `--device cpu`.
+```text
+mps:0 output [1, 19, 64] agrees with explicit attention
+```
+
+For the [supported CUDA source subset](COMPATIBILITY.md#restricted-cuda-source-compilation), install the optional parser with `python -m pip install '.[cuda-source]'`.
+
+The [demo](examples/compat/inference.py) calls `.cuda()`, moves a tensor to `cuda:0` and [imports FlashAttention](examples/compat/network.py). MetalPort sends the tensors to MPS and routes the attention call through PyTorch's scaled dot-product attention. The demo checks the result against an independent CPU calculation.
+
+<details>
+<summary><strong>See exactly which calls MetalPort handled</strong></summary>
+
+Add `--report` with a fresh filename to record the device, source locations and call counts.
 
 ```sh
 metalport run --report routes.json examples/compat/inference.py --tokens 19
 ```
 
-[Version 0.13](SPEED.md) adds opt-in source placement for lower CPU overhead and experimental Metal kernel selection. The default placement policy remains dynamic.
+The M5 run recorded these counts in `routes.json`.
 
-## Try your own project
+```json
+{
+  "tensor.cuda": 1,
+  "to": 1,
+  "flash_attn_func/sdpa": 1,
+  "synchronize": 1
+}
+```
 
-Install the model's dependencies and weights, then run these commands from its project directory. Replace the script name and arguments with your normal inference command.
+To try the same demo without Apple hardware, run `metalport run --device cpu examples/compat/inference.py --tokens 19`.
+
+</details>
+
+## Bring your own model
+
+Install the project's dependencies and weights, then inspect it from the project root.
 
 ```sh
 metalport prepare .
+```
+
+`prepare` reads the source and dependency manifests without importing the project. Review its findings before you run anything. **Only run code you trust.** The script retains your file and network permissions.
+
+```sh
 metalport run --root . scripts/infer.py --seed 108
 ```
 
-`prepare` inspects source and dependency manifests without running the project. Review warnings before continuing. `run` executes Python with your permissions. **Run only code you trust.** MetalPort applies its changes in memory. The target script retains access to files and the network.
+Replace the path and arguments with your usual inference command. MetalPort applies changes in memory. Start with the default dynamic placement to catch calls inside dependencies. Try [`--placement source`](SPEED.md) to reduce overhead when the relevant calls are in your project files.
 
-For device placement directly in Python, use a context manager.
+### Where it works
 
-```python
-import torch
-import metalport
-
-with metalport.enable() as run:
-    model = torch.nn.Linear(4, 2).eval().cuda()
-    x = torch.ones(1, 4, device="cuda")
-    print(model(x), run.counts)
-```
-
-## What works
-
-| Area | Supported scope |
+| Your project uses | MetalPort handles |
 | --- | --- |
-| Placement | Common tensor and module CUDA calls, factories, checkpoint locations, autocast and seeding |
-| Inference operators | Selected FlashAttention, Mamba selective scan and MMCV deformable convolution signatures |
-| Local CuPy modules | Four reviewed implementations of optical flow correlation and adaptive separable convolution |
-| Specialized examples | [FastWan video, speech, vision, language, upscaling and 3D](RUNNERS.md) |
+| CUDA devices and checkpoints | Common `.cuda()`, `.to()`, factory and load calls, single-device `DataParallel`, autocast and seeding |
+| FlashAttention, Mamba or MMCV | Selected attention, selective scan, state update, normalization, [Mamba-2](COMPATIBILITY.md#local-precision-and-state-updates) and [MMCV detection](COMPATIBILITY.md#local-mmcv-detection-operators) signatures |
+| Masked Triton vectors and xFormers attention | [Local source translation](COMPATIBILITY.md#masked-triton-kernels) and [attention routing](COMPATIBILITY.md#dense-xformers-attention) for supported imports |
+| Quantized checkpoints | [NF4, FP4 and row INT8](COMPATIBILITY.md#quantized-checkpoint-subset) plus [GPTQ v1, AWQ GEMM and Marlin](COMPATIBILITY.md#packed-weight-conversion) with explicit loading. Both placements matched the [quantized nanoGPT controls](PERFORMANCE.md#quantized-nanogpt). GPTQ and AWQ passed full Qwen generation. Marlin covered projections only. |
+| Block FP8 and compiled extensions | [E4M3FN and E5M2 storage and reviewed CUDA loaders](COMPATIBILITY.md#block-fp8-and-extension-loaders) for inference. The [DeepSeek-V3 tests](PERFORMANCE.md#deepseek-v3-component-results) cover linear operations, a real router and a small synthetic transformer. Full weights remain untested. |
+| Custom CUDA, CuPy or Triton kernels | [Reviewed adapters](COMPATIBILITY.md#new-in-v015) for filtered Snake activation and Mamba operations, [stereo sampling](PERFORMANCE.md#stereo-correlation-sampling) and [CuPy adapters](COMPATIBILITY.md#local-vision-adapters) for correlation, forward warping and frame interpolation. MetalPort also handles [checked CUDA source](COMPATIBILITY.md#restricted-cuda-source-compilation), [generated PyTorch bindings](COMPATIBILITY.md#generated-tensor-bindings) and [Triton branch selection](COMPATIBILITY.md#triton-constexpr-choices) |
+| NumPy float64 prompt coordinates | Opt-in `--exact-fp32-inputs` for exactly representable values. [SAM reproduced all three reference masks](PERFORMANCE.md#three-more-vision-projects) pixel for pixel. |
 
-The automatic runner targets **single-device inference**. Training, distributed execution, arbitrary CUDA binaries, unfamiliar CuPy kernels and Triton programs can require new adapters. See the [compatibility guide](COMPATIBILITY.md) for supported signatures, import boundaries and failure modes.
+MetalPort targets **single-device inference**. It cannot execute arbitrary CUDA binaries or compile arbitrary Triton programs. A separate [experimental training path](COMPATIBILITY.md#experimental-training) covers a small AdamW workload. Distributed execution and CUDA graph replay remain unsupported. Check the [compatibility guide](COMPATIBILITY.md) for exact signatures and restrictions.
 
-## License
+<details>
+<summary><strong>Explore all 25 tested scripts and compare runtimes</strong></summary>
 
-MetalPort's original code is available under the [MIT License](LICENSE). See [third-party notices](THIRD_PARTY.md) for individual model implementations. Model weights, datasets and generated media are excluded from this repository.
+| Test group | Unchanged entry points |
+| --- | --- |
+| [First six](REAL_MODELS.md) | PWC-Net, LiteFlowNet, UnFlow, SepConv, HED, nanoGPT |
+| [Stereo, restoration and text detection](PERFORMANCE.md#local-nine-project-comparison) | RAFT-Stereo, Restormer, CRAFT |
+| [Speech, images and video](PERFORMANCE.md#four-additional-projects-on-the-m5) | MelGAN, Zero-DCE, RetinaFace, Robust Video Matting |
+| [Detection, segmentation and upscaling](PERFORMANCE.md#three-more-vision-projects) | YOLOX, Segment Anything, SwinIR |
+| [Flow, depth and super-resolution](PERFORMANCE.md#unimatch-and-swin2sr) | UniMatch GMFlow, UniMatch GMStereo, Swin2SR |
+| [CUDA and Triton kernels](PERFORMANCE.md#custom-cuda-and-triton-kernels) | BigVGAN, Mamba generation with two checkpoint sizes |
+| [New in v0.16](PERFORMANCE.md#vision-and-frame-interpolation) | NVIDIA MambaVision validation, Softmax Splatting interpolation |
+| [First-run transfer](PERFORMANCE.md#spynet-and-attention-transfer) | SPyNet optical flow |
+| [Runtime CUDA extensions](PERFORMANCE.md#cuda-extensions-and-block-fp8) | StyleGAN2 FFHQ generator |
+
+The [v0.15 suite](PERFORMANCE.md#unchanged-script-results) covered 21 scripts. The [vision tests](PERFORMANCE.md#vision-and-frame-interpolation), [SPyNet](PERFORMANCE.md#spynet-and-attention-transfer) and [StyleGAN2](PERFORMANCE.md#cuda-extensions-and-block-fp8) add four more. MetalPort completed **25/25**, mpsify **4/25** and TorchDevice **0/25** on these specific inputs. We selected the projects and fixed failures during development. These counts do not predict success on an unseen repository. SAM alone needed the precision opt-in. Missing CuPy and Mamba imports account for several competitor failures. With the missing operators supplied, the [resident timings](PERFORMANCE.md#shared-operator-timings) were close.
+
+</details>
+
+## Video, upscaling and 3D
+
+The [specialized runners](RUNNERS.md) use model-specific code and optimizations. Their measurements are separate from the automatic runner above.
+
+| Workload | M5 result |
+| --- | --- |
+| [FastWan 1.3B · 10 seconds of 720p video](PERFORMANCE.md#v014-fused-normalization-and-rotary-encoding) | **19 min 11 s** with full attention and TAEHV. The MP4 matched the 19 min 26 s unfused run byte for byte. One run each. |
+| [BasicVSR++ · 4× upscaling to 720p](PERFORMANCE.md#upscaling-and-3d) | **10.29 frames/s** across four 100-frame clips, up from 7.47 with the same 32.385 dB RGB PSNR. |
+
+## Contribute
+
+Found a script that still needs CUDA? [Open an issue](https://github.com/Reasonic/MetalPort/issues) with the upstream revision, your Mac and PyTorch versions, and the smallest example that reproduces the failure. Remove private paths and credentials first. See the [contributing guide](CONTRIBUTING.md) for tests and adapter guidelines.
+
+MetalPort's original code is [MIT licensed](LICENSE). [Third-party notices](THIRD_PARTY.md) cover individual model implementations. Weights, datasets and generated media are excluded from the repository.

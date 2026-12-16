@@ -1,0 +1,56 @@
+{
+  "header00002": {
+    "shard": "model-00002-of-000163.safetensors",
+    "offset": 0,
+    "length": 1048576,
+    "sha256": "5ffc7ab61a3ef240e8f52edf266eb91429db01651c2764eebcdf328cbb6bfe37"
+  },
+  "expert48": {
+    "shard": "model-00002-of-000163.safetensors",
+    "offset": 719577438,
+    "length": 44050944,
+    "sha256": "b9ce8661b3ab643c6cd8429793fca7de919cda4b869435355d84d5a7daec0beb"
+  },
+  "header00003": {
+    "shard": "model-00003-of-000163.safetensors",
+    "offset": 0,
+    "length": 1048576,
+    "sha256": "9bf2d908afb5f50a27b007f82662d6ee136918685c664b5b9b454e4ae1f51eea"
+  },
+  "expert196": {
+    "shard": "model-00003-of-000163.safetensors",
+    "offset": 2936808695,
+    "length": 44050944,
+    "sha256": "84e2a64dd6fad216b2bd47e20d01d91f4ee7c8d8e8a94634318c934933b3eb01"
+  },
+  "expert198": {
+    "shard": "model-00003-of-000163.safetensors",
+    "offset": 3024910583,
+    "length": 44050944,
+    "sha256": "72cec4e2b11f27d461d8eb5a8b1a53dd731487f749edbb9b1c0464570c79abfd"
+  },
+  "expert75": {
+    "shard": "model-00002-of-000163.safetensors",
+    "offset": 1908952926,
+    "length": 44050944,
+    "sha256": "6234a18434c562ac59aa09565afbcf898bae59950dc0060c1d5b836cc08ad34c"
+  },
+  "expert80": {
+    "shard": "model-00002-of-000163.safetensors",
+    "offset": 2129207646,
+    "length": 44050944,
+    "sha256": "3a6d6b65e1afc1870e172e552b3b8c65b7c5389d71acfc34e415e218a024412e"
+  },
+  "expert197": {
+    "shard": "model-00003-of-000163.safetensors",
+    "offset": 2980859639,
+    "length": 44050944,
+    "sha256": "bca58c3cadf2ca6061118b66a0de25dfdcb92c6a2bce74e2f7754800d36b6109"
+  },
+  "expert46": {
+    "shard": "model-00002-of-000163.safetensors",
+    "offset": 631475550,
+    "length": 44050944,
+    "sha256": "4029d2c1c99371c3f0d67ef16db77ad1c80050d977fae68ac40c378e1b50c1b3"
+  }
+}

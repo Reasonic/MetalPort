@@ -1,6 +1,7 @@
 """Static planning and in-memory execution of trusted Python inference scripts."""
 import ast
 from contextlib import contextmanager
+from contextvars import ContextVar
 from importlib.machinery import PathFinder, SourceFileLoader
 import os
 from pathlib import Path
@@ -10,14 +11,25 @@ import tokenize
 import tomllib
 from types import ModuleType
 
-from .audit import IGNORE, ROUTES, reason
-from .extensions import extension, filtered_activation_loader, fingerprint
+from . import cupy_plan, vector_plan
+from .audit import IGNORE, ROUTES, optional_xformers, reason
+from .extensions import extension, filtered_activation_loader, fingerprint, packaged
 
+_aten_exports = ContextVar("metalport_aten_exports", default=None)
 _HELPER = "_metalport_placement"
-_RUNTIME = {"torch.load", "torch.cuda.empty_cache", "torch.cuda.synchronize",
+_RUNTIME = {"diffusers.quantizers.gguf.utils.dequantize_gguf_tensor",
+            "torch._scaled_mm", "torch.cuda.Event", "torch.cuda.current_stream", "torch.cuda.default_stream",
+            "torch.cuda.stream", "torch.cuda.Stream",
+            "torch.cuda.memory_allocated", "torch.cuda.memory.memory_allocated",
+            "torch.cuda.memory_reserved", "torch.cuda.max_memory_allocated", "torch.cuda.max_memory_reserved",
+            "torch.cuda.memory_stats", "torch.cuda.memory.memory_stats",
+            "torch.cuda.reset_peak_memory_stats", "torch.cuda.memory.reset_peak_memory_stats",
+            "torch.cuda.memory.memory_reserved", "torch.cuda.memory.max_memory_allocated",
+            "torch.cuda.memory.max_memory_reserved",
+            "torch.load", "torch.cuda.empty_cache", "torch.cuda.synchronize",
             "torch.cuda.ipc_collect", "torch.cuda.current_device",
             "torch.nn.DataParallel", "torch.nn.parallel.DataParallel",
-            "torch.nn.functional.grid_sample",
+            "torch.constant_pad_nd", "torch.nn.functional.pad", "torch.nn.functional.grid_sample", "torch.nn.functional.scaled_dot_product_attention",
             "torch.cuda.manual_seed", "torch.cuda.manual_seed_all",
             "torch.autocast", "torch.amp.autocast", "torch.cuda.amp.autocast",
             "torch.hub.load_state_dict_from_url", "torch.utils.model_zoo.load_url"}
@@ -30,6 +42,7 @@ class Plan(ast.NodeTransformer):
     def __init__(self, tree, placement="dynamic"):
         self.placement = placement
         self.events = []
+        self.optional = optional_xformers(tree) if os.getenv("METALPORT_OPTIONAL_XFORMERS") != "1" else set()
         self.aliases = {}
         self.helper = _HELPER
         names = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
@@ -45,6 +58,12 @@ class Plan(ast.NodeTransformer):
             elif isinstance(node, ast.ImportFrom) and not node.level and node.module:
                 for a in node.names:
                     self.aliases[a.asname or a.name] = node.module + "." + a.name
+
+        self.registrations={n.value for n in ast.walk(tree) if isinstance(n,ast.Expr)
+                            and isinstance(n.value,ast.Call)
+                            and self.qualified(n.value.func)=="torch.utils.cpp_extension.load"
+                            and any(k.arg=="is_python_module" and isinstance(k.value,ast.Constant)
+                                    and k.value.value is False for k in n.value.keywords)}
 
     def note(self, node, kind, action):
         self.events.append(dict(line=node.lineno, kind=kind, action=action))
@@ -65,7 +84,7 @@ class Plan(ast.NodeTransformer):
         if node.level or not node.module:
             return node
         source = node.module
-        if source in ROUTES:
+        if source in ROUTES and node not in self.optional:
             target, supported = ROUTES[source]
             if all(a.name in supported for a in node.names):
                 self.note(node, "adapter", f"{source} -> {target}")
@@ -81,7 +100,7 @@ class Plan(ast.NodeTransformer):
 
     def visit_Import(self, node):
         for a in node.names:
-            if a.name in ROUTES and (a.asname or "." not in a.name):
+            if a.name in ROUTES and node not in self.optional and (a.asname or "." not in a.name):
                 target, _ = ROUTES[a.name]
                 self.note(node, "adapter", f"{a.name} -> {target} (supported symbols only)")
                 a.asname = a.asname or a.name
@@ -130,10 +149,75 @@ class Plan(ast.NodeTransformer):
             return self.helper_call(node, "select_device", [node.test.func, node.body, node.orelse])
         return self.generic_visit(node)
 
+    def visit_Subscript(self, node):
+        # Only substitute the projected input result, never manufacture a
+        # tuple with a missing grid gradient. Check the callable at runtime.
+        call = node.value
+        if (isinstance(node.ctx, ast.Load) and isinstance(node.slice, ast.Constant)
+                and type(node.slice.value) is int and node.slice.value == 0
+                and isinstance(call, ast.Call) and not call.keywords and len(call.args) == 7
+                and not any(isinstance(a, ast.Starred) for a in call.args)
+                and self.qualified(call.func) == "torch.ops.aten.grid_sampler_2d_backward"):
+            self.generic_visit(call)
+            self.note(call, "runtime", "Check bilinear grid input projection")
+            return self.helper_call(node, "grid_input", [call.func, *call.args])
+        return self.generic_visit(node)
+
     def visit_Call(self, node):
         name = self.qualified(node.func)
+        # Only a direct copy into an existing module may skip transient device placement.
+        # Preserve the bound method, evaluation order and the original loader identity.
+        if (isinstance(node.func,ast.Attribute) and node.func.attr=="load_state_dict"
+                and len(node.args)==1 and not node.keywords):
+            call=node.args[0]
+            key=ast.Constant(None)
+            if (isinstance(call,ast.Subscript) and isinstance(call.slice,ast.Constant)
+                    and type(call.slice.value) is str):
+                key=call.slice
+                call=call.value
+            if (isinstance(call,ast.Call) and self.qualified(call.func)=="torch.load"
+                    and len(call.args)==1 and not isinstance(call.args[0],ast.Starred)
+                    and not call.keywords):
+                self.note(call,"runtime","torch.load")
+                return self.helper_call(node,"load_into",[self.visit(node.func),self.visit(call.func),
+                                                         self.visit(call.args[0]),key])
         self.generic_visit(node)
-        if name in _RUNTIME:
+        exports=_aten_exports.get()
+        if node in self.registrations:
+            self.note(node,"review","Validate the ATen declaration and CUDA unit at load time")
+            node.func=self.helper_call(node.func,"registration_loader",[node.func])
+            return node
+        local_op=(self.registrations and re.fullmatch(r"torch\.ops\.[a-zA-Z]\w*\.[a-zA-Z]\w*",name)
+                  and name.split('.')[2] not in ('aten','prim','prims','quantized','torchvision','mps','cuda'))
+        if (local_op or (exports and name in exports)) and isinstance(node.func,ast.Attribute):
+            namespace,method=name.split('.')[-2:]
+            node.func=self.helper_call(node.func,"aten_operator",
+                                       [node.func.value,ast.Constant(namespace),ast.Constant(method)])
+            self.note(node,"runtime","Checked local implementation for "+name)
+            return node
+        if (name in ("torch.ops._C.paged_attention_v1", "torch.ops._C.paged_attention_v2",
+                     "torch.ops._C_cache_ops.reshape_and_cache",
+                     "torch.ops._C_cache_ops.reshape_and_cache_flash") and isinstance(node.func,ast.Attribute)):
+            self.note(node, "runtime", "Check paged KV operator " + name)
+            namespace,method=name.split('.')[-2:]
+            node.func=self.helper_call(node.func,"paged_operator",
+                                       [node.func.value,ast.Constant(namespace),ast.Constant(method)])
+            return node
+        if (name == "torch.ops.aten.grid_sampler_2d_backward" and not node.keywords
+                and len(node.args) == 7 and not any(isinstance(a, ast.Starred) for a in node.args)):
+            self.note(node, "runtime", "Check input and coordinate grid gradients")
+            return self.helper_call(node, "grid_backward", [node.func, *node.args])
+        if name in {"torchvision.utils.save_image", "torchvision.utils.make_grid"} and any(
+                k.arg == "range" for k in node.keywords):
+            self.note(node, "runtime", "Check legacy torchvision image range keyword")
+            node.func = self.helper_call(node.func, "image_range", [node.func])
+        elif name in ("torch.utils.cpp_extension.load", "torch.utils.cpp_extension.load_inline"):
+            self.note(node, "review", "Only reviewed CUDA source pairs can load without compilation")
+            node.func = self.helper_call(node.func, "load_extension", [node.func])
+        elif name == "torch.topk" and os.getenv("METALPORT_STABLE_TOPK") == "1":
+            self.note(node, "runtime", "Use index order for top-k ties")
+            node.func = self.helper_call(node.func, "stable_topk", [node.func])
+        elif name in _RUNTIME:
             self.note(node, "runtime", name)
             node.func = self.helper_call(node.func, "route", [node.func])
         elif name.startswith("torch.cuda.") and name != "torch.cuda.is_available":
@@ -160,15 +244,20 @@ class Plan(ast.NodeTransformer):
             self.note(node, "review", f"Unsupported device index {device.value}")
         # UntypedStorage.cuda does not dispatch through TorchFunctionMode.
         # Check the bound method in both modes, including map_location callbacks.
+        if isinstance(node.func,ast.Attribute) and node.func.attr=="record_stream":
+            self.note(node,"runtime","Check default queue tensor lifetime")
+            wrapped=self.helper_call(node,"record_stream",[node.func,*node.args])
+            wrapped.keywords=node.keywords
+            return wrapped
         if isinstance(node.func, ast.Attribute) and node.func.attr == "cuda":
             wrapped = self.helper_call(node, "place", [node.func, *node.args])
             wrapped.keywords = node.keywords
             return wrapped
         if self.placement == "source" and name not in _RUNTIME:
             direct = name == "torch.device" or (
-                isinstance(node.func, ast.Attribute) and (node.func.attr == "to" or
+                isinstance(node.func, ast.Attribute) and (node.func.attr in ("to","pin_memory","is_pinned") or
                     (node.func.attr == "type" and bool(node.args or node.keywords))))
-            if direct or any(k.arg in ("device", None) for k in node.keywords):
+            if direct or any(k.arg in ("device", "pin_memory", None) for k in node.keywords):
                 method = "place" if direct else "place_keyword"
                 wrapped = self.helper_call(node, method, [node.func, *node.args])
                 wrapped.keywords = node.keywords
@@ -184,9 +273,16 @@ class Plan(ast.NodeTransformer):
         return node
 
 
-def transform(path, project=None, *, placement="dynamic"):
+def transform(path, project=None, *, placement="dynamic", package_root=None):
     with tokenize.open(path) as stream:
         source = stream.read()
+    # This complete operator module exposes three public functions. Its JIT
+    # internals and vendor autotuner are not portable host APIs.
+    if ("fp8_gemm_kernel" in source and
+            fingerprint(source) == "9ad3f507578a620c7f4f2a2fd66de84b61c7ca989659c81d9c65e72c5355bad4"):
+        code = compile("from metalport.fp8 import act_quant, weight_dequant, fp8_gemm",
+                       str(path), "exec", dont_inherit=True)
+        return code, [dict(line=1, kind="adapter", action="Triton -> block-scaled E4M3FN inference")]
     if filtered_activation_loader(path, source):
         code = compile("from metalport.aliasfree import load", str(path), "exec", dont_inherit=True)
         return code, [dict(line=1, kind="adapter", action="CUDA -> filtered Snake activation")]
@@ -197,11 +293,31 @@ def transform(path, project=None, *, placement="dynamic"):
         return code, [dict(line=1, kind="adapter", action=f"CuPy -> {label}")]
     tree = ast.parse(source, filename=str(path))
     plan = Plan(tree, placement)
+    root = package_root or project
+    if root is not None:
+        for stmt in ast.walk(tree):
+            if not isinstance(stmt,ast.Import):
+                continue
+            for item in stmt.names:
+                target = packaged(item.name,root)
+                if (target and item.name not in sys.modules and
+                        PathFinder.find_spec(item.name,[str(path.parent),str(root),*sys.path]) is None):
+                    plan.note(stmt,"adapter",f"Verified packaged extension {item.name} -> {target}")
+                    item.asname = item.asname or item.name
+                    item.name = target
+    if "cupy" in source:
+        cupy_plan.route(tree, plan)
+    if "triton" in source:
+        vector_plan.route(tree, plan)
+    if 'CUDAGraph' in source:
+        from . import eager
+        eager.route(tree, plan)
     # This reviewed graph dispatcher has a complete eager branch. Its two
     # timing events have no consumers when enable_timing is false. Do not
     # infer these properties from a flag or method name in unknown programs.
     if ("update_graph_cache" in source and "torch.cuda.CUDAGraph" in source and
-            fingerprint(source) == "4e61268d100318cf4d5c9fb57b1a1af088df6b2a95a81bdd4ca4d1e69788a36c"):
+            fingerprint(source) in {"4e61268d100318cf4d5c9fb57b1a1af088df6b2a95a81bdd4ca4d1e69788a36c",
+                                    "2b7c3bc7d24863454ff2f2f5ef6db7f7bc0e97de350872f8c2b16c076e966092"}):
         fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "decode")
         option = plan.helper_call(fn, "eager_graph_option", [ast.Name("cg", ast.Load()),
                                                              ast.Name("enable_timing", ast.Load())])
@@ -315,7 +431,9 @@ class LocalSource(SourceFileLoader):
 
     def get_code(self, fullname):
         # Never read or persist a .pyc containing a different execution policy.
-        code, events = transform(Path(self.path), placement=self.active.placement)
+        code, events = transform(Path(self.path), placement=self.active.placement, package_root=self.active.root)
+        if getattr(self.active, "training", False):
+            self.active.validate(events)
         if events:
             self.active.files[str(Path(self.path).relative_to(self.active.root))] = events
         return code

@@ -1,0 +1,18 @@
+{
+  "frame.tar.gz": {
+    "url": "https://codeload.github.com/Fannovel16/ComfyUI-Frame-Interpolation/tar.gz/1dc610da0a3785753c8746eea1ffda77db1b2665",
+    "sha256": "4f413b48d1f7d7f5c13976fc61cc19a969102ba4a0bb9869501cef6edf4c9ce1"
+  },
+  "comfy.tar.gz": {
+    "url": "https://codeload.github.com/Comfy-Org/ComfyUI/tar.gz/refs/tags/v0.3.65",
+    "sha256": "33e01a23f5b330d4793bcdf7bfd48917a0f17b9680882022d9f118771ba945c1"
+  },
+  "frame/ckpts/amt/amt-s.pth": {
+    "url": "https://huggingface.co/lalala125/AMT/resolve/main/amt-s.pth",
+    "sha256": "07e7e03405c213fe4405678db9b42d05671e48c56faf6a441b99bb0047d3cf77"
+  },
+  "frame/ckpts/ifrnet/IFRNet_S_Vimeo90K.pth": {
+    "url": "https://github.com/Fannovel16/ComfyUI-Frame-Interpolation/releases/download/models/IFRNet_S_Vimeo90K.pth",
+    "sha256": "be31e04898d85b7ce3991d941d4399ab0bd775b07c20023377ea5226e6522571"
+  }
+}

@@ -76,3 +76,56 @@ class ModulatedDeformConv2d(nn.Conv2d):
         return modulated_deform_conv2d(x, offset, mask, self.weight, self.bias,
                                         self.stride, self.padding, self.dilation,
                                         self.groups, self.deform_groups)
+
+
+def deform_conv2d(input, offset, weight, stride=1, padding=0, dilation=1, groups=1,
+                  deform_groups=1, bias=False, im2col_step=32):
+    if bias is not False or type(im2col_step) is not int or im2col_step <= 0:
+        raise Unsupported("Expected bias=False and positive im2col_step")
+    if input.ndim != 4 or offset.ndim != 4 or not input.size(0) or input.size(0) % min(input.size(0), im2col_step):
+        raise ValueError("Invalid DCN batch or im2col step")
+    # DCNv1 has unit modulation. Reuse the validated geometry and grouped sampler.
+    mask = offset.new_ones(offset.size(0), offset.size(1)//2, *offset.shape[-2:])
+    return modulated_deform_conv2d(input, offset, mask, weight, None, stride, padding,
+                                   dilation, groups, deform_groups)
+
+
+class DeformConv2d(nn.Conv2d):
+    def __init__(self, in_channels, out_channels, kernel_size, stride=1, padding=0,
+                 dilation=1, groups=1, deform_groups=1, bias=False, im2col_step=32):
+        if bias is not False:
+            raise Unsupported("Unmodulated DCN requires bias=False")
+        super().__init__(in_channels, out_channels, kernel_size, stride, padding, dilation, groups, bias)
+        self.deform_groups, self.im2col_step = deform_groups, im2col_step
+
+    def forward(self, x, offset):
+        return deform_conv2d(x, offset, self.weight, self.stride, self.padding, self.dilation,
+                             self.groups, self.deform_groups, False, self.im2col_step)
+
+
+class DeformConv2dPack(DeformConv2d):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.conv_offset = nn.Conv2d(self.in_channels, 2*self.deform_groups*self.kernel_size[0]*self.kernel_size[1],
+                                     self.kernel_size, self.stride, self.padding, self.dilation)
+        nn.init.zeros_(self.conv_offset.weight)
+        nn.init.zeros_(self.conv_offset.bias)
+
+    def forward(self, x):
+        return super().forward(x, self.conv_offset(x))
+
+
+class ModulatedDeformConv2dPack(ModulatedDeformConv2d):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.conv_offset = nn.Conv2d(self.in_channels, 3*self.deform_groups*self.kernel_size[0]*self.kernel_size[1],
+                                     self.kernel_size, self.stride, self.padding, self.dilation)
+        nn.init.zeros_(self.conv_offset.weight)
+        nn.init.zeros_(self.conv_offset.bias)
+
+    def forward(self, x):
+        a, b, mask = self.conv_offset(x).chunk(3, dim=1)
+        return super().forward(x, torch.cat((a,b), dim=1), mask.sigmoid())
+
+
+from .regions import RoIAlign, roi_align, nms, batched_nms
