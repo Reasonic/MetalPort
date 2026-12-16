@@ -7,6 +7,8 @@ import ast
 import math
 
 from .matrix_plan import plan as matrix_plan
+from .row_program import plan as row_program
+from .strided_plan import plan as strided_plan
 from .pair_plan import plan as pair_plan,section_plan
 from .rms_plan import plan as rms_plan
 from .softmax_plan import plan as softmax_plan
@@ -468,15 +470,24 @@ def _row_loop(fn,tree):
     import copy
     loop=fn.body[-1]
     require(isinstance(loop,ast.For) and not loop.orelse and isinstance(loop.target,ast.Name)
-            and isinstance(loop.iter,ast.Call) and ast.unparse(loop.iter.func)=='range'
-            and len(loop.iter.args)==3 and not loop.iter.keywords,"expected a final row range")
+            and isinstance(loop.iter,ast.Call) and ast.unparse(loop.iter.func) in ('range','tl.range')
+            and 1<=len(loop.iter.args)<=3 and not loop.iter.keywords,"expected a final row range")
     require(not any((isinstance(n,ast.Name) and n.id=='range' and not isinstance(n.ctx,ast.Load))
                     or (isinstance(n,ast.alias) and (n.asname or n.name.split('.')[0]) in ('range','*'))
                     or getattr(n,'name',None)=='range' or getattr(n,'arg',None)=='range'
                     for n in ast.walk(tree)),"shadowed range")
-    zero,width,block=loop.iter.args
-    require(ast.unparse(zero)=='0' and isinstance(width,ast.Name) and isinstance(block,ast.Name),
-            "expected range(0, width, block)")
+    bounds=loop.iter.args
+    tiled=len(bounds)!=3
+    if tiled:
+        count=bounds[-1]
+        require((len(bounds)==1 or ast.unparse(bounds[0])=='0') and isinstance(count,ast.Call)
+                and ast.unparse(count.func)=='tl.cdiv' and len(count.args)==2 and not count.keywords,
+                "expected the exact tile count")
+        width,block=count.args
+    else:
+        zero,width,block=bounds
+        require(ast.unparse(zero)=='0',"expected zero initial offset")
+    require(isinstance(width,ast.Name) and isinstance(block,ast.Name),"expected named width and block")
     width,block=width.id,block.id
     args=fn.args.args
     names=tuple(a.arg for a in args)
@@ -494,41 +505,51 @@ def _row_loop(fn,tree):
     off,mask=map(target,loop.body[:2])
     require(off!=mask and {off,mask}.isdisjoint((*names,index,'tl','range')),"ambiguous offset names")
     lanes=f"tl.arange(0, {block})"
-    require(ast.unparse(loop.body[0].value)==f"{index} + {lanes}"
+    address=loop.body[0].value
+    require(isinstance(address,ast.BinOp) and isinstance(address.op,ast.Add),"expected a tile plus lanes")
+    left,right=address.left,address.right
+    if ast.unparse(left)==lanes:
+        left,right=right,left
+    starts=(f"{index} * {block}",f"{block} * {index}") if tiled else (index,)
+    require(ast.unparse(left) in starts and ast.unparse(right)==lanes
             and ast.unparse(loop.body[1].value)==f"{off} < {width}","unproved loop coverage")
+    require(all(n is loop.target or any(t is n for t in ast.walk(left))
+                for n in ast.walk(fn) if isinstance(n,ast.Name) and n.id==index),
+            "loop control reused as data")
     if len(prefix)>2 and ast.unparse(prefix[-2])==f"{off} = {lanes}" and ast.unparse(prefix[-1])==ast.unparse(loop.body[1]):
         prefix=prefix[:-2]
     require(prefix and target(prefix[0]) not in (off,mask,index)
             and ast.unparse(prefix[0].value) in ('tl.program_id(0)','tl.program_id(0).to(tl.int64)')
             and all(isinstance(s,ast.AugAssign) for s in prefix[1:]),"unproved row prefix")
     guards=[s for s in loop.body if isinstance(s,ast.If)]
-    require(len(guards)==1,"expected one uniform branch")
-    branch=guards[0]
-    test=branch.test
-    negated=isinstance(test,ast.UnaryOp) and isinstance(test.op,ast.Not)
-    flag=test.operand if negated else test
-    require(isinstance(flag,ast.Name) and flag.id in names and flag.id not in (width,block)
-            and len(branch.body)==len(branch.orelse)==1 and target(branch.body[0])==target(branch.orelse[0]),
-            "expected two assignments controlled by a constexpr flag")
-    key=flag.id
-    arg=args[names.index(key)]
-    require(arg.annotation and ast.unparse(arg.annotation)=='tl.constexpr'
-            and all(n is flag for n in ast.walk(fn) if isinstance(n,ast.Name) and n.id==key)
-            and all(n is loop.target or n is loop.body[0].value.left
-                    for n in ast.walk(fn) if isinstance(n,ast.Name) and n.id==index),
-            "loop control reused as data")
+    require(len(guards)<=1,"expected at most one uniform branch")
+    key=arg=branch=None
+    if guards:
+        branch=guards[0]
+        test=branch.test
+        negated=isinstance(test,ast.UnaryOp) and isinstance(test.op,ast.Not)
+        flag=test.operand if negated else test
+        require(isinstance(flag,ast.Name) and flag.id in names and flag.id not in (width,block)
+                and len(branch.body)==len(branch.orelse)==1 and target(branch.body[0])==target(branch.orelse[0]),
+                "expected two assignments controlled by a constexpr flag")
+        key=flag.id
+        arg=args[names.index(key)]
+        require(arg.annotation and ast.unparse(arg.annotation)=='tl.constexpr'
+                and all(n is flag for n in ast.walk(fn) if isinstance(n,ast.Name) and n.id==key),
+                "flag reused as data")
     defaults=fn.args.defaults
     require(not defaults or (len(defaults)==1 and key==names[-1] and isinstance(defaults[0],ast.Constant)
             and type(defaults[0].value) is bool),"unsupported row defaults")
     plans=[]
-    for enabled in (False,True):
+    for enabled in ((False,True) if branch else (False,)):
         rewritten=copy.copy(fn)
         rewritten.args=copy.copy(fn.args)
         rewritten.args.args=[a for a in args if a is not arg]
         rewritten.args.defaults=[]
         start=copy.copy(loop.body[0])
-        start.value=start.value.right
-        arm=branch.body[0] if enabled!=negated else branch.orelse[0]
+        start.value=right
+        if branch:
+            arm=branch.body[0] if enabled!=negated else branch.orelse[0]
         rewritten.body=prefix+[start]+[arm if s is branch else s for s in loop.body[1:]]
         # Translate each arm from an empty environment. The row prefix
         # defines only pointer offsets, so a loop-carried read cannot bind.
@@ -536,7 +557,7 @@ def _row_loop(fn,tree):
         require(spec[2:4]==(block,width) and not any(spec[7:]) and len(spec[6])==1
                 and spec[6][0][0] not in spec[1],"unsupported loop layout")
         plans.append(spec)
-    require(plans[0][:5]==plans[1][:5] and plans[0][6][0][0]==plans[1][6][0][0],
+    require(plans[0][:5]==plans[-1][:5] and plans[0][6][0][0]==plans[-1][6][0][0],
             "inconsistent row loop roles")
     return names,key,defaults[0].value if defaults else None,tuple(plans)
 
@@ -698,6 +719,8 @@ def route(tree, plan):
                     kernels[n]=("DeviceOnly", (), "inline sigmoid product")
                 elif kind := _TILES.get(structure(n)):
                     kernels[n] = ("Tile", (kind, tuple(a.arg for a in n.args.args)), kind)
+                elif update := strided_plan(n,tree):
+                    kernels[n] = ("StridedUpdate",update,"in-place tiled scalar update")
                 elif paired := pair_plan(n):
                     kernels[n] = ("PairRows",paired,"interleaved head-pair arithmetic")
                 elif sections := section_plan(n):
@@ -706,6 +729,8 @@ def route(tree, plan):
                     kernels[n] = ("RowRMS", normalization, "masked row RMS normalization")
                 elif rows := softmax_plan(n):
                     kernels[n] = ("RowSoftmax", rows, "stable row softmax")
+                elif program := row_program(n,tree):
+                    kernels[n] = ("RowProgram",program,"checked row reductions and loop-carried registers")
                 elif matrix := matrix_plan(n):
                     kernels[n] = ("Matrix", matrix, "masked matrix product")
                 elif any(isinstance(stmt,ast.AugAssign) for stmt in n.body):
@@ -768,6 +793,12 @@ def route(tree, plan):
             plan.note(entry,"review","Triton math function escapes the checked row kernels")
             return
         tree.body.remove(entry)
+    if any(factory=="RowProgram" for factory,_,_ in kernels.values()):
+        for entry in tree.body:
+            if (isinstance(entry,ast.ImportFrom) and entry.level==0 and entry.module=="liger_kernel.ops.utils"
+                    and all(alias.name in ("calculate_settings","ensure_contiguous") for alias in entry.names)):
+                entry.module="metalport.row_runtime"
+                plan.note(entry,"adapter","Triton row launch helpers")
     jit[0].names = [ast.alias("metalport.vector", "triton")]
     if not kernels:
         plan.note(jit[0],"adapter","Triton host integer helpers")

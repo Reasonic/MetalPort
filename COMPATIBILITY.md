@@ -1,8 +1,8 @@
-# MetalPort 0.17 · Automatic PyTorch inference on Apple silicon
+# MetalPort 0.18 · Automatic PyTorch inference on Apple silicon
 
 MetalPort redirects common single-GPU CUDA device requests and selected imports in trusted Python inference scripts. It uses local rules and PyTorch. Execution requires no LLM, API key, conversion service or Internet connection once the needed packages and weights are present.
 
-See the [v0.17 checklist](CHECKLIST.md) for current coverage, the [validation report](PERFORMANCE.md) for measured results and the [original six-model study](REAL_MODELS.md) for the first set of scripts.
+See the [compatibility checklist](CHECKLIST.md) for current coverage, the [validation report](PERFORMANCE.md) for measured results and the [original six-model study](REAL_MODELS.md) for the first set of scripts.
 
 ## Masked Triton kernels
 
@@ -582,7 +582,7 @@ The pointwise planner now accepts sine and cosine in the [Triton math namespace]
 
 For the [FlashInfer batch decode wrapper](https://github.com/flashinfer-ai/flashinfer/blob/main/flashinfer/decode.py), use a contiguous MPS byte or FP32 workspace, NHD or HND layout, and the automatic backend. The [implementation](metalport/infer_paged.py) checks and snapshots int32 CSR page metadata on each plan. Reading metadata from the GPU synchronizes at planning. The [Metal kernel](metalport/infer_paged.metal) reads pages in place and uses threadgroup scratch. [Parallel decode](#parallel-paged-decode) can also allocate bounded FP32 partial results. It does not allocate a dense padded KV batch or write into the workspace. Page IDs may be shared between read-only requests.
 
-Use one query per request, matched FP32, FP16 or BF16 Q/K/V, contiguous separate or packed pages, an integer head grouping ratio, head width up to 256, page width up to 1,024 and at most 4,096 visible keys per request. The optional left window can select a suffix from a longer cache. Scale, soft cap, base-two log normalizers and independent output buffers are supported. Every request needs at least one live key. Replan after changing the page map. A failed plan invalidates the previous mapping. Position encoding inside the batch kernel, low-bit KV, custom backends, graph buffers and serving remain outside this test. [Results](PERFORMANCE.md#batched-decode-from-page-tables).
+Use one query per request, matched FP32, FP16 or BF16 Q/K/V, contiguous separate or packed pages, an integer head grouping ratio, head width up to 256, page width up to 1,024 and at most 32,768 visible keys per decode request in v0.18. The optional left window can select a suffix from a longer cache. Scale, soft cap, base-two log normalizers and independent output buffers are supported. Every request needs at least one live key. Replan after changing the page map. A failed plan invalidates the previous mapping. Position encoding inside the batch kernel, low-bit KV, custom backends, graph buffers and serving remain outside this test. [Results](PERFORMANCE.md#batched-decode-from-page-tables).
 
 ### Inline CUDA matrix wrappers
 
@@ -654,7 +654,7 @@ The [paged shader](metalport/infer_paged.metal) uses compensated summation for B
 
 ### Parallel paged decode
 
-The [planner](metalport/infer_paged.py) splits a decode batch when the longest visible suffix has at least 256 keys and the temporary tensor fits in 16 MiB. Smaller batches by key length and larger temporary storage requirements select the single-pass kernel. Prefill uses the original path. The 4,096 visible-key limit still applies.
+The [planner](metalport/infer_paged.py) splits a decode batch when the longest visible suffix has at least 256 keys and the temporary tensor fits in 16 MiB. Smaller batches by key length and larger temporary storage requirements select the single-pass kernel. Prefill uses the original path. The [current decode path](#long-context-decode) extends that limit for decode only.
 
 Each 128-key interval produces FP32 weighted values, a denominator and two components of the softmax center. The [merge](metalport/infer_paged.metal) uses each request's own visible length, skips unused slots and rescales the partial results before the final output conversion. The extra allocation uses four bytes × requests × query heads × maximum intervals × (head width + 3). The caller's workspace remains untouched. Summation order changes, so output bits can differ.
 
@@ -662,8 +662,70 @@ Each 128-key interval produces FP32 weighted values, a denominator and two compo
 
 ### Dense grouped-query decode
 
+The following limits describe v0.17. See [short grouped queries](#short-grouped-queries) for the v0.18 extension.
+
 The [SDPA adapter](metalport/sdpa_layout.py) recognizes inference calls with `enable_gqa=True`, a single query position, zero dropout and no causal flag. It accepts contiguous MPS FP16 or BF16 tensors with shapes `[batch, query_heads, 1, width]` and `[batch, kv_heads, length, width]`. Query heads must be a larger integer multiple of KV heads. The supported cache length is 1,024–4,096, with widths up to 256. A shared contiguous boolean mask can have shape `[1, length]`, `[1, 1, length]` or `[1, 1, 1, length]`. An entirely masked row returns zeros.
 
 The [Metal implementation](metalport/infer_paged.metal) treats each dense request as one page. It reads KV groups in place and uses the existing 128-key reduction with a 16 MiB temporary limit. Calls outside the checked subset, including autocast and per-head masks, retain PyTorch behavior. For source placement, pass `external_sdpa=True` when the SDPA call occurs inside a dependency such as Transformers. Dynamic placement covers these calls directly.
 
 [Guard tests](tests/test_dense_gqa.py) · [M5 accuracy and latency](PERFORMANCE.md#dense-grouped-query-decode)
+
+### Checked launch loops
+
+These additions ship in v0.18. The [CUDA parser](metalport/cuda_subset.py) accepts a final one-dimensional grid-stride `while` or `for` loop when the index starts at the global lane, the bound is strict and the increment is exactly the grid width times the block width. That product may be a separate integer local. The body must be element-local, with a single destination. Signed counter overflow, extra index arithmetic, synchronization, early returns and skipped increments remain outside the proof.
+
+The [extension loader](metalport/cuda_binding.py) permits a fixed positive grid only under that coverage proof. The [CuPy planner](metalport/cupy_plan.py) recognizes a module-level source string assigned once. It leaves the actual variable read in place and the runtime checks the source again. This does not authorize arbitrary Python string construction, compiler options or host code.
+
+The [Triton planner](metalport/vector_plan.py) accepts a final masked row loop with zero or one uniform boolean branch. It checks `range` or `tl.range` over offsets or tile IDs. For tile IDs the extent must be `tl.cdiv(width, block)` and the address must add the lane to `tile * block`. Rows can have different input and output pitches. The launch checks shapes, aliasing, mask coverage and signed address bounds. [Examples](validation/round118/callers/tiles118.py) and [mutation tests](tests/test_loop_coverage.py) cover this subset. MetalPort does not load arbitrary Triton IR.
+
+The [strided update planner](metalport/strided_plan.py) also accepts a separate scalar load followed by an in-place add, subtract or multiply over a masked row loop. The [runtime](metalport/vector.py) verifies the actual row and column strides, nonoverlap, shape, dtype and disjoint scalar storage before writing. The [Liger check](validation/round118/liger.py) exercises this path in inference mode.
+
+### Short grouped queries
+
+In v0.18, [dense grouped attention](metalport/infer_paged.py) accepts one to eight query positions. KV can be packed in head-major order or stored in sequence-major order and transposed to the logical head-major shape. Both caches must share a supported order. The kernel reads the original KV storage and materializes only a short query or mask when necessary. Boolean masks of rank two to four can broadcast over batch, heads and queries. The final extent must match the full cache length. Fully masked queries return zeros. See [long-context decode](#long-context-decode) for the current limits.
+
+For Transformers models which repeat masked KV before calling PyTorch, the optional [backend](metalport/hf_attention.py) registers one attention function and the standard SDPA mask builder under a separate name. This is a process-wide registration. Select it per model during setup. No changes to model source or weights are needed. Tested with Transformers 4.57.3.
+
+```python
+from metalport.hf_attention import register
+
+model.eval()
+model.set_attn_implementation(register())
+# Run inference under torch.inference_mode().
+# Restore the stock implementation when desired.
+model.set_attn_implementation("sdpa")
+```
+
+For ineligible inputs the backend delegates to Transformers SDPA. Training, sliding windows, causal flags and dropout do not select this masked fast path. [Qwen and Llama checks](PERFORMANCE.md#short-grouped-queries) have different scopes.
+
+### Separate checkpoint files
+
+[PipelineStage](metalport/sharding.py) accepts an optional rank-ordered `shard_hashes` list. Pass only the local safetensors file as the first argument and supply the complete disjoint stage keys to every rank. Each process verifies its file and keys. The group checks agreement on the ordered digests and partition before any inference. The caller must establish an authoritative manifest. Without hashes, the previous single-file interface still applies.
+
+[ExpertParallelGroup](metalport/expert_parallel.py) assigns whole bias-free gated SiLU experts to individual ranks. All ranks supply the same mapping from integer IDs to owner rank and file SHA-256. Only the owner supplies the path for an expert. By default, floating and supported block-scaled FP8 weights are expanded to FP32 locally. A rank-zero callback chooses experts during inference. Only the owner and controller exchange activations, with collective status checks for all ranks. Calls are serial. Explicit Gloo initialization and a finite timeout are required. Rebuild after a transport failure and discard any partially updated model state.
+
+See the [Qwen pipeline](validation/round118/pipeline.py), [DeepSeek routing](validation/round118/live.py) and [peer loss](validation/round118/disconnect.py) probes. Local CPU and MPS processes share physical memory. No performance or reliability claim is made for independent accelerators.
+
+## MetalPort v0.18 extensions
+
+### Packed FP8 inference
+
+[BlockFP8Linear](metalport/packed_linear.py) accepts contiguous CPU E4M3FN or E5M2 matrices and positive multiplicative FP32 scales per 128 × 128 block. Width must be a multiple of 128. The last row block may be short. The constructor rejects nonfinite codes and unsafe scales. At inference it expects a two-dimensional FP32 MPS input with autocast disabled. It decodes values in registers and accumulates in FP32. Rounding can differ from a dense GEMM.
+
+For [ExpertBank or load_expert_block](metalport/experts.py), supply the ordinary block-128 specs and explicitly declare the three weight names in gate, up, down order, e.g. `packed_swiglu=("w1.weight", "w3.weight", "w2.weight")`. This replaces the entire expert forward with `down(silu(gate(x)) * up(x))`. Use it only for stateless bias-free experts with exactly these operations and no other state. The meta shapes and checkpoint must agree. Cache accounting includes the scale grids. [ExpertParallelGroup](metalport/expert_parallel.py) exposes the equivalent choice as `packed=True` for MPS workers. The default remains expanded. Gloo still stages interprocess activations on CPU.
+
+### Multi-output translation
+
+The [CUDA translator](metalport/cuda_subset.py) can prove two to four independent, unconditional FP32 stores under one checked one-dimensional bound or stride loop. Outputs must be distinct and separate from inputs. The [launch layer](metalport/cuda_launch.py) passes checked element offsets directly to Metal. [Inline bindings](metalport/cuda_binding.py) can return a vector containing the fresh outputs in a verified permutation. One PyBind11 module can also link mixed single-tensor and vector exports from separate checked CUDA files. The parser accepts explicit C++17 standard flags for this language subset and rejects fast math. [Examples](validation/round119/callers/split119.py) and [invalid forms](tests/test_multi_outputs.py) describe the tested syntax. General aliasing, conditional stores, pointer arithmetic and arbitrary host code remain outside this route.
+
+### Row reductions in Triton
+
+The [row planner](metalport/row_program.py) accepts two to four pointer and pitch pairs, a width and a constexpr power-of-two block up to 65,536. It checks the row ID, lane expression, own-pitch addressing, column bounds and coverage. Values can carry across bounded tile loops. Supported operations include reductions, comparisons, selection, elementary functions, indexed reads and one ordered scalar correction after a tile store. A barrier here only orders a single program's writes to its row. Cache hints do not control Metal cache placement.
+
+Use finite FP32 inference rows, with a one-dimensional grid of one program per row. [Runtime checks](metalport/row_runtime.py) bound the number of elements and tiles and reject overlapping outputs. The [Metal generator](metalport/row_codegen.py) compiles one threadgroup per row. Indirect column accesses are checked before committing output. The CPU path interprets the same instructions. The tested Liger backward kernels are explicit gradient calculations. General autograd, arbitrary TTIR, autotuning and synchronization across programs remain unverified.
+
+### Long-context decode
+
+Dense grouped SDPA accepts 1–8 query positions and 1,024–32,768 keys with FP16 or BF16 activations. A broadcastable rank 2–4 mask with the full key extent may be boolean, FP32 or the activation dtype. Additive negative infinity excludes keys. A fully excluded row returns zeros. [Other eligibility checks](metalport/sdpa_layout.py) still apply. The selected route avoids the [observed mixed-mask crash](PERFORMANCE.md#long-context-attention) only for eligible inputs.
+
+[Paged decode](metalport/infer_paged.py) supports up to 32,768 visible keys including a short suffix of a longer logical request. Paged prefill retains the 4,096-key bound. Both long decode paths split keys into at most 256 intervals. Larger batches reuse up to 16 MiB of FP32 partials across query and head groups. This limit excludes masks, the KV cache, the result and other model memory. The grouped dense changes do not alter default ungrouped attention.

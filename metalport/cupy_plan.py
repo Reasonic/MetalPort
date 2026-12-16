@@ -65,7 +65,30 @@ def kernel_options(options,backend):
             and options in ((),('--std=c++17',)))
 
 
-def _kernel_call(call):
+def _source_literals(tree):
+    """Discover single-assignment module strings. Never replace runtime values."""
+    candidates={s.targets[0].id:(s.targets[0],s.value) for s in tree.body
+                if isinstance(s,ast.Assign) and len(s.targets)==1 and isinstance(s.targets[0],ast.Name)
+                and isinstance(s.value,ast.Constant) and isinstance(s.value.value,str)}
+    for node in ast.walk(tree):
+        if isinstance(node,ast.Name) and not isinstance(node.ctx,ast.Load):
+            if node.id in candidates and node is not candidates[node.id][0]:
+                candidates.pop(node.id)
+        elif isinstance(node,ast.alias):
+            if node.name=='*':
+                return {}
+            candidates.pop(node.asname or node.name.split('.')[0],None)
+        elif isinstance(node,ast.arg):
+            candidates.pop(node.arg,None)
+        elif isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef,ast.ExceptHandler,
+                              ast.MatchAs,ast.MatchStar)):
+            candidates.pop(node.name,None)
+        elif isinstance(node,ast.MatchMapping):
+            candidates.pop(node.rest,None)
+    return {key:value for key,(_,value) in candidates.items()}
+
+
+def _kernel_call(call,literals):
     if not isinstance(call,ast.Call) or len(call.args)>4:
         return False
     args=('code','name','options','backend')
@@ -74,6 +97,9 @@ def _kernel_call(call):
         if kw.arg not in args or kw.arg in fields:
             return False
         fields[kw.arg]=kw.value
+    code=fields.get('code')
+    if isinstance(code,ast.Name):
+        fields['code']=literals.get(code.id)
     if not all(isinstance(fields.get(k),ast.Constant) for k in args[:2]):
         return False
     options=fields.get('options',ast.Tuple(elts=[]))
@@ -84,13 +110,15 @@ def _kernel_call(call):
             and parse(fields['code'].value,fields['name'].value) is not None)
 
 
-def _module_call(call):
+def _module_call(call,literals):
     if not isinstance(call,ast.Call) or call.args:
         return False
     fields={kw.arg:kw.value for kw in call.keywords}
     if len(fields)!=len(call.keywords) or fields.keys()-{'code','options'}:
         return False
     code=fields.get('code')
+    if isinstance(code,ast.Name):
+        code=literals.get(code.id)
     options=fields.get('options',ast.Tuple(elts=[]))
     if (not isinstance(code,ast.Constant) or not isinstance(options,ast.Tuple)
             or not all(isinstance(x,ast.Constant) for x in options.elts)):
@@ -106,6 +134,7 @@ def route(tree,plan):
     if len(imports)!=1:
         return
     link = imports[0].names[0]
+    literals = _source_literals(tree)
     alias = link.asname or 'cupy'
     parent = {c:n for n in ast.walk(tree) for c in ast.iter_child_nodes(n)}
     allowed = {'asarray','array','arange','asnumpy','empty','empty_like','zeros','zeros_like',
@@ -130,11 +159,11 @@ def route(tree,plan):
         found=True
         if p.attr=='RawModule':
             call=parent[p]
-            if not _module_call(call) or call.func is not p:
+            if not _module_call(call,literals) or call.func is not p:
                 return
         if p.attr=='RawKernel':
             call=parent[p]
-            if not _kernel_call(call) or call.func is not p:
+            if not _kernel_call(call,literals) or call.func is not p:
                 return
     if found:
         link.name='metalport.cupy_ops'

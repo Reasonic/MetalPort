@@ -1,28 +1,28 @@
 # MetalPort compatibility checklist
 
-This checklist covers MetalPort v0.17 through [round 117](#round-117). The [25-script baseline](PERFORMANCE.md#cuda-extensions-and-block-fp8) measures selected examples. Passing one script does not certify a package, a compiler or a hardware feature.
+This checklist covers MetalPort v0.18 through [round 119](#round-119). The [25-script baseline](PERFORMANCE.md#cuda-extensions-and-block-fp8) measures selected examples. Passing one script does not certify a package, a compiler or a hardware feature.
 
 **22 of 33 scoped milestones verified locally.** All 33 have had a first pass. Seven are partial and four are blocked. U10 and U14 require the [tested opt-in build](COMPATIBILITY.md#native-queues-and-allocator). Eleven of 12 model groups have a scoped end-to-end pass, including two native Apple backends. A checked row covers only the stated behavior and linked inputs. It does not certify the entire library.
 
 - Partial implementations cover P15, U01–U04, U07 and U16.
 - U11, U12, U15 and U17 lack required runtime features, reference artifacts or devices here. [Model prerequisites](#remaining-model-prerequisites) are tracked separately.
-- Next, test additional independent CUDA launch patterns and extend grouped attention to more layouts. Full DeepSeek still needs storage and verified sharding.
+- The latest [validation](validation/round119/README.md) advances all seven partial items. CUDA execution, independent GPUs and full DeepSeek weights remain unavailable on this host.
 
 ### Latest results for the nine previously partial milestones
 
-Both source and extracted wheel passed [**466 tests**](evidence/round117/results.json) on M5 with implicit fallback disabled. The separate [native stream and allocator rerun](validation/round117/native.py) passed on both trees in both placements. Two items passed their scoped requirements on an opt-in build. Seven remain open.
+Both source and extracted wheel passed [**496 tests**](evidence/round119/results.json) on M5 with implicit fallback disabled. The separate [native stream and allocator rerun](validation/round119/native.py) passed on both trees in both placements. Two items passed their scoped requirements on an opt-in build. Seven remain open.
 
 | Item | State | Latest verified behavior | Remaining boundary |
 | --- | --- | --- | --- |
-| P15 | Partial | [V3 and R1 live layer 3 routing](PERFORMANCE.md#live-routing-and-checkpoint-partitions) | Full pretrained generation and larger checkpoint storage |
-| U01 | Partial | [Guarded assignments](PERFORMANCE.md#guarded-activation-assignments-on-m5), [terminal stores](COMPATIBILITY.md#guarded-returns-in-elementwise-kernels), [lane-first indexing](COMPATIBILITY.md#inline-cuda-matrix-wrappers) and [seven CUDA math functions](PERFORMANCE.md#automatic-registration-and-fused-math) | General language, synchronization and numerical conformance |
-| U02 | Partial | [Tiled row loops](PERFORMANCE.md#fusing-tiled-row-loops), [uniform returns](PERFORMANCE.md#guarded-activation-transfer), [whole Liger operator modules](PERFORMANCE.md#multimodal-rotary-sections) and [bounded tuning](PERFORMANCE.md#native-queues-and-held-out-kernels) | General IR, control flow and synchronization |
-| U03 | Partial | [Paired exports](PERFORMANCE.md#kernelbench-gelu-and-siglip), [KernelBench addition](PERFORMANCE.md#kernelbench-addition-and-qwen-residuals), [GPU MODE loader](PERFORMANCE.md#gpu-mode-matrix-extension-and-qwen-transfer) and [automatic C++ and CUDA registration](COMPATIBILITY.md#automatic-source-registration) | Unknown build systems, flags, bindings and dispatch |
-| U04 | Partial | [Checked RawKernel compilation](COMPATIBILITY.md#math-in-cuda-and-triton-rows) | Arbitrary source and matched NVIDIA runtime checks |
-| U07 | Partial | [Dense grouped decode](PERFORMANCE.md#dense-grouped-query-decode), [BF16 precision](PERFORMANCE.md#bf16-paged-attention-precision), [segmented masks](PERFORMANCE.md#segmented-masks-and-bf16-generation), [capped bias](COMPATIBILITY.md#alibi-with-a-soft-cap), [parallel paged decode](PERFORMANCE.md#parallel-paged-decode) and [masked prefill](PERFORMANCE.md#masked-prefill-from-page-tables) | Unknown fused attention, cache and mask combinations |
+| P15 | Partial | [Demand-loaded FP8 experts in V3 and R1](PERFORMANCE.md#packed-experts-on-m5) | Full pretrained generation and larger checkpoint storage |
+| U01 | Partial | [Two to four outputs in one CUDA loop](PERFORMANCE.md#multi-output-cuda-extensions) | General language, synchronization and numerical conformance |
+| U02 | Partial | [Four upstream Liger softmax kernels](PERFORMANCE.md#compiling-liger-softmax) | General IR, control flow and synchronization |
+| U03 | Partial | [Vector-returning PyTorch extensions](PERFORMANCE.md#multi-output-cuda-extensions) | Unknown build systems, flags, bindings and dispatch |
+| U04 | Partial | [CuPy launches into offset views](PERFORMANCE.md#multi-output-cuda-extensions) | Arbitrary source and matched NVIDIA runtime checks |
+| U07 | Partial | [Dense and paged decode to 32,768 keys](PERFORMANCE.md#long-context-attention) | Unknown fused attention, cache and mask combinations |
 | U10 | Verified | [Two native worker queues and events](COMPATIBILITY.md#native-queues-and-allocator) | Opt-in PyTorch 2.14 revision only |
 | U14 | Verified | [Native counters, default pool and pinned transfers](PERFORMANCE.md#native-queues-and-held-out-kernels) | Opt-in build, no custom CUDA pools |
-| U16 | Partial | [Entire Qwen checkpoint split between CPU and MPS](PERFORMANCE.md#live-routing-and-checkpoint-partitions) | Independent accelerators and peer failures on those devices |
+| U16 | Partial | [Two MPS ranks and three-rank peer loss](PERFORMANCE.md#sharing-one-m5) | Independent accelerators and peer failures on those devices |
 
 ## How to work this list
 
@@ -45,12 +45,16 @@ Work in numerical order. Record the old failure, implement a shared route, test 
 - [x] **P13 CUDA graphs** — Detect eligible eager paths beyond the reviewed decoder. Verify state, RNG and repeated updates without advertising graph capture.
 - [x] **P14 Backward operators** — Implement additional inference-time gradient primitives with independent gradient checks, shape and padding coverage.
 - [ ] **P15 DeepSeek-V3** — Verify the original model beyond the linear operator, including MLA, experts, routing, cache and real checkpoint shards. Full-scale validation needs suitable storage and memory.
+  - [x] [Round 119](PERFORMANCE.md#packed-experts-on-m5) — Exact live routing and prefix preservation with eight resident packed experts and independent CPU arithmetic.
+  - [x] [Round 118](PERFORMANCE.md#separate-checkpoint-files) — Whole-expert ownership with live layer 3 routing, exact caches and CPU reference checks.
   - [x] [Two-rank validation](PERFORMANCE.md#live-routing-and-checkpoint-partitions) — Live routing during prefill and cached decode with 23 participating experts in layer 3.
   - [x] [M5 verification](PERFORMANCE.md#native-queues-and-held-out-kernels) — Split all nine active layer 3 experts for a cached token in both checkpoints.
 
 ## Unsupported or needing new implementations
 
 - [ ] **U01 CUDA C++ translation** — Build a validated compiler path for source, memory spaces, launch geometry, barriers and numerical semantics. Expand conformance toward arbitrary kernels. File fingerprints alone do not qualify.
+  - [x] [Round 119](PERFORMANCE.md#multi-output-cuda-extensions) — Separate bounded stores, alias rejection and offset-aware Metal launches.
+  - [x] [Round 118](PERFORMANCE.md#loop-coverage) — Named grid strides, checked terminal increments and overflow guards.
   - [x] [M5 verification](PERFORMANCE.md#native-queues-and-held-out-kernels) — Translate the three pointwise kernels in the unchanged PyTorch extension example.
   - [x] [Guarded updates](COMPATIBILITY.md#guarded-local-assignments) to initialized mutable FP32 locals with paired RawKernel and extension tests.
   - [x] [Complete FP32 branch trees](COMPATIBILITY.md#complete-cuda-branch-trees) for a local or a final output in checked lane-local kernels.
@@ -59,6 +63,8 @@ Work in numerical order. Record the old failure, implement a shared route, test 
   - [x] [Independent shared arrays](COMPATIBILITY.md#multiple-static-shared-arrays) with a single uniform barrier and checked pointer qualifiers.
   - [x] [Explicit FP32 row pitches](COMPATIBILITY.md#explicit-row-pitches), including offsets, transpose and preservation of padding.
 - [ ] **U02 General Triton compilation** — Support intermediate representation, control flow, autotuning, memory and synchronization semantics beyond selected AST patterns. Run unseen packages.
+  - [x] [Round 119](PERFORMANCE.md#compiling-liger-softmax) — Typed row operations, loop-carried values, reductions, indirect addresses and barrier-ordered writes checked against Triton.
+  - [x] [Round 118](PERFORMANCE.md#loop-coverage) — Masked tile-count and offset loops, including branch-free bodies, interpreter comparisons and an unchanged Liger strided update.
   - [x] [M5 verification](PERFORMANCE.md#native-queues-and-held-out-kernels) — Tune checked pointwise programs on scratch storage with bounded caching.
   - [x] [Tiled row loops](COMPATIBILITY.md#fused-tiled-row-loops) with one uniform boolean branch and no loop-carried data.
   - [x] [Launch-selected loop stops](COMPATIBILITY.md#launch-selected-triton-loop-stops) for single-role constexpr arguments in checked vector programs.
@@ -66,6 +72,8 @@ Work in numerical order. Record the old failure, implement a shared route, test 
   - [x] [Bounded literal vector loops](COMPATIBILITY.md#literal-triton-loops-and-multidimensional-cuda-wrappers) and [two-output RMS](COMPATIBILITY.md#two-output-triton-rms-normalization) on supported layouts.
   - [x] [Feature flags with loop limits](PERFORMANCE.md#triton-loops-with-feature-flags) with invalid variants rejected at launch.
 - [ ] **U03 Unknown CUDA extension translation** — Automatically resolve bindings, build flags, multiple sources, layouts and dispatch without hand-authored project rules.
+  - [x] [Round 119](PERFORMANCE.md#multi-output-cuda-extensions) — All return orders for two and four outputs, a three-output extension and mixed single-tensor and vector exports in separate CUDA files.
+  - [x] [Round 118](PERFORMANCE.md#loop-coverage) — Literal grids in one-dimensional wrappers after proving complete output coverage.
   - [x] [M5 verification](PERFORMANCE.md#native-queues-and-held-out-kernels) — Resolve a complete ATen registration unit through an explicit source path.
   - [x] [Paired CUDA exports](COMPATIBILITY.md#paired-cuda-exports) for allocating and caller-owned output wrappers around a single unary kernel.
   - [x] [Full-coverage zero allocation](COMPATIBILITY.md#one-dimensional-cuda-output-allocation) and independent count or output declaration order.
@@ -73,11 +81,15 @@ Work in numerical order. Record the old failure, implement a shared route, test 
   - [x] [Packed dim3 tensor wrappers](PERFORMANCE.md#literal-loops-and-dim3-wrappers) with verified allocation, launch bounds and contiguous buffers.
   - [x] [FP32 arguments](PERFORMANCE.md#scalar-arguments-in-tensor-bindings) across inline and multi-file bindings.
 - [ ] **U04 Arbitrary CuPy RawKernel** — Validate runtime compilation, launch parameters, device interop and synchronization against CUDA.
+  - [x] [Round 119](PERFORMANCE.md#multi-output-cuda-extensions) — Exact results and guard regions with direct writes, alias failures and six offline NVIDIA compilations.
+  - [x] [Round 118](PERFORMANCE.md#loop-coverage) — Single-assignment kernel strings, 60 current-stream launches and 54 offline NVRTC compilations across 18 sources.
   - [x] [M5 verification](PERFORMANCE.md#native-queues-and-held-out-kernels) — Launch on the originating current queue with resident MPS buffers.
   - [x] [Multiple checked kernels per module](PERFORMANCE.md#multiple-kernels-in-one-cupy-module) and flexible one-dimensional length slots.
 - [x] **U05 bitsandbytes INT4 and INT8** — Check NF4/FP4, nested scales, outliers, serialization and whole-model generation against quantized controls.
 - [x] **U06 GPTQ, AWQ and Marlin** — Support each packed layout, zero points, groups and permutations. Validate separate checkpoints and matched precision.
 - [ ] **U07 Arbitrary fused attention** — Lower unknown fused layouts, masks, rotary and cache combinations. Verify outputs and memory behavior on held-out kernels.
+  - [x] [Round 119](PERFORMANCE.md#long-context-attention) — Bounded temporary storage across head groups, additive masks, Qwen suffix and shuffled page tables.
+  - [x] [Round 118](PERFORMANCE.md#short-grouped-queries) — One to eight query positions, transposed KV, per-query masks, and an opt-in Transformers backend.
   - [x] [Segmented mask packing](COMPATIBILITY.md#segmented-mask-packing) and isolated versus batched BF16 prefill for the tested explicit masks.
   - [x] [Dense grouped-query decode](COMPATIBILITY.md#dense-grouped-query-decode) for single-position FP16 and BF16 inference with 1,024–4,096 keys and optional shared boolean masks.
   - [x] [Parallel paged decode](COMPATIBILITY.md#parallel-paged-decode) with bounded partial storage, tail intervals and separate log normalizers.
@@ -104,6 +116,8 @@ Work in numerical order. Record the old failure, implement a shared route, test 
   - [x] [Checked host pinning](PERFORMANCE.md#pinned-host-transfers) on a capable allocator and explicit synchronization for round trips.
 - [ ] **U15 Multi-GPU and NCCL** — Validate real communication, collectives and peer ordering across devices. A single M5 cannot verify this.
 - [ ] **U16 Distributed sharding** — Verify multi-rank checkpoint loading, partitioned inference, communication and failure handling on multiple devices.
+  - [x] [Round 119](PERFORMANCE.md#sharing-one-m5) — Disjoint Qwen files, owner-routed packed experts and peer disconnects on a single GPU.
+  - [x] [Round 118](PERFORMANCE.md#separate-checkpoint-files) — Separate rank-local Qwen files, whole-expert dispatch, callback recovery and rejection after peer loss.
   - [x] [Two-rank validation](PERFORMANCE.md#live-routing-and-checkpoint-partitions) — All Qwen layers and checkpoint entries partitioned between CPU and MPS, including a peer disconnect in a separate test.
   - [x] [M5 verification](PERFORMANCE.md#native-queues-and-held-out-kernels) — Multi-file block-scaled experts across Gloo CPU and MPS ranks.
   - [x] [Two-rank CPU and MPS inference](PERFORMANCE.md#qwen-across-two-local-processes) with separate checkpoint slices, Gloo broadcast and reduction, cached Qwen generation and failure handling.
@@ -588,3 +602,17 @@ These are independent end-to-end tests. Use them as transfer cases for the items
 - U07 [direct grouped attention](PERFORMANCE.md#dense-grouped-query-decode) removed all 52 observed accuracy failures in 156 allocation probes. The eight-token Qwen test took 88.69 ms in source placement and 90.51 ms in dynamic placement. Both produced the same logits and new cache entries as paged decode, without repacking.
 - The unmasked native control reproduced logit variability. The earlier nonfinite result remains unattributed. [All 466 tests](evidence/round117/results.json) passed from source and the extracted wheel plus four native reruns. Each placement also passed 72 paged decode cases and 20 batched prefill cases.
 - Counts remain 22 verified, seven partial, four blocked and 11 of 12 model groups with scoped passes. Full DeepSeek still exceeds the available 30 GiB. Next resume independent CUDA launch patterns under U01 and U03.
+
+### Round 118
+
+- P15 and U16 now support [rank-local checkpoint files](PERFORMANCE.md#separate-checkpoint-files). Full Qwen and two pretrained DeepSeek layer probes passed. Separate expert ownership cost 31–49% more time than resident MPS. A third process exercised worker loss on loopback.
+- U01–U04 gained [checked launch loops](COMPATIBILITY.md#checked-launch-loops). NVIDIA compiled 18 kernel sources for three targets. The four Metal outputs matched the Triton CPU interpreter byte for byte. The unchanged Liger scalar-update kernel passed 12 strided cases per placement. General source compilation, build resolution and NVIDIA execution remain open.
+- U07 [short grouped queries](PERFORMANCE.md#short-grouped-queries) ran with shared and per-head masks. The Transformers backend reduced Qwen suffix latency by 6.5% in the source run and 3.2% in the dynamic run. Eight predictions agreed with the CPU attention reference.
+- [All 481 tests](evidence/round118/results.json) passed from source and wheel, with four isolated native reruns. The counts remain 22 verified, seven partial and four blocked, with 11 of 12 model groups verified in scope. The R1 index lists 1,369,062,772,000 bytes. The development Mac has 32 GB unified memory and about 73 GiB of free disk space after cleanup.
+
+### Round 119
+
+- [Packed expert weights](PERFORMANCE.md#packed-experts-on-m5) cut an eight-expert cache from 1,409 MB to 352 MB. Both DeepSeek checkpoints passed the layer tests. Full generation still requires the missing model data and capacity.
+- [Multi-output launches](PERFORMANCE.md#multi-output-cuda-extensions) and [Liger softmax](PERFORMANCE.md#compiling-liger-softmax) passed numerical tests. Offline NVRTC and Triton compilation provide source checks. Neither runs the generated code on NVIDIA hardware.
+- [Long-context attention](PERFORMANCE.md#long-context-attention) passed both placements. [Two and three local processes](PERFORMANCE.md#sharing-one-m5) shared one physical M5.
+- [496 tests per build](evidence/round119/results.json) passed, including the tiled workspace and invalid address tests. The seven parent scopes remain partial. General compilation and arbitrary attention layouts still need software work. The other unverified claims require external data or hardware.

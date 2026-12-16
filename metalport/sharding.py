@@ -357,7 +357,7 @@ def _partition(keys,stages,size):
     return tuple(parts)
 
 
-def _read_stage(path,stages,rank,size,device):
+def _read_stage(path,stages,rank,size,device,*,shard_hashes=None):
     from safetensors import safe_open
     path=Path(path)
     def identity():
@@ -369,7 +369,21 @@ def _read_stage(path,stages,rank,size,device):
     if target.type not in ('cpu','mps') or target.index not in (None,0):
         raise Unsupported("Expected a CPU or MPS stage")
     with safe_open(str(path),framework='pt',device='cpu') as f:
-        parts=_partition(f.keys(),stages,size)
+        if shard_hashes is None:
+            parts=_partition(f.keys(),stages,size)
+        else:
+            if (type(shard_hashes) not in (list,tuple) or len(shard_hashes)!=size
+                    or any(type(s) is not str or len(s)!=64 or any(c not in '0123456789abcdef' for c in s)
+                           for s in shard_hashes) or shard_hashes[rank]!=digest.hexdigest()):
+                raise Unsupported("Expected a verified checkpoint digest for every stage")
+            # The manifest is global, but each process opens only its own file.
+            keys=(key for stage in stages for key in stage)
+            parts=_partition(keys,stages,size)
+            if set(f.keys())!=set(parts[rank]):
+                raise Unsupported("Local shard keys must match exactly one pipeline stage")
+            digest=hashlib.sha256(b'metalport-stage-files\0')
+            for sha in shard_hashes:
+                digest.update(bytes.fromhex(sha))
         digest.update(b'\0\0'.join('\0'.join(stage).encode() for stage in parts))
         state={}
         for key in parts[rank]:
@@ -387,14 +401,17 @@ class PipelineStage:
     Each rank runs its own function once. Input comes from rank zero. The final
     hidden state is available to every rank. Supply an explicit process-group
     timeout and discard model state after errors, since callbacks can mutate KV.
+    With shard_hashes, path denotes only the local stage file. Supply identical
+    rank-ordered SHA-256 digests and complete key partitions on all ranks.
     """
     @torch.inference_mode(False)
     @torch.no_grad()
-    def __init__(self,path,stages,device):
+    def __init__(self,path,stages,device,*,shard_hashes=None):
         self.rank,self.size,self.group=_group()
         error=None
         try:
-            self.signature,self.state=_read_stage(path,stages,self.rank,self.size,device)
+            self.signature,self.state=_read_stage(path,stages,self.rank,self.size,device,
+                                                  shard_hashes=shard_hashes)
         except Exception as exc:
             self.signature=bytes(32)
             error=exc

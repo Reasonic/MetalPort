@@ -8,10 +8,11 @@ from .runtime import Unsupported,check_inference,record
 
 
 @lru_cache(maxsize=16)
-def _library(dtype,bits,split,dense=False):
+def _library(dtype,bits,split,dense=False,wide=False):
     t={torch.float32:'float',torch.float16:'half',torch.bfloat16:'bfloat'}[dtype]
     defines=f'#define T {t}\n#define MASK_BITS {bits}\n#define COMPENSATE {int(dtype==torch.bfloat16)}\n'
     defines+=f'#define SPLIT {int(split)}\n#define DENSE {int(dense)}\n'
+    defines+=f'#define WIDE {int(wide)}\n'
     return torch.mps.compile_shader(defines+Path(__file__).with_suffix('.metal').read_text())
 
 
@@ -20,12 +21,24 @@ def _kernel(dtype,bits):
 
 
 def _intervals(rows,h,d,limit):
-    # At most 32 intervals per row, one lane per interval in the merge.
+    # Short paged requests can also use the unsplit 4096-key kernel.
     longest=min(limit,max(length for _,length in rows))
     parts=(longest+127)//128
-    if longest<256 or len(rows)*h*parts*(d+3)>4*1024**2:
+    if longest<256 or (parts<=32 and len(rows)*h*parts*(d+3)>4*1024**2):
         return 1
     return parts
+
+
+def _split(lib,src,read_args,merge_args,rows,parts,d):
+    # Reuse one <=16 MiB scratch allocation. A row is one query/head pair.
+    step=min(rows,(4*1024**2)//(parts*(d+3)))
+    tmp=torch.empty((step*parts,d+3),device=src[0].device,dtype=torch.float32)
+    for first in range(0,rows,step):
+        threads=min(step,rows-first)*128
+        lib.batch_read(*src,tmp,parts,first,*read_args,threads=threads*parts,group_size=128)
+        lib.merge_intervals(tmp,*merge_args,parts,first,threads=threads,group_size=128)
+    if rows>step:
+        record('attention/tiled_scratch')
 
 
 def _contig(x):
@@ -35,38 +48,61 @@ def _contig(x):
 
 
 def dense_decode(q,k,v,mask,scale):
-    """Try unexpanded grouped KV for a single dense decode position."""
+    """Read grouped KV in either packed layout without expanding the cache."""
     from .spatial import _base
-    if (not _contig(q) or not _contig(k) or not _contig(v) or k.shape!=v.shape
-            or q.shape[0]!=k.shape[0] or q.shape[3]!=k.shape[3]):
+    if (q.layout!=torch.strided or q.is_conj() or q.is_neg() or k.shape!=v.shape
+            or q.shape[0]!=k.shape[0] or q.shape[3]!=k.shape[3]
+            or k.layout!=torch.strided or v.layout!=torch.strided):
         return None
-    b,h,_,d=q.shape
+    b,h,m,d=q.shape
     g,n=k.shape[1:3]
-    if not (0<g<h and h%g==0 and 1024<=n<=4096 and d<=256):
+    if not (b>0 and 0<g<h and h%g==0 and 1<=m<=8 and 1024<=n<=32768 and 0<d<=256):
         return None
-    if mask is not None and (not _contig(mask) or mask.device!=q.device or mask.dtype!=torch.bool
-                             or not 2<=mask.ndim<=4 or mask.shape[-1]!=n or mask.numel()!=n):
+    hnd=_contig(k) and _contig(v)
+    if not hnd and not (_contig(k.transpose(1,2)) and _contig(v.transpose(1,2))):
         return None
+    rows=b*h*m
+    strides=(0,0,0)
+    if mask is not None:
+        if (mask.layout!=torch.strided or mask.device!=q.device or mask.dtype not in (torch.bool,torch.float32,q.dtype)
+                or not 2<=mask.ndim<=4 or mask.size(-1)!=n or mask.numel()>=2**31
+                or mask.is_neg() or mask.is_conj()):
+            return None
+        shape=(1,)*(4-mask.ndim)+tuple(mask.shape)
+        if any(x not in (1,y) for x,y in zip(shape,(b,h,m,n))):
+            return None
     scale=d**-.5 if scale is None else scale
     if type(scale) not in (int,float) or not -3.4e38<=scale<=3.4e38:
         return None
     parts=(n+127)//128
-    if b*h*parts*(d+3)>4*1024**2:
+    if rows*max(d,128)>=2**31:
         return None
     def storage(x):
         return x.as_strided((x.numel()+x.storage_offset(),),(1,),0)
-    lib=_library(q.dtype,0 if mask is None else 8,True,True)
-    tmp=torch.empty((b*h*parts,d+3),device=q.device,dtype=torch.float32)
+    if mask is not None:
+        # Retain broadcasts rather than allocating B*H*Q*N bytes. Collapse
+        # expanded leading dimensions before making the mask contiguous.
+        while mask.ndim<4:
+            mask=mask.unsqueeze(0)
+        mask=_base(mask[tuple(slice(1) if s==0 else slice(None) for s in mask.stride()[:3])])
+        strides=tuple(0 if mask.size(i)==1 else mask.stride(i) for i in range(3))
+    bits=0 if mask is None else 8 if mask.dtype==torch.bool else 32
+    if bits==32:
+        mask=mask.float()
+    lib=_library(q.dtype,bits,True,True,parts>32)
     out=torch.empty(q.shape,dtype=q.dtype,device=q.device)
-    masks=() if mask is None else (_base(mask),)
-    lib.batch_read(_base(q),storage(k),storage(v),tmp,parts,*masks,k.storage_offset(),v.storage_offset(),
-                   1,h,g,d,n,1,n,float(scale),0.,threads=b*h*parts*128,group_size=128)
-    lib.merge_intervals(tmp,out,d,n,parts,threads=b*h*128,group_size=128)
+    masks=() if mask is None else (mask,)
+    args=(*masks,k.storage_offset(),v.storage_offset(),1,h,g,d,n,int(hnd),n,float(scale),0.,m,*strides)
+    _split(lib,(_base(q),storage(k),storage(v)),args,(out,d,n),rows,parts,d)
+    if bits==32:
+        record('attention/additive_mask')
+    if parts>32:
+        record('attention/long_gqa')
     record('attention/dense_gqa_metal')
     return out
 
 
-def _requests(indptr,indices,last,size,window):
+def _requests(indptr,indices,last,size,window,maximum=4096):
     if not all(_contig(x) and x.ndim==1 and x.dtype==torch.int32 and x.device.type in ('cpu','mps')
                for x in (indptr,indices,last)):
         raise Unsupported("Expected three contiguous int32 page metadata vectors")
@@ -79,8 +115,8 @@ def _requests(indptr,indices,last,size,window):
     for start,end,n in zip(boundaries,boundaries[1:],tails):
         length=(end-start-1)*size+n
         if (not 0<=start<end<=len(pages) or not 1<=n<=size or length>=2**31
-                or min(length,window)>4096):
-            raise Unsupported("Expected populated pages and at most 4096 visible keys per request")
+                or min(length,window)>maximum):
+            raise Unsupported(f"Expected populated pages and at most {maximum} visible keys per request")
         rows.append((start,length))
     return rows,pages
 
@@ -172,8 +208,9 @@ class _Paged:
                 or any(type(v) not in (int,float) or not math.isfinite(v) or abs(v)>3.4e38 for v in (scale,cap))
                 or cap<0 or 0<cap<1e-37):
             raise Unsupported("Expected matched head types and finite FP32 scaling")
-        limit=4097 if window<0 else window+1
-        rows,pages=_requests(indptr,indices,last_page_len,size,limit)
+        maximum=32768 if queries is None else 4096
+        limit=maximum+1 if window<0 else window+1
+        rows,pages=_requests(indptr,indices,last_page_len,size,limit,maximum)
         bits,mask=0,None
         if queries is not None:
             masked=custom is not None or packed is not None
@@ -240,14 +277,14 @@ class _Paged:
         state=torch.empty((b,h),device=device,dtype=torch.float32) if lse is None or lse.storage_offset() else lse
         from .spatial import _base
         masks=(mask,) if bits else ()
-        visible=4097 if window<0 else min(4097,window+1)
+        visible=32768 if window<0 else min(32768,window+1)
         src=(_base(q),storage(k),storage(v))
         args=(pages,rows,*masks,k.storage_offset(),vo,planes,h,g,d,size,int(hnd),visible,scale,cap)
         if parts>1:
-            lib=_library(dtype,0,True)
-            tmp=torch.empty((b*h*parts,d+3),device=device,dtype=torch.float32)
-            lib.batch_read(*src,tmp,parts,*args,threads=b*h*parts*128,group_size=128)
-            lib.merge_intervals(tmp,result,state,rows,h,d,visible,parts,threads=b*h*128,group_size=128)
+            lib=_library(dtype,0,True,wide=parts>32)
+            _split(lib,src,args,(result,state,rows,h,d,visible),b*h,parts,d)
+            if parts>32:
+                record('flashinfer/long_decode')
             record('flashinfer/split_decode')
         else:
             _kernel(dtype,bits)(*src,result,state,*args,threads=b*h*128,group_size=128)

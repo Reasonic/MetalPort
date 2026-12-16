@@ -8,6 +8,7 @@ import torch
 from torch import nn
 
 from .diffusion import load_block
+from .packed_linear import PackedGatedMLP
 from .runtime import Unsupported, record
 
 
@@ -17,9 +18,11 @@ class ExpertBank(nn.Module):
     read(index) returns a complete CPU state mapping for that expert, including
     declared scales. The reader and checkpoint must stay fixed for this bank's
     lifetime. Use one bank per serial worker. Only stateless experts are valid.
+    packed_swiglu explicitly replaces expert.forward with down(silu(gate(x))*up(x)).
+    Declare the three weight keys in gate, up, down order only for this exact math.
     """
 
-    def __init__(self, experts, read, *, capacity, device, dtype, fp8_specs=None):
+    def __init__(self, experts, read, *, capacity, device, dtype, fp8_specs=None, packed_swiglu=None):
         super().__init__()
         if (not isinstance(experts, nn.ModuleList) or type(capacity) is not int
                 or not 1 <= capacity <= len(experts) or not callable(read)):
@@ -43,11 +46,27 @@ class ExpertBank(nn.Module):
                     or not spec[0]):
                 raise Unsupported("Expected a separate scale name, layout and tile size")
             scales.add(spec[0])
+        self._packed = packed_swiglu
+        if packed_swiglu is not None:
+            if (target.type != 'mps' or dtype != torch.float32
+                    or not isinstance(packed_swiglu, tuple) or len(packed_swiglu) != 3
+                    or not all(isinstance(k, str) for k in packed_swiglu)
+                    or set(packed_swiglu) != self._specs.keys() or len(scales) != 3
+                    or any(spec[1:] != ('block', 128) for spec in self._specs.values())):
+                raise Unsupported("Expected three distinct block-128 SwiGLU weights and scales on FP32 MPS")
         self._fields = []
         for expert in experts:
             keys = set(expert.state_dict())
             if not keys or self._specs.keys() - keys or keys & scales:
                 raise Unsupported("Expert states must include every declared projection")
+            if packed_swiglu is not None:
+                if keys != self._specs.keys():
+                    raise Unsupported("Packed SwiGLU replaces exactly three bias-free projections")
+                state = expert.state_dict()
+                gate, up, down = (state[k].shape for k in packed_swiglu)
+                if (len(gate) != 2 or gate != up or down != gate[::-1]
+                        or any(n <= 0 or n % 128 for n in gate)):
+                    raise Unsupported("Incompatible packed SwiGLU dimensions")
             self._fields.append(keys | scales)
         # Keep meta templates and transient weights out of module traversal.
         self._templates = tuple(experts)
@@ -74,6 +93,8 @@ class ExpertBank(nn.Module):
 
     @property
     def resident_bytes(self):
+        if self._packed is not None:
+            return sum(expert.nbytes for expert in self._cache.values())
         return sum(p.numel() * p.element_size()
                    for expert in self._cache.values() for p in expert.parameters())
 
@@ -102,6 +123,11 @@ class ExpertBank(nn.Module):
         if (not isinstance(state, Mapping) or set(state) != self._fields[index]
                 or any(not isinstance(t, torch.Tensor) or not t.is_cpu for t in state.values())):
             raise Unsupported(f"Expected the complete CPU state for expert {index}")
+        if self._packed is not None:
+            template = self._templates[index].state_dict()
+            if any(state[key].shape != template[key].shape for key in self._packed):
+                raise Unsupported("Packed expert shape differs from the meta template")
+            return PackedGatedMLP._from_bank(state, self._packed, self._specs, self._device)
         return load_block(self._templates[index], state.__getitem__, '', self._device,
                           self._dtype, fp8_specs=self._specs)
 
@@ -134,7 +160,8 @@ class ExpertBank(nn.Module):
 
 
 def load_expert_block(template, get_tensor, prefix, device, dtype, *, path, read_expert,
-                      capacity, expert_specs=None, fp8_specs=None, zero_buffers=()):
+                      capacity, expert_specs=None, fp8_specs=None, zero_buffers=(),
+                      packed_swiglu=None):
     """Load a meta block, deferring only the named ModuleList to read_expert(index).
 
     The ordinary tensor reader, FP8 specs and zero buffers describe the eager
@@ -148,7 +175,8 @@ def load_expert_block(template, get_tensor, prefix, device, dtype, *, path, read
     parent, _, name = path.rpartition('.')
     owner = block.get_submodule(parent)
     bank = ExpertBank(owner.get_submodule(name), read_expert, capacity=capacity,
-                      device=device, dtype=dtype, fp8_specs=expert_specs)
+                      device=device, dtype=dtype, fp8_specs=expert_specs,
+                      packed_swiglu=packed_swiglu)
     setattr(owner, name, nn.ModuleList().eval())
     block = load_block(block, get_tensor, prefix, device, dtype, fp8_specs=fp8_specs,
                        zero_buffers=zero_buffers)

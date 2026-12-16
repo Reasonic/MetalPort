@@ -11,6 +11,27 @@ from metalport.sharding import (_partition,_read_stage,_route_table,
 
 
 class Pipeline(unittest.TestCase):
+    @unittest.skipUnless(importlib.util.find_spec('safetensors'),'optional safetensors')
+    def test_disjoint_files(self):
+        import hashlib
+        from safetensors.torch import save_file
+        with tempfile.TemporaryDirectory() as folder:
+            files=[Path(folder)/str(i) for i in range(2)]
+            names=[['first'],['last']]
+            for file,keys in zip(files,names):
+                save_file({keys[0]:torch.ones(3,7)},file)
+            hashes=[hashlib.sha256(f.read_bytes()).hexdigest() for f in files]
+            def load(rank,sha,keys=names):
+                return _read_stage(files[rank],keys,rank,2,'cpu',shard_hashes=sha)
+            self.assertEqual(load(0,hashes)[0],load(1,hashes)[0])
+            self.assertNotEqual(load(0,hashes)[0],load(0,[hashes[0],'0'*64])[0])
+            for bad in (hashes[:1],hashes[::-1],[hashes[0],'x'*64]):
+                with self.assertRaises(Unsupported):
+                    load(0,bad)
+            for keys in (names[::-1],[['first','extra'],['last']],[['first'],['first']]):
+                with self.assertRaises(Unsupported):
+                    load(0,hashes,keys)
+
     def test_assignment(self):
         self.assertEqual(_partition(('x','y','w'),[('y','w'),('x',)],2),(('w','y'),('x',)))
         for bad in ([['x'],['y','x']],[['x','y'],[]],[['x'],['z']],[['x'],['x','x']],

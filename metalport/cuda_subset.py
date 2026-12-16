@@ -25,6 +25,7 @@ class Program:
     dynamic_shared: bool = False
     extra_tiles: tuple = ()
     updates: tuple = ()
+    extra_stores: tuple = ()
 
 
 def _require(condition):
@@ -143,7 +144,8 @@ def _lower(a,tree,name,output_slot):
         else:
             _require(simple(p.type,'int') and p.quals in ([],['const']))
             kinds.append('size')
-    _require(kinds.count('write')==1 and 'read' in kinds)
+    outputs=tuple(i for i,k in enumerate(kinds) if k=='write')
+    _require(1<=len(outputs)<=4 and 'read' in kinds)
     int_count=kinds.count('size')
     _require(int_count<=1 or (int_count<=6 and kinds[-int_count:]==['size']*int_count))
     lines=list(fn.body.block_items)
@@ -169,6 +171,8 @@ def _lower(a,tree,name,output_slot):
     updating=False
     stage=()
     dynamic=False
+    if len(outputs)>1:
+        _require(rank==1 and not (isinstance(lines[0],a.Decl) and lines[0].storage))
     if isinstance(lines[0],a.Decl) and lines[0].storage in (['static'],['extern','static']):
         _require(not volume and not pitched)
         buf=lines.pop(0)
@@ -223,11 +227,26 @@ def _lower(a,tree,name,output_slot):
     # Only element-local bodies are legal, so Metal can assign one lane per
     # logical element even when the CUDA launch has fewer physical lanes.
     loop=None
-    if not shared and not plane and bounded and isinstance(lines[-1],a.For):
+    def stride_product(expr):
+        if not isinstance(expr,a.BinaryOp) or expr.op!='*':
+            return False
+        factors=(expr.left,expr.right)
+        return (all(isinstance(p,a.StructRef) and p.type=='.' and ident(p.field)=='x'
+                    for p in factors) and {ident(p.name) for p in factors}=={'gridDim','blockDim'})
+
+    stride_name=None
+    if not shared and not plane and bounded and isinstance(lines[-1],(a.For,a.While)):
         loop=lines.pop()
-        if loop.init is not None:
-            _require(not lines and isinstance(loop.init,a.DeclList) and len(loop.init.decls)==1)
-            lines=list(loop.init.decls)
+        if isinstance(loop,a.For) and loop.init is not None:
+            _require(isinstance(loop.init,a.DeclList) and len(loop.init.decls)==1)
+            lines.extend(loop.init.decls)
+        # Reserve the stride name without admitting it into the expression
+        # environment. No other reads or writes of this local can then bind.
+        if len(lines)==2:
+            for i,stmt in enumerate(lines):
+                if isinstance(stmt,a.Decl) and stride_product(stmt.init):
+                    stride_name=integer(lines.pop(i))
+                    break
         _require(len(lines)==1)
     axes={}
     immutable=set()
@@ -375,15 +394,21 @@ def _lower(a,tree,name,output_slot):
     if loop is not None:
         _require(pos not in immutable and not lines)
         guard(loop.cond,'<')
-        inc=loop.next
-        _require(isinstance(inc,a.Assignment) and inc.op=='+=' and ident(inc.lvalue)==pos
-                 and isinstance(inc.rvalue,a.BinaryOp) and inc.rvalue.op=='*')
-        dims=set()
-        for part in (inc.rvalue.left,inc.rvalue.right):
-            _require(isinstance(part,a.StructRef) and part.type=='.' and ident(part.field)=='x')
-            dims.add(ident(part.name))
-        _require(dims=={'gridDim','blockDim'})
-        lines=loop.stmt.block_items if isinstance(loop.stmt,a.Compound) else [loop.stmt]
+        lines=list(loop.stmt.block_items) if isinstance(loop.stmt,a.Compound) else [loop.stmt]
+        inc=loop.next if isinstance(loop,a.For) else lines.pop()
+        _require(isinstance(inc,a.Assignment) and ident(inc.lvalue)==pos)
+        step=inc.rvalue
+        if inc.op=='=':
+            _require(isinstance(step,a.BinaryOp) and step.op=='+')
+            if isinstance(step.left,a.ID) and ident(step.left)==pos:
+                step=step.right
+            else:
+                _require(ident(step.right)==pos)
+                step=step.left
+        else:
+            _require(inc.op=='+=')
+        _require(stride_product(step) if stride_name is None else ident(step)==stride_name)
+        _require(lines)
     elif bounded:
         check=lines.pop(0)
         _require(isinstance(check,a.If) and check.iffalse is None)
@@ -469,7 +494,7 @@ def _lower(a,tree,name,output_slot):
     # In a single-element kernel, "if (p) { store; return; } tail" is
     # equivalent to a complete branch. A grid-stride return would also skip
     # later elements assigned to this thread, so it cannot be folded here.
-    if loop is None and not shared:
+    if loop is None and not shared and len(outputs)==1:
         while len(lines)>1 and isinstance(lines[-2],a.If) and lines[-2].iffalse is None:
             test=lines[-2]
             arm=test.iftrue.block_items if isinstance(test.iftrue,a.Compound) else None
@@ -492,7 +517,7 @@ def _lower(a,tree,name,output_slot):
         return key,rhs
 
     values=[]
-    declarations=list(lines[:-1])
+    declarations=list(lines[:-len(outputs)])
     count=0
     while declarations:
         count+=1
@@ -528,6 +553,19 @@ def _lower(a,tree,name,output_slot):
         if not var.quals:
             mutable.add(var.name)
         used.add(var.name)
+
+    if len(outputs)>1:
+        # The terminal stores can occur in any order. No expression may
+        # read an output and every destination must be written exactly once.
+        stores={}
+        for stmt in lines[-len(outputs):]:
+            _require(isinstance(stmt,a.Assignment) and isinstance(stmt.lvalue,a.ArrayRef))
+            key=ident(stmt.lvalue.name)
+            _require(key in slots and slots[key] in outputs and slots[key] not in stores)
+            stores[slots[key]]=expression(assign(stmt,key,pos))
+        _require(len(stores)==len(outputs))
+        return Program(tuple(kinds),output,True,0,(),stores.pop(output),locals=tuple(values),
+                       grid_stride=loop is not None,extra_stores=tuple(stores.items()))
 
     destination=None
     def store_value(stmt):
@@ -716,16 +754,22 @@ def _emit(node):
     return f'({_emit(x)} {op} {_emit(rest[0])})'
 
 
-def metal(plan):
+def metal(plan,offsets=()):
     _require(not plan.dynamic_shared)
     types={'read':'device const float *','write':'device float *','size':'constant int &','scalar':'constant float &'}
     types.update(width=types['size'],height=types['size'],depth=types['size'],pitch=types['size'])
-    params=', '.join(f'{types[k]}a{i}' for i,k in enumerate(plan.args))
+    params=', '.join(types[k]+('base' if i in offsets else 'a')+str(i)
+                     for i,k in enumerate(plan.args))
+    for i in offsets:
+        _require(plan.args[i] in ('read','write'))
+        params+=f', constant uint &offset{i}'
     rank=3 if 'depth' in plan.args else 2
     indices=(f'uint{rank} p [[thread_position_in_grid]]' if plan.layouts else
              'uint i [[thread_position_in_grid]],uint lane [[thread_index_in_threadgroup]]')
     code=['#include <metal_stdlib>','using namespace metal;',
           f'kernel void compute({params},{indices}) {{']
+    for i in offsets:
+        code.append(f'{types[plan.args[i]]}a{i}=base{i}+offset{i};')
     valid=f"i<uint(a{plan.args.index('size')})" if 'size' in plan.args else None
     if plan.tile and not plan.layouts:
         code.append(f'constexpr uint BLOCK={plan.tile};')
@@ -779,4 +823,6 @@ def metal(plan):
     for j,value in enumerate(plan.locals):
         code.append(f'const float v{j}={_emit(value)};')
     code.append(f'a{plan.output}[{dst}]='+_emit(plan.store)+';')
+    for slot,value in plan.extra_stores:
+        code.append(f'a{slot}[i]='+_emit(value)+';')
     return '\n'.join(code+['}'])

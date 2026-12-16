@@ -40,8 +40,12 @@ class Tokens:
         for word in words:
             require(self.take()==word)
 
-    def signature(self):
+    def signature(self,*,vector=False):
+        if vector:
+            self.expect('std','::','vector','<')
         self.expect('torch','::','Tensor')
+        if vector:
+            self.expect('>')
         name=self.word()
         self.expect('(')
         args=[]
@@ -166,16 +170,27 @@ def _linear(host,src,kernel,plan,taken):
         host.expect('(',src,')',';')
         return key
 
-    # The two declarations are independent. Infer the order by the type
-    # and initializer, then consume both declarations in full.
-    first=host.tokens[-1] if host.tokens else None
-    if first in ('int','const') or (first=='auto' and len(host.tokens)>=4 and host.tokens[-4]==src):
-        count=extent()
-        out=allocate()
-    else:
-        out=allocate()
-        count=extent()
+    # The size read and allocations are independent. Require one fresh
+    # buffer for each proved destination, in any declaration order.
+    count=None
+    names=[]
+    for _ in range(2+len(plan.extra_stores)):
+        first=host.tokens[-1] if host.tokens else None
+        if first in ('int','const') or (first=='auto' and len(host.tokens)>=4 and host.tokens[-4]==src):
+            require(count is None)
+            count=extent()
+        else:
+            names.append(allocate())
+    require(count is not None)
+    out=tuple(names) if plan.extra_stores else names[0]
     groups=None
+    fixed=None
+    def fixed_grid():
+        require(plan.grid_stride and not plan.tile)
+        literal=host.take()
+        require(re.fullmatch(r'[1-9][0-9]{0,8}',literal))
+        return int(literal)
+
     if host.tokens and host.tokens[-1] in ('constexpr','const','int'):
         if not host.accept('constexpr'):
             host.accept('const')
@@ -206,30 +221,41 @@ def _linear(host,src,kernel,plan,taken):
         host.expect(kernel,'<<<')
         if groups:
             host.expect(groups)
+        elif host.tokens and host.tokens[-1]!='(':
+            fixed=fixed_grid()
         else:
             ceil_div()
     else:
-        host.expect(kernel,'<<<','(',count,'+')
-        extra=host.take()
-        require(re.fullmatch(r'0|[1-9][0-9]{0,3}',extra))
-        block=int(extra)+1
+        host.expect(kernel,'<<<')
+        if host.accept('('):
+            host.expect(count,'+')
+            extra=host.take()
+            require(re.fullmatch(r'0|[1-9][0-9]{0,3}',extra))
+            block=int(extra)+1
+            host.expect(')','/',str(block))
+        else:
+            fixed=fixed_grid()
+            require(len(host.tokens)>=2 and re.fullmatch(r'[1-9][0-9]{0,3}',host.tokens[-2]))
+            block=int(host.tokens[-2])
         widths={str(block)}
-        host.expect(')','/',str(block))
     require(block<=1024 and (not plan.tile or block==plan.tile))
+    require(fixed is None or fixed*block<2**31)
     host.expect(',')
     require(host.take() in widths)
     if plan.dynamic_shared:
         host.expect(',')
         require(host.take() in widths)
         host.expect('*','sizeof','(','float',')')
-    return out,count,block
+    return out,count,block,fixed
 
 
 def _arguments(host, args, dest, roles, count=None):
     """Bind each declared input exactly once, in proved device ABI order."""
     slots={key:(index,kind) for index,(key,kind) in enumerate(args)}
-    require(roles.count('size')==int(count is not None) and roles.count('write')==1
-            and len(roles)==len(slots)+1+roles.count('size'))
+    destinations=dest if type(dest) is tuple else (dest,)
+    pending=set(destinations)
+    require(roles.count('size')==int(count is not None) and roles.count('write')==len(pending)
+            and len(roles)==len(slots)+len(pending)+roles.count('size'))
     order=[]
     for i,role in enumerate(roles):
         if i:
@@ -240,14 +266,15 @@ def _arguments(host, args, dest, roles, count=None):
             order.append('size')
             continue
         if role=='write':
-            require(key==dest)
-            order.append(None)
+            require(key in pending)
+            pending.remove(key)
+            order.append(('out',destinations.index(key)))
         else:
             require(key in slots and slots[key][1]==role)
             order.append(slots.pop(key)[0])
         if role!='scalar':
             host.expect('.','data_ptr','<','float','>','(',')')
-    require(not slots)
+    require(not slots and not pending)
 
     def prepare(inputs):
         import numpy as np
@@ -269,7 +296,8 @@ def _arguments(host, args, dest, roles, count=None):
                 require(first.shape==value.shape)
                 values.append(ndarray(value))
         def pack(out):
-            return tuple(ndarray(out) if index is None else np.int32(first.numel()) if index=='size'
+            outputs=out if type(dest) is tuple else (out,)
+            return tuple(ndarray(outputs[index[1]]) if type(index) is tuple else np.int32(first.numel()) if index=='size'
                          else values[index] for index in order)
         return first,pack
 
@@ -379,7 +407,10 @@ def resolve(cpp,cu,functions,options):
     require(not options.keys()-allowed)
     for key in ('extra_cflags','extra_cuda_cflags'):
         flags=options.get(key,[])
-        accepted=('-O2','-O3','') if functions is not None else ('-O2','-O3')
+        # These programs have no language-version-dependent code or macros.
+        accepted=('-O2','-O3','-std=c++17','--std=c++17')
+        if functions is not None:
+            accepted+=('',)
         require(isinstance(flags,(list,tuple)) and all(type(f) is str and f in accepted for f in flags))
     paired=isinstance(functions,(list,tuple)) and len(functions)==2
     def unit(text):
@@ -397,7 +428,8 @@ def resolve(cpp,cu,functions,options):
         from .cuda_pair import resolve_pair
         return resolve_pair(unit(cpp),unit(cu),functions)
     decl=Tokens(unit(cpp))
-    name,args=decl.signature()
+    vector=bool(decl.tokens and decl.tokens[-1]=='std')
+    name,args=decl.signature(vector=vector)
     decl.expect(';')
     if functions is None:
         decl.expect('PYBIND11_MODULE','(','TORCH_EXTENSION_NAME',',')
@@ -420,26 +452,37 @@ def resolve(cpp,cu,functions,options):
     start=re.match(r'extern\s+"C"\s+__global__\s+void\s+('+_ID+r')\s*\(',cuda)
     require(start)
     kernel=start[1]
-    wrapper=re.search(r'\btorch\s*::\s*Tensor\b',cuda)
+    wrapper=re.search(r'\bstd\s*::\s*vector\b' if vector else r'\btorch\s*::\s*Tensor\b',cuda)
     require(wrapper)
     plan=lower(cuda[:wrapper.start()].strip(),kernel)
-    require(plan and (plan.bound or plan.reduction))
+    require(plan and (plan.bound or plan.reduction) and bool(plan.extra_stores)==vector)
     host=Tokens(cuda[wrapper.start():])
-    require(host.signature()==(name,args))
+    require(host.signature(vector=vector)==(name,args))
     host.expect('{')
     src=next(key for key,kind in args if kind=='read')
     taken={key for key,_ in args}|{name,kernel}
     require(len(taken)==len(args)+2)
     if plan.layouts:
         return _rectangular(host,plan,args,src,public,kernel,taken)
+    fixed=None
     if plan.reduction:
         block=plan.tile
         out,count,block=_compact(host,src,kernel,block,taken)
     else:
-        out,count,block=_linear(host,src,kernel,plan,taken)
+        out,count,block,fixed=_linear(host,src,kernel,plan,taken)
     host.expect('>>>','(')
     prepare=_arguments(host,args,out,plan.args,count if plan.bound else None)
-    host.expect(')',';','return',out,';','}')
+    host.expect(')',';','return')
+    if vector:
+        host.expect('{')
+        returned=[host.word()]
+        while host.accept(','):
+            returned.append(host.word())
+        require(len(returned)==len(out) and set(returned)==set(out))
+        host.expect('}')
+    else:
+        host.expect(out)
+    host.expect(';','}')
     require(not host.tokens)
 
     def call(*inputs):
@@ -447,11 +490,17 @@ def resolve(cpp,cu,functions,options):
         first,pack=prepare(inputs)
         n=first.numel()
         require(0<n<2**31-block and (plan.bound or n%block==0))
-        groups=(n+block-1)//block
-        y=first.new_empty((groups,)) if plan.reduction else torch.empty_like(first)
+        groups=fixed or (n+block-1)//block
+        if vector:
+            y=tuple(torch.empty_like(first) for _ in out)
+        else:
+            y=first.new_empty((groups,)) if plan.reduction else torch.empty_like(first)
         values=pack(y)
         launch(plan,(groups,),(block,),values,4*block if plan.dynamic_shared else 0,None)
         record('cpp_extension/generated')
+        if vector:
+            record('cpp_extension/vector_result')
+            return [y[out.index(key)] for key in returned]
         return y
 
     return SimpleNamespace(**{public:call})
@@ -463,10 +512,11 @@ def resolve_files(cpp, units, options):
     decl = Tokens(_HEADER.sub('', cpp, count=1))
     signatures = {}
     for _ in units:
-        name, args = decl.signature()
+        vector = bool(decl.tokens and decl.tokens[-1] == 'std')
+        name, args = decl.signature(vector=vector)
         decl.expect(';')
         require(name not in signatures)
-        signatures[name] = args
+        signatures[name] = (args, vector)
     decl.expect('PYBIND11_MODULE', '(', 'TORCH_EXTENSION_NAME', ',')
     module = decl.word()
     require(module not in signatures)
@@ -491,13 +541,15 @@ def resolve_files(cpp, units, options):
     for unit in units:
         cuda = _HEADER.sub('', unit, count=1).strip()
         kernel = re.match(r'extern\s+"C"\s+__global__\s+void\s+('+_ID+r')\s*\(', cuda)
-        wrapper = re.search(r'\btorch\s*::\s*Tensor\b', cuda)
+        wrapper = re.search(r'\b(std\s*::\s*vector|torch\s*::\s*Tensor)\b', cuda)
         require(kernel and wrapper and kernel[1] not in symbols)
         symbols.add(kernel[1])
-        name, args = Tokens(cuda[wrapper.start():]).signature()
-        require(name in signatures and args == signatures[name] and exports[name] not in linked)
+        vector = wrapper[1].startswith('std')
+        name, args = Tokens(cuda[wrapper.start():]).signature(vector=vector)
+        require(name in signatures and (args, vector) == signatures[name] and exports[name] not in linked)
         params = ', '.join(('float ' if kind=='scalar' else 'torch::Tensor ')+a for a,kind in args)
-        prototype = f'torch::Tensor {name}({params});'
+        result = 'std::vector<torch::Tensor>' if vector else 'torch::Tensor'
+        prototype = f'{result} {name}({params});'
         checked = resolve(prototype, unit, name, options)
         linked[exports[name]] = getattr(checked, name)
     return SimpleNamespace(**linked)

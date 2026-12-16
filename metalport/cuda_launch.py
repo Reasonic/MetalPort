@@ -7,12 +7,11 @@ import torch
 
 from .cuda_subset import metal
 from .runtime import Unsupported, record
-from .spatial import _base
 
 
 @lru_cache(maxsize=32)
-def _kernel(plan):
-    return torch.mps.compile_shader(metal(plan)).compute
+def _kernel(plan,offsets=()):
+    return torch.mps.compile_shader(metal(plan,offsets)).compute
 
 
 def launch(plan,grid,block,args,shared_mem,stream):
@@ -34,7 +33,11 @@ def launch(plan,grid,block,args,shared_mem,stream):
         plan=replace(plan,tile=width,dynamic_shared=False)
     elif shared_mem:
         raise Unsupported("Unexpected dynamic shared memory on a static kernel")
-    out=_tensor(args[plan.output])
+    outputs={i:_tensor(args[i]) for i,k in enumerate(plan.args) if k=='write'}
+    out=outputs[plan.output]
+    storage={v.untyped_storage().data_ptr() for v in outputs.values()}
+    if len(storage)!=len(outputs):
+        raise Unsupported("Each output must use independent storage")
     n=out.numel()
     if plan.reduction:
         n=_tensor(args[plan.args.index('read')]).numel()
@@ -61,6 +64,7 @@ def launch(plan,grid,block,args,shared_mem,stream):
     elif not n or grid[0]!=(n+block[0]-1)//block[0] or (not plan.bound and grid[0]*block[0]!=n):
         raise Unsupported("Expected an exact covering launch")
     values=[]
+    offsets={}
     for i,(kind,arg) in enumerate(zip(plan.args,args)):
         if kind=='scalar':
             if type(arg) is not np.float32 or not np.isfinite(arg):
@@ -96,24 +100,28 @@ def launch(plan,grid,block,args,shared_mem,stream):
                 expected=grid[0]
             if (t.layout!=torch.strided or t.is_neg() or not t.is_contiguous()
                     or t.dtype!=torch.float32 or t.numel()!=expected
-                    or (kind=='read' and t.untyped_storage().data_ptr()==out.untyped_storage().data_ptr())):
+                    or (kind=='read' and t.untyped_storage().data_ptr() in storage)):
                 raise Unsupported("Expected correctly sized contiguous FP32 buffers with independent output")
-            # Nonzero-offset outputs need staging. Preserve existing padding
-            # in that copy because the kernel only writes logical elements.
-            partial=ndim==2 and isinstance(plan.layouts[i],tuple)
-            if kind=='read' or partial:
-                values.append(_base(t))
-            else:
-                values.append(t if not t.storage_offset() else t.new_empty(t.shape))
+            # The Metal shader receives the allocation's base and a checked
+            # element offset, avoiding whole-buffer staging of narrow views.
+            start=t.storage_offset()
+            if start:
+                if start+t.numel()>=2**31:
+                    raise Unsupported("Offset plus launch span exceeds signed indexing limits")
+                offsets[i]=start
+                t=t.as_strided((start+t.numel(),),(1,),0)
+            values.append(t)
+    values.extend(offsets.values())
+    kernel=_kernel(plan,tuple(offsets)) if offsets else _kernel(plan)
     if plan.layouts:
-        _kernel(plan)(*values,threads=tuple(g*b for g,b in zip(grid,block)),group_size=block)
+        kernel(*values,threads=tuple(g*b for g,b in zip(grid,block)),group_size=block)
         if 'pitch' in plan.args:
             record('cuda_subset/pitched')
         if plan.tile:
             record('cuda_subset/tile_transpose')
         record('cuda_subset/volume' if ndim==3 else 'cuda_subset/plane')
     else:
-        _kernel(plan)(*values,threads=grid[0]*block[0],group_size=block[0])
+        kernel(*values,threads=grid[0]*block[0],group_size=block[0])
         if plan.updates:
             record('cuda_subset/phased')
         if plan.extra_tiles:
@@ -122,8 +130,10 @@ def launch(plan,grid,block,args,shared_mem,stream):
             record('cuda_subset/grid_stride')
         if plan.reduction:
             record('cuda_subset/reduce_'+plan.reduction)
-    if out.storage_offset():
-        out.copy_(values[plan.output])
+    if offsets:
+        record('cuda_subset/direct_offset')
+    if plan.extra_stores:
+        record('cuda_subset/multiple_outputs')
     if dynamic:
         record('cuda_subset/dynamic_shared')
     record('cuda_subset/metal')

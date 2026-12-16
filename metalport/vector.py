@@ -8,6 +8,7 @@ import torch
 from .padding import pad
 from .pair_rows import PairRows,SectionPairs
 from .row_rms import RowRMS
+from .row_runtime import RowProgram
 from .runtime import Adapter, Unsupported, check_inference, dispatch, record
 
 
@@ -205,8 +206,43 @@ class DeviceOnly:
         raise Unsupported("A Triton device helper is only valid inside a checked kernel")
 
 
+class StridedUpdate:
+    """Apply a single in-place scalar operation to disjoint strided rows."""
+    def __init__(self,spec):
+        names,default,self.op=spec
+        self.signature=Signature(Parameter(name,Parameter.POSITIONAL_OR_KEYWORD,
+            default=1 if default and i==5 else Parameter.empty) for i,name in enumerate(names))
+
+    def __getitem__(self,grid):
+        def launch(*args,**kwargs):
+            warps=kwargs.pop('num_warps',4)
+            bound=self.signature.bind(*args,**kwargs)
+            bound.apply_defaults()
+            params=bound.arguments
+            x,pitch,scalar,width,block,col=params.values()
+            shape=grid(dict(params)) if callable(grid) else grid
+            if (type(shape) is not tuple or len(shape)!=1
+                    or not all(type(n) is int and 0<n<2**31 for n in (shape[0],pitch,width,block,col,warps))
+                    or block>65536 or block&(block-1) or warps not in (1,2,4,8,16,32)
+                    or cdiv(width,block)*block>=2**31 or pitch<1+(width-1)*col):
+                raise Unsupported("Expected disjoint positive row strides and a covering grid")
+            if (not all(type(t) is torch.Tensor and t.layout==torch.strided and not t.is_nested
+                        and not t.is_neg() and not t.is_conj() and not t.requires_grad for t in (x,scalar))
+                    or x.device.type not in ('cpu','mps') or x.device!=scalar.device
+                    or x.dtype not in (torch.float32,torch.float16,torch.bfloat16) or scalar.dtype!=x.dtype
+                    or x.shape!=(shape[0],width) or x.stride()!=(pitch,col) or scalar.numel()!=1
+                    or x.untyped_storage().data_ptr()==scalar.untyped_storage().data_ptr()
+                    or x.storage_offset()+(shape[0]-1)*pitch+(cdiv(width,block)*block-1)*col>=2**31
+                    or scalar.storage_offset()>=2**31):
+                raise Unsupported("Expected a writable pitched matrix and disjoint resident scalar")
+            check_inference('triton.rows/strided',x)
+            {'mul':x.mul_, 'add':x.add_, 'sub':x.sub_}[self.op](scalar.reshape(()))
+            record('triton.rows/strided')
+        return launch
+
+
 class RowLoop:
-    """Dispatch the two checked variants of a full-width block loop."""
+    """Dispatch the checked variants of a full-width block loop."""
     def __init__(self,spec):
         names,self.flag,default,plans=spec
         self.signature=Signature(Parameter(k,Parameter.POSITIONAL_OR_KEYWORD,
@@ -219,10 +255,10 @@ class RowLoop:
             bound=self.signature.bind(*args,**kwargs)
             bound.apply_defaults()
             params=bound.arguments
-            enabled=params.pop(self.flag)
+            enabled=params.pop(self.flag) if self.flag else False
             if type(enabled) is not bool:
                 raise Unsupported("Expected a boolean row loop specialization")
-            shape=grid(dict(params,**{self.flag:enabled})) if callable(grid) else grid
+            shape=grid(dict(params,**({self.flag:enabled} if self.flag else {}))) if callable(grid) else grid
             self.variants[enabled][shape](**params,num_warps=warps)
             record('triton.rows/loop')
         return launch

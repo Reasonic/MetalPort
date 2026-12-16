@@ -51,12 +51,12 @@ class GroupedDecode(unittest.TestCase):
         k=torch.ones((1,2,1024,32),device='mps',dtype=q.dtype)
         with patch('metalport.sdpa_layout.SDPA',return_value=q) as original:
             for kw in ({'is_causal':True},{'dropout_p':.1},{'scale':float('inf')},
-                       {'attn_mask':torch.zeros(1,1024,device='mps')},
-                       {'attn_mask':torch.ones(1,4,1,1024,dtype=torch.bool,device='mps')},
+                       {'attn_mask':torch.zeros(1,1024,device='mps',dtype=torch.int32)},
+                       {'attn_mask':torch.ones(1,3,1,1024,dtype=torch.bool,device='mps')},
                        {'extra':True},{'query':q}):
                 checked(q,k,k,enable_gqa=True,**kw)
                 original.assert_called_with(q,k,k,enable_gqa=True,**kw)
-            for a,b in ((q,k[:,:,:100]),(q,k.expand(2,-1,-1,-1)),(q,k.repeat(1,1,5,1)),
+            for a,b in ((q,k[:,:,:100]),(q,k.expand(2,-1,-1,-1)),(q,k.repeat(1,1,33,1)),
                         (q[:,:3],k),(q,k.float()),(q.float(),k.float()),(q,k.transpose(2,3))):
                 checked(a,b,b,enable_gqa=True)
                 original.assert_called_with(a,b,b,enable_gqa=True)
@@ -67,3 +67,80 @@ class GroupedDecode(unittest.TestCase):
         with torch.enable_grad(),patch('metalport.sdpa_layout.SDPA',return_value=q) as original:
             checked(q,k,k,enable_gqa=True)
             original.assert_called_once()
+
+
+@unittest.skipUnless(torch.backends.mps.is_available(),'MPS')
+class ShortGroupedAttention(unittest.TestCase):
+    @torch.inference_mode()
+    def test_mask_axes_and_layout(self):
+        generator=torch.Generator().manual_seed(118)
+        q=torch.randn(2,5,6,48,generator=generator).half()
+        k,v=torch.randn(2,2,1029,2,48,generator=generator).half()
+        # Offset packed NHD storage, per-head visibility, broadcast over batch.
+        def layout(x):
+            return x.transpose(1,2)
+        ref=[layout(x.double()).repeat_interleave(3,1) for x in (k,v)]
+        def offset(x):
+            buf=torch.empty(x.numel()+9,device='mps',dtype=x.dtype)
+            return layout(buf[9:].view_as(x).copy_(x))
+        args=[q.to('mps').transpose(1,2),offset(k),offset(v)]
+        mask=torch.rand(1,6,5,2058,generator=generator)>.5
+        mask[:,:,2]=False
+        for view in (mask,mask[:,:,:1],mask[:,:1],mask[:,:1,:1]):
+            visible=view[...,::2].expand(2,6,5,-1)
+            gold=sdpa(layout(q.double()),*ref,visible)
+            actual=view.to('mps')[...,::2].expand(2,6,5,-1)
+            with patch('metalport.sdpa_layout.SDPA',side_effect=AssertionError('fell through')):
+                value=checked(*args,attn_mask=actual,enable_gqa=True)
+            torch.testing.assert_close(value.cpu().double(),gold,atol=.0002,rtol=.002)
+            if view.size(2)>1:
+                self.assertEqual(value[:,:,2].count_nonzero().item(),0)
+
+
+@unittest.skipUnless(torch.backends.mps.is_available(),'MPS')
+class LongGroupedAttention(unittest.TestCase):
+    @torch.inference_mode()
+    def test_wide_and_additive_masks(self):
+        gen=torch.Generator().manual_seed(119)
+        for dtype in (torch.float16,torch.bfloat16):
+            for n in (1024,4097,8193,32768):
+                q=torch.randn(1,4,3,32,generator=gen).to(dtype)
+                k,v=torch.randn(2,1,2,n,32,generator=gen).to(dtype)
+                mask=torch.randn(1,4,3,n,generator=gen)
+                mask[:,:,0,:]=-torch.inf
+                mask[:,:,1,:-1]=-torch.inf
+                mask[:,:,2,1::3]=-torch.inf
+                dev=[t.to('mps') for t in (q,k,v)]
+                for bias in (mask.to(dtype),mask,mask.isfinite(),None):
+                    args=None if bias is None else bias.to('mps')
+                    cpu=None if bias is None else bias if bias.dtype==torch.bool else bias.double()
+                    ref=sdpa(q.double(),k.double().repeat_interleave(2,1),v.double().repeat_interleave(2,1),cpu)
+                    with patch('metalport.sdpa_layout.SDPA',side_effect=AssertionError('delegated')):
+                        y=checked(*dev,attn_mask=args,enable_gqa=True).cpu().double()
+                    if args is not None:
+                        self.assertTrue(torch.equal(y[:,:,:2],ref[:,:,:2]))
+                    self.assertLess(float((y[:,:,2]-ref[:,:,2]).norm()/ref[:,:,2].norm()),.004)
+
+    @torch.inference_mode()
+    def test_invalid_bias_propagates(self):
+        q=torch.ones(1,4,3,16,device='mps',dtype=torch.bfloat16)
+        k=torch.ones(1,2,4100,16,device='mps',dtype=q.dtype)
+        bias=torch.zeros(3,4100,device='mps')
+        bias[0,0]=torch.nan
+        bias[1,-1]=torch.inf
+        result=checked(q,k,k,bias,enable_gqa=True)
+        self.assertTrue(result[:,:,:2].isnan().all().item())
+        self.assertTrue((result[:,:,2]==1).all().item())
+
+    @torch.inference_mode()
+    def test_split_inside_head_group(self):
+        q=torch.ones(1,18,8,128,device='mps',dtype=torch.float16)
+        k=torch.zeros(1,2,32768,128,device='mps',dtype=q.dtype)
+        v=torch.randn_like(k)
+        bias=torch.full((18,8,32768),-torch.inf,device='mps')
+        for h in range(18):
+            bias[h,:,h*1000]=0.
+        with patch('metalport.sdpa_layout.SDPA',side_effect=AssertionError('delegated')):
+            y=checked(q,k,v,bias,enable_gqa=True)
+        for h in range(18):
+            self.assertTrue(torch.equal(y[0,h],v[0,h//9,h*1000].expand(8,128)))

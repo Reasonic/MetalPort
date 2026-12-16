@@ -51,10 +51,13 @@ These [separate power measurements](PERFORMANCE.md#energy-efficiency-on-apple-m5
 
 ## What ran on one Apple M5
 
-**MetalPort v0.17** passed [466 tests](evidence/round117/results.json) from both source and the extracted wheel. The [compatibility checklist](CHECKLIST.md) tracks 22 verified milestones, seven partial and four blocked. It distinguishes unchanged applications from model tests that use hooks, native backends and individual operator checks.
+**MetalPort v0.18** passed [496 tests](evidence/round119/results.json) from both source and the extracted wheel. The [compatibility checklist](CHECKLIST.md) tracks 22 verified milestones, seven partial and four blocked. It distinguishes unchanged applications from model tests that use hooks, native backends and individual operator checks.
 
 | Result | What we measured |
 | :--- | :--- |
+| **32,768 keys** | [Dense and paged attention](PERFORMANCE.md#long-context-attention) matched bit for bit on the tested layouts. Across ten matched attention cases, source mode was 2.38× faster than mpsify and 2.28× faster than TorchDevice at the median. |
+| **75% smaller expert cache** | [DeepSeek V3 and R1](PERFORMANCE.md#packed-experts-on-m5) used 352 MB for eight packed experts instead of 1,409 MB. The layer 3 test covers warm decode and cache replacement. Full generation remains unverified. |
+| **Four Triton kernels** | [Liger softmax](PERFORMANCE.md#compiling-liger-softmax) ran unchanged in both directions. Both placements agreed with the Triton interpreter within 1.48 × 10⁻⁷ relative L2 error. |
 | **156/156** | [Long-cache grouped attention](PERFORMANCE.md#dense-grouped-query-decode) passed the FP64 accuracy check in each placement. The previous adapter missed 52 cases. |
 | **Two CUDA exports** | The unchanged [KernelBench GELU module](PERFORMANCE.md#kernelbench-gelu-and-siglip) ran with both allocating and caller-provided output buffers. The two paths matched exactly on seven sizes. |
 | **25/25** | [Selected CUDA-dependent scripts](PERFORMANCE.md#cuda-extensions-and-block-fp8) ran unchanged in both placement modes with implicit CPU fallback disabled. |

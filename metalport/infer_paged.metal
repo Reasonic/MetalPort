@@ -1,7 +1,7 @@
 #include <metal_stdlib>
 using namespace metal;
 
-#if COMPENSATE
+#if COMPENSATE || MASK_BITS == 32
 // Keep the low bits of a dot product until after softmax centering.
 // Reassociation would discard the rounding error recovered by TwoSum.
 #pragma METAL fp math_mode(safe)
@@ -13,7 +13,11 @@ inline float2 add_term(float2 acc, float x) {
 }
 #endif
 
-#if MASK_BITS
+#if MASK_BITS == 32
+inline bool visible(device const float *mask, uint i) {
+    return mask[i] != -INFINITY;
+}
+#elif MASK_BITS
 inline bool visible(device const uchar *mask, uint i) {
 #if MASK_BITS == 1
     return (mask[i >> 3] & (1u << (i & 7u))) != 0;
@@ -33,19 +37,24 @@ inline bool visible(device const uchar *mask, uint i) {
 // validated once at plan time. Keys and values stay in physical page order.
 kernel void batch_read(device const T *query, device const T *keys, device const T *values,
 #if SPLIT
-        device float *partials, constant uint &parts,
+        device float *partials, constant uint &parts, constant uint &first_row,
 #else
         device T *out, device float *lse,
 #endif
 #if !DENSE
         device const int *pages, device const int *requests,
 #endif
-#if MASK_BITS
+#if MASK_BITS == 32
+        device const float *mask,
+#elif MASK_BITS
         device const uchar *mask,
 #endif
         constant uint &ko, constant uint &vo, constant uint &planes, constant uint &heads,
         constant uint &groups, constant uint &width, constant uint &size, constant uint &hnd,
         constant uint &window, constant float &scale, constant float &cap,
+#if DENSE
+        constant uint &queries, constant uint &mb, constant uint &mh, constant uint &mq,
+#endif
         uint slot [[threadgroup_position_in_grid]], uint lane [[thread_index_in_threadgroup]]) {
     threadgroup float score[CAPACITY];
     threadgroup float scratch[4];
@@ -53,16 +62,16 @@ kernel void batch_read(device const T *query, device const T *keys, device const
     threadgroup bfloat residual[CAPACITY];
 #endif
 #if SPLIT
-    uint row=slot/parts, first=(slot%parts)*CAPACITY;
+    uint row=first_row+slot/parts, first=(slot%parts)*CAPACITY;
     uint dst=slot*(width+3);
 #else
     uint row=slot;
 #endif
-    uint batch=row/heads, group=(row%heads)/(heads/groups);
 #if DENSE
-    // A dense KV batch is one physical page per request.
-    uint length=size, origin=0;
+    uint head=row/queries, batch=head/heads, group=(head%heads)/(heads/groups);
+    uint length=size, origin=batch*mb+(head%heads)*mh+(row%queries)*mq;
 #else
+    uint batch=row/heads, group=(row%heads)/(heads/groups);
 #if MASK_BITS
     uint meta=batch*3, origin=uint(requests[meta+2]);
 #else
@@ -114,6 +123,10 @@ kernel void batch_read(device const T *query, device const T *keys, device const
             float z=dot.x*scale;
             float correction=fma(dot.x,scale,-z)+dot.y*scale;
             float2 scaled=add_term(float2(z,0.f),correction);
+#if MASK_BITS == 32
+            float bias=mask[origin+pos];
+            scaled=isfinite(bias) ? add_term(scaled,bias) : float2(INFINITY,0.f);
+#endif
             score[t]=cap>0.f ? cap*precise::tanh(scaled.x/cap) : scaled.x;
             residual[t]=bfloat(cap>0.f ? 0.f : scaled.y);
         }
@@ -122,6 +135,10 @@ kernel void batch_read(device const T *query, device const T *keys, device const
         for (uint j=vec;j<width;j+=32)
             dot=fma(float(query[row*width+j]),float(keys[base+j]),dot);
         float z=simd_sum(dot)*scale;
+#if MASK_BITS == 32
+        float bias=mask[origin+pos];
+        z=isfinite(bias) ? z+bias : INFINITY;
+#endif
         if (vec==0) score[t]=cap>0.f ? cap*precise::tanh(z/cap) : z;
 #endif
     }
@@ -235,18 +252,30 @@ kernel void merge_intervals(device const float *partials, device T *out,
         device float *lse, device const int *requests, constant uint &heads,
 #endif
         constant uint &width, constant uint &window, constant uint &parts,
-        uint row [[threadgroup_position_in_grid]], uint lane [[thread_index_in_threadgroup]]) {
+        constant uint &first_row, uint local_row [[threadgroup_position_in_grid]], uint lane [[thread_index_in_threadgroup]]) {
+    uint row=first_row+local_row;
+#if WIDE
+    threadgroup float factors[256];
+#else
     threadgroup float factors[32];
+#endif
 #if DENSE
     uint n=parts;
 #else
     uint length=min(window,uint(requests[(row/heads)*2+1]));
     uint n=(length+CAPACITY-1)/CAPACITY;
 #endif
-    uint base=row*parts*(width+3);
+    uint base=local_row*parts*(width+3);
     uint i=lane%32, p=base+i*(width+3);
     // Inactive intervals in a ragged batch have no initialized partials.
+#if WIDE
+    // Each SIMD group merges up to eight intervals per lane. Only the
+    // first group publishes factors. All groups compute the same total.
+    float peak=-INFINITY;
+    for(uint t=i;t<n;t+=32) peak=max(peak,partials[base+t*(width+3)]);
+#else
     float peak=i<n ? partials[p] : -INFINITY;
+#endif
     float high=simd_max(peak);
 #if MASK_BITS
     if(high==-INFINITY) {
@@ -254,11 +283,28 @@ kernel void merge_intervals(device const float *partials, device T *out,
         return;
     }
 #endif
+#if WIDE
+    float delta=-INFINITY;
+    for(uint t=i;t<n;t+=32) {
+        uint a=base+t*(width+3);
+        delta=max(delta,(partials[a]-high)+partials[a+1]);
+    }
+    float shift=simd_max(delta);
+    float total=0.f;
+    for(uint t=i;t<n;t+=32) {
+        uint a=base+t*(width+3);
+        float factor=precise::exp(((partials[a]-high)+partials[a+1])-shift);
+        total+=factor*partials[a+2];
+        if(lane<32) factors[t]=factor;
+    }
+    total=simd_sum(total);
+#else
     float delta=i<n ? (peak-high)+partials[p+1] : -INFINITY;
     float shift=simd_max(delta);
     float factor=precise::exp(delta-shift);
     float total=simd_sum(i<n ? factor*partials[p+2] : 0.f);
     if(lane<n) factors[lane]=factor;
+#endif
 #if !DENSE
     if(lane==0) lse[row]=(high+(shift+precise::log(total)))*1.4426950408889634f;
 #endif

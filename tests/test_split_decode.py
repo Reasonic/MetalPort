@@ -72,3 +72,25 @@ class SplitDecode(unittest.TestCase):
             with self.assertRaises(Unsupported):
                 self.op.run(q,x,out=out)
         self.assertFalse(self.ctx.counts.get('flashinfer/split_decode'))
+
+    @torch.inference_mode()
+    def test_long_ragged_pages_and_scratch_reuse(self):
+        gen=torch.Generator().manual_seed(319)
+        pages=[i%7 for i in range(256)]+[3]+[6,5,3,1]*9
+        meta=[torch.tensor(x,device='cpu',dtype=torch.int32)
+              for x in ([0,256,257,293],pages,[128,1,23])]
+        for dtype in (torch.float16,torch.bfloat16,torch.float32):
+            self.op.plan(*meta,48,1,128,128,q_data_type=dtype)
+            q=torch.randn((3,48,128),generator=gen,device='cpu').to(dtype)
+            cache=torch.randn((7,2,128,1,128),generator=gen,device='cpu').to(dtype)
+            y,lse=self.op.run_return_lse(q.to('mps'),cache.to('mps'))
+            for i,(start,end,n) in enumerate(((0,256,32768),(256,257,1),(257,293,4503))):
+                k,v=cache[pages[start:end]].transpose(0,1).reshape(2,-1,128)[:,:n].double()
+                dots=q[i].double()@k.T/math.sqrt(128)
+                ref=dots.softmax(-1)@v
+                torch.testing.assert_close(lse[i].cpu().double(),dots.logsumexp(-1)/math.log(2),atol=2e-5,rtol=1e-5)
+                self.assertLess(float((y[i].cpu().double()-ref).norm()/ref.norm()),.004)
+        self.assertEqual(self.ctx.counts['flashinfer/long_decode'],3)
+        self.assertEqual(self.ctx.counts['attention/tiled_scratch'],3)
+        with self.assertRaises(Unsupported):
+            self.plan(32769,128,torch.float16)
