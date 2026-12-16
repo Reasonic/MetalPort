@@ -27,8 +27,13 @@ def use_compiler(*artifacts, triton_command=None):
         require(isinstance(artifact.get('digest'),str) and len(artifact['digest'])==64,
                 'Missing Triton source digest')
         key = artifact['digest'], artifact['name']
-        require(key not in table, 'Duplicate Triton export')
-        table[key] = obj
+        if key not in table:
+            table[key] = obj
+        else:
+            group = table[key]
+            if isinstance(group, TritonKernel):
+                group = table[key] = _Variants(group)
+            group.add(obj)
     token = _active.set(table)
     config = _command.set(triton_command)
     try:
@@ -41,12 +46,17 @@ def use_compiler(*artifacts, triton_command=None):
 class TritonKernel:
     def __init__(self, export):
         require(export['version']=='3.5.1' and type(export['warps']) is int, 'Unsupported Triton ABI')
-        self.kernel = from_llvm(export['llvm'], export['name'], triton_warps=export['warps'])
+        self.kernel = from_llvm(export['llvm'], export['name'], triton_warps=export['warps'],
+                                shared_bytes=export.get('shared',0))
         self.signature = inspect.Signature(
             inspect.Parameter(name, inspect.Parameter.POSITIONAL_OR_KEYWORD)
             for name, _ in export['args'])
         self.constants = dict(export['constants'])
         self.fusion = export.get('fusion',True)
+        self.stages = export.get('stages',3)
+        require(type(self.stages) is int and 1<=self.stages<=16 and type(self.fusion) is bool,
+                'Invalid Triton launch options')
+        require(all(type(x) in (int,float,bool) for x in self.constants.values()),'Invalid constexpr')
         kinds = {'fp32':'float', 'i32':'i32','fp16':'half','bf16':'bfloat'}
         params=[]
         types=[k for n,k in export['args'] if k!='constexpr']
@@ -65,6 +75,7 @@ class TritonKernel:
     def __getitem__(self, grid):
         def launch(*args, **kwargs):
             warps = kwargs.pop('num_warps',self.kernel.warps)
+            require(kwargs.pop('num_stages',self.stages)==self.stages,'Wrong stage count')
             require(kwargs.pop('enable_fp_fusion',self.fusion) is self.fusion,'Wrong fusion setting')
             require(type(warps) is int and warps==self.kernel.warps, 'Wrong specialization')
             bound = self.signature.bind(*args,**kwargs).arguments
@@ -73,6 +84,47 @@ class TritonKernel:
             shape = grid(dict(bound)) if callable(grid) else grid
             values = [v for n,v in bound.items() if n not in self.constants]
             self.kernel.launch(shape, (warps*32,), values)
+        return launch
+
+
+class _Variants:
+    """Select one export without evaluating the grid or executing a candidate."""
+    def __init__(self, first):
+        self.signature = first.signature
+        self.items = {}
+        self.add(first)
+
+    def add(self, obj):
+        require(obj.signature == self.signature, 'Inconsistent exported signatures')
+        constants = tuple(sorted((k,type(v),v) for k,v in obj.constants.items()))
+        kinds = tuple((role=='scalar',kind) for role,kind in obj.kernel.parameters)
+        key = constants, kinds, obj.kernel.warps, obj.stages, obj.fusion
+        require(key not in self.items, 'Duplicate Triton export')
+        self.items[key] = obj
+
+    def __getitem__(self, grid):
+        def launch(*args, **kwargs):
+            import torch
+            import numpy as np
+            types = {'float':torch.float32, 'i32':torch.int32, 'half':torch.float16, 'bfloat':torch.bfloat16}
+            scalars = {'float':(float,np.float32), 'i32':(int,np.int32)}
+            opts = ('num_warps','num_stages','enable_fp_fusion')
+            bound = self.signature.bind(*args,**{k:v for k,v in kwargs.items() if k not in opts}).arguments
+            def matches(key):
+                constants,kinds,*config = key
+                for name,value in zip(opts,config):
+                    if name in kwargs and (type(kwargs[name]) is not type(value) or kwargs[name]!=value):
+                        return False
+                for name,kind,value in constants:
+                    if type(bound[name]) is not kind or bound[name]!=value:
+                        return False
+                fixed = {n for n,_,_ in constants}
+                values = [v for n,v in bound.items() if n not in fixed]
+                return all(type(v) in scalars[k] if scalar else type(v) is torch.Tensor and v.dtype==types[k]
+                           for v,(scalar,k) in zip(values,kinds,strict=True))
+            found = [v for k,v in self.items.items() if matches(k)]
+            require(len(found)==1, 'Missing or ambiguous Triton specialization')
+            return found[0][grid](*args,**kwargs)
         return launch
 
 
@@ -114,8 +166,10 @@ def route(tree, plan, path):
                 imported.add(item.asname)
                 item.name = 'metalport.compiler.session'
         if isinstance(node,ast.FunctionDef) and node.name in names:
-            require(len(node.decorator_list)==1, 'Expected a plain Triton JIT entry')
-            dec = node.decorator_list[0]
+            from .tune import Autotuner
+            count=2 if isinstance(table[digest,node.name],Autotuner) else 1
+            require(len(node.decorator_list)==count, 'Unexpected Triton decorators')
+            dec = node.decorator_list[-1]
             if command and isinstance(dec,ast.Call):
                 dec=dec.func
             require(isinstance(dec,ast.Attribute) and dec.attr=='jit'

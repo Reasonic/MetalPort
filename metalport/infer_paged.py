@@ -8,12 +8,13 @@ from .runtime import Unsupported,check_inference,record
 
 
 @lru_cache(maxsize=16)
-def _library(dtype,bits,split,dense=False,wide=False,tile=None,modifier=None):
+def _library(dtype,bits,split,dense=False,wide=False,tile=None,modifier=None,aux=False):
     t={torch.float32:'float',torch.float16:'half',torch.bfloat16:'bfloat'}[dtype]
     defines=f'#define T {t}\n#define MASK_BITS {bits}\n#define COMPENSATE {int(dtype==torch.bfloat16)}\n'
     defines+=f'#define SPLIT {int(split)}\n#define DENSE {int(dense)}\n'
     defines+=f'#define WIDE {int(wide)}\n'
     defines+=f'#define CUSTOM {int(modifier is not None)}\n'
+    defines+=f'#define MP_STATS {int(aux)}\n'
     if modifier is not None:
         defines+='#include <metal_stdlib>\nusing namespace metal;\n#pragma METAL fp math_mode(safe)\n'+modifier+'\n'
     code=Path(__file__).with_suffix('.metal').read_text()
@@ -63,7 +64,7 @@ def _tile(m,d,dv,bits):
     return (m,d) if 2<=m<=4 and d in (64,128,192,256) and dv==128 and bits in (0,8) else None
 
 
-def dense_decode(q,k,v,mask,scale,*,modifier=None):
+def dense_decode(q,k,v,mask,scale,*,modifier=None,buffers=(),aux=False):
     """Read grouped KV in either packed layout without expanding the cache."""
     from .spatial import _base
     if (q.layout!=torch.strided or q.is_conj() or q.is_neg() or k.shape[:3]!=v.shape[:3]
@@ -108,11 +109,13 @@ def dense_decode(q,k,v,mask,scale,*,modifier=None):
     if bits==32:
         mask=mask.float()
     tile=_tile(m,d,dv,bits) if modifier is None else None
-    lib=_library(q.dtype,bits,True,True,parts>32,tile,modifier)
+    lib=_library(q.dtype,bits,True,True,parts>32,tile,modifier,aux)
     out=torch.empty((b,h,m,dv),dtype=q.dtype,device=q.device)
     masks=() if mask is None else (mask,)
     args=(*masks,k.storage_offset(),v.storage_offset(),1,h,g,dv,n,int(hnd),n,float(scale),0.,m,*strides,d,int(vhnd))
-    _split(lib,(_base(q),storage(k),storage(v)),args,(out,dv,n),rows,parts,dv,m if tile else 1)
+    stats=torch.empty((b,h,m,2),dtype=torch.float32,device=q.device) if aux else None
+    merge=(out,stats,dv,n) if aux else (out,dv,n)
+    _split(lib,(_base(q),storage(k),storage(v)),args+buffers,merge,rows,parts,dv,m if tile else 1)
     if tile:
         record("attention/query_tile")
     if dv!=d:
@@ -124,7 +127,7 @@ def dense_decode(q,k,v,mask,scale,*,modifier=None):
     if parts>32:
         record('attention/long_gqa')
     record('attention/dense_gqa_metal')
-    return out
+    return (out,stats) if aux else out
 
 
 def _requests(indptr,indices,last,size,window,maximum=4096):

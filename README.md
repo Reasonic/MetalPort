@@ -51,10 +51,11 @@ These [separate power measurements](PERFORMANCE.md#energy-efficiency-on-apple-m5
 
 ## What ran on one Apple M5
 
-**MetalPort v0.19** passed [521 tests](evidence/round121/results.json) from both source and the extracted wheel. The [compatibility checklist](CHECKLIST.md) tracks 22 verified milestones, seven partial and four blocked. It distinguishes unchanged applications from model tests that use hooks, native backends and individual operator checks.
+**MetalPort v0.20** passed [537 tests](evidence/round122/results.json) from both source and the extracted wheel. The [compatibility checklist](CHECKLIST.md) tracks 22 verified milestones, seven partial and four blocked. It distinguishes unchanged applications from model tests that use hooks, native backends and individual operator checks.
 
 | Result | What we measured |
 | :--- | :--- |
+| **13 newly supported compiler cases** | [Compiler mode](PERFORMANCE.md#compiler-extensions-on-m5) ran seven upstream Triton variants, three CUDA kernels, linked device code, a CuPy template module and an attention modifier that v0.19 rejected. |
 | **32,768 keys** | [Dense and paged attention](PERFORMANCE.md#long-context-attention) matched bit for bit on the tested layouts. Across ten matched attention cases, source mode was 2.38× faster than mpsify and 2.28× faster than TorchDevice at the median. |
 | **75% smaller expert cache** | [DeepSeek V3 and R1](PERFORMANCE.md#packed-experts-on-m5) used 352 MB for eight packed experts instead of 1,409 MB. The layer 3 test covers warm decode and cache replacement. Full generation remains unverified. |
 | **Four Triton kernels** | [Liger softmax](PERFORMANCE.md#compiling-liger-softmax) ran unchanged in both directions. Both placements agreed with the Triton interpreter within 1.48 × 10⁻⁷ relative L2 error. |

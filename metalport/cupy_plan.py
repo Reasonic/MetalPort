@@ -149,7 +149,15 @@ def route(tree,plan):
             continue
         if isinstance(p,ast.Attribute) and p.attr=='cuda':
             method=parent[p]
-            if not isinstance(method,ast.Attribute) or method.attr!='get_current_stream':
+            if not isinstance(method,ast.Attribute):
+                return
+            if enabled() and method.attr in ('Stream','Event'):
+                call=parent[method]
+                if not isinstance(call,ast.Call) or call.func is not method:
+                    return
+                found=True
+                continue
+            if method.attr!='get_current_stream':
                 return
             call=parent[method]
             if not isinstance(call,ast.Call) or call.func is not method or call.args or call.keywords:

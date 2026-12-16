@@ -128,11 +128,24 @@ class ndarray:
 
 class _Cuda:
     @staticmethod
+    def Stream(*args,**kwargs):
+        from .compiler.queues import Stream
+        return Stream(*args,**kwargs)
+
+    @staticmethod
+    def Event(*args,**kwargs):
+        from .compiler.queues import Event
+        return Event(*args,**kwargs)
+
+    @staticmethod
     def get_current_stream():
         from .placement import _active as current
         active=current.get()
         if _device().type!='mps' or active is None:
             raise Unsupported("Expected the active MPS queue")
+        if enabled():
+            from .compiler.queues import current as stream
+            return stream()
         return active.current_queue()
 
 
@@ -218,9 +231,13 @@ class RawKernel:
     """A checked pointwise operation or restricted numeric CUDA program."""
     def __init__(self,code,name,options=(),backend='nvrtc'):
         from .cupy_plan import kernel_options
-        if not kernel_options(options,backend):
-            raise Unsupported("Unverified source dialect or compiler options")
         self.compiled=None
+        if not kernel_options(options,backend):
+            if enabled() and backend=='nvrtc':
+                from .compiler.raw import raw_kernel
+                self.compiled=raw_kernel(code,name,options)
+                return
+            raise Unsupported("Unverified source dialect or compiler options")
         spec=parse(code,name)
         if spec is None and enabled():
             from .compiler import cuda as compile_cuda
@@ -248,6 +265,11 @@ class RawKernel:
 
     def __call__(self,grid,block,args,*,shared_mem=0,stream=None):
         if stream is not None:
+            if enabled() and stream is not cuda.get_current_stream():
+                from .compiler.queues import session,unwrap
+                with session().stream(unwrap(stream)):
+                    record('cupy/stream_explicit')
+                    return self(grid,block,args,shared_mem=shared_mem)
             if stream is not cuda.get_current_stream():
                 raise Unsupported("Expected the originating default MPS queue")
             stream.check()
@@ -283,18 +305,18 @@ class RawKernel:
 
 
 class RawModule:
-    """Literal CUDA functions only, with no binary loader or driver handles."""
-    def __init__(self, *, code, options=()):
+    """Source-only CUDA modules, with no binary loader or driver handles."""
+    def __init__(self, *, code, options=(), name_expressions=None):
         from .cupy_plan import module_sources
-        functions=module_sources(code,options)
-        self.code=None
+        if name_expressions is not None and (not enabled() or type(name_expressions) not in (tuple,list)
+                or not 1<=len(name_expressions)<=16 or any(type(n) is not str for n in name_expressions)
+                or len(set(name_expressions))!=len(name_expressions)):
+            raise Unsupported('Invalid or repeated name expressions')
+        functions=None if name_expressions else module_sources(code,options)
+        self.module=None
         if functions is None and enabled():
-            from .cupy_plan import kernel_options
-            from .compiler.frontend import _device as compile_module
-            if not kernel_options(options,'nvrtc'):
-                raise Unsupported('Unsupported module options')
-            compile_module(code)
-            self.code=code
+            from .compiler.raw import module
+            self.module=module(code,options,tuple(name_expressions or ()))
             self._kernels={}
             return
         if functions is None:
@@ -302,8 +324,12 @@ class RawModule:
         self._kernels={name:RawKernel(source,name) for name,source in functions.items()}
 
     def get_function(self,name):
-        if self.code is not None and type(name) is str and name not in self._kernels:
-            self._kernels[name]=RawKernel(self.code,name)
+        if self.module is not None and type(name) is str and name not in self._kernels:
+            from .compiler import from_llvm
+            llvm,symbols=self.module
+            op=RawKernel.__new__(RawKernel)
+            op.compiled=from_llvm(llvm,symbols.get(name,name))
+            self._kernels[name]=op
         if type(name) is not str or name not in self._kernels:
             raise Unsupported("No checked entry point with that name")
         return self._kernels[name]

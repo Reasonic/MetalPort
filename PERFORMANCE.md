@@ -2,6 +2,8 @@
 
 [Automatic runner](#automatic-runner) · [CUDA extensions and FP8](#cuda-extensions-and-block-fp8) · [Transfer tests](#spynet-and-attention-transfer) · [Energy efficiency](#energy-efficiency-on-apple-m5) · [Compare alternatives](#comparison-with-other-projects) · [Language, vision and speech](#language-vision-and-speech) · [Mamba](#mamba) · [FastWan](#fastwan) · [Upscaling and 3D](#upscaling-and-3d) · [Reproduction](#reproduction)
 
+**v0.20 compiler** · [Compiler extensions on M5](#compiler-extensions-on-m5) passed 13 previously rejected cases and [537 tests per build](evidence/round122/results.json). Native matrix timings varied across repetitions.
+
 **v0.19 experimental compiler** · [521 tests](evidence/round121/results.json) passed per build. [M5 compiler results](#compiler-validation-on-m5) cover eight CUDA programs, three vLLM vision kernels and 24 fused attention cases.
 
 **Round 120** · [506 tests](evidence/round120/results.json) passed per build. [Two-rank DeepSeek](#two-rank-deepseek), [CUDA helpers](#scalar-device-helpers), [Triton casts](#mixed-triton-rows) and [shared query reads](#shared-query-reads) cover all seven partial items.
@@ -2216,3 +2218,34 @@ The separate 24-case [attention suite](validation/round121/attention.py) include
 ### Cross-interface checks
 
 The [unchanged example](validation/round121/callers/end_to_end.py) ran six LLVM launches and one FX attention operation per invocation. It passed both placements with upstream exports and a wheel run with a local Triton worker. Separate tests verified 36 exact extension results across inline, paired and multi-source bindings. The CuPy scan differed from a sequential NumPy cumulative sum by at most 7.63e-6. Both Triton export modes agreed with each other across nine cases. The runtime loop was exact, while the warp sum of squares differed from the CPU reduction by at most 6.11e-5.
+
+
+## Compiler extensions on M5
+
+[Reproduce round 122](validation/round122/README.md) · [Measurements and file hashes](evidence/round122/results.json) · [Published baseline](#compiler-validation-on-m5)
+
+The v0.19 compiler rejected three CUDA kernels, seven Triton specializations, one cross-unit device call, one templated CuPy module and one FX capture. The same 13 cases ran in local tests with implicit fallback disabled. Several cases share source. This measures compiler coverage on selected inputs. No NVIDIA GPU ran these tests.
+
+| Path | M5 checks | Result |
+| --- | --- | --- |
+| CUDA | 23 blocks each at 32, 64, 128 and 512 threads, including all votes for the same bin | Exact histogram and warp sums, six valid election trials, five invalid cases rejected. NVRTC 12.6 produced nine PTX outputs for SM75, SM89 and SM90. |
+| Triton | Nine reductions across 2, 4 and 8 warps and six matrix cases with identity and random inputs | Maximum reduction error 6.11e-5 absolute, exact FP32 matrix outputs. One bundled module dispatched all seven exports. Three configurations at each of two sizes yielded six trials and two cache hits. |
+| PyTorch host | Two unchanged [KernelBench examples](validation/round113/README.md) and a separate device definition at lengths 1, 17 and 65,549 | Twelve LLVM launches. Addition and the linked expression matched exactly. GELU maximum absolute error was 4.77e-7. Offset output matched the allocated result and preserved guards. The examples previously had dedicated adapters. |
+| CuPy | FP16 and FP32 template kernels, then two native queues in both directions | Six exact template runs. Each placement gave 16 correct queue launches, 24 event records and 16 waits on the opt-in 2.14.0 build. |
+| FlexAttention | Three GQA length pairs × FP32, FP16 and BF16. CPU PyTorch checked explicit FP32 output and LSE. An explicit reference supplied maxima. | Worst relative L2 output error 0.00301. Maximum absolute errors 0.00611 for LSE and 0.01014 for maximum score. Fully hidden rows had zero outputs and negative-infinite statistics. |
+| Cache | Two layouts × two RoPE orders × three dtypes, five appends starting at lengths 254 and 301, causal window 87, softcap 2 and ALiBi | Worst relative L2 output error 0.00175. Key error ≤ 2.39e-7, values exact and LSE error ≤ 9.54e-7. A shared destination page failed before mutation. The gather and rotary stages still allocate intermediates. |
+
+[Two additional regression tests](tests/test_compiler_advanced.py) cover four shuffle modes at width eight across seven lane offsets, plus shared min, max and exchange. The XOR reference follows the [CUDA 12.6 shuffle rules](https://docs.nvidia.com/cuda/archive/12.6.0/cuda-c-programming-guide/index.html#warp-shuffle-functions) for reads from earlier lane groups. The atomic test mixes constant and runtime offsets into the same allocation.
+
+### Matrix timing variability
+
+These timings include checked launches, output validation and synchronization. Each run alternated the execution order, discarded a warmup pair and measured 12 pairs. Ratios divide median shuffle time by median native time. A value above one favors native instructions. All paired outputs matched exactly on the tested data.
+
+| FP16 square tile | Products | Run 1 | Run 2 | Run 3 | Run 3 shuffle / native ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 16 × 16 | 128 | 0.97× | 0.98× | 0.98× | 0.802 / 0.815 |
+| 16 × 16 | 4,096 | 1.09× | 0.69× | 1.00× | 1.110 / 1.112 |
+| 32 × 32 | 128 | 0.99× | 2.64× | 1.04× | 0.725 / 0.698 |
+| 32 × 32 | 4,096 | 1.33× | 0.54× | 1.36× | 4.683 / 3.432 |
+
+The ranking reversed across runs. Shuffles remain the default. A separate [selection check](metalport/compiler/launch.py) during run 3 chose native matrix instructions only for the largest workload. Each decision was reused on a second launch. The first two measurements predate automatic selection and compare the two implementations directly. These are microbenchmarks with no basis for an end-to-end model speedup claim.

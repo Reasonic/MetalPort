@@ -1,0 +1,43 @@
+"""Compile runtime CuPy modules, including named C++ template instantiations."""
+from functools import lru_cache
+import re
+
+from .frontend import clang,_source,from_llvm
+from .ir import require
+
+
+def preprocess(code,options):
+    require(type(options) is tuple and len(options)<=32,'Invalid compiler options')
+    definitions={}
+    for flag in options:
+        require(type(flag) is str,'Expected string options')
+        if flag in ('--std=c++17','-std=c++17','--fmad=false'):
+            continue
+        m=re.fullmatch(r'(?:-D|--define-macro=)([A-Za-z][A-Za-z_0-9]{0,62})(?:=(-?[0-9]{1,9}))?',flag)
+        require(m and m[1] not in definitions,'Unsupported or repeated compiler options')
+        definitions[m[1]]=int(m[2] or '1')
+    return ''.join(f'#define {key} {value}\n' for key,value in definitions.items())+_source(code)
+
+
+@lru_cache(maxsize=16)
+def module(code,options,names):
+    source=preprocess(code,options)
+    # Ask Clang to instantiate each name and resolve the mangled symbol.
+    # Only qualified identifiers and simple type/integer arguments are legal.
+    for i,expression in enumerate(names):
+        require(type(expression) is str and len(expression)<256 and
+                re.fullmatch(r'(?:[A-Za-z_]\w*::)*[A-Za-z_]\w*(?:<[ A-Za-z0-9_,:]+>)?',expression,re.ASCII),
+                'Unsupported name expression')
+        source+=f'\n__device__ auto mp_instantiation_{i} = &{expression};\n'
+    llvm=clang(source)
+    symbols={}
+    for i,name in enumerate(names):
+        match=re.search(rf'^@mp_instantiation_{i} = [^\n]*?global ptr @([A-Za-z_0-9.$]+),',llvm,re.M)
+        require(match,'Unresolved template entry')
+        symbols[name]=match[1]
+    return llvm,symbols
+
+
+def raw_kernel(code,name,options):
+    llvm,_=module(code,options,())
+    return from_llvm(llvm,name)

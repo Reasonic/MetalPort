@@ -44,13 +44,13 @@ class Kernel:
         shader(self.specialized(shared_mem))
 
 
-_TYPES={'half':'half','bfloat':'bfloat','i16':'ushort','i1':'bool','i32':'uint','i64':'ulong','float':'float','ptr':'long','ptr addrspace(1)':'long'}
+_TYPES={'{ i32, i1 }':'uint2','half':'half','bfloat':'bfloat','i16':'ushort','i1':'bool','i32':'uint','i64':'ulong','float':'float','ptr':'long','ptr addrspace(1)':'long'}
 _SIGN={'i32':'int','i64':'long'}
 _BINARY={'add':'+','sub':'-','mul':'*','and':'&','or':'|','xor':'^',
          'fadd':'+','fsub':'-','fmul':'*','fdiv':'/'}
 _TEST={'eq':'==','ne':'!=','gt':'>','ge':'>=','lt':'<','le':'<='}
 _BUILTIN={'tid':'lane','ctaid':'group_id','ntid':'size','nctaid':'groups'}
-_MATH={'sqrt':'precise::sqrt','sin':'precise::sin','cos':'precise::cos',
+_MATH={'tanh':'precise::tanh','sqrt':'precise::sqrt','sin':'precise::sin','cos':'precise::cos',
        'exp':'precise::exp','exp2':'precise::exp2','log':'precise::log','log2':'precise::log2',
        'fabs':'abs','fma':'fma','minnum':'fmin','maxnum':'fmax'}
 
@@ -70,7 +70,7 @@ def _type(v):
 
 
 class _Emitter:
-    def __init__(self,fn,warps):
+    def __init__(self,fn,warps,capacity):
         self.warps=warps
         self.args=list(fn.arguments)
         if warps:
@@ -88,15 +88,22 @@ class _Emitter:
         self.access={}
         from .shared import regions
         self.shared={}
-        for j,(ptr,spec) in enumerate(regions(fn,self.ops).items(),len(self.args)):
+        for j,(spec,aliases) in enumerate(regions(fn,self.ops),len(self.args)):
             self.shared[j]=spec
-            self.ptr[ptr]=j
-            self.env[ptr]='0L'
+            for ptr,offset in aliases.items():
+                self.ptr[ptr]=j
+                self.env[ptr]=f'{offset}L'
         self.continuation=len(self.blocks)
         self.phis={}
         self.code=[]
         self.signature=[]
         self.declarations=[]
+        require(type(capacity) is int and capacity>=0)
+        self.capacity=capacity
+        from . import tile
+        if capacity:
+            tile.configure(self,capacity)
+        self.types={**_TYPES,**tile.TYPES} if warps else _TYPES
         for j,a in enumerate(self.args):
             t=_type(a)
             if a.type.is_pointer:
@@ -109,9 +116,9 @@ class _Emitter:
         for j,i in enumerate(self.ops):
             t=_type(i)
             if t!='void':
-                require(t in _TYPES,'Unsupported LLVM type '+t)
+                require(t in self.types,'Unsupported LLVM type '+t)
                 self.env[i]=f'r{j}'
-                self.declarations.append(f'{_TYPES[t]} r{j}=0;')
+                self.declarations.append(f'{self.types[t]} r{j}=0;')
             if i.opcode=='phi':
                 for pred,v in zip(i.incoming_blocks,i.operands):
                     self.phis.setdefault((pred,i.block),[]).append((i,v))
@@ -157,6 +164,10 @@ class _Emitter:
 
     def memory(self,i,ptr,data=None,*,mask=None,other=None):
         slot=self.ptr[ptr]
+        if slot==-1:
+            from . import tile
+            require(self.capacity and mask is None)
+            return tile.memory(self,i,ptr,data)
         write=data is not None
         dtype=_type(data if write else i)
         require(dtype in ('float','i32',*_SMALL),'Only 16- and 32-bit memory operations are supported')
@@ -168,7 +179,7 @@ class _Emitter:
             self.code.extend(access(slot,self.value(ptr),value,_TYPES[dtype],write,n))
             return
         kind='write' if write else 'read'
-        abi=dtype if mask is None else ('half' if dtype=='i16' else 'float')
+        abi=dtype if mask is None and dtype!='i16' else ('half' if dtype=='i16' else 'float')
         if slot in self.access:
             require(self.access[slot]==(kind,abi),'Mixed access or conflicting element types')
         self.access[slot]=(kind,abi)
@@ -191,19 +202,38 @@ class _Emitter:
             if not write:
                 emit(f'else {self.env[i]}={self.value(other)};')
 
-    def atomic(self,i,ptr,data):
+    def atomic(self,i,ptr,data,compare=None):
         slot=self.ptr[ptr]
         dtype=_type(i)
         match=re.search(r'atomicrmw (add|fadd|max|min|xchg) ptr ',str(i))
-        require(slot not in self.shared and match and ' monotonic,' in str(i)
-                and dtype==('float' if match[1]=='fadd' else 'i32'),
-                'Expected relaxed global 32-bit atomics')
+        if compare is not None:
+            require(dtype=='{ i32, i1 }' and 'cmpxchg ptr ' in str(i)
+                    and ' monotonic monotonic,' in str(i),'Expected a strong relaxed int32 CAS')
+            dtype='i32'
+            method='cas'
+        else:
+            require(match and ' monotonic,' in str(i)
+                    and dtype==('float' if match[1]=='fadd' else 'i32'),
+                    'Expected relaxed 32-bit atomics')
+            method=match[1]
+        if slot in self.shared:
+            from .shared import atomic
+            n,kind=self.shared[slot]
+            require(kind==dtype,'Shared atomic type mismatch')
+            self.code.extend(atomic(slot,self.value(ptr),self.value(data),self.env[i],method,n,compare))
+            return
         spec=('atomic',dtype)
         require(self.access.setdefault(slot,spec)==spec,'Mixed atomic and plain accesses')
         offset=self.value(ptr)
         value=self.value(data)
         idx=f'(ulong({offset})/4ul)'
         self.code.append(f'if(ulong({offset})%4ul || {idx}>=ulong(n{slot}))'+'{fail(1u); return;}')
+        if method=='cas':
+            from .shared import compare_exchange
+            self.code.append('{')
+            self.code.extend(compare_exchange(self.env[i],compare,value,f'b{slot}+{idx}',True))
+            self.code.append('}')
+            return
         op={'add':'fetch_add','fadd':'fetch_add','max':'fetch_max','min':'fetch_min','xchg':'exchange'}[match[1]]
         if dtype=='i32':
             value=f'int({value})'
@@ -212,6 +242,9 @@ class _Emitter:
     def call(self,i,args):
         callee=args.pop()
         if callee.value_kind.name=='inline_asm':
+            from . import tile
+            if self.warps and tile.intrinsic(self,i,str(callee),args):
+                return
             require(self.warps and len(args)==3,'Unsupported assembly')
             data,ptr,mask=args
             short=_type(data)=='i16'
@@ -227,6 +260,10 @@ class _Emitter:
             return
         require(callee.value_kind.name=='function','Indirect call')
         fn=callee.name
+        if fn=='llvm.nvvm.bar.warp.sync':
+            require(self.warps==1 and len(args)==1 and args[0].get_constant_value()==0xffffffff)
+            fn='llvm.nvvm.barrier0'
+            args=[]
         if fn in ('llvm.nvvm.barrier.cta.sync.aligned.all','llvm.nvvm.barrier0'):
             require(not args or len(args)==1 and self.value(args[0])=='0u')
             self.code.append(f'next={self.continuation}u; break; }} case {self.continuation}: '+'{')
@@ -241,6 +278,27 @@ class _Emitter:
             if '.ftz.' in fn:
                 x=f'(abs({x})<0x1p-126f ? copysign(0.f,{x}) : {x})'
             return f'precise::rsqrt({x})'
+        shuffle=re.fullmatch(r'mp_shuffle_(down|up|idx|xor)_([fi])',fn)
+        if shuffle:
+            require(len(args)==4 and args[0].is_constant and args[0].get_constant_value()==0xffffffff
+                    and args[3].is_constant and args[3].get_constant_value() in (2,4,8,16,32)
+                    and _type(i)==('float' if shuffle[2]=='f' else 'i32')
+                    and _type(args[1])==_type(i) and _type(args[2])=='i32','Invalid warp shuffle')
+            v,d=self.value(args[1]),self.value(args[2])
+            width=args[3].get_constant_value()
+            self.code.extend(['{','uint warp_lane=(lane.x+size.x*(lane.y+size.y*lane.z))%32u;',
+                              'if(simd_sum(1u)!=32u){fail(64u);return;}',
+                              f'uint sub=warp_lane%{width}u,delta=uint({d});'])
+            dest={'idx':f'delta%{width}u','up':'sub-delta','down':'sub+delta','xor':'warp_lane^delta'}[shuffle[1]]
+            self.code.append(f'uint local_src={dest};')
+            self.code.append(f'if(delta>31u){{fail(64u);return;}}' if shuffle[1]!='idx' else '')
+            if shuffle[1]=='xor':
+                # CUDA 12.6 section 7.22.2 allows reads from earlier width groups.
+                self.code.append(f'uint target_lane=local_src<warp_lane-sub+{width}u ? local_src : warp_lane;')
+            else:
+                self.code.append(f'uint target_lane=local_src<{width}u ? warp_lane-sub+local_src : warp_lane;')
+            self.code.append(f'{self.env[i]}=simd_shuffle({v},ushort(target_lane));'+'}')
+            return
         if fn=='llvm.nvvm.shfl.sync.bfly.i32':
             require(self.warps and len(self.blocks)==1 and len(args)==4
                     and all(args[j].is_constant for j in (0,2,3))
@@ -286,6 +344,13 @@ class _Emitter:
                 self.edge(b,dst)
             self.edge(b,args[1])
             return
+        if op=='cmpxchg':
+            self.atomic(i,args[0],args[2],self.value(args[1]))
+            return
+        if op=='extractvalue' and _type(args[0])=='{ i32, i1 }':
+            index=0 if _type(i)=='i32' else 1
+            out(f'{self.env[i]}={self.value(args[0])}[{index}];')
+            return
         if op=='atomicrmw':
             self.atomic(i,*args)
             return
@@ -298,7 +363,10 @@ class _Emitter:
             if expr is not None:
                 out(f'{self.env[i]}={expr};')
             return
-        dst=_TYPES[_type(i)]
+        if self.warps and op in ('ptrtoint','insertelement','extractelement','extractvalue'):
+            from . import tile
+            return tile.vector(self,i,args)
+        dst=self.types[_type(i)]
         xs=list(map(self.value,args))
         x=xs[0]
         t=_type(args[0])
@@ -307,7 +375,7 @@ class _Emitter:
                 n,elem=self.shared[self.ptr[i]]
                 require(args[1].is_constant and args[1].get_constant_value()==0 and
                         f'[{n} x {elem}],' in text,'Invalid shared offset')
-                out(f'{self.env[i]}=long({_SIGN[_type(args[2])]}({xs[2]}));')
+                out(f'{self.env[i]}=long(ulong({x})+ulong({_SIGN[_type(args[2])]}({xs[2]})));')
                 return
             gep=re.search(r'getelementptr (?:(?:inbounds|nuw|nusw) )*(float|i32|i8|i16|half|bfloat),',text)
             require(len(args)==2 and gep,'Expected a scalar pointer stride')
@@ -326,7 +394,7 @@ class _Emitter:
                 x=f'(-int({x}))' if t=='i1' else f'{_SIGN[t]}({x})'
             expr=f'{dst}({x})' if dst!='bool' else f'bool(({x}) & 1u)'
         elif op=='bitcast':
-            require({t,_type(i)} in ({'float','i32'},{'half','i16'},{'bfloat','i16'}))
+            require({t,_type(i)} in ({'float','i32'},{'half','i16'},{'bfloat','i16'},{'float','<1 x i32>'}))
             expr=f'as_type<{dst}>({x})'
         elif op in ('fpext','fptrunc'):
             require({t,_type(i)} in ({'float','half'},{'float','bfloat'}))
@@ -402,17 +470,19 @@ class _Emitter:
         else:
             body=['uint pc=0; for(uint step=0;step<16384;step++){switch(pc){',*self.code,
                   'default: fail(8u);return;}}fail(8u); }']
+        from .tile import MMA
         return tuple(abi),'\n'.join(['#include <metal_stdlib>','using namespace metal;',
            '#pragma METAL fp math_mode(safe)','#pragma METAL fp contract(off)',
            '#define fail(e) atomic_fetch_or_explicit(errors,e,memory_order_relaxed)',
+           MMA if self.capacity and any('mp_mma(' in x for x in self.code) else '',
            'kernel void mp_run('+', '.join(self.signature)+'){',*self.declarations,
            *body])
 
 
-def lower(fn,warps):
+def lower(fn,warps,capacity=0):
     require('ptx_kernel void ' in str(fn).split('{',1)[0] and not fn.is_declaration,
             'Expected a CUDA kernel definition')
-    gen=_Emitter(fn,warps)
+    gen=_Emitter(fn,warps,capacity)
     abi,msl=gen.generate()
     sizes=[n for n,_ in gen.shared.values()]
     limit=(3583-sum(sizes))*4 if 0 in sizes else None

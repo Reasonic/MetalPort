@@ -21,6 +21,7 @@ def _specialize(command,request):
         source=json.loads(request)
         require(payload['name']==source['entry'] and payload['constants']==source['constants']
                 and payload['warps']==source['warps'] and payload['fusion']==source['fusion']
+                and payload.get('stages',3)==source.get('stages',3)
                 and payload['digest']==hashlib.sha256(source['source'].encode()).hexdigest(),
                 'Stale Triton toolchain response')
         return TritonKernel(payload)
@@ -31,11 +32,15 @@ def _specialize(command,request):
 def _definitions(text):
     found={}
     for node in ast.parse(text).body:
-        if not isinstance(node,ast.FunctionDef) or len(node.decorator_list)!=1:
+        if not isinstance(node,ast.FunctionDef) or not 1<=len(node.decorator_list)<=2:
             continue
-        d=node.decorator_list[0]
+        d=node.decorator_list[-1]
         fn=d.func if isinstance(d,ast.Call) else d
         if ast.unparse(fn)=='triton.jit':
+            if len(node.decorator_list)==2:
+                outer=node.decorator_list[0]
+                require(isinstance(outer,ast.Call) and ast.unparse(outer.func)=='triton.autotune',
+                        'Unsupported JIT wrapper')
             require(node.name not in found,'Duplicate JIT definition')
             found[node.name]=node
     return found
@@ -57,34 +62,46 @@ def compile_triton(path,name,*,command):
     # module initializers. The worker gets no tensor data or project directory.
     lines=text.splitlines(keepends=True)
     prefix='import triton\nimport triton.language as tl\n'
-    source=prefix+'\n'.join(''.join(lines[n.decorator_list[0].lineno-1:n.end_lineno]) for n in defs.values())
+    source=prefix+'\n'.join(''.join(lines[n.decorator_list[-1].lineno-1:n.end_lineno]) for n in defs.values())
     command=tuple(command)
 
     class JIT:
         def __getitem__(self,grid):
             def launch(*args,**options):
-                import torch
-                kwargs=dict(options)
-                warps=kwargs.pop('num_warps',4)
-                fusion=kwargs.pop('enable_fp_fusion',True)
-                require(type(warps) is int and warps in (1,2,4,8,16,32) and type(fusion) is bool)
-                bound=sig.bind(*args,**kwargs).arguments
-                kinds=[]
-                constants={}
-                for key,value in bound.items():
-                    if key in constexpr:
-                        require(type(value) in (int,float,bool),'Scalar constexpr required')
-                        constants[key]=value
-                        kinds.append('constexpr')
-                    elif type(value) is torch.Tensor:
-                        types={torch.float32:'*fp32',torch.float16:'*fp16',torch.bfloat16:'*bf16',torch.int32:'*i32'}
-                        require(value.is_mps and value.dtype in types)
-                        kinds.append(types[value.dtype])
-                    else:
-                        require(type(value) in (int,float))
-                        kinds.append('i32' if type(value) is int else 'fp32')
-                request=dict(entry=name,source=source,signature=kinds,constants=constants,warps=warps,fusion=fusion)
-                compiled=_specialize(command,json.dumps(request,allow_nan=False))
-                return compiled[grid](*args,**options)
+                compiled,shape,_=self.prepare(grid,args,options)
+                return compiled[shape](*args,**options)
             return launch
+
+        def prepare(self,grid,args,options):
+            import torch
+            kwargs=dict(options)
+            warps=kwargs.pop('num_warps',4)
+            fusion=kwargs.pop('enable_fp_fusion',True)
+            stages=kwargs.pop('num_stages',3)
+            require(type(stages) is int and 1<=stages<=16,'Invalid stage count')
+            require(type(warps) is int and warps in (1,2,4,8,16,32) and type(fusion) is bool)
+            bound=sig.bind(*args,**kwargs).arguments
+            kinds=[]
+            constants={}
+            for key,value in bound.items():
+                if key in constexpr:
+                    require(type(value) in (int,float,bool),'Scalar constexpr required')
+                    constants[key]=value
+                    kinds.append('constexpr')
+                elif type(value) is torch.Tensor:
+                    types={torch.float32:'*fp32',torch.float16:'*fp16',torch.bfloat16:'*bf16',torch.int32:'*i32'}
+                    require(value.is_mps and value.dtype in types)
+                    kinds.append(types[value.dtype])
+                else:
+                    require(type(value) in (int,float))
+                    kinds.append('i32' if type(value) is int else 'fp32')
+            request=dict(entry=name,source=source,signature=kinds,constants=constants,warps=warps,fusion=fusion)
+            if stages!=3:
+                request['stages']=stages
+            compiled=_specialize(command,json.dumps(request,allow_nan=False))
+            shape=grid(dict(bound)) if callable(grid) else grid
+            return compiled,shape,bound
+    if len(fn.decorator_list)==2:
+        from .tune import Autotuner,options
+        return Autotuner(JIT(),options(fn.decorator_list[0],sig,constexpr))
     return JIT()

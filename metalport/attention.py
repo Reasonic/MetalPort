@@ -233,8 +233,10 @@ def flash_attn_with_kvcache(q, k_cache, v_cache, k=None, v=None, rotary_cos=None
                             causal=False, window_size=(-1, -1), softcap=0.0,
                             rotary_interleaved=True, alibi_slopes=None, num_splits=0,
                             return_softmax_lse=False):
+    from ._compiler_state import enabled
+    compiled=enabled() and q.is_mps and return_softmax_lse is True
     if (cache_leftpad is not None or (block_table is not None and cache_batch_idx is not None)
-            or num_splits or return_softmax_lse or (k is None) != (v is None)):
+            or num_splits or (return_softmax_lse and not compiled) or (k is None) != (v is None)):
         raise Unsupported("Unsupported cache padding, page remapping, split, LSE or incomplete KV pair")
     if q.ndim != 4 or k_cache.ndim != 4 or v_cache.shape != k_cache.shape:
         raise Unsupported("Expected BTHD queries and matching caches")
@@ -271,14 +273,25 @@ def flash_attn_with_kvcache(q, k_cache, v_cache, k=None, v=None, rotary_cos=None
                               causal or tuple(window_size)!=(-1,-1))
     # Stage all results before committing any append, including for a reordered batch.
     outputs = []
+    normalizers = []
     for i, (r, n) in enumerate(zip(rows, sizes)):
         keys, vals = cache_pages.read(k_cache,r,n), cache_pages.read(v_cache,r,n)
         if k is not None:
             keys, vals = torch.cat((keys, k[i])), torch.cat((vals, v[i]))
+        if compiled:
+            from .compiler.attention import cache_attention
+            value,lse=cache_attention(q[i:i+1],keys[None],vals[None],softmax_scale,causal,
+                                      window_size,softcap,_slope(alibi_slopes,i))
+            outputs.append(value)
+            normalizers.append(lse)
+            continue
         outputs.append(flash_attn_func(q[i:i+1], keys[None], vals[None], softmax_scale=softmax_scale,
                        causal=causal, window_size=window_size, softcap=softcap,
                        alibi_slopes=_slope(alibi_slopes, i)))
     result = torch.cat(outputs)
+    if compiled:
+        result=result,torch.cat(normalizers)
+        record("flash_attn_kvcache/compiled_lse")
     if k is not None:
         for i, (r, n) in enumerate(zip(rows, sizes)):
             cache_pages.write(k_cache,r,n,k[i])

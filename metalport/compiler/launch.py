@@ -23,7 +23,7 @@ def geometry(value):
     return tuple(value)+(1,)*(3-len(value))
 
 
-def run(kernel,grid,block,args,*,full,shared_mem):
+def run(kernel,grid,block,args,*,full,shared_mem,_trial=False):
     source=kernel.specialized(shared_mem)
     grid,block=geometry(grid),geometry(block)
     require(not torch.is_grad_enabled() and not torch.is_autocast_enabled('mps'),
@@ -71,13 +71,93 @@ def run(kernel,grid,block,args,*,full,shared_mem):
         else:
             params.extend([v.clone() if v.storage_offset() else v,v.numel()])
     flag=torch.zeros(1,device='mps',dtype=torch.int32)
-    shader(source)(*params,flag,threads=tuple(a*b for a,b in zip(grid,block)),group_size=block)
+    if kernel.warps and not _trial and 'mp_mma(' in source:
+        from ..runtime import _active
+        state=_active.get()
+        if state and state[3] is not None and not any(role=='atomic' for role,_ in kernel.parameters):
+            source=_choose_matrix(state[3],kernel,grid,block,args)
+    op=shader(source)
+    op(*params,flag,threads=tuple(a*b for a,b in zip(grid,block)),group_size=block)
     error=flag.item()
     require(not error,'Metal launch rejected: '+', '.join(msg for bit,msg in (
         (1,'out of bounds'),(2,'overlapping writes'),(4,'integer domain'),(8,'step limit'),
-        (16,'shared-memory hazard'),(32,'divergent barrier')) if error&bit))
+        (16,'shared-memory hazard'),(32,'divergent barrier'),(64,'invalid or divergent shuffle')) if error&bit))
     if full:
         require(all(t.bool().all().item() for _,_,t in pending),'Incomplete output coverage')
     for target,buf,_ in pending:
         target.copy_(buf)
-    record('compiler/llvm_metal')
+    if not _trial:
+        record('compiler/llvm_metal')
+
+
+@lru_cache(maxsize=1)
+def _native_layout():
+    """The physical 8x8 fragment ordering is device dependent. Measure it first."""
+    code="""
+    #include <metal_stdlib>
+    #include <metal_simdgroup_matrix>
+    using namespace metal;
+    kernel void inspect_layout(device float *x,device half *y,device int *ok,
+                                uint lane [[thread_index_in_simdgroup]]) {
+        simdgroup_float8x8 a;
+        simdgroup_half8x8 b;
+        simdgroup_load(a,x,8);
+        simdgroup_load(b,y,8);
+        uint row=(lane&16u)/4+(lane&6u)/2, pair=(lane&8u)/4+(lane&1u);
+        float i=float(row*8+pair*2);
+        ok[lane]=int(a.thread_elements()[0]==i && a.thread_elements()[1]==i+1
+                  && b.thread_elements()[0]==i && b.thread_elements()[1]==i+1);
+    }
+    """
+    try:
+        x=torch.arange(64,dtype=torch.float32,device='mps')
+        ok=torch.zeros(32,dtype=torch.int32,device='mps')
+        torch.mps.compile_shader(code).inspect_layout(x,x.half(),ok,threads=32,group_size=32)
+        return ok.sum().item()==32
+    except RuntimeError:
+        return False
+
+
+def _choose_matrix(choices,kernel,grid,block,args):
+    from dataclasses import replace
+    from statistics import median
+    from time import perf_counter
+    from .tile import MATRIX,MMA
+
+    sig=tuple((tuple(t.shape),str(t.dtype),t.storage_offset()) if type(t) is torch.Tensor else t for t in args)
+    key=('compiler/mma',kernel.source,grid,block,sig)
+    if key not in choices.cache:
+        if len(choices.cache)>=choices.limit or MMA not in kernel.source or not _native_layout():
+            return kernel.source
+        programs=(kernel,replace(kernel,source=kernel.source.replace(MMA,MATRIX)))
+        slots=[j for j,(role,_) in enumerate(kernel.parameters) if role=='write']
+        samples=[list(args),list(args)]
+        for trial in samples:
+            for j in slots:
+                trial[j]=torch.empty_like(args[j])
+        times=[[],[]]
+        report=dict(op='compiler/mma',grid=grid,block=block,reference='shuffle',candidate='matrix')
+        selected=False
+        try:
+            for repeat in range(9):
+                for i in ((0,1) if repeat%2==0 else (1,0)):
+                    torch.mps.synchronize()
+                    start=perf_counter()
+                    run(programs[i],grid,block,samples[i],full=True,shared_mem=0,_trial=True)
+                    torch.mps.synchronize()
+                    if repeat:
+                        times[i].append((perf_counter()-start)*1000)
+                require(all(torch.equal(samples[0][j],samples[1][j]) for j in slots),
+                        'Matrix variants differ')
+            ratios=[median(times[0][i:i+4])/median(times[1][i:i+4]) for i in (0,4)]
+            selected=min(ratios)>=1.05
+            report.update(exact=True,speedups=ratios,warm_ms=times)
+        except (RuntimeError,Unsupported) as exc:
+            report['rejected']=str(exc)[:180]
+        choices.cache[key]=selected
+        report['selected']='matrix' if selected else 'shuffle'
+        choices.reports.append(report)
+    if choices.cache[key]:
+        record('compiler/native_mma')
+        return kernel.source.replace(MMA,MATRIX)
+    return kernel.source

@@ -310,7 +310,7 @@ def transform(path, project=None, *, placement="dynamic", package_root=None):
         for stmt in tree.body:
             if (isinstance(stmt, ast.ImportFrom) and not stmt.level
                     and stmt.module=="torch.nn.attention.flex_attention"
-                    and all(n.name=="flex_attention" for n in stmt.names)):
+                    and all(n.name in ("flex_attention","create_block_mask") for n in stmt.names)):
                 stmt.module="metalport.compiler.attention"
                 plan.note(stmt, "adapter", "FlexAttention via FX and Metal")
     if "cupy" in source:
@@ -485,7 +485,7 @@ def local_sources(root, active):
 
 
 def run_script(path, arguments, device="mps", root=None, *, placement="dynamic", tune_metal=False,
-               exact_fp32_inputs=False):
+               exact_fp32_inputs=False, native_streams=False):
     """Execute one trusted entry point with normal script arguments and __file__."""
     from . import enable
     entry = Path(path).resolve(strict=True)
@@ -493,7 +493,7 @@ def run_script(path, arguments, device="mps", root=None, *, placement="dynamic",
     if not entry.is_file() or entry.suffix != ".py" or not entry.is_relative_to(root):
         raise ValueError("Choose a .py entry point inside the project root")
     with enable(device, root=root, placement=placement, tune_metal=tune_metal,
-                exact_fp32_inputs=exact_fp32_inputs) as active:
+                exact_fp32_inputs=exact_fp32_inputs, native_streams=native_streams) as active:
         module = ModuleType("__main__")
         module.__file__ = str(entry)
         module.__loader__ = LocalSource("__main__", entry, active)

@@ -104,6 +104,7 @@ def load(name, sources, *args, **kwargs):
     paths = [sources] if isinstance(sources, (str, Path)) else sources
     if not any(str(p).endswith(".cu") for p in paths):
         return original(name, sources, *args, **kwargs)
+    from ._compiler_state import enabled
     safe_options = not args and not kwargs.keys()-{"verbose","extra_cflags","extra_cuda_cflags"}
     if safe_options and 3 <= len(paths) <= 9:
         from .cuda_binding import require
@@ -129,7 +130,7 @@ def load(name, sources, *args, **kwargs):
                 raise Unsupported("Unexpected options for a reviewed CUDA extension")
             return _resolve(key)
         if (Path(paths[0]).suffix==".cpp" and Path(paths[1]).suffix==".cu"
-                and all(len(data)<=16384 and data.isascii() for data in units)):
+                and all(len(data)<=16384 and (data.isascii() or enabled()) for data in units)):
             return _binding(units[0].decode(),units[1].decode(),None,kwargs)
     raise Unsupported("Unrecognized CUDA extension sources or build options")
 
@@ -137,12 +138,14 @@ def load(name, sources, *args, **kwargs):
 def _binding(cpp,cu,functions,options,*,multi=False):
     from ._compiler_state import enabled
     from .cuda_binding import resolve,resolve_files
-    try:
-        if multi:
-            return resolve_files(cpp,cu,options)
-        return resolve(cpp,cu,functions,options)
-    except Unsupported:
-        if not enabled():
-            raise
-    from .compiler.extension import resolve as compile_wrapper
-    return compile_wrapper(cpp,cu,functions,options)
+    if enabled():
+        from .compiler.extension import resolve as compile_wrapper
+        try:
+            return compile_wrapper(cpp,cu,functions,options)
+        except Unsupported as exc:
+            # Keep older reviewed adapters usable for programs outside the compiler ABI.
+            try:
+                return resolve_files(cpp,cu,options) if multi else resolve(cpp,cu,functions,options)
+            except Unsupported:
+                raise exc from None
+    return resolve_files(cpp,cu,options) if multi else resolve(cpp,cu,functions,options)

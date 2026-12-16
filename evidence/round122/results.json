@@ -1,0 +1,1909 @@
+{
+  "runtime": {
+    "__init__.py": "aed1171cc7b668922433546f3b22375e3c4b19a4b536d7bb5da8ddfa4e68d6c3",
+    "__main__.py": "926646d9297910b3c55f57aba2416b0b6b76598f6a5a53f2fb884f8b4bb86b63",
+    "_compiler_state.py": "b654117ce05b9e0333263c33513dc595acf4f29e5cec00f887afc6c1028f1077",
+    "aliasfree.metal": "2ed3bb646e6a214ec8e058fad8c5cfdfa6cfb3cc21a9fa8b24c4f084a3783eff",
+    "aliasfree.py": "b15d5383b340f8d7ff86e5eb385d264e0c7f43d41ba27531c958d9f977329c73",
+    "aten_binding.py": "7b3b133918c5a65da2ac80e09e26bfcb5d2fd7cbe7f6922b638aa4266b75e5c4",
+    "attention.py": "43ce5ba882ddcf88385f8f23daca7f5ddb753f2f6dca65425f4efde3210492bd",
+    "audit.py": "80e0eeed57dab2989a539edd310c948d3e1d8e48f9d249a81a7b15bc9c8f7e31",
+    "cache_pages.py": "5a968aba25150f1a6a72f538f7ef63df88be9da26388aac61a349afd9c2cf3c3",
+    "collectives.py": "ba9464358bbdb712ae981f22dd361d87f41ff5037165ab6710664c807fa56427",
+    "compat.py": "cbb3c3d964bc08510650552245ca0b7e7bce4be049d64457c26a7d7afcdef204",
+    "compiler/__init__.py": "72062ae74eddb4c90bb454ecba4380154d90a902d9ea9fd2de3e327482ad2387",
+    "compiler/attention.py": "589908a06c7d8130f7f7bb86adab54e1d27cf0c9c78567b85e44b94bcb6d0dc1",
+    "compiler/extension.py": "da92632c84253f8ae347e09ece840705cd2e8bbbdaa73ec0acccf152f0fa780f",
+    "compiler/frontend.py": "e502a3f573dc23e8ee9cd2876af71d195de9c59286aa06c7082d11fdbb71b0ba",
+    "compiler/ir.py": "69ddd9dcd4120d5fe5ea77e4d3d9a4bc7b73be244760ed4a0130688392677450",
+    "compiler/jit.py": "b3aeb2ea10ac98e75189a849e532c7b656b54720341f1ab6f3638a39010dde41",
+    "compiler/launch.py": "4a55d4b3b51a24b785feff1dc38e93e7daa2df4f6446bab5fcfd7e059edd712a",
+    "compiler/masks.py": "3a9db77919aadf8806b72eab2f336fdf9e453ddba07194b148d0a5fc4595bb68",
+    "compiler/queues.py": "d5e89798c12d1c0d8645c8c90b9175c7466476b67fd44b69e5c76fa1fc0f2cdb",
+    "compiler/raw.py": "171155d1c71af63c595238a38367c1519000e0ddd82d20ffeed29c28bdbf934f",
+    "compiler/session.py": "5c093615c12a65af921a89cacff4a604fa1cf741a1ae9f2843dca61d3182219e",
+    "compiler/shared.py": "0f2566791a453091cc1e61400a7a437c2c215caa9c328eaf63131b7733a80282",
+    "compiler/tile.py": "cc35927e2a04552f1b408ffc91f561e0e1314f12f6393b473dea0be24c179900",
+    "compiler/triton_export.py": "91316c705661398ad3b60caa1d3a9c9af44c0810b613556059bf6c57635aa1e2",
+    "compiler/tune.py": "e315a999d5fbbe2fa9838cbaf25a989c3e8a3201947686028cbcc0d924ebd4c1",
+    "corr_sample.metal": "f7e978dac4d1344b40f82fb7fb7d8449a2ba585534a35366688b5a0bf49ce0a6",
+    "corr_sample.py": "6f6b84eefcd5bbfff078ae84bdb37975888b50318043675181a9c74bc17ab001",
+    "cubes.metal": "0bcac40d2c1c13e7523ac3ce927968c4c31b5821af35e8b9f4e2e78629f82db5",
+    "cubes.py": "117df81599e97ef3a24057985367d8bc979d72bf6530dae8c0a3c1f627a2fb1c",
+    "cuda_binding.py": "13c83fa70d9a5c6b643427cf65ccec9dba8fc03252989d4483aeb9ef0f27d117",
+    "cuda_geometry.py": "50d93c9af4311e7a184e05bf9c3536ac0fe25c11595c27c84f097ed230258fde",
+    "cuda_helpers.py": "fbcfd141c097aacb3740e5f4d8734989e3a5f7d640cd3f03f74fb33f723b9e18",
+    "cuda_launch.py": "23c5aaa26f562caff0c81e8cf0ed507b3c97586196a6f6b4cbfe8d733f17624d",
+    "cuda_pair.py": "318b60c6d7d02fe70469ad267fc621a735cfb14c9621aa83b53b81faa85739db",
+    "cuda_subset.py": "e3cacbbe1e04a175dedec1665fd991c0dba6030b2b7788d5f5449f9712aa60e5",
+    "cupy_ops.py": "2429a16ea8451a275ac41e68777ba097431c35379ce47f770a79c86f88107a70",
+    "cupy_plan.py": "157604e777dfd4d7f581da65d57b6181d7e5d7fd78d751b9d90917aa32ab5142",
+    "deform.py": "228a32b08fe91499a7620c99b879971b901d97faa1d3f514bc3128e9d5c99ea6",
+    "diffusion.metal": "883ac66e2d84f381aa8e71d948104c21f9a394458aca3d7b33a373294ac99b8a",
+    "diffusion.py": "f66b7a909df3f003c743de99d19875f018b738028209582806e99a6659763833",
+    "directions.metal": "bc7205145da4268c2c32ef158d458926818a12a73dee6b1e8f034869a1f71dc2",
+    "directions.py": "5f2485ee3b423e11146f5e15d912825e32ad8f5d4411fa60c01921f67a6df57a",
+    "eager.py": "365e3fffa924f7ca5c51f7d4528630cc31efbe31c38a9411d0ea3b35f5c436b0",
+    "events.py": "7ace8b83058635fd0eacba8765654f61932a0f566bfd05fcc4c656f34c060103",
+    "expert_parallel.py": "cbea7ec4926beaa07167d126a1d198a9b395cf3dce4b05be2d16737ba31caede",
+    "experts.py": "eeee2ab988a6e14b623de51c64e692d1c7fa98496c058deb688836cde6c54dfd",
+    "extension_ops.py": "c5e5b5a8d0effb17ef9613dd56e16be2e057f4abb7aa52d7a63f4b45240812e3",
+    "extensions.py": "c0e4707cedd23bfa06988c066646ff66cb919d45e745f9b24949cd2235f9a148",
+    "factories.py": "47d787aaf9b7ea840b5a9444ff526beaaaebe905d9ccd7ae4856a0e831a94230",
+    "fp8.metal": "e6f621e306baeda9318425ff3fff3e172d23ffcbe92e091a7ef0431b02cc5617",
+    "fp8.py": "7ff2e6265a04de237c941e2814dff7c3d59cc48cb9786da8c3d7c353becb3578",
+    "gaussian.metal": "1ca075b58b700ec50a29ea5deaa3f13c2eb0f96a2f92b1c32a1ceb8af1d4c48c",
+    "gaussian.py": "f3de27433cb53d9eebb7e04e614e146b4d4f0f634a4f989276f09e60dd296c1c",
+    "geometry.cu": "4c441ddf3a79beebaa7c0f7cbd5bf6b111eb38cb9d9ca5b71daadfed8f226e86",
+    "gguf_blocks.metal": "5dbc260a653e17eb572a09ec25c6d72af0f3ea9a30593c6948655203f009272e",
+    "gguf_blocks.py": "97672eda500813084ef469571db60a6349f548b80bd7d73be936b2e816b6a0f1",
+    "grid_adjoint.metal": "d7540e28d203a53486eba0f9210b9e63cee78479c5f3e59d4366d804c6ab3b1a",
+    "grid_adjoint.py": "36768c7686503dd878bab365ceb7a130841e320ba5336c366e14876123dfe108",
+    "guided.metal": "25ed70e83a790bddd98015a06cc207c31195d671101feff918a07a2e7b044641",
+    "guided.py": "540746ca2b0c7fe14485c7f18f56ad95d5cba533957f43a44f189f74fe2d43c0",
+    "hf_attention.py": "24f447c61afc2cee055b27fdf570cb2795602aa20cee31f8c2a6f3e7fdd3c64c",
+    "indexed.metal": "6c127ef6413b731bb32713adb830405c618c5fa814f32950d1bd2ec297a5c948",
+    "indexed.py": "4456abdc7f6fb7832f5496415ce4c173519d1137e805dc66818ae6b3aeea80e6",
+    "infer_attention.metal": "d50f1df434f4c25a65ae68725832507b2900a6a28a4b2c8c502056ff5925611b",
+    "infer_attention.py": "5091941041797dcb9b17f0fae892f2c5b009dc1f458b495bbd50c6e0dc1b94aa",
+    "infer_paged.metal": "ee7b75462b35bd9ee3cd4b101b7390b57334616dd1f8aa1b778669d4bb618457",
+    "infer_paged.py": "9d52dae9839d0ab5f966e8c13bf87e05e7af0f0ff45c576faa8206895d7822d8",
+    "language.py": "1ca8dffa2103f8b436e8a7c06b881ee92ea218b55d0fa4cb1e4ec9cceb1e7afb",
+    "matching.metal": "28513e83f97aeee9de9afeb3768718dbe7e96fb549392564691e7c0bcb6e0d8d",
+    "matching.py": "87bfec9f72824477a653012bcc27fa4ddee01ea67735fe8f08b779de68c59160",
+    "matrix_plan.py": "69286d3d0e94106d1e2f209e9c9442517434b3a90b3d81722da4781bcda18dbc",
+    "metal_candidates.py": "2a394bca98cedf26ad1185dffccf5c68199399991b40e43634fa1d69ce455615",
+    "mlx_ops.py": "971f76944321a6274b29571a2c5312c3aa45454214705a2a2fca12e2840e4e55",
+    "mlx_rotary.py": "4e62b2b1ae779ba41a5cd35f3d748d075407198fcdd121995e3a6a2a20c12532",
+    "motion.metal": "b1a62fbcc93361951fa916c78cb949a610b4f802d22c9aeb36260c11ad4c58cd",
+    "motion.py": "2fccfc784182a02a9ff93259fc7caaaed95d435a0b69350c3a13f4597df36052",
+    "normalize.metal": "2c91afa9209604699ef7c3589699fa715ea903e39bf7e785704c8352c1facc21",
+    "normalize.py": "18390eac392dcef1efbc79b9a10e4f45e680689f9235535a6b494d40ddec2bc2",
+    "packed.metal": "04f78cd38bc1708de270a1291abf74c0e9876890680d90015eea01dd4caaf4dc",
+    "packed.py": "c258bde0b6aa443ac35f24c7b439778684e330955039fd061fdd01433970162d",
+    "packed_linear.metal": "55df7f27c7584f6e6b3d056b7545450737f08b530133d5890a5a45c37babf05e",
+    "packed_linear.py": "1bc5d477c544e2d0a0f0f93eb01a9f3e239f71bcc73a66090b89e8db1b392a15",
+    "padding.py": "245981b43f5820a2376b82aa60bed727168be715cdc5a591bcd5456c2701dcc1",
+    "paged_ops.metal": "0d4401f362c6face80bc738d6387682de140a80ee9261152e6bcc06d517f98a1",
+    "paged_ops.py": "e95f14b92f1028b2414a61b21768d2bb2dfec5787745ee59433295ceaef75333",
+    "pair_plan.py": "29eb8c2f044c6031301b9dcbdbcce0ec448e96c173102f7dd003a6bbaaf370f3",
+    "pair_rows.py": "c1be00f34e0310fb8742df887f986efdeb8785d6076004b916aa1cf812acb4a1",
+    "paired.py": "5bc08a441d87e00b2fa740b1008d1bba653501bb3586f1e046acf852f281b072",
+    "placement.py": "fc44c55f796aab446776144932a0c98b55bc36249017de48047ce6d4f293771c",
+    "portable.py": "68081bc3b84e76a0684dd678d98490db98f3aaaba082c56daed77fcf871ff437",
+    "precision.py": "aaa41de7e49383155ba97d4a898188056098ea1717e57c2ea284ede225bcf3f2",
+    "quantized.py": "fca77d971f87f5d17dd27bea61d6ae247ca90c846da5f41681a10628bb8b1da6",
+    "query_tile.metal": "53be10b790fc7b72d7efd11adbe169ea7b501df3ee5b67e76a45e2c1a24d98da",
+    "queue_bridge.py": "a752c91d0162ec23ae90e693718add49af232314a156ca6fcda29be9e978b6f1",
+    "raster.py": "171669db2f76589009db1a2b49a46c85df674014caab06487f059d37dd9e945b",
+    "recurrent.metal": "c61112cc4a1c58caf86167fd8422985b6ac18df4e372107fb4aaa419c5467c87",
+    "recurrent.py": "a00a831b71a45ba3228568d1df19fa7e6bf50aaa5b23b3fd27620be2e4b8da4e",
+    "regions.metal": "459e7fb9fa3c8f9ba9972008b428ebad98b3b2223666e427b224dad23177b176",
+    "regions.py": "b7c335b48fb1de37ef8abc3aff4fd4e1290321d6871696df7c5b9d3f12e8cb81",
+    "resident.py": "cd9080ce0be0b4a5430bad19067c41b6334d8367f035d4d5f330b5a5f17bf7c0",
+    "rms_plan.py": "3e59745aebda43649110dea86a607d4e1b72b441c18a0ca44ba3a044203909f6",
+    "row_codegen.py": "10a3eaa0ab60c44d291ced1c0e70bd9d4bc3c842623db63ec541bc94d8e7d709",
+    "row_fusion.py": "6dbba2ca3d7b3677c79956a446604d18a6067af128aaa240dba97eef31fee3f2",
+    "row_program.py": "b3ac42e306316e71f91f817fda954b2d29904fb60dceca1676b9d5c07a197ce8",
+    "row_rms.metal": "15ef243b416bf312ef31bb583abff166f9a2a96f4a1894f05ff8cb5390341543",
+    "row_rms.py": "9f503885c01003c59726679c0e838ddf222a56e34d14feedf3de60395f7aca85",
+    "row_runtime.py": "e120c9d4b3079de8d45d3161a3c90021a773d2eb7fc5effaf1c9d41088d23563",
+    "runtime.py": "6d5d8b3a23f22f2c31dc8c34155a9c5c6658efac24757d694d40662d72436399",
+    "sampling.py": "e7a5be8ed309350816a2186b90962348242c557bb87079ff2ac1a004da5e34ae",
+    "scan.metal": "d2a6e10f2b82b9df6c067dac086d7e7cea0276fe11cf0f26780393a36657e0e2",
+    "scan.py": "245a9735012a7ed50f89b2e94b845effb645e55112ef8dcba987ba24891531f4",
+    "sdpa_layout.py": "d43d5eecade17be327165c72c5e0f5ec333504525b1fded6b81f22fe28d606cd",
+    "segment_pack.metal": "1d5b5eab92e98ebbe0dbdbd81aafacedf83ed318d893ff7d69cadcea71e6c368",
+    "sharding.py": "ed26e2549710838df459d282043caa05ab3323f204c36a7049f8149f5e1bb31f",
+    "softmax_plan.py": "b687a0c4fc0bba4aa9d930c96223f9ab405cf7c7aed2bc740fa05d2eaf14ba98",
+    "sparse.metal": "f7dd5630f0c7d1e7850ab00766dd9a48a17a28e7f685e922be8d7368922df8fe",
+    "sparse.py": "1a845eb8a6ef6e2e41461070adc657ab09a5cc57f896e67ebd680a0a121089d7",
+    "spatial.metal": "44e2ba796a157697c9f874b9e2267604d776a1ac5cf6ba61353ac2d2b49c04d5",
+    "spatial.py": "076435050f6070d5d9d096223eb151b510dadbd3a27e80484e2feaca733e2fb4",
+    "splat.metal": "fbc6b6fd990b95fa0c9977fa4bb1412dbf746f08e514d75dc93ed59713c51e30",
+    "splat.py": "aa2b1a975e8731c36cf7df491e14130bd4ec048a13a9e803b91a2f0f827b644c",
+    "ssd.py": "3521acc123e01cadcb90732b8b315abc01988fc930b4f4718050d3f1dea978be",
+    "ssm.py": "66274ec30bd9e8acc1664a70bba3c9dfc7d6caf7b24e68580fdb7168f7626b8b",
+    "ssm_v2.py": "5fdada00ce4ca76b6d6f1efecc3d4e82b6340fd306d60066ed9d409e5682d0d6",
+    "state_scan.metal": "9a8d15307f9903d1568fddd7fd0017e6538fba2f0a4ad02165257370cbf132c9",
+    "state_scan.py": "78ac5d724960e61296f4bc171fab9b8a2d91d674d305e1f20025b166ef10c9e3",
+    "steps.py": "caff2945692d5b7c7c19e767460aba84e90105d0fd8c69d113440ac2a01172f8",
+    "streaming.py": "5b0345aa91e583a3a7511417a6df347244fa95f7ffbc40d65c9dca950ea81bf0",
+    "streams.py": "b4b7dab666842fb5f772dfec1056d95679a271ae5814f10632684f8066a7c290",
+    "strided_plan.py": "ce5d9138ad52719e867eee72b2491bf8de36efcd64e5c1cffcf4d051a568c024",
+    "trace.py": "ac38179b3dc0fc9670f105d42991e4a12260d81496e83d457ac5500d2a61812c",
+    "training.py": "174967e3dd74634cd9c8005ac7f6159b969d906842c81a45323f30b812430a56",
+    "triplane.metal": "5143ee84d20ffd9731fd0e5316dad0135be87106fe31df942732abccb3c8aec8",
+    "triplane.py": "91bfbaf7da215fa6282161c4aad8cb36abac89ae9ed358b16640cf2e026a62ee",
+    "tuning.py": "963f41a802200f9c2268bcc3e9cfc71ab33163132ecccd57e2bd4157be8db747",
+    "vector.py": "a1a02d847b2bf5a857f57859084fbb4aeb4b5311b0b636120702e260586522c7",
+    "vector_plan.py": "da59c8f995c3259ad5d39b6206c016b9b0caa4239fe9484fd9728abc24b10591",
+    "warp.py": "e671697d7c8117fcf56e6a24fcf9178db27d112146958191e652eb440c8193c9",
+    "xops.py": "dcaeffb372c73f9405f1dc8a8c7eb09d5e1f2fcba62cfcbf65869e4ddefcc0aa"
+  },
+  "validation": {
+    "autotune.py": "ea4bdb22bf5a8df8fbfee2a53a2210c6a70550b3a5f471c270540170070103a4",
+    "before.py": "07152f986419d126be461bb35b1b510255f8b8905933b62beae9e9b0c2904954",
+    "bench.py": "832e8a397699ea3bfd3a218209ed12a47584a26037b111a1680d8df201ec5540",
+    "bundle.py": "faa0459e230c1166ffeef331e00e1a09d2ced4ced747ed90a570fe4921babe43",
+    "cache.py": "7286993acce98772efb49ee6089f4d382e16bec086e5f7be8ddd7cf0573b4af5",
+    "callers/block122.py": "9e746bec92b0c4314227495ac0d709ce477b85dce45b3f436f4e535540907fcb",
+    "callers/cas.cu": "56778a794a73fd691c514a06cc3dc4eaca52d2ae2dd6182463b5c3f6fd21f672",
+    "callers/flex122.py": "f113ee8d01a529ae8a4af57902295bfd59f0785bcad4a1f31d98a39623c5433e",
+    "callers/module122.py": "4b982ab48f60b16391e5dc8304edd62dd793dd9d6a0aff2954ccc08e40ab63b4",
+    "callers/shared.cu": "8aece88a4a5ab54c732ee8e64707e2764d4d90e957b29eab5658237dd6bd5c64",
+    "callers/shuffle.cu": "ef3b1394407d629cf7dd09776795aa699677b135dff763d7fa7a9fd85a679fff",
+    "callers/streams122.py": "52c3d3e6592644e742302fb862b14b16b65a1f51c340c2b719f7b31826c60047",
+    "callers/tune122.py": "b6f2d1137c73231d8ab4b470f0a7cdfb16ce3966167b0f3d1fc33796705ff405",
+    "cuda122.py": "a458fc037a902cba947a64640b913fcb0eae2cdf63b47b12efc4783bf4209c9d",
+    "export.py": "799683584ce4a8a19a165214e7b56feed7cbc9446752e9b6e47de03c064e3db0",
+    "flex.py": "b0c1b37a5094dcba30b2e161d8bebd7aa7ac54de4c47ddafb17701eb4b128fa1",
+    "host.py": "af3204c65feeced61f2e2807bf39c6696b5f9b6e15c6a7201799b3ebbb8a5c5f",
+    "native.py": "ea984a4879345cc77a3179c64c283717718b13edad9a3facefeb210d771b6976",
+    "nvrtc.py": "28303eb32adfd83dd4abe233a313b436491548c0e35bec42473f8cd4528539c6",
+    "offline.py": "158f744394f8fed5e07e34e04c06c7706931fa0939aaa99312313309162c73cb",
+    "raw.py": "3201b76cb72808ca32b7d4caa3d0382330587866c4dd3483d8fcc168c3c0c998",
+    "score.py": "9b0b893b908bea8acdd2f5bdb159073a4d62b2abfa0af72b03550d1f6201a5ae",
+    "streams.py": "d320df988ea382a763e2ee8062cb9ba802f3f230daea489aa352b9e7451bb66a",
+    "tiles.py": "1cb17859e873d5095c46ec4e6ec3a2f7fccf85147ca2a2e29a0f692e6f39dd1f"
+  },
+  "tests": {
+    "test_3d.py": "e6154fe2f4947cea072ce3eb2cefe53dbd366ad7b2951a7a3e932f45a7a96ee5",
+    "test_compact_binding.py": "2b4834cb8f336e7730a336e1acb895be7149fdd55dcb440b38315559b85651eb",
+    "test_compat.py": "84ad0b703181c0f9e9dd170d05df040171382a8ba13518f9a382c8744e97f154",
+    "test_compatibility_paths.py": "14602d5b1b5e1a506cdb9442fe41bd804cf39b3c56b7bff4da3fa5b12c782f30",
+    "test_compiler.py": "e2de4fb5a95852f063075cb1c0d027e963f32b1d740cfbe84b6921d4705ff946",
+    "test_compiler_advanced.py": "1d584439d07f4e56e4a166b60939eaf25dea2cf488ad742136975b49c906c0c0",
+    "test_counted_vector.py": "7ebb0044220c42d6058cb7724c3c6cc3c321a36ccf0a8ea74095fe85542abba8",
+    "test_cuda_binding_scalars.py": "9b9bc8dcbac6a5bf6e5cac86345cad6de39f8b8c07be780b6243e6e5c6d18ca0",
+    "test_cuda_branches.py": "5a41d16a5b8a8df2328966ceb77b311191ab9a59246df2bad954edd6338fb71c",
+    "test_cuda_guards.py": "12ea48efa7a91be5c8ca6e22ffc814d72af982810720b40e2125edeee1db544a",
+    "test_cuda_pair.py": "7c5cd0ebc9288b8be23c3f8cfc5c6b5b28f006309db0625a536ebf6ff65e0afc",
+    "test_cuda_phases.py": "7363b44bae35f3b1b4b78394dc0c248ebdaadda8de2e85c1effce3bb51930e8d",
+    "test_cuda_pitch.py": "3e3e9d6ef3b7f4de74f72be56431d0e6921b29b56637e7b32b7e7e89850c43ec",
+    "test_cuda_plane.py": "a49e5a9044e61b058b6cc8f8a0f9362a80f4893cb0e901519512eb7927e1d43a",
+    "test_cuda_reduction.py": "21ee1bf98fdf08a97ebeae4aa747eba9d4b19397ae8e22ab8c617d93759f1813",
+    "test_cuda_subset.py": "cd987adae23c2c7121525851754c869229f3d3bd617035408e5bf952f6d14237",
+    "test_cuda_tiles.py": "4669755f948ca805ebb3bbc6027ea59f4c34954c8f987a8242a9168a415a504e",
+    "test_cuda_updates.py": "255969a18c7ded0fc05363ad15f80efeda9fccb0dd0064c501967afe860418d3",
+    "test_cuda_volume.py": "862933858a7cddd0399cf43b4dc530a8f423bcd8d9b58fbf743982b69c2c101f",
+    "test_cupy.py": "6b8bf8951a848f1f597d24bde3cb9aca1f9c462b50f9529f2cdb1211a69eb5f6",
+    "test_dense_gqa.py": "084a8abb55205f6cd8c11e5cec990a84522a3ebe9c684b4a9b6642881f6f7ca1",
+    "test_device_helpers.py": "cf127e50fda4e85777d4c25c888bc97d9e755abe006bf19c9a95007ed6b28c5f",
+    "test_diffusion.py": "d35a9cbcfdea1a51e4dcde577dcbdc6aa053aef7e6ae3053de6421f26b900df1",
+    "test_dynamic_shared.py": "242c4e5e9e3a4f9295c0e728502d4043cc46847e10738f5f609abb6554ceae81",
+    "test_eager_choice.py": "d3531db71763bde9751c61dbb2a0a8121e59cb44397c8fc73e17394cbf6b6c5e",
+    "test_events.py": "ffb8dbfff4db3452ca5447df5db5c64e9d30d0ec955bf4743a3b950753c16365",
+    "test_expert_bank.py": "e11e070f5fc787e8b456cbcdc21ad636f07cc72b1a872f03750d40b96d25bff0",
+    "test_expert_parallel.py": "99720848af5e653e32adf598c65af6b41f44a7125dc91ac24c465ed96e613dce",
+    "test_factories.py": "a936337e8eb983285ac8fffcfcb77252987c517bc1392f70fcb64106cb1555e1",
+    "test_fastwan_defaults.py": "512b2a5197a0742d1a68e2ceff8451dd9df83c3d25a056d4bb64b8963c6bf881",
+    "test_fastwan_fusion.py": "6af3c61d177639f27856050fb5199333541b603077dd13802b4d0c1f1c6fba02",
+    "test_flash_inference.py": "2a7ba067810fca81bb35c1e18c3423704f9f80f73237098dcc8b1a9195f0e3d0",
+    "test_fp8_sharding.py": "d1922ddce2f99dba48dd79f1516ee63ab62da98d9c3f3a14a14d857f03952cfe",
+    "test_fp8_storage.py": "20edc151b7a94100e3e8ca894d4ae728a58c607c5e78860ccdba257ac6a2c33d",
+    "test_framework.py": "1c954ae9700b7a1ced552ac4f69a42887c9184fc53865f7b320c738b64769200",
+    "test_gaussian.py": "6bbbc00ddddd8b76734baad06bbe499b5fa72f53b29660835c5c5f26356ed63b",
+    "test_generated_binding.py": "7463b67516dea878eaf83f77d361fb0e13bcfc370ca4bba5957e8d8e0e076463",
+    "test_gguf_blocks.py": "1057874f9036da265a610959dc4e0d3b16e42646710b6eb137a408d8fe5e881d",
+    "test_gguf_comparison.py": "a0c9fd7e6254280583474729ed96c2646075376c01ca673979a311df0f7eb009",
+    "test_grid_adjoint.py": "043fe92ae82923ee786cc9a9399bc7438884b95bc1bd77294b3101c2fbe22420",
+    "test_grid_forward.py": "54d0e154ceb6d44394a24b3cb350afa8f1de1a7175bfdfce06607e492b063ccb",
+    "test_grid_stride.py": "4e97d89201cf19a1c96f501a41f8e3ea818a70f076e1c31af9062a83a29309cf",
+    "test_grouped_scan.py": "3208542710bee9b9e2b6b0b14ff20b40acc246d7b183515cdf62f252ca1e714d",
+    "test_hf_attention.py": "02da756fca588e49aa3e3aa2ca0e205bc14625cb4e65e0e35c16e6206570effd",
+    "test_indexed.py": "d180c64ebe74b0199950f87ebd4607ad2725569b9e361fe41522a8f8f1883d8e",
+    "test_infer_attention.py": "8bf75fa69fd21fbf84c92882b63b2e9d031613a64439bbf999c06de3867980e7",
+    "test_infer_cascade.py": "a89e2dde0f45c1a304abf2c3a266de5611f639b93b571c447b424b7c7cb4a133",
+    "test_infer_paged.py": "81bc093da01f003a083f90f4d03744f301e09aa795f7134a63c921b76fe87f80",
+    "test_inline_extents.py": "0ea3d3cb33b8ca2d03731d9b361f253d9ec3749058745188ee22effdb337f055",
+    "test_kernel_adapters.py": "454e17f1531f57464cde3f8041419333ca45c6ea6b982cba824bdb415b584b72",
+    "test_language.py": "78965f4ae47065fa2246e52eb82332813197d7a22f426b108c112d9f871f7387",
+    "test_legacy_inputs.py": "d77c9af5aa40cbb181a203e19f78785610a36d9b5b29c02185381d574aa4594b",
+    "test_llvm_backend.py": "d0e5b240b87a362dd15e4e94c49bcf18eea5f0300c48be2786b4e211ef78ac62",
+    "test_load_into.py": "af825bb520696eadda152698b94d38b5ebc3100d0992150aac86774fefe068de",
+    "test_loop_coverage.py": "123004891b7880811f00fcd9d2f797d615f881b290b836978cfc858f19f1282e",
+    "test_matrix.py": "bf41c65f3a3e88dc972cbd2e5891b6a784401d2f4f409c1a66206506ae371da8",
+    "test_mixed_precision.py": "de2354c9605f616d084de4eaa361e4baf0520139db16b2c97dbbb58e8dee8324",
+    "test_mlx.py": "1f1399e64aff1302ec2f07b924b1d2f41aed4b99d4046987f77b19c3c53f3fc8",
+    "test_motion.py": "e49ae66b22ab62a8bee1e2570565d1d0e0f5ec043cea8ce45abccc71d941ffde",
+    "test_multi_binding.py": "377d9846febf2fd11195dffb1f8091d6d6ba93810867ce15df19960e240d19be",
+    "test_multi_outputs.py": "f2ab7748e687f0f16645b290807b8d83b8181a18a2bba4d6e43ceee642f9fc0f",
+    "test_optimization.py": "909b241cf3e59bea8fe3e78b8a9d3a8f405a336d2ef38082b23832b67782a82c",
+    "test_packed_infer.py": "bf2d21238077b68615d41de9ac712616e1494f1d6ecc4219b6715c223d2a5c29",
+    "test_packed_int4.py": "a2b6b45670014bfc7144aeb679d3507767f5b76f1ca4b7e661641bc10ea85d14",
+    "test_packed_linear.py": "31c97e190d5b18dfb6413cf050a2302bc0fbeb18993bcf24e99e1e84816bda70",
+    "test_packed_rows.py": "6e8a0983357e22207d809bb6421f1c02dafa8401e095a334d407e00faa71a8f9",
+    "test_paged_attention.py": "5e88806a2555366b1d8898a0523dcf778c6529d8a8382f72d49386de23fa210b",
+    "test_paged_mask.py": "3b6498da43215d464e7045b60fc6498a591753bd915a51e25c81c18cc4c23e09",
+    "test_paged_ops.py": "17c58af47502f52bd1e120551275c21ad57c9f0211fa83491794b67c6e409940",
+    "test_paged_precision.py": "faffea7a18841bf3265f053c23fb47ad2fda56ae10b8cca0872637ec53ededc8",
+    "test_pair_rows.py": "eeb6f5f5dfc39d5c1886b627bddfa96a14e5618bfea1db263c5f2a2c279a333b",
+    "test_paired.py": "21ed3dea5405a08391749dcddf831fedf18a22aa37bd09932d6823643d9da471",
+    "test_partition.py": "2439644afca8fe1392f9dedc4f13cdac5e87b82f4dd32a5bffb3eea3397b58e5",
+    "test_pinned.py": "7425cb2f3babda61606063c8a898cdccc0a5f4c26e0e5fe178133d1dc4489710",
+    "test_pipeline.py": "bd7cdacb5f480b5c4791d3dbb1e8b65536e0a49542e34bfec6f25d75b82ef082",
+    "test_portable_kernels.py": "145447373fa1731f3c760be4f824e00b4b8be75a763446f7c398bda36191446b",
+    "test_ports.py": "f5ed8c7548c043c878192d84389e4ebc6bed394ba857d663d8c82bf54a432880",
+    "test_quantized.py": "55a3072eaa8b55205ed3b29c35bea9fa864f21ad1669b80bc3822aa13879fc43",
+    "test_raster.py": "ed45d2ed8dd97662505ceef08977a793f3ab8d24a4e021dfd791dfa79ca4e599",
+    "test_raw_module.py": "a8b9bdcaeb6df2858cb788d9435909a824adde2c8263ce2f96c9d5df7f88d109",
+    "test_regions.py": "f10450b9ce63999544687e9601a6ef4f3f47cd2f59e63830970f9b93f80db18b",
+    "test_resident.py": "2e330436dbc680cf32fbaa6310593d2f79f391ec4e0956f1a8aeabd29a9a54ab",
+    "test_row_loop.py": "45952441610695bdc67bb69c43ac06d4c6f241ca7483ad2120727835320b6393",
+    "test_row_program.py": "05cb5c1ff64b0991d2b607876b6111baf8ba4e7301f909cbd80009aa05aa183f",
+    "test_row_rms.py": "8929d13768e90b440043d8097e3264bacc2eab1b3cbc42fa5d363d2452dafc00",
+    "test_row_softmax.py": "7f8c1ecc3ab6dce427afb5243b9f01569b63d21acc4a64139f5beb98e5c9b20e",
+    "test_rows.py": "df3ea70c33b54d9b11813a52e82374f09d60712b8025494ee64a0de89dfac2d1",
+    "test_sampler.py": "be71fb441f571d5872aa1a955ffe379b3f7496b3c24fd40d6d6d13ec0f65dcb4",
+    "test_sampling.py": "80c018991b25d6c315b01727b78e3ee176e77aff651a2c59b99e3dfdfe52a2be",
+    "test_scaled_block.py": "bd1a3e4fec0de74827f18dfc1d9f05b25c1c8396a99545bbea10ba74d0ccf364",
+    "test_scaled_mm.py": "9c7e1a2e4e0aa81d2df6973d1147ee49aec30ba54be7f118860235481fb9cde9",
+    "test_sdpa_layout.py": "ed49163a3e5272d12d3cb46a313943eddc93d486616a9d42bc28d57beeb42c1f",
+    "test_segment_pack.py": "50d2baaf999f878833e303029724aa5e86551079c240307644a5e0d5c1ac1a51",
+    "test_sharding.py": "91304b2a018213a089ac12bd644d940ff2a4e7db6b1337438ca19859519d6814",
+    "test_shared_transpose.py": "4cc7189861e5e7afd603c0edf43d02c7c19cdf3db0973c799c342bd076203b00",
+    "test_single_device.py": "c0362db78fb7893c00b874c4c50abe317a098f1b66ddf43a7b1b8621e3e8caef",
+    "test_source_math.py": "87196f7e22dbf11a4911de5a02dc929071893f6dabe1e267330409ba0f49bada",
+    "test_sparse.py": "eb980322b690a520f89e251e90981df238933e2c8f97589de2fdf8299ad02dcd",
+    "test_specialization.py": "f897c477924ee247a50006a576dab925ab2759d60666ca060ce6225930840d3f",
+    "test_speed.py": "eb1f0232ecfdb28929223a800c8e1580a8bde0824f591f59a46cca0fb914f6b8",
+    "test_splat.py": "65706deee78acea539114d32b3343b1586ae0ba4c8f0f5672c3d7c3a1f9d4701",
+    "test_split_decode.py": "8f4567e96405dbf82b731d5eecf16020a17434f382e64dcb61bc8e29b7f4d445",
+    "test_stable_topk.py": "a5b3efcc8efc417cbbd91fc421cf13d604f0b139f3e84dc11b719962f8fe00e3",
+    "test_staged_gloo.py": "f5b40c3a825c9233025e95ba6f068a3cdc99521a6f7582aa2fbb16b6c98ce907",
+    "test_static_geometry.py": "96612104fda7ee744f64f01f5791f95ac823c3b2fb88769dc3b52b9b95873df6",
+    "test_storage.py": "7dbd34872944cef44a039d3179f19831262f1cb77fa061bb9ea152eb130cf440",
+    "test_streaming.py": "fa37f5ef9853a2e70767225b43b5c2594abd783287b6eda7b24e2c93dabb9ae7",
+    "test_terminal_returns.py": "08b906cd886d917341fa1396c4eb9478e867ec6658afae164ca074ec503a3467",
+    "test_tiled_rows.py": "0f600cb8085a30806f67d728f79bbece336d11f3e33ff8b9dd7c45f6ebf5e0cd",
+    "test_tiles.py": "49c098f3d22037cc677c3fd3854fb74549fc49cbddedca714a877b41f7dd1680",
+    "test_training.py": "9d7722e33c7bb15c3e0e034a0d0ccd2f3b9b696de1ee557bcbc3f7cf3af2504d",
+    "test_vector_extended.py": "ab11d3ae5c32255e05237e29e1c40c7b23a079be5ce74cf019cfe5e07477ad9c",
+    "test_vector_math.py": "cbf44f8783f48f931dbb7d50b2b6098b3ec5d7b404beeb1a153853ed5da17a79",
+    "test_video.py": "78719998cb6983d5fcb96a89ddfcaac3610e1cf74d23018ab75817c71b931a29",
+    "test_wan_sampling.py": "7a630f5ed94b9fbf68af787888f674b1e403944edc464b69082b51563f2c748a",
+    "test_xops_blocks.py": "5707dced6d03ba60fd950014704d7a0ffcc5ab22acde847c4b8a90772361514a"
+  },
+  "per_build": 537,
+  "base": "3617d1f15c5d568e6983758210285c9b7fb88f02",
+  "device": "Apple M5",
+  "fallback": false,
+  "torch": "2.9.1",
+  "llvmlite": "0.48.0",
+  "triton": "3.5.1",
+  "results": {
+    "autotune": {
+      "rows": [
+        {
+          "n": 97,
+          "times": [
+            [
+              0.0015925001353025436,
+              0
+            ],
+            [
+              0.0014604171738028526,
+              1
+            ],
+            [
+              0.002894374541938305,
+              2
+            ]
+          ],
+          "best": 1
+        },
+        {
+          "n": 100019,
+          "times": [
+            [
+              0.0010664574801921844,
+              0
+            ],
+            [
+              0.0006486661732196808,
+              1
+            ],
+            [
+              0.0006518326699733734,
+              2
+            ]
+          ],
+          "best": 1
+        }
+      ],
+      "counts": {
+        "compiler/llvm_metal": 28,
+        "compiler/tuning_trial": 6,
+        "compiler/tuning_hit": 2
+      }
+    },
+    "before": {
+      "tally": "Expected relaxed global 32-bit atomics",
+      "warp_sum": "Clang CUDA frontend: <stdin>:38:32: error: use of undeclared identifier '__shfl_down_sync'",
+      "elect": "Clang CUDA frontend: <stdin>:40:14: error: use of undeclared identifier 'atomicCAS'",
+      "stats2": "Unsupported LLVM type ptr addrspace(3)",
+      "stats4": "Unsupported LLVM type ptr addrspace(3)",
+      "stats8": "Unsupported LLVM type ptr addrspace(3)",
+      "block_product1": "Unsupported LLVM type ptr addrspace(3)",
+      "block_product4": "Unsupported LLVM type ptr addrspace(3)",
+      "batched_product1": "Unsupported LLVM type ptr addrspace(3)",
+      "batched_product4": "Unsupported LLVM type ptr addrspace(3)",
+      "link": "Unlowered function _Z8activatef",
+      "module": "No name_expressions parameter",
+      "capture": "Unsupported score graph node get_attr"
+    },
+    "bench": [
+      {
+        "n": 16,
+        "count": 128,
+        "selection": {
+          "op": "compiler/mma",
+          "grid": [
+            128,
+            1,
+            1
+          ],
+          "block": [
+            32,
+            1,
+            1
+          ],
+          "reference": "shuffle",
+          "candidate": "matrix",
+          "exact": true,
+          "speedups": [
+            0.9955205648894235,
+            0.9440089331167729
+          ],
+          "warm_ms": [
+            [
+              0.6059166043996811,
+              0.6902078166604042,
+              0.5912501364946365,
+              0.597875565290451,
+              0.6073741242289543,
+              0.5684169009327888,
+              0.5921246483922005,
+              0.567917712032795
+            ],
+            [
+              0.6345836445689201,
+              0.5700001493096352,
+              0.5876664072275162,
+              0.6215423345565796,
+              0.6852094084024429,
+              0.595584511756897,
+              0.5804598331451416,
+              0.6337910890579224
+            ]
+          ],
+          "selected": "shuffle"
+        },
+        "ms": [
+          [
+            0.8784160017967224,
+            1.1680424213409424,
+            1.0133329778909683,
+            0.7251249626278877,
+            0.9652096778154373,
+            0.9993752464652061,
+            1.046125777065754,
+            0.6660427898168564,
+            0.547582283616066,
+            0.636707991361618,
+            0.4827501252293587,
+            0.667874701321125
+          ],
+          [
+            1.0259579867124557,
+            1.0218340903520584,
+            1.5132911503314972,
+            0.602290965616703,
+            1.280750147998333,
+            0.9923335164785385,
+            1.0688751935958862,
+            0.5880836397409439,
+            0.5960008129477501,
+            0.6377920508384705,
+            0.5920007824897766,
+            0.602290965616703
+          ]
+        ],
+        "l2": [
+          0.0,
+          0.0
+        ],
+        "equal": true,
+        "speed": 0.9836916839871704
+      },
+      {
+        "n": 16,
+        "count": 4096,
+        "selection": {
+          "op": "compiler/mma",
+          "grid": [
+            4096,
+            1,
+            1
+          ],
+          "block": [
+            32,
+            1,
+            1
+          ],
+          "reference": "shuffle",
+          "candidate": "matrix",
+          "exact": true,
+          "speedups": [
+            0.9723538019596828,
+            1.034195202523825
+          ],
+          "warm_ms": [
+            [
+              1.1151665821671486,
+              1.0414589196443558,
+              1.3734577223658562,
+              1.0464582592248917,
+              1.0988330468535423,
+              1.1164573952555656,
+              1.1356249451637268,
+              1.0287091135978699
+            ],
+            [
+              1.118750311434269,
+              1.104334369301796,
+              1.0355841368436813,
+              1.138458028435707,
+              1.0636672377586365,
+              1.0902071371674538,
+              1.0783756151795387,
+              1.0611675679683685
+            ]
+          ],
+          "selected": "shuffle"
+        },
+        "ms": [
+          [
+            1.1137919500470161,
+            1.106834039092064,
+            2.728249877691269,
+            2.5995830073952675,
+            1.1040419340133667,
+            1.1231247335672379,
+            1.2842928990721703,
+            1.0424582287669182,
+            1.104665920138359,
+            1.1047087609767914,
+            1.1552916839718819,
+            1.1001257225871086
+          ],
+          [
+            1.0993750765919685,
+            1.1089164763689041,
+            1.117459498345852,
+            2.6548337191343307,
+            1.3359170407056808,
+            1.0891659185290337,
+            1.0855002328753471,
+            1.138417050242424,
+            1.141333021223545,
+            1.102999784052372,
+            1.0881246998906136,
+            1.1148331686854362
+          ]
+        ],
+        "l2": [
+          0.0,
+          0.0
+        ],
+        "equal": true,
+        "speed": 0.998595320331042
+      },
+      {
+        "n": 32,
+        "count": 128,
+        "selection": {
+          "op": "compiler/mma",
+          "grid": [
+            128,
+            1,
+            1
+          ],
+          "block": [
+            128,
+            1,
+            1
+          ],
+          "reference": "shuffle",
+          "candidate": "matrix",
+          "exact": true,
+          "speedups": [
+            0.9911340536255814,
+            1.0224604859335897
+          ],
+          "warm_ms": [
+            [
+              0.7101250812411308,
+              0.7198750972747803,
+              0.7489584386348724,
+              0.7018335163593292,
+              0.6990004330873489,
+              0.7198750972747803,
+              0.7342500612139702,
+              0.6983345374464989
+            ],
+            [
+              0.7826248183846474,
+              0.6135422736406326,
+              0.7699169218540192,
+              0.6728749722242355,
+              0.6703343242406845,
+              0.7079159840941429,
+              0.7345424965023994,
+              0.6797909736633301
+            ]
+          ],
+          "selected": "shuffle"
+        },
+        "ms": [
+          [
+            0.7685832679271698,
+            0.7208753377199173,
+            0.7255831733345985,
+            0.7215002551674843,
+            0.7226252928376198,
+            0.7325001060962677,
+            0.7840422913432121,
+            0.7159998640418053,
+            0.725042074918747,
+            0.6827497854828835,
+            0.748833641409874,
+            0.7548751309514046
+          ],
+          [
+            0.7091667503118515,
+            0.6783334538340569,
+            0.7014581933617592,
+            0.7100841030478477,
+            0.6946250796318054,
+            0.7849996909499168,
+            0.6422922015190125,
+            0.6667505949735641,
+            0.7672077044844627,
+            0.6731245666742325,
+            0.67950040102005,
+            0.706166960299015
+          ]
+        ],
+        "l2": [
+          0.0,
+          0.0
+        ],
+        "equal": true,
+        "speed": 1.0390678524088528
+      },
+      {
+        "n": 32,
+        "count": 4096,
+        "selection": {
+          "op": "compiler/mma",
+          "grid": [
+            4096,
+            1,
+            1
+          ],
+          "block": [
+            128,
+            1,
+            1
+          ],
+          "reference": "shuffle",
+          "candidate": "matrix",
+          "exact": true,
+          "speedups": [
+            1.3634806164941784,
+            1.2979321965378083
+          ],
+          "warm_ms": [
+            [
+              4.9299998208880424,
+              4.518374800682068,
+              4.699207842350006,
+              4.468041472136974,
+              4.538333974778652,
+              4.712708294391632,
+              4.683041945099831,
+              4.512292332947254
+            ],
+            [
+              3.405124880373478,
+              3.3500418066978455,
+              3.7130825221538544,
+              3.3552078530192375,
+              3.9077093824744225,
+              3.371000289916992,
+              3.5950420424342155,
+              3.5096248611807823
+            ]
+          ],
+          "selected": "matrix"
+        },
+        "ms": [
+          [
+            4.67208307236433,
+            4.716375842690468,
+            5.134125240147114,
+            4.4920844957232475,
+            4.632042720913887,
+            4.476666450500488,
+            4.663208499550819,
+            4.524915479123592,
+            4.704459570348263,
+            4.706875421106815,
+            4.694790579378605,
+            4.709959030151367
+          ],
+          [
+            3.4052496775984764,
+            3.5064173862338066,
+            3.400959074497223,
+            3.5596247762441635,
+            3.4582922235131264,
+            3.369040787220001,
+            3.746999427676201,
+            3.729083575308323,
+            3.3962493762373924,
+            3.3905403688549995,
+            3.477250225841999,
+            3.3557508140802383
+          ]
+        ],
+        "l2": [
+          0.0,
+          0.0
+        ],
+        "equal": true,
+        "speed": 1.3647288508905144
+      }
+    ],
+    "bundle": {
+      "compiler/llvm_metal": 7
+    },
+    "cache": [
+      {
+        "dtype": "torch.float32",
+        "paged": true,
+        "interleaved": true,
+        "l2": 2.453773504385026e-07,
+        "k_error": 2.384185791015625e-07,
+        "lse_error": 4.76837158203125e-07
+      },
+      {
+        "dtype": "torch.float32",
+        "paged": false,
+        "interleaved": true,
+        "l2": 2.41448560700519e-07,
+        "k_error": 1.1920928955078125e-07,
+        "lse_error": 4.76837158203125e-07
+      },
+      {
+        "dtype": "torch.float32",
+        "paged": true,
+        "interleaved": false,
+        "l2": 2.740406728207745e-07,
+        "k_error": 2.384185791015625e-07,
+        "lse_error": 4.76837158203125e-07
+      },
+      {
+        "dtype": "torch.float32",
+        "paged": false,
+        "interleaved": false,
+        "l2": 2.4511041374353226e-07,
+        "k_error": 2.384185791015625e-07,
+        "lse_error": 4.76837158203125e-07
+      },
+      {
+        "dtype": "torch.float16",
+        "paged": true,
+        "interleaved": true,
+        "l2": 0.0002059986727545038,
+        "k_error": 0.0,
+        "lse_error": 4.76837158203125e-07
+      },
+      {
+        "dtype": "torch.float16",
+        "paged": false,
+        "interleaved": true,
+        "l2": 0.00021077910787425935,
+        "k_error": 0.0,
+        "lse_error": 4.76837158203125e-07
+      },
+      {
+        "dtype": "torch.float16",
+        "paged": true,
+        "interleaved": false,
+        "l2": 0.000203274903469719,
+        "k_error": 0.0,
+        "lse_error": 4.76837158203125e-07
+      },
+      {
+        "dtype": "torch.float16",
+        "paged": false,
+        "interleaved": false,
+        "l2": 0.0002007735165534541,
+        "k_error": 0.0,
+        "lse_error": 4.76837158203125e-07
+      },
+      {
+        "dtype": "torch.bfloat16",
+        "paged": true,
+        "interleaved": true,
+        "l2": 0.0017309376271441579,
+        "k_error": 0.0,
+        "lse_error": 4.76837158203125e-07
+      },
+      {
+        "dtype": "torch.bfloat16",
+        "paged": false,
+        "interleaved": true,
+        "l2": 0.0016246046870946884,
+        "k_error": 0.0,
+        "lse_error": 4.76837158203125e-07
+      },
+      {
+        "dtype": "torch.bfloat16",
+        "paged": true,
+        "interleaved": false,
+        "l2": 0.0016471752896904945,
+        "k_error": 0.0,
+        "lse_error": 9.5367431640625e-07
+      },
+      {
+        "dtype": "torch.bfloat16",
+        "paged": false,
+        "interleaved": false,
+        "l2": 0.0017401090590283275,
+        "k_error": 0.0,
+        "lse_error": 4.76837158203125e-07
+      }
+    ],
+    "cli": {
+      "device": "mps",
+      "calls": {
+        "device_kwarg": 1,
+        "compiler/llvm_metal": 6,
+        "cupy/resident_tensor": 1,
+        "cupy/from_host": 1,
+        "cupy/compile_llvm_metal": 1,
+        "cupy/current_stream": 1,
+        "cupy/to_host": 2,
+        "attention/dense_gqa_metal": 1,
+        "compiler/fx_attention": 1
+      },
+      "files": {
+        "end_to_end.py": [
+          {
+            "line": 13,
+            "kind": "device",
+            "action": "Only supported PyTorch placement calls are redirected"
+          }
+        ],
+        "cupy121.py": [
+          {
+            "line": 1,
+            "kind": "adapter",
+            "action": "CuPy arrays and checked kernel launches"
+          }
+        ],
+        "extension121.py": [
+          {
+            "line": 1,
+            "kind": "review",
+            "action": "torch.utils.cpp_extension.load_inline: Inspect native extension build and dependencies"
+          },
+          {
+            "line": 36,
+            "kind": "review",
+            "action": "Only reviewed CUDA source pairs can load without compilation"
+          }
+        ],
+        "flex121.py": [
+          {
+            "line": 2,
+            "kind": "adapter",
+            "action": "FlexAttention via FX and Metal"
+          }
+        ],
+        "triton121.py": [
+          {
+            "line": 6,
+            "kind": "adapter",
+            "action": "Triton via upstream LLVM and Metal"
+          },
+          {
+            "line": 17,
+            "kind": "adapter",
+            "action": "Triton via upstream LLVM and Metal"
+          }
+        ]
+      }
+    },
+    "cuda": {
+      "rows": [
+        {
+          "width": 32,
+          "blocks": 23,
+          "exact": true
+        },
+        {
+          "width": 64,
+          "blocks": 23,
+          "exact": true
+        },
+        {
+          "width": 128,
+          "blocks": 23,
+          "exact": true
+        },
+        {
+          "width": 512,
+          "blocks": 23,
+          "exact": true
+        }
+      ],
+      "negative": 5,
+      "cas_trials": 6
+    },
+    "flex": [
+      {
+        "m": 17,
+        "n": 79,
+        "dtype": "torch.float32",
+        "l2": 1.4831228156708676e-07,
+        "lse": 4.76837158203125e-07,
+        "peak": 7.152557373046875e-07
+      },
+      {
+        "m": 17,
+        "n": 79,
+        "dtype": "torch.float16",
+        "l2": 0.0003673993924167007,
+        "lse": 0.0005342960357666016,
+        "peak": 0.0007047653198242188
+      },
+      {
+        "m": 17,
+        "n": 79,
+        "dtype": "torch.bfloat16",
+        "l2": 0.002912217751145363,
+        "lse": 0.004134058952331543,
+        "peak": 0.006064772605895996
+      },
+      {
+        "m": 65,
+        "n": 127,
+        "dtype": "torch.float32",
+        "l2": 1.7951526842807652e-07,
+        "lse": 4.76837158203125e-07,
+        "peak": 1.430511474609375e-06
+      },
+      {
+        "m": 65,
+        "n": 127,
+        "dtype": "torch.float16",
+        "l2": 0.0003624475793913007,
+        "lse": 0.0004534721374511719,
+        "peak": 0.0010426044464111328
+      },
+      {
+        "m": 65,
+        "n": 127,
+        "dtype": "torch.bfloat16",
+        "l2": 0.0030066431500017643,
+        "lse": 0.004988908767700195,
+        "peak": 0.009654402732849121
+      },
+      {
+        "m": 137,
+        "n": 301,
+        "dtype": "torch.float32",
+        "l2": 1.7271608498958813e-07,
+        "lse": 4.76837158203125e-07,
+        "peak": 1.1920928955078125e-06
+      },
+      {
+        "m": 137,
+        "n": 301,
+        "dtype": "torch.float16",
+        "l2": 0.00036956396070308983,
+        "lse": 0.0008260011672973633,
+        "peak": 0.0013129711151123047
+      },
+      {
+        "m": 137,
+        "n": 301,
+        "dtype": "torch.bfloat16",
+        "l2": 0.00293925404548645,
+        "lse": 0.006108224391937256,
+        "peak": 0.010133028030395508
+      }
+    ],
+    "host": {
+      "rows": [
+        {
+          "n": 1,
+          "gelu_max": 0.0
+        },
+        {
+          "n": 17,
+          "gelu_max": 1.341104507446289e-07
+        },
+        {
+          "n": 65549,
+          "gelu_max": 4.76837158203125e-07
+        }
+      ],
+      "hashes": [
+        "f734ea5631257ff53e85da892c8a1549cde75ec6f896f4922d458da269ddd9ca",
+        "7bbd5d3117a5b8574ccd9483aeb59eebee9aec7062b4d58aa55b12890c968922"
+      ],
+      "calls": {
+        "compiler/llvm_metal": 12
+      }
+    },
+    "native-dynamic": {
+      "device": "mps",
+      "fallback": "0",
+      "mode": "dynamic",
+      "version": "2.14.0",
+      "setup": 1.0665760841220617,
+      "first": [
+        38.55824936181307,
+        5.842042155563831
+      ],
+      "warm": [
+        [
+          6.081624887883663,
+          5.529250018298626
+        ],
+        [
+          5.220834165811539,
+          5.506124347448349
+        ],
+        [
+          5.16029167920351,
+          5.674875341355801
+        ],
+        [
+          5.125625059008598,
+          6.363959051668644
+        ],
+        [
+          5.1781246438622475,
+          5.535000003874302
+        ]
+      ],
+      "median": [
+        5.1781246438622475,
+        5.535000003874302
+      ],
+      "timing": [
+        2.9413755983114243,
+        2.6784995570778847,
+        2.6742499321699142,
+        2.6769163087010384,
+        3.5302918404340744,
+        2.6901252567768097
+      ],
+      "pending": 6,
+      "both": 6,
+      "memory": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          4194304,
+          33554432,
+          4194304,
+          33554432
+        ],
+        [
+          0,
+          33554432,
+          4194304,
+          33554432
+        ],
+        [
+          0,
+          0,
+          4194304,
+          33554432
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "exact": true,
+      "copies": 10,
+      "calls": {
+        "stream/native_pool": 2,
+        "empty_cache": 2,
+        "memory/reset_peak_memory_stats": 2,
+        "memory/memory_stats": 6,
+        "memory/live_mps": 6,
+        "memory/memory_reserved": 6,
+        "memory/max_memory_allocated": 6,
+        "memory/max_memory_reserved": 6,
+        "stream/native_record": 40,
+        "stream/native_retain": 26,
+        "stream/native_wait": 22,
+        "memory/pinned": 20,
+        "memory/is_pinned": 20,
+        "tensor.cuda": 10
+      }
+    },
+    "native-source": {
+      "device": "mps",
+      "fallback": "0",
+      "mode": "source",
+      "version": "2.14.0",
+      "setup": 1.3367322906851768,
+      "first": [
+        44.53933332115412,
+        8.73633287847042
+      ],
+      "warm": [
+        [
+          5.289833061397076,
+          5.618374794721603
+        ],
+        [
+          5.200416781008244,
+          5.479374900460243
+        ],
+        [
+          5.194832570850849,
+          6.388834677636623
+        ],
+        [
+          5.102124996483326,
+          5.529209040105343
+        ],
+        [
+          5.1489584147930145,
+          5.4413750767707825
+        ]
+      ],
+      "median": [
+        5.194832570850849,
+        5.529209040105343
+      ],
+      "timing": [
+        4.254624247550964,
+        2.7279583737254143,
+        2.6502497494220734,
+        2.649792470037937,
+        2.6489170268177986,
+        2.6745833456516266
+      ],
+      "pending": 6,
+      "both": 6,
+      "memory": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          4194304,
+          33554432,
+          4194304,
+          33554432
+        ],
+        [
+          0,
+          33554432,
+          4194304,
+          33554432
+        ],
+        [
+          0,
+          0,
+          4194304,
+          33554432
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "exact": true,
+      "copies": 10,
+      "calls": {
+        "stream/native_pool": 2,
+        "empty_cache": 2,
+        "memory/reset_peak_memory_stats": 2,
+        "memory/memory_stats": 6,
+        "memory/live_mps": 6,
+        "memory/memory_reserved": 6,
+        "memory/max_memory_allocated": 6,
+        "memory/max_memory_reserved": 6,
+        "stream/native_record": 40,
+        "stream/native_retain": 26,
+        "stream/native_wait": 22,
+        "memory/pinned": 20,
+        "tensor.cuda": 10
+      }
+    },
+    "native-wheel-dynamic": {
+      "device": "mps",
+      "fallback": "0",
+      "mode": "dynamic",
+      "version": "2.14.0",
+      "setup": 1.1198795828968287,
+      "first": [
+        40.53858295083046,
+        6.030417047441006
+      ],
+      "warm": [
+        [
+          5.18583320081234,
+          5.747583694756031
+        ],
+        [
+          5.166125483810902,
+          6.478291004896164
+        ],
+        [
+          5.1717497408390045,
+          5.755249410867691
+        ],
+        [
+          5.156458355486393,
+          5.451208911836147
+        ],
+        [
+          6.09266571700573,
+          5.485457368195057
+        ]
+      ],
+      "median": [
+        5.1717497408390045,
+        5.747583694756031
+      ],
+      "timing": [
+        3.167499788105488,
+        2.8912080451846123,
+        2.7299998328089714,
+        2.917250618338585,
+        2.630125731229782,
+        2.6749996468424797
+      ],
+      "pending": 6,
+      "both": 6,
+      "memory": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          4194304,
+          33554432,
+          4194304,
+          33554432
+        ],
+        [
+          0,
+          33554432,
+          4194304,
+          33554432
+        ],
+        [
+          0,
+          0,
+          4194304,
+          33554432
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "exact": true,
+      "copies": 10,
+      "calls": {
+        "stream/native_pool": 2,
+        "empty_cache": 2,
+        "memory/reset_peak_memory_stats": 2,
+        "memory/memory_stats": 6,
+        "memory/live_mps": 6,
+        "memory/memory_reserved": 6,
+        "memory/max_memory_allocated": 6,
+        "memory/max_memory_reserved": 6,
+        "stream/native_record": 40,
+        "stream/native_retain": 26,
+        "stream/native_wait": 22,
+        "memory/pinned": 20,
+        "memory/is_pinned": 20,
+        "tensor.cuda": 10
+      }
+    },
+    "native-wheel-source": {
+      "device": "mps",
+      "fallback": "0",
+      "mode": "source",
+      "version": "2.14.0",
+      "setup": 1.1307564172893763,
+      "first": [
+        45.08262500166893,
+        6.955541670322418
+      ],
+      "warm": [
+        [
+          5.188874900341034,
+          5.608291365206242
+        ],
+        [
+          5.348666571080685,
+          5.442624911665916
+        ],
+        [
+          6.192874163389206,
+          5.637584254145622
+        ],
+        [
+          5.1382919773459435,
+          5.463083274662495
+        ],
+        [
+          5.140790715813637,
+          5.465874448418617
+        ]
+      ],
+      "median": [
+        5.188874900341034,
+        5.465874448418617
+      ],
+      "timing": [
+        3.156125545501709,
+        2.699499949812889,
+        2.6684999465942383,
+        2.675125375390053,
+        2.6206253096461296,
+        2.678624354302883
+      ],
+      "pending": 6,
+      "both": 6,
+      "memory": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          4194304,
+          33554432,
+          4194304,
+          33554432
+        ],
+        [
+          0,
+          33554432,
+          4194304,
+          33554432
+        ],
+        [
+          0,
+          0,
+          4194304,
+          33554432
+        ],
+        [
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "exact": true,
+      "copies": 10,
+      "calls": {
+        "stream/native_pool": 2,
+        "empty_cache": 2,
+        "memory/reset_peak_memory_stats": 2,
+        "memory/memory_stats": 6,
+        "memory/live_mps": 6,
+        "memory/memory_reserved": 6,
+        "memory/max_memory_allocated": 6,
+        "memory/max_memory_reserved": 6,
+        "stream/native_record": 40,
+        "stream/native_retain": 26,
+        "stream/native_wait": 22,
+        "memory/pinned": 20,
+        "tensor.cuda": 10
+      }
+    },
+    "nvrtc": {
+      "image": "python@sha256:ef56ae98435cc40d8a27020b0b32a9941515acd5840f0fba34858bb34dd362d1",
+      "wheel": "35b0cc6ee3a9636d5409133e79273ce1f3fd087abb0532d2d2e8fff1fe9efc53",
+      "version": "12.6",
+      "executed": false,
+      "rows": [
+        {
+          "name": "tally",
+          "arch": 75,
+          "source": "8aece88a4a5ab54c732ee8e64707e2764d4d90e957b29eab5658237dd6bd5c64",
+          "ptx": "e1123ae583968393e80b163608d4b22346fe8ed467c60c64d858357794b4fd26"
+        },
+        {
+          "name": "tally",
+          "arch": 89,
+          "source": "8aece88a4a5ab54c732ee8e64707e2764d4d90e957b29eab5658237dd6bd5c64",
+          "ptx": "00a76f478056aed80c2a430bfe8837b5b2103d10c813986498114244322358b1"
+        },
+        {
+          "name": "tally",
+          "arch": 90,
+          "source": "8aece88a4a5ab54c732ee8e64707e2764d4d90e957b29eab5658237dd6bd5c64",
+          "ptx": "e8a787917d3a0076c36e9b05220324cf51e0ec3b4ed555afc9646f6222fee08c"
+        },
+        {
+          "name": "warp_sum",
+          "arch": 75,
+          "source": "ef3b1394407d629cf7dd09776795aa699677b135dff763d7fa7a9fd85a679fff",
+          "ptx": "61e67413759ab9d1dfedd47dd929c1d972b6ea9029aed32fbeb839c6a485c3ec"
+        },
+        {
+          "name": "warp_sum",
+          "arch": 89,
+          "source": "ef3b1394407d629cf7dd09776795aa699677b135dff763d7fa7a9fd85a679fff",
+          "ptx": "4e3b11f914275387f3cc2f5a23cc6ffdd8ba7d7f5f0697a32c4c2d5966af99f5"
+        },
+        {
+          "name": "warp_sum",
+          "arch": 90,
+          "source": "ef3b1394407d629cf7dd09776795aa699677b135dff763d7fa7a9fd85a679fff",
+          "ptx": "69de22f77cf99285800caa67fd67bd55df3db534017f99ebb996da31efa3aed5"
+        },
+        {
+          "name": "elect",
+          "arch": 75,
+          "source": "56778a794a73fd691c514a06cc3dc4eaca52d2ae2dd6182463b5c3f6fd21f672",
+          "ptx": "5005c08863bb04c4ca71e7fd79ddae8beecc94e21084de515ad2807eaa8188e9"
+        },
+        {
+          "name": "elect",
+          "arch": 89,
+          "source": "56778a794a73fd691c514a06cc3dc4eaca52d2ae2dd6182463b5c3f6fd21f672",
+          "ptx": "0d7f624a840b202f22b10706cbbccb3124402544209faf14a72561d1b4d49875"
+        },
+        {
+          "name": "elect",
+          "arch": 90,
+          "source": "56778a794a73fd691c514a06cc3dc4eaca52d2ae2dd6182463b5c3f6fd21f672",
+          "ptx": "5cd02042e5461ce6fd731e3a706bd16d74d9d83ce699d6d5ccfdc92b9680a45b"
+        }
+      ]
+    },
+    "pilot": [
+      {
+        "n": 16,
+        "count": 128,
+        "ms": [
+          [
+            1.5331655740737915,
+            1.7295414581894875,
+            1.78433395922184,
+            1.0033342987298965,
+            1.7538750544190407,
+            1.820167526602745,
+            1.0149581357836723,
+            1.1494997888803482,
+            1.1301254853606224,
+            1.1609578505158424,
+            0.6058337166905403,
+            0.5854582414031029
+          ],
+          [
+            1.8466655164957047,
+            1.5641245990991592,
+            1.5556663274765015,
+            0.9685829281806946,
+            1.7481669783592224,
+            1.5672491863369942,
+            1.29016675055027,
+            1.0937917977571487,
+            1.065792515873909,
+            1.098458655178547,
+            0.764249823987484,
+            0.7246667519211769
+          ]
+        ],
+        "l2": [
+          0.0,
+          0.0
+        ],
+        "equal": true,
+        "speed": 0.9672750000292424
+      },
+      {
+        "n": 16,
+        "count": 4096,
+        "ms": [
+          [
+            1.0939156636595726,
+            2.0036669448018074,
+            3.154459409415722,
+            3.200625069439411,
+            1.2651663273572922,
+            1.0952083393931389,
+            1.0961247608065605,
+            1.2082913890480995,
+            1.236417330801487,
+            1.1299168691039085,
+            1.206916756927967,
+            1.2929579243063927
+          ],
+          [
+            1.1222902685403824,
+            4.661500453948975,
+            2.856832928955555,
+            2.161167562007904,
+            1.0861251503229141,
+            1.0960428044199944,
+            1.256374642252922,
+            1.1289166286587715,
+            1.104000024497509,
+            1.1069169268012047,
+            1.042041927576065,
+            1.296541653573513
+          ]
+        ],
+        "l2": [
+          0.0,
+          0.0
+        ],
+        "equal": true,
+        "speed": 1.0859547040705937
+      },
+      {
+        "n": 32,
+        "count": 128,
+        "ms": [
+          [
+            0.6836671382188797,
+            0.7210411131381989,
+            1.206750050187111,
+            0.8130408823490143,
+            0.5214167758822441,
+            0.630207359790802,
+            0.8042082190513611,
+            0.602375715970993,
+            0.9482922032475471,
+            0.7156254723668098,
+            0.659833662211895,
+            0.5786670371890068
+          ],
+          [
+            0.6928341463208199,
+            0.7024584338068962,
+            0.7328744977712631,
+            0.7071662694215775,
+            0.5746670067310333,
+            0.849500298500061,
+            0.5890000611543655,
+            0.7091658189892769,
+            0.674874521791935,
+            0.835249200463295,
+            0.6865831092000008,
+            0.7327497005462646
+          ]
+        ],
+        "l2": [
+          0.0,
+          0.0
+        ],
+        "equal": true,
+        "speed": 0.9926703237967379
+      },
+      {
+        "n": 32,
+        "count": 4096,
+        "ms": [
+          [
+            4.613624885678291,
+            4.659958183765411,
+            4.609458148479462,
+            5.0972504541277885,
+            4.633749835193157,
+            4.713666625320911,
+            4.674416035413742,
+            4.660334438085556,
+            4.627457819879055,
+            5.043624900281429,
+            4.7208331525325775,
+            4.68362495303154
+          ],
+          [
+            4.435916431248188,
+            3.49245872348547,
+            3.5071251913905144,
+            3.7144580855965614,
+            3.4461254253983498,
+            3.463583067059517,
+            3.500707447528839,
+            3.618207760155201,
+            3.5380832850933075,
+            3.5571251064538956,
+            3.4064585343003273,
+            3.535083495080471
+          ]
+        ],
+        "l2": [
+          0.0,
+          0.0
+        ],
+        "equal": true,
+        "speed": 1.3255430063344458
+      }
+    ],
+    "queues-dynamic": {
+      "calls": {
+        "stream/native_pool": 2,
+        "cupy/resident_tensor": 8,
+        "stream/native_record": 24,
+        "stream/native_wait": 16,
+        "cupy/stream_context": 8,
+        "compiler/llvm_metal": 16,
+        "cupy/stream_explicit": 8,
+        "cupy/to_host": 8
+      },
+      "exact": true,
+      "build": "2.14.0",
+      "stale_rejected": true
+    },
+    "queues-source": {
+      "calls": {
+        "stream/native_pool": 2,
+        "cupy/resident_tensor": 8,
+        "stream/native_record": 24,
+        "stream/native_wait": 16,
+        "cupy/stream_context": 8,
+        "compiler/llvm_metal": 16,
+        "cupy/stream_explicit": 8,
+        "cupy/to_host": 8
+      },
+      "exact": true,
+      "build": "2.14.0",
+      "stale_rejected": true
+    },
+    "raw": {
+      "exact": 6,
+      "negative": 4,
+      "calls": {
+        "cupy/from_host": 6,
+        "compiler/llvm_metal": 6,
+        "cupy/to_host": 6
+      }
+    },
+    "repeat": [
+      {
+        "n": 16,
+        "count": 128,
+        "ms": [
+          [
+            1.7740000039339066,
+            1.5547927469015121,
+            0.556708313524723,
+            0.6229588761925697,
+            0.6459597498178482,
+            0.5835834890604019,
+            0.584959052503109,
+            0.5938755348324776,
+            0.6072921678423882,
+            0.598125159740448,
+            0.5867080762982368,
+            0.5985824391245842
+          ],
+          [
+            3.096125088632107,
+            0.7120426744222641,
+            0.606750138103962,
+            0.6159581243991852,
+            0.6048334762454033,
+            0.581749714910984,
+            0.6274580955505371,
+            0.6111245602369308,
+            0.5858335644006729,
+            0.7107080891728401,
+            0.5855420604348183,
+            0.6315000355243683
+          ]
+        ],
+        "l2": [
+          0.0,
+          0.0
+        ],
+        "equal": true,
+        "speed": 0.9752460969815645
+      },
+      {
+        "n": 16,
+        "count": 4096,
+        "ms": [
+          [
+            4.859916865825653,
+            1.323792152106762,
+            1.1936668306589127,
+            1.1437498033046722,
+            10.77941618859768,
+            1.4639999717473984,
+            4.407708533108234,
+            8.10166634619236,
+            6.4193326979875565,
+            10.936000384390354,
+            1.1754995211958885,
+            1.195874996483326
+          ],
+          [
+            16.018916852772236,
+            1.1163325980305672,
+            1.1528749018907547,
+            1.2029586359858513,
+            8.85641761124134,
+            8.131791837513447,
+            5.721500143408775,
+            4.488334059715271,
+            4.976707510650158,
+            4.037375561892986,
+            1.1694170534610748,
+            1.281999982893467
+          ]
+        ],
+        "l2": [
+          0.0,
+          0.0
+        ],
+        "equal": true,
+        "speed": 0.6887061330324802
+      },
+      {
+        "n": 32,
+        "count": 128,
+        "ms": [
+          [
+            2.267874777317047,
+            5.987750366330147,
+            2.072041854262352,
+            0.6477907299995422,
+            0.5649169906973839,
+            0.5958341062068939,
+            0.6142081692814827,
+            0.628916546702385,
+            3.7922505289316177,
+            3.850625827908516,
+            4.958999343216419,
+            1.0654162615537643
+          ],
+          [
+            5.762666463851929,
+            5.9791672974824905,
+            3.9971256628632545,
+            0.5227504298090935,
+            0.510375015437603,
+            0.5082925781607628,
+            0.5069999024271965,
+            0.5229590460658073,
+            0.5262093618512154,
+            4.146667197346687,
+            3.0520008876919746,
+            0.6605423986911774
+          ]
+        ],
+        "l2": [
+          0.0,
+          0.0
+        ],
+        "equal": true,
+        "speed": 2.643735800638015
+      },
+      {
+        "n": 32,
+        "count": 4096,
+        "ms": [
+          [
+            22.2738329321146,
+            4.8432499170303345,
+            4.626167006790638,
+            4.6905409544706345,
+            45.2804584056139,
+            6.3259173184633255,
+            30.141917057335377,
+            4.685084335505962,
+            4.630416631698608,
+            4.646916873753071,
+            28.92075013369322,
+            14.071999117732048
+          ],
+          [
+            17.21041649580002,
+            3.414999693632126,
+            3.5108746960759163,
+            3.4810416400432587,
+            36.82791627943516,
+            26.353499852120876,
+            22.070959210395813,
+            3.4919576719403267,
+            3.4084999933838844,
+            3.4880833700299263,
+            53.274208679795265,
+            21.175541914999485
+          ]
+        ],
+        "l2": [
+          0.0,
+          0.0
+        ],
+        "equal": true,
+        "speed": 0.5390188831414465
+      }
+    ],
+    "tiles": [
+      {
+        "name": "stats",
+        "warps": 2,
+        "n": 1,
+        "m": null,
+        "shared": 8,
+        "max_abs": 0.0
+      },
+      {
+        "name": "stats",
+        "warps": 2,
+        "n": 61,
+        "m": null,
+        "shared": 8,
+        "max_abs": 7.62939453125e-06
+      },
+      {
+        "name": "stats",
+        "warps": 2,
+        "n": 64,
+        "m": null,
+        "shared": 8,
+        "max_abs": 7.62939453125e-06
+      },
+      {
+        "name": "stats",
+        "warps": 4,
+        "n": 1,
+        "m": null,
+        "shared": 16,
+        "max_abs": 0.0
+      },
+      {
+        "name": "stats",
+        "warps": 4,
+        "n": 125,
+        "m": null,
+        "shared": 16,
+        "max_abs": 1.52587890625e-05
+      },
+      {
+        "name": "stats",
+        "warps": 4,
+        "n": 128,
+        "m": null,
+        "shared": 16,
+        "max_abs": 1.52587890625e-05
+      },
+      {
+        "name": "stats",
+        "warps": 8,
+        "n": 1,
+        "m": null,
+        "shared": 32,
+        "max_abs": 0.0
+      },
+      {
+        "name": "stats",
+        "warps": 8,
+        "n": 253,
+        "m": null,
+        "shared": 32,
+        "max_abs": 3.0517578125e-05
+      },
+      {
+        "name": "stats",
+        "warps": 8,
+        "n": 256,
+        "m": null,
+        "shared": 32,
+        "max_abs": 6.103515625e-05
+      },
+      {
+        "name": "block_product",
+        "warps": 1,
+        "n": 0,
+        "m": 16,
+        "shared": 1024,
+        "max_abs": 0.0
+      },
+      {
+        "name": "block_product",
+        "warps": 1,
+        "n": 1,
+        "m": 16,
+        "shared": 1024,
+        "max_abs": 0.0
+      },
+      {
+        "name": "block_product",
+        "warps": 1,
+        "n": 2,
+        "m": 16,
+        "shared": 1024,
+        "max_abs": 0.0
+      },
+      {
+        "name": "block_product",
+        "warps": 4,
+        "n": 0,
+        "m": 32,
+        "shared": 4096,
+        "max_abs": 0.0
+      },
+      {
+        "name": "block_product",
+        "warps": 4,
+        "n": 1,
+        "m": 32,
+        "shared": 4096,
+        "max_abs": 0.0
+      },
+      {
+        "name": "block_product",
+        "warps": 4,
+        "n": 2,
+        "m": 32,
+        "shared": 4096,
+        "max_abs": 0.0
+      }
+    ]
+  }
+}

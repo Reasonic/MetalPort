@@ -23,6 +23,8 @@ def main(argv=None):
                      help="Intercept all PyTorch operations or only placement sites in project source")
     cmd.add_argument("--tune-metal", action="store_true",
                      help="Test optional Metal kernels for accuracy and latency per input signature")
+    cmd.add_argument("--native-streams", action="store_true",
+                     help="Use native MPS queues on the verified PyTorch revision")
     cmd.add_argument("--compiler", action="store_true",
                      help="Compile supported trusted CUDA and FlexAttention sources to Metal")
     cmd.add_argument("--triton-exports", type=Path,
@@ -56,7 +58,7 @@ def main(argv=None):
             with compiler:
                 record = run_script(args.path, args.arguments, args.device, args.root,
                                     placement=args.placement, tune_metal=args.tune_metal,
-                                    exact_fp32_inputs=args.exact_fp32_inputs)
+                                    exact_fp32_inputs=args.exact_fp32_inputs, native_streams=args.native_streams)
             if args.report:
                 with args.report.open("x", encoding="utf-8") as output:
                     json.dump(record, output, indent=2)

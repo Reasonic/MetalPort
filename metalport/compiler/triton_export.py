@@ -4,7 +4,7 @@ import inspect
 from pathlib import Path
 
 
-def export(fn, signature, constants, *, num_warps=4, enable_fp_fusion=True):
+def export(fn, signature, constants, *, num_warps=4, enable_fp_fusion=True, num_stages=3):
     import triton
     from triton.compiler import ASTSource, compile
     from triton.backends.compiler import GPUTarget
@@ -14,10 +14,10 @@ def export(fn, signature, constants, *, num_warps=4, enable_fp_fusion=True):
     source = Path(filename).read_bytes()
     signature = dict(zip(fn.arg_names, signature, strict=True))
     binary = compile(ASTSource(fn, signature=signature, constexprs=constants),
-                     target=GPUTarget('cuda', 89, 32), options={'num_warps':num_warps,'enable_fp_fusion':enable_fp_fusion})
+                     target=GPUTarget('cuda', 89, 32), options={'num_warps':num_warps,'num_stages':num_stages,'enable_fp_fusion':enable_fp_fusion})
     return dict(version=triton.__version__, name=fn.fn.__name__, args=list(signature.items()),
                 constants=constants, warps=num_warps, fusion=enable_fp_fusion, digest=hashlib.sha256(source).hexdigest(),
-                llvm=binary.asm['llir'])
+                stages=num_stages, shared=binary.metadata.shared, llvm=binary.asm['llir'])
 
 
 def worker():
@@ -32,7 +32,8 @@ def worker():
         path.write_text(request['source'])
         namespace = runpy.run_path(str(path), run_name='jit_program')
         result = export(namespace[request['entry']], request['signature'], request['constants'],
-                        num_warps=request['warps'], enable_fp_fusion=request['fusion'])
+                        num_warps=request['warps'], enable_fp_fusion=request['fusion'],
+                        num_stages=request.get('stages',3))
         print(json.dumps(result))
 
 

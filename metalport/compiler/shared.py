@@ -1,4 +1,4 @@
-"""State-machine synchronization for statically allocated CUDA shared storage."""
+"""State-machine synchronization for static and runtime CUDA shared storage."""
 import re
 
 from .ir import require
@@ -16,28 +16,58 @@ def regions(fn, ops):
         for v in inst.operands:
             if v.value_kind.name!='constant_expr':
                 continue
-            key=re.fullmatch(r'ptr addrspacecast \(ptr addrspace\(3\) @([a-zA-Z0-9_.$]+) to ptr\)',str(v))
+            # Clang can fold an address into a constant byte GEP. Preserve its
+            # allocation identity so folded and dynamic accesses share stamps.
+            text=str(v)
+            folded=re.fullmatch(r'ptr getelementptr (?:(?:inbounds|nuw|nusw) )*\(i8, (ptr .+), i64 (-?\d+)\)',text)
+            key=re.fullmatch(r'ptr addrspacecast \(ptr addrspace\(3\) @([a-zA-Z0-9_.$]+) to ptr\)',
+                             folded[1] if folded else text)
             if key and key[1] in table:
-                result[v]=table[key[1]]
-    require(sum(n==0 for n,_ in result.values())<=1,'Multiple dynamic shared aliases')
-    require(sum(n for n,_ in result.values())<=3583,'Shared-memory tracking exceeds 28 KiB')
-    return result
+                offset=int(folded[2]) if folded else 0
+                require(offset%4==0 and 0<=offset<2**31,'Invalid shared offset')
+                result.setdefault(key[1],{})[v]=offset//4
+    require(sum(table[name][0]==0 for name in result)<=1,'Multiple dynamic shared aliases')
+    require(sum(table[name][0] for name in result)<=3583,'Shared-memory tracking exceeds 28 KiB')
+    return [(table[name],aliases) for name,aliases in result.items()]
 
 
 def access(slot,idx,value,dtype,write,capacity):
-    # stamp 0 means uninitialized. For each phase, reads publish 2*p and
-    # stores 2*p+1. Atomic storage avoids races even on a rejected program.
+    # Track read, exclusive plain store and contended atomic phases.
+    # Reject cross-mode races regardless of which participant arrived first.
     offset=f'uint({idx})'
     bound=f'{capacity}ul' if capacity else 'MP_SHARED_SIZE'
     code=[f'if(ulong({idx})>={bound})'+'{fail(1u); return;}','{']
-    tag='2u*phase+1u' if write else '2u*phase'
+    tag='4u*phase+1u' if write else '4u*phase'
     code.append(f'uint prior=atomic_fetch_max_explicit(&stamp{slot}[{offset}],{tag},memory_order_relaxed);')
     if write:
-        code+=['if(prior>=2u*phase){fail(16u);return;}',
+        code+=['if(prior>=4u*phase){fail(16u);return;}',
                f'atomic_store_explicit(&cell{slot}[{offset}],as_type<uint>({value}),memory_order_relaxed);']
     else:
-        code+=['if(!prior || prior==2u*phase+1u){fail(16u);return;}',
+        code+=['if(!prior || prior>4u*phase){fail(16u);return;}',
                f'{value}=as_type<{dtype}>(atomic_load_explicit(&cell{slot}[{offset}],memory_order_relaxed));']
+    return code+['}']
+
+
+def atomic(slot,idx,src,dst,op,capacity,compare=None):
+    bound=f'{capacity}ul' if capacity else 'MP_SHARED_SIZE'
+    code=[f'if(ulong({idx})>={bound})'+'{fail(1u); return;}','{',
+          f'uint prior=atomic_fetch_max_explicit(&stamp{slot}[{idx}],4u*phase+2u,memory_order_relaxed);',
+          'if(!prior || (prior>=4u*phase && prior!=4u*phase+2u)){fail(16u);return;}',
+          f'threadgroup atomic_uint *cell=&cell{slot}[{idx}];']
+    if op=='cas':
+        code.extend(compare_exchange(dst,compare,src,'cell',False))
+    elif op in ('add','xchg'):
+        method='fetch_add' if op=='add' else 'exchange'
+        code.append(f'{dst}=atomic_{method}_explicit(cell,{src},memory_order_relaxed);')
+    else:
+        expr=(f'as_type<uint>(as_type<float>(old)+{src})' if op=='fadd'
+              else f'uint({op}(int(old),int({src})))')
+        cast='as_type<float>' if op=='fadd' else 'uint'
+        code+=['uint old=atomic_load_explicit(cell,memory_order_relaxed);',
+               'bool done=false; for(uint attempt=0;attempt<4096;attempt++){',
+               f'uint next_value={expr};',
+               'if(atomic_compare_exchange_weak_explicit(cell,&old,next_value,memory_order_relaxed,memory_order_relaxed)){done=true;break;}}',
+               'if(!done){fail(8u);return;}',f'{dst}={cast}(old);']
     return code+['}']
 
 
@@ -79,3 +109,15 @@ def execution(body, slots):
     }
     fail(8u);
 }''']
+
+
+def compare_exchange(dst,compare,value,address,signed):
+    """Retry spurious weak-CAS failures. Return the original value and success."""
+    t='int' if signed else 'uint'
+    return [f'{t} expected={t}({compare}); bool complete=false;',
+            'for(uint attempt=0;attempt<4096;attempt++){',
+            f'bool exchanged=atomic_compare_exchange_weak_explicit({address},&expected,{t}({value}),'
+            'memory_order_relaxed,memory_order_relaxed);',
+            f'if(exchanged || expected!={t}({compare}))'+'{',
+            f'{dst}=uint2(uint(expected),uint(exchanged));complete=true;break;'+'}}',
+            'if(!complete){fail(8u);return;}']

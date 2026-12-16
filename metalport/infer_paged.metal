@@ -54,7 +54,11 @@ kernel void batch_read(device const T *query, device const T *keys, device const
         constant uint &window, constant float &scale, constant float &cap,
 #if DENSE
         constant uint &queries, constant uint &mb, constant uint &mh, constant uint &mq,
-        constant uint &key_width, constant uint &value_hnd,
+        constant uint &key_width, constant uint &value_hnd
+#if CUSTOM
+        MP_DECL
+#endif
+        ,
 #endif
         uint slot [[threadgroup_position_in_grid]], uint lane [[thread_index_in_threadgroup]]) {
     threadgroup float score[CAPACITY];
@@ -90,6 +94,17 @@ kernel void batch_read(device const T *query, device const T *keys, device const
     uint vec=lane%32, simd=lane/32;
     for (uint t=simd;t<count;t+=4) {
         uint pos=start+t;
+#if CUSTOM
+        if (!mp_visible(int(batch),int(head%heads),int(row%queries),int(pos) MP_PASS)) {
+            if(vec==0) {
+                score[t]=-INFINITY;
+#if COMPENSATE
+                residual[t]=bfloat(0.f);
+#endif
+            }
+            continue;
+        }
+#endif
 #if MASK_BITS
         // The entire SIMD group sees the same logical key position.
         if (!visible(mask,origin+pos)) {
@@ -149,7 +164,7 @@ kernel void batch_read(device const T *query, device const T *keys, device const
     if (lane<count) {
         float z=score[lane];
         if(z!=-INFINITY) {
-            score[lane]=mp_modify(z,int(batch),int(head%heads),int(row%queries),int(start+lane));
+            score[lane]=mp_modify(z,int(batch),int(head%heads),int(row%queries),int(start+lane) MP_PASS);
         }
 #if COMPENSATE
         residual[lane]=bfloat(0.f);
@@ -262,6 +277,9 @@ kernel void batch_read(device const T *query, device const T *keys, device const
 // Keep partial numerators, denominators and both center components in
 // FP32. Round once after rescaling every interval to the same maximum.
 kernel void merge_intervals(device const float *partials, device T *out,
+#if MP_STATS
+        device float *stats,
+#endif
 #if !DENSE
         device float *lse, device const int *requests, constant uint &heads,
 #endif
@@ -293,6 +311,9 @@ kernel void merge_intervals(device const float *partials, device T *out,
     float high=simd_max(peak);
 #if MASK_BITS || CUSTOM
     if(high==-INFINITY) {
+#if MP_STATS
+        if(lane==0){ stats[2*row]=-INFINITY; stats[2*row+1]=-INFINITY; }
+#endif
         for(uint j=lane;j<width;j+=128) out[row*width+j]=T(0.f);
         return;
     }
@@ -318,6 +339,9 @@ kernel void merge_intervals(device const float *partials, device T *out,
     float factor=precise::exp(delta-shift);
     float total=simd_sum(i<n ? factor*partials[p+2] : 0.f);
     if(lane<n) factors[lane]=factor;
+#endif
+#if MP_STATS
+    if(lane==0){ stats[2*row]=high+(shift+precise::log(total)); stats[2*row+1]=high+shift; }
 #endif
 #if !DENSE
     if(lane==0) lse[row]=(high+(shift+precise::log(total)))*1.4426950408889634f;
