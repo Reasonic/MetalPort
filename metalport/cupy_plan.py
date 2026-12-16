@@ -46,12 +46,13 @@ def module_sources(code, options=()):
             or type(options) is not tuple or options not in ((),('--std=c++17',))):
         return None
     entries=list(_ENTRY.finditer(code))
-    if not 1<=len(entries)<=8 or code[:entries[0].start()].strip():
+    if not 1<=len(entries)<=8:
         return None
+    prefix=code[:entries[0].start()]
     functions={}
     for index,entry in enumerate(entries):
         end=entries[index+1].start() if index+1<len(entries) else len(code)
-        source=code[entry.start():end].strip()
+        source=prefix+code[entry.start():end].strip()
         name=entry[1]
         if name in functions or parse(source,name) is None:
             return None
@@ -127,6 +128,7 @@ def _module_call(call,literals):
 
 
 def route(tree,plan):
+    from ._compiler_state import enabled
     # Scope only unconditional, plain imports. Leave optional dependencies,
     # unsupported module members and dynamic source strings on their native path.
     imports = [n for n in tree.body if isinstance(n,ast.Import)
@@ -159,11 +161,11 @@ def route(tree,plan):
         found=True
         if p.attr=='RawModule':
             call=parent[p]
-            if not _module_call(call,literals) or call.func is not p:
+            if not isinstance(call,ast.Call) or call.func is not p or (not enabled() and not _module_call(call,literals)):
                 return
         if p.attr=='RawKernel':
             call=parent[p]
-            if not _kernel_call(call,literals) or call.func is not p:
+            if not isinstance(call,ast.Call) or call.func is not p or (not enabled() and not _kernel_call(call,literals)):
                 return
     if found:
         link.name='metalport.cupy_ops'

@@ -6,12 +6,13 @@ import torch
 from .runtime import Unsupported,record
 
 _BINARY={'add':'+','sub':'-','mul':'*','div':'/','eq':'==','lt':'<','gt':'>'}
-_FUNCTIONS={'exp':'precise::exp','log':'precise::log','sqrt':'precise::sqrt',
+_FUNCTIONS={'exp':'precise::exp','log':'precise::log','sqrt':'precise::sqrt','rsqrt':'precise::rsqrt',
             'maximum':'max','minimum':'min'}
 
 
 class _Generator:
-    def __init__(self):
+    def __init__(self,output):
+        self.output=output
         self.code=[]
         self.next_id=0
         self.indirect=False
@@ -84,10 +85,10 @@ class _Generator:
             return 'bool','(start+j<width)',True
         if op=='load':
             pad='0.f' if args[1]==0 else '-INFINITY'
-            return 'float',f'(start+j<width ? a{args[0]}[start+j] : {pad})',True
+            return 'float',f'(start+j<width ? float(a{args[0]}[start+j]) : {pad})',True
         if op=='gather':
             idx=self.checked_index(env[args[1]][1])
-            return 'float',f'a{args[0]}[{idx}]',False
+            return 'float',f'float(a{args[0]}[{idx}])',False
         children=[self.value(child,env) for child in args]
         kind=children[0][0]
         operands=[v[1] for v in children]
@@ -136,23 +137,24 @@ class _Generator:
             elif op=='store':
                 _,expr,_=self.value(args[1],env)
                 if args[0] is None:
-                    self.emit(f'for(int j=lane;j<block && start+j<width;j+=256) dst[start+j]={expr};')
+                    self.emit(f'for(int j=lane;j<block && start+j<width;j+=256) dst[start+j]={self.output}({expr});')
                 else:
                     idx=self.checked_index(env[args[0]][1])
-                    self.emit(f'if(lane==0) dst[{idx}]={expr};')
+                    self.emit(f'if(lane==0) dst[{idx}]={self.output}({expr});')
 
 
 @lru_cache(maxsize=32)
-def _build(program,n,dest):
-    gen=_Generator()
+def _build(program,dtypes,dest):
+    kinds={torch.float32:'float',torch.float16:'half',torch.bfloat16:'bfloat'}
+    gen=_Generator(kinds[dtypes[dest]])
     gen.statements(program,{})
     signature=[]
     init=[]
-    for i in range(n):
+    for i,dtype in enumerate(dtypes):
         q='' if i==dest else 'const '
         slot='dst' if i==dest else f'a{i}'
-        signature.extend([f'device {q}float *b{i}',f'constant int &p{i}',f'constant int &o{i}'])
-        init.append(f'device {q}float *{slot}=b{i}+o{i}+row*p{i};')
+        signature.extend([f'device {q}{kinds[dtype]} *b{i}',f'constant int &p{i}',f'constant int &o{i}'])
+        init.append(f'device {q}{kinds[dtype]} *{slot}=b{i}+o{i}+row*p{i};')
     if gen.indirect:
         signature.append('device int *errors')
         init.append('if(lane==0) errors[row]=0;')
@@ -166,7 +168,7 @@ def _build(program,n,dest):
 
 
 def launch(program,data,dest,width,block):
-    kernel,guard=_build(program,len(data),dest)
+    kernel,guard=_build(program,tuple(t.dtype for t in data),dest)
     out=data[dest]
     rows=out.size(0)
     args=[]

@@ -1,0 +1,419 @@
+"""Lower verified LLVM SSA and control flow to checked Metal.
+
+No original identifiers or user expression strings are copied into MSL.
+Each global pointer carries a known allocation identity and a dynamic
+element offset. PHIs are parallel copies on predecessor edges.
+"""
+from dataclasses import dataclass
+import re
+import struct
+
+from ..runtime import Unsupported
+
+
+def require(ok, message='Unsupported LLVM operation'):
+    if not ok:
+        raise Unsupported(message)
+
+
+@dataclass(frozen=True)
+class Kernel:
+    name: str
+    parameters: tuple
+    source: str
+    blocks: int
+    instructions: int
+    warps: int | None
+    dynamic_limit: int | None
+
+    def launch(self, grid, block, args, *, full=False, shared_mem=0):
+        from .launch import run
+        return run(self,grid,block,args,full=full,shared_mem=shared_mem)
+
+    def specialized(self,shared_mem):
+        require(type(shared_mem) is int,'Expected an integer shared memory size')
+        if self.dynamic_limit is None:
+            require(shared_mem==0,'Kernel has no dynamic storage')
+            return self.source
+        require(0<shared_mem<=self.dynamic_limit and shared_mem%4==0,
+                'Invalid dynamic shared memory size')
+        return f'#define MP_SHARED_SIZE {shared_mem//4}u\n'+self.source
+
+    def compile(self, *, shared_mem=0):
+        from .launch import shader
+        shader(self.specialized(shared_mem))
+
+
+_TYPES={'half':'half','bfloat':'bfloat','i16':'ushort','i1':'bool','i32':'uint','i64':'ulong','float':'float','ptr':'long','ptr addrspace(1)':'long'}
+_SIGN={'i32':'int','i64':'long'}
+_BINARY={'add':'+','sub':'-','mul':'*','and':'&','or':'|','xor':'^',
+         'fadd':'+','fsub':'-','fmul':'*','fdiv':'/'}
+_TEST={'eq':'==','ne':'!=','gt':'>','ge':'>=','lt':'<','le':'<='}
+_BUILTIN={'tid':'lane','ctaid':'group_id','ntid':'size','nctaid':'groups'}
+_MATH={'sqrt':'precise::sqrt','sin':'precise::sin','cos':'precise::cos',
+       'exp':'precise::exp','exp2':'precise::exp2','log':'precise::log','log2':'precise::log2',
+       'fabs':'abs','fma':'fma','minnum':'fmin','maxnum':'fmax'}
+
+# These are semantic memory intrinsics used by the pinned Triton backend.
+# Inline assembly is never passed through to the Metal compiler.
+_LD=r'ptr asm sideeffect "mov.u32 $0, $1;\0A\09@$3 ld.global.b32 { $0 }, [ $2 + 0 ];", "=r,r,l,b"'
+_ST=r'ptr asm sideeffect "@$2 st.global.b32 [ $1 + 0 ], { $0 };", "r,l,b"'
+
+
+_LD16=_LD.replace('32','16').replace('=r,r','=c,c')
+_ST16=_ST.replace('32','16').replace('"r,l','"c,l')
+_SMALL=('half','bfloat','i16')
+
+
+def _type(v):
+    return str(v.type)
+
+
+class _Emitter:
+    def __init__(self,fn,warps):
+        self.warps=warps
+        self.args=list(fn.arguments)
+        if warps:
+            require(len(self.args)>2 and all(str(a.type)=='ptr addrspace(1)' and not any(
+                a==v for b in fn.blocks for i in b.instructions for v in i.operands)
+                for a in self.args[-2:]),'Triton scratch arguments must be unused')
+            self.args=self.args[:-2]
+        self.blocks=list(fn.blocks)
+        self.ops=[i for b in self.blocks for i in b.instructions]
+        require(0<len(self.blocks)<=128 and len(self.ops)<=1024 and 1<=len(self.args)<=16,
+                'Kernel exceeds compiler resource bounds')
+        self.labels={b:i for i,b in enumerate(self.blocks)}
+        self.env={}
+        self.ptr={}
+        self.access={}
+        from .shared import regions
+        self.shared={}
+        for j,(ptr,spec) in enumerate(regions(fn,self.ops).items(),len(self.args)):
+            self.shared[j]=spec
+            self.ptr[ptr]=j
+            self.env[ptr]='0L'
+        self.continuation=len(self.blocks)
+        self.phis={}
+        self.code=[]
+        self.signature=[]
+        self.declarations=[]
+        for j,a in enumerate(self.args):
+            t=_type(a)
+            if a.type.is_pointer:
+                require(t in ('ptr','ptr addrspace(1)'))
+                self.ptr[a]=j
+                self.env[a]='0L'
+            else:
+                require(t in ('float','i32'),'Expected FP32 or int32 scalar')
+                self.env[a]=f'a{j}' if t=='float' else f'uint(a{j})'
+        for j,i in enumerate(self.ops):
+            t=_type(i)
+            if t!='void':
+                require(t in _TYPES,'Unsupported LLVM type '+t)
+                self.env[i]=f'r{j}'
+                self.declarations.append(f'{_TYPES[t]} r{j}=0;')
+            if i.opcode=='phi':
+                for pred,v in zip(i.incoming_blocks,i.operands):
+                    self.phis.setdefault((pred,i.block),[]).append((i,v))
+        # Solve pointer provenance to a fixed point, including backedges.
+        deps={}
+        for i in self.ops:
+            if i.type.is_pointer:
+                xs=list(i.operands)
+                require(i.opcode in ('getelementptr','phi','select'),'Unknown pointer origin')
+                deps[i]=xs[:1] if i.opcode=='getelementptr' else xs[1:] if i.opcode=='select' else xs
+        for _ in range(len(deps)+1):
+            before=len(self.ptr)
+            for i,src in deps.items():
+                bases={self.ptr[v] for v in src if v in self.ptr}
+                require(len(bases)<=1,'Pointer can cross allocations')
+                if bases:
+                    self.ptr[i]=next(iter(bases))
+            if len(self.ptr)==before:
+                break
+        require(all(i in self.ptr and all(v in self.ptr for v in xs) for i,xs in deps.items()),
+                'Unresolved pointer origin')
+
+    def value(self,v):
+        if v in self.env:
+            return self.env[v]
+        kind=v.value_kind.name
+        if kind=='constant_int':
+            n=v.get_constant_value()
+            return str(n)+{'i16':'u','i32':'u','i64':'ul','i1':''}[_type(v)]
+        if kind=='constant_fp' and _type(v)=='float':
+            n=struct.unpack('<I',struct.pack('<f',v.get_constant_value()))[0]
+            return f'as_type<float>({n}u)'
+        raise Unsupported('Unsupported operand '+kind)
+
+    def edge(self,src,dst):
+        moves=self.phis.get((src,dst),())
+        self.code.append('{')
+        for n,(i,v) in enumerate(moves):
+            self.code.append(f'{_TYPES[_type(i)]} p{n}={self.value(v)};')
+        for n,(i,v) in enumerate(moves):
+            self.code.append(f'{self.env[i]}=p{n};')
+        self.code.append(f'pc={self.labels[dst]}; continue; }}')
+
+    def memory(self,i,ptr,data=None,*,mask=None,other=None):
+        slot=self.ptr[ptr]
+        write=data is not None
+        dtype=_type(data if write else i)
+        require(dtype in ('float','i32',*_SMALL),'Only 16- and 32-bit memory operations are supported')
+        if slot in self.shared:
+            from .shared import access
+            n,kind=self.shared[slot]
+            require(kind==dtype and mask is None)
+            value=self.value(data) if write else self.env[i]
+            self.code.extend(access(slot,self.value(ptr),value,_TYPES[dtype],write,n))
+            return
+        kind='write' if write else 'read'
+        abi=dtype if mask is None else ('half' if dtype=='i16' else 'float')
+        if slot in self.access:
+            require(self.access[slot]==(kind,abi),'Mixed access or conflicting element types')
+        self.access[slot]=(kind,abi)
+        size=2 if dtype in _SMALL else 4
+        bits='ushort' if size==2 else 'uint'
+        offset=self.value(ptr)
+        idx=f'(ulong({offset})/{size}ul)'
+        emit=self.code.append
+        if mask is not None:
+            emit(f'if({self.value(mask)})'+'{')
+        emit(f'if(ulong({offset})%{size}ul || {idx}>=ulong(n{slot}))'+'{fail(1u); return;}')
+        if write:
+            emit(f'if(atomic_fetch_add_explicit(&seen{slot}[{idx}],1u,memory_order_relaxed))'
+                 +'{fail(2u); return;}')
+            emit(f'b{slot}[{idx}]=as_type<{bits}>({self.value(data)});')
+        else:
+            emit(f'{self.env[i]}=as_type<{_TYPES[dtype]}>(b{slot}[{idx}]);')
+        if mask is not None:
+            emit('}')
+            if not write:
+                emit(f'else {self.env[i]}={self.value(other)};')
+
+    def atomic(self,i,ptr,data):
+        slot=self.ptr[ptr]
+        dtype=_type(i)
+        match=re.search(r'atomicrmw (add|fadd|max|min|xchg) ptr ',str(i))
+        require(slot not in self.shared and match and ' monotonic,' in str(i)
+                and dtype==('float' if match[1]=='fadd' else 'i32'),
+                'Expected relaxed global 32-bit atomics')
+        spec=('atomic',dtype)
+        require(self.access.setdefault(slot,spec)==spec,'Mixed atomic and plain accesses')
+        offset=self.value(ptr)
+        value=self.value(data)
+        idx=f'(ulong({offset})/4ul)'
+        self.code.append(f'if(ulong({offset})%4ul || {idx}>=ulong(n{slot}))'+'{fail(1u); return;}')
+        op={'add':'fetch_add','fadd':'fetch_add','max':'fetch_max','min':'fetch_min','xchg':'exchange'}[match[1]]
+        if dtype=='i32':
+            value=f'int({value})'
+        self.code.append(f'{self.env[i]}=atomic_{op}_explicit(b{slot}+{idx},{value},memory_order_relaxed);')
+
+    def call(self,i,args):
+        callee=args.pop()
+        if callee.value_kind.name=='inline_asm':
+            require(self.warps and len(args)==3,'Unsupported assembly')
+            data,ptr,mask=args
+            short=_type(data)=='i16'
+            require((short or _type(data)=='i32') and _type(mask)=='i1')
+            if str(callee)==(_LD16 if short else _LD):
+                require(_type(i)==_type(data))
+                self.memory(i,ptr,mask=mask,other=data)
+            elif str(callee)==(_ST16 if short else _ST):
+                require(_type(i)=='void')
+                self.memory(i,ptr,data,mask=mask)
+            else:
+                raise Unsupported('No lowering for this Triton memory operation')
+            return
+        require(callee.value_kind.name=='function','Indirect call')
+        fn=callee.name
+        if fn in ('llvm.nvvm.barrier.cta.sync.aligned.all','llvm.nvvm.barrier0'):
+            require(not args or len(args)==1 and self.value(args[0])=='0u')
+            self.code.append(f'next={self.continuation}u; break; }} case {self.continuation}: '+'{')
+            self.continuation+=1
+            return
+        if fn=='__nvvm_reflect':
+            require(len(args)==1 and args[0].value_kind.name=='global_variable' and
+                    r'constant [11 x i8] c"__CUDA_FTZ\00"' in str(args[0]),'Unknown reflection key')
+            return '0u'
+        if fn in ('llvm.nvvm.rsqrt.approx.ftz.f','llvm.nvvm.rsqrt.approx.f'):
+            x=self.value(args[0])
+            if '.ftz.' in fn:
+                x=f'(abs({x})<0x1p-126f ? copysign(0.f,{x}) : {x})'
+            return f'precise::rsqrt({x})'
+        if fn=='llvm.nvvm.shfl.sync.bfly.i32':
+            require(self.warps and len(self.blocks)==1 and len(args)==4
+                    and all(args[j].is_constant for j in (0,2,3))
+                    and args[0].get_constant_value()==0xffffffff and args[3].get_constant_value()==31
+                    and args[2].get_constant_value()<32, 'Only convergent full-warp shuffles')
+            return f'simd_shuffle_xor({self.value(args[1])},ushort({self.value(args[2])}))'
+        reg=re.fullmatch(r'llvm\.nvvm\.read\.ptx\.sreg\.(tid|ctaid|ntid|nctaid)\.([xyz])',fn)
+        if reg:
+            return f'{_BUILTIN[reg[1]]}.{reg[2]}'
+        math=re.fullmatch(r'llvm\.([a-z0-9]+)\.f32',fn)
+        if math and math[1] in _MATH:
+            return f'{_MATH[math[1]]}('+','.join(map(self.value,args))+')'
+        if fn in ('llvm.smax.i32','llvm.smin.i32','llvm.umax.i32','llvm.umin.i32'):
+            op=fn.split('.')[1]
+            cast='int' if op[0]=='s' else 'uint'
+            return f'uint({op[1:]}({cast}({self.value(args[0])}),{cast}({self.value(args[1])})))'
+        raise Unsupported('Unlowered function '+fn[:100])
+
+    def emit(self,i,b):
+        op=i.opcode
+        args=list(i.operands)
+        text=str(i)
+        out=self.code.append
+        if op=='phi':
+            return
+        if op=='ret':
+            require(not args)
+            out('return;')
+            return
+        if op=='br':
+            if len(args)==3:
+                out('if('+self.value(args[0])+')')
+                self.edge(b,args[2])
+            self.edge(b,args[-1] if len(args)==1 else args[1])
+            return
+        if op=='switch':
+            # LLVM 22 exposes switch destinations as operands and stores
+            # the case keys separately. Read only verified i32 literals.
+            keys=re.findall(r'^\s*i32 (-?\d+), label ',text,re.M)
+            require(_type(args[0])=='i32' and len(keys)==len(args)-2)
+            for key,dst in zip(keys,args[2:]):
+                out(f'if({self.value(args[0])}=={int(key)&0xffffffff}u)')
+                self.edge(b,dst)
+            self.edge(b,args[1])
+            return
+        if op=='atomicrmw':
+            self.atomic(i,*args)
+            return
+        if op in ('load','store'):
+            require(not re.search(r'\b(atomic|volatile)\b',text))
+            self.memory(i,args[-1],args[0] if op=='store' else None)
+            return
+        if op=='call':
+            expr=self.call(i,args)
+            if expr is not None:
+                out(f'{self.env[i]}={expr};')
+            return
+        dst=_TYPES[_type(i)]
+        xs=list(map(self.value,args))
+        x=xs[0]
+        t=_type(args[0])
+        if op=='getelementptr':
+            if len(args)==3 and self.ptr[i] in self.shared:
+                n,elem=self.shared[self.ptr[i]]
+                require(args[1].is_constant and args[1].get_constant_value()==0 and
+                        f'[{n} x {elem}],' in text,'Invalid shared offset')
+                out(f'{self.env[i]}=long({_SIGN[_type(args[2])]}({xs[2]}));')
+                return
+            gep=re.search(r'getelementptr (?:(?:inbounds|nuw|nusw) )*(float|i32|i8|i16|half|bfloat),',text)
+            require(len(args)==2 and gep,'Expected a scalar pointer stride')
+            offset=f'{_SIGN[_type(args[1])]}({xs[1]})'
+            size=1 if gep[1]=='i8' else 2 if gep[1] in _SMALL else 4
+            if self.ptr[i] in self.shared:
+                require(size==4,'Shared pointer stride mismatch')
+                size=1
+            expr=f'long(ulong({x})+ulong({offset})*{size}ul)'
+        elif op in _BINARY:
+            expr=f'({x} {_BINARY[op]} {xs[1]})'
+        elif op=='fneg':
+            expr=f'-({x})'
+        elif op in ('zext','trunc','sext'):
+            if op=='sext':
+                x=f'(-int({x}))' if t=='i1' else f'{_SIGN[t]}({x})'
+            expr=f'{dst}({x})' if dst!='bool' else f'bool(({x}) & 1u)'
+        elif op=='bitcast':
+            require({t,_type(i)} in ({'float','i32'},{'half','i16'},{'bfloat','i16'}))
+            expr=f'as_type<{dst}>({x})'
+        elif op in ('fpext','fptrunc'):
+            require({t,_type(i)} in ({'float','half'},{'float','bfloat'}))
+            expr=f'{dst}({x})'
+        elif op in ('sitofp','uitofp'):
+            expr=f'float({_SIGN[t]}({x}))' if op=='sitofp' else f'float({x})'
+        elif op in ('icmp','fcmp'):
+            cond=re.search(r'\b[if]cmp (?:samesign )?(\w+) ',text)[1]
+            y=xs[1]
+            if op=='icmp':
+                require(t in ('i1','i32','i64'))
+                if cond.startswith('s'):
+                    x,y=f'{_SIGN[t]}({x})',f'{_SIGN[t]}({y})'
+                expr=f'({x} {_TEST[cond[-2:]]} {y})'
+            else:
+                require(cond[0] in 'ou' and len(cond)==3)
+                expr=f'({x} {_TEST[cond[1:]]} {y})'
+                if cond[0]=='u':
+                    expr=f'(isnan({x}) || isnan({y}) || {expr})'
+                elif cond=='one':
+                    expr=f'(!isnan({x}) && !isnan({y}) && {expr})'
+        elif op=='select':
+            expr=f'({x} ? {xs[1]} : {xs[2]})'
+        elif op in ('shl','lshr','ashr'):
+            require(t in _SIGN)
+            out(f'if({xs[1]}>={int(t[1:])}u)'+'{fail(4u);return;}')
+            if op=='ashr':
+                x=f'{_SIGN[t]}({x})'
+            symbol='<<' if op=='shl' else '>>'
+            expr=f'{dst}({x} {symbol} {xs[1]})'
+        elif op in ('udiv','urem','sdiv','srem'):
+            require(t=='i32')
+            y=xs[1]
+            out(f'if(!({y}))'+'{fail(4u);return;}')
+            if op.startswith('s'):
+                out(f'if(({x})==2147483648u && ({y})==4294967295u)'+'{fail(4u);return;}')
+                x,y=f'int({x})',f'int({y})'
+            symbol='/' if op.endswith('div') else '%'
+            expr=f'uint({x} {symbol} {y})'
+        else:
+            raise Unsupported('No Metal lowering for LLVM '+op)
+        out(f'{self.env[i]}={expr};')
+
+    def generate(self):
+        for b in self.blocks:
+            self.code.append(f'case {self.labels[b]}: '+'{')
+            for i in b.instructions:
+                self.emit(i,b)
+            self.code.append('}')
+        abi=[]
+        for j,a in enumerate(self.args):
+            if a.type.is_pointer:
+                require(j in self.access,'Unused or untyped pointer parameter')
+                spec=self.access[j]
+                abi.append(spec)
+                const='const ' if spec[0]=='read' else ''
+                word='ushort' if spec[1] in _SMALL else 'uint'
+                if spec[0]=='atomic':
+                    word='atomic_float' if spec[1]=='float' else 'atomic_int'
+                self.signature.extend([f'device {const}{word} *b{j}',f'constant int &n{j}'])
+                if spec[0]=='write':
+                    self.signature.append(f'device atomic_uint *seen{j}')
+            else:
+                abi.append(('scalar',_type(a)))
+                self.signature.append(('constant int &' if _type(a)=='i32' else 'constant float &')+f'a{j}')
+        require(any(t in ('write','atomic') for t,_ in abi) and len(self.signature)<=28,'Unsupported launch ABI')
+        self.signature+=['device atomic_uint *errors','uint3 lane [[thread_position_in_threadgroup]]',
+                         'uint3 group_id [[threadgroup_position_in_grid]]',
+                         'uint3 size [[threads_per_threadgroup]]','uint3 groups [[threadgroups_per_grid]]']
+        if self.shared or self.continuation!=len(self.blocks):
+            from .shared import execution
+            body=execution(self.code,self.shared)
+        else:
+            body=['uint pc=0; for(uint step=0;step<16384;step++){switch(pc){',*self.code,
+                  'default: fail(8u);return;}}fail(8u); }']
+        return tuple(abi),'\n'.join(['#include <metal_stdlib>','using namespace metal;',
+           '#pragma METAL fp math_mode(safe)','#pragma METAL fp contract(off)',
+           '#define fail(e) atomic_fetch_or_explicit(errors,e,memory_order_relaxed)',
+           'kernel void mp_run('+', '.join(self.signature)+'){',*self.declarations,
+           *body])
+
+
+def lower(fn,warps):
+    require('ptx_kernel void ' in str(fn).split('{',1)[0] and not fn.is_declaration,
+            'Expected a CUDA kernel definition')
+    gen=_Emitter(fn,warps)
+    abi,msl=gen.generate()
+    sizes=[n for n,_ in gen.shared.values()]
+    limit=(3583-sum(sizes))*4 if 0 in sizes else None
+    return Kernel(fn.name,abi,msl,len(gen.blocks),len(gen.ops),warps,limit)

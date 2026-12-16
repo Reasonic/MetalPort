@@ -5,6 +5,7 @@ import numpy as np
 import torch
 
 from .cupy_plan import parse
+from ._compiler_state import enabled
 from .runtime import Unsupported, _active, record
 
 float32, float16, int32, int64 = np.float32, np.float16, np.int32, np.int64
@@ -219,7 +220,12 @@ class RawKernel:
         from .cupy_plan import kernel_options
         if not kernel_options(options,backend):
             raise Unsupported("Unverified source dialect or compiler options")
+        self.compiled=None
         spec=parse(code,name)
+        if spec is None and enabled():
+            from .compiler import cuda as compile_cuda
+            self.compiled=compile_cuda(code,name)
+            return
         if spec is None:
             raise Unsupported("Unverified CUDA source")
         self.program=None if isinstance(spec,tuple) else spec
@@ -227,6 +233,12 @@ class RawKernel:
             self.op,self.bounded=spec
 
     def compile(self,log_stream=None):
+        if self.compiled is not None and log_stream is None and _device().type=='mps':
+            self.compiled.compile()
+            record('cupy/compile_llvm_metal')
+            return
+        if self.compiled is not None:
+            raise Unsupported('Expected MPS without a compiler log')
         from .cuda_launch import _kernel
         if (log_stream is not None or self.program is None or self.program.dynamic_shared
                 or _device().type!='mps'):
@@ -241,6 +253,11 @@ class RawKernel:
             stream.check()
             stream=None
             record('cupy/current_stream')
+        if self.compiled is not None:
+            if type(args) is not tuple or type(shared_mem) is not int or _device().type!='mps':
+                raise Unsupported('Expected MPS arguments and a shared memory size')
+            values=[_tensor(v) if isinstance(v,ndarray) else v for v in args]
+            return self.compiled.launch(grid,block,values,shared_mem=shared_mem)
         if self.program is not None:
             from .cuda_launch import launch
             return launch(self.program,grid,block,args,shared_mem,stream)
@@ -270,11 +287,23 @@ class RawModule:
     def __init__(self, *, code, options=()):
         from .cupy_plan import module_sources
         functions=module_sources(code,options)
+        self.code=None
+        if functions is None and enabled():
+            from .cupy_plan import kernel_options
+            from .compiler.frontend import _device as compile_module
+            if not kernel_options(options,'nvrtc'):
+                raise Unsupported('Unsupported module options')
+            compile_module(code)
+            self.code=code
+            self._kernels={}
+            return
         if functions is None:
             raise Unsupported("Expected a complete module of independent checked kernels")
         self._kernels={name:RawKernel(source,name) for name,source in functions.items()}
 
     def get_function(self,name):
+        if self.code is not None and type(name) is str and name not in self._kernels:
+            self._kernels[name]=RawKernel(self.code,name)
         if type(name) is not str or name not in self._kernels:
             raise Unsupported("No checked entry point with that name")
         return self._kernels[name]

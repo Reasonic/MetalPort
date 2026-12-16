@@ -18,11 +18,14 @@ class ExpertBank(nn.Module):
     read(index) returns a complete CPU state mapping for that expert, including
     declared scales. The reader and checkpoint must stay fixed for this bank's
     lifetime. Use one bank per serial worker. Only stateless experts are valid.
+    For sharded lists, local_indices declares exactly the non-None slots.
+    Reads use global expert IDs. Nonlocal calls fail before touching the cache.
     packed_swiglu explicitly replaces expert.forward with down(silu(gate(x))*up(x)).
     Declare the three weight keys in gate, up, down order only for this exact math.
     """
 
-    def __init__(self, experts, read, *, capacity, device, dtype, fp8_specs=None, packed_swiglu=None):
+    def __init__(self, experts, read, *, capacity, device, dtype, fp8_specs=None,
+                 packed_swiglu=None, local_indices=None):
         super().__init__()
         if (not isinstance(experts, nn.ModuleList) or type(capacity) is not int
                 or not 1 <= capacity <= len(experts) or not callable(read)):
@@ -31,7 +34,13 @@ class ExpertBank(nn.Module):
         if (target.type not in ('cpu', 'mps') or target.index not in (None, 0)
                 or dtype not in (torch.float32, torch.float16, torch.bfloat16)):
             raise Unsupported("Expected a CPU or MPS floating point target")
-        if (any(e is None for e in experts) or any(m.training for m in experts.modules())
+        if local_indices is None:
+            local_indices = tuple(range(len(experts)))
+        if (type(local_indices) is not tuple or any(type(i) is not int for i in local_indices)
+                or capacity > len(local_indices)
+                or local_indices != tuple(i for i, e in enumerate(experts) if e is not None)):
+            raise Unsupported("Declare exactly the populated global expert indices in increasing order")
+        if (any(m.training for m in experts.modules())
                 or any(True for _ in experts.buffers())
                 or any(not p.is_meta or not p.is_floating_point() for p in experts.parameters())):
             raise Unsupported("Use eval experts with meta parameters and no buffers")
@@ -56,6 +65,9 @@ class ExpertBank(nn.Module):
                 raise Unsupported("Expected three distinct block-128 SwiGLU weights and scales on FP32 MPS")
         self._fields = []
         for expert in experts:
+            if expert is None:
+                self._fields.append(None)
+                continue
             keys = set(expert.state_dict())
             if not keys or self._specs.keys() - keys or keys & scales:
                 raise Unsupported("Expert states must include every declared projection")
@@ -84,6 +96,8 @@ class ExpertBank(nn.Module):
     def __getitem__(self, index):
         if type(index) is not int or not 0 <= index < len(self):
             raise IndexError(index)
+        if self._templates[index] is None:
+            raise Unsupported("Requested a nonlocal expert")
         # A saved callable must look up its weights again after eviction.
         return partial(self, index)
 
@@ -134,6 +148,8 @@ class ExpertBank(nn.Module):
     def forward(self, index, x):
         if type(index) is not int or not 0 <= index < len(self):
             raise IndexError(index)
+        if self._templates[index] is None:
+            raise Unsupported("Requested a nonlocal expert")
         if (torch.is_grad_enabled() or self.training or not isinstance(x, torch.Tensor)
                 or x.device.type != self._device or x.dtype != self._dtype):
             raise Unsupported("Use inference and the configured expert placement and dtype")
@@ -161,7 +177,7 @@ class ExpertBank(nn.Module):
 
 def load_expert_block(template, get_tensor, prefix, device, dtype, *, path, read_expert,
                       capacity, expert_specs=None, fp8_specs=None, zero_buffers=(),
-                      packed_swiglu=None):
+                      packed_swiglu=None, local_indices=None):
     """Load a meta block, deferring only the named ModuleList to read_expert(index).
 
     The ordinary tensor reader, FP8 specs and zero buffers describe the eager
@@ -176,7 +192,7 @@ def load_expert_block(template, get_tensor, prefix, device, dtype, *, path, read
     owner = block.get_submodule(parent)
     bank = ExpertBank(owner.get_submodule(name), read_expert, capacity=capacity,
                       device=device, dtype=dtype, fp8_specs=expert_specs,
-                      packed_swiglu=packed_swiglu)
+                      packed_swiglu=packed_swiglu, local_indices=local_indices)
     setattr(owner, name, nn.ModuleList().eval())
     block = load_block(block, get_tensor, prefix, device, dtype, fp8_specs=fp8_specs,
                        zero_buffers=zero_buffers)

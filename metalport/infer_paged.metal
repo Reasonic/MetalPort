@@ -54,6 +54,7 @@ kernel void batch_read(device const T *query, device const T *keys, device const
         constant uint &window, constant float &scale, constant float &cap,
 #if DENSE
         constant uint &queries, constant uint &mb, constant uint &mh, constant uint &mq,
+        constant uint &key_width, constant uint &value_hnd,
 #endif
         uint slot [[threadgroup_position_in_grid]], uint lane [[thread_index_in_threadgroup]]) {
     threadgroup float score[CAPACITY];
@@ -71,6 +72,7 @@ kernel void batch_read(device const T *query, device const T *keys, device const
     uint head=row/queries, batch=head/heads, group=(head%heads)/(heads/groups);
     uint length=size, origin=batch*mb+(head%heads)*mh+(row%queries)*mq;
 #else
+    uint key_width=width, value_hnd=hnd;
     uint batch=row/heads, group=(row%heads)/(heads/groups);
 #if MASK_BITS
     uint meta=batch*3, origin=uint(requests[meta+2]);
@@ -107,13 +109,13 @@ kernel void batch_read(device const T *query, device const T *keys, device const
         uint page=uint(pages[offset+pos/size]);
         uint idx=hnd ? group*size+pos%size : (pos%size)*groups+group;
 #endif
-        uint base=ko+(page*planes*size*groups+idx)*width;
+        uint base=ko+(page*planes*size*groups+idx)*key_width;
 #if COMPENSATE
         // Each finite BF16 product fits the FP32 significand. The
         // intermediate sums can still lose small terms to cancellation.
         float2 dot=0.f;
-        for (uint j=vec;j<width;j+=32)
-            dot=add_term(dot,float(query[row*width+j])*float(keys[base+j]));
+        for (uint j=vec;j<key_width;j+=32)
+            dot=add_term(dot,float(query[row*key_width+j])*float(keys[base+j]));
         for (ushort stride=16;stride;stride>>=1) {
             float2 rhs=simd_shuffle_xor(dot,stride);
             dot=add_term(dot,rhs.x);
@@ -132,8 +134,8 @@ kernel void batch_read(device const T *query, device const T *keys, device const
         }
 #else
         float dot=0.f;
-        for (uint j=vec;j<width;j+=32)
-            dot=fma(float(query[row*width+j]),float(keys[base+j]),dot);
+        for (uint j=vec;j<key_width;j+=32)
+            dot=fma(float(query[row*key_width+j]),float(keys[base+j]),dot);
         float z=simd_sum(dot)*scale;
 #if MASK_BITS == 32
         float bias=mask[origin+pos];
@@ -143,6 +145,18 @@ kernel void batch_read(device const T *query, device const T *keys, device const
 #endif
     }
     threadgroup_barrier(mem_flags::mem_threadgroup);
+#if CUSTOM
+    if (lane<count) {
+        float z=score[lane];
+        if(z!=-INFINITY) {
+            score[lane]=mp_modify(z,int(batch),int(head%heads),int(row%queries),int(start+lane));
+        }
+#if COMPENSATE
+        residual[lane]=bfloat(0.f);
+#endif
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+#endif
     float high=-INFINITY;
     for(uint t=lane;t<count;t+=128) high=max(high,score[t]);
     high=simd_max(high);
@@ -150,7 +164,7 @@ kernel void batch_read(device const T *query, device const T *keys, device const
     threadgroup_barrier(mem_flags::mem_threadgroup);
     high=simd_max(vec<4 ? scratch[vec] : -INFINITY);
     threadgroup_barrier(mem_flags::mem_threadgroup);
-#if MASK_BITS
+#if MASK_BITS || CUSTOM
     // All lanes have the same maximum after the group reduction.
     if (high == -INFINITY) {
 #if SPLIT
@@ -219,15 +233,15 @@ kernel void batch_read(device const T *query, device const T *keys, device const
             uint pos=start+t;
 #if DENSE
             uint page=batch;
-            uint idx=hnd ? group*size+pos : pos*groups+group;
+            uint idx=value_hnd ? group*size+pos : pos*groups+group;
             uint stop=count-t;
 #else
             uint page=uint(pages[offset+pos/size]);
-            uint idx=hnd ? group*size+pos%size : (pos%size)*groups+group;
+            uint idx=value_hnd ? group*size+pos%size : (pos%size)*groups+group;
             uint stop=min(count-t,size-pos%size);
 #endif
             uint base=vo+(page*planes*size*groups+idx)*width+j;
-            uint step=hnd ? width : groups*width;
+            uint step=value_hnd ? width : groups*width;
             for(uint r=0;r<stop;r++) {
 #if MASK_BITS
                 if(!visible(mask,origin+pos+r)) continue;
@@ -277,7 +291,7 @@ kernel void merge_intervals(device const float *partials, device T *out,
     float peak=i<n ? partials[p] : -INFINITY;
 #endif
     float high=simd_max(peak);
-#if MASK_BITS
+#if MASK_BITS || CUSTOM
     if(high==-INFINITY) {
         for(uint j=lane;j<width;j+=128) out[row*width+j]=T(0.f);
         return;

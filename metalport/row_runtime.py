@@ -26,7 +26,7 @@ def ensure_contiguous(fn):
 
 _OPS={'add':operator.add,'mul':operator.mul,'sub':operator.sub,'div':operator.truediv,
       'neg':operator.neg,'lt':operator.lt,'gt':operator.gt,'eq':operator.eq,'where':torch.where,
-      'maximum':torch.maximum,'minimum':torch.minimum,'exp':torch.exp,'log':torch.log,'sqrt':torch.sqrt}
+      'maximum':torch.maximum,'minimum':torch.minimum,'exp':torch.exp,'log':torch.log,'sqrt':torch.sqrt,'rsqrt':torch.rsqrt}
 _REDUCE={'max':torch.amax,'min':torch.amin,'sum':torch.sum,'argmax':torch.argmax}
 
 
@@ -96,7 +96,7 @@ def _execute(program,inputs,out,block,width):
 
 class RowProgram:
     def __init__(self,spec):
-        names,self.program,self.dest=spec
+        names,self.program,self.dest,self.full_precision=spec
         self.signature=Signature(Parameter(k,Parameter.POSITIONAL_OR_KEYWORD) for k in names)
         self.tiled=any(s[0]=='loop' and any(op[0]=='store' for op in s[1]) for s in self.program)
 
@@ -116,13 +116,15 @@ class RowProgram:
                 raise Unsupported("Expected a covering row grid and bounded power-of-two tiles")
             rows=shape[0]
             out=data[self.dest]
-            for x,pitch in zip(data,pitches):
+            for slot,(x,pitch) in enumerate(zip(data,pitches)):
                 if (not isinstance(x,torch.Tensor) or x.layout!=torch.strided or x.is_nested
                         or x.device.type not in ('cpu','mps') or x.is_neg()
-                        or x.dtype!=torch.float32 or x.shape!=(rows,width) or x.stride()!=(pitch,1)
+                        or x.dtype not in (torch.float32,torch.float16,torch.bfloat16)
+                        or (slot in self.full_precision and x.dtype!=torch.float32)
+                        or x.shape!=(rows,width) or x.stride()!=(pitch,1)
                         or not width<=pitch<2**31
                         or x.storage_offset()+(rows-1)*pitch+((width+block-1)//block)*block>=2**31):
-                    raise Unsupported("Expected matching pitched FP32 rows")
+                    raise Unsupported("Expected pitched rows and explicit FP32 casts on reduced-precision loads")
             def overlaps(x,y):
                 if x.untyped_storage().data_ptr()!=y.untyped_storage().data_ptr():
                     return False
@@ -138,10 +140,10 @@ class RowProgram:
                 launch(self.program,data,self.dest,width,block)
                 return
             # Commit only after all indirect addresses have passed their checks.
-            temp=out.new_empty(out.shape)
+            temp=out.new_empty(out.shape,dtype=torch.float32)
             chunk=max(1,262144//block)
             for start in range(0,rows,chunk):
-                parts=[x[start:start+chunk] for x in data]
+                parts=[x[start:start+chunk].float() if i!=self.dest else None for i,x in enumerate(data)]
                 _execute(self.program,parts,temp[start:start+chunk],block,width)
             out.copy_(temp)
             record('triton.rows/program')

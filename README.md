@@ -51,7 +51,7 @@ These [separate power measurements](PERFORMANCE.md#energy-efficiency-on-apple-m5
 
 ## What ran on one Apple M5
 
-**MetalPort v0.18** passed [496 tests](evidence/round119/results.json) from both source and the extracted wheel. The [compatibility checklist](CHECKLIST.md) tracks 22 verified milestones, seven partial and four blocked. It distinguishes unchanged applications from model tests that use hooks, native backends and individual operator checks.
+**MetalPort v0.19** passed [521 tests](evidence/round121/results.json) from both source and the extracted wheel. The [compatibility checklist](CHECKLIST.md) tracks 22 verified milestones, seven partial and four blocked. It distinguishes unchanged applications from model tests that use hooks, native backends and individual operator checks.
 
 | Result | What we measured |
 | :--- | :--- |
@@ -121,6 +121,17 @@ The M5 run recorded these counts in `routes.json`.
 To try the same demo without Apple hardware, run `metalport run --device cpu examples/compat/inference.py --tokens 19`.
 
 </details>
+
+### Experimental compiler
+
+The [opt-in compiler](COMPATIBILITY.md#experimental-compiler) translates supported CUDA C++ and upstream Triton LLVM into Metal. It also compiles custom attention score functions with Torch FX. [Three original vLLM vision kernels](PERFORMANCE.md#compiler-validation-on-m5) ran on the M5 in FP32, FP16 and BF16. The rotary outputs matched the CPU reference exactly in all nine cases.
+
+```sh
+python3 -m pip install '.[compiler,cuda-source]'
+metalport run --compiler inference.py
+```
+
+Use a trusted project and an installed Clang CUDA frontend. Upstream Triton compilation additionally needs [a local compiler worker or matching exports](validation/round121/README.md).
 
 ## Bring your own model
 

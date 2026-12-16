@@ -2,11 +2,14 @@
 from dataclasses import dataclass
 from functools import lru_cache
 from itertools import permutations
+from .cuda_helpers import definitions,split
 import re
 
 
 _MATH={'tanhf':'precise::tanh','expf':'precise::exp','logf':'precise::log',
-       'fabsf':'abs','sqrtf':'precise::sqrt','sinf':'precise::sin','cosf':'precise::cos'}
+       'fabsf':'abs','sqrtf':'precise::sqrt','sinf':'precise::sin','cosf':'precise::cos',
+       'rsqrtf':'precise::rsqrt','fmaf':'fma','fminf':'fmin','fmaxf':'fmax'}
+_ARITY={'fmaf':3,'fminf':2,'fmaxf':2}
 
 
 @dataclass(frozen=True)
@@ -41,6 +44,10 @@ def lower(source, name, *, output_slot=None):
         return None
     if not isinstance(name,str) or not isinstance(source,str) or len(source)>8192:
         return None
+    try:
+        units,source=split(source)
+    except ValueError:
+        return None
     match=re.fullmatch(r'\s*extern\s+"C"\s+__global__\s+(void\s+([A-Za-z_]\w*)\s*\(.*\})\s*',
                        source,re.ASCII|re.DOTALL)
     if not match or match[2]!=name or re.search(r'[^\w\s.{}\[\](),;=+*/%<>?:&|-]|\bstatic\b|/[*\/]',match[1],re.ASCII):
@@ -53,7 +60,7 @@ def lower(source, name, *, output_slot=None):
             return None
         body=re.sub(r'\b__restrict__\b','restrict',body)
         tree=c_parser.CParser().parse(body)
-        return _lower(ast,tree,name,output_slot)
+        return _lower(ast,tree,name,output_slot,units)
     except (c_parser.ParseError,ValueError,TypeError,IndexError,AttributeError,RecursionError):
         return None
 
@@ -91,7 +98,7 @@ def _volume_layout(node, addresses, dimensions):
     return result
 
 
-def _lower(a,tree,name,output_slot):
+def _lower(a,tree,name,output_slot,units):
     lane_alias=None
 
     def simple(t,kind):
@@ -121,6 +128,11 @@ def _lower(a,tree,name,output_slot):
     builtins={'threadIdx','blockIdx','blockDim'}
     _require(name not in _MATH)
     used=builtins|set(_MATH)|{name,'__syncthreads','gridDim','warpSize'}
+    helpers={}
+    if units:
+        from pycparser import c_parser
+        helpers=definitions(a,c_parser.CParser(),units,used,_MATH)
+        used.update(helpers)
     _require(len(tree.ext)==1 and isinstance(tree.ext[0],a.FuncDef))
     fn=tree.ext[0]
     _require(declaration(fn.decl)==name and name not in builtins and not fn.param_decls
@@ -273,12 +285,28 @@ def _lower(a,tree,name,output_slot):
             return _volume_layout(sub,addresses,dimensions)
         return addresses.get(sub)
 
+    arguments=None
+    budget=4096
+
     def expression(node,depth=0):
-        _require(depth<=16)
+        nonlocal arguments,budget
+        budget-=1
+        _require(depth<=16 and budget>=0)
         if isinstance(node,a.FuncCall):
             key=ident(node.name)
-            _require(key in _MATH and isinstance(node.args,a.ExprList) and len(node.args.exprs)==1)
-            return 'math',key,expression(node.args.exprs[0],depth+1)
+            _require(isinstance(node.args,a.ExprList))
+            values=tuple(expression(child,depth+1) for child in node.args.exprs)
+            if key in helpers:
+                params,expr=helpers[key]
+                _require(len(values)==len(params))
+                previous=arguments
+                arguments=dict(zip(params,values))
+                try:
+                    return expression(expr,depth+1)
+                finally:
+                    arguments=previous
+            _require(key in _MATH and len(values)==_ARITY.get(key,1))
+            return 'math',key,*values
         if isinstance(node,a.TernaryOp):
             test=node.cond
             _require(isinstance(test,a.BinaryOp) and test.op in ('<','>','<=','>='))
@@ -301,6 +329,14 @@ def _lower(a,tree,name,output_slot):
             _require(v==0 or 1.18e-38<=v<=3.4e38)
             return 'literal',v
         if isinstance(node,a.ID):
+            if arguments is not None:
+                _require(node.name in arguments)
+                # Charge for the full substituted subtree to bound repeated
+                # nested helper expansion, including duplicate arguments.
+                value=arguments[node.name]
+                budget-=len(repr(value))//8
+                _require(budget>=0)
+                return value
             if node.name in local_ids:
                 return 'local',local_ids[node.name]
             _require(node.name in slots and kinds[slots[node.name]]=='scalar')
@@ -325,6 +361,11 @@ def _lower(a,tree,name,output_slot):
             return 'read',slot,access
         _require(sub==pos)
         return 'read',slots[key]
+
+    for helper_args,expr in helpers.values():
+        arguments={key:('literal',1.) for key in helper_args}
+        expression(expr)
+    arguments=None
 
     def assign(stmt,key,subscript):
         _require(isinstance(stmt,a.Assignment) and stmt.op=='=' and isinstance(stmt.lvalue,a.ArrayRef)
@@ -702,7 +743,8 @@ def _reduction(a,lines,tile,shared,output,index,ident,integer,used):
         else:
             _require(isinstance(rhs,a.FuncCall))
             fn=ident(rhs.name)
-            _require(fn in ('fminf','fmaxf') and fn not in used and len(rhs.args.exprs)==2)
+            # Both names are reserved before any parameter or local is bound.
+            _require(fn in ('fminf','fmaxf') and len(rhs.args.exprs)==2)
             _require(slot(rhs.args.exprs[0])=='threadIdx')
             other=rhs.args.exprs[1]
             op='min' if fn=='fminf' else 'max'
@@ -742,8 +784,8 @@ def _emit(node):
     if op=='literal':
         return f'{x:.16e}f'
     if op=='math':
-        _require(x in _MATH and len(rest)==1)
-        return f'{_MATH[x]}({_emit(rest[0])})'
+        _require(x in _MATH and len(rest)==_ARITY.get(x,1))
+        return f'{_MATH[x]}({", ".join(map(_emit,rest))})'
     if op=='neg':
         return f'(-{_emit(x)})'
     if op=='tile':

@@ -120,3 +120,20 @@ class CheckedRows(unittest.TestCase):
                         with self.assertRaises(Unsupported):
                             fn(x,13,out,13,13,16)
                         self.assertTrue((out==-98).all().item())
+
+    def test_reduced_precision_requires_each_load_cast(self):
+        src=CODE.replace('other=0.0)','other=0.0).to(tl.float32)')
+        for device in ('cpu','mps'):
+            if device=='mps' and not torch.backends.mps.is_available():
+                continue
+            with session(device):
+                for dtype in (torch.float16,torch.bfloat16):
+                    x=torch.arange(258,device=device,dtype=dtype).reshape(2,129)
+                    out=torch.full((2,129),-1.,device=device)
+                    for code in (CODE,CODE.replace('other=0.0)','other=0.0).to(tl.float32)',1)):
+                        with self.assertRaises(Unsupported):
+                            self.kernel(code)[(2,)](x,129,out,129,129,64)
+                        self.assertTrue((out==-1).all())
+                    self.kernel(src)[(2,)](x,129,out,129,129,64)
+                    ref=x.cpu().float()
+                    torch.testing.assert_close(out.cpu(),ref/(ref.square().sum(1,keepdim=True)+.25).sqrt())

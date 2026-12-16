@@ -80,9 +80,14 @@ def load_inline(name, cpp_sources, cuda_sources=None, *args, **kwargs):
     if cuda_sources is None:
         from torch.utils.cpp_extension import load_inline as original
         return original(name,cpp_sources,cuda_sources,*args,**kwargs)
+    from ._compiler_state import enabled
     if not args and kwargs.get("functions") is not None:
-        from .cuda_binding import resolve
-        return resolve(cpp_sources,cuda_sources,kwargs.pop("functions"),kwargs)
+        return _binding(cpp_sources,cuda_sources,kwargs.pop("functions"),kwargs)
+    if not args and enabled() and type(cpp_sources) is str and type(cuda_sources) is str:
+        key=(sha256(cpp_sources.encode()).hexdigest(),sha256(cuda_sources.encode()).hexdigest())
+        if key not in _PAIRS and key!=SAMPLER_PAIR:
+            from .compiler.extension import resolve
+            return resolve(cpp_sources,cuda_sources,None,kwargs)
     if args or kwargs.keys()-{"verbose","functions"}:
         raise Unsupported("An inline extension requires a reviewed binding and default compile options")
     def digest(source):
@@ -101,7 +106,7 @@ def load(name, sources, *args, **kwargs):
         return original(name, sources, *args, **kwargs)
     safe_options = not args and not kwargs.keys()-{"verbose","extra_cflags","extra_cuda_cflags"}
     if safe_options and 3 <= len(paths) <= 9:
-        from .cuda_binding import resolve_files, require
+        from .cuda_binding import require
         paths = [Path(p) for p in paths]
         cpp = [p for p in paths if p.suffix == ".cpp"]
         cuda = [p for p in paths if p.suffix == ".cu"]
@@ -113,7 +118,7 @@ def load(name, sources, *args, **kwargs):
             data = path.read_bytes()
             require(len(data) <= 16384 and data.isascii())
             return data.decode("ascii")
-        return resolve_files(read_unit(cpp[0]), [read_unit(p) for p in cuda], kwargs)
+        return _binding(read_unit(cpp[0]), [read_unit(p) for p in cuda],None,kwargs,multi=True)
     if safe_options and len(paths)==2:
         if [Path(p).suffix for p in paths]==[".cu",".cpp"]:
             paths=paths[::-1]
@@ -125,6 +130,19 @@ def load(name, sources, *args, **kwargs):
             return _resolve(key)
         if (Path(paths[0]).suffix==".cpp" and Path(paths[1]).suffix==".cu"
                 and all(len(data)<=16384 and data.isascii() for data in units)):
-            from .cuda_binding import resolve
-            return resolve(units[0].decode(),units[1].decode(),None,kwargs)
+            return _binding(units[0].decode(),units[1].decode(),None,kwargs)
     raise Unsupported("Unrecognized CUDA extension sources or build options")
+
+
+def _binding(cpp,cu,functions,options,*,multi=False):
+    from ._compiler_state import enabled
+    from .cuda_binding import resolve,resolve_files
+    try:
+        if multi:
+            return resolve_files(cpp,cu,options)
+        return resolve(cpp,cu,functions,options)
+    except Unsupported:
+        if not enabled():
+            raise
+    from .compiler.extension import resolve as compile_wrapper
+    return compile_wrapper(cpp,cu,functions,options)

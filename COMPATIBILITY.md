@@ -1,8 +1,45 @@
-# MetalPort 0.18 · Automatic PyTorch inference on Apple silicon
+# MetalPort 0.19 · Automatic PyTorch inference on Apple silicon
 
 MetalPort redirects common single-GPU CUDA device requests and selected imports in trusted Python inference scripts. It uses local rules and PyTorch. Execution requires no LLM, API key, conversion service or Internet connection once the needed packages and weights are present.
 
 See the [compatibility checklist](CHECKLIST.md) for current coverage, the [validation report](PERFORMANCE.md) for measured results and the [original six-model study](REAL_MODELS.md) for the first set of scripts.
+
+## Experimental compiler
+
+Install from this checkout and explicitly enable compilation for a trusted inference project.
+
+```sh
+python3 -m pip install '.[compiler,cuda-source]'
+PYTORCH_ENABLE_MPS_FALLBACK=0 metalport run --compiler --root . scripts/infer.py
+```
+
+The default runner keeps its existing adapters. In compiler mode, CUDA C++ and unknown CuPy device sources can use Clang's CUDA frontend without installing the CUDA toolkit. Clang also supplies typed syntax trees for supported PyTorch host bindings. The [LLVM backend](metalport/compiler/ir.py) verifies device IR with llvmlite, resolves pointer origins and emits Metal for basic blocks, branches, loops and simultaneous PHI transfers. [Shared storage](metalport/compiler/shared.py) tracks initialization and barrier phases. [Launch checks](metalport/compiler/launch.py) stage output writes until the device reports success. The extra buffers and host synchronization cost time.
+
+| Entry | Supported in this compiler path | Examples outside it |
+| --- | --- | --- |
+| CUDA C++17 | Scalar arithmetic, templates that inline, branches, loops, switches, static or runtime-sized shared arrays, barriers, 3D launches, typed 16- or 32-bit buffers, global FP32 and int32 atomic adds and int32 min/max | Arbitrary headers and macros, device linking, tensor cores, shared atomics, arbitrary memory orders and arbitrary PTX |
+| Triton 3.5.1 | Specialization or matching exported LLVM, predicated 16- and 32-bit memory, runtime loops, full-warp XOR shuffles in straight-line programs | General autotuning, scratch buffers, vectorized assembly and cooperative multi-warp MMA |
+| PyTorch extensions | `load_inline` and `load` with typed tensor wrappers, scalar geometry, `empty_like`, `zeros_like`, conditionals, chained launches and independent source units | Arbitrary host C++, arbitrary build systems, custom streams, cross-unit device calls and input mutation |
+| CuPy | Runtime `RawKernel` and `RawModule` source, resident arrays, explicit copies, offset views and the current default queue | Binary modules, raw pointers, custom CUDA streams and general NVRTC options |
+| FlexAttention | Pure FX-traceable score and visibility functions, grouped heads, unequal QK and V widths, dense HND or NHD KV storage and fully masked rows | Arbitrary Python branches, captured tensors, BlockMask, LSE, backward and custom cache mutation |
+
+The [Triton exporter](metalport/compiler/triton_export.py) requires a local upstream toolchain. Supply a trusted executable with `--triton-worker` for specialization at launch, or a trusted JSON list from that exporter with `--triton-exports` for ahead-of-time use. The [offline example](validation/round121/README.md) uses Linux amd64 Docker on Apple silicon. Neither the worker nor the NVIDIA compiler is required to execute matching precompiled exports. The worker receives source and specialization values. A digest associates each ahead-of-time export with its Python file. This is a freshness check only. Use trusted inputs throughout, including scripts, compilers, IR, exports and FX callables. Compilation is not a sandbox.
+
+For direct use, `metalport.compiler.cuda(source, name)` returns a kernel with `launch(grid, block, args, full=True)` for complete output coverage. The default `full=False` preserves untouched values. Use this default and initialized storage for atomic targets. FP32 atomic addition order can vary. The compiler requires no plain accesses to an atomic target in the same launch. A single external shared array accepts `shared_mem` in bytes, with up to 3,583 tracked 32-bit elements across all shared arrays. Use contiguous MPS tensors in inference mode. Writable allocation ranges must be disjoint. The runtime rejects unsupported operations, conflicting stores and detected bounds failures. Loops have a 16,384-block budget per thread, with at most 1,024 synchronization phases. Undefined CUDA behavior and numerical agreement with NVIDIA hardware are outside the guarantee.
+
+```python
+from metalport.compiler import compile_attention, use_compiler
+import metalport
+
+with use_compiler(), metalport.enable("mps", root=project_root):
+    attend = compile_attention(
+        lambda score, b, h, q, k: score - 0.01 * abs(q - k),
+        lambda b, h, q, k: k <= q,
+    )
+    result = attend(query, key, value)
+```
+
+The [FX frontend](metalport/compiler/attention.py) specializes pure scalar functions. Q and K indices are zero-based within the supplied tensors. Encode any cache offset explicitly. An optional dense mask is applied before the modifier. Use finite Q, K and V values. The compiled dense path accepts up to 4,096 queries, 32,768 keys and widths through 256, subject to storage and indexing bounds. [Measured inputs](PERFORMANCE.md#compiler-validation-on-m5) cover a subset of those limits.
 
 ## Masked Triton kernels
 
@@ -729,3 +766,39 @@ Use finite FP32 inference rows, with a one-dimensional grid of one program per r
 Dense grouped SDPA accepts 1–8 query positions and 1,024–32,768 keys with FP16 or BF16 activations. A broadcastable rank 2–4 mask with the full key extent may be boolean, FP32 or the activation dtype. Additive negative infinity excludes keys. A fully excluded row returns zeros. [Other eligibility checks](metalport/sdpa_layout.py) still apply. The selected route avoids the [observed mixed-mask crash](PERFORMANCE.md#long-context-attention) only for eligible inputs.
 
 [Paged decode](metalport/infer_paged.py) supports up to 32,768 visible keys including a short suffix of a longer logical request. Paged prefill retains the 4,096-key bound. Both long decode paths split keys into at most 256 intervals. Larger batches reuse up to 16 MiB of FP32 partials across query and head groups. This limit excludes masks, the KV cache, the result and other model memory. The grouped dense changes do not alter default ungrouped attention.
+
+## MetalPort v0.19 extensions
+
+### Sharded model execution
+
+[staged_gloo](metalport/collectives.py) temporarily replaces the module attributes `torch.distributed.all_reduce` and `torch.distributed.all_gather` inside a dedicated inference worker. Use one serial caller per process and the same sequence on all ranks. Initialize the default Gloo group first with a finite timeout. Direct aliases imported before entering the scope bypass the bridge. Do not retain aliases after exit.
+
+```python
+from metalport.collectives import rank_reader, staged_gloo
+
+# model already has the local shapes and the upstream parallel layout.
+read = rank_reader(model, state.__getitem__, rank, world_size)
+model.load_state_dict({key: read(key) for key in model.state_dict()})
+with torch.inference_mode(), staged_gloo():
+    logits = model(tokens)
+```
+
+The reader accepts unchanged CPU fields or an even split along a single dimension implied by the template. The caller must know that this split is valid for the checkpoint. Packed QKV, tied fields, permutations and optimizer state require separate verification. The reader alone does not partition a model. [ExpertBank](metalport/experts.py) and `load_expert_block` accept `local_indices`, an increasing tuple naming exactly the populated slots of a sharded ModuleList. The checkpoint reader receives global indices. An absent slot is rejected before cache mutation. The default still requires every slot.
+
+The collective bridge stages contiguous, nonempty CPU or MPS FP16, BF16 or FP32 tensors on CPU. It supports synchronous sum and equal-shape list gather with separate output storage. Order, shape and dtype are checked across participants. No async work handles or subgroups are supported. All ranks must enter the scope. After transport failure discard the group, scope and any partially updated model state. [Validation](validation/round120/README.md) used one M5 and loopback only.
+
+### CUDA scalar device functions
+
+The [device helper parser](metalport/cuda_helpers.py) accepts up to eight preceding `__device__` definitions, with optional inline or force-inline qualification. Each returns one expression over one to four FP32 scalars. Calls can use previously defined helpers. The parser rejects recursion, pointers, external state and unsupported syntax, even in unused helpers. Expression expansion is bounded. The checked numeric operations now include `fmaf`, `fminf`, `fmaxf` and `rsqrtf`. The finite-input comparisons do not establish platform-wide floating-point equivalence.
+
+[CuPy and PyTorch examples](validation/round120/callers/affine120.py) use the same kernel. PyTorch inline builds still produce a static review finding before runtime verification. No arbitrary build script or CUDA compiler is invoked by MetalPort. NVRTC is a separate offline validation tool.
+
+### Mixed precision row reductions
+
+The [row planner](metalport/row_program.py) tracks each input pointer separately. FP16 and BF16 inputs require an explicit `.to(tl.float32)` immediately on every load of that pointer. FP32 arithmetic and reductions precede conversion at the store. This applies to the checked row subset, including `tl.rsqrt`. Inputs and output can have different floating-point storage types. [The residual RMS example](validation/round120/callers/norm120.py) exercises independent pitches, tiled accumulation and tail masks.
+
+### Independent key and value layouts
+
+[Dense short-query attention](metalport/infer_paged.py) accepts independent head-major and sequence-major K and V storage. Q and K widths must match. The value width can independently range from 1 to 256 and determines the result width. Ordinary equal-head SDPA can select the path for unequal value widths or additive FP32 masks. Grouped inputs still require explicit GQA. Existing dtype, length and inference guards remain in force. Paged KV still requires equal shapes.
+
+The [shared-read kernel](metalport/query_tile.metal) groups two to four queries with key width 64, 128, 192 or 256 and value width 128. It uses no mask or a boolean mask. Two masked queries retain the separate path. The same 16 MiB partial-buffer budget applies to both. Additive masks use the separate path.

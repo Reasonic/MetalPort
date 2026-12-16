@@ -8,12 +8,19 @@ from .runtime import Unsupported,check_inference,record
 
 
 @lru_cache(maxsize=16)
-def _library(dtype,bits,split,dense=False,wide=False):
+def _library(dtype,bits,split,dense=False,wide=False,tile=None,modifier=None):
     t={torch.float32:'float',torch.float16:'half',torch.bfloat16:'bfloat'}[dtype]
     defines=f'#define T {t}\n#define MASK_BITS {bits}\n#define COMPENSATE {int(dtype==torch.bfloat16)}\n'
     defines+=f'#define SPLIT {int(split)}\n#define DENSE {int(dense)}\n'
     defines+=f'#define WIDE {int(wide)}\n'
-    return torch.mps.compile_shader(defines+Path(__file__).with_suffix('.metal').read_text())
+    defines+=f'#define CUSTOM {int(modifier is not None)}\n'
+    if modifier is not None:
+        defines+='#include <metal_stdlib>\nusing namespace metal;\n#pragma METAL fp math_mode(safe)\n'+modifier+'\n'
+    code=Path(__file__).with_suffix('.metal').read_text()
+    if tile:
+        defines+=f'#define Q_COUNT {tile[0]}\n#define KEY_DIM {tile[1]}\n'
+        code+='\n'+Path(__file__).with_name('query_tile.metal').read_text()
+    return torch.mps.compile_shader(defines+code)
 
 
 def _kernel(dtype,bits):
@@ -29,13 +36,15 @@ def _intervals(rows,h,d,limit):
     return parts
 
 
-def _split(lib,src,read_args,merge_args,rows,parts,d):
+def _split(lib,src,read_args,merge_args,rows,parts,d,queries=1):
     # Reuse one <=16 MiB scratch allocation. A row is one query/head pair.
     step=min(rows,(4*1024**2)//(parts*(d+3)))
+    step-=step%queries
+    read=lib.query_tile if queries>1 else lib.batch_read
     tmp=torch.empty((step*parts,d+3),device=src[0].device,dtype=torch.float32)
     for first in range(0,rows,step):
         threads=min(step,rows-first)*128
-        lib.batch_read(*src,tmp,parts,first,*read_args,threads=threads*parts,group_size=128)
+        read(*src,tmp,parts,first,*read_args,threads=threads*parts//queries,group_size=128)
         lib.merge_intervals(tmp,*merge_args,parts,first,threads=threads,group_size=128)
     if rows>step:
         record('attention/tiled_scratch')
@@ -47,19 +56,28 @@ def _contig(x):
             and x.storage_offset()+x.numel()<2**31)
 
 
-def dense_decode(q,k,v,mask,scale):
+def _tile(m,d,dv,bits):
+    # Two masked rows do not usually amortize reading both visibility maps.
+    if bits and m==2:
+        return None
+    return (m,d) if 2<=m<=4 and d in (64,128,192,256) and dv==128 and bits in (0,8) else None
+
+
+def dense_decode(q,k,v,mask,scale,*,modifier=None):
     """Read grouped KV in either packed layout without expanding the cache."""
     from .spatial import _base
-    if (q.layout!=torch.strided or q.is_conj() or q.is_neg() or k.shape!=v.shape
+    if (q.layout!=torch.strided or q.is_conj() or q.is_neg() or k.shape[:3]!=v.shape[:3]
             or q.shape[0]!=k.shape[0] or q.shape[3]!=k.shape[3]
             or k.layout!=torch.strided or v.layout!=torch.strided):
         return None
     b,h,m,d=q.shape
     g,n=k.shape[1:3]
-    if not (b>0 and 0<g<h and h%g==0 and 1<=m<=8 and 1024<=n<=32768 and 0<d<=256):
+    dv=v.size(3)
+    within = (1<=m<=8 and 1024<=n<=32768) if modifier is None else (1<=m<=4096 and 1<=n<=32768)
+    if not (b>0 and 0<g<=h and h%g==0 and within and 0<d<=256 and 0<dv<=256):
         return None
-    hnd=_contig(k) and _contig(v)
-    if not hnd and not (_contig(k.transpose(1,2)) and _contig(v.transpose(1,2))):
+    hnd,vhnd=_contig(k),_contig(v)
+    if not (hnd or _contig(k.transpose(1,2))) or not (vhnd or _contig(v.transpose(1,2))):
         return None
     rows=b*h*m
     strides=(0,0,0)
@@ -75,7 +93,7 @@ def dense_decode(q,k,v,mask,scale):
     if type(scale) not in (int,float) or not -3.4e38<=scale<=3.4e38:
         return None
     parts=(n+127)//128
-    if rows*max(d,128)>=2**31:
+    if rows*max(d,dv,128)>=2**31:
         return None
     def storage(x):
         return x.as_strided((x.numel()+x.storage_offset(),),(1,),0)
@@ -89,11 +107,18 @@ def dense_decode(q,k,v,mask,scale):
     bits=0 if mask is None else 8 if mask.dtype==torch.bool else 32
     if bits==32:
         mask=mask.float()
-    lib=_library(q.dtype,bits,True,True,parts>32)
-    out=torch.empty(q.shape,dtype=q.dtype,device=q.device)
+    tile=_tile(m,d,dv,bits) if modifier is None else None
+    lib=_library(q.dtype,bits,True,True,parts>32,tile,modifier)
+    out=torch.empty((b,h,m,dv),dtype=q.dtype,device=q.device)
     masks=() if mask is None else (mask,)
-    args=(*masks,k.storage_offset(),v.storage_offset(),1,h,g,d,n,int(hnd),n,float(scale),0.,m,*strides)
-    _split(lib,(_base(q),storage(k),storage(v)),args,(out,d,n),rows,parts,d)
+    args=(*masks,k.storage_offset(),v.storage_offset(),1,h,g,dv,n,int(hnd),n,float(scale),0.,m,*strides,d,int(vhnd))
+    _split(lib,(_base(q),storage(k),storage(v)),args,(out,dv,n),rows,parts,dv,m if tile else 1)
+    if tile:
+        record("attention/query_tile")
+    if dv!=d:
+        record('attention/asymmetric_width')
+    if hnd!=vhnd:
+        record('attention/mixed_layout')
     if bits==32:
         record('attention/additive_mask')
     if parts>32:

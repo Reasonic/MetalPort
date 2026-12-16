@@ -2,6 +2,10 @@
 
 [Automatic runner](#automatic-runner) · [CUDA extensions and FP8](#cuda-extensions-and-block-fp8) · [Transfer tests](#spynet-and-attention-transfer) · [Energy efficiency](#energy-efficiency-on-apple-m5) · [Compare alternatives](#comparison-with-other-projects) · [Language, vision and speech](#language-vision-and-speech) · [Mamba](#mamba) · [FastWan](#fastwan) · [Upscaling and 3D](#upscaling-and-3d) · [Reproduction](#reproduction)
 
+**v0.19 experimental compiler** · [521 tests](evidence/round121/results.json) passed per build. [M5 compiler results](#compiler-validation-on-m5) cover eight CUDA programs, three vLLM vision kernels and 24 fused attention cases.
+
+**Round 120** · [506 tests](evidence/round120/results.json) passed per build. [Two-rank DeepSeek](#two-rank-deepseek), [CUDA helpers](#scalar-device-helpers), [Triton casts](#mixed-triton-rows) and [shared query reads](#shared-query-reads) cover all seven partial items.
+
 **v0.18** · [496 tests](evidence/round119/results.json) passed from source and wheel. [Packed experts](#packed-experts-on-m5) used 75% less expert tensor storage. [Long-context attention](#long-context-attention) reached 32,768 keys. See also [CUDA extensions](#multi-output-cuda-extensions), [Liger softmax](#compiling-liger-softmax) and [multi-process inference](#sharing-one-m5).
 
 **Round 118** · [481 tests](evidence/round118/results.json) passed in each build. [Short grouped queries](#short-grouped-queries), [loop coverage](#loop-coverage) and [separate checkpoint files](#separate-checkpoint-files) cover all seven open implementations.
@@ -2118,3 +2122,97 @@ The [unchanged Liger module](validation/round119/rows.py) moved from five review
 For the widest row, forward plus backward took 0.95 ms source and 1.04 ms dynamic. The intermediate tensor interpreter took 3.90 and 3.38 ms. Native MPS expressions were faster at 0.26 and 0.28 ms but omitted the argmax derivative correction. Staging and interpreter timings are historical development controls. Each median excludes the first of six trials.
 
 Triton 3.5.1 compiled all four original kernel bodies offline for SM89. Its CPU interpreter supplied independent results for four padded shapes. Both MetalPort placements on CPU and MPS preserved padding and agreed within 1.48 × 10⁻⁷ relative L2. Offline compilation and interpreter parity leave device execution, general Triton IR and arbitrary synchronization unverified.
+
+## Round 120 on M5
+
+[Raw results](evidence/round120/results.json) · [Reproduction](validation/round120/README.md) · [Scope](COMPATIBILITY.md#metalport-v019-extensions) · [Checklist](CHECKLIST.md#round-120)
+
+The local tree following v0.18 passed 506 tests from source and the extracted wheel plus four isolated native stream and allocator reruns. Implicit MPS fallback was disabled. Times below are synchronized milliseconds. All processes share one physical GPU.
+
+### Two-rank DeepSeek
+
+The [two-rank test](validation/round120/transformer120.py) runs the original upstream Transformer and its own embedding, projection, expert and logits collectives. Each rank uses the upstream local parameter shapes. A staged Gloo adapter performs synchronous communication through CPU memory.
+
+**End-to-end architecture check.** A reduced four-layer model with 3,875,584 deterministically initialized parameters generated eight tokens for each of two prompts. Both ranks matched all 16 CPU reference predictions and exercised all 24 routed experts across the three MoE layers. Logits and all eight cache tensors agreed within 10⁻⁶ relative L2. Rank zero took 202.24 ms in source mode and 219.09 ms in dynamic mode, medians of three warm generations. The synthetic weights support a control-flow and arithmetic test only.
+
+**Pretrained layer check.** The 7,168-wide V3 and R1 layer 3 tests used actual checkpoint ranges with seeded hidden states. Each rank ran 64 attention heads. The two workers together used 22 routed experts, plus a sharded shared expert. The two demand-loading paths read identical IDs. The packed option reduced total routed expert cache storage from 3,875,536,896 to 969,120,768 bytes, including scales. This excludes shared weights, other layer tensors, allocator overhead and the rest of the model.
+
+| Layer and placement | Expanded warm | Packed warm | Expanded first | Packed first |
+| --- | ---: | ---: | ---: | ---: |
+| V3 source | 73.57 | 44.09 | 1,284.40 | 797.17 |
+| V3 dynamic | 76.42 | 45.53 | 1,285.03 | 725.52 |
+| R1 source | 72.83 | 45.77 | 1,330.18 | 721.54 |
+| R1 dynamic | 72.48 | 45.62 | 1,198.20 | 712.86 |
+
+Rank-zero times cover a two-token prefill followed by one cached decode. Warm figures are medians of five repetitions after all selected experts were loaded. The first call includes expert cache misses. Checkpoint preparation and the rest of the layer setup were excluded. An eager control ran before the expanded and packed variants, so first calls may benefit from filesystem caching. Routes agreed exactly. The packed outputs differed from the eager reference by less than 3.5 × 10⁻⁹ relative L2. Full pretrained V3 or R1 generation remains untested.
+
+The [three-rank failure probe](validation/round120/failures.py) rejected six incompatible collective calls without writing to the output buffers, then successfully gathered and summed the data. After rank one left the group, the two surviving ranks failed at the configured eight-second timeout, rejected reuse and restored the original PyTorch functions. This covers loopback behavior on one host.
+
+### Scalar device helpers
+
+The v0.18 parser rejected the [normalization example](validation/round120/callers/affine120.py). MetalPort now checks nested scalar device functions before emitting Metal. Five sizes passed through all three launch interfaces with identical output and intact guard regions. The largest measured relative L2 error versus CPU FP64 was below 3.36 × 10⁻⁸.
+
+| 1,048,583 FP32 values | Inline extension | RawKernel | RawModule | Eager MPS expressions |
+| --- | ---: | ---: | ---: | ---: |
+| Source | 0.339 | 0.305 | 0.297 | 0.632 |
+| Dynamic | 0.387 | 0.317 | 0.301 | 0.645 |
+
+Each path used seven warm calls in rotating order. These results compare a fused kernel with a series of arithmetic operations on the same M5. NVRTC compiled two variants for compute capabilities 7.5, 8.9 and 9.0. NVIDIA execution remains unverified.
+
+### Mixed Triton rows
+
+The [residual RMS kernel](validation/round120/callers/norm120.py) adds two rows and normalizes their sum with tiled FP32 reductions. Six shapes from width 13 through 65,539 and five input/output type combinations ran six times each. Both placement modes passed on CPU and Metal. Worst relative L2 versus FP64 was below 0.00160 including final BF16 rounding. All padding remained intact.
+
+Four FP16 cases matched the original Triton 3.5.1 interpreter with zero measured difference. Triton also compiled the FP16, BF16 and FP32 signatures for SM89 offline. The interpreter comparison covers FP16 only. Mixed storage uses the independent arithmetic reference.
+
+### Shared query reads
+
+[Independent KV storage](validation/round120/layouts.py) passed 32 cases in each placement. Four head-major and sequence-major combinations agreed bit for bit, including storage offsets and different key and value widths. Worst relative L2 against FP64 was below 0.00172. The v0.18 fast path declined all 32 shapes. No failing or unmeasured control was assigned a timing.
+
+The [paired sweep](validation/round120/tiles.py) tested 48 combinations in each placement. Reusing KV reads across queries preserved every result bit for bit, including fully hidden rows and excluded NaN values. The default uses 40 combinations. It improved 38 of 40 source cases and 40 of 40 dynamic cases with median paired speedups of **1.41×** and **1.43×**. The eight masked two-query cases were slower as a group at 0.84× and 0.90× and retain separate reads. The sweep informed dispatch selection, so its ratios describe these cases.
+
+A separate [pretrained projection check](validation/round120/mla.py) uses 128 heads, three queries, 2,049 keys, width 192 for Q and K and width 128 for V. The projections and rotary embeddings precede timing. Each row reports the median of seven warm calls in source mode.
+
+| Projection | Explicit MPS | Separate reads | Shared reads |
+| --- | ---: | ---: | ---: |
+| V3 BF16 | 2.000 | 3.558 | 2.081 |
+| V3 FP16 | 1.994 | 2.703 | 1.699 |
+| R1 BF16 | 2.084 | 3.982 | 2.024 |
+| R1 FP16 | 1.980 | 2.687 | 1.693 |
+
+Shared reads beat separate reads by a median 1.65× in source mode and 1.61× in dynamic mode. Explicit MPS was still faster on V3 BF16 in source mode and both BF16 projections in dynamic mode. The two MetalPort paths agreed exactly and had lower relative L2 error against FP64 than the explicit MPS expressions in these trials.
+
+## Compiler validation on M5
+
+[Round 121](validation/round121/README.md) tested the opt-in compiler on a 10-core M5 GPU with 32 GB of unified memory. All 521 tests passed from source and from the extracted wheel with implicit MPS fallback disabled. The separate opt-in native queue and allocator checks passed in both placements on both trees. [Raw measurements](evidence/round121/results.json) include the previous planner's decisions and the new execution reports.
+
+### CUDA compilation and launch cost
+
+The previous parser accepted mirror and volume rearrangement. The new LLVM path ran all eight programs without a kernel-specific registration. Six timed programs are shown below. Each row uses the largest input of three and the median of five synchronized launches after a warmup. Timings include transactional staging, conflict detection, full output coverage, host checks and commit to an offset output. They exclude input creation, reference calculation and comparison. The compile column measures the first Clang, LLVM and Metal preparation in this process. OS shader caches may be warm.
+
+| Program | Largest case | Compile ms | Checked launch ms | Largest relative L2 across sizes |
+| --- | --- | ---: | ---: | ---: |
+| Templated polynomial with early exits | 385 × 128 values | 43.0 | 1.625 | 1.55e-7 |
+| Indirect gather | 50,435 indices | 21.6 | 1.419 | 0 |
+| Shared mirror | 385 groups of 128 | 47.4 | 0.613 | 0 |
+| Parallel prefix scan | 770 groups of 64 | 33.9 | 0.781 | 6.99e-8 |
+| 3D rearrangement | 16 × 8 × 385 | 22.9 | 0.639 | 0 |
+| Integer switch and loop | 49,280 elements × 25 rounds | 22.6 | 1.842 | 0 |
+
+The [two additional programs](validation/round121/atomics.py) tested global histogram atomics and dynamically sized shared storage with 32, 93 and 256 threads per group. Counts, totals and per-bin minima and maxima agreed exactly with NumPy. FP32 weights were small multiples of 0.25 so addition order could not affect the result. The test also checked shared-memory neighbor differences. All 23 negative device and launch checks preserved their destinations, including an invalid histogram update involving four buffers. NVRTC 12.6 compiled the eight sources to 24 PTX programs across three targets. NVIDIA execution, timing and numerical parity remain unmeasured. These small checks measure compatibility cost and cannot establish a speedup over native implementations.
+
+### Real Triton kernels and fused attention
+
+The installed vLLM 0.35.0+cpu DeepSeek V4 vision module supplied three original Triton functions. The [harness](validation/round121/vision.py) launched the kernels directly, bypassing the model wrapper's CUDA platform checks. Square matched exactly. Normalization used an MPS mean between the square and scaling kernels. QK rotary used separate packed input and fed a compiled causal attention operator with a distance penalty. The comparison used 3, 32 and 199 tokens, four heads and width 64.
+
+| Storage | Largest normalization absolute error vs FP32 | Rotary max error vs same storage | Largest attention relative L2 vs FP32 |
+| --- | ---: | ---: | ---: |
+| FP32 | 9.54e-7 | 0 | 2.67e-7 |
+| FP16 | 0.00195 | 0 | 0.000196 |
+| BF16 | 0.0167 | 0 | 0.00159 |
+
+The separate 24-case [attention suite](validation/round121/attention.py) included a nonlinear soft cap, head-dependent bias, modulo and window masks, zero-output rows, mixed layouts and different K and V widths. Worst relative L2 was 3.51e-7 for FP32, 0.000210 for FP16 and 0.00166 for BF16. The FX graphs execute in the Metal attention kernel without allocating a full logits tensor. The explicit API traces once. The automatic FlexAttention wrapper traces per call. No end-to-end DeepSeek inference, visual-quality comparison or generation speedup is claimed.
+
+### Cross-interface checks
+
+The [unchanged example](validation/round121/callers/end_to_end.py) ran six LLVM launches and one FX attention operation per invocation. It passed both placements with upstream exports and a wheel run with a local Triton worker. Separate tests verified 36 exact extension results across inline, paired and multi-source bindings. The CuPy scan differed from a sequential NumPy cumulative sum by at most 7.63e-6. Both Triton export modes agreed with each other across nine cases. The runtime loop was exact, while the warp sum of squares differed from the CPU reduction by at most 6.11e-5.

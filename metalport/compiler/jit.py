@@ -1,0 +1,90 @@
+"""Specialize trusted Python Triton entry points via a local compiler subprocess."""
+import ast
+from functools import lru_cache
+import hashlib
+import inspect
+import json
+from pathlib import Path
+import subprocess
+
+from .ir import require
+from .session import TritonKernel
+from ..runtime import Unsupported
+
+
+@lru_cache(maxsize=32)
+def _specialize(command,request):
+    try:
+        job=subprocess.run(command,input=request,capture_output=True,text=True,timeout=120)
+        require(job.returncode==0,'Triton toolchain failed: '+job.stderr[-500:])
+        payload=json.loads(job.stdout)
+        source=json.loads(request)
+        require(payload['name']==source['entry'] and payload['constants']==source['constants']
+                and payload['warps']==source['warps'] and payload['fusion']==source['fusion']
+                and payload['digest']==hashlib.sha256(source['source'].encode()).hexdigest(),
+                'Stale Triton toolchain response')
+        return TritonKernel(payload)
+    except (OSError,subprocess.TimeoutExpired,ValueError,KeyError) as exc:
+        raise Unsupported('Triton compiler unavailable or invalid result') from exc
+
+
+def _definitions(text):
+    found={}
+    for node in ast.parse(text).body:
+        if not isinstance(node,ast.FunctionDef) or len(node.decorator_list)!=1:
+            continue
+        d=node.decorator_list[0]
+        fn=d.func if isinstance(d,ast.Call) else d
+        if ast.unparse(fn)=='triton.jit':
+            require(node.name not in found,'Duplicate JIT definition')
+            found[node.name]=node
+    return found
+
+
+def compile_triton(path,name,*,command):
+    """Specialize on launch. The command must run triton_export.py locally."""
+    require(isinstance(command,(tuple,list)) and command and all(type(v) is str for v in command),
+            'Provide a local Triton compiler argv')
+    text=Path(path).read_text()
+    defs=_definitions(text)
+    require(name in defs,'Missing JIT definition')
+    fn=defs[name]
+    require(not any((fn.args.kwonlyargs,fn.args.posonlyargs,fn.args.defaults,fn.args.vararg,fn.args.kwarg)),
+            'Expected simple positional Triton arguments')
+    constexpr={arg.arg for arg in fn.args.args if arg.annotation and ast.unparse(arg.annotation)=='tl.constexpr'}
+    sig=inspect.Signature(inspect.Parameter(arg.arg,inspect.Parameter.POSITIONAL_OR_KEYWORD) for arg in fn.args.args)
+    # Keep original definitions including decorators, excluding unrelated
+    # module initializers. The worker gets no tensor data or project directory.
+    lines=text.splitlines(keepends=True)
+    prefix='import triton\nimport triton.language as tl\n'
+    source=prefix+'\n'.join(''.join(lines[n.decorator_list[0].lineno-1:n.end_lineno]) for n in defs.values())
+    command=tuple(command)
+
+    class JIT:
+        def __getitem__(self,grid):
+            def launch(*args,**options):
+                import torch
+                kwargs=dict(options)
+                warps=kwargs.pop('num_warps',4)
+                fusion=kwargs.pop('enable_fp_fusion',True)
+                require(type(warps) is int and warps in (1,2,4,8,16,32) and type(fusion) is bool)
+                bound=sig.bind(*args,**kwargs).arguments
+                kinds=[]
+                constants={}
+                for key,value in bound.items():
+                    if key in constexpr:
+                        require(type(value) in (int,float,bool),'Scalar constexpr required')
+                        constants[key]=value
+                        kinds.append('constexpr')
+                    elif type(value) is torch.Tensor:
+                        types={torch.float32:'*fp32',torch.float16:'*fp16',torch.bfloat16:'*bf16',torch.int32:'*i32'}
+                        require(value.is_mps and value.dtype in types)
+                        kinds.append(types[value.dtype])
+                    else:
+                        require(type(value) in (int,float))
+                        kinds.append('i32' if type(value) is int else 'fp32')
+                request=dict(entry=name,source=source,signature=kinds,constants=constants,warps=warps,fusion=fusion)
+                compiled=_specialize(command,json.dumps(request,allow_nan=False))
+                return compiled[grid](*args,**options)
+            return launch
+    return JIT()

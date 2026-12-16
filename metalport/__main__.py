@@ -23,6 +23,12 @@ def main(argv=None):
                      help="Intercept all PyTorch operations or only placement sites in project source")
     cmd.add_argument("--tune-metal", action="store_true",
                      help="Test optional Metal kernels for accuracy and latency per input signature")
+    cmd.add_argument("--compiler", action="store_true",
+                     help="Compile supported trusted CUDA and FlexAttention sources to Metal")
+    cmd.add_argument("--triton-exports", type=Path,
+                     help="Trusted JSON list from the upstream Triton exporter (requires --compiler)")
+    cmd.add_argument("--triton-worker", type=Path,
+                     help="Trusted local executable for Triton JIT specialization (requires --compiler)")
     cmd.add_argument("--root", help="Project import root (default is the script directory)")
     cmd.add_argument("--report", type=Path, help="Create a JSON record of routes and calls")
     cmd.add_argument("path")
@@ -33,10 +39,24 @@ def main(argv=None):
         from .runtime import Unsupported
         if args.report and args.report.exists():
             p.error("Choose a new --report file")
+        if (args.triton_exports or args.triton_worker) and not args.compiler:
+            p.error("Triton compiler options require --compiler")
+        if args.compiler and args.device!="mps":
+            p.error("--compiler requires MPS")
         try:
-            record = run_script(args.path, args.arguments, args.device, args.root,
-                                placement=args.placement, tune_metal=args.tune_metal,
-                                exact_fp32_inputs=args.exact_fp32_inputs)
+            from contextlib import nullcontext
+            compiler = nullcontext()
+            if args.compiler:
+                from .compiler import use_compiler
+                artifacts = json.loads(args.triton_exports.read_text()) if args.triton_exports else []
+                if not isinstance(artifacts,list):
+                    raise ValueError("Expected a list of trusted Triton exports")
+                worker = [str(args.triton_worker.resolve(strict=True))] if args.triton_worker else None
+                compiler = use_compiler(*artifacts,triton_command=worker)
+            with compiler:
+                record = run_script(args.path, args.arguments, args.device, args.root,
+                                    placement=args.placement, tune_metal=args.tune_metal,
+                                    exact_fp32_inputs=args.exact_fp32_inputs)
             if args.report:
                 with args.report.open("x", encoding="utf-8") as output:
                     json.dump(record, output, indent=2)

@@ -46,6 +46,10 @@ def _parse(fn,tree):
     _check(row!=lanes and ast.unparse(body[0].value)=='tl.program_id(0).to(tl.int64)'
            and ast.unparse(body[1].value)==f'tl.arange(0, {block})')
     reads=set()
+    # Only a cast immediately on the load proves that no intervening
+    # operation depends on the storage type's arithmetic precision.
+    widened=set()
+    full_precision=set()
     stores=[]
     barriers=[]
     reductions=[]
@@ -113,6 +117,8 @@ def _parse(fn,tree):
             _check(len(args)==1)
             slot,key=address(args[0],kw,env,columns,False)
             reads.add(slot)
+            if node not in widened:
+                full_precision.add(slot)
             if key is not None:
                 return 'row',('gather',slot,key)
             other=kw.pop('other')
@@ -120,6 +126,7 @@ def _parse(fn,tree):
             return 'tile',('load',slot,0. if isinstance(other,ast.Constant) else -float('inf'))
         if isinstance(node.func,ast.Attribute) and node.func.attr=='to':
             _check(not kw and len(args)==1 and ast.unparse(args[0])=='tl.float32')
+            widened.add(node.func.value)
             role,expr=parse(node.func.value)
             _check(role in ('tile','row'))
             return role,expr
@@ -130,7 +137,7 @@ def _parse(fn,tree):
             reductions.append(name)
             return ('introw' if role=='index' or name=='tl.argmax' else 'row'),(name[3:],expr)
         _check(not kw)
-        if name in ('tl.exp','tl.log','tl.sqrt') and len(args)==1:
+        if name in ('tl.exp','tl.log','tl.sqrt','tl.rsqrt') and len(args)==1:
             role,v=parse(args[0])
             _check(role in ('tile','row'))
             return role,(name[3:],v)
@@ -201,4 +208,4 @@ def _parse(fn,tree):
     program=compile_body(body[2:],{},lanes)
     _check(reductions and stores and len(stores)==1+len(barriers) and stores[0] not in reads
            and reads|set(stores)==set(range(len(ptrs))))
-    return names,program,stores[0]
+    return names,program,stores[0],tuple(sorted(full_precision))

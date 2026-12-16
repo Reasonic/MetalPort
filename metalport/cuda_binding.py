@@ -394,6 +394,17 @@ def _rectangular(host,plan,args,src,public,kernel,taken):
     return SimpleNamespace(**{public:call})
 
 
+def _device_source(cuda):
+    from .cuda_helpers import split
+    try:
+        units, entry = split(cuda)
+    except ValueError as exc:
+        raise Unsupported("Invalid device helper prefix") from exc
+    names = {unit.split('(',1)[0].split()[-1] for unit in units}
+    require(len(names)==len(units))
+    return cuda[:len(cuda)-len(entry)], entry.lstrip(), names
+
+
 def resolve(cpp,cu,functions,options):
     allowed={'extra_cflags','extra_cuda_cflags','verbose'}
     if functions is not None:
@@ -447,6 +458,8 @@ def resolve(cpp,cu,functions,options):
     # The host calls the sole definition directly in this translation unit.
     # No symbol lookup or mangled-name resolution is needed. RawKernel still
     # requires C linkage since it looks up its entry point by string.
+    prefix,cuda,helper_names=_device_source(cuda)
+    require(name not in helper_names)
     if re.match(r'__global__\s+void\b',cuda):
         cuda='extern "C" '+cuda
     start=re.match(r'extern\s+"C"\s+__global__\s+void\s+('+_ID+r')\s*\(',cuda)
@@ -454,7 +467,7 @@ def resolve(cpp,cu,functions,options):
     kernel=start[1]
     wrapper=re.search(r'\bstd\s*::\s*vector\b' if vector else r'\btorch\s*::\s*Tensor\b',cuda)
     require(wrapper)
-    plan=lower(cuda[:wrapper.start()].strip(),kernel)
+    plan=lower(prefix+cuda[:wrapper.start()].strip(),kernel)
     require(plan and (plan.bound or plan.reduction) and bool(plan.extra_stores)==vector)
     host=Tokens(cuda[wrapper.start():])
     require(host.signature(vector=vector)==(name,args))
@@ -540,7 +553,10 @@ def resolve_files(cpp, units, options):
     symbols = set(signatures)
     for unit in units:
         cuda = _HEADER.sub('', unit, count=1).strip()
-        kernel = re.match(r'extern\s+"C"\s+__global__\s+void\s+('+_ID+r')\s*\(', cuda)
+        _, entry, helper_names = _device_source(cuda)
+        require(not symbols.intersection(helper_names))
+        symbols.update(helper_names)
+        kernel = re.match(r'extern\s+"C"\s+__global__\s+void\s+('+_ID+r')\s*\(', entry.lstrip())
         wrapper = re.search(r'\b(std\s*::\s*vector|torch\s*::\s*Tensor)\b', cuda)
         require(kernel and wrapper and kernel[1] not in symbols)
         symbols.add(kernel[1])

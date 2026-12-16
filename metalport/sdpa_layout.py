@@ -17,7 +17,15 @@ def checked(*args,**kwargs):
         mask=argument(3,'attn_mask')
         # Explicit GQA with unequal head counts bypasses the ordinary
         # long-cache mask guard. Keep invalid calls on PyTorch's own path.
-        if (kwargs.get('enable_gqa') is True and q.ndim==4
+        # Also cover ordinary equal-head calls when the native route
+        # needs mixed FP32 masks or unequal key and value widths.
+        ordinary=(q.ndim==4 and type(kwargs.get('enable_gqa',False)) is bool
+                  and all(type(t) is torch.Tensor and not t.is_nested and t.ndim==4
+                          and t.size(1)==q.size(1) for t in (k,v))
+                  and (v.size(3)!=q.size(3) or type(mask) is torch.Tensor and mask.dtype==torch.float32))
+        grouped=(kwargs.get('enable_gqa') is True and type(k) is torch.Tensor and not k.is_nested
+                 and k.ndim==4 and k.size(1)<q.size(1))
+        if ((grouped or ordinary) and q.ndim==4
                 and q.dtype in (torch.float16,torch.bfloat16)
                 and not torch.is_autocast_enabled('mps')
                 and len(args)<=6 and kwargs.keys()<=set(('query','key','value','attn_mask',

@@ -144,3 +144,31 @@ class LongGroupedAttention(unittest.TestCase):
             y=checked(q,k,v,bias,enable_gqa=True)
         for h in range(18):
             self.assertTrue(torch.equal(y[0,h],v[0,h//9,h*1000].expand(8,128)))
+
+    @torch.inference_mode()
+    def test_mixed_layout_width_and_mask_routing(self):
+        from metalport.runtime import session
+        for m in (2,3,4):
+            q=torch.randn(1,4,m,192,device='mps',dtype=torch.bfloat16)
+            k=torch.randn(1,1031,4,192,device='mps',dtype=q.dtype).transpose(1,2)
+            v=torch.randn(1,4,1031,128,device='mps',dtype=q.dtype)
+            mask=torch.zeros(m,1031,dtype=torch.bool,device='mps')
+            mask[1:,-1]=True
+            with session('mps') as counts:
+                out=checked(q,k,v,mask)
+            self.assertEqual(counts['attention/query_tile'],int(m!=2))
+            self.assertEqual(counts['attention/mixed_layout'],1)
+            self.assertFalse(out[:,:,0].count_nonzero())
+            self.assertTrue(torch.equal(out[:,:,1:],v[:,:,-1:].expand_as(out[:,:,1:])))
+
+    @torch.inference_mode()
+    def test_equal_head_mixed_bias(self):
+        q=torch.zeros((1,2,3,64),device='mps',dtype=torch.bfloat16)
+        k=torch.zeros((1,2,4097,64),device='mps',dtype=q.dtype)
+        v=torch.ones_like(k)
+        bias=torch.zeros((3,4097),device='mps')
+        bias[0]=-torch.inf
+        with patch('metalport.sdpa_layout.SDPA',side_effect=AssertionError('delegated')):
+            y=checked(q,k,v,bias)
+        self.assertFalse(y[:,:,0].count_nonzero())
+        self.assertTrue((y[:,:,1:]==1).all())

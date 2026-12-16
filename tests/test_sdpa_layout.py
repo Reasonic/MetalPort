@@ -64,6 +64,6 @@ class LongDecode(unittest.TestCase):
         kv=torch.ones(1,2,1024,64,dtype=x.dtype,device='mps')
         with torch.inference_mode(),patch('metalport.sdpa_layout.SDPA',return_value=x) as impl:
             for kw in ({'is_causal':True},{'enable_gqa':True},{'dropout_p':.1},
-                       {'attn_mask':torch.zeros(1,1024,device='mps')}):
+                       {'attn_mask':torch.zeros(1,1024,device='mps',dtype=torch.int32)}):
                 checked(x,kv,kv,**kw)
                 impl.assert_called_with(x,kv,kv,**kw)

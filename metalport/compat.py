@@ -305,10 +305,21 @@ def transform(path, project=None, *, placement="dynamic", package_root=None):
                     plan.note(stmt,"adapter",f"Verified packaged extension {item.name} -> {target}")
                     item.asname = item.asname or item.name
                     item.name = target
+    from ._compiler_state import enabled
+    if enabled():
+        for stmt in tree.body:
+            if (isinstance(stmt, ast.ImportFrom) and not stmt.level
+                    and stmt.module=="torch.nn.attention.flex_attention"
+                    and all(n.name=="flex_attention" for n in stmt.names)):
+                stmt.module="metalport.compiler.attention"
+                plan.note(stmt, "adapter", "FlexAttention via FX and Metal")
     if "cupy" in source:
         cupy_plan.route(tree, plan)
     if "triton" in source:
-        vector_plan.route(tree, plan)
+        if enabled():
+            from .compiler import session as compiler_session
+        if not enabled() or not compiler_session.route(tree, plan, path):
+            vector_plan.route(tree, plan)
     if 'CUDAGraph' in source:
         from . import eager
         eager.route(tree, plan)

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "metalport"
-version = "0.18.0"
+version = "0.19.0"
 description = "Inspect and run supported CUDA-dependent PyTorch inference scripts on Apple silicon"
 readme = "README.md"
 license = "MIT"
@@ -17,6 +17,7 @@ Repository = "https://github.com/Reasonic/MetalPort"
 Issues = "https://github.com/Reasonic/MetalPort/issues"
 
 [project.optional-dependencies]
+compiler = ["llvmlite>=0.48,<0.49", "numpy>=1.26"]
 cuda-source = ["pycparser>=2.23,<3", "numpy>=1.26"]
 validation = ["numpy>=1.26", "pillow", "requests", "tiktoken", "torchvision>=0.24"]
 mlx = ["mlx==0.32.5", "numpy>=1.26"]
@@ -29,7 +30,7 @@ sparse = ["numpy>=1.26"]
 metalport = "metalport.__main__:main"
 
 [tool.setuptools]
-packages = ["metalport"]
+packages = ["metalport", "metalport.compiler"]
 
 [tool.setuptools.package-data]
 metalport = ["*.metal","*.cu"]
