@@ -1,25 +1,35 @@
 # MetalPort compatibility checklist
 
-This checklist covers [v0.19](#round-121) and [v0.20 in round 122](#round-122). The [25-script baseline](PERFORMANCE.md#cuda-extensions-and-block-fp8) measures selected examples. Passing one script does not certify a package, a compiler or a hardware feature.
+This checklist covers v0.21, including [round 123](#round-123) and the [compiler benchmark](benchmarks/compatibility/README.md). The [25-script baseline](PERFORMANCE.md#cuda-extensions-and-block-fp8) measures selected examples. Passing one script does not certify a package, a compiler or a hardware feature.
 
 **22 of 33 scoped milestones verified locally.** All 33 have had a first pass. Seven are partial and four are blocked. U10 and U14 require the [tested opt-in build](COMPATIBILITY.md#native-queues-and-allocator). Eleven of 12 model groups have a scoped end-to-end pass, including two native Apple backends. A checked row covers only the stated behavior and linked inputs. It does not certify the entire library.
 
 - Partial implementations cover P15, U01–U04, U07 and U16.
 - U11, U12, U15 and U17 lack required runtime features, reference artifacts or devices here. [Model prerequisites](#remaining-model-prerequisites) are tracked separately.
-- The latest [validation](validation/round122/README.md) runs 13 inputs that the v0.19 compiler rejected across all five open software items. CUDA execution, independent GPUs and full DeepSeek weights remain unavailable on this host.
+- The [round 123 validation](validation/round123/README.md) runs 13 inputs that the v0.20 compiler rejected across all five open software items. CUDA execution, independent GPUs and full DeepSeek weights remain unavailable on this host.
 
-### Latest results for the nine previously partial milestones
+### Five compiler targets met
 
-Both source and extracted wheel passed [**537 tests**](evidence/round122/results.json) on M5 with implicit fallback disabled. The separate [native stream and allocator rerun](validation/round122/native.py) passed on both trees in both placements. Two items passed their scoped requirements on an opt-in build. Seven remain open.
+The [fixed compatibility benchmark](benchmarks/compatibility/README.md) improved from 138/400 to **400/400** with implicit CPU fallback disabled. All five thresholds passed from source and an extracted wheel with new input values. The wider feature milestones retain their original scope.
+
+- [x] U01 · CUDA device source **100/100**, target 95. Includes bounds guards before shared-memory barriers.
+- [x] U02 · Triton **100/100**, target 95. One exported pointwise program per KernelBook repository.
+- [x] U03 · PyTorch inline extensions **50/50**, target 45. These are generated KernelBench submissions.
+- [x] U04 · CuPy **50/50**, target 48. One RawKernel per public project.
+- [x] U07 · Attention **100/100**, target 99. Outputs, normalization statistics and masked rows checked.
+
+### Remaining feature boundaries
+
+Both builds passed [556 regression tests](evidence/conformance/checks.json). The [native stream and allocator tests](validation/round123/native.py) remain separate from this benchmark.
 
 | Item | State | Latest verified behavior | Remaining boundary |
 | --- | --- | --- | --- |
 | P15 | Partial | [Original Transformer and pretrained layer shards](PERFORMANCE.md#two-rank-deepseek) | Full pretrained generation and larger checkpoint storage |
-| U01 | Partial | [Shared atomics, CAS and warp reductions](PERFORMANCE.md#compiler-extensions-on-m5) | Partial participation masks, device libraries, wider atomics and NVIDIA numerical parity |
-| U02 | Partial | [Checked scratch memory, matrix products and autotuning](PERFORMANCE.md#compiler-extensions-on-m5) | General PTX, asynchronous copies, additional matrix formats and nonliteral tuning policies |
-| U03 | Partial | [Cross-unit device calls and nested host wrappers](PERFORMANCE.md#compiler-extensions-on-m5) | Arbitrary host code, third-party headers, build systems and dynamic dispatch |
-| U04 | Partial | [Template entry points, options and native queue ordering](PERFORMANCE.md#compiler-extensions-on-m5) | External driver objects, unrestricted compiler options and CUDA stream parity |
-| U07 | Partial | [BlockMask, indexed tensors, auxiliary statistics and cache appends](PERFORMANCE.md#compiler-extensions-on-m5) | General indexing, arbitrary layouts, fused rotary and in-place paged updates, backward |
+| U01 | Target met · broader support partial | [Votes, partial warps, bitwise atomics and int64 buffers](PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) | Independent rejoining of divergent threads, device libraries, wider atomics and NVIDIA parity |
+| U02 | Target met · broader support partial | [BF16, runtime matrix loops and vLLM static methods](PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) | Asynchronous copies, general PTX, additional layouts and unrestricted tuning policies |
+| U03 | Target met · broader support partial | [Dtype dispatch, vector outputs and local headers](PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) | Arbitrary host code and build systems, external libraries and complex macros |
+| U04 | Target met · broader support partial | [Local DLPack, templates and native queue ordering](PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) | Driver pointers, external streams, binary modules and arbitrary DLPack producers |
+| U07 | Target met · broader support partial | [Indexed modifiers, physical pages and paired rotary](PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) | Arbitrary layouts, automatic gradients and fully fused cache writes |
 | U10 | Verified | [Two native worker queues and events](COMPATIBILITY.md#native-queues-and-allocator) | Opt-in PyTorch 2.14 revision only |
 | U14 | Verified | [Native counters, default pool and pinned transfers](PERFORMANCE.md#native-queues-and-held-out-kernels) | Opt-in build, no custom CUDA pools |
 | U16 | Partial | [Native model collectives over Gloo](PERFORMANCE.md#two-rank-deepseek) | Independent accelerators and peer failures on those devices |
@@ -54,6 +64,8 @@ Work in numerical order. Record the old failure, implement a shared route, test 
 ## Unsupported or needing new implementations
 
 - [ ] **U01 CUDA C++ translation** — Build a validated compiler path for source, memory spaces, launch geometry, barriers and numerical semantics. Expand conformance toward arbitrary kernels. File fingerprints alone do not qualify.
+  - [x] [Compatibility benchmark](benchmarks/compatibility/README.md) · 100/100 on the M5 from source and wheel.
+  - [x] [Round 123](PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) — 364 warps across four block sizes passed votes and compaction. Split masks worked and two invalid masks preserved outputs.
   - [x] [Round 122](PERFORMANCE.md#compiler-extensions-on-m5) — Four block widths passed contended histogram and shuffle checks. Six shared and global compare-and-swap elections passed. Width-eight shuffles and signed extrema passed separate boundary tests.
   - [x] [Round 121](PERFORMANCE.md#compiler-validation-on-m5) — Eight kernels across 24 cases. Static and dynamic shared memory, global atomics, synchronization, 3D launches, switch and loop control passed. All 23 invalid calls preserved outputs.
   - [x] [Round 120](PERFORMANCE.md#scalar-device-helpers) — Bounded prior-definition calls with scalar arguments, fused multiply-add, min, max and reciprocal square root.
@@ -67,6 +79,8 @@ Work in numerical order. Record the old failure, implement a shared route, test 
   - [x] [Independent shared arrays](COMPATIBILITY.md#multiple-static-shared-arrays) with a single uniform barrier and checked pointer qualifiers.
   - [x] [Explicit FP32 row pitches](COMPATIBILITY.md#explicit-row-pitches), including offsets, transpose and preservation of padding.
 - [ ] **U02 General Triton compilation** — Support intermediate representation, control flow, autotuning, memory and synchronization semantics beyond selected AST patterns. Run unseen packages.
+  - [x] [Compatibility benchmark](benchmarks/compatibility/README.md) · 100/100 on the M5 from source and wheel.
+  - [x] [Round 123](PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) — 40 matrix cases matched exactly. Two original DeepSeek V4 normalization kernels ran 36 times with a shared helper.
   - [x] [Round 122](PERFORMANCE.md#compiler-extensions-on-m5) — Seven upstream variants load together. Multi-warp reductions, matrix tiles, tuning and invalid scratch checks passed.
   - [x] [Round 121](PERFORMANCE.md#compiler-validation-on-m5) — Local specialization and ahead-of-time exports ran the same Python caller. Three original vLLM kernels passed in FP32, FP16 and BF16.
   - [x] [Round 120](PERFORMANCE.md#mixed-triton-rows) — Per-input widening checks, independent pitches, FP32 accumulation and exact FP16 interpreter comparisons.
@@ -79,6 +93,8 @@ Work in numerical order. Record the old failure, implement a shared route, test 
   - [x] [Bounded literal vector loops](COMPATIBILITY.md#literal-triton-loops-and-multidimensional-cuda-wrappers) and [two-output RMS](COMPATIBILITY.md#two-output-triton-rms-normalization) on supported layouts.
   - [x] [Feature flags with loop limits](PERFORMANCE.md#triton-loops-with-feature-flags) with invalid variants rejected at launch.
 - [ ] **U03 Unknown CUDA extension translation** — Automatically resolve bindings, build flags, multiple sources, layouts and dispatch without hand-authored project rules.
+  - [x] [Compatibility benchmark](benchmarks/compatibility/README.md) · 50/50 on the M5 from source and wheel.
+  - [x] [Round 123](PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) — An inline two-output extension and a file-based template extension passed in both placements with scoped build flags.
   - [x] [Round 122](PERFORMANCE.md#compiler-extensions-on-m5) — Clang and LLVM linked separate translation units and ran two unmodified KernelBench examples. Missing and duplicate symbols were rejected.
   - [x] [Round 121](PERFORMANCE.md#compiler-validation-on-m5) — Clang resolved tensor allocations, geometry, a host branch and dependent launches across inline, paired and multi-source bindings.
   - [x] [Round 120](PERFORMANCE.md#scalar-device-helpers) — Inline and multi-file helper parsing, with invalid symbol collisions rejected.
@@ -91,6 +107,8 @@ Work in numerical order. Record the old failure, implement a shared route, test 
   - [x] [Packed dim3 tensor wrappers](PERFORMANCE.md#literal-loops-and-dim3-wrappers) with verified allocation, launch bounds and contiguous buffers.
   - [x] [FP32 arguments](PERFORMANCE.md#scalar-arguments-in-tensor-bindings) across inline and multi-file bindings.
 - [ ] **U04 Arbitrary CuPy RawKernel** — Validate runtime compilation, launch parameters, device interop and synchronization against CUDA.
+  - [x] [Compatibility benchmark](benchmarks/compatibility/README.md) · 50/50 on the M5 from source and wheel.
+  - [x] [Round 123](PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) — Both placements shared MPS storage, preserved explicit copies and rejected overlapping writes and unsafe view exports.
   - [x] [Round 122](PERFORMANCE.md#compiler-extensions-on-m5) — Six template launches and 16 cross-queue launches per native placement passed. Stale handles were rejected.
   - [x] [Round 121](PERFORMANCE.md#compiler-validation-on-m5) — Runtime-supplied gather and scan passed both placements. A resident tensor crossed the CuPy boundary in the combined CLI test.
   - [x] [Round 120](PERFORMANCE.md#scalar-device-helpers) — Nested helpers on offset buffers with NVRTC compilation for three targets.
@@ -101,6 +119,8 @@ Work in numerical order. Record the old failure, implement a shared route, test 
 - [x] **U05 bitsandbytes INT4 and INT8** — Check NF4/FP4, nested scales, outliers, serialization and whole-model generation against quantized controls.
 - [x] **U06 GPTQ, AWQ and Marlin** — Support each packed layout, zero points, groups and permutations. Validate separate checkpoints and matched precision.
 - [ ] **U07 Arbitrary fused attention** — Lower unknown fused layouts, masks, rotary and cache combinations. Verify outputs and memory behavior on held-out kernels.
+  - [x] [Compatibility benchmark](benchmarks/compatibility/README.md) · 100/100 on the M5 from source and wheel.
+  - [x] [Round 123](PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) — Nine indexed attention cases passed. Six cache sizes matched v0.20 exactly in both builds.
   - [x] [Round 122](PERFORMANCE.md#compiler-extensions-on-m5) — Nine masked GQA and 12 rotary cache cases passed. Invalid page sharing was rejected before writes.
   - [x] [Round 121](PERFORMANCE.md#compiler-validation-on-m5) — Torch FX score and mask graphs passed 24 cases. Separate original vLLM rotary kernels fed compiled attention at three lengths and three dtypes.
   - [x] [Round 120](PERFORMANCE.md#shared-query-reads) — All four physical KV order pairs, asymmetric projections, and bitwise checks across 48 short-query cases.
@@ -652,3 +672,9 @@ These are independent end-to-end tests. Use them as transfer cases for the items
 - The [same 13 inputs](validation/round122/before.py) failed compilation or binding under the tagged runtime. The local compiler executed them on the M5. This count includes seven Triton specializations of three functions.
 - [537 tests per build](evidence/round122/results.json) passed with implicit fallback disabled. The mixed example also passed from the extracted wheel. [Reproduction and limits](validation/round122/README.md) cover the separate PyTorch build needed for native queues.
 - Five new subtasks are checked. Each parent still has concrete gaps listed above. P15 and U16 retain their previous status.
+
+### Round 123
+
+- [13 previously rejected inputs](validation/round123/before.py) passed. The [mixed caller](validation/round123/callers/pipeline.py) used all five paths under both placements and both builds.
+- [550 tests per build](evidence/round123/results.json) and both native queue placements passed. The [vLLM probe](validation/round123/mtp.py) launched two original methods separately from the model.
+- The [cache test](PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) covered up to 32,768 keys. The M5 cannot establish NVIDIA execution parity. Further software work remains in each of the five rows.

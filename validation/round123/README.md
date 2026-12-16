@@ -2,7 +2,7 @@
 
 [Measurements](../../evidence/round123/results.json) · [Report](../../PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) · [Regression cases](../../tests/test_compiler_transfer.py)
 
-Run `python3 -B validation/round123/score.py --saved` on this revision to check the saved metrics and file hashes offline. The audit checks the recorded measurements. The GPU probes also assert numerical tolerances, aliasing and unchanged storage during execution.
+Run `python3 -B validation/round123/score.py --saved` on the [round 123 baseline](https://github.com/Reasonic/MetalPort/tree/279b3027766605aafc78158c0b2a73824c14ff66) to check the saved metrics and file hashes offline. The audit checks the recorded measurements. The GPU probes also assert numerical tolerances, aliasing and unchanged storage during execution.
 
 ## What the probes cover
 

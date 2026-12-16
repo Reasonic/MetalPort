@@ -2,6 +2,10 @@
 
 [Automatic runner](#automatic-runner) · [CUDA extensions and FP8](#cuda-extensions-and-block-fp8) · [Transfer tests](#spynet-and-attention-transfer) · [Energy efficiency](#energy-efficiency-on-apple-m5) · [Compare alternatives](#comparison-with-other-projects) · [Language, vision and speech](#language-vision-and-speech) · [Mamba](#mamba) · [FastWan](#fastwan) · [Upscaling and 3D](#upscaling-and-3d) · [Reproduction](#reproduction)
 
+**v0.21 compiler compatibility** · [400 of 400 cases](benchmarks/compatibility/README.md) met the numerical and device checks on both source and wheel. All five suites cleared their individual thresholds. These are pass counts, independent of latency or throughput.
+
+**Round 123 baseline** · [Compiler transfer and direct cache reads](#compiler-transfer-and-direct-cache-reads) cover 13 newly accepted cases and 550 passing tests per build. Median cache speed ratios were 2.02× for source and 1.98× for the wheel.
+
 **v0.20 compiler** · [Compiler extensions on M5](#compiler-extensions-on-m5) passed 13 previously rejected cases and [537 tests per build](evidence/round122/results.json). Native matrix timings varied across repetitions.
 
 **v0.19 experimental compiler** · [521 tests](evidence/round121/results.json) passed per build. [M5 compiler results](#compiler-validation-on-m5) cover eight CUDA programs, three vLLM vision kernels and 24 fused attention cases.
@@ -2249,3 +2253,33 @@ These timings include checked launches, output validation and synchronization. E
 | 32 × 32 | 4,096 | 1.33× | 0.54× | 1.36× | 4.683 / 3.432 |
 
 The ranking reversed across runs. Shuffles remain the default. A separate [selection check](metalport/compiler/launch.py) during run 3 chose native matrix instructions only for the largest workload. Each decision was reused on a second launch. The first two measurements predate automatic selection and compare the two implementations directly. These are microbenchmarks with no basis for an end-to-end model speedup claim.
+
+## Compiler transfer and direct cache reads
+
+[Reproduce round 123](validation/round123/README.md) · [Timings and hashes](evidence/round123/results.json) · [Tagged v0.20 baseline](https://github.com/Reasonic/MetalPort/tree/v0.20)
+
+On the 10-core M5 with 32 GB, both builds passed 550 tests with implicit MPS fallback disabled. The [combined script](validation/round123/callers/pipeline.py) passed in source and dynamic placement from the checkout and wheel. Each run made four LLVM launches, one indexed FX attention call and one DLPack round trip. The [baseline comparison](validation/round123/before.py) isolated 13 failures in the previous compiler. Four were specializations of one Triton function. Two were static methods in the same upstream file.
+
+| Scope | Inputs and checks | M5 result |
+| --- | --- | --- |
+| CUDA | 364 warps with sparse, full and empty votes across 32–512 threads per block | Exact ranks, elected values, masks and split shuffles. Both invalid masks left the output intact. NVRTC 12.6 compiled three kernels for three targets. NVIDIA execution remains untested. |
+| Triton products | 16 rectangular cases and 24 runtime-loop cases. FP16 and BF16 with FP32 accumulation, one and four warps, dimensions through 127 × 257 × 241 for the masked loops | All 40 matched CPU FP32 products exactly on these inputs. The final 16 selection trials found no consistent native-matrix win. |
+| vLLM DeepSeek V4 | Two static normalization methods in the [original MTP module](validation/round123/mtp.py), 1 or 23 tokens, hidden sizes 113, 512 and 1,024, three dtypes and 64-bit positions | 36 launches and 54 output checks. Worst relative L2 error 5.39 × 10⁻⁶. This covers the kernels independently of the serving stack and model weights. |
+| Extension loading | Two projects in FP32 and FP16, sizes 1, 127, 129 and 65,539. One uses nested headers and two build constants. The other returns two tensors. | 16 exact launches per placement. Both rejected unsupported input conditions. |
+| CuPy | Four sizes through 40,003 elements per placement, including a nonzero input offset | Exact outputs with no host tensor transfers recorded by the adapter. The exported tensor shared storage. Explicit copies were independent. Six invalid cases were rejected per placement. |
+| Attention modifiers | Nine length and dtype combinations with a document mask, floor division, modulo and indirect lookup | Worst relative L2 error 0.001691. Six invalid lookup cases were rejected. Restoring valid tables restored the original output. |
+
+### KV-cache timing on M5
+
+[The benchmark](validation/round123/pages.py) uses a single FP16 request with three queries, eight query heads, two KV heads, width 64 and shuffled 256-token pages. It requests LSE, causal alignment, ALiBi and softcap. Appends include rotary preprocessing. Medians cover ten synchronized public calls after two warmups. The runs used separate processes in the order shown. Each repeats the same prefix length to measure a fixed shape. Timings exclude project startup and cold compilation.
+
+| Existing keys | Appended | v0.20 ms | Local source ms | Local wheel ms |
+| ---: | ---: | ---: | ---: | ---: |
+| 0 | 5 | 2.350 | 1.291 | 1.700 |
+| 251 | 0 | 1.525 | 0.652 | 0.636 |
+| 254 | 5 | 1.778 | 0.802 | 0.821 |
+| 4,094 | 5 | 2.449 | 1.036 | 1.030 |
+| 16,382 | 5 | 3.071 | 1.773 | 1.715 |
+| 32,768 | 0 | 4.068 | 2.502 | 2.391 |
+
+The median of the six baseline-to-local ratios was **2.02× for source and 1.98× for the wheel**. Both builds matched the baseline exactly for output, LSE and all key and value cache elements in each case. At 32,768 keys the old gather materialized 16 MiB of logical K and V data per call. Direct reads avoid that allocation. The new implementation also reuses the score plan across sequence lengths and combines query and key rotation. The comparison measures those changes together. Physical writes still occur separately after validation. Performance on full-model generation remains unmeasured.

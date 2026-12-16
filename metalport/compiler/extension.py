@@ -5,6 +5,7 @@ launch syntax. No native extension, arbitrary host call or build step runs.
 """
 import json
 import operator
+import math
 import re
 from types import SimpleNamespace
 
@@ -19,13 +20,25 @@ template<class T> struct vector {vector(initializer_list<T>);};
 }
 namespace torch {
 struct Device {bool is_cuda() const; operator int() const;};
+struct TensorOptions {
+    TensorOptions dtype(int) const;
+    TensorOptions device(Device) const;
+};
+TensorOptions device(Device);
 struct Tensor {
+    int dtype() const;
+    Tensor view(std::initializer_list<int>) const;
+    Tensor contiguous() const; Tensor options() const;
     int numel() const; int size(int) const; long sizes() const;
     bool is_contiguous() const; bool is_cuda() const;
     int scalar_type() const; Device device() const;
     template<class T> T* data_ptr() const;
 };
 template<class T> T wrap_pybind_function(T f){return f;}
+Tensor zeros(std::initializer_list<int>,Tensor);
+Tensor empty(std::initializer_list<int>,Tensor);
+Tensor empty(std::initializer_list<int>,TensorOptions);
+Tensor zeros(std::initializer_list<int>,TensorOptions);
 Tensor empty_like(Tensor);
 Tensor zeros_like(Tensor);
 }
@@ -38,7 +51,7 @@ bool mp_fp16(int);
 #define AT_DISPATCH_FLOATING_TYPES(type,label,...) if(mp_fp32(type)) MP_DISPATCH(float,__VA_ARGS__) else mp_check(false)
 #define TORCH_CHECK(test,...) mp_check(bool(test))
 #define C10_CUDA_KERNEL_LAUNCH_CHECK() mp_check(true)
-struct dim3 { constexpr dim3(unsigned=1,unsigned=1,unsigned=1){} };
+struct dim3 { unsigned x,y,z; constexpr dim3(unsigned a=1,unsigned b=1,unsigned c=1):x(a),y(b),z(c){} };
 extern "C" int cudaConfigureCall(dim3,dim3,size_t=0,void* =nullptr);
 struct mp_module {template<class F> void def(const char*, F, const char* = nullptr);};
 #define PYBIND11_MODULE(name,m) void mp_bind(mp_module m)
@@ -127,39 +140,63 @@ def expr(n):
         return ('get',reference(n)['id'])
     if k=='CXXStdInitializerListExpr':
         arr,=xs
-        require(arr['kind']=='MaterializeTemporaryExpr' and typ(n)=='std::initializer_list<torch::Tensor>')
+        require(arr['kind']=='MaterializeTemporaryExpr' and typ(n) in ('std::initializer_list<torch::Tensor>','std::initializer_list<int>'))
         values,=children(arr)
         require(values['kind']=='InitListExpr' and 1<=len(children(values))<=32)
-        return ('vector',*map(expr,children(values)))
+        return ('shape' if typ(n)=='std::initializer_list<int>' else 'vector',*map(expr,children(values)))
+    if k=='FloatingLiteral' and typ(n)=='float':
+        return ('number',float(n['value']))
+    if k=='MemberExpr' and n['name'] in ('x','y','z') and typ(xs[0]) in ('dim3','const dim3'):
+        return ('axis','xyz'.index(n['name']),expr(xs[0]))
+    if k=='CXXOperatorCallExpr' and reference(xs[0])['name']=='operator=' and typ(n)=='torch::Tensor':
+        require(xs[1]['kind']=='DeclRefExpr' and typ(xs[1])=='torch::Tensor')
+        rhs=expr(xs[2])
+        require(rhs==('contiguous',expr(xs[1])),'Only self-contiguous assignments')
+        return rhs
+    if k=='CXXTemporaryObjectExpr' and typ(n)=='torch::TensorOptions' and not xs:
+        return ('settings',)
+    if k=='UnaryExprOrTypeTraitExpr' and n.get('name')=='sizeof' and n.get('argType',{}).get('qualType') in ('float','int'):
+        return ('int',4)
+    if k=='UnaryOperator' and n['opcode']=='-' and xs[0]['kind']=='IntegerLiteral':
+        return ('int',-int(xs[0]['value']))
     if k=='CXXBoolLiteralExpr':
         return ('int',n['value'])
     if k=='IntegerLiteral':
         return ('int',int(n['value']))
-    if k=='CXXConstructExpr' and typ(n)=='dim3' and len(xs)==3:
+    if k in ('CXXConstructExpr','CXXTemporaryObjectExpr') and typ(n) in ('dim3','const dim3') and len(xs)==3:
         return ('dim',*map(expr,xs))
     if k in ('ParenExpr','CXXFunctionalCastExpr','MaterializeTemporaryExpr','ExprWithCleanups','CXXConstructExpr','CXXDefaultArgExpr','ImplicitCastExpr'):
         require(n.get('castKind') in (None,'NoOp','LValueToRValue','ConstructorConversion','IntegralCast','UserDefinedConversion'),
                 'Unsupported host conversion')
         if n.get('castKind')=='IntegralCast':
-            require(typ(n) in ('unsigned int','unsigned long long') and typ(xs[0])=='int')
+            if typ(n).removeprefix('const ') in ('int','long long') and typ(xs[0]) in ('int','long long','unsigned int'):
+                return ('checked',expr(xs[0]))
+            require(typ(n) in ('unsigned int','unsigned long','unsigned long long') and typ(xs[0]) in ('int','long long','unsigned long'))
             return ('uint',expr(xs[0]))
         arg,=xs
         return expr(arg)
     if k=='BinaryOperator' and n['opcode'] in ('&&','||'):
         return (n['opcode'],*map(expr,xs))
     if k=='BinaryOperator' and n['opcode'] in _OPS:
-        require(all(typ(x) in ('int','unsigned int') for x in xs) or n['opcode'] in ('==','!='),'Expected integer host arithmetic')
+        require(all(typ(x) in ('int','unsigned int','long long','unsigned long','unsigned long long') for x in xs) or n['opcode'] in ('==','!='),'Expected integer host arithmetic')
         return ('binary',n['opcode'],typ(n),*map(expr,xs))
     if k=='CXXMemberCallExpr':
         member,*args=xs
         name=member['name']
-        require(member['kind']=='MemberExpr' and name in ('numel','size','data_ptr','sizes','is_contiguous','is_cuda','device','scalar_type','operator int'))
+        if typ(n)=='torch::TensorOptions' and name in ('dtype','device') and len(args)==1:
+            return ('configure',name,expr(children(member)[0]),expr(args[0]))
+        require(member['kind']=='MemberExpr' and name in ('dtype','view','options','contiguous','numel','size','data_ptr','sizes','is_contiguous','is_cuda','device','scalar_type','operator int'))
         if name=='data_ptr':
             require(typ(n) in ('float *','int *','half *','__half *','_Float16 *'))
             return ('ptr',typ(n),expr(children(member)[0]))
         return (name,expr(children(member)[0]),*map(expr,args))
     if k=='CallExpr':
         name=reference(xs[0])['name']
+        if name=='device' and typ(n)=='torch::TensorOptions' and len(xs)==2:
+            return ('configure','device',('settings',),expr(xs[1]))
+        if name in ('empty','zeros') and typ(n)=='torch::Tensor':
+            require(len(xs)==3 and typ(xs[1])=='std::initializer_list<int>')
+            return (name,expr(xs[1]),expr(xs[2]))
         if name in ('empty_like','zeros_like','mp_check','mp_fp32','mp_fp16'):
             require(len(xs)==2)
             return (name,expr(xs[1]))
@@ -172,7 +209,7 @@ def statements(nodes, devices, ir):
     for n in nodes:
         k=n['kind']
         xs=children(n)
-        if k=='ExprWithCleanups' and len(xs)==1 and xs[0]['kind']=='CXXOperatorCallExpr':
+        if k=='ExprWithCleanups' and len(xs)==1 and xs[0]['kind']=='CXXOperatorCallExpr' and typ(xs[0])=='void':
             # Accept only an immediately invoked, void lambda capturing by
             # reference. Clang has already resolved the template arguments.
             method,lam=children(xs[0])
@@ -276,7 +313,24 @@ def make_host(fn, devices, ir, nodes):
             if tag=='get':
                 require(xs[0] in env,'Unbound host declaration')
                 return env[xs[0]]
-            if tag=='int':
+            if tag=='checked':
+                val=value(xs[0])
+                require(type(val) is int and -2**31<=val<2**31,'Host narrowing overflow')
+                return val
+            if tag=='shape':
+                dims=tuple(map(value,xs))
+                require(all(type(d) is int and (0<d<=2**26 or d==-1) for d in dims) and
+                        dims.count(-1)<=1 and abs(math.prod(dims))<=2**26,'Invalid dimensions')
+                return dims
+            if tag=='settings':
+                return {}
+            if tag=='configure':
+                base=value(xs[1])
+                require(type(base) is dict)
+                return {**base,xs[0]:value(xs[2])}
+            if tag=='axis':
+                return value(xs[1])[xs[0]]
+            if tag in ('int','number'):
                 return xs[0]
             if tag=='dim':
                 return tuple(map(value,xs))
@@ -318,6 +372,30 @@ def make_host(fn, devices, ir, nodes):
                 require(t.dtype=={'float *':torch.float32,'int *':torch.int32}.get(xs[0],torch.float16))
                 return t
             t=value(xs[0])
+            if tag=='view':
+                shape=value(xs[1])
+                require(t in ready and type(shape) is tuple and t.is_contiguous())
+                require(t.numel()%abs(math.prod(shape))==0 if -1 in shape else t.numel()==math.prod(shape))
+                alias=t.view(shape)
+                ready.add(alias)
+                return alias
+            if tag in ('options','contiguous'):
+                require(type(t) is torch.Tensor and t.is_contiguous())
+                return t
+            if tag in ('zeros','empty'):
+                base=value(xs[1])
+                require(type(t) is tuple and -1 not in t and len(owned)<32)
+                if type(base) is dict:
+                    require(set(base)=={'device','dtype'} and base['device'].type=='mps'
+                            and base['dtype'] in (torch.float32,torch.float16,torch.int32))
+                    buf=torch.empty(t,**base)
+                else:
+                    require(type(base) is torch.Tensor)
+                    buf=base.new_empty(t)
+                owned.add(buf)
+                if tag=='zeros':
+                    ready.add(buf.zero_())
+                return buf
             if tag=='device':
                 return t.device
             if tag=='operator int':
@@ -328,7 +406,7 @@ def make_host(fn, devices, ir, nodes):
                 return t.is_contiguous()
             if tag=='sizes':
                 return tuple(t.shape)
-            if tag=='scalar_type':
+            if tag in ('scalar_type','dtype'):
                 return t.dtype
             if tag=='numel':
                 return t.numel()
@@ -357,14 +435,17 @@ def make_host(fn, devices, ir, nodes):
                     kernel,grid,block,shared,*args=xs
                     vs=list(map(value,args))
                     writes=[]
-                    has_atomic=any(role=='atomic' for role,_ in kernel.parameters)
+                    has_atomic=any(role in ('atomic','inout') for role,_ in kernel.parameters)
                     for (role,_),v in zip(kernel.parameters,vs,strict=True):
-                        if role in ('write','atomic'):
+                        if role in ('write','atomic','inout'):
                             require(v in owned,'Cannot overwrite extension input')
                             writes.append(v)
                         if role=='read' or (has_atomic and role!='scalar'):
                             require(v in ready,'Uninitialized host buffer')
-                    kernel.launch(value(grid),value(block),vs,full=not has_atomic,shared_mem=value(shared))
+                    # Initialized tensor outputs can be partially updated (e.g. triangles).
+                    require(all(v in ready for v in writes) or all(v not in ready for v in writes),
+                            'Mixed output initialization')
+                    kernel.launch(value(grid),value(block),vs,full=any(v not in ready for v in writes),shared_mem=value(shared))
                     ready.update(writes)
                 else:
                     out=value(xs[0])
@@ -386,13 +467,13 @@ def resolve(cpp, cu, requested, options):
     require(not options.keys()-{'verbose','extra_cuda_cflags','extra_cflags','with_cuda','extra_ldflags'}
             and options.get('with_cuda',True) is True,'Unsupported build options')
     link=options.get('extra_ldflags',())
-    require(type(link) in (tuple,list) and all(f=='' for f in link),'No native linking options')
+    require(type(link) in (tuple,list) and all(f in ('','-lcudart') for f in link),'No native linking options')
     from .raw import defines
     flags_by_unit={}
     for key in ('extra_cuda_cflags','extra_cflags'):
         flags=options.get(key,())
         require(type(flags) in (list,tuple) and all(type(f) is str for f in flags),'Invalid build flags')
-        flags_by_unit[key]=defines(tuple(f for f in flags if f))
+        flags_by_unit[key]=defines(tuple(f for f in flags if f and f not in ('-O1','-O2','-O3')))
     try:
         declarations=list(functions(json.loads(clang(flags_by_unit['extra_cflags']+unit(cpp),ast=True))))
         names=bindings(declarations,requested)

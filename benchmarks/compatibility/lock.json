@@ -1,0 +1,4999 @@
+{
+  "U01": [
+    {
+      "key": "llama-3.1-70b_9",
+      "name": "matrix_multiply_kernel",
+      "problem": 9,
+      "digest": "ecc904c8481d37f7556c4eda9006f4a862f54672b7cf1a07857f490ee1bd3ca2",
+      "file": "99862c94a1c72980ce5391691b60752f50ab50ab714332f7814c0682ea348210",
+      "end": 463,
+      "unit": "7ee52704962a9d3b47998eaae250951a6fc7f8bbdc37b7153e5f59063560d71d",
+      "declaration": "b29ca803564f7a39c533f63ee51999d804a54a8e0d366f33e4f84b4d853b13a4",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int M",
+        "int N",
+        "int K"
+      ]
+    },
+    {
+      "key": "llama-3.1-70b_8",
+      "name": "matrix_multiply_kernel",
+      "problem": 8,
+      "digest": "5307c2f9a2f2ef6babffc51f8d9a976072b19a7fb53db384d5f470b92c99f74a",
+      "file": "aae456b485e4534b3846dcdc58fef3c28ab306dda02b47602ff08d773c1db70e",
+      "end": 463,
+      "unit": "87c2314dc216925f9e4a13bcd8cb587550fd78a1c2211d83ec7feb6dea43bdbd",
+      "declaration": "b29ca803564f7a39c533f63ee51999d804a54a8e0d366f33e4f84b4d853b13a4",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int M",
+        "int K",
+        "int N"
+      ]
+    },
+    {
+      "key": "llama-3.1-70b_29",
+      "name": "softplus_kernel",
+      "problem": 29,
+      "digest": "e57152a5e6a3922f8ce65cfaba1cfff20a2d93126ad4328b70a4cb769e5273e3",
+      "file": "022a1e0838e2a7912f42a92e24b02ecce96d4be427ba4d91eb4c98d29f284e23",
+      "end": 290,
+      "unit": "4b9635584ae20cc44562fb7a7814a20a05ce1a29f4160d2b466adf91c79cc690",
+      "declaration": "3773e6dbb75ef4cb0876e5d15bad70ffceea44e9119517be38249ec57210fb93",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size"
+      ]
+    },
+    {
+      "key": "llama-3.1-70b_13",
+      "name": "symmetric_matmul_kernel",
+      "problem": 13,
+      "digest": "79b9325008530795bc898f15aaa9e2e27844df0ffacecb54f13f003cedc03521",
+      "file": "36fda5ad0b1ef947c4c6bf02b159f4c760d73815c907b1059b2ba6bd7db9d345",
+      "end": 450,
+      "unit": "044235aa23d097a13b7dbb2f8b27991a285443ca76492adfd10570fc8b4d064d",
+      "declaration": "f69770d090e1fd8ef767f931d654812d1cf360f22fc48c1998ba1827ccad56ec",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int N"
+      ]
+    },
+    {
+      "key": "openai-o1_17",
+      "name": "matmul_kernel",
+      "problem": 17,
+      "digest": "370191d17bacc745a493b08ff1cd0f672bb9e4d516537fc4a0d2999a273493af",
+      "file": "0a2dbcf926c5b06a4b0c1e66418bfb0977520cc25b1d42c64abbacbe362d1b70",
+      "end": 596,
+      "unit": "bb5d66017cf02150084c0f5ead4a8431c853270222986fa39eaf8c46c9edabdf",
+      "declaration": "2a4ceb61318d61e5c7971ec34704fe47990f4b104119fa3118353150fb47ce47",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int M",
+        "int K",
+        "int N"
+      ]
+    },
+    {
+      "key": "openai-o1_4",
+      "name": "matmul_kernel",
+      "problem": 4,
+      "digest": "df94dbfd3b7374c067ddeab517a8df5a546b0aa4e73325745e0c571f9b5d92b3",
+      "file": "113ca50d08897d5595bd3961dfbe44b6e3f1ab34d143c39eb6a42fc27dceec26",
+      "end": 372,
+      "unit": "bfc164d256cc510b11b8eeb613db01e07afc61652ddf3b13ea865ee2de19aec9",
+      "declaration": "be34bcbb404b96539f4115f4871518f5a3198ac4c39ef64bb7ce88340378ed66",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int M",
+        "int K"
+      ]
+    },
+    {
+      "key": "deepseek-v3_3",
+      "name": "batched_matmul_kernel",
+      "problem": 3,
+      "digest": "d3ec05550527d987c76e6ecd6bf1eef2a05fd5b9fd3138ca8b4b97b6f2f1bffa",
+      "file": "e50bb58ab2a4b3561eb7c7caecee342b37bc79df8900308961c23859b1f75bd5",
+      "end": 570,
+      "unit": "6c122d77a7f783bbe83bf2b19e5c1ff5b1469be58fc96aafa909b4293d47174e",
+      "declaration": "71de1a0debf4f64504286bdb6826b0bd4dfa8a832eee82e032d1d8f2dcf5a0a0",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int batch_size",
+        "int m",
+        "int k",
+        "int n"
+      ]
+    },
+    {
+      "key": "openai-o1_18",
+      "name": "matmul_transposed_kernel",
+      "problem": 18,
+      "digest": "61301772e09c09e0992bb3b244c8a1af08971f2289ccff3fa2c46ee1ebb86830",
+      "file": "1ddd21b90111fcfe0059bc41c69b01ba8be3bf90f221fc7eb358cba2b50a0219",
+      "end": 583,
+      "unit": "ab71818663d5918b318941a47d31ea4b7f6b4754bca8a3031b7942b679777afe",
+      "declaration": "5b11e1c8498fe3f8843eff48c40bba9394c3fc1fdc3a7303868534fb3c4d098e",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int K",
+        "int M",
+        "int N"
+      ]
+    },
+    {
+      "key": "llama-3.1-405b_28",
+      "name": "hardsigmoid_kernel",
+      "problem": 28,
+      "digest": "8314ba27e44ab9df377b9721e5c5b4d7994b1ffdd6f65e17adb6f43f90cfc307",
+      "file": "76c38696f8e761e7c2917227aff7458ff36b7b93cac069518cacd8c5faa66d05",
+      "end": 414,
+      "unit": "f76430e2278702f37fa6a1c867264344d9f78b8f0972fe2520f2c369c4d0bc82",
+      "declaration": "bc9289815d40c3bb098e89b79c2104462013b1b8463a378041e295b2eb4da97d",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size"
+      ]
+    },
+    {
+      "key": "deepseek-v3_26",
+      "name": "gelu_kernel",
+      "problem": 26,
+      "digest": "61935c8527a4e55cc1750572e3bf41e9e9396129944676d0f0f79a5b1973b527",
+      "file": "d979be06f89633106b2046044a3bd72f23e22bbe81a44daa9d19229a0afaaf0b",
+      "end": 360,
+      "unit": "7571a22f174840f06a4d14f9d311907f8bb7ec02f511ace7cda5a6078f816032",
+      "declaration": "d8a20f593ed765e1f61f1e7de0deb86a91c8cde2448f1ef8f3c5a370b0e29f81",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size"
+      ]
+    },
+    {
+      "key": "deepseek-v3_30",
+      "name": "softsign_kernel",
+      "problem": 30,
+      "digest": "1c4e02f0fed7726b53881fe85484627ddd6090495b421ec64943ebe2cd4c3a38",
+      "file": "7f81d73f0c63c97b7cabb40b1e3504e93c9db81ab3ca221f952ff953dcd144bc",
+      "end": 263,
+      "unit": "2224effddd71387e98f3ba9a958aa439a1e246c8c1d654a5e23e7c9c5d66981a",
+      "declaration": "e235989a96fd607eb351a00cb457ada8f6ab8b375a93c928791a4ff091feb316",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size"
+      ]
+    },
+    {
+      "key": "llama-3.1-405b_27",
+      "name": "selu_kernel",
+      "problem": 27,
+      "digest": "879484d8e4ff2f1c25fb0c41c9ce81e479ef0a8e72924fc3160568bf155968c1",
+      "file": "52197e6f4611255ad7e196c4279de57bf6ed3b1867055109439bceef02679bf8",
+      "end": 460,
+      "unit": "58ac86f9087a9bda249ff0fd5d365940129d37cc37ef5f0001dfd18ab150c80f",
+      "declaration": "f0a27f99772ac1230d720a6c8dc7cdb5b89a7bccb47ba9ac10e7ac6a83884916",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size"
+      ]
+    },
+    {
+      "key": "gpt-4o_12",
+      "name": "diag_matmul_kernel",
+      "problem": 12,
+      "digest": "7b13f09fe0fe00db4760cbb66879bb44f0bf68dd1e8579b03df41d1b2ad6abcb",
+      "file": "81e1e14ab65a2b5ddd8b132ad9efd5562c1170f7052f5f05a70a5f5ad442bd38",
+      "end": 380,
+      "unit": "d965c8124d4b7a3df73ec8535a7417e135e4c922556466d18ad61370754696c7",
+      "declaration": "313cd1f4ad234be79eb92752fde9c6f7da43a57b1e9a23c6c8a98c6d45a8327b",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int N",
+        "int M"
+      ]
+    },
+    {
+      "key": "deepseek-v3_1",
+      "name": "matmul_kernel",
+      "problem": 1,
+      "digest": "0b6d1fd0154b9ddb7cb750a94a1f4738901b1315da0058131be5ead4724d85d0",
+      "file": "eadbc99ace9af10aa3f20c83a0893e40d9455b59e0a1104a99963e470049ab5a",
+      "end": 440,
+      "unit": "4cbe12e6b9847a8af35a280a918b325a330419d51b28e7c9df210850be7a7e43",
+      "declaration": "be34bcbb404b96539f4115f4871518f5a3198ac4c39ef64bb7ce88340378ed66",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int N"
+      ]
+    },
+    {
+      "key": "claude-3.5-sonnet_21",
+      "name": "sigmoid_kernel",
+      "problem": 21,
+      "digest": "723427ef1f290dea45701e5802835e0e53a68daa1e6439ea3a0a42597a1f435a",
+      "file": "2bb461cbc789aa5d06853133aa9e37c2184723a0d4a43b5409c7ebea381acd6a",
+      "end": 292,
+      "unit": "a1bfc5759d39cf0b3e4c0b402f571b22a7279b5027f0163a652b792b2c227be4",
+      "declaration": "d69b8c5252a97af11344821276e71e82efaeff93b8b726ae53013234fa99fbfa",
+      "args": [
+        "const float* input",
+        "float* output",
+        "int size"
+      ]
+    },
+    {
+      "key": "gpt-4o_22",
+      "name": "tanh_activation_kernel",
+      "problem": 22,
+      "digest": "f116e3f8115ce19e54bf510b6643d412257baf849a92e19697715abf9560e2e6",
+      "file": "816e95b605dca9ab0a058a96434dd9d1b788815f09cfbd3287cbde233c7d2ee3",
+      "end": 269,
+      "unit": "484029d2e45ff933db150607ab8b52a22b6670c7370013bde12627d68fdb9800",
+      "declaration": "9092dac3688221d0ca0aefb96b5238b5f500bf8cb92b9c57e40539a4c7401adf",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size"
+      ]
+    },
+    {
+      "key": "openai-o1_7",
+      "name": "matmul_kernel",
+      "problem": 7,
+      "digest": "f52a3ac8910d45548d7678d3fdae162ebc655ee46e3c30e52a3a3c65c1477ff4",
+      "file": "3843ff7d1cdc6d5755027450125169577cbabe5d02d98720d1c3aa6e390db387",
+      "end": 581,
+      "unit": "abf88c7fc420f378d1d5b7b2acbaef4f6abf290230eebe5903fba089963ef765",
+      "declaration": "be34bcbb404b96539f4115f4871518f5a3198ac4c39ef64bb7ce88340378ed66",
+      "args": [
+        "const float* __restrict__ A",
+        "const float* __restrict__ B",
+        "float* __restrict__ C",
+        "int M",
+        "int K",
+        "int N"
+      ]
+    },
+    {
+      "key": "deepseek-v3_96",
+      "name": "smooth_l1_loss_kernel",
+      "problem": 96,
+      "digest": "bcd1362b4d5035810e418e22dfe52b677c06ad0e56fbd442119fd7a012bb0645",
+      "file": "76f008448f829fab9b80bf477a549125d30de3091201d61e04a7701e2b89b6ec",
+      "end": 508,
+      "unit": "6ba193b660ed0c4ff4d301e0342437397ddfe6d91f50fe6b028dd3f7f228ee61",
+      "declaration": "2191cfec12052609ba2f3a36250edc0c4107cd83b1fdf222c918ce0727a4989c",
+      "args": [
+        "const float* predictions",
+        "const float* targets",
+        "float* out",
+        "int size"
+      ]
+    },
+    {
+      "key": "deepseek-v3_14",
+      "name": "upper_tri_matmul_kernel",
+      "problem": 14,
+      "digest": "24fc5790e7885a8d8dde9d364f9281ca378f868c69ea15be25585aadbe2fcd25",
+      "file": "5fe98f5f7dd540a09afe0e1c4f192a0dc1ca427086dfc362940eb87e0ccd1bf5",
+      "end": 469,
+      "unit": "44c4047b95b44f54c7f1a2566dd388496830730248ac2bea48e67e627bfe1372",
+      "declaration": "498be1e1b95ad2615653be3b91e565b274836e684fdd4bef89ad896ac8ade20f",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int N"
+      ]
+    },
+    {
+      "key": "gpt-4o_88",
+      "name": "gelu_kernel",
+      "problem": 88,
+      "digest": "f430126961a805f3fc60c47a41a46e128d4afd77518cf83d67de2813a92c9f0e",
+      "file": "781cfbef0bbb48ad5cb5fbc811e251174d003f8172ec752c0296e0ae932df206",
+      "end": 363,
+      "unit": "3a8dbc6eb92538974a407218400c08e716a0f8e60f50bf753c1d38ae1d127e11",
+      "declaration": "d8a20f593ed765e1f61f1e7de0deb86a91c8cde2448f1ef8f3c5a370b0e29f81",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size"
+      ]
+    },
+    {
+      "key": "openai-o1_19",
+      "name": "relu_kernel",
+      "problem": 19,
+      "digest": "9b3ee1b8d0213737673389ad33c3037fe893e844215a05802461e73b60053dd1",
+      "file": "ab4693bf24275f824eeacfeccd72a008f46f61cec4ccd4dc58aaaf43b5c1d52d",
+      "end": 293,
+      "unit": "2f4629020740477969f63c98d94a6c956f2db5cbe28d614a72732dc530dad028",
+      "declaration": "ca34abb82f4f9b6fc64bf77e98d511d7235d44769959680063a27274ef88fcc5",
+      "args": [
+        "const float* input",
+        "float* output",
+        "int size"
+      ]
+    },
+    {
+      "key": "llama-3.1-70b_100",
+      "name": "hinge_loss_kernel",
+      "problem": 100,
+      "digest": "23f3ba6fc76d08d2462f0e18ed96ec5cc7a54bb23d18b5e98e7b13a1eb58b823",
+      "file": "1a37c391eef54edf01e165913e47f3066712a97bc08828a2661c5737d923db4a",
+      "end": 345,
+      "unit": "670526740cf6240dd7094feddf5286a577811bf9d9de4908635d668cad7c065c",
+      "declaration": "22f74af7e60f5c2fa2926562a0604b4305569ff89ae705cf4b7eb21ed95dec1c",
+      "args": [
+        "const float* predictions",
+        "const float* targets",
+        "float* out",
+        "int size"
+      ]
+    },
+    {
+      "key": "deepseek-v3_16",
+      "name": "matmul_kernel",
+      "problem": 16,
+      "digest": "a7ec39e27f87f67947aabf7d1c83322a66676f7014d76e86e2039b7909e33e4e",
+      "file": "af79df2161565bdd1024265faa6e1ab9865192c3b461d5ab02e4198bfb0021bf",
+      "end": 454,
+      "unit": "9d9601ea75eaf760b6b9bbb3955d07649f583b3d854043cb4170682728095b6c",
+      "declaration": "be34bcbb404b96539f4115f4871518f5a3198ac4c39ef64bb7ce88340378ed66",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int M",
+        "int K",
+        "int N"
+      ]
+    },
+    {
+      "key": "openai-o1_25",
+      "name": "swish_kernel",
+      "problem": 25,
+      "digest": "d4796b0a56f7390858ac7dd73ab3aa844a54dbbf450c53627069dccb19e9ed13",
+      "file": "0236565e8d67771ead344f30cd09a484ad3866148272e21ab39ecf618279ab53",
+      "end": 358,
+      "unit": "4c43b96cd1414a4dd3551dc40fe65966aab1ff708f2bd4be26a1c3e0ac97126a",
+      "declaration": "f35fdde414fca07d27a43a1f814c769654975d7b9b3acdc6c192cb0d5328cfcc",
+      "args": [
+        "const float* __restrict__ x",
+        "float* __restrict__ out",
+        "int size"
+      ]
+    },
+    {
+      "key": "claude-3.5-sonnet_2",
+      "name": "matmul_kernel",
+      "problem": 2,
+      "digest": "c9e2896cb07313f36abcbf472df2a07db9c7f0ad04aff3f1b7d1f6d91b4f2594",
+      "file": "ab1edefc078557d147fd74a4a8e184393770e845bc9c6033c82e12a1cf7311ee",
+      "end": 1545,
+      "unit": "3b1eb9a8f5892c51fb57024cc56e3901b5bd2acb8e122dc0fa0be5caf411713d",
+      "declaration": "2a4ceb61318d61e5c7971ec34704fe47990f4b104119fa3118353150fb47ce47",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "const int M",
+        "const int N",
+        "const int K"
+      ]
+    },
+    {
+      "key": "openai-o1_32",
+      "name": "hardtanh_kernel",
+      "problem": 32,
+      "digest": "b17d0e2989f4fbe306492e41ea35b73f0f23f75b0a3b5e07ee06578732342941",
+      "file": "4654af7ec8e3c85d77b584fa6fae629835cfa7ab7e5b40501306348d31a86e2b",
+      "end": 424,
+      "unit": "3f7db3db30a696d935ee1460c4dd138fbdbfbbbd01118e85e209da0d59357492",
+      "declaration": "6b9d7b0652021a751b4eff7383308298b829fb5a881d5e8761ad432d87e07c2d",
+      "args": [
+        "const float* in",
+        "float* out",
+        "int size",
+        "float min_val",
+        "float max_val"
+      ]
+    },
+    {
+      "key": "deepseek-v3_94",
+      "name": "mse_loss_kernel",
+      "problem": 94,
+      "digest": "a9777fec5d3dc0ebfd8a9e6aaccc089cbe877d59e9a40fe0b012bdf8003a708e",
+      "file": "66583f69a34087ff6f52c99fa0d0cb0853e528b58ee45b22230b53a9d6b09b61",
+      "end": 329,
+      "unit": "85faa6028bf937724245c3b5bca19a01f9ac1e89231a3fc5c2714ef0fd4508cf",
+      "declaration": "95339e24a2882f2e4313544ea6afa3bd5947945c44fcc2938c6fcf3e91c11197",
+      "args": [
+        "const float* predictions",
+        "const float* targets",
+        "float* out",
+        "int size"
+      ]
+    },
+    {
+      "key": "deepseek-r1_15",
+      "name": "lower_tri_matmul_kernel",
+      "problem": 15,
+      "digest": "66d1afbd86600a16d3155f03087e6a2dda4da05ae1106bdce56ef2eb5740b806",
+      "file": "636ad9227676872f2b823bb45c374c59badb6a89ed377a7551052fb5b17e7a07",
+      "end": 653,
+      "unit": "44bc20befc5fe2232b5889f7030bd8ccb6c317658b15ac1af6e0a4d208f5842e",
+      "declaration": "e8c1524dd2ede03ee98322763234aa875c7efc58dff06e370f1b1ac207561c53",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int N"
+      ]
+    },
+    {
+      "key": "claude-3.5-sonnet_6",
+      "name": "matmul_kernel",
+      "problem": 6,
+      "digest": "de715cb6ba58755a2675803db2fc61e8432488454e70f1292dd6022f288db2b1",
+      "file": "7fb923f51b31768f5ca63683749200daa57cb0afd40118692d994b6747faf187",
+      "end": 1138,
+      "unit": "2be24748621655f1e4b2f1fb61790f5f8a9685b8dfebf47958e7d801caa5d1c1",
+      "declaration": "ee4a7540bd8bfdf59150ce0d2bd77c075844ac425d9991973f00765b7f859e51",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int M",
+        "int N",
+        "int K"
+      ]
+    },
+    {
+      "key": "gpt-4o_31",
+      "name": "elu_kernel",
+      "problem": 31,
+      "digest": "c1c52147cc00f175b2a602eec2963eb8b87b965f9887fcb34f821d127d346f2d",
+      "file": "bfa32b5e0b86718d169aa734142dc15b56aa7612033348ae094a2fb42c516787",
+      "end": 307,
+      "unit": "dfc2de2b03633f0202b4d8375010cf3f89624e03ea713f48a97e32f9121d5323",
+      "declaration": "a7faf79135b2796f28b55de556343e89af4df6831edf7cc102c232924d37f00d",
+      "args": [
+        "const float* x",
+        "float* out",
+        "float alpha",
+        "int size"
+      ]
+    },
+    {
+      "key": "openai-o1_5",
+      "name": "scalar_mult_kernel",
+      "problem": 5,
+      "digest": "a9ba39c96604b24ec49542a55d431e4bf538127b124c462ea2381381ef1a88c8",
+      "file": "48d47ff7fe7e77f61f5a39f838a913f0ea7c27cf816867ddbbe19ae7cce290de",
+      "end": 391,
+      "unit": "9ac9a0f915a70909297939c02d4175c4e868f363f5ea90dd8dd351edc7ac7334",
+      "declaration": "773b3fbdd7d7538ab43efd0f374870149e56b7c6e06e3e0fe5bff6a62841ea6a",
+      "args": [
+        "const float* __restrict__ A",
+        "const float s",
+        "float* __restrict__ out",
+        "int size"
+      ]
+    },
+    {
+      "key": "llama-3.1-70b_20",
+      "name": "leaky_relu_kernel",
+      "problem": 20,
+      "digest": "251e91d3164f1ffa5c0528ad14e66bb949da2a10a9b5cfbb15b5ed418a5700d4",
+      "file": "85be531f4179e58b29873ddce146a90b9d1e1af304d5932df5709914d0542689",
+      "end": 303,
+      "unit": "2797c07b6cf7360c7fb0ca55a686a11d4482079b88c9243644a29ccbd32baae6",
+      "declaration": "4a127abb7dd4307704c02debbf0f31bdd9a1fed90e947610ce72c2aef33104c9",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size",
+        "float negative_slope"
+      ]
+    },
+    {
+      "key": "claude-3.5-sonnet_9",
+      "name": "tall_skinny_matmul_kernel",
+      "problem": 9,
+      "digest": "62689245e1b733bbae05faf94bc67c95e54d9a15a3178f068ea1f9ceee572d41",
+      "file": "9569dbddfb3d369ce5c1ef263876929beb49029a8d0ecc23b1d1f16f7ea2d74e",
+      "end": 1154,
+      "unit": "602437abbdd8ec1cd9e552377c2dab1e6a98a635dcf8d6d9f0370c65883e2a42",
+      "declaration": "caaff0344742a57ed4a998229e50134cc051ccbac380641ca14c3574ea58b0fd",
+      "args": [
+        "const float* __restrict__ A",
+        "const float* __restrict__ B",
+        "float* __restrict__ C",
+        "const int M",
+        "const int N"
+      ]
+    },
+    {
+      "key": "deepseek-r1_8",
+      "name": "matrix_mult_kernel",
+      "problem": 8,
+      "digest": "494b2e6733160136a3490a7f6c4595e7076491363b6eee4fe3959adbd376a309",
+      "file": "db83689f47b72b9fd7765c500ad6d8e269fe33099c0b986df1b92e643c120074",
+      "end": 1248,
+      "unit": "9d8f353dc42be77136794f053b7742943c5fc19fa234c44affa66c4fbd0bc0f5",
+      "declaration": "7909a451e701b4c65e24826230e5985baae5f3f3f91dd866032127a6dc8a9d54",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int M",
+        "int K",
+        "int N"
+      ]
+    },
+    {
+      "key": "llama-3.1-405b_29",
+      "name": "softplus_kernel",
+      "problem": 29,
+      "digest": "a359334af973a64bd2e86f22c0e891aba5121777605ff31d8cfcf299f53ef52a",
+      "file": "8c7eee2c6274349dd6b09c26dd7d863d5f7f173fe84862e7eaa273235e871e87",
+      "end": 269,
+      "unit": "edae2c9b6fe1db328be6c2b89c2649535014325cf7d2f751c7a09bf48ed65703",
+      "declaration": "3773e6dbb75ef4cb0876e5d15bad70ffceea44e9119517be38249ec57210fb93",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size"
+      ]
+    },
+    {
+      "key": "openai-o1_13",
+      "name": "matmul_kernel",
+      "problem": 13,
+      "digest": "e3a9a46ab7c08dd40e477055ca891a8e9b5f0ec2d91b3a2d96e255bcc5e6fade",
+      "file": "2cd1dfc93efb702984ba51420f0c07131356800094999356dc5423aa471ba6af",
+      "end": 487,
+      "unit": "433e241c2987d2ef40122405cc0c19730ca969d5a17af3cf96dce11c46263c25",
+      "declaration": "7e9b609f2c8668a7ab2ffa7d9fc949153d6549bdead0557fe9e0c278ea1edd10",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int N"
+      ]
+    },
+    {
+      "key": "llama-3.1-405b_17",
+      "name": "matmul_kernel",
+      "problem": 17,
+      "digest": "8280eb5860bdba747f667d61750c95acb186b986c52a96142ec3f18038d8a6f4",
+      "file": "dcf6cfc3919e1f3bef1b5b3ce7594d68f6ae4950a2f4864b66a6e5733ca45ed4",
+      "end": 454,
+      "unit": "a244dfecbbc5c8849ef830c085d53dcfe92d84b0e12ba34f77513b7bced96c51",
+      "declaration": "be34bcbb404b96539f4115f4871518f5a3198ac4c39ef64bb7ce88340378ed66",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int M",
+        "int K",
+        "int N"
+      ]
+    },
+    {
+      "key": "deepseek-v3_4",
+      "name": "matvec_mul_kernel",
+      "problem": 4,
+      "digest": "69baab6b2e9b3cde53331212ada911a2a086845fa0c4b830b42e488740c92de7",
+      "file": "7739e5d7721b4d066f5235382f989952174376abe2a560c0ac5b737994b46514",
+      "end": 376,
+      "unit": "039c6a4526072fc088d594621b2d5072c7de199f0c62a281aba2c9597e9158b8",
+      "declaration": "7d4eca82a0dc8832f2d31e9dfeca39c825ad316a53974eb415f41fe9817367f7",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int M",
+        "int K"
+      ]
+    },
+    {
+      "key": "gpt-4o_3",
+      "name": "batched_matmul_kernel",
+      "problem": 3,
+      "digest": "b9d89a67bc379c07d523e2a40d50c93c70cf52599f0358c8086b5706b7ed3dae",
+      "file": "0b7532c86680b15262963b41da3230aab2b676283265557f0294bff5fedd8a9e",
+      "end": 575,
+      "unit": "1e9c3ea7d59dfb8309f08c1d3fe95ad9bc61cc611e56800ae1dc935af5195391",
+      "declaration": "71de1a0debf4f64504286bdb6826b0bd4dfa8a832eee82e032d1d8f2dcf5a0a0",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int batch_size",
+        "int m",
+        "int k",
+        "int n"
+      ]
+    },
+    {
+      "key": "deepseek-r1_28",
+      "name": "hardsigmoid_kernel",
+      "problem": 28,
+      "digest": "8a58ea3903e5e1bb01d1e2df496a8b116df4d46fdce7771d276a98b83b85b2d0",
+      "file": "2dfaf3c49ffcbbf2b822caa32cd7af4ca89fb3b9add28c1ad8ce6eb59b1afbd1",
+      "end": 404,
+      "unit": "b12077d1a4c9ed2c3df19909aaa9b2f2efdc567dd2dc3c3d56440593445751e0",
+      "declaration": "bc9289815d40c3bb098e89b79c2104462013b1b8463a378041e295b2eb4da97d",
+      "args": [
+        "const float* input",
+        "float* output",
+        "int num_elements"
+      ]
+    },
+    {
+      "key": "gpt-4o_26",
+      "name": "gelu_kernel",
+      "problem": 26,
+      "digest": "3e49ec82227e73ebe139f0dd19ae7d1a82c670579d2b0b34ce35642008e082c8",
+      "file": "6d96af015c4515e661aabde2ead3a0bda6478808a35084827c635fb58cbd5297",
+      "end": 392,
+      "unit": "6d4ca08499035699ca24142aceab9806ffd1fda4b0ccb6cf79d32252670b1f0a",
+      "declaration": "e65de63611f56c8cc12ad6b4b8ba3210b54d3a2b1ce9e52dbdde735f3004c2b8",
+      "args": [
+        "const float* input",
+        "float* output",
+        "int size"
+      ]
+    },
+    {
+      "key": "llama-3.1-405b_30",
+      "name": "softsign_kernel",
+      "problem": 30,
+      "digest": "24bf3036737315f3cb33e562f1ce85e4e85867ed1e7fa8c75c6749f12a70d40e",
+      "file": "d0f8046490341954db877c1a90ac86a7a3827dee7567902e47e20b8ff175cb35",
+      "end": 260,
+      "unit": "1a3b212505654d6e52dc9367d56ca016b62c1cf7aac375f86a755539f40845a1",
+      "declaration": "e235989a96fd607eb351a00cb457ada8f6ab8b375a93c928791a4ff091feb316",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size"
+      ]
+    },
+    {
+      "key": "openai-o1_12",
+      "name": "diagmm_kernel",
+      "problem": 12,
+      "digest": "e458e173d0b4aeb43739eae6438e369635f2c681bbfa1fe0373075efb71cd7ea",
+      "file": "000352c3aa178a245e70022222da55052fce78b76479ce617161e2df62c1e21a",
+      "end": 312,
+      "unit": "3ccbfb74252597889e8486943bfb01ee8f907f7402717b31a25301fbf577ffd7",
+      "declaration": "239c9c89f09877e53fa83f2bcc4f4b3a263cbd87e5305d093dda5b950c1fb25f",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int N",
+        "int M"
+      ]
+    },
+    {
+      "key": "claude-3.5-sonnet_1",
+      "name": "matrix_multiply_kernel",
+      "problem": 1,
+      "digest": "a9500534b8655812de00f37afbd27d978d5a912aeea9fabddd4f51e387b7f7b7",
+      "file": "0100dc04fb2d4a50508babe891bfd8aa068d563b3081074afe7e57220c24aac8",
+      "end": 1157,
+      "unit": "27f3c5ba587e3cfef72a2e5d4e24e35c7eb3f2f3308714875609c3c28d4f702a",
+      "declaration": "1f602f9c7ecbcc454051c4c12ce09cc25facec4c9d652e9e4e73d8dcfe0803ab",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int N"
+      ]
+    },
+    {
+      "key": "openai-o1_22",
+      "name": "tanh_kernel",
+      "problem": 22,
+      "digest": "09424e3e730eeb19716d32749f47d6ebcb4d5921266066805dd8b20d3326c488",
+      "file": "855b1f48c94cc1357fe9deb303aa7f7a3e62db8c613fbbeaef025e8c2e39c8bc",
+      "end": 259,
+      "unit": "5b99f98d41509a841973f3f16188f0b4050b32b5ca93803b073259bf42ab70ea",
+      "declaration": "c16f14929eb1e24bef7abc775b73ab7f582147f4a97e47f5b1776e97326fb670",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size"
+      ]
+    },
+    {
+      "key": "deepseek-r1_7",
+      "name": "matmul_kernel",
+      "problem": 7,
+      "digest": "d201325a36117bbe8fa008101e1fcd04a7d7fb6fb6ecb71a24b730c98bd2b3e4",
+      "file": "e779bb96ddcf6accfda677c43c5671e27596fbc93402d14747936645ebc06f0d",
+      "end": 612,
+      "unit": "a6e138c28417b3e2e32fa7093a1b7fa0def3e15afa421e2ccac129963c4957cd",
+      "declaration": "2150114f5eb02fac31516163acfa75914e835f217dbdde89d0651667d99b3693",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int M",
+        "int N",
+        "int K"
+      ]
+    },
+    {
+      "key": "claude-3.5-sonnet_96",
+      "name": "smooth_l1_kernel",
+      "problem": 96,
+      "digest": "0042479ce5c9ef46cbddf138ea8435995c6708d350690a41f077a7f1c8747a40",
+      "file": "95ab1adaa72b447e7075ecfc5b5faefa1900e0e623a956a6eed1439f84c998f0",
+      "end": 459,
+      "unit": "ad7e10cdd20200a6208755a8df5985e990b0abcb4a7ed3edd977a36c8997319a",
+      "declaration": "6ee27766acb9b646b0124a65471d204508181912bef645b16c66866e0fed997b",
+      "args": [
+        "const float* pred",
+        "const float* target",
+        "float* out",
+        "int size"
+      ]
+    },
+    {
+      "key": "gpt-4o_14",
+      "name": "upper_triangular_matmul_kernel",
+      "problem": 14,
+      "digest": "4b32723e631fc4894ca8da945cc704afc94b390ab37312b95c48d65fdf977210",
+      "file": "7952f6d483ec9e7b0f5bea34f20686d07ed2b971e695f748af7440eb78a094d0",
+      "end": 475,
+      "unit": "71f5c262f4ea4b6182f834da5e70f21218f2927d4fbc7a14cafb6e28f8f4ae56",
+      "declaration": "c9d5f3c52b61ef93fb46f668c4478be27f6f65ba3e7c81687a50c1e1f09181f7",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int N"
+      ]
+    },
+    {
+      "key": "llama-3.1-405b_88",
+      "name": "gelu_kernel",
+      "problem": 88,
+      "digest": "ebf55b33ad41e631f90a6503522bd90a9e0e8e285e947e7c4665a92ca7701c86",
+      "file": "437d4f98c06c9af4176ed12bebc56cb0abd5225a9180497d6bca9a2d8dd13546",
+      "end": 389,
+      "unit": "8109337ce051e10da8cb1a5a9c917925fc516fbc1617a5d54a137d17d2ecfc02",
+      "declaration": "d8a20f593ed765e1f61f1e7de0deb86a91c8cde2448f1ef8f3c5a370b0e29f81",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size"
+      ]
+    },
+    {
+      "key": "llama-3.1-70b_19",
+      "name": "relu_kernel",
+      "problem": 19,
+      "digest": "10b54a01110d0e0e7fa355daafd27cf8e683791c32fbf1a48fb7d923434496a7",
+      "file": "1509fbcf88f2e75945bf26dde79cb0450b791ee26ed4dd66338508f72c0f552f",
+      "end": 251,
+      "unit": "ac74ad235d31212decfb672070a0ae3309a64a37de3824db81eea7106dfb9c00",
+      "declaration": "ca34abb82f4f9b6fc64bf77e98d511d7235d44769959680063a27274ef88fcc5",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size"
+      ]
+    },
+    {
+      "key": "deepseek-v3_100",
+      "name": "hinge_loss_kernel",
+      "problem": 100,
+      "digest": "b68866281e1f386231000da86c144de54d588446ac632a3810697714cd864258",
+      "file": "bf97e6110285f3318be9887e7ec033757f3ea9263ae9809dd83e0816b5eb0a00",
+      "end": 349,
+      "unit": "4aaf8d4f5d24bdca64eb1236930d788373c2dfa54d6b3f1849e451eccfa13b53",
+      "declaration": "22f74af7e60f5c2fa2926562a0604b4305569ff89ae705cf4b7eb21ed95dec1c",
+      "args": [
+        "const float* predictions",
+        "const float* targets",
+        "float* out",
+        "int size"
+      ]
+    },
+    {
+      "key": "openai-o1_16",
+      "name": "matmul_transpose_kernel",
+      "problem": 16,
+      "digest": "be246dfc294010e64e77e087963d35794da6b0f4e1092aace83d0b303829a032",
+      "file": "928da008ce7b5af884d5f74c22e8c0a32005c8a835b40895f54ccbcbd04e770a",
+      "end": 840,
+      "unit": "059d0bb46a7adc7c7f13c67dbb22758a0590a29752e032777ba992161aa18170",
+      "declaration": "bf0a223f2bb980c6971f370734d271d5a8fbd219ffe58d08069e59c0de10d324",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int M",
+        "int K",
+        "int N"
+      ]
+    },
+    {
+      "key": "deepseek-r1_25",
+      "name": "swish_forward_kernel",
+      "problem": 25,
+      "digest": "b0f6010cb2cba9fa6d5e379935dea70c0b852eaa323dd0c6a7e05b18c73ba70b",
+      "file": "0bb1c6241700e132cbd4f1ea375b8b32190557dd3ce41c1b0d412afc6c4fcd5d",
+      "end": 366,
+      "unit": "d7d53b2931a95b4d70161e99620f61cc28da00c42e40214c8484db2188cbccc8",
+      "declaration": "e0df75d3e0291aa552076eb1cd416210516709cad713eef6f15479c505023472",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size"
+      ]
+    },
+    {
+      "key": "gpt-4o_2",
+      "name": "matmul_kernel",
+      "problem": 2,
+      "digest": "dc3ef88e482413c3e1c10617074c1cfe26606097d0c229a590e551844fd31801",
+      "file": "6aeac26ffafb5ce4bd4e0cae2c82cdcbca66a633615363f7f6b1bbe101510d9a",
+      "end": 457,
+      "unit": "b831234f1cbde151655f8b77a7dcfdb6cc54d896669f76f5f1070f994d773251",
+      "declaration": "be34bcbb404b96539f4115f4871518f5a3198ac4c39ef64bb7ce88340378ed66",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int M",
+        "int K",
+        "int N"
+      ]
+    },
+    {
+      "key": "llama-3.1-405b_32",
+      "name": "hardtanh_kernel",
+      "problem": 32,
+      "digest": "557c5b4e22551270b7c48a77de1758fdf40a47c805fc6d347a0300f1aca1ece8",
+      "file": "146685b3e9cf011b42cee01131f5aa3dcc95a9d64eb58231517f5056d71a39fe",
+      "end": 434,
+      "unit": "afd45aa8b0da23c414365d11a8bd70054192c2a8ff03a246517ce2f5782e905f",
+      "declaration": "9a6a3fa63d69f98667837d1518037b7351de34385416bb979880fa18ca4a809f",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size",
+        "float min_val",
+        "float max_val"
+      ]
+    },
+    {
+      "key": "deepseek-v3_15",
+      "name": "lower_tri_matmul_kernel",
+      "problem": 15,
+      "digest": "8a9ad4f0cb5de2ca382ab601fe5e87e1ac2f06a174fffe71511edbcb6787e25e",
+      "file": "6086acbb74b783a9fd6c9562e76e250c7ab363dc2a987e7f1fa32986295d87cc",
+      "end": 469,
+      "unit": "3bef183c63beba4d5a870f45d26cb6cc1d78fa9948ff2ce3862e4a184569b41b",
+      "declaration": "e8c1524dd2ede03ee98322763234aa875c7efc58dff06e370f1b1ac207561c53",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int N"
+      ]
+    },
+    {
+      "key": "gpt-4o_6",
+      "name": "matmul_kernel",
+      "problem": 6,
+      "digest": "f5d8ce57b78224c668d14a68dc2d2f2e996017941b54f95aecaf9c3efe936903",
+      "file": "fa54ca9095edb3478549d4635e96b020ebad4ae2f3e6b6e54d23a49b0418d8f2",
+      "end": 453,
+      "unit": "da881b329b75d17269dc950db92073f4255220374b8f24ba8e9da6194225b4b8",
+      "declaration": "be34bcbb404b96539f4115f4871518f5a3198ac4c39ef64bb7ce88340378ed66",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int M",
+        "int N",
+        "int K"
+      ]
+    },
+    {
+      "key": "deepseek-v3_31",
+      "name": "elu_kernel",
+      "problem": 31,
+      "digest": "676bb48e133d257e623359316ca306677af87da544bd748a646445ec882187f1",
+      "file": "3fcc5cc8114f66e3471fd2cbb5c3561029ede49426f8c6c5ba9fa04665700ff6",
+      "end": 288,
+      "unit": "c5b8b4c3a5d77caebbe2f0cfaa2ba68ce187cda4d14a97a1deb0da6673fbe43c",
+      "declaration": "a7faf79135b2796f28b55de556343e89af4df6831edf7cc102c232924d37f00d",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size",
+        "float alpha"
+      ]
+    },
+    {
+      "key": "deepseek-r1_5",
+      "name": "matrix_scale_kernel",
+      "problem": 5,
+      "digest": "f01c9f13f58cb7730d4b8636a508d477806664c2b73faf4a7584321398c09445",
+      "file": "a62a21c90282eb43eb67327f143f1ba2cc47a640ed2b2f77e742f008c1a6e116",
+      "end": 295,
+      "unit": "249c3ead75cf69d967a3bd53932d5666a2065e8e0496c30fca3e5cf4aaed0006",
+      "declaration": "fad7d4501613337ca541b4702883c4287050e45bda57b4f2bde85cac4ad74342",
+      "args": [
+        "const float* input",
+        "float scalar",
+        "float* output",
+        "int num_elements"
+      ]
+    },
+    {
+      "key": "llama-3.1-405b_20",
+      "name": "leaky_relu_kernel",
+      "problem": 20,
+      "digest": "48e3bd6853eaf5b3d948402c7c7a5dc4bf866015c554ef21091fba842e35a83d",
+      "file": "bd42745094c0317444550c300149aa7bfb3743a1288c387420f2afa92e44ce7c",
+      "end": 367,
+      "unit": "53c0dca876f97e1c536ac01627164e59b9e0b3de2ee0e26c181dcaca7bc3e589",
+      "declaration": "4a127abb7dd4307704c02debbf0f31bdd9a1fed90e947610ce72c2aef33104c9",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size",
+        "float negative_slope"
+      ]
+    },
+    {
+      "key": "gpt-4o_9",
+      "name": "matmul_kernel",
+      "problem": 9,
+      "digest": "40d71adf9d170f339101e955378d9f0866d081b2281b2c2c1a88a4ff252f0c17",
+      "file": "c38d8b89eae09366f29ccc2a316ceae220fc8016140c1a3e67f0e2f18b9bdb74",
+      "end": 457,
+      "unit": "4fcf2af6f3f96048363c64d8ec3e122d5ae514f362703bec2188148f58d104f9",
+      "declaration": "be34bcbb404b96539f4115f4871518f5a3198ac4c39ef64bb7ce88340378ed66",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int M",
+        "int N",
+        "int K"
+      ]
+    },
+    {
+      "key": "llama-3.1-405b_8",
+      "name": "matmul_kernel",
+      "problem": 8,
+      "digest": "a896384bf03d09d9257be0c7a3a6d9638d933fff219f368130e12d12e61b9d5a",
+      "file": "f553c48a79874996ccbdd192190d769546bbfd47f31189a4ebeffd8a9dcbc03b",
+      "end": 454,
+      "unit": "ded0b5f526ce0e70b3a98458a72c43730f7ae145c136551c8939ce8485c07dbd",
+      "declaration": "be34bcbb404b96539f4115f4871518f5a3198ac4c39ef64bb7ce88340378ed66",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int M",
+        "int K",
+        "int N"
+      ]
+    },
+    {
+      "key": "openai-o1_29",
+      "name": "softplus_kernel",
+      "problem": 29,
+      "digest": "0599c71aa9b9a8569e12f5f5a92144b610b155c437fc4a3fcc829473c81b1978",
+      "file": "8eed64454733f8fc679a19c4b034e3e40d0d1dcf999e4dbf7fdabdbcd980df5e",
+      "end": 428,
+      "unit": "ba735eabdd493f1274d639c08f4f442c11cd2147ae083346eb9d2f97b6d5f66a",
+      "declaration": "3773e6dbb75ef4cb0876e5d15bad70ffceea44e9119517be38249ec57210fb93",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size"
+      ]
+    },
+    {
+      "key": "claude-3.5-sonnet_13",
+      "name": "symmetric_matmul_kernel",
+      "problem": 13,
+      "digest": "96020559107dc0f4cd68efaf8d807f09743741fe60720b547e740ae6cc07d9ec",
+      "file": "86c039546ad3d22b71459fbef37fe8a7b837a00195463057bda62d991f87d8cf",
+      "end": 1831,
+      "unit": "2e1c9a971242bc41837c94f28950adbd7171a6bea161bd4bc4a1205a1d58865f",
+      "declaration": "7d1370cce9245dc5dcc9deeee3401618c18ceb1977f087200899c468e80522e2",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int N"
+      ]
+    },
+    {
+      "key": "claude-3.5-sonnet_17",
+      "name": "matmul_kernel",
+      "problem": 17,
+      "digest": "07bef862c9399be3fd44902ef0e575fd3062b625a61a43e60773d302c3dcc360",
+      "file": "c4d6cb0d328f5659c6027f4cee863274f9efa5b5e153ccc8a587fcd3fc85e229",
+      "end": 526,
+      "unit": "1339e13c124f66380c83382d167134fb0f71bd4bafb0ed99d2552cab033c0c6a",
+      "declaration": "2a4ceb61318d61e5c7971ec34704fe47990f4b104119fa3118353150fb47ce47",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int M",
+        "int N",
+        "int K"
+      ]
+    },
+    {
+      "key": "llama-3.1-70b_4",
+      "name": "matmul_kernel",
+      "problem": 4,
+      "digest": "7835dbbdbd0b90a09ed2d4ef199d7313d86d0b8aadc97dae2ef4556c7cb8ce50",
+      "file": "7f9b07a6585687b02ac42dda41db14c712329eddeb58418685d4fe556f2a95b6",
+      "end": 366,
+      "unit": "c02d60111d03b03049ca4ad438869136f37937653d2079b2492e7db868b254ac",
+      "declaration": "be34bcbb404b96539f4115f4871518f5a3198ac4c39ef64bb7ce88340378ed66",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* out",
+        "int M",
+        "int K"
+      ]
+    },
+    {
+      "key": "openai-o1_3",
+      "name": "batched_mm_kernel",
+      "problem": 3,
+      "digest": "fa6dd039effbbe72fa4d8ea10bdede88bbfe2aed78d2f53cb8534696117757a0",
+      "file": "40f016b7908f7a1bc52cd7d0313006d672648ed53fcc5421a36af15892474b30",
+      "end": 642,
+      "unit": "7a19581f200e909fae7fe49d9c3c5667fbfafc112df9f281bcaa92ca858e5ec8",
+      "declaration": "51c321f298b50e7621c5abe68289d471162a9eb77e8fa3986f59606697c7c8b8",
+      "args": [
+        "const float* __restrict__ A",
+        "const float* __restrict__ B",
+        "float* __restrict__ C",
+        "const int batch_size",
+        "const int M",
+        "const int K",
+        "const int N"
+      ]
+    },
+    {
+      "key": "claude-3.5-sonnet_26",
+      "name": "gelu_kernel",
+      "problem": 26,
+      "digest": "035d47e9b66c55d7ec27f3f3abb4ec08abfab9174bf96cc0b02449a19546b5fb",
+      "file": "d52126ddbfc13aca2325596cb4f49da9d84e2b10c2cc90ec341ad6b273f59ecf",
+      "end": 388,
+      "unit": "31421fd1aff8bfab8e0fb14d2230f4174cb71d0f36b9453dc0be9514685687e9",
+      "declaration": "3e8fad00f08085cc48f470b08447fb5cd4bb3bfd11a5d6e2ffe23134127c5a3f",
+      "args": [
+        "const float* input",
+        "float* output",
+        "int size"
+      ]
+    },
+    {
+      "key": "deepseek-r1_30",
+      "name": "softsign_kernel",
+      "problem": 30,
+      "digest": "bbfe6c1469f38317148553cfd63c84f717c9d23c7872f006d91ea48a091b828b",
+      "file": "c7258666e5d8a9f5914cd6761574474325910c264f6f3541722cdb86ca9411d3",
+      "end": 333,
+      "unit": "6a344cf6c6fc2d1950ea8b501bb0b06032fbd3e30c07cc2e67ae116fdf862852",
+      "declaration": "e235989a96fd607eb351a00cb457ada8f6ab8b375a93c928791a4ff091feb316",
+      "args": [
+        "const float* input",
+        "float* output",
+        "int num_elements"
+      ]
+    },
+    {
+      "key": "deepseek-v3_12",
+      "name": "diag_matmul_kernel",
+      "problem": 12,
+      "digest": "40ff01693ac4957d66044c029126085d36648c16ebef3e465e9542cd501413ee",
+      "file": "82422184eb759d154e63a95965d35597ed4697b7b161959560309c5e90c4a39f",
+      "end": 348,
+      "unit": "364ff9502c07940d12ee4f44d39c342842e14ac73babf360340efc5ddeffd4e9",
+      "declaration": "313cd1f4ad234be79eb92752fde9c6f7da43a57b1e9a23c6c8a98c6d45a8327b",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int N",
+        "int M"
+      ]
+    },
+    {
+      "key": "openai-o1_1",
+      "name": "matrixMulKernel",
+      "problem": 1,
+      "digest": "eead5b7531df7df2159bc3e4c5e1b134f40b6bca6f1e0b96c226178660cc975d",
+      "file": "2813fdced562afc31931493cb5fb18e51a31103d52eac62b93c8f771ad23ee98",
+      "end": 577,
+      "unit": "b91b8e85cd3a841567af918c2edfdf230611c6480be62658d056c40a85d3d14e",
+      "declaration": "8a5a43dd9172c20e2bb3a81ba8590905c69aaa2c3560f4a4ec487b8d03139423",
+      "args": [
+        "const float* __restrict__ A",
+        "const float* __restrict__ B",
+        "float* __restrict__ C",
+        "int N"
+      ]
+    },
+    {
+      "key": "llama-3.1-405b_7",
+      "name": "matmul_kernel",
+      "problem": 7,
+      "digest": "54d50f277fe3c4c72a0078dc0a38878f11038326724991375c1226ce47e1d649",
+      "file": "a53d2560221892f8fee5e951a68e1e518127e1902e61681d478259db1d503175",
+      "end": 454,
+      "unit": "01eb3cdfd0325e8b78d82fa6a9a09b318c995684bd883941bb54255e20102286",
+      "declaration": "be34bcbb404b96539f4115f4871518f5a3198ac4c39ef64bb7ce88340378ed66",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int M",
+        "int N",
+        "int K"
+      ]
+    },
+    {
+      "key": "llama-3.1-405b_96",
+      "name": "smooth_l1_loss_kernel",
+      "problem": 96,
+      "digest": "951a3aabfc21e7cbc26ac45159ce7a30c48734a30b3ba760488a65c30e888daa",
+      "file": "be559e64e1ea50a7a858592b8258dfbf6187d2c1c98026ee2de90a9a96c726bb",
+      "end": 504,
+      "unit": "9f9361a71332db007a986d75aaf47685405cc470e8ccaf51440358c9da4940df",
+      "declaration": "fc5dacf38e43bb12aa099586d56ae84d0b537848c32f660668cddfdec7b26dcd",
+      "args": [
+        "const float* predictions",
+        "const float* targets",
+        "float* out",
+        "int size",
+        "float beta"
+      ]
+    },
+    {
+      "key": "claude-3.5-sonnet_14",
+      "name": "triu_matmul_kernel",
+      "problem": 14,
+      "digest": "8d5cd3a80bab69efba1f88d6b30aaa834abc78da1b44d34aa2fab00d051fe9cf",
+      "file": "95cbcc6813c9cddb51bb04c9c290adbbfeb13d342fc8de7e93983f28947e7aae",
+      "end": 468,
+      "unit": "35f95725f0b3f38b798ba364fea6ed5682c78e1a8cf14b231b26559dfa0cca89",
+      "declaration": "802429b8e7cc226f85b79117a9d8ac890ebc5af48bac77a3f70f6b923cd1184c",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int N"
+      ]
+    },
+    {
+      "key": "deepseek-v3_88",
+      "name": "gelu_kernel",
+      "problem": 88,
+      "digest": "3e7b8818bc6084fdc2fcefa0ab61480c5deb0afff74a0cf4a857061d979d1814",
+      "file": "5124372a8d28f4f390a38238a5ae6eaffb497631362afbc1a0eebb8e7c31fac9",
+      "end": 399,
+      "unit": "2f3a205cbf02fec96b15405ce07705e03124f9c1cb582271525f1f050b311680",
+      "declaration": "d8a20f593ed765e1f61f1e7de0deb86a91c8cde2448f1ef8f3c5a370b0e29f81",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size"
+      ]
+    },
+    {
+      "key": "deepseek-v3_19",
+      "name": "relu_kernel",
+      "problem": 19,
+      "digest": "7ebd38826f8cf2c614e3f952e58cfc0340a4ec92d3fb902e222d80356e2f4dfc",
+      "file": "a9cf32edf84ce13e50cfa0c76a2566fd850b1232959caa4f8eb6c19b3de1d940",
+      "end": 247,
+      "unit": "4c91b85d7fb6d70ccc9c8472072476afc9c433c54e4049e97c24b51a459e1a6c",
+      "declaration": "ca34abb82f4f9b6fc64bf77e98d511d7235d44769959680063a27274ef88fcc5",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size"
+      ]
+    },
+    {
+      "key": "llama-3.1-405b_16",
+      "name": "matmul_kernel",
+      "problem": 16,
+      "digest": "e8193c075029906469c7fb51e0aa4c6c237e45a740df33f270536d9fb62327cd",
+      "file": "d4f5ef5cc1dd26a0183eded3c323e219b34e8a961824d64fd785891f97489f27",
+      "end": 454,
+      "unit": "95252e4ae22a6410e1ea1779f3ecc85493340a9cfe3a62452cba72d5b4764c20",
+      "declaration": "be34bcbb404b96539f4115f4871518f5a3198ac4c39ef64bb7ce88340378ed66",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int M",
+        "int K",
+        "int N"
+      ]
+    },
+    {
+      "key": "gpt-4o_25",
+      "name": "swish_kernel",
+      "problem": 25,
+      "digest": "824970483f70b6102cc5a7deceb0e5eeea552e62590c0c1f026c8fd48a99053b",
+      "file": "b1152304ad3149cf0386b9f9d362e467c2f8d7de8aa8de3396160a0458c3961d",
+      "end": 282,
+      "unit": "0b5c4864cd12134e4bf50af964ed1737716937eb6d398c48cc17736fc00f5390",
+      "declaration": "f34006359d5a00422c5eaaa933ed4f914bff9f38ad5ce28b91c194b7684e18a5",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size"
+      ]
+    },
+    {
+      "key": "llama-3.1-70b_32",
+      "name": "hardtanh_kernel",
+      "problem": 32,
+      "digest": "f1cf37921d09f4a1c8e8533a8c3266b5cf2bf078c48a81f240ccd7be262244d7",
+      "file": "2a4f6eb95f9bcfa4e798c406141ae3b4017fecca6650ad2f96a9b85146ee641f",
+      "end": 349,
+      "unit": "96d62499ff3a4e1719ae0aadc369580c329a3eba889769533922e454b805dfa8",
+      "declaration": "9a6a3fa63d69f98667837d1518037b7351de34385416bb979880fa18ca4a809f",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size",
+        "float min_val",
+        "float max_val"
+      ]
+    },
+    {
+      "key": "gpt-4o_15",
+      "name": "lower_triangular_matmul_kernel",
+      "problem": 15,
+      "digest": "75943fc7ae876568281c569b797221ede602fce46db6f3a7c5d94e5054a69db8",
+      "file": "ba9fb43f6ed95ad256531276ec92ce7e541e58dac043d848be40051054d3167a",
+      "end": 473,
+      "unit": "7bc9504993bc411fa3a5be23d80b9b8aeadf7d348d5d6d5671c0d9085d4846b0",
+      "declaration": "23994aaae8d5d7e1423a4242b5cec67361a33c39facf8dfbc1e713107a6b2fdc",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int N"
+      ]
+    },
+    {
+      "key": "deepseek-r1_6",
+      "name": "matmul_kernel",
+      "problem": 6,
+      "digest": "43b9f1b3ad546b80fc632582a40af8feb216b01322f1a3668a2c71a6f8f1fb49",
+      "file": "20f0de321d7bab0bd8bab03b2f6b84f7bb7e57d044a7a9abb9a8bb1f2f2009dd",
+      "end": 1000,
+      "unit": "62b199859dcae22dc8646335c41b7e17155bcce2f901025ecce0da67d5975f9c",
+      "declaration": "be34bcbb404b96539f4115f4871518f5a3198ac4c39ef64bb7ce88340378ed66",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int M",
+        "int N",
+        "int K"
+      ]
+    },
+    {
+      "key": "claude-3.5-sonnet_31",
+      "name": "elu_kernel",
+      "problem": 31,
+      "digest": "a1c2a8dd1313a23cd3526e33a9cbbcb49a58eb5e5b3495f3a8010156c8dd6a84",
+      "file": "036f1c282e0f0931922956443d19449108982f418fbee63e6bcf8106dec58ec2",
+      "end": 312,
+      "unit": "2c68e4d4e4ba535e82600c5c041f086374e3d6a46280cf315b57338754f1fec7",
+      "declaration": "2ccee5d64463eb73ef9615c81778c4c4315a8e7d30859d86bfead835d9449dc2",
+      "args": [
+        "const float* input",
+        "float* output",
+        "float alpha",
+        "int size"
+      ]
+    },
+    {
+      "key": "claude-3.5-sonnet_20",
+      "name": "leaky_relu_kernel",
+      "problem": 20,
+      "digest": "f8efe5b428fd6c7b94bd0df45f478b4d8a42920f60cd6d6377d6a2202b2d8784",
+      "file": "28d18820452700e2ae6054b6bc2f7947c6fdc0b9ceaee3b8a73afc1576b96763",
+      "end": 334,
+      "unit": "0ac0c7c8863c25851e51f8620ba627ca401ba5de4a54244a3a2f64e06dc98c19",
+      "declaration": "2cc713382ef078d0869871fc36562cc4554afa649df68611c7fa6404b0fce454",
+      "args": [
+        "const float* input",
+        "float* output",
+        "float negative_slope",
+        "int size"
+      ]
+    },
+    {
+      "key": "deepseek-r1_9",
+      "name": "tall_skinny_matmul_kernel",
+      "problem": 9,
+      "digest": "4e20f16f0b6f439c0edb8957882b575421999f91249c7547f80d21ec4a202ec7",
+      "file": "261afb1a6bcc3d9da3d448713b75af13f14f01f8164ff7554c26cd6807cf0596",
+      "end": 448,
+      "unit": "d9b9cd058620d7d7c5e1b5bddd5d1c9e8fac9760f5ab0204b40c515d755d1562",
+      "declaration": "d05052f72173f7dcf9e01cc5e4113711379d229a5d17a9e3a823150d2c32147c",
+      "args": [
+        "const float* A",
+        "const float* B_T",
+        "float* C",
+        "int M",
+        "int N"
+      ]
+    },
+    {
+      "key": "claude-3.5-sonnet_8",
+      "name": "matmul_kernel",
+      "problem": 8,
+      "digest": "177b9a03b0436a32c20de68def6e814c1e5974553d637cfb8d01c01e3e586d43",
+      "file": "4041d816a4efaba668e819d5eb18b6f384adf2f81a74da20cf3cf16be52e3658",
+      "end": 1163,
+      "unit": "7502e1fb7e39f53e891b6c890ea0e68191c40c642963dc26c49131b5e653f3d3",
+      "declaration": "ee4a7540bd8bfdf59150ce0d2bd77c075844ac425d9991973f00765b7f859e51",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "const int M",
+        "const int N",
+        "const int K"
+      ]
+    },
+    {
+      "key": "gpt-4o_29",
+      "name": "softplus_kernel",
+      "problem": 29,
+      "digest": "ca473675997ad70acbba11d34d89d3e55e349667984e1fed6633ffe0e86a474d",
+      "file": "7c1b9a36d80c6f2b457a2d4153c01d3f58d5136fc109094da83faf547ba06da2",
+      "end": 267,
+      "unit": "b822c852f852f5319bb9d4aab38a36ee9b2e810096bb1c3cd1258c0fb9cb29be",
+      "declaration": "3773e6dbb75ef4cb0876e5d15bad70ffceea44e9119517be38249ec57210fb93",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size"
+      ]
+    },
+    {
+      "key": "gpt-4o_13",
+      "name": "matmul_symmetric_kernel",
+      "problem": 13,
+      "digest": "c104b7a4b35ae0b5576f6e9a6c8281c3ba637d3b3fee6bedbcb9e3e688c6936e",
+      "file": "bbc8c6998e1574dd91e0022aa1ae38f26e1ba905572a399137a51f4db912c35c",
+      "end": 449,
+      "unit": "638c56b450677d2b4cfb1e95827a91b49a8788462181c1f89bb9e7ec2bd999a0",
+      "declaration": "d1519b5b134adc6ab85ef42f5bde25265fafde483cacfbcac9b492c089a502b8",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int N"
+      ]
+    },
+    {
+      "key": "gpt-4o_17",
+      "name": "matmul_kernel",
+      "problem": 17,
+      "digest": "b1cdea519f737750c3c5815f96d08b0b5bf486a9b39970be474008c4e37b1323",
+      "file": "c55d40221d4d9a71f09dd842963d87fcc14157c99bc41f9addb0139de23dc3d5",
+      "end": 457,
+      "unit": "4848a1b0b27e97fbc5c7163311cd307484c964e275dd016d9a8d9c0f590d53d4",
+      "declaration": "be34bcbb404b96539f4115f4871518f5a3198ac4c39ef64bb7ce88340378ed66",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int M",
+        "int K",
+        "int N"
+      ]
+    },
+    {
+      "key": "gpt-4o_4",
+      "name": "matvec_mul_kernel",
+      "problem": 4,
+      "digest": "0744717445d4e346042e30140bcb8418eef82485bd682eb4c490798fbeac5795",
+      "file": "4fc27a64ef4885dfbadb14b36232944482038a724dd8f04b53d900f3280d4613",
+      "end": 365,
+      "unit": "6076c5f11efe2173aa2e2ef4e45a5e22272ef6435e75f0a576588ab185af4c28",
+      "declaration": "7d4eca82a0dc8832f2d31e9dfeca39c825ad316a53974eb415f41fe9817367f7",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int M",
+        "int K"
+      ]
+    },
+    {
+      "key": "deepseek-r1_3",
+      "name": "bmm_kernel",
+      "problem": 3,
+      "digest": "a80d5b6472381cc3a2f66e3318d68150b647bffd754f840b9a75c88aad12c69f",
+      "file": "e389185a3819154c664425ff4f44d9ac0356bddb9b86309ecd4f91b700866b8d",
+      "end": 1285,
+      "unit": "13f68697d901a865fb0d1fb8e17bcde54eaf96b28a7c5b47953d104ab5b61bbf",
+      "declaration": "980d2998d3b53852031610851866f857e6bc7ec82f431f0b18d17eee0b19c41f",
+      "args": [
+        "const float* __restrict__ A",
+        "const float* __restrict__ B",
+        "float* __restrict__ C",
+        "int batch_size",
+        "int m",
+        "int k",
+        "int n"
+      ]
+    },
+    {
+      "key": "llama-3.1-70b_26",
+      "name": "gelu_cuda_kernel",
+      "problem": 26,
+      "digest": "060992d067b6df89f9024ed5c46d0eb459d285521fb63b9a9fd55d2fbb1a8168",
+      "file": "056dfecd9d1451bbadbbf7cb8f68c25e10734daddb5f5fdc36c152ae472292a9",
+      "end": 416,
+      "unit": "e117514420d1ab4fad043b685ba0c90fa808fb1e5d7b4c945ec00b2023f62a7a",
+      "declaration": "d8a20f593ed765e1f61f1e7de0deb86a91c8cde2448f1ef8f3c5a370b0e29f81",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size"
+      ]
+    },
+    {
+      "key": "deepseek-r1_12",
+      "name": "diag_mul_kernel",
+      "problem": 12,
+      "digest": "b5e255448a99b63e31f46c9a036affef9ee4714d715364c4862b6a218195d376",
+      "file": "b80509a6741d7e9cf1223b6d6ccbb6ed8c69681ac8ebd13f41c2254cb0a7ba62",
+      "end": 328,
+      "unit": "799027147e7541c39c18249bf90947db8e5f6cbd7f0b70c1cd01bdce7becc00e",
+      "declaration": "b5d45561c6ecf3bc57313bba5a132d3768c2d0047fd68fcbae125be202db462d",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int N",
+        "int M"
+      ]
+    },
+    {
+      "key": "gpt-4o_1",
+      "name": "matmul_kernel",
+      "problem": 1,
+      "digest": "3441b453c0cd94ebc6b5b8e32e91df98981be19784f1790aef8e132e9c5c9aea",
+      "file": "9407b69340d265101119a08a54774c8915d221e8f73e429eef111dc70e58fc2d",
+      "end": 442,
+      "unit": "38a87d985b523df03c460863b8ef0c306cfe6811b6d536c6beda3368315c822a",
+      "declaration": "be34bcbb404b96539f4115f4871518f5a3198ac4c39ef64bb7ce88340378ed66",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int N"
+      ]
+    },
+    {
+      "key": "deepseek-r1_96",
+      "name": "smooth_l1_kernel",
+      "problem": 96,
+      "digest": "57393097b8a55be28de83903232501f3b504d9b9f007201d749389bea09cd7d0",
+      "file": "dab22be1b43d2d0bb4151226b147e5919ad84f7300e17c7b59e51a708033a398",
+      "end": 411,
+      "unit": "4371d9bb211db835707c9773a9c13200cd086613b04fe2f2f2e37ca9582c0153",
+      "declaration": "2191cfec12052609ba2f3a36250edc0c4107cd83b1fdf222c918ce0727a4989c",
+      "args": [
+        "const float* pred",
+        "const float* target",
+        "float* loss",
+        "int n"
+      ]
+    },
+    {
+      "key": "llama-3.1-405b_14",
+      "name": "upper_triangular_matmul_kernel",
+      "problem": 14,
+      "digest": "131fcbd0610f2f6c037478d18825e0a32256bee1f76da2399f265ea26f6711fc",
+      "file": "196d581080d262d5081e057d03f581748ca6cd743c695a9f2dc2dab161f87d75",
+      "end": 476,
+      "unit": "83360461a691f7f82dd46eacfec5827f4f823d7302489e14ea00dd57880260d3",
+      "declaration": "c9d5f3c52b61ef93fb46f668c4478be27f6f65ba3e7c81687a50c1e1f09181f7",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int N"
+      ]
+    },
+    {
+      "key": "llama-3.1-70b_88",
+      "name": "gelu_kernel",
+      "problem": 88,
+      "digest": "9a81e707c461b346b0def363c7796184121c068a19f4976ecab365ac4fd3332c",
+      "file": "a5a15a35ca50053365278f4b9d5f8599689a89b140254a6d3505ed1db7d4d2f1",
+      "end": 375,
+      "unit": "84531ec11c923175805e90d92000694d48fccd03d2ebc2569b4eaa2962443c10",
+      "declaration": "d8a20f593ed765e1f61f1e7de0deb86a91c8cde2448f1ef8f3c5a370b0e29f81",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size"
+      ]
+    },
+    {
+      "key": "gpt-4o_16",
+      "name": "matmul_kernel",
+      "problem": 16,
+      "digest": "b52bb2215791f1c72937ec5f6a8a399b21e520a395bd8d26a55db377a16cbd13",
+      "file": "e98e792a02567c0eb3727114a3be26d69ebef028f08eeed610a9875d13b03a63",
+      "end": 457,
+      "unit": "78e69f518bb685f34cf0f9ca43f9f69fc867629be92965b8c4cd785b8a2d8d06",
+      "declaration": "be34bcbb404b96539f4115f4871518f5a3198ac4c39ef64bb7ce88340378ed66",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int M",
+        "int K",
+        "int N"
+      ]
+    },
+    {
+      "key": "deepseek-v3_32",
+      "name": "hardtanh_kernel",
+      "problem": 32,
+      "digest": "a377541aefcdac8adda9b7bb824f43fb1c5f76b3b7057fb0db9a745ea8e66fa4",
+      "file": "070b5673e97b7c51c5873ceb6bada9d46569e6b6eaab8013241672b892d42d3e",
+      "end": 300,
+      "unit": "3d1c83bf4758a89a2f36d14f876e035231529faf51ceb495a04950d038c69cdf",
+      "declaration": "9a6a3fa63d69f98667837d1518037b7351de34385416bb979880fa18ca4a809f",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size",
+        "float min_val",
+        "float max_val"
+      ]
+    },
+    {
+      "key": "openai-o1_6",
+      "name": "matmul_kernel",
+      "problem": 6,
+      "digest": "68e8e0ba1b91821617f1c2fdf0ddd9c2e74fcdb5b1794c7920b3bca23dc36368",
+      "file": "ee73fcb503bfda9dc43fe27650c649555c34e81a1b5644929d6d4fd4e14861b0",
+      "end": 471,
+      "unit": "8a39594aafea24803cd9b7b411522d3bf5d8365fc1dfd984f83b4e00e2b75f68",
+      "declaration": "2a4ceb61318d61e5c7971ec34704fe47990f4b104119fa3118353150fb47ce47",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int M",
+        "int K",
+        "int N"
+      ]
+    },
+    {
+      "key": "llama-3.1-405b_31",
+      "name": "elu_kernel",
+      "problem": 31,
+      "digest": "b5dfc893e255348b981f07c6e683f3ef73412e7c21e3479d1cdd1fa7ad3e737c",
+      "file": "3e8fd5e48b9d027526132848046da0da3cae0f5f97325b99d3f1d2bebd2f25f6",
+      "end": 354,
+      "unit": "bc5897f927f6c9a904218b07ccd2ab6785d1e4fb2ea678744c2eff415173bc24",
+      "declaration": "a7faf79135b2796f28b55de556343e89af4df6831edf7cc102c232924d37f00d",
+      "args": [
+        "const float* x",
+        "float* out",
+        "float alpha",
+        "int size"
+      ]
+    }
+  ],
+  "U02": [
+    {
+      "repo": "FloralZhao/unlimited_labeled_data_project_strong_augmen",
+      "uid": 509,
+      "sha": "caf90d70145e5d841a38b2e2f18a710703264a28",
+      "name": "triton_poi_fused_leaky_relu_0",
+      "n": 256,
+      "inputs": 1,
+      "digest": "e779578bbd33b44a348ab389151d021f2da8f7c8974420518d039912bf25e129"
+    },
+    {
+      "repo": "WuDiDaBinGe/TAKG",
+      "uid": 1286,
+      "sha": "83e608e677a4ee74722d18cb5ef430f4f6c6ad31",
+      "name": "triton_poi_fused_add_mul_2",
+      "n": 256,
+      "inputs": 2,
+      "digest": "69f456c0d6d8a57fa2c3b1187bf01c6547e3b80adc39aafcb3e89ea41045aec7"
+    },
+    {
+      "repo": "SuikaSibyl/ReproduceNSRR",
+      "uid": 9547,
+      "sha": "732377413fd44f6e5acf40bfb4ae9e6430f586e3",
+      "name": "triton_poi_fused_add_div_mul_0",
+      "n": 256,
+      "inputs": 1,
+      "digest": "7dbde3311f7a23eec886f21ac0a55fcd196edf52a91ad321d8571bfa9fa344a3"
+    },
+    {
+      "repo": "DuaneNielsen/keypoints",
+      "uid": 8027,
+      "sha": "302fa02966d4372ac9b5aaa3d8dc24684be0b252",
+      "name": "triton_poi_fused__log_softmax_mean_3",
+      "n": 64,
+      "inputs": 2,
+      "digest": "e3d7108764cc126de254810a5edcdcf9809064d3dca1e776b41d2626918e43aa"
+    },
+    {
+      "repo": "vitskvara/shape-guided-anomaly-detection",
+      "uid": 4732,
+      "sha": "6685b2e0b97968a6d0f478d2920486da107b277f",
+      "name": "triton_poi_fused_mul_sum_0",
+      "n": 64,
+      "inputs": 2,
+      "digest": "b4e27fb90235cc36c2e1d15d209cd0da7c0d86f201fbe04d3ccac4df2c77cdfa"
+    },
+    {
+      "repo": "Wulfsta/SuperResolution",
+      "uid": 2966,
+      "sha": "ced152e57da001074856b0c085d499c2825358d6",
+      "name": "triton_poi_fused_add_mul_sigmoid_4",
+      "n": 256,
+      "inputs": 3,
+      "digest": "8677111a1bdf88c9b3ddcd38bb1411d8ba11c52ce73d865aeaa494a86a7ade9b"
+    },
+    {
+      "repo": "DominickZhang/NAS-FCOS",
+      "uid": 13586,
+      "sha": "1f7281478430eaed028e2cc2dfa8be226c63939b",
+      "name": "triton_poi_fused_add_mul_0",
+      "n": 256,
+      "inputs": 4,
+      "digest": "101e573f0e3c04bd6a04cb5b4824fe9dec09e2bb01cee654a8d2194c8322e056"
+    },
+    {
+      "repo": "hoedt/stable-nalu",
+      "uid": 3619,
+      "sha": "64b3d240db8bff4da857d955f213ef3c7e38e035",
+      "name": "triton_poi_fused_mul_sigmoid_3",
+      "n": 256,
+      "inputs": 2,
+      "digest": "9d621408c6fe11dd772283677f2888d82fafeb02d9d90e425e8e9a7584ed4c86"
+    },
+    {
+      "repo": "mahkons/orthogonal",
+      "uid": 3959,
+      "sha": "19a69134ca9a01ef564eab624b8c1526291770aa",
+      "name": "triton_poi_fused_div_mul_sub_0",
+      "n": 256,
+      "inputs": 4,
+      "digest": "c6d9b38b476e47b1c63ff09b3e13b0ad4923c5926cac2e99a8b654ef606efdc5"
+    },
+    {
+      "repo": "CallMeSp/My_flowQA",
+      "uid": 214,
+      "sha": "87d82551f614b089771b22a1992e2be41a2995b3",
+      "name": "triton_poi_fused_clone_4",
+      "n": 256,
+      "inputs": 1,
+      "digest": "1aa4f6d5f650bc8586090a0b3b2068fcccfb2f4b16bd27fb7931f1b99d0b43eb"
+    },
+    {
+      "repo": "JacobARose/image-utils",
+      "uid": 603,
+      "sha": "aa0e005c0b4df5198d188b074f4e21f8d8f97962",
+      "name": "triton_poi_fused_add_0",
+      "n": 320,
+      "inputs": 2,
+      "digest": "95b0d1415b9fe644cf990db4b71d03aad09392400e6f6eb60279e7a8c005ecdb"
+    },
+    {
+      "repo": "danielschulz/MONAI",
+      "uid": 1772,
+      "sha": "54ef6e9e700f0de3d50184c0148f953be871a58e",
+      "name": "triton_poi_fused_mul_sigmoid_0",
+      "n": 256,
+      "inputs": 1,
+      "digest": "2a98dc579cb0bda287ba9c607bd300d7c57eb77c3abf75b54215cc091a040814"
+    },
+    {
+      "repo": "ClaraBing/flow",
+      "uid": 294,
+      "sha": "00290326a97235e7d83303f1efff2e14214d0c36",
+      "name": "triton_poi_fused_add_mul_0",
+      "n": 256,
+      "inputs": 2,
+      "digest": "100fe4161e374999b2004f75a33aa480312c617d68d792cd5d2d8ac7f6e887eb"
+    },
+    {
+      "repo": "hl475/glow",
+      "uid": 3595,
+      "sha": "f24d960e3cc80db95ac0bc17b1900dbf60ca044a",
+      "name": "triton_poi_fused_add_mul_0",
+      "n": 256,
+      "inputs": 2,
+      "digest": "1b6e19d9fb54221543b443287070a00fd7a73b3d80c5d63a4e0a7fa8b54f15f5"
+    },
+    {
+      "repo": "bblinn2017/IM-NET-pytorch",
+      "uid": 3194,
+      "sha": "82ff646aaf2f93ae1560debb40fe05f1420ff655",
+      "name": "triton_poi_fused_view_6",
+      "n": 128,
+      "inputs": 1,
+      "digest": "7b17d38587bcee288a7a89c507b68d95a1632b0f8e7240fba6f5d2ba42389280"
+    },
+    {
+      "repo": "zweien/idrlnet",
+      "uid": 16833,
+      "sha": "3a19a3301d565c0906aac84ff31eefcff75726a8",
+      "name": "triton_poi_fused_add_mul_sigmoid_0",
+      "n": 64,
+      "inputs": 2,
+      "digest": "f8e301bf93991ded7eb351f921fe3114e93be27d0cc00d2ac00e77e9deeb85a0"
+    },
+    {
+      "repo": "adammoss/vae",
+      "uid": 1383,
+      "sha": "52f0f56492e3ac7c8b866ae99d5333b4281a371f",
+      "name": "triton_poi_fused_scatter_3",
+      "n": 256,
+      "inputs": 1,
+      "digest": "1c193a929a1db5366446676a1ef7abe0bb66ba30c78957eb8024c82525656cff"
+    },
+    {
+      "repo": "byzhang/OpenMatch",
+      "uid": 10036,
+      "sha": "28b2d49a5eec2e1dc3934767c747ff0ca6c93d96",
+      "name": "triton_poi_fused_add_div_sum_1",
+      "n": 64,
+      "inputs": 2,
+      "digest": "84505a7efeb28f676547a8e1002119316250f03ec74adb3b13babec41ea32951"
+    },
+    {
+      "repo": "Tahlor/glom-pytorch",
+      "uid": 1125,
+      "sha": "45b2fc52af5288cd53611e497a70d53ffa303410",
+      "name": "triton_poi_fused_std_mean_0",
+      "n": 256,
+      "inputs": 1,
+      "digest": "36ed9351e710e0dd57e40ea854b0ba71559de255fc8242f4913771f03c423992"
+    },
+    {
+      "repo": "jomavera/DRL_HFV",
+      "uid": 15753,
+      "sha": "043e32805ec79fd35281b864659c194d7b89f5bc",
+      "name": "triton_poi_fused_repeat_5",
+      "n": 64,
+      "inputs": 1,
+      "digest": "5744f66babe48babb9fd7bfea653577edf6bb1abb946f4dcf8ae199ad94f3cfc"
+    },
+    {
+      "repo": "keonlee9420/DiffSinger",
+      "uid": 15828,
+      "sha": "2bfcae4a78068c2061eae64ee675959a077aa54b",
+      "name": "triton_poi_fused_add_0",
+      "n": 64,
+      "inputs": 2,
+      "digest": "c17c7240308ae58aea2fbd9212f8936ce3da2063c510a78b44a297fb0ef1e065"
+    },
+    {
+      "repo": "YodaEmbedding/deep-compression",
+      "uid": 1271,
+      "sha": "cc1ea691921fbe2e5cffeb30a02b777dadd08700",
+      "name": "triton_poi_fused_div_0",
+      "n": 256,
+      "inputs": 2,
+      "digest": "4add5c4d4efaded777dded40df9a8bf236e991950a1cdc0a2921e18d6077e47c"
+    },
+    {
+      "repo": "crizCraig/deep-vector-quantization",
+      "uid": 15103,
+      "sha": "c3c026a1ccea369bc892ad6dde5e6d6cd5a508a4",
+      "name": "triton_poi_fused_mul_0",
+      "n": 256,
+      "inputs": 2,
+      "digest": "f49152a31239630badaccfe74d25b43dde0ca1e3912fe37301abe13084d814cd"
+    },
+    {
+      "repo": "hk19960522/2018-DL-Final",
+      "uid": 3602,
+      "sha": "cbc70260aa22d7df366a1d28bee472f1fc5b82c7",
+      "name": "triton_poi_fused_clone_1",
+      "n": 64,
+      "inputs": 1,
+      "digest": "678affad3b12fb58307fa7fc4f54e8c8fb36f8bea3f125e2b4ab2dedd3c3490b"
+    },
+    {
+      "repo": "NanoGDA/gda-extraction",
+      "uid": 17747,
+      "sha": "9dfedc54dab10ee4e90d8af622bcaf97e6dc2422",
+      "name": "triton_poi_fused_sigmoid_sigmoid_backward_3",
+      "n": 256,
+      "inputs": 2,
+      "digest": "d4bc85994b6f72b557d27c781583d41e4462c552be6eb92dafa45a0a38db721d"
+    },
+    {
+      "repo": "tsubauaaa/d2go",
+      "uid": 4459,
+      "sha": "9f746159ebf78ce79f644c405ca8695bc29d1075",
+      "name": "triton_poi_fused_add_mul_0",
+      "n": 256,
+      "inputs": 1,
+      "digest": "e716535f592f6d8309a92e00d3f448147c0e7fdd7813314df62bc720d3432fc6"
+    },
+    {
+      "repo": "Redaimao/RERD",
+      "uid": 991,
+      "sha": "40413d4b6743f3e5db0c30ee969d45661d001834",
+      "name": "triton_poi_fused_div_sum_3",
+      "n": 256,
+      "inputs": 1,
+      "digest": "f50834cedb0d1ae41a99a66667a03cb645bb287350e357e91238791cf07825c2"
+    },
+    {
+      "repo": "huanglf714/COMatchNet",
+      "uid": 6827,
+      "sha": "79023f5be65d354eb9bdac026d7e0d73110bc4aa",
+      "name": "triton_poi_fused_add_div_mean_mul_pow_tanh_3",
+      "n": 256,
+      "inputs": 2,
+      "digest": "42edc3cadfa6c472afe3113bdee8e6fd759c231ca42a399f1530bba664e53a6e"
+    },
+    {
+      "repo": "hyunobae/SRGAN",
+      "uid": 3634,
+      "sha": "9a967312c08e608833d2037398948617e1200c35",
+      "name": "triton_poi_fused_add_mul_0",
+      "n": 64,
+      "inputs": 1,
+      "digest": "a5f4d96535d08ed3e310fe2b01626419c57ca1b1ca62c5357dfe654cc859f6f8"
+    },
+    {
+      "repo": "BaharAzari/EquiGenDyna",
+      "uid": 11252,
+      "sha": "1f71d9f7bf278880c61ceacec705bbb23852227c",
+      "name": "triton_poi_fused__prelu_kernel_add_mean_mul_2",
+      "n": 256,
+      "inputs": 3,
+      "digest": "3e8521f12bd0650cfa58028c996e088b6723ea5986a00c680b400d94a723c2a2"
+    },
+    {
+      "repo": "mcx/annotated_deep_learning_paper_implementations",
+      "uid": 7203,
+      "sha": "f169f3a71dd2d36eb28ad31062d3475efa367b88",
+      "name": "triton_poi_fused_add_0",
+      "n": 256,
+      "inputs": 2,
+      "digest": "48c0dc27425c311dbf0492dd8380c40678d06bdb2d55f3c5accc5f2460eb0380"
+    },
+    {
+      "repo": "a07458666/UncertaintyFlow",
+      "uid": 1328,
+      "sha": "cef2512901d4e27bb22fc3997522cd47c03b569c",
+      "name": "triton_poi_fused_mul_sigmoid_0",
+      "n": 256,
+      "inputs": 2,
+      "digest": "d26beab5cae34bddd727070f08b93701f37a6839d13e5749f3288b97a3ff685f"
+    },
+    {
+      "repo": "NREL/deep-image-prior-cfd",
+      "uid": 17716,
+      "sha": "85a86ac10bef070b1a973d2a6569849583e08d79",
+      "name": "triton_poi_fused_repeat_0",
+      "n": 2304,
+      "inputs": 1,
+      "digest": "cc108c1b769f03c598d39fddde20d096dcbb520af6c9481ba690f30b34185bf3"
+    },
+    {
+      "repo": "ishine/tfm-tts",
+      "uid": 3675,
+      "sha": "a964736467851ddec8f8e8933b9550cbe7d7d7eb",
+      "name": "triton_poi_fused_glu_0",
+      "n": 512,
+      "inputs": 1,
+      "digest": "f9df6ce83ed19ab3a1cf02226d4dfd407bfce97e8601e6a34db323803debdd07"
+    },
+    {
+      "repo": "C-SUNSHINE/TOQ-Nets-PyTorch-Release",
+      "uid": 17122,
+      "sha": "05e06bf633fb3c6b610dda9a5126ecd7af1db02f",
+      "name": "triton_poi_fused_sub_0",
+      "n": 128,
+      "inputs": 1,
+      "digest": "ca1b16c580862345c90db0a44721319c08f16c93caac728ae9fc731dd91194ad"
+    },
+    {
+      "repo": "CFF-Dream/pytorch_geometric",
+      "uid": 2035,
+      "sha": "7c19ad74957409ee9e07314ce81524b3113b9c84",
+      "name": "triton_poi_fused_mul_sigmoid_0",
+      "n": 256,
+      "inputs": 2,
+      "digest": "d533c331cb6be9817d30ca42cd0a6760a37eb88b5023d5a7dc5b34cccb56a2c5"
+    },
+    {
+      "repo": "rgflowopen/rg-flow",
+      "uid": 7544,
+      "sha": "f1ebb56e3e51bb26ecc2f10fe61eb34cae18398b",
+      "name": "triton_poi_fused_mul_sigmoid_0",
+      "n": 256,
+      "inputs": 2,
+      "digest": "2e4fae83bb7cdb0b159af327a53cba80d5e002058dfa1f1d86403729b0e729d9"
+    },
+    {
+      "repo": "cwxcwx0319/Dictionary",
+      "uid": 15097,
+      "sha": "55fb9a602a212f9c3a69a318fec31da1d07279df",
+      "name": "triton_poi_fused_add_div_mul_pow_1",
+      "n": 256,
+      "inputs": 3,
+      "digest": "b7f2f375530e1b43c2736b6c798bb309480060403c8d690617184471a4911a6f"
+    },
+    {
+      "repo": "anuar12/deep_game_theory",
+      "uid": 6217,
+      "sha": "1debe5a498fe5f017f2791965a5e529b0dfb0529",
+      "name": "triton_poi_fused_mul_sum_0",
+      "n": 64,
+      "inputs": 2,
+      "digest": "2c44126b80c8f893b75b31d156fb71120393900e1e7ab6d0641cb4e920f5bc72"
+    },
+    {
+      "repo": "chris-price19/ocp",
+      "uid": 1697,
+      "sha": "0175c5a11dd3aaccd4f4780c8cb559401f1ca15e",
+      "name": "triton_poi_fused_add_lt_mul_pow_where_zeros_like_0",
+      "n": 256,
+      "inputs": 1,
+      "digest": "491df47e9de2cbe2cad2d360110adc956c979490a0a0a8a04e0a8cdb5a7d1147"
+    },
+    {
+      "repo": "akashkmr27089/ReinforcementLearning_Udacity_Deep_Reinforcemnt_Learning",
+      "uid": 3094,
+      "sha": "b7dc13b0116898848d8d0b8a95b7af182982bd6b",
+      "name": "triton_poi_fused_cat_view_1",
+      "n": 25856,
+      "inputs": 1,
+      "digest": "be33717ad128778918bb13bf0fe42f79d7be935c0c457474c28717059956a5a5"
+    },
+    {
+      "repo": "AndresPMD/semantic_adaptive_margin",
+      "uid": 7657,
+      "sha": "1e8bf2f1836498c48df030cb0a967b72b52e8460",
+      "name": "triton_poi_fused_add_div_mul_1",
+      "n": 256,
+      "inputs": 3,
+      "digest": "bcd22e01b9aeb07ef349df94868e5b6dac3eab78fa9f463aeb12b0d2348b8ed0"
+    },
+    {
+      "repo": "bg459/gan-ensembling-loader",
+      "uid": 14949,
+      "sha": "5ff6fae5fd5ced0a48ef2cd3dcb1d74aa1dadce8",
+      "name": "triton_poi_fused_mse_loss_0",
+      "n": 256,
+      "inputs": 2,
+      "digest": "8e51074df365e6bd3a69382a93bb3a3de0430642f8ce9e1a70ed475834cd74af"
+    },
+    {
+      "repo": "JohnlNguyen/FLSim",
+      "uid": 13906,
+      "sha": "a5ed7c0b84499cd9dbc5fe95f8bcb4ba8ab5a5cb",
+      "name": "triton_poi_fused_add_mul_0",
+      "n": 256,
+      "inputs": 3,
+      "digest": "054bdfa3cf2419496ea07e640aea4c5adae05b2153cc19024a0e96c3de522522"
+    },
+    {
+      "repo": "dawnclaude/onnx2keras",
+      "uid": 15129,
+      "sha": "3d2a47c0a228b91fd434232274e216e491da36e3",
+      "name": "triton_poi_fused_mul_0",
+      "n": 256,
+      "inputs": 2,
+      "digest": "4b722e352a772533233cc04e45dec3b019e4be0aeba54ca586d2fad323216d35"
+    },
+    {
+      "repo": "giorgosouz/HSI-classification-using-state-of-the-art-models",
+      "uid": 12751,
+      "sha": "a925972ffe02c2cd1e5dde2b163e1faa854a4966",
+      "name": "triton_poi_fused_convolution_view_8",
+      "n": 72000,
+      "inputs": 1,
+      "digest": "ef630237ae9e5beea4774a92f0fa6e49a95f5185134c9c591e8b4790be84a597"
+    },
+    {
+      "repo": "cyun-404/PieESRGAN",
+      "uid": 3381,
+      "sha": "22ffe683bf2389b646429494d1bc88e61a9d72c5",
+      "name": "triton_poi_fused_convolution_leaky_relu_leaky_relu_backward_5",
+      "n": 256,
+      "inputs": 2,
+      "digest": "b3ae918b67138134bfde26183d786e55091634526917e219cd5d8ace782e19ed"
+    },
+    {
+      "repo": "Minyus/pipelinex",
+      "uid": 14032,
+      "sha": "f35c524ec9c50751ee27d9a42d98317e16f1c544",
+      "name": "triton_poi_fused_add_mul_0",
+      "n": 256,
+      "inputs": 1,
+      "digest": "f6efd82a09d000f730ad0ef0ad1e510c6b600afd2244ac523108b3e5157c9dbb"
+    },
+    {
+      "repo": "TMUITLab/EAFR",
+      "uid": 1112,
+      "sha": "dadb6485d48711ccb8aa2f03760aeb437645f1ff",
+      "name": "triton_poi_fused_add_pow_sub_sum_0",
+      "n": 64,
+      "inputs": 3,
+      "digest": "cd24d148fd92d62ef9ac3266cdce900ff07a40be1a73b8b7252993efb63188e8"
+    },
+    {
+      "repo": "amonod/udvd",
+      "uid": 1440,
+      "sha": "a1ccb777d205255ac68c40efb93dd3996f562c45",
+      "name": "triton_poi_fused_leaky_relu_leaky_relu_backward_5",
+      "n": 320,
+      "inputs": 1,
+      "digest": "30b3603db6f41971af42b572582945d872bbd2053e90c32dcf01743cebffc305"
+    },
+    {
+      "repo": "bunderhi/torch2trt",
+      "uid": 1609,
+      "sha": "fa5e31e742a0f0c9a9ee38909a6fa56bb07ba96d",
+      "name": "triton_poi_fused_sub_0",
+      "n": 256,
+      "inputs": 2,
+      "digest": "f68fbde57330dcc749ddbb9c3f92b48c9d462a65c66f455584068773fb9ad1ad"
+    },
+    {
+      "repo": "doudoulaile/RL-GAN-Net",
+      "uid": 15228,
+      "sha": "9c221223d1878bc24f0f39ad34928c1bb2974ae3",
+      "name": "triton_poi_fused_mul_sigmoid_sub_0",
+      "n": 256,
+      "inputs": 1,
+      "digest": "bd32feb04f4b0f09eadcf7fc6d26a6dd1ceb2e466ace31906fd251761c94d18d"
+    },
+    {
+      "repo": "DazhiZhong/DiffJPEG",
+      "uid": 9012,
+      "sha": "e20de92539f31a57906ae4c32a41dc46e774c316",
+      "name": "triton_poi_fused_mul_0",
+      "n": 1024,
+      "inputs": 2,
+      "digest": "ae8639f0cf42fb47d7057e9521b2b86a5dc4793b3fc28c172b1994002000d64d"
+    },
+    {
+      "repo": "NVIDIA/Torch-TensorRT",
+      "uid": 14086,
+      "sha": "1a22204fecec690bc3c2a318dab4f57b98c57f05",
+      "name": "triton_poi_fused_add_0",
+      "n": 128,
+      "inputs": 3,
+      "digest": "83696393ae5febaa5529b9f45a3e9c102fc8e209b69f9d49fb4f9a26a169b810"
+    },
+    {
+      "repo": "intflow/FullSubNet",
+      "uid": 12538,
+      "sha": "193091acac4c747730db5ace33fd1b8870e7c735",
+      "name": "triton_poi_fused_add_div_1",
+      "n": 256,
+      "inputs": 2,
+      "digest": "8bd820bba34c3310857ff3855bf2ab8e652de18a8e45195bbc81258eb0f0d0cd"
+    },
+    {
+      "repo": "ndem0/PINA",
+      "uid": 10719,
+      "sha": "1812ddb8d96a9c8aeb80ce35002dbd115e7d7931",
+      "name": "triton_poi_fused_add_mul_pow_0",
+      "n": 256,
+      "inputs": 3,
+      "digest": "7b5321b7274c7e3a983c5323f4f4d18ece5b71cec02010e88afaedaed45687ed"
+    },
+    {
+      "repo": "savan77/nni",
+      "uid": 4276,
+      "sha": "510213393d9cae58c5a8cccd21f322f7bba4e0cf",
+      "name": "triton_poi_fused_mul_0",
+      "n": 256,
+      "inputs": 1,
+      "digest": "a6e1a59126a83dc171531ed2109e05510803f7917f92d31fda1023bfdd9df902"
+    },
+    {
+      "repo": "qilinli/DSC-Net",
+      "uid": 4154,
+      "sha": "c0e7a3cae3e07c34b2989234f568c7007cf0fc55",
+      "name": "triton_poi_fused_threshold_backward_3",
+      "n": 144,
+      "inputs": 1,
+      "digest": "eaf06296b8465bb6131ad0e47055b17dee5c4598474108c6ad6ae6167da89f16"
+    },
+    {
+      "repo": "AmiEis/highway-env",
+      "uid": 1962,
+      "sha": "7477d8234aa34447292ed92e7da547eac20f9d8e",
+      "name": "triton_poi_fused_clone_3",
+      "n": 512,
+      "inputs": 1,
+      "digest": "fad11effde4056c6d73a3746f61b8cf1d56608db24ee3b22420d1c33a89da851"
+    },
+    {
+      "repo": "ZagHe568/graph_embedding",
+      "uid": 18169,
+      "sha": "2a6f8214ce4b30b51eb9f1904b64fe782876f010",
+      "name": "triton_poi_fused_index_put_lift_fresh_ones_like_0",
+      "n": 256,
+      "inputs": 1,
+      "digest": "20a710a6086220e6675701461df39e260101d800be59958db6019ce435fae8f8"
+    },
+    {
+      "repo": "InitialBug/BiSET",
+      "uid": 13833,
+      "sha": "a697a3c61014281bbd83cd37ede29b1263c8832f",
+      "name": "triton_poi_fused_repeat_0",
+      "n": 1024,
+      "inputs": 1,
+      "digest": "39a673db8eb8583050dd18a45ab8a9c735a0e849a7dd4a55997f94e6ac2f2edd"
+    },
+    {
+      "repo": "lingtengqiu/Open-PIFuhd",
+      "uid": 15912,
+      "sha": "3a66b647bcf5591e818af62735e64a93c4aaef85",
+      "name": "triton_poi_fused_div_mul_0",
+      "n": 256,
+      "inputs": 1,
+      "digest": "5d328c42d4817f104373c4fb0bc375e9da20a735bfb6556475c91568c684e262"
+    },
+    {
+      "repo": "luyu-fan/LRCM",
+      "uid": 7153,
+      "sha": "6b0e4d7998bc4969afa764eb753077e3f858f1ba",
+      "name": "triton_poi_fused_add_2",
+      "n": 256,
+      "inputs": 2,
+      "digest": "783b5c3a870fd3a972dd306140650ca9997e6ab705ac290569792140d55e8ddc"
+    },
+    {
+      "repo": "alexalex222/classification_loss",
+      "uid": 6174,
+      "sha": "a61617e0c0d5ecf6e0ff388305dd9f3eaa5cbf94",
+      "name": "triton_poi_fused_add_pow_sum_0",
+      "n": 64,
+      "inputs": 2,
+      "digest": "4589f53f50f49b399a6a955271dfb638b197aef4145e95caccd765a10b0cf3a0"
+    },
+    {
+      "repo": "ChaokunChang/SVAS",
+      "uid": 254,
+      "sha": "61af6eb39269edff8ea5147311628b3200c3a3d2",
+      "name": "triton_poi_fused_add_0",
+      "n": 64,
+      "inputs": 1,
+      "digest": "2c02990364d410b6be55ea0cd149b02d9495cee3a25d492cf7b29ed3b8430782"
+    },
+    {
+      "repo": "andreas-hommel/glow",
+      "uid": 3349,
+      "sha": "2bbbf8188a2a941e85677c83f2146bbd076a262e",
+      "name": "triton_poi_fused_logical_not_0",
+      "n": 256,
+      "inputs": 1,
+      "digest": "3b87f8c215ec2add97ea6ab0953586f662db636dbc384ddced11242bb73b93a4"
+    },
+    {
+      "repo": "VincentYCYao/MVC-Net-pytorch",
+      "uid": 9600,
+      "sha": "31f826825cdfe862fbfe0fe19edc78c04d1dec55",
+      "name": "triton_poi_fused_add_mul_rsub_0",
+      "n": 256,
+      "inputs": 3,
+      "digest": "039ed71f78c13d4e2721b949672e6bb0048155da6c0a6c1dd5ce924b8ebd80de"
+    },
+    {
+      "repo": "CPJKU/kagglebirds2020",
+      "uid": 17045,
+      "sha": "f86b459389b1d0b0af96ebc9252ffc8496c272e8",
+      "name": "triton_poi_fused_sub_0",
+      "n": 256,
+      "inputs": 2,
+      "digest": "91e7fa7d994d1c8c22abbff0643a0fd30d6cd4ac9c866a9419d0bb95dfee6869"
+    },
+    {
+      "repo": "GhadeerElmkaiel/Trans2Seg",
+      "uid": 486,
+      "sha": "6717db602205cbed494ae1913ac7cbbca8e83463",
+      "name": "triton_poi_fused_add_mul_3",
+      "n": 256,
+      "inputs": 3,
+      "digest": "aba0d673cea3192e767d3df323f0fa171a969469d791b6d3bac553f60cea1f07"
+    },
+    {
+      "repo": "chiluen/s3prl",
+      "uid": 1690,
+      "sha": "c81838f6414d3c4767de355144449e40f86c7066",
+      "name": "triton_poi_fused_div_sub_0",
+      "n": 256,
+      "inputs": 1,
+      "digest": "32e0c43d0108f2b8faaeffe90297162bcdd3a15acab134f10c5933a93b88cd49"
+    },
+    {
+      "repo": "gustavhartz/legal-contract-elements",
+      "uid": 6771,
+      "sha": "7a1e1f0024f9d336c7166f51b4325acf03db86a2",
+      "name": "triton_poi_fused_eq_0",
+      "n": 64,
+      "inputs": 1,
+      "digest": "bcf18d9eff9012501e88d21328a66cd330d6318060a36c8e0d726b8430a863c7"
+    },
+    {
+      "repo": "suswei/RLCT",
+      "uid": 4477,
+      "sha": "e9e04ca5e64250dfbb94134ec5283286dcdc4358",
+      "name": "triton_poi_fused_add_mul_pow_sub_0",
+      "n": 256,
+      "inputs": 3,
+      "digest": "3a98ca473f264919264151d2cecfca06b48fd9fede2dd4b356966d9b664286e0"
+    },
+    {
+      "repo": "blagojce95/ai-research-mamo-framework",
+      "uid": 1554,
+      "sha": "7f3b5a5a9fb8b19c9eef453b81b03b6046a33bf2",
+      "name": "triton_poi_fused_add_0",
+      "n": 256,
+      "inputs": 1,
+      "digest": "ce58bdfeab17214466fc892d8c4031b7aca3e30b698d06d3402e1d286426c775"
+    },
+    {
+      "repo": "Onion-Team-VN/skilledlab",
+      "uid": 913,
+      "sha": "ac5cd7b5aee52da98aee8a32e5d161fd8b7dddab",
+      "name": "triton_poi_fused_mean_0",
+      "n": 64,
+      "inputs": 1,
+      "digest": "95729c908f9563e1413c85b551f1cbca33ab79d3a52b375ca6ca745015da22f1"
+    },
+    {
+      "repo": "pabloguarda/NeuralTransportationNetworks",
+      "uid": 7438,
+      "sha": "0461c26128b09488aff237b760068b43d131f8a9",
+      "name": "triton_poi_fused_mul_0",
+      "n": 256,
+      "inputs": 2,
+      "digest": "b4d48ad33b079304bb2dc1e50891e6d46fc7d2fd7536a1bffdf238ba6027372b"
+    },
+    {
+      "repo": "RosettaCommons/RFDesign",
+      "uid": 14328,
+      "sha": "b404b8b2c57f89c047529c30259aeeb8f6012b61",
+      "name": "triton_poi_fused_add_0",
+      "n": 4736,
+      "inputs": 2,
+      "digest": "6583c97bb4287672e49b262dab006632cdd73bb6fe7c098de94128c761a03a4c"
+    },
+    {
+      "repo": "wwjfsfs/wwjyyds",
+      "uid": 13119,
+      "sha": "80cd6267fde7cd98838078a0d5178a557ceb7414",
+      "name": "triton_poi_fused__weight_norm_interface_1",
+      "n": 108,
+      "inputs": 3,
+      "digest": "5e3b8d03a30a7ca093bdb218c7c16944f5e350571f04b62dfafc932b3bbdc5d7"
+    },
+    {
+      "repo": "DocYard-ai/UCR",
+      "uid": 8002,
+      "sha": "7618aa336f56e71d9fd8cdc2d591e3d138e3dc68",
+      "name": "triton_poi_fused__to_copy_add_ge_le_mul_where_0",
+      "n": 256,
+      "inputs": 1,
+      "digest": "2c594f6c1e1d5591b011ca0eccb5f20b2036fd05a0936952fd2badc79df4f03f"
+    },
+    {
+      "repo": "yxtj/henn",
+      "uid": 11058,
+      "sha": "5093f3e637ba0bb3e48c4f890b3b469c3617f2c5",
+      "name": "triton_poi_fused_mul_1",
+      "n": 1600,
+      "inputs": 1,
+      "digest": "47993c71a937d6d426170307d00a42f0ac29c3a947a93c9bb9eb976fc9943f55"
+    },
+    {
+      "repo": "PeterouZh/SemiNAS",
+      "uid": 17818,
+      "sha": "39731663271b994571160d43d796b2bb93386b3b",
+      "name": "triton_poi_fused_clone_mul_2",
+      "n": 64,
+      "inputs": 1,
+      "digest": "3a358ee617fbd32edf247c562cafc735e7e1bca3756478e4021d1ab77b09c079"
+    },
+    {
+      "repo": "Justin-Tan/ffjord",
+      "uid": 695,
+      "sha": "2caf8a4ff84933672fe0d94255d665b3dd7a6791",
+      "name": "triton_poi_fused_add_mul_sigmoid_0",
+      "n": 256,
+      "inputs": 3,
+      "digest": "cf4037c1f40f74b9700f484c1a6d5429acd2543822c3b5ad3dd95b109e7872c9"
+    },
+    {
+      "repo": "cshjin/pytorch_geometric",
+      "uid": 1760,
+      "sha": "8dd0e76beb72135949a275edd851f80f7b97648f",
+      "name": "triton_poi_fused_index_put_lift_fresh_0",
+      "n": 64,
+      "inputs": 1,
+      "digest": "ca3fe1aa83780fd523ae510c1fad7599982e78525405dfe7ac5a137b58554696"
+    },
+    {
+      "repo": "akanametov/CycleGAN",
+      "uid": 6137,
+      "sha": "a61e76134cfdda43306e326e3dbba38d8cb21163",
+      "name": "triton_poi_fused__native_batch_norm_legit_3",
+      "n": 64,
+      "inputs": 3,
+      "digest": "a60e094d9aad3cddb0f2bf8ff6c35ad67e11c97c72b3c11d2413454d1652411f"
+    },
+    {
+      "repo": "BCV-Uniandes/SAMA",
+      "uid": 128,
+      "sha": "4c732c71486af17efed17480e363298cb65c851f",
+      "name": "triton_poi_fused_add_mul_0",
+      "n": 256,
+      "inputs": 3,
+      "digest": "3c8a95423bd9a93b8434fb17e9edfa4930d83b71333907f768ea99645968d00a"
+    },
+    {
+      "repo": "Johnsonms/NNI_master",
+      "uid": 11567,
+      "sha": "e5e5c7aed89cf3189cffe1056464833c15eb54ff",
+      "name": "triton_poi_fused_mul_sigmoid_0",
+      "n": 64,
+      "inputs": 1,
+      "digest": "8e69b1f8873b99ada4aee6f49f122a1b0a0a4d4cc02766c36a24d28b6d74cf36"
+    },
+    {
+      "repo": "Kageshimasu/temperature-scaling-optimizer",
+      "uid": 1196,
+      "sha": "3af562e6c3fefef97aec0431d08b8e8275d275c7",
+      "name": "triton_poi_fused_div_0",
+      "n": 256,
+      "inputs": 2,
+      "digest": "e88e990142e97433e9c8d9ab3422b784d3277eb911f3eed9d45ca2ab5898dae8"
+    },
+    {
+      "repo": "JustinNeumann/pytorch-forecasting",
+      "uid": 696,
+      "sha": "4f6e449cb3788b856e66c4283398a5db201aa6ff",
+      "name": "triton_poi_fused_add_glu_0",
+      "n": 256,
+      "inputs": 2,
+      "digest": "00e9d12599cb217d2074f80cc9fbceaa3b46a62147d209189bd7eed7bbca4b06"
+    },
+    {
+      "repo": "dashstander/glide-text2im",
+      "uid": 1806,
+      "sha": "58f03a871ee0567e27fccc40df98203e675a9b8e",
+      "name": "triton_poi_fused_mul_0",
+      "n": 64,
+      "inputs": 2,
+      "digest": "58bd6af5286ed298dd06a09fb24ef068e4829ab371d9f21a6d0e79d8e359b4bc"
+    },
+    {
+      "repo": "B06901052/s3prl",
+      "uid": 105,
+      "sha": "5f63d2df043d2d7c81580cd042fa2cea34746f48",
+      "name": "triton_poi_fused_mean_0",
+      "n": 64,
+      "inputs": 1,
+      "digest": "4b18f4847a0ec83d0d0ea12b38bfab36326db0f8e654db9d6795b0b57f00d1b5"
+    },
+    {
+      "repo": "Abhimanyu08/minbert-assignment",
+      "uid": 11806,
+      "sha": "1610364213b1aab2d5446175dffabd7e1742833b",
+      "name": "triton_poi_fused_eq_1",
+      "n": 64,
+      "inputs": 1,
+      "digest": "c66c13cca36383fdcede43bf0e52979d9a318037d3fad5ef966ca39f0d264d8e"
+    },
+    {
+      "repo": "Hsuxu/vnet_attention",
+      "uid": 13792,
+      "sha": "6958932f3974d268e93bd6443369a3f43c497ed3",
+      "name": "triton_poi_fused_mean_0",
+      "n": 36,
+      "inputs": 1,
+      "digest": "836781f17c41dd6e0251647706caa3c4736d109b03f3cd79f30a4c28effebbc2"
+    },
+    {
+      "repo": "michael-p-sachen/ProHMR",
+      "uid": 10573,
+      "sha": "0167d05a9a45939a217d02b4ef8fd67977c15f82",
+      "name": "triton_poi_fused_mse_loss_mul_0",
+      "n": 256,
+      "inputs": 3,
+      "digest": "c7de4a30abfeaa5013529081bd226acd21fa86a6c8746f75c8b06e0a89b60a4e"
+    },
+    {
+      "repo": "verages/PaddleOCR2Pytorch",
+      "uid": 4690,
+      "sha": "201f0d5d6007f49620c49af7d222c3b220eb3e70",
+      "name": "triton_poi_fused_bmm_5",
+      "n": 256,
+      "inputs": 1,
+      "digest": "1f3c2320a783e5229e04164d9c9c859b750c983d4aa74d8d3cfe2ee596e16cd2"
+    },
+    {
+      "repo": "ericlearning/General-I2I",
+      "uid": 6652,
+      "sha": "ba7c5d6a582bdf2e7b53c0e20c31e9097b1883a9",
+      "name": "triton_poi_fused_add_div_mean_sub_var_1",
+      "n": 256,
+      "inputs": 3,
+      "digest": "ffadf982b516391d7496d763e52f13281d21db40ac9d6a33c281bc0ad7cc57c5"
+    },
+    {
+      "repo": "Lance0226/CIS700_Convex_Hull_RL",
+      "uid": 2504,
+      "sha": "3c87e063209d535d75fde719bf17f20dd5e68635",
+      "name": "triton_poi_fused_repeat_3",
+      "n": 128,
+      "inputs": 1,
+      "digest": "dd27a7dc13f6b7b46393b806bb7c219dd98c69fae88dcc5051c4c24838fe768f"
+    },
+    {
+      "repo": "blizda/sinkhorn-transformer",
+      "uid": 9839,
+      "sha": "4b626a40759010e4cb1752f22387fdbda438f37c",
+      "name": "triton_poi_fused_add_mean_0",
+      "n": 64,
+      "inputs": 2,
+      "digest": "7272ba6d398bda65bed0bfe367030fb432980eb6ff35f54f269c55a35e62ac69"
+    },
+    {
+      "repo": "EgemenGuray/Subgraph-Classifier",
+      "uid": 2189,
+      "sha": "b85d28c521701f41dcd698aed40d4c80d454e893",
+      "name": "triton_poi_fused__softmax_mul_2",
+      "n": 256,
+      "inputs": 2,
+      "digest": "a58a37e5adf5cbd3c65deba687fb08d5612c512c1cde222d2550ad3e35eb920d"
+    },
+    {
+      "repo": "arpradha/deep-reinforcement-learning",
+      "uid": 12128,
+      "sha": "01cfc7ab19453285886900d9c6332c8cb435df51",
+      "name": "triton_poi_fused_leaky_relu_0",
+      "n": 1600,
+      "inputs": 2,
+      "digest": "a841aa193feb85a38f7e0bdaaaa2cdb1c58d2a0e484adf77981efe33d0be7670"
+    },
+    {
+      "repo": "deepmind/arnheim",
+      "uid": 15174,
+      "sha": "cc9d2dd12391faa460b58bff1cc5be82145a5965",
+      "name": "triton_poi_fused_mul_1",
+      "n": 80,
+      "inputs": 2,
+      "digest": "94221340452ded9b0f6dc70d280d3b443ddfe44e4ddadce3250dd14e905d5559"
+    },
+    {
+      "repo": "TylerChoi1224/torchdiffeq",
+      "uid": 1163,
+      "sha": "72f74d9651a58ab11cdadd60682f1b61e625ef53",
+      "name": "triton_poi_fused_add_mul_pow_sub_0",
+      "n": 256,
+      "inputs": 4,
+      "digest": "e10ce7014da2f6350fe8652d43d35fa9ef5cbf6a87b66d869cc6abf6b846af78"
+    }
+  ],
+  "U03": [
+    {
+      "key": "deepseek-r1_29",
+      "name": "softplus_kernel",
+      "problem": 29,
+      "digest": "f4c8bad550ef5162eb6133ed1209476a4ee7d33ef11396828f7310da497d0526",
+      "file": "249a8d47e2e8b1431365630a3476482effe21782c079282661dc95d7dcf555bd",
+      "end": 444,
+      "unit": "81056f55544a1eeb77acbcc5913bbb4cf0b0f94adf80e2649b09bb95d4ed74b9",
+      "declaration": "3773e6dbb75ef4cb0876e5d15bad70ffceea44e9119517be38249ec57210fb93",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size"
+      ]
+    },
+    {
+      "key": "claude-3.5-sonnet_28",
+      "name": "hardsigmoid_kernel",
+      "problem": 28,
+      "digest": "0d7493a818ca21aad69cd53e8d5fbd35fa072a441df2b075f7a34d401d45e688",
+      "file": "88223b266ff258015fe60b976c93c047e406ea3518ec18f00fd89dfd9b1cce07",
+      "end": 376,
+      "unit": "feb93a8356f19ea509100bfc1eae9e9f67a8a166175d46432c229b05c434df89",
+      "declaration": "5ee4dbf902cd3ac249b889f4d1753e30462b221daeee75098fb26ad419d65c88",
+      "args": [
+        "const float* input",
+        "float* output",
+        "int size"
+      ]
+    },
+    {
+      "key": "llama-3.1-405b_26",
+      "name": "gelu_kernel",
+      "problem": 26,
+      "digest": "7e9a4a63fd6e73fea2e32ff537519c45271f71041e585f1e45564a5ad0e8839a",
+      "file": "a909d1b3982772029546129f4a239d0439a8564e2b62b6b2a4dc60898d324870",
+      "end": 341,
+      "unit": "db8ac3c3df97d19dcac96b141850611f90b122b3a4e70ecc8e3d0f9a089ebf99",
+      "declaration": "d8a20f593ed765e1f61f1e7de0deb86a91c8cde2448f1ef8f3c5a370b0e29f81",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size"
+      ]
+    },
+    {
+      "key": "openai-o1_30",
+      "name": "softsign_kernel",
+      "problem": 30,
+      "digest": "94eb27b7f95ebd305021deead0552ef672320dfbc4163f50d1c188f6b7280238",
+      "file": "4046a46b9dfd1f724018bdf0bb76ceffff6cdc413cc3b76e5a0b8d93d21e4a03",
+      "end": 315,
+      "unit": "dc36cc2f1b18592536e427ae691c70c62d74f6429ff04be57a0140efde537a97",
+      "declaration": "7f73f1b4efd1591127c3ab99c818106e0c89cf17e878bf763ceb1e4c111af5a7",
+      "args": [
+        "const float* __restrict__ inp",
+        "float* __restrict__ out",
+        "int size"
+      ]
+    },
+    {
+      "key": "deepseek-v3_27",
+      "name": "selu_kernel",
+      "problem": 27,
+      "digest": "02deed10b7b202c0ba79bf0761543be41c748faa4ebb42174e56f0da57a01cf2",
+      "file": "64e461ad91df8f3528846bb14e2a2c771ca07642b67237dce9ecc15a6a32345e",
+      "end": 421,
+      "unit": "c6fd13271ece807c3027ce76eba66c6be18caf031ceb1a69ffb926ccd8642368",
+      "declaration": "f0a27f99772ac1230d720a6c8dc7cdb5b89a7bccb47ba9ac10e7ac6a83884916",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size"
+      ]
+    },
+    {
+      "key": "openai-o1_21",
+      "name": "sigmoid_kernel",
+      "problem": 21,
+      "digest": "f412f312a156f629966f5633baa53aaaf678887f1ca0d0da9e622c794c6d9e57",
+      "file": "f7d511b923145808fbfc5b12b53ff0cd93cb8a2e81608ddfe9869ecfc5660f5a",
+      "end": 316,
+      "unit": "47e43a509026f13c2cf25ba8485ed084f81e52e660976863a662244f24832d6d",
+      "declaration": "ed2e57c92cd617e0e731ce6c0554b359a61cd7d29473192d977b052ba8b2c699",
+      "args": [
+        "const float* input",
+        "float* output",
+        "int size"
+      ]
+    },
+    {
+      "key": "llama-3.1-70b_22",
+      "name": "tanh_activation_kernel",
+      "problem": 22,
+      "digest": "bb56d3869e40f14d0e6069832a7d8da8787ae53077a61127c5a8b7a54a54db0f",
+      "file": "a5092c5aa88d1d85d438b7a21d6ceaf6326243489147d40ef8a4bc315a92e1bd",
+      "end": 269,
+      "unit": "deded6cb54d6229bdd0894e1c9af27e1e1ea0175be208760093a30a9031f42ba",
+      "declaration": "9092dac3688221d0ca0aefb96b5238b5f500bf8cb92b9c57e40539a4c7401adf",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size"
+      ]
+    },
+    {
+      "key": "claude-3.5-sonnet_88",
+      "name": "gelu_kernel",
+      "problem": 88,
+      "digest": "a39c074bbfe776698792c4b978e1452fc98b6a1c9cd159aaf895832e33eccbe1",
+      "file": "177f571aa055a006167401073a996d5cba9104472733a4c69f837082a6aa5dbb",
+      "end": 411,
+      "unit": "d508f6bdbe1d035cffb8f815dbc5b71c8e1368122970c7f3fee91c4e87358b64",
+      "declaration": "d8a20f593ed765e1f61f1e7de0deb86a91c8cde2448f1ef8f3c5a370b0e29f81",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size"
+      ]
+    },
+    {
+      "key": "deepseek-r1_19",
+      "name": "relu_kernel",
+      "problem": 19,
+      "digest": "27bf51a9f0f27568c2a6509cd2bfc1d8f7500d66afae41f76b402c071ad8eb2f",
+      "file": "e9e585b55e5a9de41937a8e69e9f91ffa84643994623bb3f95ae0d0d9366802d",
+      "end": 295,
+      "unit": "99ada218e5db3d450ae7d76e275b88a23dfa32a12ce66b7e579ffa20fd4a961d",
+      "declaration": "bb0196362e0f4d7d4ae39a76fd954fbbc7348bf01b4eb0a1e44bf5ccb1cc5978",
+      "args": [
+        "const float* input",
+        "float* output",
+        "int num_elements"
+      ]
+    },
+    {
+      "key": "llama-3.1-70b_25",
+      "name": "swish_activation_kernel",
+      "problem": 25,
+      "digest": "0a4b7739a5641d30965d0ae4efec2a0996bac017c2dffe38276a0dee65d6ce65",
+      "file": "ed65194709a1a871b80696a16fe71591f4ca64c48530430d0f5289a70719627b",
+      "end": 308,
+      "unit": "68c0c6a920b7a9c7f0c2285548aa22ba33abe3004eb4b8fc1fee3dacefd9833e",
+      "declaration": "107391bdbdb74b87da89c754d5ab8efd2751ffae0b16a6782d02008402d31e76",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size"
+      ]
+    },
+    {
+      "key": "deepseek-r1_32",
+      "name": "hardtanh_kernel",
+      "problem": 32,
+      "digest": "d3e6d5da1cd30829fde71a06577056d7524415ee0221446451fdc259c9bb1302",
+      "file": "f850c343ce419a77dc24e995a9cfd1d3e1be13c26ca860f6cf5969aecc2ed918",
+      "end": 356,
+      "unit": "94e6114e77100535957ef64693300189a24c5e33108c5f4540faec46215ba3df",
+      "declaration": "8b11a2186f004b3ac609d68481fa9edfe5dd96b8f21401033f963859a30fdec5",
+      "args": [
+        "const float* input",
+        "float* output",
+        "int num_elements"
+      ]
+    },
+    {
+      "key": "deepseek-r1_31",
+      "name": "elu_kernel",
+      "problem": 31,
+      "digest": "79c46bccfcf92175bc562216743c217d9830c4c7e1ba41fbd5ff25b46532a274",
+      "file": "5d8f4f67230a4aacb8158296934099b1efdaae53d490e269072b779beef4cc48",
+      "end": 330,
+      "unit": "08d44174a51f0768978ed7d8261be84a45ac41cd495f8c241a69070109e5d78e",
+      "declaration": "a7faf79135b2796f28b55de556343e89af4df6831edf7cc102c232924d37f00d",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size",
+        "float alpha"
+      ]
+    },
+    {
+      "key": "claude-3.5-sonnet_5",
+      "name": "matrix_scalar_mul_kernel",
+      "problem": 5,
+      "digest": "d33798074c627d05f6cc589b638a33d5bd4c25b123dae0814f0d652927b40b62",
+      "file": "922f464ea7f110ad4e42e1656f5a12ab72a5ef35e5adcad52256e8758200ddba",
+      "end": 256,
+      "unit": "1d00c6f45d2bd1bbd4b2674c11ed5a1873131e828ec3a5999df3805d8baef3ce",
+      "declaration": "b8b6e5e095e48bc5ec88327e4aea92e200f4a958bf1833e8bd64f78fcd45c876",
+      "args": [
+        "const float* A",
+        "float s",
+        "float* C",
+        "int size"
+      ]
+    },
+    {
+      "key": "deepseek-r1_20",
+      "name": "leaky_relu_kernel",
+      "problem": 20,
+      "digest": "f2bda4c7d35a8b8d1e9db731fbdab840254b1c60d0ce9b1929a9f2cb16df0138",
+      "file": "39ab75a7e477b3058aee2fb7fe7008ebfe5606a734df4a36f1063370989685b4",
+      "end": 324,
+      "unit": "8210eab55fcaaa4b1eae76bc77a4ef404c74a2bdb0886c923de10131d29396bc",
+      "declaration": "4a127abb7dd4307704c02debbf0f31bdd9a1fed90e947610ce72c2aef33104c9",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size",
+        "float negative_slope"
+      ]
+    },
+    {
+      "key": "claude-3.5-sonnet_29",
+      "name": "softplus_kernel",
+      "problem": 29,
+      "digest": "2ae0800103db891d236a0eb6aca00274fd10f6f5b98f09379542c475302302bc",
+      "file": "5e7d3ba9de5a414fe0245ac71dfcc38e1ea628824c565639ad030fcf0ee47ad7",
+      "end": 584,
+      "unit": "61d969627e3cfb68be65db909d92f0e6f9bd872f7f9a39f1bb7a82b1b83452fd",
+      "declaration": "053e33a0b224cb6a66118a5f1c3d5dd99ee8c7cb927f0a94347ebbd0dd8d04c9",
+      "args": [
+        "const float* input",
+        "float* output",
+        "int size"
+      ]
+    },
+    {
+      "key": "openai-o1_28",
+      "name": "hardsigmoid_kernel",
+      "problem": 28,
+      "digest": "9881c43f92b1b33861dee754d4017be0b65b011454d0e50788a6a61b51e7b844",
+      "file": "673018b4d7da3cc89d3a2ba37ada363368400b397efa5aec9546d755618919ca",
+      "end": 467,
+      "unit": "019b9da18b8a73f84e33eb23bc96525540e344bc7438dc9ee99637f41da727c2",
+      "declaration": "bc9289815d40c3bb098e89b79c2104462013b1b8463a378041e295b2eb4da97d",
+      "args": [
+        "const float* __restrict__ input",
+        "float* __restrict__ output",
+        "int size"
+      ]
+    },
+    {
+      "key": "openai-o1_26",
+      "name": "gelu_kernel",
+      "problem": 26,
+      "digest": "56dfe624d43f570e500abcbc9f1a5658bf4b03552606a9748848b5c1425b6921",
+      "file": "31666445c219f3cb57a7d98f29befcc9500b901d4f95d0e7784c06b89bd4bf98",
+      "end": 425,
+      "unit": "650ded296ddde3580ff7ad104de3ab68abea19b267b5b6c3f7f7267773adc38c",
+      "declaration": "d8a20f593ed765e1f61f1e7de0deb86a91c8cde2448f1ef8f3c5a370b0e29f81",
+      "args": [
+        "const float* __restrict__ x",
+        "float* __restrict__ out",
+        "int size"
+      ]
+    },
+    {
+      "key": "llama-3.1-70b_30",
+      "name": "softsign_kernel",
+      "problem": 30,
+      "digest": "aa16e442e49b46abe9534ab98c3b2681c8fcd782b33de1b351ad4e8f5316b55e",
+      "file": "ec2e7db82fdfd0c5621b6f1f7ee1f73a0caaf28b8d401fb64a291d8baabdc1ce",
+      "end": 288,
+      "unit": "1aa26d1212c8c315bf9fc2b5b4590484cf4b740523663de8831698426620bce5",
+      "declaration": "e235989a96fd607eb351a00cb457ada8f6ab8b375a93c928791a4ff091feb316",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size"
+      ]
+    },
+    {
+      "key": "openai-o1_27",
+      "name": "selu_kernel",
+      "problem": 27,
+      "digest": "a737749745894a693ccc9800f7a766884d332dacc7e940427a3b391c6044363b",
+      "file": "c5b1b94eda1e062d1955debda8a45418b14ce5c10114204ebe512cab1a6d64cb",
+      "end": 412,
+      "unit": "4bd890b9a03575aafc32fa69b9950e69267d1c5187882a44bf31e67bb790fca2",
+      "declaration": "f0a27f99772ac1230d720a6c8dc7cdb5b89a7bccb47ba9ac10e7ac6a83884916",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size",
+        "float alpha",
+        "float scale"
+      ]
+    },
+    {
+      "key": "deepseek-r1_21",
+      "name": "sigmoid_kernel",
+      "problem": 21,
+      "digest": "62586da1a4605f871b88300cb6d235c59ec2152e5aa0ab94b18f2171fb5ef412",
+      "file": "f3707f05d65df5a4701728ebcbc6ce4d27364bcc11b177837b1a70caa9355897",
+      "end": 347,
+      "unit": "a7d9a961bc05f5b54484a2d34c8266b16b023d10ade459ffde5aeb7af8725cd3",
+      "declaration": "c28dc3af876100fc8f4238b2ab3c92f2d0ebf02ea890a32aa6f88adaa61118f8",
+      "args": [
+        "const float* input",
+        "float* output",
+        "int num_elements"
+      ]
+    },
+    {
+      "key": "deepseek-r1_22",
+      "name": "tanh_kernel",
+      "problem": 22,
+      "digest": "7f66af215d1ec6e1dc1cde7c2e4be8e0f44e135943651a8472f66e8b2f19e13d",
+      "file": "17fc278badd81520c47f7b5b75b52b9b6c7014f88e3c425b4d238a2e6ab7bae2",
+      "end": 289,
+      "unit": "529b0127be86b831cf617fc85b65f1dca5410ad557eca9e64dc254290c5b4697",
+      "declaration": "ff13e4e75af4020e26fa11168916d8d79aa0c812a3f50402459d038b1b914b2d",
+      "args": [
+        "const float* input",
+        "float* output",
+        "int num_elements"
+      ]
+    },
+    {
+      "key": "openai-o1_88",
+      "name": "gelu_kernel",
+      "problem": 88,
+      "digest": "1954f401631ff7b31aeafda75cb8bbcb3e84e901f26b9303546abdb110bd4ef4",
+      "file": "c4892cb48f1ce2470bd081b1aa5956ba4d00a503f5306807da10930cba536f9f",
+      "end": 510,
+      "unit": "d6d3d0f02a87ad2c183e803e7f4988cd6d7f004c2aed454cff59263f0ebbb94a",
+      "declaration": "c61c16b2fb250df389c38427c13feb45f4e0e2c716bead4189ca1bd308454773",
+      "args": [
+        "const float* __restrict__ x",
+        "float* __restrict__ out",
+        "int size"
+      ]
+    },
+    {
+      "key": "claude-3.5-sonnet_19",
+      "name": "relu_kernel",
+      "problem": 19,
+      "digest": "e8af2d7b37d1639e89002369af81c153f9b6f6fc5fa5648a72927eed6bf184e0",
+      "file": "e145aca188f89d9e277602a3f6503f13dadc3d7f27b3f72b1922987392463c5b",
+      "end": 269,
+      "unit": "ae37329696807de77f066e3e9df94600729ea8c0c7f21c38dee713225c3bad7c",
+      "declaration": "98c94d3817ded520fae65b75ed834d8fd1625509cf9ce4f3c98333dcaa2cc322",
+      "args": [
+        "const float* input",
+        "float* output",
+        "int size"
+      ]
+    },
+    {
+      "key": "claude-3.5-sonnet_25",
+      "name": "swish_kernel",
+      "problem": 25,
+      "digest": "7d96b4d1725d27ef4b9c40737a566431aa559e904cfa61f632933532c68abf0c",
+      "file": "eb02ceb3c1c4a5ba3e409a58b6c1c3d13528fac6e35e1ca31c56f283169a9d23",
+      "end": 330,
+      "unit": "8cc3f896112036110e7f1f4f4d44bc4934b640fa651a82a17dab7a2dab3f1920",
+      "declaration": "98992afff62a6d289b36735c2f4e6e286f9e6ca05877ba96a84c9cdcd236bf96",
+      "args": [
+        "const float* input",
+        "float* output",
+        "int size"
+      ]
+    },
+    {
+      "key": "claude-3.5-sonnet_32",
+      "name": "hardtanh_kernel",
+      "problem": 32,
+      "digest": "1c784b9fe22fb7398f0d60f9531fc02cf3ffc6f2a49f5f01b3546d29fef3988d",
+      "file": "fcbb383ef329d20c0761039caaa95b6bf049d050213d903918db3cfb5ab27b79",
+      "end": 361,
+      "unit": "c10715385ab7c3569217a9add48da1263656ec2ec06bfa79db6b387482ec4e7e",
+      "declaration": "6b9d7b0652021a751b4eff7383308298b829fb5a881d5e8761ad432d87e07c2d",
+      "args": [
+        "const float* input",
+        "float* output",
+        "int size",
+        "float min_val",
+        "float max_val"
+      ]
+    },
+    {
+      "key": "openai-o1_31",
+      "name": "elu_kernel",
+      "problem": 31,
+      "digest": "5b601422327122c7289cb81cb3fb64f1d4049a04d75f420937010db3cd82ac82",
+      "file": "68341c68764565410f6cc823a0ca0af2d0e475036af2cd149f7eb0c336f807a2",
+      "end": 467,
+      "unit": "cc3dc4e1262d255cfa7572ac4e979049f6126e9aa3a2f12fc7b012cb540ed3ae",
+      "declaration": "ff8fd3a8b0e8c0b68858fdb811f9703d92f0f4dafbed68d1caee5bc4050b3ad9",
+      "args": [
+        "const float* __restrict__ in_data",
+        "float* __restrict__ out_data",
+        "float alpha",
+        "const int size"
+      ]
+    },
+    {
+      "key": "llama-3.1-405b_5",
+      "name": "matrix_scalar_mul_kernel",
+      "problem": 5,
+      "digest": "5956da31d0c8c49d4193cd5a12db3123f18952a78c503f136be9500bbd2145e4",
+      "file": "3e5a6530ac4948f57725f26988a2f2c60423e8393906c9bd6fe5ebaac1f6ebf0",
+      "end": 341,
+      "unit": "ec6c24a5a2114dc5f46626040b41c91c8cc3393a6fe66691d3a9c5f505987437",
+      "declaration": "b8b6e5e095e48bc5ec88327e4aea92e200f4a958bf1833e8bd64f78fcd45c876",
+      "args": [
+        "const float* A",
+        "float s",
+        "float* C",
+        "int M",
+        "int N"
+      ]
+    },
+    {
+      "key": "openai-o1_20",
+      "name": "leaky_relu_kernel",
+      "problem": 20,
+      "digest": "8157c7f2601aa8a8b17d2c02c39a1c6d60abc68b7100f08467a3bac5d51c6e8d",
+      "file": "bdcdaa7960ac6e1669917348a483aa605a0ef7d0a11aaa02b7541fe45e6e52c1",
+      "end": 340,
+      "unit": "a2b4dab70862e6cd5b04d1d5c049a76e7b0caff8baf1d0081676ec96a089fbaf",
+      "declaration": "1264bf981bcfb3335879cef450d5a09ab1b4d86f1208f0e8303e567bdc544435",
+      "args": [
+        "const float* input",
+        "float* output",
+        "float negative_slope",
+        "int size"
+      ]
+    },
+    {
+      "key": "deepseek-v3_29",
+      "name": "softplus_kernel",
+      "problem": 29,
+      "digest": "dcc050c7d0f1506875d4f2dca26d43a703948ddb8f4e4d34c005319b57d622f9",
+      "file": "7fbd7eb61219ca1f34cac235d348acf0d9e435e82c96627b60a9807d62311778",
+      "end": 275,
+      "unit": "8239e32bd2c89ca259909fbe9e7e4e74fa5622c21ef64b2ba4ce7206a26751dc",
+      "declaration": "3773e6dbb75ef4cb0876e5d15bad70ffceea44e9119517be38249ec57210fb93",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size"
+      ]
+    },
+    {
+      "key": "deepseek-v3_28",
+      "name": "hardsigmoid_kernel",
+      "problem": 28,
+      "digest": "4d6a30023bda9dba6587ac4357082e3f55615d01d0e0ba6c074e382a2a415940",
+      "file": "44870a3924f4079934d63b81b3432455b53d3b6cf466cbd94164171f976f5f2c",
+      "end": 308,
+      "unit": "062044a45d02f8f4e8c03de4d60cd691e3d3faf8993fca9782e6121d02ea7afb",
+      "declaration": "bc9289815d40c3bb098e89b79c2104462013b1b8463a378041e295b2eb4da97d",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size"
+      ]
+    },
+    {
+      "key": "deepseek-r1_26",
+      "name": "gelu_forward_kernel",
+      "problem": 26,
+      "digest": "b218d5ca04f02ca96d0f556f77ff0bdd0e412bec0172aaeb861b2f103c2510b1",
+      "file": "c046f7ca78a9e9a2548cac24b618c4e69788251bc5676f4584480fc3b2440080",
+      "end": 596,
+      "unit": "1547568388e1009bea043fb7156d5ddd0e8343f6f734db221773e9008a891284",
+      "declaration": "c61c16b2fb250df389c38427c13feb45f4e0e2c716bead4189ca1bd308454773",
+      "args": [
+        "const float* input",
+        "float* output",
+        "int num_elements"
+      ]
+    },
+    {
+      "key": "claude-3.5-sonnet_30",
+      "name": "softsign_kernel",
+      "problem": 30,
+      "digest": "9d27bbbad8ed756df627f177fbe0267ab7aa6dc7a30249103d6613f9b86b18ba",
+      "file": "d0416b4564d47e903cd5339f4a5b24ffd5618efc19204e1ac4a991b0429bf099",
+      "end": 320,
+      "unit": "08b1a427804ba4fd6482dd4b0ef7365d002f40e8cf25c993875ebddd1d8df9b7",
+      "declaration": "6450be215a03c6e445bd3935c2f9b5054e82a3ab402aecd7b022ddeeeb692569",
+      "args": [
+        "const float* input",
+        "float* output",
+        "int size"
+      ]
+    },
+    {
+      "key": "claude-3.5-sonnet_27",
+      "name": "selu_kernel",
+      "problem": 27,
+      "digest": "0bccc1680cecd07cc1f956d9b0bf0945d45c043f347a1502e549580731b181f4",
+      "file": "df525bd5ce7b509a1a3ea8c19361cbbdce8c02e25c6997585f34459ac1970282",
+      "end": 412,
+      "unit": "51315e3defb3ec95a1095545c89293f9f16b606fbb3ca8043b5b9cbb50417423",
+      "declaration": "f0a27f99772ac1230d720a6c8dc7cdb5b89a7bccb47ba9ac10e7ac6a83884916",
+      "args": [
+        "float* x",
+        "float* out",
+        "int size"
+      ]
+    },
+    {
+      "key": "gpt-4o_21",
+      "name": "sigmoid_kernel",
+      "problem": 21,
+      "digest": "29f9b9f7564a940b3655984a6cb6fe60aac60f08da019360026c5d0862b7638c",
+      "file": "0c5eb9f4b5e4d7b8d6ee4952875478d2c3d67b6447d0dcc2ad2c151ab4dee73b",
+      "end": 260,
+      "unit": "151c63ea7b249689463d49f6b42259880266c9511802316b4d394aa69c01e822",
+      "declaration": "740e3223500bdf35572a55e82af37d4e78f22beab98495177656282890f6ebdf",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size"
+      ]
+    },
+    {
+      "key": "claude-3.5-sonnet_22",
+      "name": "tanh_kernel",
+      "problem": 22,
+      "digest": "08972e0d24345c0eaa1ca20104c11730bdeb0b396fb695cdf9650989c2c534b9",
+      "file": "d29518ebcf892684fe66e406dd024b37d6f42305a3d558629b8f5ed4f42c798d",
+      "end": 273,
+      "unit": "0e8fcbf3428118ed2c03ffdb94e1e33c438f6ab124f072df8ed6cfebc6bd0010",
+      "declaration": "7d58e09c5157b6d919587429a32cffc98c60115cacbb252819984eeb114f1356",
+      "args": [
+        "const float* input",
+        "float* output",
+        "int size"
+      ]
+    },
+    {
+      "key": "deepseek-r1_88",
+      "name": "gelu_forward_kernel",
+      "problem": 88,
+      "digest": "cf51b1ee69bda73164d4acbe0434ef94f71674fe71553e6c9a1d769e91a3d7b3",
+      "file": "135e207dd8117292d97405a3db61ee4e808cff36cff5593faaf3ecf0a5c6b6da",
+      "end": 562,
+      "unit": "b223e56189df643d5b7857458cee21dd5081fcb8b06c04e4c29be743b325b672",
+      "declaration": "78eedb4c9e7c70ad81525b9c82a237112a06f00ee73ee81dc2f901175ce24734",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int num_elements"
+      ]
+    },
+    {
+      "key": "llama-3.1-405b_19",
+      "name": "relu_kernel",
+      "problem": 19,
+      "digest": "eecc141808770d6995e39229edec8f75951636e358d0bc8f4ec7f3aa91113e55",
+      "file": "473829349e62272d323fe4dbfb866d21816a930bba2894ee97627aa286d3c109",
+      "end": 253,
+      "unit": "234d09d073738b3097f50c1fb4b2515b89676972f32ff3110ae9be49f40a516d",
+      "declaration": "ca34abb82f4f9b6fc64bf77e98d511d7235d44769959680063a27274ef88fcc5",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size"
+      ]
+    },
+    {
+      "key": "deepseek-v3_25",
+      "name": "swish_activation_kernel",
+      "problem": 25,
+      "digest": "c791befe9384fd37ea495b4631f8a3c14757a0f216cfc50f0a43e4cc42f309f7",
+      "file": "5ca76fd0d83647d76e1f31cbdc1c7f710564f3a31cb52b88ae1e4546d0b99372",
+      "end": 315,
+      "unit": "41ece489010ff3cced904cb2152f7fd5d6387faea2cb9848eb1bfd63bf559f4e",
+      "declaration": "107391bdbdb74b87da89c754d5ab8efd2751ffae0b16a6782d02008402d31e76",
+      "args": [
+        "const float* x",
+        "float* out",
+        "int size"
+      ]
+    },
+    {
+      "key": "openai-o1_9",
+      "name": "matrix_multiply_kernel",
+      "problem": 9,
+      "digest": "0bea0f9ef9f0603e05ff34f58fd8cce0ad38fbaeeaa76bf5e4dea82dcf99edb2",
+      "file": "20039c0b4a3e3ea08a0e6608d4c313ae0bdf553b429206a105bde7f02ecd64eb",
+      "end": 520,
+      "unit": "f4cae73b7a3ab92915388f3855326cf0491b1471f566be0b83cd39e7184bf9c8",
+      "declaration": "1f602f9c7ecbcc454051c4c12ce09cc25facec4c9d652e9e4e73d8dcfe0803ab",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int M",
+        "int K",
+        "int N"
+      ]
+    },
+    {
+      "key": "deepseek-v3_8",
+      "name": "matmul_kernel",
+      "problem": 8,
+      "digest": "b82a560da0970d4164abd2d4b1fa757d47a33cb0c8b1010aa65384237821c545",
+      "file": "e8941487992774427c72ddc358111d280d3b17c14f7c7d09cb28cb4086a24332",
+      "end": 454,
+      "unit": "a0db57bdbe8cc41ceef3b0f9aa18e1455708f22983cbb218b0d0c3e035fbb0ee",
+      "declaration": "be34bcbb404b96539f4115f4871518f5a3198ac4c39ef64bb7ce88340378ed66",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int M",
+        "int K",
+        "int N"
+      ]
+    },
+    {
+      "key": "deepseek-v3_13",
+      "name": "symmetric_matmul_kernel",
+      "problem": 13,
+      "digest": "6975679238a60c26f9da8f1a4f417362a8eb17354e5b059d0881137d78eb619a",
+      "file": "adbea954bb2050cc9772ec52055858bfc0c62042a950effd167f6108053d0146",
+      "end": 450,
+      "unit": "0ec56800b7a927629b9079e073a562847c12a888ff898ee0fb6b439745be4dc8",
+      "declaration": "f69770d090e1fd8ef767f931d654812d1cf360f22fc48c1998ba1827ccad56ec",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int N"
+      ]
+    },
+    {
+      "key": "llama-3.1-70b_17",
+      "name": "matrix_multiply_kernel",
+      "problem": 17,
+      "digest": "d8cbcb3aaf3114ba76859161fa8ec010e5a3b6b519795cb9535ca3aa5fc69cf3",
+      "file": "ba31978099c77188ab115f02a0279ca287977a32261426911dcca224a823a6c6",
+      "end": 463,
+      "unit": "0970aa704de782d5485fe90a56003c31fa4ac02e022b5f04bb9618411e723f7c",
+      "declaration": "b29ca803564f7a39c533f63ee51999d804a54a8e0d366f33e4f84b4d853b13a4",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int M",
+        "int K",
+        "int N"
+      ]
+    },
+    {
+      "key": "deepseek-r1_4",
+      "name": "matvec_kernel",
+      "problem": 4,
+      "digest": "21759b77af3ec5ccb671c7322c2251a8d0d7af97d1ef91d8c374a6d3f1c3512c",
+      "file": "2269b531e4e43b8fead1c597d193d97580df86145ae4327ad55c074f6ac364f6",
+      "end": 654,
+      "unit": "d00e77c3b86ab4796c44217dc9a1640a2313409125b2ea8228cef1871b6dc989",
+      "declaration": "2a8ef140b5d5937ede2b3653a6f5f53dc3d8d9201f1696e3ff00c6de3958cb5a",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int M",
+        "int K"
+      ]
+    },
+    {
+      "key": "gpt-4o_18",
+      "name": "matmul_kernel",
+      "problem": 18,
+      "digest": "11dc263ed5dd0ab35cf8a3f82019bc932e64401886785300cbaec6bcb63e088c",
+      "file": "1e1df1376a3e5d764cc9ce342233b97f8b5a79012aecb9c848d66b81fc6fd5d0",
+      "end": 457,
+      "unit": "e36aaa7edc9f5a5f65caca48b55429b604a82ac76d0828441f953e6212830da6",
+      "declaration": "be34bcbb404b96539f4115f4871518f5a3198ac4c39ef64bb7ce88340378ed66",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int M",
+        "int K",
+        "int N"
+      ]
+    },
+    {
+      "key": "llama-3.1-405b_12",
+      "name": "diag_matmul_kernel",
+      "problem": 12,
+      "digest": "c8f21081764e081119476b0e44e4c235984fa31d14be2152f05f9f9a712e2a9d",
+      "file": "ea3a754f491c08879b93e5f81ffecdd8969b810358f330f8bb18f832f7ebfed0",
+      "end": 351,
+      "unit": "bebb0699cb3766139959c7af9e8b7f86871c6666441ab54b4477dc7d9b1dc44e",
+      "declaration": "313cd1f4ad234be79eb92752fde9c6f7da43a57b1e9a23c6c8a98c6d45a8327b",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* out",
+        "int N",
+        "int M"
+      ]
+    },
+    {
+      "key": "deepseek-r1_1",
+      "name": "sgemm_kernel",
+      "problem": 1,
+      "digest": "9b375034699a613400d4b123982b931b4aa92d7ea8cc86b2c4829498abc1a58c",
+      "file": "da8007c4ebbd26a164c2eebd2710400474f5230ecdca314d533912e1cd12d97f",
+      "end": 921,
+      "unit": "690d8d6d373f4061425583107c907ef16eda72c6aac2fc3a4ee1d3a1e67e1557",
+      "declaration": "f8a5b0f466fbb5246d8319cc83d67306b2a6d0ba8d07e8644cec71ac4a04fbcd",
+      "args": [
+        "const float* __restrict__ A",
+        "const float* __restrict__ B",
+        "float* __restrict__ C",
+        "int N"
+      ]
+    },
+    {
+      "key": "deepseek-v3_7",
+      "name": "matmul_kernel",
+      "problem": 7,
+      "digest": "435baa543ece877d23ce6e16ad0bc135f12a0eb12b1655ae0e1e52d75a363c7c",
+      "file": "b1d35bfeb8787bcb3bc5f2a72d0e81543698e1b1e51bc67ad4e4525b67e5f092",
+      "end": 454,
+      "unit": "b270c8dc35fcb99ac85a4f89c2458ed911ab738fcccf766c2d4f37166b1bde02",
+      "declaration": "be34bcbb404b96539f4115f4871518f5a3198ac4c39ef64bb7ce88340378ed66",
+      "args": [
+        "const float* A",
+        "const float* B",
+        "float* C",
+        "int M",
+        "int N",
+        "int K"
+      ]
+    },
+    {
+      "key": "deepseek-r1_14",
+      "name": "triu_matmul_kernel",
+      "problem": 14,
+      "digest": "eacefa74ffb3b173231a58c1f9fdb52ef62c849264f6d0074c626f1345a85ad5",
+      "file": "716311d6389bba3377e3aa0df758d53e6f0eb3ff48b0fcffdcba46ef3bc12c65",
+      "end": 624,
+      "unit": "142ea5272ad7edf048a46c9c017c1b0d14b7b327c83bebd5c164ed4a8e63cc65",
+      "declaration": "19ae32c605d25bee003730931b12525b07662f48138b3d0b1f245fb1c10d5241",
+      "args": [
+        "const float* __restrict__ A",
+        "const float* __restrict__ B",
+        "float* __restrict__ C",
+        "int N"
+      ]
+    },
+    {
+      "key": "deepseek-r1_16",
+      "name": "matmul_transposed_kernel",
+      "problem": 16,
+      "digest": "4a7f157139d9894b6279e81ee2d2acec656795281da9b67690d34e7e4f9db521",
+      "file": "6d59c0747cc0e668ed3983eb29e88cf1446df1128af4b95521682ef525b7941a",
+      "end": 1296,
+      "unit": "1cf91940bf053550886078f5ba5b4ccbb09dfc34212c8e345ba9c2e8ee911383",
+      "declaration": "5b11e1c8498fe3f8843eff48c40bba9394c3fc1fdc3a7303868534fb3c4d098e",
+      "args": [
+        "const float* __restrict__ A",
+        "const float* __restrict__ B",
+        "float* __restrict__ C",
+        "int M",
+        "int K",
+        "int N"
+      ]
+    },
+    {
+      "key": "deepseek-r1_2",
+      "name": "matmul_kernel",
+      "problem": 2,
+      "digest": "43cae6ab3fc9a7b462e980bbee8725260a21bf429955279276ee1de40682e95f",
+      "file": "be381b9da776f44d09596d22df5be7b18e3ea49f688cbf856e903570cbafd6d2",
+      "end": 1213,
+      "unit": "190170b5127ab7ecaaf46a0bafd95c0d747210fd4c4cf6f4c90246c4d321215c",
+      "declaration": "be34bcbb404b96539f4115f4871518f5a3198ac4c39ef64bb7ce88340378ed66",
+      "args": [
+        "const float* __restrict__ A",
+        "const float* __restrict__ B",
+        "float* __restrict__ C",
+        "int M",
+        "int N",
+        "int K"
+      ]
+    }
+  ],
+  "U04": [
+    {
+      "repo": "Mingzhe-Xuan/generate_md",
+      "url": "https://raw.githubusercontent.com/Mingzhe-Xuan/generate_md/520caaadbcfe28fd7e0cc315889e7f9a3815af2c/experiments/smoacs/env_probe.py",
+      "path": "experiments/smoacs/env_probe.py",
+      "key": "86f6b7858e2bbb0d700a1db1156aaaf1534da435",
+      "name": "twice",
+      "line": 59,
+      "recipe": 0,
+      "digest": "ce2309d1e6e314d4c335db1edd154530fae9d0b3ba521978f8daec261ab75cc0",
+      "file": "174466d7ef0365932d4272c64718199d164b9ff014f45a494a7318c36e47e3df"
+    },
+    {
+      "repo": "recastsystems/arwen",
+      "url": "https://raw.githubusercontent.com/recastsystems/arwen/43ac59da9c015662b961560639b94d5a471a5711/tools/native_step/probe.py",
+      "path": "tools/native_step/probe.py",
+      "key": "eec2466968d4e391838fea35d65ff5d65812de54",
+      "name": "add",
+      "line": 13,
+      "recipe": 1,
+      "digest": "e3211b5daa57fe6f0ded6b5d57f3abfccf128bba4b6dbfeab69bc89abb6d2f6f",
+      "file": "b65738e5f09bc4b7a9aac3399c56cd12fe6c559c0791c23fd6197a8f61d6f39c"
+    },
+    {
+      "repo": "samgao0808/AIAA-3201",
+      "url": "https://raw.githubusercontent.com/samgao0808/AIAA-3201/5c43019f9e346e9653904e155b37f852e7283c61/phase2_helpers/check_env_gpu.py",
+      "path": "phase2_helpers/check_env_gpu.py",
+      "key": "f88f0742e4c1927fe8d6fd02ce832daff8e0631a",
+      "name": "twice",
+      "line": 56,
+      "recipe": 3,
+      "digest": "5db0065efe07cc5995b9db01ee371b840be563899ab5bdf7dd89a23a90d21e82",
+      "file": "5fc51e9f7d4ea3a8521e5b549ec8f4a993950864a32f6afa5b7deb1d9d65efea"
+    },
+    {
+      "repo": "elcruzo/flex-vision",
+      "url": "https://raw.githubusercontent.com/elcruzo/flex-vision/ed070adeb0cbc8446eb0bbb68cd5f127e8e8b433/scripts/gpu_detector_smoke.py",
+      "path": "scripts/gpu_detector_smoke.py",
+      "key": "5b3c39cc6be633a00bd3a467144100d5c8ccd4ba",
+      "name": "twice",
+      "line": 72,
+      "recipe": 4,
+      "digest": "31d9fc9686a99da1e5dab9f59255d9e4003ba96db189beaa84ba0fe2fa3caad5",
+      "file": "d5e06a843fbd73038590cc96383abd100c080e7e8390e3d196cfef8c9a51a04b"
+    },
+    {
+      "repo": "rahul-j0shi/gpu_programming",
+      "url": "https://raw.githubusercontent.com/rahul-j0shi/gpu_programming/da899129ae75b76ecb22b7c2c12f1665fb7937b0/vector_addition_cuda.py",
+      "path": "vector_addition_cuda.py",
+      "key": "0fa61af3f9d50fc7d6e21fae4ea3763cdc9adb76",
+      "name": "vector_add",
+      "line": 36,
+      "recipe": 6,
+      "digest": "829b40929fc4f9bb4e5ef449ea0e8baf90a270daa2f79ba7f5a63d8fd0714974",
+      "file": "c5224accd3d4a72aca9dc09c4fe9eb3a838491d1a759a08b74df7455f01051bd"
+    },
+    {
+      "repo": "sadatnfs/ds60sqlpy",
+      "url": "https://raw.githubusercontent.com/sadatnfs/ds60sqlpy/f115eaf4ca8cc1aa112546530a4ea1358c192a32/courses/cuda/python/references/cuda-084_cupy.py",
+      "path": "courses/cuda/python/references/cuda-084_cupy.py",
+      "key": "658426db8ec330a66c0def933216cc806dd07351",
+      "name": "affine",
+      "line": 9,
+      "recipe": 7,
+      "digest": "d6739a036ce8dd965a0ef7f436fbefe960d414b0eb72e701c4220b7b2765be15",
+      "file": "06c86d0c90e54c0b86175741a2697d35b2240cedabaf6447e492668159a41155"
+    },
+    {
+      "repo": "CelioSlomp/Faculdade",
+      "url": "https://raw.githubusercontent.com/CelioSlomp/Faculdade/60b13c23407131653070124f1bcd2e88a29b2efc/ProgramacaoAltoDesempenho/av2/exemplo.py",
+      "path": "ProgramacaoAltoDesempenho/av2/exemplo.py",
+      "key": "9ba7f7af476b2345941c0bc7ef0be5039774f6c9",
+      "name": "my_add",
+      "line": 3,
+      "recipe": 8,
+      "digest": "ae475e009871d55e46a72ea45db4cb644785e80bc89bae0d38d8496431c96ff5",
+      "file": "b17f3362ad8663aaf52f811954f38a8f224b47c412b800338f0210a251d885d5"
+    },
+    {
+      "repo": "Raquezin/DurHack26",
+      "url": "https://raw.githubusercontent.com/Raquezin/DurHack26/46e92ba8645327ef90db0ea8ab66f92843ca0ca8/bench/env_check.py",
+      "path": "bench/env_check.py",
+      "key": "eec108d74ec9a1cf408c0ab2f802f43eecd39df5",
+      "name": "scale_add",
+      "line": 12,
+      "recipe": 9,
+      "digest": "ddb36c49ed1680cdae11ebe5eee3b18dfea02c39b463257db2f1da9468c6aa3d",
+      "file": "06b78805c4da4d3ccdc9290a238381a97429d3ee8120cb28dd7c160ed0b64279"
+    },
+    {
+      "repo": "FahrenheitResearch/gm1",
+      "url": "https://raw.githubusercontent.com/FahrenheitResearch/gm1/a05e7ec80b019e668f4e3b7cddb171f7d55e606d/tests/test_cuda_graphs_device.py",
+      "path": "tests/test_cuda_graphs_device.py",
+      "key": "9b300fdee1fbb12a0d9b71ca783c2359ff806b2b",
+      "name": "axpb",
+      "line": 30,
+      "recipe": 10,
+      "digest": "0cb90d0d7468538b6050eb69a80b8218500d11437febcbd4dd516cb528612888",
+      "file": "b55b2224343dd3db63285e99592d8a192b1ac1862ef2b9ecb15c95315614ca85"
+    },
+    {
+      "repo": "mns-csharp/HelixPyhonIDE",
+      "url": "https://raw.githubusercontent.com/mns-csharp/HelixPyhonIDE/b2589034758742b3b0c14a9437bd31b9fbebf351/tests/fixtures/python/cuda_kernel_sources/gpu_pkg/kernels_inline.py",
+      "path": "tests/fixtures/python/cuda_kernel_sources/gpu_pkg/kernels_inline.py",
+      "key": "b0cf6fc4caf4d75e3d90ed3c72c77c3074179415",
+      "name": "add_vectors",
+      "line": 17,
+      "recipe": 11,
+      "digest": "c3928f85d0de9bb05792ffae6b132270b8c851056efd55ec2a32d63b40c0727c",
+      "file": "8fbeb963e54ce6a9fb9211878110ccde284819814db9dc04fb4b66e69f7cb813"
+    },
+    {
+      "repo": "orcunkoraliseri/OpenUBEM",
+      "url": "https://raw.githubusercontent.com/orcunkoraliseri/OpenUBEM/63593d5ec4efbd7cc78245fcea1be62e4bcdceac/tests/gpusim/test_windows_setup.py",
+      "path": "tests/gpusim/test_windows_setup.py",
+      "key": "1a3899be1fe456054cc9f12cd2f688c57fa0e861",
+      "name": "add_one",
+      "line": 112,
+      "recipe": 12,
+      "digest": "a63d794ea17e4e38ff7b5a0ae66b2d06dcd89f23701c75684b16a23537a5477e",
+      "file": "6f1dd626a29b777a8ee197992b7d729d60b3684cbddfe375498c70d4c2f6a6ed"
+    },
+    {
+      "repo": "Claes542/RealMolecule",
+      "url": "https://raw.githubusercontent.com/Claes542/RealMolecule/47c4104631e84e99c5e2adede51709f12af26aa1/cloud/solver.py",
+      "path": "cloud/solver.py",
+      "key": "7258de6184a0db53648a68f18a3035f89b8155ed",
+      "name": "computeRho",
+      "line": 181,
+      "recipe": 13,
+      "digest": "be41caedb59211f2a5ae7090cee7222139efdd30403b14d3e9c2eb54755c9bcb",
+      "file": "744bcfcdf2db4fe4e6cc27938827a8f25eb1ec6309714e2b2db5497a05a3f065"
+    },
+    {
+      "repo": "yyttim/CryoET-Simulation",
+      "url": "https://raw.githubusercontent.com/yyttim/CryoET-Simulation/2bd6f2494a04c93a73955d15a44b5d157879660e/cupy/tests/cupy_tests/core_tests/test_raw.py",
+      "path": "cupy/tests/cupy_tests/core_tests/test_raw.py",
+      "key": "239c910073ccf2b67661074f0e931fd58ceeeb99",
+      "name": "test_sum",
+      "line": 425,
+      "recipe": 14,
+      "digest": "8a92f2ef30288ab2cd640cf0dd1ebde79fe355f013014809f3310d9f049d7ce2",
+      "file": "ac3b8ef93b15e92e82c7eb25d41e8509ef487ba2fd297760da1a42832bb7b047"
+    },
+    {
+      "repo": "SpectrumInstrumentation/spcm-core",
+      "url": "https://raw.githubusercontent.com/SpectrumInstrumentation/spcm-core/a6ccc74a0db4e60f6296b9d6afeb99d0c69de1bb/src/examples/simple_rec_single-cudafft.py",
+      "path": "src/examples/simple_rec_single-cudafft.py",
+      "key": "0dcfd2091875b0680c56b7839a7912d3d62738a8",
+      "name": "CudaKernelToDBFS",
+      "line": 188,
+      "recipe": 19,
+      "digest": "50a0b4edba0a1f7fa5378ac305e281d375bb4859a33c8c6ccf2394180db1ef33",
+      "file": "94f66d7852e93b022740b24b5544f4039679e97b4fb6bef84d37a98a4d54d9bf"
+    },
+    {
+      "repo": "donank/gpu-kernels",
+      "url": "https://raw.githubusercontent.com/donank/gpu-kernels/990784f6181903071ed8ce37ce0d201879ae63f8/vector_add.py",
+      "path": "vector_add.py",
+      "key": "b55ceef03a5581ac33d5f43e3301dd50dd351019",
+      "name": "vector_add",
+      "line": 30,
+      "recipe": 20,
+      "digest": "5f9e692188147c06aae51f1a4c1e48035161d3344bf09766b247b0cd07d1040c",
+      "file": "4d06d923a6b0b1c69e7c568c9c88600d2601562377739e3aaab914b6c5002df9"
+    },
+    {
+      "repo": "Erised-AI-Inc/meep-gpu",
+      "url": "https://raw.githubusercontent.com/Erised-AI-Inc/meep-gpu/9b2b3303890c455214be84019f315bbc6b0b8a1a/parity/meep_gpu/validate_cupy_runtime.py",
+      "path": "parity/meep_gpu/validate_cupy_runtime.py",
+      "key": "4eb66936863bce7b2e768bf28726218f6b1cfa08",
+      "name": "saxpy",
+      "line": 57,
+      "recipe": 21,
+      "digest": "3d1d84241f728b5a1b8e297d9a43777ee6608d537dd1ed8397dace03f02f96dd",
+      "file": "97f7499ca7d9dc87960b6fe7411d42c218eac03a0a28eacbc26ac88760a2b06f"
+    },
+    {
+      "repo": "aladinibz/Aladin-Plasma-Cosmology",
+      "url": "https://raw.githubusercontent.com/aladinibz/Aladin-Plasma-Cosmology/b17f9298564a2d031801da2ffc173d92ca6ce997/AladinDriver/AladinDriver_v1.0/aladin_driver.py",
+      "path": "AladinDriver/AladinDriver_v1.0/aladin_driver.py",
+      "key": "ec4e095fbad3f4e1cebdf51ffea4e82f9052d895",
+      "name": "aladin_placeholder",
+      "line": 610,
+      "recipe": 23,
+      "digest": "74fccf03badabcb6d1fa89e3b38cf12342c80ab4b0fdbaeb0b2f0e02be43dd39",
+      "file": "6b52f4d6e337d17b40c85ecb69908cd44d9766ef0e08708c23a7a3665d425d03"
+    },
+    {
+      "repo": "NadezhdaaYSU/Y",
+      "url": "https://raw.githubusercontent.com/NadezhdaaYSU/Y/f61383ba6ad62dae4b9d06cbeee15c73c1d598fa/docs/benchmarks/f32_gemm_2026-11-05/streamk_bench.py",
+      "path": "docs/benchmarks/f32_gemm_2026-11-05/streamk_bench.py",
+      "key": "c1c66e755ed907bc9148a1a92716ce870b64137b",
+      "name": "oracle",
+      "line": 7,
+      "recipe": 24,
+      "digest": "c36e24aec9563998b5df7b4c4f2618d1fddc497ccfdebafcabbff09f0c08e508",
+      "file": "1d379a0f373afc32cc5c9f36df624269899ded8ee9c9b6d10a82ae21fe7d1997"
+    },
+    {
+      "repo": "TheHexaCube/ColliMate6",
+      "url": "https://raw.githubusercontent.com/TheHexaCube/ColliMate6/750ae5e2c470f485d77b70d0a1ddfa793e5a83ae/test_stuff/test_cross_kernel.py",
+      "path": "test_stuff/test_cross_kernel.py",
+      "key": "1dde8094f26be698200a5dffad7ff8c22d971e3e",
+      "name": "draw_cross",
+      "line": 19,
+      "recipe": 25,
+      "digest": "4f0f6c3a83350560a14a639a660a6969b929b75093d816f8f3550edd3cd7d244",
+      "file": "033f916a79721522682ee6051f2ea909f124e5967bc80a9c49bdd0b1722a8c29"
+    },
+    {
+      "repo": "adaskin/hpc-for-ai-course",
+      "url": "https://raw.githubusercontent.com/adaskin/hpc-for-ai-course/3bb7b8fe56398ad3c10b7d1f2f233fe725de5104/lectures/week13/06_compare_backends.py",
+      "path": "lectures/week13/06_compare_backends.py",
+      "key": "a02ba4eaf71046e2fd8636f6c684bf427ae97a65",
+      "name": "fused",
+      "line": 62,
+      "recipe": 26,
+      "digest": "e06408edbe330c391d586cb3461ccead574f1db3e6cd9aa8d92f19f41d4742b7",
+      "file": "a4ee5ed7f437aa95bfedab06e5c33914e00a9789b82d44510729cf4eb1c68e4b"
+    },
+    {
+      "repo": "mcduta/programming",
+      "url": "https://raw.githubusercontent.com/mcduta/programming/af84a56015a89c2cf473d719e3a393204501968a/cuda-streams/test-kernel.py",
+      "path": "cuda-streams/test-kernel.py",
+      "key": "c811258675cea44338c706ced975d4f36a4419e1",
+      "name": "cudaKernelFloat32",
+      "line": 103,
+      "recipe": 27,
+      "digest": "78bf5241f4f41228c5981600c23971ea4acf2688e094f82c88515643d9a88805",
+      "file": "29defc8ceb218609952904f32009dae890e448a2a8ab9634c220ac1a68068eb1"
+    },
+    {
+      "repo": "carbonscott/play-cuda",
+      "url": "https://raw.githubusercontent.com/carbonscott/play-cuda/92865eed410cbcce72e4b613bb3cf2d578333aa4/geohots_cuda_video.py",
+      "path": "geohots_cuda_video.py",
+      "key": "98e3777a53d4e408d9254bf6d7bd7c711a2ac7c6",
+      "name": "add_kernel",
+      "line": 54,
+      "recipe": 28,
+      "digest": "c47ab2c6d29addc1fa0ae1a8745b1d4eb0b18af57251a4de3ee8c3ceceeddc9b",
+      "file": "ec19c3c1fb330fb987c025c354d1bd57f78f03ba20eef6b9c9ef510627ec6bbd"
+    },
+    {
+      "repo": "GeorgeRCAdamJohnson/ColorLang_Energylang",
+      "url": "https://raw.githubusercontent.com/GeorgeRCAdamJohnson/ColorLang_Energylang/e4c6efde7629692112aaa78d57516730cd789dcb/colorlang/experimental/colorlang_v2_gpu_kernels.py",
+      "path": "colorlang/experimental/colorlang_v2_gpu_kernels.py",
+      "key": "dff0d5268a44c8e10173d0468255e622a5bda83f",
+      "name": "colorlang_tensor_op",
+      "line": 56,
+      "recipe": 29,
+      "digest": "8d6f2f56c3082792cdf3db0dd02ad368489c8a54433ab1be646dd4e5c3e8cd73",
+      "file": "56315183d1ed5ddd06b6e509e9e1afc71c9928148d116718e1d0d67965af8245"
+    },
+    {
+      "repo": "igorrivin/cuTWED_new",
+      "url": "https://raw.githubusercontent.com/igorrivin/cuTWED_new/093478c896c2d0f21b74f6212f1c94939428ac93/python/cutwed/backends/cupy_backend.py",
+      "path": "python/cutwed/backends/cupy_backend.py",
+      "key": "603b40423e58040bac100313d5788de0ba169695",
+      "name": "lpnorm_kernel",
+      "line": 11,
+      "recipe": 31,
+      "digest": "b78cb38e7bdd1efa490c231fbf2f989c176d4c2c192ad525b897e7c2699cfbe0",
+      "file": "2fa07e0d3c8b2ec85aa4d8143cebe5c76414443748f155888650963531e35401"
+    },
+    {
+      "repo": "rensutheart/napari-vipp",
+      "url": "https://raw.githubusercontent.com/rensutheart/napari-vipp/66c5e0a7ba794ce963da5ebae6c88836e890016c/src/napari_vipp/core/compute_registry.py",
+      "path": "src/napari_vipp/core/compute_registry.py",
+      "key": "be91919107d3746bcabe64a544312abb4e602f07",
+      "name": "vipp_cupy_probe",
+      "line": 987,
+      "recipe": 32,
+      "digest": "b8af565e3d1cd68c9d2200de2b5f0ff75ef3cafdc00132ef54726af30f263a41",
+      "file": "a216e7ebf969a4cf20026f657dd9ffdcc9747acd681ea882432303fccd91f0bb"
+    },
+    {
+      "repo": "yusufozals/yazlab-2",
+      "url": "https://raw.githubusercontent.com/yusufozals/yazlab-2/c6843eb37fedd3df642911fbb440357fe4a98e6d/drone_filo_optimizasyonu/src/cuda/distance_kernel.py",
+      "path": "drone_filo_optimizasyonu/src/cuda/distance_kernel.py",
+      "key": "3017a26d59c47c5a8dd412118331a18f9cace828",
+      "name": "distance_kernel",
+      "line": 6,
+      "recipe": 33,
+      "digest": "220e8529397e4704b6e55e687ad65e50b186dea139d8dfbc6b5ce8e0fa2f5c58",
+      "file": "caa340dcf12aa989256fe75cb924da4902dc885973480a69fa7f6cc529b21b08"
+    },
+    {
+      "repo": "gsoaresbaptista/ufes",
+      "url": "https://raw.githubusercontent.com/gsoaresbaptista/ufes/69232007e62c0a339d93032f6fb34be22e37f2bf/graduacao/metaheuristicas/cuda-brkga/src/brkga/kernel/shuffleParams.py",
+      "path": "graduacao/metaheuristicas/cuda-brkga/src/brkga/kernel/shuffleParams.py",
+      "key": "5b666a967462dde3fa50332943b28e8207b602e3",
+      "name": "shuffle_params",
+      "line": 4,
+      "recipe": 34,
+      "digest": "f38771bdc6e12808139c62baef76239dbe2deb3393552afd947d9a95325c5011",
+      "file": "ad3c6d2a1a58c300d439a0d509501db9d1e1d53676c06a6289a4d6747aa3baf2"
+    },
+    {
+      "repo": "neka-nat/probreg",
+      "url": "https://raw.githubusercontent.com/neka-nat/probreg/6ffd5969723ab8dfcf6c644039ad399d7f36bdf0/probreg/cupy_utils.py",
+      "path": "probreg/cupy_utils.py",
+      "key": "b92d3d6a011403ff6d169bf410217512a912083f",
+      "name": "squard_norm_outer_kernel",
+      "line": 5,
+      "recipe": 36,
+      "digest": "2d4371faa8d1908698c2b1ecadedf8d02997db274c465f0da0a617587c65a053",
+      "file": "119101fe8c3034060affd2d0f00ef95b38d41124471d8fab7516c72759ae0abc"
+    },
+    {
+      "repo": "ETOgaosion/Cuda-Kernels",
+      "url": "https://raw.githubusercontent.com/ETOgaosion/Cuda-Kernels/3200abaf06b56637e576827400c67f80110d77cb/functional/communication_computation_overlap/try.py",
+      "path": "functional/communication_computation_overlap/try.py",
+      "key": "5caa55a00934eb3e3e317fec821d81ea01fe447d",
+      "name": "matmul_kernel",
+      "line": 17,
+      "recipe": 37,
+      "digest": "9578c8fc0acc372eee9893ef4635c986be6fb73345248613be4ba5fa784075f4",
+      "file": "973e2bd5b2657e201f92e003bd8b20dac05d4dbde1c41b811bcf16f4f7e4ca65"
+    },
+    {
+      "repo": "HussainAther/rbyrct-gtc-2026",
+      "url": "https://raw.githubusercontent.com/HussainAther/rbyrct-gtc-2026/f5237d7bcc5e32086a67f751a6a862953d6234de/rbyrct_core/core.py",
+      "path": "rbyrct_core/core.py",
+      "key": "4c4922050b41c16f56d842b7767119b6e7a0b959",
+      "name": "mart_update",
+      "line": 139,
+      "recipe": 38,
+      "digest": "be8aa65efc15bcb8f7876375bf2c4c2e451a7b8cec218a2e0b50af35a524b169",
+      "file": "3b1aaf68bc1cd7401a7184d3950c5f41a4a6515df9ef7606b6b6b808927affa1"
+    },
+    {
+      "repo": "Neuvork/Engeneeringthesis",
+      "url": "https://raw.githubusercontent.com/Neuvork/Engeneeringthesis/90a121333ff39f81c30c18d7a5448b5605329966/kernels.py",
+      "path": "kernels.py",
+      "key": "4d83ed52d902641337c171a31ca9787e0e0715ba",
+      "name": "single_dot_kernel_paralell",
+      "line": 2,
+      "recipe": 42,
+      "digest": "7ec514ebb4e747cbb3bbdf7a079d2648abc31fa33d6981d4937b44e6b12640bc",
+      "file": "c2384738f965d42d1f80f7472ef92c4bdf1b4cc51989e227aa06715dd08b1326"
+    },
+    {
+      "repo": "XiaoyanHe0713/davis-yin-splitting",
+      "url": "https://raw.githubusercontent.com/XiaoyanHe0713/davis-yin-splitting/593e65936d17e68bb7d945d8dc68827ac29c6b49/demos/transport_cuda/dys.py",
+      "path": "demos/transport_cuda/dys.py",
+      "key": "77d3fa9a912b10430076bb778aafb2e69dc3bf88",
+      "name": "transport_step",
+      "line": 74,
+      "recipe": 44,
+      "digest": "dfde3219f16cadbd5deef65b2191d41049cc6305f652006dd10d34be82f263d4",
+      "file": "65daf2eff5122faed22ec3e9917fae95a68fbd3d0ed48c61eb12306d7b190a12"
+    },
+    {
+      "repo": "RezkyKam50/warpcv",
+      "url": "https://raw.githubusercontent.com/RezkyKam50/warpcv/c1981e28333692a7202574168d3a63499136e5e6/warpcv/collection/standard/single.py",
+      "path": "warpcv/collection/standard/single.py",
+      "key": "3a0096b2cfcdd9378c734a6509fec8c9901a7ca9",
+      "name": "cutlass_bgr2rgb_float",
+      "line": 254,
+      "recipe": 45,
+      "digest": "39e4fa8d986104393d71e155176ee521e7adc46c5109de742d35dc58ec1cc336",
+      "file": "085a59c21c9d6f8dc7a449b4584b3d7812523f107b2fef33060f12b7ca915916"
+    },
+    {
+      "repo": "0Sakura721/flyaim",
+      "url": "https://raw.githubusercontent.com/0Sakura721/flyaim/7bbe2b9475cab2d8443be596a696b4d63f2bab9d/flyaim/gpu/csr_spmm.py",
+      "path": "flyaim/gpu/csr_spmm.py",
+      "key": "cd82b9e06469412c518edda28247736830cedac3",
+      "name": "csrmm_rowblock",
+      "line": 92,
+      "recipe": 46,
+      "digest": "c42bf0347e5c1b126b90c342f15209f7238f433097fdc956fd53c4781929c670",
+      "file": "3e8d13075308f5055cbf8f47c0c81bd980ee634223949bb7f6929171a610aaec"
+    },
+    {
+      "repo": "Bachery/ibUMAP",
+      "url": "https://raw.githubusercontent.com/Bachery/ibUMAP/b30e0bf80d65b2ba4708b1feba1e7050241afd71/src/ibumap/init/_spectral_cupy_impl.py",
+      "path": "src/ibumap/init/_spectral_cupy_impl.py",
+      "key": "970f5096e1d31f29ac9f626beacfcbdfd6827812",
+      "name": "ibumap_csr_normalize_float32",
+      "line": 29,
+      "recipe": 47,
+      "digest": "d274742cb6f194e31f804107babfd6cc6febc3ad74b6282ca270eaee0b2c48fe",
+      "file": "6de7365ecda0d5c47a1f7a44c3ffe9759b8b01efa8d06ed61e84385a94c34bd8"
+    },
+    {
+      "repo": "UCBerkeleySETI/dedopplerperf",
+      "url": "https://raw.githubusercontent.com/UCBerkeleySETI/dedopplerperf/480420bbe8c31417eeeecf1a4f2887eed547e111/raw_kernel.py",
+      "path": "raw_kernel.py",
+      "key": "1cf179a233047f1f805775e0a451f412c34535e8",
+      "name": "taylor",
+      "line": 13,
+      "recipe": 48,
+      "digest": "0876dd1fbd41e2c51bb40e46b695cf80dc71c5cf29d042e0d193a70911e80c59",
+      "file": "9d4bd6e362395ca68152af18dbc4333f994312de06d859e23a4a9717ad7769ab"
+    },
+    {
+      "repo": "nicolvisser/zerosyl-clean",
+      "url": "https://raw.githubusercontent.com/nicolvisser/zerosyl-clean/2c9d45ea17f08f9dc4c8b7e588367df6c6d8187b/zerosyl/peaks.py",
+      "path": "zerosyl/peaks.py",
+      "key": "e19f86d52c7817e39b70337bd21ff0b187c62015",
+      "name": "fill_left_min",
+      "line": 69,
+      "recipe": 50,
+      "digest": "f86538a5aff5dc5c1a86cdf663c54c6371e66c1d032f6fb8b240f744f46b3c35",
+      "file": "89518e0d6f365596de55cb4bc9e8715c6c81624fb8d13f717109ecd5970f628c"
+    },
+    {
+      "repo": "adarshvmanu/BackgroundWhere",
+      "url": "https://raw.githubusercontent.com/adarshvmanu/BackgroundWhere/9902649a437996090292114c14292eeb25c29651/env/Lib/site-packages/pymatting/foreground/estimate_foreground_ml_cupy.py",
+      "path": "env/Lib/site-packages/pymatting/foreground/estimate_foreground_ml_cupy.py",
+      "key": "3647af450342c9b1ff3981bdbd86cfce337dec21",
+      "name": "resize_nearest",
+      "line": 5,
+      "recipe": 51,
+      "digest": "a650015c52a4e2d3791e6d978af9c3f2efb633dfffec990963c6908fafdd5268",
+      "file": "4cf887a21458fcfff7f6a27968b6902de29a4b18c5aaee931e597f552e28f7e5"
+    },
+    {
+      "repo": "UdayLab/PAMI",
+      "url": "https://raw.githubusercontent.com/UdayLab/PAMI/a7c0e96ba0d7a5a1b23e8fb80183f53f3efb40ec/PAMI/fuzzyGeoreferencedPeriodicFrequentPattern/cuda/cuFGPFPMiner.py",
+      "path": "PAMI/fuzzyGeoreferencedPeriodicFrequentPattern/cuda/cuFGPFPMiner.py",
+      "key": "6b0e455a269e4d1d1f7ad36b8ae661c9a7f77571",
+      "name": "periodKernel",
+      "line": 211,
+      "recipe": 55,
+      "digest": "7b3dea768b039368649c7053dda86c15acb042308ae1970e1aee2c9f81027fa9",
+      "file": "8cc07ef1e91f32e76eea21e8ba23662b57f28d73aba687299e98bf39027fd69e"
+    },
+    {
+      "repo": "Mirebeau/AdaptiveGridDiscretizations",
+      "url": "https://raw.githubusercontent.com/Mirebeau/AdaptiveGridDiscretizations/3c75865299cf6183753f6532065556df99f3745f/agd/ExportedCode/Notebooks_Div/PorousMinimization.py",
+      "path": "agd/ExportedCode/Notebooks_Div/PorousMinimization.py",
+      "key": "b521d911f548bc5b462a105d5043b4aa3810732f",
+      "name": "kernel",
+      "line": 41,
+      "recipe": 56,
+      "digest": "fc8eba40693d3c27eeb8ccd5c1fb88c263bd7c9a6e36f6c2564ac72aa43e9aaf",
+      "file": "487371253118bb99e79f44438c822a8417a69315b1a727992a0185e988532556"
+    },
+    {
+      "repo": "scverse/gatac",
+      "url": "https://raw.githubusercontent.com/scverse/gatac/2c3b4bcb3ff051010e950cd61c73f2fe7f8232e7/src/gatac/dr/spectral.py",
+      "path": "src/gatac/dr/spectral.py",
+      "key": "ad8a89fe5a96dad6d1fbb778835dbc3c92f5d3e1",
+      "name": "idf_l2_normalize",
+      "line": 63,
+      "recipe": 57,
+      "digest": "1d4c505501d57506bdf6a7b123efad01505f3ff350211c92d8ed41753381656f",
+      "file": "6d12ac051a98e8c147d45799f9e74e0ce091bac4e004c8bacb65ddb610c73dd1"
+    },
+    {
+      "repo": "fluxway-project/flare",
+      "url": "https://raw.githubusercontent.com/fluxway-project/flare/9ab675f364ee236d8965958accd2912ba8e00319/src/flare/kernels/backends/gpu_cupy.py",
+      "path": "src/flare/kernels/backends/gpu_cupy.py",
+      "key": "70e6121950735e23d5a155f356a99dbe24d61f6a",
+      "name": "dense_sparse_gather_pad_f32",
+      "line": 52,
+      "recipe": 58,
+      "digest": "25de89df841015151f67a45e448616a381e4aeb9ea92b98892aa76fc427e842f",
+      "file": "2283d278593056b76e141d0d1c76a89db915a6b2b38bd31989ef6188415731d6"
+    },
+    {
+      "repo": "Lulzx/driftmap",
+      "url": "https://raw.githubusercontent.com/Lulzx/driftmap/278194ba07a0663d9c53c548f1f0480917836bcd/src/vpfm/backends/kernels_gpu.py",
+      "path": "src/vpfm/backends/kernels_gpu.py",
+      "key": "e1a25fd632e135957e836c030101df51ea0e9c43",
+      "name": "rk4_position",
+      "line": 198,
+      "recipe": 59,
+      "digest": "e5efe639a59ff225fb90570c2d9f21f8a65848985553747a7f316a2ce2758c3a",
+      "file": "7c62b2ceb42b8f0d416657b8a9dbdab1ae58abba2a9c768b129405c7c8567f78"
+    },
+    {
+      "repo": "zerochocobo/Thru3D-Media-Server",
+      "url": "https://raw.githubusercontent.com/zerochocobo/Thru3D-Media-Server/f04e925f5fc85b452be4387b777561e8899518bd/pipeline/alpha_guided_filter.py",
+      "path": "pipeline/alpha_guided_filter.py",
+      "key": "429fc0b9304f6d802e9565d54554cbeec5e57cd8",
+      "name": "box_filter_h",
+      "line": 23,
+      "recipe": 60,
+      "digest": "3e4267feeb377013fa2807232c9c740b33f96bdab47cffce09187ca004af64cb",
+      "file": "f21331f580dcd36d7e56055aba3bddf8dc3f0a65214fe1990d67a9b2284f2729"
+    },
+    {
+      "repo": "AugustinLu/SevenNet-Polar",
+      "url": "https://raw.githubusercontent.com/AugustinLu/SevenNet-Polar/d45c6921042f220b2620a3c61d38f5c6781821f3/sevenn/nn/radial_table.py",
+      "path": "sevenn/nn/radial_table.py",
+      "key": "9295e9b7e11708801c06206503817941d59d67fb",
+      "name": "radial_fwd",
+      "line": 65,
+      "recipe": 67,
+      "digest": "4b79fd78f009e6ce4980f83954d87125436b143d50e091a9ca63031e7067620b",
+      "file": "0aec396cab687980f852ab1751c967e8689e95fecc1151c339ea5bf989dbaf5c"
+    },
+    {
+      "repo": "tfzx/ARPDF",
+      "url": "https://raw.githubusercontent.com/tfzx/ARPDF/22e339547877a0314b23d10b370d2e02b5359141/utils/core_functions.py",
+      "path": "utils/core_functions.py",
+      "key": "41920286fa5431073266ffe2f4d9a288c6477d2d",
+      "name": "generate_field_polar_kernel",
+      "line": 325,
+      "recipe": 68,
+      "digest": "191b9e19ddfda3038780c9596f6f9f869d50b12719908f3bbbeffb75a02e9fe5",
+      "file": "53c952d9fa1767a1ea6aec5ccdd360d32923388225e7aed129d6b3184e39fc0b"
+    },
+    {
+      "repo": "thegriglat/deltaplan",
+      "url": "https://raw.githubusercontent.com/thegriglat/deltaplan/58aa4a25bf3be52c5ebf1f73c954cd2ff4e38d3e/tools/research/heat_ca/exp5_adi/adi5.py",
+      "path": "tools/research/heat_ca/exp5_adi/adi5.py",
+      "key": "f3e0a56a30a89f23616084794f25f2e304a8c0b1",
+      "name": "thomas",
+      "line": 75,
+      "recipe": 69,
+      "digest": "469428a29c1b6d89c477473529aa97a533f78796a678420b136df5480cae4a87",
+      "file": "70141f7b71e2cecc662a27979b0aa012b4d6501ce0a4c237b76286be58df7ea3"
+    },
+    {
+      "repo": "GetsSystems/cupy",
+      "url": "https://raw.githubusercontent.com/GetsSystems/cupy/20ccd63c0acc40969c851b1917dedeb032209e8b/cupyx/signal/_radartools/_radartools.py",
+      "path": "cupyx/signal/_radartools/_radartools.py",
+      "key": "3497b89251ec00a9ab38fdf52fb1bf6884af0cbc",
+      "name": "_ca_cfar_1d_kernel",
+      "line": 281,
+      "recipe": 70,
+      "digest": "38013e13fcbcdad9a0a56f1dd20feb04136f996a161f6ebd3357637b79918115",
+      "file": "83c4de46fa5aebc5050cb160af1aaf50104e13fef6d3b8a2c648a0714ae84b16"
+    },
+    {
+      "repo": "honu5/GPUBoost",
+      "url": "https://raw.githubusercontent.com/honu5/GPUBoost/482a5de10ba8abb6bad9ed0135c52d7790e30a01/samples/python/python_plugin/circ_pad_plugin_cupy.py",
+      "path": "samples/python/python_plugin/circ_pad_plugin_cupy.py",
+      "key": "99c3c3004d107b2f77b63062dac77f7e6460380c",
+      "name": "circ_pad_float",
+      "line": 72,
+      "recipe": 73,
+      "digest": "6a7245a5c147abc01f1cd279590f35875831f396be2bce26f37aaf60ce01fced",
+      "file": "7d2a0d6fb454b2db8720dabba94bb0e7f9302a98b22d7287b701d9c6c8d21698"
+    },
+    {
+      "repo": "Lily-Le/OTTT_SNN_explore",
+      "url": "https://raw.githubusercontent.com/Lily-Le/OTTT_SNN_explore/b0e334637c3188a5962c32f799dd5decf4d9dae5/modules/neuron_spikingjelly0.py",
+      "path": "modules/neuron_spikingjelly0.py",
+      "key": "19dd9781898c456ada3b79edb9c5e686df3be083",
+      "name": "IFNode_soft_reset_inference_forward",
+      "line": 317,
+      "recipe": 75,
+      "digest": "efe7e35c443c585a5e60aaeb2e1c925488a486284c56d827a580ccf4c0355a59",
+      "file": "88dbcc7a5cbc4529d96d651717dd19c1fcd979745b8b7a063da9e6a2858ffbc5"
+    }
+  ],
+  "U07": [
+    {
+      "mode": "dense",
+      "m": 1,
+      "n": 127,
+      "b": 1,
+      "h": 4,
+      "kv": 1,
+      "d": 16,
+      "dv": 24,
+      "dtype": "float32"
+    },
+    {
+      "mode": "dense",
+      "m": 3,
+      "n": 259,
+      "b": 2,
+      "h": 4,
+      "kv": 2,
+      "d": 32,
+      "dv": 32,
+      "dtype": "float16"
+    },
+    {
+      "mode": "dense",
+      "m": 7,
+      "n": 47,
+      "b": 1,
+      "h": 4,
+      "kv": 4,
+      "d": 64,
+      "dv": 64,
+      "dtype": "bfloat16"
+    },
+    {
+      "mode": "dense",
+      "m": 17,
+      "n": 17,
+      "b": 2,
+      "h": 4,
+      "kv": 1,
+      "d": 96,
+      "dv": 48,
+      "dtype": "float32"
+    },
+    {
+      "mode": "dense",
+      "m": 31,
+      "n": 97,
+      "b": 1,
+      "h": 4,
+      "kv": 2,
+      "d": 128,
+      "dv": 24,
+      "dtype": "float16"
+    },
+    {
+      "mode": "dense",
+      "m": 33,
+      "n": 257,
+      "b": 2,
+      "h": 4,
+      "kv": 4,
+      "d": 16,
+      "dv": 32,
+      "dtype": "bfloat16"
+    },
+    {
+      "mode": "dense",
+      "m": 49,
+      "n": 511,
+      "b": 1,
+      "h": 4,
+      "kv": 1,
+      "d": 32,
+      "dv": 64,
+      "dtype": "float32"
+    },
+    {
+      "mode": "dense",
+      "m": 65,
+      "n": 79,
+      "b": 2,
+      "h": 4,
+      "kv": 2,
+      "d": 64,
+      "dv": 48,
+      "dtype": "float16"
+    },
+    {
+      "mode": "dense",
+      "m": 97,
+      "n": 1025,
+      "b": 1,
+      "h": 4,
+      "kv": 4,
+      "d": 96,
+      "dv": 24,
+      "dtype": "bfloat16"
+    },
+    {
+      "mode": "dense",
+      "m": 129,
+      "n": 193,
+      "b": 2,
+      "h": 4,
+      "kv": 1,
+      "d": 128,
+      "dv": 32,
+      "dtype": "float32"
+    },
+    {
+      "mode": "causal",
+      "m": 1,
+      "n": 127,
+      "b": 1,
+      "h": 4,
+      "kv": 2,
+      "d": 32,
+      "dv": 32,
+      "dtype": "bfloat16"
+    },
+    {
+      "mode": "causal",
+      "m": 3,
+      "n": 259,
+      "b": 2,
+      "h": 4,
+      "kv": 4,
+      "d": 64,
+      "dv": 64,
+      "dtype": "float32"
+    },
+    {
+      "mode": "causal",
+      "m": 7,
+      "n": 47,
+      "b": 1,
+      "h": 4,
+      "kv": 1,
+      "d": 96,
+      "dv": 48,
+      "dtype": "float16"
+    },
+    {
+      "mode": "causal",
+      "m": 17,
+      "n": 17,
+      "b": 2,
+      "h": 4,
+      "kv": 2,
+      "d": 128,
+      "dv": 24,
+      "dtype": "bfloat16"
+    },
+    {
+      "mode": "causal",
+      "m": 31,
+      "n": 97,
+      "b": 1,
+      "h": 4,
+      "kv": 4,
+      "d": 16,
+      "dv": 32,
+      "dtype": "float32"
+    },
+    {
+      "mode": "causal",
+      "m": 33,
+      "n": 257,
+      "b": 2,
+      "h": 4,
+      "kv": 1,
+      "d": 32,
+      "dv": 64,
+      "dtype": "float16"
+    },
+    {
+      "mode": "causal",
+      "m": 49,
+      "n": 511,
+      "b": 1,
+      "h": 4,
+      "kv": 2,
+      "d": 64,
+      "dv": 48,
+      "dtype": "bfloat16"
+    },
+    {
+      "mode": "causal",
+      "m": 65,
+      "n": 79,
+      "b": 2,
+      "h": 4,
+      "kv": 4,
+      "d": 96,
+      "dv": 24,
+      "dtype": "float32"
+    },
+    {
+      "mode": "causal",
+      "m": 97,
+      "n": 1025,
+      "b": 1,
+      "h": 4,
+      "kv": 1,
+      "d": 128,
+      "dv": 32,
+      "dtype": "float16"
+    },
+    {
+      "mode": "causal",
+      "m": 129,
+      "n": 193,
+      "b": 2,
+      "h": 4,
+      "kv": 2,
+      "d": 16,
+      "dv": 64,
+      "dtype": "bfloat16"
+    },
+    {
+      "mode": "local",
+      "m": 1,
+      "n": 127,
+      "b": 1,
+      "h": 4,
+      "kv": 4,
+      "d": 64,
+      "dv": 64,
+      "dtype": "float16"
+    },
+    {
+      "mode": "local",
+      "m": 3,
+      "n": 259,
+      "b": 2,
+      "h": 4,
+      "kv": 1,
+      "d": 96,
+      "dv": 48,
+      "dtype": "bfloat16"
+    },
+    {
+      "mode": "local",
+      "m": 7,
+      "n": 47,
+      "b": 1,
+      "h": 4,
+      "kv": 2,
+      "d": 128,
+      "dv": 24,
+      "dtype": "float32"
+    },
+    {
+      "mode": "local",
+      "m": 17,
+      "n": 17,
+      "b": 2,
+      "h": 4,
+      "kv": 4,
+      "d": 16,
+      "dv": 32,
+      "dtype": "float16"
+    },
+    {
+      "mode": "local",
+      "m": 31,
+      "n": 97,
+      "b": 1,
+      "h": 4,
+      "kv": 1,
+      "d": 32,
+      "dv": 64,
+      "dtype": "bfloat16"
+    },
+    {
+      "mode": "local",
+      "m": 33,
+      "n": 257,
+      "b": 2,
+      "h": 4,
+      "kv": 2,
+      "d": 64,
+      "dv": 48,
+      "dtype": "float32"
+    },
+    {
+      "mode": "local",
+      "m": 49,
+      "n": 511,
+      "b": 1,
+      "h": 4,
+      "kv": 4,
+      "d": 96,
+      "dv": 24,
+      "dtype": "float16"
+    },
+    {
+      "mode": "local",
+      "m": 65,
+      "n": 79,
+      "b": 2,
+      "h": 4,
+      "kv": 1,
+      "d": 128,
+      "dv": 32,
+      "dtype": "bfloat16"
+    },
+    {
+      "mode": "local",
+      "m": 97,
+      "n": 1025,
+      "b": 1,
+      "h": 4,
+      "kv": 2,
+      "d": 16,
+      "dv": 64,
+      "dtype": "float32"
+    },
+    {
+      "mode": "local",
+      "m": 129,
+      "n": 193,
+      "b": 2,
+      "h": 4,
+      "kv": 4,
+      "d": 32,
+      "dv": 48,
+      "dtype": "float16"
+    },
+    {
+      "mode": "alibi",
+      "m": 1,
+      "n": 127,
+      "b": 1,
+      "h": 4,
+      "kv": 1,
+      "d": 96,
+      "dv": 48,
+      "dtype": "float32"
+    },
+    {
+      "mode": "alibi",
+      "m": 3,
+      "n": 259,
+      "b": 2,
+      "h": 4,
+      "kv": 2,
+      "d": 128,
+      "dv": 24,
+      "dtype": "float16"
+    },
+    {
+      "mode": "alibi",
+      "m": 7,
+      "n": 47,
+      "b": 1,
+      "h": 4,
+      "kv": 4,
+      "d": 16,
+      "dv": 32,
+      "dtype": "bfloat16"
+    },
+    {
+      "mode": "alibi",
+      "m": 17,
+      "n": 17,
+      "b": 2,
+      "h": 4,
+      "kv": 1,
+      "d": 32,
+      "dv": 64,
+      "dtype": "float32"
+    },
+    {
+      "mode": "alibi",
+      "m": 31,
+      "n": 97,
+      "b": 1,
+      "h": 4,
+      "kv": 2,
+      "d": 64,
+      "dv": 48,
+      "dtype": "float16"
+    },
+    {
+      "mode": "alibi",
+      "m": 33,
+      "n": 257,
+      "b": 2,
+      "h": 4,
+      "kv": 4,
+      "d": 96,
+      "dv": 24,
+      "dtype": "bfloat16"
+    },
+    {
+      "mode": "alibi",
+      "m": 49,
+      "n": 511,
+      "b": 1,
+      "h": 4,
+      "kv": 1,
+      "d": 128,
+      "dv": 32,
+      "dtype": "float32"
+    },
+    {
+      "mode": "alibi",
+      "m": 65,
+      "n": 79,
+      "b": 2,
+      "h": 4,
+      "kv": 2,
+      "d": 16,
+      "dv": 64,
+      "dtype": "float16"
+    },
+    {
+      "mode": "alibi",
+      "m": 97,
+      "n": 1025,
+      "b": 1,
+      "h": 4,
+      "kv": 4,
+      "d": 32,
+      "dv": 48,
+      "dtype": "bfloat16"
+    },
+    {
+      "mode": "alibi",
+      "m": 129,
+      "n": 193,
+      "b": 2,
+      "h": 4,
+      "kv": 1,
+      "d": 64,
+      "dv": 24,
+      "dtype": "float32"
+    },
+    {
+      "mode": "softcap",
+      "m": 1,
+      "n": 127,
+      "b": 1,
+      "h": 4,
+      "kv": 2,
+      "d": 128,
+      "dv": 24,
+      "dtype": "bfloat16"
+    },
+    {
+      "mode": "softcap",
+      "m": 3,
+      "n": 259,
+      "b": 2,
+      "h": 4,
+      "kv": 4,
+      "d": 16,
+      "dv": 32,
+      "dtype": "float32"
+    },
+    {
+      "mode": "softcap",
+      "m": 7,
+      "n": 47,
+      "b": 1,
+      "h": 4,
+      "kv": 1,
+      "d": 32,
+      "dv": 64,
+      "dtype": "float16"
+    },
+    {
+      "mode": "softcap",
+      "m": 17,
+      "n": 17,
+      "b": 2,
+      "h": 4,
+      "kv": 2,
+      "d": 64,
+      "dv": 48,
+      "dtype": "bfloat16"
+    },
+    {
+      "mode": "softcap",
+      "m": 31,
+      "n": 97,
+      "b": 1,
+      "h": 4,
+      "kv": 4,
+      "d": 96,
+      "dv": 24,
+      "dtype": "float32"
+    },
+    {
+      "mode": "softcap",
+      "m": 33,
+      "n": 257,
+      "b": 2,
+      "h": 4,
+      "kv": 1,
+      "d": 128,
+      "dv": 32,
+      "dtype": "float16"
+    },
+    {
+      "mode": "softcap",
+      "m": 49,
+      "n": 511,
+      "b": 1,
+      "h": 4,
+      "kv": 2,
+      "d": 16,
+      "dv": 64,
+      "dtype": "bfloat16"
+    },
+    {
+      "mode": "softcap",
+      "m": 65,
+      "n": 79,
+      "b": 2,
+      "h": 4,
+      "kv": 4,
+      "d": 32,
+      "dv": 48,
+      "dtype": "float32"
+    },
+    {
+      "mode": "softcap",
+      "m": 97,
+      "n": 1025,
+      "b": 1,
+      "h": 4,
+      "kv": 1,
+      "d": 64,
+      "dv": 24,
+      "dtype": "float16"
+    },
+    {
+      "mode": "softcap",
+      "m": 129,
+      "n": 193,
+      "b": 2,
+      "h": 4,
+      "kv": 2,
+      "d": 96,
+      "dv": 32,
+      "dtype": "bfloat16"
+    },
+    {
+      "mode": "document",
+      "m": 1,
+      "n": 127,
+      "b": 1,
+      "h": 4,
+      "kv": 4,
+      "d": 16,
+      "dv": 32,
+      "dtype": "float16"
+    },
+    {
+      "mode": "document",
+      "m": 3,
+      "n": 259,
+      "b": 2,
+      "h": 4,
+      "kv": 1,
+      "d": 32,
+      "dv": 64,
+      "dtype": "bfloat16"
+    },
+    {
+      "mode": "document",
+      "m": 7,
+      "n": 47,
+      "b": 1,
+      "h": 4,
+      "kv": 2,
+      "d": 64,
+      "dv": 48,
+      "dtype": "float32"
+    },
+    {
+      "mode": "document",
+      "m": 17,
+      "n": 17,
+      "b": 2,
+      "h": 4,
+      "kv": 4,
+      "d": 96,
+      "dv": 24,
+      "dtype": "float16"
+    },
+    {
+      "mode": "document",
+      "m": 31,
+      "n": 97,
+      "b": 1,
+      "h": 4,
+      "kv": 1,
+      "d": 128,
+      "dv": 32,
+      "dtype": "bfloat16"
+    },
+    {
+      "mode": "document",
+      "m": 33,
+      "n": 257,
+      "b": 2,
+      "h": 4,
+      "kv": 2,
+      "d": 16,
+      "dv": 64,
+      "dtype": "float32"
+    },
+    {
+      "mode": "document",
+      "m": 49,
+      "n": 511,
+      "b": 1,
+      "h": 4,
+      "kv": 4,
+      "d": 32,
+      "dv": 48,
+      "dtype": "float16"
+    },
+    {
+      "mode": "document",
+      "m": 65,
+      "n": 79,
+      "b": 2,
+      "h": 4,
+      "kv": 1,
+      "d": 64,
+      "dv": 24,
+      "dtype": "bfloat16"
+    },
+    {
+      "mode": "document",
+      "m": 97,
+      "n": 1025,
+      "b": 1,
+      "h": 4,
+      "kv": 2,
+      "d": 96,
+      "dv": 32,
+      "dtype": "float32"
+    },
+    {
+      "mode": "document",
+      "m": 129,
+      "n": 193,
+      "b": 2,
+      "h": 4,
+      "kv": 4,
+      "d": 128,
+      "dv": 64,
+      "dtype": "float16"
+    },
+    {
+      "mode": "prefix",
+      "m": 1,
+      "n": 127,
+      "b": 1,
+      "h": 4,
+      "kv": 1,
+      "d": 32,
+      "dv": 64,
+      "dtype": "float32"
+    },
+    {
+      "mode": "prefix",
+      "m": 3,
+      "n": 259,
+      "b": 2,
+      "h": 4,
+      "kv": 2,
+      "d": 64,
+      "dv": 48,
+      "dtype": "float16"
+    },
+    {
+      "mode": "prefix",
+      "m": 7,
+      "n": 47,
+      "b": 1,
+      "h": 4,
+      "kv": 4,
+      "d": 96,
+      "dv": 24,
+      "dtype": "bfloat16"
+    },
+    {
+      "mode": "prefix",
+      "m": 17,
+      "n": 17,
+      "b": 2,
+      "h": 4,
+      "kv": 1,
+      "d": 128,
+      "dv": 32,
+      "dtype": "float32"
+    },
+    {
+      "mode": "prefix",
+      "m": 31,
+      "n": 97,
+      "b": 1,
+      "h": 4,
+      "kv": 2,
+      "d": 16,
+      "dv": 64,
+      "dtype": "float16"
+    },
+    {
+      "mode": "prefix",
+      "m": 33,
+      "n": 257,
+      "b": 2,
+      "h": 4,
+      "kv": 4,
+      "d": 32,
+      "dv": 48,
+      "dtype": "bfloat16"
+    },
+    {
+      "mode": "prefix",
+      "m": 49,
+      "n": 511,
+      "b": 1,
+      "h": 4,
+      "kv": 1,
+      "d": 64,
+      "dv": 24,
+      "dtype": "float32"
+    },
+    {
+      "mode": "prefix",
+      "m": 65,
+      "n": 79,
+      "b": 2,
+      "h": 4,
+      "kv": 2,
+      "d": 96,
+      "dv": 32,
+      "dtype": "float16"
+    },
+    {
+      "mode": "prefix",
+      "m": 97,
+      "n": 1025,
+      "b": 1,
+      "h": 4,
+      "kv": 4,
+      "d": 128,
+      "dv": 64,
+      "dtype": "bfloat16"
+    },
+    {
+      "mode": "prefix",
+      "m": 129,
+      "n": 193,
+      "b": 2,
+      "h": 4,
+      "kv": 1,
+      "d": 16,
+      "dv": 48,
+      "dtype": "float32"
+    },
+    {
+      "mode": "relative",
+      "m": 1,
+      "n": 127,
+      "b": 1,
+      "h": 4,
+      "kv": 2,
+      "d": 64,
+      "dv": 48,
+      "dtype": "bfloat16"
+    },
+    {
+      "mode": "relative",
+      "m": 3,
+      "n": 259,
+      "b": 2,
+      "h": 4,
+      "kv": 4,
+      "d": 96,
+      "dv": 24,
+      "dtype": "float32"
+    },
+    {
+      "mode": "relative",
+      "m": 7,
+      "n": 47,
+      "b": 1,
+      "h": 4,
+      "kv": 1,
+      "d": 128,
+      "dv": 32,
+      "dtype": "float16"
+    },
+    {
+      "mode": "relative",
+      "m": 17,
+      "n": 17,
+      "b": 2,
+      "h": 4,
+      "kv": 2,
+      "d": 16,
+      "dv": 64,
+      "dtype": "bfloat16"
+    },
+    {
+      "mode": "relative",
+      "m": 31,
+      "n": 97,
+      "b": 1,
+      "h": 4,
+      "kv": 4,
+      "d": 32,
+      "dv": 48,
+      "dtype": "float32"
+    },
+    {
+      "mode": "relative",
+      "m": 33,
+      "n": 257,
+      "b": 2,
+      "h": 4,
+      "kv": 1,
+      "d": 64,
+      "dv": 24,
+      "dtype": "float16"
+    },
+    {
+      "mode": "relative",
+      "m": 49,
+      "n": 511,
+      "b": 1,
+      "h": 4,
+      "kv": 2,
+      "d": 96,
+      "dv": 32,
+      "dtype": "bfloat16"
+    },
+    {
+      "mode": "relative",
+      "m": 65,
+      "n": 79,
+      "b": 2,
+      "h": 4,
+      "kv": 4,
+      "d": 128,
+      "dv": 64,
+      "dtype": "float32"
+    },
+    {
+      "mode": "relative",
+      "m": 97,
+      "n": 1025,
+      "b": 1,
+      "h": 4,
+      "kv": 1,
+      "d": 16,
+      "dv": 48,
+      "dtype": "float16"
+    },
+    {
+      "mode": "relative",
+      "m": 129,
+      "n": 193,
+      "b": 2,
+      "h": 4,
+      "kv": 2,
+      "d": 32,
+      "dv": 24,
+      "dtype": "bfloat16"
+    },
+    {
+      "mode": "bucket",
+      "m": 1,
+      "n": 127,
+      "b": 1,
+      "h": 4,
+      "kv": 4,
+      "d": 96,
+      "dv": 24,
+      "dtype": "float16"
+    },
+    {
+      "mode": "bucket",
+      "m": 3,
+      "n": 259,
+      "b": 2,
+      "h": 4,
+      "kv": 1,
+      "d": 128,
+      "dv": 32,
+      "dtype": "bfloat16"
+    },
+    {
+      "mode": "bucket",
+      "m": 7,
+      "n": 47,
+      "b": 1,
+      "h": 4,
+      "kv": 2,
+      "d": 16,
+      "dv": 64,
+      "dtype": "float32"
+    },
+    {
+      "mode": "bucket",
+      "m": 17,
+      "n": 17,
+      "b": 2,
+      "h": 4,
+      "kv": 4,
+      "d": 32,
+      "dv": 48,
+      "dtype": "float16"
+    },
+    {
+      "mode": "bucket",
+      "m": 31,
+      "n": 97,
+      "b": 1,
+      "h": 4,
+      "kv": 1,
+      "d": 64,
+      "dv": 24,
+      "dtype": "bfloat16"
+    },
+    {
+      "mode": "bucket",
+      "m": 33,
+      "n": 257,
+      "b": 2,
+      "h": 4,
+      "kv": 2,
+      "d": 96,
+      "dv": 32,
+      "dtype": "float32"
+    },
+    {
+      "mode": "bucket",
+      "m": 49,
+      "n": 511,
+      "b": 1,
+      "h": 4,
+      "kv": 4,
+      "d": 128,
+      "dv": 64,
+      "dtype": "float16"
+    },
+    {
+      "mode": "bucket",
+      "m": 65,
+      "n": 79,
+      "b": 2,
+      "h": 4,
+      "kv": 1,
+      "d": 16,
+      "dv": 48,
+      "dtype": "bfloat16"
+    },
+    {
+      "mode": "bucket",
+      "m": 97,
+      "n": 1025,
+      "b": 1,
+      "h": 4,
+      "kv": 2,
+      "d": 32,
+      "dv": 24,
+      "dtype": "float32"
+    },
+    {
+      "mode": "bucket",
+      "m": 129,
+      "n": 193,
+      "b": 2,
+      "h": 4,
+      "kv": 4,
+      "d": 64,
+      "dv": 32,
+      "dtype": "float16"
+    },
+    {
+      "mode": "sparse",
+      "m": 1,
+      "n": 127,
+      "b": 1,
+      "h": 4,
+      "kv": 1,
+      "d": 128,
+      "dv": 32,
+      "dtype": "float32"
+    },
+    {
+      "mode": "sparse",
+      "m": 3,
+      "n": 259,
+      "b": 2,
+      "h": 4,
+      "kv": 2,
+      "d": 16,
+      "dv": 64,
+      "dtype": "float16"
+    },
+    {
+      "mode": "sparse",
+      "m": 7,
+      "n": 47,
+      "b": 1,
+      "h": 4,
+      "kv": 4,
+      "d": 32,
+      "dv": 48,
+      "dtype": "bfloat16"
+    },
+    {
+      "mode": "sparse",
+      "m": 17,
+      "n": 17,
+      "b": 2,
+      "h": 4,
+      "kv": 1,
+      "d": 64,
+      "dv": 24,
+      "dtype": "float32"
+    },
+    {
+      "mode": "sparse",
+      "m": 31,
+      "n": 97,
+      "b": 1,
+      "h": 4,
+      "kv": 2,
+      "d": 96,
+      "dv": 32,
+      "dtype": "float16"
+    },
+    {
+      "mode": "sparse",
+      "m": 33,
+      "n": 257,
+      "b": 2,
+      "h": 4,
+      "kv": 4,
+      "d": 128,
+      "dv": 64,
+      "dtype": "bfloat16"
+    },
+    {
+      "mode": "sparse",
+      "m": 49,
+      "n": 511,
+      "b": 1,
+      "h": 4,
+      "kv": 1,
+      "d": 16,
+      "dv": 48,
+      "dtype": "float32"
+    },
+    {
+      "mode": "sparse",
+      "m": 65,
+      "n": 79,
+      "b": 2,
+      "h": 4,
+      "kv": 2,
+      "d": 32,
+      "dv": 24,
+      "dtype": "float16"
+    },
+    {
+      "mode": "sparse",
+      "m": 97,
+      "n": 1025,
+      "b": 1,
+      "h": 4,
+      "kv": 4,
+      "d": 64,
+      "dv": 32,
+      "dtype": "bfloat16"
+    },
+    {
+      "mode": "sparse",
+      "m": 129,
+      "n": 193,
+      "b": 2,
+      "h": 4,
+      "kv": 1,
+      "d": 96,
+      "dv": 64,
+      "dtype": "float32"
+    }
+  ]
+}

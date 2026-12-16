@@ -1,0 +1,2185 @@
+{
+  "lock": "666af6547d89cc2750b9471eb1bc45ea2e1cde3b1e9229962fabafa2dc84c7ee",
+  "harness": "03a0073b057347db0c3fb523ddc209bd488e40484d76fa8c1dbe8c7f6a68542d",
+  "seed": 1729,
+  "torch": "2.9.1",
+  "numpy": "2.2.6",
+  "runtime": "b88dfc258003a5dc55905b160fb5493691e3a4ac13803176582085af0ec2ec92",
+  "implicit_fallback": false,
+  "suites": {
+    "U01": {
+      "target": 95,
+      "passes": 0,
+      "met": false,
+      "rows": [
+        {
+          "index": 0,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: matrix_multiply_kernel"
+        },
+        {
+          "index": 1,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: matrix_multiply_kernel"
+        },
+        {
+          "index": 2,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: softplus_kernel"
+        },
+        {
+          "index": 3,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: symmetric_matmul_kernel"
+        },
+        {
+          "index": 4,
+          "passed": false,
+          "reason": "Unsupported: Preprocessor directives require a reviewed translation unit"
+        },
+        {
+          "index": 5,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: matmul_kernel"
+        },
+        {
+          "index": 6,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: batched_matmul_kernel"
+        },
+        {
+          "index": 7,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: matmul_transposed_kernel"
+        },
+        {
+          "index": 8,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: hardsigmoid_kernel"
+        },
+        {
+          "index": 9,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: gelu_kernel"
+        },
+        {
+          "index": 10,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: softsign_kernel"
+        },
+        {
+          "index": 11,
+          "passed": false,
+          "reason": "Unsupported: Clang CUDA frontend: <stdin>:76:97: error: use of undeclared identifier 'exp'; did you mean 'expf'?\n   76 |             out[idx] = 1.0507009873554804934193349852946 * 1.6732632423543772848170429916717 * (exp(val) - 1);\n      |                                                                                                 ^~~\n      |                                                                                                 expf\n<stdin>:60:34: note: 'expf' declared here\n   60 | __device__ __forceinline__ float expf(float x){return "
+        },
+        {
+          "index": 12,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: diag_matmul_kernel"
+        },
+        {
+          "index": 13,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: matmul_kernel"
+        },
+        {
+          "index": 14,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: sigmoid_kernel"
+        },
+        {
+          "index": 15,
+          "passed": false,
+          "reason": "Unsupported: Preprocessor directives require a reviewed translation unit"
+        },
+        {
+          "index": 16,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: matmul_kernel"
+        },
+        {
+          "index": 17,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: smooth_l1_loss_kernel"
+        },
+        {
+          "index": 18,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: upper_tri_matmul_kernel"
+        },
+        {
+          "index": 19,
+          "passed": false,
+          "reason": "Unsupported: Preprocessor directives require a reviewed translation unit"
+        },
+        {
+          "index": 20,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: relu_kernel"
+        },
+        {
+          "index": 21,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: hinge_loss_kernel"
+        },
+        {
+          "index": 22,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: matmul_kernel"
+        },
+        {
+          "index": 23,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: swish_kernel"
+        },
+        {
+          "index": 24,
+          "passed": false,
+          "reason": "Unsupported: Preprocessor directives require a reviewed translation unit"
+        },
+        {
+          "index": 25,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: hardtanh_kernel"
+        },
+        {
+          "index": 26,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: mse_loss_kernel"
+        },
+        {
+          "index": 27,
+          "passed": false,
+          "reason": "Unsupported: Clang CUDA frontend: <stdin>:78:14: error: use of undeclared identifier 'sqrt'; did you mean 'sqrtf'?\n   78 |     int i = (sqrt(8 * linear_idx + 1) - 1) / 2;\n      |              ^~~~\n      |              sqrtf\n<stdin>:56:34: note: 'sqrtf' declared here\n   56 | __device__ __forceinline__ float sqrtf(float x){return __builtin_sqrtf(x);}\n      |                                  ^\n1 error generated when compiling for sm_52.\n"
+        },
+        {
+          "index": 28,
+          "passed": false,
+          "reason": "Unsupported: Preprocessor directives require a reviewed translation unit"
+        },
+        {
+          "index": 29,
+          "passed": false,
+          "reason": "Unsupported: Clang CUDA frontend: <stdin>:73:46: error: use of undeclared identifier 'exp'; did you mean 'expf'?\n   73 |         out[idx] = val >= 0 ? val : alpha * (exp(val) - 1);\n      |                                              ^~~\n      |                                              expf\n<stdin>:60:34: note: 'expf' declared here\n   60 | __device__ __forceinline__ float expf(float x){return __builtin_expf(x);}\n      |                                  ^\n1 error generated when compiling for sm_52.\n"
+        },
+        {
+          "index": 30,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: scalar_mult_kernel"
+        },
+        {
+          "index": 31,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: leaky_relu_kernel"
+        },
+        {
+          "index": 32,
+          "passed": false,
+          "reason": "Unsupported: Preprocessor directives require a reviewed translation unit"
+        },
+        {
+          "index": 33,
+          "passed": false,
+          "reason": "Unsupported: Preprocessor directives require a reviewed translation unit"
+        },
+        {
+          "index": 34,
+          "passed": false,
+          "reason": "Unsupported: Preprocessor directives require a reviewed translation unit"
+        },
+        {
+          "index": 35,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: matmul_kernel"
+        },
+        {
+          "index": 36,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: matmul_kernel"
+        },
+        {
+          "index": 37,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: matvec_mul_kernel"
+        },
+        {
+          "index": 38,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: batched_matmul_kernel"
+        },
+        {
+          "index": 39,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: hardsigmoid_kernel"
+        },
+        {
+          "index": 40,
+          "passed": false,
+          "reason": "Unsupported: Preprocessor directives require a reviewed translation unit"
+        },
+        {
+          "index": 41,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: softsign_kernel"
+        },
+        {
+          "index": 42,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: diagmm_kernel"
+        },
+        {
+          "index": 43,
+          "passed": false,
+          "reason": "Unsupported: Preprocessor directives require a reviewed translation unit"
+        },
+        {
+          "index": 44,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: tanh_kernel"
+        },
+        {
+          "index": 45,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: matmul_kernel"
+        },
+        {
+          "index": 46,
+          "passed": false,
+          "reason": "Unsupported: Clang CUDA frontend: <stdin>:73:26: error: use of undeclared identifier 'abs'\n   73 |         float abs_diff = abs(diff);\n      |                          ^~~\n1 error generated when compiling for sm_52.\n"
+        },
+        {
+          "index": 47,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: upper_triangular_matmul_kernel"
+        },
+        {
+          "index": 48,
+          "passed": false,
+          "reason": "Unsupported: Preprocessor directives require a reviewed translation unit"
+        },
+        {
+          "index": 49,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: relu_kernel"
+        },
+        {
+          "index": 50,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: hinge_loss_kernel"
+        },
+        {
+          "index": 51,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: matmul_transpose_kernel"
+        },
+        {
+          "index": 52,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: swish_forward_kernel"
+        },
+        {
+          "index": 53,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: matmul_kernel"
+        },
+        {
+          "index": 54,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: hardtanh_kernel"
+        },
+        {
+          "index": 55,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: lower_tri_matmul_kernel"
+        },
+        {
+          "index": 56,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: matmul_kernel"
+        },
+        {
+          "index": 57,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: elu_kernel"
+        },
+        {
+          "index": 58,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: matrix_scale_kernel"
+        },
+        {
+          "index": 59,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: leaky_relu_kernel"
+        },
+        {
+          "index": 60,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: matmul_kernel"
+        },
+        {
+          "index": 61,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: matmul_kernel"
+        },
+        {
+          "index": 62,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: softplus_kernel"
+        },
+        {
+          "index": 63,
+          "passed": false,
+          "reason": "Unsupported: Preprocessor directives require a reviewed translation unit"
+        },
+        {
+          "index": 64,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: matmul_kernel"
+        },
+        {
+          "index": 65,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: matmul_kernel"
+        },
+        {
+          "index": 66,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: batched_mm_kernel"
+        },
+        {
+          "index": 67,
+          "passed": false,
+          "reason": "Unsupported: Preprocessor directives require a reviewed translation unit"
+        },
+        {
+          "index": 68,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: softsign_kernel"
+        },
+        {
+          "index": 69,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: diag_matmul_kernel"
+        },
+        {
+          "index": 70,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: matrixMulKernel"
+        },
+        {
+          "index": 71,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: matmul_kernel"
+        },
+        {
+          "index": 72,
+          "passed": false,
+          "reason": "Unsupported: Clang CUDA frontend: <stdin>:73:26: error: use of undeclared identifier 'abs'\n   73 |         float abs_diff = abs(diff);\n      |                          ^~~\n1 error generated when compiling for sm_52.\n"
+        },
+        {
+          "index": 73,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: triu_matmul_kernel"
+        },
+        {
+          "index": 74,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: gelu_kernel"
+        },
+        {
+          "index": 75,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: relu_kernel"
+        },
+        {
+          "index": 76,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: matmul_kernel"
+        },
+        {
+          "index": 77,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: swish_kernel"
+        },
+        {
+          "index": 78,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: hardtanh_kernel"
+        },
+        {
+          "index": 79,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: lower_triangular_matmul_kernel"
+        },
+        {
+          "index": 80,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: matmul_kernel"
+        },
+        {
+          "index": 81,
+          "passed": false,
+          "reason": "Unsupported: Clang CUDA frontend: <stdin>:73:44: error: use of undeclared identifier 'exp'; did you mean 'expf'?\n   73 |         output[idx] = x > 0 ? x : alpha * (exp(x) - 1);\n      |                                            ^~~\n      |                                            expf\n<stdin>:60:34: note: 'expf' declared here\n   60 | __device__ __forceinline__ float expf(float x){return __builtin_expf(x);}\n      |                                  ^\n1 error generated when compiling for sm_52.\n"
+        },
+        {
+          "index": 82,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: leaky_relu_kernel"
+        },
+        {
+          "index": 83,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: tall_skinny_matmul_kernel"
+        },
+        {
+          "index": 84,
+          "passed": false,
+          "reason": "Unsupported: Preprocessor directives require a reviewed translation unit"
+        },
+        {
+          "index": 85,
+          "passed": false,
+          "reason": "Unsupported: Preprocessor directives require a reviewed translation unit"
+        },
+        {
+          "index": 86,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: matmul_symmetric_kernel"
+        },
+        {
+          "index": 87,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: matmul_kernel"
+        },
+        {
+          "index": 88,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: matvec_mul_kernel"
+        },
+        {
+          "index": 89,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: bmm_kernel"
+        },
+        {
+          "index": 90,
+          "passed": false,
+          "reason": "Unsupported: Clang CUDA frontend: <stdin>:71:46: error: use of undeclared identifier 'M_PI'\n   71 |     float cdf = 0.5 * (1.0 + tanh(sqrt(2.0 / M_PI) * (x + 0.044715 * pow(x, 3))));\n      |                                              ^~~~\n<stdin>:71:70: error: use of undeclared identifier 'pow'\n   71 |     float cdf = 0.5 * (1.0 + tanh(sqrt(2.0 / M_PI) * (x + 0.044715 * pow(x, 3))));\n      |                                                                      ^~~\n2 errors generated when compiling for sm_52.\n"
+        },
+        {
+          "index": 91,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: diag_mul_kernel"
+        },
+        {
+          "index": 92,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: matmul_kernel"
+        },
+        {
+          "index": 93,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: smooth_l1_kernel"
+        },
+        {
+          "index": 94,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: upper_triangular_matmul_kernel"
+        },
+        {
+          "index": 95,
+          "passed": false,
+          "reason": "Unsupported: Clang CUDA frontend: <stdin>:73:70: error: use of undeclared identifier 'powf'\n   73 |         float tanh_arg = 0.7978845608028654f * (x[idx] + 0.044715f * powf(x[idx], 3.0f));\n      |                                                                      ^~~~\n<stdin>:74:44: error: use of undeclared identifier 'tanh'; did you mean 'tanhf'?\n   74 |         out[idx] = 0.5f * x[idx] * (1.0f + tanh(tanh_arg));\n      |                                            ^~~~\n      |                                            tanhf\n<stdin>:62:34: note"
+        },
+        {
+          "index": 96,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: matmul_kernel"
+        },
+        {
+          "index": 97,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: hardtanh_kernel"
+        },
+        {
+          "index": 98,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or invalid LLVM program: matmul_kernel"
+        },
+        {
+          "index": 99,
+          "passed": false,
+          "reason": "Unsupported: Clang CUDA frontend: <stdin>:75:33: error: use of undeclared identifier 'exp'; did you mean 'expf'?\n   75 |             out[idx] = alpha * (exp(x[idx]) - 1);\n      |                                 ^~~\n      |                                 expf\n<stdin>:60:34: note: 'expf' declared here\n   60 | __device__ __forceinline__ float expf(float x){return __builtin_expf(x);}\n      |                                  ^\n1 error generated when compiling for sm_52.\n"
+        }
+      ]
+    },
+    "U02": {
+      "target": 95,
+      "passes": 0,
+      "met": false,
+      "rows": [
+        {
+          "index": 0,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 1,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 2,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 3,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 4,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 5,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 6,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 7,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 8,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 9,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 10,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 11,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 12,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 13,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 14,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 15,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 16,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 17,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 18,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 19,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 20,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 21,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 22,
+          "passed": false,
+          "reason": "Unsupported: Unsupported LLVM type i8"
+        },
+        {
+          "index": 23,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 24,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 25,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 26,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 27,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 28,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 29,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 30,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 31,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 32,
+          "passed": false,
+          "reason": "Unsupported: Unsupported LLVM type i8"
+        },
+        {
+          "index": 33,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 34,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 35,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 36,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 37,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 38,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 39,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 40,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 41,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 42,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 43,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 44,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 45,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 46,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 47,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 48,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 49,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 50,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 51,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 52,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 53,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 54,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 55,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 56,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 57,
+          "passed": false,
+          "reason": "Unsupported: Unsupported LLVM operation"
+        },
+        {
+          "index": 58,
+          "passed": false,
+          "reason": "Unsupported: Unsupported LLVM operation"
+        },
+        {
+          "index": 59,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 60,
+          "passed": false,
+          "reason": "Unsupported: Unsupported LLVM operation"
+        },
+        {
+          "index": 61,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 62,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 63,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 64,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 65,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 66,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 67,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 68,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 69,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 70,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 71,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 72,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 73,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 74,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 75,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 76,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 77,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 78,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 79,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 80,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 81,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 82,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 83,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 84,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 85,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 86,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 87,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 88,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 89,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 90,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 91,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 92,
+          "passed": false,
+          "reason": "Unsupported: Unsupported LLVM type i8"
+        },
+        {
+          "index": 93,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 94,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 95,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 96,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 97,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 98,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        },
+        {
+          "index": 99,
+          "passed": false,
+          "reason": "Unsupported: Unsupported assembly"
+        }
+      ]
+    },
+    "U03": {
+      "target": 45,
+      "passes": 21,
+      "met": false,
+      "rows": [
+        {
+          "index": 0,
+          "passed": false,
+          "reason": "Unsupported: Clang CUDA frontend: <stdin>:108:24: error: use of undeclared identifier 'log1pf'; did you mean 'logf'?\n  108 |             out[idx] = log1pf(expf(val));\n      |                        ^~~~~~\n      |                        logf\n<stdin>:61:34: note: 'logf' declared here\n   61 | __device__ __forceinline__ float logf(float x){return __builtin_logf(x);}\n      |                                  ^\n1 error generated when compiling for sm_52.\n"
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 2,
+          "passed": false,
+          "reason": "Unsupported: Preprocessor directives require a reviewed translation unit"
+        },
+        {
+          "index": 3,
+          "passed": false,
+          "reason": "Unsupported: Unsupported LLVM operation"
+        },
+        {
+          "index": 4,
+          "passed": true,
+          "error": 1.1920928955078125e-07,
+          "calls": 2
+        },
+        {
+          "index": 5,
+          "passed": false,
+          "reason": "Unsupported: Preprocessor directives require a reviewed translation unit"
+        },
+        {
+          "index": 6,
+          "passed": false,
+          "reason": "Unsupported: Clang CUDA frontend: <stdin>:103:20: error: use of undeclared identifier 'tanh'; did you mean 'tanhf'?\n  103 |         out[idx] = tanh(x[idx]);\n      |                    ^~~~\n      |                    tanhf\n<stdin>:62:34: note: 'tanhf' declared here\n   62 | __device__ __forceinline__ float tanhf(float x){return __builtin_tanhf(x);}\n      |                                  ^\n1 error generated when compiling for sm_52.\n"
+        },
+        {
+          "index": 7,
+          "passed": false,
+          "reason": "Unsupported: Preprocessor directives require a reviewed translation unit"
+        },
+        {
+          "index": 8,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 9,
+          "passed": false,
+          "reason": "Unsupported: Clang CUDA frontend: <stdin>:102:36: error: use of undeclared identifier 'exp'; did you mean 'expf'?\n  102 |         float sigmoid_x = 1 / (1 + exp(-x[idx]));\n      |                                    ^~~\n      |                                    expf\n<stdin>:60:34: note: 'expf' declared here\n   60 | __device__ __forceinline__ float expf(float x){return __builtin_expf(x);}\n      |                                  ^\n1 error generated when compiling for sm_52.\n"
+        },
+        {
+          "index": 10,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 11,
+          "passed": true,
+          "error": 1.1920928955078125e-07,
+          "calls": 2
+        },
+        {
+          "index": 12,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 13,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 14,
+          "passed": false,
+          "reason": "Unsupported: Preprocessor directives require a reviewed translation unit"
+        },
+        {
+          "index": 15,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 16,
+          "passed": false,
+          "reason": "Unsupported: Clang CUDA frontend: <stdin>:105:41: error: use of undeclared identifier 'erff'\n  105 |         out[idx] = 0.5f * val * (1.0f + erff(val * 0.70710678f));\n      |                                         ^~~~\n1 error generated when compiling for sm_52.\n"
+        },
+        {
+          "index": 17,
+          "passed": false,
+          "reason": "Unsupported: Clang CUDA frontend: <stdin>:102:23: error: use of undeclared identifier 'fabs'; did you mean 'fabsf'?\n  102 |         float abs_x = fabs(x[idx]);\n      |                       ^~~~\n      |                       fabsf\n<stdin>:55:34: note: 'fabsf' declared here\n   55 | __device__ __forceinline__ float fabsf(float x){return __builtin_fabsf(x);}\n      |                                  ^\n1 error generated when compiling for sm_52.\n"
+        },
+        {
+          "index": 18,
+          "passed": false,
+          "reason": "Unsupported: Unsupported Clang expression FloatingLiteral"
+        },
+        {
+          "index": 19,
+          "passed": false,
+          "reason": "Unsupported: No native linking options"
+        },
+        {
+          "index": 20,
+          "passed": true,
+          "error": 1.1920928955078125e-07,
+          "calls": 2
+        },
+        {
+          "index": 21,
+          "passed": true,
+          "error": 4.76837158203125e-07,
+          "calls": 2
+        },
+        {
+          "index": 22,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 23,
+          "passed": true,
+          "error": 4.76837158203125e-07,
+          "calls": 2
+        },
+        {
+          "index": 24,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 25,
+          "passed": false,
+          "reason": "Unsupported: Preprocessor directives require a reviewed translation unit"
+        },
+        {
+          "index": 26,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or ambiguous Clang binding"
+        },
+        {
+          "index": 27,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 28,
+          "passed": true,
+          "error": 4.76837158203125e-07,
+          "calls": 2
+        },
+        {
+          "index": 29,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 30,
+          "passed": true,
+          "error": 4.76837158203125e-07,
+          "calls": 2
+        },
+        {
+          "index": 31,
+          "passed": false,
+          "reason": "Unsupported: Clang CUDA frontend: <stdin>:103:23: error: use of undeclared identifier 'abs'\n  103 |         float abs_x = abs(x);\n      |                       ^~~\n1 error generated when compiling for sm_52.\n"
+        },
+        {
+          "index": 32,
+          "passed": false,
+          "reason": "Unsupported: Clang CUDA frontend: <stdin>:105:54: error: use of undeclared identifier 'exp'; did you mean 'expf'?\n  105 |         out[idx] = scale * (val > 0 ? val : alpha * (exp(val) - 1));\n      |                                                      ^~~\n      |                                                      expf\n<stdin>:60:34: note: 'expf' declared here\n   60 | __device__ __forceinline__ float expf(float x){return __builtin_expf(x);}\n      |                                  ^\n1 error generated when compiling for sm_52.\n"
+        },
+        {
+          "index": 33,
+          "passed": true,
+          "error": 1.1920928955078125e-07,
+          "calls": 2
+        },
+        {
+          "index": 34,
+          "passed": true,
+          "error": 1.1920928955078125e-07,
+          "calls": 2
+        },
+        {
+          "index": 35,
+          "passed": false,
+          "reason": "Unsupported: Clang CUDA frontend: <stdin>:102:47: error: use of undeclared identifier 'M_PI'\n  102 |     const float sqrt_2_over_pi = sqrtf(2.0f / M_PI);\n      |                                               ^~~~\n1 error generated when compiling for sm_52.\n"
+        },
+        {
+          "index": 36,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 37,
+          "passed": true,
+          "error": 4.76837158203125e-07,
+          "calls": 2
+        },
+        {
+          "index": 38,
+          "passed": false,
+          "reason": "Unsupported: Preprocessor directives require a reviewed translation unit"
+        },
+        {
+          "index": 39,
+          "passed": false,
+          "reason": "Unsupported: Clang CUDA frontend: <stdin>:117:21: error: no member named 'zeros' in namespace 'torch'\n  117 |     auto C = torch::zeros({M, N}, A.options());\n      |                     ^~~~~\n<stdin>:117:37: error: no member named 'options' in 'torch::Tensor'\n  117 |     auto C = torch::zeros({M, N}, A.options());\n      |                                   ~ ^\n<stdin>:119:18: error: expected ';' at end of declaration\n  119 |     dim3 blockDim(16, 16);\n      |                  ^\n      |                  ;\nfatal error: too many errors emitted, stoppi"
+        },
+        {
+          "index": 40,
+          "passed": false,
+          "reason": "Unsupported: Clang CUDA frontend: <stdin>:114:21: error: no member named 'zeros' in namespace 'torch'\n  114 |     auto C = torch::zeros({N, N}, A.options());\n      |                     ^~~~~\n<stdin>:114:37: error: no member named 'options' in 'torch::Tensor'\n  114 |     auto C = torch::zeros({N, N}, A.options());\n      |                                   ~ ^\n<stdin>:117:37: error: no member named 'x' in 'dim3'\n  117 |     dim3 num_blocks((N + block_size.x - 1) / block_size.x, (N + block_size.y - 1) / block_size.y);\n      |                        "
+        },
+        {
+          "index": 41,
+          "passed": false,
+          "reason": "Unsupported: Clang CUDA frontend: <stdin>:117:21: error: no member named 'zeros' in namespace 'torch'\n  117 |     auto C = torch::zeros({M, N}, torch::TensorOptions().dtype(A.dtype()).device(A.device()));\n      |                     ^~~~~\n<stdin>:117:42: error: no member named 'TensorOptions' in namespace 'torch'\n  117 |     auto C = torch::zeros({M, N}, torch::TensorOptions().dtype(A.dtype()).device(A.device()));\n      |                                          ^~~~~~~~~~~~~\n<stdin>:117:66: error: no member named 'dtype' in 'torch::Tensor'\n  117 "
+        },
+        {
+          "index": 42,
+          "passed": false,
+          "reason": "Unsupported: Clang CUDA frontend: <stdin>:127:11: error: no member named 'contiguous' in 'torch::Tensor'\n  127 |     A = A.contiguous();\n      |         ~ ^\n<stdin>:128:11: error: no member named 'contiguous' in 'torch::Tensor'\n  128 |     B = B.contiguous();\n      |         ~ ^\n<stdin>:131:23: error: no member named 'zeros' in namespace 'torch'\n  131 |     auto out = torch::zeros({M}, A.options());\n      |                       ^~~~~\nfatal error: too many errors emitted, stopping now [-ferror-limit=]\n4 errors generated when compiling for sm_52.\n"
+        },
+        {
+          "index": 43,
+          "passed": false,
+          "reason": "Unsupported: Clang CUDA frontend: <stdin>:117:21: error: no member named 'zeros' in namespace 'torch'\n  117 |     auto C = torch::zeros({M, N}, torch::device(A.device()).dtype(A.dtype()));\n      |                     ^~~~~\n<stdin>:117:42: error: no member named 'device' in namespace 'torch'; did you mean 'Device'?\n  117 |     auto C = torch::zeros({M, N}, torch::device(A.device()).dtype(A.dtype()));\n      |                                          ^~~~~~\n<stdin>:71:8: note: 'Device' declared here\n   71 | struct Device {bool is_cuda() const; operat"
+        },
+        {
+          "index": 44,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or ambiguous Clang binding"
+        },
+        {
+          "index": 45,
+          "passed": false,
+          "reason": "Unsupported: Preprocessor directives require a reviewed translation unit"
+        },
+        {
+          "index": 46,
+          "passed": false,
+          "reason": "Unsupported: Clang CUDA frontend: <stdin>:117:21: error: no member named 'zeros' in namespace 'torch'\n  117 |     auto C = torch::zeros({M, N}, A.options());\n      |                     ^~~~~\n<stdin>:117:37: error: no member named 'options' in 'torch::Tensor'\n  117 |     auto C = torch::zeros({M, N}, A.options());\n      |                                   ~ ^\n<stdin>:119:18: error: expected ';' at end of declaration\n  119 |     dim3 blockDim(16, 16);\n      |                  ^\n      |                  ;\nfatal error: too many errors emitted, stoppi"
+        },
+        {
+          "index": 47,
+          "passed": false,
+          "reason": "Unsupported: Clang CUDA frontend: <stdin>:118:21: error: no member named 'zeros' in namespace 'torch'\n  118 |     auto C = torch::zeros({N, N}, A.options());\n      |                     ^~~~~\n<stdin>:118:37: error: no member named 'options' in 'torch::Tensor'\n  118 |     auto C = torch::zeros({N, N}, A.options());\n      |                                   ~ ^\n2 errors generated when compiling for sm_52.\n"
+        },
+        {
+          "index": 48,
+          "passed": false,
+          "reason": "Unsupported: Unsupported or repeated compiler options"
+        },
+        {
+          "index": 49,
+          "passed": false,
+          "reason": "Unsupported: Preprocessor directives require a reviewed translation unit"
+        }
+      ]
+    },
+    "U04": {
+      "target": 48,
+      "passes": 17,
+      "met": false,
+      "rows": [
+        {
+          "index": 0,
+          "passed": false,
+          "reason": "Unsupported: Mixed access or conflicting element types"
+        },
+        {
+          "index": 1,
+          "passed": false,
+          "reason": "Unsupported: Mixed access or conflicting element types"
+        },
+        {
+          "index": 2,
+          "passed": false,
+          "reason": "Unsupported: Mixed access or conflicting element types"
+        },
+        {
+          "index": 3,
+          "passed": false,
+          "reason": "Unsupported: Mixed access or conflicting element types"
+        },
+        {
+          "index": 4,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 5,
+          "passed": false,
+          "reason": "Unsupported: Expected int32 length matching all buffers"
+        },
+        {
+          "index": 6,
+          "passed": false,
+          "reason": "RuntimeError: Unconfirmed route Counter({'cupy/resident_tensor': 3, 'cupy.pointwise/torch': 1})"
+        },
+        {
+          "index": 7,
+          "passed": false,
+          "reason": "Unsupported: Mixed access or conflicting element types"
+        },
+        {
+          "index": 8,
+          "passed": false,
+          "reason": "Unsupported: Mixed access or conflicting element types"
+        },
+        {
+          "index": 9,
+          "passed": false,
+          "reason": "Unsupported: Expected int32 length matching all buffers"
+        },
+        {
+          "index": 10,
+          "passed": false,
+          "reason": "Unsupported: Expected int32 length matching all buffers"
+        },
+        {
+          "index": 11,
+          "passed": false,
+          "reason": "Unsupported: Expected int32 length matching all buffers"
+        },
+        {
+          "index": 12,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 13,
+          "passed": false,
+          "reason": "Unsupported: Clang CUDA frontend: <stdin>:69:31: error: use of undeclared identifier 'log10f'; did you mean 'logf'?\n   69 |             pfDest[i] = 20. * log10f (pfSource[i] / lIR_V);\n      |                               ^~~~~~\n      |                               logf\n<stdin>:61:34: note: 'logf' declared here\n   61 | __device__ __forceinline__ float logf(float x){return __builtin_logf(x);}\n      |                                  ^\n1 error generated when compiling for sm_52.\n"
+        },
+        {
+          "index": 14,
+          "passed": false,
+          "reason": "Unsupported: Expected int32 length matching all buffers"
+        },
+        {
+          "index": 15,
+          "passed": false,
+          "reason": "Unsupported: Mixed access or conflicting element types"
+        },
+        {
+          "index": 16,
+          "passed": false,
+          "reason": "Unsupported: Expected a finite FP32 scalar"
+        },
+        {
+          "index": 17,
+          "passed": true,
+          "error": 4.76837158203125e-07,
+          "calls": 1
+        },
+        {
+          "index": 18,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 19,
+          "passed": false,
+          "reason": "Unsupported: Clang CUDA frontend: <stdin>:72:37: error: use of undeclared identifier 'erff'\n   72 |         out[i] = 0.5f * z * (1.0f + erff(z * 0.70710678f)) / (1.0f + expf(-v));\n      |                                     ^~~~\n1 error generated when compiling for sm_52.\n"
+        },
+        {
+          "index": 20,
+          "passed": false,
+          "reason": "Unsupported: Clang CUDA frontend: <stdin>:70:22: error: use of undeclared identifier 'fabs'; did you mean 'fabsf'?\n   70 |           float z =  fabs (x[i]);\n      |                      ^~~~\n      |                      fabsf\n<stdin>:55:34: note: 'fabsf' declared here\n   55 | __device__ __forceinline__ float fabsf(float x){return __builtin_fabsf(x);}\n      |                                  ^\n<stdin>:72:21: error: use of undeclared identifier 'sin'; did you mean 'sinf'?\n   72 |           float s = sin (z);\n      |                     ^~~\n      |  "
+        },
+        {
+          "index": 21,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 22,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 23,
+          "passed": false,
+          "reason": "Unsupported: Clang CUDA frontend: <stdin>:74:16: error: use of undeclared identifier 'powf'\n   74 |         sum += powf(val, (float)degree);\n      |                ^~~~\n<stdin>:77:19: error: use of undeclared identifier 'powf'\n   77 |     result[tid] = powf(sum, 1.0f / (float)degree);\n      |                   ^~~~\n2 errors generated when compiling for sm_52.\n"
+        },
+        {
+          "index": 24,
+          "passed": false,
+          "reason": "Unsupported: Expected FP32 or int32 scalar"
+        },
+        {
+          "index": 25,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 26,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 27,
+          "passed": false,
+          "reason": "Unsupported: Metal launch rejected: overlapping writes"
+        },
+        {
+          "index": 28,
+          "passed": true,
+          "error": 2.86102294921875e-06,
+          "calls": 1
+        },
+        {
+          "index": 29,
+          "passed": false,
+          "reason": "Unsupported: Clang CUDA frontend: <stdin>:78:24: error: use of undeclared identifier 'powf'\n   78 |     float upd = x[i] * powf(fmaxf(ratio, eps), beta);\n      |                        ^~~~\n1 error generated when compiling for sm_52.\n"
+        },
+        {
+          "index": 30,
+          "passed": true,
+          "error": 9.5367431640625e-07,
+          "calls": 1
+        },
+        {
+          "index": 31,
+          "passed": false,
+          "reason": "Unsupported: Mixed access or conflicting element types"
+        },
+        {
+          "index": 32,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 33,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 34,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 35,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 36,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 37,
+          "passed": false,
+          "reason": "Unsupported: Clang CUDA frontend: <stdin>:79:17: error: use of undeclared identifier 'min'\n   79 |     int x_src = min(x_dst * w_src / w_dst, w_src - 1);\n      |                 ^~~\n<stdin>:80:17: error: use of undeclared identifier 'min'\n   80 |     int y_src = min(y_dst * h_src / h_dst, h_src - 1);\n      |                 ^~~\n2 errors generated when compiling for sm_52.\n"
+        },
+        {
+          "index": 38,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 39,
+          "passed": false,
+          "reason": "Unsupported: Clang CUDA frontend: <stdin>:73:37: error: use of undeclared identifier 'abs'\n   73 | const float et2 = 2*(eta+tau), Ny = abs(y);\n      |                                     ^~~\n<stdin>:74:16: error: use of undeclared identifier 'pow'\n   74 | float s = max( pow(2*Ny/tau,float(1./3)), sqrt(max(float(0),-et2/tau)) ); \n      |                ^~~\n<stdin>:74:48: error: use of undeclared identifier 'max'\n   74 | float s = max( pow(2*Ny/tau,float(1./3)), sqrt(max(float(0),-et2/tau)) ); \n      |                                                "
+        },
+        {
+          "index": 40,
+          "passed": false,
+          "reason": "Unsupported: Clang CUDA frontend: <stdin>:81:49: error: use of undeclared identifier 'rsqrtf'; did you mean 'sqrtf'?\n   81 |             float inv_norm = (norm_sq > 0.0f) ? rsqrtf(norm_sq) : 0.0f;\n      |                                                 ^~~~~~\n      |                                                 sqrtf\n<stdin>:56:34: note: 'sqrtf' declared here\n   56 | __device__ __forceinline__ float sqrtf(float x){return __builtin_sqrtf(x);}\n      |                                  ^\n1 error generated when compiling for sm_52.\n"
+        },
+        {
+          "index": 41,
+          "passed": false,
+          "reason": "Unsupported: Expected FP32 or int32 scalar"
+        },
+        {
+          "index": 42,
+          "passed": false,
+          "reason": "Unsupported: Clang CUDA frontend: <stdin>:85:22: error: use of undeclared identifier 'floorf'\n   85 |         x = x - Lx * floorf(x / Lx);\n      |                      ^~~~~~\n<stdin>:86:22: error: use of undeclared identifier 'floorf'\n   86 |         y = y - Ly * floorf(y / Ly);\n      |                      ^~~~~~\n2 errors generated when compiling for sm_52.\n"
+        },
+        {
+          "index": 43,
+          "passed": true,
+          "error": 1.1920928955078125e-07,
+          "calls": 1
+        },
+        {
+          "index": 44,
+          "passed": false,
+          "reason": "Unsupported: Clang CUDA frontend: <stdin>:81:18: error: use of undeclared identifier 'floorf'\n   81 |     int i = (int)floorf(u);\n      |                  ^~~~~~\n1 error generated when compiling for sm_52.\n"
+        },
+        {
+          "index": 45,
+          "passed": false,
+          "reason": "Unsupported: Unused or untyped pointer parameter"
+        },
+        {
+          "index": 46,
+          "passed": false,
+          "reason": "Unsupported: Expected a bounded ASCII translation unit"
+        },
+        {
+          "index": 47,
+          "passed": false,
+          "reason": "Unsupported: Unused or untyped pointer parameter"
+        },
+        {
+          "index": 48,
+          "passed": false,
+          "reason": "Unsupported: No Metal lowering for LLVM freeze"
+        },
+        {
+          "index": 49,
+          "passed": false,
+          "reason": "Unsupported: Mixed access or conflicting element types"
+        }
+      ]
+    },
+    "U07": {
+      "target": 99,
+      "passes": 100,
+      "met": true,
+      "rows": [
+        {
+          "index": 0,
+          "passed": true,
+          "error": 3.713407181749062e-07,
+          "calls": 1
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "error": 0.0002131097426172346,
+          "calls": 1
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "error": 0.001627050805836916,
+          "calls": 1
+        },
+        {
+          "index": 3,
+          "passed": true,
+          "error": 2.742914944064978e-07,
+          "calls": 1
+        },
+        {
+          "index": 4,
+          "passed": true,
+          "error": 0.00020592492364812642,
+          "calls": 1
+        },
+        {
+          "index": 5,
+          "passed": true,
+          "error": 0.0016335499240085483,
+          "calls": 1
+        },
+        {
+          "index": 6,
+          "passed": true,
+          "error": 5.57093073894066e-07,
+          "calls": 1
+        },
+        {
+          "index": 7,
+          "passed": true,
+          "error": 0.00020749565737787634,
+          "calls": 1
+        },
+        {
+          "index": 8,
+          "passed": true,
+          "error": 0.001652001403272152,
+          "calls": 1
+        },
+        {
+          "index": 9,
+          "passed": true,
+          "error": 5.06105834574555e-07,
+          "calls": 1
+        },
+        {
+          "index": 10,
+          "passed": true,
+          "error": 0.0016142281237989664,
+          "calls": 1
+        },
+        {
+          "index": 11,
+          "passed": true,
+          "error": 4.6314087853716046e-07,
+          "calls": 1
+        },
+        {
+          "index": 12,
+          "passed": true,
+          "error": 0.000213272258406505,
+          "calls": 1
+        },
+        {
+          "index": 13,
+          "passed": true,
+          "error": 0.0014642089372500777,
+          "calls": 1
+        },
+        {
+          "index": 14,
+          "passed": true,
+          "error": 3.251617215482838e-07,
+          "calls": 1
+        },
+        {
+          "index": 15,
+          "passed": true,
+          "error": 0.00020604101882781833,
+          "calls": 1
+        },
+        {
+          "index": 16,
+          "passed": true,
+          "error": 0.0016765509499236941,
+          "calls": 1
+        },
+        {
+          "index": 17,
+          "passed": true,
+          "error": 3.15471368139697e-07,
+          "calls": 1
+        },
+        {
+          "index": 18,
+          "passed": true,
+          "error": 0.0002070730843115598,
+          "calls": 1
+        },
+        {
+          "index": 19,
+          "passed": true,
+          "error": 0.0016619027592241764,
+          "calls": 1
+        },
+        {
+          "index": 20,
+          "passed": true,
+          "error": 0.0002111004723701626,
+          "calls": 1
+        },
+        {
+          "index": 21,
+          "passed": true,
+          "error": 0.0016295765526592731,
+          "calls": 1
+        },
+        {
+          "index": 22,
+          "passed": true,
+          "error": 3.7143038866815914e-07,
+          "calls": 1
+        },
+        {
+          "index": 23,
+          "passed": true,
+          "error": 0.00019099640485364944,
+          "calls": 1
+        },
+        {
+          "index": 24,
+          "passed": true,
+          "error": 0.0016532287700101733,
+          "calls": 1
+        },
+        {
+          "index": 25,
+          "passed": true,
+          "error": 2.659034237240121e-07,
+          "calls": 1
+        },
+        {
+          "index": 26,
+          "passed": true,
+          "error": 0.00020710959506686777,
+          "calls": 1
+        },
+        {
+          "index": 27,
+          "passed": true,
+          "error": 0.001674030558206141,
+          "calls": 1
+        },
+        {
+          "index": 28,
+          "passed": true,
+          "error": 2.0225978403232148e-07,
+          "calls": 1
+        },
+        {
+          "index": 29,
+          "passed": true,
+          "error": 0.00020738155581057072,
+          "calls": 1
+        },
+        {
+          "index": 30,
+          "passed": true,
+          "error": 2.961331233564124e-07,
+          "calls": 1
+        },
+        {
+          "index": 31,
+          "passed": true,
+          "error": 0.00020739325555041432,
+          "calls": 1
+        },
+        {
+          "index": 32,
+          "passed": true,
+          "error": 0.0016019112663343549,
+          "calls": 1
+        },
+        {
+          "index": 33,
+          "passed": true,
+          "error": 2.0286702806515677e-07,
+          "calls": 1
+        },
+        {
+          "index": 34,
+          "passed": true,
+          "error": 0.00020867529383394867,
+          "calls": 1
+        },
+        {
+          "index": 35,
+          "passed": true,
+          "error": 0.0016599338268861175,
+          "calls": 1
+        },
+        {
+          "index": 36,
+          "passed": true,
+          "error": 5.246470209385734e-07,
+          "calls": 1
+        },
+        {
+          "index": 37,
+          "passed": true,
+          "error": 0.00020577889517880976,
+          "calls": 1
+        },
+        {
+          "index": 38,
+          "passed": true,
+          "error": 0.0016333747189491987,
+          "calls": 1
+        },
+        {
+          "index": 39,
+          "passed": true,
+          "error": 3.879628991398931e-07,
+          "calls": 1
+        },
+        {
+          "index": 40,
+          "passed": true,
+          "error": 0.0016404142370447516,
+          "calls": 1
+        },
+        {
+          "index": 41,
+          "passed": true,
+          "error": 3.7059916735415754e-07,
+          "calls": 1
+        },
+        {
+          "index": 42,
+          "passed": true,
+          "error": 0.00020919836242683232,
+          "calls": 1
+        },
+        {
+          "index": 43,
+          "passed": true,
+          "error": 0.001639754045754671,
+          "calls": 1
+        },
+        {
+          "index": 44,
+          "passed": true,
+          "error": 2.935269094450632e-07,
+          "calls": 1
+        },
+        {
+          "index": 45,
+          "passed": true,
+          "error": 0.00020783566287718713,
+          "calls": 1
+        },
+        {
+          "index": 46,
+          "passed": true,
+          "error": 0.0016523270169273019,
+          "calls": 1
+        },
+        {
+          "index": 47,
+          "passed": true,
+          "error": 2.639490332967398e-07,
+          "calls": 1
+        },
+        {
+          "index": 48,
+          "passed": true,
+          "error": 0.00020662532187998295,
+          "calls": 1
+        },
+        {
+          "index": 49,
+          "passed": true,
+          "error": 0.0016612750478088856,
+          "calls": 1
+        },
+        {
+          "index": 50,
+          "passed": true,
+          "error": 0.00021506755729205906,
+          "calls": 1
+        },
+        {
+          "index": 51,
+          "passed": true,
+          "error": 0.0017325680237263441,
+          "calls": 1
+        },
+        {
+          "index": 52,
+          "passed": true,
+          "error": 1.6832528615395859e-07,
+          "calls": 1
+        },
+        {
+          "index": 53,
+          "passed": true,
+          "error": 0.00020599449635483325,
+          "calls": 1
+        },
+        {
+          "index": 54,
+          "passed": true,
+          "error": 0.001678997534327209,
+          "calls": 1
+        },
+        {
+          "index": 55,
+          "passed": true,
+          "error": 1.741277912969963e-07,
+          "calls": 1
+        },
+        {
+          "index": 56,
+          "passed": true,
+          "error": 0.00020549335749819875,
+          "calls": 1
+        },
+        {
+          "index": 57,
+          "passed": true,
+          "error": 0.0016529062995687127,
+          "calls": 1
+        },
+        {
+          "index": 58,
+          "passed": true,
+          "error": 2.4447427904306096e-07,
+          "calls": 1
+        },
+        {
+          "index": 59,
+          "passed": true,
+          "error": 0.0002068012545350939,
+          "calls": 1
+        },
+        {
+          "index": 60,
+          "passed": true,
+          "error": 1.5133497299757437e-07,
+          "calls": 1
+        },
+        {
+          "index": 61,
+          "passed": true,
+          "error": 0.00021224482043180615,
+          "calls": 1
+        },
+        {
+          "index": 62,
+          "passed": true,
+          "error": 0.0016948035918176174,
+          "calls": 1
+        },
+        {
+          "index": 63,
+          "passed": true,
+          "error": 2.5894416921801167e-07,
+          "calls": 1
+        },
+        {
+          "index": 64,
+          "passed": true,
+          "error": 0.00020626727200578898,
+          "calls": 1
+        },
+        {
+          "index": 65,
+          "passed": true,
+          "error": 0.0016621260438114405,
+          "calls": 1
+        },
+        {
+          "index": 66,
+          "passed": true,
+          "error": 2.503706468814926e-07,
+          "calls": 1
+        },
+        {
+          "index": 67,
+          "passed": true,
+          "error": 0.0002069845504593104,
+          "calls": 1
+        },
+        {
+          "index": 68,
+          "passed": true,
+          "error": 0.0016623447882011533,
+          "calls": 1
+        },
+        {
+          "index": 69,
+          "passed": true,
+          "error": 2.2796174903305655e-07,
+          "calls": 1
+        },
+        {
+          "index": 70,
+          "passed": true,
+          "error": 0.0014762853970751166,
+          "calls": 1
+        },
+        {
+          "index": 71,
+          "passed": true,
+          "error": 6.457393624259566e-07,
+          "calls": 1
+        },
+        {
+          "index": 72,
+          "passed": true,
+          "error": 0.00020182992739137262,
+          "calls": 1
+        },
+        {
+          "index": 73,
+          "passed": true,
+          "error": 0.0016643749549984932,
+          "calls": 1
+        },
+        {
+          "index": 74,
+          "passed": true,
+          "error": 3.4185606523351453e-07,
+          "calls": 1
+        },
+        {
+          "index": 75,
+          "passed": true,
+          "error": 0.00020482185936998576,
+          "calls": 1
+        },
+        {
+          "index": 76,
+          "passed": true,
+          "error": 0.0016497238539159298,
+          "calls": 1
+        },
+        {
+          "index": 77,
+          "passed": true,
+          "error": 3.9932177742230124e-07,
+          "calls": 1
+        },
+        {
+          "index": 78,
+          "passed": true,
+          "error": 0.0002096321841236204,
+          "calls": 1
+        },
+        {
+          "index": 79,
+          "passed": true,
+          "error": 0.0016684714937582612,
+          "calls": 1
+        },
+        {
+          "index": 80,
+          "passed": true,
+          "error": 0.00020276120631024241,
+          "calls": 1
+        },
+        {
+          "index": 81,
+          "passed": true,
+          "error": 0.0016787332715466619,
+          "calls": 1
+        },
+        {
+          "index": 82,
+          "passed": true,
+          "error": 2.3623519496140943e-07,
+          "calls": 1
+        },
+        {
+          "index": 83,
+          "passed": true,
+          "error": 0.0002045321452897042,
+          "calls": 1
+        },
+        {
+          "index": 84,
+          "passed": true,
+          "error": 0.0016692131757736206,
+          "calls": 1
+        },
+        {
+          "index": 85,
+          "passed": true,
+          "error": 5.017281523578276e-07,
+          "calls": 1
+        },
+        {
+          "index": 86,
+          "passed": true,
+          "error": 0.000208203709917143,
+          "calls": 1
+        },
+        {
+          "index": 87,
+          "passed": true,
+          "error": 0.0016544790705665946,
+          "calls": 1
+        },
+        {
+          "index": 88,
+          "passed": true,
+          "error": 6.88103057200351e-07,
+          "calls": 1
+        },
+        {
+          "index": 89,
+          "passed": true,
+          "error": 0.00020754510478582233,
+          "calls": 1
+        },
+        {
+          "index": 90,
+          "passed": true,
+          "error": 2.8944586460966093e-07,
+          "calls": 1
+        },
+        {
+          "index": 91,
+          "passed": true,
+          "error": 0.00020418275380507112,
+          "calls": 1
+        },
+        {
+          "index": 92,
+          "passed": true,
+          "error": 0.0016800108132883906,
+          "calls": 1
+        },
+        {
+          "index": 93,
+          "passed": true,
+          "error": 8.9744673914538e-08,
+          "calls": 1
+        },
+        {
+          "index": 94,
+          "passed": true,
+          "error": 0.0002081322600133717,
+          "calls": 1
+        },
+        {
+          "index": 95,
+          "passed": true,
+          "error": 0.0016735709505155683,
+          "calls": 1
+        },
+        {
+          "index": 96,
+          "passed": true,
+          "error": 3.2857948895070876e-07,
+          "calls": 1
+        },
+        {
+          "index": 97,
+          "passed": true,
+          "error": 0.00020529833273030818,
+          "calls": 1
+        },
+        {
+          "index": 98,
+          "passed": true,
+          "error": 0.001665671356022358,
+          "calls": 1
+        },
+        {
+          "index": 99,
+          "passed": true,
+          "error": 3.545628999290784e-07,
+          "calls": 1
+        }
+      ]
+    }
+  },
+  "artifacts": "a760ec5685e7f81b514e7a738a957b9055185088435a5c733d206c37cfabe66b"
+}

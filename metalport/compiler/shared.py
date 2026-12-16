@@ -8,6 +8,11 @@ def regions(fn, ops):
     table={}
     for field in fn.module.global_variables:
         match=re.fullmatch(r'\[(\d+) x (float|i32)\]',str(field.global_value_type))
+        matrix=re.fullmatch(r'\[(\d+) x \[(\d+) x (float|i32)\]\]',str(field.global_value_type))
+        if matrix and str(field.type)=='ptr addrspace(3)' and ' undef' in str(field):
+            count=int(matrix[1])*int(matrix[2])
+            require(0<count<=3583,'Shared matrix exceeds memory limit')
+            table[field.name]=(count,matrix[3])
         if match and str(field.type)=='ptr addrspace(3)' and (
                 ' undef' in str(field) or match[1]=='0' and 'external ' in str(field)):
             table[field.name]=(int(match[1]),match[2])
@@ -32,18 +37,25 @@ def regions(fn, ops):
 
 
 def access(slot,idx,value,dtype,write,capacity):
-    # Track read, exclusive plain store and contended atomic phases.
-    # Reject cross-mode races regardless of which participant arrived first.
+    # Each phase reserves 4096 stamps. Low ten bits identify a lane.
+    # Reads can share a cell, but a plain write requires a single owner
+    # for the phase. This permits reductions like x[lane] += x[lane+s].
     offset=f'uint({idx})'
     bound=f'{capacity}ul' if capacity else 'MP_SHARED_SIZE'
-    code=[f'if(ulong({idx})>={bound})'+'{fail(1u); return;}','{']
-    tag='4u*phase+1u' if write else '4u*phase'
-    code.append(f'uint prior=atomic_fetch_max_explicit(&stamp{slot}[{offset}],{tag},memory_order_relaxed);')
+    cell=f'&stamp{slot}[{offset}]'
+    tag='base+2048u+linear' if write else 'base+linear'
+    code=[f'if(ulong({idx})>={bound})'+'{fail(1u); return;}','{',
+          'uint base=4096u*phase;',
+          f'uint prior=atomic_fetch_max_explicit({cell},{tag},memory_order_relaxed);']
     if write:
-        code+=['if(prior>=4u*phase){fail(16u);return;}',
+        code+=['if(prior>=base && prior!=base+linear && prior!=base+2048u+linear){fail(16u);return;}',
                f'atomic_store_explicit(&cell{slot}[{offset}],as_type<uint>({value}),memory_order_relaxed);']
     else:
-        code+=['if(!prior || prior>4u*phase){fail(16u);return;}',
+        code+=['if(!prior || (prior>=base+2048u && prior!=base+2048u+linear)){fail(16u);return;}',
+               'if(prior>=base && prior<base+1024u && prior!=base+linear){',
+               # A write between the two claims must also be rejected.
+               f'uint shared_read=atomic_fetch_max_explicit({cell},base+1024u,memory_order_relaxed);',
+               'if(shared_read>=base+2048u){fail(16u);return;}}',
                f'{value}=as_type<{dtype}>(atomic_load_explicit(&cell{slot}[{offset}],memory_order_relaxed));']
     return code+['}']
 
@@ -51,8 +63,8 @@ def access(slot,idx,value,dtype,write,capacity):
 def atomic(slot,idx,src,dst,op,capacity,compare=None):
     bound=f'{capacity}ul' if capacity else 'MP_SHARED_SIZE'
     code=[f'if(ulong({idx})>={bound})'+'{fail(1u); return;}','{',
-          f'uint prior=atomic_fetch_max_explicit(&stamp{slot}[{idx}],4u*phase+2u,memory_order_relaxed);',
-          'if(!prior || (prior>=4u*phase && prior!=4u*phase+2u)){fail(16u);return;}',
+          f'uint prior=atomic_fetch_max_explicit(&stamp{slot}[{idx}],4096u*phase+3072u,memory_order_relaxed);',
+          'if(!prior || (prior>=4096u*phase && prior!=4096u*phase+3072u)){fail(16u);return;}',
           f'threadgroup atomic_uint *cell=&cell{slot}[{idx}];']
     if op=='cas':
         code.extend(compare_exchange(dst,compare,src,'cell',False))
@@ -82,10 +94,14 @@ def execution(body, slots):
         prefix += [f'threadgroup atomic_uint cell{slot}[{n}],stamp{slot}[{n}];',
                    f'for(uint t=linear;t<{n};t+=count) atomic_store_explicit(&stamp{slot}[t],0u,memory_order_relaxed);']
     return prefix+['''threadgroup_barrier(mem_flags::mem_threadgroup);
+    // A retired guard lane still joins both physical barriers. Its
+    // sentinel never selects a continuation or hides a normal exit.
+    bool idle=false, touched=false;
+    const uint retired=0xffffffffu;
     uint pc=0, budget=16384;
     for(uint phase=1;phase<=1024;phase++){
         uint next=0;
-        while(budget>0){
+        while(!idle && budget>0){
             --budget;
             switch(pc){''',
         *(line.replace('return;', 'break;') for line in body),
@@ -94,13 +110,17 @@ def execution(body, slots):
             break;
         }
         if(!budget) fail(8u);
-        arrival[linear]=next;
+        arrival[linear]=idle ? retired : next;
         threadgroup_barrier(mem_flags::mem_threadgroup);
         if(!linear){
-            resume=arrival[0];
-            for(uint t=1;t<count;t++){
-                if(arrival[t]!=resume){fail(32u); resume=0; break;}
+            uint agreed=retired;
+            for(uint t=0;t<count;t++){
+                uint token=arrival[t];
+                if(token==retired) continue;
+                if(agreed==retired) agreed=token;
+                else if(token!=agreed){fail(32u); agreed=0; break;}
             }
+            resume=agreed==retired ? 0u : agreed;
         }
         threadgroup_barrier(mem_flags::mem_threadgroup);
         uint target=resume;

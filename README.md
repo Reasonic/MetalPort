@@ -1,8 +1,8 @@
 # ![MetalPort — Same script. Mac GPU.](docs/assets/metalport.svg)
 
 <p align="center">
-  <a href="#quick-start"><strong>Quick start</strong></a> ·
-  <a href="COMPATIBILITY.md">Support</a> · <a href="CHECKLIST.md">Checklist</a> ·
+  <a href="#get-started"><strong>Get Started</strong></a> ·
+  <a href="#feature-support">Support</a> · <a href="CHECKLIST.md">Checklist</a> ·
   <a href="PERFORMANCE.md">Benchmarks</a> ·
   <a href="RUNNERS.md">Runners</a>
 </p>
@@ -19,6 +19,47 @@ with metalport.enable():
 ```
 
 **Already have a script?** Use `metalport run inference.py` with your usual arguments. No wrapper code needed.
+
+## Get Started
+
+Classify a photo on an Apple silicon Mac with MPS. The [example application](examples/classify/classify.py) uses ordinary PyTorch `.cuda()` calls. These commands were tested with native arm64 Python 3.13.
+
+```sh
+git clone https://github.com/Reasonic/MetalPort.git
+cd MetalPort
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install 'torch==2.9.1' 'torchvision==0.24.1' '.[vision]'
+curl -fsSL https://raw.githubusercontent.com/pytorch/hub/master/images/dog.jpg -o dog.jpg
+PYTORCH_ENABLE_MPS_FALLBACK=0 metalport run examples/classify/classify.py dog.jpg
+```
+
+Torchvision downloads the pretrained [SqueezeNet 1.1](https://pytorch.org/hub/pytorch_vision_squeezenet/) weights on first use. Look for `Device mps:0` followed by the top five predictions. On our M5 the first three were
+
+```text
+ 93.01%  Samoyed
+  1.47%  Great Pyrenees
+  1.01%  collie
+```
+
+Replace `dog.jpg` with the path to your own photo. For a first run without model weights, try the [offline demo](#offline-demo).
+
+## Feature support
+
+**All five [compiler benchmark targets](benchmarks/compatibility/README.md) passed on M5.** MetalPort v0.21 passed 400 of 400 cases with implicit CPU fallback disabled. The same cases passed from a built wheel with different input values. These scores cover selected programs and configurations. They do not predict whether an arbitrary model will run.
+
+| Feature | Supported in this checkout | In progress or unavailable |
+| --- | --- | --- |
+| PyTorch inference | Common CUDA device calls, checkpoint loading, autocast, seeding and [25 tested scripts](#where-it-works) | General training, CUDA graph capture and replay |
+| CUDA C++ · **100/100** | Source compilation, tiled shared memory, checked in-place updates, barriers and selected atomics | General divergent scheduling, general device libraries and full FP64 |
+| Triton · **100/100** | Pointwise kernels from 100 KernelBook repositories via pinned upstream exports | General JIT, asynchronous copies and unrestricted layouts |
+| PyTorch extensions · **50/50** | Selected inline CUDA wrappers, tensor allocation, views and launches | Arbitrary C++ host code, external libraries and custom build systems |
+| CuPy · **50/50** | One RawKernel per project, including sparse operations and image processing | Driver pointers, foreign streams and binary modules |
+| Attention · **100/100** | Dense and grouped heads, custom masks and biases, FP32, FP16 and BF16 | Arbitrary fused layouts, gradients and fully fused cache writes |
+| Quantized inference | Selected NF4, FP4, INT8, GPTQ, AWQ, Marlin and FP8 paths | Full pretrained DeepSeek-V3 and R1 generation |
+| NVIDIA runtime | Single-device inference on MPS and selected [native queue operations](COMPATIBILITY.md#native-queues-and-allocator) | TensorRT engines, arbitrary PTX or CUDA binaries, multi-GPU NCCL |
+
+The five scored rows use the [opt-in compiler](#experimental-compiler). CUDA and extension fixtures come from generated KernelBench submissions. The CuPy and Triton tests exercise individual kernels. See [all case results](evidence/conformance/after.json) and the [compatibility guide](COMPATIBILITY.md) for exact limits.
 
 ## How fast is it?
 
@@ -51,7 +92,7 @@ These [separate power measurements](PERFORMANCE.md#energy-efficiency-on-apple-m5
 
 ## What ran on one Apple M5
 
-**MetalPort v0.20** passed [537 tests](evidence/round122/results.json) from both source and the extracted wheel. The [compatibility checklist](CHECKLIST.md) tracks 22 verified milestones, seven partial and four blocked. It distinguishes unchanged applications from model tests that use hooks, native backends and individual operator checks.
+**MetalPort v0.21** passed [556 regression tests](evidence/conformance/checks.json) from both source and the extracted wheel. The [compatibility checklist](CHECKLIST.md) tracks 22 verified milestones, seven partial and four blocked. It distinguishes unchanged applications from model tests that use hooks, native backends and individual operator checks.
 
 | Result | What we measured |
 | :--- | :--- |
@@ -76,7 +117,7 @@ These [separate power measurements](PERFORMANCE.md#energy-efficiency-on-apple-m5
 
 Measured on a 10-core M5 GPU with 32 GB of unified memory and PyTorch 2.9.1. HED, speech and interpolation timings use resident models. BasicVSR++ and FastWan use specialized runners. The [full report](PERFORMANCE.md) includes startup costs, output differences, competitor results and raw trials.
 
-## Quick start
+## Offline demo
 
 Use Python 3.11+ on an Apple silicon Mac with MPS support. The included demo needs no model download.
 

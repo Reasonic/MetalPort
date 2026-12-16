@@ -274,10 +274,14 @@ class RawKernel:
                 return
             raise Unsupported("Unverified source dialect or compiler options")
         spec=parse(code,name)
-        if spec is None and enabled():
+        if enabled():
             from .compiler import cuda as compile_cuda
-            self.compiled=compile_cuda(code,name)
-            return
+            try:
+                self.compiled=compile_cuda(code,name)
+                return
+            except Unsupported:
+                if spec is None:
+                    raise
         if spec is None:
             raise Unsupported("Unverified CUDA source")
         self.program=None if isinstance(spec,tuple) else spec

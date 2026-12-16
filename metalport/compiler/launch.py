@@ -35,11 +35,17 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False):
     pending=[]
     storage={}
     for (role,kind),v in zip(kernel.parameters,args):
+        if role=='unused':
+            require(type(v) is torch.Tensor and v.is_mps,'Expected an MPS tensor')
+            continue
         if role=='scalar':
             if kind=='float':
                 require(type(v) in (float,np.float32) and isfinite(v) and abs(v)<=3.40282346e38,
                         'Expected a finite FP32 scalar')
                 params.append(float(v))
+            elif kind=='i64':
+                require(type(v) in (int,np.int64,np.uint64) and -2**63<=int(v)<2**63,'Expected int64 scalar')
+                params.append(torch.tensor([int(v)],dtype=torch.int64,device='mps'))
             else:
                 require(type(v) in (int,np.int32) and -2**31<=v<2**31,'Expected an int32 scalar')
                 params.append(int(v))
@@ -62,7 +68,8 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False):
             buf=v.clone()
             params.extend([buf,v.numel()])
             pending.append((v,buf,None))
-        elif role=='write':
+        elif role in ('write','inout'):
+            require(not full or role=='write','Read/write buffers must start initialized')
             require(not v.is_inference() or torch.is_inference_mode_enabled(),'Use inference mode')
             buf=torch.empty_like(v) if full else v.clone()
             marks=torch.zeros(v.numel(),device=v.device,dtype=torch.int32)
@@ -81,7 +88,7 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False):
     error=flag.item()
     require(not error,'Metal launch rejected: '+', '.join(msg for bit,msg in (
         (1,'out of bounds'),(2,'overlapping writes'),(4,'integer domain'),(8,'step limit'),
-        (16,'shared-memory hazard'),(32,'divergent barrier'),(64,'invalid or divergent shuffle')) if error&bit))
+        (16,'shared-memory hazard'),(32,'divergent barrier'),(64,'invalid or divergent shuffle'),(128,'wide arithmetic range')) if error&bit))
     if full:
         require(all(t.bool().all().item() for _,_,t in pending),'Incomplete output coverage')
     for target,buf,_ in pending:

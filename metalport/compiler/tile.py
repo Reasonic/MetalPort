@@ -107,7 +107,7 @@ def vector(g,i,args):
             require(index==0)
             out(f'{dst}={g.value(args[1])};')
         else:
-            require(_type(i)=='<2 x float>' and index<2)
+            require(_type(i) in ('<2 x float>','<2 x i32>') and index<2)
             if args[0].value_kind.name!='poison_value':
                 out(f'{dst}={g.value(args[0])};')
             out(f'{dst}[{index}]={g.value(args[1])};')
@@ -214,3 +214,32 @@ def matrix_source(kind, native=False):
     """Use the storage type specified by the verified MMA opcode."""
     require(kind in ('half','bfloat'))
     return (MATRIX if native else MMA).replace('half',kind)
+
+
+def pair(g,i,args):
+    """Two-lane arithmetic emitted by LLVM's straight-line vectorizer."""
+    op=i.opcode
+    dst=g.env[i]
+    t=_type(i)
+    require(t in ('<2 x i32>','<2 x float>') and _type(args[0])==t)
+    x=g.value(args[0])
+    if op=='shufflevector':
+        require(args[1].value_kind.name=='poison_value')
+        mask=str(i).split('<2 x i32> ')[-1].split(', !')[0].strip()
+        if mask=='zeroinitializer':
+            return f'{x}.xx'
+        m=re.fullmatch(r'<i32 ([01]|poison), i32 ([01]|poison)>',mask)
+        require(m,'Unsupported shuffle mask')
+        return f'{x}.'+''.join('y' if idx=='1' else 'x' for idx in m.groups())
+    require(t=='<2 x i32>')
+    y=g.value(args[1])
+    if op=='shl':
+        g.code.append(f'if(any({y}>=32u))'+'{fail(4u);return;}')
+        return f'({x} << {y})'
+    require(op in ('sdiv','srem','udiv','urem'))
+    g.code.append(f'if(any({y}==0u))'+'{fail(4u);return;}')
+    if op[0]=='s':
+        g.code.append(f'if(any(({x}==2147483648u) & ({y}==4294967295u)))'+'{fail(4u);return;}')
+        x,y=f'int2({x})',f'int2({y})'
+    symbol='/' if op.endswith('div') else '%'
+    return f'uint2({x} {symbol} {y})'

@@ -66,9 +66,97 @@ class Compiler(unittest.TestCase):
             with self.assertRaises(Unsupported):
                 from_llvm(ir,'k',triton_warps=4)
 
-    def test_write_then_read(self):
-        with self.assertRaises(Unsupported):
-            cuda('extern "C" __global__ void k(int *x){int i=threadIdx.x;x[i]=x[i]+1;}','k')
+    def test_aliased_element_contract(self):
+        f=cuda('extern "C" __global__ void k(int *x){int i=threadIdx.x;x[i]=x[i]+1;}','k')
+        self.assertEqual(f.parameters,(('inout','i32'),))
+
+    @unittest.skipUnless(torch.backends.mps.is_available(),'MPS required')
+    @torch.inference_mode()
+    def test_inout_commit_and_rollback(self):
+        kernel=cuda("""__global__ void increment(int *x,int stride){
+            int i=threadIdx.x*stride;
+            x[i]=x[i]+1;
+        }""",'increment')
+        buf=torch.arange(32,dtype=torch.int32,device='mps')
+        kernel.launch((1,),(32,),(buf,1))
+        self.assertTrue(torch.equal(buf.cpu(),torch.arange(1,33)))
+        for stride,reason in [(0,'overlapping'),(2,'bounds')]:
+            with self.assertRaisesRegex(Unsupported,reason):
+                kernel.launch((1,),(32,),(buf,stride))
+            self.assertTrue(torch.equal(buf.cpu(),torch.arange(1,33)))
+        with self.assertRaisesRegex(Unsupported,'initialized'):
+            kernel.launch((1,),(32,),(buf,1),full=True)
+
+    @unittest.skipUnless(torch.backends.mps.is_available(),'MPS required')
+    @torch.inference_mode()
+    def test_mixed_shared_ownership(self):
+        kernel=cuda("""#define WIDTH 32
+        __global__ void fold(float *dst,int delta){
+            __shared__ float x[2][WIDTH];
+            int i=threadIdx.x;
+            x[0][i]=float(i); x[1][i]=1.f;
+            __syncthreads();
+            x[0][i]=x[0][(i+delta)%WIDTH]+x[1][i];
+            __syncthreads();
+            dst[i]=x[0][i];
+        }""",'fold')
+        buf=torch.zeros(32,device='mps')
+        kernel.launch((1,),(32,),(buf,0),full=True)
+        self.assertTrue(torch.equal(buf.cpu(),torch.arange(1,33)))
+        with self.assertRaisesRegex(Unsupported,'hazard'):
+            kernel.launch((1,),(32,),(buf,1),full=True)
+        self.assertTrue(torch.equal(buf.cpu(),torch.arange(1,33)))
+
+    @unittest.skipUnless(torch.backends.mps.is_available(),'MPS required')
+    @torch.inference_mode()
+    def test_guard_exit_and_active_barriers(self):
+        src="""__global__ void reverse(int *out,int begin,int end){
+            __shared__ int tile[64];
+            int i=threadIdx.x;
+            if(i<begin || i>=end) return;
+            tile[i]=i+7;
+            __syncthreads();
+            int v=tile[end-1-i+begin];
+            __syncthreads();
+            out[i]=v;
+        }"""
+        f=cuda(src,'reverse')
+        y=torch.full((64,),-7,dtype=torch.int32,device='mps')
+        for start,stop in [(0,0),(0,47),(5,49),(42,43),(0,64)]:
+            y.fill_(-7)
+            f.launch((1,),(64,),(y,start,stop))
+            gold=torch.full((64,),-7,dtype=torch.int32)
+            gold[start:stop]=torch.arange(stop-start).flip(0)+start+7
+            torch.testing.assert_close(y.cpu(),gold)
+        before=y.clone()
+        for bad,reason in (
+            (src.replace('end-1-i+begin','i+1'),'hazard'),
+            (src.replace('tile[i]=i+7;', 'tile[i]=i+7; if(i==8)return;'),'divergent'),
+            (src.replace('__syncthreads();','if(i!=11)__syncthreads();',1),'divergent')):
+            with self.assertRaisesRegex(Unsupported,reason):
+                cuda(bad,'reverse').launch((1,),(64,),(y,0,47))
+            self.assertTrue(torch.equal(y,before))
+
+    def test_ambiguous_cpp(self):
+        with self.assertRaisesRegex(Unsupported,'overloaded'):
+            cuda('__global__ void copy(int *p){*p=1;} __global__ void copy(float *p){*p=2.f;}','copy')
+
+    def test_double_boundary(self):
+        for source in ('__global__ void f(double *x,float *y){*y=float(*x);}',
+                       '__global__ void f(float *x,float *y){*y=double(*x)*1.e80;}'):
+            with self.assertRaises(Unsupported):
+                cuda(source,'f')
+
+    @unittest.skipUnless(torch.backends.mps.is_available(),'MPS required')
+    @torch.inference_mode()
+    def test_widened_intermediate(self):
+        kernel=cuda('__global__ void f(float *x,float *y){*y=(*x+16777216.0)-16777216.0;}','f')
+        buf=torch.zeros(1,device='mps')
+        kernel.launch((1,),(1,),(torch.ones_like(buf),buf),full=True)
+        self.assertEqual(buf.item(),1.)
+        with self.assertRaisesRegex(Unsupported,'range'):
+            kernel.launch((1,),(1,),(torch.full_like(buf,1e35),buf),full=True)
+        self.assertEqual(buf.item(),1.)
 
     def test_unregistered_call(self):
         with self.assertRaises(Unsupported):
