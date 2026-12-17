@@ -135,10 +135,11 @@ def _compile(score_mod, mask_mod, *, block_lookup=None):
         macros[0]+=', device atomic_uint *mp_fault'
         macros[1]+=', mp_fault'
         macros.append(CHECK_INDEX)
-    return partial(_run,'\n'.join(macros+code),tuple(bindings))
+    plain=score_mod is None and mask_mod is None and block_lookup is None
+    return partial(_run,'\n'.join(macros+code),tuple(bindings),plain)
 
 
-def _run(modifier,bindings,q,k,v,*,scale=None,mask=None,block_data=None,aux=False):
+def _run(modifier,bindings,plain,q,k,v,*,scale=None,mask=None,block_data=None,aux=False,suffix_padding=False):
     from .masks import bind,needs_guard
     require(all(type(t) is torch.Tensor and t.is_mps and t.ndim==4 and t.layout==torch.strided
                 and t.device==q.device and t.dtype==q.dtype and not t.requires_grad and not t.is_nested
@@ -153,6 +154,15 @@ def _run(modifier,bindings,q,k,v,*,scale=None,mask=None,block_data=None,aux=Fals
     if needs_guard(bindings):
         fault=torch.zeros(1,dtype=torch.int32,device=q.device)
         buffers.append(fault)
+    # A plain single-token decode can reuse the shared-head kernel. Keep
+    # arbitrary score programs, auxiliary stats and BF16 on their own path.
+    if suffix_padding:
+        require(not aux and not buffers and mask is not None and mask.dtype==torch.bool
+                and mask.shape==(q.size(0),1,1,k.size(2)) and q.size(2)<=k.size(2)<=128)
+        modifier='#define MP_PAD_ROWS 1\n'+modifier
+    elif (plain and not buffers and not aux and q.dtype!=torch.bfloat16
+            and q.size(2)==1 and k.size(2)>=1024 and q.size(1)>k.size(1)):
+        modifier=None
     result=dense_decode(q,k,v,mask,scale,modifier=modifier,buffers=tuple(buffers),aux=aux)
     require(result is not None,'Unsupported attention geometry, layout or mask')
     if fault is not None:
@@ -231,7 +241,7 @@ def _physical_plan(causal,window,cap,heads):
     # No user storage is retained. Bind the actual slope tensor per launch.
     # The read kernel supplies suffix-aligned query indices at runtime.
     template=torch.empty(heads,device='cpu',dtype=torch.float32) if heads else None
-    return _cache_modifier(0,causal,window,cap,template).args
+    return _cache_modifier(0,causal,window,cap,template).args[:2]
 
 
 def physical_cache(q,kc,vc,row,old,k,v,scale,causal,window,cap,slopes):

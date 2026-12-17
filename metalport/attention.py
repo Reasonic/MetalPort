@@ -61,7 +61,6 @@ def _sdpa(q, k, v, scale, causal):
     nq, nk = q.shape[1], k.shape[1]
     if not nq or not nk:
         return torch.zeros_like(q)
-    k, v = _expand(q, k, v)
     # Only send nonempty rows to SDPA. MPS can return nonzero fully masked rows.
     if causal and nq > nk:
         valid = _sdpa(q[:, -nk:], k, v, scale, True)
@@ -72,6 +71,18 @@ def _sdpa(q, k, v, scale, causal):
             mask = torch.arange(nk, device=q.device) <= (
                 torch.arange(nq, device=q.device)[:, None] + nk - nq)
         causal = False
+    # Read grouped K/V before expansion. A single suffix query sees every
+    # key. For multiple queries the mask above is aligned to the cache end.
+    if (q.is_mps and nq <= 8 and 1024 <= nk <= 32768 and q.size(2) > k.size(2)
+            and q.dtype in (torch.float16, torch.float32)
+            and all(type(t) is torch.Tensor and not t.is_nested for t in (q, k, v))
+            and not torch.is_autocast_enabled("mps")):
+        from .infer_paged import dense_decode
+        out = dense_decode(q.transpose(1, 2), k.transpose(1, 2), v.transpose(1, 2), mask, scale)
+        if out is not None:
+            record("attention/flash_grouped")
+            return out.transpose(1, 2).contiguous()
+    k, v = _expand(q, k, v)
     out = inference_sdpa(
         q.transpose(1, 2), k.transpose(1, 2), v.transpose(1, 2),
         attn_mask=mask, is_causal=causal, scale=scale)
@@ -117,13 +128,35 @@ def _windowed(q, k, v, scale, causal, window, cap, slopes):
     return torch.cat(chunks, 1).contiguous()
 
 
+_STANDARD = Adapter("sdpa", _sdpa)
+
+
 def flash_attn_func(q, k, v, dropout_p=0.0, softmax_scale=None, causal=False,
                     window_size=(-1, -1), softcap=0.0, alibi_slopes=None,
                     deterministic=False, return_attn_probs=False):
+    # An ordinary dense call operates entirely on placed tensors. Preserve
+    # per-operation interception for tuning, custom adapters and subclasses.
+    from .runtime import _active
+    state = _active.get()
+    args = (q, k, v, dropout_p, softmax_scale, causal, window_size, softcap, alibi_slopes, return_attn_probs)
+    if (state and state[0].type == "mps" and not state[1] and state[3] is None
+            and type(q) is type(k) is type(v) is torch.Tensor
+            and type(window_size) is tuple and len(window_size) == 2
+            and all(type(x) is int and x == -1 for x in window_size)
+            and type(causal) is bool and type(dropout_p) in (int, float)
+            and (softmax_scale is None or type(softmax_scale) in (int, float))
+            and type(return_attn_probs) is bool
+            and alibi_slopes is None and type(softcap) in (float, int) and not softcap):
+        from .placement import placed_call
+        return placed_call(_flash, *args)
+    return _flash(*args)
+
+
+def _flash(q, k, v, dropout_p, softmax_scale, causal, window_size, softcap, alibi_slopes, return_attn_probs):
     _heads(q, k, v)
     _options(q, dropout_p, softmax_scale, window_size, softcap, alibi_slopes, return_attn_probs, len(q))
     if tuple(window_size) == (-1, -1) and not softcap and alibi_slopes is None:
-        return dispatch("flash_attn_func", Adapter("sdpa", _sdpa), q, k, v, softmax_scale, causal)
+        return dispatch("flash_attn_func", _STANDARD, q, k, v, softmax_scale, causal)
     with torch.autocast(q.device.type,enabled=False):
         if q.dtype==torch.bfloat16:
             record("attention/bf16_to_fp32")

@@ -1,8 +1,14 @@
-# MetalPort 0.21 · Automatic PyTorch inference on Apple silicon
+# MetalPort 0.25 · Automatic PyTorch inference on Apple silicon
 
 MetalPort redirects common single-GPU CUDA device requests and selected imports in trusted Python inference scripts. It uses local rules and PyTorch. Execution requires no LLM, API key, conversion service or Internet connection once the needed packages and weights are present.
 
 See the [compatibility checklist](CHECKLIST.md) for current coverage, the [validation report](PERFORMANCE.md) for measured results and the [original six-model study](REAL_MODELS.md) for the first set of scripts.
+
+## Attention in v0.25
+
+The [FP32 fast path](metalport/sdpa_layout.py) handles unmasked inference with equal head counts, widths 32, 64, 80, 96 or 128, at least 256 keys and queries, and 2²⁰ through 2²⁵ total scores. Other shapes retain their existing routes. [Benchmark details](PERFORMANCE.md#dense-attention-and-long-context-generation) include short inputs where native MPS remains faster.
+
+The FlashAttention adapter can read grouped FP16 and FP32 caches directly for one to eight queries and 1,024 to 32,768 keys. The [Transformers compiler path](validation/round125/README.md) supports standard causal batches with boolean left or right padding. Arbitrary fused kernels, packed documents and automatic gradients remain outside this path.
 
 ## Experimental compiler
 

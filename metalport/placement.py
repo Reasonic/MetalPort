@@ -86,6 +86,17 @@ def _exact_float_input(value):
     return narrowed
 
 
+def placed_call(fn, *args):
+    """Let our mode dispatch one already placed adapter as a single operation."""
+    active = _active.get()
+    current = getattr(torch.overrides, "_get_current_function_mode", None)
+    if active is not None and current is not None and current() is active.mode:
+        # PyTorch suspends only the top mode for its own handler, restoring
+        # it even on exceptions. Preserve enclosing user modes and subclasses.
+        return torch.overrides.handle_torch_function(fn, (), *args)
+    return fn(*args)
+
+
 class Placement(TorchFunctionMode):
     def __init__(self, device, counts, *, exact_fp32_inputs=False):
         self.target = torch.device(device)

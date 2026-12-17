@@ -458,5 +458,77 @@
         "digest": "30097ea3f9c56d26292cab7ef5fc56feaa370131"
       }
     }
+  },
+  "gpt2": {
+    "repo": "openai-community/gpt2",
+    "url": "https://huggingface.co/openai-community/gpt2/resolve/607a30d783dfa663caf39e06633721c8d4cfcd7e/",
+    "files": {
+      "config.json": {
+        "path": "config.json",
+        "size": 665,
+        "hash": "sha1",
+        "digest": "10c66461e4c109db5a2196bff4bb59be30396ed8"
+      },
+      "generation_config.json": {
+        "path": "generation_config.json",
+        "size": 124,
+        "hash": "sha1",
+        "digest": "3dc481ecc3b2c47a06ab4e20dba9d7f4b447bdf3"
+      },
+      "model.safetensors": {
+        "path": "model.safetensors",
+        "size": 548105171,
+        "hash": "sha256",
+        "digest": "248dfc3911869ec493c76e65bf2fcf7f615828b0254c12b473182f0f81d3a707"
+      },
+      "tokenizer.json": {
+        "path": "tokenizer.json",
+        "size": 1355256,
+        "hash": "sha1",
+        "digest": "4b988bccc9dc5adacd403c00b4704976196548f8"
+      },
+      "tokenizer_config.json": {
+        "path": "tokenizer_config.json",
+        "size": 26,
+        "hash": "sha1",
+        "digest": "be4d21d94f3b4687e5a54d84bf6ab46ed0f8defd"
+      }
+    }
+  },
+  "qwen3": {
+    "repo": "Qwen/Qwen3-0.6B",
+    "url": "https://huggingface.co/Qwen/Qwen3-0.6B/resolve/c1899de289a04d12100db370d81485cdf75e47ca/",
+    "files": {
+      "config.json": {
+        "path": "config.json",
+        "size": 726,
+        "hash": "sha1",
+        "digest": "f5c3703b78ae2a478ae15b247e9f855e0ce2107b"
+      },
+      "generation_config.json": {
+        "path": "generation_config.json",
+        "size": 239,
+        "hash": "sha1",
+        "digest": "20a8a9156fc8c3f25295ca067f61fdf120d517c5"
+      },
+      "model.safetensors": {
+        "path": "model.safetensors",
+        "size": 1503300328,
+        "hash": "sha256",
+        "digest": "f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b"
+      },
+      "tokenizer.json": {
+        "path": "tokenizer.json",
+        "size": 11422654,
+        "hash": "sha256",
+        "digest": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"
+      },
+      "tokenizer_config.json": {
+        "path": "tokenizer_config.json",
+        "size": 9732,
+        "hash": "sha1",
+        "digest": "417d038a63fa3de29cfde265caedae14d1a58d92"
+      }
+    }
   }
 }

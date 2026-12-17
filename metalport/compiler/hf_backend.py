@@ -1,4 +1,4 @@
-"""Scoped Transformers integration for unpadded FlashAttention 2 inference."""
+"""Scoped Transformers integration for FlashAttention 2 inference."""
 
 from contextlib import contextmanager, ExitStack
 from functools import lru_cache, wraps
@@ -33,7 +33,6 @@ def attention(module, query, key, value, attention_mask, dropout=0.0, scaling=No
         and state.device == "mps"
         and not module.training
         and not torch.is_grad_enabled()
-        and attention_mask is None
         and dropout == 0
         and not kwargs.get("output_attentions")
         and all(
@@ -42,7 +41,7 @@ def attention(module, query, key, value, attention_mask, dropout=0.0, scaling=No
             in ("position_ids", "use_cache", "cache_position", "output_attentions", "is_causal")
             for k, v in kwargs.items()
         ),
-        "Expected unpadded FlashAttention inference without extra modifiers",
+        "Expected FlashAttention inference without extra modifiers",
     )
     require(
         not getattr(module, "sliding_window", None) and not getattr(module, "softcap", None),
@@ -50,16 +49,66 @@ def attention(module, query, key, value, attention_mask, dropout=0.0, scaling=No
     )
     causal = kwargs.get("is_causal", getattr(module, "is_causal", None))
     require(type(causal) is bool and key.size(-2) >= query.size(-2))
-    op = _kernel(causal, key.size(-2) - query.size(-2))
-    out = op(query.contiguous(), key.contiguous(), value.contiguous(), scale=scaling)
+    mask = None
+    if attention_mask is not None:
+        require(
+            type(attention_mask) is torch.Tensor
+            and attention_mask.device == query.device
+            and attention_mask.dtype == torch.bool
+            and attention_mask.layout == torch.strided
+            and attention_mask.shape == (query.size(0), key.size(-2)),
+            "Expected a boolean [batch, keys] padding mask",
+        )
+        mask = attention_mask[:, None, None, :]
+        # Some causal decoders turn is_causal off when they receive a mask,
+        # expecting it to carry the causal triangle. FA2 supplies padding only.
+        if getattr(attention_mask, "_metalport_causal", False):
+            causal = True
+    from ..placement import placed_call
+
+    out = placed_call(_run, query, key, value, mask, scaling, causal)
     record("compiler/hf_attention")
     return out.transpose(1, 2).contiguous(), None
+
+
+def _run(query, key, value, mask, scaling, causal):
+    length = query.size(-2)
+    # The final query can attend to every non-padding key. Reuse one
+    # specialization across decode steps instead of compiling each offset.
+    op = _kernel(True, key.size(-2) - length) if causal and length > 1 else _kernel(False, 0)
+    # A transposed or interleaved cache usually has dense feature vectors.
+    # Preserve that storage. Only pack genuinely strided features.
+    key = key if key.stride(-1) == 1 else key.contiguous()
+    value = value if value.stride(-1) == 1 else value.contiguous()
+    fused_padding = mask is not None and key.size(-2) <= 128
+    out = op(query, key, value, scale=scaling, mask=mask, suffix_padding=fused_padding)
+    if mask is not None:
+        if not fused_padding:
+            out = out.masked_fill(~mask[..., -length:].transpose(-1, -2), 0)
+        record("compiler/hf_padding")
+    return out
 
 
 @contextmanager
 def install(module):
     from ..placement import _active
     from transformers.masking_utils import ALL_MASK_ATTENTION_FUNCTIONS as masks
+
+    from transformers.masking_utils import causal_mask_function
+
+    flash_mask = masks["flash_attention_2"]
+
+    @wraps(flash_mask)
+    def padding(*args, **kwargs):
+        factory = args[4] if len(args) > 4 else kwargs.get("mask_function", causal_mask_function)
+        require(factory is causal_mask_function, "Unsupported Transformers mask function")
+        result = flash_mask(*args, **kwargs)
+        if result is not None:
+            # Retain the factory's causal semantics for decoders that turn
+            # is_causal off when a mask is supplied. Never mark a user tensor.
+            result = result.view_as(result)
+            result._metalport_causal = True
+        return result
 
     cls = module.PreTrainedModel
     original = cls._check_and_adjust_attn_implementation
@@ -101,7 +150,7 @@ def install(module):
     with ExitStack() as cleanup:
         for registry, fn in [
             (module.ALL_ATTENTION_FUNCTIONS, attention),
-            (masks, masks["flash_attention_2"]),
+            (masks, padding),
         ]:
             require(KEY not in registry, "Attention backend name already in use")
             registry.register(KEY, fn)

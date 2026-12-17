@@ -155,14 +155,22 @@ def dense_decode(q,k,v,mask,scale,*,modifier=None,buffers=(),aux=False):
             record('attention/shared_kv_heads')
     if tile:
         tile=(*tile,dv)
-    lib=_library(q.dtype,bits,True,True,parts>32,tile,modifier,aux)
+    # With a single interval the numerator and denominator are already
+    # final. Write them directly unless the caller also needs score stats.
+    direct=parts==1 and not aux and tile is None
+    lib=_library(q.dtype,bits,not direct,True,parts>32,tile,modifier,aux)
     out=torch.empty((b,h,m,dv),dtype=q.dtype,device=q.device)
     masks=() if mask is None else (mask,)
     args=(*masks,k.storage_offset(),v.storage_offset(),effective_heads,g,dv,n,float(scale),m,*strides,d,
           *keys[1],*values[1])
     stats=torch.empty((b,h,m,2),dtype=torch.float32,device=q.device) if aux else None
     merge=(out,stats,dv,n) if aux else (out,dv,n)
-    _split(lib,(_base(q),keys[0],values[0]),args+buffers,merge,rows,parts,dv,tile[0] if tile else 1)
+    src=(_base(q),keys[0],values[0])
+    if direct:
+        lib.batch_read(*src,out,*args,*buffers,threads=rows*128,group_size=128)
+        record('attention/single_interval')
+    else:
+        _split(lib,src,args+buffers,merge,rows,parts,dv,tile[0] if tile else 1)
     if tile:
         record("attention/query_tile")
     if dv!=d:

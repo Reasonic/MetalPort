@@ -27,7 +27,7 @@ inline bool visible(device const uchar *mask, uint i) {
 }
 #endif
 
-#if SPLIT
+#if SPLIT || DENSE
 #define CAPACITY 128
 #else
 #define CAPACITY 4096
@@ -38,6 +38,8 @@ inline bool visible(device const uchar *mask, uint i) {
 kernel void batch_read(device const T *query, device const T *keys, device const T *values,
 #if SPLIT
         device float *partials, constant uint &parts, constant uint &first_row,
+#elif DENSE
+        device T *out,
 #else
         device T *out, device float *lse,
 #endif
@@ -88,6 +90,13 @@ kernel void batch_read(device const T *query, device const T *keys, device const
 #if DENSE
     uint head=row/queries, batch=head/heads, group=(head%heads)/(heads/groups);
     uint length=size, origin=batch*mb+(head%heads)*mh+(row%queries)*mq;
+#if MP_PAD_ROWS
+    // Suffix-aligned query validity is shared by every lane of this group.
+    if (!visible(mask,origin+size-queries+row%queries)) {
+        for(uint j=lane;j<width;j+=128) out[row*width+j]=T(0.f);
+        return;
+    }
+#endif
 #else
     uint key_width=width, value_hnd=hnd;
     uint batch=row/heads, group=(row%heads)/(heads/groups);
@@ -222,7 +231,9 @@ kernel void batch_read(device const T *query, device const T *keys, device const
         }
         for(uint j=lane;j<width;j+=128) partials[dst+3+j]=0.f;
 #else
+#if !DENSE
         if(lane==0) lse[row]=-INFINITY;
+#endif
         for(uint j=lane;j<width;j+=128) out[row*width+j]=T(0.f);
 #endif
         return;
@@ -266,7 +277,7 @@ kernel void batch_read(device const T *query, device const T *keys, device const
         partials[dst+1]=0.f;
 #endif
         partials[dst+2]=total;
-#else
+#elif !DENSE
         float normalizer=precise::log(total);
 #if COMPENSATE
         normalizer+=shift;

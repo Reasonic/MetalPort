@@ -1,4 +1,4 @@
-"""Preserve short, noncontiguous query semantics in PyTorch MPS attention."""
+"""Choose bounded FP32 attention and guard short-query PyTorch MPS layouts."""
 import torch
 from torch.overrides import TorchFunctionMode
 from .runtime import record
@@ -6,8 +6,42 @@ from .runtime import record
 SDPA=torch.nn.functional.scaled_dot_product_attention
 
 
+def _dense_fp32(q, k, v):
+    """Limit the two full FP32 score buffers to 256 MiB combined."""
+    if (any(type(x) is not torch.Tensor or x.is_nested or x.layout != torch.strided
+            or x.ndim != 4 or x.dtype != torch.float32 or x.device != q.device
+            or x.stride(-1) != 1 or x.is_neg() for x in (q, k, v))
+            or k.shape != v.shape or q.shape[:2] != k.shape[:2] or q.size(-1) != k.size(-1)
+            or torch.is_autocast_enabled("mps")):
+        return None
+    b, h, m, d = q.shape
+    n = k.size(2)
+    if not (min(m, n) >= 256 and d in (32, 64, 80, 96, 128) and 2**20 <= b*h*m*n <= 2**25):
+        return None
+    # For width 64, 1/sqrt(d) is an exact binary shift. Otherwise
+    # preserve SDPA's ordering by scaling the completed dot products.
+    if d == 64:
+        scores = (q * 0.125) @ k.mT
+    else:
+        scores = (q @ k.mT).mul_(d ** -0.5)
+    weights = scores.softmax(-1)
+    del scores
+    record("attention/dense_fp32")
+    return weights @ v
+
+
 def checked(*args,**kwargs):
     q=args[0] if args else kwargs.get('query')
+    if (len(args)==3 and type(q) is torch.Tensor and q.is_mps and not q.is_nested
+            and q.ndim==4 and q.size(2)>=256 and q.dtype==torch.float32
+            and not torch.is_grad_enabled()
+            and kwargs.keys() <= {"attn_mask", "dropout_p", "is_causal", "scale", "enable_gqa"}
+            and kwargs.get("attn_mask") is None and kwargs.get("scale") is None
+            and kwargs.get("is_causal", False) is False and kwargs.get("enable_gqa", False) is False
+            and type(kwargs.get("dropout_p", 0)) in (int, float) and kwargs.get("dropout_p", 0)==0):
+        out = _dense_fp32(*args)
+        if out is not None:
+            return out
     if (isinstance(q,torch.Tensor) and q.is_mps and q.ndim in (3,4)
             and 1<=q.size(-2)<=8 and not torch.is_grad_enabled()):
         def argument(index,name,default=None):

@@ -1,12 +1,19 @@
 # MetalPort compatibility checklist
 
-This checklist covers v0.22, including the [new model checks](benchmarks/transfer/README.md), [competitor comparisons](benchmarks/comparison/README.md) and the [compiler benchmark](benchmarks/compatibility/README.md). The [25-script baseline](PERFORMANCE.md#cuda-extensions-and-block-fp8) measures selected examples. Passing one script does not certify a package, a compiler or a hardware feature.
+This checklist covers v0.25, including the [attention and generation tests](validation/round126/README.md), [model transfer checks](benchmarks/transfer/README.md), [competitor comparisons](benchmarks/comparison/README.md) and the [compiler benchmark](benchmarks/compatibility/README.md). The [25-script baseline](PERFORMANCE.md#cuda-extensions-and-block-fp8) measures selected examples. Passing one script does not certify a package, a compiler or a hardware feature.
 
 **22 of 33 scoped milestones verified locally.** All 33 have had a first pass. Seven are partial and four are blocked. U10 and U14 require the [tested opt-in build](COMPATIBILITY.md#native-queues-and-allocator). Eleven of 12 model groups have a scoped end-to-end pass, including two native Apple backends. A checked row covers only the stated behavior and linked inputs. It does not certify the entire library.
 
 - Partial implementations cover P15, U01–U04, U07 and U16.
 - U11, U12, U15 and U17 lack required runtime features, reference artifacts or devices here. [Model prerequisites](#remaining-model-prerequisites) are tracked separately.
 - The [round 123 validation](validation/round123/README.md) runs 13 inputs that the v0.20 compiler rejected across all five open software items. CUDA execution, independent GPUs and full DeepSeek weights remain unavailable on this host.
+
+### What changed in v0.25
+
+- [x] **Dense FP32 attention** matched native MPS outputs across 16 additional layout cases. At 1,024 and 2,048 tokens on the M5 it ran [1.78× and 2.11× faster](PERFORMANCE.md#dense-attention-and-long-context-generation).
+- [x] **Grouped attention** shares cache reads across query heads. [Qwen2.5-0.5B-Instruct](PERFORMANCE.md#long-context-generation) generated the same eight tokens as native MPS from a warm 4,096-token cache. The new path preserved the previous build’s logit hash.
+- [x] **Padded prompts** work for the tested Transformers 4.57.3 causal inference path. [GPT-2 and Qwen3-0.6B](validation/round125/README.md) matched all 274 CPU token choices in the [updated run](evidence/round126/models.json).
+- [x] **Release validation** passed 591 regression tests and [400 compiler checks](evidence/round126/compatibility.json) on the M5 using the v0.25 wheel with implicit MPS fallback disabled.
 
 ### Five compiler targets met
 
@@ -30,7 +37,7 @@ The [five-project test](benchmarks/transfer/README.md) passed on the M5 with aut
 
 ### Remaining feature boundaries
 
-Both v0.21 builds passed [556 regression tests](evidence/conformance/checks.json). The [native stream and allocator tests](validation/round123/native.py) remain separate from this benchmark.
+The [native stream and allocator tests](validation/round123/native.py) remain separate from this benchmark.
 
 | Item | State | Latest verified behavior | Remaining boundary |
 | --- | --- | --- | --- |
@@ -39,7 +46,7 @@ Both v0.21 builds passed [556 regression tests](evidence/conformance/checks.json
 | U02 | Target met · broader support partial | [BF16, runtime matrix loops and vLLM static methods](PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) | Asynchronous copies, general PTX, additional layouts and unrestricted tuning policies |
 | U03 | Target met · broader support partial | [Dtype dispatch, vector outputs and local headers](PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) | Arbitrary host code and build systems, external libraries and complex macros |
 | U04 | Target met · broader support partial | [Local DLPack, templates and native queue ordering](PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) | Driver pointers, external streams, binary modules and arbitrary DLPack producers |
-| U07 | Target met · broader support partial | [Indexed modifiers, physical pages and paired rotary](PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) | Arbitrary layouts, automatic gradients and fully fused cache writes |
+| U07 | Target met · broader support partial | [Padded inference and shared cache reads](PERFORMANCE.md#dense-attention-and-long-context-generation), [indexed modifiers and rotary](PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) | Arbitrary layouts, automatic gradients and fully fused cache writes |
 | U10 | Verified | [Two native worker queues and events](COMPATIBILITY.md#native-queues-and-allocator) | Opt-in PyTorch 2.14 revision only |
 | U14 | Verified | [Native counters, default pool and pinned transfers](PERFORMANCE.md#native-queues-and-held-out-kernels) | Opt-in build, no custom CUDA pools |
 | U16 | Partial | [Native model collectives over Gloo](PERFORMANCE.md#two-rank-deepseek) | Independent accelerators and peer failures on those devices |
@@ -48,7 +55,7 @@ Both v0.21 builds passed [556 regression tests](evidence/conformance/checks.json
 
 Work in numerical order. Record the old failure, implement a shared route, test valid and invalid inputs, and save numerical, device, overhead and regression evidence. Keep original scripts and weights intact. Use source and dynamic placement on the M5 with implicit MPS fallback disabled. Check a held-out use where practical. Only check an item once the stated behavior works and the evidence is linked. A checked subtask leaves the broader item open. Record any hard dependency and move to the next actionable item, then revisit open items. Keep emulated behavior distinct from native support. Do not publish automatically.
 
-## Partially supported
+## Original partial support milestones
 
 - [x] **P01 FlashAttention** — Check dense, packed KV/QKV, grouped heads, unequal lengths, local and causal windows, softcap, ALiBi and cache updates against independent references. Keep ragged and sparse work visible in U08.
 - [x] **P02 xFormers** — Validate grouped 5D attention, block diagonal batches, upper-left and lower-right causal alignment, local and padded biases, and split outputs. Preserve optional imports.
@@ -71,7 +78,7 @@ Work in numerical order. Record the old failure, implement a shared route, test 
   - [x] [Two-rank validation](PERFORMANCE.md#live-routing-and-checkpoint-partitions) — Live routing during prefill and cached decode with 23 participating experts in layer 3.
   - [x] [M5 verification](PERFORMANCE.md#native-queues-and-held-out-kernels) — Split all nine active layer 3 experts for a cached token in both checkpoints.
 
-## Unsupported or needing new implementations
+## Original unsupported features and new implementations
 
 - [ ] **U01 CUDA C++ translation** — Build a validated compiler path for source, memory spaces, launch geometry, barriers and numerical semantics. Expand conformance toward arbitrary kernels. File fingerprints alone do not qualify.
   - [x] [Compatibility benchmark](benchmarks/compatibility/README.md) · 100/100 on the M5 from source and wheel.

@@ -39,9 +39,12 @@ def row(name, unit, local, baseline):
 
 
 def quick(local):
-    base = read(EVIDENCE / "community/m5.json")
-    if local["software"]["runtime_sha256"] != base["software"]["runtime_sha256"]:
-        base = read(EVIDENCE / "round124/m5.json")
+    for path in ("round126/m5.json", "round125/m5.json", "round124/m5.json", "community/m5.json"):
+        base = read(EVIDENCE / path)
+        if local["software"]["runtime_sha256"] == base["software"]["runtime_sha256"]:
+            break
+    else:
+        raise ValueError("No M5 reference for this MetalPort runtime hash")
     require(local["hardware"]["device"] == "mps", "Use an MPS report")
     match(local, base, ("suite", "precision", "seed", "warmups", "repeats"))
     match(local["software"], base["software"], ("torch", "runtime_sha256"))

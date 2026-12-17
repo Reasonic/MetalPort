@@ -27,6 +27,71 @@ These measurements come from a MacBook Pro with an Apple M5, a 10-core GPU and 3
 
 On MPS, both placement modes passed the original six unchanged demos. The v0.15 suite covers 21 entry points. The earlier tables retain their original runtime versions and timings. HED ran within 0.2% of native PyTorch across the five median timings. The specialized FastWan runner took 26.5% less time than FastMetal-QAD on the tested prompt, with visibly different output. The measurements below cannot separate the cost of CUDA from differences in GPU hardware or establish a ranking against NVIDIA GPUs.
 
+## Dense attention and long-context generation
+
+On the 10-core M5, FP32 attention took **1.53 ms at 1,024 tokens** and **4.96 ms at 2,048 tokens**. Both results matched native MPS exactly. The default route still uses native SDPA for short inputs, where the small dispatch cost remains visible.
+
+| FP32 dense attention | Native MPS | Previous MetalPort | Current MetalPort | Current vs native |
+| --- | ---: | ---: | ---: | ---: |
+| 64 tokens | 0.224 ms | 0.230 ms | 0.228 ms | 1.8% longer |
+| 256 tokens | 0.324 ms | 0.336 ms | 0.333 ms | 2.6% longer |
+| 1,024 tokens | 2.723 ms | 2.745 ms | 1.526 ms | **1.78× faster** |
+| 2,048 tokens | 10.452 ms | 10.470 ms | 4.958 ms | **2.11× faster** |
+
+The [nine alternating trials](evidence/round126/fp32.json) pair native MPS and current MetalPort. The [previous development build](evidence/round125/fp32-after.json) ran separately. This is one unmasked attention call, batch one, eight heads of width 64. MetalPort uses two matrix products with softmax in between. The fast path requires equal head counts, at least 256 queries and keys, and a supported width. It limits the two FP32 score buffers to 256 MiB combined. Masks, dropout, custom scales, gradients and autocast stay on their existing paths.
+
+Across 16 additional SDPA cases, the optimized path was faster in 15 on the [first run](evidence/round126/dense.json) and all 16 on the [repeat](evidence/round126/dense-repeat.json). Every checked output matched native MPS exactly. With 512 queries, 320 strided keys and width 128, MetalPort took 4.7% longer in one run and 0.9% less in the other. Treat that case as a tie.
+
+### Long-context generation
+
+For [Qwen2.5-0.5B-Instruct](evidence/round126/decode-after.json), eight greedy predictions from a warm 4,096-token cache took **152.51 ms** with MetalPort and **339.20 ms** with native MPS, a **2.22×** speedup. The compiler now lets grouped query heads share cache reads for all 192 attention calls. The [previous compiler](evidence/round126/decode-before.json) took 159.42 ms, so the new optimization reduced MetalPort's time by **4.3%**. Both builds produced identical logit hashes. Native MPS generated the same eight tokens with slightly different logits. Both paths used FP32 throughout. The medians cover eight warm trials and exclude prompt processing.
+
+### FlashAttention adapter and padding
+
+The adapter can now read grouped keys and values without first duplicating them for every query head. These are isolated attention calls. All times are in milliseconds.
+
+| Queries × cached keys | Precision | Native MPS | Previous MetalPort | Current MetalPort |
+| --- | --- | ---: | ---: | ---: |
+| 1 × 1,024 | FP32 | 0.494 | 0.683 | 0.224 |
+| 1 × 4,096 | FP32 | 1.360 | 1.867 | 0.252 |
+| 4 × 4,096 | FP16 | 1.436 | 1.505 | 0.479 |
+| 1 × 8,192 | FP32 | 9.276 | 13.477 | 0.471 |
+| 1 × 8,192 | FP16 | 8.634 | 8.751 | 0.341 |
+
+The 8,192-key cases use 32 query heads, four KV heads and width 128. The shorter cases use 16 query heads, four KV heads and width 64. Native FP16 uses a prebuilt boolean mask for correctness. Every timed output passed a CPU FP64 check. The [previous](evidence/round126/before.json) and [current](evidence/round126/after.json) measurements also include the compiled and padded paths.
+
+For up to 128 keys, the compiler can write the answer directly and zero padded query rows in the same GPU dispatch. The [padded GPT-2 and Qwen3 runs](evidence/round126/models.json) matched the CPU reference at all 274 live token positions. [Reproduction steps, limits and timing boundaries](validation/round126/README.md)
+
+## FP32 attention overhead and padded generation
+
+The v0.24 quick test showed **3.127 ms** with MetalPort versus **2.966 ms** with native MPS at 1,024 tokens. The difference was 5.4% on that run. Repeating the same input shape with alternating test order reduced the observed gap to **0.8% on v0.24**. After reducing dispatch overhead, the gap was **0.5%**. The single quick test overstated the repeatable overhead.
+
+| FP32 sequence length | Native before | MetalPort before | Native after | MetalPort after |
+| ---: | ---: | ---: | ---: | ---: |
+| 64 | 0.223 ms | 0.256 ms | 0.224 ms | 0.230 ms |
+| 256 | 0.325 ms | 0.350 ms | 0.325 ms | 0.336 ms |
+| 1,024 | 2.752 ms | 2.774 ms | 2.731 ms | 2.745 ms |
+| 2,048 | 10.576 ms | 10.552 ms | 10.426 ms | 10.470 ms |
+
+In this earlier build, the adapter handled an eligible attention call in one placement dispatch. Native MPS still performed the FP32 attention calculation. Each cell shows the median of nine trial medians with 21 synchronized calls per trial. Last outputs in every trial were identical to native MPS. Small absolute differences at longer lengths are within ordinary run-to-run variation. [Method](validation/round125/README.md) · [Before](evidence/round125/fp32-before.json) · [After](evidence/round125/fp32-after.json)
+
+### Pretrained GPT-2 and Qwen3
+
+The previous compiler backend rejected padded inputs. The new path supports boolean key padding, causal alignment during cached generation and zeroed outputs for padding positions. It reuses a single compiled attention specialization across single-token decode steps. Both checkpoints ran without changing the model files. The [paired runs](evidence/round125/models.json) requested FlashAttention 2 with explicit FP32 promotion in MetalPort and standard PyTorch SDPA in native MPS. Both paths used FP32, identical inputs and the same timer boundaries.
+
+Each column pair shows the median of seven warm calls in one fresh process. We timed [native MPS first](evidence/round125/models.json), then [reversed the order](evidence/round125/models-reversed.json). All times are in milliseconds.
+
+| Workload | Run 1 MPS | Run 1 MetalPort | Run 2 MPS | Run 2 MetalPort |
+| --- | ---: | ---: | ---: | ---: |
+| GPT-2 · left-padded batch plus four cached steps | 40.09 | 37.55 | 39.96 | 37.66 |
+| GPT-2 · right-padded batch | 13.09 | 12.90 | 13.16 | 13.01 |
+| GPT-2 · single prompt | 8.39 | 8.55 | 8.60 | 9.03 |
+| Qwen3-0.6B · left-padded batch plus four cached steps | 160.54 | 153.25 | 161.39 | 153.79 |
+| Qwen3-0.6B · right-padded batch | 59.67 | 59.99 | 59.72 | 59.81 |
+| Qwen3-0.6B · single prompt | 38.07 | 37.90 | 37.88 | 37.83 |
+
+With left padding and four cached steps, MetalPort took about 6% less time for GPT-2 and 4.5–4.7% less for Qwen3. GPT-2 took 2.0–5.0% longer on a single prompt. Each path agreed with CPU eager inference on **274 of 274** top token choices in both runs. The maximum relative L2 error on logits was below 0.000003. This counts positions across reused prompts, including 24 incremental predictions.
+
 ## Shared attention cache reads
 
 [Method and replay commands](validation/round124/README.md) · [Cache measurements](evidence/round124/layouts.json) · [Model measurements](evidence/round124/models.json) · [Native comparisons](evidence/round124/repeats.json)

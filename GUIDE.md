@@ -138,7 +138,7 @@ Use a trusted project and an installed Clang CUDA frontend. Upstream Triton comp
 
 To reuse compilations across processes, set `export METALPORT_TRITON_CACHE="$HOME/.cache/metalport/triton-3.5.1"` before launching a trusted worker. Use an absolute path in a private directory. The cache holds compiler output, which may contain project code. It stores no model tensor inputs. MetalPort checks the worker executable, direct script files, exporter, source, argument types and specialization options. Choose a fresh directory after changing indirect dependencies such as container images or compiler packages. Use `unset METALPORT_TRITON_CACHE` to disable disk reuse. This affects worker startup only. FastWan uses MLX and has a [separate prompt cache](RUNNERS.md#fastwan-video-generation).
 
-For a Transformers 4.57.3 script that requests `flash_attention_2`, use the compiler for unpadded inference. If half precision changes the top token, try
+For a Transformers 4.57.3 script that requests `flash_attention_2`, use the compiler for unpadded inference or [causal batches with left or right padding](validation/round125/README.md). If half precision changes the top token, try
 
 ```sh
 metalport run --compiler --transformers-fp32 inference.py
