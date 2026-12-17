@@ -1,0 +1,26 @@
+{
+  "pytorch-loss/csrc/common.hpp": {
+    "url": "https://raw.githubusercontent.com/CoinCheung/pytorch-loss/67d015844e4597c3ff6895fc831cd22ac7d59299/csrc/common.hpp",
+    "sha256": "e8f903672e83d813307742504f23ad69d8e5ea05b6a5ecc0fba128766715fe4f"
+  },
+  "pytorch-loss/csrc/mish_kernel.cu": {
+    "url": "https://raw.githubusercontent.com/CoinCheung/pytorch-loss/67d015844e4597c3ff6895fc831cd22ac7d59299/csrc/mish_kernel.cu",
+    "sha256": "8a4146391510878528550b1a51ae225ef5c6e2e26e917d09136c158277f628e2"
+  },
+  "pytorch-loss/csrc/swish_kernel.cu": {
+    "url": "https://raw.githubusercontent.com/CoinCheung/pytorch-loss/67d015844e4597c3ff6895fc831cd22ac7d59299/csrc/swish_kernel.cu",
+    "sha256": "f4beed5de21b0955db8719cee0ac58e41a1d07dadfad8e4d9df3464c300ceb13"
+  },
+  "pytorch-loss/pytorch_loss/mish.py": {
+    "url": "https://raw.githubusercontent.com/CoinCheung/pytorch-loss/67d015844e4597c3ff6895fc831cd22ac7d59299/pytorch_loss/mish.py",
+    "sha256": "6bf7a29b0790cadda2b022796df965ac345cea9b90f8fc02666e4420bcc7c7cb"
+  },
+  "pytorch-loss/pytorch_loss/swish.py": {
+    "url": "https://raw.githubusercontent.com/CoinCheung/pytorch-loss/67d015844e4597c3ff6895fc831cd22ac7d59299/pytorch_loss/swish.py",
+    "sha256": "d090eb54587656bcdeab305ea6ab8328ce702d732017dd0686c6aa2c4accf1dd"
+  },
+  "pytorch-loss/setup.py": {
+    "url": "https://raw.githubusercontent.com/CoinCheung/pytorch-loss/67d015844e4597c3ff6895fc831cd22ac7d59299/setup.py",
+    "sha256": "2a315457c4b41091686af1591c139af1c5bbac0cc2b26076cb3face43e6e934d"
+  }
+}

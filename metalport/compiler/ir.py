@@ -458,6 +458,9 @@ class _Emitter:
         if fn=='__nvvm_reflect' and len(args)==1 and args[0].value_kind.name=='global_variable':
             if r'constant [17 x i8] c"__CUDA_PREC_SQRT\00"' in str(args[0]):
                 return '1u'
+        if fn=='llvm.fabs.f16':
+            require(len(args)==1 and _type(args[0])==_type(i)=='half')
+            return f'abs({self.value(args[0])})'
         if fn in ('llvm.nvvm.fabs.ftz.f32','llvm.nvvm.fabs.f32'):
             require(len(args)==1 and _type(args[0])==_type(i)=='float')
             x=f'abs({self.value(args[0])})'

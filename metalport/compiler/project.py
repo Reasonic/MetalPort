@@ -68,7 +68,7 @@ def resolve_project(paths, options):
 
     paths = [Path(p) for p in paths]
     require(
-        2 <= len(paths) <= 24 and all(p.suffix in (".cpp", ".cc", ".cu") for p in paths)
+        1 <= len(paths) <= 24 and all(p.suffix in (".cpp", ".cc", ".cu") for p in paths)
     )
     require(1 <= sum(p.suffix == ".cu" for p in paths) <= 12)
     require(
@@ -167,10 +167,12 @@ def declaration(path, name):
         for a in n.names
         if not a.asname
     }
-    if (
-        not {("torch.utils.cpp_extension", "CUDAExtension"), ("setuptools", "setup")}
-        <= imports
-    ):
+    constructors = set()
+    if ("torch.utils.cpp_extension", "CUDAExtension") in imports:
+        constructors.add("CUDAExtension")
+    if ("torch.utils", "cpp_extension") in imports:
+        constructors.add("cpp_extension.CUDAExtension")
+    if ("setuptools", "setup") not in imports or not constructors:
         return
     from .build_factory import guarded_body, factory
 
@@ -208,8 +210,7 @@ def declaration(path, name):
                     continue
                 if not (
                     isinstance(ext, ast.Call)
-                    and isinstance(ext.func, ast.Name)
-                    and ext.func.id == "CUDAExtension"
+                    and ast.unparse(ext.func) in constructors
                     and len(ext.args) <= 2
                 ):
                     continue
@@ -315,11 +316,7 @@ def load_declared(root, directory, name):
         if includes
         else {}
     )
-    require(
-        2 <= len(paths) <= 24
-        and any(p.suffix == ".cu" for p in paths)
-        and any(p.suffix in (".cpp", ".cc") for p in paths)
-    )
+    require(1 <= len(paths) <= 24 and any(p.suffix == ".cu" for p in paths))
     return resolve_project(paths, {**extra, **flags(spec)})
 
 

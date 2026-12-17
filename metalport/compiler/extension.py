@@ -57,7 +57,7 @@ template<class T,int N> struct MPView {
 template<class T,int N,template<class> class Traits=DefaultPtrTraits>
 using PackedTensorAccessor32=MPView<T,N>&;
 enum ScalarType {Float,Int,kBool,kByte,kChar,kInt8,kUInt8,kInt,kInt32,kFloat,kFloat32,kHalf,kFloat16};
-struct Device {bool is_cuda() const; operator int() const;};
+struct Device {int type() const; bool is_cuda() const; operator int() const;};
 struct TensorOptions {
     TensorOptions dtype(int) const; TensorOptions dtype(ScalarType) const;
     TensorOptions device(Device) const;
@@ -86,6 +86,13 @@ Tensor full(std::initializer_list<int>,double,TensorOptions);
 Tensor empty_like(Tensor);
 Tensor zeros_like(Tensor); Tensor zeros_like(Tensor,int);
 }
+namespace c10 {using Half=half; enum DeviceType{kCUDA=1};}
+__device__ __forceinline__ half __shfl_down_sync(unsigned mask,half x,int d,int w=32){return half(__shfl_down_sync(mask,float(x),d,w));}
+namespace at {using torch::empty_like;}
+__device__ __forceinline__ half hexp(half x){return half(expf(float(x)));}
+__device__ __forceinline__ half hlog(half x){return half(logf(float(x)));}
+__device__ __forceinline__ half __double2half(double x){return half(x);}
+__device__ __forceinline__ float rsqrt(float x){return rsqrtf(x);}
 using cudaStream_t=void*;
 namespace at {using Tensor=torch::Tensor; using Half=half;
 using torch::device; using torch::ScalarType;
@@ -110,6 +117,7 @@ int cudaDeviceSynchronize();
 extern int stderr;
 int fprintf(int, const char*, ...);
 void exit(int);
+#define AT_CUDA_CHECK(test) mp_check((test)==cudaSuccess)
 #define AT_ERROR(...) mp_check(false)
 #define AT_ASSERTM(test,...) mp_check(bool(test))
 #define AT_ASSERT(test,...) mp_check(bool(test))
@@ -189,11 +197,14 @@ def unit(src):
     # Permit single-line function-like macros. Keep all includes in the
     # fixed declaration ABI and reject unrestricted token pasting.
     src=re.sub(r'//[^\\\n]*$','',src,flags=re.M)
-    src=re.sub(r'^[ \t]*#include <(?:stdlib|cuda_runtime_api|torch/types|torch/torch|ATen/(?:ATen|Context|OpMathType)|torch/serialize/tensor|THC/THC|assert|ATen/core/TensorAccessor|ATen/cuda/CUDAContext|stdio|c10/cuda/(?:CUDAException|CUDAGuard|CUDAStream)|ATen/Dispatch)\.h>[ \t]*$','',src,flags=re.M)
-    src=re.sub(r'^[ \t]*#include <(?:algorithm|iostream|cstring|THC/THCAtomics\.cuh)>[ \t]*$','',src,flags=re.M)
+    src=re.sub(r'^[ \t]*#include <(?:stdlib|cuda_runtime_api|torch/types|torch/torch|c10/util/Half|THC/THCDeviceUtils|ATen/(?:ATen|Context|OpMathType)|torch/serialize/tensor|THC/THC|assert|ATen/core/TensorAccessor|ATen/cuda/CUDAContext|stdio|c10/cuda/(?:CUDAException|CUDAGuard|CUDAStream)|ATen/Dispatch)\.h>[ \t]*$','',src,flags=re.M)
+    src=re.sub(r'^[ \t]*#include <(?:algorithm|cfloat|iostream|cstring|THC/THCDeviceUtils\.cuh|THC/THCAtomics\.cuh)>[ \t]*$','',src,flags=re.M)
     src=re.sub(r'^[ \t]*#include<vector>[ \t]*$','',src,flags=re.M)
     lines=[]
     for line in src.split('\n'):
+        if re.fullmatch(r'[ \t]*#define [A-Za-z_]\w{0,62} +[0-9]{1,10}\.[0-9]{0,10}[fF]?[ \t]*',line):
+            lines.append(line)
+            continue
         if re.fullmatch(r'[ \t]*#define [A-Za-z_]\w{0,62} +at::opmath_type<[A-Za-z_]\w{0,62}>[ \t]*',line):
             lines.append(line)
             continue
@@ -252,6 +263,8 @@ def expr(n):
     xs=children(n)
     if k=='DeclRefExpr':
         ref=reference(n)
+        if ref['kind']=='EnumConstantDecl' and typ(n)=='c10::DeviceType' and ref['name']=='kCUDA':
+            return ('int',1)
         if 'integer_literal' in n:
             return ('int',n['integer_literal'])
         if ref['kind']=='EnumConstantDecl' and typ(n)=='torch::ScalarType':
@@ -292,7 +305,7 @@ def expr(n):
     if k=='ImplicitCastExpr' and n.get('castKind')=='NullToPointer' and typ(n)=='int *':
         require(xs[0]['kind']=='CXXNullPtrLiteralExpr')
         return ('null',)
-    if k in ('CStyleCastExpr','CXXStaticCastExpr') and n.get('castKind')=='NoOp' and typ(n) in ('int','double'):
+    if k in ('CStyleCastExpr','CXXStaticCastExpr') and n.get('castKind')=='NoOp' and typ(n) in ('int','long long','double'):
         return expr(xs[0])
     if k in ('CStyleCastExpr','ImplicitCastExpr') and n.get('castKind')=='IntegralToFloating' and typ(n)=='double' and typ(xs[0])=='int':
         return ('double',expr(xs[0]))
@@ -302,7 +315,7 @@ def expr(n):
         require(n.get('castKind') in (None,'NoOp','LValueToRValue','ConstructorConversion','IntegralCast','UserDefinedConversion'),
                 'Unsupported host conversion')
         if n.get('castKind')=='IntegralCast':
-            if typ(n)=='int' and typ(xs[0])=='torch::ScalarType':
+            if typ(n)=='int' and typ(xs[0]) in ('torch::ScalarType','c10::DeviceType'):
                 return expr(xs[0])
             if typ(n)=='int' and typ(xs[0])=='bool':
                 return ('promote_bool',expr(xs[0]))
@@ -538,7 +551,8 @@ def make_host(fn, devices, ir, nodes):
             return
         plans[key]=None
         f=definitions[key]
-        *params,body=children(f)
+        *params,body=[item for item in children(f) if item['kind'] not in
+                      ('CUDAHostAttr','CUDADeviceAttr','AlwaysInlineAttr','FullComment')]
         while params and params[0]['kind']=='TemplateArgument':
             params.pop(0)
         require(body['kind']=='CompoundStmt' and all(p['kind']=='ParmVarDecl' and not children(p)
@@ -832,6 +846,8 @@ def make_host(fn, devices, ir, nodes):
                 if tag=='full':
                     ready.add(buf.fill_(value(xs[2])))
                 return buf
+            if tag=='type' and type(t) is torch.device:
+                return int(t.type=='mps')
             if tag in ('device','type'):
                 return t.device
             if tag=='operator int':
