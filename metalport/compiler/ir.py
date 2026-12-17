@@ -25,6 +25,7 @@ class Kernel:
     instructions: int
     warps: int | None
     dynamic_limit: int | None
+    scratch_words: int = 0
 
     def launch(self, grid, block, args, *, full=False, shared_mem=0):
         from .launch import run
@@ -146,10 +147,24 @@ class _Emitter:
                 for pred,v in zip(i.incoming_blocks,i.operands):
                     self.phis.setdefault((pred,i.block),[]).append((i,v))
         # Solve pointer provenance to a fixed point, including backedges.
+        self.private={}
+        self.allocas=set()
         deps={}
         for i in self.ops:
             if i.type.is_pointer:
                 xs=list(i.operands)
+                if i.opcode=='alloca':
+                    spec=re.search(r'alloca \[(\d+) x (float|i32)\],',str(i))
+                    require(not warps and i.block==self.blocks[0] and spec and len(xs)==1 and xs[0].is_constant
+                            and xs[0].get_constant_value()==1,'Expected static local array')
+                    n=int(spec[1])
+                    require(n>0 and n+sum(a for a,_ in self.private.values())<=512,'Local array limit')
+                    slot=len(self.args)+len(self.shared)+len(self.private)
+                    self.private[slot]=(n,spec[2])
+                    self.allocas.add(i)
+                    self.ptr[i]=slot
+                    self.declarations.append(f'uint local{slot}[{n}]; bool known{slot}[{n}]={{}};')
+                    continue
                 require(i.opcode in ('getelementptr','phi','select'),'Unknown pointer origin')
                 deps[i]=xs[:1] if i.opcode=='getelementptr' else xs[1:] if i.opcode=='select' else xs
         for _ in range(len(deps)+1):
@@ -183,7 +198,7 @@ class _Emitter:
                 elif asm in _LOADS or asm in _ZERO_LOADS or asm==_HINT_LD or asm in plain_loads:
                     require(len(args)>=(2 if asm in _LOADS else 1),'Missing Triton load operands')
                     reads.add(self.ptr.get(args[1 if asm in _LOADS else 0]))
-        self.mixed=(reads & writes)-self.shared.keys()-{None,-1}
+        self.mixed=(reads & writes)-self.shared.keys()-self.private.keys()-{None,-1}
 
     def value(self,v):
         require(v not in self.policies,'Opaque cache policy used as data')
@@ -228,6 +243,17 @@ class _Emitter:
         write=data is not None
         dtype=_type(data if write else i)
         require(dtype in ('float','i32','i64','i8',*_SMALL),'Unsupported memory type')
+        if slot in self.private:
+            n,kind=self.private[slot]
+            require(mask is None and kind==dtype,'Private array type mismatch')
+            idx=self.value(ptr)
+            self.code.append(f'if(ulong({idx})>={n}ul)'+'{fail(1u);return;}')
+            if write:
+                self.code.append(f'local{slot}[{idx}]=as_type<uint>({self.value(data)});known{slot}[{idx}]=true;')
+            else:
+                self.code.append(f'if(!known{slot}[{idx}])'+'{fail(1u);return;}')
+                self.code.append(f'{self.env[i]}=as_type<{_TYPES[dtype]}>(local{slot}[{idx}]);')
+            return
         if slot in self.shared:
             from .shared import access
             n,kind=self.shared[slot]
@@ -265,6 +291,7 @@ class _Emitter:
 
     def atomic(self,i,ptr,data,compare=None):
         slot=self.ptr[ptr]
+        require(slot not in self.private,'Local atomics are unsupported')
         dtype=_type(i)
         match=re.search(r'atomicrmw (add|fadd|max|min|xchg|and|or|xor) ptr ',str(i))
         if compare is not None:
@@ -352,8 +379,7 @@ class _Emitter:
             args=[]
         if fn in ('llvm.nvvm.barrier.cta.sync.aligned.all','llvm.nvvm.barrier0'):
             require(not args or len(args)==1 and self.value(args[0])=='0u')
-            self.code.append(f'next={self.continuation}u; break; }} case {self.continuation}: '+'{')
-            self.continuation+=1
+            self.barrier()
             return
         if fn=='llvm.nvvm.ex2.approx.f32':
             require(len(args)==1 and _type(i)==_type(args[0])=='float')
@@ -463,7 +489,12 @@ class _Emitter:
         args=list(i.operands)
         text=str(i)
         out=self.code.append
-        if op=='phi':
+        if op in ('phi','alloca'):
+            return
+        if op=='call' and re.fullmatch(r'llvm\.lifetime\.(?:start|end)\.p0',args[-1].name):
+            require(self.ptr.get(args[-2]) in self.private and args[-2] in self.allocas)
+            slot=self.ptr[args[-2]]
+            out(f'for(uint u=0;u<{self.private[slot][0]}u;u++) known{slot}[u]=false;')
             return
         if self.guard_exit and op in ('load','store','cmpxchg','atomicrmw'):
             out('touched=true;')
@@ -532,8 +563,8 @@ class _Emitter:
                 row,col=[f'ulong({_SIGN[_type(a)]}({self.value(a)}))' for a in args[2:]]
                 out(f'{self.env[i]}=long(ulong({x})+{row}*{matrix[2]}ul+{col});')
                 return
-            if len(args)==3 and self.ptr[i] in self.shared:
-                n,elem=self.shared[self.ptr[i]]
+            if len(args)==3 and (self.ptr[i] in self.shared or self.ptr[i] in self.private):
+                n,elem=(self.shared if self.ptr[i] in self.shared else self.private)[self.ptr[i]]
                 # Clang can fold a constant matrix row into the pointer.
                 # The GEP then describes one row of the original allocation.
                 row=re.search(r'getelementptr (?:(?:inbounds|nuw|nusw) )*\[(\d+) x (float|i32)\],',text)
@@ -546,7 +577,7 @@ class _Emitter:
             require(len(args)==2 and gep,'Expected a scalar pointer stride')
             offset=f'{_SIGN[_type(args[1])]}({xs[1]})'
             size=8 if gep[1]=='i64' else 1 if gep[1]=='i8' else 2 if gep[1] in _SMALL else 4
-            if self.ptr[i] in self.shared:
+            if self.ptr[i] in self.shared or self.ptr[i] in self.private:
                 require(size==4,'Shared pointer stride mismatch')
                 size=1
             expr=f'long(ulong({x})+ulong({offset})*{size}ul)'
@@ -622,11 +653,25 @@ class _Emitter:
             if op in ('fmul','fdiv'):
                 out(f'if({val}.x==0.f && ({x}).x!=0.f && ({xs[1]}).x!=0.f)'+'{fail(128u);return;}')
 
+    def barrier(self):
+        self.code.append(f'next={self.continuation}u; break; }} case {self.continuation}: '+'{')
+        self.continuation+=1
+
     def generate(self):
         for b in self.blocks:
             self.code.append(f'case {self.labels[b]}: '+'{')
+            after_barrier=False
             for i in b.instructions:
+                before=self.continuation
                 self.emit(i,b)
+                # A uniform broadcast immediately following a block barrier
+                # must finish before any lane reuses its shared reduction slot.
+                # Yield outside divergent control flow and keep hazard checks.
+                if after_barrier and i.opcode=='load':
+                    ptr,=i.operands
+                    if ptr.is_constant and self.ptr.get(ptr) in self.shared:
+                        self.barrier()
+                after_barrier=i.opcode=='call' and self.continuation!=before
             self.code.append('}')
         abi=[]
         for j,a in enumerate(self.args):
@@ -657,6 +702,10 @@ class _Emitter:
                     self.signature.append(('constant '+{'i32':'int','float':'float','i64':'long'}[_type(a)]+' &')+f'a{j}')
         if len(self.args)>16:
             self.signature.append('constant ulong *mp_params')
+        shared_words=sum(n for n,_ in self.shared.values())
+        self.scratch_words=shared_words*2 if shared_words>3583 else 0
+        if self.scratch_words:
+            self.signature.append('device atomic_uint *scratch')
         require(any(t in ('write','atomic','inout') for t,_ in abi) and len(self.signature)<=30,'Unsupported launch ABI')
         self.signature+=['device atomic_uint *errors','uint3 lane [[thread_position_in_threadgroup]]',
                          'uint3 group_id [[threadgroup_position_in_grid]]',
@@ -665,7 +714,8 @@ class _Emitter:
             from .shared import execution
             body=execution(self.code,self.shared)
         else:
-            body=['uint pc=0; for(uint step=0;step<16384;step++){switch(pc){',*self.code,
+            limit=65536 if self.private else 16384
+            body=['uint pc=0; for(uint step=0;step<'+str(limit)+';step++){switch(pc){',*self.code,
                   'default: fail(8u);return;}}fail(8u); }']
         from .tile import matrix_source
         from . import wide
@@ -685,4 +735,4 @@ def lower(fn,warps,capacity=0):
     abi,msl=gen.generate()
     sizes=[n for n,_ in gen.shared.values()]
     limit=(3583-sum(sizes))*4 if 0 in sizes else None
-    return Kernel(fn.name,abi,msl,len(gen.blocks),len(gen.ops),warps,limit)
+    return Kernel(fn.name,abi,msl,len(gen.blocks),len(gen.ops),warps,limit,gen.scratch_words)

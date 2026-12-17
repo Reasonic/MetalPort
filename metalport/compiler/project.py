@@ -1,0 +1,255 @@
+"""Link restricted host programs across separately parsed C++ and CUDA units."""
+
+from pathlib import Path
+import json
+from types import SimpleNamespace
+
+from .extension import bindings, children, functions, make_host, typ, unit
+from .frontend import clang, link_device
+from .headers import expand
+from .ir import require
+from ..runtime import Unsupported
+
+
+def _qualify(node, prefix):
+    # Clang AST IDs are process-local addresses. Never merge them directly.
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key == "id" and isinstance(value, str):
+                node[key] = prefix + value
+            else:
+                _qualify(value, prefix)
+    elif isinstance(node, list):
+        for child in node:
+            _qualify(child, prefix)
+
+
+def _exports(nodes, devices, ir):
+    names = bindings(nodes, None)
+    require(names and all(n.isidentifier() and not n.startswith("__") for n in names))
+    exports = {}
+    errors = {}
+
+    def reject(reason):
+        def unavailable(*args, **kwargs):
+            raise Unsupported(reason)
+
+        return unavailable
+
+    for public, target in names.items():
+        signatures = {
+            (n.get("mangledName"), typ(n)) for n in nodes if n.get("name") == target
+        }
+        require(len(signatures) == 1, "Ambiguous host signature " + target)
+        choices = [
+            n
+            for n in nodes
+            if n.get("name") == target
+            and any(c["kind"] == "CompoundStmt" for c in children(n))
+        ]
+        require(len(choices) == 1, "Missing or duplicate host definition")
+        try:
+            exports[public] = make_host(choices[0], devices, ir, nodes)
+        except Unsupported as exc:
+            errors[public] = str(exc)
+            exports[public] = reject(str(exc))
+    if len(errors) == len(names):
+        raise Unsupported(str(errors))
+    return SimpleNamespace(**exports)
+
+
+def resolve_project(paths, options):
+    from .extension import build_flags
+
+    paths = [Path(p) for p in paths]
+    require(2 <= len(paths) <= 24 and all(p.suffix in (".cpp", ".cu") for p in paths))
+    require(1 <= sum(p.suffix == ".cu" for p in paths) <= 8)
+    require(
+        all(
+            p.is_file() and not p.is_symlink() and p.stat().st_size <= 131072
+            for p in paths
+        )
+    )
+    absolute = [p.resolve() for p in paths]
+    require(len(set(absolute)) == len(paths), "Repeated project unit")
+    # Only a directory that contains an explicit host file can authorize
+    # parent-relative includes from its descendant source directories.
+    roots = {p.parent for p in absolute if p.suffix == ".cpp"}
+    flags = build_flags(options)
+    nodes, devices, modules = [], {}, []
+    seen = {}
+    total = 0
+    for ix, path in enumerate(absolute):
+        root = next((p for p in reversed(path.parents) if p in roots), path.parent)
+        cuda = path.suffix == ".cu"
+        source = expand(path, path.read_text(encoding="utf-8"), root=root)
+        total += len(source)
+        require(total <= 524288, "Extension project exceeds source limit")
+        key = "extra_cuda_cflags" if cuda else "extra_cflags"
+        text = flags[key] + unit(source)
+        ast = json.loads(clang(text, ast="device"))
+        local = list(functions(ast))
+        _qualify(local, str(ix) + ":")
+        for fn in local:
+            attrs = {c["kind"] for c in children(fn)}
+            symbol = fn.get("mangledName")
+            if "CUDAGlobalAttr" in attrs and symbol:
+                require(cuda, "Unexpected kernel declaration")
+                devices[fn["id"]] = symbol
+            if not symbol or "CompoundStmt" not in attrs:
+                continue
+            # Inline definitions from the declaration ABI and shared headers
+            # may recur. Bind an inline call to its own translation unit.
+            require(
+                symbol not in seen or (seen[symbol] and fn.get("inline")),
+                "Duplicate non-inline definition " + symbol,
+            )
+            seen[symbol] = bool(fn.get("inline"))
+        nodes.extend(local)
+        if cuda:
+            modules.append(clang(text))
+    try:
+        return _exports(nodes, devices, link_device(tuple(modules)))
+    except (IndexError, KeyError, TypeError, ValueError) as exc:
+        raise Unsupported("Unsupported or ambiguous host project") from exc
+
+
+def declaration(path, name):
+    """Recognize literal extension declarations. Never import or run setup.py."""
+    import ast
+
+    if not path.is_file() or path.is_symlink() or path.stat().st_size > 65536:
+        return
+    try:
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+    except (ValueError, SyntaxError):
+        return
+    imports = {
+        (n.module, a.name)
+        for n in tree.body
+        if isinstance(n, ast.ImportFrom) and not n.level
+        for a in n.names
+        if not a.asname
+    }
+    if (
+        not {("torch.utils.cpp_extension", "CUDAExtension"), ("setuptools", "setup")}
+        <= imports
+    ):
+        return
+    matches = []
+    for stmt in tree.body:
+        if not isinstance(stmt, ast.Expr) or not isinstance(stmt.value, ast.Call):
+            continue
+        call = stmt.value
+        if not isinstance(call.func, ast.Name) or call.func.id != "setup":
+            continue
+        for kw in call.keywords:
+            if kw.arg != "ext_modules" or not isinstance(
+                kw.value, (ast.List, ast.Tuple)
+            ):
+                continue
+            for ext in kw.value.elts:
+                if not (
+                    isinstance(ext, ast.Call)
+                    and isinstance(ext.func, ast.Name)
+                    and ext.func.id == "CUDAExtension"
+                    and len(ext.args) <= 2
+                ):
+                    continue
+                args = dict(zip(("name", "sources"), ext.args))
+                if any(
+                    k.arg in args
+                    or k.arg not in ("name", "sources", "extra_compile_args")
+                    for k in ext.keywords
+                ):
+                    continue
+                args.update((k.arg, k.value) for k in ext.keywords)
+                if (
+                    isinstance(args.get("name"), ast.Constant)
+                    and args["name"].value == name
+                ):
+                    try:
+                        matches.append(
+                            {k: ast.literal_eval(v) for k, v in args.items()}
+                        )
+                    except (TypeError, ValueError) as exc:
+                        raise Unsupported("Expected literal extension options") from exc
+    require(len(matches) <= 1, "Duplicate extension declaration")
+    return matches[0] if matches else None
+
+
+def route(tree, plan, path, root):
+    import ast
+    from importlib.machinery import PathFinder
+    import sys
+
+    for i, stmt in enumerate(tree.body):
+        if not isinstance(stmt, ast.Import) or len(stmt.names) != 1:
+            continue
+        item = stmt.names[0]
+        name = item.name
+        if (
+            not name.isidentifier()
+            or name in sys.modules
+            or name in sys.stdlib_module_names
+            or PathFinder.find_spec(name, [str(path.parent), str(root), *sys.path])
+            is not None
+        ):
+            continue
+        for parent in path.resolve().parents:
+            if not parent.is_relative_to(root):
+                break
+            if declaration(parent / "setup.py", name):
+                plan.note(stmt, "adapter", f"Local CUDAExtension {name}")
+                call = plan.helper_call(
+                    stmt,
+                    "project_extension",
+                    [ast.Constant(str(parent)), ast.Constant(name)],
+                )
+                tree.body[i] = ast.copy_location(
+                    ast.Assign([ast.Name(item.asname or name, ast.Store())], call), stmt
+                )
+                break
+
+
+def load_declared(root, directory, name):
+    import re
+    from ..extension_ops import load
+
+    folder = Path(directory)
+    require(
+        folder.resolve() == folder and folder.is_relative_to(root),
+        "Extension outside project",
+    )
+    spec = declaration(folder / "setup.py", name)
+    require(
+        spec and type(spec.get("sources")) in (list, tuple), "Missing extension sources"
+    )
+    paths = []
+    for file in spec["sources"]:
+        require(type(file) is str and len(file) <= 512)
+        path = folder
+        for part in file.split("/"):
+            require(
+                re.fullmatch(r"[A-Za-z_0-9][A-Za-z_0-9.-]*", part),
+                "Invalid project source",
+            )
+            path = path / part
+            require(not path.is_symlink(), "Linked extension source")
+        paths.append(path)
+    require(
+        2 <= len(paths) <= 24
+        and any(p.suffix == ".cu" for p in paths)
+        and any(p.suffix == ".cpp" for p in paths)
+    )
+    flags = spec.get("extra_compile_args", {})
+    require(
+        type(flags) is dict and not flags.keys() - {"cxx", "nvcc"},
+        "Unknown compile options",
+    )
+    return load(
+        name,
+        paths,
+        extra_cflags=flags.get("cxx", ()),
+        extra_cuda_cflags=flags.get("nvcc", ()),
+    )

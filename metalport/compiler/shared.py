@@ -11,7 +11,7 @@ def regions(fn, ops):
         matrix=re.fullmatch(r'\[(\d+) x \[(\d+) x (float|i32)\]\]',str(field.global_value_type))
         if matrix and str(field.type)=='ptr addrspace(3)' and ' undef' in str(field):
             count=int(matrix[1])*int(matrix[2])
-            require(0<count<=3583,'Shared matrix exceeds memory limit')
+            require(0<count<=16384,'Shared matrix exceeds memory limit')
             table[field.name]=(count,matrix[3])
         if match and str(field.type)=='ptr addrspace(3)' and (
                 ' undef' in str(field) or match[1]=='0' and 'external ' in str(field)):
@@ -32,7 +32,9 @@ def regions(fn, ops):
                 require(offset%4==0 and 0<=offset<2**31,'Invalid shared offset')
                 result.setdefault(key[1],{})[v]=offset//4
     require(sum(table[name][0]==0 for name in result)<=1,'Multiple dynamic shared aliases')
-    require(sum(table[name][0] for name in result)<=3583,'Shared-memory tracking exceeds 28 KiB')
+    total=sum(table[name][0] for name in result)
+    require(total<=16384 and (total<=3583 or all(table[name][0] for name in result)),
+            'Shared storage exceeds backend bounds')
     return [(table[name],aliases) for name,aliases in result.items()]
 
 
@@ -89,17 +91,27 @@ def execution(body, slots):
     prefix=['threadgroup uint arrival[1024];','threadgroup uint resume;',
             'uint linear=lane.x+size.x*(lane.y+size.y*lane.z);',
             'uint count=size.x*size.y*size.z;']
+    total=sum(n for n,_ in slots.values())
+    spill=total>3583
+    if spill:
+        # Two independent words per element for data and race tracking.
+        prefix.append(f'uint base_addr={2*total}u*(group_id.x+groups.x*(group_id.y+groups.y*group_id.z));')
+    offset=0
     for slot,(n,_) in slots.items():
-        n=n or 'MP_SHARED_SIZE'
-        prefix += [f'threadgroup atomic_uint cell{slot}[{n}],stamp{slot}[{n}];',
-                   f'for(uint t=linear;t<{n};t+=count) atomic_store_explicit(&stamp{slot}[t],0u,memory_order_relaxed);']
-    return prefix+['''threadgroup_barrier(mem_flags::mem_threadgroup);
+        if spill:
+            prefix.append(f'device atomic_uint *cell{slot}=scratch+base_addr+{offset}u, *stamp{slot}=cell{slot}+{n}u;')
+            offset+=2*n
+        else:
+            n=n or 'MP_SHARED_SIZE'
+            prefix.append(f'threadgroup atomic_uint cell{slot}[{n}],stamp{slot}[{n}];')
+        prefix.append(f'for(uint t=linear;t<{n};t+=count) atomic_store_explicit(&stamp{slot}[t],0u,memory_order_relaxed);')
+    source=prefix+['''threadgroup_barrier(mem_flags::mem_threadgroup);
     // A retired guard lane still joins both physical barriers. Its
     // sentinel never selects a continuation or hides a normal exit.
     bool idle=false, touched=false;
     const uint retired=0xffffffffu;
-    uint pc=0, budget=16384;
-    for(uint phase=1;phase<=1024;phase++){
+    uint pc=0, budget=131072;
+    for(uint phase=1;phase<=16384;phase++){
         uint next=0;
         while(!idle && budget>0){
             --budget;
@@ -129,6 +141,9 @@ def execution(body, slots):
     }
     fail(8u);
 }''']
+    if spill:
+        return [line.replace('mem_flags::mem_threadgroup','mem_flags::mem_threadgroup | mem_flags::mem_device') for line in source]
+    return source
 
 
 def compare_exchange(dst,compare,value,address,signed):

@@ -90,6 +90,11 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False):
     if packed is not None:
         params.append(torch.from_numpy(packed).to('mps'))
         record('compiler/packed_scalars')
+    if kernel.scratch_words:
+        words=prod(grid)*kernel.scratch_words
+        require(0<words<=2**24,'Shared scratch exceeds 64 MiB')
+        params.append(torch.empty(words,dtype=torch.int32,device='mps'))
+        record('compiler/shared_spill')
     flag=torch.zeros(1,device='mps',dtype=torch.int32)
     if kernel.warps and not _trial and 'mp_mma(' in source:
         from ..runtime import _active

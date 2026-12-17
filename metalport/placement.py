@@ -857,3 +857,36 @@ def resident_kernel(fn):
         state.counts['cupy/resident_launch']+=1
         return fn(grid,block,tuple(owners))
     return launch
+
+
+def project_extension(directory,name):
+    from .runtime import record
+    from .compiler.queues import session
+    from .compiler.project import load_declared
+    state=session()
+    if not hasattr(state,'_declared_extensions'):
+        state._declared_extensions={}
+    key=(directory,name)
+    if key not in state._declared_extensions:
+        state._declared_extensions[key]=load_declared(state.root,directory,name)
+        record("compiler/project_extension")
+    return state._declared_extensions[key]
+
+
+def typed_constructor(fn,kind):
+    state=_active.get()
+    if not state or state.device!='mps' or kind not in _LEGACY_TYPES or fn is not getattr(torch.cuda,kind,None):
+        return fn
+
+    def create(*args,**kwargs):
+        if kwargs:
+            raise Unsupported("Unexpected typed tensor constructor options")
+        dtype=_LEGACY_TYPES[kind]
+        if len(args)==1 and type(args[0]) is torch.Size:
+            return torch.empty(args[0],dtype=dtype,device="mps")
+        if len(args)==1 and type(args[0]) in (tuple,list):
+            return torch.tensor(args[0],dtype=dtype,device="mps")
+        if not all(type(v) is int and v>=0 for v in args):
+            raise Unsupported("Expected dimensions or a sequence")
+        return torch.empty(args or (0,),dtype=dtype,device="mps")
+    return create

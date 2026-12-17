@@ -1,0 +1,126 @@
+{
+  "app/lib/pointops/functions/pointops.py": {
+    "url": "https://raw.githubusercontent.com/POSTECH-CVLab/point-transformer/10d43ab5210fc93ffa15886f2a4c6460cc308780/lib/pointops/functions/pointops.py",
+    "sha256": "338490d63c3980fb502633fb6332f3a1251535c245f4478cdbcdf837ba1cfa55"
+  },
+  "app/lib/pointops/setup.py": {
+    "url": "https://raw.githubusercontent.com/POSTECH-CVLab/point-transformer/10d43ab5210fc93ffa15886f2a4c6460cc308780/lib/pointops/setup.py",
+    "sha256": "f5ebe5f7db5c3ca47f1bc4bdf093d6930a60c320fc522a1fb1c515d02145d8f7"
+  },
+  "app/lib/pointops/src/aggregation/aggregation_cuda.cpp": {
+    "url": "https://raw.githubusercontent.com/POSTECH-CVLab/point-transformer/10d43ab5210fc93ffa15886f2a4c6460cc308780/lib/pointops/src/aggregation/aggregation_cuda.cpp",
+    "sha256": "4207de2232f0bd3d0ca910888f91ad06f1d0aab9a7319da66751e1d6b06131d0"
+  },
+  "app/lib/pointops/src/aggregation/aggregation_cuda_kernel.cu": {
+    "url": "https://raw.githubusercontent.com/POSTECH-CVLab/point-transformer/10d43ab5210fc93ffa15886f2a4c6460cc308780/lib/pointops/src/aggregation/aggregation_cuda_kernel.cu",
+    "sha256": "c10500f39f0937684ed6b031bdfa9db1a32f8b21030b7c1878f39ec21faedc78"
+  },
+  "app/lib/pointops/src/aggregation/aggregation_cuda_kernel.h": {
+    "url": "https://raw.githubusercontent.com/POSTECH-CVLab/point-transformer/10d43ab5210fc93ffa15886f2a4c6460cc308780/lib/pointops/src/aggregation/aggregation_cuda_kernel.h",
+    "sha256": "7e0b0af26ae73f2659858a3ab3854fc079d7843c366e38312f6d8d077d02634b"
+  },
+  "app/lib/pointops/src/cuda_utils.h": {
+    "url": "https://raw.githubusercontent.com/POSTECH-CVLab/point-transformer/10d43ab5210fc93ffa15886f2a4c6460cc308780/lib/pointops/src/cuda_utils.h",
+    "sha256": "98bee32f25de63f31ae77339ac95368bcbdf3cb24d4f266dee5e7c55bb68cce3"
+  },
+  "app/lib/pointops/src/grouping/grouping_cuda.cpp": {
+    "url": "https://raw.githubusercontent.com/POSTECH-CVLab/point-transformer/10d43ab5210fc93ffa15886f2a4c6460cc308780/lib/pointops/src/grouping/grouping_cuda.cpp",
+    "sha256": "103e749892b1304c5508ac6470c391d18e482ee0480535912b2316b8fdb4035f"
+  },
+  "app/lib/pointops/src/grouping/grouping_cuda_kernel.cu": {
+    "url": "https://raw.githubusercontent.com/POSTECH-CVLab/point-transformer/10d43ab5210fc93ffa15886f2a4c6460cc308780/lib/pointops/src/grouping/grouping_cuda_kernel.cu",
+    "sha256": "d8dedca5a5e9baf252860d2c3f1e0d23bfd388240840edb0beb6acd9d6e0f601"
+  },
+  "app/lib/pointops/src/grouping/grouping_cuda_kernel.h": {
+    "url": "https://raw.githubusercontent.com/POSTECH-CVLab/point-transformer/10d43ab5210fc93ffa15886f2a4c6460cc308780/lib/pointops/src/grouping/grouping_cuda_kernel.h",
+    "sha256": "dadcdccf6582ed45f9ffd8fe0d17ddc5bd4fe2078c5e84643a0ac53a2f977b5b"
+  },
+  "app/lib/pointops/src/interpolation/interpolation_cuda.cpp": {
+    "url": "https://raw.githubusercontent.com/POSTECH-CVLab/point-transformer/10d43ab5210fc93ffa15886f2a4c6460cc308780/lib/pointops/src/interpolation/interpolation_cuda.cpp",
+    "sha256": "e002b8668931d6cd50186edd839d2af0ab16a6e4632b29a713537625e7bc7f88"
+  },
+  "app/lib/pointops/src/interpolation/interpolation_cuda_kernel.cu": {
+    "url": "https://raw.githubusercontent.com/POSTECH-CVLab/point-transformer/10d43ab5210fc93ffa15886f2a4c6460cc308780/lib/pointops/src/interpolation/interpolation_cuda_kernel.cu",
+    "sha256": "ab7f2d860ed0a65da94e91778baac22151e63e7d8d6881187074a90d6f84f7f2"
+  },
+  "app/lib/pointops/src/interpolation/interpolation_cuda_kernel.h": {
+    "url": "https://raw.githubusercontent.com/POSTECH-CVLab/point-transformer/10d43ab5210fc93ffa15886f2a4c6460cc308780/lib/pointops/src/interpolation/interpolation_cuda_kernel.h",
+    "sha256": "9f926b78dfffe53e87d6fdfbfa87177396b97ca584fb40a925b84cc8212e8ec1"
+  },
+  "app/lib/pointops/src/knnquery/knnquery_cuda.cpp": {
+    "url": "https://raw.githubusercontent.com/POSTECH-CVLab/point-transformer/10d43ab5210fc93ffa15886f2a4c6460cc308780/lib/pointops/src/knnquery/knnquery_cuda.cpp",
+    "sha256": "779ea3eaacc4914a420ccf73e8ab653d485d25f83f89d3ea0f4757698f67aaa9"
+  },
+  "app/lib/pointops/src/knnquery/knnquery_cuda_kernel.cu": {
+    "url": "https://raw.githubusercontent.com/POSTECH-CVLab/point-transformer/10d43ab5210fc93ffa15886f2a4c6460cc308780/lib/pointops/src/knnquery/knnquery_cuda_kernel.cu",
+    "sha256": "86759f1152fc0f148819f52de407b16d209745526655e6fc3729b76de1aaf258"
+  },
+  "app/lib/pointops/src/knnquery/knnquery_cuda_kernel.h": {
+    "url": "https://raw.githubusercontent.com/POSTECH-CVLab/point-transformer/10d43ab5210fc93ffa15886f2a4c6460cc308780/lib/pointops/src/knnquery/knnquery_cuda_kernel.h",
+    "sha256": "cfe97d73cc4207e5c1d840a2828336c3dd12682592aec49e70a7114b94e17cac"
+  },
+  "app/lib/pointops/src/pointops_api.cpp": {
+    "url": "https://raw.githubusercontent.com/POSTECH-CVLab/point-transformer/10d43ab5210fc93ffa15886f2a4c6460cc308780/lib/pointops/src/pointops_api.cpp",
+    "sha256": "7bd7d6ebecab0c400134d209cf5b5579d6fd85f7c39f1c5f25ce0845503d62cc"
+  },
+  "app/lib/pointops/src/sampling/sampling_cuda.cpp": {
+    "url": "https://raw.githubusercontent.com/POSTECH-CVLab/point-transformer/10d43ab5210fc93ffa15886f2a4c6460cc308780/lib/pointops/src/sampling/sampling_cuda.cpp",
+    "sha256": "357437ad7da3f15913d209ae0b8e20ab262b6e00b3d6f8902a84cf386f89f966"
+  },
+  "app/lib/pointops/src/sampling/sampling_cuda_kernel.cu": {
+    "url": "https://raw.githubusercontent.com/POSTECH-CVLab/point-transformer/10d43ab5210fc93ffa15886f2a4c6460cc308780/lib/pointops/src/sampling/sampling_cuda_kernel.cu",
+    "sha256": "2056408cd7fad30e14a29caf748ab44971e48e2b0580a4abff2c0dfed5c1c2d6"
+  },
+  "app/lib/pointops/src/sampling/sampling_cuda_kernel.h": {
+    "url": "https://raw.githubusercontent.com/POSTECH-CVLab/point-transformer/10d43ab5210fc93ffa15886f2a4c6460cc308780/lib/pointops/src/sampling/sampling_cuda_kernel.h",
+    "sha256": "5e651d12975fc92514d3fcf6542255ed127f3b19805335907dd52fe2cddafe09"
+  },
+  "app/lib/pointops/src/subtraction/subtraction_cuda.cpp": {
+    "url": "https://raw.githubusercontent.com/POSTECH-CVLab/point-transformer/10d43ab5210fc93ffa15886f2a4c6460cc308780/lib/pointops/src/subtraction/subtraction_cuda.cpp",
+    "sha256": "3efd607e5ef9661b7a3d8173b326441f72ca58c51f9895f9151345ecb355700b"
+  },
+  "app/lib/pointops/src/subtraction/subtraction_cuda_kernel.cu": {
+    "url": "https://raw.githubusercontent.com/POSTECH-CVLab/point-transformer/10d43ab5210fc93ffa15886f2a4c6460cc308780/lib/pointops/src/subtraction/subtraction_cuda_kernel.cu",
+    "sha256": "531cba1ca2dc061212cb0b44defaff117da8ca8fa21924d7b5a72e3f57566a4d"
+  },
+  "app/lib/pointops/src/subtraction/subtraction_cuda_kernel.h": {
+    "url": "https://raw.githubusercontent.com/POSTECH-CVLab/point-transformer/10d43ab5210fc93ffa15886f2a4c6460cc308780/lib/pointops/src/subtraction/subtraction_cuda_kernel.h",
+    "sha256": "5ad49f5fd7435906164a79139744c26fdd4f204203e74efd32656d89fbbefa37"
+  },
+  "app/model/pointtransformer/pointtransformer_seg.py": {
+    "url": "https://raw.githubusercontent.com/POSTECH-CVLab/point-transformer/10d43ab5210fc93ffa15886f2a4c6460cc308780/model/pointtransformer/pointtransformer_seg.py",
+    "sha256": "2ee82ae07c228f9cdd6f6cbb8fb249179e51fc779639c2aaef0cb7474bc644dd"
+  },
+  "chamfer2D/chamfer2D.cu": {
+    "url": "https://raw.githubusercontent.com/ThibaultGROUEIX/ChamferDistancePytorch/364c03c4ec5febc1e21068ffac362eca4a8f61d9/chamfer2D/chamfer2D.cu",
+    "sha256": "43335127a87f60088feb45bc8fc231c1b42519b1cffbb69fd21247f5ec54f34e"
+  },
+  "chamfer2D/chamfer_cuda.cpp": {
+    "url": "https://raw.githubusercontent.com/ThibaultGROUEIX/ChamferDistancePytorch/364c03c4ec5febc1e21068ffac362eca4a8f61d9/chamfer2D/chamfer_cuda.cpp",
+    "sha256": "038c6c6301416a58532bc6654af7ac115213fbc3a6c9f165159bb37a4a87cb4c"
+  },
+  "chamfer3D/chamfer3D.cu": {
+    "url": "https://raw.githubusercontent.com/ThibaultGROUEIX/ChamferDistancePytorch/364c03c4ec5febc1e21068ffac362eca4a8f61d9/chamfer3D/chamfer3D.cu",
+    "sha256": "4a832e6711538edd8648dd4c1acd0389be9bbf450fa2f4ee73bb5cc077e7f4f3"
+  },
+  "chamfer3D/chamfer_cuda.cpp": {
+    "url": "https://raw.githubusercontent.com/ThibaultGROUEIX/ChamferDistancePytorch/364c03c4ec5febc1e21068ffac362eca4a8f61d9/chamfer3D/chamfer_cuda.cpp",
+    "sha256": "038c6c6301416a58532bc6654af7ac115213fbc3a6c9f165159bb37a4a87cb4c"
+  },
+  "chamfer5D/chamfer5D.cu": {
+    "url": "https://raw.githubusercontent.com/ThibaultGROUEIX/ChamferDistancePytorch/364c03c4ec5febc1e21068ffac362eca4a8f61d9/chamfer5D/chamfer5D.cu",
+    "sha256": "454265df2d3c53c4ee9a8f60bd7bf100821c33fa248bd2e8290d4515beda6c02"
+  },
+  "chamfer5D/chamfer_cuda.cpp": {
+    "url": "https://raw.githubusercontent.com/ThibaultGROUEIX/ChamferDistancePytorch/364c03c4ec5febc1e21068ffac362eca4a8f61d9/chamfer5D/chamfer_cuda.cpp",
+    "sha256": "038c6c6301416a58532bc6654af7ac115213fbc3a6c9f165159bb37a4a87cb4c"
+  },
+  "chamfer6D/chamfer6D.cu": {
+    "url": "https://raw.githubusercontent.com/ThibaultGROUEIX/ChamferDistancePytorch/364c03c4ec5febc1e21068ffac362eca4a8f61d9/chamfer6D/chamfer6D.cu",
+    "sha256": "5a71ce6392e3fec9c190e8103da3231a83da9de5a952100a64aba40b2b4629d1"
+  },
+  "chamfer6D/chamfer_cuda.cpp": {
+    "url": "https://raw.githubusercontent.com/ThibaultGROUEIX/ChamferDistancePytorch/364c03c4ec5febc1e21068ffac362eca4a8f61d9/chamfer6D/chamfer_cuda.cpp",
+    "sha256": "038c6c6301416a58532bc6654af7ac115213fbc3a6c9f165159bb37a4a87cb4c"
+  }
+}

@@ -111,6 +111,9 @@ def load(name, sources, *args, **kwargs):
             return expand(path,text)
         return text
     safe_options = not args and not kwargs.keys()-{"verbose","extra_cflags","extra_cuda_cflags"}
+    if safe_options and enabled() and sum(Path(p).suffix==".cpp" for p in paths)>1:
+        from .compiler.project import resolve_project
+        return resolve_project(paths,kwargs)
     if safe_options and 3 <= len(paths) <= 9:
         from .cuda_binding import require
         paths = [Path(p) for p in paths]

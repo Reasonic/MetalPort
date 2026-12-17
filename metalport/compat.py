@@ -174,6 +174,11 @@ class Plan(ast.NodeTransformer):
 
     def visit_Call(self, node):
         name = self.qualified(node.func)
+        if self.compiler and re.fullmatch(r'torch\.cuda\.(?:Float|Half|BFloat16|Long|Int|Short|Byte|Char|Bool)Tensor',name):
+            self.generic_visit(node)
+            node.func=self.helper_call(node.func,'typed_constructor',[node.func,ast.Constant(name.split('.')[-1])])
+            self.note(node,'adapter',name)
+            return node
         if self.cupy and self.compiler:
             from .cupy_plan import resident_call
             rewritten=resident_call(self,node)
@@ -332,6 +337,9 @@ def transform(path, project=None, *, placement="dynamic", package_root=None):
                     item.name = target
     from ._compiler_state import enabled
     if enabled():
+        if root is not None:
+            from .compiler.project import route
+            route(tree,plan,path,Path(root).resolve())
         for stmt in tree.body:
             if (isinstance(stmt, ast.ImportFrom) and not stmt.level
                     and stmt.module=="torch.nn.attention.flex_attention"
