@@ -41,6 +41,9 @@ def expand(path, source, *, root=None, includes=()):
                     require(not child.is_symlink(),'Unexpected linked project path')
                 if child.exists():
                     break
+            if name == "cuda_fp16.h" and not child.exists():
+                result.append("#include <cuda_fp16.h>")
+                continue
             if child in once:
                 continue
             require(child not in stack,'Recursive header include')

@@ -13,6 +13,10 @@ def defines(options):
         require(type(flag) is str,'Expected string options')
         if flag in ('--std=c++17','-std=c++17','--fmad=false'):
             continue
+        if flag in ('-D__CUDA_NO_HALF_OPERATORS__','-D__CUDA_NO_HALF_CONVERSIONS__','-D__CUDA_NO_HALF2_OPERATORS__'):
+            require(flag[2:] not in definitions,'Repeated compiler option')
+            definitions[flag[2:]]='1'
+            continue
         m=re.fullmatch(r'(?:-D|--define-macro=)([A-Za-z][A-Za-z_0-9]{0,62})(?:=(-?(?:0|[1-9][0-9]{0,8})(?:[.][0-9]{1,9}[fF]?)?))?',flag)
         require(m and m[1] not in definitions,'Unsupported or repeated compiler options')
         definitions[m[1]]=m[2] or '1'

@@ -1,0 +1,478 @@
+{
+  "BEVDet/mmdet3d/ops/bev_pool_v2/__init__.py": {
+    "sha256": "8dbecc653f5c8f7a9ad3c437b6375f48a4a2d46d0da6a10edd7e6f63b6242c6b",
+    "url": "https://raw.githubusercontent.com/HuangJunJie2017/BEVDet/2ae6a02d7a569c5b300a0b57c77ce50bb4e17bc9/mmdet3d/ops/bev_pool_v2/__init__.py"
+  },
+  "BEVDet/mmdet3d/ops/bev_pool_v2/bev_pool.py": {
+    "sha256": "f3d6a53b335abab89d43b588dd250a0ea8d5badfca39937bd5b3f7880fda5d36",
+    "url": "https://raw.githubusercontent.com/HuangJunJie2017/BEVDet/2ae6a02d7a569c5b300a0b57c77ce50bb4e17bc9/mmdet3d/ops/bev_pool_v2/bev_pool.py"
+  },
+  "BEVDet/mmdet3d/ops/bev_pool_v2/src/bev_pool.cpp": {
+    "sha256": "c2150e0b8d1f8046cd96c01b862816ddb7f91fbd83f46586bd8125f5a7964c06",
+    "url": "https://raw.githubusercontent.com/HuangJunJie2017/BEVDet/2ae6a02d7a569c5b300a0b57c77ce50bb4e17bc9/mmdet3d/ops/bev_pool_v2/src/bev_pool.cpp"
+  },
+  "BEVDet/mmdet3d/ops/bev_pool_v2/src/bev_pool_cuda.cu": {
+    "sha256": "19d14ac6f788daa44b80ab3658d646b297d2de6592912c62e1bf5b19b8ebc661",
+    "url": "https://raw.githubusercontent.com/HuangJunJie2017/BEVDet/2ae6a02d7a569c5b300a0b57c77ce50bb4e17bc9/mmdet3d/ops/bev_pool_v2/src/bev_pool_cuda.cu"
+  },
+  "BEVDet/setup.py": {
+    "sha256": "fe7988fac4cbfd4296ba08bab7f9e4335340c2e5593d9f6f5d23fbea7ee26448",
+    "url": "https://raw.githubusercontent.com/HuangJunJie2017/BEVDet/2ae6a02d7a569c5b300a0b57c77ce50bb4e17bc9/setup.py"
+  },
+  "OpenPCDet/pcdet/ops/pointnet2/pointnet2_batch/__init__.py": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "url": "https://raw.githubusercontent.com/open-mmlab/OpenPCDet/233f849829b6ac19afb8af8837a0246890908755/pcdet/ops/pointnet2/pointnet2_batch/__init__.py"
+  },
+  "OpenPCDet/pcdet/ops/pointnet2/pointnet2_batch/pointnet2_utils.py": {
+    "sha256": "1081b177ef77e5a1f897eb032bc3f91b1a44cd1b20f8da45015281629919f831",
+    "url": "https://raw.githubusercontent.com/open-mmlab/OpenPCDet/233f849829b6ac19afb8af8837a0246890908755/pcdet/ops/pointnet2/pointnet2_batch/pointnet2_utils.py"
+  },
+  "OpenPCDet/pcdet/ops/pointnet2/pointnet2_batch/src/ball_query.cpp": {
+    "sha256": "6d024274392c4fb96d7c4abb5506af127c80dbe93c43a18d96cc20118bc7bb90",
+    "url": "https://raw.githubusercontent.com/open-mmlab/OpenPCDet/233f849829b6ac19afb8af8837a0246890908755/pcdet/ops/pointnet2/pointnet2_batch/src/ball_query.cpp"
+  },
+  "OpenPCDet/pcdet/ops/pointnet2/pointnet2_batch/src/ball_query_gpu.cu": {
+    "sha256": "c8f4b27abd9ea23489764e441e5141ce18b4f572baf7ed900614fc6a2d56ed11",
+    "url": "https://raw.githubusercontent.com/open-mmlab/OpenPCDet/233f849829b6ac19afb8af8837a0246890908755/pcdet/ops/pointnet2/pointnet2_batch/src/ball_query_gpu.cu"
+  },
+  "OpenPCDet/pcdet/ops/pointnet2/pointnet2_batch/src/ball_query_gpu.h": {
+    "sha256": "d5f2d88e599d6c947e4b876323f8ad356509bfdaa78852af9f247d59738df43c",
+    "url": "https://raw.githubusercontent.com/open-mmlab/OpenPCDet/233f849829b6ac19afb8af8837a0246890908755/pcdet/ops/pointnet2/pointnet2_batch/src/ball_query_gpu.h"
+  },
+  "OpenPCDet/pcdet/ops/pointnet2/pointnet2_batch/src/cuda_utils.h": {
+    "sha256": "7ace0019cea06178a57b275d3b1086b26cd5d0c83d646e8b8ae70c530e9e7bca",
+    "url": "https://raw.githubusercontent.com/open-mmlab/OpenPCDet/233f849829b6ac19afb8af8837a0246890908755/pcdet/ops/pointnet2/pointnet2_batch/src/cuda_utils.h"
+  },
+  "OpenPCDet/pcdet/ops/pointnet2/pointnet2_batch/src/group_points.cpp": {
+    "sha256": "1ada50c2d95bb69e482cdae3b0c176b3face34291a5e3b7defd539a0131820a0",
+    "url": "https://raw.githubusercontent.com/open-mmlab/OpenPCDet/233f849829b6ac19afb8af8837a0246890908755/pcdet/ops/pointnet2/pointnet2_batch/src/group_points.cpp"
+  },
+  "OpenPCDet/pcdet/ops/pointnet2/pointnet2_batch/src/group_points_gpu.cu": {
+    "sha256": "28c79c009da32c14e57d0e45345de92caffec7db31eefa853d971f148c4e2cbf",
+    "url": "https://raw.githubusercontent.com/open-mmlab/OpenPCDet/233f849829b6ac19afb8af8837a0246890908755/pcdet/ops/pointnet2/pointnet2_batch/src/group_points_gpu.cu"
+  },
+  "OpenPCDet/pcdet/ops/pointnet2/pointnet2_batch/src/group_points_gpu.h": {
+    "sha256": "e75f1a0eb6c18ed28b780daa3c6d82c5fccbf70e79d574f71bd469d5fa22eeaf",
+    "url": "https://raw.githubusercontent.com/open-mmlab/OpenPCDet/233f849829b6ac19afb8af8837a0246890908755/pcdet/ops/pointnet2/pointnet2_batch/src/group_points_gpu.h"
+  },
+  "OpenPCDet/pcdet/ops/pointnet2/pointnet2_batch/src/interpolate.cpp": {
+    "sha256": "d0799dd84ffbba8c38778d2f4f66114f15782db8ce69cc8da7f1f49944606c77",
+    "url": "https://raw.githubusercontent.com/open-mmlab/OpenPCDet/233f849829b6ac19afb8af8837a0246890908755/pcdet/ops/pointnet2/pointnet2_batch/src/interpolate.cpp"
+  },
+  "OpenPCDet/pcdet/ops/pointnet2/pointnet2_batch/src/interpolate_gpu.cu": {
+    "sha256": "4e16680f4fdc95de527cb5093c42306b6eb67ae31c1cbd30b321c6ae62bc56d2",
+    "url": "https://raw.githubusercontent.com/open-mmlab/OpenPCDet/233f849829b6ac19afb8af8837a0246890908755/pcdet/ops/pointnet2/pointnet2_batch/src/interpolate_gpu.cu"
+  },
+  "OpenPCDet/pcdet/ops/pointnet2/pointnet2_batch/src/interpolate_gpu.h": {
+    "sha256": "1d6c66ff03d32e3e7bc844f2599bb41c26bb8e2b97ebff60061f2ddf67d9f806",
+    "url": "https://raw.githubusercontent.com/open-mmlab/OpenPCDet/233f849829b6ac19afb8af8837a0246890908755/pcdet/ops/pointnet2/pointnet2_batch/src/interpolate_gpu.h"
+  },
+  "OpenPCDet/pcdet/ops/pointnet2/pointnet2_batch/src/pointnet2_api.cpp": {
+    "sha256": "6e79c565d169ebfbdfebf870317c86a6061cd190496c9d4bfbda7e4b7f14ef2c",
+    "url": "https://raw.githubusercontent.com/open-mmlab/OpenPCDet/233f849829b6ac19afb8af8837a0246890908755/pcdet/ops/pointnet2/pointnet2_batch/src/pointnet2_api.cpp"
+  },
+  "OpenPCDet/pcdet/ops/pointnet2/pointnet2_batch/src/sampling.cpp": {
+    "sha256": "d7709bfea060e1057044ade052847e84406940b65a6271e4824be505d8c5961a",
+    "url": "https://raw.githubusercontent.com/open-mmlab/OpenPCDet/233f849829b6ac19afb8af8837a0246890908755/pcdet/ops/pointnet2/pointnet2_batch/src/sampling.cpp"
+  },
+  "OpenPCDet/pcdet/ops/pointnet2/pointnet2_batch/src/sampling_gpu.cu": {
+    "sha256": "bcfb8d2345f1826210c5d1308f36bae691c317d1e91f86e960abf29da3bffee9",
+    "url": "https://raw.githubusercontent.com/open-mmlab/OpenPCDet/233f849829b6ac19afb8af8837a0246890908755/pcdet/ops/pointnet2/pointnet2_batch/src/sampling_gpu.cu"
+  },
+  "OpenPCDet/pcdet/ops/pointnet2/pointnet2_batch/src/sampling_gpu.h": {
+    "sha256": "821c11ad5e855a3fbe9350a4a38b4d6f8c20176a98e3d087884a0204be2873f8",
+    "url": "https://raw.githubusercontent.com/open-mmlab/OpenPCDet/233f849829b6ac19afb8af8837a0246890908755/pcdet/ops/pointnet2/pointnet2_batch/src/sampling_gpu.h"
+  },
+  "OpenPCDet/pcdet/ops/roipoint_pool3d/__init__.py": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "url": "https://raw.githubusercontent.com/open-mmlab/OpenPCDet/233f849829b6ac19afb8af8837a0246890908755/pcdet/ops/roipoint_pool3d/__init__.py"
+  },
+  "OpenPCDet/pcdet/ops/roipoint_pool3d/src/roipoint_pool3d.cpp": {
+    "sha256": "f397333791eb0c1a735b764e5cdd78ae71d9d0eab4c9da1723768104ad595338",
+    "url": "https://raw.githubusercontent.com/open-mmlab/OpenPCDet/233f849829b6ac19afb8af8837a0246890908755/pcdet/ops/roipoint_pool3d/src/roipoint_pool3d.cpp"
+  },
+  "OpenPCDet/pcdet/ops/roipoint_pool3d/src/roipoint_pool3d_kernel.cu": {
+    "sha256": "a8b0b99d4140ba3e14c979f8f4debd0265caa8ed0cece50b83c481398d0a7e54",
+    "url": "https://raw.githubusercontent.com/open-mmlab/OpenPCDet/233f849829b6ac19afb8af8837a0246890908755/pcdet/ops/roipoint_pool3d/src/roipoint_pool3d_kernel.cu"
+  },
+  "OpenPCDet/pcdet/utils/box_utils.py": {
+    "sha256": "9d4d769dbcc63619d1715a6f3ceb952ae4e4790b938b770a0ec29b33683fb73d",
+    "url": "https://raw.githubusercontent.com/open-mmlab/OpenPCDet/233f849829b6ac19afb8af8837a0246890908755/pcdet/utils/box_utils.py"
+  },
+  "OpenPCDet/pcdet/utils/common_utils.py": {
+    "sha256": "b8adc48c17d52466ffb19746769d270c54c242c0bcea7f40734fe245d7a13795",
+    "url": "https://raw.githubusercontent.com/open-mmlab/OpenPCDet/233f849829b6ac19afb8af8837a0246890908755/pcdet/utils/common_utils.py"
+  },
+  "OpenPCDet/setup.py": {
+    "sha256": "df66ac9603d0a07b97e5dd981d0b90e417ee3bfe3f45e687205391a19df4b59f",
+    "url": "https://raw.githubusercontent.com/open-mmlab/OpenPCDet/233f849829b6ac19afb8af8837a0246890908755/setup.py"
+  },
+  "Pointcept/libs/pointops/__init__.py": {
+    "sha256": "c63e9dd04181b2544cab07a0a26cc3fde82cfc922250082a50b72add95bbb752",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/__init__.py"
+  },
+  "Pointcept/libs/pointops/functions/__init__.py": {
+    "sha256": "e53c712563d6d7a0c871efe78ed26b45622d0ba6eb5be896e8e5358d33752c0a",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/functions/__init__.py"
+  },
+  "Pointcept/libs/pointops/functions/aggregation.py": {
+    "sha256": "b06e7247378cada83d5df763bdd6c3e1596d6bebdb67062c0491a57947f17390",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/functions/aggregation.py"
+  },
+  "Pointcept/libs/pointops/functions/attention.py": {
+    "sha256": "645739a070c3f837a5904e3c6f724ae671133b566ac67cf123bf7523e9743c11",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/functions/attention.py"
+  },
+  "Pointcept/libs/pointops/functions/grouping.py": {
+    "sha256": "bd49d10e5a9c45c3448109c97664690716ea4ebc8fa0570d8e90e9c67f4db812",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/functions/grouping.py"
+  },
+  "Pointcept/libs/pointops/functions/interpolation.py": {
+    "sha256": "cf1f07052cf21b281fc7e9f038a8fde82ef4e72c1b322dc87e3ad61ec6149222",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/functions/interpolation.py"
+  },
+  "Pointcept/libs/pointops/functions/query.py": {
+    "sha256": "b296abd15c88fde4c9d456a1b0e028acd8dc8917d5c53e234db3df8ad1b8f6dc",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/functions/query.py"
+  },
+  "Pointcept/libs/pointops/functions/sampling.py": {
+    "sha256": "15733db977d9dda8b6f82361f468661fb4ab94c185852e59a75a8ebf1f3c635c",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/functions/sampling.py"
+  },
+  "Pointcept/libs/pointops/functions/subtraction.py": {
+    "sha256": "85ec31e8bfc45ea533f30271c467999feec7ce1ebbb5d3a0bed449883b60a188",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/functions/subtraction.py"
+  },
+  "Pointcept/libs/pointops/functions/utils.py": {
+    "sha256": "d3b1f8c3fdf7b4132293c47f341c7f8c59f1e7fb813ae11c5393e400b34e7e22",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/functions/utils.py"
+  },
+  "Pointcept/libs/pointops/setup.py": {
+    "sha256": "5a746f6009c8d1d09508e5f3e3779fe9e7e7e0bf82f06d6e4c9e805a548c2242",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/setup.py"
+  },
+  "Pointcept/libs/pointops/src/aggregation/aggregation_cuda.cpp": {
+    "sha256": "01e671863145fb0fcbf30e38ac5a92cbadfec20ce90b62f3431f8d502d21e04f",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/src/aggregation/aggregation_cuda.cpp"
+  },
+  "Pointcept/libs/pointops/src/aggregation/aggregation_cuda_kernel.cu": {
+    "sha256": "c10500f39f0937684ed6b031bdfa9db1a32f8b21030b7c1878f39ec21faedc78",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/src/aggregation/aggregation_cuda_kernel.cu"
+  },
+  "Pointcept/libs/pointops/src/aggregation/aggregation_cuda_kernel.h": {
+    "sha256": "7e0b0af26ae73f2659858a3ab3854fc079d7843c366e38312f6d8d077d02634b",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/src/aggregation/aggregation_cuda_kernel.h"
+  },
+  "Pointcept/libs/pointops/src/attention/attention_cuda.cpp": {
+    "sha256": "c7052fc83d42db93bc67807bab9d6f1c08e00c37691d350083c458e42f489980",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/src/attention/attention_cuda.cpp"
+  },
+  "Pointcept/libs/pointops/src/attention/attention_cuda_kernel.cu": {
+    "sha256": "3c8f37dc2157053495b727fc23da0547426061ac930de133a2a86cee959cae1e",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/src/attention/attention_cuda_kernel.cu"
+  },
+  "Pointcept/libs/pointops/src/attention/attention_cuda_kernel.h": {
+    "sha256": "13196980c8271172997b0ac24cd3b6ae3bc3e29a500cf71a4136e2a66fe75fab",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/src/attention/attention_cuda_kernel.h"
+  },
+  "Pointcept/libs/pointops/src/ball_query/ball_query_cuda.cpp": {
+    "sha256": "5df3656fecc985a8a4355feebd8d3883ffbc23362be826d4715fb455ef631659",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/src/ball_query/ball_query_cuda.cpp"
+  },
+  "Pointcept/libs/pointops/src/ball_query/ball_query_cuda_kernel.cu": {
+    "sha256": "30afa898c77f539ea5e230ac1fabf3cf2bb020e071a2779d54f01ab0487f167d",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/src/ball_query/ball_query_cuda_kernel.cu"
+  },
+  "Pointcept/libs/pointops/src/ball_query/ball_query_cuda_kernel.h": {
+    "sha256": "759cf2280de6d976b5ec35c115b72b2cddf9a2292d99c1a52d9017e695c7c776",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/src/ball_query/ball_query_cuda_kernel.h"
+  },
+  "Pointcept/libs/pointops/src/cuda_utils.h": {
+    "sha256": "0243c0e5ed3b68e18a2c3ff681d88af255594a4cd1988a32594f7da4b621549c",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/src/cuda_utils.h"
+  },
+  "Pointcept/libs/pointops/src/grouping/grouping_cuda.cpp": {
+    "sha256": "d6312a02489f82801963a64f9bc6e6c83df2d68aa36548f0ed73b446a43ff819",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/src/grouping/grouping_cuda.cpp"
+  },
+  "Pointcept/libs/pointops/src/grouping/grouping_cuda_kernel.cu": {
+    "sha256": "d8dedca5a5e9baf252860d2c3f1e0d23bfd388240840edb0beb6acd9d6e0f601",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/src/grouping/grouping_cuda_kernel.cu"
+  },
+  "Pointcept/libs/pointops/src/grouping/grouping_cuda_kernel.h": {
+    "sha256": "dadcdccf6582ed45f9ffd8fe0d17ddc5bd4fe2078c5e84643a0ac53a2f977b5b",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/src/grouping/grouping_cuda_kernel.h"
+  },
+  "Pointcept/libs/pointops/src/interpolation/interpolation_cuda.cpp": {
+    "sha256": "2c5a8b5538281e7717548773227cbd3cbfb288ec1a1c1c2f63198c210a600365",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/src/interpolation/interpolation_cuda.cpp"
+  },
+  "Pointcept/libs/pointops/src/interpolation/interpolation_cuda_kernel.cu": {
+    "sha256": "ab7f2d860ed0a65da94e91778baac22151e63e7d8d6881187074a90d6f84f7f2",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/src/interpolation/interpolation_cuda_kernel.cu"
+  },
+  "Pointcept/libs/pointops/src/interpolation/interpolation_cuda_kernel.h": {
+    "sha256": "9f926b78dfffe53e87d6fdfbfa87177396b97ca584fb40a925b84cc8212e8ec1",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/src/interpolation/interpolation_cuda_kernel.h"
+  },
+  "Pointcept/libs/pointops/src/knn_query/knn_query_cuda.cpp": {
+    "sha256": "50821bf1f3b509799aa6abf53e5d3ae4ab207c26a3b576f335c71b9fedbaa7a3",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/src/knn_query/knn_query_cuda.cpp"
+  },
+  "Pointcept/libs/pointops/src/knn_query/knn_query_cuda_kernel.cu": {
+    "sha256": "199669e92a0be996b38549b280e5d71096dd6c91156f7ce67f4c491262c52e0f",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/src/knn_query/knn_query_cuda_kernel.cu"
+  },
+  "Pointcept/libs/pointops/src/knn_query/knn_query_cuda_kernel.h": {
+    "sha256": "90b50ea512850e2dca779ffe4b6bd844915015351aec65a99ab9f7b20673c82a",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/src/knn_query/knn_query_cuda_kernel.h"
+  },
+  "Pointcept/libs/pointops/src/pointops_api.cpp": {
+    "sha256": "a324852ffc735bf4e72664c1bfdd1a83b894b8a15be601ba75201b4980d43eb0",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/src/pointops_api.cpp"
+  },
+  "Pointcept/libs/pointops/src/random_ball_query/random_ball_query_cuda.cpp": {
+    "sha256": "50ca6ee133f670297a52bde2589292a77b359feb30d9bb0eaa952cb0c85a0026",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/src/random_ball_query/random_ball_query_cuda.cpp"
+  },
+  "Pointcept/libs/pointops/src/random_ball_query/random_ball_query_cuda_kernel.cu": {
+    "sha256": "417e349c53d2c8b2bc559dcf752677de2dcad1fcaec2bdc4e9c8fe1555913323",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/src/random_ball_query/random_ball_query_cuda_kernel.cu"
+  },
+  "Pointcept/libs/pointops/src/random_ball_query/random_ball_query_cuda_kernel.h": {
+    "sha256": "4aa5d1d69e0429202a198422171180cf0f037fb8ae889f20470651c1a2559d33",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/src/random_ball_query/random_ball_query_cuda_kernel.h"
+  },
+  "Pointcept/libs/pointops/src/sampling/sampling_cuda.cpp": {
+    "sha256": "bfe1bd8de42d6fa06e6f9f58a75fe53b17785744e1bf01619b5b9ab5ea5b2274",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/src/sampling/sampling_cuda.cpp"
+  },
+  "Pointcept/libs/pointops/src/sampling/sampling_cuda_kernel.cu": {
+    "sha256": "d4d530bb3e2c146c9afbe9ed5026d24230f91e9258f89775d134d18965533bd1",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/src/sampling/sampling_cuda_kernel.cu"
+  },
+  "Pointcept/libs/pointops/src/sampling/sampling_cuda_kernel.h": {
+    "sha256": "07228d61e68509dec2e5d2132804ea3713db8b721b139efd9e1a6d3f7ac07a09",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/src/sampling/sampling_cuda_kernel.h"
+  },
+  "Pointcept/libs/pointops/src/subtraction/subtraction_cuda.cpp": {
+    "sha256": "5cd0535811e194e22b80967c99a0b14e67bb4db4c3d9192aa4920831c0ab22dc",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/src/subtraction/subtraction_cuda.cpp"
+  },
+  "Pointcept/libs/pointops/src/subtraction/subtraction_cuda_kernel.cu": {
+    "sha256": "531cba1ca2dc061212cb0b44defaff117da8ca8fa21924d7b5a72e3f57566a4d",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/src/subtraction/subtraction_cuda_kernel.cu"
+  },
+  "Pointcept/libs/pointops/src/subtraction/subtraction_cuda_kernel.h": {
+    "sha256": "5ad49f5fd7435906164a79139744c26fdd4f204203e74efd32656d89fbbefa37",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/libs/pointops/src/subtraction/subtraction_cuda_kernel.h"
+  },
+  "Pointcept/pointcept/models/builder.py": {
+    "sha256": "5d11afe911edc654728e530ce676d31d64e1169ca49d83558548a7c255178d07",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/pointcept/models/builder.py"
+  },
+  "Pointcept/pointcept/models/point_transformer/point_transformer_cls.py": {
+    "sha256": "935a1b781f11c744833bf1eb79793d3d5159af0792ad3c6b4eac90e015084c9a",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/pointcept/models/point_transformer/point_transformer_cls.py"
+  },
+  "Pointcept/pointcept/models/point_transformer/point_transformer_seg.py": {
+    "sha256": "c953202cec9d04479934bd4d34eec387951a954ded55a7e6a67b9f2a4d7e4efc",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/pointcept/models/point_transformer/point_transformer_seg.py"
+  },
+  "Pointcept/pointcept/models/point_transformer/utils.py": {
+    "sha256": "686353bc243c4ccce3f6d76510a7302356189b085051038c633e978088401c12",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/pointcept/models/point_transformer/utils.py"
+  },
+  "Pointcept/pointcept/utils/misc.py": {
+    "sha256": "4f7ca76395b1f4a827598907be794c3a529d152e72ac757add4ad7d9834e8c77",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/pointcept/utils/misc.py"
+  },
+  "Pointcept/pointcept/utils/registry.py": {
+    "sha256": "ed38b85057632145f4b7269f40321688ccf80edd8528314712c01b78832c6e4e",
+    "url": "https://raw.githubusercontent.com/Pointcept/Pointcept/77f87abe69bf098ebccf3e9b08400963954af6ac/pointcept/utils/registry.py"
+  },
+  "RAFT/alt_cuda_corr/correlation.cpp": {
+    "sha256": "ab3036fd22211e658969ea9404903d6140693ee83f6cbedfb11699bbee0771bb",
+    "url": "https://raw.githubusercontent.com/princeton-vl/RAFT/2888e15a51fa41140771d3f498ed8023cff098d1/alt_cuda_corr/correlation.cpp"
+  },
+  "RAFT/alt_cuda_corr/correlation_kernel.cu": {
+    "sha256": "a69feed43f3bf0999ee01619515b96b7e9c7b1dc71cfeabe83dff5787b105a66",
+    "url": "https://raw.githubusercontent.com/princeton-vl/RAFT/2888e15a51fa41140771d3f498ed8023cff098d1/alt_cuda_corr/correlation_kernel.cu"
+  },
+  "RAFT/alt_cuda_corr/setup.py": {
+    "sha256": "89cc35a737f913a25bedd08dc522c12f56aa1afe814701e8fc7dc19c9d8d4a9f",
+    "url": "https://raw.githubusercontent.com/princeton-vl/RAFT/2888e15a51fa41140771d3f498ed8023cff098d1/alt_cuda_corr/setup.py"
+  },
+  "SmolLM2-135M/config.json": {
+    "sha256": "1d556eab73b69c7f11f64c557a2f9c6f440bd4c6b89bb2584a6b498c92603843",
+    "url": "https://huggingface.co/HuggingFaceTB/SmolLM2-135M/resolve/93efa2f097d58c2a74874c7e644dbc9b0cee75a2/config.json"
+  },
+  "SmolLM2-135M/model.safetensors": {
+    "sha256": "80521b40281d6ce74e35c9282c22539e75aa0ac8578892b2a59955ef78d55da1",
+    "url": "https://huggingface.co/HuggingFaceTB/SmolLM2-135M/resolve/93efa2f097d58c2a74874c7e644dbc9b0cee75a2/model.safetensors"
+  },
+  "Sparse4D/projects/mmdet3d_plugin/ops/__init__.py": {
+    "sha256": "e25b3b1b14cd0cc264e7d56bcc6aa8b68e85b069e0cfcdb21c517884ec4dd649",
+    "url": "https://raw.githubusercontent.com/HorizonRobotics/Sparse4D/249ffbb695f4e9db628d953e2bf6d36de04bbb69/projects/mmdet3d_plugin/ops/__init__.py"
+  },
+  "Sparse4D/projects/mmdet3d_plugin/ops/deformable_aggregation.py": {
+    "sha256": "78d7303fc7a24785d3d5da0ebbd1b9c1e9f657af22238a6b2dbba6d5399eaf22",
+    "url": "https://raw.githubusercontent.com/HorizonRobotics/Sparse4D/249ffbb695f4e9db628d953e2bf6d36de04bbb69/projects/mmdet3d_plugin/ops/deformable_aggregation.py"
+  },
+  "Sparse4D/projects/mmdet3d_plugin/ops/setup.py": {
+    "sha256": "f98cc5a3b35f6d454a33968a91c5a87c49023f50c9824fe7d05d86fdd4c1d598",
+    "url": "https://raw.githubusercontent.com/HorizonRobotics/Sparse4D/249ffbb695f4e9db628d953e2bf6d36de04bbb69/projects/mmdet3d_plugin/ops/setup.py"
+  },
+  "Sparse4D/projects/mmdet3d_plugin/ops/src/deformable_aggregation.cpp": {
+    "sha256": "925cc48e13668f968c7d8ede6063157db467aa985ca52acaaa9b0a4c78933167",
+    "url": "https://raw.githubusercontent.com/HorizonRobotics/Sparse4D/249ffbb695f4e9db628d953e2bf6d36de04bbb69/projects/mmdet3d_plugin/ops/src/deformable_aggregation.cpp"
+  },
+  "Sparse4D/projects/mmdet3d_plugin/ops/src/deformable_aggregation_cuda.cu": {
+    "sha256": "53af1fe29d11fc5318533e6401a3cd25d3c30c1346e4a009c840757ed4723a76",
+    "url": "https://raw.githubusercontent.com/HorizonRobotics/Sparse4D/249ffbb695f4e9db628d953e2bf6d36de04bbb69/projects/mmdet3d_plugin/ops/src/deformable_aggregation_cuda.cu"
+  },
+  "bevfusion/mmdet3d/ops/ball_query/__init__.py": {
+    "sha256": "957d20dc6a9b26bdccf26dc7f8580591e5441a03385e2644a5a9d3ce5cab7a9d",
+    "url": "https://raw.githubusercontent.com/mit-han-lab/bevfusion/326653dc06e0938edf1aae7d01efcd158ba83de5/mmdet3d/ops/ball_query/__init__.py"
+  },
+  "bevfusion/mmdet3d/ops/ball_query/ball_query.py": {
+    "sha256": "0de1f3f50114186152c33657409a77ff078281bb4f4801389247c5c7367ba19f",
+    "url": "https://raw.githubusercontent.com/mit-han-lab/bevfusion/326653dc06e0938edf1aae7d01efcd158ba83de5/mmdet3d/ops/ball_query/ball_query.py"
+  },
+  "bevfusion/mmdet3d/ops/ball_query/src/ball_query_cpu.cpp": {
+    "sha256": "ee32f8ab5f4ad4d45b99d31b3b30c1b4eb28a891d7e3df52b16f972f6d072d04",
+    "url": "https://raw.githubusercontent.com/mit-han-lab/bevfusion/326653dc06e0938edf1aae7d01efcd158ba83de5/mmdet3d/ops/ball_query/src/ball_query_cpu.cpp"
+  },
+  "bevfusion/mmdet3d/ops/ball_query/src/ball_query_cuda.cu": {
+    "sha256": "d8e8466dbf2d3f2135730c1d77111c21c3882886d3638bbd1326cd0536d478fd",
+    "url": "https://raw.githubusercontent.com/mit-han-lab/bevfusion/326653dc06e0938edf1aae7d01efcd158ba83de5/mmdet3d/ops/ball_query/src/ball_query_cuda.cu"
+  },
+  "bevfusion/mmdet3d/ops/bev_pool/__init__.py": {
+    "sha256": "ca521fab23b8570c3a196350e411b8733877bfedd0221d2a5fea9f56c09133f4",
+    "url": "https://raw.githubusercontent.com/mit-han-lab/bevfusion/326653dc06e0938edf1aae7d01efcd158ba83de5/mmdet3d/ops/bev_pool/__init__.py"
+  },
+  "bevfusion/mmdet3d/ops/bev_pool/bev_pool.py": {
+    "sha256": "111cceed3ad2381864e298284309e7aad7a2014ed3671b8ebe4ead1957ab0f1f",
+    "url": "https://raw.githubusercontent.com/mit-han-lab/bevfusion/326653dc06e0938edf1aae7d01efcd158ba83de5/mmdet3d/ops/bev_pool/bev_pool.py"
+  },
+  "bevfusion/mmdet3d/ops/bev_pool/src/bev_pool_cpu.cpp": {
+    "sha256": "db6542146e527161e8c6e552f117c50c7863b5d3aa11533f03e991c5f6de895a",
+    "url": "https://raw.githubusercontent.com/mit-han-lab/bevfusion/326653dc06e0938edf1aae7d01efcd158ba83de5/mmdet3d/ops/bev_pool/src/bev_pool_cpu.cpp"
+  },
+  "bevfusion/mmdet3d/ops/bev_pool/src/bev_pool_cuda.cu": {
+    "sha256": "e1c4c668ae6a97b8ddf245187c81d94db1aaaff32b92050655cbb297c4e792b0",
+    "url": "https://raw.githubusercontent.com/mit-han-lab/bevfusion/326653dc06e0938edf1aae7d01efcd158ba83de5/mmdet3d/ops/bev_pool/src/bev_pool_cuda.cu"
+  },
+  "bevfusion/mmdet3d/ops/gather_points/__init__.py": {
+    "sha256": "b9436dc82fe1d2cbd8a1eb7d90c57a0d9d97c3fe5641ea307bc5bf844310e02c",
+    "url": "https://raw.githubusercontent.com/mit-han-lab/bevfusion/326653dc06e0938edf1aae7d01efcd158ba83de5/mmdet3d/ops/gather_points/__init__.py"
+  },
+  "bevfusion/mmdet3d/ops/gather_points/gather_points.py": {
+    "sha256": "57ce855e19e275aee738dd723d954e925f7bd8c3af93a9965877425841cac894",
+    "url": "https://raw.githubusercontent.com/mit-han-lab/bevfusion/326653dc06e0938edf1aae7d01efcd158ba83de5/mmdet3d/ops/gather_points/gather_points.py"
+  },
+  "bevfusion/mmdet3d/ops/gather_points/src/gather_points_cpu.cpp": {
+    "sha256": "4a830da223e96bf6b09d38b95652edf6a430fd8d40a48dc8f91eb7c7f0710a58",
+    "url": "https://raw.githubusercontent.com/mit-han-lab/bevfusion/326653dc06e0938edf1aae7d01efcd158ba83de5/mmdet3d/ops/gather_points/src/gather_points_cpu.cpp"
+  },
+  "bevfusion/mmdet3d/ops/gather_points/src/gather_points_cuda.cu": {
+    "sha256": "ebc84d76ac0e1bf4db325f3249789e9636b0cc4b5524a6548aa9114f78605622",
+    "url": "https://raw.githubusercontent.com/mit-han-lab/bevfusion/326653dc06e0938edf1aae7d01efcd158ba83de5/mmdet3d/ops/gather_points/src/gather_points_cuda.cu"
+  },
+  "bevfusion/mmdet3d/ops/group_points/__init__.py": {
+    "sha256": "f57b30f760f023ea3881f1a702c9997b27ec36b2abe5f98b93998bd7181346d5",
+    "url": "https://raw.githubusercontent.com/mit-han-lab/bevfusion/326653dc06e0938edf1aae7d01efcd158ba83de5/mmdet3d/ops/group_points/__init__.py"
+  },
+  "bevfusion/mmdet3d/ops/group_points/group_points.py": {
+    "sha256": "20662eb6aa729abf40ae50fb8801736d1df5ec66bb9fd4328e10218adc230ee3",
+    "url": "https://raw.githubusercontent.com/mit-han-lab/bevfusion/326653dc06e0938edf1aae7d01efcd158ba83de5/mmdet3d/ops/group_points/group_points.py"
+  },
+  "bevfusion/mmdet3d/ops/group_points/src/group_points_cpu.cpp": {
+    "sha256": "9f71208cc906b856035aeeac42572e1c2131a00d140aba2a36042e4f9abc7880",
+    "url": "https://raw.githubusercontent.com/mit-han-lab/bevfusion/326653dc06e0938edf1aae7d01efcd158ba83de5/mmdet3d/ops/group_points/src/group_points_cpu.cpp"
+  },
+  "bevfusion/mmdet3d/ops/group_points/src/group_points_cuda.cu": {
+    "sha256": "5061d3e574d41d300ff17fde88b4af46387ce5a89cb36eea9a5d1b9ba8726de6",
+    "url": "https://raw.githubusercontent.com/mit-han-lab/bevfusion/326653dc06e0938edf1aae7d01efcd158ba83de5/mmdet3d/ops/group_points/src/group_points_cuda.cu"
+  },
+  "bevfusion/mmdet3d/ops/knn/__init__.py": {
+    "sha256": "dac4407046d1edf2ab41dfd93b9393548b58a9644ea4eba9321c36fb69bcda8b",
+    "url": "https://raw.githubusercontent.com/mit-han-lab/bevfusion/326653dc06e0938edf1aae7d01efcd158ba83de5/mmdet3d/ops/knn/__init__.py"
+  },
+  "bevfusion/mmdet3d/ops/knn/knn.py": {
+    "sha256": "c0e7204f66f0c171e141a162636035b830df7f33a5ce987a78f2c054e6c7dbfb",
+    "url": "https://raw.githubusercontent.com/mit-han-lab/bevfusion/326653dc06e0938edf1aae7d01efcd158ba83de5/mmdet3d/ops/knn/knn.py"
+  },
+  "bevfusion/mmdet3d/ops/knn/src/knn_cpu.cpp": {
+    "sha256": "9ac411c5f1ec751b8e4cd076c8a835063535463b1da066a6ff4bf73b23ea2e8a",
+    "url": "https://raw.githubusercontent.com/mit-han-lab/bevfusion/326653dc06e0938edf1aae7d01efcd158ba83de5/mmdet3d/ops/knn/src/knn_cpu.cpp"
+  },
+  "bevfusion/mmdet3d/ops/knn/src/knn_cuda.cu": {
+    "sha256": "481101d39480a556ac07a65a7ec605ac1068aa4cdecf24e273d3e5b528d958a7",
+    "url": "https://raw.githubusercontent.com/mit-han-lab/bevfusion/326653dc06e0938edf1aae7d01efcd158ba83de5/mmdet3d/ops/knn/src/knn_cuda.cu"
+  },
+  "bevfusion/setup.py": {
+    "sha256": "fc1f7478ee0fcc0ce7544f51dcfd3f5521cc8def13024ad085d47bfed042c0fc",
+    "url": "https://raw.githubusercontent.com/mit-han-lab/bevfusion/326653dc06e0938edf1aae7d01efcd158ba83de5/setup.py"
+  },
+  "mmdetection3d/projects/BEVFusion/bevfusion/ops/bev_pool/__init__.py": {
+    "sha256": "3be2a83be8ea38b65417ac35b4d377f914c3d2edc087758ab7dcfefe2c1e9a2e",
+    "url": "https://raw.githubusercontent.com/open-mmlab/mmdetection3d/fe25f7a51d36e3702f961e198894580d83c4387b/projects/BEVFusion/bevfusion/ops/bev_pool/__init__.py"
+  },
+  "mmdetection3d/projects/BEVFusion/bevfusion/ops/bev_pool/bev_pool.py": {
+    "sha256": "ca12d7cafd98e1bf707f7435abfe27dd799062db369b5dde054e9d65f46ed5e4",
+    "url": "https://raw.githubusercontent.com/open-mmlab/mmdetection3d/fe25f7a51d36e3702f961e198894580d83c4387b/projects/BEVFusion/bevfusion/ops/bev_pool/bev_pool.py"
+  },
+  "mmdetection3d/projects/BEVFusion/bevfusion/ops/bev_pool/src/bev_pool.cpp": {
+    "sha256": "4a7e86d4109017b6b2ce0481cabdfe8e987f8b4ff3293e71ebfcfbee51d8ba5c",
+    "url": "https://raw.githubusercontent.com/open-mmlab/mmdetection3d/fe25f7a51d36e3702f961e198894580d83c4387b/projects/BEVFusion/bevfusion/ops/bev_pool/src/bev_pool.cpp"
+  },
+  "mmdetection3d/projects/BEVFusion/bevfusion/ops/bev_pool/src/bev_pool_cuda.cu": {
+    "sha256": "56983ddb7edf2077aca5887b63a68cf9b4828a7caae3ac9b0c14fe1b045f6cdb",
+    "url": "https://raw.githubusercontent.com/open-mmlab/mmdetection3d/fe25f7a51d36e3702f961e198894580d83c4387b/projects/BEVFusion/bevfusion/ops/bev_pool/src/bev_pool_cuda.cu"
+  },
+  "mmdetection3d/projects/BEVFusion/setup.py": {
+    "sha256": "a8eea39bfa0eb8ee163abca4de917406b251774f2a0d8e610cd64a973a3d71e6",
+    "url": "https://raw.githubusercontent.com/open-mmlab/mmdetection3d/fe25f7a51d36e3702f961e198894580d83c4387b/projects/BEVFusion/setup.py"
+  },
+  "mmdetection3d/projects/DSVT/dsvt/ops/ingroup_inds/ingroup_inds_op.py": {
+    "sha256": "cc5acef538f1b2b5a083cced65f7e6e288a53359288af15152e9f1b44bad74d7",
+    "url": "https://raw.githubusercontent.com/open-mmlab/mmdetection3d/fe25f7a51d36e3702f961e198894580d83c4387b/projects/DSVT/dsvt/ops/ingroup_inds/ingroup_inds_op.py"
+  },
+  "mmdetection3d/projects/DSVT/dsvt/ops/ingroup_inds/src/error.cuh": {
+    "sha256": "c722fb37fbffb14b24301efff7311c3a0826688272d93f246551ce5072b8e0a0",
+    "url": "https://raw.githubusercontent.com/open-mmlab/mmdetection3d/fe25f7a51d36e3702f961e198894580d83c4387b/projects/DSVT/dsvt/ops/ingroup_inds/src/error.cuh"
+  },
+  "mmdetection3d/projects/DSVT/dsvt/ops/ingroup_inds/src/ingroup_inds.cpp": {
+    "sha256": "82a4f7ab8766a234ca9a91d80f8a0b03453a9275618472680d1530e89b8e7915",
+    "url": "https://raw.githubusercontent.com/open-mmlab/mmdetection3d/fe25f7a51d36e3702f961e198894580d83c4387b/projects/DSVT/dsvt/ops/ingroup_inds/src/ingroup_inds.cpp"
+  },
+  "mmdetection3d/projects/DSVT/dsvt/ops/ingroup_inds/src/ingroup_inds_kernel.cu": {
+    "sha256": "2abc72353574477f0e9f8be0bdbddf1b44c48bd318891da3b9a19193eb9bf543",
+    "url": "https://raw.githubusercontent.com/open-mmlab/mmdetection3d/fe25f7a51d36e3702f961e198894580d83c4387b/projects/DSVT/dsvt/ops/ingroup_inds/src/ingroup_inds_kernel.cu"
+  },
+  "mmdetection3d/projects/DSVT/setup.py": {
+    "sha256": "3b720a3b2593a6ccd591612809b3f6dd8adab9a10869e5a82d1b9b22dce38a4b",
+    "url": "https://raw.githubusercontent.com/open-mmlab/mmdetection3d/fe25f7a51d36e3702f961e198894580d83c4387b/projects/DSVT/setup.py"
+  },
+  "ops.py": {
+    "sha256": "8306aa6cf1493788b2465ea72930ce967c4a5511595fc4b960389eea4f899da5",
+    "url": "https://raw.githubusercontent.com/fla-org/flash-linear-attention/11ea1b723300f63364be867d1775fc950fc61d51/fla/modules/activations/ops.py"
+  },
+  "pythia-31m/config.json": {
+    "sha256": "ce09b4fa1e222251cda8f5cf0c279b6e45ceb28979ffa1465bd081d045ca3b4b",
+    "url": "https://huggingface.co/EleutherAI/pythia-31m/resolve/e556ace21b489575e94e9d50b6dad2fcc7419679/config.json"
+  },
+  "pythia-31m/model.safetensors": {
+    "sha256": "02ddadd516061264cd44b47c84ae49c6641f869e6d3f06c7d0e4855f31e34059",
+    "url": "https://huggingface.co/EleutherAI/pythia-31m/resolve/e556ace21b489575e94e9d50b6dad2fcc7419679/model.safetensors"
+  },
+  "softmax-splatting/correlation/correlation_cuda.py": {
+    "sha256": "84051b8c5622a305e81e7d1d710acf625c31fb8ed4081839c9e1561e09790428",
+    "url": "https://raw.githubusercontent.com/sniklaus/softmax-splatting/1f3cdf3f645e063d14f48640ccb47086836cd4e1/correlation/correlation_cuda.py"
+  },
+  "softmax-splatting/softsplat_cuda.py": {
+    "sha256": "9a76b74ca2fc08fe5e96759e0f4e8f1898cea8c92879f5dda08f59a924729d55",
+    "url": "https://raw.githubusercontent.com/sniklaus/softmax-splatting/1f3cdf3f645e063d14f48640ccb47086836cd4e1/softsplat_cuda.py"
+  }
+}

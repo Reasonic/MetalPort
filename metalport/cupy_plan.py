@@ -212,7 +212,7 @@ def resident_call(plan,node):
     if node.args or len(node.keywords) not in (3,4):
         return
     kw={k.arg:k.value for k in node.keywords}
-    if set(kw) not in ({'args','grid','block'},{'args','grid','block','stream'}):
+    if set(kw) not in ({'args','grid','block'},{'args','grid','block','stream'},{'args','grid','block','shared_mem'}):
         return
     args=kw['args']
     if not isinstance(args,(ast.List,ast.Tuple)) or not args.elts:
@@ -227,6 +227,8 @@ def resident_call(plan,node):
         args.elts=[plan.helper_call(x,'resident_owner',[x.func.value]) if pointer(x) else x
                    for x in args.elts]
         return plan.generic_visit(node)
+    if 'shared_mem' in kw:
+        return
     if 'stream' in kw:
         wrapped=kw['stream']
         if not (isinstance(wrapped,ast.Call) and not wrapped.args and len(wrapped.keywords)==1

@@ -493,6 +493,21 @@ class ProjectFinder:
         if _active.get() is not self.active or fullname.split(".")[0] in {"metalport", "torch"}:
             return None
         spec = PathFinder.find_spec(fullname, path)
+        if spec is None and self.hf and target is None and path is None:
+            from .compiler.project import package_spec,missing_module
+            for entry in dict.fromkeys([str(self.root),*(s for s in sys.path if type(s) is str)]):
+                directory=Path(entry).absolute()
+                if directory.is_relative_to(self.root) and directory.resolve()==directory:
+                    spec=package_spec(directory,fullname)
+                    if spec is None and fullname.isidentifier() and fullname not in sys.stdlib_module_names:
+                        spec=missing_module(fullname,[str(directory)],self.active,self.stack)
+                        if spec:
+                            return spec
+                    if spec:
+                        break
+        if spec is None and self.hf and target is None and path:
+            from .compiler.project import missing_module
+            return missing_module(fullname,path,self.active,self.stack)
         if not spec or not isinstance(spec.loader, SourceFileLoader):
             return None
         if self.hf and fullname==self.hf.MODULE:
@@ -505,7 +520,23 @@ class ProjectFinder:
         if _IGNORE.intersection(origin.relative_to(self.root).parts):
             return None
         spec.loader = LocalSource(fullname, origin, self.active)
+        if self.hf and target is None:
+            # Python wrappers can retain a closed extension through globals.
+            # Evict only local modules loaded by this finder, and only when
+            # this session compiled a package extension.
+            self.stack.callback(self._release,fullname,spec.loader)
         return spec
+
+    def _release(self,name,loader):
+        if not getattr(self.active,"_declared_extensions",None):
+            return
+        module=sys.modules.get(name)
+        if module is not None and vars(module).get("__loader__") is loader:
+            sys.modules.pop(name)
+            parent,_,leaf=name.rpartition(".")
+            pkg=sys.modules.get(parent)
+            if pkg and vars(pkg).get(leaf) is module:
+                delattr(pkg,leaf)
 
 
 @contextmanager

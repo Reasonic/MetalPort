@@ -152,7 +152,7 @@ class Storage(unittest.TestCase):
                 f.launch((1,), (32,), (x, y, n, j), full=True)
             self.assertTrue(torch.equal(y, x + 17))
         with self.assertRaises(Unsupported):
-            cuda(source.replace("[24]", "[513]"), "gather")
+            cuda(source.replace("[24]", "[4097]"), "gather")
 
     @torch.inference_mode()
     def test_spill_isolation(self):

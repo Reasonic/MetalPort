@@ -1,8 +1,8 @@
 """Bounded mixed precision for FP32 expressions widened by C++ literals.
 
 A high/low pair carries extra precision through straight-line arithmetic.
-This has FP32 exponent range. No double buffers, branching on computed double
-values, double reductions or general IEEE binary64 emulation.
+This has FP32 exponent range. No double buffers, double reductions or
+general IEEE binary64 emulation.
 """
 
 import math
@@ -57,12 +57,14 @@ def validate(ops):
     )
     sentinels = set()
     rounded = {}
+    # A power-of-two scale of a widened float and a single addition of
+    # another FP32 value have an exact high/low decomposition in range.
+    scaled = set()
+    widened = {i for i in ops if i.opcode == "fpext"}
     for inst in ops:
         op = inst.opcode
         operands = list(inst.operands)
         if ordered:
-            # No widened arithmetic may feed a comparison. Every value
-            # comes from FP32, a bounded literal or one upper bound.
             for x in operands:
                 if _type(x) == "double" and x.value_kind.name == "constant_fp":
                     v = x.get_constant_value()
@@ -80,10 +82,36 @@ def validate(ops):
                             )
         if _type(inst) == "double":
             if ordered:
-                require(
-                    op in ("fpext", "phi", "select"),
-                    "Computed double comparisons are unsupported",
-                )
+                if op in ("fmul", "fadd"):
+                    a, b = operands
+                    require(
+                        b.value_kind.name == "constant_fp",
+                        "Expected a literal wide threshold",
+                    )
+                    v = b.get_constant_value()
+                    require(
+                        abs(v) <= 2**100
+                        and struct.unpack("<f", struct.pack("<f", v))[0] == v
+                        and (not v or abs(v) >= 2**-100),
+                        "Expected exact FP32 threshold",
+                    )
+                    if op == "fmul":
+                        require(
+                            a in widened and math.frexp(v)[0] == 0.5,
+                            "Expected binary scale",
+                        )
+                        scaled.add(inst)
+                    else:
+                        require(
+                            a in widened or a in scaled,
+                            "Expected a single threshold offset",
+                        )
+                    require(not sentinels and not rounded, "Mixed comparison modes")
+                else:
+                    require(
+                        op in ("fpext", "phi", "select"),
+                        "Computed double comparisons are unsupported",
+                    )
             require(
                 op in ("fadd", "fsub", "fmul", "fdiv", "fneg", "select", "phi")
                 or (op == "fpext" and _type(operands[0]) == "float"),
@@ -94,4 +122,8 @@ def validate(ops):
                 op == "fcmp" or (op == "fptrunc" and _type(inst) == "float"),
                 "Unsupported use of double",
             )
+    if ordered and any(
+        i.opcode in ("fmul", "fadd") and _type(i) == "double" for i in ops
+    ):
+        require(not sentinels and not rounded, "Mixed comparison modes")
     return ordered

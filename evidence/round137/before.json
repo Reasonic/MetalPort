@@ -1,0 +1,73 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "019de06d0aef30dd5961e537442f9d57314eee88ad475d24724989ce5711b0f4",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "commit": "a443533",
+  "models": {
+    "mistral": {
+      "error": "Unsupported FlexAttention modifiers"
+    },
+    "pythia-31m": {
+      "windows": 0,
+      "params": 30494720,
+      "fused": 0,
+      "fp32_mps": 18,
+      "calls": 18,
+      "max_logit_errors": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "top1": 82
+    },
+    "SmolLM2-135M": {
+      "windows": 0,
+      "params": 134515008,
+      "fused": 90,
+      "fp32_mps": 0,
+      "calls": 90,
+      "max_logit_errors": [
+        5.53131103515625e-05,
+        4.00543212890625e-05,
+        1.71661376953125e-05
+      ],
+      "top1": 82
+    }
+  },
+  "dynamic": {
+    "mmdet3d.ops.bev_pool_v2.bev_pool": "ImportError",
+    "mmdet3d.ops.bev_pool": "ImportError",
+    "mmdet3d.ops.gather_points": "ImportError",
+    "mmdet3d.ops.ball_query": "ImportError",
+    "mmdet3d.ops.knn": "ImportError",
+    "mmdet3d.ops.group_points": "ImportError",
+    "projects.BEVFusion.bevfusion.ops.bev_pool": "ImportError",
+    "projects.DSVT.dsvt.ops.ingroup_inds.ingroup_inds_op": "NameError",
+    "pcdet.ops.roipoint_pool3d.roipoint_pool3d_cuda": "ModuleNotFoundError",
+    "pcdet.ops.pointnet2.pointnet2_batch.pointnet2_utils": "ImportError",
+    "projects.mmdet3d_plugin.ops": "ImportError",
+    "classifier": "ModuleNotFoundError: No module named 'pointops'",
+    "pointcept": "ModuleNotFoundError: No module named 'pointops'"
+  },
+  "source": {
+    "mmdet3d.ops.bev_pool_v2.bev_pool": "ImportError",
+    "mmdet3d.ops.bev_pool": "ImportError",
+    "mmdet3d.ops.gather_points": "ImportError",
+    "mmdet3d.ops.ball_query": "ImportError",
+    "mmdet3d.ops.knn": "ImportError",
+    "mmdet3d.ops.group_points": "ImportError",
+    "projects.BEVFusion.bevfusion.ops.bev_pool": "ImportError",
+    "projects.DSVT.dsvt.ops.ingroup_inds.ingroup_inds_op": "NameError",
+    "pcdet.ops.roipoint_pool3d.roipoint_pool3d_cuda": "ModuleNotFoundError",
+    "pcdet.ops.pointnet2.pointnet2_batch.pointnet2_utils": "ImportError",
+    "projects.mmdet3d_plugin.ops": "ImportError",
+    "classifier": "ModuleNotFoundError: No module named 'pointops'",
+    "pointcept": "ModuleNotFoundError: No module named 'pointops'"
+  },
+  "raft": "ModuleNotFoundError: No module named 'alt_cuda_corr'"
+}

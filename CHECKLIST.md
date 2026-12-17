@@ -8,6 +8,17 @@ This checklist covers the 0.33 development build, including the [attention and g
 - U11, U12, U15 and U17 lack required runtime features, reference artifacts or devices here. [Model prerequisites](#remaining-model-prerequisites) are tracked separately.
 - The [round 123 validation](validation/round123/README.md) runs 13 inputs that the v0.20 compiler rejected across all five open software items. CUDA execution, independent GPUs and full DeepSeek weights remain unavailable on this host.
 
+### Package discovery and Pointcept in the 0.33 development build
+
+The [round 137 report](validation/round137/README.md) separates complete model forwards from individual operator tests. All five benchmark targets remain met. The broad feature counts are unchanged.
+
+- [x] **U03** · Load all 16 Pointcept exports from the unedited build declaration and run Cls26, Cls38 and Cls50. All 120 logits agreed exactly with the seeded control. Resolve 11 additional operator modules and both RAFT correlation bindings.
+- [x] **U01** · Synchronize shared tile reuse in loops and validate scratch reads across launches. Run larger thread-local arrays and preserve checked threshold comparisons.
+- [x] **U02** · Run three additional Flash Linear Attention kernels with padded row strides, including two using Triton libdevice.
+- [x] **U04** · Run the original SoftSplat summation and 81-channel correlation forwards through CuPy launch wrappers.
+- [x] **U07** · Compare two pretrained decoders and a seeded Mistral sliding-window model against eager MPS. All 246 top choices agreed on the tested positions.
+**U03 remains partial.** General build programs, external libraries and arbitrary C++ host control flow are still unresolved. RAFT's partial edge tile reads an uninitialized shared element and is rejected. [Measured results](evidence/round137/results.json) · [Regression tests](evidence/round137/validation.json) · [Compiler suite](evidence/round137/compatibility.json)
+
 ### PointMLP and decoder transfer in the 0.33 development build
 
 All five software items gained coverage. The [new tests](validation/round136/README.md) ran with implicit CPU fallback disabled. The broad support counts above are unchanged.
@@ -135,11 +146,11 @@ The [native stream and allocator tests](validation/round123/native.py) remain se
 | Item | State | Latest verified behavior | Remaining boundary |
 | --- | --- | --- | --- |
 | P15 | Partial | [Original Transformer and pretrained layer shards](PERFORMANCE.md#two-rank-deepseek) | Full pretrained generation and larger checkpoint storage |
-| U01 | Target met · broader support partial | [Widened comparisons and launch bounds](validation/round136/README.md) | Independent rejoining of divergent threads, device libraries, wider atomics and NVIDIA parity |
-| U02 | Target met · broader support partial | [GeGLU and bounded tuning grids](validation/round136/README.md) | Asynchronous copies, general PTX, additional layouts and unrestricted tuning policies |
-| U03 | Target met · broader support partial | [JIT and package discovery, 18 point-cloud exports](validation/round136/README.md) | Arbitrary host code and build systems, external libraries and complex macros |
-| U04 | Target met · broader support partial | [Wrapped SepConv launch with typed scalars](validation/round136/README.md) | Driver pointers, external streams, binary modules and arbitrary DLPack producers |
-| U07 | Target met · broader support partial | [Per-head FlexAttention masks and cached decoders](validation/round136/README.md) | Arbitrary fused layouts, higher derivatives, trainable score captures and overlapping cache writes |
+| U01 | Target met · broader support partial | [Bounded shared loops and checked temporary storage](validation/round137/README.md) | Independent rejoining of divergent threads, device libraries, wider atomics and NVIDIA parity |
+| U02 | Target met · broader support partial | [Strided Triton activation and gradient kernels](validation/round137/README.md) | Asynchronous copies, general PTX, additional layouts and unrestricted tuning policies |
+| U03 | Target met · broader support partial | [Pointcept 16/16, 11 operator modules and RAFT](validation/round137/README.md) | Arbitrary host code and build systems, external libraries and complex macros |
+| U04 | Target met · broader support partial | [SoftSplat and shared correlation](validation/round137/README.md) | Driver pointers, external streams, binary modules and arbitrary DLPack producers |
+| U07 | Target met · broader support partial | [Batched cached attention and sliding windows](validation/round137/README.md) | Arbitrary fused layouts, higher derivatives, trainable score captures and overlapping cache writes |
 | U10 | Verified | [Two native worker queues and events](COMPATIBILITY.md#native-queues-and-allocator) | Opt-in PyTorch 2.14 revision only |
 | U14 | Verified | [Native counters, default pool and pinned transfers](PERFORMANCE.md#native-queues-and-held-out-kernels) | Opt-in build, no custom CUDA pools |
 | U16 | Partial | [Native model collectives over Gloo](PERFORMANCE.md#two-rank-deepseek) | Independent accelerators and peer failures on those devices |
@@ -203,6 +214,7 @@ Work in numerical order. Record the old failure, implement a shared route, test 
   - [x] [Bounded literal vector loops](COMPATIBILITY.md#literal-triton-loops-and-multidimensional-cuda-wrappers) and [two-output RMS](COMPATIBILITY.md#two-output-triton-rms-normalization) on supported layouts.
   - [x] [Feature flags with loop limits](PERFORMANCE.md#triton-loops-with-feature-flags) with invalid variants rejected at launch.
 - [ ] **U03 Unknown CUDA extension translation** — Automatically resolve bindings, build flags, multiple sources, layouts and dispatch without hand-authored project rules.
+  - [x] [Pointcept and RAFT](validation/round137/README.md) · Read extension factories, recursive sources and package mappings. Run a 19-file extension, a multi-launch ROI pool and packed tensor accessors. Keep the edge-tile rejection in the negative tests.
   - [x] [Point Transformer](validation/round135/README.md) · Resolve the complete 13-source extension from the original setup declaration. Verify all ten exports at three sizes and run both placement modes without editing the model.
   - [x] [Compatibility benchmark](benchmarks/compatibility/README.md) · 50/50 on the M5 from source and wheel.
   - [x] [Round 123](PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) — An inline two-output extension and a file-based template extension passed in both placements with scoped build flags.

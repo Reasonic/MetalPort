@@ -23,7 +23,7 @@ def geometry(value):
     return tuple(value)+(1,)*(3-len(value))
 
 
-def run(kernel,grid,block,args,*,full,shared_mem,_trial=False):
+def run(kernel,grid,block,args,*,full,shared_mem,_trial=False,temporary=None):
     source=kernel.specialized(shared_mem)
     grid,block=geometry(grid),geometry(block)
     require(not torch.is_grad_enabled() and not torch.is_autocast_enabled('mps'),
@@ -72,7 +72,18 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False):
         require(all(end<=a or start>=b or role==other=='read' for a,b,other in regions),
                 'Input or output alias')
         regions.append((start,end,role))
-        if role=='atomic':
+        if temporary is not None and v in temporary:
+            # Combine the shadow and data planes only inside this launch.
+            require(not full and kind=='i32' and role in ('write','inout','read'))
+            flags=temporary[v]
+            require(flags.shape==v.shape and flags.dtype==v.dtype and flags.device==v.device)
+            source=f'#define MP_TEMP_{index}\n'+source
+            buf=torch.cat((v,flags))
+            params.extend([buf,v.numel()])
+            if role!='read':
+                params.append(torch.zeros(v.numel(),device=v.device,dtype=torch.int32))
+                pending.extend([(v,buf[:v.numel()],None),(flags,buf[v.numel():],None)])
+        elif role=='atomic':
             require(not full,'Atomic output must start initialized')
             require(not v.is_inference() or torch.is_inference_mode_enabled(),'Use inference mode')
             buf=v.clone()
@@ -90,6 +101,15 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False):
     if packed is not None:
         params.append(torch.from_numpy(packed).to('mps'))
         record('compiler/packed_scalars')
+    if kernel.dimensions:
+        layout=np.zeros((len(args),16),dtype=np.int32)
+        for slot,rank in kernel.dimensions:
+            tensor=args[slot]
+            require(type(tensor) is torch.Tensor and tensor.ndim==rank and tensor.is_contiguous()
+                    and all(0<=v<2**31 for v in (*tensor.shape,*tensor.stride())),'Invalid accessor metadata')
+            layout[slot,:rank]=tensor.shape
+            layout[slot,8:8+rank]=tensor.stride()
+        params.append(torch.from_numpy(layout).to('mps'))
     if kernel.scratch_words:
         words=prod(grid)*kernel.scratch_words
         require(0<words<=2**24,'Shared scratch exceeds 64 MiB')
@@ -106,7 +126,7 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False):
     error=flag.item()
     require(not error,'Metal launch rejected: '+', '.join(msg for bit,msg in (
         (1,'out of bounds'),(2,'overlapping writes'),(4,'integer domain'),(8,'step limit'),
-        (16,'shared-memory hazard'),(32,'divergent barrier'),(64,'invalid or divergent shuffle'),(128,'wide arithmetic range')) if error&bit))
+        (16,'shared-memory hazard'),(32,'divergent barrier'),(64,'invalid or divergent shuffle'),(128,'wide arithmetic range'),(256,'uninitialized temporary read')) if error&bit))
     if full:
         require(all(t.bool().all().item() for _,_,t in pending),'Incomplete output coverage')
     for target,buf,_ in pending:

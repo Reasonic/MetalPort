@@ -27,6 +27,7 @@ class Kernel:
     dynamic_limit: int | None
     scratch_words: int = 0
     max_threads: int = 1024
+    dimensions: tuple = ()
 
     def launch(self, grid, block, args, *, full=False, shared_mem=0):
         from .launch import run
@@ -103,6 +104,7 @@ class _Emitter:
         self.ptr={}
         self.access={}
         self.policies=set()
+        self.dimensions={}
         from .shared import regions
         self.shared={}
         for j,(spec,aliases) in enumerate(regions(fn,self.ops),len(self.args)):
@@ -113,7 +115,8 @@ class _Emitter:
         # A CUDA bounds guard can return before any communication. Keep
         # such lanes at the physical Metal barriers, with no further work.
         # Exclude warp operations, whose active masks would be affected.
-        self.guard_exit=bool(self.shared) and not warps and not any(
+        self.guard_exit=(bool(self.shared) or any(
+            op.opcode=='call' and '@llvm.nvvm.barrier' in str(op) for op in self.ops)) and not warps and not any(
             re.search(r'@(?:mp_shuffle_|__activemask|__ballot_sync|__any_sync|__all_sync|llvm\.nvvm\.(?:shfl|vote))',str(op))
             for op in self.ops if op.opcode=='call')
         self.continuation=len(self.blocks)
@@ -159,7 +162,7 @@ class _Emitter:
                     require(not warps and i.block==self.blocks[0] and spec and len(xs)==1 and xs[0].is_constant
                             and xs[0].get_constant_value()==1,'Expected static local array')
                     n=int(spec[1])
-                    require(n>0 and n+sum(a for a,_ in self.private.values())<=512,'Local array limit')
+                    require(n>0 and n+sum(a for a,_ in self.private.values())<=4096,'Local array limit')
                     slot=len(self.args)+len(self.shared)+len(self.private)
                     self.private[slot]=(n,spec[2])
                     self.allocas.add(i)
@@ -279,6 +282,15 @@ class _Emitter:
             emit('{uint owner=1u+lane.x+size.x*(lane.y+size.y*(lane.z+size.z*(group_id.x+groups.x*(group_id.y+groups.y*group_id.z))));')
             emit(f'uint prev=atomic_fetch_max_explicit(&seen{slot}[{idx}],owner,memory_order_relaxed);')
             emit('if(prev && prev!=owner){fail(2u); return;}}')
+        # Temporary int buffers have a second plane of initialization
+        # bits. Keep normal kernel signatures and memory traffic unchanged.
+        if dtype=='i32':
+            emit(f'#ifdef MP_TEMP_{slot}')
+            if write:
+                emit(f'b{slot}[n{slot}+{idx}]=1u;')
+            else:
+                emit(f'if(!b{slot}[n{slot}+{idx}])'+'{fail(256u); return;}')
+            emit('#endif')
         if write and dtype in ('i8','i16'):
             emit(f'b{slot}[{idx}]={bits}({self.value(data)});')
         elif write:
@@ -361,6 +373,21 @@ class _Emitter:
             return
         require(callee.value_kind.name=='function','Indirect call')
         fn=callee.name
+        if fn=='llvm.abs.i32':
+            require(len(args)==2 and _type(args[0])==_type(i)=='i32' and args[1].is_constant)
+            x=self.value(args[0])
+            if args[1].get_constant_value():
+                self.code.append(f'if({x}==0x80000000u)'+'{fail(4u);return;}')
+            return f'(int({x})<0 ? 0u-{x} : {x})'
+        if fn=='mp_dimension':
+            require(len(args)==4 and _type(i)=='i32' and args[0] in self.args
+                    and all(_type(a)=='i32' and a.is_constant for a in args[1:]),
+                    'Expected a constant accessor axis')
+            slot=self.args.index(args[0])
+            rank,axis,stride=[a.get_constant_value() for a in args[1:]]
+            require(1<=rank<=8 and 0<=axis<rank and stride in (0,1)
+                    and self.dimensions.setdefault(slot,rank)==rank,'Invalid tensor dimension')
+            return f'uint(mp_layout[{slot*16+stride*8+axis}])'
         if fn in ('erff','log1pf'):
             require(len(args)==1 and _type(i)==_type(args[0])=='float')
             x=self.value(args[0])
@@ -382,7 +409,27 @@ class _Emitter:
             require(not args or len(args)==1 and self.value(args[0])=='0u')
             self.barrier()
             return
-        if fn in ('llvm.nvvm.fma.rn.ftz.f','llvm.nvvm.fma.rn.f','llvm.nvvm.ex2.approx.ftz.f32'):
+        if fn in ('llvm.nvvm.saturate.f','llvm.nvvm.saturate.ftz.f'):
+            require(len(args)==1 and _type(args[0])==_type(i)=='float')
+            x=self.value(args[0])
+            if '.ftz.' in fn:
+                x=f'mp_flush({x})'
+            return f'(isnan({x}) ? 0.f : clamp({x},0.f,1.f))'
+        if fn in ('llvm.nvvm.fma.rm.f','llvm.nvvm.fma.rm.ftz.f'):
+            # In [2^23,2^24) FP32 spacing is one. For a saturated input
+            # and a positive integer scale, shifting its exact significand
+            # product computes the downward-rounded FMA without contraction.
+            require(len(args)==3 and all(_type(a)=='float' for a in args) and _type(i)=='float')
+            require(all(a.value_kind.name=='constant_fp' for a in args[1:]))
+            scale,bias=(a.get_constant_value() for a in args[1:])
+            require(0<scale<=65535 and scale.is_integer() and 2**23<=bias and bias+scale<2**24,
+                    'Unsupported downward FMA range')
+            x=self.value(args[0])
+            self.code.append(f'if(!({x}>=0.f && {x}<=1.f))'+'{fail(128u);return;}')
+            bits=f'as_type<uint>({x})'
+            product=f'(ulong(({bits}&0x7fffffu)|0x800000u)*{int(scale)}ul)'
+            return f'float({int(bias)}u+uint({product}>>min(63u,150u-({bits}>>23))))'
+        if fn in ('llvm.nvvm.fma.rn.ftz.f','llvm.nvvm.fma.rn.f','llvm.nvvm.ex2.approx.ftz.f32','llvm.nvvm.ex2.approx.ftz.f'):
             fused='.fma.' in fn
             require(len(args)==(3 if fused else 1) and _type(i)=='float' and all(_type(t)=='float' for t in args))
             def flush(x):
@@ -594,6 +641,11 @@ class _Emitter:
             offset=f'{_SIGN[_type(args[1])]}({xs[1]})'
             size=8 if gep[1]=='i64' else 1 if gep[1]=='i8' else 2 if gep[1] in _SMALL else 4
             if self.ptr[i] in self.shared or self.ptr[i] in self.private:
+                if size==1 and args[1].is_constant:
+                    delta=args[1].get_constant_value()
+                    require(delta%4==0,'Unaligned local pointer')
+                    offset=f'{delta//4}ul'
+                    size=4
                 require(size==4,'Shared pointer stride mismatch')
                 size=1
             expr=f'long(ulong({x})+ulong({offset})*{size}ul)'
@@ -672,7 +724,11 @@ class _Emitter:
         else:
             raise Unsupported('No Metal lowering for LLVM '+op)
         out(f'{self.env[i]}={expr};')
-        if _type(i)=='double' and not self.ordered:
+        if _type(i)=='double' and self.ordered and op=='fadd':
+            # Both terms must fit within the 53 significant bits of the
+            # source operation, including the residual kept by TwoSum.
+            out(f'if(({x}).x!=0.f && ({xs[1]}).x!=0.f && (abs(({x}).x)>abs(({xs[1]}).x)*0x1p28f || abs(({xs[1]}).x)>abs(({x}).x)*0x1p28f))'+'{fail(128u);return;}')
+        if _type(i)=='double' and (not self.ordered or op in ('fmul','fadd')):
             val=self.env[i]
             out(f'if(!all(isfinite({val})) || ({val}.x!=0.f && abs({val}.x)<0x1p-100f) || abs({val}.x)>0x1p100f)'+'{fail(128u);return;}')
             if op in ('fmul','fdiv'):
@@ -683,10 +739,16 @@ class _Emitter:
         self.continuation+=1
 
     def generate(self):
+        from .shared import synchronized_loops
+        latches,joins=synchronized_loops(self.blocks,self.ptr,self.shared) if self.shared and not self.warps else (set(),set())
         for b in self.blocks:
             self.code.append(f'case {self.labels[b]}: '+'{')
+            if b in joins:
+                self.barrier()
             after_barrier=False
             for i in b.instructions:
+                if b in latches and i.opcode=='br' and not after_barrier:
+                    self.barrier()
                 before=self.continuation
                 self.emit(i,b)
                 # A uniform broadcast immediately following a block barrier
@@ -727,6 +789,8 @@ class _Emitter:
                     self.signature.append(('constant '+{'i32':'int','float':'float','i64':'long'}[_type(a)]+' &')+f'a{j}')
         if len(self.args)>16:
             self.signature.append('constant ulong *mp_params')
+        if self.dimensions:
+            self.signature.append("constant int *mp_layout")
         shared_words=sum(n for n,_ in self.shared.values())
         self.scratch_words=shared_words*2 if shared_words>3583 else 0
         if self.scratch_words:
@@ -771,4 +835,4 @@ def lower(fn,warps,capacity=0):
             if match:
                 require(match[1].isdigit() and 0<int(match[1])<=1024,'Invalid launch bound')
                 max_threads=int(match[1])
-    return Kernel(fn.name,abi,msl,len(gen.blocks),len(gen.ops),warps,limit,gen.scratch_words,max_threads)
+    return Kernel(fn.name,abi,msl,len(gen.blocks),len(gen.ops),warps,limit,gen.scratch_words,max_threads,tuple(sorted(gen.dimensions.items())))

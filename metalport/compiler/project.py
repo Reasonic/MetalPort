@@ -63,7 +63,7 @@ def resolve_project(paths, options):
 
     paths = [Path(p) for p in paths]
     require(2 <= len(paths) <= 24 and all(p.suffix in (".cpp", ".cu") for p in paths))
-    require(1 <= sum(p.suffix == ".cu" for p in paths) <= 8)
+    require(1 <= sum(p.suffix == ".cu" for p in paths) <= 12)
     require(
         all(
             p.is_file() and not p.is_symlink() and p.stat().st_size <= 131072
@@ -155,8 +155,15 @@ def declaration(path, name):
         <= imports
     ):
         return
+    from .build_factory import guarded_body, factory
+
+    if not any(
+        isinstance(n, ast.Constant) and n.value in (name, name.rsplit(".", 1)[-1])
+        for n in ast.walk(tree)
+    ):
+        return
     matches = []
-    for stmt in tree.body:
+    for stmt in guarded_body(tree):
         if not isinstance(stmt, ast.Expr) or not isinstance(stmt.value, ast.Call):
             continue
         call = stmt.value
@@ -168,6 +175,15 @@ def declaration(path, name):
             ):
                 continue
             for ext in kw.value.elts:
+                if (
+                    isinstance(ext, ast.Call)
+                    and isinstance(ext.func, ast.Name)
+                    and ext.func.id != "CUDAExtension"
+                ):
+                    spec = factory(tree, ext, name)
+                    if spec is not None:
+                        matches.append(spec)
+                    continue
                 if not (
                     isinstance(ext, ast.Call)
                     and isinstance(ext.func, ast.Name)
@@ -179,7 +195,13 @@ def declaration(path, name):
                 if any(
                     k.arg in args
                     or k.arg
-                    not in ("name", "sources", "extra_compile_args", "include_dirs")
+                    not in (
+                        "name",
+                        "sources",
+                        "extra_compile_args",
+                        "include_dirs",
+                        "define_macros",
+                    )
                     for k in ext.keywords
                 ):
                     continue
@@ -240,7 +262,7 @@ def route(tree, plan, path, root):
 
 def load_declared(root, directory, name):
     from .build_paths import local
-    from ..extension_ops import load
+    from .build_factory import flags
 
     folder = Path(directory)
     require(
@@ -251,7 +273,17 @@ def load_declared(root, directory, name):
     require(
         spec and type(spec.get("sources")) in (list, tuple), "Missing extension sources"
     )
-    paths = [local(folder, file) for file in spec["sources"]]
+    # Some package-local setup files are meant to be called from the
+    # repository root and spell every path with that package prefix.
+    source_root = folder
+    prefix = folder.relative_to(root).as_posix() + "/"
+    if (
+        folder != root
+        and name.startswith(prefix[:-1].replace("/", ".") + ".")
+        and all(type(f) is str and f.startswith(prefix) for f in spec["sources"])
+    ):
+        source_root = root
+    paths = [local(source_root, file) for file in spec["sources"]]
     includes = spec.get("include_dirs", [])
     require(type(includes) is list and len(includes) <= 8)
     extra = (
@@ -264,15 +296,140 @@ def load_declared(root, directory, name):
         and any(p.suffix == ".cu" for p in paths)
         and any(p.suffix == ".cpp" for p in paths)
     )
-    flags = spec.get("extra_compile_args", {})
-    require(
-        type(flags) is dict and not flags.keys() - {"cxx", "nvcc"},
-        "Unknown compile options",
-    )
-    return load(
-        name,
-        paths,
-        **extra,
-        extra_cflags=flags.get("cxx", ()),
-        extra_cuda_cflags=flags.get("nvcc", ()),
-    )
+    return resolve_project(paths, {**extra, **flags(spec)})
+
+
+def missing_module(fullname, search, session, stack):
+    """Serve a missing local binary extension through the normal import protocol."""
+    import sys
+    from importlib.util import spec_from_loader
+
+    if not search or fullname in sys.modules:
+        return
+    leaf = fullname.rsplit(".", 1)[-1]
+    if not leaf.isidentifier() or leaf.startswith("__"):
+        return
+    root = session.root
+    for entry in search:
+        package = Path(entry).absolute()
+        if not package.is_relative_to(root) or package.resolve() != package:
+            continue
+        for folder in (package, *package.parents) if "." in fullname else (package,):
+            if not folder.is_relative_to(root):
+                break
+            setup = folder / "setup.py"
+            if not setup.is_file():
+                continue
+            for name in dict.fromkeys(
+                [fullname, ".".join((*package.relative_to(folder).parts, leaf))]
+            ):
+                if declaration(setup, name):
+                    return spec_from_loader(
+                        fullname, _Loader(session, stack, folder, name)
+                    )
+
+
+class _Loader:
+    def __init__(self, session, stack, folder, name):
+        self.session = session
+        self.stack = stack
+        self.folder = folder
+        self.name = name
+
+    def create_module(self, spec):
+        return None
+
+    def exec_module(self, module):
+        from ..placement import project_extension, _active
+        import sys
+
+        require(_active.get() is self.session)
+        target = project_extension(str(self.folder), self.name)
+
+        def wrap(fn):
+            state = self.session
+
+            def invoke(*args, **kwargs):
+                require(
+                    _active.get() is state, "Extension outside its inference session"
+                )
+                return fn(*args, **kwargs)
+
+            return invoke
+
+        for key, fn in vars(target).items():
+            setattr(module, key, wrap(fn))
+        fullname = module.__name__
+        parent, _, leaf = fullname.rpartition(".")
+
+        def cleanup():
+            if sys.modules.get(fullname) is module:
+                sys.modules.pop(fullname)
+            pkg = sys.modules.get(parent)
+            if pkg and vars(pkg).get(leaf) is module:
+                delattr(pkg, leaf)
+
+        self.stack.callback(cleanup)
+
+
+def package_spec(root, fullname):
+    """Resolve a declared package_dir without building or installing it."""
+    import ast
+    import sys
+    from importlib.util import spec_from_file_location
+    from .build_paths import local
+
+    if (
+        "." in fullname
+        or fullname in sys.stdlib_module_names
+        or not fullname.isidentifier()
+    ):
+        return
+    script = root / "setup.py"
+    if not script.is_file() or script.is_symlink() or script.stat().st_size > 65536:
+        return
+    text = script.read_text(encoding="utf-8")
+    if "package_dir" not in text or fullname not in text:
+        return
+    from .build_factory import guarded_body
+
+    try:
+        tree = ast.parse(text)
+    except (ValueError, SyntaxError):
+        return
+    for stmt in guarded_body(tree):
+        if (
+            not isinstance(stmt, ast.Expr)
+            or not isinstance(stmt.value, ast.Call)
+            or ast.unparse(stmt.value.func) != "setup"
+        ):
+            continue
+        keys = {k.arg: k.value for k in stmt.value.keywords}
+        if not isinstance(keys.get("package_dir"), ast.Dict) or not isinstance(
+            keys.get("packages"), ast.List
+        ):
+            continue
+        try:
+            packages = ast.literal_eval(keys["packages"])
+            folders = ast.literal_eval(keys["package_dir"])
+        except (ValueError, TypeError):
+            continue
+        if (
+            len(folders) == len(keys["package_dir"].keys)
+            and fullname in packages
+            and fullname in folders
+            and type(folders[fullname]) is str
+        ):
+            # Only activate for an actual declared extension of this package.
+            if not any(
+                isinstance(n, ast.Constant)
+                and type(n.value) is str
+                and n.value.startswith(fullname + ".")
+                and n.value[len(fullname) + 1 :].isidentifier()
+                and declaration(script, n.value)
+                for n in ast.walk(keys.get("ext_modules", ast.List(elts=[])))
+            ):
+                continue
+            file = local(root, folders[fullname] + "/__init__.py")
+            if file.is_file():
+                return spec_from_file_location(fullname, file)

@@ -51,6 +51,10 @@ def options(path, tree, setup, args):
                 "Unknown build variable",
             )
             return read(names[node.id])
+        if isinstance(node, ast.ListComp) and imports.get("os") == "os":
+            return walk(path.parent, node, read)
+        if isinstance(node, ast.Constant) and node.value is None:
+            return None
         if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
             a, b = read(node.left), read(node.right)
             require(type(a) is type(b) is list and len(a) + len(b) <= 24)
@@ -136,3 +140,69 @@ def options(path, tree, setup, args):
                         "Mutable build list",
                     )
     return {k: read(v) for k, v in args.items()}
+
+
+def walk(folder, node, read):
+    """Recognize a recursive source list and enumerate regular files locally."""
+    require(len(node.generators) == 2, "Expected nested directory enumeration")
+    outer, inner = node.generators
+    require(
+        not outer.ifs
+        and not outer.is_async
+        and not inner.is_async
+        and isinstance(outer.target, ast.Tuple)
+        and len(outer.target.elts) == 3
+        and all(isinstance(v, ast.Name) for v in outer.target.elts)
+        and isinstance(inner.target, ast.Name)
+        and len(inner.ifs) == 1
+    )
+    root, dirs, files = [v.id for v in outer.target.elts]
+    file = inner.target.id
+    require(
+        len({root, dirs, files, file, "os"}) == 5 and ast.unparse(inner.iter) == files
+    )
+    call = outer.iter
+    require(
+        isinstance(call, ast.Call)
+        and ast.unparse(call.func) == "os.walk"
+        and len(call.args) == 1
+        and not call.keywords
+        and ast.unparse(node.elt) == f"os.path.join({root}, {file})"
+    )
+    suffixes = set()
+    test = inner.ifs[0]
+    for cond in (
+        test.values
+        if isinstance(test, ast.BoolOp) and isinstance(test.op, ast.Or)
+        else [test]
+    ):
+        require(
+            isinstance(cond, ast.Call)
+            and ast.unparse(cond.func) == file + ".endswith"
+            and len(cond.args) == 1
+            and not cond.keywords
+        )
+        value = read(cond.args[0])
+        suffixes.update(value if type(value) is list else [value])
+    require(suffixes == {".cpp", ".cu"}, "Unsupported source extensions")
+    base = local(folder, read(call.args[0]))
+    require(base.is_dir())
+    pending = [base]
+    files = []
+    visited = 0
+    while pending:
+        here = pending.pop()
+        for child in here.iterdir():
+            visited += 1
+            require(
+                visited <= 4096
+                and len(child.relative_to(base).parts) <= 12
+                and not child.is_symlink(),
+                "Linked or excessive source tree",
+            )
+            if child.is_dir():
+                pending.append(child)
+            elif child.suffix in suffixes:
+                require(child.is_file() and len(files) < 24)
+                files.append(str(child.relative_to(folder)))
+    return sorted(files)

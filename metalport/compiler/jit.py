@@ -92,6 +92,12 @@ def compile_triton(path,name,*,command,tuning_globals=None):
     # module initializers. The worker gets no tensor data or project directory.
     lines=text.splitlines(keepends=True)
     prefix='import triton\nimport triton.language as tl\n'
+    # Preserve only the exact upstream Triton helper import. Project
+    # imports and top-level code stay outside the specialization worker.
+    if any(isinstance(n,ast.ImportFrom) and not n.level and n.module=='triton.language.extra'
+           and any(a.name=='libdevice' and a.asname is None for a in n.names)
+           for n in ast.parse(text).body):
+        prefix+='from triton.language.extra import libdevice\n'
     source=prefix+'\n'.join(textwrap.dedent(''.join(lines[n.decorator_list[-1].lineno-1:n.end_lineno])) for n in defs.values())
     command=tuple(command)
     cache=export_cache.location(command)

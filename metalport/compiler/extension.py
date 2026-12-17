@@ -19,7 +19,29 @@ double log(double); int max(int,int); int min(int,int);
 template<class T> struct initializer_list {const T* ptr; const T* end;};
 template<class T> struct vector {vector(initializer_list<T>);};
 }
+// Contiguous accessors cross the device boundary as one buffer plus
+// checked shape/stride metadata. No CUDA object layout crosses into Metal.
+extern "C" __device__ __attribute__((const)) int mp_dimension(const void*,int,int,int);
 namespace torch {
+template<class T> struct RestrictPtrTraits {};
+template<class T> struct DefaultPtrTraits {};
+template<class T,int N,int I> struct MPRow {
+    T* base; int offset;
+    __device__ __forceinline__ decltype(auto) operator[](int i) const {
+        int next=offset+i*mp_dimension(base,N,I,1);
+        if constexpr (I+1==N) return (base[next]);
+        else return MPRow<T,N,I+1>{base,next};
+    }
+};
+template<class T,int N> struct MPView {
+    __device__ __forceinline__ int size(int i) const {return mp_dimension(this,N,i,0);}
+    __device__ __forceinline__ int stride(int i) const {return mp_dimension(this,N,i,1);}
+    __device__ __forceinline__ decltype(auto) operator[](int i) const {
+        return MPRow<T,N,0>{(T*)this,0}[i];
+    }
+};
+template<class T,int N,template<class> class Traits=DefaultPtrTraits>
+using PackedTensorAccessor32=MPView<T,N>&;
 enum ScalarType {Float,Int,kBool,kByte,kChar,kInt8,kUInt8,kInt,kInt32,kFloat,kFloat32,kHalf,kFloat16};
 struct Device {bool is_cuda() const; operator int() const;};
 struct TensorOptions {
@@ -27,7 +49,11 @@ struct TensorOptions {
     TensorOptions device(Device) const;
 };
 TensorOptions device(Device);
+struct Scalar {long toLong() const;};
 struct Tensor {
+    template<class T,int N,template<class> class Traits=DefaultPtrTraits>
+    PackedTensorAccessor32<T,N,Traits> packed_accessor32() const;
+    Tensor max() const; Scalar item() const;
     int dtype() const; Device type() const;
     Tensor view(std::initializer_list<int>) const;
     Tensor contiguous() const; Tensor options() const;
@@ -48,7 +74,20 @@ Tensor zeros_like(Tensor);
 using cudaStream_t=void*;
 namespace at {using Tensor=torch::Tensor; using Half=half;
 using torch::device; using torch::ScalarType;
-namespace cuda {cudaStream_t getCurrentCUDAStream();}}
+using torch::zeros; using torch::empty;
+struct DeviceGuard {DeviceGuard(torch::Device);};
+namespace cuda {
+struct OptionalCUDAGuard {OptionalCUDAGuard(torch::Device);};
+struct CUDAStream {cudaStream_t stream() const; operator cudaStream_t() const;};
+CUDAStream getCurrentCUDAStream();
+}}
+torch::Device device_of(torch::Tensor);
+double ceil(double);
+#define NULL nullptr
+int cudaMalloc(int**,size_t);
+int cudaFree(int*);
+int cudaMemset(int*,int,size_t);
+int cudaDeviceSynchronize();
 extern int stderr;
 int fprintf(int, const char*, ...);
 void exit(int);
@@ -64,6 +103,7 @@ bool mp_fp16(int);
 #define MP_DISPATCH(T,...) {using scalar_t=T; __VA_ARGS__();}
 #define AT_DISPATCH_FLOATING_TYPES_AND_HALF(type,label,...) if(mp_fp32(type)) MP_DISPATCH(float,__VA_ARGS__) else if(mp_fp16(type)) MP_DISPATCH(half,__VA_ARGS__) else mp_check(false)
 #define AT_DISPATCH_FLOATING_TYPES(type,label,...) if(mp_fp32(type)) MP_DISPATCH(float,__VA_ARGS__) else mp_check(false)
+#undef assert
 #define assert(test) mp_check(bool(test))
 #define TORCH_LIBRARY(name,m) void mp_registry(mp_module m)
 #define TORCH_CHECK(test,...) mp_check(bool(test))
@@ -84,7 +124,7 @@ def children(node):
 
 def typ(node):
     t=node['type']
-    return t.get('desugaredQualType',t['qualType'])
+    return re.sub(r'\bat::Tensor\b','torch::Tensor',t.get('desugaredQualType',t['qualType']))
 
 
 def reference(n):
@@ -126,12 +166,16 @@ def unit(src):
     # Permit single-line function-like macros. Keep all includes in the
     # fixed declaration ABI, disallow token pasting and escaped directives.
     src=re.sub(r'//[^\\\n]*$','',src,flags=re.M)
-    src=re.sub(r'^[ \t]*#include <(?:stdlib|cuda_runtime_api|torch/types|torch/torch|ATen/ATen|torch/serialize/tensor|THC/THC|assert|ATen/core/TensorAccessor|ATen/cuda/CUDAContext|stdio|c10/cuda/CUDAException|ATen/Dispatch)\.h>[ \t]*$','',src,flags=re.M)
-    src=re.sub(r'^[ \t]*#include <algorithm>[ \t]*$','',src,flags=re.M)
+    src=re.sub(r'^[ \t]*#include <(?:stdlib|cuda_runtime_api|torch/types|torch/torch|ATen/ATen|torch/serialize/tensor|THC/THC|assert|ATen/core/TensorAccessor|ATen/cuda/CUDAContext|stdio|c10/cuda/(?:CUDAException|CUDAGuard|CUDAStream)|ATen/Dispatch)\.h>[ \t]*$','',src,flags=re.M)
+    src=re.sub(r'^[ \t]*#include <(?:algorithm|iostream|THC/THCAtomics\.cuh)>[ \t]*$','',src,flags=re.M)
     src=re.sub(r'^[ \t]*#include<vector>[ \t]*$','',src,flags=re.M)
     lines=[]
     for line in src.split('\n'):
-        if re.fullmatch(r'[ \t]*#(?:ifn?def|define) [A-Za-z_][A-Za-z0-9_]{0,126}[ \t]*',line):
+        # Arithmetic object macros may reference other numeric constants.
+        # Preserve C++ operator precedence and reject directives and calls.
+        if re.fullmatch(r'[ \t]*#define [A-Za-z_]\w{0,62} +(?:[A-Za-z_]\w{0,62}|[0-9]{1,10})(?:[ \t]*[+*/-][ \t]*(?:[A-Za-z_]\w{0,62}|[0-9]{1,10})){1,8}[ \t]*',line):
+            lines.append(line)
+        elif re.fullmatch(r'[ \t]*#(?:ifn?def|define) [A-Za-z_][A-Za-z0-9_]{0,126}[ \t]*',line):
             lines.append(line)
         elif re.fullmatch(r'[ \t]*#define [A-Za-z_]\w*\([A-Za-z_, ]*\) +(?:[^\\]|\\n)+',line):
             require('##' not in line and '_Pragma' not in line and '%:' not in line
@@ -207,11 +251,14 @@ def expr(n):
         return ('int',int(n['value']))
     if k in ('CXXConstructExpr','CXXTemporaryObjectExpr') and typ(n) in ('dim3','const dim3') and len(xs)==3:
         return ('dim3',*map(expr,xs))
-    if k=='CXXStaticCastExpr' and n.get('castKind')=='NoOp' and typ(n)=='double':
+    if k=='ImplicitCastExpr' and n.get('castKind')=='NullToPointer' and typ(n)=='int *':
+        require(xs[0]['kind']=='CXXNullPtrLiteralExpr')
+        return ('null',)
+    if k in ('CStyleCastExpr','CXXStaticCastExpr') and n.get('castKind')=='NoOp' and typ(n) in ('int','double'):
         return expr(xs[0])
-    if k=='ImplicitCastExpr' and n.get('castKind')=='IntegralToFloating' and typ(n)=='double' and typ(xs[0])=='int':
+    if k in ('CStyleCastExpr','ImplicitCastExpr') and n.get('castKind')=='IntegralToFloating' and typ(n)=='double' and typ(xs[0])=='int':
         return ('double',expr(xs[0]))
-    if k=='ImplicitCastExpr' and n.get('castKind')=='FloatingToIntegral' and typ(n).removeprefix('const ')=='int' and typ(xs[0])=='double':
+    if k in ('CStyleCastExpr','ImplicitCastExpr') and n.get('castKind')=='FloatingToIntegral' and typ(n).removeprefix('const ')=='int' and typ(xs[0])=='double':
         return ('truncate',expr(xs[0]))
     if k in ('ParenExpr','CXXFunctionalCastExpr','MaterializeTemporaryExpr','ExprWithCleanups','CXXConstructExpr','CXXDefaultArgExpr','ImplicitCastExpr'):
         require(n.get('castKind') in (None,'NoOp','LValueToRValue','ConstructorConversion','IntegralCast','UserDefinedConversion'),
@@ -221,7 +268,7 @@ def expr(n):
                 return expr(xs[0])
             if typ(n)=='int' and typ(xs[0])=='bool':
                 return ('promote_bool',expr(xs[0]))
-            if typ(n).removeprefix('const ') in ('int','long long') and typ(xs[0]) in ('int','long long','unsigned int'):
+            if typ(n).removeprefix('const ') in ('int','long long') and typ(xs[0]) in ('int','long long','unsigned int','long'):
                 return ('checked',expr(xs[0]))
             require(typ(n) in ('unsigned int','unsigned long','unsigned long long') and typ(xs[0]) in ('int','long long','unsigned long'))
             return ('uint',expr(xs[0]))
@@ -231,6 +278,8 @@ def expr(n):
         return (n['opcode'],*map(expr,xs))
     if k=='BinaryOperator' and n['opcode']=='<<' and typ(n)=='int' and all(typ(x)=='int' for x in xs):
         return ('shift',*map(expr,xs))
+    if k=='BinaryOperator' and n['opcode']=='*' and all(typ(x)=='double' for x in xs):
+        return ('product',*map(expr,xs))
     if k=='BinaryOperator' and n['opcode']=='/' and all(typ(x)=='double' for x in xs):
         return ('ratio',*map(expr,xs))
     if k=='BinaryOperator' and n['opcode'] in _OPS:
@@ -239,18 +288,46 @@ def expr(n):
     if k=='CXXMemberCallExpr':
         member,*args=xs
         name=member['name']
+        if name=='packed_accessor32' and not args:
+            spec=re.fullmatch(r'torch::MPView<(float|int), ([1-8])>',typ(n))
+            require(spec,'Expected an FP32 or int32 accessor of rank 1 to 8: '+typ(n))
+            return ('accessor',int(spec[2]),('ptr',spec[1]+' *',expr(children(member)[0])))
+        if name in ('stream','operator void *','operator cudaStream_t') and not args and typ(n)=='void *':
+            return ('stream_handle',expr(children(member)[0]))
+        if name=='toLong' and not args:
+            item=children(member)[0]
+            for step in ('item','max'):
+                while item['kind'] in ('MaterializeTemporaryExpr','ImplicitCastExpr'):
+                    item,=children(item)
+                require(item['kind']=='CXXMemberCallExpr' and len(children(item))==1)
+                fn,=children(item)
+                require(fn.get('name')==step)
+                item,=children(fn)
+            return ('max_long',expr(item))
         if typ(n)=='torch::TensorOptions' and name in ('dtype','device') and len(args)==1:
             return ('configure',name,expr(children(member)[0]),expr(args[0]))
         require(member['kind']=='MemberExpr' and name in ('type','dtype','view','options','contiguous','numel','dim','stride','size','data','data_ptr','sizes','is_contiguous','is_cuda','device','scalar_type','operator int'))
         if name in ('data_ptr','data'):
-            require(typ(n) in ('bool *','uint8_t *','int8_t *','unsigned char *','signed char *','float *','int *','half *','__half *','_Float16 *'))
+            require(typ(n) in ('bool *','uint8_t *','int8_t *','unsigned char *','signed char *','float *','int *','long *','half *','__half *','_Float16 *'))
             return ('ptr',typ(n),expr(children(member)[0]))
         return (name,expr(children(member)[0]),*map(expr,args))
     if k=='CallExpr':
         name=reference(xs[0])['name']
+        if name=='cudaMalloc':
+            _,addr,size=xs
+            require(addr['kind']=='UnaryOperator' and addr.get('opcode')=='&')
+            target=reference(addr)
+            require(target['kind']=='VarDecl' and typ(target)=='int *')
+            return ('allocate',target['id'],expr(size))
+        if name in ('cudaMemset','cudaFree','cudaDeviceSynchronize'):
+            return (name,*map(expr,xs[1:]))
+        if name=='ceil' and len(xs)==2 and typ(n)=='double':
+            return ('ceil',expr(xs[1]))
+        if name=='device_of' and len(xs)==2 and typ(n)=='torch::Device':
+            return ('device',expr(xs[1]))
         if name=='cudaGetLastError' and len(xs)==1:
             return ('launch_status',)
-        if name=='getCurrentCUDAStream' and len(xs)==1 and typ(n)=='void *':
+        if name=='getCurrentCUDAStream' and len(xs)==1 and typ(n)=='at::cuda::CUDAStream':
             return ('current_stream',)
         if name in ('printf','exit','fprintf'):
             return ('diagnostic',)
@@ -272,7 +349,7 @@ def expr(n):
     raise Unsupported('Unsupported Clang expression '+k)
 
 
-def statements(nodes, devices, ir):
+def statements(nodes, devices, ir, *, void_body=False):
     actions=[]
     for n in nodes:
         k=n['kind']
@@ -297,6 +374,9 @@ def statements(nodes, devices, ir):
                 if v['kind']=='TypeAliasDecl':
                     continue
                 require(v['kind']=='VarDecl' and not v.get('storageClass'))
+                if not children(v) and typ(v)=='int *':
+                    actions.append(('set',v['id'],('null',)))
+                    continue
                 if not children(v) and typ(v)=='int':
                     actions.append(('unset',v['id']))
                     continue
@@ -354,7 +434,10 @@ def statements(nodes, devices, ir):
                 return statements(children(x) if x['kind']=='CompoundStmt' else [x],devices,ir)
             actions.append(('if',expr(cond),branch(yes),branch(no[0]) if no else ()))
         elif k=='ReturnStmt':
-            actions.append(('return',expr(xs[0])))
+            if not xs:
+                require(void_body and n is nodes[-1],'Expected terminal void return')
+            else:
+                actions.append(('return',expr(xs[0])))
         else:
             raise Unsupported('Unsupported Clang statement '+k)
     return tuple(actions)
@@ -383,8 +466,8 @@ def make_host(fn, devices, ir, nodes):
         *params,body=children(f)
         require(body['kind']=='CompoundStmt' and all(p['kind']=='ParmVarDecl' and not children(p)
                 and typ(p) in ('torch::Tensor','const torch::Tensor','torch::Tensor &','const torch::Tensor &',
-                               'int','const int','long long','unsigned int','float','const float','float *','const float *','int *','const int *') for p in params))
-        program=statements(children(body),devices,ir)
+                               'int','const int','long long','unsigned int','float','const float','float *','const float *','int *','const int *','long *','const long *','void *') for p in params))
+        program=statements(children(body),devices,ir,void_body=typ(f).startswith('void ('))
         def visit(op):
             if type(op) is tuple:
                 if op and op[0]=='invoke':
@@ -419,7 +502,7 @@ def make_host(fn, devices, ir, nodes):
                     v=v.detach()
                 require(type(v) is torch.Tensor and v.is_mps and v.layout==torch.strided
                         and not v.is_neg() and not v.is_conj()
-                        and v.dtype in (torch.float32,torch.float16,torch.int32,torch.bool,torch.uint8,torch.int8) and not v.requires_grad
+                        and v.dtype in (torch.float32,torch.float16,torch.int32,torch.int64,torch.bool,torch.uint8,torch.int8) and not v.requires_grad
                         and 0<v.numel()<=2**26,'Expected strided MPS input')
                 if (void or status) and not parameter and typ(p) in ('torch::Tensor &','torch::Tensor'):
                     mutable.add(v)
@@ -432,6 +515,7 @@ def make_host(fn, devices, ir, nodes):
                     owned.add(v)
                 ready.add(v)
             else:
+                require("*" not in typ(p),"No raw Python pointers")
                 if (type(v) is torch.Tensor and v.ndim==0 and v.dtype in (torch.int32,torch.int64)
                         and typ(p) in ('int','unsigned int','long long')):
                     v=v.item()
@@ -441,8 +525,48 @@ def make_host(fn, devices, ir, nodes):
             env[p['id']]=v
 
         current_stream=object()
+        scratch=set()
+        temporary={}
+        allocated=0
         def value(op):
+            nonlocal allocated
             tag,*xs=op
+            if tag=='null':
+                return None
+            if tag=='allocate':
+                size=value(xs[1])
+                require(xs[0] in env and env[xs[0]] is None and type(size) is int and size>0 and size%4==0
+                        and allocated+size<=2**28 and len(owned)<32,'Invalid temporary allocation')
+                buf=torch.zeros(size//4,dtype=torch.int32,device='mps')
+                allocated+=size
+                env[xs[0]]=buf
+                temporary[buf]=torch.zeros_like(buf)
+                scratch.add(buf)
+                owned.add(buf)
+                return 0
+            if tag in ('cudaFree','cudaMemset'):
+                buf=value(xs[0])
+                require(buf in scratch,'Invalid temporary buffer')
+                temporary.pop(buf,None)
+                if tag=='cudaFree':
+                    scratch.remove(buf)
+                    ready.discard(buf)
+                    owned.remove(buf)
+                else:
+                    byte,size=map(value,xs[1:])
+                    require(size==buf.numel()*4 and byte in (0,-1),'Unsupported temporary initialization')
+                    ready.add(buf.fill_(byte))
+                return 0
+            if tag=='cudaDeviceSynchronize':
+                torch.mps.synchronize()
+                return 0
+            if tag=='max_long':
+                buf=value(xs[0])
+                require(buf in ready and buf.dtype==torch.int64 and buf not in staged)
+                return buf.max().item()
+            if tag=='stream_handle':
+                require(value(xs[0]) is current_stream,'Expected current stream')
+                return current_stream
             if tag=='current_stream':
                 return current_stream
             if tag=='not':
@@ -493,6 +617,14 @@ def make_host(fn, devices, ir, nodes):
                 val=value(xs[0])
                 require(val>0 and math.isfinite(val),'Invalid log operand')
                 return math.log(val)
+            if tag=='ceil':
+                arg=value(xs[0])
+                require(math.isfinite(arg))
+                return float(math.ceil(arg))
+            if tag=='product':
+                a,b=map(value,xs)
+                require(math.isfinite(a*b))
+                return a*b
             if tag=='ratio':
                 a,b=map(value,xs)
                 require(b!=0 and math.isfinite(a/b),'Invalid floating division')
@@ -538,10 +670,14 @@ def make_host(fn, devices, ir, nodes):
                 require(len(args)==len(formal))
                 env.update({p['id']:arg for p,arg in zip(formal,args)})
                 return execute(body)
+            if tag=='accessor':
+                t=value(xs[1])
+                require(t.ndim==xs[0] and all(0<=s<2**31 for s in t.stride()),'Wrong accessor layout')
+                return t
             if tag=='ptr':
                 t=value(xs[1])
                 require(t.is_contiguous(),'Raw pointer requires a contiguous tensor')
-                require(t.dtype=={'float *':torch.float32,'int *':torch.int32,'bool *':torch.bool,
+                require(t.dtype=={'float *':torch.float32,'int *':torch.int32,'long *':torch.int64,'bool *':torch.bool,
                         'unsigned char *':torch.uint8,'signed char *':torch.int8,
                         'uint8_t *':torch.uint8,'int8_t *':torch.int8}.get(xs[0],torch.float16))
                 return t
@@ -567,7 +703,7 @@ def make_host(fn, devices, ir, nodes):
                 require(type(t) is tuple and -1 not in t and len(owned)<32)
                 if type(base) is dict:
                     require(set(base)=={'device','dtype'} and base['device'].type=='mps'
-                            and base['dtype'] in (torch.float32,torch.float16,torch.int32,torch.bool,torch.uint8,torch.int8))
+                            and base['dtype'] in (torch.float32,torch.float16,torch.int32,torch.int64,torch.bool,torch.uint8,torch.int8))
                     buf=torch.empty(t,**base)
                 else:
                     require(type(base) is torch.Tensor)
@@ -646,13 +782,18 @@ def make_host(fn, devices, ir, nodes):
                     for (role,_),v in zip(kernel.parameters,vs,strict=True):
                         if role in ('write','atomic','inout'):
                             require(v in owned,'Cannot overwrite extension input')
-                            writes.append(v)
-                        if role=='read' or (has_atomic and role!='scalar'):
+                            if v not in temporary:
+                                writes.append(v)
+                        if v in temporary:
+                            require(role!='atomic','Uninitialized atomic buffer')
+                        elif role=='read' or (has_atomic and role!='scalar'):
                             require(v in ready,'Uninitialized host buffer')
                     # Initialized tensor outputs can be partially updated (e.g. triangles).
                     require(all(v in ready for v in writes) or all(v not in ready for v in writes),
                             'Mixed output initialization')
-                    kernel.launch(value(grid),value(block),vs,full=any(v not in ready for v in writes),shared_mem=value(shared))
+                    from .launch import run
+                    run(kernel,value(grid),value(block),vs,full=any(v not in ready for v in writes),
+                        shared_mem=value(shared),temporary=temporary)
                     launches+=1
                     ready.update(writes)
                 else:
@@ -660,6 +801,7 @@ def make_host(fn, devices, ir, nodes):
                     require(type(out) in (float,int,bool,list) or (type(out) is tuple and len(out)==3 and all(type(d) is int for d in out)) or out in ready,'Uninitialized result')
                     return out
         result=execute(program)
+        require(not scratch,"Unreleased temporary allocation")
         if void or status:
             require((type(result) is int if status else result is None) and staged,'Expected caller-provided output')
             for dest,src in staged.items():
@@ -692,7 +834,7 @@ def build_flags(options):
             # Resource reporting / PTX scheduling hints have no Metal equivalent.
             # Keep the stricter math mode for fast-math requests.
             flags=[f for f in flags if not re.fullmatch(
-                r'-res-usage|--use_fast_math|-Xptxas -O[123]|--maxrregcount[ =][1-9]\d{0,2}',f)]
+                r'-gencode=arch=compute_([0-9]{2,3}),code=sm_\1|-res-usage|--use_fast_math|-Xptxas -O[123]|--maxrregcount[ =][1-9]\d{0,2}',f)]
         flags_by_unit[key]=defines(tuple(f for f in flags if f and f not in ('-O1','-O2','-O3','-g')))
     return flags_by_unit
 

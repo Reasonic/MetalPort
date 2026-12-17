@@ -9,6 +9,10 @@ def regions(fn, ops):
     for field in fn.module.global_variables:
         match=re.fullmatch(r'\[(\d+) x (float|i32)\]',str(field.global_value_type))
         matrix=re.fullmatch(r'\[(\d+) x \[(\d+) x (float|i32)\]\]',str(field.global_value_type))
+        # An extern byte array may back a float array. All GEP and memory
+        # operations still have to use aligned 32-bit floating point cells.
+        if str(field.global_value_type)=='[0 x i8]' and str(field.type)=='ptr addrspace(3)' and 'external ' in str(field):
+            table[field.name]=(0,'float')
         if matrix and str(field.type)=='ptr addrspace(3)' and ' undef' in str(field):
             count=int(matrix[1])*int(matrix[2])
             require(0<count<=16384,'Shared matrix exceeds memory limit')
@@ -163,3 +167,52 @@ def compare_exchange(dst,compare,value,address,signed):
             f'if(exchanged || expected!={t}({compare}))'+'{',
             f'{dst}=uint2(uint(expected),uint(exchanged));complete=true;break;'+'}}',
             'if(!complete){fail(8u);return;}']
+
+
+def synchronized_loops(blocks,ptr,shared):
+    """End an iteration before reusing a shared tile in a synchronized loop.
+
+    A backedge is eligible when its header dominates the latch and a CTA
+    barrier inside the loop dominates the latch too. Keep the runtime vote
+    at the new rendezvous, so a nonuniform loop still fails transactionally.
+    """
+    parents={b:set() for b in blocks}
+    barriers=set()
+    for block in blocks:
+        ops=list(block.instructions)
+        if any(i.opcode=="call" and list(i.operands)[-1].name in (
+               "llvm.nvvm.barrier0","llvm.nvvm.barrier.cta.sync.aligned.all") for i in ops):
+            barriers.add(block)
+        for target in ops[-1].operands:
+            if target.value_kind.name=="basic_block":
+                parents[target].add(block)
+    if not barriers:
+        return set(),set()
+    dom={b:set(blocks) if parents[b] else {b} for b in blocks}
+    changed=True
+    while changed:
+        changed=False
+        for b,preds in parents.items():
+            if preds:
+                current={b}|set.intersection(*(dom[p] for p in preds))
+                if current!=dom[b]:
+                    dom[b]=current
+                    changed=True
+    latches={latch for header,preds in parents.items() for latch in preds
+            if header in dom[latch] and any(header in dom[barrier] for barrier in barriers & dom[latch])}
+
+    # A predicated tile fill may rejoin the consumer before the loop
+    # barrier. Fence the join only when it reloads the same shared pointer
+    # and is mandatory on the way to a synchronized backedge.
+    joins=set()
+    for block,preds in parents.items():
+        if len(preds)<2 or not any(block in dom[l] for l in latches):
+            continue
+        first=next((i for i in block.instructions if i.opcode!='phi'),None)
+        if first is None or first.opcode!='load':
+            continue
+        address,=first.operands
+        if ptr.get(address) in shared and any(i.opcode=='store' and list(i.operands)[1]==address
+                for pred in preds if block not in dom[pred] for i in pred.instructions):
+            joins.add(block)
+    return latches,joins

@@ -28,6 +28,10 @@ MP_DIM(nctaid,gridDim)
 MP_DIM(tid,threadIdx)
 #undef MP_AXIS
 #undef MP_DIM
+#define assert(test) static_assert(test, "device precondition")
+__device__ __forceinline__ bool isfinite(float x){
+    return (__builtin_bit_cast(unsigned int,x) & 0x7f800000u) != 0x7f800000u;
+}
 #define __host__ __attribute__((host))
 typedef unsigned long long size_t;
 typedef unsigned int uint;
@@ -151,12 +155,14 @@ def _source(source):
     return source
 
 
-def clang(source, *, ast=False):
+def clang(source, *, ast=False, inline=False):
     compiler=shutil.which('clang++')
     require(compiler is not None,'Install Clang with a CUDA frontend')
     flags=['--cuda-device-only' if ast=='device' else '--cuda-host-only','-Xclang','-ast-dump=json','-fsyntax-only'] if ast else [
         '--cuda-device-only','-O1','-fno-unroll-loops','-fno-vectorize','-fno-slp-vectorize',
         '-ffp-contract=off','-S','-emit-llvm','-o','-']
+    if inline:
+        flags.extend(['-mllvm','-inline-threshold=900'])
     cmd=[compiler,'-x','cuda','-std=c++17','-nocudainc','-nocudalib','-nostdinc','-fno-modules',
          '-ferror-limit=3','-ftemplate-depth=64',*flags,'-']
     try:
@@ -165,6 +171,10 @@ def clang(source, *, ast=False):
     except (OSError,subprocess.TimeoutExpired) as exc:
         raise Unsupported('CUDA frontend did not complete') from exc
     require(result.returncode==0,'Clang CUDA frontend: '+result.stderr[:650])
+    # Address-taken reference arguments often leave private pointer slots.
+    # Retry only those kernels with a larger device inlining budget.
+    if not ast and not inline and 'alloca ptr,' in result.stdout:
+        return clang(source,inline=True)
     return result.stdout
 
 

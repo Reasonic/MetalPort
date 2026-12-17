@@ -163,6 +163,7 @@ def flex(
                 "cache_position",
                 "output_attentions",
                 "is_causal",
+                "sliding_window",
             )
             for k, v in kwargs.items()
         ),
@@ -195,6 +196,30 @@ def flex(
         and not torch.is_autocast_enabled("mps"),
         "Incompatible FlexAttention inputs",
     )
+
+    window = kwargs.get("sliding_window")
+    if window is not None:
+        require(
+            type(window) is int
+            and 0 < window <= 2**24
+            and kwargs.get("is_causal", True) is True
+            and getattr(module, "is_causal", True) is True
+            and key.size(2) >= query.size(2)
+            and attention_mask.numel() <= 2**24,
+            "Expected bounded causal sliding attention",
+        )
+        # The current query chunk is the suffix of the logical K/V sequence,
+        # including after the Transformers cache evicts its oldest entries.
+        # Restrict the existing mask without dropping padding or head bias.
+        qlen, klen = query.size(2), key.size(2)
+        cols = torch.arange(klen, device=query.device)
+        rows = cols[-qlen:, None]
+        hidden = (cols > rows) | (cols <= rows - min(window, klen))
+        if attention_mask.dtype == torch.bool:
+            attention_mask = attention_mask & ~hidden
+        else:
+            attention_mask = attention_mask.masked_fill(hidden, float("-inf"))
+        record("compiler/hf_flex_window")
 
     def run():
         # With large cancelling QK terms even small changes in the reduction

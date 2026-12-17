@@ -1,0 +1,957 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "2915db34ca8d7dc55ff9cb182ff337b70028293f02934800692873790472b911",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "manifest_sha256": "876a78d3a5570bf5f53bd3c238816f41a8f10031810170942e42fa634ab3a994",
+  "checkout": {
+    "kernels": {
+      "splat": {
+        "errors": [
+          2.384185791015625e-07,
+          2.980232238769531e-07,
+          3.5762786865234375e-07
+        ],
+        "calls": {
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        }
+      },
+      "correlation": {
+        "errors": [
+          0.0,
+          1.7881393432617188e-07,
+          0.0
+        ],
+        "calls": {
+          "cupy/resident_mixed": 9,
+          "compiler/llvm_metal": 9
+        }
+      },
+      "elu_p1_fwd_kernel": {
+        "errors": [
+          5.960464477539063e-08,
+          5.960464477539063e-08,
+          5.960464477539063e-08
+        ],
+        "candidates": [
+          4,
+          4
+        ]
+      },
+      "elu_p1_bwd_kernel": {
+        "errors": [
+          1.1920928955078125e-07,
+          2.384185791015625e-07,
+          2.384185791015625e-07
+        ],
+        "candidates": [
+          4,
+          4
+        ]
+      },
+      "sigmoid_bwd_kernel": {
+        "errors": [
+          1.1920928955078125e-07,
+          1.1920928955078125e-07,
+          1.1920928955078125e-07
+        ],
+        "candidates": [
+          4,
+          4
+        ]
+      }
+    },
+    "models": {
+      "mistral": {
+        "windows": 6,
+        "params": 557696,
+        "fused": 6,
+        "fp32_mps": 0,
+        "calls": 6,
+        "max_logit_errors": [
+          5.066394805908203e-07,
+          2.980232238769531e-07,
+          1.7881393432617188e-07
+        ],
+        "top1": 82
+      },
+      "pythia-31m": {
+        "windows": 0,
+        "params": 30494720,
+        "fused": 0,
+        "fp32_mps": 18,
+        "calls": 18,
+        "max_logit_errors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "top1": 82
+      },
+      "SmolLM2-135M": {
+        "windows": 0,
+        "params": 134515008,
+        "fused": 90,
+        "fp32_mps": 0,
+        "calls": 90,
+        "max_logit_errors": [
+          5.53131103515625e-05,
+          4.00543212890625e-05,
+          1.71661376953125e-05
+        ],
+        "top1": 82
+      }
+    },
+    "raft": {
+      "rows": [
+        {
+          "shape": [
+            1,
+            4,
+            8,
+            32,
+            1,
+            1
+          ],
+          "errors": [
+            5.125999450683594e-06,
+            5.245208740234375e-06,
+            4.76837158203125e-06,
+            0.0
+          ]
+        },
+        {
+          "shape": [
+            1,
+            8,
+            8,
+            64,
+            2,
+            2
+          ],
+          "errors": [
+            1.2874603271484375e-05,
+            8.702278137207031e-06,
+            7.152557373046875e-06,
+            0.0
+          ]
+        },
+        {
+          "shape": [
+            2,
+            4,
+            16,
+            32,
+            1,
+            2
+          ],
+          "errors": [
+            1.537799835205078e-05,
+            7.748603820800781e-06,
+            6.4373016357421875e-06,
+            0.0
+          ]
+        }
+      ],
+      "partial_tile": "rejected"
+    },
+    "dynamic": {
+      "extensions": {
+        "mmdet3d.ops.bev_pool_v2.bev_pool": {
+          "launches": 3,
+          "max_error": 0.0
+        },
+        "mmdet3d.ops.bev_pool": {
+          "launches": 3,
+          "max_error": 0.0
+        },
+        "mmdet3d.ops.gather_points": {
+          "launches": 3,
+          "max_error": 0.0
+        },
+        "mmdet3d.ops.ball_query": {
+          "launches": 3,
+          "max_error": 0
+        },
+        "mmdet3d.ops.knn": {
+          "launches": 3,
+          "max_error": 0
+        },
+        "mmdet3d.ops.group_points": {
+          "launches": 3,
+          "max_error": 0.0
+        },
+        "projects.BEVFusion.bevfusion.ops.bev_pool": {
+          "launches": 3,
+          "max_error": 0.0
+        },
+        "projects.DSVT.dsvt.ops.ingroup_inds.ingroup_inds_op": {
+          "launches": 3,
+          "max_error": 0
+        },
+        "pcdet.ops.roipoint_pool3d.roipoint_pool3d_cuda": {
+          "launches": 9,
+          "max_error": 0.0
+        },
+        "pcdet.ops.pointnet2.pointnet2_batch.pointnet2_utils": {
+          "launches": 3,
+          "max_error": 0
+        },
+        "projects.mmdet3d_plugin.ops": {
+          "launches": 3,
+          "max_error": 9.5367431640625e-07
+        }
+      },
+      "classifier": {
+        "26": {
+          "samples_ms": [
+            132.21766613423824,
+            132.2491653263569,
+            132.03237485140562,
+            131.59841764718294,
+            131.94512482732534
+          ],
+          "median_ms": 132.03237485140562,
+          "launches": 8,
+          "params": 349288,
+          "prediction": 14,
+          "max_error": 0.0,
+          "logits_sha256": "6de152c7bdde8e325c0a5d87ef85d533b7495fc1f81b87810a33077643f9dc31"
+        },
+        "38": {
+          "samples_ms": [
+            148.49579147994518,
+            147.67874963581562,
+            147.5477097555995,
+            147.6089172065258,
+            146.89941611140966
+          ],
+          "median_ms": 147.6089172065258,
+          "launches": 12,
+          "params": 2154000,
+          "prediction": 34,
+          "max_error": 0.0,
+          "logits_sha256": "284f66904f38801bd7aae7a1b70cb52b1091729fc559f280b6123dda3b1d3325"
+        },
+        "50": {
+          "samples_ms": [
+            160.81066709011793,
+            160.3576671332121,
+            160.71658302098513,
+            160.05683410912752,
+            161.33958287537098
+          ],
+          "median_ms": 160.71658302098513,
+          "launches": 16,
+          "params": 3262872,
+          "prediction": 32,
+          "max_error": 0.0,
+          "logits_sha256": "8d13e998848f90864e8f4ba99de2cd4b81258ed781efd60b24b6a1b88bb889b3"
+        }
+      },
+      "pointcept": {
+        "rows": {
+          "17": {
+            "knn": 0,
+            "distance": 0,
+            "random_ball": 0,
+            "ball": 0,
+            "ball_distance": 0,
+            "sampling": 0,
+            "Grouping": 0,
+            "Grouping_grad": 4.76837158203125e-07,
+            "Subtraction": 0,
+            "Subtraction_grad": 4.76837158203125e-07,
+            "Aggregation": 0,
+            "Aggregation_grad": 4.76837158203125e-07,
+            "Interpolation": 0,
+            "Interpolation_grad": 5.960464477539063e-08,
+            "AttentionRelationStep": 4.76837158203125e-07,
+            "AttentionRelationStep_grad": 9.5367431640625e-07,
+            "AttentionFusionStep": 2.384185791015625e-07,
+            "AttentionFusionStep_grad": 4.76837158203125e-07
+          },
+          "33": {
+            "knn": 0,
+            "distance": 0,
+            "random_ball": 0,
+            "ball": 0,
+            "ball_distance": 0,
+            "sampling": 0,
+            "Grouping": 0,
+            "Grouping_grad": 9.5367431640625e-07,
+            "Subtraction": 0,
+            "Subtraction_grad": 9.5367431640625e-07,
+            "Aggregation": 0,
+            "Aggregation_grad": 4.76837158203125e-07,
+            "Interpolation": 1.1920928955078125e-07,
+            "Interpolation_grad": 2.384185791015625e-07,
+            "AttentionRelationStep": 4.76837158203125e-07,
+            "AttentionRelationStep_grad": 1.9073486328125e-06,
+            "AttentionFusionStep": 0,
+            "AttentionFusionStep_grad": 4.76837158203125e-07
+          },
+          "79": {
+            "knn": 0,
+            "distance": 0,
+            "random_ball": 0,
+            "ball": 0,
+            "ball_distance": 0,
+            "sampling": 0,
+            "Grouping": 0,
+            "Grouping_grad": 4.76837158203125e-07,
+            "Subtraction": 0,
+            "Subtraction_grad": 4.76837158203125e-07,
+            "Aggregation": 0,
+            "Aggregation_grad": 9.5367431640625e-07,
+            "Interpolation": 1.1920928955078125e-07,
+            "Interpolation_grad": 5.960464477539063e-08,
+            "AttentionRelationStep": 4.76837158203125e-07,
+            "AttentionRelationStep_grad": 2.384185791015625e-06,
+            "AttentionFusionStep": 4.76837158203125e-07,
+            "AttentionFusionStep_grad": 4.76837158203125e-07
+          }
+        },
+        "launches": 54
+      }
+    },
+    "source": {
+      "extensions": {
+        "mmdet3d.ops.bev_pool_v2.bev_pool": {
+          "launches": 3,
+          "max_error": 0.0
+        },
+        "mmdet3d.ops.bev_pool": {
+          "launches": 3,
+          "max_error": 0.0
+        },
+        "mmdet3d.ops.gather_points": {
+          "launches": 3,
+          "max_error": 0.0
+        },
+        "mmdet3d.ops.ball_query": {
+          "launches": 3,
+          "max_error": 0
+        },
+        "mmdet3d.ops.knn": {
+          "launches": 3,
+          "max_error": 0
+        },
+        "mmdet3d.ops.group_points": {
+          "launches": 3,
+          "max_error": 0.0
+        },
+        "projects.BEVFusion.bevfusion.ops.bev_pool": {
+          "launches": 3,
+          "max_error": 0.0
+        },
+        "projects.DSVT.dsvt.ops.ingroup_inds.ingroup_inds_op": {
+          "launches": 3,
+          "max_error": 0
+        },
+        "pcdet.ops.roipoint_pool3d.roipoint_pool3d_cuda": {
+          "launches": 9,
+          "max_error": 0.0
+        },
+        "pcdet.ops.pointnet2.pointnet2_batch.pointnet2_utils": {
+          "launches": 3,
+          "max_error": 0
+        },
+        "projects.mmdet3d_plugin.ops": {
+          "launches": 3,
+          "max_error": 9.5367431640625e-07
+        }
+      },
+      "classifier": {
+        "26": {
+          "samples_ms": [
+            130.57849928736687,
+            131.0906670987606,
+            130.8582928031683,
+            130.6060003116727,
+            130.46487420797348
+          ],
+          "median_ms": 130.6060003116727,
+          "launches": 8,
+          "params": 349288,
+          "prediction": 14,
+          "max_error": 0.0,
+          "logits_sha256": "6de152c7bdde8e325c0a5d87ef85d533b7495fc1f81b87810a33077643f9dc31"
+        },
+        "38": {
+          "samples_ms": [
+            147.15933427214622,
+            146.11787535250187,
+            145.57770919054747,
+            145.61250060796738,
+            145.78920882195234
+          ],
+          "median_ms": 145.78920882195234,
+          "launches": 12,
+          "params": 2154000,
+          "prediction": 34,
+          "max_error": 0.0,
+          "logits_sha256": "284f66904f38801bd7aae7a1b70cb52b1091729fc559f280b6123dda3b1d3325"
+        },
+        "50": {
+          "samples_ms": [
+            158.3174169063568,
+            157.78637491166592,
+            158.48716720938683,
+            158.2155842334032,
+            157.80604258179665
+          ],
+          "median_ms": 158.2155842334032,
+          "launches": 16,
+          "params": 3262872,
+          "prediction": 32,
+          "max_error": 0.0,
+          "logits_sha256": "8d13e998848f90864e8f4ba99de2cd4b81258ed781efd60b24b6a1b88bb889b3"
+        }
+      },
+      "pointcept": {
+        "rows": {
+          "17": {
+            "knn": 0,
+            "distance": 0,
+            "random_ball": 0,
+            "ball": 0,
+            "ball_distance": 0,
+            "sampling": 0,
+            "Grouping": 0,
+            "Grouping_grad": 4.76837158203125e-07,
+            "Subtraction": 0,
+            "Subtraction_grad": 4.76837158203125e-07,
+            "Aggregation": 0,
+            "Aggregation_grad": 4.76837158203125e-07,
+            "Interpolation": 0,
+            "Interpolation_grad": 5.960464477539063e-08,
+            "AttentionRelationStep": 4.76837158203125e-07,
+            "AttentionRelationStep_grad": 9.5367431640625e-07,
+            "AttentionFusionStep": 2.384185791015625e-07,
+            "AttentionFusionStep_grad": 4.76837158203125e-07
+          },
+          "33": {
+            "knn": 0,
+            "distance": 0,
+            "random_ball": 0,
+            "ball": 0,
+            "ball_distance": 0,
+            "sampling": 0,
+            "Grouping": 0,
+            "Grouping_grad": 4.76837158203125e-07,
+            "Subtraction": 0,
+            "Subtraction_grad": 4.76837158203125e-07,
+            "Aggregation": 0,
+            "Aggregation_grad": 9.5367431640625e-07,
+            "Interpolation": 1.1920928955078125e-07,
+            "Interpolation_grad": 2.384185791015625e-07,
+            "AttentionRelationStep": 4.76837158203125e-07,
+            "AttentionRelationStep_grad": 1.9073486328125e-06,
+            "AttentionFusionStep": 0,
+            "AttentionFusionStep_grad": 4.76837158203125e-07
+          },
+          "79": {
+            "knn": 0,
+            "distance": 0,
+            "random_ball": 0,
+            "ball": 0,
+            "ball_distance": 0,
+            "sampling": 0,
+            "Grouping": 0,
+            "Grouping_grad": 4.76837158203125e-07,
+            "Subtraction": 0,
+            "Subtraction_grad": 4.76837158203125e-07,
+            "Aggregation": 0,
+            "Aggregation_grad": 9.5367431640625e-07,
+            "Interpolation": 1.1920928955078125e-07,
+            "Interpolation_grad": 5.960464477539063e-08,
+            "AttentionRelationStep": 4.76837158203125e-07,
+            "AttentionRelationStep_grad": 2.384185791015625e-06,
+            "AttentionFusionStep": 4.76837158203125e-07,
+            "AttentionFusionStep_grad": 4.76837158203125e-07
+          }
+        },
+        "launches": 54
+      }
+    }
+  },
+  "wheel": {
+    "kernels": {
+      "splat": {
+        "errors": [
+          2.384185791015625e-07,
+          2.980232238769531e-07,
+          3.5762786865234375e-07
+        ],
+        "calls": {
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        }
+      },
+      "correlation": {
+        "errors": [
+          0.0,
+          1.7881393432617188e-07,
+          0.0
+        ],
+        "calls": {
+          "cupy/resident_mixed": 9,
+          "compiler/llvm_metal": 9
+        }
+      },
+      "elu_p1_fwd_kernel": {
+        "errors": [
+          5.960464477539063e-08,
+          5.960464477539063e-08,
+          5.960464477539063e-08
+        ],
+        "candidates": [
+          4,
+          4
+        ]
+      },
+      "elu_p1_bwd_kernel": {
+        "errors": [
+          1.1920928955078125e-07,
+          2.384185791015625e-07,
+          2.384185791015625e-07
+        ],
+        "candidates": [
+          4,
+          4
+        ]
+      },
+      "sigmoid_bwd_kernel": {
+        "errors": [
+          1.1920928955078125e-07,
+          1.1920928955078125e-07,
+          1.1920928955078125e-07
+        ],
+        "candidates": [
+          4,
+          4
+        ]
+      }
+    },
+    "models": {
+      "mistral": {
+        "windows": 6,
+        "params": 557696,
+        "fused": 6,
+        "fp32_mps": 0,
+        "calls": 6,
+        "max_logit_errors": [
+          5.066394805908203e-07,
+          2.980232238769531e-07,
+          1.7881393432617188e-07
+        ],
+        "top1": 82
+      },
+      "pythia-31m": {
+        "windows": 0,
+        "params": 30494720,
+        "fused": 0,
+        "fp32_mps": 18,
+        "calls": 18,
+        "max_logit_errors": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "top1": 82
+      },
+      "SmolLM2-135M": {
+        "windows": 0,
+        "params": 134515008,
+        "fused": 90,
+        "fp32_mps": 0,
+        "calls": 90,
+        "max_logit_errors": [
+          5.53131103515625e-05,
+          4.00543212890625e-05,
+          1.71661376953125e-05
+        ],
+        "top1": 82
+      }
+    },
+    "raft": {
+      "rows": [
+        {
+          "shape": [
+            1,
+            4,
+            8,
+            32,
+            1,
+            1
+          ],
+          "errors": [
+            5.125999450683594e-06,
+            5.245208740234375e-06,
+            4.76837158203125e-06,
+            0.0
+          ]
+        },
+        {
+          "shape": [
+            1,
+            8,
+            8,
+            64,
+            2,
+            2
+          ],
+          "errors": [
+            1.2874603271484375e-05,
+            8.702278137207031e-06,
+            7.152557373046875e-06,
+            0.0
+          ]
+        },
+        {
+          "shape": [
+            2,
+            4,
+            16,
+            32,
+            1,
+            2
+          ],
+          "errors": [
+            1.537799835205078e-05,
+            7.748603820800781e-06,
+            6.4373016357421875e-06,
+            0.0
+          ]
+        }
+      ],
+      "partial_tile": "rejected"
+    },
+    "dynamic": {
+      "extensions": {
+        "mmdet3d.ops.bev_pool_v2.bev_pool": {
+          "launches": 3,
+          "max_error": 0.0
+        },
+        "mmdet3d.ops.bev_pool": {
+          "launches": 3,
+          "max_error": 0.0
+        },
+        "mmdet3d.ops.gather_points": {
+          "launches": 3,
+          "max_error": 0.0
+        },
+        "mmdet3d.ops.ball_query": {
+          "launches": 3,
+          "max_error": 0
+        },
+        "mmdet3d.ops.knn": {
+          "launches": 3,
+          "max_error": 0
+        },
+        "mmdet3d.ops.group_points": {
+          "launches": 3,
+          "max_error": 0.0
+        },
+        "projects.BEVFusion.bevfusion.ops.bev_pool": {
+          "launches": 3,
+          "max_error": 0.0
+        },
+        "projects.DSVT.dsvt.ops.ingroup_inds.ingroup_inds_op": {
+          "launches": 3,
+          "max_error": 0
+        },
+        "pcdet.ops.roipoint_pool3d.roipoint_pool3d_cuda": {
+          "launches": 9,
+          "max_error": 0.0
+        },
+        "pcdet.ops.pointnet2.pointnet2_batch.pointnet2_utils": {
+          "launches": 3,
+          "max_error": 0
+        },
+        "projects.mmdet3d_plugin.ops": {
+          "launches": 3,
+          "max_error": 9.5367431640625e-07
+        }
+      },
+      "classifier": {
+        "26": {
+          "samples_ms": [
+            131.8573746830225,
+            131.81529100984335,
+            131.64774980396032,
+            131.97987526655197,
+            131.4137503504753
+          ],
+          "median_ms": 131.81529100984335,
+          "launches": 8,
+          "params": 349288,
+          "prediction": 14,
+          "max_error": 0.0,
+          "logits_sha256": "6de152c7bdde8e325c0a5d87ef85d533b7495fc1f81b87810a33077643f9dc31"
+        },
+        "38": {
+          "samples_ms": [
+            148.34650047123432,
+            147.97875005751848,
+            148.028583265841,
+            147.4589155986905,
+            148.39749969542027
+          ],
+          "median_ms": 148.028583265841,
+          "launches": 12,
+          "params": 2154000,
+          "prediction": 34,
+          "max_error": 0.0,
+          "logits_sha256": "284f66904f38801bd7aae7a1b70cb52b1091729fc559f280b6123dda3b1d3325"
+        },
+        "50": {
+          "samples_ms": [
+            161.26779187470675,
+            164.8440407589078,
+            161.29758395254612,
+            160.97025014460087,
+            162.20629215240479
+          ],
+          "median_ms": 161.29758395254612,
+          "launches": 16,
+          "params": 3262872,
+          "prediction": 32,
+          "max_error": 0.0,
+          "logits_sha256": "8d13e998848f90864e8f4ba99de2cd4b81258ed781efd60b24b6a1b88bb889b3"
+        }
+      },
+      "pointcept": {
+        "rows": {
+          "17": {
+            "knn": 0,
+            "distance": 0,
+            "random_ball": 0,
+            "ball": 0,
+            "ball_distance": 0,
+            "sampling": 0,
+            "Grouping": 0,
+            "Grouping_grad": 4.76837158203125e-07,
+            "Subtraction": 0,
+            "Subtraction_grad": 4.76837158203125e-07,
+            "Aggregation": 0,
+            "Aggregation_grad": 4.76837158203125e-07,
+            "Interpolation": 0,
+            "Interpolation_grad": 5.960464477539063e-08,
+            "AttentionRelationStep": 4.76837158203125e-07,
+            "AttentionRelationStep_grad": 9.5367431640625e-07,
+            "AttentionFusionStep": 2.384185791015625e-07,
+            "AttentionFusionStep_grad": 4.76837158203125e-07
+          },
+          "33": {
+            "knn": 0,
+            "distance": 0,
+            "random_ball": 0,
+            "ball": 0,
+            "ball_distance": 0,
+            "sampling": 0,
+            "Grouping": 0,
+            "Grouping_grad": 4.76837158203125e-07,
+            "Subtraction": 0,
+            "Subtraction_grad": 7.152557373046875e-07,
+            "Aggregation": 0,
+            "Aggregation_grad": 9.5367431640625e-07,
+            "Interpolation": 1.1920928955078125e-07,
+            "Interpolation_grad": 2.384185791015625e-07,
+            "AttentionRelationStep": 4.76837158203125e-07,
+            "AttentionRelationStep_grad": 1.9073486328125e-06,
+            "AttentionFusionStep": 0,
+            "AttentionFusionStep_grad": 4.76837158203125e-07
+          },
+          "79": {
+            "knn": 0,
+            "distance": 0,
+            "random_ball": 0,
+            "ball": 0,
+            "ball_distance": 0,
+            "sampling": 0,
+            "Grouping": 0,
+            "Grouping_grad": 4.76837158203125e-07,
+            "Subtraction": 0,
+            "Subtraction_grad": 9.5367431640625e-07,
+            "Aggregation": 0,
+            "Aggregation_grad": 9.5367431640625e-07,
+            "Interpolation": 1.1920928955078125e-07,
+            "Interpolation_grad": 5.960464477539063e-08,
+            "AttentionRelationStep": 4.76837158203125e-07,
+            "AttentionRelationStep_grad": 2.384185791015625e-06,
+            "AttentionFusionStep": 2.980232238769531e-07,
+            "AttentionFusionStep_grad": 4.76837158203125e-07
+          }
+        },
+        "launches": 54
+      }
+    },
+    "source": {
+      "extensions": {
+        "mmdet3d.ops.bev_pool_v2.bev_pool": {
+          "launches": 3,
+          "max_error": 0.0
+        },
+        "mmdet3d.ops.bev_pool": {
+          "launches": 3,
+          "max_error": 0.0
+        },
+        "mmdet3d.ops.gather_points": {
+          "launches": 3,
+          "max_error": 0.0
+        },
+        "mmdet3d.ops.ball_query": {
+          "launches": 3,
+          "max_error": 0
+        },
+        "mmdet3d.ops.knn": {
+          "launches": 3,
+          "max_error": 0
+        },
+        "mmdet3d.ops.group_points": {
+          "launches": 3,
+          "max_error": 0.0
+        },
+        "projects.BEVFusion.bevfusion.ops.bev_pool": {
+          "launches": 3,
+          "max_error": 0.0
+        },
+        "projects.DSVT.dsvt.ops.ingroup_inds.ingroup_inds_op": {
+          "launches": 3,
+          "max_error": 0
+        },
+        "pcdet.ops.roipoint_pool3d.roipoint_pool3d_cuda": {
+          "launches": 9,
+          "max_error": 0.0
+        },
+        "pcdet.ops.pointnet2.pointnet2_batch.pointnet2_utils": {
+          "launches": 3,
+          "max_error": 0
+        },
+        "projects.mmdet3d_plugin.ops": {
+          "launches": 3,
+          "max_error": 9.5367431640625e-07
+        }
+      },
+      "classifier": {
+        "26": {
+          "samples_ms": [
+            131.26112520694733,
+            131.22187461704016,
+            131.44616689532995,
+            131.2309168279171,
+            130.6571252644062
+          ],
+          "median_ms": 131.2309168279171,
+          "launches": 8,
+          "params": 349288,
+          "prediction": 14,
+          "max_error": 0.0,
+          "logits_sha256": "6de152c7bdde8e325c0a5d87ef85d533b7495fc1f81b87810a33077643f9dc31"
+        },
+        "38": {
+          "samples_ms": [
+            145.8231657743454,
+            145.94020880758762,
+            145.57337574660778,
+            145.411416888237,
+            146.013124845922
+          ],
+          "median_ms": 145.8231657743454,
+          "launches": 12,
+          "params": 2154000,
+          "prediction": 34,
+          "max_error": 0.0,
+          "logits_sha256": "284f66904f38801bd7aae7a1b70cb52b1091729fc559f280b6123dda3b1d3325"
+        },
+        "50": {
+          "samples_ms": [
+            157.9511659219861,
+            157.72383473813534,
+            158.48970972001553,
+            158.01958367228508,
+            158.0564584583044
+          ],
+          "median_ms": 158.01958367228508,
+          "launches": 16,
+          "params": 3262872,
+          "prediction": 32,
+          "max_error": 0.0,
+          "logits_sha256": "8d13e998848f90864e8f4ba99de2cd4b81258ed781efd60b24b6a1b88bb889b3"
+        }
+      },
+      "pointcept": {
+        "rows": {
+          "17": {
+            "knn": 0,
+            "distance": 0,
+            "random_ball": 0,
+            "ball": 0,
+            "ball_distance": 0,
+            "sampling": 0,
+            "Grouping": 0,
+            "Grouping_grad": 4.76837158203125e-07,
+            "Subtraction": 0,
+            "Subtraction_grad": 4.76837158203125e-07,
+            "Aggregation": 0,
+            "Aggregation_grad": 4.76837158203125e-07,
+            "Interpolation": 0,
+            "Interpolation_grad": 5.960464477539063e-08,
+            "AttentionRelationStep": 4.76837158203125e-07,
+            "AttentionRelationStep_grad": 9.5367431640625e-07,
+            "AttentionFusionStep": 2.384185791015625e-07,
+            "AttentionFusionStep_grad": 4.76837158203125e-07
+          },
+          "33": {
+            "knn": 0,
+            "distance": 0,
+            "random_ball": 0,
+            "ball": 0,
+            "ball_distance": 0,
+            "sampling": 0,
+            "Grouping": 0,
+            "Grouping_grad": 4.76837158203125e-07,
+            "Subtraction": 0,
+            "Subtraction_grad": 1.1920928955078125e-06,
+            "Aggregation": 0,
+            "Aggregation_grad": 4.76837158203125e-07,
+            "Interpolation": 1.1920928955078125e-07,
+            "Interpolation_grad": 2.384185791015625e-07,
+            "AttentionRelationStep": 4.76837158203125e-07,
+            "AttentionRelationStep_grad": 1.9073486328125e-06,
+            "AttentionFusionStep": 0,
+            "AttentionFusionStep_grad": 4.76837158203125e-07
+          },
+          "79": {
+            "knn": 0,
+            "distance": 0,
+            "random_ball": 0,
+            "ball": 0,
+            "ball_distance": 0,
+            "sampling": 0,
+            "Grouping": 0,
+            "Grouping_grad": 4.76837158203125e-07,
+            "Subtraction": 0,
+            "Subtraction_grad": 9.5367431640625e-07,
+            "Aggregation": 0,
+            "Aggregation_grad": 9.5367431640625e-07,
+            "Interpolation": 1.1920928955078125e-07,
+            "Interpolation_grad": 5.960464477539063e-08,
+            "AttentionRelationStep": 4.76837158203125e-07,
+            "AttentionRelationStep_grad": 2.384185791015625e-06,
+            "AttentionFusionStep": 4.76837158203125e-07,
+            "AttentionFusionStep_grad": 4.76837158203125e-07
+          }
+        },
+        "launches": 54
+      }
+    }
+  }
+}
