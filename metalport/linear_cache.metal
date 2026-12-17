@@ -6,7 +6,7 @@ using namespace metal;
 // on the validated MPS path. Only the weight loads use narrower storage.
 kernel void packed_linear(device const bfloat4 *weight,
                           device const float4 *input,
-                          device float *output,
+                          device float *output, device const float *bias,
                           constant uint &width,
                           uint tid [[thread_position_in_grid]],
                           uint lane [[thread_index_in_simdgroup]]) {
@@ -16,7 +16,7 @@ kernel void packed_linear(device const bfloat4 *weight,
     for (uint i = lane; i < width; i += 32)
         sum += dot(float4(weight[row * width + i]), input[i]);
     float value = simd_sum(sum);
-    if (!lane) output[row] = value;
+    if (!lane) output[row] = WITH_BIAS ? value + bias[row] : value;
 }
 
 // In one pass, keep the high 16 bits only if all discarded bits are zero.
@@ -73,7 +73,7 @@ kernel void pack_compact(device const uint4 *src, device uchar4 *codes,
 }
 
 kernel void compact_linear(device const uchar4 *codes, device const float4 *src,
-                           device const float4 *x, device float *y,
+                           device const float4 *x, device float *y, device const float *bias,
                            constant uint &width, constant uint &vectors,
                            uint tid [[thread_position_in_grid]],
                            uint lane [[thread_index_in_simdgroup]]) {
@@ -91,5 +91,5 @@ kernel void compact_linear(device const uchar4 *codes, device const float4 *src,
         sum += dot(w, x[i]);
     }
     float value = simd_sum(sum);
-    if (!lane) y[row] = value;
+    if (!lane) y[row] = WITH_BIAS ? value + bias[row] : value;
 }

@@ -1,0 +1,145 @@
+{
+  "model": "qwen",
+  "context": 4096,
+  "checkpoint": "fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe",
+  "chip": "Apple M5",
+  "software": {
+    "metalport": "0.29.0",
+    "runtime_sha256": "c20134081e274b56dae5f89a35fd6eb1dcf0c9f1dd3814ec8a1c632b092bd952",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "transformers": "4.57.3",
+  "baseline": {
+    "linear_cache.py": "6776491288d49c49789ddd812e408df5c6310edcde7666f36ad690b7fbf7e8a9",
+    "linear_cache.metal": "3ab903fd12f99360b925e799d54fe99e365634d1a8bf8371c105106ea41b4f78"
+  },
+  "dtype": "float32",
+  "median_ms": {
+    "native_warm": 339.5812287926674,
+    "v029_fresh": 125.46816701069474,
+    "v029_warm": 89.19660374522209,
+    "compact_fresh": 116.54833378270268,
+    "compact_warm": 79.46204161271453
+  },
+  "samples_ms": {
+    "native_warm": [
+      339.51358310878277,
+      338.4869582951069,
+      339.648874476552,
+      339.7694583982229,
+      337.62179035693407,
+      341.11641719937325
+    ],
+    "v029_fresh": [
+      123.85516613721848,
+      125.04854239523411,
+      125.88779162615538,
+      124.61949978023767,
+      125.93362480401993,
+      126.50520913302898
+    ],
+    "v029_warm": [
+      89.32745736092329,
+      88.98454066365957,
+      89.0657501295209,
+      88.29620759934187,
+      89.36345856636763,
+      89.59429245442152
+    ],
+    "compact_fresh": [
+      115.21324981004,
+      122.70037457346916,
+      117.88341775536537,
+      115.07333349436522,
+      117.95525066554546,
+      114.6168326959014
+    ],
+    "compact_warm": [
+      78.26287485659122,
+      79.43225000053644,
+      79.49183322489262,
+      78.07112485170364,
+      79.50716651976109,
+      81.73924963921309
+    ]
+  },
+  "counts": {
+    "v029_fresh": {
+      "compiler/kv_reserve": 24,
+      "attention/shared_kv_heads": 192,
+      "attention/query_tile": 192,
+      "attention/strided_cache": 192,
+      "attention/long_gqa": 192,
+      "attention/dense_gqa_metal": 192,
+      "compiler/fx_attention": 192,
+      "compiler/hf_attention": 192,
+      "compiler/kv_reuse": 168,
+      "linear/check_batch": 1,
+      "linear/prepared": 97,
+      "linear/packed": 679
+    },
+    "v029_warm": {
+      "compiler/kv_reserve": 24,
+      "attention/shared_kv_heads": 192,
+      "attention/query_tile": 192,
+      "attention/strided_cache": 192,
+      "attention/long_gqa": 192,
+      "attention/dense_gqa_metal": 192,
+      "compiler/fx_attention": 192,
+      "compiler/hf_attention": 192,
+      "linear/packed": 776,
+      "compiler/kv_reuse": 168
+    },
+    "compact_fresh": {
+      "compiler/kv_reserve": 24,
+      "attention/shared_kv_heads": 192,
+      "attention/query_tile": 192,
+      "attention/strided_cache": 192,
+      "attention/long_gqa": 192,
+      "attention/dense_gqa_metal": 192,
+      "compiler/fx_attention": 192,
+      "compiler/hf_attention": 192,
+      "linear/check_batch": 1,
+      "linear/prepared": 121,
+      "linear/packed": 847,
+      "compiler/kv_reuse": 168
+    },
+    "compact_warm": {
+      "linear/packed": 968,
+      "compiler/kv_reserve": 24,
+      "attention/shared_kv_heads": 192,
+      "attention/query_tile": 192,
+      "attention/strided_cache": 192,
+      "attention/long_gqa": 192,
+      "attention/dense_gqa_metal": 192,
+      "compiler/fx_attention": 192,
+      "compiler/hf_attention": 192,
+      "compiler/kv_reuse": 168
+    }
+  },
+  "extra_bytes": {
+    "v029": 938377216,
+    "compact": 732684288
+  },
+  "max_relative_l2": {
+    "native": 0,
+    "v029": 7.484355819542543e-07,
+    "compact": 7.484355819542543e-07
+  },
+  "logits_sha256": {
+    "native": "e5f5e1efd77eb54de62c14dca21c6a9f039924e12f380a9ff8e6fd815e4d5ebf",
+    "v029": "d7c8641162d0c13429f3bf81bb1f0098210b1030519b5c6f3b05e49b458a57f9",
+    "compact": "d7c8641162d0c13429f3bf81bb1f0098210b1030519b5c6f3b05e49b458a57f9"
+  },
+  "cache_sha256": {
+    "native": "e4e0c11c52b749b8fa6143ca7fe35cff5a78f7c1977eddbdd8d604dba4877b83",
+    "v029": "d950e4f751ecdc011c6ec36dfb178f5cafff520259e8ed8a644f520a9ce6d250",
+    "compact": "d950e4f751ecdc011c6ec36dfb178f5cafff520259e8ed8a644f520a9ce6d250"
+  },
+  "story_packed_calls": 7503,
+  "story_sha256": "40917570113b2ac5d4b41f078062e7ed65b76934ea875209fa094692928441ed",
+  "story_cache_sha256": "ec501aedb77a6e5105718dc887dcabf11857c7831c59fdcdc608c6248a98a9ab"
+}

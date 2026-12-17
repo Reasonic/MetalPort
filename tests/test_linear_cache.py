@@ -109,6 +109,23 @@ class PackedProjection(unittest.TestCase):
             self.assertEqual(state.counts["linear/reduction_mismatch"], 1)
             self.assertEqual(state.mode.linear_cache.nbytes, 0)
 
+    def test_aligned_offset_and_live_bias(self):
+        w = matrix()
+        b = torch.nn.Parameter(torch.randn(1024, device="mps"))
+        with metalport.enable(pack_linear=True) as state:
+            for _ in range(4):
+                x = torch.randn(2, 512, device="mps")[1]
+                b.add_(0.25)
+                self.assertTrue(
+                    torch.equal(
+                        F.linear(x, w, b).view(torch.int32),
+                        F.linear(x, w.detach(), b).view(torch.int32),
+                    )
+                )
+            self.assertEqual(state.counts["linear/packed"], 3)
+            self.assertTrue(torch.equal(F.linear(x, w), F.linear(x, w.detach())))
+            self.assertEqual(state.counts["linear/invalidated"], 1)
+
     def test_compact_exceptions(self):
         w = matrix()
         with metalport.enable(pack_linear=True) as state:

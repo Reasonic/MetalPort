@@ -8,29 +8,29 @@ import torch
 from .runtime import record
 
 
-@lru_cache(maxsize=1)
-def _library():
-    return torch.mps.compile_shader(Path(__file__).with_suffix(".metal").read_text())
+@lru_cache(maxsize=2)
+def _library(biased):
+    source = Path(__file__).with_suffix(".metal").read_text()
+    return torch.mps.compile_shader(f"#define WITH_BIAS {int(biased)}\n" + source)
 
 
-def _project(x, packed, weight):
+def _project(x, packed, weight, bias):
     rows, width = weight.shape
     y = x.new_empty((*x.shape[:-1], rows))
+    lib = _library(bias is not None)
+    # Without bias the shader omits the read. Supply an existing buffer.
+    args = (x, y, x if bias is None else bias, width // 4)
     if packed.dtype == torch.uint8:
-        _library().compact_linear(
+        lib.compact_linear(
             packed,
             weight,
-            x,
-            y,
-            width // 4,
+            *args,
             weight.numel() // 4,
             threads=rows * 32,
             group_size=128,
         )
     else:
-        _library().packed_linear(
-            packed, x, y, width // 4, threads=rows * 32, group_size=128
-        )
+        lib.packed_linear(packed, *args, threads=rows * 32, group_size=128)
     return y
 
 
@@ -119,7 +119,6 @@ class LinearCache:
     def linear(self, x, weight, bias=None):
         if (
             not self.enabled
-            or bias is not None
             or type(x) is not torch.Tensor
             or type(weight) is not torch.nn.Parameter
             or torch.is_grad_enabled()
@@ -142,15 +141,28 @@ class LinearCache:
             or weight.shape[1] % 128
             or x.numel() != weight.shape[1]
             or x.size(-1) != weight.shape[1]
-            or x.storage_offset()
+            or x.storage_offset() % 4
             or weight.storage_offset()
             or not weight.is_contiguous()
             or not x.is_contiguous()
         ):
             return None
 
+        if bias is not None and (
+            not self.compact
+            or type(bias) is not torch.nn.Parameter
+            or bias.layout != torch.strided
+            or bias.is_nested
+            or bias.is_neg()
+            or bias.device != x.device
+            or bias.dtype != torch.float32
+            or bias.shape != (weight.size(0),)
+            or not bias.is_contiguous()
+            or bias.storage_offset()
+        ):
+            return None
         key = id(weight)
-        signature = (weight._version, weight.data_ptr(), weight.shape)
+        signature = (weight._version, weight.data_ptr(), weight.shape, bias is not None)
         compact = self.compact
         cached = self.entries.get(key)
         if cached is not None:
@@ -161,7 +173,7 @@ class LinearCache:
                     packed = self.entries[key][2]
                 if packed is not None:
                     record("linear/packed")
-                    return _project(x, packed, weight)
+                    return _project(x, packed, weight, bias)
                 if key not in self._retry:
                     return None
                 compact = False
@@ -195,7 +207,7 @@ class LinearCache:
             self._flags = weight.new_zeros(_BATCH, dtype=torch.int32)
         slot = self._used
         self._used += 1
-        library = _library()
+        library = _library(bias is not None)
         vectors = weight.numel() // 4
         if compact:
             packed = weight.new_empty(size, dtype=torch.uint8)
@@ -213,8 +225,8 @@ class LinearCache:
             library.pack_exact(
                 weight, packed, self._flags, slot, threads=vectors, group_size=128
             )
-        expected = torch.nn.functional.linear(x, weight)
-        result = _project(x, packed, weight)
+        expected = torch.nn.functional.linear(x, weight, bias)
+        result = _project(x, packed, weight, bias)
         library.verify_projection(
             expected, result, self._flags, slot, threads=weight.size(0), group_size=128
         )
