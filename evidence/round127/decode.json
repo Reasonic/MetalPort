@@ -1,0 +1,63 @@
+{
+  "software": {
+    "metalport": "0.25.0",
+    "runtime_sha256": "fb761d3c43bc84dbc7e6c2892c31b522b730782eeb79d95cc90b74c93ce0f175",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "chip": "Apple M5",
+  "transformers": "4.57.3",
+  "checkpoint": "fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe",
+  "context": 4096,
+  "dtype": "float32",
+  "generated": [
+    220,
+    15,
+    374,
+    389,
+    27645,
+    220,
+    15,
+    624
+  ],
+  "logits_sha256": {
+    "native": "e5f5e1efd77eb54de62c14dca21c6a9f039924e12f380a9ff8e6fd815e4d5ebf",
+    "metalport": "d7c8641162d0c13429f3bf81bb1f0098210b1030519b5c6f3b05e49b458a57f9"
+  },
+  "counts": {
+    "attention/shared_kv_heads": 192,
+    "attention/query_tile": 192,
+    "attention/long_gqa": 192,
+    "attention/dense_gqa_metal": 192,
+    "compiler/fx_attention": 192,
+    "compiler/hf_attention": 192
+  },
+  "median_ms": {
+    "native": 337.66806265339255,
+    "metalport": 152.47220871970057
+  },
+  "samples_ms": {
+    "native": [
+      338.0134580656886,
+      337.41695899516344,
+      337.16579154133797,
+      338.95641658455133,
+      339.54254258424044,
+      337.8322087228298,
+      336.4819996058941,
+      337.5039165839553
+    ],
+    "metalport": [
+      155.2758328616619,
+      151.6550425440073,
+      152.39004231989384,
+      152.5543751195073,
+      152.94408332556486,
+      152.69712451845407,
+      151.71879157423973,
+      151.19412541389465
+    ]
+  }
+}

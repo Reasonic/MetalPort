@@ -33,6 +33,22 @@ def _dense_fp32(q, k, v):
 def checked(*args,**kwargs):
     q=args[0] if args else kwargs.get('query')
     if (len(args)==3 and type(q) is torch.Tensor and q.is_mps and not q.is_nested
+            and q.ndim==4 and q.size(2)>=128 and not torch.is_grad_enabled()
+            and type(args[1]) is type(args[2]) is torch.Tensor
+            and not args[1].is_nested and args[1].ndim==4
+            and kwargs.keys() <= {"attn_mask","dropout_p","is_causal","scale","enable_gqa"}
+            and (kwargs.get("attn_mask") is None or kwargs.get("is_causal",False) is False)
+            and type(kwargs.get("dropout_p",0)) in (float,int) and kwargs.get("dropout_p",0)==0
+            and type(kwargs.get("is_causal",False)) is bool
+            and type(kwargs.get("enable_gqa",False)) is bool
+            and (kwargs.get("enable_gqa") or q.size(1)==args[1].size(1))
+            and (not kwargs.get("is_causal") or q.size(2)==args[1].size(2))):
+        from .tiled import preferred
+        out=preferred(*args,scale=kwargs.get("scale"),mask=kwargs.get("attn_mask"),
+                      window=(-1,0 if kwargs.get("is_causal") else -1))
+        if out is not None:
+            return out
+    if (len(args)==3 and type(q) is torch.Tensor and q.is_mps and not q.is_nested
             and q.ndim==4 and q.size(2)>=256 and q.dtype==torch.float32
             and not torch.is_grad_enabled()
             and kwargs.keys() <= {"attn_mask", "dropout_p", "is_causal", "scale", "enable_gqa"}

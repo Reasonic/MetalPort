@@ -39,13 +39,15 @@ def row(name, unit, local, baseline):
 
 
 def quick(local):
-    for path in ("round126/m5.json", "round125/m5.json", "round124/m5.json", "community/m5.json"):
+    for path in ("round127/m5.json", "round126/m5.json", "round125/m5.json", "round124/m5.json", "community/m5.json"):
         base = read(EVIDENCE / path)
         if local["software"]["runtime_sha256"] == base["software"]["runtime_sha256"]:
             break
     else:
         raise ValueError("No M5 reference for this MetalPort runtime hash")
     require(local["hardware"]["device"] == "mps", "Use an MPS report")
+    require(local.get("tiled_attention")==base.get("tiled_attention"),
+            "Tiled attention settings differ. Unset METALPORT_TILED_ATTENTION to compare with the default.")
     match(local, base, ("suite", "precision", "seed", "warmups", "repeats"))
     match(local["software"], base["software"], ("torch", "runtime_sha256"))
     require(len(local["cases"]) == len(base["cases"]), "Incomplete suite")

@@ -73,6 +73,16 @@ def attention(module, query, key, value, attention_mask, dropout=0.0, scaling=No
 
 def _run(query, key, value, mask, scaling, causal):
     length = query.size(-2)
+    if causal and length >= 128 and mask is None:
+        from ..tiled import preferred
+        from ..runtime import check_inference
+
+        if not any(t.requires_grad for t in (query, key, value)):
+            check_inference("compiled attention", query)
+            out = preferred(query, key, value, scale=scaling, window=(-1, 0))
+            if out is not None:
+                record("compiler/tiled_prefill")
+                return out
     # The final query can attend to every non-padding key. Reuse one
     # specialization across decode steps instead of compiling each offset.
     op = _kernel(True, key.size(-2) - length) if causal and length > 1 else _kernel(False, 0)

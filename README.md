@@ -73,11 +73,11 @@ The **M5 with 10 GPU cores** is the first Mac we’ve tested. Vision, feed-forwa
 
 | Mac GPU | Memory | Vision | Feed-forward | Dense attention | FastWan total |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [M5 · 10 cores](evidence/round126/m5.json) | 32 GB | 1.433 ms | 3.896 ms | 1.567 ms | 89.49 s |
+| [M5 · 10 cores](evidence/round127/m5.json) | 32 GB | 1.451 ms | 3.906 ms | 1.573 ms | 88.06 s |
 
-**How fast is attention?** The default test measures FP32 dense attention. In [nine alternating rounds](PERFORMANCE.md#dense-attention-and-long-context-generation), MetalPort was **1.78× faster** than native MPS at 1,024 tokens and **2.11× faster** at 2,048. Outputs matched exactly. At 64 and 256 tokens, native MPS was slightly faster.
+**How fast is attention?** At 1,024 tokens, the default FP32 test ran **1.75× faster** than native MPS. The [opt-in tiled kernel](benchmarks/community/README.md#experimental-dense-attention) reached **2.59×** at 1,024 tokens and **3.21×** at 2,048. It can change rounding and image outputs. [See the accuracy checks](PERFORMANCE.md#tiled-prefill-and-fused-decoding).
 
-For text generation, add `--decode` to test [FP16 grouped attention](benchmarks/community/README.md#cached-attention-on-apple-silicon) with 4,096 and 8,192 cached tokens. On this M5, those attention calls ran **3.4× to 15.2× faster** than native MPS. The test needs no model downloads and measures only the attention step.
+For text generation, add `--decode` to test [FP16 grouped attention](benchmarks/community/README.md#cached-attention-on-apple-silicon) with 4,096 and 8,192 cached tokens. On this M5, those attention calls ran **3.5× to 15.7× faster** than native MPS. The test needs no model downloads and measures only the attention step.
 
 For the optional video test, follow the [FastWan setup](RUNNERS.md#fastwan-video-generation) first.
 
@@ -88,7 +88,7 @@ python benchmarks/community/compare.py video.json
 
 **Have another Mac GPU?** Paste the generated `.md` summary into a [GitHub issue](https://github.com/Reasonic/MetalPort/issues/new) and attach the matching `.json` report. Nothing is uploaded automatically.
 
-[Native MPS and MetalPort timings](evidence/round126/m5.md) · [Benchmark guide and comparison rules](benchmarks/community/README.md)
+[Native MPS and MetalPort timings](evidence/round127/m5.md) · [Benchmark guide and comparison rules](benchmarks/community/README.md)
 
 ## Use your own model
 

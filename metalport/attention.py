@@ -61,6 +61,12 @@ def _sdpa(q, k, v, scale, causal):
     nq, nk = q.shape[1], k.shape[1]
     if not nq or not nk:
         return torch.zeros_like(q)
+    if q.is_mps and min(nq,nk)>=128 and (causal or q.size(2)!=k.size(2) or q.dtype==torch.bfloat16):
+        from .tiled import preferred
+        out=preferred(q.transpose(1,2),k.transpose(1,2),v.transpose(1,2),
+                      scale=scale,window=(-1,0 if causal else -1))
+        if out is not None:
+            return out.transpose(1,2).contiguous()
     # Only send nonempty rows to SDPA. MPS can return nonzero fully masked rows.
     if causal and nq > nk:
         valid = _sdpa(q[:, -nk:], k, v, scale, True)
@@ -97,6 +103,12 @@ def _windowed(q, k, v, scale, causal, window, cap, slopes):
     left, right = window
     if causal:
         right = 0
+    if q.is_mps and not cap and slopes is None:
+        from .tiled import preferred
+        out=preferred(q.transpose(1,2),k.transpose(1,2),v.transpose(1,2),
+                      scale=scale,window=(left,right))
+        if out is not None:
+            return out.transpose(1,2).contiguous()
     scale = width ** -.5 if scale is None else scale
     # Limit temporary scores and restrict K/V slices before repeating KV heads.
     tile = max(1, min(512, (4 << 20) // (b*h*nk)))
@@ -302,6 +314,14 @@ def flash_attn_with_kvcache(q, k_cache, v_cache, k=None, v=None, rotary_cos=None
             any(not 0 <= n <= capacity-added for n in sizes)):
         raise Unsupported("Invalid cache indices, lengths or capacity")
     if rotary_cos is not None or rotary_sin is not None:
+        if (q.is_mps and not compiled and not paged and k is not None and rows==[0]
+                and tuple(window_size)==(-1,-1) and not softcap and alibi_slopes is None):
+            from .tiled import append_rotary
+            cache_pages.validate_rotation(q,k,rotary_cos,rotary_sin,sizes,rotary_interleaved,causal)
+            result=append_rotary(q,k,v,k_cache,v_cache,rotary_cos,rotary_sin,
+                                 sizes[0],rotary_interleaved,softmax_scale)
+            if result is not None:
+                return result
         q,k=cache_pages.rotate(q,k,rotary_cos,rotary_sin,sizes,rotary_interleaved,
                               causal or tuple(window_size)!=(-1,-1),compiled=compiled)
     # Stage all results before committing any append, including for a reordered batch.
@@ -355,14 +375,21 @@ def block_sparse_attention(q,k,v,indptr,indices,block_size,*,causal=False):
     ptr=_offsets(indptr,len(cols),(k.size(1)+block_size-1)//block_size)
     if len(ptr)!=batch*blocks+1 or any(c<0 or c*block_size>=k.size(1) for c in cols):
         raise Unsupported("Invalid sparse row count or key block index")
+    if any(len(set(cols[a:b]))!=b-a for a,b in zip(ptr,ptr[1:])):
+        raise Unsupported("A sparse query tile cannot repeat a key block")
+    if q.is_mps and block_size%16==0 and q.dtype!=torch.float32:
+        from .tiled import preferred
+        out=preferred(q.transpose(1,2),k.transpose(1,2),v.transpose(1,2),
+                      window=(-1,0 if causal else -1),csr=(ptr,cols,block_size))
+        if out is not None:
+            record("attention/block_sparse")
+            return out.transpose(1,2).contiguous()
     result=torch.zeros_like(q)
     for i,(start,end) in enumerate(zip(ptr,ptr[1:])):
         if start==end:
             continue
         seq,tile=divmod(i,blocks)
         row=cols[start:end]
-        if len(row)!=len(set(row)):
-            raise Unsupported("A sparse query tile cannot repeat a key block")
         pos=tile*block_size
         query=q[seq:seq+1,pos:pos+block_size]
         def gather(x):

@@ -30,10 +30,15 @@ class ComparisonTests(unittest.TestCase):
             compare.quick(sample)
 
     def test_updated_adapter_reference(self):
-        for folder in ("round125", "round126"):
+        for folder in ("round125", "round126", "round127"):
             report = compare.read(compare.EVIDENCE / folder / "m5.json")
             self.assertEqual(len(compare.quick(report)), 14)
             self.assertTrue(all("same time" in row for row in compare.quick(report)))
+
+    def test_tiled_policy_mismatch(self):
+        report = compare.read(compare.EVIDENCE / "round127/m5.json")
+        with self.assertRaisesRegex(ValueError, "Tiled attention settings differ"):
+            compare.quick(dict(report, tiled_attention="1"))
 
     def test_grouped_attention_report(self):
         sample = compare.read(compare.EVIDENCE / "round124/m5.json")

@@ -345,6 +345,8 @@ def markdown(result):
         f"{h['device'].upper()} · {env['os']} {env['os_version']} · PyTorch {env['torch']} · MetalPort {env['metalport']} ({env['runtime_sha256'][:10]})",
         "",
     ]
+    if "tiled_attention" in result:
+        lines.extend([f"Tiled attention setting · {result['tiled_attention']}", ""])
     for key, label in (("cases", "FP32 synthetic inference"), ("decode", "FP16 grouped attention")):
         if key not in result:
             continue
@@ -403,6 +405,9 @@ def run(args):
         warmups=WARMUPS,
         repeats=TRIALS,
     )
+    if device == "mps":
+        policy = os.getenv("METALPORT_TILED_ATTENTION", "auto")
+        result["tiled_attention"] = policy if policy in ("0", "1") else "auto"
     if args.fastwan:
         result["fastwan"] = fastwan()
     with torch.inference_mode():

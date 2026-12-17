@@ -1,7 +1,25 @@
 // Share a 128-key interval across short queries. The merge reads the same
 // (head, query, interval) partials as batch_read. Each query retains its
 // original dot, reduction, compensation and accumulation order.
-kernel void query_tile(device const T *query, device const T *keys, device const T *values,
+#if MP_APPEND
+#pragma METAL fp math_mode(safe)
+#pragma METAL fp contract(off)
+// Match the public rotary path, including the rounding back to T.
+inline T rotated(device const T *src, device const float *cs, device const float *sn,
+                 uint pos, uint j, uint interleaved) {
+    uint i=interleaved ? j/2 : j%(KEY_DIM/2);
+    uint a=interleaved ? 2*i : i, b=interleaved ? a+1 : i+KEY_DIM/2;
+    float x=float(src[a]), y=float(src[b]);
+    float c=cs[pos*(KEY_DIM/2)+i], s=sn[pos*(KEY_DIM/2)+i];
+    return T(j==a ? x*c-y*s : x*s+y*c);
+}
+#endif
+kernel void query_tile(device const T *query,
+#if MP_APPEND
+        device T *keys, device T *values,
+#else
+        device const T *keys, device const T *values,
+#endif
         device float *partials, constant uint &parts, constant uint &first_row,
 #if MASK_BITS == 8
         device const uchar *mask,
@@ -11,6 +29,10 @@ kernel void query_tile(device const T *query, device const T *keys, device const
         constant uint &queries, constant uint &mb, constant uint &mh, constant uint &mq,
         constant uint &key_width, constant uint &kb, constant uint &kh, constant uint &kn,
         constant uint &vb, constant uint &vh, constant uint &vn,
+#if MP_APPEND
+        device const T *new_k, device const T *new_v,
+        device const float *cs, device const float *sn, constant uint &interleaved,
+#endif
         uint slot [[threadgroup_position_in_grid]], uint lane [[thread_index_in_threadgroup]]) {
     threadgroup float scores[Q_COUNT][128];
     threadgroup float scratch[4];
@@ -28,11 +50,23 @@ kernel void query_tile(device const T *query, device const T *keys, device const
     #pragma unroll
     for(uint r=0;r<Q_COUNT;r++)
         for(uint j=0;j<KEY_DIM/32;j++)
+#if MP_APPEND
+            q[r][j]=float(rotated(query+(head*Q_COUNT+r)*KEY_DIM,cs,sn,size-1,j*32+vec,interleaved));
+#else
             q[r][j]=float(query[(head*Q_COUNT+r)*KEY_DIM+j*32+vec]);
+#endif
     for(uint t=simd;t<count;t+=4) {
         float k[KEY_DIM/32];
         uint pos=kbase+t*kn;
-        for(uint j=0;j<KEY_DIM/32;j++) k[j]=float(keys[pos+j*32+vec]);
+        for(uint j=0;j<KEY_DIM/32;j++) {
+#if MP_APPEND
+            if(first+t==size-1) {
+                k[j]=float(rotated(new_k+group*KEY_DIM,cs,sn,size-1,j*32+vec,interleaved));
+                continue;
+            }
+#endif
+            k[j]=float(keys[pos+j*32+vec]);
+        }
         #pragma unroll
         for(uint r=0;r<Q_COUNT;r++) {
 #if COMPENSATE
@@ -98,7 +132,11 @@ kernel void query_tile(device const T *query, device const T *keys, device const
     if (lane>=VALUE_DIM) return;
     float acc[Q_COUNT]={};
     for(uint t=0;t<count;t++) {
+#if MP_APPEND
+        float val=first+t==size-1 ? float(new_v[group*VALUE_DIM+lane]) : float(values[vbase+t*vn+lane]);
+#else
         float val=float(values[vbase+t*vn+lane]);
+#endif
         #pragma unroll
         for(uint r=0;r<Q_COUNT;r++) {
 #if MASK_BITS == 8
@@ -107,5 +145,13 @@ kernel void query_tile(device const T *query, device const T *keys, device const
             acc[r]=fma(scores[r][t],val,acc[r]);
         }
     }
+#if MP_APPEND
+    // One tile owns each fresh KV head. Other tiles read only the immutable
+    // prefix and the separate append inputs, never the slot being written.
+    if(first+count==size && head%(heads/groups)==0) {
+        keys[kbase+(count-1)*kn+lane]=rotated(new_k+group*KEY_DIM,cs,sn,size-1,lane,interleaved);
+        values[vbase+(count-1)*vn+lane]=new_v[group*VALUE_DIM+lane];
+    }
+#endif
     for(uint r=0;r<Q_COUNT;r++) partials[dst+r*parts*(VALUE_DIM+3)+3+lane]=acc[r];
 }

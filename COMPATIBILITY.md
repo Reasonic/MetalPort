@@ -1,8 +1,14 @@
-# MetalPort 0.25 · Automatic PyTorch inference on Apple silicon
+# MetalPort 0.26 · Automatic PyTorch inference on Apple silicon
 
 MetalPort redirects common single-GPU CUDA device requests and selected imports in trusted Python inference scripts. It uses local rules and PyTorch. Execution requires no LLM, API key, conversion service or Internet connection once the needed packages and weights are present.
 
 See the [compatibility checklist](CHECKLIST.md) for current coverage, the [validation report](PERFORMANCE.md) for measured results and the [original six-model study](REAL_MODELS.md) for the first set of scripts.
+
+## Tiled attention in v0.26
+
+On the tested Apple M5, inference with head width 32 or 64 and at least 128 queries and keys can use [8-query by 16-key Metal tiles](metalport/tiled.metal). They maintain a running FP32 maximum, weight sum and numerator. They avoid a full score matrix. Input packing and the output still require storage. Supported inputs include suffix-aligned causal or sliding windows, explicit boolean masks shaped `[batch, 1, queries, keys]`, and FP16 or BF16 sparse blocks in multiples of 16. PyTorch causal SDPA uses this path only for square inputs. FlashAttention supports unequal lengths. The unmasked route also requires at least 524,288 scores and explicit opt-in.
+
+The [single-token rotary path](metalport/tiled.py) serves a separate set of FP16 or FP32 grouped-query shapes with a contiguous single-sequence cache, FP32 rotary tables covering the entire head, and a final length of 1,024 to 32,768. The read kernel appends the fresh key and value during attention. A separate reduction combines the partials. Paged, reordered and multi-token appends retain their earlier paths. See [the benchmark and controls](validation/round127/README.md).
 
 ## Attention in v0.25
 

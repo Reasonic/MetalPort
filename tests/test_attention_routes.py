@@ -46,7 +46,7 @@ class AttentionRoutes(unittest.TestCase):
         q = torch.randn(1, 4, 512, 64, device="mps")
         with patch.object(sdpa_layout, "SDPA", return_value=q) as original:
             self.assertIs(sdpa_layout.checked(q, q, q), q)
-            with torch.inference_mode():
+            with torch.inference_mode(), patch.dict("os.environ", METALPORT_TILED_ATTENTION="0"):
                 for kw in (
                     dict(scale=0.4),
                     dict(dropout_p=0.1),

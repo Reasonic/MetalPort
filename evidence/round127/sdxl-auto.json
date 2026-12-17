@@ -1,0 +1,74 @@
+{
+  "generator_device": "cpu",
+  "mode": "dynamic",
+  "device": "mps",
+  "fallback": "0",
+  "dtype": "torch.float16",
+  "prompt": "A red sailboat on a calm blue lake with a white lighthouse on the shore, clear afternoon light, photograph",
+  "seed": 108,
+  "noise": "c04a9dd356be0406c588d9dd675baddecb4d23940bd2c81b1abd586a47cc2563",
+  "torch": "2.9.1",
+  "transformers": "4.57.3",
+  "diffusers": "0.35.2",
+  "load_s": 0.19007141701877117,
+  "placement_s": 1.5843320833519101,
+  "intermediates": {
+    "text": {
+      "shape": [
+        1,
+        77,
+        768
+      ],
+      "dtype": "torch.float16"
+    },
+    "text2": {
+      "shape": [
+        1,
+        1280
+      ],
+      "dtype": "torch.float16"
+    },
+    "unet": {
+      "shape": [
+        1,
+        4,
+        64,
+        64
+      ],
+      "dtype": "torch.float16"
+    },
+    "decode": {
+      "shape": [
+        1,
+        3,
+        512,
+        512
+      ],
+      "dtype": "torch.float32"
+    }
+  },
+  "first_ms": 1424.065750092268,
+  "ms": [
+    1066.341083496809,
+    1061.1062915995717,
+    1056.15945905447
+  ],
+  "median_ms": 1061.1062915995717,
+  "calls": {
+    "torch.device": 1,
+    "tensor.cuda": 1
+  },
+  "live_bytes": 6946793216,
+  "native": {
+    "mae": 0.0,
+    "max_abs": 0.0,
+    "psnr": 160.0,
+    "exact": true
+  },
+  "cpu": {
+    "mae": 0.0020285984501242638,
+    "max_abs": 0.22511982917785645,
+    "psnr": 46.47082926652057,
+    "exact": false
+  }
+}

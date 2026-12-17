@@ -1,6 +1,6 @@
 # MetalPort performance on Apple M5
 
-[Automatic runner](#automatic-runner) · [CUDA extensions and FP8](#cuda-extensions-and-block-fp8) · [Transfer tests](#spynet-and-attention-transfer) · [Energy efficiency](#energy-efficiency-on-apple-m5) · [Compare alternatives](#comparison-with-other-projects) · [Language, vision and speech](#language-vision-and-speech) · [Mamba](#mamba) · [FastWan](#fastwan) · [Upscaling and 3D](#upscaling-and-3d) · [Reproduction](#reproduction)
+[Tiled attention](#tiled-prefill-and-fused-decoding) · [Automatic runner](#automatic-runner) · [CUDA extensions and FP8](#cuda-extensions-and-block-fp8) · [Transfer tests](#spynet-and-attention-transfer) · [Energy efficiency](#energy-efficiency-on-apple-m5) · [Compare alternatives](#comparison-with-other-projects) · [Language, vision and speech](#language-vision-and-speech) · [Mamba](#mamba) · [FastWan](#fastwan) · [Upscaling and 3D](#upscaling-and-3d) · [Reproduction](#reproduction)
 
 **v0.22** · [Six configurations ran unchanged](benchmarks/transfer/README.md) and the wheel passed [563 tests and 400 compiler cases](evidence/transfer/comparison.json). See the [same-Mac timings for Pythia, SmolLM and YOLOv8n](benchmarks/comparison/README.md). On YOLOv8n the repeated pass took 8.95 ms per image versus 8.55 ms for mpsify.
 
@@ -26,6 +26,53 @@ These measurements come from a MacBook Pro with an Apple M5, a 10-core GPU and 3
 - **How fast can a tuned Mac implementation run?** Earlier GPU experiments used [specialized runners](RUNNERS.md). They change kernels, precision, layout or the amount of work. Their gains apply to those implementations and inputs.
 
 On MPS, both placement modes passed the original six unchanged demos. The v0.15 suite covers 21 entry points. The earlier tables retain their original runtime versions and timings. HED ran within 0.2% of native PyTorch across the five median timings. The specialized FastWan runner took 26.5% less time than FastMetal-QAD on the tested prompt, with visibly different output. The measurements below cannot separate the cost of CUDA from differences in GPU hardware or establish a ranking against NVIDIA GPUs.
+
+## Tiled prefill and fused decoding
+
+Measured on a 10-core Apple M5 with 32 GB, PyTorch 2.9.1 and implicit CPU fallback disabled. The [reproduction guide](validation/round127/README.md) covers precision, timing boundaries and model setup. The M5 reports were recorded before the version bump. The v0.26 wheel has the same runtime hash. Match the runtime hash beginning `fb761d3c43` when comparing these measurements.
+
+### Processing real prompts
+
+The [pretrained models](evidence/round127/language.json) processed 1,024 tokens in FP32. The table gives median milliseconds over five warm trials. Each path used the same checkpoint and inputs. We checked logits at the last eight positions per model. All 24 top token choices matched native MPS. The largest relative L2 error was below 0.000002.
+
+| Model | Native MPS | New routes disabled | Automatic | Time saved vs native |
+| --- | ---: | ---: | ---: | ---: |
+| Qwen2.5-0.5B-Instruct | 376.00 | 377.21 | 288.66 | 23.2% |
+| TinyLlama-1.1B-Chat-v1.0 | 893.75 | 893.13 | 700.49 | 21.6% |
+| Gemma 3 270M IT | 152.37 | 152.70 | 153.02 | 0.4% longer |
+
+Qwen and TinyLlama used the tiled kernel in all 24 and 22 layers respectively. Gemma's 256-wide heads stayed on the earlier path. The automatic route reads the boolean mask already supplied by Transformers. It skips groups of invisible keys.
+
+### Individual attention calls
+
+[Paired trials](evidence/round127/paired.json) measured batch one, eight heads of width 64. Each cell is a median of six trial medians. The new kernel accumulates FP32 softmax statistics and output vectors over 8 × 16 tiles. It needs no full score or probability buffer. An explicit mask still takes space. Unmasked dense calls require `METALPORT_TILED_ATTENTION=1` because the order of floating-point operations can affect output. Sliding windows and eligible sparse calls use automatic selection.
+
+| Workload | Native MPS | New routes disabled | Tiled | Speedup vs native |
+| --- | ---: | ---: | ---: | ---: |
+| Dense FP32 · 256 tokens | 0.330 ms | 0.349 ms | 0.265 ms | 1.24× |
+| Dense FP32 · 1,024 | 2.778 ms | 1.548 ms | 1.072 ms | **2.59×** |
+| Dense FP32 · 2,048 | 10.383 ms | 4.975 ms | 3.236 ms | **3.21×** |
+| Dense FP32 · 4,096 | 41.931 ms | 42.096 ms | 11.772 ms | **3.56×** |
+| Dense FP16 · 1,024 | 1.716 ms | 1.732 ms | 1.054 ms | 1.63× |
+| Dense BF16 · 1,024 | 1.707 ms | 1.809 ms | 1.053 ms | 1.62× |
+| Sliding FP16 · 1,024 | 1.770 ms | 3.859 ms | 0.470 ms | 3.76× |
+| Sliding BF16 · 1,024 | 1.740 ms | 3.819 ms | 0.467 ms | 3.72× |
+| Sparse FP16 · 1,024 | 1.772 ms | 2.365 ms | 1.197 ms | 1.48× |
+| Sparse BF16 · 1,024 | 1.781 ms | 2.905 ms | 1.185 ms | 1.50× |
+
+At 64 tokens native took 0.226 ms and MetalPort took 0.229–0.242 ms. Neither MetalPort setting used tiling. At 4,096 tokens the previous dense path exceeded its score-buffer limit and reverted to native. Tiled results passed CPU FP64 checks on 33 rows per trial. They differ slightly from native rounding. Dense, sliding and sparse rows are independent comparisons. Native received equivalent visibility through a prebuilt dense mask for sliding and sparse tests.
+
+### Updating the cache
+
+Combining rotary encoding and cache writes with the grouped attention read was **1.95× to 2.52× faster** than the previous MetalPort cache API across [12 cases](evidence/round127/paired.json). Both the output and complete caches were byte-identical in the checks. A separate reduction still combines the results from different key ranges. The optimization is limited to eligible single-token, contiguous, grouped-query calls.
+
+The [Qwen2.5 decode test](evidence/round127/decode.json) uses a different Transformers API. Eight tokens from a warmed 4,096-token cache took 152.47 ms versus 337.67 ms native, **2.21×** faster. That is effectively unchanged from v0.25 and below the 3× goal.
+
+### Image and video checks
+
+- **SDXL Turbo** took [1,068 ms native](evidence/round127/sdxl-native.json) and [1,061 ms automatically](evidence/round127/sdxl-auto.json) with identical image tensors. The [opt-in route](evidence/round127/sdxl-tiled.json) took 1,051 ms and changed pixels. Mean absolute error was 0.00120 on a zero-to-one scale with a maximum of 0.167. That small timing gain did not justify changing the default.
+- **HunyuanVideo 1.5** matched all four prediction hashes and the final latent at 384 × 224, 17 frames and two guided steps. [MetalPort](evidence/round127/hunyuan-dynamic.json) took 10.86 s and [native MPS](evidence/round127/hunyuan-native.json) took 25.44 s. This is one denoising check per path. The speed difference comes from the existing weight unpacking path. The wider heads did not select this kernel.
+- **FastWan** uses MLX. [Five schedules](evidence/round127/fastwan.json) produced identical outputs on a 32,760-token first layer. The existing 8,192-row, one-head schedule was fastest at 0.783 s. The alternatives took 0.824–0.876 s. The [81-frame 480p render](evidence/round127/m5.json) took 88.06 s and matched the [previous MP4 hash](evidence/round126/m5.json). No 720p speedup is claimed. The 10-second, 720p goal remains open.
 
 ## Dense attention and long-context generation
 

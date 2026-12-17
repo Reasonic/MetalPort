@@ -530,5 +530,65 @@
         "digest": "417d038a63fa3de29cfde265caedae14d1a58d92"
       }
     }
+  },
+  "gemma": {
+    "repo": "unsloth/gemma-3-270m-it",
+    "url": "https://huggingface.co/unsloth/gemma-3-270m-it/resolve/23cf460f6bb16954176b3ddcc8d4f250501458a9/",
+    "files": {
+      "config.json": {
+        "path": "config.json",
+        "size": 1374,
+        "hash": "sha1",
+        "digest": "b98bd3cb9dade6b7bce29f84951f5fc614dd79cb"
+      },
+      "generation_config.json": {
+        "path": "generation_config.json",
+        "size": 233,
+        "hash": "sha1",
+        "digest": "fe95604801d40d7a873f060d61dca1b136b8022e"
+      },
+      "model.safetensors": {
+        "path": "model.safetensors",
+        "size": 536223056,
+        "hash": "sha256",
+        "digest": "700b710a9a99c295ed546647aa81cacf9f81f4c573ea2be613a0e2517a44afab"
+      },
+      "tokenizer.json": {
+        "path": "tokenizer.json",
+        "size": 33384568,
+        "hash": "sha256",
+        "digest": "4667f2089529e8e7657cfb6d1c19910ae71ff5f28aa7ab2ff2763330affad795"
+      }
+    }
+  },
+  "llama": {
+    "repo": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+    "url": "https://huggingface.co/TinyLlama/TinyLlama-1.1B-Chat-v1.0/resolve/fe8a4ea1ffedaf415f4da2f062534de366a451e6/",
+    "files": {
+      "config.json": {
+        "path": "config.json",
+        "size": 608,
+        "hash": "sha1",
+        "digest": "4ea05f1bc289d48ba9b92eea2f58ad8acd3dce5d"
+      },
+      "generation_config.json": {
+        "path": "generation_config.json",
+        "size": 124,
+        "hash": "sha1",
+        "digest": "768e95e5b4dada726d7631277a4a87ecbb236f70"
+      },
+      "model.safetensors": {
+        "path": "model.safetensors",
+        "size": 2200119864,
+        "hash": "sha256",
+        "digest": "6e6001da2106d4757498752a021df6c2bdc332c650aae4bae6b0c004dcf14933"
+      },
+      "tokenizer.json": {
+        "path": "tokenizer.json",
+        "size": 1842767,
+        "hash": "sha1",
+        "digest": "a6e931b92caff4c79c5c56282f1e89569a0ae558"
+      }
+    }
   }
 }

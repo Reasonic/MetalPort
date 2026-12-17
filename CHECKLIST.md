@@ -1,12 +1,23 @@
 # MetalPort compatibility checklist
 
-This checklist covers v0.25, including the [attention and generation tests](validation/round126/README.md), [model transfer checks](benchmarks/transfer/README.md), [competitor comparisons](benchmarks/comparison/README.md) and the [compiler benchmark](benchmarks/compatibility/README.md). The [25-script baseline](PERFORMANCE.md#cuda-extensions-and-block-fp8) measures selected examples. Passing one script does not certify a package, a compiler or a hardware feature.
+This checklist covers v0.26, including the [attention and generation tests](validation/round126/README.md), [model transfer checks](benchmarks/transfer/README.md), [competitor comparisons](benchmarks/comparison/README.md) and the [compiler benchmark](benchmarks/compatibility/README.md). The [25-script baseline](PERFORMANCE.md#cuda-extensions-and-block-fp8) measures selected examples. Passing one script does not certify a package, a compiler or a hardware feature.
 
 **22 of 33 scoped milestones verified locally.** All 33 have had a first pass. Seven are partial and four are blocked. U10 and U14 require the [tested opt-in build](COMPATIBILITY.md#native-queues-and-allocator). Eleven of 12 model groups have a scoped end-to-end pass, including two native Apple backends. A checked row covers only the stated behavior and linked inputs. It does not certify the entire library.
 
 - Partial implementations cover P15, U01–U04, U07 and U16.
 - U11, U12, U15 and U17 lack required runtime features, reference artifacts or devices here. [Model prerequisites](#remaining-model-prerequisites) are tracked separately.
 - The [round 123 validation](validation/round123/README.md) runs 13 inputs that the v0.20 compiler rejected across all five open software items. CUDA execution, independent GPUs and full DeepSeek weights remain unavailable on this host.
+
+### What changed in v0.26
+
+The v0.26 wheel passed 597 regression tests and [400 of 400 compiler checks](evidence/round127/compatibility.json) with implicit MPS fallback disabled. The seven partial milestones retain their broader scope.
+
+- [x] [Tiled attention](validation/round127/README.md) for selected FP32, FP16 and BF16 inputs, including sliding windows and boolean masks.
+- [x] Direct block-sparse reads for aligned FP16 and BF16 tiles.
+- [x] Combined rotary encoding, single-token cache append and grouped attention for eligible contiguous caches.
+- [x] [Pretrained transfer checks](PERFORMANCE.md#tiled-prefill-and-fused-decoding) on Qwen, TinyLlama, Gemma 3, SDXL Turbo, HunyuanVideo and FastWan.
+- [ ] U07 remains partial. Wider heads, unrecognized mask layouts, arbitrary cache updates and gradient support still need work. The faster unmasked route is opt-in because it changed SDXL output.
+- [ ] The cached Qwen and 720p FastWan speed targets remain open. Changing the FastWan schedule did not improve the tested layer.
 
 ### What changed in v0.25
 
@@ -46,7 +57,7 @@ The [native stream and allocator tests](validation/round123/native.py) remain se
 | U02 | Target met · broader support partial | [BF16, runtime matrix loops and vLLM static methods](PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) | Asynchronous copies, general PTX, additional layouts and unrestricted tuning policies |
 | U03 | Target met · broader support partial | [Dtype dispatch, vector outputs and local headers](PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) | Arbitrary host code and build systems, external libraries and complex macros |
 | U04 | Target met · broader support partial | [Local DLPack, templates and native queue ordering](PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) | Driver pointers, external streams, binary modules and arbitrary DLPack producers |
-| U07 | Target met · broader support partial | [Padded inference and shared cache reads](PERFORMANCE.md#dense-attention-and-long-context-generation), [indexed modifiers and rotary](PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) | Arbitrary layouts, automatic gradients and fully fused cache writes |
+| U07 | Target met · broader support partial | [Padded inference and shared cache reads](PERFORMANCE.md#dense-attention-and-long-context-generation), [indexed modifiers and rotary](PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) | Arbitrary layouts, automatic gradients and [additional cache write layouts](validation/round127/README.md) |
 | U10 | Verified | [Two native worker queues and events](COMPATIBILITY.md#native-queues-and-allocator) | Opt-in PyTorch 2.14 revision only |
 | U14 | Verified | [Native counters, default pool and pinned transfers](PERFORMANCE.md#native-queues-and-held-out-kernels) | Opt-in build, no custom CUDA pools |
 | U16 | Partial | [Native model collectives over Gloo](PERFORMANCE.md#two-rank-deepseek) | Independent accelerators and peer failures on those devices |

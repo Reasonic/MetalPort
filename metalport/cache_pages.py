@@ -45,13 +45,17 @@ def write(cache,row,n,new):
         start+=count
 
 
-def rotate(q,k,cos,sin,sizes,interleaved,advance,*,compiled=False):
+def validate_rotation(q,k,cos,sin,sizes,interleaved,advance):
     if (k is None or type(interleaved) is not bool or not isinstance(cos,torch.Tensor)
             or not isinstance(sin,torch.Tensor) or cos.ndim!=2 or sin.shape!=cos.shape
             or cos.device!=q.device or sin.device!=q.device or sin.dtype!=cos.dtype
             or cos.dtype not in (torch.float32,q.dtype) or not 0<2*cos.size(1)<=q.size(-1)
             or cos.size(1)%8 or max(sizes)+max(k.size(1),q.size(1) if advance else 1)>len(cos)):
         raise Unsupported("Expected appended keys and compatible rotary tables with sufficient positions")
+
+
+def rotate(q,k,cos,sin,sizes,interleaved,advance,*,compiled=False):
+    validate_rotation(q,k,cos,sin,sizes,interleaved,advance)
     if compiled and q.numel() and k.numel():
         from .compiler.rotary import rotate as rotate_pair
         return rotate_pair(q,k,cos,sin,sizes,interleaved,advance)

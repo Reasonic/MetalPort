@@ -1,0 +1,40 @@
+{
+  "mode": "native",
+  "case": "224x384x17x2",
+  "seed": 89,
+  "checkpoint": "3b6c3a2703b07e14538993cadca08a5364822f93a303665204c055ffe254aea8",
+  "setup_s": 2.8971996661275625,
+  "denoise_s": 25.439906417392194,
+  "timesteps": [
+    1000.0,
+    833.3333129882812
+  ],
+  "shift": 5,
+  "guidance": 6,
+  "rows": [
+    {
+      "s": 6.462476333603263,
+      "sha256": "cfb4eaa041bc628edc36209ea48bf6545673d292a7b7133ccf910d8362cb1d47",
+      "driver": 7151321088
+    },
+    {
+      "s": 6.312461999244988,
+      "sha256": "3906baacab24946b9d34ab1220c4bc41fa67aab6198ed81fcf40c6177d8963a2",
+      "driver": 7151321088
+    },
+    {
+      "s": 6.273124790750444,
+      "sha256": "4e2003a9c0eed2a8f65c9bd69edbaf6125bbaa74fc7bcf583295f625d0810183",
+      "driver": 7151353856
+    },
+    {
+      "s": 6.3017372926697135,
+      "sha256": "f50f47f8933f5c91979f9e08f4570ad33dcb32c438e57baa7cae120a4eaa46d6",
+      "driver": 7151353856
+    }
+  ],
+  "device": "mps",
+  "sha256": "e5879e8aefe972eb9660835e8ee5b7d6b06a9c35e0481d93c6300f92b3722d51",
+  "fallback": "0",
+  "calls": {}
+}

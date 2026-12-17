@@ -8,12 +8,13 @@ from .runtime import Unsupported,check_inference,record
 
 
 @lru_cache(maxsize=16)
-def _library(dtype,bits,split,dense=False,wide=False,tile=None,modifier=None,aux=False):
+def _library(dtype,bits,split,dense=False,wide=False,tile=None,modifier=None,aux=False,append=False):
     t={torch.float32:'float',torch.float16:'half',torch.bfloat16:'bfloat'}[dtype]
     defines=f'#define T {t}\n#define MASK_BITS {bits}\n#define COMPENSATE {int(dtype==torch.bfloat16)}\n'
     defines+=f'#define SPLIT {int(split)}\n#define DENSE {int(dense)}\n'
     defines+=f'#define WIDE {int(wide)}\n'
     defines+=f'#define CUSTOM {int(modifier is not None)}\n'
+    defines+=f'#define MP_APPEND {int(append)}\n'
     defines+=f'#define MP_STATS {int(aux)}\n'
     if modifier is not None:
         defines+='#include <metal_stdlib>\nusing namespace metal;\n#pragma METAL fp math_mode(safe)\n'+modifier+'\n'
