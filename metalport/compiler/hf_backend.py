@@ -154,10 +154,19 @@ def install(module):
             and attn_implementation == "flash_attention_2"
             and self._supports_flash_attn
         ):
+            if state.mode.linear_cache is not None:
+                from .decode import attach as optimize
+                optimize(cleanup,type(self).__module__)
             return KEY
         return original(self, attn_implementation, *args, **kwargs)
 
     with ExitStack() as cleanup:
+        state = _active.get()
+        if state and state.mode.linear_cache is not None:
+            from .decode import attach as optimize
+            for name in tuple(sys.modules):
+                if name.startswith("transformers.models.") and ".modeling_" in name:
+                    optimize(cleanup, name)
         if reserve_kv.get():
             from .kv_reserve import install as install_reserve
             cleanup.enter_context(install_reserve())
