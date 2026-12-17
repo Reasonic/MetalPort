@@ -12,7 +12,7 @@ from torch import distributed as dist
 import metalport
 from metalport.compiler import use_compiler
 from metalport.compiler.adapters import coo, select, LigerRMSNormFunction
-from metalport.compiler.extension import resolve
+from metalport.compiler.extension import resolve, unit
 from metalport.compiler.frontend import _source
 from metalport.runtime import Unsupported
 
@@ -42,6 +42,8 @@ MPS = torch.backends.mps.is_available()
 class ProjectTests(unittest.TestCase):
     def test_directives(self):
         _source("#define STEP(a) ((a)+1)\n#define LOW (-1e20)")
+        _source("#define STEP(a) ((a)+1)\r\n#define LOW (-1e20)\r\n")
+        unit("#define STEP(a) ((a)+1)\r\n__global__ void k(){}\r\n")
         for tail in (
             "#include <private.h>",
             "##",
@@ -49,9 +51,23 @@ class ProjectTests(unittest.TestCase):
             "__has_include(<private.h>)",
             "%:include",
             "\\\n#include <private.h>",
+            "\\ \n#include <private.h>",
         ):
             with self.assertRaises(Unsupported):
                 _source("#define STEP(a) " + tail)
+        for bad in (
+            '%\\ \n:include "/nonexistent"',
+            '%\\\t\n:include "/nonexistent"',
+            '_\\ \nPragma("once")',
+            "#define F() 1\r#include <private.h>",
+            "int x;\r#include <private.h>",
+        ):
+            with self.assertRaises(Unsupported):
+                _source(bad)
+            with self.assertRaises(Unsupported):
+                unit(bad)
+        with self.assertRaises(Unsupported):
+            unit("#define F() #include <private.h>")
 
     def test_flags(self):
         with self.assertRaises(Unsupported):

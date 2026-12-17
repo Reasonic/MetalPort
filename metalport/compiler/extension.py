@@ -91,15 +91,17 @@ def functions(tree):
 def unit(src):
     if type(src) in (tuple,list):
         src,=src
-    require(type(src) is str and len(src)<=131072 and '\0' not in src and '\\\n' not in src and '\\\r' not in src)
+    require(type(src) is str and len(src)<=131072 and '\0' not in src)
+    src=src.replace('\r\n','\n')
+    require('\r' not in src and re.search(r'\\[ \t\f\v]*$',src,flags=re.M) is None)
     # Permit single-line function-like macros. Keep all includes in the
     # fixed declaration ABI, disallow token pasting and escaped directives.
     src=re.sub(r'//[^\\\n]*$','',src,flags=re.M)
     src=re.sub(r'^[ \t]*#include <(?:torch/types|assert|ATen/core/TensorAccessor|ATen/cuda/CUDAContext|stdio|c10/cuda/CUDAException|ATen/Dispatch)\.h>[ \t]*$','',src,flags=re.M)
     lines=[]
     for line in src.split('\n'):
-        if re.fullmatch(r'[ \t]*#define [A-Za-z_]\w*\([A-Za-z_, ]*\) +[^\\]+',line):
-            require('##' not in line and '_Pragma' not in line and '%:' not in line
+        if re.fullmatch(r'[ \t]*#define [A-Za-z_]\w*\([A-Za-z_, ]*\) +[^#\\\r\n]+',line):
+            require('_Pragma' not in line and '%:' not in line
                     and '??' not in line and line.isascii() and '__has_include' not in line)
             lines.append(line)
         else:

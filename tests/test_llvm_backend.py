@@ -23,7 +23,8 @@ class Boundaries(unittest.TestCase):
         self.assertFalse(enabled())
 
     def test_source_limits(self):
-        for prefix in ('#include "unknown.h"','#define f a','%:include <stdio.h>','_Pragma("x")'):
+        for prefix in ('#include "unknown.h"','#define f a','%:include <stdio.h>','_Pragma("x")',
+                       '%\\ \n:include <stdio.h>','#define F() 1\r#include <stdio.h>'):
             with self.assertRaises(Unsupported):
                 cuda(prefix+'\nextern "C" __global__ void k(){}','k')
 
