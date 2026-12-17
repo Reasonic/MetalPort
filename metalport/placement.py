@@ -11,6 +11,17 @@ from .runtime import Unsupported, session
 from . import sdpa_layout
 
 
+def extension_device(device, name, export):
+    import sys
+    from .compiler.project import _Loader
+    module = sys.modules.get(name)
+    loader = getattr(module,"__loader__",None)
+    if (isinstance(device,_DEVICE) and device.type=="mps" and isinstance(loader,_Loader)
+            and loader.session is _active.get() and export in vars(module)):
+        return "cuda"
+    return device.type
+
+
 def aten_operator(owner,namespace,name):
     from .compat import _aten_exports
     exports=_aten_exports.get()

@@ -198,7 +198,7 @@ def unit(src):
     # fixed declaration ABI and reject unrestricted token pasting.
     src=re.sub(r'//[^\\\n]*$','',src,flags=re.M)
     src=re.sub(r'^[ \t]*#include <(?:stdlib|cuda_runtime_api|torch/types|torch/torch|c10/util/Half|THC/THCDeviceUtils|ATen/(?:ATen|Context|OpMathType)|torch/serialize/tensor|THC/THC|assert|ATen/core/TensorAccessor|ATen/cuda/CUDAContext|stdio|c10/cuda/(?:CUDAException|CUDAGuard|CUDAStream)|ATen/Dispatch)\.h>[ \t]*$','',src,flags=re.M)
-    src=re.sub(r'^[ \t]*#include <(?:algorithm|cfloat|iostream|cstring|THC/THCDeviceUtils\.cuh|THC/THCAtomics\.cuh)>[ \t]*$','',src,flags=re.M)
+    src=re.sub(r'^[ \t]*#include <(?:thrust/device_vector\.h|algorithm|cfloat|iostream|cstring|THC/THCDeviceUtils\.cuh|THC/THCAtomics\.cuh)>[ \t]*$','',src,flags=re.M)
     src=re.sub(r'^[ \t]*#include<vector>[ \t]*$','',src,flags=re.M)
     lines=[]
     for line in src.split('\n'):
@@ -314,6 +314,8 @@ def expr(n):
         return ('double',expr(xs[0]))
     if k in ('CStyleCastExpr','ImplicitCastExpr') and n.get('castKind')=='FloatingToIntegral' and typ(n).removeprefix('const ')=='int' and typ(xs[0])=='double':
         return ('truncate',expr(xs[0]))
+    if k=='ImplicitCastExpr' and n.get('castKind')=='FloatingToIntegral' and typ(n)=='unsigned int' and typ(xs[0])=='double':
+        return ('uint',('truncate',expr(xs[0])))
     if k in ('ParenExpr','CXXFunctionalCastExpr','MaterializeTemporaryExpr','ExprWithCleanups','CXXConstructExpr','CXXDefaultArgExpr','ImplicitCastExpr'):
         require(n.get('castKind') in (None,'NoOp','LValueToRValue','ConstructorConversion','IntegralCast','UserDefinedConversion'),
                 'Unsupported host conversion')
@@ -523,7 +525,16 @@ def statements(nodes, devices, ir, *, void_body=False):
             cond,yes,*no=xs
             def branch(x):
                 return statements(children(x) if x['kind']=='CompoundStmt' else [x],devices,ir)
-            actions.append(('if',expr(cond),branch(yes),branch(no[0]) if no else ()))
+            condition=expr(cond)
+            try:
+                body=branch(yes)
+            except Unsupported as exc:
+                # A kernel unavailable for half must not disable its float
+                # specialization or silently change the requested precision.
+                if condition[0]!='mp_fp16':
+                    raise
+                body=(('unavailable',str(exc)),)
+            actions.append(('if',condition,body,branch(no[0]) if no else ()))
         elif k=='ReturnStmt':
             if not xs:
                 require(void_body and n is nodes[-1],'Expected terminal void return')
@@ -885,6 +896,8 @@ def make_host(fn, devices, ir, nodes):
             for tag,*xs in ops:
                 if tag=='scope':
                     require(execute(xs[0]) is None,'Unexpected lambda result')
+                elif tag=='unavailable':
+                    raise Unsupported(xs[0])
                 elif tag=='eval':
                     value(xs[0])
                 elif tag=='unset':

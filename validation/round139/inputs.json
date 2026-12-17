@@ -38,5 +38,89 @@
   "pytorch-loss/setup.py": {
     "url": "https://raw.githubusercontent.com/CoinCheung/pytorch-loss/67d015844e4597c3ff6895fc831cd22ac7d59299/setup.py",
     "sha256": "2a315457c4b41091686af1591c139af1c5bbac0cc2b26076cb3face43e6e934d"
+  },
+  "torchsparse/setup.py": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/setup.py",
+    "sha256": "9d4101eca4392d79d2f925da980c7e8aa4e7f43d0f707879e20e7a24d3c29227"
+  },
+  "torchsparse/torchsparse/backend/convolution/convolution_backward_wgrad_implicit_gemm_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/torchsparse/backend/convolution/convolution_backward_wgrad_implicit_gemm_cuda.cu",
+    "sha256": "0a8e3e7e3817bd3acbf662004d3491816b2f7bedd5278b1ea3378d783eb2ffd8"
+  },
+  "torchsparse/torchsparse/backend/convolution/convolution_backward_wgrad_implicit_gemm_sorted_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/torchsparse/backend/convolution/convolution_backward_wgrad_implicit_gemm_sorted_cuda.cu",
+    "sha256": "5b5508954a19ee0f54316e97ac3e694391c232fc06a94b68d023972a804cb50a"
+  },
+  "torchsparse/torchsparse/backend/convolution/convolution_forward_fetch_on_demand_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/torchsparse/backend/convolution/convolution_forward_fetch_on_demand_cuda.cu",
+    "sha256": "1e21e4a8bcb2e4146a11726c6410c33acaae7b95a9bfc56a03f531cce1a85824"
+  },
+  "torchsparse/torchsparse/backend/convolution/convolution_forward_implicit_gemm_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/torchsparse/backend/convolution/convolution_forward_implicit_gemm_cuda.cu",
+    "sha256": "d3458fa259aaebadd7cf4c6f1974f0f0e4ac71b6417f7717f5a62faea3b426de"
+  },
+  "torchsparse/torchsparse/backend/convolution/convolution_forward_implicit_gemm_sorted_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/torchsparse/backend/convolution/convolution_forward_implicit_gemm_sorted_cuda.cu",
+    "sha256": "ea9c28e31d9dcc643605434543b3da9c183042bff6b26ef39f201649ae2f82be"
+  },
+  "torchsparse/torchsparse/backend/convolution/convolution_gather_scatter_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/torchsparse/backend/convolution/convolution_gather_scatter_cuda.cu",
+    "sha256": "43897f3d5f6bde40a10209acd1fd208592859e9fdef4b658f4c44ebe2be4ef1a"
+  },
+  "torchsparse/torchsparse/backend/devoxelize/devoxelize_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/torchsparse/backend/devoxelize/devoxelize_cuda.cu",
+    "sha256": "91205df5e1a393ffd72cc4eeb33f92564960b757a7ad8f290fd637530721222d"
+  },
+  "torchsparse/torchsparse/backend/hash/hash_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/torchsparse/backend/hash/hash_cuda.cu",
+    "sha256": "60c264edca2d7546ddac7080403dfd91c617a800cb9f573244dccde81053c462"
+  },
+  "torchsparse/torchsparse/backend/others/count_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/torchsparse/backend/others/count_cuda.cu",
+    "sha256": "595081a6fd8eff00bc8dc648dc84ad4e9aa318b4c590d346b4e1d0c95d606a3b"
+  },
+  "torchsparse/torchsparse/backend/others/downsample_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/torchsparse/backend/others/downsample_cuda.cu",
+    "sha256": "26aa38bf5b51a23596c2f2e574149b871de789eb7cd6ed65a1e687d6c09d31da"
+  },
+  "torchsparse/torchsparse/backend/others/exclusive_scan_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/torchsparse/backend/others/exclusive_scan_cuda.cu",
+    "sha256": "b1e246eeefd3f1f28939d7fef08f9c3af7078e8adbc82cbd25b2a6631a71c67f"
+  },
+  "torchsparse/torchsparse/backend/others/query_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/torchsparse/backend/others/query_cuda.cu",
+    "sha256": "c9f10813e031c349e0b2d5865c190de7a863c02f917087426ce7e3680a3453d6"
+  },
+  "torchsparse/torchsparse/backend/others/reduce_bitmask_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/torchsparse/backend/others/reduce_bitmask_cuda.cu",
+    "sha256": "ae81cd41320983a9e0a2c1845a8de6fed63ca585a1b4f2f6c179b36ca4eb07e3"
+  },
+  "torchsparse/torchsparse/backend/others/reorder_map_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/torchsparse/backend/others/reorder_map_cuda.cu",
+    "sha256": "a4674c3bc16edbd02301dba69dd4cecce063f6138841e841ff74f62814094fbb"
+  },
+  "torchsparse/torchsparse/backend/others/sparsemapping_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/torchsparse/backend/others/sparsemapping_cuda.cu",
+    "sha256": "b7d49887c126c293de02d119612be428a32413ca2411fb3d53b4c26ff220295c"
+  },
+  "torchsparse/torchsparse/backend/pybind_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/torchsparse/backend/pybind_cuda.cu",
+    "sha256": "c1b1a41ac2cc9886931174871f4ac83c6ca9d41cdd0d489018fa19671bf46297"
+  },
+  "torchsparse/torchsparse/backend/voxelize/voxelize_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/torchsparse/backend/voxelize/voxelize_cuda.cu",
+    "sha256": "213df26ee47eaf95a35724c025333427f78500d9fa96add784058bab821fdb1f"
+  },
+  "torchsparse/torchsparse/nn/functional/count.py": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/torchsparse/nn/functional/count.py",
+    "sha256": "90f1fbae068c9f8dde340d1b8e17e0050215991315cea4572f04c4fb5f97a17a"
+  },
+  "torchsparse/torchsparse/nn/functional/devoxelize.py": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/torchsparse/nn/functional/devoxelize.py",
+    "sha256": "869c0bb522b75e931244551a43e169a0899289864da4eb7dbaeed71f0be869cd"
+  },
+  "torchsparse/torchsparse/nn/functional/voxelize.py": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/torchsparse/nn/functional/voxelize.py",
+    "sha256": "28c46cde24fabd4b9af3abc180bd425eef0846aea4bce77e8017bc2b3cd35684"
   }
 }

@@ -156,6 +156,22 @@ class Plan(ast.NodeTransformer):
         return self.generic_visit(node)
 
     def visit_If(self, node):
+        # Route a direct CUDA dispatch only when its owner is our loaded extension.
+        test = node.test
+        if (isinstance(test, ast.Compare) and len(test.ops)==1 and isinstance(test.ops[0],ast.Eq)
+                and isinstance(test.comparators[0],ast.Constant) and test.comparators[0].value=="cuda"
+                and isinstance(test.left,ast.Attribute) and test.left.attr=="type"
+                and isinstance(test.left.value,ast.Attribute) and test.left.value.attr=="device"
+                and isinstance(test.left.value.value,ast.Name)
+                and len(node.body)==1 and isinstance(node.body[0], (ast.Assign,ast.Return))):
+            call=node.body[0].value
+            if (isinstance(call,ast.Call) and isinstance(call.func,ast.Attribute)
+                    and call.func.attr.endswith("_cuda") and call.args and isinstance(call.args[0],ast.Name)
+                    and call.args[0].id==test.left.value.value.id):
+                owner=self.qualified(call.func.value)
+                if owner and all(part.isidentifier() for part in owner.split(".")):
+                    test.left=self.helper_call(test.left,"extension_device",
+                        [test.left.value,ast.Constant(owner),ast.Constant(call.func.attr)])
         # Only treat a pure device choice (optionally seeded) as placement.
         # Never force general CUDA capability or native-extension guards.
         def target(stmt, choices):
@@ -534,9 +550,10 @@ class ProjectFinder:
                             return spec
                     if spec:
                         break
-        if spec is None and self.hf and target is None and path:
+        if (spec is None or spec.loader is None) and self.hf and target is None and path:
             from .compiler.project import missing_module
-            return missing_module(fullname,path,self.active,self.stack)
+            found=missing_module(fullname,path,self.active,self.stack)
+            if found:return found
         if not spec or not isinstance(spec.loader, SourceFileLoader):
             return None
         if self.hf and fullname==self.hf.MODULE:

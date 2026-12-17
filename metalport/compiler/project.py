@@ -29,8 +29,9 @@ def _qualify(node, prefix, constants):
             _qualify(child, prefix, constants)
 
 
-def _exports(nodes, devices, ir):
-    names = bindings(nodes, None)
+def _exports(nodes, devices, ir, names=None):
+    if names is None:
+        names = bindings(nodes, None)
     require(names and all(n.isidentifier() and not n.startswith("__") for n in names))
     exports = {}
     errors = {}
@@ -63,7 +64,7 @@ def _exports(nodes, devices, ir):
     return SimpleNamespace(**exports)
 
 
-def resolve_project(paths, options):
+def resolve_project(paths, options, *, _names=None):
     from .extension import build_flags
 
     paths = [Path(p) for p in paths]
@@ -145,7 +146,7 @@ def resolve_project(paths, options):
         if cuda:
             modules.append(clang(text))
     try:
-        return _exports(nodes, devices, link_device(tuple(modules)))
+        return _exports(nodes, devices, link_device(tuple(modules)), _names)
     except (IndexError, KeyError, TypeError, ValueError) as exc:
         raise Unsupported("Unsupported or ambiguous host project") from exc
 
@@ -204,7 +205,11 @@ def declaration(path, name):
                     and isinstance(ext.func, ast.Name)
                     and ext.func.id != "CUDAExtension"
                 ):
-                    spec = factory(tree, ext, name)
+                    from . import split_exports
+
+                    spec = split_exports.declaration(tree, ext, path.parent, name)
+                    if spec is None:
+                        spec = factory(tree, ext, name)
                     if spec is not None:
                         matches.append(spec)
                     continue
@@ -309,6 +314,10 @@ def load_declared(root, directory, name):
     ):
         source_root = root
     paths = [local(source_root, file) for file in spec["sources"]]
+    if spec.get("split"):
+        from .split_exports import load
+
+        return load(paths, flags(spec))
     includes = spec.get("include_dirs", [])
     require(type(includes) is list and len(includes) <= 8)
     extra = (
