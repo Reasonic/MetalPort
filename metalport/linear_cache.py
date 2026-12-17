@@ -1,4 +1,4 @@
-"""Exact BF16 storage for versioned FP32 inference weights on MPS."""
+"""Exact compact storage for versioned FP32 inference weights on MPS."""
 
 from functools import lru_cache
 from pathlib import Path
@@ -13,12 +13,24 @@ def _library():
     return torch.mps.compile_shader(Path(__file__).with_suffix(".metal").read_text())
 
 
-def _project(x, packed):
-    rows, width = packed.shape
+def _project(x, packed, weight):
+    rows, width = weight.shape
     y = x.new_empty((*x.shape[:-1], rows))
-    _library().packed_linear(
-        packed, x, y, width // 4, threads=rows * 32, group_size=128
-    )
+    if packed.dtype == torch.uint8:
+        _library().compact_linear(
+            packed,
+            weight,
+            x,
+            y,
+            width // 4,
+            weight.numel() // 4,
+            threads=rows * 32,
+            group_size=128,
+        )
+    else:
+        _library().packed_linear(
+            packed, x, y, width // 4, threads=rows * 32, group_size=128
+        )
     return y
 
 
@@ -42,7 +54,11 @@ class LinearCache:
     .data or external buffer writes, which bypass PyTorch's version tracking.
     """
 
-    def __init__(self):
+    def __init__(self, *, compact=True):
+        if type(compact) is not bool:
+            raise TypeError("Expected a Boolean compact storage option")
+        self.compact = compact
+        self._retry = set()
         self.entries = {}
         self._pending = {}
         self._flags = None
@@ -57,6 +73,7 @@ class LinearCache:
         self._pending.clear()
         self._flags = None
         self._used = 0
+        self._retry.clear()
         self.entries.clear()
         self.nbytes = 0
 
@@ -69,13 +86,20 @@ class LinearCache:
             record("linear/check_batch")
             for key, (slot, packed) in self._pending.items():
                 owner, signature, _ = self.entries[key]
-                if flags[slot]:
+                status = flags[slot]
+                if status & 3:
                     self.nbytes -= packed.nbytes
                     record(
                         "linear/inexact_weight"
-                        if flags[slot] & 1
+                        if status & 1
                         else "linear/reduction_mismatch"
                     )
+                elif (status >> 2) * 128 > packed.nbytes // 6:
+                    # More than one in 128 float4 loads would touch the FP32
+                    # source. Try a fully checked BF16 copy on the next call.
+                    self.nbytes -= packed.nbytes
+                    self._retry.add(key)
+                    record("linear/wide_retry")
                 else:
                     self.entries[key] = (owner, signature, packed)
                     record("linear/prepared")
@@ -84,6 +108,7 @@ class LinearCache:
         self._used = 0
 
     def _remove(self, key):
+        self._retry.discard(key)
         pending = self._pending.pop(key, None)
         if pending is not None:
             self.nbytes -= pending[1].nbytes
@@ -126,6 +151,7 @@ class LinearCache:
 
         key = id(weight)
         signature = (weight._version, weight.data_ptr(), weight.shape)
+        compact = self.compact
         cached = self.entries.get(key)
         if cached is not None:
             owner, saved, packed = cached
@@ -133,14 +159,18 @@ class LinearCache:
                 if packed is None and key in self._pending:
                     self.finish_checks()
                     packed = self.entries[key][2]
-                if packed is None:
+                if packed is not None:
+                    record("linear/packed")
+                    return _project(x, packed, weight)
+                if key not in self._retry:
                     return None
-                record("linear/packed")
-                return _project(x, packed)
-            self._remove(key)
-            record("linear/invalidated")
+                compact = False
+                self._retry.remove(key)
+            else:
+                self._remove(key)
+                record("linear/invalidated")
 
-        size = 2 * weight.numel()
+        size = weight.numel() * (3 if compact else 4) // 2
         if self._used == _BATCH or (self._pending and self.nbytes + size > self.limit):
             self.finish_checks()
         if self.nbytes + size > self.limit:
@@ -165,18 +195,26 @@ class LinearCache:
             self._flags = weight.new_zeros(_BATCH, dtype=torch.int32)
         slot = self._used
         self._used += 1
-        packed = torch.empty_like(weight, dtype=torch.bfloat16)
         library = _library()
-        library.pack_exact(
-            weight,
-            packed,
-            self._flags,
-            slot,
-            threads=weight.numel() // 4,
-            group_size=128,
-        )
+        vectors = weight.numel() // 4
+        if compact:
+            packed = weight.new_empty(size, dtype=torch.uint8)
+            library.pack_compact(
+                weight,
+                packed,
+                self._flags,
+                slot,
+                vectors,
+                threads=vectors,
+                group_size=128,
+            )
+        else:
+            packed = torch.empty_like(weight, dtype=torch.bfloat16)
+            library.pack_exact(
+                weight, packed, self._flags, slot, threads=vectors, group_size=128
+            )
         expected = torch.nn.functional.linear(x, weight)
-        result = _project(x, packed)
+        result = _project(x, packed, weight)
         library.verify_projection(
             expected, result, self._flags, slot, threads=weight.size(0), group_size=128
         )

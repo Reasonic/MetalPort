@@ -31,12 +31,12 @@ SOURCES = {
 }
 
 
-def release_class(folder):
-    # Load only the two exact v0.28 files. Both variants use the same
+def release_class(folder, sources=SOURCES):
+    # Load only the two pinned files. Both variants use the same
     # Transformers model and the current placement and attention code.
-    for name, sha in SOURCES.items():
+    for name, sha in sources.items():
         if digest(folder / name, "sha256") != sha:
-            raise ValueError(f"Expected v0.28 {name}")
+            raise ValueError(f"Unexpected baseline {name}")
     spec = importlib.util.spec_from_file_location(
         "metalport._baseline", folder / "linear_cache.py"
     )
@@ -44,9 +44,10 @@ def release_class(folder):
     spec.loader.exec_module(module)
 
     class Release(module.LinearCache, LinearCache):
-        # v0.28 resolves every result immediately.
-        def finish_checks(self):
-            pass
+        if not hasattr(module.LinearCache, "finish_checks"):
+            # v0.28 resolves every result immediately.
+            def finish_checks(self):
+                pass
 
     return Release
 
@@ -84,7 +85,7 @@ def step(model, cache, seed, pack, flash, folder):
 
 
 @torch.inference_mode()
-def run(name, release):
+def run(name, release, *, sources=SOURCES, baseline="v028", candidate="batched"):
     folder = DATA / name
     for file, info in LOCK[name]["files"].items():
         assert digest(folder / file, info["hash"]) == info["digest"]
@@ -127,7 +128,11 @@ def run(name, release):
             .eval()
             .cuda()
         )
-    configs = {"native": None, "v028": release, "batched": LinearCache}
+
+    def create():
+        return LinearCache(compact=False) if candidate == "batched" else LinearCache()
+
+    configs = {"native": None, baseline: release, candidate: create}
     timings = {}
     counts = {}
     gold = None
@@ -163,11 +168,15 @@ def run(name, release):
                     )
                     caches[mode] = final
                 if pack:
-                    assert pack.nbytes == previous["extra_bytes"]
+                    if mode == baseline or candidate == "batched":
+                        assert pack.nbytes == previous["extra_bytes"]
+                    assert 0 < pack.nbytes <= pack.limit
                     sizes[mode] = pack.nbytes
                     assert calls.get("linear/packed", 0) > 0
                     assert not calls.get("linear/reduction_mismatch", 0)
-                    if phase == "fresh":
+                    if phase == "fresh" and (
+                        mode == baseline or candidate == "batched"
+                    ):
                         assert (
                             calls["linear/prepared"]
                             == previous["first_trial"]["packed"]["counts"][
@@ -176,7 +185,7 @@ def run(name, release):
                         )
                         if mode == "batched":
                             assert calls["linear/check_batch"] == 1
-                    else:
+                    elif phase == "warm":
                         assert not calls.get("linear/prepared")
                     counts[label] = calls
                 print(trial, label, round(ms, 2), flush=True)
@@ -188,17 +197,19 @@ def run(name, release):
     medians = {k: median(v) for k, v in timings.items()}
     print(medians, flush=True)
     story = check_story(
-        model, tokenizer, LinearCache(), folder, "reserve" if flash else "plain"
+        model, tokenizer, create(), folder, "reserve" if flash else "plain"
     )
     # Compare outputs directly. The v0.28 story reused a warm cache, whereas
     # this check deliberately includes first-use decisions on the new prompt.
     assert story["paths"] == previous["story"]["paths"]
     assert story["prompt_tokens"] == previous["story"]["prompt_tokens"]
-    assert (
-        0
-        <= previous["story"]["packed_calls"] - story["packed_calls"]
-        <= counts["batched_fresh"]["linear/prepared"]
-    )
+    assert story["packed_calls"] > 0
+    if candidate == "batched":
+        assert (
+            0
+            <= previous["story"]["packed_calls"] - story["packed_calls"]
+            <= counts["batched_fresh"]["linear/prepared"]
+        )
     return dict(
         model=name,
         context=length,
@@ -206,7 +217,7 @@ def run(name, release):
         chip=torch.backends.mps.get_name(),
         software=runtime_info(torch),
         transformers=transformers.__version__,
-        baseline=SOURCES,
+        baseline=sources,
         dtype="float32",
         median_ms=medians,
         samples_ms=timings,

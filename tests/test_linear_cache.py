@@ -17,7 +17,9 @@ from metalport.runtime import Unsupported
 
 
 def matrix(rows=1024, width=512):
-    return torch.nn.Parameter(torch.randn(rows, width, device="mps").bfloat16().float())
+    return torch.nn.Parameter(
+        (torch.randn(rows, width, device="mps") * 0.02).bfloat16().float()
+    )
 
 
 class SessionTests(unittest.TestCase):
@@ -61,7 +63,7 @@ class PackedProjection(unittest.TestCase):
                     self.assertTrue(
                         torch.equal(actual.view(torch.int32), gold.view(torch.int32))
                     )
-                self.assertEqual(cache.nbytes, 2 * w.numel())
+                self.assertEqual(cache.nbytes, 3 * w.numel() // 2)
                 self.assertEqual(state.counts["linear/prepared"], 1)
                 self.assertEqual(state.counts["linear/packed"], 3)
             self.assertEqual(cache.nbytes, 0)
@@ -81,10 +83,10 @@ class PackedProjection(unittest.TestCase):
             self.assertEqual(cache.nbytes, 0)
             self.assertEqual(state.counts["linear/invalidated"], 1)
             self.assertEqual(state.counts["linear/inexact_weight"], 1)
-            w.zero_()
+            w.fill_(0.125)
             F.linear(x, w)
-            self.assertEqual(cache.nbytes, 2 * w.numel())
-            self.assertTrue(torch.equal(F.linear(x, w), torch.zeros_like(y)))
+            self.assertEqual(cache.nbytes, 3 * w.numel() // 2)
+            self.assertTrue(torch.equal(F.linear(x, w), F.linear(x, w.detach())))
         del w
         gc.collect()
         self.assertEqual(cache.nbytes, 0)
@@ -106,6 +108,57 @@ class PackedProjection(unittest.TestCase):
             self.assertEqual(candidate.call_count, 1)
             self.assertEqual(state.counts["linear/reduction_mismatch"], 1)
             self.assertEqual(state.mode.linear_cache.nbytes, 0)
+
+    def test_compact_exceptions(self):
+        w = matrix()
+        with metalport.enable(pack_linear=True) as state:
+            w[0, :12] = w.new_tensor(
+                [
+                    0.0,
+                    -0.0,
+                    2**-22,
+                    4.0,
+                    0.5,
+                    0.5,
+                    -0.75,
+                    0.5,
+                    2**-16,
+                    -0.25,
+                    0.5,
+                    -0.125,
+                ]
+            )
+            for i in range(5):
+                x = torch.randn(512, device="mps")
+                self.assertTrue(
+                    torch.equal(
+                        F.linear(x, w).view(torch.int32),
+                        F.linear(x, w.detach()).view(torch.int32),
+                    )
+                )
+            self.assertEqual(state.counts["linear/packed"], 4)
+            self.assertEqual(state.mode.linear_cache.nbytes, 3 * w.numel() // 2)
+
+    def test_dense_exceptions_recheck_and_budget(self):
+        for compact, fits in ((True, True), (True, False), (False, True)):
+            w = matrix()
+            cache = linear_cache.LinearCache(compact=compact)
+            cache.limit = 2 * w.numel() if fits else 3 * w.numel() // 2
+            with metalport.enable(pack_linear=cache) as state:
+                w.fill_(0.5)
+                for _ in range(4):
+                    x = torch.randn(512, device="mps")
+                    self.assertTrue(
+                        torch.equal(F.linear(x, w), F.linear(x, w.detach()))
+                    )
+                self.assertEqual(cache.nbytes, 2 * w.numel() if fits else 0)
+                self.assertEqual(state.counts["linear/wide_retry"], int(compact))
+                self.assertEqual(
+                    state.counts["linear/packed"], (3 - int(compact)) if fits else 0
+                )
+                self.assertEqual(
+                    state.counts["linear/check_batch"], int(compact) + int(fits)
+                )
 
     def test_skip_unsafe_calls(self):
         w = matrix()
@@ -149,7 +202,7 @@ class PackedProjection(unittest.TestCase):
             # First reuse is of the rejected weight. It must stay on PyTorch.
             for w in (w2, w3, w1):
                 self.assertTrue(torch.equal(F.linear(x, w), F.linear(x, w.detach())))
-            self.assertEqual(cache.nbytes, 4 * w1.numel())
+            self.assertEqual(cache.nbytes, 3 * w1.numel())
             self.assertEqual(state.counts["linear/check_batch"], 1)
             self.assertEqual(state.counts["linear/inexact_weight"], 1)
             self.assertEqual(state.counts["linear/packed"], 2)
@@ -160,16 +213,16 @@ class PackedProjection(unittest.TestCase):
         with metalport.enable(pack_linear=True) as state:
             cache = state.mode.linear_cache
             F.linear(x, w)
-            w.zero_()
-            self.assertEqual(F.linear(x, w).count_nonzero().item(), 0)
-            self.assertEqual(F.linear(x, w).count_nonzero().item(), 0)
+            w.fill_(0.125)
+            self.assertTrue(torch.equal(F.linear(x, w), F.linear(x, w.detach())))
+            self.assertTrue(torch.equal(F.linear(x, w), F.linear(x, w.detach())))
             self.assertEqual(state.counts["linear/invalidated"], 1)
-            self.assertEqual(cache.nbytes, 2 * w.numel())
+            self.assertEqual(cache.nbytes, 3 * w.numel() // 2)
             transient = matrix()
             F.linear(x, transient)
             del transient
             gc.collect()
-            self.assertEqual(cache.nbytes, 2 * w.numel())
+            self.assertEqual(cache.nbytes, 3 * w.numel() // 2)
             self.assertFalse(cache._pending)
             cache.clear()
             self.assertFalse(cache.entries)
@@ -181,7 +234,7 @@ class PackedProjection(unittest.TestCase):
         with metalport.enable(pack_linear=True) as state:
             a[0, 0] = 1.0001
             cache = state.mode.linear_cache
-            cache.limit = 2 * a.numel()
+            cache.limit = 3 * a.numel() // 2
             F.linear(x, a)
             F.linear(x, b)
             self.assertEqual(state.counts["linear/inexact_weight"], 1)
