@@ -112,6 +112,9 @@ def _source(source):
         source=re.sub(r'//[^\\\r\n]*$',lambda m:m[0].encode('ascii','ignore').decode(),source,flags=re.M)
     require(type(source) is str and source.isascii() and len(source)<=131072 and '\0' not in source,
             'Expected a bounded ASCII translation unit')
+    source=source.replace('\r\n','\n')
+    require('\r' not in source and re.search(r'\\[ \t\f\v]*$',source,flags=re.M) is None,
+            'Preprocessor directives require a reviewed translation unit')
     # Only known declaration headers, supplied by the compiler ABI. No
     # include paths, user-controlled flags, plugins or build commands.
     source=re.sub(r'^[ \t]*#[ \t]*include[ \t]*<(?:cmath|cstdio|stdio\.h|cuda_runtime\.h|cuda_fp16\.h|cuda\.h|math\.h|stdint\.h|torch/extension\.h|vector|cupy/(?:carray|atomics)\.cuh)>[ \t]*$',
@@ -134,7 +137,7 @@ def clang(source, *, ast=False):
         '--cuda-device-only','-O1','-fno-unroll-loops','-fno-vectorize','-fno-slp-vectorize',
         '-ffp-contract=off','-S','-emit-llvm','-o','-']
     cmd=[compiler,'-x','cuda','-std=c++17','-nocudainc','-nocudalib','-nostdinc','-fno-modules',
-         '-ferror-limit=3','-ftemplate-depth=64',*flags,'-']
+         '-Werror=backslash-newline-escape','-ferror-limit=3','-ftemplate-depth=64',*flags,'-']
     try:
         result=subprocess.run(cmd,input=_PRELUDE+source,capture_output=True,text=True,timeout=15,
                               env={'PATH':os.defpath,'LC_ALL':'C'})
