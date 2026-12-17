@@ -249,6 +249,7 @@ class Compatibility:
                     raise TypeError("Expected a Boolean or a LinearCache")
                 if pack_linear.enabled:
                     self.mode.linear_cache = pack_linear
+                    stack.callback(pack_linear.finish_checks)
                     # Parameters created here need version counters for cache invalidation.
                     stack.enter_context(torch.inference_mode(False))
                     stack.enter_context(torch.no_grad())

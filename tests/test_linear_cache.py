@@ -135,6 +135,98 @@ class PackedProjection(unittest.TestCase):
             F.linear(x, w)
             self.assertFalse(state.mode.linear_cache.entries)
 
+    def test_mixed_checks_use_one_readback(self):
+        w1, w2, w3 = matrix(), matrix(), matrix()
+        x = torch.ones(1, 512, device="mps")
+        with metalport.enable(pack_linear=True) as state:
+            cache = state.mode.linear_cache
+            # The discarded bit belongs to the last SIMD group.
+            w2[-1, -1] = 1.0001
+            for w in (w1, w2, w3):
+                self.assertTrue(torch.equal(F.linear(x, w), F.linear(x, w.detach())))
+            self.assertEqual(state.counts["linear/check_batch"], 0)
+            self.assertEqual(state.counts["linear/packed"], 0)
+            # First reuse is of the rejected weight. It must stay on PyTorch.
+            for w in (w2, w3, w1):
+                self.assertTrue(torch.equal(F.linear(x, w), F.linear(x, w.detach())))
+            self.assertEqual(cache.nbytes, 4 * w1.numel())
+            self.assertEqual(state.counts["linear/check_batch"], 1)
+            self.assertEqual(state.counts["linear/inexact_weight"], 1)
+            self.assertEqual(state.counts["linear/packed"], 2)
+
+    def test_pending_version_change_and_discard(self):
+        w = matrix()
+        x = torch.ones(512, device="mps")
+        with metalport.enable(pack_linear=True) as state:
+            cache = state.mode.linear_cache
+            F.linear(x, w)
+            w.zero_()
+            self.assertEqual(F.linear(x, w).count_nonzero().item(), 0)
+            self.assertEqual(F.linear(x, w).count_nonzero().item(), 0)
+            self.assertEqual(state.counts["linear/invalidated"], 1)
+            self.assertEqual(cache.nbytes, 2 * w.numel())
+            transient = matrix()
+            F.linear(x, transient)
+            del transient
+            gc.collect()
+            self.assertEqual(cache.nbytes, 2 * w.numel())
+            self.assertFalse(cache._pending)
+            cache.clear()
+            self.assertFalse(cache.entries)
+            self.assertEqual(cache.nbytes, 0)
+
+    def test_budget_reclaimed_before_reservation(self):
+        a, b = matrix(), matrix()
+        x = torch.ones(512, device="mps")
+        with metalport.enable(pack_linear=True) as state:
+            a[0, 0] = 1.0001
+            cache = state.mode.linear_cache
+            cache.limit = 2 * a.numel()
+            F.linear(x, a)
+            F.linear(x, b)
+            self.assertEqual(state.counts["linear/inexact_weight"], 1)
+            self.assertEqual(cache.nbytes, cache.limit)
+            self.assertTrue(torch.equal(F.linear(x, b), F.linear(x, b.detach())))
+            self.assertEqual(state.counts["linear/packed"], 1)
+            self.assertEqual(state.counts["linear/check_batch"], 2)
+
+    def test_batch_rollover_rejects_bad_output_in_isolation(self):
+        weights = [matrix() for _ in range(4)]
+        x = torch.ones(512, device="mps")
+        with (
+            patch.object(linear_cache, "_BATCH", 2),
+            metalport.enable(pack_linear=True) as state,
+        ):
+            for i, w in enumerate(weights):
+                gold = F.linear(x, w.detach())
+                if i == 1:
+                    bad = gold.clone()
+                    bad[-1] = float("inf")
+                    with patch.object(linear_cache, "_project", return_value=bad):
+                        self.assertTrue(torch.equal(F.linear(x, w), gold))
+                else:
+                    self.assertTrue(torch.equal(F.linear(x, w), gold))
+            for w in weights:
+                self.assertTrue(torch.equal(F.linear(x, w), F.linear(x, w.detach())))
+            self.assertEqual(state.counts["linear/reduction_mismatch"], 1)
+            self.assertEqual(state.counts["linear/prepared"], 3)
+            self.assertEqual(state.counts["linear/check_batch"], 2)
+            self.assertEqual(state.counts["linear/packed"], 3)
+
+    def test_session_exit_validates_unused_candidates(self):
+        cache = linear_cache.LinearCache()
+        w = matrix()
+        x = torch.ones(512, device="mps")
+        with metalport.enable(pack_linear=cache) as state:
+            F.linear(x, w)
+            self.assertEqual(state.counts["linear/prepared"], 0)
+        self.assertEqual(state.counts["linear/prepared"], 1)
+        self.assertFalse(cache._pending)
+        with metalport.enable(pack_linear=cache) as state:
+            self.assertTrue(torch.equal(F.linear(x, w), F.linear(x, w.detach())))
+            self.assertEqual(state.counts["linear/packed"], 1)
+            self.assertEqual(state.counts["linear/check_batch"], 0)
+
     def test_unmodified_cli_script(self):
         with TemporaryDirectory() as root:
             entry = Path(root) / "predict.py"

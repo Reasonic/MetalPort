@@ -166,7 +166,7 @@ On the tested base Apple M5 with PyTorch 2.9.1, try the experimental `--pack-lin
 metalport run --compiler --reserve-kv --pack-linear --report calls.json inference.py
 ```
 
-Packing also works alone with `metalport run --pack-linear inference.py`. Use the default dynamic placement. Look for `linear/prepared` and `linear/packed` in the report. The first call checks that every weight is exactly representable and compares the first output against PyTorch. Later calls reuse the packed copy and compute in FP32. This adds setup time and memory. [See warm speed, first calls and memory by model](PERFORMANCE.md#packed-linear-weights-for-decoding).
+Packing also works alone with `metalport run --pack-linear inference.py`. Use the default dynamic placement. Look for `linear/prepared` and `linear/packed` in the report. The first call returns the PyTorch output while Metal checks exact weight storage and compares the first projection. The CPU reads the results in batches of up to 256 matrices before reuse. The report counts these batches under `linear/check_batch`. Later calls use approved weights and compute in FP32. This adds setup time and memory. [See first-use and warm timings](PERFORMANCE.md#checking-packed-weights-in-batches) and [memory by model](PERFORMANCE.md#first-use-and-extra-memory).
 
 For Python, use `metalport.enable("mps", pack_linear=True)`. This session uses `torch.no_grad()` to preserve version counters. Load the model inside the session or use ordinary versioned parameters created earlier. Parameters created in an explicit `torch.inference_mode()` block are skipped. The cache clears on exit. To reuse it across sessions for one fixed model, pass the same `metalport.linear_cache.LinearCache` instance as `pack_linear` on one thread.
 

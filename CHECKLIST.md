@@ -1,6 +1,6 @@
 # MetalPort compatibility checklist
 
-This checklist covers v0.28, including the [attention and generation tests](validation/round126/README.md), [model transfer checks](benchmarks/transfer/README.md), [competitor comparisons](benchmarks/comparison/README.md) and the [compiler benchmark](benchmarks/compatibility/README.md). The [25-script baseline](PERFORMANCE.md#cuda-extensions-and-block-fp8) measures selected examples. Passing one script does not certify a package, a compiler or a hardware feature.
+This checklist covers v0.29, including the [attention and generation tests](validation/round126/README.md), [model transfer checks](benchmarks/transfer/README.md), [competitor comparisons](benchmarks/comparison/README.md) and the [compiler benchmark](benchmarks/compatibility/README.md). The [25-script baseline](PERFORMANCE.md#cuda-extensions-and-block-fp8) measures selected examples. Passing one script does not certify a package, a compiler or a hardware feature.
 
 **22 of 33 scoped milestones verified locally.** All 33 have had a first pass. Seven are partial and four are blocked. U10 and U14 require the [tested opt-in build](COMPATIBILITY.md#native-queues-and-allocator). Eleven of 12 model groups have a scoped end-to-end pass, including two native Apple backends. A checked row covers only the stated behavior and linked inputs. It does not certify the entire library.
 
@@ -8,10 +8,17 @@ This checklist covers v0.28, including the [attention and generation tests](vali
 - U11, U12, U15 and U17 lack required runtime features, reference artifacts or devices here. [Model prerequisites](#remaining-model-prerequisites) are tracked separately.
 - The [round 123 validation](validation/round123/README.md) runs 13 inputs that the v0.20 compiler rejected across all five open software items. CUDA execution, independent GPUs and full DeepSeek weights remain unavailable on this host.
 
+### What changed in v0.29
+
+- [x] The release wheel passed 622 regression tests and [400 compiler checks](evidence/round130/compatibility.json) on M5.
+- [x] [Native attention checks and explicit prefill](benchmarks/community/README.md#earlier-1024-token-benchmark) for the older BF16 Qwen benchmark.
+
+- [x] [Batched validation](validation/round130/README.md) reduced the time for eight predictions with a fresh weight cache by 33–44% across four models. All four matched the v0.28 output hashes.
+- [ ] Weight packing still requires additional memory. Other GPUs and PyTorch versions need their own validation.
+
 ### What changed in v0.28
 
 - [x] The release wheel passed 611 regression tests and [400 compiler checks](evidence/round129/compatibility.json) on M5.
-
 - [x] [Cached Qwen target](PERFORMANCE.md#packed-linear-weights-for-decoding) exceeded 3× native MPS for eight warm FP32 predictions on Qwen2.5 and Qwen3 on M5.
 - [x] [Four pretrained models](validation/round129/README.md) matched MetalPort logits and final cache contents exactly with and without weight packing, including a separate 64-token prompt continuation.
 - [ ] The first call still pays for validation and storage. Other chips and PyTorch versions need separate testing. The broader compatibility milestones remain unchanged.

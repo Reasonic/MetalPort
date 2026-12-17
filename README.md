@@ -15,12 +15,12 @@ We tested both paths on the same 10-core Apple M5 with 32 GB of memory. Each tes
 | Workload | Native MPS | MetalPort | Speedup |
 | --- | ---: | ---: | ---: |
 | [HunyuanVideo 1.5](PERFORMANCE.md#hunyuanvideo-text-to-video) · 20 denoising steps | 249.64 s | 106.24 s | **2.35×** |
-| [Qwen2.5-0.5B-Instruct](PERFORMANCE.md#packed-linear-weights-for-decoding) · 8 tokens after a 4,096-token prompt | 338.28 ms | 91.18 ms | **3.71×** |
-| [Qwen3-0.6B](PERFORMANCE.md#packed-linear-weights-for-decoding) · 8 tokens after a 2,048-token prompt | 471.89 ms | 137.41 ms | **3.43×** |
+| [Qwen2.5-0.5B-Instruct](PERFORMANCE.md#checking-packed-weights-in-batches) · 8 tokens after a 4,096-token prompt | 339.89 ms | 89.81 ms | **3.78×** |
+| [Qwen3-0.6B](PERFORMANCE.md#checking-packed-weights-in-batches) · 8 tokens after a 2,048-token prompt | 478.63 ms | 132.13 ms | **3.62×** |
 
 **HunyuanVideo** benefited from faster unpacking of streamed Q4_K_M weights. We ran each path once and got identical latents for 17 frames at 384 × 224. Including the shared prompt encoding and video decoding times, the three stages took **174.47 s** with MetalPort versus **317.87 s** with native MPS.
 
-**Qwen** produced the same eight tokens as native MPS. We timed six warm FP32 runs per path with `--compiler --reserve-kv --pack-linear`, excluding prompt processing and initial packing. [Packing weights](GUIDE.md#pack-weights-for-repeated-generation) used about 0.9–1.1 GiB extra and paid off on repeated calls. [See first-run costs and output checks](PERFORMANCE.md#packed-linear-weights-for-decoding).
+**Qwen** produced the same eight tokens as native MPS. We timed six warm FP32 runs per path with `--compiler --reserve-kv --pack-linear`, excluding prompt processing and initial packing. [Packing weights](GUIDE.md#pack-weights-for-repeated-generation) used about 0.9–1.1 GiB extra and paid off on repeated calls. [Compare fresh and warm runs](PERFORMANCE.md#checking-packed-weights-in-batches).
 
 [Reproduce the Qwen and HunyuanVideo tests](benchmarks/community/README.md#reproduce-the-readme-highlights)
 
@@ -74,11 +74,11 @@ The **M5 with 10 GPU cores** is the first Mac we’ve tested. Vision, feed-forwa
 
 | Mac GPU | Memory | Vision | Feed-forward | Dense attention | FastWan total |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [M5 · 10 cores](evidence/round129/m5.json) | 32 GB | 1.431 ms | 3.875 ms | 1.570 ms | 87.65 s |
+| [M5 · 10 cores](evidence/round130/m5.json) | 32 GB | 1.424 ms | 3.889 ms | 1.572 ms | 87.21 s |
 
-**How fast is attention?** At 1,024 tokens, the default FP32 test ran **1.74× faster** than native MPS. The [opt-in tiled kernel](benchmarks/community/README.md#experimental-dense-attention) reached **2.59×** at 1,024 tokens and **3.21×** at 2,048. It can change rounding and image outputs. [See the accuracy checks](PERFORMANCE.md#tiled-prefill-and-fused-decoding).
+**How fast is attention?** At 1,024 tokens, the default FP32 test ran **1.80× faster** than native MPS. The [opt-in tiled kernel](benchmarks/community/README.md#experimental-dense-attention) reached **2.59×** at 1,024 tokens and **3.21×** at 2,048. It can change rounding and image outputs. [See the accuracy checks](PERFORMANCE.md#tiled-prefill-and-fused-decoding).
 
-For text generation, add `--decode` to test [FP16 grouped attention](benchmarks/community/README.md#cached-attention-on-apple-silicon) with 4,096 and 8,192 cached tokens. On this M5, those attention calls ran **3.4× to 15.6× faster** than native MPS. The test needs no model downloads and measures only the attention step.
+For text generation, add `--decode` to test [FP16 grouped attention](benchmarks/community/README.md#cached-attention-on-apple-silicon) with 4,096 and 8,192 cached tokens. On this M5, those attention calls ran **3.5× to 15.5× faster** than native MPS. The test needs no model downloads and measures only the attention step.
 
 For the optional video test, follow the [FastWan setup](RUNNERS.md#fastwan-video-generation) first.
 
@@ -89,7 +89,7 @@ python benchmarks/community/compare.py video.json
 
 **Have another Mac GPU?** Paste the generated `.md` summary into a [GitHub issue](https://github.com/Reasonic/MetalPort/issues/new) and attach the matching `.json` report. Nothing is uploaded automatically.
 
-[Native MPS and MetalPort timings](evidence/round129/m5.md) · [Benchmark guide and comparison rules](benchmarks/community/README.md)
+[Native MPS and MetalPort timings](evidence/round130/m5.md) · [Benchmark guide and comparison rules](benchmarks/community/README.md)
 
 ## Use your own model
 

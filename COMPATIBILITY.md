@@ -1,8 +1,12 @@
-# MetalPort 0.28 · Automatic PyTorch inference on Apple silicon
+# MetalPort 0.29 · Automatic PyTorch inference on Apple silicon
 
 MetalPort redirects common single-GPU CUDA device requests and selected imports in trusted Python inference scripts. It uses local rules and PyTorch. Execution requires no LLM, API key, conversion service or Internet connection once the needed packages and weights are present.
 
 See the [compatibility checklist](CHECKLIST.md) for current coverage, the [validation report](PERFORMANCE.md) for measured results and the [original six-model study](REAL_MODELS.md) for the first set of scripts.
+
+## Weight checks in v0.29
+
+[Batching first-use checks](validation/round130/README.md) reduces CPU waits for the optional packed route. Every candidate must still pass both exactness checks before reuse. For the older BF16 Qwen benchmark, see the [native MPS prefill check and explicit mask workaround](benchmarks/community/README.md#earlier-1024-token-benchmark).
 
 ## Weight packing in v0.28
 

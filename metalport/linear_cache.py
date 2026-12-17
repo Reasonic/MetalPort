@@ -31,8 +31,7 @@ def _supported():
     )
 
 
-def _same_bits(a, b):
-    return torch.equal(a.view(torch.int32), b.view(torch.int32))
+_BATCH = 256
 
 
 class LinearCache:
@@ -45,6 +44,9 @@ class LinearCache:
 
     def __init__(self):
         self.entries = {}
+        self._pending = {}
+        self._flags = None
+        self._used = 0
         self.nbytes = 0
         self.enabled = _supported()
         self.limit = (
@@ -52,10 +54,39 @@ class LinearCache:
         )
 
     def clear(self):
+        self._pending.clear()
+        self._flags = None
+        self._used = 0
         self.entries.clear()
         self.nbytes = 0
 
+    def finish_checks(self):
+        """Resolve outstanding device checks before reusing any candidate."""
+        if self._pending:
+            # Read all decisions in one synchronization. Keep candidates
+            # separate from approved entries until this read succeeds.
+            flags = self._flags.cpu().tolist()
+            record("linear/check_batch")
+            for key, (slot, packed) in self._pending.items():
+                owner, signature, _ = self.entries[key]
+                if flags[slot]:
+                    self.nbytes -= packed.nbytes
+                    record(
+                        "linear/inexact_weight"
+                        if flags[slot] & 1
+                        else "linear/reduction_mismatch"
+                    )
+                else:
+                    self.entries[key] = (owner, signature, packed)
+                    record("linear/prepared")
+            self._pending.clear()
+        self._flags = None
+        self._used = 0
+
     def _remove(self, key):
+        pending = self._pending.pop(key, None)
+        if pending is not None:
+            self.nbytes -= pending[1].nbytes
         entry = self.entries.pop(key, None)
         if entry is not None and entry[2] is not None:
             self.nbytes -= entry[2].nbytes
@@ -99,6 +130,9 @@ class LinearCache:
         if cached is not None:
             owner, saved, packed = cached
             if owner() is weight and saved == signature:
+                if packed is None and key in self._pending:
+                    self.finish_checks()
+                    packed = self.entries[key][2]
                 if packed is None:
                     return None
                 record("linear/packed")
@@ -106,7 +140,10 @@ class LinearCache:
             self._remove(key)
             record("linear/invalidated")
 
-        if self.nbytes + 2 * weight.numel() > self.limit:
+        size = 2 * weight.numel()
+        if self._used == _BATCH or (self._pending and self.nbytes + size > self.limit):
+            self.finish_checks()
+        if self.nbytes + size > self.limit:
             return None
 
         # Check both storage and the first reduction before selecting this
@@ -124,20 +161,25 @@ class LinearCache:
 
         owner = ref(weight, discard)
         self.entries[key] = (owner, signature, None)
+        if self._flags is None:
+            self._flags = weight.new_zeros(_BATCH, dtype=torch.int32)
+        slot = self._used
+        self._used += 1
         packed = torch.empty_like(weight, dtype=torch.bfloat16)
-        invalid = weight.new_zeros(1, dtype=torch.int32)
-        _library().pack_exact(
-            weight, packed, invalid, threads=weight.numel() // 4, group_size=128
+        library = _library()
+        library.pack_exact(
+            weight,
+            packed,
+            self._flags,
+            slot,
+            threads=weight.numel() // 4,
+            group_size=128,
         )
-        if invalid.item():
-            record("linear/inexact_weight")
-            return None
         expected = torch.nn.functional.linear(x, weight)
         result = _project(x, packed)
-        if not _same_bits(expected, result) or not bool(result.isfinite().all()):
-            record("linear/reduction_mismatch")
-            return expected
-        self.entries[key] = (owner, signature, packed)
+        library.verify_projection(
+            expected, result, self._flags, slot, threads=weight.size(0), group_size=128
+        )
+        self._pending[key] = (slot, packed)
         self.nbytes += packed.nbytes
-        record("linear/prepared")
         return expected
