@@ -1,20 +1,20 @@
 """Measure cached Qwen generation after one shared 1,024-token native prefill."""
+import argparse
 from collections import Counter
 from contextlib import nullcontext
 import copy
 import hashlib
 import json
-import os
 from pathlib import Path
 from statistics import median
 import subprocess
-import sys
 from time import perf_counter
 from unittest.mock import patch
 
 import torch
 import metalport
 
+from benchmarks.community import causal_check
 from validation.round104.measure import HERE
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -23,8 +23,9 @@ WEIGHT=ROOT/'.cache/ports/qwen/model.safetensors'
 
 
 @torch.inference_mode()
-def run(mode,dtype=torch.bfloat16):
-    assert os.environ['PYTORCH_ENABLE_MPS_FALLBACK']=='0'
+def run(mode,dtype=torch.bfloat16, *, explicit_prefill=False):
+    check = causal_check.probe(dtype, explicit_prefill)
+    causal_check.validate(check, str(dtype))
     from tokenizers import Tokenizer
     from transformers import AutoModelForCausalLM
     from transformers.models.qwen2 import modeling_qwen2 as lib
@@ -46,7 +47,11 @@ def run(mode,dtype=torch.bfloat16):
     sync()
     setup=perf_counter()-t
     t=perf_counter()
-    prefix=model(input_ids=prompt[:,:-1],use_cache=True,logits_to_keep=1).past_key_values
+    # All decode paths, including the CPU attention oracle, share this prefix.
+    prefill_args = {}
+    if explicit_prefill:
+        prefill_args["attention_mask"] = causal_check.triangular_mask(prompt.size(1)-1)[None, None]
+    prefix=model(input_ids=prompt[:,:-1],use_cache=True,logits_to_keep=1,**prefill_args).past_key_values
     sync()
     prefill=perf_counter()-t
 
@@ -122,8 +127,8 @@ def run(mode,dtype=torch.bfloat16):
                     assert all(t.is_mps for t in ids+scores)
                     sequence=torch.cat(ids,1)[0].tolist()
                     actual=(torch.stack(scores).cpu().float(),
-                            torch.cat([v[:,:,1024:].flatten() for l in cache.layers
-                                       for v in (l.keys,l.values)]).cpu().float())
+                            torch.cat([v[:,:,1024:].flatten() for layer in cache.layers
+                                       for v in (layer.keys,layer.values)]).cpu().float())
                     finite=all(torch.isfinite(a).all().item() for a in actual)
                     if step==0:
                         first[name]=actual
@@ -142,9 +147,20 @@ def run(mode,dtype=torch.bfloat16):
               median(t['ms'] for t in group[1:]),flush=True)
     same=all(torch.equal(a,b) for a,b in zip(first['paged'],first['dense']))
     return dict(mode=mode,device='mps',dtype=str(dtype),fallback='0',setup=setup,prefill=prefill,
-                stats=stats,same_paged=same,sha256=base['sha256'],calls=dict(counts))
+                prefill_check=check,stats=stats,same_paged=same,sha256=base['sha256'],calls=dict(counts))
 
 
 if __name__=='__main__':
-    mode=sys.argv[1]
-    (OUT/f'qwen-{mode}.json').write_text(json.dumps(run(mode),indent=2,allow_nan=False)+'\n')
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("mode", choices=("source", "dynamic"))
+    parser.add_argument("--explicit-prefill", action="store_true",
+                        help="Use an explicit triangular mask only for the shared prompt")
+    args = parser.parse_args()
+    if not __debug__:
+        parser.error("Run with assertions enabled")
+    try:
+        result = run(args.mode, explicit_prefill=args.explicit_prefill)
+    except ValueError as exc:
+        parser.error(str(exc))
+    suffix = "-explicit" if args.explicit_prefill else ""
+    (OUT/f'qwen-{args.mode}{suffix}.json').write_text(json.dumps(result,indent=2,allow_nan=False)+'\n')

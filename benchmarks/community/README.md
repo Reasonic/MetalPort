@@ -89,6 +89,16 @@ For the README results, follow the [FP32 instructions](../../validation/round129
 
 #### Earlier 1,024-token benchmark
 
+**M5 Max with PyTorch 2.9.1** · [Issue #2](https://github.com/Reasonic/MetalPort/issues/2) reports that native MPS attention let a future token change an earlier output with implicit FP16 and BF16 causality. All decode paths share that prompt cache, including the CPU attention reference. They can agree with each other and still produce the wrong tokens. The reporter saw passing results with PyTorch 2.15.0. The earliest working version is unknown. This recipe uses BF16, while the current README measures FP32.
+
+Run the [native check](causal_check.py) on the benchmark Mac in the same PyTorch environment. It needs no weights or MetalPort installation.
+
+```sh
+PYTORCH_ENABLE_MPS_FALLBACK=0 python benchmarks/community/causal_check.py
+```
+
+All 12 cases should pass. Changing only the second value must leave the first output at zero. The second output should become 0.5. The model test automatically checks its selected BF16 path at 128 and 1,024 tokens before loading weights. If it fails, discard that run and any stale output file. Try the explicit prefill instructions below or retest with another PyTorch version.
+
 The [Qwen test](../../validation/round117/generate.py) downloads no weights itself. The fetch step below needs about 1 GB for the pinned checkpoint. A full clone supplies the fixed input text from commit `ca5d8cd`.
 
 ```sh
@@ -101,6 +111,17 @@ python benchmarks/community/compare.py --qwen outputs/round117/qwen-source.json
 ```
 
 Compare **122.94 ms** for native masked MPS and **88.69 ms** for MetalPort source mode on the [reference M5](../../evidence/round117/results.json). Each time covers eight BF16 decode steps after a 1,024-token prefix. The comparison reports the median of seven warm trials per path. It checks the generated tokens, numerical error and repeatability. The unmasked native and paged diagnostic paths are excluded from the comparison.
+
+**Explicit prefill workaround** · With the same dependencies and weights, use this if implicit BF16 fails and the explicit BF16 checks pass. Only the prompt uses an explicit lower-triangular mask. The decode paths and reference token checks stay the same.
+
+```sh
+set -e
+mkdir -p outputs/round117
+PYTHONPATH=. PYTORCH_ENABLE_MPS_FALLBACK=0 HF_HUB_OFFLINE=1 python validation/round117/generate.py source --explicit-prefill
+python benchmarks/community/compare.py --qwen outputs/round117/qwen-source-explicit.json
+```
+
+The comparator shows local medians only for explicit prefill or a different PyTorch version. It still rejects mismatched tokens, numerical errors and unstable results on the compared paths. Legacy reports lack native check data, so rerun them before sharing.
 
 ### HunyuanVideo 1.5
 

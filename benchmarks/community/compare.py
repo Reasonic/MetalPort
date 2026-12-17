@@ -6,6 +6,11 @@ import math
 from pathlib import Path
 from statistics import median
 
+if __package__:
+    from . import causal_check
+else:
+    import causal_check
+
 EVIDENCE = Path(__file__).resolve().parents[2] / "evidence"
 
 
@@ -99,12 +104,24 @@ def quick(local):
     return rows
 
 
+def qwen_local_only(check):
+    return check is not None and (check["explicit"] or check["torch"] != "2.9.1")
+
+
 def qwen(data):
     ref = read(EVIDENCE / "round117/results.json")["results"]["qwen-source"]
     match(data, ref, ("mode", "device", "dtype", "fallback", "sha256"))
-    require(data["calls"]["attention/dense_gqa_metal"] == 1536, "Unexpected attention path")
+    check = data.get("prefill_check")
+    if "prefill_check" in data:
+        causal_check.validate(check, data["dtype"])
     tokens = ref["stats"][0]["tokens"]
-    require(data["stats"][0]["tokens"] == tokens, "Reference tokens differ")
+    require(
+        data["stats"][0]["tokens"] == tokens,
+        "Reference tokens differ. All paths share the native MPS prompt cache. "
+        "Run benchmarks/community/causal_check.py on the benchmark Mac with "
+        f"PYTORCH_ENABLE_MPS_FALLBACK=0 before comparing timings. See {causal_check.ISSUE}",
+    )
+    require(data["calls"]["attention/dense_gqa_metal"] == 1536, "Unexpected attention path")
     rows = []
     for path, label in (("masked", "Native masked MPS"), ("dense", "MetalPort source")):
         samples = [v for v in data["stats"] if v["path"] == path]
@@ -119,9 +136,11 @@ def qwen(data):
                 f"Qwen {path} failed numerical checks",
             )
         official = median(v["ms"] for v in ref["stats"] if v["path"] == path and v["step"])
-        rows.append(
-            row("Qwen · " + label, "ms", median(time_value(v["ms"]) for v in samples[1:]), official)
-        )
+        elapsed = median(time_value(v["ms"]) for v in samples[1:])
+        if qwen_local_only(check):
+            rows.append(f"| Qwen · {label} (ms) | {elapsed:.3f} | — | Local only |")
+        else:
+            rows.append(row("Qwen · " + label, "ms", elapsed, official))
     return rows
 
 
@@ -163,7 +182,17 @@ def main():
     args = parser.parse_args()
     try:
         if args.qwen:
-            rows = qwen(read(args.qwen))
+            data = read(args.qwen)
+            rows = qwen(data)
+            check = data.get("prefill_check")
+            if check:
+                mode = "explicit mask" if check["explicit"] else "implicit causality"
+                print(f"{check['chip']} · PyTorch {check['torch']} · {mode} · prefill check passed")
+                if qwen_local_only(check):
+                    print("Reference comparison requires PyTorch 2.9.1 with implicit causal prefill.")
+            else:
+                print("Legacy report without a prefill check. Verify native causality on the benchmark Mac.")
+            print()
         elif args.hunyuan:
             rows = hunyuan(args.hunyuan)
         else:
