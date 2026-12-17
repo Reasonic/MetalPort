@@ -64,7 +64,7 @@ kernel void pack_compact(device const uint4 *src, device uchar4 *codes,
     uint4 mag = bits & 0x7fffffffu;
     bool invalid = any((bits & 0xffffu) != 0u) || any(mag >= 0x7f800000u)
                  || any((mag > 0u) & (mag < 0x00800000u));
-    uint4 e = ((bits >> 23) & 255u) - 111u;
+    uint4 e = ((bits >> 23) & 255u) - 109u;
     uint word = e.x | (e.y << 4) | (e.z << 8) | (e.w << 12);
     bool escape = any(e > 15u) || word == 65535u;
     codes[i] = uchar4(((bits >> 16) & 127u) | ((bits >> 24) & 128u));
@@ -91,7 +91,7 @@ kernel void compact_linear(device const uchar4 *codes, device const float4 *src,
     for (uint i = lane; i < width; i += 32) {
         uint j = row * width + i;
         uint word = high[j];
-        uint4 e = ((uint4(word) >> uint4(0,4,8,12)) & 15u) + 111u;
+        uint4 e = ((uint4(word) >> uint4(0,4,8,12)) & 15u) + 109u;
         uint4 bits = uint4(codes[j]);
         float4 w = as_type<float4>(((bits & 128u) << 24) | (e << 23) | ((bits & 127u) << 16));
         if (word == 65535u) w = src[j];

@@ -119,6 +119,7 @@ class LinearCache:
             self.nbytes -= entry[2].nbytes
 
     def linear(self, x, weight, bias=None):
+        minimum = 1 << 16 if self.compact and bias is not None else 1 << 19
         if (
             not self.enabled
             or type(x) is not torch.Tensor
@@ -138,7 +139,7 @@ class LinearCache:
             or weight.is_neg()
             or weight.ndim != 2
             or x.ndim not in (1, 2, 3)
-            or not (1 << 19) <= weight.numel() < (1 << 30)
+            or not minimum <= weight.numel() < (1 << 30)
             or weight.shape[0] % 128
             or weight.shape[1] % 128
             or x.size(-1) != weight.shape[1]

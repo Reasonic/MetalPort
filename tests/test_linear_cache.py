@@ -83,7 +83,7 @@ class PackedProjection(unittest.TestCase):
             self.assertEqual(cache.nbytes, 0)
             self.assertEqual(state.counts["linear/invalidated"], 1)
             self.assertEqual(state.counts["linear/inexact_weight"], 1)
-            w.fill_(0.125)
+            w.fill_(0.0625)
             F.linear(x, w)
             self.assertEqual(cache.nbytes, 3 * w.numel() // 2)
             self.assertTrue(torch.equal(F.linear(x, w), F.linear(x, w.detach())))
@@ -180,10 +180,10 @@ class PackedProjection(unittest.TestCase):
                     -0.0,
                     2**-22,
                     4.0,
-                    0.5,
-                    0.5,
-                    -0.75,
-                    0.5,
+                    0.125,
+                    0.125,
+                    -0.1875,
+                    0.125,
                     2**-16,
                     -0.25,
                     0.5,
@@ -275,7 +275,7 @@ class PackedProjection(unittest.TestCase):
         with metalport.enable(pack_linear=True) as state:
             cache = state.mode.linear_cache
             F.linear(x, w)
-            w.fill_(0.125)
+            w.fill_(0.0625)
             self.assertTrue(torch.equal(F.linear(x, w), F.linear(x, w.detach())))
             self.assertTrue(torch.equal(F.linear(x, w), F.linear(x, w.detach())))
             self.assertEqual(state.counts["linear/invalidated"], 1)
