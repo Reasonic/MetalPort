@@ -1,0 +1,51 @@
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+from benchmarks.community import compare
+
+
+class ComparisonTests(unittest.TestCase):
+    def test_reference_results(self):
+        sample = compare.read(compare.EVIDENCE / "community/m5.json")
+        rows = compare.quick(sample)
+        self.assertEqual(len(rows), 8)
+        self.assertTrue(all("same time" in row for row in rows))
+        self.assertIn("20.0% less time", compare.row("sample", "ms", 80, 100))
+        self.assertIn("20.0% more time", compare.row("sample", "ms", 120, 100))
+
+    def test_reject_mismatched_inputs(self):
+        sample = compare.read(compare.EVIDENCE / "community/m5.json")
+        sample["fastwan"]["fused_rotary"] = not sample["fastwan"]["fused_rotary"]
+        rows = compare.quick(sample)
+        self.assertEqual(len(rows), 7)
+        self.assertIn("FastWan skipped", rows[-1])
+        with self.assertRaises(ValueError):
+            compare.quick(dict(sample, seed=0))
+        with self.assertRaises(ValueError):
+            compare.quick(dict(sample, hardware={"device": "cpu"}))
+        sample["cases"][0]["timings"]["metalport"]["median_ms"] = 0
+        with self.assertRaises(ValueError):
+            compare.quick(sample)
+
+    def test_decode(self):
+        sample = compare.read(compare.EVIDENCE / "round117/results.json")["results"]["qwen-source"]
+        self.assertTrue(all("same time" in row for row in compare.qwen(sample)))
+        next(v for v in sample["stats"] if v["path"] == "dense")["tokens"] = []
+        with self.assertRaises(ValueError):
+            compare.qwen(sample)
+
+    def test_video(self):
+        sample = compare.read(compare.EVIDENCE / "round89/results.json")
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "encode.json").write_text(json.dumps(sample["encode"]))
+            for mode in ("native", "dynamic"):
+                file = root / f"224x384x17x20-89-{mode}.json"
+                file.write_text(json.dumps(sample[mode]))
+            self.assertTrue(all("same time" in row for row in compare.hunyuan(root)))
+            sample["dynamic"]["rows"][0]["sha256"] = "0" * 64
+            file.write_text(json.dumps(sample["dynamic"]))
+            with self.assertRaises(ValueError):
+                compare.hunyuan(root)

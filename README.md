@@ -21,6 +21,8 @@ We tested both paths on the same 10-core Apple M5 with 32 GB of memory. Each tes
 
 **Qwen** used MetalPort’s direct cache reads in source mode after a 1,024-token prompt. Both this path and native masked attention generated the same eight tokens. The times are medians of seven warm runs, excluding prompt processing.
 
+[Reproduce the Qwen and HunyuanVideo tests](benchmarks/community/README.md#reproduce-the-readme-highlights)
+
 ## What else we tested
 
 | On the same M5 | What we measured |
@@ -56,23 +58,33 @@ Replace `dog.jpg` with your own photo, [read the classifier](examples/classify/c
 
 ## Benchmark your Mac
 
-After [installing MetalPort](#get-started), close other GPU-heavy apps and run this in your virtual environment. The quick test needs no model downloads.
+After [installing MetalPort](#get-started), run these commands from the repository root. The quick test needs no model downloads.
 
 ```sh
 metalport benchmark --output my-mac.json
+python benchmarks/community/compare.py my-mac.json
 ```
 
-The test runs the same FP32 inputs through native PyTorch MPS and MetalPort on your GPU. Here are [our M5 results](evidence/community/m5.md) in milliseconds per call, using the median of 21 runs after warmup. **Lower is faster.**
+The second command shows your times next to the official results and reports how much more or less time your Mac took. **Lower is faster.** Small differences can vary between runs.
 
-| Workload | Native PyTorch MPS | MetalPort |
-| --- | ---: | ---: |
-| Vision | 1.417 ms | 1.423 ms |
-| Feed-forward layer | 3.884 ms | 3.900 ms |
-| Attention, 1,024 tokens | 2.754 ms | 2.815 ms |
+### Official Mac GPU results
 
-To share your results, paste `my-mac.md` into a [GitHub issue](https://github.com/Reasonic/MetalPort/issues/new) and attach `my-mac.json` for the individual timings. Nothing is uploaded automatically.
+The **M5 with 10 GPU cores** is the first Mac we’ve tested. Vision, feed-forward and attention times are medians of 21 warm FP32 calls through MetalPort. FastWan measures one complete 81-frame render at 480p.
 
-Want to test video generation too? Follow the [FastWan setup](RUNNERS.md#fastwan-video-generation), then run `python -m metalport benchmark --fastwan --output video.json` from the checkout. [See the M5 results and how to compare them](benchmarks/community/README.md).
+| Mac GPU | Memory | Vision | Feed-forward | Attention | FastWan total |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [M5 · 10 cores](evidence/community/m5.json) | 32 GB | 1.423 ms | 3.900 ms | 2.815 ms | 91.73 s |
+
+For the optional video test, follow the [FastWan setup](RUNNERS.md#fastwan-video-generation) first.
+
+```sh
+python -m metalport benchmark --fastwan --output video.json
+python benchmarks/community/compare.py video.json
+```
+
+**Have another Mac GPU?** Paste the generated `.md` summary into a [GitHub issue](https://github.com/Reasonic/MetalPort/issues/new) and attach the matching `.json` report. Nothing is uploaded automatically.
+
+[Native MPS and MetalPort timings](evidence/community/m5.md) · [Benchmark guide and comparison rules](benchmarks/community/README.md)
 
 ## Use your own model
 

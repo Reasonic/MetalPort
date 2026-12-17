@@ -13,7 +13,12 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install 'torch==2.9.1' .
 metalport benchmark --output my-machine.json
+python benchmarks/community/compare.py my-machine.json
 ```
+
+The [comparison tool](compare.py) reads the [official M5 report](../../evidence/community/m5.json) from your checkout. It runs offline and compares each path separately. A result of **20% less time** means your Mac finished in 80 ms when the M5 took 100 ms. Each percentage uses the M5 time as the denominator. These are observations on two setups. Software versions, thermal conditions and background activity can affect them.
+
+The quick comparison requires MPS, the same suite, precision, seed, warmup and sample counts, shapes, PyTorch version and MetalPort runtime hash. CPU and CUDA reports remain useful as standalone references. For video, the tool also checks the model, recipe, settings, prompt hash, runner hash, MLX version, query layout and rotary path. If the video settings differ, it skips the video comparison and still prints the quick results.
 
 Close other GPU workloads and plug in your laptop. Use a fresh filename each time. For more confidence, run three times and compare the middle result for each row. Report the power mode if you changed it.
 
@@ -33,6 +38,7 @@ Complete the [FastWan installation and weights setup](../../RUNNERS.md#fastwan-v
 
 ```sh
 python -m metalport benchmark --fastwan --output video.json
+python benchmarks/community/compare.py video.json
 ```
 
 This adds one fresh 832×480 render, 81 frames at 16 fps, seed 108, the fixed sailboat prompt, three denoising steps, full FP16 MLX attention and the lightweight TAEHV decoder. Each run keeps a video and a detailed local log in `outputs/` and three latents in `.cache/ports/community-*/`. Share just `video.md` and `video.json`. The latter includes a prompt hash and video checksum. Hardware and encoder versions can change output bytes.
@@ -59,3 +65,42 @@ Both layouts use every key and value and produced identical output for this bloc
 ### Separate compiler startup check
 
 With the [persistent compiler cache](../../GUIDE.md#experimental-compiler), the [GPT Ladder transfer test](../transfer/README.md) took 6.32 seconds on its first 11-token inference with a fresh worker cache and 48 ms on the same input in a second process. Both processes used the local offline Triton worker configuration. The subsequent 37-token calls took 22 and 20 ms. [Output hashes matched](../../evidence/community/ladder-cache.json) at both lengths. This single pair measures startup savings with that worker, which includes launching a container. FastWan does not use it.
+
+## Reproduce the README highlights
+
+These two optional tests use the original model harnesses and their own M5 reference measurements. Run them from a full Git clone in a fresh virtual environment with Python 3.11 or newer. Use the pinned versions below. The harnesses write to fixed paths in `outputs/`, so save any previous reports elsewhere before repeating a run. Use a regular Python interpreter with assertions enabled.
+
+### Qwen2.5-0.5B-Instruct
+
+The [Qwen test](../../validation/round117/generate.py) downloads no weights itself. The fetch step below needs about 1 GB for the pinned checkpoint. A full clone supplies the fixed input text from commit `ca5d8cd`.
+
+```sh
+set -e
+python -m pip install 'torch==2.9.1' 'transformers==4.57.3' 'tokenizers==0.22.1' 'numpy==2.2.6' .
+python fetch_ports.py qwen
+mkdir -p outputs/round117
+PYTHONPATH=. PYTORCH_ENABLE_MPS_FALLBACK=0 HF_HUB_OFFLINE=1 python validation/round117/generate.py source
+python benchmarks/community/compare.py --qwen outputs/round117/qwen-source.json
+```
+
+Compare **122.94 ms** for native masked MPS and **88.69 ms** for MetalPort source mode on the [reference M5](../../evidence/round117/results.json). Each time covers eight BF16 decode steps after a 1,024-token prefix. The comparison reports the median of seven warm trials per path. It checks the generated tokens, numerical error and repeatability. The unmasked native and paged diagnostic paths are excluded from the comparison.
+
+### HunyuanVideo 1.5
+
+This is a denoising test. The [M5 reference](../../evidence/round89/results.json) used 32 GB of memory and took **249.64 s** with stock Diffusers unpacking and **106.24 s** with MetalPort dynamic placement. Allow about 20 GB for the packed transformer and text weights, plus at least 12 GB of free space while running. Review the model terms before downloading.
+
+```sh
+set -e
+python -m pip install 'torch==2.9.1' 'torchvision==0.24.1' 'transformers==4.57.3' 'diffusers==0.37.1' 'gguf==0.19.0' 'numpy==2.2.6' 'accelerate==1.11.0' 'sentencepiece==0.2.1' pillow .
+mkdir -p .cache/round83 .cache/round88 outputs/round89
+curl -fsSL 'https://huggingface.co/api/models/hunyuanvideo-community/HunyuanVideo-1.5-Diffusers-480p_t2v/revision/286be7ce72277246578a3e3cc2487e95ddae5bcf?blobs=true' -o .cache/round83/full.json
+curl -fLsS --retry 2 --max-filesize 5090407648 --continue-at - -o .cache/round88/transformer.gguf https://huggingface.co/jayn7/HunyuanVideo-1.5_T2V_480p-GGUF/resolve/6aac325460d2f2cfe49ad8fb71f5ed2e4f1c5e24/480p/hunyuanvideo1.5_480p_t2v-Q4_K_M.gguf
+python validation/round89/fetch.py config text
+export PYTHONPATH=. PYTORCH_ENABLE_MPS_FALLBACK=0 HF_HUB_OFFLINE=1
+python validation/round89/encode.py
+python validation/round89/video.py dynamic 224x384x17x20 89
+python validation/round89/video.py native 224x384x17x20 89
+python benchmarks/community/compare.py --hunyuan outputs/round89
+```
+
+Each run makes 40 predictions across 20 guided steps for 17 frames at 384 × 224. The comparison checks the prompt, model and schedule, then requires the two local paths to agree on every prediction hash and the final latent hash. The [full pipeline guide](../../validation/round89/README.md) covers optional decoding and video export.
