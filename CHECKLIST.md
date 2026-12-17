@@ -1,12 +1,25 @@
 # MetalPort compatibility checklist
 
-This checklist covers v0.31, including the [attention and generation tests](validation/round126/README.md), [model transfer checks](benchmarks/transfer/README.md), [competitor comparisons](benchmarks/comparison/README.md) and the [compiler benchmark](benchmarks/compatibility/README.md). The [25-script baseline](PERFORMANCE.md#cuda-extensions-and-block-fp8) measures selected examples. Passing one script does not certify a package, a compiler or a hardware feature.
+This checklist covers the 0.33 development build, including the [attention and generation tests](validation/round126/README.md), [model transfer checks](benchmarks/transfer/README.md), [competitor comparisons](benchmarks/comparison/README.md) and the [compiler benchmark](benchmarks/compatibility/README.md). The [25-script baseline](PERFORMANCE.md#cuda-extensions-and-block-fp8) measures selected examples. Passing one script does not certify a package, a compiler or a hardware feature.
 
 **22 of 33 scoped milestones verified locally.** All 33 have had a first pass. Seven are partial and four are blocked. U10 and U14 require the [tested opt-in build](COMPATIBILITY.md#native-queues-and-allocator). Eleven of 12 model groups have a scoped end-to-end pass, including two native Apple backends. A checked row covers only the stated behavior and linked inputs. It does not certify the entire library.
 
 - Partial implementations cover P15, U01–U04, U07 and U16.
 - U11, U12, U15 and U17 lack required runtime features, reference artifacts or devices here. [Model prerequisites](#remaining-model-prerequisites) are tracked separately.
 - The [round 123 validation](validation/round123/README.md) runs 13 inputs that the v0.20 compiler rejected across all five open software items. CUDA execution, independent GPUs and full DeepSeek weights remain unavailable on this host.
+
+### Changes in the 0.33 development build
+
+[Eight model configurations](validation/round134/README.md) passed on the M5, up from one on v0.32. Five used downloaded weights and three used small initialized configurations. Five additional upstream components passed, up from zero. Both builds ran the same inputs with automatic CPU fallback disabled.
+
+- [x] U07 · Complete the [shared KV cache matrix](validation/round134/README.md#attention-cache-coverage). All 192 cases passed with direct reads, including both output-only and log-sum-exp requests. Verify composed masks, soft caps and sinks on unchanged Transformers code.
+- [x] U01 · Compile byte buffers and fixed-width register operations. Check signed values, output boundaries and rollback on invalid boolean results.
+- [x] U02 · Execute the two original discrete diffusion Triton kernels at three widths, including the 25-argument gated variant.
+- [x] U03 · Exercise bool, signed and unsigned byte tensor bindings in [generated extension wrappers](tests/test_compiler_composition.py). No new third-party build was tested here.
+- [x] U04 · Run EccoMamba, DehazeSNN and ASSANet layers with tensor-backed arguments on the active queue.
+- [ ] The five broader compiler milestones still have the [limits listed below](#remaining-feature-boundaries). The cache matrix covers specific choices of layout, rotary encoding and visibility. Arbitrary kernel source remains outside its scope.
+
+Source and installed wheel each passed [659 tests](evidence/round134/validation.json) and [400 compiler cases](evidence/round134/compatibility.json). [M5 results](evidence/round134/m5.md) · [Reproduction instructions](validation/round134/README.md#reproduce)
 
 ### What changed in v0.32
 
@@ -102,11 +115,11 @@ The [native stream and allocator tests](validation/round123/native.py) remain se
 | Item | State | Latest verified behavior | Remaining boundary |
 | --- | --- | --- | --- |
 | P15 | Partial | [Original Transformer and pretrained layer shards](PERFORMANCE.md#two-rank-deepseek) | Full pretrained generation and larger checkpoint storage |
-| U01 | Target met · broader support partial | [Votes, partial warps, bitwise atomics and int64 buffers](PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) | Independent rejoining of divergent threads, device libraries, wider atomics and NVIDIA parity |
-| U02 | Target met · broader support partial | [BF16, runtime matrix loops and vLLM static methods](PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) | Asynchronous copies, general PTX, additional layouts and unrestricted tuning policies |
-| U03 | Target met · broader support partial | [Dtype dispatch, vector outputs and local headers](PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) | Arbitrary host code and build systems, external libraries and complex macros |
-| U04 | Target met · broader support partial | [Local DLPack, templates and native queue ordering](PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) | Driver pointers, external streams, binary modules and arbitrary DLPack producers |
-| U07 | Target met · broader support partial | [First derivatives and strided rotary cache writes](validation/round133/README.md), [padded inference](PERFORMANCE.md#dense-attention-and-long-context-generation) | Arbitrary fused layouts, higher derivatives, trainable score captures and overlapping cache writes |
+| U01 | Target met · broader support partial | [Byte buffers and register vector lowering](tests/test_compiler_composition.py) | Independent rejoining of divergent threads, device libraries, wider atomics and NVIDIA parity |
+| U02 | Target met · broader support partial | [Gated and ungated Triton normalization](validation/round134/README.md#cuda-and-triton) | Asynchronous copies, general PTX, additional layouts and unrestricted tuning policies |
+| U03 | Target met · broader support partial | [Byte and bool bindings, tensor metadata and local headers](tests/test_compiler_composition.py) | Arbitrary host code and build systems, external libraries and complex macros |
+| U04 | Target met · broader support partial | [CuPy calls with live tensor arguments and current stream](validation/round134/README.md#cuda-and-triton) | Driver pointers, external streams, binary modules and arbitrary DLPack producers |
+| U07 | Target met · broader support partial | [Composed masks, sinks and direct shared KV appends](validation/round134/README.md#attention-cache-coverage) | Arbitrary fused layouts, higher derivatives, trainable score captures and overlapping cache writes |
 | U10 | Verified | [Two native worker queues and events](COMPATIBILITY.md#native-queues-and-allocator) | Opt-in PyTorch 2.14 revision only |
 | U14 | Verified | [Native counters, default pool and pinned transfers](PERFORMANCE.md#native-queues-and-held-out-kernels) | Opt-in build, no custom CUDA pools |
 | U16 | Partial | [Native model collectives over Gloo](PERFORMANCE.md#two-rank-deepseek) | Independent accelerators and peer failures on those devices |
@@ -196,6 +209,7 @@ Work in numerical order. Record the old failure, implement a shared route, test 
 - [x] **U05 bitsandbytes INT4 and INT8** — Check NF4/FP4, nested scales, outliers, serialization and whole-model generation against quantized controls.
 - [x] **U06 GPTQ, AWQ and Marlin** — Support each packed layout, zero points, groups and permutations. Validate separate checkpoints and matched precision.
 - [ ] **U07 Arbitrary fused attention** — Lower unknown fused layouts, masks, rotary and cache combinations. Verify outputs and memory behavior on held-out kernels.
+  - [x] [Shared and strided KV appends](validation/round134/README.md#cache-memory-and-latency) · Check identical outputs and log-sum-exp at four lengths through 32,512 tokens, with no separate KV prefix buffers at launch.
   - [x] [Compatibility benchmark](benchmarks/compatibility/README.md) · 100/100 on the M5 from source and wheel.
   - [x] [Round 123](PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) — Nine indexed attention cases passed. Six cache sizes matched v0.20 exactly in both builds.
   - [x] [Round 122](PERFORMANCE.md#compiler-extensions-on-m5) — Nine masked GQA and 12 rotary cache cases passed. Invalid page sharing was rejected before writes.

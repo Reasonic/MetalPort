@@ -19,9 +19,10 @@ template<class T> struct initializer_list {const T* ptr; const T* end;};
 template<class T> struct vector {vector(initializer_list<T>);};
 }
 namespace torch {
+enum ScalarType {kBool,kByte,kChar,kInt8,kUInt8,kInt,kInt32,kFloat,kFloat32,kHalf,kFloat16};
 struct Device {bool is_cuda() const; operator int() const;};
 struct TensorOptions {
-    TensorOptions dtype(int) const;
+    TensorOptions dtype(int) const; TensorOptions dtype(ScalarType) const;
     TensorOptions device(Device) const;
 };
 TensorOptions device(Device);
@@ -139,7 +140,10 @@ def expr(n):
     k=n['kind']
     xs=children(n)
     if k=='DeclRefExpr':
-        return ('get',reference(n)['id'])
+        ref=reference(n)
+        if ref['kind']=='EnumConstantDecl' and typ(n)=='torch::ScalarType':
+            return ('dtype_constant',ref['name'])
+        return ('get',ref['id'])
     if k=='CXXStdInitializerListExpr':
         arr,=xs
         require(arr['kind']=='MaterializeTemporaryExpr' and typ(n) in ('std::initializer_list<torch::Tensor>','std::initializer_list<int>'))
@@ -189,7 +193,7 @@ def expr(n):
             return ('configure',name,expr(children(member)[0]),expr(args[0]))
         require(member['kind']=='MemberExpr' and name in ('dtype','view','options','contiguous','numel','dim','stride','size','data_ptr','sizes','is_contiguous','is_cuda','device','scalar_type','operator int'))
         if name=='data_ptr':
-            require(typ(n) in ('float *','int *','half *','__half *','_Float16 *'))
+            require(typ(n) in ('bool *','uint8_t *','int8_t *','unsigned char *','signed char *','float *','int *','half *','__half *','_Float16 *'))
             return ('ptr',typ(n),expr(children(member)[0]))
         return (name,expr(children(member)[0]),*map(expr,args))
     if k=='CallExpr':
@@ -307,7 +311,7 @@ def make_host(fn, devices, ir, nodes):
                 if parameter and torch.is_inference_mode_enabled():
                     v=v.detach()
                 require(type(v) is torch.Tensor and v.is_mps and v.is_contiguous()
-                        and v.dtype in (torch.float32,torch.float16,torch.int32) and not v.requires_grad
+                        and v.dtype in (torch.float32,torch.float16,torch.int32,torch.bool,torch.uint8,torch.int8) and not v.requires_grad
                         and 0<v.numel()<=2**26,'Expected contiguous MPS input')
                 if void and not parameter and typ(p)=='torch::Tensor &':
                     mutable.add(v)
@@ -339,6 +343,11 @@ def make_host(fn, devices, ir, nodes):
                 require(all(type(d) is int and (0<d<=2**26 or d==-1) for d in dims) and
                         dims.count(-1)<=1 and abs(math.prod(dims))<=2**26,'Invalid dimensions')
                 return dims
+            if tag=='dtype_constant':
+                return {'kBool':torch.bool,'kByte':torch.uint8,'kUInt8':torch.uint8,
+                        'kChar':torch.int8,'kInt8':torch.int8,'kInt':torch.int32,'kInt32':torch.int32,
+                        'kFloat':torch.float32,'kFloat32':torch.float32,
+                        'kHalf':torch.float16,'kFloat16':torch.float16}[xs[0]]
             if tag=='settings':
                 return {}
             if tag=='configure':
@@ -388,7 +397,9 @@ def make_host(fn, devices, ir, nodes):
                 return execute(body)
             if tag=='ptr':
                 t=value(xs[1])
-                require(t.dtype=={'float *':torch.float32,'int *':torch.int32}.get(xs[0],torch.float16))
+                require(t.dtype=={'float *':torch.float32,'int *':torch.int32,'bool *':torch.bool,
+                        'unsigned char *':torch.uint8,'signed char *':torch.int8,
+                        'uint8_t *':torch.uint8,'int8_t *':torch.int8}.get(xs[0],torch.float16))
                 return t
             t=value(xs[0])
             if tag=='view':
@@ -406,7 +417,7 @@ def make_host(fn, devices, ir, nodes):
                 require(type(t) is tuple and -1 not in t and len(owned)<32)
                 if type(base) is dict:
                     require(set(base)=={'device','dtype'} and base['device'].type=='mps'
-                            and base['dtype'] in (torch.float32,torch.float16,torch.int32))
+                            and base['dtype'] in (torch.float32,torch.float16,torch.int32,torch.bool,torch.uint8,torch.int8))
                     buf=torch.empty(t,**base)
                 else:
                     require(type(base) is torch.Tensor)

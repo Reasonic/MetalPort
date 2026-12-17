@@ -1,0 +1,243 @@
+{
+  "runtime": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "4d1352823a6dfe91fab49215f254d5ec70b2ed668a32a03583875ce8c91b5b33",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "transformers": "4.57.3",
+  "results": {
+    "LFM2-350M": {
+      "parameters": 354483968,
+      "source": "checkpoint",
+      "chunks": [
+        43,
+        1,
+        1
+      ],
+      "calls": {
+        "compiler/fx_attention": 18,
+        "compiler/hf_attention": 18
+      },
+      "comparisons": [
+        {
+          "relative_l2": 3.7941988466627663e-06,
+          "max_abs": 6.73532485961914e-05,
+          "positions": 5,
+          "top1": 5
+        },
+        {
+          "relative_l2": 3.622332087616087e-06,
+          "max_abs": 4.863739013671875e-05,
+          "positions": 1,
+          "top1": 1
+        },
+        {
+          "relative_l2": 2.7170387966179987e-06,
+          "max_abs": 3.814697265625e-05,
+          "positions": 1,
+          "top1": 1
+        }
+      ]
+    },
+    "harrier-oss-v1-270m": {
+      "parameters": 268098176,
+      "source": "checkpoint",
+      "chunks": [
+        49
+      ],
+      "calls": {
+        "compiler/fx_attention": 18,
+        "compiler/hf_attention": 18
+      },
+      "comparisons": [
+        {
+          "relative_l2": 8.27852727525169e-06,
+          "max_abs": 0.0006299018859863281,
+          "positions": 49,
+          "top1": null
+        }
+      ]
+    },
+    "embeddinggemma-300m": {
+      "parameters": 302863104,
+      "source": "checkpoint",
+      "chunks": [
+        519
+      ],
+      "calls": {
+        "compiler/fx_attention": 24,
+        "compiler/hf_mask_program": 24,
+        "compiler/hf_attention": 24
+      },
+      "comparisons": [
+        {
+          "relative_l2": 8.457080184598453e-06,
+          "max_abs": 0.0006339550018310547,
+          "positions": 519,
+          "top1": null
+        }
+      ]
+    },
+    "gemma-2-33M": {
+      "parameters": 33244288,
+      "source": "checkpoint",
+      "chunks": [
+        511,
+        4,
+        1
+      ],
+      "calls": {
+        "compiler/fx_attention": 6,
+        "compiler/hf_mask_program": 3,
+        "compiler/hf_softcap": 6,
+        "compiler/hf_attention": 6
+      },
+      "comparisons": [
+        {
+          "relative_l2": 6.356087851600023e-07,
+          "max_abs": 7.599592208862305e-07,
+          "positions": 5,
+          "top1": 5
+        },
+        {
+          "relative_l2": 2.743185234521661e-07,
+          "max_abs": 3.0547380447387695e-07,
+          "positions": 4,
+          "top1": 4
+        },
+        {
+          "relative_l2": 2.88680723770085e-07,
+          "max_abs": 2.980232238769531e-07,
+          "positions": 1,
+          "top1": 1
+        }
+      ]
+    },
+    "tiny-mistral-25m": {
+      "parameters": 37165440,
+      "source": "checkpoint",
+      "chunks": [
+        65,
+        3,
+        1
+      ],
+      "calls": {
+        "compiler/fx_attention": 24,
+        "compiler/hf_mask_program": 24,
+        "compiler/hf_attention": 24
+      },
+      "comparisons": [
+        {
+          "relative_l2": 3.6424057725525927e-07,
+          "max_abs": 8.165836334228516e-06,
+          "positions": 5,
+          "top1": 5
+        },
+        {
+          "relative_l2": 1.0511054142625653e-06,
+          "max_abs": 1.1920928955078125e-05,
+          "positions": 3,
+          "top1": 3
+        },
+        {
+          "relative_l2": 4.326013254285499e-07,
+          "max_abs": 5.7220458984375e-06,
+          "positions": 1,
+          "top1": 1
+        }
+      ]
+    },
+    "starcoder2": {
+      "parameters": 625408,
+      "source": "initialized",
+      "chunks": [
+        29,
+        5,
+        1
+      ],
+      "calls": {
+        "compiler/fx_attention": 6,
+        "compiler/hf_mask_program": 6,
+        "compiler/hf_attention": 6
+      },
+      "comparisons": [
+        {
+          "relative_l2": 3.882908004015917e-07,
+          "max_abs": 3.427267074584961e-07,
+          "positions": 5,
+          "top1": 5
+        },
+        {
+          "relative_l2": 2.3376789215490135e-07,
+          "max_abs": 2.086162567138672e-07,
+          "positions": 5,
+          "top1": 5
+        },
+        {
+          "relative_l2": 2.1098152558352012e-07,
+          "max_abs": 1.4901161193847656e-07,
+          "positions": 1,
+          "top1": 1
+        }
+      ]
+    },
+    "gpt_oss": {
+      "parameters": 1678736,
+      "source": "initialized",
+      "chunks": [
+        29,
+        5,
+        1
+      ],
+      "calls": {
+        "compiler/fx_attention": 6,
+        "compiler/hf_sinks": 6,
+        "compiler/hf_mask_program": 3,
+        "compiler/hf_attention": 6
+      },
+      "comparisons": [
+        {
+          "relative_l2": 4.1499615122120304e-07,
+          "max_abs": 3.5762786865234375e-07,
+          "positions": 5,
+          "top1": 5
+        },
+        {
+          "relative_l2": 2.6745991021925875e-07,
+          "max_abs": 2.8312206268310547e-07,
+          "positions": 5,
+          "top1": 5
+        },
+        {
+          "relative_l2": 2.4936298359534703e-07,
+          "max_abs": 1.9371509552001953e-07,
+          "positions": 1,
+          "top1": 1
+        }
+      ]
+    },
+    "bidirectional": {
+      "parameters": 689408,
+      "source": "initialized",
+      "chunks": [
+        43
+      ],
+      "calls": {
+        "compiler/fx_attention": 2,
+        "compiler/hf_mask_program": 2,
+        "compiler/hf_attention": 2
+      },
+      "comparisons": [
+        {
+          "relative_l2": 5.170377335161902e-07,
+          "max_abs": 2.0265579223632812e-06,
+          "positions": 43,
+          "top1": null
+        }
+      ]
+    }
+  }
+}

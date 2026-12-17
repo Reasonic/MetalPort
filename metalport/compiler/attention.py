@@ -82,7 +82,28 @@ def _emit(fn,mask,code,bindings,dual=None):
     names=list('bhqk' if mask else 'sbhqk')
     env={}
     for node in graph.nodes:
-        require(len(env)<128 and not node.kwargs,'Unsupported score graph')
+        require(len(env)<128,'Unsupported score graph')
+        # Scalar boolean constructors and same-device moves in composed masks.
+        # Disallow arbitrary Tensor.to casts and device transfers.
+        if mask and node.op=='call_method' and node.target in ('new_ones','new_zeros'):
+            require(len(node.args)==2 and node.args[1]==() and node.kwargs=={'dtype':torch.bool})
+            env[node]=('true' if node.target=='new_ones' else 'false','bool')
+            continue
+        require(not node.kwargs,'Unsupported score graph')
+        if mask and node.op=='call_function' and node.target is getattr:
+            require(len(node.args)==2 and node.args[1]=='device' and _value(node.args[0],env)[1]=='bool')
+            env[node]=('','device')
+            continue
+        if mask and node.op=='call_method' and node.target=='to':
+            require(len(node.args)==2 and _value(node.args[1],env)[1]=='device')
+            value=env[node.args[0]]
+            if type(value) is torch.Tensor:
+                require(value.dtype==torch.bool and value.ndim==0 and node.args[0].op=='get_attr'
+                        and node.args[0].target.startswith('_tensor_constant'))
+                value=('true' if value.item() else 'false','bool')
+            require(value[1]=='bool')
+            env[node]=value
+            continue
         if node.op=='placeholder':
             require(names,'Unexpected modifier arguments')
             name=names.pop(0)
@@ -174,7 +195,7 @@ def _run(modifier,bindings,plain,dual,q,k,v,*,scale=None,mask=None,block_data=No
         require(dual is not None and not suffix_padding,'Unsupported gradient options')
         require(all(0<t.numel()<2**31 and not t.is_neg() for t in (q,k,v))
                 and math.prod(k.shape[:3])<2**26 and math.prod(q.shape[:3])<2**26
-                and q.size(-1)<=256 and v.size(-1)<=256 and q.size(2)<=4096 and k.size(2)<=32768,
+                and q.size(-1)<=1024 and v.size(-1)<=1024 and q.size(2)<=32768 and k.size(2)<=32768,
                 'Unsupported backward shape')
         if mask is not None:
             require(mask.device==q.device and mask.layout==torch.strided and not mask.is_nested
@@ -207,7 +228,7 @@ def _run(modifier,bindings,plain,dual,q,k,v,*,scale=None,mask=None,block_data=No
                 and mask.shape==(q.size(0),1,1,k.size(2)) and q.size(2)<=k.size(2)<=128)
         modifier='#define MP_PAD_ROWS 1\n'+modifier
     elif (plain and not buffers and not aux and q.dtype!=torch.bfloat16
-            and q.size(2)==1 and k.size(2)>=1024 and q.size(1)>k.size(1)):
+            and max(q.size(-1),v.size(-1))<=256 and q.size(2)==1 and k.size(2)>=1024 and q.size(1)>k.size(1)):
         modifier=None
     result=dense_decode(q,k,v,mask,scale,modifier=modifier,buffers=tuple(buffers),aux=aux)
     require(result is not None,'Unsupported attention geometry, layout or mask')
@@ -295,8 +316,11 @@ def physical_cache(q,kc,vc,row,old,k,v,scale,causal,window,cap,slopes):
     from ..infer_paged import _contig,_library,_split
     from ..spatial import _base
     from .masks import bind
-    if not (_contig(kc) and _contig(vc)):
-        return None
+    strided=not (_contig(kc) and _contig(vc))
+    if strided:
+        from ..cache_pages import writable
+        if not writable(kc) or not writable(vc):
+            return None
     check_inference('physical cache attention',q)
     require(not torch.is_autocast_enabled('mps') and not q.requires_grad and not q.is_neg()
             and not kc.requires_grad and not vc.requires_grad,'Expected inference cache')
@@ -304,7 +328,7 @@ def physical_cache(q,kc,vc,row,old,k,v,scale,causal,window,cap,slopes):
     groups=kc.size(2)
     width=kc.size(1)
     n=old+(len(k) if k is not None else 0)
-    require(1<=m<=4096 and 1<=n<=32768 and 1<=d<=256 and m*h*max(128,d)<2**31)
+    require(1<=m<=32768 and 1<=n<=32768 and 1<=d<=1024 and m*h*max(128,d)<2**31)
     require(width>0 and old>=0 and q.size(0)==1 and q.is_mps and h>0 and groups>0 and h%groups==0 and kc.shape==vc.shape
             and kc.size(3)==d and q.dtype==kc.dtype==vc.dtype and q.device==kc.device==vc.device)
     pages=([row] if type(row) is int else row)[:(old+width-1)//width]
@@ -314,8 +338,6 @@ def physical_cache(q,kc,vc,row,old,k,v,scale,causal,window,cap,slopes):
                 and k.device==v.device==q.device and k.dtype==v.dtype==q.dtype
                 and not k.is_neg() and not v.is_neg() and k.numel()<2**31)
         pending=(_base(k),_base(v))
-    else:
-        pending=(kc,vc)
     scale=d**-.5 if scale is None else scale
     require(abs(scale)<=3.4e38)
     modifier,slots=_physical_plan(bool(causal),tuple(window),float(cap),h if slopes is not None else 0)
@@ -323,15 +345,29 @@ def physical_cache(q,kc,vc,row,old,k,v,scale,causal,window,cap,slopes):
     query=_base(q.transpose(1,2))
     extra=bind(bindings,query,kc)
     parts=(n+127)//128
-    mapping=torch.tensor([old,width,*pages],device=q.device,dtype=torch.int32)
+    strides=[]
+    if strided:
+        # Prefix reads use independent element strides. The pending K/V rows
+        # are compact, so no full cache materialization is required.
+        strides=[stride if dim>1 else 0 for t in (kc,vc)
+                 for dim,stride in zip(t.shape,t.stride())]
+        modifier='#define MP_STRIDED_CACHE 1\n'+modifier
+    mapping=torch.tensor([old,width,*strides,*pages],device=q.device,dtype=torch.int32)
     lib=_library(q.dtype,0,True,True,parts>32,None,'#define MP_CACHE 1\n'+modifier,True)
     out=torch.empty_like(query)
     stats=torch.empty((1,h,m,2),device=q.device,dtype=torch.float32)
+    def storage(t):
+        end=1+t.storage_offset()+sum((dim-1)*s for dim,s in zip(t.shape,t.stride()))
+        require(0<end<2**31,'Physical cache span exceeds index limit')
+        return t.as_strided((end,),(1,),0)
+    keys,values=storage(kc),storage(vc)
+    if k is None or not len(k):
+        pending=(keys,values)
     args=(kc.storage_offset(),vc.storage_offset(),1,h,groups,d,n,0,n,float(scale),0.,m,
           0,0,0,d,0,mapping,*pending,*extra)
-    def storage(t):
-        return t.as_strided((t.numel()+t.storage_offset(),),(1,),0)
-    _split(lib,(query,storage(kc),storage(vc)),args,(out,stats,d,n),m*h,parts,d)
+    _split(lib,(query,keys,values),args,(out,stats,d,n),m*h,parts,d)
+    if strided:
+        record('compiler/strided_physical_cache')
     record('compiler/physical_cache')
     record('compiler/fx_attention')
     return out.transpose(1,2).contiguous(),stats[...,0].contiguous()

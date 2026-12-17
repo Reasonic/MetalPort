@@ -56,7 +56,7 @@ inline float dot_row(device const float *x, device const float *y, uint d, uint 
 kernel void query_grad(ARGUMENTS) {
     uint r=row, b=r/(m*heads), h=(r/m)%heads, i=r%m;
     uint base=(b*groups+h/(heads/groups))*n;
-    float acc[8]={};
+    float acc[SLOTS]={};
     for(uint j=0;j<n;++j) {
         uint t=base+j;
 #if BIAS_GRAD
@@ -75,7 +75,7 @@ kernel void query_grad(ARGUMENTS) {
 kernel void kv_grad(ARGUMENTS) {
     uint t=row, b=t/(n*groups), group=(t/n)%groups, j=t%n;
     uint ratio=heads/groups;
-    float ak[8]={}, av[8]={};
+    float ak[SLOTS]={}, av[SLOTS]={};
     for(uint h=group*ratio;h<(group+1)*ratio;++h) {
         for(uint i=0;i<m;++i) {
             uint r=(b*heads+h)*m+i;

@@ -45,8 +45,8 @@ def tangent(fn, args, derivatives, result):
 
 
 @lru_cache(maxsize=32)
-def _library(program, kind, bias_grad):
-    header = f"#define MASK {kind}\n#define BIAS_GRAD {int(bias_grad)}\n"
+def _library(program, kind, bias_grad, slots):
+    header = f"#define SLOTS {slots}\n#define MASK {kind}\n#define BIAS_GRAD {int(bias_grad)}\n"
     shader = Path(__file__).parents[1].joinpath("attention_grad.metal").read_text()
     return torch.mps.compile_shader(header + shader.replace("// MP_PROGRAM", program))
 
@@ -146,7 +146,9 @@ class Attention(torch.autograd.Function):
             buffers.insert(0, db)
         x, y, z = (_base(t.float()) for t in (q, k, v))
         dx, dk, dv_out = (torch.empty_like(t) for t in (x, y, z))
-        lib = _library(modifier + "\n" + dual, kind, needs_bias)
+        lib = _library(
+            modifier + "\n" + dual, kind, needs_bias, max(8, (max(d, dv) + 31) // 32)
+        )
         args = (
             x,
             y,

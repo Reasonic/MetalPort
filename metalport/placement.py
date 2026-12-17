@@ -818,3 +818,42 @@ def local_dlpack(fn, array):
         cupy_ops.record('cupy/local_dlpack')
         return cupy_ops._tensor(array)
     return fn(array.toDlpack())
+
+
+def kernel_isinstance(fn,value,kind):
+    state=_active.get()
+    if fn is isinstance and state and state.device=='mps' and isinstance(value,torch.Tensor) and value.is_mps:
+        for name,dtype in _LEGACY_TYPES.items():
+            if kind is getattr(torch.cuda,name,None):
+                return value.dtype==dtype
+    return fn(value,kind)
+
+
+def resident_kernel(fn):
+    """Preserve the queue and buffer ownership of a direct CuPy pointer call."""
+    from . import cupy_ops
+    from .compiler.queues import session
+    state=session()
+    if type(fn) is not cupy_ops.RawKernel:
+        raise Unsupported('Expected a checked RawKernel launch')
+
+    def launch(*,grid,block,args,stream=None):
+        if state is not session() or not torch.is_inference_mode_enabled():
+            raise Unsupported('Expected the originating MPS inference session')
+        if stream is not None:
+            if (not isinstance(stream,tuple) or getattr(type(stream),'_fields',())!=('ptr',)
+                    or len(stream)!=1 or stream[0] is not state.current_queue()):
+                raise Unsupported('Expected the originating current stream')
+        fn._prepare()
+        if fn.compiled is None or len(args)!=len(fn.compiled.parameters):
+            raise Unsupported('Expected a typed source kernel')
+        owners=[]
+        for value,(role,_) in zip(args,fn.compiled.parameters):
+            if role=='read' and type(value) is torch.nn.Parameter:
+                value=value.detach()
+            if type(value) is not torch.Tensor or not value.is_mps:
+                raise Unsupported('Expected resident MPS tensor owners')
+            owners.append(value)
+        state.counts['cupy/resident_launch']+=1
+        return fn(grid,block,tuple(owners))
+    return launch

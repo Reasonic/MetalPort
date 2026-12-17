@@ -1,0 +1,3007 @@
+{
+  "runtime": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "4d1352823a6dfe91fab49215f254d5ec70b2ed668a32a03583875ce8c91b5b33",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "seed": 134,
+  "options": [
+    "layout",
+    "paged",
+    "interleaved",
+    "causal",
+    "softcap",
+    "alibi",
+    "lse"
+  ],
+  "cases": [
+    {
+      "options": [
+        0,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 2.4276015464508305e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 2.4912120655251613e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 3.256456810873942e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        false,
+        false,
+        false,
+        false,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 2.3296944662298813e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        false,
+        false,
+        false,
+        false,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 2.8705068932932676e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.0396992983506834e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        false,
+        false,
+        false,
+        true,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 1.654531371353407e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        false,
+        false,
+        false,
+        true,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 1.7394372242574008e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 3.1703993652598683e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        false,
+        false,
+        false,
+        true,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 2.3249505465283704e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        false,
+        false,
+        false,
+        true,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 2.381495665115807e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.6658132812329427e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        false,
+        false,
+        true,
+        false,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 2.3405021032374407e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        false,
+        false,
+        true,
+        false,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 2.104669593605557e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.551782820603421e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        false,
+        false,
+        true,
+        false,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 2.3875933830019846e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        false,
+        false,
+        true,
+        false,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 1.1685296391616973e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.4308807367035e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        false,
+        false,
+        true,
+        true,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 2.2547710998299664e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        false,
+        false,
+        true,
+        true,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 1.6515844791786805e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.052479857184153e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        false,
+        false,
+        true,
+        true,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 1.6011749651156926e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 1.6148301451579528e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 1.9577778598289797e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        false,
+        true,
+        false,
+        false,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 1.9847096055514157e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        false,
+        true,
+        false,
+        false,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 1.5853994306258556e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.3515880531732591e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        false,
+        true,
+        false,
+        false,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 1.4804264270029677e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        false,
+        true,
+        false,
+        false,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 1.68412319673239e-07,
+        "storage": 1.1920928955078125e-07,
+        "lse": 1.982504738151647e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        false,
+        true,
+        false,
+        true,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 1.8128597789601741e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        false,
+        true,
+        false,
+        true,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 2.1869564958976184e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 4.209629569373874e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        false,
+        true,
+        false,
+        true,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 2.2338104588293106e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        false,
+        true,
+        false,
+        true,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 1.7298006138588562e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 1.9522425898088613e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        false,
+        true,
+        true,
+        false,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 2.676381234412162e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        false,
+        true,
+        true,
+        false,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 2.59860468643236e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 3.6437838790703836e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        false,
+        true,
+        true,
+        false,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 2.9588521632817333e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        false,
+        true,
+        true,
+        false,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 2.008134025732744e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.4502898998690625e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        false,
+        true,
+        true,
+        true,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 2.1374628822456998e-07,
+        "storage": 1.1920928955078125e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        false,
+        true,
+        true,
+        true,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 2.289620147921667e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.2481809835994682e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        false,
+        true,
+        true,
+        true,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 1.9128786987732127e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 1.3945328869446882e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.4626958827767e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 2.003977596087836e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        true,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 2.301528871928582e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 1.8128975209918963e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        true,
+        false,
+        false,
+        false,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 2.1656725590624148e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        true,
+        false,
+        false,
+        false,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 2.0286285951076621e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.815126172173166e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        true,
+        false,
+        false,
+        true,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 1.417299657080484e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        true,
+        false,
+        false,
+        true,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 1.6768800470412515e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.1718263187864295e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        true,
+        false,
+        false,
+        true,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 1.6708824232547492e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        true,
+        false,
+        false,
+        true,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 2.0149212331954658e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.830897822825307e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        true,
+        false,
+        true,
+        false,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 3.365530816257234e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        true,
+        false,
+        true,
+        false,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 2.2137075972317177e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.463410271325017e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        true,
+        false,
+        true,
+        false,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 1.792215073015413e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        true,
+        false,
+        true,
+        false,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 2.0139613909897491e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.653110713346507e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        true,
+        false,
+        true,
+        true,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 1.6444505113177854e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        true,
+        false,
+        true,
+        true,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 1.445644063347018e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.1531678262576293e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        true,
+        false,
+        true,
+        true,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 1.5335628655854805e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 2.551418756269186e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.63025027980035e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 2.366016348398503e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        true,
+        true,
+        false,
+        false,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 2.366527973585164e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.959807732239028e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        true,
+        true,
+        false,
+        false,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 2.4210105942223947e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        true,
+        true,
+        false,
+        false,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 1.9463286660137413e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.517025872172951e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        true,
+        true,
+        false,
+        true,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 2.2211802808147496e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        true,
+        true,
+        false,
+        true,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 1.4888455224237873e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.9606108409296894e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        true,
+        true,
+        false,
+        true,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 1.7712890904020284e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 1.9794594230404527e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.3573495067097383e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 1.6063554164613691e-07,
+        "storage": 4.76837158203125e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        true,
+        true,
+        true,
+        false,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 2.5182453466943144e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 4.6046211288341965e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        true,
+        true,
+        true,
+        false,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 1.9303307785545343e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 2.244454527788875e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 3.303099926910136e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        true,
+        true,
+        true,
+        true,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 1.9811509888167933e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        true,
+        true,
+        true,
+        true,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 2.540273318363262e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 3.787466495985825e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 1.5750348261733826e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        0,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 1.803195776028943e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.614431426906094e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 1.9572866016837054e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 2.0105171427697854e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.510992391790978e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        false,
+        false,
+        false,
+        false,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 2.1024637786304368e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        false,
+        false,
+        false,
+        false,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 2.1368086811079934e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.7404083713378213e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        false,
+        false,
+        false,
+        true,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 2.0448899751279725e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        false,
+        false,
+        false,
+        true,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 1.574643669899345e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.2109939212811014e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        false,
+        false,
+        false,
+        true,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 1.7934608309566613e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        false,
+        false,
+        false,
+        true,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 1.5449416579382813e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.4008982979495386e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        false,
+        false,
+        true,
+        false,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 2.375293559619962e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        false,
+        false,
+        true,
+        false,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 2.2008658751015986e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.893280961480116e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        false,
+        false,
+        true,
+        false,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 2.039300824874246e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        false,
+        false,
+        true,
+        false,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 3.7317179413243196e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.399903751282295e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        false,
+        false,
+        true,
+        true,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 2.1417395035250308e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        false,
+        false,
+        true,
+        true,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 1.9562380992876882e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.4286804389817007e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        false,
+        false,
+        true,
+        true,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 1.7106062688565515e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 2.925229494188386e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 1.5541075670810756e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        false,
+        true,
+        false,
+        false,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 2.1870983712979353e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        false,
+        true,
+        false,
+        false,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 2.7743714692274324e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 1.9191410594032732e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        false,
+        true,
+        false,
+        false,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 2.0885534590675547e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        false,
+        true,
+        false,
+        false,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 3.0058254241183135e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 1.8802018253438746e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        false,
+        true,
+        false,
+        true,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 1.7513853967088266e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        false,
+        true,
+        false,
+        true,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 1.9873954271165672e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.4194685988021547e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        false,
+        true,
+        false,
+        true,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 1.7557036158244443e-07,
+        "storage": 1.1920928955078125e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        false,
+        true,
+        false,
+        true,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 1.4977394158233182e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.7829359749986793e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        false,
+        true,
+        true,
+        false,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 2.9044164606695233e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        false,
+        true,
+        true,
+        false,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 2.1902159885733852e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.679170467700942e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        false,
+        true,
+        true,
+        false,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 2.178918102613281e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        false,
+        true,
+        true,
+        false,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 2.794430895569633e-07,
+        "storage": 1.1920928955078125e-07,
+        "lse": 2.3739979848613757e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        false,
+        true,
+        true,
+        true,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 1.7955260239732596e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        false,
+        true,
+        true,
+        true,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 1.7365061782959046e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.4396415154726014e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        false,
+        true,
+        true,
+        true,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 1.735432388905167e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 2.505844750033681e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 3.110753015178602e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 2.694344202192056e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        true,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 1.725488776305184e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 3.4213864097409896e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        true,
+        false,
+        false,
+        false,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 1.5118019680571138e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        true,
+        false,
+        false,
+        false,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 2.6770072802939637e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 3.3609995764294354e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        true,
+        false,
+        false,
+        true,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 2.557831816352163e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        true,
+        false,
+        false,
+        true,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 1.687153342588843e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.764812503386338e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        true,
+        false,
+        false,
+        true,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 1.4822359495347825e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        true,
+        false,
+        false,
+        true,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 2.0903829434093524e-07,
+        "storage": 1.1920928955078125e-07,
+        "lse": 3.6861105279228923e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        true,
+        false,
+        true,
+        false,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 2.3238812729697855e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        true,
+        false,
+        true,
+        false,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 2.6041125500420037e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 3.447847749527e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        true,
+        false,
+        true,
+        false,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 3.145564045903271e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        true,
+        false,
+        true,
+        false,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 2.5678230619607945e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.3425490258688342e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        true,
+        false,
+        true,
+        true,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 2.3620254863132573e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        true,
+        false,
+        true,
+        true,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 2.1615934264751502e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.5424921545891266e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        true,
+        false,
+        true,
+        true,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 2.4129477271817024e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 1.7897362869501166e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 1.8724339545528323e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 2.5547441462325793e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        true,
+        true,
+        false,
+        false,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 2.2460392412604335e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 3.805017332325633e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        true,
+        true,
+        false,
+        false,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 2.498325555322367e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        true,
+        true,
+        false,
+        false,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 3.1245765130805125e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.405359742496671e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        true,
+        true,
+        false,
+        true,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 2.1484818368833203e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        true,
+        true,
+        false,
+        true,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 1.6084363774204746e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.261353349020112e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        true,
+        true,
+        false,
+        true,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 2.444274924684464e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 1.7626423098882071e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.7859522599982256e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 1.689407722604841e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        true,
+        true,
+        true,
+        false,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 2.3098251111797197e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.7768044308373874e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        true,
+        true,
+        true,
+        false,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 1.874259259182498e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 3.689952428054255e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.2598245763560953e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        true,
+        true,
+        true,
+        true,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 1.4860306674080448e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        true,
+        true,
+        true,
+        true,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 1.7926124173950342e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.863882988535238e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 2.1216783241406745e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        1,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 1.6567828498015302e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.396011526961672e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 5.423705513596389e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 2.869587687470698e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.1468832223092704e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        false,
+        false,
+        false,
+        false,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 2.8145951730396135e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        false,
+        false,
+        false,
+        false,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 4.818346223123271e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.4317785207728093e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        false,
+        false,
+        false,
+        true,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 1.859174239005057e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        false,
+        false,
+        false,
+        true,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 2.081209317106314e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.948834829652469e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        false,
+        false,
+        false,
+        true,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 2.6177891798706554e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        false,
+        false,
+        false,
+        true,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 1.852195143925428e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.974262676147532e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        false,
+        false,
+        true,
+        false,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 3.389508874684921e-07,
+        "storage": 1.1920928955078125e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        false,
+        false,
+        true,
+        false,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 2.64078490408437e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.6258023133607367e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        false,
+        false,
+        true,
+        false,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 2.3289345396637628e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        false,
+        false,
+        true,
+        false,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 5.173584811668519e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 1.712174975132541e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        false,
+        false,
+        true,
+        true,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 3.078979633475143e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        false,
+        false,
+        true,
+        true,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 2.0149341251052277e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.8264022500223973e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        false,
+        false,
+        true,
+        true,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 2.002732215622416e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 2.7372992850160927e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 1.5782181694845576e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        false,
+        true,
+        false,
+        false,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 2.646919572413253e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        false,
+        true,
+        false,
+        false,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 2.718002951596077e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 3.029311628210962e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        false,
+        true,
+        false,
+        false,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 2.085241850302566e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        false,
+        true,
+        false,
+        false,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 2.6592712676354324e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 1.8136189749995424e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        false,
+        true,
+        false,
+        true,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 2.0924436994196327e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        false,
+        true,
+        false,
+        true,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 2.4609614035497884e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.3252284542252255e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        false,
+        true,
+        false,
+        true,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 2.5998552755091e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        false,
+        true,
+        false,
+        true,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 2.2336356431118531e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.417164401968819e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        false,
+        true,
+        true,
+        false,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 2.83364422482002e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        false,
+        true,
+        true,
+        false,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 4.008518450504539e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 1.8632395271112046e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        false,
+        true,
+        true,
+        false,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 2.855314199523562e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        false,
+        true,
+        true,
+        false,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 2.2557183043669937e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.8752913383556233e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        false,
+        true,
+        true,
+        true,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 2.3154786465973132e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        false,
+        true,
+        true,
+        true,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 2.1900726698831363e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.731798307564759e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        false,
+        true,
+        true,
+        true,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 2.531402638616953e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 2.103234475470117e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.520127440064357e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 3.363856329041681e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        true,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 3.808524493553733e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.563832302016067e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        true,
+        false,
+        false,
+        false,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 2.706189219381372e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        true,
+        false,
+        false,
+        false,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 2.2679319300333844e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.4726079317360927e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        true,
+        false,
+        false,
+        true,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 1.758294361220436e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        true,
+        false,
+        false,
+        true,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 3.004816814256017e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.3083652500588414e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        true,
+        false,
+        false,
+        true,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 2.58051440882312e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        true,
+        false,
+        false,
+        true,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 2.0981619375248783e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 3.6242291123755876e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        true,
+        false,
+        true,
+        false,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 2.971924196737419e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        true,
+        false,
+        true,
+        false,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 3.0285970797905293e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 3.390494329735816e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        true,
+        false,
+        true,
+        false,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 3.801260002322948e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        true,
+        false,
+        true,
+        false,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 2.612306930771524e-07,
+        "storage": 1.1920928955078125e-07,
+        "lse": 1.912450002805599e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        true,
+        false,
+        true,
+        true,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 2.34294116330247e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        true,
+        false,
+        true,
+        true,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 2.674411871406157e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 3.585815608886378e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        true,
+        false,
+        true,
+        true,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 1.9336293410887606e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 3.000968489264011e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.1353211643315717e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 2.1865106525353895e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        true,
+        true,
+        false,
+        false,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 2.3047231667572277e-07,
+        "storage": 1.1920928955078125e-07,
+        "lse": 3.026420776208738e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        true,
+        true,
+        false,
+        false,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 2.978230086991829e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        true,
+        true,
+        false,
+        false,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 2.564532113336071e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.0182809423729964e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        true,
+        true,
+        false,
+        true,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 2.549352340341926e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        true,
+        true,
+        false,
+        true,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 2.7529365287382035e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.6458593227474125e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        true,
+        true,
+        false,
+        true,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 2.0208965101353726e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 2.6620549864464493e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 1.9829423525408174e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        true,
+        true,
+        true,
+        false,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 2.652997773688881e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        true,
+        true,
+        true,
+        false,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 3.1840313796660524e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.5257217295404644e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        true,
+        true,
+        true,
+        false,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 3.984926802425015e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 2.566073648013756e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.454566678800063e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        true,
+        true,
+        true,
+        true,
+        false,
+        false
+      ],
+      "max_abs": {
+        "output": 2.685705124960691e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        true,
+        true,
+        true,
+        true,
+        false,
+        true
+      ],
+      "max_abs": {
+        "output": 2.5408486625799753e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 2.1682837836323188e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false
+      ],
+      "max_abs": {
+        "output": 2.309987523485546e-07,
+        "storage": 2.384185791015625e-07
+      }
+    },
+    {
+      "options": [
+        2,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "max_abs": {
+        "output": 1.914003986414059e-07,
+        "storage": 2.384185791015625e-07,
+        "lse": 1.6584887241322122e-07
+      }
+    }
+  ],
+  "calls": {
+    "compiler/rotary_pair": 192,
+    "compiler/physical_cache": 192,
+    "compiler/fx_attention": 192,
+    "flash_attn_kvcache/contiguous": 96,
+    "flash_attn_kvcache/compiled_lse": 96,
+    "flash_attn_kvcache/paged": 96,
+    "compiler/strided_physical_cache": 128
+  }
+}

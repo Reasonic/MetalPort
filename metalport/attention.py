@@ -279,7 +279,8 @@ def flash_attn_with_kvcache(q, k_cache, v_cache, k=None, v=None, rotary_cos=None
                             rotary_interleaved=True, alibi_slopes=None, num_splits=0,
                             return_softmax_lse=False):
     from ._compiler_state import enabled
-    compiled=enabled() and q.is_mps and return_softmax_lse is True
+    can_compile=enabled() and q.is_mps
+    compiled=can_compile and return_softmax_lse is True
     if (cache_leftpad is not None or (block_table is not None and cache_batch_idx is not None)
             or num_splits or (return_softmax_lse and not compiled) or (k is None) != (v is None)):
         raise Unsupported("Unsupported cache padding, page remapping, split, LSE or incomplete KV pair")
@@ -293,9 +294,14 @@ def flash_attn_with_kvcache(q, k_cache, v_cache, k=None, v=None, rotary_cos=None
         if k.shape[2:] != k_cache.shape[2:] or cache_seqlens is None:
             raise Unsupported("Cache updates require matching KV heads and explicit lengths")
         ptr = lambda t: t.untyped_storage().data_ptr()
+        # Preserve the established output-only kernels for independent dense
+        # buffers. Shared or strided appends need the physical cache reader.
+        shared=ptr(k_cache)==ptr(v_cache)
+        if can_compile and (shared or not k_cache.is_contiguous() or not v_cache.is_contiguous()):
+            compiled=True
         safe=cache_pages.writable if compiled else torch.Tensor.is_contiguous
         if (not safe(k_cache) or not safe(v_cache) or
-                ptr(k_cache) == ptr(v_cache) or
+                (shared and not (compiled and cache_pages.disjoint_planes(k_cache,v_cache))) or
                 any(ptr(x) in (ptr(k_cache), ptr(v_cache)) for x in (q,k,v))):
             raise Unsupported("Cache updates require nonoverlapping, independent storage")
     paged=block_table is not None
@@ -352,7 +358,7 @@ def flash_attn_with_kvcache(q, k_cache, v_cache, k=None, v=None, rotary_cos=None
                        causal=causal, window_size=window_size, softcap=softcap,
                        alibi_slopes=_slope(alibi_slopes, i)))
     result = torch.cat(outputs)
-    if compiled:
+    if compiled and return_softmax_lse:
         result=result,torch.cat(normalizers)
         record("flash_attn_kvcache/compiled_lse")
     if k is not None:

@@ -1,0 +1,32 @@
+{
+  "runtime": {
+    "metalport": "0.32.0",
+    "runtime_sha256": "55b76454c9f34729f99e5f2e0980d0151a5ad1a9d4fbf5b3f7038a7bb8331a37",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "results": {
+    "eccoshift": {
+      "error": "AttributeError",
+      "message": "'DefaultQueue' object has no attribute 'cuda_stream'"
+    },
+    "dehaze": {
+      "error": "AttributeError",
+      "message": "'DefaultQueue' object has no attribute 'cuda_stream'"
+    },
+    "assa": {
+      "error": "AttributeError",
+      "message": "'DefaultQueue' object has no attribute 'cuda_stream'"
+    },
+    "layernorm": {
+      "error": "Unsupported",
+      "message": "Unknown reflection key"
+    },
+    "gated": {
+      "error": "Unsupported",
+      "message": "Kernel exceeds compiler resource bounds"
+    }
+  }
+}

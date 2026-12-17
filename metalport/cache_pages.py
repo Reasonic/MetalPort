@@ -9,13 +9,25 @@ def writable(cache):
     if (cache.layout!=torch.strided or cache.is_neg() or cache.is_conj()
             or cache.requires_grad or cache.is_nested):
         return False
+    return _span(cache.shape,cache.stride(),cache.storage_offset())
+
+
+def _span(shape,strides,offset):
     span=1
-    for stride,count in sorted(zip(cache.stride(),cache.shape)):
+    for stride,count in sorted(zip(strides,shape)):
         if count>1:
             if stride<span:
                 return False
             span+=(count-1)*stride
-    return span+cache.storage_offset()<2**31
+    return span+offset<2**31
+
+
+def disjoint_planes(k,v):
+    """Prove that K and V could be unbound from one nonoverlapping tensor."""
+    if k.stride()!=v.stride() or k.shape!=v.shape or k.dtype!=v.dtype:
+        return False
+    a,b=sorted((k.storage_offset(),v.storage_offset()))
+    return _span((2,*k.shape),(b-a,*k.stride()),a)
 
 
 def pages(table,cache,sizes,added=0):

@@ -90,7 +90,7 @@ class _Emitter:
             self.args=self.args[:-2]
         self.blocks=list(fn.blocks)
         self.ops=[i for b in self.blocks for i in b.instructions]
-        require(0<len(self.blocks)<=128 and len(self.ops)<=1024 and 1<=len(self.args)<=16,
+        require(0<len(self.blocks)<=128 and len(self.ops)<=1024 and 1<=len(self.args)<=64,
                 'Kernel exceeds compiler resource bounds')
         self.wide=any(_type(i)=='double' or any(_type(a)=='double' for a in i.operands) for i in self.ops)
         if self.wide:
@@ -124,7 +124,8 @@ class _Emitter:
         from . import tile
         if capacity:
             tile.configure(self,capacity)
-        self.types={**_TYPES,**tile.TYPES} if warps else _TYPES
+        from . import vectors
+        self.types={**_TYPES,**tile.TYPES,**vectors.TYPES} if warps else _TYPES
         for j,a in enumerate(self.args):
             t=_type(a)
             if a.type.is_pointer:
@@ -139,7 +140,8 @@ class _Emitter:
             if t!='void':
                 require(t in self.types,'Unsupported LLVM type '+t)
                 self.env[i]=f'r{j}'
-                self.declarations.append(f'{self.types[t]} r{j}=0;')
+                initial='{}' if t in vectors.TYPES else '0'
+                self.declarations.append(f'{self.types[t]} r{j}={initial};')
             if i.opcode=='phi':
                 for pred,v in zip(i.incoming_blocks,i.operands):
                     self.phis.setdefault((pred,i.block),[]).append((i,v))
@@ -166,13 +168,32 @@ class _Emitter:
         # each address before reading or writing the staged allocation.
         reads={self.ptr.get(list(i.operands)[0]) for i in self.ops if i.opcode=='load'}
         writes={self.ptr.get(list(i.operands)[-1]) for i in self.ops if i.opcode=='store'}
-        self.mixed=(reads & writes)-self.shared.keys() if not warps else set()
+        if warps:
+            from .tile import _STORES as plain_stores, _LOADS as plain_loads
+            for inst in self.ops:
+                if inst.opcode!='call':
+                    continue
+                *args,callee=inst.operands
+                if callee.value_kind.name!='inline_asm':
+                    continue
+                asm=str(callee)
+                if asm in _STORES or asm in plain_stores:
+                    require(len(args)>=2,'Missing Triton store operands')
+                    writes.add(self.ptr.get(args[1]))
+                elif asm in _LOADS or asm in _ZERO_LOADS or asm==_HINT_LD or asm in plain_loads:
+                    require(len(args)>=(2 if asm in _LOADS else 1),'Missing Triton load operands')
+                    reads.add(self.ptr.get(args[1 if asm in _LOADS else 0]))
+        self.mixed=(reads & writes)-self.shared.keys()-{None,-1}
 
     def value(self,v):
         require(v not in self.policies,'Opaque cache policy used as data')
         if v in self.env:
             return self.env[v]
         kind=v.value_kind.name
+        if self.warps and _type(v).startswith("<"):
+            from . import vectors
+            if _type(v) in vectors.TYPES:
+                return vectors.constant(v)
         if self.warps and _type(v)=='<2 x i32>' and v.is_constant:
             pair=re.fullmatch(r'<2 x i32> <i32 (-?\d+), i32 (-?\d+)>',str(v))
             splat=re.fullmatch(r'<2 x i32> splat \(i32 (-?\d+)\)',str(v))
@@ -193,7 +214,7 @@ class _Emitter:
         moves=self.phis.get((src,dst),())
         self.code.append('{')
         for n,(i,v) in enumerate(moves):
-            self.code.append(f'{_TYPES[_type(i)]} p{n}={self.value(v)};')
+            self.code.append(f'{self.types[_type(i)]} p{n}={self.value(v)};')
         for n,(i,v) in enumerate(moves):
             self.code.append(f'{self.env[i]}=p{n};')
         self.code.append(f'pc={self.labels[dst]}; continue; }}')
@@ -206,7 +227,7 @@ class _Emitter:
             return tile.memory(self,i,ptr,data)
         write=data is not None
         dtype=_type(data if write else i)
-        require(dtype in ('float','i32','i64',*_SMALL),'Unsupported memory type')
+        require(dtype in ('float','i32','i64','i8',*_SMALL),'Unsupported memory type')
         if slot in self.shared:
             from .shared import access
             n,kind=self.shared[slot]
@@ -219,8 +240,8 @@ class _Emitter:
         if slot in self.access:
             require(self.access[slot]==(kind,abi),'Mixed access or conflicting element types')
         self.access[slot]=(kind,abi)
-        size=8 if dtype=='i64' else 2 if dtype in _SMALL else 4
-        bits={2:'ushort',4:'uint',8:'ulong'}[size]
+        size=8 if dtype=='i64' else 1 if dtype=='i8' else 2 if dtype in _SMALL else 4
+        bits={1:'uchar',2:'ushort',4:'uint',8:'ulong'}[size]
         offset=self.value(ptr)
         idx=f'(ulong({offset})/{size}ul)'
         emit=self.code.append
@@ -231,7 +252,9 @@ class _Emitter:
             emit('{uint owner=1u+lane.x+size.x*(lane.y+size.y*(lane.z+size.z*(group_id.x+groups.x*(group_id.y+groups.y*group_id.z))));')
             emit(f'uint prev=atomic_fetch_max_explicit(&seen{slot}[{idx}],owner,memory_order_relaxed);')
             emit('if(prev && prev!=owner){fail(2u); return;}}')
-        if write:
+        if write and dtype in ('i8','i16'):
+            emit(f'b{slot}[{idx}]={bits}({self.value(data)});')
+        elif write:
             emit(f'b{slot}[{idx}]=as_type<{bits}>({self.value(data)});')
         else:
             emit(f'{self.env[i]}=as_type<{_TYPES[dtype]}>(b{slot}[{idx}]);')
@@ -338,6 +361,16 @@ class _Emitter:
         if fn=='llvm.nvvm.div.full':
             require(len(args)==2 and all(_type(t)=='float' for t in args))
             return f'({self.value(args[0])}/{self.value(args[1])})'
+        if fn=='__nvvm_reflect' and len(args)==1 and args[0].value_kind.name=='global_variable':
+            if r'constant [17 x i8] c"__CUDA_PREC_SQRT\00"' in str(args[0]):
+                return '1u'
+        if fn in ('llvm.nvvm.sqrt.rn.f','llvm.nvvm.sqrt.rn.ftz.f',
+                  'llvm.nvvm.sqrt.approx.f','llvm.nvvm.sqrt.approx.ftz.f'):
+            require(len(args)==1 and _type(args[0])==_type(i)=='float')
+            x=self.value(args[0])
+            if '.ftz.' in fn:
+                x=f'(abs({x})<0x1p-126f ? copysign(0.f,{x}) : {x})'
+            return f'precise::sqrt({x})'
         if fn=='__nvvm_reflect':
             require(len(args)==1 and args[0].value_kind.name=='global_variable' and
                     r'constant [11 x i8] c"__CUDA_FTZ\00"' in str(args[0]),'Unknown reflection key')
@@ -475,6 +508,10 @@ class _Emitter:
             if expr is not None:
                 out(f'{self.env[i]}={expr};')
             return
+        if self.warps:
+            from . import vectors
+            if _type(i) in vectors.TYPES or op=='extractelement' and _type(args[0]) in vectors.TYPES:
+                return vectors.emit(self,i,args)
         if self.warps and op in ('ptrtoint','insertelement','extractelement','extractvalue'):
             from . import tile
             return tile.vector(self,i,args)
@@ -601,7 +638,7 @@ class _Emitter:
                 spec=self.access[j]
                 abi.append(spec)
                 const='const ' if spec[0]=='read' else ''
-                word='ulong' if spec[1]=='i64' else 'ushort' if spec[1] in _SMALL else 'uint'
+                word='uchar' if spec[1]=='i8' else 'ulong' if spec[1]=='i64' else 'ushort' if spec[1] in _SMALL else 'uint'
                 if spec[0]=='atomic':
                     word='atomic_float' if spec[1]=='float' else 'atomic_int'
                 self.signature.extend([f'device {const}{word} *b{j}',f'constant int &n{j}'])
@@ -609,7 +646,17 @@ class _Emitter:
                     self.signature.append(f'device atomic_uint *seen{j}')
             else:
                 abi.append(('scalar',_type(a)))
-                self.signature.append(('constant '+{'i32':'int','float':'float','i64':'long'}[_type(a)]+' &')+f'a{j}')
+                if len(self.args)>16:
+                    # Pack scalar metadata in 8-byte slots, preserving its bit pattern.
+                    word={'i32':'int','float':'float','i64':'long'}[_type(a)]
+                    raw=f'mp_params[{j}]'
+                    if word!='long':
+                        raw=f'uint({raw})'
+                    self.declarations.append(f'{word} a{j}=as_type<{word}>({raw});')
+                else:
+                    self.signature.append(('constant '+{'i32':'int','float':'float','i64':'long'}[_type(a)]+' &')+f'a{j}')
+        if len(self.args)>16:
+            self.signature.append('constant ulong *mp_params')
         require(any(t in ('write','atomic','inout') for t,_ in abi) and len(self.signature)<=30,'Unsupported launch ABI')
         self.signature+=['device atomic_uint *errors','uint3 lane [[thread_position_in_threadgroup]]',
                          'uint3 group_id [[threadgroup_position_in_grid]]',

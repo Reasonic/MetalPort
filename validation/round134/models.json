@@ -1,0 +1,42 @@
+{
+  "LFM2-350M": {
+    "id": "LiquidAI/LFM2-350M",
+    "revision": "f37d3f5c8c5484bc01dad379a595cf4c68c4e70e",
+    "files": {
+      "config.json": "fd3b3fba4e50e7b9a22bd41cbab59e9b28e319b2de19668d7fd9777c8d1a9ba1",
+      "model.safetensors": "387638dc889ff1a1395c3c2ab9605211e4c7e16f2d375361dd4e423b909a254e"
+    }
+  },
+  "embeddinggemma-300m": {
+    "id": "unsloth/embeddinggemma-300m",
+    "revision": "bfa3c846ac738e62aa61806ef9112d34acb1dc5a",
+    "files": {
+      "config.json": "8f863f76e2d9c710cc833dc92efa898c9adfd41031c786507cc6b0e49c2e3e68",
+      "model.safetensors": "cbf5a78393b6a033e0b8a63a57549964f7ed5c6fbeb4ba0694214f36123f2fd2"
+    }
+  },
+  "gemma-2-33M": {
+    "id": "axolotl-ai-co/gemma-2-33M",
+    "revision": "bf3c031b3a335d7df2d608e9954d15378e41cfcd",
+    "files": {
+      "config.json": "720bc78ce6662e1f7338a430ae8a9935cd4db68ec1cd11e7959745f8e658e1e1",
+      "model.safetensors": "28221cf1af7bcada5cce5ab746af33542040c0865ecad41880301f90e98a2c6f"
+    }
+  },
+  "harrier-oss-v1-270m": {
+    "id": "microsoft/harrier-oss-v1-270m",
+    "revision": "31de22b673913c7d658c0f03f792d77c2dcf8ebd",
+    "files": {
+      "config.json": "f77ed9972d4c5d69e58c4e1ee831d8e38bdbacfa358dfe0ce9a9d1885528976c",
+      "model.safetensors": "90933b6826b61afd9331e0ebe3c0598b421a32eda5fb301a114fe36f306cb51a"
+    }
+  },
+  "tiny-mistral-25m": {
+    "id": "axolotl-ai-co/tiny-mistral-25m",
+    "revision": "a073981c730649145cd80a6a712cdae54565f051",
+    "files": {
+      "config.json": "b16f241f070b904ac44d3854dffd4d574573ad8ca68abba0e9f22a08c26c8dba",
+      "model.safetensors": "67b3cc2c19e0bc1fb4dd25c14688b29139285b8484d9dc1bcca7843710f3d8ed"
+    }
+  }
+}

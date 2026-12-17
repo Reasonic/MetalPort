@@ -45,6 +45,8 @@ __device__ __forceinline__ int atomicExch(int *p,int v){return __atomic_exchange
 __device__ __forceinline__ int atomicMax(int *p,int v){return __atomic_fetch_max(p,v,__ATOMIC_RELAXED);}
 __device__ __forceinline__ int atomicMin(int *p,int v){return __atomic_fetch_min(p,v,__ATOMIC_RELAXED);}
 typedef unsigned int uint32_t;
+typedef unsigned char uint8_t;
+typedef signed char int8_t;
 __device__ __forceinline__ int atomicAnd(int *p,int v){return __atomic_fetch_and(p,v,__ATOMIC_RELAXED);}
 __device__ __forceinline__ int atomicOr(int *p,int v){return __atomic_fetch_or(p,v,__ATOMIC_RELAXED);}
 __device__ __forceinline__ int atomicXor(int *p,int v){return __atomic_fetch_xor(p,v,__ATOMIC_RELAXED);}

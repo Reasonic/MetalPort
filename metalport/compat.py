@@ -174,6 +174,11 @@ class Plan(ast.NodeTransformer):
 
     def visit_Call(self, node):
         name = self.qualified(node.func)
+        if self.cupy and self.compiler:
+            from .cupy_plan import resident_call
+            rewritten=resident_call(self,node)
+            if rewritten is not None:
+                return rewritten
         # Only a direct copy into an existing module may skip transient device placement.
         # Preserve the bound method, evaluation order and the original loader identity.
         if (isinstance(node.func,ast.Attribute) and node.func.attr=="load_state_dict"

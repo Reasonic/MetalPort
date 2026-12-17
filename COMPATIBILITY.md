@@ -1,8 +1,18 @@
-# MetalPort 0.32 · Automatic PyTorch inference on Apple silicon
+# MetalPort 0.33 · Automatic PyTorch inference on Apple silicon
 
 MetalPort redirects common single-GPU CUDA device requests and selected imports in trusted Python inference scripts. It uses local rules and PyTorch. Execution requires no LLM, API key, conversion service or Internet connection once the needed packages and weights are present.
 
 See the [compatibility checklist](CHECKLIST.md) for current coverage, the [validation report](PERFORMANCE.md) for measured results and the [original six-model study](REAL_MODELS.md) for the first set of scripts.
+
+## Attention and compiler changes in the 0.33 development build
+
+Use [compiler mode](GUIDE.md#experimental-compiler) on MPS. Automatic CPU fallback was disabled for the [model and kernel tests](validation/round134/README.md).
+
+- **Transformers** · The FlashAttention 2 adapter compiles supported four-argument mask functions using logical query positions and KV offsets. It handles composed boolean predicates, sliding windows, score soft caps and one sink logit per query head. Tests used 4.57.3 in inference mode. Dropout, requests for attention weights and untraceable functions remain unsupported.
+- **Compiled attention** · The FX path accepts rank-four tensors ordered by batch, head, token and feature. Query and key lengths can reach 32,768 and feature widths can reach 1,024 within indexing and memory limits. The Transformer adapter chunks long queries. Trainable captures, arbitrary source kernels and higher derivatives remain open.
+- **FlashAttention cache** · Use batch, token, head and feature order for queries. For paged caches the first two cache axes are page and slot. Strided appends and separate K and V planes in one allocation work with either value of `return_softmax_lse`. Shared planes must have matching shapes, dtypes and strides with provably disjoint addresses. Unsafe overlaps are rejected before writes. Independent contiguous buffers retain their existing output-only path. Left padding in the cache, explicit split counts and simultaneous page tables and batch remapping remain unsupported.
+- **CUDA and PyTorch extensions** · Typed byte buffers include bool, int8 and uint8. Host wrappers are still restricted to the compiler's checked operations. The LLVM backend can lower fixed-width register vectors with 4, 8 and 16 lanes, including selected permutations and loop-carried values.
+- **Triton and CuPy** · The compiler supports larger scalar argument lists and the tested normalization reductions. The CuPy bridge preserves tensor ownership for recognized direct `data_ptr()` arguments and verifies current-stream wrappers. External CUDA addresses, arbitrary streams and general PTX remain unsupported.
 
 ## Attention and compiler updates in v0.32
 

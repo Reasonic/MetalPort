@@ -1,0 +1,18 @@
+{
+  "eccoshift": {
+    "url": "https://raw.githubusercontent.com/Biowust/EccoMamba/ed6463aa32b1a0a9b23c7256f5a88f84cf172b8c/models/EccoMamba/shift_cuda.py",
+    "sha256": "7ab387a41b617176e6ea3ad1bba146efc476e39d429508b4bba3552faca35016"
+  },
+  "dehaze": {
+    "url": "https://raw.githubusercontent.com/HaoranLiu507/DehazeSNN/ab583b1375c95b98c0471a4f17cd5c36c8d9ea16/models/snn_cuda.py",
+    "sha256": "eded9639f029b8d0711124039c7b1bd314fcd69e79be371a78731f13a2c2dbea"
+  },
+  "dit": {
+    "url": "https://raw.githubusercontent.com/arseniivanov/discrete_diffusion/42b077350eaa6ebac94b1609e601d6917accbdf3/triton/triton_model.py",
+    "sha256": "916a1a83bcd2d02a61cc32f5edd00a1bc368c809b9e70b21ce3a9a4500be4bf3"
+  },
+  "assa": {
+    "url": "https://raw.githubusercontent.com/sunny2109/ASSANet/854e1fffe9e355ea50fbd546fe4baf955cacdda0/basicsr/archs/idynamic_dwconv.py",
+    "sha256": "07a6d3b06b132cd9516e23431ca6054371b6289d507ea05e2d870392c410372d"
+  }
+}

@@ -188,3 +188,40 @@ def route(tree,plan):
         link.name='metalport.cupy_ops'
         link.asname=alias
         plan.note(imports[0],"adapter","CuPy arrays and checked kernel launches")
+
+
+def resident_call(plan,node):
+    """Keep tensor owners at a direct RawKernel launch instead of extracting pointers."""
+    if (isinstance(node.func,ast.Name) and node.func.id=='isinstance'
+            and len(node.args)==2 and not node.keywords
+            and plan.qualified(node.args[1]) in ('torch.cuda.FloatTensor','torch.cuda.HalfTensor',
+                                                'torch.cuda.IntTensor','torch.cuda.LongTensor')):
+        return plan.helper_call(node,'kernel_isinstance',[node.func,*map(plan.visit,node.args)])
+    if node.args or len(node.keywords) not in (3,4):
+        return
+    kw={k.arg:k.value for k in node.keywords}
+    if set(kw) not in ({'args','grid','block'},{'args','grid','block','stream'}):
+        return
+    args=kw['args']
+    if not isinstance(args,(ast.List,ast.Tuple)) or not args.elts:
+        return
+    if not all(isinstance(x,ast.Call) and not x.args and not x.keywords
+               and isinstance(x.func,ast.Attribute) and x.func.attr=='data_ptr' for x in args.elts):
+        return
+    if 'stream' in kw:
+        wrapped=kw['stream']
+        if not (isinstance(wrapped,ast.Call) and not wrapped.args and len(wrapped.keywords)==1
+                and wrapped.keywords[0].arg=='ptr'):
+            return
+        ptr=wrapped.keywords[0].value
+        if not (isinstance(ptr,ast.Attribute) and ptr.attr=='cuda_stream'
+                and isinstance(ptr.value,ast.Call) and not ptr.value.args and not ptr.value.keywords
+                and plan.qualified(ptr.value.func)=='torch.cuda.current_stream'):
+            return
+        # Verify the stream wrapper and queue identity in the live session.
+        wrapped.keywords[0].value=ptr.value
+    args.elts=[x.func.value for x in args.elts]
+    plan.generic_visit(node)
+    node.func=plan.helper_call(node.func,'resident_kernel',[node.func])
+    plan.note(node,'adapter','Resident tensor arguments for checked CuPy launch')
+    return node

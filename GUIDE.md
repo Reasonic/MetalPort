@@ -134,6 +134,8 @@ python3 -m pip install '.[compiler,cuda-source]'
 metalport run --compiler inference.py
 ```
 
+For Transformers 4.57.3, keep the model's `attn_implementation="flash_attention_2"` and use inference mode. See [tested checkpoints and attention options](validation/round134/README.md#transformers) for examples with sliding windows, score caps and sink logits.
+
 Use a trusted project and an installed Clang CUDA frontend. Upstream Triton compilation additionally needs [a local compiler worker or matching exports](validation/round121/README.md).
 
 To reuse compilations across processes, set `export METALPORT_TRITON_CACHE="$HOME/.cache/metalport/triton-3.5.1"` before launching a trusted worker. Use an absolute path in a private directory. The cache holds compiler output, which may contain project code. It stores no model tensor inputs. MetalPort checks the worker executable, direct script files, exporter, source, argument types and specialization options. Choose a fresh directory after changing indirect dependencies such as container images or compiler packages. Use `unset METALPORT_TRITON_CACHE` to disable disk reuse. This affects worker startup only. FastWan uses MLX and has a [separate prompt cache](RUNNERS.md#fastwan-video-generation).

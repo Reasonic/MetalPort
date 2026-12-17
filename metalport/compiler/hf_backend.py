@@ -22,9 +22,13 @@ def _kernel(causal, offset):
     return compile_attention(mask_mod=visible if causal else None)
 
 
-def attention(module, query, key, value, attention_mask, dropout=0.0, scaling=None, **kwargs):
+def attention(
+    module, query, key, value, attention_mask, dropout=0.0, scaling=None, **kwargs
+):
     import torch
     from ..placement import _active
+
+    from . import hf_masks
 
     state = _active.get()
     require(
@@ -35,18 +39,32 @@ def attention(module, query, key, value, attention_mask, dropout=0.0, scaling=No
         and not torch.is_grad_enabled()
         and dropout == 0
         and not kwargs.get("output_attentions")
+        and (
+            kwargs.get("output_router_logits") is None
+            or kwargs["output_router_logits"] is False
+        )
         and all(
             v is None
             or k
-            in ("position_ids", "use_cache", "cache_position", "output_attentions", "is_causal")
+            in (
+                "position_ids",
+                "use_cache",
+                "cache_position",
+                "output_attentions",
+                "is_causal",
+                "softcap",
+                "sliding_window",
+                "s_aux",
+                "output_router_logits",
+            )
             for k, v in kwargs.items()
         ),
         "Expected FlashAttention inference without extra modifiers",
     )
-    require(
-        not getattr(module, "sliding_window", None) and not getattr(module, "softcap", None),
-        "Windowed and capped attention require an explicit modifier",
-    )
+    window, cap, sink = hf_masks.modifiers(module, kwargs, query)
+    pattern = attention_mask if isinstance(attention_mask, hf_masks.Pattern) else None
+    if pattern is not None:
+        attention_mask = pattern.padding
     causal = kwargs.get("is_causal", getattr(module, "is_causal", None))
     require(type(causal) is bool and key.size(-2) >= query.size(-2))
     mask = None
@@ -66,7 +84,22 @@ def attention(module, query, key, value, attention_mask, dropout=0.0, scaling=No
             causal = True
     from ..placement import placed_call
 
-    out = placed_call(_run, query, key, value, mask, scaling, causal)
+    if pattern is not None or window or cap or sink is not None or query.size(2) > 4096:
+        out = placed_call(
+            hf_masks.run,
+            query,
+            key,
+            value,
+            mask,
+            scaling,
+            causal,
+            pattern,
+            window,
+            cap,
+            sink,
+        )
+    else:
+        out = placed_call(_run, query, key, value, mask, scaling, causal)
     record("compiler/hf_attention")
     return out.transpose(1, 2).contiguous(), None
 
@@ -85,7 +118,11 @@ def _run(query, key, value, mask, scaling, causal):
                 return out
     # The final query can attend to every non-padding key. Reuse one
     # specialization across decode steps instead of compiling each offset.
-    op = _kernel(True, key.size(-2) - length) if causal and length > 1 else _kernel(False, 0)
+    op = (
+        _kernel(True, key.size(-2) - length)
+        if causal and length > 1
+        else _kernel(False, 0)
+    )
     # A transposed or interleaved cache usually has dense feature vectors.
     # Preserve that storage. Only pack genuinely strided features.
     key = key if key.stride(-1) == 1 else key.contiguous()
@@ -110,9 +147,19 @@ def install(module):
 
     @wraps(flash_mask)
     def padding(*args, **kwargs):
-        factory = args[4] if len(args) > 4 else kwargs.get("mask_function", causal_mask_function)
-        require(factory is causal_mask_function, "Unsupported Transformers mask function")
+        factory = (
+            args[4]
+            if len(args) > 4
+            else kwargs.get("mask_function", causal_mask_function)
+        )
         result = flash_mask(*args, **kwargs)
+        if factory is not causal_mask_function:
+            from .hf_masks import Pattern
+
+            positions = args[1] if len(args) > 1 else kwargs["cache_position"]
+            length = args[2] if len(args) > 2 else kwargs["kv_length"]
+            offset = args[3] if len(args) > 3 else kwargs.get("kv_offset", 0)
+            return Pattern(factory, positions, offset, length, result)
         if result is not None:
             # Retain the factory's causal semantics for decoders that turn
             # is_causal off when a mask is supplied. Never mark a user tensor.
@@ -156,7 +203,8 @@ def install(module):
         ):
             if state.mode.linear_cache is not None:
                 from .decode import attach as optimize
-                optimize(cleanup,type(self).__module__)
+
+                optimize(cleanup, type(self).__module__)
             return KEY
         return original(self, attn_implementation, *args, **kwargs)
 
@@ -164,11 +212,13 @@ def install(module):
         state = _active.get()
         if state and state.mode.linear_cache is not None:
             from .decode import attach as optimize
+
             for name in tuple(sys.modules):
                 if name.startswith("transformers.models.") and ".modeling_" in name:
                     optimize(cleanup, name)
         if reserve_kv.get():
             from .kv_reserve import install as install_reserve
+
             cleanup.enter_context(install_reserve())
         for registry, fn in [
             (module.ALL_ATTENTION_FUNCTIONS, attention),
@@ -191,9 +241,9 @@ def install(module):
 
 def attach(stack, module):
     # Other versions retain their original dispatcher.
-    if getattr(sys.modules.get("transformers"), "__version__", "").startswith("4.57.") and hasattr(
-        module, "PreTrainedModel"
-    ):
+    if getattr(sys.modules.get("transformers"), "__version__", "").startswith(
+        "4.57."
+    ) and hasattr(module, "PreTrainedModel"):
         stack.enter_context(install(module))
 
 

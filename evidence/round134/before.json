@@ -1,0 +1,74 @@
+{
+  "runtime": {
+    "metalport": "0.32.0",
+    "runtime_sha256": "55b76454c9f34729f99e5f2e0980d0151a5ad1a9d4fbf5b3f7038a7bb8331a37",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "transformers": "4.57.3",
+  "results": {
+    "LFM2-350M": {
+      "parameters": 354483968,
+      "source": "checkpoint",
+      "chunks": [
+        43,
+        1,
+        1
+      ],
+      "calls": {
+        "compiler/fx_attention": 18,
+        "compiler/hf_attention": 18
+      },
+      "comparisons": [
+        {
+          "relative_l2": 3.7941988466627663e-06,
+          "max_abs": 6.73532485961914e-05,
+          "positions": 5,
+          "top1": 5
+        },
+        {
+          "relative_l2": 3.622332087616087e-06,
+          "max_abs": 4.863739013671875e-05,
+          "positions": 1,
+          "top1": 1
+        },
+        {
+          "relative_l2": 2.7170387966179987e-06,
+          "max_abs": 3.814697265625e-05,
+          "positions": 1,
+          "top1": 1
+        }
+      ]
+    },
+    "harrier-oss-v1-270m": {
+      "error": "Unsupported",
+      "message": "Unsupported Transformers mask function"
+    },
+    "embeddinggemma-300m": {
+      "error": "Unsupported",
+      "message": "Unsupported Transformers mask function"
+    },
+    "gemma-2-33M": {
+      "error": "Unsupported",
+      "message": "Unsupported Transformers mask function"
+    },
+    "tiny-mistral-25m": {
+      "error": "Unsupported",
+      "message": "Unsupported Transformers mask function"
+    },
+    "starcoder2": {
+      "error": "Unsupported",
+      "message": "Unsupported Transformers mask function"
+    },
+    "gpt_oss": {
+      "error": "Unsupported",
+      "message": "Unsupported Transformers mask function"
+    },
+    "bidirectional": {
+      "error": "Unsupported",
+      "message": "Unsupported Transformers mask function"
+    }
+  }
+}

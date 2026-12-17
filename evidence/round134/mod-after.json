@@ -1,0 +1,85 @@
+{
+  "runtime": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "4d1352823a6dfe91fab49215f254d5ec70b2ed668a32a03583875ce8c91b5b33",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "results": {
+    "eccoshift": {
+      "errors": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "calls": {
+        "torch.device": 4,
+        "cupy/resident_launch": 8,
+        "compiler/llvm_metal": 8
+      }
+    },
+    "dehaze": {
+      "errors": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "calls": {
+        "cupy/resident_launch": 8,
+        "compiler/llvm_metal": 8
+      }
+    },
+    "assa": {
+      "errors": [
+        1.430511474609375e-06,
+        1.9073486328125e-06,
+        2.86102294921875e-06,
+        1.9073486328125e-06
+      ],
+      "calls": {
+        "cupy/resident_launch": 4,
+        "compiler/llvm_metal": 4
+      }
+    },
+    "layernorm": [
+      {
+        "width": 117,
+        "max_error": 9.5367431640625e-07
+      },
+      {
+        "width": 128,
+        "max_error": 9.5367431640625e-07
+      },
+      {
+        "width": 1031,
+        "max_error": 1.9073486328125e-06
+      }
+    ],
+    "gated": [
+      {
+        "width": 117,
+        "max_error": 9.5367431640625e-07
+      },
+      {
+        "width": 128,
+        "max_error": 4.76837158203125e-07
+      },
+      {
+        "width": 1031,
+        "max_error": 1.9073486328125e-06
+      }
+    ]
+  }
+}

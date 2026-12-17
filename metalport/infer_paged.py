@@ -116,8 +116,9 @@ def dense_decode(q,k,v,mask,scale,*,modifier=None,buffers=(),aux=False):
     b,h,m,d=q.shape
     g,n=k.shape[1:3]
     dv=v.size(3)
-    within = (1<=m<=8 and 1024<=n<=32768) if modifier is None else (1<=m<=4096 and 1<=n<=32768)
-    if not (b>0 and 0<g<=h and h%g==0 and within and 0<d<=256 and 0<dv<=256):
+    within = (1<=m<=8 and 1024<=n<=32768) if modifier is None else (1<=m<=32768 and 1<=n<=32768)
+    limit=1024 if modifier is not None else 256
+    if not (b>0 and 0<g<=h and h%g==0 and within and 0<d<=limit and 0<dv<=limit):
         return None
     keys,values=_cache_view(k),_cache_view(v)
     if keys is None or values is None:

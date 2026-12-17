@@ -30,7 +30,7 @@ class ComparisonTests(unittest.TestCase):
             compare.quick(sample)
 
     def test_updated_adapter_reference(self):
-        for folder in ("round125", "round126", "round127", "round128", "round129", "round130", "round131", "round132", "round133"):
+        for folder in ("round125", "round126", "round127", "round128", "round129", "round130", "round131", "round132", "round133", "round134"):
             report = compare.read(compare.EVIDENCE / folder / "m5.json")
             self.assertEqual(len(compare.quick(report)), 14)
             self.assertTrue(all("same time" in row for row in compare.quick(report)))

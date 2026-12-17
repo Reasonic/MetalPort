@@ -13,7 +13,7 @@ from .ir import require
 def shader(source):
     try:
         return torch.mps.compile_shader(source).mp_run
-    except RuntimeError as exc:
+    except (RuntimeError,SyntaxError) as exc:
         raise Unsupported('Generated shader rejected by Metal: '+str(exc)[:450]) from exc
 
 
@@ -34,7 +34,8 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False):
     params=[]
     pending=[]
     storage={}
-    for (role,kind),v in zip(kernel.parameters,args):
+    packed=np.zeros(len(args),dtype=np.int64) if len(args)>16 else None
+    for index,((role,kind),v) in enumerate(zip(kernel.parameters,args)):
         if role=='unused':
             require(type(v) is torch.Tensor and v.is_mps,'Expected an MPS tensor')
             continue
@@ -42,16 +43,25 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False):
             if kind=='float':
                 require(type(v) in (float,np.float32) and isfinite(v) and abs(v)<=3.40282346e38,
                         'Expected a finite FP32 scalar')
-                params.append(float(v))
+                if packed is None:
+                    params.append(float(v))
+                else:
+                    packed[index]=np.float32(v).view(np.uint32)
             elif kind=='i64':
                 require(type(v) in (int,np.int64,np.uint64) and -2**63<=int(v)<2**63,'Expected int64 scalar')
-                params.append(torch.tensor([int(v)],dtype=torch.int64,device='mps'))
+                if packed is None:
+                    params.append(torch.tensor([int(v)],dtype=torch.int64,device='mps'))
+                else:
+                    packed[index]=int(v)
             else:
                 require(type(v) in (int,np.int32) and -2**31<=v<2**31,'Expected an int32 scalar')
-                params.append(int(v))
+                if packed is None:
+                    params.append(int(v))
+                else:
+                    packed[index]=int(v)
             continue
         require(type(v) is torch.Tensor and v.is_mps and v.layout==torch.strided and not v.is_nested
-                and v.dtype=={'float':torch.float32,'i32':torch.int32,'i64':torch.int64,'half':torch.float16,'bfloat':torch.bfloat16}[kind] and not v.is_neg()
+                and (v.dtype in (torch.uint8,torch.int8,torch.bool) if kind=='i8' else v.dtype=={'float':torch.float32,'i32':torch.int32,'i64':torch.int64,'half':torch.float16,'bfloat':torch.bfloat16}[kind]) and not v.is_neg()
                 and v.is_contiguous() and not v.requires_grad and 0<v.numel()<=2**26,
                 'Expected matching contiguous MPS inference buffers')
         check_inference('compiled kernel',v)
@@ -77,6 +87,9 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False):
             pending.append((v,buf,marks))
         else:
             params.extend([v.clone() if v.storage_offset() else v,v.numel()])
+    if packed is not None:
+        params.append(torch.from_numpy(packed).to('mps'))
+        record('compiler/packed_scalars')
     flag=torch.zeros(1,device='mps',dtype=torch.int32)
     if kernel.warps and not _trial and 'mp_mma(' in source:
         from ..runtime import _active
@@ -91,6 +104,9 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False):
         (16,'shared-memory hazard'),(32,'divergent barrier'),(64,'invalid or divergent shuffle'),(128,'wide arithmetic range')) if error&bit))
     if full:
         require(all(t.bool().all().item() for _,_,t in pending),'Incomplete output coverage')
+    for target,buf,_ in pending:
+        if target.dtype==torch.bool:
+            require(not (buf.view(torch.uint8)>1).any().item(),'Invalid boolean representation')
     for target,buf,_ in pending:
         target.copy_(buf)
     if not _trial:
