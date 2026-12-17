@@ -56,7 +56,7 @@ def module(code,options,names):
 
 def raw_kernel(code,name,options):
     llvm,_=module(code,options,())
-    return from_llvm(llvm,name)
+    return raw_entry(llvm,name)
 
 
 def entries(module):
@@ -70,3 +70,13 @@ def entries(module):
     require(names and len(names)<=32 and set(symbols.values())<=names,
             'Expected one to 32 defined kernels')
     return (*symbols,*sorted(names-set(symbols.values())))
+
+
+def raw_entry(text, name):
+    """Keep the verified ABI decision local to each CuPy launch."""
+    from .specialize import nullable
+
+    require(type(name) is str, "Expected a kernel name")
+    if nullable(text,name):
+        return text,name
+    return from_llvm(text,name)

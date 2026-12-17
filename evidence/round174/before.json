@@ -1,0 +1,23 @@
+{
+  "commit": "a6cf5e6ccffd91c7253994b93c9c78d02a445362",
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "95645e3d65ce3322bfefd977f6ac466a1ae534ec093b6b7588b71d52392cad35",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "native_torch": "2.14.0",
+  "placement": "source",
+  "implicit_fallback": false,
+  "first_result": {
+    "neighborhood": "NotImplementedError",
+    "classify": "RuntimeError: slow_conv2d_forward_mps: input(device='cpu') and weight(device=mps:0')  must be on the same device",
+    "involution": "passed",
+    "exchange": "ModuleNotFoundError: No module named 'cupy'",
+    "native": "ModuleNotFoundError: No module named 'cupy'",
+    "launches": "metalport.runtime.Unsupported: Expected matching contiguous MPS inference buffers",
+    "windows": "metalport.runtime.Unsupported: Clang CUDA frontend: <stdin>:429:78: error: no member named 'dtype' in namespace 'torch'"
+  }
+}

@@ -847,6 +847,13 @@ def kernel_device_name():
 
 
 class resident_owner:
+    @property
+    def ptr(self):
+        from .compiler.queues import session
+        if session() is not self.state:
+            raise Unsupported("Stale tensor owner")
+        return self
+
     def __init__(self,tensor):
         from .compiler.queues import session
         if type(tensor) is not torch.Tensor or not tensor.is_mps:
@@ -855,15 +862,20 @@ class resident_owner:
         self.tensor=tensor
 
 
+def checked_raw_kernel(fn):
+    from .cupy_ops import RawKernel
+    if type(fn) is not RawKernel:
+        raise Unsupported("Expected a checked RawKernel launch")
+    return fn
+
+
 def resident_kernel(fn):
     """Preserve the queue and buffer ownership of a direct CuPy pointer call."""
-    from . import cupy_ops
     from .compiler.queues import session
     state=session()
-    if type(fn) is not cupy_ops.RawKernel:
-        raise Unsupported('Expected a checked RawKernel launch')
+    checked_raw_kernel(fn)
 
-    def launch(*,grid,block,args,stream=None):
+    def launch(*,grid,block,args,stream=None,shared_mem=0):
         if state is not session() or not torch.is_inference_mode_enabled():
             raise Unsupported('Expected the originating MPS inference session')
         if stream is not None:
@@ -871,6 +883,8 @@ def resident_kernel(fn):
                     or len(stream)!=1 or stream[0] is not state.current_queue()):
                 raise Unsupported('Expected the originating current stream')
         fn._prepare()
+        if isinstance(fn.compiled,tuple):
+            return fn(grid,block,tuple(resident_owner(v) for v in args),shared_mem=shared_mem)
         if fn.compiled is None or len(args)!=len(fn.compiled.parameters):
             raise Unsupported('Expected a typed source kernel')
         owners=[]
@@ -881,7 +895,7 @@ def resident_kernel(fn):
                 raise Unsupported('Expected resident MPS tensor owners')
             owners.append(value)
         state.counts['cupy/resident_launch']+=1
-        return fn(grid,block,tuple(owners))
+        return fn(grid,block,tuple(owners),shared_mem=shared_mem)
     return launch
 
 

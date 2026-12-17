@@ -52,6 +52,11 @@ class ndarray:
         self._value=value
 
     @property
+    def data(self):
+        from .placement import resident_owner
+        return resident_owner(_tensor(self))
+
+    @property
     def shape(self):
         return tuple(_tensor(self).shape)
 
@@ -174,6 +179,11 @@ class _Cuda:
         return nullcontext()
 
     @staticmethod
+    def ExternalStream(ptr,device_id=-1):
+        from .compiler.queues import external
+        return external(ptr,device_id)
+
+    @staticmethod
     def Stream(*args,**kwargs):
         from .compiler.queues import Stream
         return Stream(*args,**kwargs)
@@ -230,9 +240,23 @@ def asarray(a,dtype=None,order=None,*,copy=None):
 
 def from_dlpack(array, *, device=None, copy=None):
     """Keep the producer storage and its offset alive on the same MPS device."""
-    if (not enabled() or _device().type!='mps' or type(array) not in (torch.Tensor,ndarray)
+    if (not enabled() or _device().type!='mps' or (copy is not None and type(copy) is not bool)
             or device is not None and (type(device) is not int or device!=0)):
         raise Unsupported('Expected a resident tensor or local array on Metal device 0')
+    if type(array) not in (torch.Tensor,ndarray):
+        # Accept the protocol only. The producer must honor the DLPack
+        # synchronization contract on export and provide dense base storage.
+        dev=getattr(array,'__dlpack_device__',None)
+        if not callable(dev) or not callable(getattr(array,'__dlpack__',None)) or dev()!=(torch.utils.dlpack.DLDeviceType.kDLMetal,0):
+            raise Unsupported('Expected a Metal DLPack producer on device zero')
+        try:
+            array=torch.from_dlpack(array.__dlpack__())
+        except (ValueError,TypeError,RuntimeError) as exc:
+            raise Unsupported('Invalid Metal DLPack buffer') from exc
+        if (not array.is_mps or array.storage_offset() or not array.numel()
+                or not array.is_contiguous() or array.requires_grad):
+            raise Unsupported('Expected dense MPS base storage')
+        record('cupy/protocol_import')
     result=asarray(array,copy=copy)
     record('cupy/dlpack_import')
     return result
@@ -334,7 +358,7 @@ class RawKernel:
         if enabled():
             from .compiler import cuda as compile_cuda
             try:
-                self.compiled=compile_cuda(code,name)
+                self.compiled=compile_cuda(code,name,_runtime=True)
                 return
             except Unsupported:
                 if spec is None:
@@ -348,11 +372,13 @@ class RawKernel:
     def _prepare(self):
         if getattr(self,'_pending',None) is not None:
             from .compiler import cuda
-            self.compiled=cuda(*self._pending)
+            self.compiled=cuda(*self._pending,_runtime=True)
             self._pending=None
 
     def compile(self,log_stream=None):
         self._prepare()
+        if isinstance(self.compiled,tuple):
+            raise Unsupported("Optional buffers require launch-time specialization")
         if self.compiled is not None and log_stream is None and _device().type=='mps':
             self.compiled.compile()
             record('cupy/compile_llvm_metal')
@@ -368,6 +394,18 @@ class RawKernel:
 
     def __call__(self,grid,block,args,*,shared_mem=0,stream=None):
         self._prepare()
+        if enabled() and isinstance(self.compiled,tuple):
+            from .compiler.specialize import specialize
+            from .placement import resident_owner
+            from copy import copy
+            if type(args) not in (tuple,list):
+                raise Unsupported("Expected kernel argument sequence")
+            values=[_tensor(v) if isinstance(v,ndarray) else v.tensor if type(v) is resident_owner else v for v in args]
+            # Never mutate a cached RawModule when the next launch switches
+            # the presence of an optional buffer.
+            bound=copy(self)
+            bound.compiled=specialize(*self.compiled,values)
+            return bound(grid,block,args,shared_mem=shared_mem,stream=stream)
         if enabled() and type(args) is list:
             args=tuple(args)
         if enabled() and type(args) is tuple:
@@ -378,6 +416,13 @@ class RawKernel:
                 if (self.compiled is None or not torch.is_inference_mode_enabled()
                         or len(args)!=len(self.compiled.parameters)):
                     raise Unsupported('Expected a typed inference kernel')
+                from .compiler.queues import Stream
+                if isinstance(stream,Stream):
+                    stream.check()
+                    if stream.queue is not state.current_queue():
+                        with state.stream(stream.queue):
+                            return self(grid,block,args,shared_mem=shared_mem)
+                    stream=None
                 wrapper=type(stream) is type and vars(stream).get('ptr') is state.current_queue()
                 if stream is not None and not wrapper and not (isinstance(stream,tuple)
                         and getattr(type(stream),'_fields',())==('ptr',)
@@ -392,6 +437,8 @@ class RawKernel:
                     elif role=='unused' and v is None:
                         # Proven unreachable by the LLVM operand scan.
                         values.append(None)
+                    elif role!='scalar' and type(v) is ndarray:
+                        values.append(_tensor(v))
                     elif role!='scalar' and type(v) is resident_owner and v.state is state:
                         values.append(v.tensor)
                     else:
@@ -471,10 +518,10 @@ class RawModule:
 
     def get_function(self,name):
         if self.module is not None and type(name) is str and name not in self._kernels:
-            from .compiler import from_llvm
+            from .compiler.raw import raw_entry
             llvm,symbols=self.module
             op=RawKernel.__new__(RawKernel)
-            op.compiled=from_llvm(llvm,symbols.get(name,name))
+            op.compiled=raw_entry(llvm,symbols.get(name,name))
             self._kernels[name]=op
         if type(name) is not str or name not in self._kernels:
             raise Unsupported("No checked entry point with that name")

@@ -58,7 +58,9 @@ def _lower(text, name, signature):
         re.M,
     )
     require(match, "Expected a Clang CUDA kernel")
-    args = match[1].split(", ")
+    # Clang can add attributes such as initializes((0, 4)). Only a
+    # numbered SSA argument can terminate a parameter declaration.
+    args = re.sub(r"( %\d+), ", r"\1\n", match[1]).splitlines()
     require(len(args) == len(signature))
     end = text.find("\n}", match.end())
     require(end > 0)

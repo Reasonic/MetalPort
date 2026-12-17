@@ -1,0 +1,616 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "3fbd1206650d958e7e9653da16842e748669773d203939e3874dbda3cfdd1f20",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "results": [
+    {
+      "round": 144,
+      "placement": "source",
+      "topic": "PVCNN gather and scatter",
+      "max_error": 0.0,
+      "calls": {
+        "compiler/llvm_metal": 6
+      },
+      "sha256": "ae49b145f9a68edcb6553689f3340dbbca39561d8a4e368dc2b9a8328c2150f6"
+    },
+    {
+      "round": 144,
+      "placement": "dynamic",
+      "topic": "PVCNN gather and scatter",
+      "max_error": 0.0,
+      "calls": {
+        "compiler/llvm_metal": 6
+      },
+      "sha256": "3b3dc26e789a807cb4baf86e4a378ab1489cc267c8c260169acfdd5cf2680aed"
+    },
+    {
+      "round": 145,
+      "placement": "source",
+      "topic": "PVCNN grouped neighborhoods",
+      "max_error": 4.76837158203125e-07,
+      "calls": {
+        "compiler/llvm_metal": 6
+      },
+      "sha256": "fdb384d045dcbae19cb2d9d852df13ef55289863ce8d9fc3fbb07a671c0beacc"
+    },
+    {
+      "round": 145,
+      "placement": "dynamic",
+      "topic": "PVCNN grouped neighborhoods",
+      "max_error": 4.76837158203125e-07,
+      "calls": {
+        "compiler/llvm_metal": 6
+      },
+      "sha256": "88f452aefb395375c280333e32c15d155e88078106465718e6df2bdd7d700412"
+    },
+    {
+      "round": 146,
+      "placement": "source",
+      "topic": "PVCNN radius query",
+      "max_error": 0.0,
+      "calls": {
+        "compiler/llvm_metal": 3
+      },
+      "sha256": "7f11768bcab6309cf1bcf69086b706485298eb800147253b5bb7e749645eca74"
+    },
+    {
+      "round": 146,
+      "placement": "dynamic",
+      "topic": "PVCNN radius query",
+      "max_error": 0.0,
+      "calls": {
+        "compiler/llvm_metal": 3
+      },
+      "sha256": "6a5daa9cf94489492f025e74c292c3fb7761ff6696f7550c5dc47b01d24ddab1"
+    },
+    {
+      "round": 147,
+      "placement": "source",
+      "topic": "PVCNN average voxelization",
+      "max_error": 1.7881393432617188e-07,
+      "calls": {
+        "compiler/llvm_metal": 9
+      },
+      "sha256": "8c36fd5a750facd7b92c8c970c08ac7c419225bd73266264b5582dd97a7a81a1"
+    },
+    {
+      "round": 147,
+      "placement": "dynamic",
+      "topic": "PVCNN average voxelization",
+      "max_error": 1.7881393432617188e-07,
+      "calls": {
+        "compiler/llvm_metal": 9
+      },
+      "sha256": "fb519cbe7bd7698ce8ab6d42a9c1c3180c367a81365beac042e7403afb7f83da"
+    },
+    {
+      "round": 148,
+      "placement": "source",
+      "topic": "PVCNN trilinear devoxelization",
+      "max_error": 2.384185791015625e-06,
+      "calls": {
+        "compiler/llvm_metal": 9
+      },
+      "sha256": "d0478e4fdb1e08660edeb97c5aeaa6caab005efe8cac2987a06730f740b7978b"
+    },
+    {
+      "round": 148,
+      "placement": "dynamic",
+      "topic": "PVCNN trilinear devoxelization",
+      "max_error": 1.9073486328125e-06,
+      "calls": {
+        "compiler/llvm_metal": 9
+      },
+      "sha256": "6a3715673aeb4dfe560f32eebef4a50d27e406a7ab8674ce97c4ef29cb5a038a"
+    },
+    {
+      "round": 149,
+      "placement": "source",
+      "topic": "PVCNN three-neighbor interpolation",
+      "max_error": 4.76837158203125e-06,
+      "calls": {
+        "compiler/llvm_metal": 9
+      },
+      "sha256": "a82f6fba431d2ea74e773b7247a9f07011f3836bd5fa4debfa3b2e5c0f6940b1"
+    },
+    {
+      "round": 149,
+      "placement": "dynamic",
+      "topic": "PVCNN three-neighbor interpolation",
+      "max_error": 7.62939453125e-06,
+      "calls": {
+        "compiler/llvm_metal": 9
+      },
+      "sha256": "a1ba9b88cde168b36675381b2880a5196d89406f116767faf3aa8354d2479a1c"
+    },
+    {
+      "round": 150,
+      "placement": "source",
+      "topic": "PVCNN farthest-point sampling",
+      "max_error": 0.0,
+      "calls": {
+        "compiler/shared_spill": 3,
+        "compiler/llvm_metal": 3
+      },
+      "sha256": "e964febfb85c4f9717c3dc80b8af3bfc85237dd03dff24b028b7f1ea18a0fcb1"
+    },
+    {
+      "round": 150,
+      "placement": "dynamic",
+      "topic": "PVCNN farthest-point sampling",
+      "max_error": 0.0,
+      "calls": {
+        "compiler/shared_spill": 3,
+        "compiler/llvm_metal": 3
+      },
+      "sha256": "78c917aff4fa482ac434885f0b28799fb3c827658107d9ffd4a00e97400838dd"
+    },
+    {
+      "round": 151,
+      "placement": "source",
+      "topic": "BEVDepth point pooling FP32",
+      "max_error": 9.5367431640625e-07,
+      "calls": {
+        "compiler/llvm_metal": 3
+      },
+      "sha256": "f74698b6b0c5adaab16467e05745434aff6451df0a46f19a64047d573658d22e"
+    },
+    {
+      "round": 151,
+      "placement": "dynamic",
+      "topic": "BEVDepth point pooling FP32",
+      "max_error": 9.5367431640625e-07,
+      "calls": {
+        "compiler/llvm_metal": 3
+      },
+      "sha256": "aa0bbe092af84e97c5519209acabf16ac49c710d41156856238160e938aa5c30"
+    },
+    {
+      "round": 152,
+      "placement": "source",
+      "topic": "BEVDepth depth and context pooling FP32",
+      "max_error": 9.5367431640625e-07,
+      "calls": {
+        "compiler/llvm_metal": 3
+      },
+      "sha256": "b2ee5a1fb574dde7db2db2453256a7dcf44c7aa32d70f27de5b1e05b55920e50"
+    },
+    {
+      "round": 152,
+      "placement": "dynamic",
+      "topic": "BEVDepth depth and context pooling FP32",
+      "max_error": 9.5367431640625e-07,
+      "calls": {
+        "compiler/llvm_metal": 3
+      },
+      "sha256": "af1642622b2e16e822b4dce27f7a1b2f531be2aa6aaa206634a7576e53dcbc3f"
+    },
+    {
+      "round": 153,
+      "placement": "source",
+      "topic": "BEVDepth point pooling FP16",
+      "max_error": 0.0,
+      "calls": {
+        "compiler/llvm_metal": 3
+      },
+      "sha256": "659bad06421879d4d619b55afaffa0b4607d4aa8d71712a88ecb1a7a7a4dd528"
+    },
+    {
+      "round": 153,
+      "placement": "dynamic",
+      "topic": "BEVDepth point pooling FP16",
+      "max_error": 0.0,
+      "calls": {
+        "compiler/llvm_metal": 3
+      },
+      "sha256": "3217441718d6f7077f9a53d8a184c3ab0ae139037938dbe45fdcf60ccf5b1d07"
+    },
+    {
+      "round": 154,
+      "placement": "source",
+      "topic": "BEVDepth depth and context pooling FP16",
+      "max_error": 0.0,
+      "calls": {
+        "compiler/llvm_metal": 3
+      },
+      "sha256": "338fd766c495339897240ca68a1480888986acd8621fc98dae9195dee1a28ace"
+    },
+    {
+      "round": 154,
+      "placement": "dynamic",
+      "topic": "BEVDepth depth and context pooling FP16",
+      "max_error": 0.0,
+      "calls": {
+        "compiler/llvm_metal": 3
+      },
+      "sha256": "b888b4c76155ece4b7f0dba06e147d0ab179971e24217d885139c5c3bfad1210"
+    },
+    {
+      "round": 155,
+      "placement": "source",
+      "topic": "CuPy half atomic collisions and rollback",
+      "max_error": 0.0,
+      "calls": {
+        "compiler/llvm_metal": 6
+      },
+      "sha256": "374e844fea6a195165051c0f4eb9abd911470d84a43a5b94118483664d71da20"
+    },
+    {
+      "round": 155,
+      "placement": "dynamic",
+      "topic": "CuPy half atomic collisions and rollback",
+      "max_error": 0.0,
+      "calls": {
+        "compiler/llvm_metal": 6
+      },
+      "sha256": "716b379b9fa751b8526f3adc9c4b36fe08b1a6c020ba2a28dec28c603533ec7b"
+    },
+    {
+      "round": 156,
+      "placement": "source",
+      "topic": "TorchSparse half scatter and interpolation gradients",
+      "max_error": 0.0,
+      "calls": {
+        "compiler/split_export": 2,
+        "compiler/llvm_metal": 6
+      },
+      "sha256": "2814f6d317b95c2d7085549a4b809b51173f9b39216c4c64ff59a417fd7c11cc"
+    },
+    {
+      "round": 156,
+      "placement": "dynamic",
+      "topic": "TorchSparse half scatter and interpolation gradients",
+      "max_error": 0.0,
+      "calls": {
+        "compiler/split_export": 2,
+        "compiler/llvm_metal": 6
+      },
+      "sha256": "c2fe7ba1b9671261a37391a6205a23bb8f219d6b709d66777e9115f8e35ca66a"
+    },
+    {
+      "round": 157,
+      "placement": "source",
+      "topic": "PoinTr bidirectional Chamfer distance",
+      "max_error": 9.5367431640625e-07,
+      "calls": {
+        "compiler/llvm_metal": 12
+      },
+      "sha256": "28ad3832fe034b1647d3748f05ce7ba0bc781caa2565f10e222b0f3bfe41dba0"
+    },
+    {
+      "round": 157,
+      "placement": "dynamic",
+      "topic": "PoinTr bidirectional Chamfer distance",
+      "max_error": 1.0728836059570312e-06,
+      "calls": {
+        "compiler/llvm_metal": 12
+      },
+      "sha256": "e635637166c7f6821f6ea1728abba4d535c6acf89e0310b0b5c3a20eb6b633fe"
+    },
+    {
+      "round": 158,
+      "placement": "source",
+      "topic": "PoinTr cubic feature sampling",
+      "max_error": 9.5367431640625e-07,
+      "calls": {
+        "compiler/llvm_metal": 4
+      },
+      "sha256": "619937a18796e876c732325d97da6556cf4d7f0883815eda1b22a6f73ba0800f"
+    },
+    {
+      "round": 158,
+      "placement": "dynamic",
+      "topic": "PoinTr cubic feature sampling",
+      "max_error": 9.5367431640625e-07,
+      "calls": {
+        "compiler/llvm_metal": 4
+      },
+      "sha256": "4eb1dece8ecae0fd5cc4bf9c046077384201c00284a39b7fa6f2cc4735e2e886"
+    },
+    {
+      "round": 159,
+      "placement": "source",
+      "topic": "PoinTr point gridding",
+      "max_error": 4.76837158203125e-07,
+      "calls": {
+        "compiler/llvm_metal": 4
+      },
+      "sha256": "bb70ce7fab58a4f92a9ac7d783605a3e1cc7e62ada1419dae335d77413656381"
+    },
+    {
+      "round": 159,
+      "placement": "dynamic",
+      "topic": "PoinTr point gridding",
+      "max_error": 4.76837158203125e-07,
+      "calls": {
+        "compiler/llvm_metal": 4
+      },
+      "sha256": "6132a6ecce859859e091c27973c1e982a778058d7016d5e0038d928f56b16d0f"
+    },
+    {
+      "round": 160,
+      "placement": "source",
+      "topic": "PoinTr reverse gridding",
+      "max_error": 1.430511474609375e-06,
+      "calls": {
+        "compiler/llvm_metal": 4
+      },
+      "sha256": "4ba4e911d277bdca2f10d7388e30579a33bdb64bb70ce505902ea7c25a499919"
+    },
+    {
+      "round": 160,
+      "placement": "dynamic",
+      "topic": "PoinTr reverse gridding",
+      "max_error": 1.430511474609375e-06,
+      "calls": {
+        "compiler/llvm_metal": 4
+      },
+      "sha256": "32664a965c23fcc54b7eb5683b04c56fc2e5b85e64373018acfc7c4d2793494c"
+    },
+    {
+      "round": 161,
+      "placement": "source",
+      "topic": "Stable DreamFusion SH optional null output",
+      "max_error": 1.9073486328125e-06,
+      "calls": {
+        "compiler/llvm_metal": 8
+      },
+      "sha256": "bad7c42323d8035e75481bdb8d476896b9774a5630a3ff693e52fec6bf526792"
+    },
+    {
+      "round": 161,
+      "placement": "dynamic",
+      "topic": "Stable DreamFusion SH optional null output",
+      "max_error": 1.9073486328125e-06,
+      "calls": {
+        "compiler/llvm_metal": 8
+      },
+      "sha256": "59e78ed6f32dbea92eb477c98a28cccebf4a1fa4438350da300eb70d6ba0fc4f"
+    },
+    {
+      "round": 162,
+      "placement": "source",
+      "topic": "Stable DreamFusion SH optional Jacobian",
+      "max_error": 4.76837158203125e-07,
+      "calls": {
+        "compiler/llvm_metal": 4
+      },
+      "sha256": "a901488b2513d432c1f3e86426fc234bbb68ea65bd487875ba8624924c462d5b"
+    },
+    {
+      "round": 162,
+      "placement": "dynamic",
+      "topic": "Stable DreamFusion SH optional Jacobian",
+      "max_error": 4.76837158203125e-07,
+      "calls": {
+        "compiler/llvm_metal": 4
+      },
+      "sha256": "018b7f8e1a5d1a6734210249ea9b313d7474cf83bf1a4b4f7db3448a47f08da3"
+    },
+    {
+      "round": 163,
+      "placement": "source",
+      "topic": "Stable DreamFusion SH backward contraction",
+      "max_error": 1.9073486328125e-06,
+      "calls": {
+        "compiler/llvm_metal": 8
+      },
+      "sha256": "2eab956a4cb9179c22444e70ebc420993a9e63dc659a959cbcb8e9e64ddca619"
+    },
+    {
+      "round": 163,
+      "placement": "dynamic",
+      "topic": "Stable DreamFusion SH backward contraction",
+      "max_error": 1.9073486328125e-06,
+      "calls": {
+        "compiler/llvm_metal": 8
+      },
+      "sha256": "6d25f8f0818843e27aab671216d4024a126994c39257c3fa45cfaa9712f264d2"
+    },
+    {
+      "round": 164,
+      "placement": "source",
+      "topic": "Scalar constructors and mixed exports",
+      "max_error": 0.0,
+      "calls": {
+        "compiler/llvm_metal": 6
+      },
+      "sha256": "b6b7a0ea74af67dd21fa6e870b088d3c4e3e986df4d56119a1505139d1b1efbe"
+    },
+    {
+      "round": 164,
+      "placement": "dynamic",
+      "topic": "Scalar constructors and mixed exports",
+      "max_error": 0.0,
+      "calls": {
+        "compiler/llvm_metal": 6
+      },
+      "sha256": "a8ef2557f6b227a59345c4f4d784abd8b8ac20374064fed1c7b638b931a542b9"
+    },
+    {
+      "round": 165,
+      "placement": "source",
+      "topic": "Tensor ownership and multiple const methods",
+      "max_error": 0.0,
+      "calls": {
+        "compiler/llvm_metal": 4
+      },
+      "sha256": "5e936a266c0493273b4f80478bedf481f1820b58182e763e15d1fe4b6cea0090"
+    },
+    {
+      "round": 165,
+      "placement": "dynamic",
+      "topic": "Tensor ownership and multiple const methods",
+      "max_error": 0.0,
+      "calls": {
+        "compiler/llvm_metal": 4
+      },
+      "sha256": "b7c6c23a93ec2a9e182aaf2d50b549d9378095683039acf4b661d68c0aad8fc9"
+    },
+    {
+      "round": 166,
+      "placement": "source",
+      "topic": "Instance isolation and session expiry",
+      "max_error": 0.0,
+      "calls": {
+        "compiler/llvm_metal": 1
+      },
+      "sha256": "61ff8ccc22c8728e3bed21bd742ea92f6a9a0bbc70b6f958c516beb70370afaa"
+    },
+    {
+      "round": 166,
+      "placement": "dynamic",
+      "topic": "Instance isolation and session expiry",
+      "max_error": 0.0,
+      "calls": {
+        "compiler/llvm_metal": 1
+      },
+      "sha256": "877519af06326339c8f2c3761efdbeca7a221a11a321ef34fc0c5b84e2ad75ac"
+    },
+    {
+      "round": 167,
+      "placement": "source",
+      "topic": "Liger KL divergence",
+      "max_error": 4.470348358154297e-08,
+      "calls": {
+        "compiler/llvm_metal": 4
+      },
+      "sha256": "fd08671fc541a3f3ecf7b0a6a11c7ba8aa45b89e9f192780a40f48240d30f60b"
+    },
+    {
+      "round": 167,
+      "placement": "dynamic",
+      "topic": "Liger KL divergence",
+      "max_error": 4.470348358154297e-08,
+      "calls": {
+        "compiler/llvm_metal": 4
+      },
+      "sha256": "2d3bcefa0fbcea2e5578ba2ae03fec9624683ce6bd05916f9c96fa7fd0e2c943"
+    },
+    {
+      "round": 168,
+      "placement": "source",
+      "topic": "Liger scaled KL gradients",
+      "max_error": 0.0,
+      "calls": {
+        "compiler/llvm_metal": 4
+      },
+      "sha256": "97f16e2dd29b15c359a43c5181d22fb343fef2344c64f45a58a3fc01bed798b0"
+    },
+    {
+      "round": 168,
+      "placement": "dynamic",
+      "topic": "Liger scaled KL gradients",
+      "max_error": 0.0,
+      "calls": {
+        "compiler/llvm_metal": 4
+      },
+      "sha256": "29c54699bb3411c40f1b6e270832f96e6c2cbffda6c46aa93a0a868b520c1019"
+    },
+    {
+      "round": 169,
+      "placement": "source",
+      "topic": "Liger total variation and masked labels",
+      "max_error": 0.0,
+      "calls": {
+        "compiler/llvm_metal": 2
+      },
+      "sha256": "888ec6364ad102e3422ed2c3ddf8e169c48d7becd9ddc4820cf51f08786ee23e"
+    },
+    {
+      "round": 169,
+      "placement": "dynamic",
+      "topic": "Liger total variation and masked labels",
+      "max_error": 0.0,
+      "calls": {
+        "compiler/llvm_metal": 2
+      },
+      "sha256": "00a59a0d8a03b26640ffc4ee9e74ec8dac1639b2b9f0d5596c7c880ae8214c73"
+    },
+    {
+      "round": 170,
+      "placement": "source",
+      "topic": "Cohere2 cached attention",
+      "max_error": 2.60770320892334e-08,
+      "calls": {
+        "compiler/hf_flex": 6
+      },
+      "sha256": "c7ef65a182d2b02a11882682e524bc2c922b5f3ee6aa7c927d57734f05178f33"
+    },
+    {
+      "round": 170,
+      "placement": "dynamic",
+      "topic": "Cohere2 cached attention",
+      "max_error": 2.60770320892334e-08,
+      "calls": {
+        "compiler/hf_flex": 6
+      },
+      "sha256": "34288cde7cf4549037c658f924d2f7edc20273447914763a90afc5927c88703e"
+    },
+    {
+      "round": 171,
+      "placement": "source",
+      "topic": "SmolLM3 cached attention",
+      "max_error": 4.76837158203125e-07,
+      "calls": {
+        "compiler/hf_flex": 6
+      },
+      "sha256": "f90320410bbc0b564fe585291d0dd334a8673b01651f3216b6be4fdcd4b91773"
+    },
+    {
+      "round": 171,
+      "placement": "dynamic",
+      "topic": "SmolLM3 cached attention",
+      "max_error": 4.76837158203125e-07,
+      "calls": {
+        "compiler/hf_flex": 6
+      },
+      "sha256": "9f70e2d76ff9844aeb5fcda4b1f6c2216f70b6c671079498bbf681a9e0b2f583"
+    },
+    {
+      "round": 172,
+      "placement": "source",
+      "topic": "Qwen3Moe cached attention",
+      "max_error": 4.172325134277344e-07,
+      "calls": {
+        "compiler/hf_flex": 6
+      },
+      "sha256": "032d158628e6da0bd4a93d3e1d5ef94081dd89ecec8851db333cc414d1f9c71c"
+    },
+    {
+      "round": 172,
+      "placement": "dynamic",
+      "topic": "Qwen3Moe cached attention",
+      "max_error": 4.172325134277344e-07,
+      "calls": {
+        "compiler/hf_flex": 6
+      },
+      "sha256": "3919408e635da96ed74172363836f7a3f4c723fd1672bd46cb27f683263ae285"
+    },
+    {
+      "round": 173,
+      "placement": "source",
+      "topic": "Exaone4 cached attention",
+      "max_error": 7.152557373046875e-07,
+      "calls": {
+        "compiler/hf_flex": 6
+      },
+      "sha256": "7bd0e50ffeb1570abdb0d3864fa4f42ef31fb3fe54bf58dfe605c89c0f2939fd"
+    },
+    {
+      "round": 173,
+      "placement": "dynamic",
+      "topic": "Exaone4 cached attention",
+      "max_error": 7.152557373046875e-07,
+      "calls": {
+        "compiler/hf_flex": 6
+      },
+      "sha256": "9a6fd31789ed0666fb9c17e881a8c44411960efe2b4fbce9ad9a3c70026c0a0d"
+    }
+  ]
+}

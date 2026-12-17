@@ -146,7 +146,8 @@ class Plan(ast.NodeTransformer):
                 and self.qualified(node.value.func)=="pkg_resources.get_distribution"
                 and not node.value.keywords and len(node.value.args)==1):
             return self.helper_call(node,"distribution_version",[node.value.func,self.visit(node.value.args[0])])
-        if self.cupy and node.attr=='is_cuda' and isinstance(node.ctx,ast.Load):
+        if (self.cupy and node.attr=='is_cuda' and isinstance(node.ctx,ast.Load)
+                and (not hasattr(self,'cupy_checks') or node in self.cupy_checks)):
             return self.helper_call(node,'kernel_device',[self.visit(node.value)])
         # An importable adapter may implement only a subset of the source module.
         if isinstance(node.value, ast.Name):
@@ -393,6 +394,13 @@ def transform(path, project=None, *, placement="dynamic", package_root=None):
                 plan.note(stmt, "adapter", "FlexAttention via FX and Metal")
     if "cupy" in source:
         cupy_plan.route(tree, plan)
+    if enabled() and ("data_ptr" in source or "is_cuda" in source):
+        from .compiler import cupy_helpers
+        direct = any(isinstance(n,ast.Import) and any(a.name=="cupy" for a in n.names) for n in tree.body)
+        if root and not plan.cupy and not direct:
+            cupy_helpers.local_bridge(tree,root,path,plan)
+        if "is_cuda" in source and ".cuda(" in source:
+            cupy_helpers.placement_flags(tree,plan)
     if "triton" in source:
         if enabled():
             from .compiler import session as compiler_session

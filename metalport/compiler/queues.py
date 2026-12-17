@@ -17,16 +17,47 @@ def current():
     entry=getattr(state,'_cupy_streams',{}).get(q)
     if entry is not None:
         return entry
-    if q is state.default_queue():
-        return Stream(null=True)
-    return q
+    return external(q)
 
 
 def unwrap(stream):
     return stream.queue if isinstance(stream,Stream) else stream
 
 
+def external(ptr, device_id=-1):
+    """Borrow an existing queue, never interpret integer CUDA addresses."""
+    state=session()
+    if type(device_id) is not int or device_id not in (-1,0):
+        raise Unsupported("Expected device zero")
+    if ptr is not state.default_queue():
+        if ptr is None or not state._pool:
+            raise Unsupported("Expected a live MetalPort stream")
+        state._pool.validate(ptr)
+    ptr.check()
+    if not hasattr(state,"_cupy_streams"):
+        state._cupy_streams={}
+    if ptr not in state._cupy_streams:
+        stream=Stream.__new__(Stream)
+        stream.queue=ptr
+        stream.stack=[]
+        state._cupy_streams[ptr]=stream
+    record("cupy/borrowed_queue")
+    return state._cupy_streams[ptr]
+
+
 class Stream:
+    @property
+    def ptr(self):
+        self.check()
+        return self.queue
+
+    @property
+    def done(self):
+        self.check()
+        if not hasattr(self.queue,"query"):
+            raise Unsupported("Use a recorded event to query the default queue")
+        return self.queue.query()
+
     def __init__(self,null=False,non_blocking=False,ptds=False,priority=0):
         state=session()
         if (type(null) is not bool or type(non_blocking) is not bool or ptds is not False

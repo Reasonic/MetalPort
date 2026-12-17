@@ -159,7 +159,7 @@ def route(tree,plan):
             method=parent[p]
             if not isinstance(method,ast.Attribute):
                 return
-            if enabled() and method.attr in ('Stream','Event','Device','get_cuda_path','compile_with_cache'):
+            if enabled() and method.attr in ('ExternalStream','Stream','Event','Device','get_cuda_path','compile_with_cache'):
                 call=parent[method]
                 if not isinstance(call,ast.Call) or call.func is not method:
                     return
@@ -184,6 +184,28 @@ def route(tree,plan):
             if not isinstance(call,ast.Call) or call.func is not p or (not enabled() and not _kernel_call(call,literals)):
                 return
     if found:
+        plan.cupy_alias=alias
+        plan.cupy_kernels=set()
+        def scope(node):
+            while node in parent and not isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef,ast.Lambda,ast.ClassDef)):
+                node=parent[node]
+            return node
+        bindings={}
+        for node in parent:
+            if isinstance(node,ast.Name) and isinstance(node.ctx,ast.Store):
+                bindings.setdefault((scope(node),node.id),[]).append(node)
+        for call in parent:
+            if (isinstance(call,ast.Call) and isinstance(call.func,ast.Attribute)
+                    and isinstance(call.func.value,ast.Name) and call.func.value.id==alias
+                    and call.func.attr=='RawKernel'):
+                assignment=parent[call]
+                if (isinstance(assignment,ast.Assign) and len(assignment.targets)==1
+                        and isinstance(assignment.targets[0],ast.Name)):
+                    key=(scope(call),assignment.targets[0].id)
+                    if len(bindings.get(key,()))==1:
+                        plan.cupy_kernels.add(key)
+        plan.cupy_kernels={node for node in parent if isinstance(node,ast.Name)
+                           and (scope(node),node.id) in plan.cupy_kernels}
         plan.cupy=enabled()
         link.name='metalport.cupy_ops'
         link.asname=alias
@@ -199,6 +221,20 @@ def resident_call(plan,node):
         return plan.helper_call(node,'kernel_isinstance',[node.func,*map(plan.visit,node.args)])
     if plan.qualified(node.func)=='torch.cuda.get_device_name' and not node.args and not node.keywords:
         return plan.helper_call(node,'kernel_device_name',[])
+    alias=getattr(plan,"cupy_alias",None)
+    if (alias and isinstance(node.func,ast.Attribute) and node.func.attr=="ExternalStream"
+            and ast.unparse(node.func.value)==alias+".cuda"):
+        candidates=node.args[:1]+[k.value for k in node.keywords if k.arg=="ptr"]
+        if len(candidates)==1:
+            ptr=candidates[0]
+            if (isinstance(ptr,ast.Attribute) and ptr.attr=="cuda_stream"
+                    and isinstance(ptr.value,ast.Call) and plan.qualified(ptr.value.func) in
+                    ("torch.cuda.current_stream","torch.cuda.default_stream")):
+                if node.args:
+                    node.args[0]=ptr.value
+                else:
+                    next(k for k in node.keywords if k.arg=="ptr").value=ptr.value
+                return plan.generic_visit(node)
     # A Python launch wrapper may package the queue separately. Carry the
     # actual queue object until the final RawKernel call.
     if (isinstance(node.func,ast.Call) and plan.qualified(node.func.func)=='collections.namedtuple'
@@ -209,6 +245,23 @@ def resident_call(plan,node):
                 and plan.qualified(ptr.value.func)=='torch.cuda.current_stream'):
             node.args[0]=ptr.value
             return plan.generic_visit(node)
+    # Positional RawKernel grid, block and argument tuple. Restrict this to
+    # a directly constructed kernel or a single local RawKernel binding.
+    if alias and len(node.args)==3 and all(k.arg in ('stream','shared_mem') for k in node.keywords):
+        target=node.func
+        direct=isinstance(target,ast.Call) and ast.unparse(target.func)==alias+'.RawKernel'
+        if (direct or isinstance(target,ast.Name) and target in plan.cupy_kernels):
+            params=node.args[2]
+            if isinstance(params,(ast.Tuple,ast.List)):
+                changed=False
+                for i,v in enumerate(params.elts):
+                    if (isinstance(v,ast.Call) and not v.args and not v.keywords
+                            and isinstance(v.func,ast.Attribute) and v.func.attr=='data_ptr'):
+                        params.elts[i]=plan.helper_call(v,'resident_owner',[v.func.value])
+                        changed=True
+                if changed:
+                    node.func=plan.helper_call(target,'checked_raw_kernel',[target])
+                return plan.generic_visit(node)
     if node.args or len(node.keywords) not in (3,4):
         return
     kw={k.arg:k.value for k in node.keywords}
@@ -240,8 +293,6 @@ def resident_call(plan,node):
         args.elts=[plan.helper_call(x,'resident_owner',[x.func.value]) if pointer(x) else x
                    for x in args.elts]
         return plan.generic_visit(node)
-    if 'shared_mem' in kw:
-        return
     if 'stream' in kw:
         wrapped=kw['stream']
         if not (isinstance(wrapped,ast.Call) and not wrapped.args and len(wrapped.keywords)==1

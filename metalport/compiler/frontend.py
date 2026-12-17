@@ -37,6 +37,7 @@ typedef unsigned long long size_t;
 typedef unsigned int uint;
 typedef _Float16 half;
 typedef _Float16 __half;
+template<class T> __device__ __forceinline__ T __ldg(const T* p){return *p;}
 typedef unsigned char uchar;
 typedef long long int64_t;
 typedef int int32_t;
@@ -187,7 +188,7 @@ def _device(source):
     return clang(_source(source))
 
 
-def cuda(source, name):
+def cuda(source, name, *, _runtime=False):
     """Compile one entry point in a trusted CUDA C++17 translation unit."""
     ir=_device(source)
     # Use Clang's declaration identities, never guess overloads from substrings.
@@ -200,6 +201,9 @@ def cuda(source, name):
                     any(n['kind']=='CompoundStmt' for n in children(fn))}
         require(len(candidates)==1,'Unknown or overloaded CUDA kernel')
         name,=candidates
+    if _runtime:
+        from .raw import raw_entry
+        return raw_entry(ir,name)
     return from_llvm(ir,name)
 
 

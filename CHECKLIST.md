@@ -8,6 +8,18 @@ This checklist covers the 0.33 development build, including the [attention and g
 - U11, U12, U15 and U17 lack required runtime features, reference artifacts or devices here. [Model prerequisites](#remaining-model-prerequisites) are tracked separately.
 - The [round 123 validation](validation/round123/README.md) runs 13 inputs that the v0.20 compiler rejected across all five open software items. CUDA execution, independent GPUs and full DeepSeek weights remain unavailable on this host.
 
+### Rounds 174–203 on M5
+
+[30-round checklist](validation/round174/README.md) · [Prior wheel](evidence/round174/before.json) · [Replay](evidence/round174/replay.json) · [Seed ledger](evidence/round174/rounds.json) · [Final compiler suite](evidence/round174/compatibility.json)
+
+Each seed passed 400/400 fixed cases. The separate model and interop checks cover 26 CuPy rounds and four extension rounds. **29 passed completely and one has a known discrepancy.** U03 and U04 remain partial.
+
+- [x] **U04** · Cross local CuPy module boundaries. Match CPU controls for six SAN operators and their explicit gradients. Preserve the top five classes in both seeded SAN-10 classifiers.
+- [x] **U04** · Verify all four stages of seeded RedNet-26 and RedNet-50. These backbones also worked on the prior wheel.
+- [x] **U04** · Borrow session-owned queues and verify event ordering across two native queues. Test dense Metal DLPack producers, offset storage, dynamic shared memory and optional buffers.
+- [x] **U03** · Compile all four Swin window operations from unedited source. Verify square window grids in FP16 and FP32.
+- [ ] **U03** · The unedited rectangular Swin merge reproduces the upstream kernel's address calculation and disagrees with the mathematical reference. [Reproducer and limits](validation/round174/README.md#swin-window-merge).
+
 ### Rounds 144–173 on M5
 
 [30-round checklist](validation/round144/README.md) · [Replay](evidence/round144/replay.json) · [Seeded runs](evidence/round144/rounds.json) · [Final compiler suite](evidence/round144/compatibility.json)
@@ -184,8 +196,8 @@ The [native stream and allocator tests](validation/round123/native.py) remain se
 | P15 | Partial | [Original Transformer and pretrained layer shards](PERFORMANCE.md#two-rank-deepseek) | Full pretrained generation and larger checkpoint storage |
 | U01 | Target met · broader support partial | [Shared and global reads, FP16 addition](validation/round144/README.md) | Independent rejoining of divergent threads, device libraries, wider atomics and NVIDIA parity |
 | U02 | Target met · broader support partial | [Liger loss and gradient kernels](validation/round144/README.md) | Asynchronous copies, general PTX, additional layouts and unrestricted tuning policies |
-| U03 | Target met · broader support partial | [Multi-file extensions, optional buffers and immutable objects](validation/round144/README.md) | Mutable and resource-owning classes, generated builds, general host code, external libraries and complex macros |
-| U04 | Target met · broader support partial | [FP16 atomics and bounds rollback](validation/round144/README.md) | Driver pointers, external streams, binary modules and arbitrary DLPack producers |
+| U03 | Target met · broader support partial | [Swin window operations](validation/round174/README.md#swin-window-merge) and [immutable objects](validation/round144/README.md) | Mutable and resource-owning classes, generated builds, general host code, external libraries and complex macros |
+| U04 | Target met · broader support partial | [SAN, RedNet, borrowed queues and optional buffers](validation/round174/README.md) | CUDA driver pointers, foreign streams, binary modules, unrestricted DLPack and NVIDIA execution parity |
 | U07 | Target met · broader support partial | [Cohere 2, SmolLM3, Qwen3-MoE and EXAONE 4](validation/round144/README.md) | Arbitrary fused layouts, higher derivatives, trainable score captures and overlapping cache writes |
 | U10 | Verified | [Two native worker queues and events](COMPATIBILITY.md#native-queues-and-allocator) | Opt-in PyTorch 2.14 revision only |
 | U14 | Verified | [Native counters, default pool and pinned transfers](PERFORMANCE.md#native-queues-and-held-out-kernels) | Opt-in build, no custom CUDA pools |
@@ -252,6 +264,7 @@ Work in numerical order. Record the old failure, implement a shared route, test 
   - [x] [Bounded literal vector loops](COMPATIBILITY.md#literal-triton-loops-and-multidimensional-cuda-wrappers) and [two-output RMS](COMPATIBILITY.md#two-output-triton-rms-normalization) on supported layouts.
   - [x] [Feature flags with loop limits](PERFORMANCE.md#triton-loops-with-feature-flags) with invalid variants rejected at launch.
 - [ ] **U03 Unknown CUDA extension translation** — Automatically resolve bindings, build flags, multiple sources, layouts and dispatch without hand-authored project rules.
+  - [x] [Swin window operations on square grids](validation/round174/README.md#swin-window-merge)
   - [x] [Pretrained InternImage-T and eight extension integrations](validation/round138/README.md)
   - [x] [Pointcept and RAFT](validation/round137/README.md) · Read extension factories, recursive sources and package mappings. Run a 19-file extension, a multi-launch ROI pool and packed tensor accessors. Keep the edge-tile rejection in the negative tests.
   - [x] [Point Transformer](validation/round135/README.md) · Resolve the complete 13-source extension from the original setup declaration. Verify all ten exports at three sizes and run both placement modes without editing the model.
@@ -269,6 +282,7 @@ Work in numerical order. Record the old failure, implement a shared route, test 
   - [x] [Packed dim3 tensor wrappers](PERFORMANCE.md#literal-loops-and-dim3-wrappers) with verified allocation, launch bounds and contiguous buffers.
   - [x] [FP32 arguments](PERFORMANCE.md#scalar-arguments-in-tensor-bindings) across inline and multi-file bindings.
 - [ ] **U04 Arbitrary CuPy RawKernel** — Validate runtime compilation, launch parameters, device interop and synchronization against CUDA.
+  - [x] [SAN classifiers, RedNet backbones and Metal queue interop](validation/round174/README.md)
   - [x] [AdaCoF end-to-end frame interpolation with seeded weights](validation/round138/README.md)
   - [x] [Compatibility benchmark](benchmarks/compatibility/README.md) · 50/50 on the M5 from source and wheel.
   - [x] [Round 123](PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) — Both placements shared MPS storage, preserved explicit copies and rejected overlapping writes and unsafe view exports.

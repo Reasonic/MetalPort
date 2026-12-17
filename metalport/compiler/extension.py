@@ -36,7 +36,9 @@ template<class T> struct vector {vector(initializer_list<T>);};
 // Contiguous accessors cross the device boundary as one buffer plus
 // checked shape/stride metadata. No CUDA object layout crosses into Metal.
 extern "C" __device__ __attribute__((const)) int mp_dimension(const void*,int,int,int);
+namespace c10 {enum DeviceType{kCUDA=1};}
 namespace torch {
+using c10::kCUDA;
 template<class T> struct RestrictPtrTraits {};
 template<class T> struct DefaultPtrTraits {};
 template<class T,int N,int I> struct MPRow {
@@ -61,8 +63,11 @@ struct Device {int type() const; bool is_cuda() const; operator int() const;};
 struct TensorOptions {
     TensorOptions dtype(int) const; TensorOptions dtype(ScalarType) const;
     TensorOptions device(Device) const;
+    TensorOptions device(c10::DeviceType) const;
+    TensorOptions requires_grad(bool) const;
 };
 TensorOptions device(Device);
+TensorOptions dtype(ScalarType);
 struct Scalar {long toLong() const;};
 struct Tensor {
     template<class T,int N,template<class> class Traits=DefaultPtrTraits>
@@ -88,7 +93,7 @@ Tensor zeros_like(Tensor); Tensor zeros_like(Tensor,int);
 TensorOptions CUDA(ScalarType);
 Tensor zeros_like(Tensor,TensorOptions);
 }
-namespace c10 {using Half=half; enum DeviceType{kCUDA=1};}
+namespace c10 {using Half=half;}
 __device__ __forceinline__ half __shfl_down_sync(unsigned mask,half x,int d,int w=32){return half(__shfl_down_sync(mask,float(x),d,w));}
 namespace at {using torch::empty_like;}
 __device__ __forceinline__ half hexp(half x){return half(expf(float(x)));}
@@ -302,6 +307,8 @@ def expr(n):
     if k=='CXXOperatorCallExpr' and reference(xs[0])['name']=='operator=' and typ(n)=='torch::Tensor':
         require(xs[1]['kind']=='DeclRefExpr' and typ(xs[1])=='torch::Tensor')
         rhs=expr(xs[2])
+        if rhs[0] in ('empty','zeros','empty_like','zeros_like') and reference(xs[1])['kind']=='VarDecl':
+            return ('allocation',reference(xs[1])['id'],rhs)
         require(rhs[0] in ('view','contiguous') and rhs[1]==expr(xs[1]),'Only self view or contiguous assignments')
         return rhs
     if k=='CXXTemporaryObjectExpr' and typ(n)=='torch::TensorOptions' and not xs:
@@ -392,6 +399,11 @@ def expr(n):
                 require(fn.get('name')==step)
                 item,=children(fn)
             return ('max_long',expr(item))
+        if typ(n)=='torch::TensorOptions' and name=='requires_grad' and len(args)==1:
+            return ('inference_options',expr(children(member)[0]),expr(args[0]))
+        if typ(n)=='torch::TensorOptions' and name=='device' and len(args)==1 and typ(args[0])=='c10::DeviceType':
+            require(reference(args[0])['name']=='kCUDA')
+            return ('configure','device',expr(children(member)[0]),('mps_device',))
         if typ(n)=='torch::TensorOptions' and name in ('dtype','device') and len(args)==1:
             return ('configure',name,expr(children(member)[0]),expr(args[0]))
         require(member['kind']=='MemberExpr' and name in ('type','dtype','view','select','to','options','contiguous','numel','dim','stride','size','data','data_ptr','sizes','is_contiguous','is_cuda','device','scalar_type','operator int'))
@@ -429,6 +441,8 @@ def expr(n):
             return (name,expr(xs[1]),expr(xs[2]))
         if name=='CUDA' and typ(n)=='torch::TensorOptions' and len(xs)==2:
             return ('legacy_options',expr(xs[1]))
+        if name=='dtype' and typ(n)=='torch::TensorOptions' and len(xs)==2:
+            return ('configure','dtype',('settings',),expr(xs[1]))
         if name=='device' and typ(n)=='torch::TensorOptions' and len(xs)==2:
             return ('configure','device',('settings',),expr(xs[1]))
         if name=='full' and len(xs)==4 and typ(n)=='torch::Tensor':
@@ -492,6 +506,9 @@ def statements(nodes, devices, ir, *, void_body=False):
                     actions.append(('unset',v['id']))
                     continue
                 arg,=children(v)
+                if typ(v)=='torch::Tensor' and arg['kind']=='CXXConstructExpr' and not children(arg):
+                    actions.append(('unset',v['id']))
+                    continue
                 actions.append(('set',v['id'],expr(arg)))
         elif k=='ForStmt':
             require(len(xs)==5 and all(xs[i] for i in (0,2,3,4)),'Incomplete counted loop')
@@ -525,7 +542,9 @@ def statements(nodes, devices, ir, *, void_body=False):
         elif k in ('CallExpr','ExprWithCleanups','CXXOperatorCallExpr'):
             op=expr(n)
             target=xs[0] if k=='ExprWithCleanups' and len(xs)==1 else n
-            if target['kind']=='CXXOperatorCallExpr' and op[0] in ('contiguous','view') and op[1][0]=='get':
+            if op[0]=='allocation':
+                actions.append(('set',op[1],op[2]))
+            elif target['kind']=='CXXOperatorCallExpr' and op[0] in ('contiguous','view') and op[1][0]=='get':
                 actions.append(('set',op[1][1],op))
             else:
                 actions.append(('eval',op))
@@ -756,6 +775,11 @@ def make_host(fn, devices, ir, nodes):
                         'kHalf':torch.float16,'kFloat16':torch.float16}[xs[0]]
             if tag=='legacy_options':
                 return dict(device=torch.device('mps'),dtype=value(xs[0]))
+            if tag=='mps_device':
+                return torch.device('mps')
+            if tag=='inference_options':
+                require(not value(xs[1]) or torch.is_inference_mode_enabled(),'Gradient allocation requires inference mode')
+                return value(xs[0])
             if tag=='settings':
                 return {}
             if tag=='configure':

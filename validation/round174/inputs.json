@@ -1,0 +1,102 @@
+{
+  "legacy": {
+    "mmcls": {
+      "sha256": "688a9493bacaf9e5e7e26faf5161e72b70047fe74d3caaa1659b1debfbde1145",
+      "url": "https://files.pythonhosted.org/packages/b6/0a/7dd6c6fa4c27d569df3edaf89be42a869c8af2a849f98c83027145345f41/mmcls-0.12.0.tar.gz"
+    },
+    "mmcv": {
+      "sha256": "2116a1609f9d3f59824074774366fd8b9410437bc95a24d535669b35d55352be",
+      "url": "https://files.pythonhosted.org/packages/88/ef/862b968b07ae49c21e4d71984e5e9da887d24ab117e40980405b8e228d1d/mmcv-1.7.2.tar.gz"
+    }
+  },
+  "sources": {
+    "SAN/config/imagenet/imagenet_san10_pairwise.yaml": {
+      "sha256": "7fe82574ef687aa46319a768e695ce827163fc2d8ede227f469dfd0d5ed19e32",
+      "url": "https://raw.githubusercontent.com/hszhao/SAN/d88b022fc3ec4920d4596f94983f0e5b1ced62c6/config/imagenet/imagenet_san10_pairwise.yaml"
+    },
+    "SAN/config/imagenet/imagenet_san10_patchwise.yaml": {
+      "sha256": "2eb6c1fbf30f0d7ed44bc49142a594156291f5f11f4fccdb16e1d8f39f84d888",
+      "url": "https://raw.githubusercontent.com/hszhao/SAN/d88b022fc3ec4920d4596f94983f0e5b1ced62c6/config/imagenet/imagenet_san10_patchwise.yaml"
+    },
+    "SAN/lib/sa/functional.py": {
+      "sha256": "11d01d92d9df6acffdda7e11796abb79b238f1e5064a395e3a6ed5a004ae7ce8",
+      "url": "https://raw.githubusercontent.com/hszhao/SAN/d88b022fc3ec4920d4596f94983f0e5b1ced62c6/lib/sa/functional.py"
+    },
+    "SAN/lib/sa/functions/__init__.py": {
+      "sha256": "04002578767ad422047939af8c872ee2414068e20ac6f9fc2d304027628e7992",
+      "url": "https://raw.githubusercontent.com/hszhao/SAN/d88b022fc3ec4920d4596f94983f0e5b1ced62c6/lib/sa/functions/__init__.py"
+    },
+    "SAN/lib/sa/functions/aggregation_refpad.py": {
+      "sha256": "8bb82322b94bd2d741ff9f8b238f26f1fd537c0f3a37b2082055543a42943306",
+      "url": "https://raw.githubusercontent.com/hszhao/SAN/d88b022fc3ec4920d4596f94983f0e5b1ced62c6/lib/sa/functions/aggregation_refpad.py"
+    },
+    "SAN/lib/sa/functions/aggregation_zeropad.py": {
+      "sha256": "b2201fa6a9fa14d31e2a33e77b3158e100de06f221169e9b9263e8dd73b5a769",
+      "url": "https://raw.githubusercontent.com/hszhao/SAN/d88b022fc3ec4920d4596f94983f0e5b1ced62c6/lib/sa/functions/aggregation_zeropad.py"
+    },
+    "SAN/lib/sa/functions/subtraction2_refpad.py": {
+      "sha256": "34046123384a50d58da75e24cf309a54b2a6c84d9307e289a37e348eb053322d",
+      "url": "https://raw.githubusercontent.com/hszhao/SAN/d88b022fc3ec4920d4596f94983f0e5b1ced62c6/lib/sa/functions/subtraction2_refpad.py"
+    },
+    "SAN/lib/sa/functions/subtraction2_zeropad.py": {
+      "sha256": "356786bda2a224cbb5a9f5bcd76eb14e12d98d922ad7007dc9d07f8745e62f9e",
+      "url": "https://raw.githubusercontent.com/hszhao/SAN/d88b022fc3ec4920d4596f94983f0e5b1ced62c6/lib/sa/functions/subtraction2_zeropad.py"
+    },
+    "SAN/lib/sa/functions/subtraction_refpad.py": {
+      "sha256": "79df881cdd84835f658977bd9007bd203d6fb0fa6cd5b660a8459483531403d2",
+      "url": "https://raw.githubusercontent.com/hszhao/SAN/d88b022fc3ec4920d4596f94983f0e5b1ced62c6/lib/sa/functions/subtraction_refpad.py"
+    },
+    "SAN/lib/sa/functions/subtraction_zeropad.py": {
+      "sha256": "ee03835c61818669120214c0b6e05e9df41cf6638bd155bf56f22663935b92fd",
+      "url": "https://raw.githubusercontent.com/hszhao/SAN/d88b022fc3ec4920d4596f94983f0e5b1ced62c6/lib/sa/functions/subtraction_zeropad.py"
+    },
+    "SAN/lib/sa/functions/utils.py": {
+      "sha256": "893e7a15d206b3b0d8321726ff8be154c62c500422e1aacaeba0300fda76bbde",
+      "url": "https://raw.githubusercontent.com/hszhao/SAN/d88b022fc3ec4920d4596f94983f0e5b1ced62c6/lib/sa/functions/utils.py"
+    },
+    "SAN/lib/sa/modules/__init__.py": {
+      "sha256": "f593e186978a6c3c4d072d901ca1e8507128bd90d710c3cc2206de8002172a5b",
+      "url": "https://raw.githubusercontent.com/hszhao/SAN/d88b022fc3ec4920d4596f94983f0e5b1ced62c6/lib/sa/modules/__init__.py"
+    },
+    "SAN/lib/sa/modules/aggregation.py": {
+      "sha256": "fa77a29c40e81792420e6ab482e5742685276489bd88ba377ec1dec2ec7f83a4",
+      "url": "https://raw.githubusercontent.com/hszhao/SAN/d88b022fc3ec4920d4596f94983f0e5b1ced62c6/lib/sa/modules/aggregation.py"
+    },
+    "SAN/lib/sa/modules/subtraction.py": {
+      "sha256": "545d2539f929acb7b6e76a0822c6e3d1ca62ce4c4f75b14c9ad7ed4ab82200fc",
+      "url": "https://raw.githubusercontent.com/hszhao/SAN/d88b022fc3ec4920d4596f94983f0e5b1ced62c6/lib/sa/modules/subtraction.py"
+    },
+    "SAN/lib/sa/modules/subtraction2.py": {
+      "sha256": "3e1f429394233b66e425fd1f271a3c062d0ad5058f0e9fe0d9b36bb35e76fb17",
+      "url": "https://raw.githubusercontent.com/hszhao/SAN/d88b022fc3ec4920d4596f94983f0e5b1ced62c6/lib/sa/modules/subtraction2.py"
+    },
+    "SAN/model/san.py": {
+      "sha256": "70e9ed72f3b64bbac2544eefab9fb6516b3c4447bbdd26a1c0fc4177a84e7ff3",
+      "url": "https://raw.githubusercontent.com/hszhao/SAN/d88b022fc3ec4920d4596f94983f0e5b1ced62c6/model/san.py"
+    },
+    "Swin-Transformer/kernels/window_process/setup.py": {
+      "sha256": "4512c8e11918288f49884df69cc163e131d0440a830fd07cca05044ce3be2732",
+      "url": "https://raw.githubusercontent.com/microsoft/Swin-Transformer/f82860bfb5225915aca09c3227159ee9e1df874d/kernels/window_process/setup.py"
+    },
+    "Swin-Transformer/kernels/window_process/swin_window_process.cpp": {
+      "sha256": "4da9e1c9292ffcf61ff4b606b5adf9e9a88fb9148ec9ca376a156ada75e25afe",
+      "url": "https://raw.githubusercontent.com/microsoft/Swin-Transformer/f82860bfb5225915aca09c3227159ee9e1df874d/kernels/window_process/swin_window_process.cpp"
+    },
+    "Swin-Transformer/kernels/window_process/swin_window_process_kernel.cu": {
+      "sha256": "c644fb7dee30157bb8878971efe9edc29e4fd88d12729ad0f2536624bde6f6ab",
+      "url": "https://raw.githubusercontent.com/microsoft/Swin-Transformer/f82860bfb5225915aca09c3227159ee9e1df874d/kernels/window_process/swin_window_process_kernel.cu"
+    },
+    "Swin-Transformer/kernels/window_process/window_process.py": {
+      "sha256": "e9ad25065537e4dbc8dc66c3af68e0bb0e14f92a9058a32e0dddc55ed6b187eb",
+      "url": "https://raw.githubusercontent.com/microsoft/Swin-Transformer/f82860bfb5225915aca09c3227159ee9e1df874d/kernels/window_process/window_process.py"
+    },
+    "rednet/mmcls/models/backbones/rednet.py": {
+      "sha256": "2468d1fdb9e99e26179a6d20c9b8941c75d036c5fab4e259d36a47528a57fa62",
+      "url": "https://raw.githubusercontent.com/d-li14/involution/21c3158fcbb4ecda8ed4626fcae8b01be511a598/cls/mmcls/models/backbones/rednet.py"
+    },
+    "rednet/mmcls/models/utils/involution_cuda.py": {
+      "sha256": "10116a2a9570a4be166e36d007a36758a96a63fc61a200756d557ef63dc77928",
+      "url": "https://raw.githubusercontent.com/d-li14/involution/21c3158fcbb4ecda8ed4626fcae8b01be511a598/cls/mmcls/models/utils/involution_cuda.py"
+    }
+  }
+}
