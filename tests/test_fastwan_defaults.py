@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 
 try:
-    from fastwan_long import parse_args, resolve_head_chunk, resolve_fusion
+    from fastwan_long import parse_args, resolve_head_chunk, resolve_fusion, resolve_joined
 except ModuleNotFoundError as exc:
     if exc.name not in {"mlx","safetensors","transformers","diffusers","imageio_ffmpeg"}:
         raise
@@ -31,6 +31,18 @@ class FastWanDefaults(unittest.TestCase):
                       ["--standard-attention","--head-chunk","1"]):
             with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
                 parse_args(flags)
+
+    def test_joined_queries_are_bounded_and_resume_safe(self):
+        small = ["--width","832","--height","480","--frames","81"]
+        saved = {"settings":{"head_chunk":1}, "join_queries":True}
+        self.assertFalse(resolve_joined(parse_args(small)))
+        self.assertTrue(resolve_joined(parse_args(small+["--join-queries"])))
+        self.assertTrue(resolve_joined(parse_args(small),saved))
+        with self.assertRaises(ValueError):
+            resolve_joined(parse_args(small+["--no-join-queries"]),saved)
+        for flags in ([],small+["--standard-attention"],small+["--kv-stride","2"]):
+            with self.assertRaises(ValueError):
+                resolve_joined(parse_args(flags+["--join-queries"]))
 
     def test_resume_retains_layout(self):
         args = parse_args(["--resume"])

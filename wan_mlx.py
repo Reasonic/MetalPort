@@ -32,6 +32,7 @@ def gelu(x):
 
 
 class Block:
+    join_queries = False
     fused_calls = 0
     fused_rotary = False
 
@@ -81,7 +82,13 @@ class Block:
         """Share global keys and values, bound the query and MLP intermediates."""
         shift,scale,gate,fshift,fscale,fgate = mx.split(self.other["scale_shift_table"]+t,6,axis=1)
         starts = range(0,x.shape[1],rows)
-        keys,values = [],[]
+        # Keep the original projection tile sizes and rounding. For moderate
+        # dense sequences, share normalized inputs and issue SDPA once per
+        # head across all query tiles. Larger grids retain bounded memory.
+        joined = self.join_queries
+        if joined and (indices is not None or head_chunk is None or x.size > 2**26):
+            raise ValueError("Joined queries require bounded dense head batching")
+        queries,keys,values = [],[],[]
         source,positions = x,rope
         if indices is not None:
             indices = mx.array(indices)
@@ -89,22 +96,33 @@ class Block:
             positions = tuple(mx.take(r, indices, axis=1) for r in rope)
         for i in range(0,source.shape[1],rows):
             n = modulate(source[:,i:i+rows],scale,shift)
-            k = self.project("attn1.k",n,tuple(r[:,i:i+rows] for r in positions))
+            pos = tuple(r[:,i:i+rows] for r in positions)
+            if joined:
+                queries.append(self.project("attn1.q",n,pos))
+            k = self.project("attn1.k",n,pos)
             v = self.project("attn1.v",n)
-            mx.eval(k,v)
+            if not joined:
+                mx.eval(k,v)
             keys.append(k)
             values.append(v)
         if head_chunk is None:
             k,v = mx.concatenate(keys,axis=1),mx.concatenate(values,axis=1)
         else:
             k,v = head_major_chunks(keys),head_major_chunks(values)
-        mx.eval(k,v)
+        if joined:
+            joined_y = full_attention_by_head(head_major_chunks(queries),k,v,head_chunk)
+            del queries,k,v
+        else:
+            mx.eval(k,v)
         del keys,values,source,positions,n
         results = []
         for i in starts:
             part = x[:,i:i+rows]
-            q = self.project("attn1.q",modulate(part,scale,shift),tuple(r[:,i:i+rows] for r in rope))
-            y = attention(q,k,v) if head_chunk is None else full_attention_by_head(q,k,v,head_chunk)
+            if joined:
+                y = joined_y[:,i:i+rows]
+            else:
+                q = self.project("attn1.q",modulate(part,scale,shift),tuple(r[:,i:i+rows] for r in rope))
+                y = attention(q,k,v) if head_chunk is None else full_attention_by_head(q,k,v,head_chunk)
             out = self.finish(part,y,gate,fshift,fscale,fgate,kv)
             mx.eval(out)
             results.append(out)

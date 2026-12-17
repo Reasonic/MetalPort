@@ -2,7 +2,7 @@
 
 [Automatic runner](#automatic-runner) · [CUDA extensions and FP8](#cuda-extensions-and-block-fp8) · [Transfer tests](#spynet-and-attention-transfer) · [Energy efficiency](#energy-efficiency-on-apple-m5) · [Compare alternatives](#comparison-with-other-projects) · [Language, vision and speech](#language-vision-and-speech) · [Mamba](#mamba) · [FastWan](#fastwan) · [Upscaling and 3D](#upscaling-and-3d) · [Reproduction](#reproduction)
 
-**v0.22** · [Six configurations ran unchanged](benchmarks/transfer/README.md) and the wheel passed [563 tests and 400 compiler cases](evidence/transfer/comparison.json). See the [new same-Mac timings and public NVIDIA comparisons](benchmarks/comparison/README.md). Compiled attention saved 12.3% on Pythia versus mpsify using standard attention. SmolLM was within 0.6%. On YOLOv8n the repeated pass took 8.95 ms per image versus 8.55 ms for mpsify.
+**v0.22** · [Six configurations ran unchanged](benchmarks/transfer/README.md) and the wheel passed [563 tests and 400 compiler cases](evidence/transfer/comparison.json). See the [same-Mac timings for Pythia, SmolLM and YOLOv8n](benchmarks/comparison/README.md). On YOLOv8n the repeated pass took 8.95 ms per image versus 8.55 ms for mpsify.
 
 **v0.21 compiler compatibility** · [400 of 400 cases](benchmarks/compatibility/README.md) met the numerical and device checks on both source and wheel. All five suites cleared their individual thresholds. These are pass counts, independent of latency or throughput.
 

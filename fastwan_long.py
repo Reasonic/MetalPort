@@ -39,6 +39,20 @@ def resolve_fusion(args, previous=None):
     return select_fusion(requested, args.rows, resolve_head_chunk(args, previous), args.kv_stride)
 
 
+def resolve_joined(args, previous=None):
+    requested = args.join_queries
+    if previous is not None:
+        original = previous.get("join_queries", False)
+        if requested is not None and requested != original:
+            raise ValueError("Resume requires the original query layout")
+        requested = original
+    if requested:
+        tokens = (1+(args.frames+2)//4)*(args.width//16)*(args.height//16)
+        if resolve_head_chunk(args, previous) is None or args.kv_stride != 1 or tokens*1536 > 2**26:
+            raise ValueError("Joined queries require dense head batching and at most 43,690 tokens")
+    return bool(requested)
+
+
 def run(args):
     cfg = dict(width=args.width,height=args.height,fps=args.fps,frames=args.frames,
                seed=args.seed,steps=3,decoder="balanced16",prompt=args.prompt)
@@ -59,6 +73,7 @@ def run(args):
     if head_chunk is not None:
         cfg["head_chunk"]=head_chunk
     use_fusion = resolve_fusion(args, prev)
+    joined = resolve_joined(args, prev)
     checkpoint_dir = Path(".cache/ports")/args.name
     checkpoint_dir.mkdir(exist_ok=True,parents=True)
     steps = ((1000,757),(757,522),(522,0))
@@ -67,6 +82,7 @@ def run(args):
                   tokens=shape[2]*shape[3]*shape[4]//4,torch=torch.__version__,mlx=mx.__version__,
                   stages={},blocks={},resumes=0)
     report["fused_rotary"] = use_fusion
+    report["join_queries"] = joined
     if args.kv_stride != 1:
         report["attention"]="stratified global KV, rotating by layer"
         report["keys_per_layer"]=(report["tokens"]+args.kv_stride-1)//args.kv_stride
@@ -113,10 +129,17 @@ def run(args):
             raise ValueError("Invalid saved latent")
         done+=1
     if done<len(steps):
-        ctx=stage("text",lambda:encode([cfg["prompt"]]))
+        if args.cache_prompt:
+            from wan_context import encode_cached
+            ctx,hit=stage("text",lambda:encode_cached(cfg["prompt"]))
+            report["prompt_cache_hit"]=hit
+        else:
+            ctx=stage("text",lambda:encode([cfg["prompt"]]))
         release()
         net=stage("load",lambda: fastwan(rows=args.rows,head_chunk=head_chunk,
                                        kv_stride=args.kv_stride,fused_rotary=use_fusion))
+        for layer in net.stack.layers:
+            layer.join_queries = joined
         net.stack.progress=progress
         z=z.to("mps")
         with net.predictor(ctx.half()) as predict:
@@ -169,9 +192,13 @@ def parse_args(argv=None):
     p.add_argument("--frames",type=int,default=160,help="Number delivered after trimming to length")
     p.add_argument("--fps",type=int,default=16)
     p.add_argument("--rows",type=int,default=FASTWAN_ROWS)
+    p.add_argument("--cache-prompt",action="store_true",
+                   help="Reuse this prompt’s local FP16 text encoding across seeds")
     p.add_argument("--resume",action="store_true")
     p.add_argument("--tiny",action="store_true",help="Use the approximate Wan 2.1 TAEHV decoder")
     p.add_argument("--kv-stride",type=int,default=1,help="Keep one global key/value per group (1 is dense)")
+    p.add_argument("--join-queries",action=argparse.BooleanOptionalAction, default=None,
+                   help="Share projections and group all query tiles for moderate dense grids")
     p.add_argument("--fused-rotary", action=argparse.BooleanOptionalAction, default=None,
                    help="Combine FP16 RMS normalization and rotary encoding on a validated GPU")
     layout=p.add_mutually_exclusive_group()

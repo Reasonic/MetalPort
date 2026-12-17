@@ -25,19 +25,16 @@ The five scored rows use the [opt-in compiler](#experimental-compiler). CUDA and
 
 ## How fast is it?
 
-[New in v0.22](benchmarks/comparison/README.md) · Compiled attention ran Pythia in **6.17 ms** versus **7.04 ms** for mpsify using standard attention. SmolLM was close at 18.17 ms versus 18.07 ms. The [NVIDIA comparison](benchmarks/comparison/README.md#which-nvidia-card-is-closest) covers detection, upscaling and generation separately.
+[Same-Mac tests in v0.22](benchmarks/comparison/README.md) cover Pythia, SmolLM and YOLOv8n. All four runtimes produced identical outputs on the timed inputs.
 
 | Workload | MetalPort on M5 | Comparison |
 | --- | ---: | --- |
 | [Qwen2.5-0.5B-Instruct · BF16 grouped attention](PERFORMANCE.md#dense-grouped-query-decode) | **88.69 ms** for 8 tokens | Masked native MPS 122.94 ms · same greedy tokens after a 1,024-token prefix. Source placement, cached decode only. |
-| [BasicVSR++ · 4× to 720p](PERFORMANCE.md#basicvsr-on-m5-and-nvidia) | **97.20 ms/frame** | [RTX 4090 · 98 ms](https://arxiv.org/pdf/2512.23709v3#page=11) · [RTX 2080 Ti · 110 ms](https://openaccess.thecvf.com/content/WACV2023/papers/Fuoli_Fast_Online_Video_Super-Resolution_With_Deformable_Attention_Pyramid_WACV_2023_paper.pdf#page=7) · [V100 · 77 ms](https://openaccess.thecvf.com/content/CVPR2022/papers/Chan_Investigating_Tradeoffs_in_Real-World_Video_Super-Resolution_CVPR_2022_paper.pdf#page=7) |
 | [SDXL Turbo · 512×512, one step](PERFORMANCE.md#sdxl-turbo) | **1.046 s** | Native MPS 1.045 s · mpsify 1.046 s · identical outputs on the tested input. Source placement. |
 | [FastVideo FlashInfer · dense FastWan](PERFORMANCE.md#fastvideo-flashinfer-on-fastwan) | **5.853 s** | Native MPS 5.855 s · identical latents and nine 320 × 192 frames. Local backend test via a hook. |
 | [HunyuanVideo 1.5 · 17 frames at 384 × 224](PERFORMANCE.md#hunyuanvideo-text-to-video) | **106.24 s** denoising | Native MPS 249.64 s · identical latents on a local Q4_K_M streaming run. Prompt encoding and decode add 68.23 s. |
 | [HED · edge detection](PERFORMANCE.md#matched-hed-inference-on-mps) | **20.51 ms** | mpsify 20.48 ms · native MPS 20.52 ms · TorchDevice 20.53 ms |
-| [FastWan · 81 frames at 480p](PERFORMANCE.md#matched-fastwan-and-fastmetal-qad-video) | **88.46 s** | FastMetal-QAD 120.30 s · **26.5% less time** with FastWan |
 
-**The NVIDIA figures come from separate studies.** The M5 and RTX 4090 results both cover REDS4 at 720p, but precision and timing boundaries can differ. The small gap cannot establish GPU parity. HED and video were timed on the same M5. HED produced identical output across runtimes. The video checkpoints produced visibly different clips.
 
 ## How much work per watt-hour?
 
@@ -138,6 +135,8 @@ metalport run --compiler inference.py
 ```
 
 Use a trusted project and an installed Clang CUDA frontend. Upstream Triton compilation additionally needs [a local compiler worker or matching exports](validation/round121/README.md).
+
+To reuse compilations across processes, set `export METALPORT_TRITON_CACHE="$HOME/.cache/metalport/triton-3.5.1"` before launching a trusted worker. Use an absolute path in a private directory. The cache holds compiler output, which may contain project code. It stores no model tensor inputs. MetalPort checks the worker executable, direct script files, exporter, source, argument types and specialization options. Choose a fresh directory after changing indirect dependencies such as container images or compiler packages. Use `unset METALPORT_TRITON_CACHE` to disable disk reuse. This affects worker startup only. FastWan uses MLX and has a [separate prompt cache](RUNNERS.md#fastwan-video-generation).
 
 For a Transformers 4.57.3 script that requests `flash_attention_2`, use the compiler for unpadded inference. If half precision changes the top token, try
 

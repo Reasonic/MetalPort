@@ -20,6 +20,10 @@ python check_fastwan_long.py outputs/sailboat.mp4
 
 Use a fresh name for each run. For a 10-second 720p clip, use `--width 1280 --height 720 --frames 160 --fps 16`. To resume an interrupted generation, repeat the same settings with `--resume`. Omit `--tiny` to use the larger decoder. Use `--standard-attention` for the original dense layout.
 
+For repeated prompts across seeds, add `--cache-prompt` to each run. A hit skips the text encoder and restores its FP16 output. Each prompt takes about 4 MiB in `.cache/ports/prompt-cache`. Keep this directory private. Embeddings can reveal information about your input. Delete the directory to clear the cache. The local runner’s own JSON also contains your original prompt.
+
+For experiments, `--join-queries` reuses the normalized input across query, key and value projections and groups query tiles before dense attention. This requires head batching and at most 43,690 tokens. It increased peak memory on the M5 and showed no consistent full-video gain, so it stays off by default. A resumed run keeps the original layout.
+
 Version 0.14 automatically combines RMS normalization and rotary encoding for dense FastWan on the tested Apple M5, macOS 26.6.2 and MLX 0.32.5. It checks the device and verifies a small FP16 result first. The path requires the default 8,192 rows and one head per call. The larger decoder also uses the same transformer. Other configurations retain the original projection operations. `--no-fused-rotary` forces the reference. `--fused-rotary` explicitly requires a supported setup. Resuming preserves the original choice, including the reference for older checkpoints.
 
 To reproduce the [720p comparison](PERFORMANCE.md#v014-fused-normalization-and-rotary-encoding), run the following on an idle GPU with the assets above. The first two commands time the fused path and replay one block in alternating order. The final two commands render the reference and check both outputs. Use fresh names and keep both sets of saved latents.

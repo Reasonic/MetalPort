@@ -33,8 +33,9 @@ def capture(model, context, cfg):
         pass
     finally:
         del layer.chunked
-    if not inputs or inputs[0].shape != (1, 147600, 1536):
-        raise ValueError("Expected the 720p token grid")
+    tokens = shape[2] * shape[3] * shape[4] // 4
+    if not inputs or inputs[0].shape != (1, tokens, 1536):
+        raise ValueError("Unexpected video token grid")
     return layer, inputs
 
 

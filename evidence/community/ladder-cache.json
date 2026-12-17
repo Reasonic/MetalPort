@@ -1,0 +1,116 @@
+{
+  "fresh": {
+    "name": "ladder",
+    "area": "U02",
+    "runtime": "c0c69e6aab85fc2b1615503173ce4b9c6720bf273b61897cce48a96715796ca3",
+    "lock": "20261f52cff0c1ddccac6919b2070a9c56ceaf4618dcddd9a6e736ce45aa78fa",
+    "rows": [
+      {
+        "n": 11,
+        "calls": {
+          "compiler/llvm_metal": 6,
+          "compiler/rms_norm": 7,
+          "compiler/single_rank_sum": 6
+        },
+        "ms": 6320.33250015229,
+        "shapes": [
+          [
+            1,
+            11,
+            257
+          ]
+        ],
+        "output_sha256": [
+          "da65758a29da460bde119bbc391fbbcc81866272ac15313ae9e6f6b52143234b"
+        ]
+      },
+      {
+        "n": 37,
+        "calls": {
+          "compiler/llvm_metal": 6,
+          "compiler/rms_norm": 7,
+          "compiler/single_rank_sum": 6
+        },
+        "ms": 21.92283421754837,
+        "shapes": [
+          [
+            1,
+            37,
+            257
+          ]
+        ],
+        "output_sha256": [
+          "11e34e744db8837eadbc6af29b31dc37f3fc0c942675dcb3206676a16e92718c"
+        ]
+      }
+    ],
+    "completed": true,
+    "dtype": "torch.float32",
+    "parameters": 509056,
+    "calls": {
+      "compiler/single_rank": 1,
+      "tensor.cuda": 25,
+      "torch.device": 1,
+      "compiler/llvm_metal": 12,
+      "compiler/rms_norm": 14,
+      "compiler/single_rank_sum": 12
+    }
+  },
+  "reused": {
+    "name": "ladder",
+    "area": "U02",
+    "runtime": "c0c69e6aab85fc2b1615503173ce4b9c6720bf273b61897cce48a96715796ca3",
+    "lock": "20261f52cff0c1ddccac6919b2070a9c56ceaf4618dcddd9a6e736ce45aa78fa",
+    "rows": [
+      {
+        "n": 11,
+        "calls": {
+          "compiler/llvm_metal": 6,
+          "compiler/rms_norm": 7,
+          "compiler/single_rank_sum": 6
+        },
+        "ms": 47.969792038202286,
+        "shapes": [
+          [
+            1,
+            11,
+            257
+          ]
+        ],
+        "output_sha256": [
+          "da65758a29da460bde119bbc391fbbcc81866272ac15313ae9e6f6b52143234b"
+        ]
+      },
+      {
+        "n": 37,
+        "calls": {
+          "compiler/llvm_metal": 6,
+          "compiler/rms_norm": 7,
+          "compiler/single_rank_sum": 6
+        },
+        "ms": 20.01079171895981,
+        "shapes": [
+          [
+            1,
+            37,
+            257
+          ]
+        ],
+        "output_sha256": [
+          "11e34e744db8837eadbc6af29b31dc37f3fc0c942675dcb3206676a16e92718c"
+        ]
+      }
+    ],
+    "completed": true,
+    "dtype": "torch.float32",
+    "parameters": 509056,
+    "calls": {
+      "compiler/single_rank": 1,
+      "tensor.cuda": 25,
+      "torch.device": 1,
+      "compiler/llvm_metal": 12,
+      "compiler/rms_norm": 14,
+      "compiler/single_rank_sum": 12
+    }
+  }
+}

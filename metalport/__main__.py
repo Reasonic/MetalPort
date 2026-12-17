@@ -15,6 +15,8 @@ def main(argv=None):
         cmd.add_argument("path")
         cmd.add_argument("--json", action="store_true", help="Machine-readable findings")
         cmd.add_argument("--strict", action="store_true", help="Fail on unresolved findings or zero scanned files")
+    from . import benchmark
+    benchmark.arguments(commands.add_parser("benchmark", help="Benchmark local inference and print a shareable summary"))
     cmd = commands.add_parser("run", help="Execute a trusted inference script with in-memory CUDA compatibility")
     cmd.add_argument("--device", choices=("mps","cpu"), default="mps")
     cmd.add_argument("--exact-fp32-inputs", action="store_true",
@@ -38,6 +40,15 @@ def main(argv=None):
     cmd.add_argument("path")
     cmd.add_argument("arguments", nargs=argparse.REMAINDER, help="Arguments passed to the script")
     args = p.parse_args(argv)
+    if args.mode == "benchmark":
+        import os
+        import subprocess
+        os.environ["PYTORCH_ENABLE_MPS_FALLBACK"]="0"
+        try:
+            benchmark.run(args)
+        except (OSError, ValueError, RuntimeError, ImportError, subprocess.CalledProcessError) as error:
+            p.exit(1, f"metalport benchmark: {error}\n")
+        return
     if args.mode == "run":
         from .compat import run_script
         from .runtime import Unsupported

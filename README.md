@@ -6,13 +6,28 @@
 metalport run inference.py
 ```
 
-[Get Started](#get-started) · [Use your own model](#use-your-own-model) · [What works](#what-works) · [Developer guide](GUIDE.md)
+[Get Started](#get-started) · [Benchmark your Mac](#benchmark-your-mac) · [Use your own model](#use-your-own-model) · [What works](#what-works) · [Developer guide](GUIDE.md)
 
-| On a MacBook with an M5 and 32 GB | What we measured |
+## Where MetalPort beats native PyTorch MPS
+
+We tested both paths on the same 10-core Apple M5 with 32 GB of memory. Each test used the same weights, inputs and precision. The speedups cover the timed stages below.
+
+| Workload | Native MPS | MetalPort | Speedup |
+| --- | ---: | ---: | ---: |
+| [HunyuanVideo 1.5](PERFORMANCE.md#hunyuanvideo-text-to-video) · 20 denoising steps | 249.64 s | 106.24 s | **2.35×** |
+| [Qwen2.5-0.5B-Instruct](PERFORMANCE.md#dense-grouped-query-decode) · 8 tokens with a warm cache | 122.94 ms | 88.69 ms | **1.39×** |
+
+**HunyuanVideo** benefited from faster unpacking of streamed Q4_K_M weights. We ran each path once and got identical latents for 17 frames at 384 × 224. Including the shared prompt encoding and video decoding times, the three stages took **174.47 s** with MetalPort versus **317.87 s** with native MPS.
+
+**Qwen** used MetalPort’s direct cache reads in source mode after a 1,024-token prompt. Both this path and native masked attention generated the same eight tokens. The times are medians of seven warm runs, excluding prompt processing.
+
+## What else we tested
+
+| On the same M5 | What we measured |
 | --- | --- |
-| **25 of 25 scripts ran unchanged** | [Vision, language and speech examples](GUIDE.md#where-it-works). On the same selection, mpsify ran 4 and TorchDevice ran 0. |
+| **25 of 25 scripts ran unchanged** | We tested [selected vision, language and speech scripts](GUIDE.md#where-it-works) with automatic CPU fallback disabled. |
 | **190 of 190 token choices matched** | [Pythia and SmolLM](benchmarks/transfer/README.md) picked the same top token as the CPU at every tested position with full precision enabled. |
-| **1.05 seconds per image** | [SDXL Turbo](PERFORMANCE.md#sdxl-turbo) generated a 512 × 512 image in one step, matching native PyTorch on the Mac. |
+| **1.05 seconds per image** | [SDXL Turbo](PERFORMANCE.md#sdxl-turbo) produced identical output with MetalPort, native PyTorch MPS and mpsify. All three took about 1.05 s on the same M5 with one step at 512 × 512. |
 
 These are results for specific examples. To check your own project before running it, use `metalport prepare .`.
 
@@ -39,6 +54,26 @@ Device mps:0
 
 Replace `dog.jpg` with your own photo, [read the classifier](examples/classify/classify.py) or try the [offline demo](GUIDE.md#offline-demo).
 
+## Benchmark your Mac
+
+After [installing MetalPort](#get-started), close other GPU-heavy apps and run this in your virtual environment. The quick test needs no model downloads.
+
+```sh
+metalport benchmark --output my-mac.json
+```
+
+The test runs the same FP32 inputs through native PyTorch MPS and MetalPort on your GPU. Here are [our M5 results](evidence/community/m5.md) in milliseconds per call, using the median of 21 runs after warmup. **Lower is faster.**
+
+| Workload | Native PyTorch MPS | MetalPort |
+| --- | ---: | ---: |
+| Vision | 1.417 ms | 1.423 ms |
+| Feed-forward layer | 3.884 ms | 3.900 ms |
+| Attention, 1,024 tokens | 2.754 ms | 2.815 ms |
+
+To share your results, paste `my-mac.md` into a [GitHub issue](https://github.com/Reasonic/MetalPort/issues/new) and attach `my-mac.json` for the individual timings. Nothing is uploaded automatically.
+
+Want to test video generation too? Follow the [FastWan setup](RUNNERS.md#fastwan-video-generation), then run `python -m metalport benchmark --fastwan --output video.json` from the checkout. [See the M5 results and how to compare them](benchmarks/community/README.md).
+
 ## Use your own model
 
 In your project's Python environment, install MetalPort and your usual model dependencies. From the project root, replace the script and arguments below with yours.
@@ -63,11 +98,10 @@ metalport run --root . scripts/infer.py --seed 108
 
 - [Upscale video](RUNNERS.md) with BasicVSR++ at **10.29 frames/s** for 4× upscaling to 720p.
 - [Generate video](RUNNERS.md) with FastWan. A **10-second clip at 720p** took **19 min 11 s**.
-- [Compare energy use](GUIDE.md#how-much-work-per-watt-hour). Metal tuning produced **27% more frames per watt-hour** on one frame interpolation workload.
 
 The video examples use dedicated runners. See [what it took to run five new projects](benchmarks/transfer/README.md) without editing their source.
 
-[M5 vs NVIDIA, mpsify and TorchDevice](benchmarks/comparison/README.md) · [Full measurements](PERFORMANCE.md)
+[Same-Mac tests with native PyTorch, mpsify and TorchDevice](benchmarks/comparison/README.md) · [Full measurements](PERFORMANCE.md)
 
 ## Contribute
 

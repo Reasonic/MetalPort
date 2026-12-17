@@ -9,23 +9,38 @@ import subprocess
 import textwrap
 
 from .ir import require
+from . import export_cache
 from .session import TritonKernel
 from ..runtime import Unsupported
 
 
+def _validated(payload,source):
+    require(payload['name']==source['entry'] and payload['constants']==source['constants']
+            and payload['warps']==source['warps'] and payload['fusion']==source['fusion']
+            and payload.get('stages',3)==source.get('stages',3)
+            and payload['digest']==hashlib.sha256(source['source'].encode()).hexdigest(),
+            'Stale Triton toolchain response')
+    return TritonKernel(payload)
+
+
 @lru_cache(maxsize=32)
-def _specialize(command,request):
+def _specialize(command,request,location=None):
     try:
+        source=json.loads(request)
+        if location:
+            path=export_cache.entry(location,request)
+            cached=export_cache.read(path)
+            if cached is not None:
+                try:
+                    return _validated(cached,source)
+                except (ValueError,KeyError,TypeError,Unsupported):
+                    pass
         job=subprocess.run(command,input=request,capture_output=True,text=True,timeout=120)
         require(job.returncode==0,'Triton toolchain failed: '+job.stderr[-500:])
-        payload=json.loads(job.stdout)
-        source=json.loads(request)
-        require(payload['name']==source['entry'] and payload['constants']==source['constants']
-                and payload['warps']==source['warps'] and payload['fusion']==source['fusion']
-                and payload.get('stages',3)==source.get('stages',3)
-                and payload['digest']==hashlib.sha256(source['source'].encode()).hexdigest(),
-                'Stale Triton toolchain response')
-        return TritonKernel(payload)
+        compiled=_validated(json.loads(job.stdout),source)
+        if location:
+            export_cache.write(path,job.stdout)
+        return compiled
     except (OSError,subprocess.TimeoutExpired,ValueError,KeyError) as exc:
         raise Unsupported('Triton compiler unavailable or invalid result') from exc
 
@@ -75,6 +90,7 @@ def compile_triton(path,name,*,command):
     prefix='import triton\nimport triton.language as tl\n'
     source=prefix+'\n'.join(textwrap.dedent(''.join(lines[n.decorator_list[-1].lineno-1:n.end_lineno])) for n in defs.values())
     command=tuple(command)
+    cache=export_cache.location(command)
 
     class JIT:
         def __getitem__(self,grid):
@@ -116,7 +132,7 @@ def compile_triton(path,name,*,command):
             request=dict(entry=name,source=source,signature=kinds,constants=constants,warps=warps,fusion=fusion)
             if stages!=3:
                 request['stages']=stages
-            compiled=_specialize(command,json.dumps(request,allow_nan=False))
+            compiled=_specialize(command,json.dumps(request,allow_nan=False),cache)
             shape=grid(dict(bound)) if callable(grid) else grid
             return compiled,shape,bound
     if len(fn.decorator_list)==2:
