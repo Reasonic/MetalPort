@@ -1,12 +1,19 @@
 # MetalPort compatibility checklist
 
-This checklist covers v0.29, including the [attention and generation tests](validation/round126/README.md), [model transfer checks](benchmarks/transfer/README.md), [competitor comparisons](benchmarks/comparison/README.md) and the [compiler benchmark](benchmarks/compatibility/README.md). The [25-script baseline](PERFORMANCE.md#cuda-extensions-and-block-fp8) measures selected examples. Passing one script does not certify a package, a compiler or a hardware feature.
+This checklist covers v0.30, including the [attention and generation tests](validation/round126/README.md), [model transfer checks](benchmarks/transfer/README.md), [competitor comparisons](benchmarks/comparison/README.md) and the [compiler benchmark](benchmarks/compatibility/README.md). The [25-script baseline](PERFORMANCE.md#cuda-extensions-and-block-fp8) measures selected examples. Passing one script does not certify a package, a compiler or a hardware feature.
 
 **22 of 33 scoped milestones verified locally.** All 33 have had a first pass. Seven are partial and four are blocked. U10 and U14 require the [tested opt-in build](COMPATIBILITY.md#native-queues-and-allocator). Eleven of 12 model groups have a scoped end-to-end pass, including two native Apple backends. A checked row covers only the stated behavior and linked inputs. It does not certify the entire library.
 
 - Partial implementations cover P15, U01–U04, U07 and U16.
 - U11, U12, U15 and U17 lack required runtime features, reference artifacts or devices here. [Model prerequisites](#remaining-model-prerequisites) are tracked separately.
 - The [round 123 validation](validation/round123/README.md) runs 13 inputs that the v0.20 compiler rejected across all five open software items. CUDA execution, independent GPUs and full DeepSeek weights remain unavailable on this host.
+
+### What changed in v0.30
+
+- [x] Source and wheel each passed 627 tests and the same [400 compiler checks](evidence/round131/compatibility.json) on M5 with implicit CPU fallback disabled.
+- [x] [Packed projections](validation/round131/README.md) handle aligned input views, ordinary parameter bias and batches of 1, 2, 4 or 8 vectors. An exact 12-bit cache can fall back to checked BF16 storage.
+- [x] [Four models](PERFORMANCE.md#compact-projections-on-m5) retained their earlier MetalPort logits and KV cache hashes while using 22–25% less extra cache memory. The [CLI check](evidence/round131/generate.json) also reproduced all 32 Qwen tokens and logits with packing on and off.
+- [ ] The optional cache still uses additional memory. Results on other Apple GPUs and PyTorch versions remain unverified. The broader compatibility milestones are unchanged.
 
 ### What changed in v0.29
 

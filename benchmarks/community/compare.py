@@ -45,7 +45,7 @@ def row(name, unit, local, baseline):
 
 def quick(local):
     for path in (
-        "round130/m5.json", "round129/m5.json", "round128/m5.json",
+        "round131/m5.json", "round130/m5.json", "round129/m5.json", "round128/m5.json",
         "round127/m5.json", "round126/m5.json", "round125/m5.json",
         "round124/m5.json", "community/m5.json",
     ):

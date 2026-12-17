@@ -1,6 +1,6 @@
 # MetalPort performance on Apple M5
 
-[First use](#checking-packed-weights-in-batches) · [Packed linear weights](#packed-linear-weights-for-decoding) · [Cache reuse](#reusing-the-key-and-value-cache) · [Tiled attention](#tiled-prefill-and-fused-decoding) · [Automatic runner](#automatic-runner) · [CUDA extensions and FP8](#cuda-extensions-and-block-fp8) · [Transfer tests](#spynet-and-attention-transfer) · [Energy efficiency](#energy-efficiency-on-apple-m5) · [Compare alternatives](#comparison-with-other-projects) · [Language, vision and speech](#language-vision-and-speech) · [Mamba](#mamba) · [FastWan](#fastwan) · [Upscaling and 3D](#upscaling-and-3d) · [Reproduction](#reproduction)
+[Compact projections](#compact-projections-on-m5) · [First use](#checking-packed-weights-in-batches) · [Packed linear weights](#packed-linear-weights-for-decoding) · [Cache reuse](#reusing-the-key-and-value-cache) · [Tiled attention](#tiled-prefill-and-fused-decoding) · [Automatic runner](#automatic-runner) · [CUDA extensions and FP8](#cuda-extensions-and-block-fp8) · [Transfer tests](#spynet-and-attention-transfer) · [Energy efficiency](#energy-efficiency-on-apple-m5) · [Compare alternatives](#comparison-with-other-projects) · [Language, vision and speech](#language-vision-and-speech) · [Mamba](#mamba) · [FastWan](#fastwan) · [Upscaling and 3D](#upscaling-and-3d) · [Reproduction](#reproduction)
 
 **v0.22** · [Six configurations ran unchanged](benchmarks/transfer/README.md) and the wheel passed [563 tests and 400 compiler cases](evidence/transfer/comparison.json). See the [same-Mac timings for Pythia, SmolLM and YOLOv8n](benchmarks/comparison/README.md). On YOLOv8n the repeated pass took 8.95 ms per image versus 8.55 ms for mpsify.
 
@@ -26,6 +26,25 @@ These measurements come from a MacBook Pro with an Apple M5, a 10-core GPU and 3
 - **How fast can a tuned Mac implementation run?** Earlier GPU experiments used [specialized runners](RUNNERS.md). They change kernels, precision, layout or the amount of work. Their gains apply to those implementations and inputs.
 
 On MPS, both placement modes passed the original six unchanged demos. The v0.15 suite covers 21 entry points. The earlier tables retain their original runtime versions and timings. HED ran within 0.2% of native PyTorch across the five median timings. The specialized FastWan runner took 26.5% less time than FastMetal-QAD on the tested prompt, with visibly different output. The measurements below cannot separate the cost of CUDA from differences in GPU hardware or establish a ranking against NVIDIA GPUs.
+
+## Compact projections on M5
+
+With [optional weight packing](GUIDE.md#pack-weights-for-repeated-generation), v0.30 cut warm decode time by **10–15%** on both Qwen models and TinyLlama versus v0.29. All 18 paired rounds favored v0.30 on those models. The extra weight cache shrank by **22–25%** across four models. The original FP32 weights stay resident.
+
+| Model and prompt tokens | Native MPS | v0.29 fresh | v0.30 fresh | v0.29 warm | v0.30 warm | Warm vs native | Extra MiB, old → new |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [Qwen2.5-0.5B-Instruct](evidence/round131/qwen.json) · 4,096 | 338.92 ms | 124.73 ms | 116.75 ms | 88.66 ms | 79.70 ms | 4.25× | 895 → 699 |
+| [Qwen3-0.6B](evidence/round131/qwen3.json) · 2,048 | 471.66 ms | 175.45 ms | 163.14 ms | 131.43 ms | 117.94 ms | 4.00× | 1,137 → 853 |
+| [TinyLlama-1.1B-Chat](evidence/round131/llama.json) · 1,536 | 440.13 ms | 233.92 ms | 208.68 ms | 148.78 ms | 125.94 ms | 3.49× | 1,973 → 1,484 |
+| [Gemma 3 270M IT](evidence/round131/gemma.json) · 1,024 | 108.16 ms | 122.11 ms | 120.15 ms | 102.95 ms | 103.72 ms | 1.04× | 500 → 375 |
+
+The [comparison](validation/round131/README.md) uses six balanced rounds of eight greedy FP32 predictions each. Timings exclude loading, prompt processing and initial shader compilation. Fresh timings include packing and checking the weights. Warm runs reuse them. Native MPS uses SDPA. Both MetalPort versions use the same attention implementation and share the same starting KV cache. Gemma uses SDPA throughout. The other three models use the compiler and cache reservation on the MetalPort paths. Ratios against native MPS include all enabled optimizations.
+
+Each model produced the same eight tokens as native MPS with a maximum relative L2 difference in logits below 0.000001. The logits and final KV cache matched the earlier MetalPort hashes byte for byte, including a separate 64-token continuation. The 12-bit format retains every BF16 mantissa bit and reads exceptional groups from the source. TinyLlama switched three matrices to the checked 16-bit path. Qwen2.5 packed 24 additional matrices with bias.
+
+**Gemma showed no consistent speed change.** Its warm median rose by 0.75% in the first run. In [repeat two](evidence/round131/gemma-2.json) it fell from 107.06 to 105.03 ms, and in [repeat three](evidence/round131/gemma-3.json) it went from 103.70 to 103.66 ms. A fresh cache was slower than native MPS on this small model. Its clearest benefit was the 125 MiB saving.
+
+The [installed projection tests](evidence/round131/integrated.json) covered 56 combinations of real weights, bias, aligned views and batch sizes. All returned identical FP32 bits to native MPS. See the [experiment log](validation/round131/README.md) for the measured tradeoffs, including approaches that slowed down.
 
 ## Checking packed weights in batches
 
