@@ -84,6 +84,36 @@ __device__ __forceinline__ float cosf(float x){return __builtin_cosf(x);}
 __device__ __forceinline__ float __expf(float x){return __builtin_expf(x);}
 __device__ __forceinline__ float log10f(float x){return __builtin_log10f(x);}
 __device__ __forceinline__ float powf(float a,float b){return __builtin_powf(a,b);}
+__device__ __forceinline__ float ceilf(float x){return __builtin_ceilf(x);}
+__device__ __forceinline__ float ceil(float x){return ceilf(x);}
+__device__ __forceinline__ float roundf(float x){return __builtin_roundf(x);}
+__device__ __forceinline__ float round(float x){return roundf(x);}
+__device__ __forceinline__ float truncf(float x){return __builtin_truncf(x);}
+__device__ __forceinline__ float trunc(float x){return truncf(x);}
+__device__ __forceinline__ float exp2f(float x){return __builtin_exp2f(x);}
+__device__ __forceinline__ float exp2(float x){return exp2f(x);}
+__device__ __forceinline__ float log2f(float x){return __builtin_log2f(x);}
+__device__ __forceinline__ float log2(float x){return log2f(x);}
+__device__ __forceinline__ float ceilf(float x){return __builtin_ceilf(x);}
+__device__ __forceinline__ float ceil(float x){return ceilf(x);}
+__device__ __forceinline__ float roundf(float x){return __builtin_roundf(x);}
+__device__ __forceinline__ float round(float x){return roundf(x);}
+__device__ __forceinline__ float truncf(float x){return __builtin_truncf(x);}
+__device__ __forceinline__ float trunc(float x){return truncf(x);}
+__device__ __forceinline__ float exp2f(float x){return __builtin_exp2f(x);}
+__device__ __forceinline__ float exp2(float x){return exp2f(x);}
+__device__ __forceinline__ float log2f(float x){return __builtin_log2f(x);}
+__device__ __forceinline__ float log2(float x){return log2f(x);}
+__device__ __forceinline__ float ceilf(float x){return __builtin_ceilf(x);}
+__device__ __forceinline__ float ceil(float x){return ceilf(x);}
+__device__ __forceinline__ float roundf(float x){return __builtin_roundf(x);}
+__device__ __forceinline__ float round(float x){return roundf(x);}
+__device__ __forceinline__ float truncf(float x){return __builtin_truncf(x);}
+__device__ __forceinline__ float trunc(float x){return truncf(x);}
+__device__ __forceinline__ float exp2f(float x){return __builtin_exp2f(x);}
+__device__ __forceinline__ float exp2(float x){return exp2f(x);}
+__device__ __forceinline__ float log2f(float x){return __builtin_log2f(x);}
+__device__ __forceinline__ float log2(float x){return log2f(x);}
 __device__ __forceinline__ float floorf(float x){return __builtin_floorf(x);}
 __device__ __forceinline__ float rsqrtf(float x){return 1.f/sqrtf(x);}
 extern "C" __device__ float erff(float);
@@ -122,6 +152,27 @@ def _source(source):
     # Numeric object macros and unroll hints cannot introduce file access.
     rest=re.sub(r'^[ \t]*#[ \t]*define[ \t]+[A-Za-z_]\w*[ \t]+[0-9]{1,10}[uU]?[ \t]*$','',rest,flags=re.M)
     rest=re.sub(r'^[ \t]*#define[ \t]+\w+[ \t]+\([-+]?\d+(?:\.\d+)?(?:[Ee][+-]?\d+)?[fF]?\)[ \t]*$','',rest,flags=re.M)
+    # Leave branch evaluation to Clang, using the same numeric options
+    # for the checked syntax tree and the generated device unit. Even
+    # inactive branches still go through all the source restrictions.
+    symbol=r'[A-Za-z][A-Za-z_0-9]{0,62}'
+    condition=rf'(?:if|elif)[ \t]+(?:!?{symbol}|{symbol}[ \t]*(?:==|!=|>=|<=|<|>)[ \t]*-?[0-9]{{1,9}})'
+    branch=rf'(?:ifn?def[ \t]+{symbol}|{condition}|else|endif)'
+    rest=re.sub(rf'^[ \t]*#[ \t]*{branch}[ \t]*$', '', rest, flags=re.M)
+    # Leave branch evaluation to Clang, using the same numeric options
+    # for the checked syntax tree and the generated device unit. Even
+    # inactive branches still go through all the source restrictions.
+    symbol=r'[A-Za-z][A-Za-z_0-9]{0,62}'
+    condition=rf'(?:if|elif)[ \t]+(?:!?{symbol}|{symbol}[ \t]*(?:==|!=|>=|<=|<|>)[ \t]*-?[0-9]{{1,9}})'
+    branch=rf'(?:ifn?def[ \t]+{symbol}|{condition}|else|endif)'
+    rest=re.sub(rf'^[ \t]*#[ \t]*{branch}[ \t]*$', '', rest, flags=re.M)
+    # Leave branch evaluation to Clang, using the same numeric options
+    # for the checked syntax tree and the generated device unit. Even
+    # inactive branches still go through all the source restrictions.
+    symbol=r'[A-Za-z][A-Za-z_0-9]{0,62}'
+    condition=rf'(?:if|elif)[ \t]+(?:!?{symbol}|{symbol}[ \t]*(?:==|!=|>=|<=|<|>)[ \t]*-?[0-9]{{1,9}})'
+    branch=rf'(?:ifn?def[ \t]+{symbol}|{condition}|else|endif)'
+    rest=re.sub(rf'^[ \t]*#[ \t]*{branch}[ \t]*$', '', rest, flags=re.M)
     require(not any(s in rest for s in ('#','%:','??','_Pragma','\\\n','\\\r','__has_include')),
             'Preprocessor directives require a reviewed translation unit')
     return source

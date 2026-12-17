@@ -16,7 +16,10 @@ def shader(dtype,sources,steps,result,*,vector=False):
     # Force rounding after each operation, including low precision intermediates.
     ops={'mul':'*','add':'+','sub':'-','maximum':'<','minimum':'>'}
     functions={'sin':'precise::sin','cos':'precise::cos','abs':'abs','exp':'precise::exp',
-               'log':'precise::log','sqrt':'precise::sqrt'}
+               'log':'precise::log','sqrt':'precise::sqrt','floor':'floor','ceil':'ceil',
+               'log2':'precise::log2','exp2':'precise::exp2','floor':'floor','ceil':'ceil',
+               'log2':'precise::log2','exp2':'precise::exp2','floor':'floor','ceil':'ceil',
+               'log2':'precise::log2','exp2':'precise::exp2'}
     for idx,(op,*args) in enumerate(steps):
         if op=='load':
             value=f'a{sources.index(args[0])}[i]'

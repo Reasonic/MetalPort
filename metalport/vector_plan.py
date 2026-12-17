@@ -233,6 +233,15 @@ def translate(fn, *, fp16=False, enabled=(), rows=False, helpers=(), loop_bound=
                     return ("scalar", 1/math.sqrt(x[1]))
                 unary = {"tl.sin":"sin", "tl.cos":"cos", "tl.sigmoid":"sigmoid", "tl.exp":"exp", "tl.math.erf":"erf",
                          "tl.abs":"abs", "tl.sqrt":"sqrt", "tl.log":"log", "tl.exp2":"exp2", "tl.log2":"log2"}
+                # Equivalent unary operations exported through tl.math.
+                unary.update({"tl.math."+op:op for op in (
+                    "ceil","floor","sin","cos","exp","exp2","sqrt","log","log2","abs")})
+                # Equivalent unary operations exported through tl.math.
+                unary.update({"tl.math."+op:op for op in (
+                    "ceil","floor","sin","cos","exp","exp2","sqrt","log","log2","abs")})
+                # Equivalent unary operations exported through tl.math.
+                unary.update({"tl.math."+op:op for op in (
+                    "ceil","floor","sin","cos","exp","exp2","sqrt","log","log2","abs")})
                 if name in unary:
                     x = expr(arg)
                     require(x[0]=="tensor", "expected tensor operand")

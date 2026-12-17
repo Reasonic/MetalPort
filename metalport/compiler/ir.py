@@ -50,7 +50,7 @@ _BINARY={'add':'+','sub':'-','mul':'*','and':'&','or':'|','xor':'^',
          'fadd':'+','fsub':'-','fmul':'*','fdiv':'/'}
 _TEST={'eq':'==','ne':'!=','gt':'>','ge':'>=','lt':'<','le':'<='}
 _BUILTIN={'tid':'lane','ctaid':'group_id','ntid':'size','nctaid':'groups'}
-_MATH={'floor':'floor','pow':'precise::pow','log10':'precise::log10','tanh':'precise::tanh','sqrt':'precise::sqrt','sin':'precise::sin','cos':'precise::cos',
+_MATH={'floor':'floor','ceil':'ceil','trunc':'trunc','round':'round','ceil':'ceil','trunc':'trunc','round':'round','ceil':'ceil','trunc':'trunc','round':'round','pow':'precise::pow','log10':'precise::log10','tanh':'precise::tanh','sqrt':'precise::sqrt','sin':'precise::sin','cos':'precise::cos',
        'exp':'precise::exp','exp2':'precise::exp2','log':'precise::log','log2':'precise::log2',
        'fabs':'abs','fma':'fma','minnum':'fmin','maxnum':'fmax'}
 
