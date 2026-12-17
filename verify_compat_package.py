@@ -20,6 +20,10 @@ def verify():
         assert hashlib.sha256(path.read_bytes()).hexdigest() == sums[path.name]
         with ZipFile(path) as archive:
             assert archive.testzip() is None
+            prefix = "" if path == wheel else NAME + "/"
+            for src in (ROOT / "metalport" / "compiler").glob("*.py"):
+                key = prefix + src.relative_to(ROOT).as_posix()
+                assert archive.read(key) == src.read_bytes(), key
             for item in archive.namelist():
                 assert not Path(item).is_absolute() and ".." not in Path(item).parts
                 assert "__pycache__" not in item and ".cache/" not in item
@@ -57,7 +61,7 @@ def verify():
         assert json.loads(fast_report.read_text()) == dict(json.loads(report.read_text()),placement="source")
         suite = invoke(sys.executable, "-m", "unittest", "discover", "-s", kit/"tests")
         count = int(re.search(r"Ran (\d+) tests", suite.stderr)[1])
-        assert count >= 44 and suite.stderr.strip().endswith("OK")
+        assert count >= 44 and suite.stderr.strip().endswith("OK"), suite.stderr[-650:]
         output = dict(sha256=sums, python=sys.version.split()[0], torch=torch_version,
                       device="cpu", tests_passed=count, installed_outside_checkout=True,
                       prepare_review_items=plan["review_count"], report_matches=True,

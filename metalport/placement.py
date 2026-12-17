@@ -764,3 +764,23 @@ def select_device(probe, accelerator, fallback):
         active.counts["device_choice"] += 1
         return active.device
     return accelerator if probe() else fallback
+
+
+def compiler_adapter(fn):
+    from .compiler.adapters import select
+    return select(fn, _active.get())
+
+
+def kernel_device(value):
+    state = _active.get()
+    if state and state.device == 'mps' and isinstance(value, torch.Tensor) and value.is_mps:
+        return True
+    return value.is_cuda
+
+
+def local_dlpack(fn, array):
+    from . import cupy_ops
+    if fn is torch.from_dlpack and type(array) is cupy_ops.ndarray:
+        cupy_ops.record('cupy/local_dlpack')
+        return cupy_ops._tensor(array)
+    return fn(array.toDlpack())

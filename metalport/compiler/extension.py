@@ -49,6 +49,8 @@ bool mp_fp16(int);
 #define MP_DISPATCH(T,...) {using scalar_t=T; __VA_ARGS__();}
 #define AT_DISPATCH_FLOATING_TYPES_AND_HALF(type,label,...) if(mp_fp32(type)) MP_DISPATCH(float,__VA_ARGS__) else if(mp_fp16(type)) MP_DISPATCH(half,__VA_ARGS__) else mp_check(false)
 #define AT_DISPATCH_FLOATING_TYPES(type,label,...) if(mp_fp32(type)) MP_DISPATCH(float,__VA_ARGS__) else mp_check(false)
+#define assert(test) mp_check(bool(test))
+#define TORCH_LIBRARY(name,m) void mp_registry(mp_module m)
 #define TORCH_CHECK(test,...) mp_check(bool(test))
 #define C10_CUDA_KERNEL_LAUNCH_CHECK() mp_check(true)
 struct dim3 { unsigned x,y,z; constexpr dim3(unsigned a=1,unsigned b=1,unsigned c=1):x(a),y(b),z(c){} };
@@ -93,7 +95,7 @@ def unit(src):
     # Permit single-line function-like macros. Keep all includes in the
     # fixed declaration ABI, disallow token pasting and escaped directives.
     src=re.sub(r'//[^\\\n]*$','',src,flags=re.M)
-    src=re.sub(r'^[ \t]*#include <(?:torch/types|stdio|c10/cuda/CUDAException|ATen/Dispatch)\.h>[ \t]*$','',src,flags=re.M)
+    src=re.sub(r'^[ \t]*#include <(?:torch/types|assert|ATen/core/TensorAccessor|ATen/cuda/CUDAContext|stdio|c10/cuda/CUDAException|ATen/Dispatch)\.h>[ \t]*$','',src,flags=re.M)
     lines=[]
     for line in src.split('\n'):
         if re.fullmatch(r'[ \t]*#define [A-Za-z_]\w*\([A-Za-z_, ]*\) +[^\\]+',line):
@@ -192,6 +194,8 @@ def expr(n):
         return (name,expr(children(member)[0]),*map(expr,args))
     if k=='CallExpr':
         name=reference(xs[0])['name']
+        if name in ('min','max') and typ(n)=='int' and len(xs)==3:
+            return (name,expr(xs[1]),expr(xs[2]))
         if name=='device' and typ(n)=='torch::TensorOptions' and len(xs)==2:
             return ('configure','device',('settings',),expr(xs[1]))
         if name in ('empty','zeros') and typ(n)=='torch::Tensor':
@@ -256,6 +260,9 @@ def statements(nodes, devices, ir):
 def make_host(fn, devices, ir, nodes):
     # Link the reachable host call graph by Clang declaration identity.
     definitions={n['id']:n for n in nodes if any(c['kind']=='CompoundStmt' for c in children(n))}
+    by_symbol={n.get('mangledName'):n for n in definitions.values() if 'mangledName' in n}
+    definitions.update({n['id']:by_symbol[n['mangledName']] for n in nodes
+                        if n.get('mangledName') in by_symbol})
     plans={}
     def link(key):
         require(key in definitions and len(plans)<64,'Unknown host function or excessive call graph')
@@ -266,7 +273,8 @@ def make_host(fn, devices, ir, nodes):
         f=definitions[key]
         *params,body=children(f)
         require(body['kind']=='CompoundStmt' and all(p['kind']=='ParmVarDecl' and not children(p)
-                and typ(p) in ('torch::Tensor','const torch::Tensor &','int','unsigned int','float') for p in params))
+                and typ(p) in ('torch::Tensor','const torch::Tensor','torch::Tensor &','const torch::Tensor &',
+                               'int','long long','unsigned int','float','float *','const float *') for p in params))
         program=statements(children(body),devices,ir)
         def visit(op):
             if type(op) is tuple:
@@ -279,7 +287,8 @@ def make_host(fn, devices, ir, nodes):
     link(fn['id'])
     params,program=plans[fn['id']]
     vector=typ(fn).startswith('std::vector<torch::Tensor> (')
-    require(vector or typ(fn).startswith('torch::Tensor ('))
+    void=typ(fn).startswith('void (')
+    require(void or vector or typ(fn).startswith('torch::Tensor ('))
     returned=program[-1][1] if program and program[-1][0]=='return' else None
 
     def call(*values):
@@ -288,15 +297,23 @@ def make_host(fn, devices, ir, nodes):
         env={}
         ready=set()
         owned=set()
+        mutable=set()
+        staged={}
         original=None
         external=None
         for p,v in zip(params,values):
-            if typ(p) in ('torch::Tensor','const torch::Tensor &'):
+            if typ(p) in ('torch::Tensor','const torch::Tensor','torch::Tensor &','const torch::Tensor &'):
+                parameter=type(v) is torch.nn.Parameter
+                if parameter and torch.is_inference_mode_enabled():
+                    v=v.detach()
                 require(type(v) is torch.Tensor and v.is_mps and v.is_contiguous()
                         and v.dtype in (torch.float32,torch.float16,torch.int32) and not v.requires_grad
                         and 0<v.numel()<=2**26,'Expected contiguous MPS input')
+                if void and not parameter and typ(p)=='torch::Tensor &':
+                    mutable.add(v)
                 if returned==('get',p['id']) and typ(p)=='torch::Tensor':
-                    require(not any(type(t) is torch.Tensor and t.untyped_storage().data_ptr()==v.untyped_storage().data_ptr()
+                    require(not parameter,'Cannot overwrite model parameters')
+                    require(not any(isinstance(t,torch.Tensor) and t.untyped_storage().data_ptr()==v.untyped_storage().data_ptr()
                                     for i,t in enumerate(values) if params[i] is not p),'Aliased output tensor')
                     original=v
                     external=v=v.clone()
@@ -334,6 +351,8 @@ def make_host(fn, devices, ir, nodes):
                 return xs[0]
             if tag=='dim':
                 return tuple(map(value,xs))
+            if tag in ('min','max'):
+                return (min if tag=='min' else max)(map(value,xs))
             if tag=='binary':
                 operator_id,kind,a,b=xs
                 l,r=value(a),value(b)
@@ -434,6 +453,14 @@ def make_host(fn, devices, ir, nodes):
                 elif tag=='launch':
                     kernel,grid,block,shared,*args=xs
                     vs=list(map(value,args))
+                    for (role,_),v in zip(kernel.parameters,vs,strict=True):
+                        if role in ('write','atomic','inout') and v in mutable and v not in staged:
+                            require(sum(isinstance(t,torch.Tensor) and t.untyped_storage().data_ptr()==v.untyped_storage().data_ptr()
+                                        for t in values)==1,'Aliased output tensor')
+                            staged[v]=v.clone()
+                            ready.add(staged[v])
+                            owned.add(staged[v])
+                    vs=[staged.get(v,v) for v in vs]
                     writes=[]
                     has_atomic=any(role in ('atomic','inout') for role,_ in kernel.parameters)
                     for (role,_),v in zip(kernel.parameters,vs,strict=True):
@@ -452,6 +479,11 @@ def make_host(fn, devices, ir, nodes):
                     require(type(out) in (float,int,bool,list) or out in ready,'Uninitialized result')
                     return out
         result=execute(program)
+        if void:
+            require(result is None and staged,'Expected caller-provided output')
+            for dest,src in staged.items():
+                dest.copy_(src)
+            return None
         if vector:
             require(type(result) is list,'Missing vector return')
             return result
@@ -473,29 +505,60 @@ def resolve(cpp, cu, requested, options):
     for key in ('extra_cuda_cflags','extra_cflags'):
         flags=options.get(key,())
         require(type(flags) in (list,tuple) and all(type(f) is str for f in flags),'Invalid build flags')
+        if key=='extra_cuda_cflags':
+            # Resource reporting / PTX scheduling hints have no Metal equivalent.
+            # Keep the stricter math mode for fast-math requests.
+            flags=[f for f in flags if not re.fullmatch(
+                r'-res-usage|--use_fast_math|-Xptxas -O[123]|--maxrregcount[ =][1-9]\d{0,2}',f)]
         flags_by_unit[key]=defines(tuple(f for f in flags if f and f not in ('-O1','-O2','-O3')))
     try:
         declarations=list(functions(json.loads(clang(flags_by_unit['extra_cflags']+unit(cpp),ast=True))))
-        names=bindings(declarations,requested)
-        require(names and all(type(n) is str and n.isidentifier() and not n.startswith('__') for n in names))
+        inline=not cpp or (isinstance(cpp,str) and not cpp.strip())
+        # A PyBind function may live in the C++ unit and forward pointers
+        # into a separate CUDA launch wrapper. Resolve both in one Clang AST.
+        targets={} if inline else bindings(declarations,requested)
+        joint=any(n.get('name') in targets.values() and typ(n).startswith('void (')
+                  and any(c['kind']=='CompoundStmt' for c in children(n)) for n in declarations)
+        if joint:
+            require(not flags_by_unit['extra_cflags'],'Separate host defines are unsupported')
         sources=cu if type(cu) in (tuple,list) else [cu]
         require(1<=len(sources)<=8,'Expected one to eight CUDA units')
         modules=[]
         for src in sources:
             code=flags_by_unit['extra_cuda_cflags']+unit(src)
+            if joint:
+                require(len(sources)==1)
+                code+='\n'+unit(cpp)[len(_ABI):]
             nodes=list(functions(json.loads(clang(code,ast='device'))))
             devices={n['id']:n['mangledName'] for n in nodes
                      if 'mangledName' in n and any(x['kind']=='CUDAGlobalAttr' for x in children(n))}
             modules.append((nodes,devices,clang(code)))
         linked=link_device(tuple(mod[2] for mod in modules))
+        if inline or joint:
+            require(len(sources)==1)
+            declarations=modules[0][0]
+        names=bindings(declarations,requested) if inline else targets
+        require(names and all(type(n) is str and n.isidentifier() and not n.startswith('__') for n in names))
         exports={}
+        failures={}
         for public,target in names.items():
             decl,=[n for n in declarations if n.get('name')==target]
-            require(all(p['kind']=='ParmVarDecl' for p in children(decl)))
+            require(inline or joint or all(p['kind']=='ParmVarDecl' for p in children(decl)))
             (fn,devices,ir,local),=[(n,kernels,text,nodes) for nodes,kernels,text in modules for n in nodes
                               if n.get('name')==target and typ(n)==typ(decl)
                               and any(x['kind']=='CompoundStmt' for x in children(n))]
-            exports[public]=make_host(fn,devices,linked,local)
+            try:
+                exports[public]=make_host(fn,devices,linked,local)
+            except Unsupported as exc:
+                failures[public]=str(exc)
+        if not exports:
+            raise Unsupported(next(iter(failures.values())))
+        # An unsupported sibling (often a gradient) must still fail on use.
+        def unavailable(reason):
+            def reject(*args,**kwargs):
+                raise Unsupported(reason)
+            return reject
+        exports.update({k:unavailable(v) for k,v in failures.items()})
         return SimpleNamespace(**exports)
     except (IndexError,KeyError,TypeError,ValueError) as exc:
         raise Unsupported('Unsupported or ambiguous Clang binding') from exc

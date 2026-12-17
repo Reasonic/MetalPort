@@ -1,0 +1,660 @@
+{
+  "device": "Apple M5, 32 GB",
+  "torch": "2.9.1",
+  "implicit_fallback": false,
+  "tests": 563,
+  "conformance": {
+    "U01": 100,
+    "U02": 100,
+    "U03": 50,
+    "U04": 50,
+    "U07": 100
+  },
+  "baseline_commit": "3756cce5d51e0c09fbcae6bfefb5807ee23d9f56",
+  "harness": {
+    "check.py": "920ec14d298a2d6692e3421b130f7f480156dfd15fec257df544abf69a0c6a6e",
+    "fetch.py": "fed14103957307903137b3f44fe88b2a92c0992affb63310b120598d6eca2698",
+    "report.py": "ec124773a2586d17db0b2c374aa3b86d3b9c7a1e1c34bcd9e0c10483d8a6ed6b",
+    "run.py": "86b86a579536556995a67e2e6cd8d04619a4ff6581fec3cea05cb08ac90f4b41"
+  },
+  "before": {
+    "rwkv": {
+      "name": "rwkv",
+      "area": "U01",
+      "runtime": "bf034a45b2d59348ce49250b9fad456a1f5bfbd7c333c9e65df91b88e05f8bb1",
+      "lock": "20261f52cff0c1ddccac6919b2070a9c56ceaf4618dcddd9a6e736ce45aa78fa",
+      "rows": [],
+      "completed": false,
+      "failure": "Unsupported: Unsupported or repeated compiler options",
+      "calls": {}
+    },
+    "ladder": {
+      "name": "ladder",
+      "area": "U02",
+      "runtime": "bf034a45b2d59348ce49250b9fad456a1f5bfbd7c333c9e65df91b88e05f8bb1",
+      "lock": "20261f52cff0c1ddccac6919b2070a9c56ceaf4618dcddd9a6e736ce45aa78fa",
+      "rows": [],
+      "completed": false,
+      "failure": "ModuleNotFoundError: No module named 'liger_kernel'",
+      "calls": {}
+    },
+    "ssn": {
+      "name": "ssn",
+      "area": "U03",
+      "runtime": "bf034a45b2d59348ce49250b9fad456a1f5bfbd7c333c9e65df91b88e05f8bb1",
+      "lock": "20261f52cff0c1ddccac6919b2070a9c56ceaf4618dcddd9a6e736ce45aa78fa",
+      "rows": [],
+      "completed": false,
+      "failure": "Unsupported: Unsupported or ambiguous Clang binding",
+      "calls": {}
+    },
+    "nat": {
+      "name": "nat",
+      "area": "U04",
+      "runtime": "bf034a45b2d59348ce49250b9fad456a1f5bfbd7c333c9e65df91b88e05f8bb1",
+      "lock": "20261f52cff0c1ddccac6919b2070a9c56ceaf4618dcddd9a6e736ce45aa78fa",
+      "rows": [],
+      "completed": false,
+      "failure": "ModuleNotFoundError: No module named 'cupy'",
+      "calls": {
+        "torch.device": 4
+      }
+    },
+    "pythia": {
+      "name": "pythia",
+      "area": "U07",
+      "runtime": "bf034a45b2d59348ce49250b9fad456a1f5bfbd7c333c9e65df91b88e05f8bb1",
+      "lock": "20261f52cff0c1ddccac6919b2070a9c56ceaf4618dcddd9a6e736ce45aa78fa",
+      "rows": [],
+      "completed": false,
+      "failure": "ImportError: FlashAttention2 has been toggled on, but it cannot be used due to the following error: the package flash_attn seems to be not installed. Please refer to the documentation of https://huggingface.co/docs/transformers/perf_infer_gpu_one#flashattention-2 to install Flash Attention 2.",
+      "calls": {}
+    }
+  },
+  "after": {
+    "rwkv": {
+      "name": "rwkv",
+      "area": "U01",
+      "runtime": "7440b253acca905118347a5e5a17321072d672f0af039c2a534c44c17d9a5631",
+      "lock": "20261f52cff0c1ddccac6919b2070a9c56ceaf4618dcddd9a6e736ce45aa78fa",
+      "rows": [
+        {
+          "n": 13,
+          "calls": {
+            "tensor.cuda": 12,
+            "device_kwarg": 3,
+            "compiler/llvm_metal": 3
+          },
+          "ms": 91.04050043970346,
+          "shapes": [
+            [
+              1,
+              13,
+              257
+            ],
+            []
+          ],
+          "checks": [
+            {
+              "relative_l2": 2.0349236251604452e-07,
+              "max_abs": 5.960464477539062e-07,
+              "tied_maxima": 0,
+              "top1_matches": 13,
+              "decisions": 13,
+              "passed": true
+            },
+            {
+              "relative_l2": 0.0,
+              "max_abs": 0.0,
+              "passed": true
+            }
+          ]
+        },
+        {
+          "n": 41,
+          "calls": {
+            "tensor.cuda": 12,
+            "device_kwarg": 3,
+            "compiler/llvm_metal": 3
+          },
+          "ms": 18.95716693252325,
+          "shapes": [
+            [
+              1,
+              41,
+              257
+            ],
+            []
+          ],
+          "checks": [
+            {
+              "relative_l2": 1.8035437676644506e-07,
+              "max_abs": 7.152557373046875e-07,
+              "tied_maxima": 0,
+              "top1_matches": 41,
+              "decisions": 41,
+              "passed": true
+            },
+            {
+              "relative_l2": 0.0,
+              "max_abs": 0.0,
+              "passed": true
+            }
+          ]
+        }
+      ],
+      "completed": true,
+      "dtype": "torch.float32",
+      "parameters": 195008,
+      "calls": {
+        "tensor.cuda": 88,
+        "device_kwarg": 6,
+        "compiler/llvm_metal": 6
+      }
+    },
+    "ladder": {
+      "name": "ladder",
+      "area": "U02",
+      "runtime": "7440b253acca905118347a5e5a17321072d672f0af039c2a534c44c17d9a5631",
+      "lock": "20261f52cff0c1ddccac6919b2070a9c56ceaf4618dcddd9a6e736ce45aa78fa",
+      "rows": [
+        {
+          "n": 11,
+          "calls": {
+            "compiler/llvm_metal": 6,
+            "compiler/rms_norm": 7,
+            "compiler/single_rank_sum": 6
+          },
+          "ms": 5783.419666811824,
+          "shapes": [
+            [
+              1,
+              11,
+              257
+            ]
+          ],
+          "checks": [
+            {
+              "relative_l2": 2.774744984890276e-07,
+              "max_abs": 9.5367431640625e-07,
+              "tied_maxima": 0,
+              "top1_matches": 11,
+              "decisions": 11,
+              "passed": true
+            }
+          ]
+        },
+        {
+          "n": 37,
+          "calls": {
+            "compiler/llvm_metal": 6,
+            "compiler/rms_norm": 7,
+            "compiler/single_rank_sum": 6
+          },
+          "ms": 30.191333033144474,
+          "shapes": [
+            [
+              1,
+              37,
+              257
+            ]
+          ],
+          "checks": [
+            {
+              "relative_l2": 2.0552509738536173e-07,
+              "max_abs": 7.152557373046875e-07,
+              "tied_maxima": 0,
+              "top1_matches": 37,
+              "decisions": 37,
+              "passed": true
+            }
+          ]
+        }
+      ],
+      "completed": true,
+      "dtype": "torch.float32",
+      "parameters": 509056,
+      "calls": {
+        "compiler/single_rank": 1,
+        "tensor.cuda": 25,
+        "torch.device": 1,
+        "compiler/llvm_metal": 12,
+        "compiler/rms_norm": 14,
+        "compiler/single_rank_sum": 12
+      }
+    },
+    "ssn": {
+      "name": "ssn",
+      "area": "U03",
+      "runtime": "7440b253acca905118347a5e5a17321072d672f0af039c2a534c44c17d9a5631",
+      "lock": "20261f52cff0c1ddccac6919b2070a9c56ceaf4618dcddd9a6e736ce45aa78fa",
+      "rows": [
+        {
+          "n": 1,
+          "calls": {
+            "compiler/llvm_metal": 3,
+            "compiler/coo_dense": 3
+          },
+          "ms": 207.09537528455257,
+          "shapes": [
+            [
+              1,
+              16,
+              1024
+            ],
+            [
+              1,
+              1024
+            ]
+          ],
+          "checks": [
+            {
+              "relative_l2": 6.850106046840665e-07,
+              "max_abs": 2.1457672119140625e-06,
+              "passed": true
+            },
+            {
+              "relative_l2": 0.0,
+              "max_abs": 0.0,
+              "exact": true,
+              "passed": true
+            }
+          ]
+        },
+        {
+          "n": 2,
+          "calls": {
+            "compiler/llvm_metal": 3,
+            "compiler/coo_dense": 3
+          },
+          "ms": 93.63716654479504,
+          "shapes": [
+            [
+              2,
+              16,
+              1024
+            ],
+            [
+              2,
+              1024
+            ]
+          ],
+          "checks": [
+            {
+              "relative_l2": 7.118722464838356e-07,
+              "max_abs": 3.3080577850341797e-06,
+              "passed": true
+            },
+            {
+              "relative_l2": 0.0,
+              "max_abs": 0.0,
+              "exact": true,
+              "passed": true
+            }
+          ]
+        }
+      ],
+      "completed": true,
+      "dtype": "torch.float32",
+      "parameters": 214578,
+      "calls": {
+        "tensor.cuda": 40,
+        "compiler/llvm_metal": 6,
+        "compiler/coo_dense": 6
+      }
+    },
+    "nat": {
+      "name": "nat",
+      "area": "U04",
+      "runtime": "7440b253acca905118347a5e5a17321072d672f0af039c2a534c44c17d9a5631",
+      "lock": "20261f52cff0c1ddccac6919b2070a9c56ceaf4618dcddd9a6e736ce45aa78fa",
+      "rows": [
+        {
+          "n": 64,
+          "calls": {
+            "cupy/resident_tensor": 25,
+            "cupy/dlpack_import": 25,
+            "compiler/llvm_metal": 10,
+            "cupy/local_dlpack": 10
+          },
+          "ms": 352.30812430381775,
+          "shapes": [
+            [
+              1,
+              23
+            ]
+          ],
+          "checks": [
+            {
+              "relative_l2": 1.152481331700983e-06,
+              "max_abs": 2.980232238769531e-07,
+              "tied_maxima": 0,
+              "top1_matches": 1,
+              "decisions": 1,
+              "passed": true
+            }
+          ]
+        },
+        {
+          "n": 96,
+          "calls": {
+            "cupy/resident_tensor": 25,
+            "cupy/dlpack_import": 25,
+            "compiler/llvm_metal": 10,
+            "cupy/local_dlpack": 10
+          },
+          "ms": 39.140249602496624,
+          "shapes": [
+            [
+              1,
+              23
+            ]
+          ],
+          "checks": [
+            {
+              "relative_l2": 6.968072625568311e-07,
+              "max_abs": 1.9371509552001953e-07,
+              "tied_maxima": 0,
+              "top1_matches": 1,
+              "decisions": 1,
+              "passed": true
+            }
+          ]
+        }
+      ],
+      "completed": true,
+      "dtype": "torch.float32",
+      "parameters": 1234098,
+      "calls": {
+        "torch.device": 4,
+        "tensor.cuda": 86,
+        "cupy/resident_tensor": 50,
+        "cupy/dlpack_import": 50,
+        "compiler/llvm_metal": 20,
+        "cupy/local_dlpack": 20
+      }
+    },
+    "pythia": {
+      "name": "pythia",
+      "area": "U07",
+      "runtime": "7440b253acca905118347a5e5a17321072d672f0af039c2a534c44c17d9a5631",
+      "lock": "20261f52cff0c1ddccac6919b2070a9c56ceaf4618dcddd9a6e736ce45aa78fa",
+      "rows": [
+        {
+          "n": 15,
+          "calls": {
+            "attention/dense_gqa_metal": 6,
+            "compiler/fx_attention": 6,
+            "compiler/hf_attention": 6
+          },
+          "ms": 101.52824968099594,
+          "shapes": [
+            [
+              1,
+              15,
+              50304
+            ]
+          ],
+          "checks": [
+            {
+              "relative_l2": 9.667538733992842e-07,
+              "max_abs": 0.008056640625,
+              "tied_maxima": 0,
+              "top1_matches": 15,
+              "decisions": 15,
+              "passed": true
+            }
+          ]
+        },
+        {
+          "n": 69,
+          "calls": {
+            "attention/dense_gqa_metal": 6,
+            "compiler/fx_attention": 6,
+            "compiler/hf_attention": 6
+          },
+          "ms": 26.465917006134987,
+          "shapes": [
+            [
+              1,
+              69,
+              50304
+            ]
+          ],
+          "checks": [
+            {
+              "relative_l2": 1.409679498465266e-06,
+              "max_abs": 0.02099609375,
+              "tied_maxima": 0,
+              "top1_matches": 69,
+              "decisions": 69,
+              "passed": true
+            }
+          ]
+        }
+      ],
+      "completed": true,
+      "dtype": "torch.float32",
+      "parameters": 70426624,
+      "calls": {
+        "compiler/hf_promote_fp32": 1,
+        "tensor.cuda": 79,
+        "attention/dense_gqa_metal": 12,
+        "compiler/fx_attention": 12,
+        "compiler/hf_attention": 12
+      }
+    }
+  },
+  "extra": {
+    "smollm": {
+      "name": "smollm",
+      "area": "U07",
+      "runtime": "7440b253acca905118347a5e5a17321072d672f0af039c2a534c44c17d9a5631",
+      "lock": "03f6431d5f88341c44fb53b76f84a781d519a11b1e560da07e1a690dd448c099",
+      "rows": [
+        {
+          "n": 23,
+          "calls": {
+            "attention/dense_gqa_metal": 30,
+            "compiler/fx_attention": 30,
+            "compiler/hf_attention": 30
+          },
+          "ms": 209.30404216051102,
+          "shapes": [
+            [
+              1,
+              23,
+              49152
+            ]
+          ],
+          "checks": [
+            {
+              "relative_l2": 2.0096058506169356e-06,
+              "max_abs": 4.5299530029296875e-05,
+              "tied_maxima": 0,
+              "top1_matches": 23,
+              "decisions": 23,
+              "passed": true
+            }
+          ]
+        },
+        {
+          "n": 83,
+          "calls": {
+            "attention/dense_gqa_metal": 30,
+            "compiler/fx_attention": 30,
+            "compiler/hf_attention": 30
+          },
+          "ms": 71.5381670743227,
+          "shapes": [
+            [
+              1,
+              83,
+              49152
+            ]
+          ],
+          "checks": [
+            {
+              "relative_l2": 1.829830466704152e-06,
+              "max_abs": 7.724761962890625e-05,
+              "tied_maxima": 0,
+              "top1_matches": 83,
+              "decisions": 83,
+              "passed": true
+            }
+          ]
+        }
+      ],
+      "completed": true,
+      "dtype": "torch.float32",
+      "parameters": 134515008,
+      "calls": {
+        "compiler/hf_promote_fp32": 1,
+        "tensor.cuda": 276,
+        "attention/dense_gqa_metal": 60,
+        "compiler/fx_attention": 60,
+        "compiler/hf_attention": 60
+      }
+    }
+  },
+  "requested_precision": {
+    "pythia": {
+      "name": "pythia",
+      "area": "U07",
+      "runtime": "7440b253acca905118347a5e5a17321072d672f0af039c2a534c44c17d9a5631",
+      "lock": "20261f52cff0c1ddccac6919b2070a9c56ceaf4618dcddd9a6e736ce45aa78fa",
+      "rows": [
+        {
+          "n": 15,
+          "calls": {
+            "attention/dense_gqa_metal": 6,
+            "compiler/fx_attention": 6,
+            "compiler/hf_attention": 6
+          },
+          "ms": 92.440583743155,
+          "shapes": [
+            [
+              1,
+              15,
+              50304
+            ]
+          ],
+          "checks": [
+            {
+              "relative_l2": 0.0002489541657269001,
+              "max_abs": 2.30029296875,
+              "tied_maxima": 5,
+              "top1_matches": 13,
+              "decisions": 15,
+              "passed": false
+            }
+          ]
+        },
+        {
+          "n": 69,
+          "calls": {
+            "attention/dense_gqa_metal": 6,
+            "compiler/fx_attention": 6,
+            "compiler/hf_attention": 6
+          },
+          "ms": 27.828083373606205,
+          "shapes": [
+            [
+              1,
+              69,
+              50304
+            ]
+          ],
+          "checks": [
+            {
+              "relative_l2": 0.00031852012034505606,
+              "max_abs": 3.0655517578125,
+              "tied_maxima": 36,
+              "top1_matches": 46,
+              "decisions": 69,
+              "passed": false
+            }
+          ]
+        }
+      ],
+      "completed": true,
+      "dtype": "torch.float16",
+      "parameters": 70426624,
+      "calls": {
+        "tensor.cuda": 79,
+        "attention/dense_gqa_metal": 12,
+        "compiler/fx_attention": 12,
+        "compiler/hf_attention": 12
+      }
+    },
+    "smollm": {
+      "name": "smollm",
+      "area": "U07",
+      "runtime": "7440b253acca905118347a5e5a17321072d672f0af039c2a534c44c17d9a5631",
+      "lock": "03f6431d5f88341c44fb53b76f84a781d519a11b1e560da07e1a690dd448c099",
+      "rows": [
+        {
+          "n": 23,
+          "calls": {
+            "attention/dense_gqa_metal": 30,
+            "compiler/fx_attention": 30,
+            "compiler/hf_attention": 30
+          },
+          "ms": 243.14458388835192,
+          "shapes": [
+            [
+              1,
+              23,
+              49152
+            ]
+          ],
+          "checks": [
+            {
+              "relative_l2": 0.031659599393606186,
+              "max_abs": 1.208371639251709,
+              "tied_maxima": 1,
+              "top1_matches": 22,
+              "decisions": 23,
+              "passed": false
+            }
+          ]
+        },
+        {
+          "n": 83,
+          "calls": {
+            "attention/dense_gqa_metal": 30,
+            "compiler/fx_attention": 30,
+            "compiler/hf_attention": 30
+          },
+          "ms": 236.47987470030785,
+          "shapes": [
+            [
+              1,
+              83,
+              49152
+            ]
+          ],
+          "checks": [
+            {
+              "relative_l2": 0.022843291983008385,
+              "max_abs": 1.952986240386963,
+              "tied_maxima": 7,
+              "top1_matches": 77,
+              "decisions": 83,
+              "passed": false
+            }
+          ]
+        }
+      ],
+      "completed": true,
+      "dtype": "torch.bfloat16",
+      "parameters": 134515008,
+      "calls": {
+        "tensor.cuda": 276,
+        "attention/dense_gqa_metal": 60,
+        "compiler/fx_attention": 60,
+        "compiler/hf_attention": 60
+      }
+    }
+  }
+}

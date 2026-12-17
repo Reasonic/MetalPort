@@ -1,4 +1,6 @@
 """Dense arrays for selected CuPy inference calls. No CUDA driver or fake pointers."""
+from contextvars import ContextVar
+from functools import lru_cache, wraps
 import operator
 
 import numpy as np
@@ -262,10 +264,42 @@ def arange(start,stop=None,step=1,dtype=None):
     return ndarray(torch.arange(start,stop,step,device=_device(),dtype=dtype))
 
 
+_factory=ContextVar("metalport_cupy_factory",default=False)
+
+
+class _util:
+    @staticmethod
+    def memoize(*,for_each_device=False):
+        if not enabled() or type(for_each_device) is not bool:
+            raise Unsupported("Expected a single-device kernel factory")
+        def decorate(fn):
+            @lru_cache(maxsize=128,typed=True)
+            @wraps(fn)
+            def cached(*args,**kwargs):
+                token=_factory.set(True)
+                try:
+                    result=fn(*args,**kwargs)
+                    if not isinstance(result,RawKernel):
+                        raise Unsupported("Only kernel factories may be cached")
+                    return result
+                finally:
+                    _factory.reset(token)
+            return cached
+        return decorate
+
+
+def ascontiguousarray(a,dtype=None):
+    return asarray(a,dtype,order='C')
+
+
 class RawKernel:
     """A checked pointwise operation or restricted numeric CUDA program."""
     def __init__(self,code,name,options=(),backend='nvrtc'):
         from .cupy_plan import kernel_options
+        self._pending=None
+        if _factory.get() and enabled() and backend=='nvrtc' and options==():
+            self._pending=(code,name)
+            return
         self.compiled=None
         if not kernel_options(options,backend):
             if enabled() and backend=='nvrtc':
@@ -288,7 +322,14 @@ class RawKernel:
         if self.program is None:
             self.op,self.bounded=spec
 
+    def _prepare(self):
+        if getattr(self,'_pending',None) is not None:
+            from .compiler import cuda
+            self.compiled=cuda(*self._pending)
+            self._pending=None
+
     def compile(self,log_stream=None):
+        self._prepare()
         if self.compiled is not None and log_stream is None and _device().type=='mps':
             self.compiled.compile()
             record('cupy/compile_llvm_metal')
@@ -303,6 +344,9 @@ class RawKernel:
         record('cupy/compile_metal')
 
     def __call__(self,grid,block,args,*,shared_mem=0,stream=None):
+        self._prepare()
+        if enabled() and type(args) is list:
+            args=tuple(args)
         if stream is not None:
             if enabled() and stream is not cuda.get_current_stream():
                 from .compiler.queues import session,unwrap

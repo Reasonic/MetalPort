@@ -1,6 +1,6 @@
 # MetalPort compatibility checklist
 
-This checklist covers v0.21, including [round 123](#round-123) and the [compiler benchmark](benchmarks/compatibility/README.md). The [25-script baseline](PERFORMANCE.md#cuda-extensions-and-block-fp8) measures selected examples. Passing one script does not certify a package, a compiler or a hardware feature.
+This checklist covers v0.22, including the [new model checks](benchmarks/transfer/README.md), [competitor comparisons](benchmarks/comparison/README.md) and the [compiler benchmark](benchmarks/compatibility/README.md). The [25-script baseline](PERFORMANCE.md#cuda-extensions-and-block-fp8) measures selected examples. Passing one script does not certify a package, a compiler or a hardware feature.
 
 **22 of 33 scoped milestones verified locally.** All 33 have had a first pass. Seven are partial and four are blocked. U10 and U14 require the [tested opt-in build](COMPATIBILITY.md#native-queues-and-allocator). Eleven of 12 model groups have a scoped end-to-end pass, including two native Apple backends. A checked row covers only the stated behavior and linked inputs. It does not certify the entire library.
 
@@ -18,9 +18,19 @@ The [fixed compatibility benchmark](benchmarks/compatibility/README.md) improved
 - [x] U04 · CuPy **50/50**, target 48. One RawKernel per public project.
 - [x] U07 · Attention **100/100**, target 99. Outputs, normalization statistics and masked rows checked.
 
+### New project checks after v0.21
+
+The [five-project test](benchmarks/transfer/README.md) passed on the M5 with automatic fallback off and unchanged upstream files. Four projects use smaller configurations with initialized parameters. The language checkpoints use full precision for agreement with the CPU. [Recorded results](evidence/transfer/results.json) include the lower-precision misses, 563 passing regression tests and a repeat of the 400 compiler cases.
+
+- [x] U01 · RWKV v4 ran a recurrent CUDA kernel through a C++ wrapper with caller-provided output.
+- [x] U02 · Ladder ran both Triton residual additions per layer with a single rank.
+- [x] U03 · SSN ran an inline CUDA extension and produced 3,072 matching superpixel labels.
+- [x] U04 · Neighborhood Attention Transformer ran ten CuPy kernels per image.
+- [x] U07 · Pythia matched 84 of 84 top token choices. The extra SmolLM check matched 106 of 106.
+
 ### Remaining feature boundaries
 
-Both builds passed [556 regression tests](evidence/conformance/checks.json). The [native stream and allocator tests](validation/round123/native.py) remain separate from this benchmark.
+Both v0.21 builds passed [556 regression tests](evidence/conformance/checks.json). The [native stream and allocator tests](validation/round123/native.py) remain separate from this benchmark.
 
 | Item | State | Latest verified behavior | Remaining boundary |
 | --- | --- | --- | --- |

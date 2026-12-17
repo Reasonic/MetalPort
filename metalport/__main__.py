@@ -27,6 +27,8 @@ def main(argv=None):
                      help="Use native MPS queues on the verified PyTorch revision")
     cmd.add_argument("--compiler", action="store_true",
                      help="Compile supported trusted CUDA and FlexAttention sources to Metal")
+    cmd.add_argument("--transformers-fp32", action="store_true",
+                     help="Load supported half-precision Transformers FlashAttention models in FP32 (requires --compiler)")
     cmd.add_argument("--triton-exports", type=Path,
                      help="Trusted JSON list from the upstream Triton exporter (requires --compiler)")
     cmd.add_argument("--triton-worker", type=Path,
@@ -41,6 +43,8 @@ def main(argv=None):
         from .runtime import Unsupported
         if args.report and args.report.exists():
             p.error("Choose a new --report file")
+        if args.transformers_fp32 and not args.compiler:
+            p.error("--transformers-fp32 requires --compiler")
         if (args.triton_exports or args.triton_worker) and not args.compiler:
             p.error("Triton compiler options require --compiler")
         if args.compiler and args.device!="mps":
@@ -54,7 +58,7 @@ def main(argv=None):
                 if not isinstance(artifacts,list):
                     raise ValueError("Expected a list of trusted Triton exports")
                 worker = [str(args.triton_worker.resolve(strict=True))] if args.triton_worker else None
-                compiler = use_compiler(*artifacts,triton_command=worker)
+                compiler = use_compiler(*artifacts,triton_command=worker,transformers_fp32=args.transformers_fp32)
             with compiler:
                 record = run_script(args.path, args.arguments, args.device, args.root,
                                     placement=args.placement, tune_metal=args.tune_metal,

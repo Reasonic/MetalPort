@@ -59,6 +59,9 @@ class Plan(ast.NodeTransformer):
                 for a in node.names:
                     self.aliases[a.asname or a.name] = node.module + "." + a.name
 
+        from ._compiler_state import enabled
+        self.compiler=enabled()
+        self.cupy=False
         self.registrations={n.value for n in ast.walk(tree) if isinstance(n,ast.Expr)
                             and isinstance(n.value,ast.Call)
                             and self.qualified(n.value.func)=="torch.utils.cpp_extension.load"
@@ -84,6 +87,10 @@ class Plan(ast.NodeTransformer):
         if node.level or not node.module:
             return node
         source = node.module
+        if self.compiler and source=='liger_kernel.ops.rms_norm' and all(a.name=='LigerRMSNormFunction' for a in node.names):
+            node.module='metalport.compiler.adapters'
+            self.note(node,'adapter','Liger RMS normalization')
+            return node
         if source in ROUTES and node not in self.optional:
             target, supported = ROUTES[source]
             if all(a.name in supported for a in node.names):
@@ -110,6 +117,8 @@ class Plan(ast.NodeTransformer):
         return node
 
     def visit_Attribute(self, node):
+        if self.cupy and node.attr=='is_cuda' and isinstance(node.ctx,ast.Load):
+            return self.helper_call(node,'kernel_device',[self.visit(node.value)])
         # An importable adapter may implement only a subset of the source module.
         if isinstance(node.value, ast.Name):
             module = self.aliases.get(node.value.id)
@@ -182,6 +191,17 @@ class Plan(ast.NodeTransformer):
                 return self.helper_call(node,"load_into",[self.visit(node.func),self.visit(call.func),
                                                          self.visit(call.args[0]),key])
         self.generic_visit(node)
+        if self.compiler and name in {
+            "torch.cuda.set_device","torch.distributed.is_initialized","torch.distributed.init_process_group",
+            "torch.distributed.get_rank","torch.distributed.get_world_size","torch.distributed.all_reduce",
+            "torch.sparse.mm","torch.sparse.sum","torch.sparse_coo_tensor"}:
+            node.func=self.helper_call(node.func,'compiler_adapter',[node.func])
+            self.note(node,'adapter',name)
+            return node
+        if self.cupy and name=='torch.from_dlpack' and len(node.args)==1 and not node.keywords:
+            call=node.args[0]
+            if isinstance(call,ast.Call) and isinstance(call.func,ast.Attribute) and call.func.attr=='toDlpack' and not call.args and not call.keywords:
+                return self.helper_call(node,'local_dlpack',[node.func,call.func.value])
         exports=_aten_exports.get()
         if node in self.registrations:
             self.note(node,"review","Validate the ATen declaration and CUDA unit at load time")
@@ -453,6 +473,7 @@ class LocalSource(SourceFileLoader):
 class ProjectFinder:
     def __init__(self, root, active):
         self.root, self.active = root, active
+        self.hf=None
 
     def find_spec(self, fullname, path=None, target=None):
         from .placement import _active
@@ -461,6 +482,10 @@ class ProjectFinder:
         spec = PathFinder.find_spec(fullname, path)
         if not spec or not isinstance(spec.loader, SourceFileLoader):
             return None
+        if self.hf and fullname==self.hf.MODULE:
+            spec.loader=self.hf.Loader(fullname,spec.origin)
+            spec.loader.stack=self.stack
+            return spec
         origin = Path(spec.origin).resolve()
         if not origin.is_relative_to(self.root):
             return None
@@ -477,11 +502,18 @@ def local_sources(root, active):
         raise NotADirectoryError(root)
     active.root = root
     finder = ProjectFinder(root, active)
-    sys.meta_path.insert(sys.meta_path.index(PathFinder), finder)
-    try:
+    from ._compiler_state import enabled
+    from contextlib import ExitStack
+    with ExitStack() as stack:
+        if enabled() and active.device=='mps' and not active.training:
+            from .compiler import hf_backend
+            finder.hf=hf_backend
+            finder.stack=stack
+            if hf_backend.MODULE in sys.modules:
+                hf_backend.attach(stack,sys.modules[hf_backend.MODULE])
+        sys.meta_path.insert(sys.meta_path.index(PathFinder), finder)
+        stack.callback(sys.meta_path.remove,finder)
         yield
-    finally:
-        sys.meta_path.remove(finder)
 
 
 def run_script(path, arguments, device="mps", root=None, *, placement="dynamic", tune_metal=False,

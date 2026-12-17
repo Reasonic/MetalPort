@@ -2,7 +2,7 @@
 import ast
 from dataclasses import replace
 from contextlib import contextmanager
-from .._compiler_state import _active, enabled
+from .._compiler_state import _active, enabled, transformers_fp32 as _fp32
 from contextvars import ContextVar
 import hashlib
 import inspect
@@ -16,8 +16,9 @@ _command = ContextVar('metalport_triton_command',default=None)
 
 
 @contextmanager
-def use_compiler(*artifacts, triton_command=None):
+def use_compiler(*artifacts, triton_command=None, transformers_fp32=False):
     """Enable Clang for trusted projects and register trusted upstream Triton exports."""
+    require(type(transformers_fp32) is bool,'Expected a Boolean precision option')
     table = {}
     for artifact in artifacts:
         try:
@@ -36,9 +37,11 @@ def use_compiler(*artifacts, triton_command=None):
             group.add(obj)
     token = _active.set(table)
     config = _command.set(triton_command)
+    precision = _fp32.set(transformers_fp32)
     try:
         yield
     finally:
+        _fp32.reset(precision)
         _command.reset(config)
         _active.reset(token)
 

@@ -1,0 +1,27 @@
+{
+  "seed": 31919,
+  "files": {
+    "smollm/config.json": {
+      "url": "https://huggingface.co/HuggingFaceTB/SmolLM-135M/resolve/1d461723eec654e65efdc40cf49301c89c0c92f4/config.json",
+      "sha256": "a1fe6f43e20f7a6c6dbc6380222af9526b5cef262446391a281c038249e3e3b7"
+    },
+    "smollm/model.safetensors": {
+      "url": "https://huggingface.co/HuggingFaceTB/SmolLM-135M/resolve/1d461723eec654e65efdc40cf49301c89c0c92f4/model.safetensors",
+      "sha256": "c7a387d6fe81ca6dd304aeb809bda3932ff1bbef3ca41c9484502f2f448dc093"
+    }
+  },
+  "models": {
+    "smollm": {
+      "area": "U07",
+      "inputs": [
+        23,
+        83
+      ],
+      "config": {
+        "dtype": "bfloat16",
+        "attn_implementation": "flash_attention_2",
+        "use_safetensors": true
+      }
+    }
+  }
+}

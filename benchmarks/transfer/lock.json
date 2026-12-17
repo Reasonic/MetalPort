@@ -1,0 +1,143 @@
+{
+  "files": {
+    "rwkv/src/model.py": {
+      "url": "https://raw.githubusercontent.com/BlinkDL/RWKV-LM/2eebb381a6160837ac45896c60d6963ef3cda929/RWKV-v4/src/model.py",
+      "sha256": "59de01a10ee3c622c31c79f4818122d77fc2e9a1e3a59e362b6dbcc1c0ebb1de"
+    },
+    "rwkv/cuda/wkv_op.cpp": {
+      "url": "https://raw.githubusercontent.com/BlinkDL/RWKV-LM/2eebb381a6160837ac45896c60d6963ef3cda929/RWKV-v4/cuda/wkv_op.cpp",
+      "sha256": "b36d802158591a9766347054277cfe7f7be896680ff9961bfb6db114185f9d8e"
+    },
+    "rwkv/cuda/wkv_cuda.cu": {
+      "url": "https://raw.githubusercontent.com/BlinkDL/RWKV-LM/2eebb381a6160837ac45896c60d6963ef3cda929/RWKV-v4/cuda/wkv_cuda.cu",
+      "sha256": "dbefb77e09b756349d889c573ba734cba90a368e468643e9c322f46b2e3a45aa"
+    },
+    "nat/NAT_cuda.py": {
+      "url": "https://raw.githubusercontent.com/qwopqwop200/Neighborhood-Attention-Transformer/bc640d20c9903effa532bfdd2d9f62c890770b48/NAT_cuda.py",
+      "sha256": "12631791c0dcd65f2542d19d385d8fd24f68c717a14e2b445f2cf085a98fd294"
+    },
+    "ladder/gpt_fast/gpt_ladder_TP.py": {
+      "url": "https://raw.githubusercontent.com/mayank31398/ladder-residual-inference/ea2e9e44be0c65bbbe2c7a49bfa12f19a9c1d0f1/gpt_fast/gpt_ladder_TP.py",
+      "sha256": "67f7c8aa8dfcc4218536b0ed9db4142ff3d8400ff12e53a12623f793d3bcfa60"
+    },
+    "ladder/gpt_fast/tp.py": {
+      "url": "https://raw.githubusercontent.com/mayank31398/ladder-residual-inference/ea2e9e44be0c65bbbe2c7a49bfa12f19a9c1d0f1/gpt_fast/tp.py",
+      "sha256": "7f35df400f5860201960edff40d8f6ffc1d9fc88c270b7c7763981f0582f8cab"
+    },
+    "ladder/gpt_fast/utils.py": {
+      "url": "https://raw.githubusercontent.com/mayank31398/ladder-residual-inference/ea2e9e44be0c65bbbe2c7a49bfa12f19a9c1d0f1/gpt_fast/utils.py",
+      "sha256": "163b25f043ab3289d1fed901a357eb9d9ea3570ebb419be5dee71d9bf35a2d44"
+    },
+    "ssn/models/superpixel_models/ssn.py": {
+      "url": "https://raw.githubusercontent.com/gabriel-cangucu/sat-series-superpixels/365243b255c9a05c5d5374bb7503eee323042a70/models/superpixel_models/ssn.py",
+      "sha256": "95f3273bae9b80e11ff8d879bf4641a3f24c3ce9433671e1bf5d15255e0c1204"
+    },
+    "ssn/models/models_utils/torch_utils.py": {
+      "url": "https://raw.githubusercontent.com/gabriel-cangucu/sat-series-superpixels/365243b255c9a05c5d5374bb7503eee323042a70/models/models_utils/torch_utils.py",
+      "sha256": "988f0ee6aa849371de6933a21c8010d39e1021525688e575b7a026d6dc74509b"
+    },
+    "ssn/models/models_utils/pair_wise_distance_cuda_source.py": {
+      "url": "https://raw.githubusercontent.com/gabriel-cangucu/sat-series-superpixels/365243b255c9a05c5d5374bb7503eee323042a70/models/models_utils/pair_wise_distance_cuda_source.py",
+      "sha256": "cabb9b58bc566eeb775dcebeda4ba766b9e96c1c07106de556e6b44fd943fb36"
+    },
+    "ssn/losses/reconstruction_loss.py": {
+      "url": "https://raw.githubusercontent.com/gabriel-cangucu/sat-series-superpixels/365243b255c9a05c5d5374bb7503eee323042a70/losses/reconstruction_loss.py",
+      "sha256": "c72af3f0484b47ce80f1b0c46eb98d8b83c7808fc5878df14f3880ceab8b7ac4"
+    },
+    "ssn/utils/superpixels_utils.py": {
+      "url": "https://raw.githubusercontent.com/gabriel-cangucu/sat-series-superpixels/365243b255c9a05c5d5374bb7503eee323042a70/utils/superpixels_utils.py",
+      "sha256": "7f921bffe6cff41325275fbdd882f3ae759c24fce66c3e5f69f1c6c43665cef1"
+    },
+    "pythia/config.json": {
+      "url": "https://huggingface.co/EleutherAI/pythia-70m-deduped/resolve/e93a9faa9c77e5d09219f6c868bfc7a1bd65593c/config.json",
+      "sha256": "002050231a9b1ec3ac77aa6b9b3bbdc4d923f4068a7dd33b8da72a9bd6ad9a43"
+    },
+    "pythia/model.safetensors": {
+      "url": "https://huggingface.co/EleutherAI/pythia-70m-deduped/resolve/e93a9faa9c77e5d09219f6c868bfc7a1bd65593c/model.safetensors",
+      "sha256": "3da388330e4549156d76b58d6d268c63cd005e9336b4f4d2d378421e7b7a33fd"
+    }
+  },
+  "seed": 12013,
+  "models": {
+    "rwkv": {
+      "area": "U01",
+      "inputs": [
+        13,
+        41
+      ],
+      "config": {
+        "n_layer": 3,
+        "n_embd": 64,
+        "vocab_size": 257,
+        "ctx_len": 64,
+        "model_type": "RWKV"
+      }
+    },
+    "ladder": {
+      "area": "U02",
+      "inputs": [
+        11,
+        37
+      ],
+      "config": {
+        "n_layer": 3,
+        "block_size": 64,
+        "n_head": 4,
+        "n_local_heads": 2,
+        "dim": 128,
+        "intermediate_size": 256,
+        "vocab_size": 257
+      }
+    },
+    "ssn": {
+      "area": "U03",
+      "inputs": [
+        1,
+        2
+      ],
+      "config": {
+        "img_size": 32,
+        "num_channels": 3,
+        "nspix": 16,
+        "n_iter": 3
+      }
+    },
+    "nat": {
+      "area": "U04",
+      "inputs": [
+        64,
+        96
+      ],
+      "config": {
+        "embed_dim": 32,
+        "mlp_ratio": 2,
+        "depths": [
+          1,
+          1,
+          2,
+          1
+        ],
+        "num_heads": [
+          1,
+          2,
+          4,
+          8
+        ],
+        "kernel_size": 3,
+        "num_classes": 23
+      }
+    },
+    "pythia": {
+      "area": "U07",
+      "inputs": [
+        15,
+        69
+      ],
+      "config": {
+        "dtype": "float16",
+        "attn_implementation": "flash_attention_2",
+        "use_safetensors": true
+      }
+    }
+  }
+}

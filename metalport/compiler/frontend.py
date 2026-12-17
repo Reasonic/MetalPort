@@ -90,8 +90,8 @@ extern "C" __device__ float erff(float);
 extern "C" __device__ float log1pf(float);
 __device__ __forceinline__ float min(float a,float b){return fminf(a,b);}
 __device__ __forceinline__ float max(float a,float b){return fmaxf(a,b);}
-__device__ __forceinline__ int min(int a,int b){return a<b?a:b;}
-__device__ __forceinline__ int max(int a,int b){return a>b?a:b;}
+__host__ __device__ __forceinline__ int min(int a,int b){return a<b?a:b;}
+__host__ __device__ __forceinline__ int max(int a,int b){return a>b?a:b;}
 __device__ __forceinline__ float abs(float x){return fabsf(x);}
 __device__ __forceinline__ float fabs(float x){return fabsf(x);}
 __device__ __forceinline__ float sqrt(float x){return sqrtf(x);}
@@ -114,11 +114,14 @@ def _source(source):
             'Expected a bounded ASCII translation unit')
     # Only known declaration headers, supplied by the compiler ABI. No
     # include paths, user-controlled flags, plugins or build commands.
-    source=re.sub(r'^[ \t]*#[ \t]*include[ \t]*<(?:cmath|cstdio|stdio\.h|cuda_runtime\.h|cuda_fp16\.h|cuda\.h|math\.h|stdint\.h|torch/extension\.h|vector)>[ \t]*$',
+    source=re.sub(r'^[ \t]*#[ \t]*include[ \t]*<(?:cmath|cstdio|stdio\.h|cuda_runtime\.h|cuda_fp16\.h|cuda\.h|math\.h|stdint\.h|torch/extension\.h|vector|cupy/(?:carray|atomics)\.cuh)>[ \t]*$',
                   '',source,flags=re.M)
-    # Numeric object macros and unroll hints cannot introduce file access.
     source=re.sub(r'^[ \t]*#[ \t]*pragma[ \t]+unroll(?:[ \t]+[0-9]{1,4})?[ \t]*$','',source,flags=re.M)
-    rest=re.sub(r'^[ \t]*#[ \t]*define[ \t]+[A-Za-z_]\w*[ \t]+[0-9]{1,10}[uU]?[ \t]*$','',source,flags=re.M)
+    # A single physical line cannot introduce a second directive.
+    rest=re.sub(r'^[ \t]*#define [A-Za-z_]\w*\([A-Za-z_, ]*\) +[^#\\\r\n]+$',lambda m:m[0].replace('#','',1),source,flags=re.M)
+    # Numeric object macros and unroll hints cannot introduce file access.
+    rest=re.sub(r'^[ \t]*#[ \t]*define[ \t]+[A-Za-z_]\w*[ \t]+[0-9]{1,10}[uU]?[ \t]*$','',rest,flags=re.M)
+    rest=re.sub(r'^[ \t]*#define[ \t]+\w+[ \t]+\([-+]?\d+(?:\.\d+)?(?:[Ee][+-]?\d+)?[fF]?\)[ \t]*$','',rest,flags=re.M)
     require(not any(s in rest for s in ('#','%:','??','_Pragma','\\\n','\\\r','__has_include')),
             'Preprocessor directives require a reviewed translation unit')
     return source

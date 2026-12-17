@@ -19,7 +19,8 @@ NAME = f"metalport-{VERSION}"
 def build(source_only=False):
     DIST.mkdir(exist_ok=True)
     (ROOT/".cache").mkdir(exist_ok=True)
-    sources = [p for p in (ROOT/"metalport").iterdir() if p.suffix in {".py",".metal",".cu"}]
+    sources = [p for package in (ROOT/"metalport", ROOT/"metalport"/"compiler")
+               for p in package.iterdir() if p.is_file() and p.suffix in {".py",".metal",".cu"}]
     extras = ["pyproject.toml","LICENSE","validate_compat.py","validate_real.py","real.lock.json",
               "REAL_MODELS.md","evidence/real-cpu/results.json","SPEED.md",
               "compare_real.py","evidence/kernel-checks.json","evidence/performance/gpu-accuracy.json",
@@ -61,7 +62,9 @@ def build(source_only=False):
                            cwd=stage,check=True)
         else:
             with ZipFile(DIST/(NAME+"-py3-none-any.whl")) as built:
-                for src in (stage/"metalport").iterdir():
+                for src in (stage/"metalport").rglob("*"):
+                    if not src.is_file():
+                        continue
                     assert built.read(str(src.relative_to(stage))) == src.read_bytes()
     wheel = DIST/(NAME+"-py3-none-any.whl")
     sums = {p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (archive,wheel)}

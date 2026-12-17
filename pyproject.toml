@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "metalport"
-version = "0.21.0"
+version = "0.22.0"
 description = "Inspect and run supported CUDA-dependent PyTorch inference scripts on Apple silicon"
 readme = "README.md"
 license = "MIT"

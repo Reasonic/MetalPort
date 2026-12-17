@@ -142,12 +142,18 @@ def route(tree,plan):
     allowed = {'asarray','array','arange','asnumpy','empty','empty_like','zeros','zeros_like',
                'ones','float32','float16','int32','int64','RawKernel','RawModule','ndarray'}
     if enabled():
-        allowed.add('from_dlpack')
+        allowed.update(('from_dlpack','ascontiguousarray'))
     found = False
     for n,p in parent.items():
         if isinstance(n,ast.arg) and n.arg==alias:
             return
         if not isinstance(n,ast.Name) or n.id!=alias:
+            continue
+        if enabled() and isinstance(p,ast.Attribute) and p.attr=='_util':
+            method=parent.get(p)
+            if not isinstance(method,ast.Attribute) or method.attr!='memoize':
+                return
+            found=True
             continue
         if isinstance(p,ast.Attribute) and p.attr=='cuda':
             method=parent[p]
@@ -178,6 +184,7 @@ def route(tree,plan):
             if not isinstance(call,ast.Call) or call.func is not p or (not enabled() and not _kernel_call(call,literals)):
                 return
     if found:
+        plan.cupy=enabled()
         link.name='metalport.cupy_ops'
         link.asname=alias
         plan.note(imports[0],"adapter","CuPy arrays and checked kernel launches")

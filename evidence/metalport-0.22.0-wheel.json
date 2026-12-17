@@ -1,0 +1,14 @@
+{
+  "sha256": {
+    "metalport-0.22.0-source.zip": "87ddc4adf535a104c2bf28924b6c0a54ec1eef3f64fdfdbb558d033ab76114bd",
+    "metalport-0.22.0-py3-none-any.whl": "1464e6e7e00918d3cb48eb44bb83d8a1cab9fb2903334c8fb7aa32ba674cd7c3"
+  },
+  "python": "3.13.9",
+  "torch": "2.9.1",
+  "device": "cpu",
+  "tests_passed": 69,
+  "installed_outside_checkout": true,
+  "prepare_review_items": 0,
+  "report_matches": true,
+  "example": "cpu output [1, 19, 64] agrees with explicit attention"
+}
