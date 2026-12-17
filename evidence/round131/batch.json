@@ -1,0 +1,378 @@
+{
+  "chip": "Apple M5",
+  "torch": "2.9.1",
+  "baseline": "native MPS",
+  "cases": [
+    {
+      "model": "qwen",
+      "key": "model.layers.0.mlp.up_proj.weight",
+      "shape": [
+        4864,
+        896
+      ],
+      "repetitions": 32,
+      "runs": {
+        "plain_1": {
+          "exact": true,
+          "base_us": 146.66277274955064,
+          "candidate_us": 53.325522458180785,
+          "ratio": 2.7503297856025184,
+          "wins": 6
+        },
+        "bias_1": {
+          "exact": true,
+          "base_us": 168.3268346823752,
+          "candidate_us": 50.35613139625639,
+          "ratio": 3.3427276880703563,
+          "wins": 6
+        },
+        "offset_1": {
+          "exact": true,
+          "base_us": 143.55471648741513,
+          "candidate_us": 50.785805797204375,
+          "ratio": 2.826670055421616,
+          "wins": 6
+        },
+        "batch_2": {
+          "exact": true,
+          "base_us": 145.5924502806738,
+          "candidate_us": 50.02929538022727,
+          "ratio": 2.910143930154477,
+          "wins": 6
+        },
+        "batch_4": {
+          "exact": true,
+          "base_us": 149.43945279810578,
+          "candidate_us": 52.455085096880794,
+          "ratio": 2.8489030667303616,
+          "wins": 6
+        },
+        "batch_8": {
+          "exact": true,
+          "base_us": 147.52279093954712,
+          "candidate_us": 63.913408666849136,
+          "ratio": 2.3081665337005384,
+          "wins": 6
+        }
+      }
+    },
+    {
+      "model": "qwen",
+      "key": "model.layers.0.mlp.down_proj.weight",
+      "shape": [
+        896,
+        4864
+      ],
+      "repetitions": 32,
+      "runs": {
+        "plain_1": {
+          "exact": true,
+          "base_us": 142.0956978108734,
+          "candidate_us": 51.75976548343897,
+          "ratio": 2.7452925353059854,
+          "wins": 6
+        },
+        "bias_1": {
+          "exact": true,
+          "base_us": 169.9856948107481,
+          "candidate_us": 52.15297278482467,
+          "ratio": 3.259367313769122,
+          "wins": 6
+        },
+        "offset_1": {
+          "exact": true,
+          "base_us": 144.05729598365724,
+          "candidate_us": 51.30533827468753,
+          "ratio": 2.807842240750426,
+          "wins": 6
+        },
+        "batch_2": {
+          "exact": true,
+          "base_us": 143.7194150639698,
+          "candidate_us": 51.46743205841631,
+          "ratio": 2.792434153327217,
+          "wins": 6
+        },
+        "batch_4": {
+          "exact": true,
+          "base_us": 145.03647980745882,
+          "candidate_us": 61.73634028527886,
+          "ratio": 2.34928858978774,
+          "wins": 6
+        },
+        "batch_8": {
+          "exact": true,
+          "base_us": 146.09895879402757,
+          "candidate_us": 73.02082667592913,
+          "ratio": 2.000784782161172,
+          "wins": 6
+        }
+      }
+    },
+    {
+      "model": "qwen3",
+      "key": "model.layers.0.self_attn.q_proj.weight",
+      "shape": [
+        2048,
+        1024
+      ],
+      "repetitions": 32,
+      "runs": {
+        "plain_1": {
+          "exact": true,
+          "base_us": 62.485007219947875,
+          "candidate_us": 28.05599069688469,
+          "ratio": 2.227153833027402,
+          "wins": 6
+        },
+        "bias_1": {
+          "exact": true,
+          "base_us": 80.15363710001111,
+          "candidate_us": 29.08462192863226,
+          "ratio": 2.7558768787399686,
+          "wins": 6
+        },
+        "offset_1": {
+          "exact": true,
+          "base_us": 61.67903484310955,
+          "candidate_us": 28.401700546965003,
+          "ratio": 2.171666965543743,
+          "wins": 6
+        },
+        "batch_2": {
+          "exact": true,
+          "base_us": 62.66732816584408,
+          "candidate_us": 28.23761315084994,
+          "ratio": 2.2192855972303676,
+          "wins": 6
+        },
+        "batch_4": {
+          "exact": true,
+          "base_us": 65.2206945233047,
+          "candidate_us": 29.69791239593178,
+          "ratio": 2.1961373464162777,
+          "wins": 6
+        },
+        "batch_8": {
+          "exact": true,
+          "base_us": 65.44269854202867,
+          "candidate_us": 37.73307253140956,
+          "ratio": 1.7343591218964003,
+          "wins": 6
+        }
+      }
+    },
+    {
+      "model": "llama",
+      "key": "model.layers.0.mlp.down_proj.weight",
+      "shape": [
+        2048,
+        5632
+      ],
+      "repetitions": 32,
+      "runs": {
+        "plain_1": {
+          "exact": true,
+          "base_us": 363.69921872392297,
+          "candidate_us": 154.11328058689833,
+          "ratio": 2.359947289025799,
+          "wins": 6
+        },
+        "bias_1": {
+          "exact": true,
+          "base_us": 377.92576767969877,
+          "candidate_us": 155.15886479988694,
+          "ratio": 2.4357342918635103,
+          "wins": 6
+        },
+        "offset_1": {
+          "exact": true,
+          "base_us": 362.37954918760806,
+          "candidate_us": 152.5891711935401,
+          "ratio": 2.374870682847968,
+          "wins": 6
+        },
+        "batch_2": {
+          "exact": true,
+          "base_us": 363.380866474472,
+          "candidate_us": 152.28711708914489,
+          "ratio": 2.3861563172264817,
+          "wins": 6
+        },
+        "batch_4": {
+          "exact": true,
+          "base_us": 365.9557260107249,
+          "candidate_us": 158.36326929274946,
+          "ratio": 2.310862409225849,
+          "wins": 6
+        },
+        "batch_8": {
+          "exact": true,
+          "base_us": 359.16862543672323,
+          "candidate_us": 190.88605768047273,
+          "ratio": 1.881586480443435,
+          "wins": 6
+        }
+      }
+    },
+    {
+      "model": "gemma",
+      "key": "model.layers.0.mlp.gate_proj.weight",
+      "shape": [
+        2048,
+        640
+      ],
+      "repetitions": 32,
+      "runs": {
+        "plain_1": {
+          "exact": true,
+          "base_us": 45.4635446658358,
+          "candidate_us": 14.04297654516995,
+          "ratio": 3.237457850876557,
+          "wins": 6
+        },
+        "bias_1": {
+          "exact": true,
+          "base_us": 62.04817327670753,
+          "candidate_us": 14.167308108881116,
+          "ratio": 4.379672750803743,
+          "wins": 6
+        },
+        "offset_1": {
+          "exact": true,
+          "base_us": 45.00910290516913,
+          "candidate_us": 13.999349903315306,
+          "ratio": 3.2150852158149243,
+          "wins": 6
+        },
+        "batch_2": {
+          "exact": true,
+          "base_us": 45.29360739979893,
+          "candidate_us": 15.263649402186275,
+          "ratio": 2.9674166515716314,
+          "wins": 6
+        },
+        "batch_4": {
+          "exact": true,
+          "base_us": 45.46093987300992,
+          "candidate_us": 17.520840629003942,
+          "ratio": 2.594678008642692,
+          "wins": 6
+        },
+        "batch_8": {
+          "exact": true,
+          "base_us": 46.33986100088805,
+          "candidate_us": 26.046211132779717,
+          "ratio": 1.7791401891297862,
+          "wins": 6
+        }
+      }
+    },
+    {
+      "model": "qwen",
+      "key": "model.embed_tokens.weight",
+      "shape": [
+        151936,
+        896
+      ],
+      "repetitions": 4,
+      "runs": {
+        "plain_1": {
+          "exact": true,
+          "base_us": 4129.739478230476,
+          "candidate_us": 1636.8593787774444,
+          "ratio": 2.522965339463028,
+          "wins": 6
+        },
+        "bias_1": {
+          "exact": true,
+          "base_us": 4113.588482141495,
+          "candidate_us": 1636.69278845191,
+          "ratio": 2.51335407057814,
+          "wins": 6
+        },
+        "offset_1": {
+          "exact": true,
+          "base_us": 4116.536467336118,
+          "candidate_us": 1624.5261067524552,
+          "ratio": 2.5339921902304,
+          "wins": 6
+        },
+        "batch_2": {
+          "exact": true,
+          "base_us": 4122.99984600395,
+          "candidate_us": 1631.4894892275333,
+          "ratio": 2.527138466553088,
+          "wins": 6
+        },
+        "batch_4": {
+          "exact": true,
+          "base_us": 4224.156145937741,
+          "candidate_us": 1667.0883633196354,
+          "ratio": 2.5338525772720732,
+          "wins": 6
+        },
+        "batch_8": {
+          "exact": true,
+          "base_us": 4533.984349109232,
+          "candidate_us": 1862.9999831318855,
+          "ratio": 2.4337006925180753,
+          "wins": 6
+        }
+      }
+    },
+    {
+      "model": "qwen3",
+      "key": "lm_head.weight",
+      "shape": [
+        151936,
+        1024
+      ],
+      "repetitions": 4,
+      "runs": {
+        "plain_1": {
+          "exact": true,
+          "base_us": 4528.015502728522,
+          "candidate_us": 1910.234335809946,
+          "ratio": 2.370397923356679,
+          "wins": 6
+        },
+        "bias_1": {
+          "exact": true,
+          "base_us": 4566.072835586965,
+          "candidate_us": 1935.890642926097,
+          "ratio": 2.35864192653225,
+          "wins": 6
+        },
+        "offset_1": {
+          "exact": true,
+          "base_us": 4534.468753263354,
+          "candidate_us": 1922.2917035222054,
+          "ratio": 2.358886918647607,
+          "wins": 6
+        },
+        "batch_2": {
+          "exact": true,
+          "base_us": 4554.0365390479565,
+          "candidate_us": 1910.3125669062138,
+          "ratio": 2.383922200974316,
+          "wins": 6
+        },
+        "batch_4": {
+          "exact": true,
+          "base_us": 4753.958317451179,
+          "candidate_us": 1953.2967125996947,
+          "ratio": 2.4338126853876743,
+          "wins": 6
+        },
+        "batch_8": {
+          "exact": true,
+          "base_us": 5041.151191107929,
+          "candidate_us": 2142.6614839583635,
+          "ratio": 2.352752046391799,
+          "wins": 6
+        }
+      }
+    }
+  ]
+}
