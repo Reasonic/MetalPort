@@ -1,12 +1,21 @@
 # MetalPort compatibility checklist
 
-This checklist covers v0.30, including the [attention and generation tests](validation/round126/README.md), [model transfer checks](benchmarks/transfer/README.md), [competitor comparisons](benchmarks/comparison/README.md) and the [compiler benchmark](benchmarks/compatibility/README.md). The [25-script baseline](PERFORMANCE.md#cuda-extensions-and-block-fp8) measures selected examples. Passing one script does not certify a package, a compiler or a hardware feature.
+This checklist covers v0.31, including the [attention and generation tests](validation/round126/README.md), [model transfer checks](benchmarks/transfer/README.md), [competitor comparisons](benchmarks/comparison/README.md) and the [compiler benchmark](benchmarks/compatibility/README.md). The [25-script baseline](PERFORMANCE.md#cuda-extensions-and-block-fp8) measures selected examples. Passing one script does not certify a package, a compiler or a hardware feature.
 
 **22 of 33 scoped milestones verified locally.** All 33 have had a first pass. Seven are partial and four are blocked. U10 and U14 require the [tested opt-in build](COMPATIBILITY.md#native-queues-and-allocator). Eleven of 12 model groups have a scoped end-to-end pass, including two native Apple backends. A checked row covers only the stated behavior and linked inputs. It does not certify the entire library.
 
 - Partial implementations cover P15, U01–U04, U07 and U16.
 - U11, U12, U15 and U17 lack required runtime features, reference artifacts or devices here. [Model prerequisites](#remaining-model-prerequisites) are tracked separately.
 - The [round 123 validation](validation/round123/README.md) runs 13 inputs that the v0.20 compiler rejected across all five open software items. CUDA execution, independent GPUs and full DeepSeek weights remain unavailable on this host.
+
+### What changed in v0.31
+
+- [x] Source and wheel each passed 638 regression tests and 400 compiler cases with implicit CPU fallback disabled.
+- [x] [Five new compatibility tests](validation/round132/README.md#compatibility-checks) went from zero passing on v0.30 to five passing on v0.31. These tests are separate from the [400 compiler cases](evidence/round132/compatibility.json).
+- [x] U01 and U02 now handle more device math, including masked vector arithmetic. U03 and U04 handle simple conditional build flags in inline extensions and CuPy modules.
+- [x] U07 now reuses reserved storage across updates of 1–8 tokens. [Twelve chunk benchmarks](evidence/round132/chunks.json) preserved the exact KV tensors.
+- [x] [Qwen2.5 warm decoding reached 5.07× native MPS](PERFORMANCE.md#faster-decoding-on-m5). Qwen3 reached 4.36×. All four checkpoints retained the previous MetalPort output hashes.
+- [ ] The broad software items below remain partial. The [device check](evidence/round132/after.json) still shows one MPS device, no native MPS graph API on this build, no CUDA devices, NCCL or TensorRT installation. P15 still lacks a full DeepSeek checkpoint.
 
 ### What changed in v0.30
 

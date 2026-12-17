@@ -1,8 +1,14 @@
-# MetalPort 0.30 · Automatic PyTorch inference on Apple silicon
+# MetalPort 0.31 · Automatic PyTorch inference on Apple silicon
 
 MetalPort redirects common single-GPU CUDA device requests and selected imports in trusted Python inference scripts. It uses local rules and PyTorch. Execution requires no LLM, API key, conversion service or Internet connection once the needed packages and weights are present.
 
 See the [compatibility checklist](CHECKLIST.md) for current coverage, the [validation report](PERFORMANCE.md) for measured results and the [original six-model study](REAL_MODELS.md) for the first set of scripts.
+
+## Source and decoder updates in v0.31
+
+- CUDA device code can use FP32 `ceilf`, `roundf`, `truncf`, `log2f` and `exp2f`. The Clang compiler accepts simple conditional directives around numeric flags, including in CuPy modules and inline extensions. Both branches still undergo source checks. Arbitrary preprocessing and host build tools remain outside this path.
+- Masked Triton vector programs can use additional `tl.math` unary calls. [Tests](tests/test_portable_math.py) include offset outputs and a partial final block.
+- [Reserved Transformers caches](GUIDE.md#reuse-the-cache-during-generation) accept chunks of one to eight tokens with matching geometry and enough capacity. The optimized FP32 decoder recognizes equivalent rotary and RMS normalization operations on the tested M5. See [measurements and restrictions](validation/round132/README.md).
 
 ## Compact projections in v0.30
 

@@ -154,9 +154,9 @@ For a Transformers 4.57.x model that generates one token at a time, try
 metalport run --compiler --reserve-kv inference.py
 ```
 
-The Python equivalent is `use_compiler(reserve_kv=True)` around the MetalPort session. With at least 512 cached tokens, MetalPort can append to spare space in ordinary Transformers `DynamicLayer` caches on MPS. Each layer reserves up to 256 token slots, capped at 4 MiB extra for keys and values together. This works in inference mode with matching FP32, FP16 or BF16 tensors and autocast off.
+The Python equivalent is `use_compiler(reserve_kv=True)` around the MetalPort session. With at least 512 cached tokens, MetalPort can append 1–8 new tokens to spare space in ordinary Transformers `DynamicLayer` caches on MPS. Each layer reserves up to 256 token slots, capped at 4 MiB extra for keys and values together. This works in inference mode with matching FP32, FP16 or BF16 tensors and autocast off.
 
-Use this only if the application treats returned keys and values as read-only. Successive views can share storage and may be noncontiguous. Leave the option off if your code edits old views or relies on independent buffers. Sliding-window subclasses and multi-token updates keep their original implementation. [Compare three pretrained models](PERFORMANCE.md#reusing-the-key-and-value-cache).
+Use this only if the application treats returned keys and values as read-only. Successive views can share storage and may be noncontiguous. Leave the option off if your code edits old views or relies on independent buffers. Sliding-window subclasses and larger updates keep their original implementation. [See the chunk tests](validation/round132/README.md). [Compare three pretrained models](PERFORMANCE.md#reusing-the-key-and-value-cache).
 
 ### Pack weights for repeated generation
 
@@ -166,13 +166,15 @@ On the tested base Apple M5 with PyTorch 2.9.1, try the experimental `--pack-lin
 metalport run --compiler --reserve-kv --pack-linear --report calls.json inference.py
 ```
 
-Packing also works alone with `metalport run --pack-linear inference.py`. Use the default dynamic placement. Look for `linear/prepared` and `linear/packed` in the report. The first call returns the PyTorch output while Metal checks exact weight storage and compares the first projection. The CPU reads the results in batches of up to 256 matrices before reuse. The report counts these batches under `linear/check_batch`. Later calls use approved weights and compute in FP32. This adds setup time and memory. [Compare fresh and warm timings and memory by model](PERFORMANCE.md#compact-projections-on-m5).
+Packing also works alone with `metalport run --pack-linear inference.py`. Use the default dynamic placement. Look for `linear/prepared` and `linear/packed` in the report. The first call returns the PyTorch output while Metal checks exact weight storage and compares the first projection. The CPU reads the results in batches of up to 256 matrices before reuse. The report counts these batches under `linear/check_batch`. Later calls use approved weights and compute in FP32. This adds setup time and memory. [Compare fresh and warm timings and memory by model](PERFORMANCE.md#faster-decoding-on-m5).
 
 For Python, use `metalport.enable("mps", pack_linear=True)`. This session uses `torch.no_grad()` to preserve version counters. Load the model inside the session or use ordinary versioned parameters created earlier. Parameters created in an explicit `torch.inference_mode()` block are skipped. The cache clears on exit. To reuse it across sessions for one fixed model, pass the same `metalport.linear_cache.LinearCache` instance as `pack_linear` on one thread.
 
 Use fixed weights. Normal in-place PyTorch changes invalidate the packed copy. Writes through `.data` or external memory can bypass version checks and leave stale results. Skip this option for such applications. Other GPUs, training, autocast and unsupported layouts keep their existing implementation.
 
 MetalPort can reuse a weight across 1, 2, 4 or 8 contiguous FP32 input vectors. It accepts aligned input views and ordinary contiguous FP32 parameter biases. The cache keeps one checked variant per weight, giving single-vector decoding priority. A new batch size can therefore run through PyTorch even if the weight is already cached.
+
+For Transformers 4.57.x with the compiler and packing enabled, check the report for `compiler/decode_rotary` and `compiler/decode_norm`. MetalPort recognizes equivalent rotary and RMSNorm functions during a session. The optimized kernels handle contiguous FP32 inputs for single-token inference. Other functions and layouts continue through the model’s own implementation. The scope and tests are in the [decoder study](validation/round132/README.md).
 
 The original FP32 weights stay in memory. The extra copy uses 12 bits per weight when possible. It preserves the sign and all BF16 mantissa bits. Groups of four with an unusual exponent read their exact values from the original tensor. If more than one group in 128 needs that extra read, look for `linear/wide_retry`. The next call can validate a 16-bit copy within the same memory budget. A failed check keeps the projection on PyTorch. For a 16-bit-only cache limited to single vectors without bias, pass `LinearCache(compact=False)`. [Read the tests and tradeoffs](validation/round131/README.md).
 
