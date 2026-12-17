@@ -1,8 +1,12 @@
-# MetalPort 0.26 · Automatic PyTorch inference on Apple silicon
+# MetalPort 0.27 · Automatic PyTorch inference on Apple silicon
 
 MetalPort redirects common single-GPU CUDA device requests and selected imports in trusted Python inference scripts. It uses local rules and PyTorch. Execution requires no LLM, API key, conversion service or Internet connection once the needed packages and weights are present.
 
 See the [compatibility checklist](CHECKLIST.md) for current coverage, the [validation report](PERFORMANCE.md) for measured results and the [original six-model study](REAL_MODELS.md) for the first set of scripts.
+
+## Cache reuse in v0.27
+
+[Opt-in cache reservation](GUIDE.md#reuse-the-cache-during-generation) supports single-token updates to ordinary Transformers 4.57.x dynamic caches in MPS inference. Treat returned views as read-only. See the [three-model validation](validation/round128/README.md) for exact comparisons and scope.
 
 ## Tiled attention in v0.26
 

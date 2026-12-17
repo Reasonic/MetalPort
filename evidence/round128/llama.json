@@ -1,0 +1,91 @@
+{
+  "software": {
+    "metalport": "0.26.0",
+    "runtime_sha256": "b3888ee5506a03c4c04c2181e462f34c7e3543912988d143572ac7856168acab",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "chip": "Apple M5",
+  "transformers": "4.57.3",
+  "checkpoint": "6e6001da2106d4757498752a021df6c2bdc332c650aae4bae6b0c004dcf14933",
+  "context": 1536,
+  "dtype": "float32",
+  "generated": [
+    2242,
+    29871,
+    29896,
+    29896,
+    29896,
+    338,
+    373,
+    528
+  ],
+  "logits_sha256": {
+    "native": "14ccb77e36fc464330408d1334a98225b42a03a21d3a2b18ba89d826d6ee9ba9",
+    "stock": "bd69d490f36bf767c56e618313c3bd35c2f196fd56cbfca0a8c963f06993ed6e",
+    "reserve": "bd69d490f36bf767c56e618313c3bd35c2f196fd56cbfca0a8c963f06993ed6e"
+  },
+  "counts": {
+    "stock": {
+      "attention/shared_kv_heads": 176,
+      "attention/query_tile": 176,
+      "attention/dense_gqa_metal": 176,
+      "compiler/fx_attention": 176,
+      "compiler/hf_attention": 176
+    },
+    "reserve": {
+      "compiler/kv_reserve": 22,
+      "attention/shared_kv_heads": 176,
+      "attention/query_tile": 176,
+      "attention/strided_cache": 176,
+      "attention/dense_gqa_metal": 176,
+      "compiler/fx_attention": 176,
+      "compiler/hf_attention": 176,
+      "compiler/kv_reuse": 154
+    }
+  },
+  "model": "llama",
+  "cache_sha256": {
+    "native": "f460baed36e46c4f085a9555c6f24ce6c1d71942aeb92277d9feb2915944f242",
+    "stock": "9dc3a98ca61696d96be4d915db28a425b3d9657017d1070d9eed49d3eb3844c3",
+    "reserve": "9dc3a98ca61696d96be4d915db28a425b3d9657017d1070d9eed49d3eb3844c3"
+  },
+  "max_relative_l2": {
+    "native": 0.0,
+    "stock": 2.1672980210496462e-07,
+    "reserve": 2.1672980210496462e-07
+  },
+  "median_ms": {
+    "native": 439.670208375901,
+    "stock": 294.1353959031403,
+    "reserve": 285.74329148977995
+  },
+  "samples_ms": {
+    "native": [
+      441.67779199779034,
+      439.9403752759099,
+      439.40004147589207,
+      438.1134584546089,
+      438.9002909883857,
+      440.8898754045367
+    ],
+    "stock": [
+      293.6262497678399,
+      297.1184151247144,
+      294.3482920527458,
+      292.88587532937527,
+      293.9224997535348,
+      296.10254243016243
+    ],
+    "reserve": [
+      284.8620414733887,
+      286.31691634655,
+      284.69333332031965,
+      285.47833301126957,
+      286.00824996829033,
+      288.03537506610155
+    ]
+  }
+}

@@ -146,6 +146,18 @@ metalport run --compiler --transformers-fp32 inference.py
 
 This option loads supported unquantized FP16 and BF16 FlashAttention checkpoints in FP32. It roughly doubles weight storage. Without it, the requested dtype is preserved. See [the paired precision results](benchmarks/transfer/README.md#when-precision-matters). The backend temporarily registers an attention implementation and wraps Transformers dispatch during the session. Run each project in its own process.
 
+### Reuse the cache during generation
+
+For a Transformers 4.57.x model that generates one token at a time, try
+
+```sh
+metalport run --compiler --reserve-kv inference.py
+```
+
+The Python equivalent is `use_compiler(reserve_kv=True)` around the MetalPort session. With at least 512 cached tokens, MetalPort can append to spare space in ordinary Transformers `DynamicLayer` caches on MPS. Each layer reserves up to 256 token slots, capped at 4 MiB extra for keys and values together. This works in inference mode with matching FP32, FP16 or BF16 tensors and autocast off.
+
+Use this only if the application treats returned keys and values as read-only. Successive views can share storage and may be noncontiguous. Leave the option off if your code edits old views or relies on independent buffers. Sliding-window subclasses and multi-token updates keep their original implementation. [Compare three pretrained models](PERFORMANCE.md#reusing-the-key-and-value-cache).
+
 ## Bring your own model
 
 Install the project's dependencies and weights, then inspect it from the project root.

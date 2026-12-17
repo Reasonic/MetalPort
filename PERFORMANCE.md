@@ -1,6 +1,6 @@
 # MetalPort performance on Apple M5
 
-[Tiled attention](#tiled-prefill-and-fused-decoding) · [Automatic runner](#automatic-runner) · [CUDA extensions and FP8](#cuda-extensions-and-block-fp8) · [Transfer tests](#spynet-and-attention-transfer) · [Energy efficiency](#energy-efficiency-on-apple-m5) · [Compare alternatives](#comparison-with-other-projects) · [Language, vision and speech](#language-vision-and-speech) · [Mamba](#mamba) · [FastWan](#fastwan) · [Upscaling and 3D](#upscaling-and-3d) · [Reproduction](#reproduction)
+[Cache reuse](#reusing-the-key-and-value-cache) · [Tiled attention](#tiled-prefill-and-fused-decoding) · [Automatic runner](#automatic-runner) · [CUDA extensions and FP8](#cuda-extensions-and-block-fp8) · [Transfer tests](#spynet-and-attention-transfer) · [Energy efficiency](#energy-efficiency-on-apple-m5) · [Compare alternatives](#comparison-with-other-projects) · [Language, vision and speech](#language-vision-and-speech) · [Mamba](#mamba) · [FastWan](#fastwan) · [Upscaling and 3D](#upscaling-and-3d) · [Reproduction](#reproduction)
 
 **v0.22** · [Six configurations ran unchanged](benchmarks/transfer/README.md) and the wheel passed [563 tests and 400 compiler cases](evidence/transfer/comparison.json). See the [same-Mac timings for Pythia, SmolLM and YOLOv8n](benchmarks/comparison/README.md). On YOLOv8n the repeated pass took 8.95 ms per image versus 8.55 ms for mpsify.
 
@@ -26,6 +26,20 @@ These measurements come from a MacBook Pro with an Apple M5, a 10-core GPU and 3
 - **How fast can a tuned Mac implementation run?** Earlier GPU experiments used [specialized runners](RUNNERS.md). They change kernels, precision, layout or the amount of work. Their gains apply to those implementations and inputs.
 
 On MPS, both placement modes passed the original six unchanged demos. The v0.15 suite covers 21 entry points. The earlier tables retain their original runtime versions and timings. HED ran within 0.2% of native PyTorch across the five median timings. The specialized FastWan runner took 26.5% less time than FastMetal-QAD on the tested prompt, with visibly different output. The measurements below cannot separate the cost of CUDA from differences in GPU hardware or establish a ranking against NVIDIA GPUs.
+
+## Reusing the key and value cache
+
+The [optional cache setting](GUIDE.md#reuse-the-cache-during-generation) reduced time per eight generated tokens on three pretrained models. Each row compares identical FP32 weights, prompt cache and greedy token selection on the same 10-core M5 with 32 GB. The final column compares the two MetalPort settings. The v0.27 runtime has hash `b3888ee550…`. The option is off by default.
+
+| Model · cached tokens | Native MPS | MetalPort | With `--reserve-kv` | Speedup vs native | Time saved vs default |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Qwen2.5-0.5B-Instruct](evidence/round128/qwen.json) · 4,096 | 339.92 ms | 151.49 ms | 141.64 ms | 2.40× | 6.5% |
+| [Qwen3-0.6B](evidence/round128/qwen3.json) · 2,048 | 474.54 ms | 249.36 ms | 201.29 ms | 2.36× | 19.3% |
+| [TinyLlama-1.1B-Chat](evidence/round128/llama.json) · 1,536 | 439.67 ms | 294.14 ms | 285.74 ms | 1.54× | 2.9% |
+
+Transformers normally concatenates the old keys and values with each new token. The option copies the prefix once on the first append and writes the next seven tokens into spare space. Qwen3 has a particularly large cache here. Its 28 layers hold 448 MiB of prompt keys and values, versus 96 MiB for Qwen2.5. These sizes come from the tensor dimensions. We did not measure memory traffic. TinyLlama's small gain may vary across runs.
+
+Each median covers six trials in balanced order with implicit CPU fallback disabled. Timing includes the first reservation and all eight model calls, excluding prompt processing. Both MetalPort settings produced byte-identical logits and final cache contents. Native MPS chose the same eight tokens on each model, with small numerical differences in logits. The largest relative L2 error was below 0.000001. [Reproduction and checks](validation/round128/README.md).
 
 ## Tiled prefill and fused decoding
 

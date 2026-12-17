@@ -2,7 +2,7 @@
 import ast
 from dataclasses import replace
 from contextlib import contextmanager
-from .._compiler_state import _active, enabled, transformers_fp32 as _fp32
+from .._compiler_state import _active, enabled, transformers_fp32 as _fp32, reserve_kv as _reserve_kv
 from contextvars import ContextVar
 import hashlib
 import inspect
@@ -16,9 +16,10 @@ _command = ContextVar('metalport_triton_command',default=None)
 
 
 @contextmanager
-def use_compiler(*artifacts, triton_command=None, transformers_fp32=False):
+def use_compiler(*artifacts, triton_command=None, transformers_fp32=False, reserve_kv=False):
     """Enable Clang for trusted projects and register trusted upstream Triton exports."""
     require(type(transformers_fp32) is bool,'Expected a Boolean precision option')
+    require(type(reserve_kv) is bool, "Expected a Boolean cache reservation option")
     table = {}
     for artifact in artifacts:
         try:
@@ -38,9 +39,11 @@ def use_compiler(*artifacts, triton_command=None, transformers_fp32=False):
     token = _active.set(table)
     config = _command.set(triton_command)
     precision = _fp32.set(transformers_fp32)
+    reserve = _reserve_kv.set(reserve_kv)
     try:
         yield
     finally:
+        _reserve_kv.reset(reserve)
         _fp32.reset(precision)
         _command.reset(config)
         _active.reset(token)

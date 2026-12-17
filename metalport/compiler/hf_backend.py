@@ -4,7 +4,7 @@ from contextlib import contextmanager, ExitStack
 from functools import lru_cache, wraps
 from importlib.machinery import SourceFileLoader
 import sys
-from .._compiler_state import enabled, transformers_fp32
+from .._compiler_state import enabled, transformers_fp32, reserve_kv
 from ..runtime import record
 from .ir import require
 
@@ -158,6 +158,9 @@ def install(module):
         return original(self, attn_implementation, *args, **kwargs)
 
     with ExitStack() as cleanup:
+        if reserve_kv.get():
+            from .kv_reserve import install as install_reserve
+            cleanup.enter_context(install_reserve())
         for registry, fn in [
             (module.ALL_ATTENTION_FUNCTIONS, attention),
             (masks, padding),

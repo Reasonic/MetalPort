@@ -39,7 +39,7 @@ def row(name, unit, local, baseline):
 
 
 def quick(local):
-    for path in ("round127/m5.json", "round126/m5.json", "round125/m5.json", "round124/m5.json", "community/m5.json"):
+    for path in ("round128/m5.json", "round127/m5.json", "round126/m5.json", "round125/m5.json", "round124/m5.json", "community/m5.json"):
         base = read(EVIDENCE / path)
         if local["software"]["runtime_sha256"] == base["software"]["runtime_sha256"]:
             break
