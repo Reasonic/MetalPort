@@ -30,6 +30,7 @@ MP_DIM(tid,threadIdx)
 #undef MP_AXIS
 #undef MP_DIM
 extern "C" __device__ void mp_assert(int);
+extern "C" __device__ void __threadfence();
 #define assert(test) mp_assert(int(bool(test)))
 extern "C" __device__ void mp_syncwarp(unsigned);
 __device__ __forceinline__ void __syncwarp(unsigned m=0xffffffffu){mp_syncwarp(m);}
@@ -61,6 +62,10 @@ MP_VEC(uchar)
 #undef MP_VEC
 __device__ __forceinline__ uint atomicMin(uint* p,uint v){return __atomic_fetch_min(p,v,__ATOMIC_RELAXED);}
 __device__ __forceinline__ uint atomicMax(uint* p,uint v){return __atomic_fetch_max(p,v,__ATOMIC_RELAXED);}
+__device__ __forceinline__ unsigned long long atomicMax(unsigned long long *p,unsigned long long v){return __atomic_fetch_max(p,v,__ATOMIC_RELAXED);}
+__device__ __forceinline__ unsigned long long atomicCAS(unsigned long long *p,unsigned long long a,unsigned long long b){
+    __atomic_compare_exchange_n(p,&a,b,false,__ATOMIC_RELAXED,__ATOMIC_RELAXED); return a;
+}
 __device__ __forceinline__ unsigned long long atomicAdd(unsigned long long *p,unsigned long long v){return __atomic_fetch_add(p,v,__ATOMIC_RELAXED);}
 __device__ __forceinline__ unsigned long long atomicXor(unsigned long long *p,unsigned long long v){return __atomic_fetch_xor(p,v,__ATOMIC_RELAXED);}
 __device__ __forceinline__ uint __umulhi(uint x,uint y){return uint(((unsigned long long)x*y)>>32);}
@@ -189,14 +194,39 @@ MP_SHFL_WIDE(up)
 MP_SHFL_WIDE(idx)
 MP_SHFL_WIDE(xor)
 #undef MP_SHFL_WIDE
+#define MP_SHFL_DOUBLE(mode) \
+__device__ __forceinline__ double __shfl_##mode##_sync(uint m,double v,int d,int w=32){ \
+    auto u=__builtin_bit_cast(unsigned long long,v); \
+    return __builtin_bit_cast(double,__shfl_##mode##_sync(m,u,d,w)); }
+MP_SHFL_DOUBLE(idx)
+MP_SHFL_DOUBLE(xor)
+#undef MP_SHFL_DOUBLE
 #define __shfl_sync __shfl_idx_sync
+namespace cooperative_groups {
+struct thread_block {};
+template<int N> struct thread_block_tile {};
+template<class T> struct plus {};
+__device__ __forceinline__ thread_block this_thread_block(){return {};}
+template<int N> __device__ __forceinline__ thread_block_tile<N> tiled_partition(thread_block){
+    static_assert(N==32,"Only a full warp can be tiled");return {};
+}
+__device__ __forceinline__ float reduce(thread_block_tile<32>,float value,plus<float>){
+    value+=__shfl_xor_sync(0xffffffffu,value,16);
+    value+=__shfl_xor_sync(0xffffffffu,value,8);
+    value+=__shfl_xor_sync(0xffffffffu,value,4);
+    value+=__shfl_xor_sync(0xffffffffu,value,2);
+    return value+__shfl_xor_sync(0xffffffffu,value,1);
+}
+}
 __device__ __forceinline__ float fabsf(float x){return __builtin_fabsf(x);}
 __device__ __forceinline__ float sqrtf(float x){return __builtin_sqrtf(x);}
+__device__ __forceinline__ double __fma_rn(double x,double y,double z){return __builtin_fma(x,y,z);}
 __device__ __forceinline__ float fmaf(float x,float y,float z){return __builtin_fmaf(x,y,z);}
 __device__ __forceinline__ float fminf(float x,float y){return __builtin_fminf(x,y);}
 __device__ __forceinline__ float fmaxf(float x,float y){return __builtin_fmaxf(x,y);}
 __device__ __forceinline__ float fmin(float x,float y){return fminf(x,y);}
 __device__ __forceinline__ float fmax(float x,float y){return fmaxf(x,y);}
+__device__ __forceinline__ double fma(double x,double y,double z){return __builtin_fma(x,y,z);}
 __device__ __forceinline__ float fma(float x,float y,float z){return fmaf(x,y,z);}
 __device__ __forceinline__ float expf(float x){return __builtin_expf(x);}
 __device__ __forceinline__ float logf(float x){return __builtin_logf(x);}
@@ -234,6 +264,14 @@ __device__ __forceinline__ float log(float x){return logf(x);}
 __device__ __forceinline__ float tanh(float x){return tanhf(x);}
 __device__ __forceinline__ float sin(float x){return sinf(x);}
 __device__ __forceinline__ float cos(float x){return cosf(x);}
+extern "C" __device__ float mp_wide_sin(double);
+extern "C" __device__ float mp_wide_cos(double);
+__device__ __forceinline__ void sincos(double x,double *s,double *c){
+    *s=mp_wide_sin(x); *c=mp_wide_cos(x);
+}
+__device__ __forceinline__ void sincos(float x,float *s,float *c){
+    *s=__builtin_sinf(x); *c=__builtin_cosf(x);
+}
 extern "C" __device__ float mp_sinpi(float);
 extern "C" __device__ float mp_cospi(float);
 __device__ __forceinline__ void sincospif(float x,float *s,float *c){
@@ -289,6 +327,25 @@ __device__ __forceinline__ float3 fracf(float3 a){return {a.x-floorf(a.x),a.y-fl
 """
 
 
+_CU_COMPLEX = """
+typedef float2 cuFloatComplex;
+__device__ __forceinline__ float2 make_cuFloatComplex(float a,float b){return {a,b};}
+__device__ __forceinline__ float2 cuCaddf(float2 a,float2 b){return {a.x+b.x,a.y+b.y};}
+__device__ __forceinline__ float2 cuCsubf(float2 a,float2 b){return {a.x-b.x,a.y-b.y};}
+__device__ __forceinline__ float2 cuCmulf(float2 a,float2 b){return {a.x*b.x-a.y*b.y,a.y*b.x+a.x*b.y};}
+__device__ __forceinline__ float2 cuCdivf(float2 a,float2 b){
+    float d=b.x*b.x+b.y*b.y;
+    return {(a.x*b.x+a.y*b.y)/d,(a.y*b.x-a.x*b.y)/d};
+}
+struct alignas(16) cuDoubleComplex {double x,y;};
+__device__ __forceinline__ cuDoubleComplex cuCadd(cuDoubleComplex a,cuDoubleComplex b){return {a.x+b.x,a.y+b.y};}
+__device__ __forceinline__ cuDoubleComplex cuCsub(cuDoubleComplex a,cuDoubleComplex b){return {a.x-b.x,a.y-b.y};}
+__device__ __forceinline__ cuDoubleComplex cuCmul(cuDoubleComplex a,cuDoubleComplex b){
+    return {a.x*b.x-a.y*b.y,a.y*b.x+a.x*b.y};
+}
+"""
+
+
 def _source(source):
     if type(source) is str and len(source)<=131072 and not source.isascii():
         source=re.sub(r'/\*[^\\#]*?\*/',lambda m:m[0].encode('ascii','ignore').decode(),source,flags=re.S)
@@ -314,11 +371,17 @@ def _source(source):
     source=re.sub(r'^[ \t]*#[ \t]*include[ \t]*<cupy/complex\.cuh>[ \t]*$',_COMPLEX,source,flags=re.M)
     source=re.sub(r'^[ \t]*#[ \t]*include[ \t]*"(?:models/src/)?helper_math\.cuh"[ \t]*$',
                   _VECTOR_MATH,source,flags=re.M)
+    source=re.sub(r'^[ \t]*#include[ \t]*<cuComplex\.h>[ \t]*$',_CU_COMPLEX,source,flags=re.M)
     # Only known declaration headers, supplied by the compiler ABI. No
     # include paths, user-controlled flags, plugins or build commands.
-    source=re.sub(r'^[ \t]*#[ \t]*include[ \t]*<(?:cmath|cstdio|cstdint|stdexcept|limits|float\.h|cfloat|math_constants\.h|stdio\.h|cuda_runtime\.h|cuda_fp16\.h|cuda\.h|math\.h|stdint\.h|torch/extension\.h|cublas_v2\.h|c10/cuda/CUDAGuard\.h|ATen/cuda/CUDAContext\.h|vector|cupy/(?:carray|atomics)\.cuh)>[ \t]*$',
+    source=re.sub(r'^[ \t]*#[ \t]*include[ \t]*<(?:cmath|cstdio|cstdint|stdexcept|limits|float\.h|cfloat|math_constants\.h|stdio\.h|cuda_runtime\.h|cuda_fp16\.h|cuda\.h|math\.h|stdint\.h|torch/extension\.h|cublas_v2\.h|c10/cuda/CUDAGuard\.h|ATen/cuda/CUDAContext\.h|vector|cooperative_groups\.h|cooperative_groups/reduce\.h|cupy/(?:carray|atomics)\.cuh)>[ \t]*$',
                   '',source,flags=re.M)
     source=re.sub(r'^[ \t]*#[ \t]*pragma[ \t]+unroll(?:[ \t]+[0-9]{1,4})?[ \t]*$','',source,flags=re.M)
+    # Some NVCC sources label fixed-size block-local arrays extern.
+    # Only fixed, positive extents are eligible. Clang still checks the
+    # constant expression. Unsized extern arrays remain dynamic shared.
+    source=re.sub(r'\bextern[ \t]+(?=__shared__[ \t]+(?:float|int)[ \t]+\w+\[[A-Za-z_0-9]+(?:\*[A-Za-z_0-9]+)*\][ \t]*;)',
+                  '',source)
     # A literal empty payload has the same quiet NaN encoding.
     source=re.sub(r'\bnanf\([ \t]*""[ \t]*\)','__builtin_nanf("")',source)
     source=source.replace("'#'",r"'\x23'")
@@ -327,6 +390,8 @@ def _source(source):
     defined=set(re.findall(r'^[ \t]*#define ([A-Za-z_]\w*)\(',source,re.M))
     rest=re.sub(r'^[ \t]*#undef[ \t]+([A-Za-z_]\w*)[ \t]*$',
                 lambda m:'' if m[1] in defined else m[0],rest,flags=re.M)
+    # Empty feature switches, scalar typedefs and cast numeric constants.
+    rest=re.sub(r'^[ \t]*#define[ \t]+[A-Za-z_]\w*(?:[ \t]+(?:float|half|int|\(float\)[ \t]*\(\d+\.\d+\)))?[ \t]*$','',rest,flags=re.M)
     # Numeric object macros and unroll hints cannot introduce file access.
     rest=re.sub(r'^[ \t]*#[ \t]*define[ \t]+[A-Za-z_]\w*[ \t]+[0-9]{1,10}[uU]?[ \t]*$','',rest,flags=re.M)
     rest=re.sub(r'^[ \t]*#define[ \t]+\w+[ \t]+\([-+]?\d+(?:\.\d+)?(?:[Ee][+-]?\d+)?[fF]?\)[ \t]*$','',rest,flags=re.M)
@@ -334,16 +399,23 @@ def _source(source):
     # Leave branch evaluation to Clang, using the same numeric options
     # for the checked syntax tree and the generated device unit. Even
     # inactive branches still go through all the source restrictions.
-    symbol=r'[A-Za-z][A-Za-z_0-9]{0,62}'
+    symbol=r'(?:[A-Za-z][A-Za-z_0-9]{0,62}|__CUDA_ARCH__)'
     condition=rf'(?:if|elif)[ \t]+(?:!?{symbol}|{symbol}[ \t]*(?:==|!=|>=|<=|<|>)[ \t]*-?[0-9]{{1,9}})'
     branch=rf'(?:ifn?def[ \t]+{symbol}|{condition}|else|endif)'
     rest=re.sub(rf'^[ \t]*#[ \t]*{branch}[ \t]*$', '', rest, flags=re.M)
     require(not any(s in rest for s in ('#','%:','??','_Pragma','\\\n','\\\r','__has_include')),
             'Preprocessor directives require a reviewed translation unit')
+    if 'curandState' in source and 'curand_init' in source:
+        from .xorwow import CUDA
+        source=CUDA+re.sub(r'^[ \t]*#include[ \t]*<curand_kernel\.h>[ \t]*$', '',source,flags=re.M)
+    if 'cudaTextureObject_t' in source:
+        from .textures import CUDA
+        source=CUDA+source
     return source
 
 
-def clang(source, *, ast=False, inline=False):
+def clang(source, *, ast=False, inline=False,standard=17):
+    require(standard in (14,17))
     compiler=shutil.which('clang++')
     require(compiler is not None,'Install Clang with a CUDA frontend')
     flags=['--cuda-device-only' if ast=='device' else '--cuda-host-only','-Xclang','-ast-dump=json','-fsyntax-only'] if ast else [
@@ -351,7 +423,7 @@ def clang(source, *, ast=False, inline=False):
         '-ffp-contract=off','-S','-emit-llvm','-o','-']
     if inline:
         flags.extend(['-mllvm','-inline-threshold=2400'])
-    cmd=[compiler,'-x','cuda','-std=c++17','-nocudainc','-nocudalib','-nostdinc','-fno-modules',
+    cmd=[compiler,'-x','cuda',f'-std=c++{standard}','-nocudainc','-nocudalib','-nostdinc','-fno-modules',
          '-ferror-limit=3','-ftemplate-depth=64',*flags,'-']
     try:
         result=subprocess.run(cmd,input=_PRELUDE+source,capture_output=True,text=True,timeout=15,
@@ -367,7 +439,7 @@ def clang(source, *, ast=False, inline=False):
         # Only ordinary definitions are eligible, never kernel entries.
         source=re.sub(r'^([ \t]*__device__ )(?=(?:long long|float|int|void) \w+\s*\([\w\s,*]*\)\s*\{)',
                       r'\1__forceinline__ ',source,flags=re.M)
-        return clang(source,inline=True)
+        return clang(source,inline=True,standard=standard)
     return result.stdout
 
 

@@ -1,6 +1,6 @@
 # What still needs work on Apple silicon?
 
-**[Latest M5 results](NEXT.md)** · U01 and U03 reached 200/200. CuPy reached 163/200. The report below records the earlier run at `47efe37`.
+**[Latest M5 results](../cupy/RESTORED.md)** · U01 and U03 reached 200/200. CuPy reached 199/200 with caller inputs. The original run at `47efe37` follows.
 
 [Compatibility checklist](../../CHECKLIST.md#seven-partial-items) · [CuPy details](../cupy/README.md) · [Original 400-case suite](../compatibility/README.md)
 

@@ -1,0 +1,58 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "ce2a0f1daa3f440f2211695e13181e7ca95dca0eb27435e4e3a0b51a1dd4a425",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "manifest": "a0ecdc01b2ad978ec184268c9dbdfbf8a345fa3af78de2eff82cec91a6b9c293",
+  "implicit_fallback": false,
+  "rows": [
+    {
+      "id": 98,
+      "n": 17,
+      "options": [
+        "-DNUM_FEATURES=5",
+        "-DNUM_BATCHES=2",
+        "-DNUM_X=17",
+        "-DNUM_Y=9",
+        "-DDATA_TYPE=float"
+      ],
+      "error": 3.814697265625e-06,
+      "passed": true
+    },
+    {
+      "id": 183,
+      "n": 17,
+      "options": [
+        "-DT_BINS=5"
+      ],
+      "error": 1.1920928955078125e-07,
+      "passed": true
+    },
+    {
+      "id": 98,
+      "n": 131,
+      "options": [
+        "-DNUM_FEATURES=9",
+        "-DNUM_BATCHES=2",
+        "-DNUM_X=131",
+        "-DNUM_Y=9",
+        "-DDATA_TYPE=float"
+      ],
+      "error": 3.814697265625e-06,
+      "passed": true
+    },
+    {
+      "id": 183,
+      "n": 131,
+      "options": [
+        "-DT_BINS=9"
+      ],
+      "error": 8.940696716308594e-08,
+      "passed": true
+    }
+  ]
+}

@@ -11,7 +11,7 @@ def defines(options):
     definitions={}
     for flag in options:
         require(type(flag) is str,'Expected string options')
-        if flag in ('--std=c++17','-std=c++17','--fmad=false'):
+        if flag in ('--std=c++14','-std=c++14','--std=c++17','-std=c++17','--fmad=false'):
             continue
         if flag in ('-D__CUDA_NO_HALF_OPERATORS__','-D__CUDA_NO_HALF_CONVERSIONS__','-D__CUDA_NO_HALF2_OPERATORS__'):
             require(flag[2:] not in definitions,'Repeated compiler option')
@@ -48,7 +48,9 @@ def module(code,options,names):
                 re.fullmatch(r'(?:[A-Za-z_]\w*::)*[A-Za-z_]\w*(?:<[ A-Za-z0-9_,:]+>)?',expression,re.ASCII),
                 'Unsupported name expression')
         source+=f'\n__device__ auto mp_instantiation_{i} = &{expression};\n'
-    llvm=clang(source)
+    dialects=[flag.split('=')[1] for flag in options if flag.startswith(('-std=','--std='))]
+    require(len(dialects)<=1,'Conflicting language options')
+    llvm=clang(source,standard=14 if dialects==['c++14'] else 17)
     symbols={}
     for i,name in enumerate(names):
         match=re.search(rf'^@mp_instantiation_{i} = [^\n]*?global ptr @([A-Za-z_0-9.$]+),',llvm,re.M)

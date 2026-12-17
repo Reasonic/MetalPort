@@ -1,0 +1,1249 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "ce2a0f1daa3f440f2211695e13181e7ca95dca0eb27435e4e3a0b51a1dd4a425",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "manifest": "a0ecdc01b2ad978ec184268c9dbdfbf8a345fa3af78de2eff82cec91a6b9c293",
+  "implicit_fallback": false,
+  "compiled": 199,
+  "rows": [
+    {
+      "id": 0,
+      "repo": "recastsystems/woof",
+      "name": "mynn471_pack",
+      "compiled": true
+    },
+    {
+      "id": 1,
+      "repo": "chominit/gitrm",
+      "name": "batch_vote_ray_cast",
+      "compiled": true
+    },
+    {
+      "id": 2,
+      "repo": "tyohei/chainerkfac",
+      "name": "cupy_batched_unpack_arrays",
+      "compiled": true
+    },
+    {
+      "id": 3,
+      "repo": "qbittensor-labs/breaking-rsa-solutions",
+      "name": "spmv",
+      "compiled": true
+    },
+    {
+      "id": 4,
+      "repo": "PyTomography/PyTomography",
+      "name": "wfbp_bp",
+      "compiled": true
+    },
+    {
+      "id": 5,
+      "repo": "aladinibz/AladinEquationVinfinity",
+      "name": "ct_entropy_solver_14momentSOTA",
+      "compiled": false,
+      "reason": "CUDA device code does not support variadic functions"
+    },
+    {
+      "id": 6,
+      "repo": "SAMresearchproject/SLC-GEN3-R3",
+      "name": "finish",
+      "compiled": true
+    },
+    {
+      "id": 7,
+      "repo": "willgbryan/SIESTA-REMAG",
+      "name": "assemble",
+      "compiled": true
+    },
+    {
+      "id": 8,
+      "repo": "leggage/gaussian-model",
+      "name": "rasterization_v2",
+      "compiled": true
+    },
+    {
+      "id": 9,
+      "repo": "jaeunda/drone-doa-gpu",
+      "name": "cross_phat",
+      "compiled": true
+    },
+    {
+      "id": 10,
+      "repo": "s0ck3t/VideoIntoBlenderModel",
+      "name": "one_euro_blendshapes",
+      "compiled": true
+    },
+    {
+      "id": 11,
+      "repo": "SDUciphermind/CiphermindCryptanalysis",
+      "name": "schur_woodbury_v5_kernel",
+      "compiled": true
+    },
+    {
+      "id": 12,
+      "repo": "shroglck/Diff",
+      "name": "remap",
+      "compiled": true
+    },
+    {
+      "id": 13,
+      "repo": "yiran529/autoresearch-validation",
+      "name": "decode",
+      "source_sha256": "fad8674f7cb2326a4b6dd88d3cf9be2a3bf5746953bf2246fa24142c1770781a",
+      "options": [
+        "--fmad=false"
+      ],
+      "compiled": true
+    },
+    {
+      "id": 14,
+      "repo": "Nicodelcampo/EdgeLab",
+      "name": "screen",
+      "compiled": true
+    },
+    {
+      "id": 15,
+      "repo": "LeeHyunWon999/TP_encoding_SNN",
+      "name": "padded_sequence_mask_kernel",
+      "compiled": true
+    },
+    {
+      "id": 16,
+      "repo": "AlainPaillou/JETSONSKY",
+      "name": "FNR2_Color_C",
+      "compiled": true
+    },
+    {
+      "id": 17,
+      "repo": "Staatsgeheim/MathKernel",
+      "name": "leg_sweep",
+      "compiled": true
+    },
+    {
+      "id": 18,
+      "repo": "mwatson2/prismatron",
+      "name": "compute_optimized_3d_batch_v3_frames_kernel",
+      "compiled": true
+    },
+    {
+      "id": 19,
+      "repo": "Ayaan577/gpu-nds",
+      "name": "front_assign",
+      "compiled": true
+    },
+    {
+      "id": 20,
+      "repo": "haotianzh/ScisTreeCNA",
+      "name": "batch_matadd",
+      "compiled": true
+    },
+    {
+      "id": 21,
+      "repo": "mikemol/substrate",
+      "name": "cf_window",
+      "compiled": true
+    },
+    {
+      "id": 22,
+      "repo": "CodeReclaimers/neat-python",
+      "name": "apply_activation",
+      "compiled": true
+    },
+    {
+      "id": 23,
+      "repo": "ShngJZ/SSfM",
+      "name": "prj_scoring_function",
+      "compiled": true
+    },
+    {
+      "id": 24,
+      "repo": "iantw89/data_engine",
+      "name": "nv12_bgr",
+      "compiled": true
+    },
+    {
+      "id": 25,
+      "repo": "0mega24/canny",
+      "name": "nonMaxSuppressionKernel",
+      "compiled": true
+    },
+    {
+      "id": 26,
+      "repo": "Ad-Deen/AGV-Project_Automama-Software_stack",
+      "name": "euclidean_gradient_target_kernel",
+      "compiled": true
+    },
+    {
+      "id": 27,
+      "repo": "jeehun98/AI_framework-dev",
+      "name": "lrelu_bwd",
+      "compiled": true
+    },
+    {
+      "id": 28,
+      "repo": "Estevaobonatto/Spectra",
+      "name": "sha256_hash_kernel",
+      "compiled": true
+    },
+    {
+      "id": 29,
+      "repo": "mcyrus10/cy_im_utils",
+      "name": "compute_gst",
+      "compiled": true
+    },
+    {
+      "id": 30,
+      "repo": "JoonhoLee-Group/ipie",
+      "name": "get_dets_triples_kernel",
+      "compiled": true
+    },
+    {
+      "id": 31,
+      "repo": "KishantLab/TriangleCount",
+      "name": "Convert",
+      "compiled": true
+    },
+    {
+      "id": 32,
+      "repo": "jacobmorrier/fast-er",
+      "name": "output_count",
+      "compiled": true
+    },
+    {
+      "id": 33,
+      "repo": "TheCommonAI/common-network-dev",
+      "name": "affine2",
+      "source_sha256": "80ee584b978432806c04fc6099696d44721ce7f994177a4474313acb491f0f75",
+      "options": [
+        "--std=c++14"
+      ],
+      "compiled": true
+    },
+    {
+      "id": 34,
+      "repo": "hageldave/PyGlimmerMDS",
+      "name": "partial_fisher_yates",
+      "compiled": true
+    },
+    {
+      "id": 35,
+      "repo": "cjge-ustc/DF-SNN-official",
+      "name": "direct_lif_euler_backward",
+      "compiled": true
+    },
+    {
+      "id": 36,
+      "repo": "LouChao98/neural_based_dmv",
+      "name": "backtracking",
+      "compiled": true
+    },
+    {
+      "id": 37,
+      "repo": "cupy/cupy",
+      "name": "_ca_cfar_2d_kernel",
+      "compiled": true
+    },
+    {
+      "id": 38,
+      "repo": "SeSam-MUL/Orienta",
+      "name": "fused_mul_max_argmax",
+      "compiled": true
+    },
+    {
+      "id": 39,
+      "repo": "cn0xroot/IFDA",
+      "name": "render_pie",
+      "compiled": true
+    },
+    {
+      "id": 40,
+      "repo": "adelsaleh/hybridge",
+      "name": "sample_adr_element_indices",
+      "compiled": true
+    },
+    {
+      "id": 41,
+      "repo": "yuj1r0/cugen",
+      "name": "hap_moments",
+      "compiled": true
+    },
+    {
+      "id": 42,
+      "repo": "kell79643/ZKX_dev",
+      "name": "_ca_cfar_2d_kernel",
+      "compiled": true
+    },
+    {
+      "id": 43,
+      "repo": "sb-ai-lab/Py-Boost",
+      "name": "tree_prediction_values_kernel",
+      "compiled": true
+    },
+    {
+      "id": 44,
+      "repo": "mengxh20/PPFTracker",
+      "name": "findpeak",
+      "compiled": true
+    },
+    {
+      "id": 45,
+      "repo": "rainlove1101/paraORA",
+      "name": "batched_csr_overlap",
+      "compiled": true
+    },
+    {
+      "id": 46,
+      "repo": "Ununvailable/CT-Image-Reconstruction-Project",
+      "name": "backproj_kernel",
+      "compiled": true
+    },
+    {
+      "id": 47,
+      "repo": "dsa110/dsa110-rt",
+      "name": "scatter_compact_to_dense_int8",
+      "compiled": true
+    },
+    {
+      "id": 48,
+      "repo": "deprekate/MERMAKE",
+      "name": "fill_simple",
+      "compiled": true
+    },
+    {
+      "id": 49,
+      "repo": "aitofound/ScienceIDE_Env",
+      "name": "create_csr_kernel",
+      "compiled": true
+    },
+    {
+      "id": 50,
+      "repo": "BEAM-Labs/denovo",
+      "name": "inference",
+      "compiled": true
+    },
+    {
+      "id": 51,
+      "repo": "weiliao001211/US_project",
+      "name": "applyUadj",
+      "compiled": true
+    },
+    {
+      "id": 52,
+      "repo": "3DTopia/MaterialAnything",
+      "name": "voronoiPass",
+      "compiled": true
+    },
+    {
+      "id": 53,
+      "repo": "ec175/spectrometry_public",
+      "name": "splats",
+      "compiled": true
+    },
+    {
+      "id": 54,
+      "repo": "yangma93/RSLaA",
+      "name": "mt_hit",
+      "compiled": true
+    },
+    {
+      "id": 55,
+      "repo": "rubaolee/rtdl",
+      "name": "compress_direct_partition_parents_kernel",
+      "compiled": true
+    },
+    {
+      "id": 56,
+      "repo": "royerlab/dexp",
+      "name": "warp_3d",
+      "compiled": true
+    },
+    {
+      "id": 57,
+      "repo": "muunkky/dotmatrix",
+      "name": "calculate_adjustments",
+      "compiled": true
+    },
+    {
+      "id": 58,
+      "repo": "silverling/ome",
+      "name": "accumulate_events",
+      "compiled": true
+    },
+    {
+      "id": 59,
+      "repo": "HeMu32/ColorMatch_LUTGen",
+      "name": "fused_sse_hist3",
+      "compiled": true
+    },
+    {
+      "id": 60,
+      "repo": "fwilliams/neural-splines",
+      "name": "stable_kernel",
+      "source_sha256": "783df6739fba5d48e6631180d19a7806010585e960e8372d8cbddd0dcf578d78",
+      "options": [],
+      "compiled": true
+    },
+    {
+      "id": 61,
+      "repo": "us4useu/arrus",
+      "name": "gpu_fir_complex64",
+      "compiled": true
+    },
+    {
+      "id": 62,
+      "repo": "interactivereport/ScaleSC",
+      "name": "find_indices",
+      "compiled": true
+    },
+    {
+      "id": 63,
+      "repo": "Dubnium-105/wt-ground-atlas",
+      "name": "slope",
+      "compiled": true
+    },
+    {
+      "id": 64,
+      "repo": "Benzoin96485/Electrolites",
+      "name": "scatter_rows",
+      "compiled": true
+    },
+    {
+      "id": 65,
+      "repo": "scorpionawaz/phagusynth-backend",
+      "name": "composite_blisters_kernel",
+      "compiled": true
+    },
+    {
+      "id": 66,
+      "repo": "OrbisLumen/Project-One-In-UESTC",
+      "name": "mydezero_cross_entropy",
+      "compiled": true
+    },
+    {
+      "id": 67,
+      "repo": "qq456cvb/CPPF",
+      "name": "backvote",
+      "compiled": true
+    },
+    {
+      "id": 68,
+      "repo": "alihaydaroglu/suite3d",
+      "name": "zero_around_max_3d",
+      "compiled": true
+    },
+    {
+      "id": 69,
+      "repo": "mxhulab/cryotrans",
+      "name": "grad_gridding3d",
+      "compiled": true
+    },
+    {
+      "id": 70,
+      "repo": "zohimchandani/sc26_quantum_tutorial",
+      "name": "build_hash_table",
+      "compiled": true
+    },
+    {
+      "id": 71,
+      "repo": "stormliucong/agent_optimized_pgs_calculation",
+      "name": "vcf_record",
+      "compiled": true
+    },
+    {
+      "id": 72,
+      "repo": "alinowshad/NVIDIA-HybridSearch",
+      "name": "replay_rows",
+      "source_sha256": "07a7320e115f09acecb82541d567f83aafcc1a19c70daed09aed97fbb865cdcb",
+      "options": [
+        "-std=c++17"
+      ],
+      "compiled": true
+    },
+    {
+      "id": 73,
+      "repo": "slac-lcls/glint",
+      "name": "pf9_stats",
+      "compiled": true
+    },
+    {
+      "id": 74,
+      "repo": "964612858j5/Fusion_analysis",
+      "name": "s0_gauss",
+      "compiled": true
+    },
+    {
+      "id": 75,
+      "repo": "Lemonterminator/Mie_Postprocessing_Py",
+      "name": "bilateral3d",
+      "compiled": true
+    },
+    {
+      "id": 76,
+      "repo": "etiiiR/fhnw_hpc",
+      "name": "matmul_shared",
+      "compiled": true
+    },
+    {
+      "id": 77,
+      "repo": "murbina05/Hyper-Spec-I",
+      "name": "hd_enc_lvid_packed_cuda",
+      "compiled": true
+    },
+    {
+      "id": 78,
+      "repo": "C-TC/master_thesis",
+      "name": "gat_forward_lr_E_rowmax",
+      "compiled": true
+    },
+    {
+      "id": 79,
+      "repo": "insight-platform/Savant",
+      "name": "nms_kernel",
+      "compiled": true
+    },
+    {
+      "id": 80,
+      "repo": "dimad285/PIC",
+      "name": "coarsen_bc_mask",
+      "compiled": true
+    },
+    {
+      "id": 81,
+      "repo": "dluccioni/MOSAIC",
+      "name": "gather_cell_candidates",
+      "compiled": true
+    },
+    {
+      "id": 82,
+      "repo": "mahmoudelshahapy97/yolo-platform",
+      "name": "nv12_letterbox",
+      "compiled": true
+    },
+    {
+      "id": 83,
+      "repo": "icyveins7/pydsproutines",
+      "name": "group_xcorr_kernelv2",
+      "compiled": true
+    },
+    {
+      "id": 84,
+      "repo": "eXpensia/wraplorenzmie",
+      "name": "field",
+      "compiled": true
+    },
+    {
+      "id": 85,
+      "repo": "Darani-karthik/GPU-Accelerated-Financial-Sentiment-Analysis",
+      "name": "update_weights_tiled_kernel",
+      "compiled": true
+    },
+    {
+      "id": 86,
+      "repo": "halbritt/agent-ee",
+      "name": "score_gpu",
+      "compiled": true
+    },
+    {
+      "id": 87,
+      "repo": "sarahkaylor/stellar-forge",
+      "name": "hii_ray_keys",
+      "compiled": true
+    },
+    {
+      "id": 88,
+      "repo": "ashish1866/comparison-of-sorting-algorithms",
+      "name": "sample_sort",
+      "compiled": true
+    },
+    {
+      "id": 89,
+      "repo": "luvClorinde/CEC2026-Evolutionary-Edge-Bundling-as-a-Large-Scale-Multi-Objective-Optimization-Problem",
+      "name": "count_crossings",
+      "compiled": true
+    },
+    {
+      "id": 90,
+      "repo": "rose-omer/ml-yol-haritasi",
+      "name": "kopya",
+      "compiled": true
+    },
+    {
+      "id": 91,
+      "repo": "tristanmanchester/tomojax",
+      "name": "finite_blocks",
+      "compiled": true
+    },
+    {
+      "id": 92,
+      "repo": "Patto1155/rule30-foundry",
+      "name": "rule30_center",
+      "compiled": true
+    },
+    {
+      "id": 93,
+      "repo": "Pirate-Emperor/gpu-nvidia-old",
+      "name": "causal_attention_shared_tile",
+      "compiled": true
+    },
+    {
+      "id": 94,
+      "repo": "lucasgaldinos/gpu_accelerated",
+      "name": "two_opt_fixed_kernel",
+      "compiled": true
+    },
+    {
+      "id": 95,
+      "repo": "luckyseoul/quadratic-minmax-limit",
+      "name": "scan_z1",
+      "compiled": true
+    },
+    {
+      "id": 96,
+      "repo": "ewannthomas/forest_fragmentation",
+      "name": "window_fraction",
+      "compiled": true
+    },
+    {
+      "id": 97,
+      "repo": "JSchoreels/anki-rwkv",
+      "name": "wkv_q",
+      "compiled": true
+    },
+    {
+      "id": 98,
+      "repo": "stavoltafunzia/nngpr",
+      "name": "cdist",
+      "source_sha256": "149f3677b7e1f2b2b64f2f3ca2bbab91553acd26ec2e00aee06f24bd37da6a06",
+      "options": [],
+      "compiled": true
+    },
+    {
+      "id": 99,
+      "repo": "youliangzhu/pygamd-v1",
+      "name": "order_cell_members",
+      "compiled": true
+    },
+    {
+      "id": 100,
+      "repo": "Aminjahanimajd/cuda-digital-twin",
+      "name": "update",
+      "compiled": true
+    },
+    {
+      "id": 101,
+      "repo": "ayakacxy/TIS_envelope",
+      "name": "envelope_existing",
+      "compiled": true
+    },
+    {
+      "id": 102,
+      "repo": "nvidia-holoscan/holoscan-camera",
+      "name": "nv12_to_rgb",
+      "compiled": true
+    },
+    {
+      "id": 103,
+      "repo": "RinoPaw/yuan",
+      "name": "replay",
+      "compiled": true
+    },
+    {
+      "id": 104,
+      "repo": "NVIDIA-TAO/tao-deploy",
+      "name": "rotate_iou_gpu_eval",
+      "compiled": true
+    },
+    {
+      "id": 105,
+      "repo": "sujalsin/gpu_graph_analytics",
+      "name": "random_walk_kernel",
+      "compiled": true
+    },
+    {
+      "id": 106,
+      "repo": "BenjaminMD/basodino",
+      "name": "horizon",
+      "compiled": true
+    },
+    {
+      "id": 107,
+      "repo": "Qianyv-Li8262/Black-Hole-Render",
+      "name": "generateLutPhysics",
+      "compiled": true
+    },
+    {
+      "id": 108,
+      "repo": "SuselMan/FlyMonster",
+      "name": "deliver",
+      "compiled": true
+    },
+    {
+      "id": 109,
+      "repo": "harrisonford/organic-learning",
+      "name": "drive",
+      "compiled": true
+    },
+    {
+      "id": 110,
+      "repo": "baho-cb/anisotropic-ML",
+      "name": "g_all",
+      "compiled": true
+    },
+    {
+      "id": 111,
+      "repo": "slac-lcls/psana-performance",
+      "name": "accumulate",
+      "compiled": true
+    },
+    {
+      "id": 112,
+      "repo": "scorpionawaz/PharmaGuard-Synth",
+      "name": "procedural_foil_heightmap",
+      "compiled": true
+    },
+    {
+      "id": 113,
+      "repo": "kr-colab/pg_gpu",
+      "name": "ihh_ssl_kernel",
+      "compiled": true
+    },
+    {
+      "id": 114,
+      "repo": "MYaelMendez/SOVEREIGN",
+      "name": "shade_alpha",
+      "compiled": true
+    },
+    {
+      "id": 115,
+      "repo": "aphid91/Fluoddity3D",
+      "name": "unpack_half_to_f4",
+      "compiled": true
+    },
+    {
+      "id": 116,
+      "repo": "aviad12g/ARC-AGI",
+      "name": "union_find_kernel",
+      "compiled": true
+    },
+    {
+      "id": 117,
+      "repo": "Vgueca/SpecAnn",
+      "name": "update_spins_kernel",
+      "compiled": true
+    },
+    {
+      "id": 118,
+      "repo": "programmermdemonmiah/passport_photo_ai",
+      "name": "ml_iteration",
+      "compiled": true
+    },
+    {
+      "id": 119,
+      "repo": "ahnobari/pyFANTOM",
+      "name": "generate_elements_3d",
+      "compiled": true
+    },
+    {
+      "id": 120,
+      "repo": "252728student/AOWPD",
+      "name": "erato",
+      "compiled": true
+    },
+    {
+      "id": 121,
+      "repo": "mukulpatnaik/magic-square-of-squares",
+      "name": "screen_pairs",
+      "compiled": true
+    },
+    {
+      "id": 122,
+      "repo": "YAEemf/deca_auto_gui",
+      "name": "unrank",
+      "compiled": true
+    },
+    {
+      "id": 123,
+      "repo": "umouyoumou-del/DeepInfer-SM86",
+      "name": "dp_paged_mla_attend_cta",
+      "compiled": true
+    },
+    {
+      "id": 124,
+      "repo": "YaroslavFetisov/celluar-automaton-image-processing",
+      "name": "applyCAFilter",
+      "compiled": true
+    },
+    {
+      "id": 125,
+      "repo": "GCrequer/robot_mask_simulation",
+      "name": "cube2equi",
+      "compiled": true
+    },
+    {
+      "id": 126,
+      "repo": "nobodyiam/shiokaze-bayside",
+      "name": "gather",
+      "compiled": true
+    },
+    {
+      "id": 127,
+      "repo": "xingyun-24/causal-writability",
+      "name": "pairwise_patch_error",
+      "compiled": true
+    },
+    {
+      "id": 128,
+      "repo": "toropippi/CIPhassan",
+      "name": "cip_advect_staggered_f32",
+      "compiled": true
+    },
+    {
+      "id": 129,
+      "repo": "SukiYume/DRAFTS",
+      "name": "de_disp",
+      "compiled": true
+    },
+    {
+      "id": 130,
+      "repo": "desboisGIT/ARES",
+      "name": "sensor_noise",
+      "compiled": true
+    },
+    {
+      "id": 131,
+      "repo": "StephanChan/SSOCT_HE",
+      "name": "interp1d",
+      "compiled": true
+    },
+    {
+      "id": 132,
+      "repo": "zeidsolh/cs267finalproject",
+      "name": "compute_disparity",
+      "compiled": true
+    },
+    {
+      "id": 133,
+      "repo": "lfepy/lfepy-gpu",
+      "name": "compute_mtp_pattern",
+      "compiled": true
+    },
+    {
+      "id": 134,
+      "repo": "geoign/FujiShaderGPU",
+      "name": "fsg_openness_kernel",
+      "compiled": true
+    },
+    {
+      "id": 135,
+      "repo": "py4dstem/py4DSTEM",
+      "name": "edge_boundary",
+      "compiled": true
+    },
+    {
+      "id": 136,
+      "repo": "moieric11/AirPlay-Windows",
+      "name": "decode_detection",
+      "compiled": true
+    },
+    {
+      "id": 137,
+      "repo": "vcubiomag/cunibs",
+      "name": "cunibs_local_normals",
+      "compiled": true
+    },
+    {
+      "id": 138,
+      "repo": "cgonpa/PhotonLog",
+      "name": "splat",
+      "compiled": true
+    },
+    {
+      "id": 139,
+      "repo": "nikopetr/one-dimensional-convolution",
+      "name": "my_func",
+      "compiled": true
+    },
+    {
+      "id": 140,
+      "repo": "zerochocobo/VR-Video-Toolbox-CE",
+      "name": "_vrtb_lock",
+      "compiled": true
+    },
+    {
+      "id": 141,
+      "repo": "alecjacobson/fast-stochastic-psr",
+      "name": "phases",
+      "compiled": true
+    },
+    {
+      "id": 142,
+      "repo": "jglaser/tetramer-mc",
+      "name": "voxelize",
+      "compiled": true
+    },
+    {
+      "id": 143,
+      "repo": "tiagoantao/python-performance",
+      "name": "raw_mandelbrot",
+      "compiled": true
+    },
+    {
+      "id": 144,
+      "repo": "xAlg-ai/HashAttention-1.0",
+      "name": "bit_count_kernel_long",
+      "compiled": true
+    },
+    {
+      "id": 145,
+      "repo": "matt-black/pyspim",
+      "name": "deskew_kernel_u16",
+      "compiled": true
+    },
+    {
+      "id": 146,
+      "repo": "abhay1914/VisionEdge",
+      "name": "draw_bounding_boxes_kernel",
+      "compiled": true
+    },
+    {
+      "id": 147,
+      "repo": "danionella/warpfield",
+      "name": "warp_volume_kernel",
+      "compiled": true
+    },
+    {
+      "id": 148,
+      "repo": "Zeffar/2048",
+      "name": "random_rollout_kernel",
+      "compiled": true
+    },
+    {
+      "id": 149,
+      "repo": "lwa-project/eLWA",
+      "name": "xengine2",
+      "compiled": true
+    },
+    {
+      "id": 150,
+      "repo": "moonmath-ai/Sable",
+      "name": "chacha_field",
+      "compiled": true
+    },
+    {
+      "id": 151,
+      "repo": "recastsystems/woof-nam",
+      "name": "twice",
+      "compiled": true
+    },
+    {
+      "id": 152,
+      "repo": "Mikoto-19909/greedy-failure-structures",
+      "name": "optima",
+      "compiled": true
+    },
+    {
+      "id": 153,
+      "repo": "hpdic/stalk_public",
+      "name": "exact_l2_with_id_reuse",
+      "compiled": true
+    },
+    {
+      "id": 154,
+      "repo": "QuangMacHUST/QuangTPS",
+      "name": "ray_marching",
+      "compiled": true
+    },
+    {
+      "id": 155,
+      "repo": "5AKTH1/360imageAnalysis-Sakthi",
+      "name": "bicubic_remap",
+      "compiled": true
+    },
+    {
+      "id": 156,
+      "repo": "PyaeLinn01/BEV_Label_Generating_Using_2D_Segmentation",
+      "name": "resize_area",
+      "compiled": true
+    },
+    {
+      "id": 157,
+      "repo": "Triwalt/srsran-cupy",
+      "name": "gold_bits_kernel",
+      "compiled": true
+    },
+    {
+      "id": 158,
+      "repo": "KishantLab/Metis_based_sampling",
+      "name": "csr_sort_by_deg",
+      "compiled": true
+    },
+    {
+      "id": 159,
+      "repo": "MYaelMendez/MYaelMendez.github.io",
+      "name": "shade_pass",
+      "compiled": true
+    },
+    {
+      "id": 160,
+      "repo": "dalia-project/DALIA",
+      "name": "_compute_coo_block_mask_kernel",
+      "compiled": true
+    },
+    {
+      "id": 161,
+      "repo": "aladinibz/AladinEquationVinfinity",
+      "name": "ct_curl_kernel",
+      "compiled": true
+    },
+    {
+      "id": 162,
+      "repo": "AlainPaillou/JETSONSKY",
+      "name": "FNR2_Mono_C",
+      "compiled": true
+    },
+    {
+      "id": 163,
+      "repo": "SDUciphermind/CiphermindCryptanalysis",
+      "name": "k2a_stage1_fes_v5_kernel",
+      "compiled": true
+    },
+    {
+      "id": 164,
+      "repo": "jeehun98/AI_framework-dev",
+      "name": "elu_bwd_fromy",
+      "compiled": true
+    },
+    {
+      "id": 165,
+      "repo": "Estevaobonatto/Spectra",
+      "name": "md5_hash_kernel",
+      "compiled": true
+    },
+    {
+      "id": 166,
+      "repo": "haotianzh/ScisTreeCNA",
+      "name": "batch_log_3vecdot",
+      "compiled": true
+    },
+    {
+      "id": 167,
+      "repo": "Ad-Deen/AGV-Project_Automama-Software_stack",
+      "name": "greedy_trajectory_kernel",
+      "compiled": true
+    },
+    {
+      "id": 168,
+      "repo": "yiran529/autoresearch-validation",
+      "name": "decode",
+      "source_sha256": "f940658dae6abced84221d24070f8b463be39e55a9e6a1a0743de63ee63df080",
+      "options": [
+        "--fmad=false"
+      ],
+      "compiled": true
+    },
+    {
+      "id": 169,
+      "repo": "ShngJZ/SSfM",
+      "name": "epp_scoring_function",
+      "compiled": true
+    },
+    {
+      "id": 170,
+      "repo": "recastsystems/woof",
+      "name": "profile",
+      "compiled": true
+    },
+    {
+      "id": 171,
+      "repo": "qbittensor-labs/breaking-rsa-solutions",
+      "name": "inner2",
+      "compiled": true
+    },
+    {
+      "id": 172,
+      "repo": "JoonhoLee-Group/ipie",
+      "name": "get_dets_doubles_kernel",
+      "compiled": true
+    },
+    {
+      "id": 173,
+      "repo": "shroglck/Diff",
+      "name": "patch_error",
+      "compiled": true
+    },
+    {
+      "id": 174,
+      "repo": "leggage/gaussian-model",
+      "name": "compute_color_gradv2",
+      "compiled": true
+    },
+    {
+      "id": 175,
+      "repo": "mcyrus10/cy_im_utils",
+      "name": "compute_symmetry",
+      "compiled": true
+    },
+    {
+      "id": 176,
+      "repo": "0mega24/canny",
+      "name": "grayscaleKernel",
+      "compiled": true
+    },
+    {
+      "id": 177,
+      "repo": "royerlab/dexp",
+      "name": "warp_1d",
+      "compiled": true
+    },
+    {
+      "id": 178,
+      "repo": "qq456cvb/CPPF",
+      "name": "rot_voting",
+      "compiled": true
+    },
+    {
+      "id": 179,
+      "repo": "BEAM-Labs/denovo",
+      "name": "inference",
+      "compiled": true
+    },
+    {
+      "id": 180,
+      "repo": "tyohei/chainerkfac",
+      "name": "cupy_batched_pack_arrays",
+      "compiled": true
+    },
+    {
+      "id": 181,
+      "repo": "jacobmorrier/fast-er",
+      "name": "indices_inverse",
+      "compiled": true
+    },
+    {
+      "id": 182,
+      "repo": "mengxh20/PPFTracker",
+      "name": "ppf_voting",
+      "compiled": true
+    },
+    {
+      "id": 183,
+      "repo": "PyTomography/PyTomography",
+      "name": "tof_weighted_emission",
+      "source_sha256": "e92976c9dd99edaf52ad275a798a7cc6ccdd304fc1b2e2828445c8ed29219613",
+      "options": [
+        "-DT_BINS=5"
+      ],
+      "compiled": true
+    },
+    {
+      "id": 184,
+      "repo": "weiliao001211/US_project",
+      "name": "applyLadj",
+      "compiled": true
+    },
+    {
+      "id": 185,
+      "repo": "Ayaan577/gpu-nds",
+      "name": "decrement_dom_count",
+      "compiled": true
+    },
+    {
+      "id": 186,
+      "repo": "964612858j5/Fusion_analysis",
+      "name": "s0_minmax",
+      "compiled": true
+    },
+    {
+      "id": 187,
+      "repo": "Benzoin96485/Electrolites",
+      "name": "couple_ov",
+      "compiled": true
+    },
+    {
+      "id": 188,
+      "repo": "rubaolee/rtdl",
+      "name": "union_partition_pairs_kernel",
+      "compiled": true
+    },
+    {
+      "id": 189,
+      "repo": "Lemonterminator/Mie_Postprocessing_Py",
+      "name": "bilateral2d",
+      "compiled": true
+    },
+    {
+      "id": 190,
+      "repo": "yuj1r0/cugen",
+      "name": "build_g_plane",
+      "compiled": true
+    },
+    {
+      "id": 191,
+      "repo": "luckyseoul/quadratic-minmax-limit",
+      "name": "scan_z0",
+      "compiled": true
+    },
+    {
+      "id": 192,
+      "repo": "luvClorinde/CEC2026-Evolutionary-Edge-Bundling-as-a-Large-Scale-Multi-Objective-Optimization-Problem",
+      "name": "bresenham",
+      "compiled": true
+    },
+    {
+      "id": 193,
+      "repo": "Darani-karthik/GPU-Accelerated-Financial-Sentiment-Analysis",
+      "name": "csr_mvt_improved",
+      "compiled": true
+    },
+    {
+      "id": 194,
+      "repo": "muunkky/dotmatrix",
+      "name": "measure_exposed_petals",
+      "compiled": true
+    },
+    {
+      "id": 195,
+      "repo": "mxhulab/cryotrans",
+      "name": "gridding3d",
+      "compiled": true
+    },
+    {
+      "id": 196,
+      "repo": "ashish1866/comparison-of-sorting-algorithms",
+      "name": "bitonic_sort",
+      "compiled": true
+    },
+    {
+      "id": 197,
+      "repo": "aitofound/ScienceIDE_Env",
+      "name": "hamming_kernel",
+      "compiled": true
+    },
+    {
+      "id": 198,
+      "repo": "deprekate/MERMAKE",
+      "name": "mirror",
+      "compiled": true
+    },
+    {
+      "id": 199,
+      "repo": "jaeunda/drone-doa-gpu",
+      "name": "extract_lags",
+      "compiled": true
+    }
+  ],
+  "caller_profiles": [
+    13,
+    33,
+    60,
+    72,
+    98,
+    168,
+    183
+  ]
+}

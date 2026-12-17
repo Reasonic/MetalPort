@@ -1,0 +1,12 @@
+{
+  "mode": "source",
+  "rank": 2,
+  "device": "mps",
+  "fallback": "0",
+  "rejected": 6,
+  "recovered": true,
+  "latency": 8.006031542085111,
+  "no_reuse": true,
+  "restored": true,
+  "untouched": true
+}

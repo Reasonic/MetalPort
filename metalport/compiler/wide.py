@@ -156,7 +156,7 @@ def validate(ops, direct=()):
             )
         elif any(_type(x) == "double" for x in operands):
             require(
-                op == "fcmp" or (op == "fptrunc" and _type(inst) == "float")
+                op=="call" and operands[-1].name in ("mp_wide_sin","mp_wide_cos") or op == "fcmp" or (op == "fptrunc" and _type(inst) == "float")
                 or (not ordered and op in ("fptosi", "fptoui")
                     and _type(inst) in ("i32", "i64")),
                 "Unsupported use of double",

@@ -18,11 +18,11 @@ Each row has three milestones. **A** covers the working core. **B** is a larger,
 | U01 · CUDA C++ | ✓ Reviewed kernels | ✓ 200/200 Metal builds | General CUDA toolchain |
 | U02 · Triton | ✓ Reference suite | ✓ 200/200 pointwise exports | General JIT and target-specific code |
 | U03 · Extensions | ✓ Reviewed bindings | ✓ 200/200 wrappers resolved | Arbitrary C++ builds and libraries |
-| U04 · CuPy | ✓ Inference kernels | **163/200** Metal builds and 20/20 classifier runs | NVIDIA runtime and binaries |
+| U04 · CuPy | ✓ Inference kernels | [**199/200** with caller inputs](benchmarks/cupy/RESTORED.md) · 192/200 literal builds · 20/20 classifiers per placement | NVIDIA runtime and binaries |
 | U07 · Attention | ✓ Reviewed layouts | ✓ 200/200 numerical cases | Arbitrary fused kernels |
 | U16 · Sharding | ✓ Local partitions | ✓ 200 collectives and peer recovery | Independent accelerators |
 
-[Extended benchmark and raw results](benchmarks/frontier/NEXT.md) · [CuPy selection and failures](benchmarks/cupy/README.md)
+[CuPy caller profiles and remaining failures](benchmarks/cupy/RESTORED.md) · [Previous extended benchmark](benchmarks/frontier/NEXT.md) · [CuPy selection and failures](benchmarks/cupy/README.md)
 
 U01 and U03 share 20 executable extension fixtures. The [additional tests](benchmarks/frontier/NEXT.md#execution-and-limits) cover 24 more wrappers and document two limits on input shapes. All 20 original fixtures and 21 separate CuPy kernels passed at two sizes each. The larger source counts measure compilation or binding only. The classifiers use seeded weights from two projects. Both distributed workers use one physical M5. The four blocked parent rows still require separate evidence.
 
@@ -323,7 +323,10 @@ Work in numerical order. Record the old failure, implement a shared route, test 
   - [x] [FP32 arguments](PERFORMANCE.md#scalar-arguments-in-tensor-bindings) across inline and multi-file bindings.
 - [ ] **U04 Arbitrary CuPy RawKernel** — Validate runtime compilation, launch parameters, device interop and synchronization against CUDA.
   - [x] **U04-A** · Run the original 50 CuPy fixtures plus common inference kernels.
-  - [ ] **U04-B** · Build 200 RawKernel entries, verify 42 numerical replays and match 20 complete classifier runs in both placements.
+  - [ ] **U04-B** · Build all 200 RawKernel entries. [199 compile with caller inputs](benchmarks/cupy/RESTORED.md). Case 5 still needs source edits.
+    - [x] Restore seven missing caller configurations and replay all 37 previous failures on M5.
+    - [x] Verify 42/42 original numerical controls and 20/20 classifiers in each placement.
+    - [ ] Resolve the invalid solver in case 5 and negative array index in case 104 upstream. Both edited variants pass two local probes each and are excluded from the unedited score.
   - [ ] **U04-C** · Emulate the NVIDIA runtime, binary modules, device pointers and stream semantics.
   - [x] [SpikingJelly networks and recurrent neurons](validation/round204/README.md)
   - [x] [SAN classifiers, RedNet backbones and Metal queue interop](validation/round174/README.md)

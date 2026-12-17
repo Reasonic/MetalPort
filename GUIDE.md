@@ -4,7 +4,7 @@
 
 ## Feature support
 
-The [seven open areas](CHECKLIST.md#seven-partial-items) now separate working features, larger tests on one Mac and remaining limits. The [extended results](benchmarks/frontier/NEXT.md) distinguish building a kernel from running a model and checking its output.
+The [seven open areas](CHECKLIST.md#seven-partial-items) now separate working features, larger tests on one Mac and remaining limits. The [CuPy follow-up](benchmarks/cupy/RESTORED.md) covers 199 builds with caller inputs. The [extended results](benchmarks/frontier/NEXT.md) distinguish building a kernel from running a model and checking its output.
 
 **All five [compiler benchmark targets](benchmarks/compatibility/README.md) passed on M5.** MetalPort v0.22 passed 400 of 400 cases with implicit CPU fallback disabled. The same cases passed from a built wheel with different input values. These scores cover selected programs and configurations. They do not predict whether an arbitrary model will run.
 
@@ -153,6 +153,33 @@ metalport run --compiler --transformers-fp32 inference.py
 ```
 
 This option loads supported unquantized FP16 and BF16 FlashAttention checkpoints in FP32. It roughly doubles weight storage. Without it, the requested dtype is preserved. See [the paired precision results](benchmarks/transfer/README.md#when-precision-matters). The backend temporarily registers an attention implementation and wraps Transformers dispatch during the session. Run each project in its own process.
+
+### Pass CuPy kernel arguments explicitly
+
+When a CUDA kernel expects a table of pointers, pass a tuple of resident arrays for that argument. MetalPort validates each member and copies successful writes back. This example uses a one-entry table on each side.
+
+```python
+import torch
+import metalport
+from metalport import cupy_ops as cp
+from metalport.compiler import use_compiler
+
+source = """
+extern "C" __global__ void copy_row(float **dst, const float **src) {
+    int i = threadIdx.x;
+    dst[0][i] = src[0][i];
+}
+"""
+with torch.inference_mode(), use_compiler(), metalport.enable("mps"):
+    x = torch.arange(8, device="mps", dtype=torch.float32)
+    y = torch.zeros_like(x)
+    kernel = cp.RawKernel(source, "copy_row")
+    kernel.compile()
+    kernel((1,), (8,), ((cp.asarray(y),), (cp.asarray(x),)))
+    torch.testing.assert_close(y.cpu(), x.cpu())
+```
+
+For a linear texture, use `cp.linear_texture(cp.asarray(x), normalized=False, address="clamp")` inside the same session. CUDA addresses, texture handles and missing template options cannot be inferred from the kernel string. See the [caller profiles and limits](benchmarks/cupy/RESTORED.md#caller-profiles).
 
 ### Train a custom attention layer
 

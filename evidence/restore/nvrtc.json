@@ -1,0 +1,126 @@
+{
+  "manifest": "a0ecdc01b2ad978ec184268c9dbdfbf8a345fa3af78de2eff82cec91a6b9c293",
+  "image": "python@sha256:ef56ae98435cc40d8a27020b0b32a9941515acd5840f0fba34858bb34dd362d1",
+  "wheel": "35b0cc6ee3a9636d5409133e79273ce1f3fd087abb0532d2d2e8fff1fe9efc53",
+  "nvrtc": "12.6.77",
+  "executed": false,
+  "rows": [
+    {
+      "id": 5,
+      "arch": 75,
+      "repaired": false,
+      "source": "6c8348787d36d38f80712821a66a28ffe5c6e630f701cb3f13ca861b85141ce2",
+      "compiled": false,
+      "errors": [
+        "kernel.cu(152): error: identifier \"__cp_async_ca\" is undefined",
+        "kernel.cu(154): error: identifier \"__cp_async_commit_group\" is undefined",
+        "kernel.cu(155): error: identifier \"__cp_async_wait_group\" is undefined",
+        "kernel.cu(206): error: no operator \"=\" matches these operands",
+        "kernel.cu(206): error: no operator \"=\" matches these operands",
+        "kernel.cu(206): error: no operator \"=\" matches these operands"
+      ]
+    },
+    {
+      "id": 5,
+      "arch": 89,
+      "repaired": false,
+      "source": "6c8348787d36d38f80712821a66a28ffe5c6e630f701cb3f13ca861b85141ce2",
+      "compiled": false,
+      "errors": [
+        "kernel.cu(152): error: identifier \"__cp_async_ca\" is undefined",
+        "kernel.cu(154): error: identifier \"__cp_async_commit_group\" is undefined",
+        "kernel.cu(155): error: identifier \"__cp_async_wait_group\" is undefined",
+        "kernel.cu(206): error: no operator \"=\" matches these operands",
+        "kernel.cu(206): error: no operator \"=\" matches these operands",
+        "kernel.cu(206): error: no operator \"=\" matches these operands"
+      ]
+    },
+    {
+      "id": 5,
+      "arch": 90,
+      "repaired": false,
+      "source": "6c8348787d36d38f80712821a66a28ffe5c6e630f701cb3f13ca861b85141ce2",
+      "compiled": false,
+      "errors": [
+        "kernel.cu(152): error: identifier \"__cp_async_ca\" is undefined",
+        "kernel.cu(154): error: identifier \"__cp_async_commit_group\" is undefined",
+        "kernel.cu(155): error: identifier \"__cp_async_wait_group\" is undefined",
+        "kernel.cu(206): error: no operator \"=\" matches these operands",
+        "kernel.cu(206): error: no operator \"=\" matches these operands",
+        "kernel.cu(206): error: no operator \"=\" matches these operands"
+      ]
+    },
+    {
+      "id": 5,
+      "arch": 75,
+      "repaired": true,
+      "source": "476f424d4f0ab01e8c88289d14c2d0b2505979300f916768a579c351c9e4df8c",
+      "compiled": true,
+      "ptx": "e21bd48861db344c02b063a1e81a1d5a90bcdd0790357dccb0988e7f2ad743b2"
+    },
+    {
+      "id": 5,
+      "arch": 89,
+      "repaired": true,
+      "source": "476f424d4f0ab01e8c88289d14c2d0b2505979300f916768a579c351c9e4df8c",
+      "compiled": true,
+      "ptx": "1a8da0a0787e9cfd866d6640a3768fbaacb0ddbd144402c0ad864c097fd54486"
+    },
+    {
+      "id": 5,
+      "arch": 90,
+      "repaired": true,
+      "source": "476f424d4f0ab01e8c88289d14c2d0b2505979300f916768a579c351c9e4df8c",
+      "compiled": true,
+      "ptx": "e43e3f9aedebe8c8fedb8c26f6dbb8244091ef286b880b50e48d02975df48359"
+    },
+    {
+      "id": 104,
+      "arch": 75,
+      "repaired": false,
+      "source": "eda92b58f8b3585d5b657e605dc9782eca33396e0089085cc574538e1f6e0349",
+      "compiled": true,
+      "ptx": "e04fbac1ff29d0004501b10296ac0ec6c30b8a57965e40f15fe4e03f11b7f309"
+    },
+    {
+      "id": 104,
+      "arch": 89,
+      "repaired": false,
+      "source": "eda92b58f8b3585d5b657e605dc9782eca33396e0089085cc574538e1f6e0349",
+      "compiled": true,
+      "ptx": "84459331b338418fcc8cb51adc7ed7edfc18a4c40e4005836959d23abc07b3cb"
+    },
+    {
+      "id": 104,
+      "arch": 90,
+      "repaired": false,
+      "source": "eda92b58f8b3585d5b657e605dc9782eca33396e0089085cc574538e1f6e0349",
+      "compiled": true,
+      "ptx": "75007baed9b8b1dfbea10ea1bc5220255836750bb9295409453232401cd206b5"
+    },
+    {
+      "id": 104,
+      "arch": 75,
+      "repaired": true,
+      "source": "5a80ead0a4e89284f0bef520a154cc8ac1948c413029714aa3bdd79a9f3f8555",
+      "compiled": true,
+      "ptx": "1d3de031cf1a4748da312e296979ab4c030a3df955704d6e1c01f3dbfc05c074"
+    },
+    {
+      "id": 104,
+      "arch": 89,
+      "repaired": true,
+      "source": "5a80ead0a4e89284f0bef520a154cc8ac1948c413029714aa3bdd79a9f3f8555",
+      "compiled": true,
+      "ptx": "33bebff619474653048b02c0e3e40622456caff9285c0d3026b1f994eb375a35"
+    },
+    {
+      "id": 104,
+      "arch": 90,
+      "repaired": true,
+      "source": "5a80ead0a4e89284f0bef520a154cc8ac1948c413029714aa3bdd79a9f3f8555",
+      "compiled": true,
+      "ptx": "6533a29e9b715997335d1274ecfd6352f8ba41cc5ae9cafe81c83e164fba68c8"
+    }
+  ]
+}

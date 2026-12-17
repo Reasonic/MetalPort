@@ -1,5 +1,7 @@
 # Extended compatibility on Apple M5
 
+[New CuPy results](../cupy/RESTORED.md) cover the 37 rejections from this run at `90259a3`.
+
 [Checklist](../../CHECKLIST.md#seven-partial-items) · [Previous benchmark and setup](README.md) · [CuPy corpus](../cupy/README.md) · [M5 timings](../../evidence/nextB/m5.md)
 
 **Two more B milestones passed.** The compiler built all 200 CUDA entries and resolved all 200 extension export sets. CuPy improved by 25 builds. The three tests use the same locked inputs as [47efe37](https://github.com/Reasonic/MetalPort/commit/47efe3706f02af7fe2783bb9278126f2a98ec041). Every previously passing entry still passed. The 200 extension solutions are generated KernelBench submissions. Device and wrapper tests share those submissions.

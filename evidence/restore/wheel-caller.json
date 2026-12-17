@@ -1,0 +1,1166 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "ce2a0f1daa3f440f2211695e13181e7ca95dca0eb27435e4e3a0b51a1dd4a425",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "manifest": "a0ecdc01b2ad978ec184268c9dbdfbf8a345fa3af78de2eff82cec91a6b9c293",
+  "implicit_fallback": false,
+  "rows": [
+    {
+      "id": 11,
+      "variant": 0,
+      "config": {},
+      "grid": [
+        1
+      ],
+      "block": [
+        64
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0
+    },
+    {
+      "id": 163,
+      "variant": 0,
+      "config": {},
+      "grid": [
+        1
+      ],
+      "block": [
+        128
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0
+    },
+    {
+      "id": 5,
+      "variant": 0,
+      "config": {
+        "snapshot": true
+      },
+      "grid": [
+        1,
+        1,
+        1
+      ],
+      "block": [
+        4,
+        4,
+        4
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 2.384185791015625e-07
+    },
+    {
+      "id": 0,
+      "variant": 0,
+      "config": {},
+      "grid": [
+        1,
+        4
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 50,
+      "variant": 0,
+      "config": {},
+      "grid": [
+        2
+      ],
+      "block": [
+        3
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0
+    },
+    {
+      "id": 179,
+      "variant": 0,
+      "config": {},
+      "grid": [
+        2
+      ],
+      "block": [
+        3
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0
+    },
+    {
+      "id": 73,
+      "variant": 0,
+      "config": {},
+      "grid": [
+        2
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 84,
+      "variant": 0,
+      "config": {},
+      "grid": [
+        1
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 1.1920928955078125e-07
+    },
+    {
+      "id": 105,
+      "variant": 0,
+      "config": {},
+      "grid": [
+        1
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0
+    },
+    {
+      "id": 141,
+      "variant": 0,
+      "config": {},
+      "grid": [
+        2
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 1.1920928955078125e-07
+    },
+    {
+      "id": 154,
+      "variant": 0,
+      "config": {},
+      "grid": [
+        1
+      ],
+      "block": [
+        4,
+        4,
+        4
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 98,
+      "variant": 0,
+      "config": {
+        "n": 17,
+        "bins": 5
+      },
+      "grid": [
+        1,
+        5,
+        3
+      ],
+      "block": [
+        2,
+        4,
+        4
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 9.5367431640625e-07
+    },
+    {
+      "id": 183,
+      "variant": 0,
+      "config": {
+        "n": 17,
+        "bins": 5
+      },
+      "grid": [
+        1
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 1.1920928955078125e-07
+    },
+    {
+      "id": 13,
+      "variant": 0,
+      "config": {},
+      "grid": [
+        1
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 168,
+      "variant": 0,
+      "config": {},
+      "grid": [
+        1
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 33,
+      "variant": 0,
+      "config": {
+        "batch": 4
+      },
+      "grid": [
+        2
+      ],
+      "block": [
+        128
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 5.7220458984375e-06
+    },
+    {
+      "id": 60,
+      "variant": 0,
+      "config": {
+        "multiply": false
+      },
+      "grid": [
+        3,
+        2
+      ],
+      "block": [
+        8,
+        8
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 8.940696716308594e-08
+    },
+    {
+      "id": 72,
+      "variant": 0,
+      "config": {},
+      "grid": [
+        1
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0
+    },
+    {
+      "id": 20,
+      "variant": 0,
+      "config": {},
+      "grid": [
+        1,
+        2,
+        2
+      ],
+      "block": [
+        8,
+        8
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 166,
+      "variant": 0,
+      "config": {},
+      "grid": [
+        1,
+        1,
+        2
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 4.76837158203125e-07
+    },
+    {
+      "id": 180,
+      "variant": 0,
+      "config": {},
+      "grid": [
+        1
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 2,
+      "variant": 0,
+      "config": {},
+      "grid": [
+        1
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 6,
+      "variant": 0,
+      "config": {},
+      "grid": [
+        1
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0
+    },
+    {
+      "id": 136,
+      "variant": 0,
+      "config": {},
+      "grid": [
+        1
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 18,
+      "variant": 0,
+      "config": {},
+      "grid": [
+        2,
+        1
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 256,
+      "passed": true,
+      "error": 9.5367431640625e-07
+    },
+    {
+      "id": 70,
+      "variant": 0,
+      "config": {},
+      "grid": [
+        1
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0
+    },
+    {
+      "id": 152,
+      "variant": 0,
+      "config": {},
+      "grid": [
+        1
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0
+    },
+    {
+      "id": 188,
+      "variant": 0,
+      "config": {},
+      "grid": [
+        1
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0
+    },
+    {
+      "id": 104,
+      "variant": 0,
+      "config": {},
+      "grid": [
+        1,
+        1
+      ],
+      "block": [
+        64
+      ],
+      "shared_bytes": 0,
+      "passed": false,
+      "reason": "Metal launch rejected: out of bounds",
+      "expected_rejection": true
+    },
+    {
+      "id": 104,
+      "variant": 0,
+      "config": {
+        "repair_sort": true
+      },
+      "grid": [
+        1,
+        1
+      ],
+      "block": [
+        64
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 177,
+      "variant": 0,
+      "config": {},
+      "grid": [
+        1
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 5.960464477539063e-08
+    },
+    {
+      "id": 56,
+      "variant": 0,
+      "config": {},
+      "grid": [
+        2,
+        1,
+        1
+      ],
+      "block": [
+        4,
+        4,
+        4
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 8.344650268554688e-07
+    },
+    {
+      "id": 125,
+      "variant": 0,
+      "config": {},
+      "grid": [
+        4,
+        2
+      ],
+      "block": [
+        8,
+        8
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0
+    },
+    {
+      "id": 64,
+      "variant": 0,
+      "config": {},
+      "grid": [
+        1
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0
+    },
+    {
+      "id": 7,
+      "variant": 0,
+      "config": {},
+      "grid": [
+        1
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0
+    },
+    {
+      "id": 172,
+      "variant": 0,
+      "config": {},
+      "grid": [
+        1
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0
+    },
+    {
+      "id": 30,
+      "variant": 0,
+      "config": {},
+      "grid": [
+        1
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0
+    },
+    {
+      "id": 187,
+      "variant": 0,
+      "config": {},
+      "grid": [
+        1,
+        1
+      ],
+      "block": [
+        16,
+        16
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0
+    },
+    {
+      "id": 11,
+      "variant": 1,
+      "config": {},
+      "grid": [
+        1
+      ],
+      "block": [
+        64
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0
+    },
+    {
+      "id": 163,
+      "variant": 1,
+      "config": {},
+      "grid": [
+        1
+      ],
+      "block": [
+        128
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0
+    },
+    {
+      "id": 5,
+      "variant": 1,
+      "config": {
+        "snapshot": true
+      },
+      "grid": [
+        1,
+        1,
+        2
+      ],
+      "block": [
+        6,
+        6,
+        4
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 3.5762786865234375e-07
+    },
+    {
+      "id": 0,
+      "variant": 1,
+      "config": {},
+      "grid": [
+        1,
+        4
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 50,
+      "variant": 1,
+      "config": {},
+      "grid": [
+        2
+      ],
+      "block": [
+        3
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0
+    },
+    {
+      "id": 179,
+      "variant": 1,
+      "config": {},
+      "grid": [
+        2
+      ],
+      "block": [
+        3
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0
+    },
+    {
+      "id": 73,
+      "variant": 1,
+      "config": {},
+      "grid": [
+        4
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 84,
+      "variant": 1,
+      "config": {},
+      "grid": [
+        1
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 2.384185791015625e-07
+    },
+    {
+      "id": 105,
+      "variant": 1,
+      "config": {},
+      "grid": [
+        1
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0
+    },
+    {
+      "id": 141,
+      "variant": 1,
+      "config": {},
+      "grid": [
+        4
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 1.1920928955078125e-07
+    },
+    {
+      "id": 154,
+      "variant": 1,
+      "config": {},
+      "grid": [
+        1
+      ],
+      "block": [
+        4,
+        4,
+        4
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 5.960464477539063e-08
+    },
+    {
+      "id": 98,
+      "variant": 1,
+      "config": {
+        "n": 131,
+        "bins": 9
+      },
+      "grid": [
+        1,
+        33,
+        3
+      ],
+      "block": [
+        2,
+        4,
+        4
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 7.62939453125e-06
+    },
+    {
+      "id": 183,
+      "variant": 1,
+      "config": {
+        "n": 131,
+        "bins": 9
+      },
+      "grid": [
+        5
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 5.960464477539063e-08
+    },
+    {
+      "id": 13,
+      "variant": 1,
+      "config": {},
+      "grid": [
+        1
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 168,
+      "variant": 1,
+      "config": {},
+      "grid": [
+        1
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 33,
+      "variant": 1,
+      "config": {
+        "batch": 8
+      },
+      "grid": [
+        2
+      ],
+      "block": [
+        128
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 7.62939453125e-06
+    },
+    {
+      "id": 60,
+      "variant": 1,
+      "config": {
+        "multiply": true
+      },
+      "grid": [
+        17,
+        2
+      ],
+      "block": [
+        8,
+        8
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 1.430511474609375e-06
+    },
+    {
+      "id": 72,
+      "variant": 1,
+      "config": {},
+      "grid": [
+        1
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0
+    },
+    {
+      "id": 20,
+      "variant": 1,
+      "config": {},
+      "grid": [
+        3,
+        2,
+        2
+      ],
+      "block": [
+        8,
+        8
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 166,
+      "variant": 1,
+      "config": {},
+      "grid": [
+        1,
+        1,
+        2
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 4.76837158203125e-07
+    },
+    {
+      "id": 180,
+      "variant": 1,
+      "config": {},
+      "grid": [
+        1
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 2,
+      "variant": 1,
+      "config": {},
+      "grid": [
+        1
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 6,
+      "variant": 1,
+      "config": {},
+      "grid": [
+        2
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0
+    },
+    {
+      "id": 136,
+      "variant": 1,
+      "config": {},
+      "grid": [
+        1
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 18,
+      "variant": 1,
+      "config": {},
+      "grid": [
+        2,
+        1
+      ],
+      "block": [
+        64
+      ],
+      "shared_bytes": 1024,
+      "passed": true,
+      "error": 4.76837158203125e-06
+    },
+    {
+      "id": 70,
+      "variant": 1,
+      "config": {},
+      "grid": [
+        1
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0
+    },
+    {
+      "id": 152,
+      "variant": 1,
+      "config": {},
+      "grid": [
+        4
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0
+    },
+    {
+      "id": 188,
+      "variant": 1,
+      "config": {},
+      "grid": [
+        1
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0
+    },
+    {
+      "id": 104,
+      "variant": 1,
+      "config": {},
+      "grid": [
+        1,
+        1
+      ],
+      "block": [
+        64
+      ],
+      "shared_bytes": 0,
+      "passed": false,
+      "reason": "Metal launch rejected: out of bounds",
+      "expected_rejection": true
+    },
+    {
+      "id": 104,
+      "variant": 1,
+      "config": {
+        "repair_sort": true
+      },
+      "grid": [
+        1,
+        1
+      ],
+      "block": [
+        64
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 177,
+      "variant": 1,
+      "config": {},
+      "grid": [
+        1
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 1.1920928955078125e-07
+    },
+    {
+      "id": 56,
+      "variant": 1,
+      "config": {},
+      "grid": [
+        4,
+        1,
+        1
+      ],
+      "block": [
+        4,
+        4,
+        4
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 6.556510925292969e-07
+    },
+    {
+      "id": 125,
+      "variant": 1,
+      "config": {},
+      "grid": [
+        6,
+        3
+      ],
+      "block": [
+        8,
+        8
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0
+    },
+    {
+      "id": 64,
+      "variant": 1,
+      "config": {},
+      "grid": [
+        1
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0
+    },
+    {
+      "id": 7,
+      "variant": 1,
+      "config": {},
+      "grid": [
+        1
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0
+    },
+    {
+      "id": 172,
+      "variant": 1,
+      "config": {},
+      "grid": [
+        1
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0
+    },
+    {
+      "id": 30,
+      "variant": 1,
+      "config": {},
+      "grid": [
+        1
+      ],
+      "block": [
+        32
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0
+    },
+    {
+      "id": 187,
+      "variant": 1,
+      "config": {},
+      "grid": [
+        1,
+        1
+      ],
+      "block": [
+        16,
+        16
+      ],
+      "shared_bytes": 0,
+      "passed": true,
+      "error": 0
+    }
+  ]
+}

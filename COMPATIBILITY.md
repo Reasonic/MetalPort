@@ -6,7 +6,7 @@ See the [compatibility checklist](CHECKLIST.md) for current coverage, the [valid
 
 ## Attention and compiler changes in the 0.33 development build
 
-The [seven open areas](CHECKLIST.md#seven-partial-items) now separate working features, larger tests on one Mac and remaining limits. The [extended results](benchmarks/frontier/NEXT.md) distinguish building a kernel from running a model and checking its output.
+The [seven open areas](CHECKLIST.md#seven-partial-items) now separate working features, larger tests on one Mac and remaining limits. The [CuPy follow-up](benchmarks/cupy/RESTORED.md) covers 199 builds with caller inputs. The [extended results](benchmarks/frontier/NEXT.md) distinguish building a kernel from running a model and checking its output.
 
 Use [compiler mode](GUIDE.md#experimental-compiler) on MPS. Automatic CPU fallback was disabled for the [model and kernel tests](validation/round134/README.md).
 

@@ -45,7 +45,26 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("dest", type=Path, nargs="?")
     p.add_argument("--fetch", action="store_true")
+    p.add_argument(
+        "--callers",
+        action="store_true",
+        help="Restore seven pinned caller configurations",
+    )
+    p.add_argument(
+        "--repairs",
+        action="store_true",
+        help="Separate experimental run with source edits to cases 5 and 104",
+    )
     args = p.parse_args()
+    if args.repairs:
+        args.callers = True
+        from benchmarks.cupy.recovery import snapshot_solver, repair_sort
+
+        repairs = {5: snapshot_solver, 104: repair_sort}
+    if args.callers:
+        from benchmarks.cupy.callers import CALLERS, predicate_header, prepare
+
+        predicate_header(args.fetch)
     if args.fetch:
         sources = {c["key"]: c for c in cases()}
         with ThreadPoolExecutor(6) as pool:
@@ -72,9 +91,17 @@ def main():
         for i, c in enumerate(cases()):
             row = dict(id=i, repo=c["repo"], name=c["name"])
             src = source(c)
+            options = ()
+            if args.callers and i in CALLERS:
+                src, options = prepare(i, src)
+                row["source_sha256"] = digest(src)
+                row["options"] = options
+            if args.repairs and i in repairs:
+                src = repairs[i](src)
+                row.update(repair=repairs[i].__name__, source_sha256=digest(src))
             before = state.counts["cupy/compile_llvm_metal"]
             try:
-                op = cp.RawKernel(src, c["name"])
+                op = cp.RawKernel(src, c["name"], options=options)
                 op.compile()
                 assert state.counts["cupy/compile_llvm_metal"] == before + 1
                 row.update(compiled=True)
@@ -88,6 +115,10 @@ def main():
         compiled=sum(r["compiled"] for r in rows),
         rows=rows,
     )
+    if args.callers:
+        result["caller_profiles"] = list(CALLERS)
+    if args.repairs:
+        result["source_repairs"] = list(repairs)
     args.dest.parent.mkdir(parents=True, exist_ok=True)
     args.dest.write_text(json.dumps(result, indent=2) + "\n")
     print(result["compiled"], Counter(r.get("reason") for r in rows).most_common(12))

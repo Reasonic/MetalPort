@@ -74,11 +74,11 @@ The **M5 with 10 GPU cores** is the first Mac we’ve tested. Vision, feed-forwa
 
 | Mac GPU | Memory | Vision | Feed-forward | Dense attention | FastWan total |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [M5 · 10 cores](evidence/nextB/m5.json) | 32 GB | 1.471 ms | 3.952 ms | 1.664 ms | 96.25 s |
+| [M5 · 10 cores](evidence/restore/m5.json) | 32 GB | 1.427 ms | 3.898 ms | 1.591 ms | 95.47 s |
 
-**How fast is attention?** At 1,024 tokens, the default FP32 test ran **1.85× faster** than native MPS. The [opt-in tiled kernel](benchmarks/community/README.md#experimental-dense-attention) reached **2.59×** at 1,024 tokens and **3.21×** at 2,048. It can change rounding and image outputs. [See the accuracy checks](PERFORMANCE.md#tiled-prefill-and-fused-decoding).
+**How fast is attention?** At 1,024 tokens, the default FP32 test ran **1.87× faster** than native MPS. The [opt-in tiled kernel](benchmarks/community/README.md#experimental-dense-attention) reached **2.59×** at 1,024 tokens and **3.21×** at 2,048. It can change rounding and image outputs. [See the accuracy checks](PERFORMANCE.md#tiled-prefill-and-fused-decoding).
 
-For text generation, add `--decode` to test [FP16 grouped attention](benchmarks/community/README.md#cached-attention-on-apple-silicon) with 4,096 and 8,192 cached tokens. On this M5, those attention calls ran **3.39× to 16.66× faster** than native MPS. The test needs no model downloads and measures only the attention step.
+For text generation, add `--decode` to test [FP16 grouped attention](benchmarks/community/README.md#cached-attention-on-apple-silicon) with 4,096 and 8,192 cached tokens. On this M5, those attention calls ran **3.45× to 15.34× faster** than native MPS. The test needs no model downloads and measures only the attention step.
 
 For the optional video test, follow the [FastWan setup](RUNNERS.md#fastwan-video-generation) first.
 
@@ -89,7 +89,7 @@ python benchmarks/community/compare.py video.json
 
 **Have another Mac GPU?** Paste the generated `.md` summary into a [GitHub issue](https://github.com/Reasonic/MetalPort/issues/new) and attach the matching `.json` report. Nothing is uploaded automatically.
 
-[Native MPS and MetalPort timings](evidence/nextB/m5.md) · [Benchmark guide and comparison rules](benchmarks/community/README.md)
+[Native MPS and MetalPort timings](evidence/restore/m5.md) · [Benchmark guide and comparison rules](benchmarks/community/README.md)
 
 ## Use your own model
 
@@ -106,6 +106,7 @@ metalport run --root . scripts/infer.py --seed 108
 ## What works
 
 - **Ready for inference** · Common PyTorch CUDA device calls, checkpoint loading and selected FlashAttention, xFormers, Mamba and quantized model paths.
+- **CuPy** · The M5 built [199 of 200 kernels](benchmarks/cupy/RESTORED.md) with caller inputs restored. All 42 original numerical checks passed. One solver still needs edits.
 - **Experimental** · The [optional compiler](GUIDE.md#experimental-compiler) handles selected CUDA C++, PyTorch extensions, Triton and CuPy kernels. It ran [pretrained InternImage-T](validation/round138/README.md) on a photo and loaded [all 16 Pointcept operators](validation/round137/README.md#pointcept) without edits to the upstream sources. Some Triton projects need an external compiler worker. You can also [train a custom attention layer](GUIDE.md#train-a-custom-attention-layer) on MPS.
 - **Still in progress** · Arbitrary custom kernels, general training and distributed inference. NVIDIA binaries, TensorRT engines and NCCL require capabilities MetalPort does not provide.
 

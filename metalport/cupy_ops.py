@@ -47,6 +47,12 @@ def _index(key):
     return key
 
 
+def linear_texture(array,*,normalized,address="clamp"):
+    """Bind an explicit 1D or 3D resident texture with FP32 interpolation."""
+    from .compiler.textures import LinearTexture
+    return LinearTexture(_tensor(array),normalized,address)
+
+
 class ndarray:
     def __init__(self, value):
         if not isinstance(value,torch.Tensor) or value.device.type!=_device().type or value.dtype not in _NUMPY:
@@ -514,6 +520,10 @@ class RawKernel:
             if type(args) is not tuple or type(shared_mem) is not int or _device().type!='mps':
                 raise Unsupported('Expected MPS arguments and a shared memory size')
             values=[self._argument(i,v) if isinstance(v,ndarray) else v for i,v in enumerate(args)]
+            for index in self.compiled.tables:
+                if index>=len(values) or type(values[index]) not in (tuple,list):
+                    raise Unsupported("Supply the array members of a pointer table")
+                values[index]=tuple(v if type(v) is int else _tensor(v) for v in values[index])
             return self.compiled.launch(grid,block,values,shared_mem=shared_mem)
         if self.program is not None:
             from .cuda_launch import launch

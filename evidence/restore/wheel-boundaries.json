@@ -1,0 +1,43 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "ce2a0f1daa3f440f2211695e13181e7ca95dca0eb27435e4e3a0b51a1dd4a425",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "manifest": "bd5f6cc46a480a279a875a20baac7f0b3773d53e993aae20726d57117ce2dfee",
+  "implicit_fallback": false,
+  "stride": {
+    "id": 0,
+    "output": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "reference": [
+      1.0,
+      0.0,
+      1.0,
+      0.0,
+      1.0
+    ],
+    "source_indices": [
+      0,
+      0,
+      1,
+      1,
+      2
+    ]
+  },
+  "reduction": {
+    "id": 26,
+    "elements": 257,
+    "blocks": 2,
+    "rejected": true,
+    "reason": "Metal launch rejected: out of bounds"
+  }
+}

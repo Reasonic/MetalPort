@@ -12,13 +12,13 @@ def words(spec):
 def regions(fn, ops):
     table={}
     for field in fn.module.global_variables:
-        match=re.fullmatch(r'\[(\d+) x (float|i32|i64|half)\]',str(field.global_value_type))
-        matrix=re.fullmatch(r'\[(\d+) x \[(\d+) x (float|i32)\]\]',str(field.global_value_type))
+        match=re.fullmatch(r'\[(\d+) x (float|i32|i64|half|i8|i16)\]',str(field.global_value_type))
+        matrix=re.fullmatch(r'\[(\d+) x \[(\d+) x (float|i32|double|i8|i16|i64)\]\]',str(field.global_value_type))
         # An extern byte array may back a float array. All GEP and memory
         # operations still have to use aligned 32-bit floating point cells.
         if str(field.global_value_type) in ('[0 x i8]','[0 x double]') and str(field.type)=='ptr addrspace(3)' and 'external ' in str(field):
             table[field.name]=(0,'float')
-        if (str(field.global_value_type) in ('float','i32') and str(field.type)=='ptr addrspace(3)'
+        if (str(field.global_value_type) in ('float','i32','i64') and str(field.type)=='ptr addrspace(3)'
                 and ' undef' in str(field)):
             table[field.name]=(1,str(field.global_value_type))
         pairs=re.fullmatch(r'\[(\d+) x \[(\d+) x %struct\.float2\]\]',str(field.global_value_type))
@@ -27,11 +27,14 @@ def regions(fn, ops):
             count=int(pairs[1])*int(pairs[2])*2
             require(0<count<=16384,'Shared vector matrix exceeds memory limit')
             table[field.name]=(count,'float')
+        cube=re.fullmatch(r'\[(\d+) x \[(\d+) x \[(\d+) x (i32|i8|i64)\]\]\]',str(field.global_value_type))
+        if cube and str(field.type)=='ptr addrspace(3)' and ' undef' in str(field):
+            table[field.name]=(int(cube[1])*int(cube[2])*int(cube[3]),cube[4])
         if matrix and str(field.type)=='ptr addrspace(3)' and ' undef' in str(field):
             count=int(matrix[1])*int(matrix[2])
             require(0<count<=16384,'Shared matrix exceeds memory limit')
-            table[field.name]=(count,matrix[3])
-        if match and str(field.type)=='ptr addrspace(3)' and (
+            table[field.name]=(count,'i64' if matrix[3]=='double' else matrix[3])
+        if match and not (match[1]=='0' and match[2] in ('i8','i16')) and str(field.type)=='ptr addrspace(3)' and (
                 ' undef' in str(field) or match[1]=='0' and 'external ' in str(field)):
             require(match[2]!='half' or int(match[1])>0,'Expected static shared half array')
             table[field.name]=(int(match[1]),match[2])
@@ -48,7 +51,7 @@ def regions(fn, ops):
                              folded[1] if folded else text)
             if key and key[1] in table:
                 offset=int(folded[2]) if folded else 0
-                stride={'i64':8,'half':2}.get(table[key[1]][1],4)
+                stride={'i64':8,'half':2,'i16':2,'i8':1}.get(table[key[1]][1],4)
                 require(offset%stride==0 and 0<=offset<2**31,'Invalid shared offset')
                 result.setdefault(key[1],{})[v]=offset//stride
     require(sum(table[name][0]==0 for name in result)<=1,'Multiple dynamic shared aliases')
@@ -62,6 +65,9 @@ def access(slot,idx,value,dtype,write,capacity):
     # Each phase reserves 4096 stamps. Low ten bits identify a lane.
     # Reads can share a cell, but a plain write requires a single owner
     # for the phase. This permits reductions like x[lane] += x[lane+s].
+    if dtype in ('ushort','uchar'):
+        code=access(slot,idx,f'uint({value})' if write else 'narrow', 'uint',write,capacity)
+        return code if write else ['{uint narrow;']+code+[f'{value}={dtype}(narrow);'+'}']
     if dtype=='half':
         word=f'uint(as_type<ushort>({value}))' if write else 'bits16'
         code=access(slot,idx,word,'uint',write,capacity)
@@ -105,7 +111,7 @@ def atomic(slot,idx,src,dst,op,capacity,compare=None):
     code=[f'if(ulong({idx})>={bound})'+'{fail(1u); return;}','{',
           f'uint prior=atomic_fetch_max_explicit(&stamp{slot}[{idx}],4096u*phase+3072u,memory_order_relaxed);',
           'if(!prior || (prior>=4096u*phase && prior!=4096u*phase+3072u)){fail(16u);return;}',
-          f'threadgroup atomic_uint *cell=&cell{slot}[{idx}];']
+          f'auto cell=&cell{slot}[{idx}];']
     if op=='cas':
         code.extend(compare_exchange(dst,compare,src,'cell',False))
     elif op in ('umin','umax'):

@@ -1,6 +1,6 @@
 # CuPy on one Apple M5
 
-**[Latest M5 results](../frontier/NEXT.md)** · U01 and U03 reached 200/200. CuPy reached 163/200. The report below records the earlier run at `47efe37`.
+**[Latest M5 results](../cupy/RESTORED.md)** · U01 and U03 reached 200/200. CuPy reached 199/200 with caller inputs. The original run at `47efe37` follows.
 
 [Checklist](../../CHECKLIST.md#seven-partial-items) · [All seven benchmarks](../frontier/README.md)
 

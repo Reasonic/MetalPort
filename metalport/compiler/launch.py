@@ -31,6 +31,18 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False,temporary=None,fre
     require(prod(block)<=kernel.max_threads and block[2]<=64 and prod(grid)*prod(block)<=2**26
             and max(grid[1:])<=65535 and len(args)==len(kernel.parameters),'Invalid launch')
     require(not kernel.warps or block==(kernel.warps*32,1,1),'Triton launch warp mismatch')
+    metadata,scatter=[],[]
+    if kernel.grouped_inputs:
+        require(temporary is None,'Cannot pack temporary buffers')
+    if kernel.segments:
+        from .tables import pack
+        require(not full and temporary is None and fresh_outputs is None,'Table launches require initialized buffers')
+        args,metadata,scatter=pack(kernel,args)
+    if kernel.textures:
+        from .textures import bind as bind_textures
+        args,descs=bind_textures(args,kernel.textures)
+        metadata.extend(descs)
+    arenas={}
     params=[]
     pending=[]
     coverage=[]
@@ -87,6 +99,8 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False,temporary=None,fre
         require(all(end<=a or start>=b or role==other=='read' for a,b,other in regions),
                 'Input or output alias')
         regions.append((start,end,role))
+        if index in kernel.narrow_cas:
+            require(((v==-1)|((v>=0)&(v<0xffffffff))).all().item(),'Expected uint32 keys or empty -1 slots')
         if kernel.packed_sizes:
             packed[index]=v.numel()
         if temporary is not None and v in temporary:
@@ -128,7 +142,16 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False,temporary=None,fre
             if uninitialized:
                 coverage.append(marks[:v.numel()])
         else:
-            bind(v.clone() if v.storage_offset() else v,v.numel())
+            if kernel.grouped_inputs:
+                parts=arenas.setdefault(kind,[])
+                offset=sum(x.numel() for x in parts)
+                require(offset+v.numel()<=2**26,'Read arena exceeds size limit')
+                packed[index]|=offset<<32
+                parts.append(v.view(torch.uint8).flatten() if kind=='i8' else v.flatten())
+            else:
+                bind(v.clone() if v.storage_offset() else v,v.numel())
+    for kind,parts in sorted(arenas.items()):
+        params.append(torch.cat(parts))
     if packed is not None:
         params.append(torch.from_numpy(packed).to('mps'))
         record('compiler/packed_scalars')
@@ -143,6 +166,7 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False,temporary=None,fre
             layout[slot,:rank]=tensor.shape
             layout[slot,8:8+rank]=tensor.stride()
         params.append(torch.from_numpy(layout).to('mps'))
+    params.extend(metadata)
     if kernel.scratch_words:
         words=prod(grid)*kernel.scratch_words
         require(0<words<=2**24,'Shared scratch exceeds 64 MiB')
@@ -154,6 +178,12 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False,temporary=None,fre
         state=_active.get()
         if state and state[3] is not None and not any(role=='atomic' for role,_ in kernel.parameters):
             source=_choose_matrix(state[3],kernel,grid,block,args)
+    if kernel.ordered_grid:
+        require(prod(grid)*prod(block)<=65536 and not full and temporary is None
+                and not fresh_outputs,'Ordered grid needs initialized buffers and at most 65536 lanes')
+        params.append(torch.tensor([*block,*grid],dtype=torch.int32,device='mps'))
+        grid=block=(1,1,1)
+        record('compiler/ordered_grid')
     op=shader(source)
     op(*params,flag,threads=tuple(a*b for a,b in zip(grid,block)),group_size=block)
     error=flag.item()
@@ -165,6 +195,8 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False,temporary=None,fre
         if target.dtype==torch.bool:
             require(not (buf.view(torch.uint8)>1).any().item(),'Invalid boolean representation')
     for target,buf,_ in pending:
+        target.copy_(buf)
+    for target,buf in scatter:
         target.copy_(buf)
     if not _trial:
         record('compiler/llvm_metal')

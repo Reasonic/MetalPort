@@ -26,19 +26,139 @@ def checked(p, software, manifest=None):
     return result
 
 
-def main(*, latest=False):
+def verify_callers(folder, previous, before, after, literal):
+    from benchmarks.cupy.callers import CALLERS
+
+    old = checked(previous / "kernels.json", before, LOCK)
+    missing = {r["id"] for r in old["rows"] if not r["compiled"]}
+    assert len(missing) == 37
+    summary = (ROOT / "benchmarks/cupy/RESTORED.md").read_text()
+    checklist = [
+        (status, int(i))
+        for status, values in re.findall(
+            r"^\| (✓|Open) \| [^|]+ \| ([0-9, ]+) \|$", summary, re.M
+        )
+        for i in values.split(",")
+    ]
+    assert sorted(i for _, i in checklist) == sorted(missing)
+    assert {i for status, i in checklist if status == "Open"} == {5, 104}
+    runs = []
+    for name, sw in (
+        ("before-callers", before),
+        ("restored", after),
+        ("repaired", after),
+    ):
+        report = checked(folder / (name + ".json"), sw, LOCK)
+        assert report["caller_profiles"] == list(CALLERS)
+        rows = report["rows"]
+        assert len(rows) == 200
+        repairs = {5, 104} if name == "repaired" else set()
+        assert set(report.get("source_repairs", ())) == repairs
+        for i, (r, c) in enumerate(zip(rows, cases(), strict=True)):
+            assert (r["id"], r["repo"], r["name"]) == (i, c["repo"], c["name"])
+            assert ("repair" in r) == (i in repairs)
+            assert ("source_sha256" in r) == (i in repairs or i in CALLERS)
+            if i in CALLERS:
+                assert re.fullmatch("[0-9a-f]{64}", r["source_sha256"])
+                if runs:
+                    for k in ("source_sha256", "options"):
+                        assert r[k] == runs[0]["rows"][i][k]
+            assert r["compiled"] or r["reason"]
+        assert sum(r["compiled"] for r in rows) == report["compiled"]
+        runs.append(report)
+    prior, restored, repaired = (
+        {r["id"] for r in run["rows"] if r["compiled"]} for run in runs
+    )
+    all_ids = set(range(200))
+    assert prior == (all_ids - missing) | {183}
+    assert restored == all_ids - {5} and repaired == all_ids
+    assert literal == restored - set(CALLERS)
+    # NVRTC is an independent compile control. Match digests against
+    # the original manifest and the exact source repair experiment.
+    from validation.round123.nvrtc import IMAGE, WHEEL
+
+    nv = load(folder / "nvrtc.json")
+    assert nv["manifest"] == LOCK and nv["image"] == IMAGE and nv["wheel"] == WHEEL
+    assert nv["nvrtc"] == "12.6.77" and nv["executed"] is False
+    assert len(nv["rows"]) == 12
+    assert {(r["id"], r["repaired"], r["arch"]) for r in nv["rows"]} == {
+        (i, edited, arch)
+        for i in (5, 104)
+        for edited in (True, False)
+        for arch in (75, 89, 90)
+    }
+    for r in nv["rows"]:
+        i = r["id"]
+        assert r["source"] == (
+            runs[2]["rows"][i]["source_sha256"]
+            if r["repaired"]
+            else cases()[i]["digest"]
+        )
+        if i == 5 and not r["repaired"]:
+            assert not r["compiled"]
+            assert any("__cp_async_ca" in msg for msg in r["errors"])
+            assert any("no operator" in msg for msg in r["errors"])
+        else:
+            assert r["compiled"] and re.fullmatch("[0-9a-f]{64}", r["ptx"])
+    probes = checked(folder / "caller.json", after, LOCK)
+    assert probes == load(folder / "wheel-caller.json")
+    rows = probes["rows"]
+    assert len(rows) == 76
+    for variant in (0, 1):
+        tests = [r for r in rows if r["variant"] == variant]
+        assert Counter(r["id"] for r in tests) == Counter(missing) + Counter([104])
+        for row in tests:
+            i = row["id"]
+            for layout in (row["grid"], row["block"]):
+                assert 1 <= len(layout) <= 3 and all(
+                    type(v) is int and v > 0 for v in layout
+                )
+            assert row["shared_bytes"] >= 0
+            edited = row["config"].get("repair_sort", False) or row["config"].get(
+                "snapshot", False
+            )
+            if edited:
+                assert (i, row["config"]) in [
+                    (5, {"snapshot": True}),
+                    (104, {"repair_sort": True}),
+                ]
+            if i == 104 and not edited:
+                assert not row["passed"] and row["expected_rejection"]
+                assert row["reason"] == "Metal launch rejected: out of bounds"
+            else:
+                assert row["passed"] and math.isfinite(row["error"])
+        assert sum(r["passed"] for r in tests) == 37
+        assert sum(r["config"].get("snapshot", False) for r in tests) == 1
+    print(
+        "U04 caller profiles",
+        len(prior),
+        "->",
+        len(restored),
+        "/ 200, separate edited sweep",
+        len(repaired),
+    )
+    print(
+        "35 unedited numerical pairs, two edited pairs and two required bounds rejections"
+    )
+
+
+def main(*, latest=False, restored=False):
+    latest = latest or restored
+    previous = ROOT / "evidence/nextB" if restored else F
     frontier, cupy = F, C
     if latest:
         frontier = cupy = ROOT / "evidence/nextB"
+    if restored:
+        frontier = cupy = ROOT / "evidence/restore"
     if not __debug__:
         raise ValueError("Enable assertions for the verifier")
-    old = load(F / "m5.json" if latest else ROOT / "evidence/round204/m5.json")
+    old = load(previous / "m5.json" if latest else ROOT / "evidence/round204/m5.json")
     new = load(frontier / "m5.json")
     before, after = old["software"], new["software"]
     assert before["runtime_sha256"] != after["runtime_sha256"]
     assert old["fastwan"]["video_sha256"] == new["fastwan"]["video_sha256"]
     assert checked(frontier / "validation.json", after)["seed"] == (
-        235033 if latest else 234033
+        237033 if restored else 235033 if latest else 234033
     )
     assert (
         sum(
@@ -69,7 +189,13 @@ def main(*, latest=False):
         raw = suite == "U04"
         flag = "compiled" if raw else "passed"
         prev = cupy / "before.json" if raw else frontier / "before" / (suite + ".json")
-        if latest:
+        if restored:
+            prev = previous / ("kernels.json" if raw else suite + ".json")
+            if suite == "U03":
+                rerun = checked(
+                    previous / "control-U03.json", load(F / "m5.json")["software"], CUDA
+                )
+        elif latest:
             prev = C / "kernels.json" if raw else F / (suite + ".json")
             if suite == "U03":
                 prev = frontier / "control-U03.json"
@@ -146,7 +272,9 @@ def main(*, latest=False):
     for raw in (True, False):
         manifest = LOCK if raw else CUDA
         prev = cupy / "before-num.json" if raw else frontier / "before/wrappers.json"
-        if latest:
+        if restored:
+            prev = previous / ("numerical.json" if raw else "wrappers.json")
+        elif latest:
             prev = C / "numerical.json" if raw else F / "wrappers.json"
         curr = cupy / "numerical.json" if raw else frontier / "wrappers.json"
         a = checked(prev, before, manifest)["rows"]
@@ -167,6 +295,8 @@ def main(*, latest=False):
         assert load(curr) == load(curr.with_name("wheel-" + curr.name))
         print(curr.name, sum(x["passed"] for x in a), "->", len(b))
     previous_models = C / "models-source.json" if latest else C / "before-models.json"
+    if restored:
+        previous_models = previous / "models-source.json"
     old_models = checked(previous_models, before)["rows"]
     assert sum(r["passed"] for r in old_models) == (20 if latest else 14)
     controls = None
@@ -229,17 +359,20 @@ def main(*, latest=False):
         assert limits["stride"]["output"] == [1, 1, 1, 1, 1]
         assert limits["stride"]["reference"] == [1, 0, 1, 0, 1]
         assert limits["reduction"]["rejected"] and limits["reduction"]["blocks"] == 2
-        assert len(passes["U04"]) == 163
-        # Ensure every rejection appears exactly once in the published table.
-        report_text = Path(__file__).with_name("NEXT.md").read_text()
-        documented = []
-        for count, entries in re.findall(
-            r"^\| (\d+) \| ([\d, ]+) \|", report_text, re.M
-        ):
-            ids = [int(i) for i in entries.split(",")]
-            assert len(ids) == int(count)
-            documented.extend(ids)
-        assert sorted(documented) == sorted(set(range(200)) - passes["U04"])
+        if restored:
+            verify_callers(frontier, previous, before, after, passes["U04"])
+        else:
+            assert len(passes["U04"]) == 163
+            # Ensure every rejection appears exactly once in the published table.
+            report_text = Path(__file__).with_name("NEXT.md").read_text()
+            documented = []
+            for count, entries in re.findall(
+                r"^\| (\d+) \| ([\d, ]+) \|", report_text, re.M
+            ):
+                ids = [int(i) for i in entries.split(",")]
+                assert len(ids) == int(count)
+                documented.extend(ids)
+            assert sorted(documented) == sorted(set(range(200)) - passes["U04"])
         for stem, size, manifest in (
             ("hosts", 48, CUDA),
             ("extra", 12, LOCK),
@@ -276,4 +409,9 @@ if __name__ == "__main__":
         action="store_true",
         help="Compare the latest extended results to the previous M5 run",
     )
-    main(latest=parser.parse_args().latest)
+    parser.add_argument(
+        "--restored",
+        action="store_true",
+        help="Audit the restored profiles and separate recovery experiments",
+    )
+    main(**vars(parser.parse_args()))

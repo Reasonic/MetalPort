@@ -1,0 +1,294 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "ce2a0f1daa3f440f2211695e13181e7ca95dca0eb27435e4e3a0b51a1dd4a425",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "implicit_fallback": false,
+  "manifest": "bd5f6cc46a480a279a875a20baac7f0b3773d53e993aae20726d57117ce2dfee",
+  "rows": [
+    {
+      "id": 1,
+      "n": 17,
+      "passed": true,
+      "error": 0.0,
+      "calls": 1
+    },
+    {
+      "id": 2,
+      "n": 17,
+      "passed": true,
+      "error": 0.0,
+      "calls": 1
+    },
+    {
+      "id": 11,
+      "n": 17,
+      "passed": true,
+      "error": 4.76837158203125e-07,
+      "calls": 1
+    },
+    {
+      "id": 21,
+      "n": 256,
+      "passed": true,
+      "error": 9.5367431640625e-07,
+      "calls": 1
+    },
+    {
+      "id": 12,
+      "n": 17,
+      "passed": true,
+      "error": 2.9802322387695312e-08,
+      "calls": 1
+    },
+    {
+      "id": 18,
+      "n": 17,
+      "passed": true,
+      "error": 2.9802322387695312e-08,
+      "calls": 1
+    },
+    {
+      "id": 147,
+      "n": 17,
+      "passed": true,
+      "error": 2.9802322387695312e-08,
+      "calls": 1
+    },
+    {
+      "id": 19,
+      "n": 17,
+      "passed": true,
+      "error": 0.0,
+      "calls": 1
+    },
+    {
+      "id": 24,
+      "n": 17,
+      "passed": true,
+      "error": 5.960464477539063e-08,
+      "calls": 1
+    },
+    {
+      "id": 34,
+      "n": 17,
+      "passed": true,
+      "error": 2.9802322387695312e-08,
+      "calls": 1
+    },
+    {
+      "id": 38,
+      "n": 17,
+      "passed": true,
+      "error": 1.4901161193847656e-08,
+      "calls": 1
+    },
+    {
+      "id": 60,
+      "n": 17,
+      "passed": true,
+      "error": 2.9802322387695312e-08,
+      "calls": 1
+    },
+    {
+      "id": 145,
+      "n": 17,
+      "passed": true,
+      "error": 2.9802322387695312e-08,
+      "calls": 1
+    },
+    {
+      "id": 148,
+      "n": 17,
+      "passed": true,
+      "error": 1.4901161193847656e-08,
+      "calls": 1
+    },
+    {
+      "id": 35,
+      "n": 17,
+      "passed": true,
+      "error": 4.76837158203125e-07,
+      "calls": 1
+    },
+    {
+      "id": 52,
+      "n": 17,
+      "passed": true,
+      "error": 9.5367431640625e-07,
+      "calls": 1
+    },
+    {
+      "id": 41,
+      "n": 17,
+      "passed": true,
+      "error": 0.0,
+      "calls": 1
+    },
+    {
+      "id": 120,
+      "n": 17,
+      "passed": true,
+      "error": 5.960464477539063e-08,
+      "calls": 1
+    },
+    {
+      "id": 141,
+      "n": 17,
+      "passed": true,
+      "error": 1.1920928955078125e-07,
+      "calls": 1
+    },
+    {
+      "id": 149,
+      "n": 17,
+      "passed": true,
+      "error": 4.76837158203125e-07,
+      "calls": 1
+    },
+    {
+      "id": 1,
+      "n": 131,
+      "passed": true,
+      "error": 0.0,
+      "calls": 1
+    },
+    {
+      "id": 2,
+      "n": 131,
+      "passed": true,
+      "error": 0.0,
+      "calls": 1
+    },
+    {
+      "id": 11,
+      "n": 131,
+      "passed": true,
+      "error": 4.76837158203125e-07,
+      "calls": 1
+    },
+    {
+      "id": 21,
+      "n": 512,
+      "passed": true,
+      "error": 9.5367431640625e-07,
+      "calls": 1
+    },
+    {
+      "id": 12,
+      "n": 131,
+      "passed": true,
+      "error": 1.1920928955078125e-07,
+      "calls": 1
+    },
+    {
+      "id": 18,
+      "n": 131,
+      "passed": true,
+      "error": 1.1920928955078125e-07,
+      "calls": 1
+    },
+    {
+      "id": 147,
+      "n": 131,
+      "passed": true,
+      "error": 1.1920928955078125e-07,
+      "calls": 1
+    },
+    {
+      "id": 19,
+      "n": 131,
+      "passed": true,
+      "error": 0.0,
+      "calls": 1
+    },
+    {
+      "id": 24,
+      "n": 131,
+      "passed": true,
+      "error": 1.1920928955078125e-07,
+      "calls": 1
+    },
+    {
+      "id": 34,
+      "n": 131,
+      "passed": true,
+      "error": 2.9802322387695312e-08,
+      "calls": 1
+    },
+    {
+      "id": 38,
+      "n": 131,
+      "passed": true,
+      "error": 1.4901161193847656e-08,
+      "calls": 1
+    },
+    {
+      "id": 60,
+      "n": 131,
+      "passed": true,
+      "error": 2.9802322387695312e-08,
+      "calls": 1
+    },
+    {
+      "id": 145,
+      "n": 131,
+      "passed": true,
+      "error": 2.9802322387695312e-08,
+      "calls": 1
+    },
+    {
+      "id": 148,
+      "n": 131,
+      "passed": true,
+      "error": 1.4901161193847656e-08,
+      "calls": 1
+    },
+    {
+      "id": 35,
+      "n": 131,
+      "passed": true,
+      "error": 5.7220458984375e-06,
+      "calls": 1
+    },
+    {
+      "id": 52,
+      "n": 131,
+      "passed": true,
+      "error": 8.58306884765625e-06,
+      "calls": 1
+    },
+    {
+      "id": 41,
+      "n": 131,
+      "passed": true,
+      "error": 0.0,
+      "calls": 1
+    },
+    {
+      "id": 120,
+      "n": 131,
+      "passed": true,
+      "error": 5.960464477539063e-08,
+      "calls": 1
+    },
+    {
+      "id": 141,
+      "n": 131,
+      "passed": true,
+      "error": 1.1920928955078125e-07,
+      "calls": 1
+    },
+    {
+      "id": 149,
+      "n": 131,
+      "passed": true,
+      "error": 9.5367431640625e-07,
+      "calls": 1
+    }
+  ]
+}
