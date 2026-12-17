@@ -1,8 +1,12 @@
-# MetalPort 0.27 · Automatic PyTorch inference on Apple silicon
+# MetalPort 0.28 · Automatic PyTorch inference on Apple silicon
 
 MetalPort redirects common single-GPU CUDA device requests and selected imports in trusted Python inference scripts. It uses local rules and PyTorch. Execution requires no LLM, API key, conversion service or Internet connection once the needed packages and weights are present.
 
 See the [compatibility checklist](CHECKLIST.md) for current coverage, the [validation report](PERFORMANCE.md) for measured results and the [original six-model study](REAL_MODELS.md) for the first set of scripts.
+
+## Weight packing in v0.28
+
+[Optional weight packing](GUIDE.md#pack-weights-for-repeated-generation) speeds up repeated single-token inference for eligible bias-free FP32 projections on the tested base M5 with PyTorch 2.9.1. It checks exact BF16 representability and the first projection result before reusing a copy. See [measurements and memory costs](PERFORMANCE.md#packed-linear-weights-for-decoding).
 
 ## Cache reuse in v0.27
 

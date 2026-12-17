@@ -158,6 +158,20 @@ The Python equivalent is `use_compiler(reserve_kv=True)` around the MetalPort se
 
 Use this only if the application treats returned keys and values as read-only. Successive views can share storage and may be noncontiguous. Leave the option off if your code edits old views or relies on independent buffers. Sliding-window subclasses and multi-token updates keep their original implementation. [Compare three pretrained models](PERFORMANCE.md#reusing-the-key-and-value-cache).
 
+### Pack weights for repeated generation
+
+On the tested base Apple M5 with PyTorch 2.9.1, try the experimental `--pack-linear` flag with an FP32 model loaded from BF16 weights.
+
+```sh
+metalport run --compiler --reserve-kv --pack-linear --report calls.json inference.py
+```
+
+Packing also works alone with `metalport run --pack-linear inference.py`. Use the default dynamic placement. Look for `linear/prepared` and `linear/packed` in the report. The first call checks that every weight is exactly representable and compares the first output against PyTorch. Later calls reuse the packed copy and compute in FP32. This adds setup time and memory. [See warm speed, first calls and memory by model](PERFORMANCE.md#packed-linear-weights-for-decoding).
+
+For Python, use `metalport.enable("mps", pack_linear=True)`. This session uses `torch.no_grad()` to preserve version counters. Load the model inside the session or use ordinary versioned parameters created earlier. Parameters created in an explicit `torch.inference_mode()` block are skipped. The cache clears on exit. To reuse it across sessions for one fixed model, pass the same `metalport.linear_cache.LinearCache` instance as `pack_linear` on one thread.
+
+Use fixed weights. Normal in-place PyTorch changes invalidate the packed copy. Writes through `.data` or external memory can bypass version checks and leave stale results. Skip this option for such applications. Other GPUs, training, autocast, biased projections and multi-token inputs retain their existing linear implementation.
+
 ## Bring your own model
 
 Install the project's dependencies and weights, then inspect it from the project root.

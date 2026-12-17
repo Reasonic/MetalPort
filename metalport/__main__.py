@@ -29,6 +29,8 @@ def main(argv=None):
                      help="Use native MPS queues on the verified PyTorch revision")
     cmd.add_argument("--compiler", action="store_true",
                      help="Compile supported trusted CUDA and FlexAttention sources to Metal")
+    cmd.add_argument("--pack-linear", action="store_true",
+                     help="Cache exactly representable FP32 linear weights in BF16 storage for single-token MPS inference")
     cmd.add_argument("--reserve-kv", action="store_true",
                      help="Reuse append-only Transformers cache storage on MPS (requires --compiler)")
     cmd.add_argument("--transformers-fp32", action="store_true",
@@ -78,7 +80,8 @@ def main(argv=None):
             with compiler:
                 record = run_script(args.path, args.arguments, args.device, args.root,
                                     placement=args.placement, tune_metal=args.tune_metal,
-                                    exact_fp32_inputs=args.exact_fp32_inputs, native_streams=args.native_streams)
+                                    exact_fp32_inputs=args.exact_fp32_inputs, native_streams=args.native_streams,
+                                    pack_linear=args.pack_linear)
             if args.report:
                 with args.report.open("x", encoding="utf-8") as output:
                     json.dump(record, output, indent=2)

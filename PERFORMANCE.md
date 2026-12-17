@@ -1,6 +1,6 @@
 # MetalPort performance on Apple M5
 
-[Cache reuse](#reusing-the-key-and-value-cache) · [Tiled attention](#tiled-prefill-and-fused-decoding) · [Automatic runner](#automatic-runner) · [CUDA extensions and FP8](#cuda-extensions-and-block-fp8) · [Transfer tests](#spynet-and-attention-transfer) · [Energy efficiency](#energy-efficiency-on-apple-m5) · [Compare alternatives](#comparison-with-other-projects) · [Language, vision and speech](#language-vision-and-speech) · [Mamba](#mamba) · [FastWan](#fastwan) · [Upscaling and 3D](#upscaling-and-3d) · [Reproduction](#reproduction)
+[Packed linear weights](#packed-linear-weights-for-decoding) · [Cache reuse](#reusing-the-key-and-value-cache) · [Tiled attention](#tiled-prefill-and-fused-decoding) · [Automatic runner](#automatic-runner) · [CUDA extensions and FP8](#cuda-extensions-and-block-fp8) · [Transfer tests](#spynet-and-attention-transfer) · [Energy efficiency](#energy-efficiency-on-apple-m5) · [Compare alternatives](#comparison-with-other-projects) · [Language, vision and speech](#language-vision-and-speech) · [Mamba](#mamba) · [FastWan](#fastwan) · [Upscaling and 3D](#upscaling-and-3d) · [Reproduction](#reproduction)
 
 **v0.22** · [Six configurations ran unchanged](benchmarks/transfer/README.md) and the wheel passed [563 tests and 400 compiler cases](evidence/transfer/comparison.json). See the [same-Mac timings for Pythia, SmolLM and YOLOv8n](benchmarks/comparison/README.md). On YOLOv8n the repeated pass took 8.95 ms per image versus 8.55 ms for mpsify.
 
@@ -26,6 +26,36 @@ These measurements come from a MacBook Pro with an Apple M5, a 10-core GPU and 3
 - **How fast can a tuned Mac implementation run?** Earlier GPU experiments used [specialized runners](RUNNERS.md). They change kernels, precision, layout or the amount of work. Their gains apply to those implementations and inputs.
 
 On MPS, both placement modes passed the original six unchanged demos. The v0.15 suite covers 21 entry points. The earlier tables retain their original runtime versions and timings. HED ran within 0.2% of native PyTorch across the five median timings. The specialized FastWan runner took 26.5% less time than FastMetal-QAD on the tested prompt, with visibly different output. The measurements below cannot separate the cost of CUDA from differences in GPU hardware or establish a ranking against NVIDIA GPUs.
+
+## Packed linear weights for decoding
+
+On a 10-core M5 with 32 GB, **Qwen2.5 reached 3.71× native MPS and Qwen3 reached 3.43×** for eight warm greedy predictions. The new weight cache alone reduced those models’ time by 35.8% and 33.1% compared with MetalPort using cache reservation. The ratios against native MPS include the existing attention and KV cache improvements.
+
+| Model · prompt tokens | Native MPS | MetalPort without packing | With packing | vs native | Time saved by packing |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [Qwen2.5-0.5B-Instruct](evidence/round129/qwen.json) · 4,096 | 338.28 ms | 141.97 ms | 91.18 ms | 3.71× | 35.8% |
+| [Qwen3-0.6B](evidence/round129/qwen3.json) · 2,048 | 471.89 ms | 205.35 ms | 137.41 ms | 3.43× | 33.1% |
+| [TinyLlama-1.1B-Chat](evidence/round129/llama.json) · 1,536 | 448.91 ms | 293.99 ms | 150.90 ms | 2.97× | 48.7% |
+| [Gemma 3 270M IT](evidence/round129/gemma.json) · 1,024 | 106.17 ms | 108.21 ms | 102.48 ms | 1.04× | 5.3% |
+
+The first three models use the compiler and cache reservation in both MetalPort columns. Gemma keeps PyTorch SDPA for its sliding windows and uses neither option. Its small difference varied by trial. Both Qwen models beat the 3× target in all six measured rounds on this machine. Each row uses identical weights, inputs and FP32 computation, synchronized at both ends. Medians exclude model loading, prefill, copying the starting cache and initial packing. [Reproduction and quality checks](validation/round129/README.md) cover all four checkpoints.
+
+### First use and extra memory
+
+| Model | First eight tokens with packing | Matrices packed | Additional resident weights |
+| --- | ---: | ---: | ---: |
+| Qwen2.5 | 235.89 ms | 97 | 895 MiB |
+| Qwen3 | 375.63 ms | 197 | 1,137 MiB |
+| TinyLlama | 853.65 ms | 155 | 1,973 MiB |
+| Gemma 3 | 240.28 ms | 91 | 500 MiB |
+
+First use includes compiling and checking the selected projections. These are single observations in a shared process. Short requests can be slower with packing enabled. The additional storage figures count packed tensor bytes. The original FP32 parameters remain resident. The cache caps the additional copies at the smaller of 2 GiB and one sixth of the MPS recommended maximum working set.
+
+### What changed and what matched
+
+The [Metal kernel](metalport/linear_cache.metal) reads two bytes per eligible weight instead of four. The original checkpoints store BF16 values. After loading them into FP32, the packing pass verifies that discarding the low 16 bits would lose no information. The kernel expands those values back to FP32 in registers before computing the dot product. Full-precision values that would require rounding stay on PyTorch. The first projection must also match the PyTorch output bit for bit. This is an [opt-in implementation](GUIDE.md#pack-weights-for-repeated-generation) for large bias-free, single-vector projections on the tested M5 with PyTorch 2.9.1.
+
+All four models produced **byte-identical logits and final cache contents** with packing on and off for both the eight-token benchmark and a separate 64-token generation starting from a different prompt. The eight-token test also matched all native MPS token choices, with relative logit error below 0.000001. These tests cover the sampled inputs. They cannot guarantee equivalence for every prompt or hardware configuration.
 
 ## Reusing the key and value cache
 

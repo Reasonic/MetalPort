@@ -517,7 +517,7 @@ def local_sources(root, active):
 
 
 def run_script(path, arguments, device="mps", root=None, *, placement="dynamic", tune_metal=False,
-               exact_fp32_inputs=False, native_streams=False):
+               exact_fp32_inputs=False, native_streams=False, pack_linear=False):
     """Execute one trusted entry point with normal script arguments and __file__."""
     from . import enable
     entry = Path(path).resolve(strict=True)
@@ -525,7 +525,7 @@ def run_script(path, arguments, device="mps", root=None, *, placement="dynamic",
     if not entry.is_file() or entry.suffix != ".py" or not entry.is_relative_to(root):
         raise ValueError("Choose a .py entry point inside the project root")
     with enable(device, root=root, placement=placement, tune_metal=tune_metal,
-                exact_fp32_inputs=exact_fp32_inputs, native_streams=native_streams) as active:
+                exact_fp32_inputs=exact_fp32_inputs, native_streams=native_streams, pack_linear=pack_linear) as active:
         module = ModuleType("__main__")
         module.__file__ = str(entry)
         module.__loader__ = LocalSource("__main__", entry, active)

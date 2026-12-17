@@ -1,6 +1,6 @@
 # MetalPort compatibility checklist
 
-This checklist covers v0.27, including the [attention and generation tests](validation/round126/README.md), [model transfer checks](benchmarks/transfer/README.md), [competitor comparisons](benchmarks/comparison/README.md) and the [compiler benchmark](benchmarks/compatibility/README.md). The [25-script baseline](PERFORMANCE.md#cuda-extensions-and-block-fp8) measures selected examples. Passing one script does not certify a package, a compiler or a hardware feature.
+This checklist covers v0.28, including the [attention and generation tests](validation/round126/README.md), [model transfer checks](benchmarks/transfer/README.md), [competitor comparisons](benchmarks/comparison/README.md) and the [compiler benchmark](benchmarks/compatibility/README.md). The [25-script baseline](PERFORMANCE.md#cuda-extensions-and-block-fp8) measures selected examples. Passing one script does not certify a package, a compiler or a hardware feature.
 
 **22 of 33 scoped milestones verified locally.** All 33 have had a first pass. Seven are partial and four are blocked. U10 and U14 require the [tested opt-in build](COMPATIBILITY.md#native-queues-and-allocator). Eleven of 12 model groups have a scoped end-to-end pass, including two native Apple backends. A checked row covers only the stated behavior and linked inputs. It does not certify the entire library.
 
@@ -8,11 +8,19 @@ This checklist covers v0.27, including the [attention and generation tests](vali
 - U11, U12, U15 and U17 lack required runtime features, reference artifacts or devices here. [Model prerequisites](#remaining-model-prerequisites) are tracked separately.
 - The [round 123 validation](validation/round123/README.md) runs 13 inputs that the v0.20 compiler rejected across all five open software items. CUDA execution, independent GPUs and full DeepSeek weights remain unavailable on this host.
 
+### What changed in v0.28
+
+- [x] The release wheel passed 611 regression tests and [400 compiler checks](evidence/round129/compatibility.json) on M5.
+
+- [x] [Cached Qwen target](PERFORMANCE.md#packed-linear-weights-for-decoding) exceeded 3× native MPS for eight warm FP32 predictions on Qwen2.5 and Qwen3 on M5.
+- [x] [Four pretrained models](validation/round129/README.md) matched MetalPort logits and final cache contents exactly with and without weight packing, including a separate 64-token prompt continuation.
+- [ ] The first call still pays for validation and storage. Other chips and PyTorch versions need separate testing. The broader compatibility milestones remain unchanged.
+
 ### What changed in v0.27
 
 - [x] Reuse reserved space for compatible Transformers caches with `--compiler --reserve-kv`. [Qwen2.5, Qwen3 and TinyLlama](validation/round128/README.md) matched the default MetalPort logits and cache contents byte for byte.
 - [x] 604 regression tests and [400 compiler cases](evidence/round128/compatibility.json) passed on the M5.
-- [ ] Qwen2.5 reached 2.40× native MPS for eight tokens after a 4,096-token prompt. The 3× target and broader U07 coverage remain open.
+- [x] Qwen2.5 reached 2.40× native MPS for eight tokens after a 4,096-token prompt in v0.27. [Later results](#what-changed-in-v028) cleared 3×.
 
 ### What changed in v0.26
 
@@ -23,7 +31,7 @@ The v0.26 wheel passed 597 regression tests and [400 of 400 compiler checks](evi
 - [x] Combined rotary encoding, single-token cache append and grouped attention for eligible contiguous caches.
 - [x] [Pretrained transfer checks](PERFORMANCE.md#tiled-prefill-and-fused-decoding) on Qwen, TinyLlama, Gemma 3, SDXL Turbo, HunyuanVideo and FastWan.
 - [ ] U07 remains partial. Wider heads, unrecognized mask layouts, arbitrary cache updates and gradient support still need work. The faster unmasked route is opt-in because it changed SDXL output.
-- [ ] The cached Qwen and 720p FastWan speed targets remain open. Changing the FastWan schedule did not improve the tested layer.
+- [ ] The 720p FastWan speed target remains open. Changing the FastWan schedule did not improve the tested layer.
 
 ### What changed in v0.25
 

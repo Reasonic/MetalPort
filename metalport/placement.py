@@ -43,6 +43,7 @@ def _verified_autocast(device, dtype, cache_enabled):
 
 
 _active = ContextVar("metalport_placement", default=None)
+_LINEAR = torch.nn.functional.linear
 _TENSOR_CUDA = torch.Tensor.cuda
 _PIN = torch.Tensor.pin_memory
 _PINNED = torch.Tensor.is_pinned
@@ -100,6 +101,7 @@ def placed_call(fn, *args):
 class Placement(TorchFunctionMode):
     def __init__(self, device, counts, *, exact_fp32_inputs=False):
         self.target = torch.device(device)
+        self.linear_cache = None
         self._mps = self.target.type=="mps"
         self.counts = counts
         self.exact_fp32_inputs = exact_fp32_inputs and device == "mps"
@@ -146,6 +148,10 @@ class Placement(TorchFunctionMode):
         if self._mps and (func is _PIN or func is _PINNED or (
                 kwargs and kwargs.get("pin_memory") is True and func in _PIN_FACTORIES)):
             return self._pin(func,args,kwargs or {})
+        if func is _LINEAR and self.linear_cache is not None and not kwargs and len(args) in (2, 3):
+            result = self.linear_cache.linear(*args)
+            if result is not None:
+                return result
         if func is sdpa_layout.SDPA:
             return sdpa_layout.checked(*args,**(kwargs or {}))
         # Tensor.type() on MPS returns names which type(name) cannot parse.
@@ -211,7 +217,7 @@ class Compatibility:
     training = False
 
     def __init__(self, device, root, placement="dynamic", *, tune_metal=False, exact_fp32_inputs=False,
-                 external_sdpa=False, native_streams=False):
+                 external_sdpa=False, native_streams=False, pack_linear=False):
         if device not in ("cpu", "mps"):
             raise ValueError("Choose mps or cpu")
         if placement not in ("dynamic", "source"):
@@ -232,6 +238,22 @@ class Compatibility:
         with ExitStack() as stack:
             self.counts = stack.enter_context(session(device, choices=self.choices, _training=self.training))
             self.mode = Placement(device, self.counts, exact_fp32_inputs=exact_fp32_inputs)
+            if pack_linear is not False:
+                from .linear_cache import LinearCache
+                if self.training or device != "mps" or placement != "dynamic":
+                    raise Unsupported("Packed linear requires dynamic MPS inference")
+                if pack_linear is True:
+                    pack_linear = LinearCache()
+                    stack.callback(pack_linear.clear)
+                if not isinstance(pack_linear, LinearCache):
+                    raise TypeError("Expected a Boolean or a LinearCache")
+                if pack_linear.enabled:
+                    self.mode.linear_cache = pack_linear
+                    # Parameters created here need version counters for cache invalidation.
+                    stack.enter_context(torch.inference_mode(False))
+                    stack.enter_context(torch.no_grad())
+                else:
+                    self.counts["linear/unsupported_backend"] += 1
             if placement == "dynamic":
                 stack.enter_context(self.mode)
             elif external_sdpa and device=="mps":

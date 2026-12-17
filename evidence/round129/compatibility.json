@@ -1,0 +1,2447 @@
+{
+  "lock": "666af6547d89cc2750b9471eb1bc45ea2e1cde3b1e9229962fabafa2dc84c7ee",
+  "harness": "03a0073b057347db0c3fb523ddc209bd488e40484d76fa8c1dbe8c7f6a68542d",
+  "seed": 129027,
+  "torch": "2.9.1",
+  "numpy": "2.2.6",
+  "runtime": "58ec2987921127a9c04463bb62ab797cb4ad36c0f982926be547ac5cbbb82d3c",
+  "implicit_fallback": false,
+  "suites": {
+    "U01": {
+      "target": 95,
+      "passes": 100,
+      "met": true,
+      "rows": [
+        {
+          "index": 0,
+          "passed": true,
+          "error": 3.814697265625e-06,
+          "calls": 2
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "error": 4.76837158203125e-06,
+          "calls": 2
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "error": 4.76837158203125e-07,
+          "calls": 2
+        },
+        {
+          "index": 3,
+          "passed": true,
+          "error": 1.1444091796875e-05,
+          "calls": 2
+        },
+        {
+          "index": 4,
+          "passed": true,
+          "error": 3.814697265625e-06,
+          "calls": 2
+        },
+        {
+          "index": 5,
+          "passed": true,
+          "error": 3.814697265625e-06,
+          "calls": 2
+        },
+        {
+          "index": 6,
+          "passed": true,
+          "error": 4.76837158203125e-06,
+          "calls": 2
+        },
+        {
+          "index": 7,
+          "passed": true,
+          "error": 5.7220458984375e-06,
+          "calls": 2
+        },
+        {
+          "index": 8,
+          "passed": true,
+          "error": 5.960464477539063e-08,
+          "calls": 2
+        },
+        {
+          "index": 9,
+          "passed": true,
+          "error": 4.76837158203125e-07,
+          "calls": 2
+        },
+        {
+          "index": 10,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 11,
+          "passed": true,
+          "error": 4.76837158203125e-07,
+          "calls": 2
+        },
+        {
+          "index": 12,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 13,
+          "passed": true,
+          "error": 3.814697265625e-06,
+          "calls": 2
+        },
+        {
+          "index": 14,
+          "passed": true,
+          "error": 1.1920928955078125e-07,
+          "calls": 2
+        },
+        {
+          "index": 15,
+          "passed": true,
+          "error": 1.1920928955078125e-07,
+          "calls": 2
+        },
+        {
+          "index": 16,
+          "passed": true,
+          "error": 3.814697265625e-06,
+          "calls": 2
+        },
+        {
+          "index": 17,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 18,
+          "passed": true,
+          "error": 3.814697265625e-06,
+          "calls": 2
+        },
+        {
+          "index": 19,
+          "passed": true,
+          "error": 4.76837158203125e-07,
+          "calls": 2
+        },
+        {
+          "index": 20,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 21,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 22,
+          "passed": true,
+          "error": 5.7220458984375e-06,
+          "calls": 2
+        },
+        {
+          "index": 23,
+          "passed": true,
+          "error": 4.76837158203125e-07,
+          "calls": 2
+        },
+        {
+          "index": 24,
+          "passed": true,
+          "error": 4.76837158203125e-06,
+          "calls": 2
+        },
+        {
+          "index": 25,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 26,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 27,
+          "passed": true,
+          "error": 3.814697265625e-06,
+          "calls": 2
+        },
+        {
+          "index": 28,
+          "passed": true,
+          "error": 5.7220458984375e-06,
+          "calls": 2
+        },
+        {
+          "index": 29,
+          "passed": true,
+          "error": 1.1920928955078125e-07,
+          "calls": 2
+        },
+        {
+          "index": 30,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 31,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 32,
+          "passed": true,
+          "error": 5.7220458984375e-06,
+          "calls": 2
+        },
+        {
+          "index": 33,
+          "passed": true,
+          "error": 3.814697265625e-06,
+          "calls": 2
+        },
+        {
+          "index": 34,
+          "passed": true,
+          "error": 4.76837158203125e-07,
+          "calls": 2
+        },
+        {
+          "index": 35,
+          "passed": true,
+          "error": 9.5367431640625e-06,
+          "calls": 2
+        },
+        {
+          "index": 36,
+          "passed": true,
+          "error": 6.198883056640625e-06,
+          "calls": 2
+        },
+        {
+          "index": 37,
+          "passed": true,
+          "error": 3.337860107421875e-06,
+          "calls": 2
+        },
+        {
+          "index": 38,
+          "passed": true,
+          "error": 5.7220458984375e-06,
+          "calls": 2
+        },
+        {
+          "index": 39,
+          "passed": true,
+          "error": 5.960464477539063e-08,
+          "calls": 2
+        },
+        {
+          "index": 40,
+          "passed": true,
+          "error": 4.76837158203125e-07,
+          "calls": 2
+        },
+        {
+          "index": 41,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 42,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 43,
+          "passed": true,
+          "error": 3.814697265625e-06,
+          "calls": 2
+        },
+        {
+          "index": 44,
+          "passed": true,
+          "error": 1.1920928955078125e-07,
+          "calls": 2
+        },
+        {
+          "index": 45,
+          "passed": true,
+          "error": 4.76837158203125e-06,
+          "calls": 2
+        },
+        {
+          "index": 46,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 47,
+          "passed": true,
+          "error": 3.814697265625e-06,
+          "calls": 2
+        },
+        {
+          "index": 48,
+          "passed": true,
+          "error": 4.76837158203125e-07,
+          "calls": 2
+        },
+        {
+          "index": 49,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 50,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 51,
+          "passed": true,
+          "error": 3.814697265625e-06,
+          "calls": 2
+        },
+        {
+          "index": 52,
+          "passed": true,
+          "error": 7.152557373046875e-07,
+          "calls": 2
+        },
+        {
+          "index": 53,
+          "passed": true,
+          "error": 3.814697265625e-06,
+          "calls": 2
+        },
+        {
+          "index": 54,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 55,
+          "passed": true,
+          "error": 3.814697265625e-06,
+          "calls": 2
+        },
+        {
+          "index": 56,
+          "passed": true,
+          "error": 3.814697265625e-06,
+          "calls": 2
+        },
+        {
+          "index": 57,
+          "passed": true,
+          "error": 1.1920928955078125e-07,
+          "calls": 2
+        },
+        {
+          "index": 58,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 59,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 60,
+          "passed": true,
+          "error": 5.7220458984375e-06,
+          "calls": 2
+        },
+        {
+          "index": 61,
+          "passed": true,
+          "error": 5.7220458984375e-06,
+          "calls": 2
+        },
+        {
+          "index": 62,
+          "passed": true,
+          "error": 4.76837158203125e-07,
+          "calls": 2
+        },
+        {
+          "index": 63,
+          "passed": true,
+          "error": 1.1444091796875e-05,
+          "calls": 2
+        },
+        {
+          "index": 64,
+          "passed": true,
+          "error": 5.7220458984375e-06,
+          "calls": 2
+        },
+        {
+          "index": 65,
+          "passed": true,
+          "error": 5.7220458984375e-06,
+          "calls": 2
+        },
+        {
+          "index": 66,
+          "passed": true,
+          "error": 4.76837158203125e-06,
+          "calls": 2
+        },
+        {
+          "index": 67,
+          "passed": true,
+          "error": 4.76837158203125e-07,
+          "calls": 2
+        },
+        {
+          "index": 68,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 69,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 70,
+          "passed": true,
+          "error": 3.814697265625e-06,
+          "calls": 2
+        },
+        {
+          "index": 71,
+          "passed": true,
+          "error": 4.76837158203125e-06,
+          "calls": 2
+        },
+        {
+          "index": 72,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 73,
+          "passed": true,
+          "error": 2.86102294921875e-06,
+          "calls": 2
+        },
+        {
+          "index": 74,
+          "passed": true,
+          "error": 4.76837158203125e-07,
+          "calls": 2
+        },
+        {
+          "index": 75,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 76,
+          "passed": true,
+          "error": 3.814697265625e-06,
+          "calls": 2
+        },
+        {
+          "index": 77,
+          "passed": true,
+          "error": 4.76837158203125e-07,
+          "calls": 2
+        },
+        {
+          "index": 78,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 79,
+          "passed": true,
+          "error": 2.384185791015625e-06,
+          "calls": 2
+        },
+        {
+          "index": 80,
+          "passed": true,
+          "error": 5.7220458984375e-06,
+          "calls": 2
+        },
+        {
+          "index": 81,
+          "passed": true,
+          "error": 1.1920928955078125e-07,
+          "calls": 2
+        },
+        {
+          "index": 82,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 83,
+          "passed": true,
+          "error": 4.76837158203125e-06,
+          "calls": 2
+        },
+        {
+          "index": 84,
+          "passed": true,
+          "error": 5.7220458984375e-06,
+          "calls": 2
+        },
+        {
+          "index": 85,
+          "passed": true,
+          "error": 4.76837158203125e-07,
+          "calls": 2
+        },
+        {
+          "index": 86,
+          "passed": true,
+          "error": 7.62939453125e-06,
+          "calls": 2
+        },
+        {
+          "index": 87,
+          "passed": true,
+          "error": 5.7220458984375e-06,
+          "calls": 2
+        },
+        {
+          "index": 88,
+          "passed": true,
+          "error": 3.814697265625e-06,
+          "calls": 2
+        },
+        {
+          "index": 89,
+          "passed": true,
+          "error": 5.7220458984375e-06,
+          "calls": 2
+        },
+        {
+          "index": 90,
+          "passed": true,
+          "error": 4.76837158203125e-07,
+          "calls": 2
+        },
+        {
+          "index": 91,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 92,
+          "passed": true,
+          "error": 5.7220458984375e-06,
+          "calls": 2
+        },
+        {
+          "index": 93,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 94,
+          "passed": true,
+          "error": 1.9073486328125e-06,
+          "calls": 2
+        },
+        {
+          "index": 95,
+          "passed": true,
+          "error": 4.76837158203125e-07,
+          "calls": 2
+        },
+        {
+          "index": 96,
+          "passed": true,
+          "error": 5.7220458984375e-06,
+          "calls": 2
+        },
+        {
+          "index": 97,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 98,
+          "passed": true,
+          "error": 5.7220458984375e-06,
+          "calls": 2
+        },
+        {
+          "index": 99,
+          "passed": true,
+          "error": 1.1920928955078125e-07,
+          "calls": 2
+        }
+      ]
+    },
+    "U02": {
+      "target": 95,
+      "passes": 100,
+      "met": true,
+      "rows": [
+        {
+          "index": 0,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "error": 1.1920928955078125e-07,
+          "calls": 1
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 3,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 4,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 5,
+          "passed": true,
+          "error": 1.1920928955078125e-07,
+          "calls": 1
+        },
+        {
+          "index": 6,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 7,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 8,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 9,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 10,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 11,
+          "passed": true,
+          "error": 5.960464477539063e-08,
+          "calls": 1
+        },
+        {
+          "index": 12,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 13,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 14,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 15,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 16,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 17,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 18,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 19,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 20,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 21,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 22,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 23,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 24,
+          "passed": true,
+          "error": 8.940696716308594e-08,
+          "calls": 1
+        },
+        {
+          "index": 25,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 26,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 27,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 28,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 29,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 30,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 31,
+          "passed": true,
+          "error": 1.1920928955078125e-07,
+          "calls": 1
+        },
+        {
+          "index": 32,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 33,
+          "passed": true,
+          "error": 5.960464477539063e-08,
+          "calls": 1
+        },
+        {
+          "index": 34,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 35,
+          "passed": true,
+          "error": 1.1920928955078125e-07,
+          "calls": 1
+        },
+        {
+          "index": 36,
+          "passed": true,
+          "error": 5.960464477539063e-08,
+          "calls": 1
+        },
+        {
+          "index": 37,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 38,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 39,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 40,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 41,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 42,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 43,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 44,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 45,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 46,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 47,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 48,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 49,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 50,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 51,
+          "passed": true,
+          "error": 2.384185791015625e-07,
+          "calls": 1
+        },
+        {
+          "index": 52,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 53,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 54,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 55,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 56,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 57,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 58,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 59,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 60,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 61,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 62,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 63,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 64,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 65,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 66,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 67,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 68,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 69,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 70,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 71,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 72,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 73,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 74,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 75,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 76,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 77,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 78,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 79,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 80,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 81,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 82,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 83,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 84,
+          "passed": true,
+          "error": 2.9802322387695312e-08,
+          "calls": 1
+        },
+        {
+          "index": 85,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 86,
+          "passed": true,
+          "error": 1.1920928955078125e-07,
+          "calls": 1
+        },
+        {
+          "index": 87,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 88,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 89,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 90,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 91,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 92,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 93,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 94,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 95,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 96,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 97,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 98,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 99,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        }
+      ]
+    },
+    "U03": {
+      "target": 45,
+      "passes": 50,
+      "met": true,
+      "rows": [
+        {
+          "index": 0,
+          "passed": true,
+          "error": 4.76837158203125e-07,
+          "calls": 2
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "error": 2.384185791015625e-07,
+          "calls": 2
+        },
+        {
+          "index": 3,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 4,
+          "passed": true,
+          "error": 2.384185791015625e-07,
+          "calls": 2
+        },
+        {
+          "index": 5,
+          "passed": true,
+          "error": 1.1920928955078125e-07,
+          "calls": 2
+        },
+        {
+          "index": 6,
+          "passed": true,
+          "error": 1.1920928955078125e-07,
+          "calls": 2
+        },
+        {
+          "index": 7,
+          "passed": true,
+          "error": 2.384185791015625e-07,
+          "calls": 2
+        },
+        {
+          "index": 8,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 9,
+          "passed": true,
+          "error": 4.76837158203125e-07,
+          "calls": 2
+        },
+        {
+          "index": 10,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 11,
+          "passed": true,
+          "error": 1.1920928955078125e-07,
+          "calls": 2
+        },
+        {
+          "index": 12,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 13,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 14,
+          "passed": true,
+          "error": 4.76837158203125e-07,
+          "calls": 2
+        },
+        {
+          "index": 15,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 16,
+          "passed": true,
+          "error": 2.384185791015625e-07,
+          "calls": 2
+        },
+        {
+          "index": 17,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 18,
+          "passed": true,
+          "error": 2.384185791015625e-07,
+          "calls": 2
+        },
+        {
+          "index": 19,
+          "passed": true,
+          "error": 1.1920928955078125e-07,
+          "calls": 2
+        },
+        {
+          "index": 20,
+          "passed": true,
+          "error": 1.1920928955078125e-07,
+          "calls": 2
+        },
+        {
+          "index": 21,
+          "passed": true,
+          "error": 2.384185791015625e-07,
+          "calls": 2
+        },
+        {
+          "index": 22,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 23,
+          "passed": true,
+          "error": 4.76837158203125e-07,
+          "calls": 2
+        },
+        {
+          "index": 24,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 25,
+          "passed": true,
+          "error": 1.1920928955078125e-07,
+          "calls": 2
+        },
+        {
+          "index": 26,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 27,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 28,
+          "passed": true,
+          "error": 4.76837158203125e-07,
+          "calls": 2
+        },
+        {
+          "index": 29,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 30,
+          "passed": true,
+          "error": 4.76837158203125e-07,
+          "calls": 2
+        },
+        {
+          "index": 31,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 32,
+          "passed": true,
+          "error": 2.384185791015625e-07,
+          "calls": 2
+        },
+        {
+          "index": 33,
+          "passed": true,
+          "error": 1.1920928955078125e-07,
+          "calls": 2
+        },
+        {
+          "index": 34,
+          "passed": true,
+          "error": 1.1920928955078125e-07,
+          "calls": 2
+        },
+        {
+          "index": 35,
+          "passed": true,
+          "error": 4.76837158203125e-07,
+          "calls": 2
+        },
+        {
+          "index": 36,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 37,
+          "passed": true,
+          "error": 4.76837158203125e-07,
+          "calls": 2
+        },
+        {
+          "index": 38,
+          "passed": true,
+          "error": 5.7220458984375e-06,
+          "calls": 2
+        },
+        {
+          "index": 39,
+          "passed": true,
+          "error": 4.76837158203125e-06,
+          "calls": 2
+        },
+        {
+          "index": 40,
+          "passed": true,
+          "error": 1.1444091796875e-05,
+          "calls": 2
+        },
+        {
+          "index": 41,
+          "passed": true,
+          "error": 5.7220458984375e-06,
+          "calls": 2
+        },
+        {
+          "index": 42,
+          "passed": true,
+          "error": 1.9073486328125e-06,
+          "calls": 2
+        },
+        {
+          "index": 43,
+          "passed": true,
+          "error": 4.76837158203125e-06,
+          "calls": 2
+        },
+        {
+          "index": 44,
+          "passed": true,
+          "error": 0.0,
+          "calls": 2
+        },
+        {
+          "index": 45,
+          "passed": true,
+          "error": 4.76837158203125e-06,
+          "calls": 2
+        },
+        {
+          "index": 46,
+          "passed": true,
+          "error": 5.7220458984375e-06,
+          "calls": 2
+        },
+        {
+          "index": 47,
+          "passed": true,
+          "error": 3.814697265625e-06,
+          "calls": 2
+        },
+        {
+          "index": 48,
+          "passed": true,
+          "error": 5.7220458984375e-06,
+          "calls": 2
+        },
+        {
+          "index": 49,
+          "passed": true,
+          "error": 5.7220458984375e-06,
+          "calls": 2
+        }
+      ]
+    },
+    "U04": {
+      "target": 48,
+      "passes": 50,
+      "met": true,
+      "rows": [
+        {
+          "index": 0,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 3,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 4,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 5,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 6,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 7,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 8,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 9,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 10,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 11,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 12,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 13,
+          "passed": true,
+          "error": 3.814697265625e-06,
+          "calls": 1
+        },
+        {
+          "index": 14,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 15,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 16,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 17,
+          "passed": true,
+          "error": 4.76837158203125e-07,
+          "calls": 1
+        },
+        {
+          "index": 18,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 19,
+          "passed": true,
+          "error": 4.76837158203125e-07,
+          "calls": 1
+        },
+        {
+          "index": 20,
+          "passed": true,
+          "error": 1.1920928955078125e-07,
+          "calls": 1
+        },
+        {
+          "index": 21,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 22,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 23,
+          "passed": true,
+          "error": 2.384185791015625e-07,
+          "calls": 1
+        },
+        {
+          "index": 24,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 25,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 26,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 27,
+          "passed": true,
+          "error": 1.9073486328125e-06,
+          "calls": 1
+        },
+        {
+          "index": 28,
+          "passed": true,
+          "error": 1.9073486328125e-06,
+          "calls": 1
+        },
+        {
+          "index": 29,
+          "passed": true,
+          "error": 4.76837158203125e-07,
+          "calls": 1
+        },
+        {
+          "index": 30,
+          "passed": true,
+          "error": 4.76837158203125e-07,
+          "calls": 1
+        },
+        {
+          "index": 31,
+          "passed": true,
+          "error": 2.384185791015625e-07,
+          "calls": 1
+        },
+        {
+          "index": 32,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 33,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 34,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 35,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 36,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 37,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 38,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 39,
+          "passed": true,
+          "error": 1.1920928955078125e-07,
+          "calls": 1
+        },
+        {
+          "index": 40,
+          "passed": true,
+          "error": 1.1920928955078125e-07,
+          "calls": 1
+        },
+        {
+          "index": 41,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 42,
+          "passed": true,
+          "error": 1.1920928955078125e-07,
+          "calls": 1
+        },
+        {
+          "index": 43,
+          "passed": true,
+          "error": 1.1920928955078125e-07,
+          "calls": 1
+        },
+        {
+          "index": 44,
+          "passed": true,
+          "error": 7.62939453125e-06,
+          "calls": 1
+        },
+        {
+          "index": 45,
+          "passed": true,
+          "error": 1.1920928955078125e-06,
+          "calls": 1
+        },
+        {
+          "index": 46,
+          "passed": true,
+          "error": 1.1920928955078125e-07,
+          "calls": 1
+        },
+        {
+          "index": 47,
+          "passed": true,
+          "error": 2.384185791015625e-07,
+          "calls": 1
+        },
+        {
+          "index": 48,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        },
+        {
+          "index": 49,
+          "passed": true,
+          "error": 0.0,
+          "calls": 1
+        }
+      ]
+    },
+    "U07": {
+      "target": 99,
+      "passes": 100,
+      "met": true,
+      "rows": [
+        {
+          "index": 0,
+          "passed": true,
+          "error": 2.234768032849388e-07,
+          "calls": 1
+        },
+        {
+          "index": 1,
+          "passed": true,
+          "error": 0.0002065604494418949,
+          "calls": 1
+        },
+        {
+          "index": 2,
+          "passed": true,
+          "error": 0.0016231994377449155,
+          "calls": 1
+        },
+        {
+          "index": 3,
+          "passed": true,
+          "error": 2.649836972068442e-07,
+          "calls": 1
+        },
+        {
+          "index": 4,
+          "passed": true,
+          "error": 0.00020357861649245024,
+          "calls": 1
+        },
+        {
+          "index": 5,
+          "passed": true,
+          "error": 0.001654218533076346,
+          "calls": 1
+        },
+        {
+          "index": 6,
+          "passed": true,
+          "error": 5.206145488045877e-07,
+          "calls": 1
+        },
+        {
+          "index": 7,
+          "passed": true,
+          "error": 0.00020781969942618161,
+          "calls": 1
+        },
+        {
+          "index": 8,
+          "passed": true,
+          "error": 0.0016625456046313047,
+          "calls": 1
+        },
+        {
+          "index": 9,
+          "passed": true,
+          "error": 5.055040332990757e-07,
+          "calls": 1
+        },
+        {
+          "index": 10,
+          "passed": true,
+          "error": 0.0018703072564676404,
+          "calls": 1
+        },
+        {
+          "index": 11,
+          "passed": true,
+          "error": 4.6337757453329687e-07,
+          "calls": 1
+        },
+        {
+          "index": 12,
+          "passed": true,
+          "error": 0.0002136129915015772,
+          "calls": 1
+        },
+        {
+          "index": 13,
+          "passed": true,
+          "error": 0.0014421920059248805,
+          "calls": 1
+        },
+        {
+          "index": 14,
+          "passed": true,
+          "error": 2.867724049337994e-07,
+          "calls": 1
+        },
+        {
+          "index": 15,
+          "passed": true,
+          "error": 0.00020865455735474825,
+          "calls": 1
+        },
+        {
+          "index": 16,
+          "passed": true,
+          "error": 0.001674142200499773,
+          "calls": 1
+        },
+        {
+          "index": 17,
+          "passed": true,
+          "error": 3.3297556001343764e-07,
+          "calls": 1
+        },
+        {
+          "index": 18,
+          "passed": true,
+          "error": 0.00020824199600610882,
+          "calls": 1
+        },
+        {
+          "index": 19,
+          "passed": true,
+          "error": 0.0016558391507714987,
+          "calls": 1
+        },
+        {
+          "index": 20,
+          "passed": true,
+          "error": 0.00020592533110175282,
+          "calls": 1
+        },
+        {
+          "index": 21,
+          "passed": true,
+          "error": 0.001735628698952496,
+          "calls": 1
+        },
+        {
+          "index": 22,
+          "passed": true,
+          "error": 3.5664322695083683e-07,
+          "calls": 1
+        },
+        {
+          "index": 23,
+          "passed": true,
+          "error": 0.00018727814313024282,
+          "calls": 1
+        },
+        {
+          "index": 24,
+          "passed": true,
+          "error": 0.001685399329289794,
+          "calls": 1
+        },
+        {
+          "index": 25,
+          "passed": true,
+          "error": 2.527570188703976e-07,
+          "calls": 1
+        },
+        {
+          "index": 26,
+          "passed": true,
+          "error": 0.00021215484593994915,
+          "calls": 1
+        },
+        {
+          "index": 27,
+          "passed": true,
+          "error": 0.0016544719692319632,
+          "calls": 1
+        },
+        {
+          "index": 28,
+          "passed": true,
+          "error": 1.9829263919746154e-07,
+          "calls": 1
+        },
+        {
+          "index": 29,
+          "passed": true,
+          "error": 0.00020655996922869235,
+          "calls": 1
+        },
+        {
+          "index": 30,
+          "passed": true,
+          "error": 2.685601430130191e-07,
+          "calls": 1
+        },
+        {
+          "index": 31,
+          "passed": true,
+          "error": 0.00021326977002900094,
+          "calls": 1
+        },
+        {
+          "index": 32,
+          "passed": true,
+          "error": 0.001610931009054184,
+          "calls": 1
+        },
+        {
+          "index": 33,
+          "passed": true,
+          "error": 2.0834185932017135e-07,
+          "calls": 1
+        },
+        {
+          "index": 34,
+          "passed": true,
+          "error": 0.00020532390044536442,
+          "calls": 1
+        },
+        {
+          "index": 35,
+          "passed": true,
+          "error": 0.0016484877560287714,
+          "calls": 1
+        },
+        {
+          "index": 36,
+          "passed": true,
+          "error": 5.128816837896011e-07,
+          "calls": 1
+        },
+        {
+          "index": 37,
+          "passed": true,
+          "error": 0.0002081546699628234,
+          "calls": 1
+        },
+        {
+          "index": 38,
+          "passed": true,
+          "error": 0.0016495586605742574,
+          "calls": 1
+        },
+        {
+          "index": 39,
+          "passed": true,
+          "error": 4.020298831619584e-07,
+          "calls": 1
+        },
+        {
+          "index": 40,
+          "passed": true,
+          "error": 0.0015977905131876469,
+          "calls": 1
+        },
+        {
+          "index": 41,
+          "passed": true,
+          "error": 3.646716209004808e-07,
+          "calls": 1
+        },
+        {
+          "index": 42,
+          "passed": true,
+          "error": 0.00019788436475209892,
+          "calls": 1
+        },
+        {
+          "index": 43,
+          "passed": true,
+          "error": 0.0016693518264219165,
+          "calls": 1
+        },
+        {
+          "index": 44,
+          "passed": true,
+          "error": 3.0066107115089835e-07,
+          "calls": 1
+        },
+        {
+          "index": 45,
+          "passed": true,
+          "error": 0.00020728986419271678,
+          "calls": 1
+        },
+        {
+          "index": 46,
+          "passed": true,
+          "error": 0.001667375792749226,
+          "calls": 1
+        },
+        {
+          "index": 47,
+          "passed": true,
+          "error": 2.6901355454356235e-07,
+          "calls": 1
+        },
+        {
+          "index": 48,
+          "passed": true,
+          "error": 0.00020662398310378194,
+          "calls": 1
+        },
+        {
+          "index": 49,
+          "passed": true,
+          "error": 0.001653040642850101,
+          "calls": 1
+        },
+        {
+          "index": 50,
+          "passed": true,
+          "error": 0.0001946769334608689,
+          "calls": 1
+        },
+        {
+          "index": 51,
+          "passed": true,
+          "error": 0.0016893683932721615,
+          "calls": 1
+        },
+        {
+          "index": 52,
+          "passed": true,
+          "error": 1.5287888288639806e-07,
+          "calls": 1
+        },
+        {
+          "index": 53,
+          "passed": true,
+          "error": 0.00020619694259949028,
+          "calls": 1
+        },
+        {
+          "index": 54,
+          "passed": true,
+          "error": 0.0016687558963894844,
+          "calls": 1
+        },
+        {
+          "index": 55,
+          "passed": true,
+          "error": 1.5406131126383116e-07,
+          "calls": 1
+        },
+        {
+          "index": 56,
+          "passed": true,
+          "error": 0.00020710578246507794,
+          "calls": 1
+        },
+        {
+          "index": 57,
+          "passed": true,
+          "error": 0.0016495344461873174,
+          "calls": 1
+        },
+        {
+          "index": 58,
+          "passed": true,
+          "error": 2.4053116476352443e-07,
+          "calls": 1
+        },
+        {
+          "index": 59,
+          "passed": true,
+          "error": 0.00020829563436564058,
+          "calls": 1
+        },
+        {
+          "index": 60,
+          "passed": true,
+          "error": 2.0709489945147652e-07,
+          "calls": 1
+        },
+        {
+          "index": 61,
+          "passed": true,
+          "error": 0.0002081775601254776,
+          "calls": 1
+        },
+        {
+          "index": 62,
+          "passed": true,
+          "error": 0.0017467739526182413,
+          "calls": 1
+        },
+        {
+          "index": 63,
+          "passed": true,
+          "error": 2.3997040443646256e-07,
+          "calls": 1
+        },
+        {
+          "index": 64,
+          "passed": true,
+          "error": 0.00020676599524449557,
+          "calls": 1
+        },
+        {
+          "index": 65,
+          "passed": true,
+          "error": 0.001658369554206729,
+          "calls": 1
+        },
+        {
+          "index": 66,
+          "passed": true,
+          "error": 2.2864070103878475e-07,
+          "calls": 1
+        },
+        {
+          "index": 67,
+          "passed": true,
+          "error": 0.0002058411919279024,
+          "calls": 1
+        },
+        {
+          "index": 68,
+          "passed": true,
+          "error": 0.0016394362319260836,
+          "calls": 1
+        },
+        {
+          "index": 69,
+          "passed": true,
+          "error": 2.2628040596828214e-07,
+          "calls": 1
+        },
+        {
+          "index": 70,
+          "passed": true,
+          "error": 0.001657953835092485,
+          "calls": 1
+        },
+        {
+          "index": 71,
+          "passed": true,
+          "error": 4.118606966585503e-07,
+          "calls": 1
+        },
+        {
+          "index": 72,
+          "passed": true,
+          "error": 0.0002216870489064604,
+          "calls": 1
+        },
+        {
+          "index": 73,
+          "passed": true,
+          "error": 0.0016759838908910751,
+          "calls": 1
+        },
+        {
+          "index": 74,
+          "passed": true,
+          "error": 3.05642657849603e-07,
+          "calls": 1
+        },
+        {
+          "index": 75,
+          "passed": true,
+          "error": 0.0002093226503347978,
+          "calls": 1
+        },
+        {
+          "index": 76,
+          "passed": true,
+          "error": 0.0016882208874449134,
+          "calls": 1
+        },
+        {
+          "index": 77,
+          "passed": true,
+          "error": 4.068749319685594e-07,
+          "calls": 1
+        },
+        {
+          "index": 78,
+          "passed": true,
+          "error": 0.00020949836471118033,
+          "calls": 1
+        },
+        {
+          "index": 79,
+          "passed": true,
+          "error": 0.001647676108404994,
+          "calls": 1
+        },
+        {
+          "index": 80,
+          "passed": true,
+          "error": 0.0001709095377009362,
+          "calls": 1
+        },
+        {
+          "index": 81,
+          "passed": true,
+          "error": 0.0016505776438862085,
+          "calls": 1
+        },
+        {
+          "index": 82,
+          "passed": true,
+          "error": 2.0052118543389952e-07,
+          "calls": 1
+        },
+        {
+          "index": 83,
+          "passed": true,
+          "error": 0.00020883003890048712,
+          "calls": 1
+        },
+        {
+          "index": 84,
+          "passed": true,
+          "error": 0.0016954167513176799,
+          "calls": 1
+        },
+        {
+          "index": 85,
+          "passed": true,
+          "error": 4.7138337322394364e-07,
+          "calls": 1
+        },
+        {
+          "index": 86,
+          "passed": true,
+          "error": 0.00020624190801754594,
+          "calls": 1
+        },
+        {
+          "index": 87,
+          "passed": true,
+          "error": 0.00165202294010669,
+          "calls": 1
+        },
+        {
+          "index": 88,
+          "passed": true,
+          "error": 6.813339723521494e-07,
+          "calls": 1
+        },
+        {
+          "index": 89,
+          "passed": true,
+          "error": 0.00020615002722479403,
+          "calls": 1
+        },
+        {
+          "index": 90,
+          "passed": true,
+          "error": 2.1018165341502026e-07,
+          "calls": 1
+        },
+        {
+          "index": 91,
+          "passed": true,
+          "error": 0.00020821162615902722,
+          "calls": 1
+        },
+        {
+          "index": 92,
+          "passed": true,
+          "error": 0.001660376088693738,
+          "calls": 1
+        },
+        {
+          "index": 93,
+          "passed": true,
+          "error": 8.369456594436997e-08,
+          "calls": 1
+        },
+        {
+          "index": 94,
+          "passed": true,
+          "error": 0.00020896122441627085,
+          "calls": 1
+        },
+        {
+          "index": 95,
+          "passed": true,
+          "error": 0.0016437519807368517,
+          "calls": 1
+        },
+        {
+          "index": 96,
+          "passed": true,
+          "error": 3.328125046664354e-07,
+          "calls": 1
+        },
+        {
+          "index": 97,
+          "passed": true,
+          "error": 0.0002041420084424317,
+          "calls": 1
+        },
+        {
+          "index": 98,
+          "passed": true,
+          "error": 0.0016443042550235987,
+          "calls": 1
+        },
+        {
+          "index": 99,
+          "passed": true,
+          "error": 3.66667279649846e-07,
+          "calls": 1
+        }
+      ]
+    }
+  },
+  "artifacts": "a760ec5685e7f81b514e7a738a957b9055185088435a5c733d206c37cfabe66b"
+}

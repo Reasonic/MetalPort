@@ -99,7 +99,8 @@ def install():
             and state
             and state.device == "mps"
             and not state.training
-            and torch.is_inference_mode_enabled()
+            and not torch.is_grad_enabled()
+            and (torch.is_inference_mode_enabled() or state.mode.linear_cache is not None)
             and not torch.is_autocast_enabled("mps")
         ):
             result = placed_call(_append, self, key_states, value_states, entries)
