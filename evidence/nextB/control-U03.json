@@ -1,0 +1,1064 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "1e89cad2179152c24d9c78b144d7e01ee45c7cf2bea286e8fd37081c9101a50f",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "suite": "U03",
+  "implicit_fallback": false,
+  "rows": [
+    {
+      "id": 0,
+      "known": false,
+      "passed": false,
+      "reason": "no template named 'tuple' in namespace 'std'"
+    },
+    {
+      "id": 1,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 2,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 3,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 4,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 5,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 6,
+      "known": false,
+      "passed": false,
+      "reason": "use of undeclared identifier 'cudaMemcpyDeviceToHost'"
+    },
+    {
+      "id": 7,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 8,
+      "known": false,
+      "passed": false,
+      "reason": "Preprocessor directives require a reviewed translation unit"
+    },
+    {
+      "id": 9,
+      "known": false,
+      "passed": false,
+      "reason": "no member named 'sqrt' in 'torch::Tensor'"
+    },
+    {
+      "id": 10,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 11,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 12,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 13,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 14,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 15,
+      "known": false,
+      "passed": false,
+      "reason": "no template named 'optional' in namespace 'torch'; did you mean 'at::optional'?"
+    },
+    {
+      "id": 16,
+      "known": false,
+      "passed": false,
+      "reason": "no member named 'var' in 'torch::Tensor'"
+    },
+    {
+      "id": 17,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 18,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 19,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 20,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 21,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 22,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 23,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 24,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 25,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 26,
+      "known": false,
+      "passed": false,
+      "reason": "use of undeclared identifier 'cudaMallocManaged'"
+    },
+    {
+      "id": 27,
+      "known": false,
+      "passed": false,
+      "reason": "no matching constructor for initialization of 'std::vector<int64_t>' (aka 'vector<long long>')"
+    },
+    {
+      "id": 28,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 29,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 30,
+      "known": false,
+      "passed": false,
+      "reason": "non-constant-expression cannot be narrowed from type 'long' to 'int' in initializer list [-Wc++11-narrowing]"
+    },
+    {
+      "id": 31,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 32,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 33,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 34,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 35,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 36,
+      "known": false,
+      "passed": false,
+      "reason": "invalid operands to binary expression ('int' and 'torch::Tensor')"
+    },
+    {
+      "id": 37,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 38,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 39,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 40,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 41,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 42,
+      "known": false,
+      "passed": false,
+      "reason": "no matching function for call to 'zeros'"
+    },
+    {
+      "id": 43,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 44,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 45,
+      "known": false,
+      "passed": false,
+      "reason": "no template named 'optional' in namespace 'c10'; did you mean 'at::optional'?"
+    },
+    {
+      "id": 46,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 47,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 48,
+      "known": false,
+      "passed": false,
+      "reason": "no member named 'vec' in 'torch::MPShape'"
+    },
+    {
+      "id": 49,
+      "known": false,
+      "passed": false,
+      "reason": "Unsupported LLVM operation"
+    },
+    {
+      "id": 50,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 51,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 52,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 53,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 54,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 55,
+      "known": false,
+      "passed": false,
+      "reason": "Unsupported LLVM operation"
+    },
+    {
+      "id": 56,
+      "known": false,
+      "passed": false,
+      "reason": "no member named 'CUDAGuard' in namespace 'at::cuda'"
+    },
+    {
+      "id": 57,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 58,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 59,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 60,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 61,
+      "known": false,
+      "passed": false,
+      "reason": "Unsupported build options"
+    },
+    {
+      "id": 62,
+      "known": false,
+      "passed": false,
+      "reason": "invalid operands to binary expression ('Tensor' and 'int')"
+    },
+    {
+      "id": 63,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 64,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 65,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 66,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 67,
+      "known": false,
+      "passed": false,
+      "reason": "Unsupported LLVM operation"
+    },
+    {
+      "id": 68,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 69,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 70,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 71,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 72,
+      "known": false,
+      "passed": false,
+      "reason": "no member named 'sqrt' in namespace 'std'; did you mean simply 'sqrt'?"
+    },
+    {
+      "id": 73,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 74,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 75,
+      "known": false,
+      "passed": false,
+      "reason": "Preprocessor directives require a reviewed translation unit"
+    },
+    {
+      "id": 76,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 77,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 78,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 79,
+      "known": false,
+      "passed": false,
+      "reason": "no matching constructor for initialization of 'std::vector<int64_t>' (aka 'vector<long long>')"
+    },
+    {
+      "id": 80,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 81,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 82,
+      "known": false,
+      "passed": false,
+      "reason": "'max' does not name a template but is followed by template arguments"
+    },
+    {
+      "id": 83,
+      "known": false,
+      "passed": false,
+      "reason": "no member named 'runtime_error' in namespace 'std'"
+    },
+    {
+      "id": 84,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 85,
+      "known": false,
+      "passed": false,
+      "reason": "no member named 'sqrt' in namespace 'std'; did you mean simply 'sqrt'?"
+    },
+    {
+      "id": 86,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 87,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 88,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 89,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 90,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 91,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 92,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 93,
+      "known": false,
+      "passed": false,
+      "reason": "no matching function for call to 'zeros'"
+    },
+    {
+      "id": 94,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 95,
+      "known": false,
+      "passed": false,
+      "reason": "no member named 'vec' in 'torch::MPShape'"
+    },
+    {
+      "id": 96,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 97,
+      "known": false,
+      "passed": false,
+      "reason": "Unsupported LLVM operation"
+    },
+    {
+      "id": 98,
+      "known": false,
+      "passed": false,
+      "reason": "Unsupported LLVM operation"
+    },
+    {
+      "id": 99,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 100,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 101,
+      "known": false,
+      "passed": false,
+      "reason": "Preprocessor directives require a reviewed translation unit"
+    },
+    {
+      "id": 102,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 103,
+      "known": false,
+      "passed": false,
+      "reason": "no template named 'optional' in namespace 'c10'; did you mean 'at::optional'?"
+    },
+    {
+      "id": 104,
+      "known": false,
+      "passed": false,
+      "reason": "no member named 'vec' in 'torch::MPShape'"
+    },
+    {
+      "id": 105,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 106,
+      "known": false,
+      "passed": false,
+      "reason": "too many arguments to function call, expected 0, have 1; did you mean 'torch::dtype'?"
+    },
+    {
+      "id": 107,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 108,
+      "known": false,
+      "passed": false,
+      "reason": "Unsupported LLVM operation"
+    },
+    {
+      "id": 109,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 110,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 111,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 112,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 113,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 114,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 115,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 116,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 117,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 118,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 119,
+      "known": false,
+      "passed": false,
+      "reason": "no member named 'flatten' in 'torch::Tensor'"
+    },
+    {
+      "id": 120,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 121,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 122,
+      "known": false,
+      "passed": false,
+      "reason": "no matching function for call to 'empty'"
+    },
+    {
+      "id": 123,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 124,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 125,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 126,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 127,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 128,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 129,
+      "known": false,
+      "passed": false,
+      "reason": "no member named 'fill_' in 'torch::Tensor'"
+    },
+    {
+      "id": 130,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 131,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 132,
+      "known": false,
+      "passed": false,
+      "reason": "Preprocessor directives require a reviewed translation unit"
+    },
+    {
+      "id": 133,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 134,
+      "known": false,
+      "passed": false,
+      "reason": "no type named 'IntArrayRef' in namespace 'c10'"
+    },
+    {
+      "id": 135,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 136,
+      "known": false,
+      "passed": false,
+      "reason": "Preprocessor directives require a reviewed translation unit"
+    },
+    {
+      "id": 137,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 138,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 139,
+      "known": false,
+      "passed": false,
+      "reason": "no viable conversion from 'c10::DeviceType' to 'Device'"
+    },
+    {
+      "id": 140,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 141,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 142,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 143,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 144,
+      "known": false,
+      "passed": false,
+      "reason": "no member named 'vec' in 'torch::MPShape'"
+    },
+    {
+      "id": 145,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 146,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 147,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 148,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 149,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 150,
+      "known": false,
+      "passed": false,
+      "reason": "non-constant-expression cannot be narrowed from type 'int64_t' (aka 'long long') to 'int' in initializer list [-Wc++11-narrowing]"
+    },
+    {
+      "id": 151,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 152,
+      "known": false,
+      "passed": false,
+      "reason": "no template named 'tuple' in namespace 'std'"
+    },
+    {
+      "id": 153,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 154,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 155,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 156,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 157,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 158,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 159,
+      "known": false,
+      "passed": false,
+      "reason": "no member named 'vec' in 'torch::MPShape'"
+    },
+    {
+      "id": 160,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 161,
+      "known": false,
+      "passed": false,
+      "reason": "no member named 'vec' in 'torch::MPShape'"
+    },
+    {
+      "id": 162,
+      "known": false,
+      "passed": false,
+      "reason": "Unknown host function or excessive call graph"
+    },
+    {
+      "id": 163,
+      "known": false,
+      "passed": true
+    },
+    {
+      "id": 164,
+      "known": true,
+      "passed": true
+    },
+    {
+      "id": 165,
+      "known": true,
+      "passed": true
+    },
+    {
+      "id": 166,
+      "known": true,
+      "passed": true
+    },
+    {
+      "id": 167,
+      "known": true,
+      "passed": true
+    },
+    {
+      "id": 168,
+      "known": true,
+      "passed": true
+    },
+    {
+      "id": 169,
+      "known": true,
+      "passed": true
+    },
+    {
+      "id": 170,
+      "known": true,
+      "passed": true
+    },
+    {
+      "id": 171,
+      "known": true,
+      "passed": false,
+      "reason": "non-constant-expression cannot be narrowed from type 'int64_t' (aka 'long long') to 'int' in initializer list [-Wc++11-narrowing]"
+    },
+    {
+      "id": 172,
+      "known": true,
+      "passed": true
+    },
+    {
+      "id": 173,
+      "known": true,
+      "passed": true
+    },
+    {
+      "id": 174,
+      "known": true,
+      "passed": true
+    },
+    {
+      "id": 175,
+      "known": true,
+      "passed": true
+    },
+    {
+      "id": 176,
+      "known": true,
+      "passed": true
+    },
+    {
+      "id": 177,
+      "known": true,
+      "passed": true
+    },
+    {
+      "id": 178,
+      "known": true,
+      "passed": true
+    },
+    {
+      "id": 179,
+      "known": true,
+      "passed": true
+    },
+    {
+      "id": 180,
+      "known": true,
+      "passed": true
+    },
+    {
+      "id": 181,
+      "known": true,
+      "passed": true
+    },
+    {
+      "id": 182,
+      "known": true,
+      "passed": true
+    },
+    {
+      "id": 183,
+      "known": true,
+      "passed": true
+    },
+    {
+      "id": 184,
+      "known": true,
+      "passed": true
+    },
+    {
+      "id": 185,
+      "known": true,
+      "passed": true
+    },
+    {
+      "id": 186,
+      "known": true,
+      "passed": true
+    },
+    {
+      "id": 187,
+      "known": true,
+      "passed": true
+    },
+    {
+      "id": 188,
+      "known": true,
+      "passed": true
+    },
+    {
+      "id": 189,
+      "known": true,
+      "passed": true
+    },
+    {
+      "id": 190,
+      "known": true,
+      "passed": true
+    },
+    {
+      "id": 191,
+      "known": true,
+      "passed": true
+    },
+    {
+      "id": 192,
+      "known": true,
+      "passed": true
+    },
+    {
+      "id": 193,
+      "known": true,
+      "passed": true
+    },
+    {
+      "id": 194,
+      "known": true,
+      "passed": true
+    },
+    {
+      "id": 195,
+      "known": true,
+      "passed": true
+    },
+    {
+      "id": 196,
+      "known": true,
+      "passed": true
+    },
+    {
+      "id": 197,
+      "known": true,
+      "passed": true
+    },
+    {
+      "id": 198,
+      "known": true,
+      "passed": true
+    },
+    {
+      "id": 199,
+      "known": true,
+      "passed": true
+    }
+  ],
+  "manifest": "bd5f6cc46a480a279a875a20baac7f0b3773d53e993aae20726d57117ce2dfee",
+  "passed": 152
+}

@@ -58,9 +58,36 @@ def constant(value, ordered=False):
     return "float2(" + ",".join(f"as_type<float>({v}u)" for v in words) + ")"
 
 
-def validate(ops):
+def direct_comparisons(ops):
+    # Some kernels use double literals for thresholds *and* unrelated
+    # arithmetic. Only a direct widened float vs literal can be isolated.
+    widened = {i for i in ops if i.opcode == 'fpext'}
+    # Also admit an integer extent plus a small, finite literal.
+    # A runtime separation check rejects uncertain threshold decisions.
+    integers = {i for i in ops if i.opcode in ('sitofp','uitofp')
+                and _type(next(iter(i.operands))) == 'i32'}
+    shifted = set()
+    for i in ops:
+        if i.opcode == 'fadd' and _type(i) == 'double':
+            a,b = i.operands
+            if a in integers and b.value_kind.name == 'constant_fp' and abs(b.get_constant_value())<=16:
+                shifted.add(i)
+    result = set()
+    for inst in ops:
+        if inst.opcode == 'fcmp':
+            a,b = inst.operands
+            if _type(a) == 'double' and (
+                a in widened and b.value_kind.name == 'constant_fp' or
+                b in widened and a.value_kind.name == 'constant_fp' or
+                a in shifted and b in widened or b in shifted and a in widened
+            ):
+                result.add(inst)
+    return result
+
+
+def validate(ops, direct=()):
     ordered = any(
-        i.opcode == "fcmp" and any(_type(a) == "double" for a in i.operands)
+        i not in direct and i.opcode == "fcmp" and any(_type(a) == "double" for a in i.operands)
         for i in ops
     )
     sentinels = set()

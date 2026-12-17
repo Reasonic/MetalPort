@@ -98,12 +98,17 @@ class _Emitter:
             self.args=self.args[:-2]
         self.blocks=list(fn.blocks)
         self.ops=[i for b in self.blocks for i in b.instructions]
-        require(0<len(self.blocks)<=128 and len(self.ops)<=1024 and 1<=len(self.args)<=64,
+        require(0<len(self.blocks)<=192 and len(self.ops)<=2304 and 1<=len(self.args)<=64,
                 'Kernel exceeds compiler resource bounds')
         self.wide=any(_type(i)=='double' or any(_type(a)=='double' for a in i.operands) for i in self.ops)
         if self.wide:
-            from .wide import validate
-            self.ordered = validate(self.ops)
+            from .wide import validate, direct_comparisons
+            # Preserve full-range ordered comparisons (including
+            # infinities) in kernels without mixed wide arithmetic.
+            mixed=any(_type(op)=='double' and op.opcode not in ('fpext','phi','select')
+                      for op in self.ops)
+            self.direct=direct_comparisons(self.ops) if mixed else set()
+            self.ordered = validate(self.ops,self.direct)
         self.labels={b:i for i,b in enumerate(self.blocks)}
         self.env={}
         self.ptr={}
@@ -146,7 +151,7 @@ class _Emitter:
                 self.ptr[a]=j
                 self.env[a]='0L'
             else:
-                require(t in ('float','i1','i8','i32','i64'),'Expected FP32, bool, byte, int32 or int64 scalar')
+                require(t in ('float','i1','i8','i16','i32','i64'),'Expected FP32, bool, byte, short, int32 or int64 scalar')
                 self.env[a]=f'a{j}' if t=='float' else f'{_TYPES[t]}(a{j})'
         for j,i in enumerate(self.ops):
             t=_type(i)
@@ -158,10 +163,25 @@ class _Emitter:
             if i.opcode=='phi':
                 for pred,v in zip(i.incoming_blocks,i.operands):
                     self.phis.setdefault((pred,i.block),[]).append((i,v))
+        # An undef loop seed may be carried through other phis. Track
+        # validity in parallel and fail if a real operation consumes it.
+        self.unknown=set()
+        phis=[op for op in self.ops if op.opcode=='phi']
+        while True:
+            more={op for op in phis if any(v.value_kind.name=='undef_value'
+                                          or v in self.unknown for v in op.operands)}
+            if more==self.unknown:
+                break
+            self.unknown=more
+        for op in phis:
+            if op in self.unknown:
+                require(not warps and _type(op) in ('float','i1','i32','i64'))
+                self.declarations.append(f'bool valid_{self.env[op]}=false;')
         # A direct load from a phi may select cached shared data or a
         # global tail. Keep the predecessor's allocation ID alongside
         # the offset. Never merge address spaces or permit a mixed store.
         self.load_choices={}
+        self.offset_choices={}
         # Solve pointer provenance to a fixed point, including backedges.
         self.private={}
         self.allocas=set()
@@ -213,7 +233,11 @@ class _Emitter:
                 if len(bases)>1:
                     if (not warps and i.opcode=='select' and len(src)==2
                             and all(0<=s<len(self.args) for s in bases)
-                            and all(use.opcode=='load' for use in self.ops if i in use.operands)):
+                            and all(use.opcode=='load' or
+                                    (use.opcode=='getelementptr' and next(iter(use.operands))==i
+                                     and all(b'readonly' in self.args[s].attributes for s in bases)
+                                     and all(user.opcode=='load' for user in self.ops if use in user.operands))
+                                    for use in self.ops if i in use.operands)):
                         self.ptr[i]=self.ptr[src[0]]
                         self.load_choices[i]=tuple(self.ptr[v] for v in src)
                         continue
@@ -253,12 +277,23 @@ class _Emitter:
                 elif asm in _LOADS or asm in _ZERO_LOADS or asm==_HINT_LD or asm in plain_loads:
                     require(len(args)>=(2 if asm in _LOADS else 1),'Missing Triton load operands')
                     reads.add(self.ptr.get(args[1 if asm in _LOADS else 0]))
+        # Carry a selected allocation through a common index. Only
+        # read-only uses of the resulting address were admitted above.
+        for op,src in deps.items():
+            if op.opcode=='getelementptr' and src[0] in self.load_choices:
+                self.offset_choices[op]=src[0]
+                reads.update(self.load_choices[src[0]])
         for phi,(_,slot) in self.load_choices.items():
             if phi.opcode=='select':
                 reads.add(slot)
             else:
                 require(slot not in writes,'Mixed load requires a read-only source')
             self.declarations.append(f'bool cached_{self.env[phi]}=false;')
+        atomics={self.ptr.get(next(iter(i.operands))) for i in self.ops
+                 if i.opcode in ('atomicrmw','cmpxchg')}
+        self.byte_outputs={self.ptr.get(list(op.operands)[1]) for op in self.ops
+                           if op.opcode=='store' and _type(next(iter(op.operands)))=='i8'}
+        self.atomic_reads=(reads & atomics)-writes-self.shared.keys()-{None,-1}
         self.mixed=(reads & writes)-self.shared.keys()-self.private.keys()-{None,-1}
 
     def value(self,v):
@@ -301,19 +336,27 @@ class _Emitter:
         moves=self.phis.get((src,dst),())
         self.code.append('{')
         for n,(i,v) in enumerate(moves):
-            self.code.append(f'{self.types[_type(i)]} p{n}={self.value(v)};')
+            undefined=v.value_kind.name=='undef_value'
+            value='0' if undefined else self.value(v)
+            self.code.append(f'{self.types[_type(i)]} p{n}={value};')
+            if i in self.unknown:
+                valid=f'valid_{self.env[v]}' if v in self.unknown else str(int(not undefined))
+                self.code.append(f'bool ok{n}={valid};')
         for n,(i,v) in enumerate(moves):
             self.code.append(f'{self.env[i]}=p{n};')
+            if i in self.unknown:
+                self.code.append(f'valid_{self.env[i]}=ok{n};')
             if i in self.load_choices:
                 cached=self.ptr[v]==self.load_choices[i][0]
                 self.code.append(f'cached_{self.env[i]}={int(cached)};')
         self.code.append(f'pc={self.labels[dst]}; continue; }}')
 
-    def memory(self,i,ptr,data=None,*,mask=None,other=None,zero=False,source=None):
-        if source is None and ptr in self.load_choices:
+    def memory(self,i,ptr,data=None,*,mask=None,other=None,zero=False,source=None,zero_byte=None):
+        choice=self.offset_choices.get(ptr,ptr)
+        if source is None and choice in self.load_choices:
             require(data is None and mask is None and not zero)
-            a,b=self.load_choices[ptr]
-            self.code.append(f'if(cached_{self.env[ptr]})'+'{')
+            a,b=self.load_choices[choice]
+            self.code.append(f'if(cached_{self.env[choice]})'+'{')
             self.memory(i,ptr,source=a)
             self.code.append('}else{')
             self.memory(i,ptr,source=b)
@@ -326,7 +369,7 @@ class _Emitter:
             require(self.capacity and mask is None)
             return tile.memory(self,i,ptr,data)
         write=data is not None
-        dtype=_type(data if write else i)
+        dtype='i8' if zero_byte is not None else _type(data if write else i)
         require(dtype in ('float','i32','i64','i8',*_SMALL),'Unsupported memory type')
         if slot in self.private:
             n,kind=self.private[slot]
@@ -364,6 +407,21 @@ class _Emitter:
             value=self.value(data) if write else self.env[i]
             self.code.extend(access(slot,self.value(ptr),value,_TYPES[dtype],write,n))
             return
+        if slot in self.atomic_reads:
+            # Plain reads of a reduction result can only observe a
+            # block-wide barrier on a single threadgroup. Never assume
+            # CUDA __syncthreads() can complete a multi-block reduction.
+            require(not write and mask is None and dtype in ('float','i32') and not self.warps)
+            require(any(op.opcode=='call' and list(op.operands)[-1].name in
+                        ('llvm.nvvm.barrier.cta.sync.aligned.all','llvm.nvvm.barrier0')
+                        for op in self.ops),'Atomic result read requires a block barrier')
+            spec=('atomic',dtype)
+            require(self.access.setdefault(slot,spec)==spec,'Incompatible atomic load')
+            offset=self.value(ptr)
+            self.code.extend(['{',f'ulong pos=ulong({offset})/4ul;',
+                f'if(phase<=1u || any(groups!=uint3(1u)) || ulong({offset})%4ul || pos>=ulong(n{slot}))'+'{fail(1u);return;}',
+                f'{self.env[i]}={_TYPES[dtype]}(atomic_load_explicit(b{slot}+pos,memory_order_relaxed));','}'])
+            return
         kind='inout' if slot in self.mixed else 'write' if write else 'read'
         abi=dtype if dtype=='i64' or mask is None and not zero and dtype!='i16' else ('half' if dtype=='i16' else 'float')
         if slot in self.access:
@@ -372,6 +430,8 @@ class _Emitter:
         size=8 if dtype=='i64' else 1 if dtype=='i8' else 2 if dtype in _SMALL else 4
         bits={1:'uchar',2:'ushort',4:'uint',8:'ulong'}[size]
         offset=self.value(ptr)
+        if zero_byte is not None:
+            offset=f'(ulong({offset})+{zero_byte}ul)'
         idx=f'(ulong({offset})/{size}ul)'
         emit=self.code.append
         if mask is not None:
@@ -562,6 +622,9 @@ class _Emitter:
                 require(not args and _type(i)=='i64')
                 self.policies.add(i)
                 return
+            if asm=='ptr asm "cvt.f32.f16 $0, $1;", "=f,h"':
+                require(len(args)==1 and _type(i)=='float' and _type(args[0])=='i16')
+                return f'float(as_type<half>(ushort({self.value(args[0])})))'
             require(self.warps,'Unsupported assembly')
             if asm=='ptr asm "rcp.approx.ftz.f32 $0,$1;", "=f,f"':
                 require(len(args)==1 and _type(i)==_type(args[0])=='float')
@@ -591,6 +654,20 @@ class _Emitter:
             return
         require(callee.value_kind.name=='function','Indirect call')
         fn=callee.name
+        if fn=='mp_assert':
+            require(len(args)==1 and _type(args[0])=='i32')
+            self.code.append(f'if(!({self.value(args[0])}))'+'{fail(512u);return;}')
+            return
+        if fn=='mp_syncwarp':
+            # A full warp in a single-warp block can reuse the checked
+            # block rendezvous, including shared-memory phase changes.
+            require(len(args)==1 and args[0].is_constant and args[0].get_constant_value()==0xffffffff)
+            self.code.append('if(size.x*size.y*size.z!=32u){fail(64u);return;}')
+            self.barrier()
+            return
+        if fn in ('mp_sinpi','mp_cospi'):
+            require(len(args)==1 and _type(i)==_type(args[0])=='float')
+            return f'{fn[3:]}({self.value(args[0])})'
         if fn=='fmodf':
             require(len(args)==2 and _type(i)=='float' and all(_type(a)=='float' for a in args))
             return f'fmod({self.value(args[0])},{self.value(args[1])})'
@@ -796,6 +873,30 @@ class _Emitter:
         out=self.code.append
         if op in ('phi','alloca'):
             return
+        if op=='unreachable':
+            out('fail(1u);return;')
+            return
+        for arg in args:
+            if arg in self.unknown:
+                out(f'if(!valid_{self.env[arg]})'+'{fail(1u);return;}')
+        if op=='call' and args[-1].name in ('llvm.memcpy.p0.p0.i64','llvm.memset.p0.i64'):
+            dst,src,length,volatile,_=args
+            require(dst in self.allocas and length.is_constant and volatile.is_constant
+                    and volatile.get_constant_value()==0,'Expected private array initialization')
+            slot=self.ptr[dst]
+            n,kind=self.private[slot]
+            width={'i8':1,'i64':8}.get(kind,4)
+            require(length.get_constant_value()==n*width,'Partial private initializer')
+            if args[-1].name.startswith('llvm.memset'):
+                require(src.is_constant and src.get_constant_value()==0,'Expected zero initializer')
+                value='0'
+            else:
+                origin=self.ptr.get(src)
+                require(origin in self.constants and src.value_kind.name=='global_variable'
+                        and self.private[origin]==(n,kind),'Expected matching literal table')
+                value=f'local{origin}[u]'
+            out(f'for(uint u=0;u<{n}u;u++)'+'{'+f'local{slot}[u]={value};known{slot}[u]=true;'+'}')
+            return
         if op=='call' and args[-1].name=='llvm.experimental.noalias.scope.decl':
             # Metadata only. Storage overlap checks remain mandatory at launch.
             require(len(args)==2 and _type(args[0])=='metadata' and _type(i)=='void')
@@ -821,11 +922,14 @@ class _Emitter:
             return
         if op=='switch':
             # LLVM 22 exposes switch destinations as operands and stores
-            # the case keys separately. Read only verified i32 literals.
-            keys=re.findall(r'^\s*i32 (-?\d+), label ',text,re.M)
-            require(_type(args[0])=='i32' and len(keys)==len(args)-2)
+            # the case keys separately. Preserve the unsigned bit pattern.
+            kind=_type(args[0])
+            require(kind in ('i8','i16','i32'))
+            bits=int(kind[1:])
+            keys=re.findall(r'^\s*'+kind+r' (-?\d+), label ',text,re.M)
+            require(len(keys)==len(args)-2)
             for key,dst in zip(keys,args[2:]):
-                out(f'if({self.value(args[0])}=={int(key)&0xffffffff}u)')
+                out(f'if({self.value(args[0])}=={int(key)&((1<<bits)-1)}u)')
                 self.edge(b,dst)
             self.edge(b,args[1])
             return
@@ -841,6 +945,14 @@ class _Emitter:
             return
         if op in ('load','store'):
             require(not re.search(r'\b(atomic|volatile)\b',text))
+            # Clang coalesces four adjacent byte clears into an
+            # unaligned word store. Keep per-byte bounds and ownership.
+            if (op=='store' and re.search(r'store i32 0, ptr %\d+, align 1\b',text)
+                    and self.ptr.get(args[1]) in self.byte_outputs
+                    and 0<=self.ptr[args[1]]<len(self.args)):
+                for j in range(4):
+                    self.memory(i,args[1],args[0],zero_byte=j)
+                return
             self.memory(i,args[-1],args[0] if op=='store' else None)
             return
         if op=='call':
@@ -868,7 +980,17 @@ class _Emitter:
             require('icmp eq ptr ' in text or 'icmp ne ptr ' in text)
             out(f'{self.env[i]}='+('true;' if 'icmp ne ptr ' in text else 'false;'))
             return
-        xs=list(map(self.value,args))
+        if self.wide and i in self.direct:
+            from .wide import constant
+            xs=[constant(a.get_constant_value(),True) if a.value_kind.name=='constant_fp'
+                else self.value(a) for a in args]
+            if not any(a.is_constant for a in args):
+                # Bound residual roundoff of the two-word sum well
+                # above its error for an i32 plus a bounded literal.
+                a,b=xs
+                out(f'if(abs((({a}).x-({b}).x)+(({a}).y-({b}).y))<=0x1p-40f*(32.f+abs(({a}).x)+abs(({b}).x)))'+'{fail(128u);return;}')
+        else:
+            xs=list(map(self.value,args))
         x=xs[0]
         t=_type(args[0])
         if op=='getelementptr':
@@ -895,6 +1017,15 @@ class _Emitter:
                     col=f'ulong({_SIGN[_type(args[3])]}({xs[3]}))' if len(args)==4 else '0ul'
                     out(f'{self.env[i]}=long(ulong({x})+{row}*{matrix[2]}ul+{col});')
                     return
+            if len(args)==3 and self.ptr[i] in self.shared:
+                matrix=re.search(r'\[(\d+) x \[(\d+) x (float|i32)\]\],',text)
+                if matrix:
+                    n,elem=self.shared[self.ptr[i]]
+                    require(matrix[3]==elem and int(matrix[1])*int(matrix[2])==n
+                            and args[1].is_constant and args[1].get_constant_value()==0)
+                    row=f'ulong({_SIGN[_type(args[2])]}({xs[2]}))'
+                    out(f'{self.env[i]}=long(ulong({x})+{row}*{matrix[2]}ul);')
+                    return
             if len(args)==4 and self.ptr[i] in self.shared:
                 n,elem=self.shared[self.ptr[i]]
                 matrix=re.search(r'\[(\d+) x \[(\d+) x (float|i32)\]\],',text)
@@ -907,7 +1038,7 @@ class _Emitter:
                 n,elem=(self.shared if self.ptr[i] in self.shared else self.private)[self.ptr[i]]
                 # Clang can fold a constant matrix row into the pointer.
                 # The GEP then describes one row of the original allocation.
-                row=re.search(r'getelementptr (?:(?:inbounds|nuw|nusw) )*\[(\d+) x (float|i32|i8|i64)\],',text)
+                row=re.search(r'getelementptr (?:(?:inbounds|nuw|nusw) )*\[(\d+) x (float|i32|i8|i64|half)\],',text)
                 require(args[1].is_constant and args[1].get_constant_value()==0 and row and
                         row[2]==elem and (int(row[1])==n or 0<int(row[1])<n and n%int(row[1])==0),
                         'Invalid shared offset')
@@ -952,7 +1083,7 @@ class _Emitter:
             size=8 if gep[1]=='i64' else 1 if gep[1]=='i8' else 2 if gep[1] in _SMALL else 4
             if self.ptr[i] in self.shared or self.ptr[i] in self.private:
                 elem=(self.private if self.ptr[i] in self.private else self.shared)[self.ptr[i]][1]
-                stride={'i8':1,'i64':8}.get(elem,4)
+                stride={'i8':1,'i64':8,'half':2}.get(elem,4)
                 if size==1 and stride!=1 and args[1].is_constant:
                     delta=args[1].get_constant_value()
                     require(delta%stride==0,'Unaligned local pointer')
@@ -1159,13 +1290,13 @@ class _Emitter:
                 abi.append(('scalar',_type(a)))
                 if pack:
                     # Pack scalar metadata in 8-byte slots, preserving its bit pattern.
-                    word={'i1':'int','i8':'int','i32':'int','float':'float','i64':'long'}[_type(a)]
+                    word={'i1':'int','i8':'int','i16':'int','i32':'int','float':'float','i64':'long'}[_type(a)]
                     raw=f'mp_params[{j}]'
                     if word!='long':
                         raw=f'uint({raw})'
                     self.declarations.append(f'{word} a{j}=as_type<{word}>({raw});')
                 else:
-                    self.signature.append(('constant '+{'i1':'int','i8':'int','i32':'int','float':'float','i64':'long'}[_type(a)]+' &')+f'a{j}')
+                    self.signature.append(('constant '+{'i1':'int','i8':'int','i16':'int','i32':'int','float':'float','i64':'long'}[_type(a)]+' &')+f'a{j}')
         if pack:
             self.signature.append('constant ulong *mp_params')
         if self.dimensions:
@@ -1184,7 +1315,7 @@ class _Emitter:
                              'uint simd_count [[simdgroups_per_threadgroup]]']
             from .shared import execution
             body=execution(self.code,self.shared)
-            if self.mixed and not self.scratch_words:
+            if (self.mixed or self.atomic_reads) and not self.scratch_words:
                 body=[s.replace('mem_flags::mem_threadgroup','mem_flags::mem_threadgroup | mem_flags::mem_device') for s in body]
         else:
             limit=65536 if self.private else 16384

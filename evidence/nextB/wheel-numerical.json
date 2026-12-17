@@ -1,0 +1,266 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "42f11ef0538c0d8b150ca0a956f51dedce6cfb3eb00074b89e7e271bf7e62e88",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "manifest": "a0ecdc01b2ad978ec184268c9dbdfbf8a345fa3af78de2eff82cec91a6b9c293",
+  "implicit_fallback": false,
+  "rows": [
+    {
+      "id": 15,
+      "n": 17,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 19,
+      "n": 17,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 40,
+      "n": 17,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 48,
+      "n": 17,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 198,
+      "n": 17,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 58,
+      "n": 17,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 109,
+      "n": 17,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 111,
+      "n": 17,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 135,
+      "n": 17,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 140,
+      "n": 17,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 144,
+      "n": 17,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 151,
+      "n": 17,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 190,
+      "n": 17,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 157,
+      "n": 17,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 3,
+      "n": 17,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 90,
+      "n": 17,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 139,
+      "n": 17,
+      "passed": true,
+      "error": 1.1920928955078125e-07
+    },
+    {
+      "id": 143,
+      "n": 17,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 196,
+      "n": 17,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 199,
+      "n": 17,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 61,
+      "n": 17,
+      "passed": true,
+      "error": 2.384185791015625e-07
+    },
+    {
+      "id": 15,
+      "n": 131,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 19,
+      "n": 131,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 40,
+      "n": 131,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 48,
+      "n": 131,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 198,
+      "n": 131,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 58,
+      "n": 131,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 109,
+      "n": 131,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 111,
+      "n": 131,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 135,
+      "n": 131,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 140,
+      "n": 131,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 144,
+      "n": 131,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 151,
+      "n": 131,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 190,
+      "n": 131,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 157,
+      "n": 131,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 3,
+      "n": 131,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 90,
+      "n": 131,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 139,
+      "n": 131,
+      "passed": true,
+      "error": 4.76837158203125e-07
+    },
+    {
+      "id": 143,
+      "n": 131,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 196,
+      "n": 131,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 199,
+      "n": 131,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 61,
+      "n": 131,
+      "passed": true,
+      "error": 4.76837158203125e-07
+    }
+  ]
+}

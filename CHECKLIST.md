@@ -10,21 +10,21 @@ This checklist covers the 0.33 development build, including the [attention and g
 
 ## Seven partial items
 
-Each row has three milestones. **A** covers the working core. **B** is a larger, reproducible test on one Mac. **C** describes the remaining general capability. **11 of 21 subitems passed** across seven working cores and four extended tests. These subitems explain the seven parent rows and do not change the original denominator of 33.
+Each row has three milestones. **A** covers the working core. **B** is a larger, reproducible test on one Mac. **C** describes the remaining general capability. **13 of 21 subitems passed** across seven working cores and six extended tests. These subitems explain the seven parent rows and do not change the original denominator of 33.
 
 | Item | A · Core | B · Extended test | C · Still open |
 | --- | --- | --- | --- |
 | P15 · DeepSeek-V3 | ✓ Reduced model and real layer | ✓ 20 prompt batches on two local ranks | Full pretrained model |
-| U01 · CUDA C++ | ✓ Reviewed kernels | **183/200** Metal builds | General CUDA toolchain |
+| U01 · CUDA C++ | ✓ Reviewed kernels | ✓ 200/200 Metal builds | General CUDA toolchain |
 | U02 · Triton | ✓ Reference suite | ✓ 200/200 pointwise exports | General JIT and target-specific code |
-| U03 · Extensions | ✓ Reviewed bindings | **152/200** wrappers resolved | Arbitrary C++ builds and libraries |
-| U04 · CuPy | ✓ Inference kernels | **138/200** Metal builds and 20/20 classifier runs | NVIDIA runtime and binaries |
+| U03 · Extensions | ✓ Reviewed bindings | ✓ 200/200 wrappers resolved | Arbitrary C++ builds and libraries |
+| U04 · CuPy | ✓ Inference kernels | **163/200** Metal builds and 20/20 classifier runs | NVIDIA runtime and binaries |
 | U07 · Attention | ✓ Reviewed layouts | ✓ 200/200 numerical cases | Arbitrary fused kernels |
 | U16 · Sharding | ✓ Local partitions | ✓ 200 collectives and peer recovery | Independent accelerators |
 
-[Extended benchmark and raw results](benchmarks/frontier/README.md) · [CuPy selection and failures](benchmarks/cupy/README.md)
+[Extended benchmark and raw results](benchmarks/frontier/NEXT.md) · [CuPy selection and failures](benchmarks/cupy/README.md)
 
-U01 and U03 share 20 executable extension fixtures. Those and 21 separate CuPy kernels passed at two sizes each. The larger source counts measure compilation or binding only. The classifiers use seeded weights from two projects. Both distributed workers use one physical M5. The four blocked parent rows still require separate evidence.
+U01 and U03 share 20 executable extension fixtures. The [additional tests](benchmarks/frontier/NEXT.md#execution-and-limits) cover 24 more wrappers and document two limits on input shapes. All 20 original fixtures and 21 separate CuPy kernels passed at two sizes each. The larger source counts measure compilation or binding only. The classifiers use seeded weights from two projects. Both distributed workers use one physical M5. The four blocked parent rows still require separate evidence.
 
 ### Rounds 204–233 on M5
 
@@ -264,7 +264,7 @@ Work in numerical order. Record the old failure, implement a shared route, test 
 
 - [ ] **U01 CUDA C++ translation** — Build a validated compiler path for source, memory spaces, launch geometry, barriers and numerical semantics. Expand conformance toward arbitrary kernels. File fingerprints alone do not qualify.
   - [x] **U01-A** · Translate the reviewed CUDA C++ kernels and verify both input sizes.
-  - [ ] **U01-B** · Build all 200 device entries on Metal and verify 40 reviewed executions.
+  - [x] **U01-B** · Build all 200 device entries on Metal and verify 40 reviewed executions.
   - [ ] **U01-C** · Handle arbitrary CUDA language features, external SDK calls and device linking.
   - [x] [Size and stride vectors, shared views and boolean launch arguments](validation/round138/README.md)
   - [x] [Compatibility benchmark](benchmarks/compatibility/README.md) · 100/100 on the M5 from source and wheel.
@@ -301,7 +301,7 @@ Work in numerical order. Record the old failure, implement a shared route, test 
   - [x] [Feature flags with loop limits](PERFORMANCE.md#triton-loops-with-feature-flags) with invalid variants rejected at launch.
 - [ ] **U03 Unknown CUDA extension translation** — Automatically resolve bindings, build flags, multiple sources, layouts and dispatch without hand-authored project rules.
   - [x] **U03-A** · Run the reviewed extension bindings and original loaders.
-  - [ ] **U03-B** · Resolve every export in 200 wrappers and verify 40 reviewed executions.
+  - [x] **U03-B** · Resolve every export in 200 wrappers and verify 40 reviewed executions.
   - [ ] **U03-C** · Reproduce arbitrary build systems, native dependencies, lifetimes and ABI behavior.
   - [x] [DirectVoxGO extension tests](validation/round204/README.md) and [typed field replacement](tests/test_round204.py)
   - [x] [Swin window operations on square grids](validation/round174/README.md#swin-window-merge)

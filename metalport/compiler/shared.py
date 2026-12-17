@@ -12,11 +12,11 @@ def words(spec):
 def regions(fn, ops):
     table={}
     for field in fn.module.global_variables:
-        match=re.fullmatch(r'\[(\d+) x (float|i32|i64)\]',str(field.global_value_type))
+        match=re.fullmatch(r'\[(\d+) x (float|i32|i64|half)\]',str(field.global_value_type))
         matrix=re.fullmatch(r'\[(\d+) x \[(\d+) x (float|i32)\]\]',str(field.global_value_type))
         # An extern byte array may back a float array. All GEP and memory
         # operations still have to use aligned 32-bit floating point cells.
-        if str(field.global_value_type)=='[0 x i8]' and str(field.type)=='ptr addrspace(3)' and 'external ' in str(field):
+        if str(field.global_value_type) in ('[0 x i8]','[0 x double]') and str(field.type)=='ptr addrspace(3)' and 'external ' in str(field):
             table[field.name]=(0,'float')
         if (str(field.global_value_type) in ('float','i32') and str(field.type)=='ptr addrspace(3)'
                 and ' undef' in str(field)):
@@ -33,6 +33,7 @@ def regions(fn, ops):
             table[field.name]=(count,matrix[3])
         if match and str(field.type)=='ptr addrspace(3)' and (
                 ' undef' in str(field) or match[1]=='0' and 'external ' in str(field)):
+            require(match[2]!='half' or int(match[1])>0,'Expected static shared half array')
             table[field.name]=(int(match[1]),match[2])
     result={}
     for inst in ops:
@@ -47,12 +48,12 @@ def regions(fn, ops):
                              folded[1] if folded else text)
             if key and key[1] in table:
                 offset=int(folded[2]) if folded else 0
-                stride=8 if table[key[1]][1]=='i64' else 4
+                stride={'i64':8,'half':2}.get(table[key[1]][1],4)
                 require(offset%stride==0 and 0<=offset<2**31,'Invalid shared offset')
                 result.setdefault(key[1],{})[v]=offset//stride
     require(sum(table[name][0]==0 for name in result)<=1,'Multiple dynamic shared aliases')
     total=sum(words(table[name]) for name in result)
-    require(total<=16384 and (total<=3583 or all(table[name][0] for name in result)),
+    require((total<=16384 or (total<=32768 and all(table[name][1]=='half' for name in result))) and (total<=3583 or all(table[name][0] for name in result)),
             'Shared storage exceeds backend bounds')
     return [(table[name],aliases) for name,aliases in result.items()]
 
@@ -61,6 +62,12 @@ def access(slot,idx,value,dtype,write,capacity):
     # Each phase reserves 4096 stamps. Low ten bits identify a lane.
     # Reads can share a cell, but a plain write requires a single owner
     # for the phase. This permits reductions like x[lane] += x[lane+s].
+    if dtype=='half':
+        word=f'uint(as_type<ushort>({value}))' if write else 'bits16'
+        code=access(slot,idx,word,'uint',write,capacity)
+        if write:
+            return code
+        return ['{uint bits16;']+code+[f'{value}=as_type<half>(ushort(bits16));'+'}']
     if dtype=='ulong':
         # Both words have the same phase and lane. Check before doubling.
         bound=f'{capacity}ul' if capacity else '(MP_SHARED_SIZE/2ul)'

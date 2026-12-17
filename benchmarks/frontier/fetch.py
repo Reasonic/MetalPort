@@ -63,6 +63,21 @@ def kernels():
             cpp=literal(kwargs.pop("cpp_sources"), env),
         )
         try:
+            # A generated module label has no effect on the bindings.
+            # Retain every build flag and require literal export names.
+            if isinstance(kwargs.get("name"), ast.JoinedStr):
+                label = kwargs["name"]
+                if all(
+                    isinstance(x, ast.Constant)
+                    or (
+                        isinstance(x, ast.FormattedValue)
+                        and isinstance(x.value, ast.Name)
+                        and x.format_spec is None
+                        and x.conversion == -1
+                    )
+                    for x in label.values
+                ):
+                    kwargs["name"] = ast.Constant("probe_" + c["digest"][:16])
             item["options"] = {k: literal(v, env) for k, v in kwargs.items()}
         except (ValueError, TypeError, KeyError):
             item["options"] = None

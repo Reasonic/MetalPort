@@ -1,5 +1,7 @@
 # What still needs work on Apple silicon?
 
+**[Latest M5 results](NEXT.md)** · U01 and U03 reached 200/200. CuPy reached 163/200. The report below records the earlier run at `47efe37`.
+
 [Compatibility checklist](../../CHECKLIST.md#seven-partial-items) · [CuPy details](../cupy/README.md) · [Original 400-case suite](../compatibility/README.md)
 
 Each of the seven partial areas now has three milestones. A covers the reviewed core. B asks how well it extends to a larger test on this Mac. C covers the remaining general capability. This is a development benchmark. B is complete when all its stated checks pass. These are local acceptance criteria, not a third-party certification.

@@ -1,0 +1,1216 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "42f11ef0538c0d8b150ca0a956f51dedce6cfb3eb00074b89e7e271bf7e62e88",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "suite": "U02",
+  "implicit_fallback": false,
+  "rows": [
+    {
+      "id": 0,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 1,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 2,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 3,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 4,
+      "error": 1.1920928955078125e-07,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 5,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 6,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 7,
+      "error": 7.62939453125e-06,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 8,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 9,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 10,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 11,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 12,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 13,
+      "error": 8.940696716308594e-08,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 14,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 15,
+      "error": 4.76837158203125e-07,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 16,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 17,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 18,
+      "error": 5.960464477539063e-08,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 19,
+      "error": 5.960464477539063e-08,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 20,
+      "error": 2.9802322387695312e-08,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 21,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 22,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 23,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 24,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 25,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 26,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 27,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 28,
+      "error": 5.960464477539063e-08,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 29,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 30,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 31,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 32,
+      "error": 5.960464477539063e-08,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 33,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 34,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 35,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 36,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 37,
+      "error": 1.1920928955078125e-07,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 38,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 39,
+      "error": 5.960464477539063e-08,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 40,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 41,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 42,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 43,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 44,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 45,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 46,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 47,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 48,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 49,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 50,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 51,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 52,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 53,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 54,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 55,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 56,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 57,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 58,
+      "error": 1.1920928955078125e-07,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 59,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 60,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 61,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 62,
+      "error": 1.1920928955078125e-07,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 63,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 64,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 65,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 66,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 67,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 68,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 69,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 70,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 71,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 72,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 73,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 74,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 75,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 76,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 77,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 78,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 79,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 80,
+      "error": 2.384185791015625e-07,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 81,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 82,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 83,
+      "error": 5.960464477539063e-08,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 84,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 85,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 86,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 87,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 88,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 89,
+      "error": 5.960464477539063e-08,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 90,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 91,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 92,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 93,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 94,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 95,
+      "error": 9.5367431640625e-07,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 96,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 97,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 98,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 99,
+      "error": 1.1920928955078125e-07,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 100,
+      "error": 5.960464477539063e-08,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 101,
+      "error": 1.9073486328125e-06,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 102,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 103,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 104,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 105,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 106,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 107,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 108,
+      "error": 2.9802322387695312e-08,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 109,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 110,
+      "error": 5.960464477539063e-08,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 111,
+      "error": 2.384185791015625e-07,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 112,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 113,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 114,
+      "error": 2.9802322387695312e-08,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 115,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 116,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 117,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 118,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 119,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 120,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 121,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 122,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 123,
+      "error": 1.1920928955078125e-07,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 124,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 125,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 126,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 127,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 128,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 129,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 130,
+      "error": 5.960464477539063e-08,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 131,
+      "error": 1.4901161193847656e-08,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 132,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 133,
+      "error": 5.960464477539063e-08,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 134,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 135,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 136,
+      "error": 1.1920928955078125e-07,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 137,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 138,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 139,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 140,
+      "error": 5.960464477539063e-08,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 141,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 142,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 143,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 144,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 145,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 146,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 147,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 148,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 149,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 150,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 151,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 152,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 153,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 154,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 155,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 156,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 157,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 158,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 159,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 160,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 161,
+      "error": 1.1920928955078125e-07,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 162,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 163,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 164,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 165,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 166,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 167,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 168,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 169,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 170,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 171,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 172,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 173,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 174,
+      "error": 5.960464477539063e-08,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 175,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 176,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 177,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 178,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 179,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 180,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 181,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 182,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 183,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 184,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 185,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 186,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 187,
+      "error": 5.960464477539063e-08,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 188,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 189,
+      "error": 4.470348358154297e-08,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 190,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 191,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 192,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 193,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 194,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 195,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 196,
+      "error": 5.960464477539063e-08,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 197,
+      "error": 5.960464477539063e-08,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 198,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    },
+    {
+      "id": 199,
+      "error": 0.0,
+      "calls": 1,
+      "passed": true
+    }
+  ],
+  "manifest": "1d695a51e86dda3620997d5bc201126d676b5c2303226715de7847991d6fbd70",
+  "passed": 200
+}

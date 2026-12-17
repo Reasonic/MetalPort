@@ -21,6 +21,43 @@ def nullable(text, name):
     )
 
 
+def present(text, name):
+    """Precompile the all-present variant without guessing scalar values."""
+    header = re.search(r"^define [^\n]*ptx_kernel void @" + re.escape(name) +
+                       r"\(([^\n]*)\) [^\n]*\{\n",text,re.M)
+    require(header,"Expected a Clang CUDA kernel")
+    decls=re.sub(r"( %\d+), ",r"\1\n",header[1]).splitlines()
+    return _lower(text,name,tuple("tensor" if d.startswith("ptr ") else "other" for d in decls))
+
+
+@lru_cache(maxsize=16)
+def typed_variants(text, name):
+    """Prove both sides of a single i32 zero-test select different buffer ABIs."""
+    match = re.search(r"^define [^\n]*ptx_kernel void @" + re.escape(name)
+                      + r"\(([^\n]*)\) [^\n]*\{\n", text, re.M)
+    require(match and len(text)<=2**20, "Expected a Clang CUDA kernel")
+    args = re.sub(r"( %\d+), ", r"\1\n", match[1]).splitlines()
+    body = text[match.end():text.index("\n}",match.end())]
+    candidates = [j for j,arg in enumerate(args) if arg.startswith("i32 ") and
+                  re.search(r"icmp (eq|ne) i32 %"+str(j)+r", 0\b",body)
+                  and len(re.findall("%"+str(j)+r"\b",body))==1]
+    require(len(candidates)==1 and len(args)<=64, "Ambiguous buffer selector")
+    index=candidates[0]
+    def variant(flag):
+        return _lower(text,name,tuple(flag if j==index else "other" for j in range(len(args))))
+    first,second=variant(0),variant(1)
+    require(any(a==b and a in ("read","write","inout") and {x,y}=={"float","half"}
+                for (a,x),(b,y) in zip(first.parameters,second.parameters,strict=True)),
+            "Expected an FP32/FP16 buffer selector")
+    return index,first,second
+
+
+def precompile(text, name):
+    if nullable(text, name):
+        return (present(text, name),)
+    return typed_variants(text, name)[1:]
+
+
 def specialize(text, name, values):
     import torch
 
@@ -33,6 +70,8 @@ def specialize(text, name, values):
     signature = tuple(
         "tensor"
         if isinstance(v, torch.Tensor)
+        else ("bool", v)
+        if type(v) is bool
         else v
         if v is None or type(v) is int
         else "other"
@@ -68,6 +107,8 @@ def _lower(text, name, signature):
     constants = {}
     for n, (decl, value) in enumerate(zip(args, signature)):
         require(decl.endswith(" %" + str(n)), "Expected numbered kernel arguments")
+        if decl.startswith("i1 ") and type(value) is tuple and value[0]=="bool":
+            constants[str(n)]="true" if value[1] else "false"
         if decl.startswith("i32 ") and type(value) is int:
             require(-(2**31) <= value < 2**31)
             constants[str(n)] = str(value)

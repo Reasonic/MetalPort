@@ -1,0 +1,98 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "42f11ef0538c0d8b150ca0a956f51dedce6cfb3eb00074b89e7e271bf7e62e88",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "manifest": "a0ecdc01b2ad978ec184268c9dbdfbf8a345fa3af78de2eff82cec91a6b9c293",
+  "implicit_fallback": false,
+  "rows": [
+    {
+      "id": 27,
+      "n": 17,
+      "variant": "torch.float32",
+      "error": 0.0,
+      "passed": true
+    },
+    {
+      "id": 164,
+      "n": 17,
+      "variant": "torch.float32",
+      "error": 0.0,
+      "passed": true
+    },
+    {
+      "id": 27,
+      "n": 17,
+      "variant": "torch.float16",
+      "error": 0.0,
+      "passed": true
+    },
+    {
+      "id": 164,
+      "n": 17,
+      "variant": "torch.float16",
+      "error": 0.0,
+      "passed": true
+    },
+    {
+      "id": 114,
+      "n": 17,
+      "variant": "rgba",
+      "error": 0.0,
+      "passed": true
+    },
+    {
+      "id": 178,
+      "n": 17,
+      "variant": "rotation",
+      "error": 1.1920928955078125e-07,
+      "passed": true
+    },
+    {
+      "id": 27,
+      "n": 131,
+      "variant": "torch.float32",
+      "error": 0.0,
+      "passed": true
+    },
+    {
+      "id": 164,
+      "n": 131,
+      "variant": "torch.float32",
+      "error": 0.0,
+      "passed": true
+    },
+    {
+      "id": 27,
+      "n": 131,
+      "variant": "torch.float16",
+      "error": 0.0,
+      "passed": true
+    },
+    {
+      "id": 164,
+      "n": 131,
+      "variant": "torch.float16",
+      "error": 0.0,
+      "passed": true
+    },
+    {
+      "id": 114,
+      "n": 131,
+      "variant": "rgba",
+      "error": 0.0,
+      "passed": true
+    },
+    {
+      "id": 178,
+      "n": 131,
+      "variant": "rotation",
+      "error": 1.7881393432617188e-07,
+      "passed": true
+    }
+  ]
+}

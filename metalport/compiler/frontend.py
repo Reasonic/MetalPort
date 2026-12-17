@@ -12,7 +12,7 @@ from .ir import lower, require
 _PRELUDE = r"""
 #define __device__ __attribute__((device))
 #define __global__ __attribute__((global))
-#define __launch_bounds__(n) __attribute__((launch_bounds(n)))
+#define __launch_bounds__(...) __attribute__((launch_bounds(__VA_ARGS__)))
 #define __constant__ __attribute__((constant))
 #define __shared__ __attribute__((shared))
 #define __forceinline__ __attribute__((always_inline)) inline
@@ -29,11 +29,18 @@ MP_DIM(nctaid,gridDim)
 MP_DIM(tid,threadIdx)
 #undef MP_AXIS
 #undef MP_DIM
-#define assert(test) static_assert(test, "device precondition")
+extern "C" __device__ void mp_assert(int);
+#define assert(test) mp_assert(int(bool(test)))
+extern "C" __device__ void mp_syncwarp(unsigned);
+__device__ __forceinline__ void __syncwarp(unsigned m=0xffffffffu){mp_syncwarp(m);}
 __device__ __forceinline__ bool isfinite(float x){
     return (__builtin_bit_cast(unsigned int,x) & 0x7f800000u) != 0x7f800000u;
 }
 #define __host__ __attribute__((host))
+namespace std {
+template<class T> __host__ __device__ inline T max(T a,T b){return a<b?b:a;}
+template<class T> __host__ __device__ inline T min(T a,T b){return b<a?b:a;}
+}
 typedef unsigned long long size_t;
 typedef unsigned int uint;
 typedef _Float16 half;
@@ -78,6 +85,7 @@ __device__ __forceinline__ int __float2int_rn(float x){return int(__builtin_near
 __device__ __forceinline__ int __float2int_rd(float x){return int(__builtin_floorf(x));}
 __device__ __forceinline__ int __float2int_ru(float x){return int(__builtin_ceilf(x));}
 __device__ __forceinline__ int __float2int_rz(float x){return int(x);}
+__device__ __forceinline__ float rintf(float x){return __builtin_nearbyintf(x);}
 __device__ __forceinline__ float nearbyintf(float x){return __builtin_nearbyintf(x);}
 __device__ __forceinline__ float __saturatef(float x){return x>0.f?(x>1.f?1.f:x):0.f;}
 extern "C" __device__ float atan2f(float,float);
@@ -226,6 +234,11 @@ __device__ __forceinline__ float log(float x){return logf(x);}
 __device__ __forceinline__ float tanh(float x){return tanhf(x);}
 __device__ __forceinline__ float sin(float x){return sinf(x);}
 __device__ __forceinline__ float cos(float x){return cosf(x);}
+extern "C" __device__ float mp_sinpi(float);
+extern "C" __device__ float mp_cospi(float);
+__device__ __forceinline__ void sincospif(float x,float *s,float *c){
+    *s=mp_sinpi(x); *c=mp_cospi(x);
+}
 __device__ __forceinline__ float log1p(float x){return log1pf(x);}
 __device__ __forceinline__ float erf(float x){return erff(x);}
 __device__ __forceinline__ float floor(float x){return floorf(x);}
@@ -256,8 +269,29 @@ __device__ inline float abs(complex<float> v){
 }
 """
 
+# Closed, source-local subset of the common CUDA vector math header.
+_VECTOR_MATH = """
+__device__ __forceinline__ float3 operator+(float3 a,float3 b){return {a.x+b.x,a.y+b.y,a.z+b.z};}
+__device__ __forceinline__ float3 operator-(float3 a,float3 b){return {a.x-b.x,a.y-b.y,a.z-b.z};}
+__device__ __forceinline__ float3 operator-(float a,float3 b){return {a-b.x,a-b.y,a-b.z};}
+__device__ __forceinline__ float3 operator-(float3 a){return {-a.x,-a.y,-a.z};}
+__device__ __forceinline__ float3 operator*(float3 a,float b){return {a.x*b,a.y*b,a.z*b};}
+__device__ __forceinline__ float3 operator*(float b,float3 a){return a*b;}
+__device__ __forceinline__ float3 operator/(float3 a,float b){return {a.x/b,a.y/b,a.z/b};}
+__device__ __forceinline__ void operator/=(float3 &a,float b){a=a/b;}
+__device__ __forceinline__ float length(float3 v){return sqrtf(v.x*v.x+v.y*v.y+v.z*v.z);}
+__device__ __forceinline__ float3 cross(float3 a,float3 b){
+    return {a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};
+}
+__device__ __forceinline__ int3 make_int3(float3 v){return {int(v.x),int(v.y),int(v.z)};}
+__device__ __forceinline__ int3 operator+(int3 a,int b){return {a.x+b,a.y+b,a.z+b};}
+__device__ __forceinline__ float3 fracf(float3 a){return {a.x-floorf(a.x),a.y-floorf(a.y),a.z-floorf(a.z)};}
+"""
+
+
 def _source(source):
     if type(source) is str and len(source)<=131072 and not source.isascii():
+        source=re.sub(r'/\*[^\\#]*?\*/',lambda m:m[0].encode('ascii','ignore').decode(),source,flags=re.S)
         source=re.sub(r'//[^\\\r\n]*$',lambda m:m[0].encode('ascii','ignore').decode(),source,flags=re.M)
     require(type(source) is str and source.isascii() and len(source)<=131072 and '\0' not in source,
             'Expected a bounded ASCII translation unit')
@@ -268,7 +302,9 @@ def _source(source):
         for line in source.split('\n'):
             if lines and lines[-1].endswith('\\'):
                 prev=lines[-1][:-1]
-                require(re.match(r'[ \t]*#define [A-Za-z_]\w*\(',prev)
+                require((re.match(r'[ \t]*#define [A-Za-z_]\w*\(',prev)
+                         or (prev.rstrip().endswith(('*','+','-','/')) and
+                             re.fullmatch(r'[\w. ,()\[\]*+<=>-]+',prev)))
                         and len(prev)+len(line)<=8192 and '//' not in prev
                         and '#' not in line,'Invalid macro continuation')
                 lines[-1]=prev+line
@@ -276,13 +312,16 @@ def _source(source):
                 lines.append(line)
         source='\n'.join(lines)
     source=re.sub(r'^[ \t]*#[ \t]*include[ \t]*<cupy/complex\.cuh>[ \t]*$',_COMPLEX,source,flags=re.M)
+    source=re.sub(r'^[ \t]*#[ \t]*include[ \t]*"(?:models/src/)?helper_math\.cuh"[ \t]*$',
+                  _VECTOR_MATH,source,flags=re.M)
     # Only known declaration headers, supplied by the compiler ABI. No
     # include paths, user-controlled flags, plugins or build commands.
-    source=re.sub(r'^[ \t]*#[ \t]*include[ \t]*<(?:cmath|cstdio|cstdint|stdexcept|limits|float\.h|cfloat|math_constants\.h|stdio\.h|cuda_runtime\.h|cuda_fp16\.h|cuda\.h|math\.h|stdint\.h|torch/extension\.h|vector|cupy/(?:carray|atomics)\.cuh)>[ \t]*$',
+    source=re.sub(r'^[ \t]*#[ \t]*include[ \t]*<(?:cmath|cstdio|cstdint|stdexcept|limits|float\.h|cfloat|math_constants\.h|stdio\.h|cuda_runtime\.h|cuda_fp16\.h|cuda\.h|math\.h|stdint\.h|torch/extension\.h|cublas_v2\.h|c10/cuda/CUDAGuard\.h|ATen/cuda/CUDAContext\.h|vector|cupy/(?:carray|atomics)\.cuh)>[ \t]*$',
                   '',source,flags=re.M)
     source=re.sub(r'^[ \t]*#[ \t]*pragma[ \t]+unroll(?:[ \t]+[0-9]{1,4})?[ \t]*$','',source,flags=re.M)
     # A literal empty payload has the same quiet NaN encoding.
     source=re.sub(r'\bnanf\([ \t]*""[ \t]*\)','__builtin_nanf("")',source)
+    source=source.replace("'#'",r"'\x23'")
     # A single physical line cannot introduce a second directive.
     rest=re.sub(r'^[ \t]*#define [A-Za-z_]\w*\([A-Za-z_, ]*\) +[^#\\\r\n]+$',lambda m:m[0].replace('#','',1),source,flags=re.M)
     defined=set(re.findall(r'^[ \t]*#define ([A-Za-z_]\w*)\(',source,re.M))
@@ -291,7 +330,7 @@ def _source(source):
     # Numeric object macros and unroll hints cannot introduce file access.
     rest=re.sub(r'^[ \t]*#[ \t]*define[ \t]+[A-Za-z_]\w*[ \t]+[0-9]{1,10}[uU]?[ \t]*$','',rest,flags=re.M)
     rest=re.sub(r'^[ \t]*#define[ \t]+\w+[ \t]+\([-+]?\d+(?:\.\d+)?(?:[Ee][+-]?\d+)?[fF]?\)[ \t]*$','',rest,flags=re.M)
-    rest=re.sub(r'^[ \t]*#[ \t]*define[ \t]+[A-Za-z_]\w*[ \t]+(?:0[xX][0-9a-fA-F]{1,16}[uUlL]{0,3}|[-+]?\d+\.\d*(?:[eE][-+]?\d+)?[fF]?)[ \t]*$','',rest,flags=re.M)
+    rest=re.sub(r'^[ \t]*#[ \t]*define[ \t]+[A-Za-z_]\w*[ \t]+(?:0[xX][0-9a-fA-F]{1,16}[uUlL]{0,3}|[-+]?\d+[eE][-+]?\d+[fF]?|[-+]?\d+\.\d*(?:[eE][-+]?\d+)?[fF]?)[ \t]*$','',rest,flags=re.M)
     # Leave branch evaluation to Clang, using the same numeric options
     # for the checked syntax tree and the generated device unit. Even
     # inactive branches still go through all the source restrictions.
@@ -311,7 +350,7 @@ def clang(source, *, ast=False, inline=False):
         '--cuda-device-only','-O1','-fno-unroll-loops','-fno-vectorize','-fno-slp-vectorize',
         '-ffp-contract=off','-S','-emit-llvm','-o','-']
     if inline:
-        flags.extend(['-mllvm','-inline-threshold=900'])
+        flags.extend(['-mllvm','-inline-threshold=2400'])
     cmd=[compiler,'-x','cuda','-std=c++17','-nocudainc','-nocudalib','-nostdinc','-fno-modules',
          '-ferror-limit=3','-ftemplate-depth=64',*flags,'-']
     try:
@@ -324,13 +363,30 @@ def clang(source, *, ast=False, inline=False):
     # Retry only those kernels with a larger device inlining budget.
     if not ast and not inline and ('alloca ptr,' in result.stdout or
             re.search(r'\bcall [^\n]*@_Z\d+',result.stdout)):
+        # Ask Clang to inline plain device helper definitions on retry.
+        # Only ordinary definitions are eligible, never kernel entries.
+        source=re.sub(r'^([ \t]*__device__ )(?=(?:long long|float|int|void) \w+\s*\([\w\s,*]*\)\s*\{)',
+                      r'\1__forceinline__ ',source,flags=re.M)
         return clang(source,inline=True)
     return result.stdout
 
 
 @lru_cache(maxsize=16)
 def _device(source):
-    return clang(_source(source))
+    source=_source(source)
+    try:
+        return clang(source)
+    except Unsupported as exc:
+        # A concatenated device fragment can define its helper *after*
+        # the caller. Supply only that definition's own simple prototype.
+        missing=re.search(r"error: use of undeclared identifier '(\w+)'",str(exc))
+        if not missing or '#' in source:
+            raise
+        definitions=re.findall(r'^[ \t]*(__device__\s+(?:int|float|void)\s+'+
+                               re.escape(missing[1])+r'\s*\([\w \t,*]*\))\s*\{',source,re.M)
+        if len(definitions)!=1:
+            raise
+        return clang(definitions[0]+';\n'+source)
 
 
 def cuda(source, name, *, _runtime=False):
@@ -344,6 +400,16 @@ def cuda(source, name, *, _runtime=False):
                     if fn.get('name')==name and 'mangledName' in fn and
                     any(n['kind']=='CUDAGlobalAttr' for n in children(fn)) and
                     any(n['kind']=='CompoundStmt' for n in children(fn))}
+        if not candidates and not _runtime:
+            # An isolated single-type template has no LLVM entry until
+            # instantiated. Device-only probes use the FP32 specialization.
+            defs=[fn for fn in functions(tree) if fn.get('name')==name
+                  and any(c['kind']=='CUDAGlobalAttr' for c in children(fn))]
+            if len(defs)==1 and 'mangledName' not in defs[0]:
+                from .raw import module
+                expression=name+'<float>'
+                llvm,symbols=module(source,(),(expression,))
+                return from_llvm(llvm,symbols[expression])
         require(len(candidates)==1,'Unknown or overloaded CUDA kernel')
         name,=candidates
     if _runtime:

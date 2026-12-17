@@ -400,12 +400,17 @@ class RawKernel:
 
     def compile(self,log_stream=None):
         self._prepare()
-        if isinstance(self.compiled,tuple):
-            raise Unsupported("Optional buffers require launch-time specialization")
-        if self.compiled is not None and log_stream is None and _device().type=='mps':
+        program=self.compiled
+        if isinstance(program,tuple):
+            from .compiler.specialize import precompile
+            programs=precompile(*program)
+        else:
+            programs=(program,)
+        if program is not None and log_stream is None and _device().type=='mps':
             # Warm a minimal specialization. The launch still checks and
             # compiles the actual caller-supplied dynamic memory size.
-            self.compiled.compile(shared_mem=4 if self.compiled.dynamic_limit else 0)
+            for variant in programs:
+                variant.compile(shared_mem=4 if variant.dynamic_limit else 0)
             record('cupy/compile_llvm_metal')
             return
         if self.compiled is not None:
@@ -446,7 +451,14 @@ class RawKernel:
             # Never mutate a cached RawModule when the next launch switches
             # the presence of an optional buffer.
             bound=copy(self)
-            bound.compiled=specialize(*self.compiled,values)
+            from .compiler.specialize import nullable, typed_variants
+            if nullable(*self.compiled):
+                bound.compiled=specialize(*self.compiled,values)
+            else:
+                index,zero,nonzero=typed_variants(*self.compiled)
+                if index>=len(values) or type(values[index]) not in (int,np.int32):
+                    raise Unsupported("Expected an int32 buffer selector")
+                bound.compiled=nonzero if values[index] else zero
             return bound(grid,block,args,shared_mem=shared_mem,stream=stream)
         if enabled() and type(args) is list:
             args=tuple(args)

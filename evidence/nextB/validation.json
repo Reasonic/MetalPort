@@ -1,0 +1,17 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "42f11ef0538c0d8b150ca0a956f51dedce6cfb3eb00074b89e7e271bf7e62e88",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "checks": {
+    "tests": "Ran 731 tests in 33.592s",
+    "wheel-tests": "Ran 731 tests in 31.104s"
+  },
+  "implicit_fallback": false,
+  "seed": 235033,
+  "compatibility_runtime": "cdb90e691fa12432370b4f1d03f437669ad9b6a302160768075fc930b2c7eabe"
+}

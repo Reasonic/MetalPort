@@ -2,6 +2,7 @@
 
 import json
 import math
+import re
 from collections import Counter
 from pathlib import Path
 
@@ -25,20 +26,28 @@ def checked(p, software, manifest=None):
     return result
 
 
-def main():
+def main(*, latest=False):
+    frontier, cupy = F, C
+    if latest:
+        frontier = cupy = ROOT / "evidence/nextB"
     if not __debug__:
         raise ValueError("Enable assertions for the verifier")
-    old = load(ROOT / "evidence/round204/m5.json")
-    new = load(F / "m5.json")
+    old = load(F / "m5.json" if latest else ROOT / "evidence/round204/m5.json")
+    new = load(frontier / "m5.json")
     before, after = old["software"], new["software"]
     assert before["runtime_sha256"] != after["runtime_sha256"]
     assert old["fastwan"]["video_sha256"] == new["fastwan"]["video_sha256"]
-    assert checked(F / "validation.json", after)["seed"] == 234033
+    assert checked(frontier / "validation.json", after)["seed"] == (
+        235033 if latest else 234033
+    )
     assert (
-        sum(s["passes"] for s in load(F / "compatibility.json")["suites"].values())
+        sum(
+            s["passes"]
+            for s in load(frontier / "compatibility.json")["suites"].values()
+        )
         == 400
     )
-    gen = load(F / "generate.json")
+    gen = load(frontier / "generate.json")
     assert gen["software"] == after
     for key in ("generated", "logits_sha256"):
         assert (
@@ -59,8 +68,17 @@ def main():
         manifest = {"U01": CUDA, "U03": CUDA, "U04": LOCK, "U02": TRITON}.get(suite)
         raw = suite == "U04"
         flag = "compiled" if raw else "passed"
-        prev = C / "before.json" if raw else F / "before" / (suite + ".json")
-        curr = C / "kernels.json" if raw else F / (suite + ".json")
+        prev = cupy / "before.json" if raw else frontier / "before" / (suite + ".json")
+        if latest:
+            prev = C / "kernels.json" if raw else F / (suite + ".json")
+            if suite == "U03":
+                prev = frontier / "control-U03.json"
+                baseline = checked(F / "U03.json", before, CUDA)
+                rerun = checked(prev, before, CUDA)
+                assert [x["passed"] for x in baseline["rows"]] == [
+                    x["passed"] for x in rerun["rows"]
+                ]
+        curr = cupy / "kernels.json" if raw else frontier / (suite + ".json")
         groups = []
         for p, sw in ((prev, before), (curr, after)):
             result = checked(p, sw, manifest)
@@ -127,8 +145,10 @@ def main():
     assert len(passes["U02"]) == len(passes["U07"]) == 200
     for raw in (True, False):
         manifest = LOCK if raw else CUDA
-        prev = C / "before-num.json" if raw else F / "before/wrappers.json"
-        curr = C / "numerical.json" if raw else F / "wrappers.json"
+        prev = cupy / "before-num.json" if raw else frontier / "before/wrappers.json"
+        if latest:
+            prev = C / "numerical.json" if raw else F / "wrappers.json"
+        curr = cupy / "numerical.json" if raw else frontier / "wrappers.json"
         a = checked(prev, before, manifest)["rows"]
         b = checked(curr, after, manifest)["rows"]
         keys = [(r["id"], r["n"]) for r in b]
@@ -146,11 +166,12 @@ def main():
             assert all(x["calls"] > 0 for x in b)
         assert load(curr) == load(curr.with_name("wheel-" + curr.name))
         print(curr.name, sum(x["passed"] for x in a), "->", len(b))
-    old_models = checked(C / "before-models.json", before)["rows"]
-    assert sum(r["passed"] for r in old_models) == 14
+    previous_models = C / "models-source.json" if latest else C / "before-models.json"
+    old_models = checked(previous_models, before)["rows"]
+    assert sum(r["passed"] for r in old_models) == (20 if latest else 14)
     controls = None
     for mode in ("source", "dynamic"):
-        models = checked(C / f"models-{mode}.json", after)
+        models = checked(cupy / f"models-{mode}.json", after)
         assert models["mode"] == mode
         rows = models["rows"]
         assert len({str(x["model"]) for x in rows}) == len(rows) == 20
@@ -158,7 +179,7 @@ def main():
         assert all(
             r["calls"] > 0 and r["passed"] and math.isfinite(r["error"]) for r in rows
         )
-        dec = checked(F / f"decoders-{mode}.json", after)
+        dec = checked(frontier / f"decoders-{mode}.json", after)
         assert dec["mode"] == mode
         d = dec["rows"]
         assert len({r["name"] for r in d}) == len(d) == 20
@@ -178,7 +199,7 @@ def main():
             sum(x["top1"] for x in d),
         )
         for rank in (0, 1):
-            r = checked(F / mode / f"rank-{rank}.json", after)
+            r = checked(frontier / mode / f"rank-{rank}.json", after)
             assert r["rank"] == rank and r["mode"] == mode and r["physical_gpus"] == 1
             assert r["collectives"] == list(range(1, 201)) and r["rejections"] == 5
             assert r["parameters"] == 3875584 and 0 < r["local"] < r["parameters"]
@@ -192,7 +213,7 @@ def main():
             assert ids == controls
             assert all(0 <= p["relative_error"] < 1e-4 for p in r["prompts"])
         for rank in (0, 2):
-            loss = load(F / mode / f"loss-{rank}.json")
+            loss = load(frontier / mode / f"loss-{rank}.json")
             assert (
                 loss["rejected"] == 6 and loss["rank"] == rank and loss["mode"] == mode
             )
@@ -201,8 +222,58 @@ def main():
                 loss[k] for k in ("recovered", "no_reuse", "restored", "untouched")
             )
         print(mode, "P15 20 prompt batches, U16 200 collectives and peer recovery")
+    if latest:
+        assert len(passes["U01"]) == len(passes["U03"]) == 200
+        limits = checked(frontier / "boundaries.json", after, CUDA)
+        assert limits == load(frontier / "wheel-boundaries.json")
+        assert limits["stride"]["output"] == [1, 1, 1, 1, 1]
+        assert limits["stride"]["reference"] == [1, 0, 1, 0, 1]
+        assert limits["reduction"]["rejected"] and limits["reduction"]["blocks"] == 2
+        assert len(passes["U04"]) == 163
+        # Ensure every rejection appears exactly once in the published table.
+        report_text = Path(__file__).with_name("NEXT.md").read_text()
+        documented = []
+        for count, entries in re.findall(
+            r"^\| (\d+) \| ([\d, ]+) \|", report_text, re.M
+        ):
+            ids = [int(i) for i in entries.split(",")]
+            assert len(ids) == int(count)
+            documented.extend(ids)
+        assert sorted(documented) == sorted(set(range(200)) - passes["U04"])
+        for stem, size, manifest in (
+            ("hosts", 48, CUDA),
+            ("extra", 12, LOCK),
+            ("context", 4, LOCK),
+        ):
+            report = checked(frontier / (stem + ".json"), after, manifest)
+            assert report == load(frontier / ("wheel-" + stem + ".json"))
+            rows = report["rows"]
+            assert (
+                len({(r["id"], r["n"], r.get("variant")) for r in rows})
+                == len(rows)
+                == size
+            )
+            assert all(r["passed"] and math.isfinite(r["error"]) for r in rows)
+            ids = {r["id"] for r in rows}
+            if stem == "hosts":
+                assert len(ids) == 24 and all(r["calls"] > 0 for r in rows)
+                assert all(not rerun["rows"][i]["passed"] for i in ids)
+            elif stem == "extra":
+                assert ids == {27, 114, 164, 178} and ids <= passes["U04"]
+            else:
+                assert ids == {98, 183} and all(r["options"] for r in rows)
+                assert ids.isdisjoint(passes["U04"])
+            print(stem, len(rows), "source and wheel")
     print("Verified the extended M5 reports")
 
 
 if __name__ == "__main__":
-    main()
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--latest",
+        action="store_true",
+        help="Compare the latest extended results to the previous M5 run",
+    )
+    main(latest=parser.parse_args().latest)

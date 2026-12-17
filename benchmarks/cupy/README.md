@@ -1,5 +1,7 @@
 # CuPy on one Apple M5
 
+**[Latest M5 results](../frontier/NEXT.md)** · U01 and U03 reached 200/200. CuPy reached 163/200. The report below records the earlier run at `47efe37`.
+
 [Checklist](../../CHECKLIST.md#seven-partial-items) · [All seven benchmarks](../frontier/README.md)
 
 **U04-A passes for reviewed inference kernels. U04-B is open.** MetalPort built 138 of 200 CuPy entry points. It also ran 21 of those kernels at two sizes and completed 20 classifier pipelines across two upstream projects. U04-C covers the broader NVIDIA runtime and binary compatibility. MetalPort still needs source.

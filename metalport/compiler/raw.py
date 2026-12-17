@@ -17,7 +17,7 @@ def defines(options):
             require(flag[2:] not in definitions,'Repeated compiler option')
             definitions[flag[2:]]='1'
             continue
-        m=re.fullmatch(r'(?:-D|--define-macro=)([A-Za-z][A-Za-z_0-9]{0,62})(?:=(-?(?:0|[1-9][0-9]{0,8})(?:[.][0-9]{1,9}[fF]?)?))?',flag)
+        m=re.fullmatch(r'(?:-D|--define-macro=)([A-Za-z][A-Za-z_0-9]{0,62})(?:=(float|half|int|-?(?:0|[1-9][0-9]{0,8})(?:[.][0-9]{1,9}[fF]?)?))?',flag)
         require(m and m[1] not in definitions,'Unsupported or repeated compiler options')
         definitions[m[1]]=m[2] or '1'
     return ''.join(f'#define {key} {value}\n' for key,value in definitions.items())
@@ -83,7 +83,15 @@ def raw_entry(text, name):
     if nullable(text,name):
         return text,name
     from dataclasses import replace
-    program=from_llvm(text,name)
+    from ..runtime import Unsupported
+    try:
+        program=from_llvm(text,name)
+    except Unsupported as exc:
+        if str(exc)!='Mixed access or conflicting element types':
+            raise
+        from .specialize import typed_variants
+        typed_variants(text,name)
+        return text,name
     header=re.search(r'^define [^\n]*ptx_kernel void @'+re.escape(name)+r'\(([^\n]*)\) [^\n]*\{$',text,re.M)
     if header:
         refs=tuple(map(int,re.findall(r'ptr [^,%]*?\bnonnull\b[^,%]*?dereferenceable\(4\) %(\d+)\b',header[1])))

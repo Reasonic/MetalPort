@@ -1,0 +1,354 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "42f11ef0538c0d8b150ca0a956f51dedce6cfb3eb00074b89e7e271bf7e62e88",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "mode": "source",
+  "implicit_fallback": false,
+  "rows": [
+    {
+      "id": 0,
+      "model": [
+        "spiking_resnet18",
+        "ParametricLIF"
+      ],
+      "calls": 17,
+      "params": 11689529,
+      "error": 1.0728836059570312e-06,
+      "state_error": 1.9073486328125e-06,
+      "classes": [
+        977,
+        259
+      ],
+      "passed": true
+    },
+    {
+      "id": 1,
+      "model": [
+        "spiking_resnet34",
+        "ParametricLIF"
+      ],
+      "calls": 33,
+      "params": 21797705,
+      "error": 1.1324882507324219e-06,
+      "state_error": 1.7881393432617188e-06,
+      "classes": [
+        994,
+        994
+      ],
+      "passed": true
+    },
+    {
+      "id": 2,
+      "model": [
+        "spiking_resnet50",
+        "ParametricLIF"
+      ],
+      "calls": 49,
+      "params": 25557081,
+      "error": 1.430511474609375e-06,
+      "state_error": 3.337860107421875e-06,
+      "classes": [
+        591,
+        308
+      ],
+      "passed": true
+    },
+    {
+      "id": 3,
+      "model": [
+        "spiking_resnet101",
+        "ParametricLIF"
+      ],
+      "calls": 100,
+      "params": 44549260,
+      "error": 1.6689300537109375e-06,
+      "state_error": 3.814697265625e-06,
+      "classes": [
+        557,
+        631
+      ],
+      "passed": true
+    },
+    {
+      "id": 4,
+      "model": [
+        "spiking_resnext50_32x4d",
+        "ParametricLIF"
+      ],
+      "calls": 49,
+      "params": 25028953,
+      "error": 2.3245811462402344e-06,
+      "state_error": 2.8014183044433594e-06,
+      "classes": [
+        530,
+        21
+      ],
+      "passed": true
+    },
+    {
+      "id": 5,
+      "model": [
+        "spiking_wide_resnet50_2",
+        "ParametricLIF"
+      ],
+      "calls": 49,
+      "params": 68883289,
+      "error": 1.6093254089355469e-06,
+      "state_error": 2.384185791015625e-06,
+      "classes": [
+        504,
+        572
+      ],
+      "passed": true
+    },
+    {
+      "id": 6,
+      "model": [
+        "sew_resnet18",
+        "QIF"
+      ],
+      "calls": 20,
+      "params": 11689512,
+      "error": 2.6226043701171875e-06,
+      "state_error": 2.5033950805664062e-06,
+      "classes": [
+        481,
+        693
+      ],
+      "passed": true
+    },
+    {
+      "id": 7,
+      "model": [
+        "sew_resnet34",
+        "QIF"
+      ],
+      "calls": 36,
+      "params": 21797672,
+      "error": 2.86102294921875e-06,
+      "state_error": 6.67572021484375e-06,
+      "classes": [
+        448,
+        510
+      ],
+      "passed": true
+    },
+    {
+      "id": 8,
+      "model": [
+        "sew_resnet50",
+        "QIF"
+      ],
+      "calls": 53,
+      "params": 25557032,
+      "error": 7.152557373046875e-06,
+      "state_error": 2.002716064453125e-05,
+      "classes": [
+        812,
+        744
+      ],
+      "passed": true
+    },
+    {
+      "id": 9,
+      "model": [
+        "sew_resnet101",
+        "QIF"
+      ],
+      "calls": 104,
+      "params": 44549160,
+      "error": 6.556510925292969e-06,
+      "state_error": 8.7738037109375e-05,
+      "classes": [
+        447,
+        447
+      ],
+      "passed": true
+    },
+    {
+      "id": 10,
+      "model": [
+        "sew_resnext50_32x4d",
+        "QIF"
+      ],
+      "calls": 53,
+      "params": 25028904,
+      "error": 5.7220458984375e-06,
+      "state_error": 1.1444091796875e-05,
+      "classes": [
+        609,
+        642
+      ],
+      "passed": true
+    },
+    {
+      "id": 11,
+      "model": [
+        "sew_wide_resnet50_2",
+        "QIF"
+      ],
+      "calls": 53,
+      "params": 68883240,
+      "error": 5.245208740234375e-06,
+      "state_error": 1.0013580322265625e-05,
+      "classes": [
+        165,
+        883
+      ],
+      "passed": true
+    },
+    {
+      "id": 12,
+      "model": [
+        "spiking_vgg11_bn",
+        "EIF"
+      ],
+      "calls": 10,
+      "params": 132868840,
+      "error": 2.7418136596679688e-06,
+      "state_error": 1.1533498764038086e-05,
+      "classes": [
+        678,
+        87
+      ],
+      "passed": true
+    },
+    {
+      "id": 13,
+      "model": [
+        "spiking_vgg13_bn",
+        "EIF"
+      ],
+      "calls": 12,
+      "params": 133053736,
+      "error": 3.337860107421875e-06,
+      "state_error": 1.4901161193847656e-05,
+      "classes": [
+        371,
+        270
+      ],
+      "passed": true
+    },
+    {
+      "id": 14,
+      "model": [
+        "spiking_vgg16_bn",
+        "EIF"
+      ],
+      "calls": 15,
+      "params": 138365992,
+      "error": 2.9802322387695312e-06,
+      "state_error": 1.3709068298339844e-05,
+      "classes": [
+        93,
+        185
+      ],
+      "passed": true
+    },
+    {
+      "id": 15,
+      "model": [
+        "spiking_vgg19_bn",
+        "EIF"
+      ],
+      "calls": 18,
+      "params": 143678248,
+      "error": 2.86102294921875e-06,
+      "state_error": 1.3649463653564453e-05,
+      "classes": [
+        771,
+        166
+      ],
+      "passed": true
+    },
+    {
+      "id": 16,
+      "model": [
+        0,
+        [
+          3,
+          4,
+          6,
+          8,
+          3
+        ]
+      ],
+      "calls": 72,
+      "params": 19305558,
+      "error": 2.514570951461792e-08,
+      "state_error": null,
+      "classes": [
+        786
+      ],
+      "passed": true
+    },
+    {
+      "id": 17,
+      "model": [
+        0,
+        [
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      ],
+      "calls": 30,
+      "params": 11897296,
+      "error": 1.862645149230957e-08,
+      "state_error": null,
+      "classes": [
+        825
+      ],
+      "passed": true
+    },
+    {
+      "id": 18,
+      "model": [
+        1,
+        [
+          3,
+          4,
+          6,
+          8,
+          3
+        ]
+      ],
+      "calls": 24,
+      "params": 22627806,
+      "error": 2.9802322387695312e-08,
+      "state_error": null,
+      "classes": [
+        800
+      ],
+      "passed": true
+    },
+    {
+      "id": 19,
+      "model": [
+        1,
+        [
+          2,
+          2,
+          2,
+          2,
+          2
+        ]
+      ],
+      "calls": 10,
+      "params": 13510492,
+      "error": 1.862645149230957e-08,
+      "state_error": null,
+      "classes": [
+        766
+      ],
+      "passed": true
+    }
+  ]
+}

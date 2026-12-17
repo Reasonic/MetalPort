@@ -23,7 +23,7 @@ def geometry(value):
     return tuple(value)+(1,)*(3-len(value))
 
 
-def run(kernel,grid,block,args,*,full,shared_mem,_trial=False,temporary=None):
+def run(kernel,grid,block,args,*,full,shared_mem,_trial=False,temporary=None,fresh_outputs=None):
     source=kernel.specialized(shared_mem)
     grid,block=geometry(grid),geometry(block)
     require(not torch.is_grad_enabled() and not torch.is_autocast_enabled('mps'),
@@ -33,6 +33,7 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False,temporary=None):
     require(not kernel.warps or block==(kernel.warps*32,1,1),'Triton launch warp mismatch')
     params=[]
     pending=[]
+    coverage=[]
     storage={}
     packed=np.zeros(len(args),dtype=np.int64) if len(args)>16 or kernel.packed_sizes else None
     def bind(tensor, count):
@@ -47,6 +48,9 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False,temporary=None):
         if role=='scalar':
             if kind=='i1':
                 require(type(v) is bool,'Expected bool scalar')
+                v=int(v)
+            if kind=='i16':
+                require(type(v) in (np.int16,np.uint16),'Expected a typed short scalar')
                 v=int(v)
             if kind=='i8':
                 require(type(v) in (np.int8,np.uint8),'Expected a typed byte scalar')
@@ -110,16 +114,19 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False,temporary=None):
                 bind(buf,v.numel())
                 pending.append((v,buf,None))
         elif role in ('write','inout'):
-            fresh=full and role=='inout'
+            uninitialized=full or (fresh_outputs is not None and v in fresh_outputs)
+            fresh=uninitialized and role=='inout'
             if fresh:
                 require(temporary is not None and not kernel.warps,'Read/write buffers must start initialized')
                 source=f'#define MP_FRESH_{index}\n'+source
             require(not v.is_inference() or torch.is_inference_mode_enabled(),'Use inference mode')
-            buf=torch.empty_like(v) if full else v.clone()
+            buf=torch.empty_like(v) if uninitialized else v.clone()
             marks=torch.zeros((2 if fresh else 1)*v.numel(),device=v.device,dtype=torch.int32)
             bind(buf,v.numel())
             params.append(marks)
             pending.append((v,buf,marks[:v.numel()]))
+            if uninitialized:
+                coverage.append(marks[:v.numel()])
         else:
             bind(v.clone() if v.storage_offset() else v,v.numel())
     if packed is not None:
@@ -152,9 +159,8 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False,temporary=None):
     error=flag.item()
     require(not error,'Metal launch rejected: '+', '.join(msg for bit,msg in (
         (1,'out of bounds'),(2,'overlapping writes'),(4,'integer domain'),(8,'step limit'),
-        (16,'shared-memory hazard'),(32,'divergent barrier'),(64,'invalid or divergent shuffle'),(128,'wide arithmetic range'),(256,'uninitialized temporary read')) if error&bit))
-    if full:
-        require(all(t.bool().all().item() for _,_,t in pending),'Incomplete output coverage')
+        (16,'shared-memory hazard'),(32,'divergent barrier'),(64,'invalid or divergent shuffle'),(128,'wide arithmetic range'),(256,'uninitialized temporary read'),(512,'device assertion')) if error&bit))
+    require(all(t.bool().all().item() for t in coverage),'Incomplete output coverage')
     for target,buf,_ in pending:
         if target.dtype==torch.bool:
             require(not (buf.view(torch.uint8)>1).any().item(),'Invalid boolean representation')

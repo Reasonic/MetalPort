@@ -4,7 +4,7 @@
 
 ## Feature support
 
-The [seven open areas](CHECKLIST.md#seven-partial-items) now separate working features, larger tests on one Mac and remaining limits. The [extended results](benchmarks/frontier/README.md) distinguish building a kernel from running a model and checking its output.
+The [seven open areas](CHECKLIST.md#seven-partial-items) now separate working features, larger tests on one Mac and remaining limits. The [extended results](benchmarks/frontier/NEXT.md) distinguish building a kernel from running a model and checking its output.
 
 **All five [compiler benchmark targets](benchmarks/compatibility/README.md) passed on M5.** MetalPort v0.22 passed 400 of 400 cases with implicit CPU fallback disabled. The same cases passed from a built wheel with different input values. These scores cover selected programs and configurations. They do not predict whether an arbitrary model will run.
 
