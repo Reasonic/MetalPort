@@ -1,0 +1,426 @@
+{
+  "chip": "Apple M5",
+  "torch": "2.9.1",
+  "cases": [
+    {
+      "model": "qwen",
+      "key": "model.layers.0.mlp.up_proj.weight",
+      "shape": [
+        4864,
+        896
+      ],
+      "repetitions": 32,
+      "runs": {
+        "smaller_group": {
+          "exact": true,
+          "base_us": 65.19856106024235,
+          "candidate_us": 63.884115661494434,
+          "ratio": 1.0205754652019108,
+          "wins": 5
+        },
+        "larger_group": {
+          "exact": true,
+          "base_us": 62.82227695919573,
+          "candidate_us": 62.47070268727839,
+          "ratio": 1.005627826433733,
+          "wins": 3
+        },
+        "pair_rows": {
+          "exact": true,
+          "base_us": 61.127590015530586,
+          "candidate_us": 61.23697676230222,
+          "ratio": 0.9982137141224945,
+          "wins": 2
+        },
+        "four_rows": {
+          "exact": true,
+          "base_us": 61.50195258669555,
+          "candidate_us": 61.58660107757896,
+          "ratio": 0.9986255372207214,
+          "wins": 1
+        },
+        "unroll_inner": {
+          "exact": true,
+          "base_us": 62.99348024185747,
+          "candidate_us": 60.71288953535259,
+          "ratio": 1.037563534266919,
+          "wins": 5
+        },
+        "fixed_width": {
+          "exact": true,
+          "base_us": 63.136074459180236,
+          "candidate_us": 61.159502365626395,
+          "ratio": 1.032318315504554,
+          "wins": 5
+        },
+        "bit_expansion": {
+          "exact": true,
+          "base_us": 62.04882811289281,
+          "candidate_us": 62.49675061553717,
+          "ratio": 0.992832867337378,
+          "wins": 2
+        }
+      }
+    },
+    {
+      "model": "qwen",
+      "key": "model.layers.0.mlp.down_proj.weight",
+      "shape": [
+        896,
+        4864
+      ],
+      "repetitions": 32,
+      "runs": {
+        "smaller_group": {
+          "exact": true,
+          "base_us": 63.06314026005566,
+          "candidate_us": 63.274739659391344,
+          "ratio": 0.9966558629798443,
+          "wins": 4
+        },
+        "larger_group": {
+          "exact": true,
+          "base_us": 62.72332393564284,
+          "candidate_us": 63.656902057118714,
+          "ratio": 0.9853342199933295,
+          "wins": 1
+        },
+        "pair_rows": {
+          "exact": true,
+          "base_us": 62.38736386876553,
+          "candidate_us": 62.83007678575814,
+          "ratio": 0.992953805889778,
+          "wins": 2
+        },
+        "four_rows": {
+          "exact": true,
+          "base_us": 64.25649917218834,
+          "candidate_us": 62.9101850790903,
+          "ratio": 1.0214005743490575,
+          "wins": 4
+        },
+        "unroll_inner": {
+          "exact": true,
+          "base_us": 62.66144919209182,
+          "candidate_us": 61.23761704657227,
+          "ratio": 1.0232509397685527,
+          "wins": 5
+        },
+        "fixed_width": {
+          "exact": true,
+          "base_us": 64.11198410205543,
+          "candidate_us": 61.0644492553547,
+          "ratio": 1.049906858800229,
+          "wins": 5
+        },
+        "bit_expansion": {
+          "exact": true,
+          "base_us": 63.06575960479677,
+          "candidate_us": 64.9264402454719,
+          "ratio": 0.9713417117334583,
+          "wins": 2
+        }
+      }
+    },
+    {
+      "model": "qwen3",
+      "key": "model.layers.0.self_attn.q_proj.weight",
+      "shape": [
+        2048,
+        1024
+      ],
+      "repetitions": 32,
+      "runs": {
+        "smaller_group": {
+          "exact": true,
+          "base_us": 32.811862183734775,
+          "candidate_us": 32.710275263525546,
+          "ratio": 1.0031056577601627,
+          "wins": 3
+        },
+        "larger_group": {
+          "exact": true,
+          "base_us": 32.591779017820954,
+          "candidate_us": 32.72067988291383,
+          "ratio": 0.9960605688648853,
+          "wins": 3
+        },
+        "pair_rows": {
+          "exact": true,
+          "base_us": 33.325544791296124,
+          "candidate_us": 32.76625648140907,
+          "ratio": 1.0170690328998793,
+          "wins": 3
+        },
+        "four_rows": {
+          "exact": true,
+          "base_us": 33.80079579073936,
+          "candidate_us": 33.132178941741586,
+          "ratio": 1.0201802860648992,
+          "wins": 4
+        },
+        "unroll_inner": {
+          "exact": true,
+          "base_us": 33.11850014142692,
+          "candidate_us": 32.76563074905425,
+          "ratio": 1.0107694979252873,
+          "wins": 5
+        },
+        "fixed_width": {
+          "exact": true,
+          "base_us": 33.3047064486891,
+          "candidate_us": 33.175791031681,
+          "ratio": 1.003885827978751,
+          "wins": 4
+        },
+        "bit_expansion": {
+          "exact": true,
+          "base_us": 32.90557651780546,
+          "candidate_us": 33.05663994979113,
+          "ratio": 0.9954301637366919,
+          "wins": 3
+        }
+      }
+    },
+    {
+      "model": "llama",
+      "key": "model.layers.0.mlp.down_proj.weight",
+      "shape": [
+        2048,
+        5632
+      ],
+      "repetitions": 32,
+      "runs": {
+        "smaller_group": {
+          "exact": true,
+          "base_us": 184.48046466801316,
+          "candidate_us": 187.38281505648047,
+          "ratio": 0.9845111175878509,
+          "wins": 1
+        },
+        "larger_group": {
+          "exact": true,
+          "base_us": 187.59832892101258,
+          "candidate_us": 192.83332221675664,
+          "ratio": 0.9728522371778691,
+          "wins": 1
+        },
+        "pair_rows": {
+          "exact": true,
+          "base_us": 184.64842287357897,
+          "candidate_us": 188.66013851948082,
+          "ratio": 0.9787357537348166,
+          "wins": 1
+        },
+        "four_rows": {
+          "exact": true,
+          "base_us": 188.25000734068453,
+          "candidate_us": 191.3763117045164,
+          "ratio": 0.9836640996161591,
+          "wins": 1
+        },
+        "unroll_inner": {
+          "exact": true,
+          "base_us": 185.2825516834855,
+          "candidate_us": 177.3873664205894,
+          "ratio": 1.0445081598662245,
+          "wins": 6
+        },
+        "fixed_width": {
+          "exact": true,
+          "base_us": 187.79169477056712,
+          "candidate_us": 178.00128262024373,
+          "ratio": 1.0550019191221824,
+          "wins": 6
+        },
+        "bit_expansion": {
+          "exact": true,
+          "base_us": 186.6822858573869,
+          "candidate_us": 184.74480020813644,
+          "ratio": 1.0104873622806576,
+          "wins": 4
+        }
+      }
+    },
+    {
+      "model": "gemma",
+      "key": "model.layers.0.mlp.gate_proj.weight",
+      "shape": [
+        2048,
+        640
+      ],
+      "repetitions": 32,
+      "runs": {
+        "smaller_group": {
+          "exact": true,
+          "base_us": 22.870430257171392,
+          "candidate_us": 24.974593543447554,
+          "ratio": 0.9157478466019633,
+          "wins": 0
+        },
+        "larger_group": {
+          "exact": true,
+          "base_us": 23.317057639360428,
+          "candidate_us": 24.008448235690594,
+          "ratio": 0.9712021955962004,
+          "wins": 4
+        },
+        "pair_rows": {
+          "exact": true,
+          "base_us": 23.63932435400784,
+          "candidate_us": 25.023429770953953,
+          "ratio": 0.9446876215764508,
+          "wins": 2
+        },
+        "four_rows": {
+          "exact": true,
+          "base_us": 24.4257680606097,
+          "candidate_us": 24.26367427688092,
+          "ratio": 1.0066805126824188,
+          "wins": 3
+        },
+        "unroll_inner": {
+          "exact": true,
+          "base_us": 23.76825432293117,
+          "candidate_us": 23.207030608318746,
+          "ratio": 1.0241833487482561,
+          "wins": 5
+        },
+        "fixed_width": {
+          "exact": true,
+          "base_us": 24.320965167135,
+          "candidate_us": 24.0039371419698,
+          "ratio": 1.0132073344172732,
+          "wins": 3
+        },
+        "bit_expansion": {
+          "exact": true,
+          "base_us": 22.93488068971783,
+          "candidate_us": 23.256507120095193,
+          "ratio": 0.986170475698844,
+          "wins": 2
+        }
+      }
+    },
+    {
+      "model": "qwen",
+      "key": "model.embed_tokens.weight",
+      "shape": [
+        151936,
+        896
+      ],
+      "repetitions": 4,
+      "runs": {
+        "smaller_group": {
+          "exact": true,
+          "base_us": 2101.5102975070477,
+          "candidate_us": 2082.2917576879263,
+          "ratio": 1.0092295134666722,
+          "wins": 3
+        },
+        "larger_group": {
+          "exact": true,
+          "base_us": 2074.9219693243504,
+          "candidate_us": 2075.885538943112,
+          "ratio": 0.999535827192451,
+          "wins": 3
+        },
+        "pair_rows": {
+          "exact": true,
+          "base_us": 2076.1560881510377,
+          "candidate_us": 2088.27608730644,
+          "ratio": 0.9941961701189448,
+          "wins": 2
+        },
+        "four_rows": {
+          "exact": true,
+          "base_us": 2067.197929136455,
+          "candidate_us": 2107.1614464744925,
+          "ratio": 0.9810344302735319,
+          "wins": 1
+        },
+        "unroll_inner": {
+          "exact": true,
+          "base_us": 2065.0625228881836,
+          "candidate_us": 2025.4008704796433,
+          "ratio": 1.019582124697689,
+          "wins": 6
+        },
+        "fixed_width": {
+          "exact": true,
+          "base_us": 2074.0312756970525,
+          "candidate_us": 1976.3907184824347,
+          "ratio": 1.049403468808835,
+          "wins": 6
+        },
+        "bit_expansion": {
+          "exact": true,
+          "base_us": 2073.9114843308926,
+          "candidate_us": 2089.677262119949,
+          "ratio": 0.9924554006138431,
+          "wins": 2
+        }
+      }
+    },
+    {
+      "model": "qwen3",
+      "key": "lm_head.weight",
+      "shape": [
+        151936,
+        1024
+      ],
+      "repetitions": 4,
+      "runs": {
+        "smaller_group": {
+          "exact": true,
+          "base_us": 2368.302084505558,
+          "candidate_us": 2400.442725047469,
+          "ratio": 0.9866105363787526,
+          "wins": 1
+        },
+        "larger_group": {
+          "exact": true,
+          "base_us": 2377.4008732289076,
+          "candidate_us": 2372.010494582355,
+          "ratio": 1.0022724935909282,
+          "wins": 3
+        },
+        "pair_rows": {
+          "exact": true,
+          "base_us": 2380.6613171473145,
+          "candidate_us": 2389.2291355878115,
+          "ratio": 0.9964139821028973,
+          "wins": 2
+        },
+        "four_rows": {
+          "exact": true,
+          "base_us": 2376.807271502912,
+          "candidate_us": 2342.4061946570873,
+          "ratio": 1.0146862132299221,
+          "wins": 6
+        },
+        "unroll_inner": {
+          "exact": true,
+          "base_us": 2385.0309662520885,
+          "candidate_us": 2293.4323642402887,
+          "ratio": 1.0399395262053617,
+          "wins": 6
+        },
+        "fixed_width": {
+          "exact": true,
+          "base_us": 2409.8855210468173,
+          "candidate_us": 2276.7343325540423,
+          "ratio": 1.0584834104659921,
+          "wins": 6
+        },
+        "bit_expansion": {
+          "exact": true,
+          "base_us": 2398.5571460798383,
+          "candidate_us": 2386.343781836331,
+          "ratio": 1.005118023788722,
+          "wins": 3
+        }
+      }
+    }
+  ]
+}
