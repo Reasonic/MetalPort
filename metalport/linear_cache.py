@@ -8,18 +8,20 @@ import torch
 from .runtime import record
 
 
-@lru_cache(maxsize=2)
-def _library(biased):
+@lru_cache(maxsize=8)
+def _library(biased, batch):
     source = Path(__file__).with_suffix(".metal").read_text()
-    return torch.mps.compile_shader(f"#define WITH_BIAS {int(biased)}\n" + source)
+    return torch.mps.compile_shader(
+        f"#define BATCH {batch}\n#define WITH_BIAS {int(biased)}\n" + source
+    )
 
 
 def _project(x, packed, weight, bias):
     rows, width = weight.shape
     y = x.new_empty((*x.shape[:-1], rows))
-    lib = _library(bias is not None)
+    lib = _library(bias is not None, x.numel() // width)
     # Without bias the shader omits the read. Supply an existing buffer.
-    args = (x, y, x if bias is None else bias, width // 4)
+    args = (x, y, x if bias is None else bias, width // 4, rows)
     if packed.dtype == torch.uint8:
         lib.compact_linear(
             packed,
@@ -139,7 +141,6 @@ class LinearCache:
             or not (1 << 19) <= weight.numel() < (1 << 30)
             or weight.shape[0] % 128
             or weight.shape[1] % 128
-            or x.numel() != weight.shape[1]
             or x.size(-1) != weight.shape[1]
             or x.storage_offset() % 4
             or weight.storage_offset()
@@ -148,6 +149,9 @@ class LinearCache:
         ):
             return None
 
+        batch = x.numel() // weight.size(1)
+        if batch != 1 and (not self.compact or batch not in (2, 4, 8)):
+            return None
         if bias is not None and (
             not self.compact
             or type(bias) is not torch.nn.Parameter
@@ -162,7 +166,13 @@ class LinearCache:
         ):
             return None
         key = id(weight)
-        signature = (weight._version, weight.data_ptr(), weight.shape, bias is not None)
+        signature = (
+            weight._version,
+            weight.data_ptr(),
+            weight.shape,
+            bias is not None,
+            batch,
+        )
         compact = self.compact
         cached = self.entries.get(key)
         if cached is not None:
@@ -179,6 +189,11 @@ class LinearCache:
                 compact = False
                 self._retry.remove(key)
             else:
+                # Keep one validated variant per parameter. A short prompt
+                # may give way to decode, but it must not evict a warm
+                # single-vector copy on every request.
+                if batch != 1 and owner() is weight and saved[:3] == signature[:3]:
+                    return None
                 self._remove(key)
                 record("linear/invalidated")
 
@@ -207,7 +222,7 @@ class LinearCache:
             self._flags = weight.new_zeros(_BATCH, dtype=torch.int32)
         slot = self._used
         self._used += 1
-        library = _library(bias is not None)
+        library = _library(bias is not None, batch)
         vectors = weight.numel() // 4
         if compact:
             packed = weight.new_empty(size, dtype=torch.uint8)
@@ -228,7 +243,12 @@ class LinearCache:
         expected = torch.nn.functional.linear(x, weight, bias)
         result = _project(x, packed, weight, bias)
         library.verify_projection(
-            expected, result, self._flags, slot, threads=weight.size(0), group_size=128
+            expected,
+            result,
+            self._flags,
+            slot,
+            threads=expected.numel(),
+            group_size=128,
         )
         self._pending[key] = (slot, packed)
         self.nbytes += packed.nbytes

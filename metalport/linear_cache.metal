@@ -7,16 +7,23 @@ using namespace metal;
 kernel void packed_linear(device const bfloat4 *weight,
                           device const float4 *input,
                           device float *output, device const float *bias,
-                          constant uint &width,
+                          constant uint &width, constant uint &rows,
                           uint tid [[thread_position_in_grid]],
                           uint lane [[thread_index_in_simdgroup]]) {
     uint row = tid / 32;
-    float sum = 0;
+    float sums[BATCH] = {};
     #pragma clang loop unroll_count(4)
-    for (uint i = lane; i < width; i += 32)
-        sum += dot(float4(weight[row * width + i]), input[i]);
-    float value = simd_sum(sum);
-    if (!lane) output[row] = WITH_BIAS ? value + bias[row] : value;
+    for (uint i = lane; i < width; i += 32) {
+        float4 w = float4(weight[row * width + i]);
+        #pragma unroll
+        for (uint b = 0; b < BATCH; ++b)
+            sums[b] += dot(w, input[b * width + i]);
+    }
+    #pragma unroll
+    for (uint b = 0; b < BATCH; ++b) {
+        float value = simd_sum(sums[b]);
+        if (!lane) output[b * rows + row] = WITH_BIAS ? value + bias[row] : value;
+    }
 }
 
 // In one pass, keep the high 16 bits only if all discarded bits are zero.
@@ -74,12 +81,12 @@ kernel void pack_compact(device const uint4 *src, device uchar4 *codes,
 
 kernel void compact_linear(device const uchar4 *codes, device const float4 *src,
                            device const float4 *x, device float *y, device const float *bias,
-                           constant uint &width, constant uint &vectors,
+                           constant uint &width, constant uint &rows, constant uint &vectors,
                            uint tid [[thread_position_in_grid]],
                            uint lane [[thread_index_in_simdgroup]]) {
     auto high = reinterpret_cast<device const ushort *>(codes + vectors);
     uint row = tid / 32;
-    float sum = 0;
+    float sums[BATCH] = {};
     #pragma clang loop unroll_count(4)
     for (uint i = lane; i < width; i += 32) {
         uint j = row * width + i;
@@ -88,8 +95,13 @@ kernel void compact_linear(device const uchar4 *codes, device const float4 *src,
         uint4 bits = uint4(codes[j]);
         float4 w = as_type<float4>(((bits & 128u) << 24) | (e << 23) | ((bits & 127u) << 16));
         if (word == 65535u) w = src[j];
-        sum += dot(w, x[i]);
+        #pragma unroll
+        for (uint b = 0; b < BATCH; ++b)
+            sums[b] += dot(w, x[b * width + i]);
     }
-    float value = simd_sum(sum);
-    if (!lane) y[row] = WITH_BIAS ? value + bias[row] : value;
+    #pragma unroll
+    for (uint b = 0; b < BATCH; ++b) {
+        float value = simd_sum(sums[b]);
+        if (!lane) y[b * rows + row] = WITH_BIAS ? value + bias[row] : value;
+    }
 }

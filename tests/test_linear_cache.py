@@ -126,6 +126,51 @@ class PackedProjection(unittest.TestCase):
             self.assertTrue(torch.equal(F.linear(x, w), F.linear(x, w.detach())))
             self.assertEqual(state.counts["linear/invalidated"], 1)
 
+    def test_small_batches_with_bias_and_views(self):
+        for n in (2, 4, 8):
+            for biased in (True, False):
+                w = matrix()
+                b = (
+                    torch.nn.Parameter(torch.randn(1024, device="mps"))
+                    if biased
+                    else None
+                )
+                with (
+                    self.subTest(n=n, biased=biased),
+                    metalport.enable(pack_linear=True) as state,
+                ):
+                    for _ in range(3):
+                        x = torch.randn(n + 1, 512, device="mps")[1:].reshape(
+                            2, n // 2, 512
+                        )
+                        self.assertTrue(
+                            torch.equal(
+                                F.linear(x, w, b).view(torch.int32),
+                                F.linear(x, w.detach(), b).view(torch.int32),
+                            )
+                        )
+                    self.assertEqual(state.counts["linear/packed"], 2)
+                    # Decode takes priority even after a short prompt.
+                    for t in (x[0, 0], x, x[0, 0]):
+                        self.assertTrue(
+                            torch.equal(F.linear(t, w, b), F.linear(t, w.detach(), b))
+                        )
+                    self.assertEqual(state.counts["linear/packed"], 3)
+                    self.assertEqual(state.counts["linear/invalidated"], 1)
+
+    def test_last_batch_value_checked(self):
+        x = torch.ones(8, 512, device="mps")
+        w = matrix()
+        with metalport.enable(pack_linear=True) as state:
+            gold = F.linear(x, w.detach())
+            bad = gold.clone()
+            bad[-1, -1] = float("inf")
+            with patch.object(linear_cache, "_project", return_value=bad):
+                for _ in range(2):
+                    self.assertTrue(torch.equal(F.linear(x, w), gold))
+            self.assertEqual(state.counts["linear/reduction_mismatch"], 1)
+            self.assertEqual(state.counts["linear/packed"], 0)
+
     def test_compact_exceptions(self):
         w = matrix()
         with metalport.enable(pack_linear=True) as state:
@@ -186,7 +231,7 @@ class PackedProjection(unittest.TestCase):
             for a, b, bias in (
                 (x, w, torch.zeros(1024, device="mps")),
                 (x, untracked, None),
-                (x.repeat(2, 1), w, None),
+                (x.repeat(3, 1), w, None),
                 (x, w.detach(), None),
                 (x, matrix(512, 512), None),
                 (x, matrix(1025, 512), None),
