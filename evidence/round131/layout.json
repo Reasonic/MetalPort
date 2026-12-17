@@ -1,0 +1,377 @@
+{
+  "chip": "Apple M5",
+  "torch": "2.9.1",
+  "cases": [
+    {
+      "model": "qwen",
+      "key": "model.layers.0.mlp.up_proj.weight",
+      "shape": [
+        4864,
+        896
+      ],
+      "repetitions": 32,
+      "runs": {
+        "planes": {
+          "exact": true,
+          "base_us": 63.07550938799977,
+          "candidate_us": 54.02343231253326,
+          "ratio": 1.1675583480719802,
+          "wins": 6
+        },
+        "interleave": {
+          "exact": true,
+          "base_us": 62.67448770813644,
+          "candidate_us": 49.016292905434966,
+          "ratio": 1.2786460173365546,
+          "wins": 6
+        },
+        "shift": {
+          "exact": true,
+          "base_us": 61.95507012307644,
+          "candidate_us": 49.84179395250976,
+          "ratio": 1.2430345140086339,
+          "wins": 6
+        },
+        "fixed": {
+          "exact": true,
+          "base_us": 62.220715335570276,
+          "candidate_us": 49.24349195789546,
+          "ratio": 1.2635317452460662,
+          "wins": 6
+        },
+        "sparse_escape": {
+          "exact": true,
+          "base_us": 62.20965587999672,
+          "candidate_us": 69.30014933459461,
+          "ratio": 0.897684297614373,
+          "wins": 0
+        },
+        "dense_escape": {
+          "exact": true,
+          "base_us": 62.556646298617125,
+          "candidate_us": 187.98568635247648,
+          "ratio": 0.3327734547901818,
+          "wins": 0
+        }
+      }
+    },
+    {
+      "model": "qwen",
+      "key": "model.layers.0.mlp.down_proj.weight",
+      "shape": [
+        896,
+        4864
+      ],
+      "repetitions": 32,
+      "runs": {
+        "planes": {
+          "exact": true,
+          "base_us": 64.58006100729108,
+          "candidate_us": 51.63409514352679,
+          "ratio": 1.2507251425202381,
+          "wins": 6
+        },
+        "interleave": {
+          "exact": true,
+          "base_us": 64.70050720963627,
+          "candidate_us": 50.92317587696016,
+          "ratio": 1.2705512980173252,
+          "wins": 6
+        },
+        "shift": {
+          "exact": true,
+          "base_us": 63.84438893292099,
+          "candidate_us": 50.274087698198855,
+          "ratio": 1.2699263548288777,
+          "wins": 6
+        },
+        "fixed": {
+          "exact": true,
+          "base_us": 64.31902875192463,
+          "candidate_us": 51.30730278324336,
+          "ratio": 1.2536037808039058,
+          "wins": 6
+        },
+        "sparse_escape": {
+          "exact": true,
+          "base_us": 64.5507825538516,
+          "candidate_us": 81.13280637189746,
+          "ratio": 0.795618756954653,
+          "wins": 0
+        },
+        "dense_escape": {
+          "exact": true,
+          "base_us": 64.2584782326594,
+          "candidate_us": 215.6816772185266,
+          "ratio": 0.29793202214184067,
+          "wins": 0
+        }
+      }
+    },
+    {
+      "model": "qwen3",
+      "key": "model.layers.0.self_attn.q_proj.weight",
+      "shape": [
+        2048,
+        1024
+      ],
+      "repetitions": 32,
+      "runs": {
+        "planes": {
+          "exact": true,
+          "base_us": 32.81574754510075,
+          "candidate_us": 27.119778678752482,
+          "ratio": 1.210030064545139,
+          "wins": 6
+        },
+        "interleave": {
+          "exact": true,
+          "base_us": 32.34374162275344,
+          "candidate_us": 28.320311685092747,
+          "ratio": 1.142068702576411,
+          "wins": 6
+        },
+        "shift": {
+          "exact": true,
+          "base_us": 33.0468756146729,
+          "candidate_us": 27.24087971728295,
+          "ratio": 1.2131354037625421,
+          "wins": 6
+        },
+        "fixed": {
+          "exact": true,
+          "base_us": 34.98568548820913,
+          "candidate_us": 28.48761505447328,
+          "ratio": 1.2281015950724694,
+          "wins": 6
+        },
+        "sparse_escape": {
+          "exact": true,
+          "base_us": 32.854804885573685,
+          "candidate_us": 32.570300390943885,
+          "ratio": 1.0087350896741778,
+          "wins": 4
+        },
+        "dense_escape": {
+          "exact": true,
+          "base_us": 33.82812428753823,
+          "candidate_us": 79.95571650099009,
+          "ratio": 0.4230857500616524,
+          "wins": 0
+        }
+      }
+    },
+    {
+      "model": "llama",
+      "key": "model.layers.0.mlp.down_proj.weight",
+      "shape": [
+        2048,
+        5632
+      ],
+      "repetitions": 32,
+      "runs": {
+        "planes": {
+          "exact": true,
+          "base_us": 186.45574164111167,
+          "candidate_us": 150.0442740507424,
+          "ratio": 1.242671490269969,
+          "wins": 6
+        },
+        "interleave": {
+          "exact": true,
+          "base_us": 185.7877359725535,
+          "candidate_us": 144.40171071328223,
+          "ratio": 1.2866034277214733,
+          "wins": 6
+        },
+        "shift": {
+          "exact": true,
+          "base_us": 186.71288853511214,
+          "candidate_us": 152.3365790490061,
+          "ratio": 1.225660243263355,
+          "wins": 6
+        },
+        "fixed": {
+          "exact": true,
+          "base_us": 185.88281818665564,
+          "candidate_us": 155.417961650528,
+          "ratio": 1.1960188913340064,
+          "wins": 6
+        },
+        "sparse_escape": {
+          "exact": true,
+          "base_us": 186.47722026798874,
+          "candidate_us": 221.94531629793346,
+          "ratio": 0.8401944378842702,
+          "wins": 0
+        },
+        "dense_escape": {
+          "exact": true,
+          "base_us": 185.16341515351087,
+          "candidate_us": 488.34961489774287,
+          "ratio": 0.3791615873236285,
+          "wins": 0
+        }
+      }
+    },
+    {
+      "model": "gemma",
+      "key": "model.layers.0.mlp.gate_proj.weight",
+      "shape": [
+        2048,
+        640
+      ],
+      "repetitions": 32,
+      "runs": {
+        "planes": {
+          "exact": true,
+          "base_us": 24.43877747282386,
+          "candidate_us": 13.91796104144305,
+          "ratio": 1.7559165024282883,
+          "wins": 6
+        },
+        "interleave": {
+          "exact": true,
+          "base_us": 24.48241866659373,
+          "candidate_us": 14.566408935934305,
+          "ratio": 1.6807449780019101,
+          "wins": 6
+        },
+        "shift": {
+          "exact": true,
+          "base_us": 23.29100971110165,
+          "candidate_us": 14.169272617436945,
+          "ratio": 1.643768903312605,
+          "wins": 6
+        },
+        "fixed": {
+          "exact": true,
+          "base_us": 24.968103389255702,
+          "candidate_us": 13.79491004627198,
+          "ratio": 1.8099504313914128,
+          "wins": 6
+        },
+        "sparse_escape": {
+          "exact": true,
+          "base_us": 24.01953679509461,
+          "candidate_us": 18.8470003195107,
+          "ratio": 1.2744487922690395,
+          "wins": 6
+        },
+        "dense_escape": {
+          "exact": true,
+          "base_us": 24.552078684791923,
+          "candidate_us": 52.43228224571794,
+          "ratio": 0.4682626357886043,
+          "wins": 0
+        }
+      }
+    },
+    {
+      "model": "qwen",
+      "key": "model.embed_tokens.weight",
+      "shape": [
+        151936,
+        896
+      ],
+      "repetitions": 4,
+      "runs": {
+        "planes": {
+          "exact": true,
+          "base_us": 2087.8593204542994,
+          "candidate_us": 1633.713487535715,
+          "ratio": 1.2779837691146294,
+          "wins": 6
+        },
+        "interleave": {
+          "exact": true,
+          "base_us": 2109.7863791510463,
+          "candidate_us": 1609.1250581666827,
+          "ratio": 1.3111388505470045,
+          "wins": 6
+        },
+        "shift": {
+          "exact": true,
+          "base_us": 2123.161335475743,
+          "candidate_us": 1644.7344096377492,
+          "ratio": 1.290884001109557,
+          "wins": 6
+        },
+        "fixed": {
+          "exact": true,
+          "base_us": 2148.14068749547,
+          "candidate_us": 1740.8645944669843,
+          "ratio": 1.233950471692593,
+          "wins": 6
+        },
+        "sparse_escape": {
+          "exact": true,
+          "base_us": 2113.2498513907194,
+          "candidate_us": 2540.9843074157834,
+          "ratio": 0.8316658411558331,
+          "wins": 0
+        },
+        "dense_escape": {
+          "exact": true,
+          "base_us": 2161.0052790492773,
+          "candidate_us": 5845.645908266306,
+          "ratio": 0.36967775896131644,
+          "wins": 0
+        }
+      }
+    },
+    {
+      "model": "qwen3",
+      "key": "lm_head.weight",
+      "shape": [
+        151936,
+        1024
+      ],
+      "repetitions": 4,
+      "runs": {
+        "planes": {
+          "exact": true,
+          "base_us": 2421.8332255259156,
+          "candidate_us": 1905.2240531891584,
+          "ratio": 1.2711540259383163,
+          "wins": 6
+        },
+        "interleave": {
+          "exact": true,
+          "base_us": 2420.895849354565,
+          "candidate_us": 1916.8698927387595,
+          "ratio": 1.2629421843000883,
+          "wins": 6
+        },
+        "shift": {
+          "exact": true,
+          "base_us": 2422.453137114644,
+          "candidate_us": 1902.2291526198387,
+          "ratio": 1.2734812384608492,
+          "wins": 6
+        },
+        "fixed": {
+          "exact": true,
+          "base_us": 2412.046887911856,
+          "candidate_us": 1902.8281094506383,
+          "ratio": 1.267611549320781,
+          "wins": 6
+        },
+        "sparse_escape": {
+          "exact": true,
+          "base_us": 2387.9791842773557,
+          "candidate_us": 2449.3957171216607,
+          "ratio": 0.9749258429681272,
+          "wins": 0
+        },
+        "dense_escape": {
+          "exact": true,
+          "base_us": 2420.265576802194,
+          "candidate_us": 6659.208331257105,
+          "ratio": 0.3634464423408877,
+          "wins": 0
+        }
+      }
+    }
+  ]
+}
