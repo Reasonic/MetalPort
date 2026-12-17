@@ -96,9 +96,16 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False,temporary=None):
         elif role=='atomic':
             require(not full,'Atomic output must start initialized')
             require(not v.is_inference() or torch.is_inference_mode_enabled(),'Use inference mode')
-            buf=v.clone()
-            bind(buf,v.numel())
-            pending.append((v,buf,None))
+            if kind=='half' and v.numel()%2:
+                # Pad the final atomic word but expose only the logical
+                # length to the shader. Never touch adjacent user storage.
+                buf=torch.cat((v.reshape(-1),v.new_zeros(1)))
+                bind(buf,v.numel())
+                pending.append((v,buf[:-1].view_as(v),None))
+            else:
+                buf=v.clone()
+                bind(buf,v.numel())
+                pending.append((v,buf,None))
         elif role in ('write','inout'):
             require(not full or role=='write','Read/write buffers must start initialized')
             require(not v.is_inference() or torch.is_inference_mode_enabled(),'Use inference mode')

@@ -41,6 +41,7 @@ typedef unsigned char uchar;
 typedef long long int64_t;
 typedef int int32_t;
 __device__ __forceinline__ int atomicAdd(int *p,int v){return __atomic_fetch_add(p,v,__ATOMIC_RELAXED);}
+__device__ __forceinline__ _Float16 __hmul(_Float16 a,_Float16 b){return a*b;}
 __device__ __forceinline__ _Float16 atomicAdd(_Float16 *p,_Float16 v){return __atomic_fetch_add(p,v,__ATOMIC_RELAXED);}
 __device__ __forceinline__ float atomicAdd(float *p,float v){return __atomic_fetch_add(p,v,__ATOMIC_RELAXED);}
 __device__ __forceinline__ int atomicCAS(int *p,int a,int b){

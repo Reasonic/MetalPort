@@ -29,7 +29,7 @@ struct MPVector4 {
 using long4=const MPVector4&;
 long4 make_long4(int,int,int,int);
 namespace std {
-double log(double); int max(int,int); int min(int,int);
+using ::floor; using ::ceil; double pow(int,int); double cbrt(double); double log(double); double log2(double); int max(int,int); int min(int,int);
 template<class T> struct initializer_list {const T* ptr; const T* end;};
 template<class T> struct vector {vector(initializer_list<T>);};
 }
@@ -85,6 +85,8 @@ Tensor zeros(std::initializer_list<int>,TensorOptions);
 Tensor full(std::initializer_list<int>,double,TensorOptions);
 Tensor empty_like(Tensor);
 Tensor zeros_like(Tensor); Tensor zeros_like(Tensor,int);
+TensorOptions CUDA(ScalarType);
+Tensor zeros_like(Tensor,TensorOptions);
 }
 namespace c10 {using Half=half; enum DeviceType{kCUDA=1};}
 __device__ __forceinline__ half __shfl_down_sync(unsigned mask,half x,int d,int w=32){return half(__shfl_down_sync(mask,float(x),d,w));}
@@ -94,7 +96,7 @@ __device__ __forceinline__ half hlog(half x){return half(logf(float(x)));}
 __device__ __forceinline__ half __double2half(double x){return half(x);}
 __device__ __forceinline__ float rsqrt(float x){return rsqrtf(x);}
 using cudaStream_t=void*;
-namespace at {using Tensor=torch::Tensor; using Half=half;
+namespace at {template<class T> struct optional {bool has_value() const; T& value();}; using Tensor=torch::Tensor; using Half=half;
 using torch::device; using torch::ScalarType;
 using torch::zeros; using torch::empty; using torch::zeros_like; using torch::kHalf; using torch::kFloat;
 template<class T> struct Opmath;
@@ -140,6 +142,14 @@ bool mp_fp16(int);
 struct dim3 { unsigned x,y,z; constexpr dim3(unsigned a=1,unsigned b=1,unsigned c=1):x(a),y(b),z(c){} };
 extern "C" int cudaConfigureCall(dim3,dim3,size_t=0,void* =nullptr);
 struct mp_module {template<class F> void def(const char*, F, const char* = nullptr);};
+namespace pybind11 {
+template<class... T> struct init {};
+template<class T> struct class_ {
+    class_(mp_module,const char*);
+    template<class... Args> class_& def(init<Args...>);
+    template<class F> class_& def(const char*,F);
+};}
+namespace py = pybind11;
 #define PYBIND11_MODULE(name,m) void mp_bind(mp_module m)
 """
 _OPS={'&':operator.and_,'+':operator.add,'-':operator.sub,'*':operator.mul,'/':operator.floordiv,
@@ -194,14 +204,20 @@ def unit(src):
             lines.append(line)
     src='\n'.join(lines)
     require(type(src) is str and len(src)<=131072 and '\0' not in src and '\\\n' not in src and '\\\r' not in src)
+    # Erase standalone documentation blocks while preserving token
+    # boundaries and line numbering. Never alter strings or line splices.
+    src=re.sub(r'^[ \t]*/\*(?:[^*]|\*(?!/))*\*/[ \t]*$',lambda m:'\n'*m[0].count('\n'),src,flags=re.M)
     # Permit single-line function-like macros. Keep all includes in the
     # fixed declaration ABI and reject unrestricted token pasting.
     src=re.sub(r'//[^\\\n]*$','',src,flags=re.M)
     src=re.sub(r'^[ \t]*#include <(?:stdlib|cuda_runtime_api|torch/types|torch/torch|c10/util/Half|THC/THCDeviceUtils|ATen/(?:ATen|Context|OpMathType)|torch/serialize/tensor|THC/THC|assert|ATen/core/TensorAccessor|ATen/cuda/CUDAContext|stdio|c10/cuda/(?:CUDAException|CUDAGuard|CUDAStream)|ATen/Dispatch)\.h>[ \t]*$','',src,flags=re.M)
-    src=re.sub(r'^[ \t]*#include <(?:thrust/device_vector\.h|stdexcept|algorithm|cfloat|iostream|cstring|THC/THCDeviceUtils\.cuh|THC/THCAtomics\.cuh)>[ \t]*$','',src,flags=re.M)
+    src=re.sub(r'^[ \t]*#include <(?:pybind11/pybind11\.h|thrust/device_vector\.h|bits/stdc\+\+\.h|cstdlib|stdexcept|algorithm|cfloat|iostream|cstring|THC/THCDeviceUtils\.cuh|THC/THCAtomics\.cuh)>[ \t]*$','',src,flags=re.M)
     src=re.sub(r'^[ \t]*#include<vector>[ \t]*$','',src,flags=re.M)
     lines=[]
     for line in src.split('\n'):
+        if re.fullmatch(r'[ \t]*#define [A-Za-z_]\w{0,62} +[0-9]{1,10}[eE][+-]?[0-9]{1,3}[fF]?[ \t]*',line):
+            lines.append(line)
+            continue
         if re.fullmatch(r'[ \t]*#define [A-Za-z_]\w{0,62} +[0-9]{1,10}\.[0-9]{0,10}[fF]?[ \t]*',line):
             lines.append(line)
             continue
@@ -305,17 +321,23 @@ def expr(n):
         return ('int',int(n['value']))
     if k in ('CXXConstructExpr','CXXTemporaryObjectExpr') and typ(n) in ('dim3','const dim3') and len(xs)==3:
         return ('dim3',*map(expr,xs))
-    if k=='ImplicitCastExpr' and n.get('castKind')=='NullToPointer' and typ(n)=='int *':
+    if k=='ImplicitCastExpr' and n.get('castKind')=='NullToPointer' and typ(n) in ('int *','float *','half *','_Float16 *'):
         require(xs[0]['kind']=='CXXNullPtrLiteralExpr')
         return ('null',)
-    if k in ('CStyleCastExpr','CXXStaticCastExpr') and n.get('castKind')=='NoOp' and typ(n) in ('int','long long','double'):
+    if k=='CStyleCastExpr' and n.get('castKind')=='NoOp' and typ(n) in ('half *','_Float16 *') and typ(xs[0]) in ('half *','_Float16 *'):
         return expr(xs[0])
+    if k in ('CStyleCastExpr','CXXStaticCastExpr') and n.get('castKind')=='NoOp' and typ(n) in ('int','long long','float','double'):
+        return expr(xs[0])
+    if k in ('CXXStaticCastExpr','ImplicitCastExpr') and n.get('castKind')=='IntegralToFloating' and typ(n)=='float' and typ(xs[0])=='int':
+        return ('f32',expr(xs[0]))
     if k in ('CStyleCastExpr','ImplicitCastExpr') and n.get('castKind')=='IntegralToFloating' and typ(n)=='double' and typ(xs[0])=='int':
         return ('double',expr(xs[0]))
-    if k in ('CStyleCastExpr','ImplicitCastExpr') and n.get('castKind')=='FloatingToIntegral' and typ(n).removeprefix('const ')=='int' and typ(xs[0])=='double':
+    if k in ('CStyleCastExpr','ImplicitCastExpr') and n.get('castKind')=='FloatingToIntegral' and typ(n).removeprefix('const ')=='int' and typ(xs[0]) in ('float','double'):
         return ('truncate',expr(xs[0]))
     if k=='ImplicitCastExpr' and n.get('castKind')=='FloatingToIntegral' and typ(n)=='unsigned int' and typ(xs[0])=='double':
         return ('uint',('truncate',expr(xs[0])))
+    if k=='ImplicitCastExpr' and n.get('castKind')=='FloatingCast' and typ(n)=='double' and typ(xs[0])=='float':
+        return ('f32',expr(xs[0]))
     if k in ('ParenExpr','CXXFunctionalCastExpr','MaterializeTemporaryExpr','ExprWithCleanups','CXXConstructExpr','CXXDefaultArgExpr','ImplicitCastExpr'):
         require(n.get('castKind') in (None,'NoOp','LValueToRValue','ConstructorConversion','IntegralCast','UserDefinedConversion'),
                 'Unsupported host conversion')
@@ -330,7 +352,7 @@ def expr(n):
             return ('uint',expr(xs[0]))
         arg,=xs
         return expr(arg)
-    if k=='ConditionalOperator' and typ(n).removeprefix('const ')=='int':
+    if k=='ConditionalOperator' and typ(n).removeprefix('const ') in ('int','float *','half *','_Float16 *','int *'):
         return ('choose',*map(expr,xs))
     if k=='BinaryOperator' and n['opcode']=='&' and all(typ(x)=='int' for x in xs):
         return ('binary','&','int',*map(expr,xs))
@@ -338,6 +360,8 @@ def expr(n):
         return (n['opcode'],*map(expr,xs))
     if k=='BinaryOperator' and n['opcode']=='<<' and typ(n)=='int' and all(typ(x)=='int' for x in xs):
         return ('shift',*map(expr,xs))
+    if k=='BinaryOperator' and n['opcode'] in ('*','+','-','/') and typ(n)=='float' and all(typ(x)=='float' for x in xs):
+        return ('fp_binary',n['opcode'],*map(expr,xs))
     if k=='BinaryOperator' and n['opcode']=='*' and all(typ(x)=='double' for x in xs):
         return ('product',*map(expr,xs))
     if k=='BinaryOperator' and n['opcode']=='/' and all(typ(x)=='double' for x in xs):
@@ -350,6 +374,8 @@ def expr(n):
     if k=='CXXMemberCallExpr':
         member,*args=xs
         name=member['name']
+        if name in ('value','has_value') and not args and typ(children(member)[0]).removeprefix('const ')=='at::optional<torch::Tensor>':
+            return ('optional_'+name,expr(children(member)[0]))
         if name=='packed_accessor32' and not args:
             spec=re.fullmatch(r'torch::MPView<(float|int), ([1-8])>',typ(n))
             require(spec,'Expected an FP32 or int32 accessor of rank 1 to 8: '+typ(n))
@@ -395,10 +421,14 @@ def expr(n):
             return ('current_stream',)
         if name in ('printf','exit','fprintf'):
             return ('diagnostic',)
-        if name=='log' and typ(n)=='double' and len(xs)==2 and typ(xs[1])=='double':
-            return ('log',expr(xs[1]))
+        if name=='pow' and len(xs)==3 and typ(n)=='double' and all(typ(x)=='int' for x in xs[1:]):
+            return ('int_power',*map(expr,xs[1:]))
+        if name in ('log','log2','cbrt') and typ(n)=='double' and len(xs)==2 and typ(xs[1])=='double':
+            return (name,expr(xs[1]))
         if name in ('min','max') and typ(n)=='int' and len(xs)==3:
             return (name,expr(xs[1]),expr(xs[2]))
+        if name=='CUDA' and typ(n)=='torch::TensorOptions' and len(xs)==2:
+            return ('legacy_options',expr(xs[1]))
         if name=='device' and typ(n)=='torch::TensorOptions' and len(xs)==2:
             return ('configure','device',('settings',),expr(xs[1]))
         if name=='full' and len(xs)==4 and typ(n)=='torch::Tensor':
@@ -441,6 +471,11 @@ def statements(nodes, devices, ir, *, void_body=False):
             inline=statements(children(body),devices,ir)
             actions.append(('scope',inline))
         elif k=='ExprWithCleanups' and len(xs)==1 and xs[0]['kind']=='CUDAKernelCallExpr':
+            actions.extend(statements(xs,devices,ir))
+        elif k=='NullStmt':
+            continue
+        elif k=='CompoundStmt':
+            # Variables are already scoped by Clang declaration identity.
             actions.extend(statements(xs,devices,ir))
         elif k=='DeclStmt':
             for v in xs:
@@ -502,7 +537,12 @@ def statements(nodes, devices, ir, *, void_body=False):
             if stream['kind']!='CXXDefaultArgExpr':
                 actions.append(('stream',expr(stream)))
             config_size=('int',0) if shared['kind']=='CXXDefaultArgExpr' else expr(shared)
-            actions.append(('launch',from_llvm(ir,kernel),expr(grid),expr(block),config_size,*map(expr,args)))
+            from .specialize import nullable
+            if nullable(ir,kernel):
+                program=('specialize',ir,kernel)
+            else:
+                program=from_llvm(ir,kernel)
+            actions.append(('launch',program,expr(grid),expr(block),config_size,*map(expr,args)))
         elif k=='SwitchStmt':
             cond,body=xs
             require(typ(cond) in ('int','unsigned int') and body['kind']=='CompoundStmt')
@@ -573,8 +613,8 @@ def make_host(fn, devices, ir, nodes):
         while params and params[0]['kind']=='TemplateArgument':
             params.pop(0)
         require(body['kind']=='CompoundStmt' and all(p['kind']=='ParmVarDecl' and not children(p)
-                and typ(p) in ('torch::Tensor','const torch::Tensor','torch::Tensor &','const torch::Tensor &',
-                               'bool','int','const int','long long','unsigned int','const unsigned int','float','const float','float *','const float *','int *','const int *','long *','const long *','long long *','const long long *','_Float16 *','const _Float16 *','void *') for p in params))
+                and typ(p) in ('at::optional<torch::Tensor>','torch::Tensor','const torch::Tensor','torch::Tensor &','const torch::Tensor &',
+                               'bool','const bool','int','const int','long long','unsigned int','const unsigned int','float','const float','float *','const float *','int *','const int *','long *','const long *','long long *','const long long *','_Float16 *','const _Float16 *','half *','const half *','void *') for p in params))
         program=statements(children(body),devices,ir,void_body=typ(f).startswith('void ('))
         def visit(op):
             if type(op) is tuple:
@@ -609,7 +649,10 @@ def make_host(fn, devices, ir, nodes):
         original=None
         external=None
         for p,v in zip(params,values):
-            if typ(p) in ('torch::Tensor','const torch::Tensor','torch::Tensor &','const torch::Tensor &'):
+            if typ(p)=='at::optional<torch::Tensor>' and v is None:
+                env[p['id']]=None
+                continue
+            if typ(p) in ('at::optional<torch::Tensor>','torch::Tensor','const torch::Tensor','torch::Tensor &','const torch::Tensor &'):
                 parameter=type(v) is torch.nn.Parameter
                 if parameter and torch.is_inference_mode_enabled():
                     v=v.detach()
@@ -617,7 +660,7 @@ def make_host(fn, devices, ir, nodes):
                         and not v.is_neg() and not v.is_conj()
                         and v.dtype in (torch.float32,torch.float16,torch.int32,torch.int64,torch.bool,torch.uint8,torch.int8) and not v.requires_grad
                         and 0<v.numel()<=2**26,'Expected strided MPS input')
-                if (void or status) and not parameter and typ(p) in ('torch::Tensor &','torch::Tensor'):
+                if (void or status) and not parameter and typ(p) in ('torch::Tensor &','torch::Tensor','at::optional<torch::Tensor>'):
                     mutable.add(v)
                 if returned==('get',p['id']) and typ(p)=='torch::Tensor':
                     require(not parameter and v.is_contiguous(),'Expected contiguous writable output')
@@ -632,7 +675,7 @@ def make_host(fn, devices, ir, nodes):
                 if (type(v) is torch.Tensor and v.ndim==0 and v.dtype in (torch.int32,torch.int64)
                         and typ(p) in ('int','unsigned int','long long')):
                     v=v.item()
-                require(type(v) is (bool if typ(p)=='bool' else float if typ(p) in ('float','const float') else int),'Wrong host scalar')
+                require(type(v) is (bool if typ(p) in ('bool','const bool') else float if typ(p) in ('float','const float') else int),'Wrong host scalar')
                 if type(v) is int:
                     require(0<=v<2**32 if typ(p) in ('unsigned int','const unsigned int') else -2**31<=v<2**31)
             env[p['id']]=v
@@ -711,6 +754,8 @@ def make_host(fn, devices, ir, nodes):
                         'kChar':torch.int8,'kInt8':torch.int8,'kInt':torch.int32,'kInt32':torch.int32,
                         'kFloat':torch.float32,'kFloat32':torch.float32,
                         'kHalf':torch.float16,'kFloat16':torch.float16}[xs[0]]
+            if tag=='legacy_options':
+                return dict(device=torch.device('mps'),dtype=value(xs[0]))
             if tag=='settings':
                 return {}
             if tag=='configure':
@@ -734,14 +779,36 @@ def make_host(fn, devices, ir, nodes):
                 return (min if tag=='min' else max)(map(value,xs))
             if tag=='double':
                 return float(value(xs[0]))
-            if tag=='log':
+            if tag=='int_power':
+                base,power=map(value,xs)
+                require(0<=power<=31 and abs(base)<=2**31,'Invalid dimension power')
+                result=base**power
+                require(abs(result)<2**31,'Dimension power overflow')
+                return float(result)
+            if tag=='cbrt':
+                val=value(xs[0])
+                require(val>0 and math.isfinite(val))
+                return math.cbrt(val)
+            if tag in ('log','log2'):
                 val=value(xs[0])
                 require(val>0 and math.isfinite(val),'Invalid log operand')
-                return math.log(val)
+                return math.log2(val) if tag=='log2' else math.log(val)
             if tag=='ceil':
                 arg=value(xs[0])
                 require(math.isfinite(arg))
                 return float(math.ceil(arg))
+            if tag in ('f32','fp_binary'):
+                import ctypes
+                if tag=='fp_binary':
+                    op,a,b=xs
+                    a,b=(ctypes.c_float(value(k)).value for k in (a,b))
+                    require(op!='/' or b!=0,'Zero FP32 divisor')
+                    result={'*':operator.mul,'+':operator.add,'-':operator.sub,'/':operator.truediv}[op](a,b)
+                else:
+                    result=value(xs[0])
+                result=ctypes.c_float(result).value
+                require(math.isfinite(result),'Host FP32 overflow')
+                return result
             if tag=='product':
                 a,b=map(value,xs)
                 require(math.isfinite(a*b))
@@ -772,6 +839,12 @@ def make_host(fn, devices, ir, nodes):
                 val=value(xs[0])
                 require(type(val) is int and val>=0,'Invalid unsigned size')
                 return val
+            if tag=='optional_has_value':
+                return value(xs[0]) is not None
+            if tag=='optional_value':
+                tensor=value(xs[0])
+                require(tensor is not None,'Missing optional tensor')
+                return tensor
             if tag=='choose':
                 return value(xs[1] if value(xs[0]) else xs[2])
             if tag=='&&':
@@ -807,6 +880,9 @@ def make_host(fn, devices, ir, nodes):
             t=value(xs[0])
             if tag in ('to','zero_as'):
                 dtype=value(xs[1])
+                if tag=='zero_as' and type(dtype) is dict:
+                    require(set(dtype)=={'device','dtype'} and dtype['device'].type=='mps')
+                    dtype=dtype['dtype']
                 require(t in ready and dtype in (torch.float32,torch.float16) and room())
                 dest=t.to(dtype) if tag=='to' else torch.zeros_like(t,dtype=dtype)
                 if dest is not t:
@@ -940,6 +1016,9 @@ def make_host(fn, devices, ir, nodes):
                 elif tag=='launch':
                     kernel,grid,block,shared,*args=xs
                     vs=list(map(value,args))
+                    if type(kernel) is tuple and kernel[0]=='specialize':
+                        from .specialize import specialize
+                        kernel=specialize(kernel[1],kernel[2],vs)
                     for (role,_),v in zip(kernel.parameters,vs,strict=True):
                         if role in ('write','atomic','inout') and v in mutable and v not in staged:
                             require(sum(isinstance(t,torch.Tensor) and t.untyped_storage().data_ptr()==v.untyped_storage().data_ptr()

@@ -175,6 +175,7 @@ def flex(
                 "sliding_window",
                 "softcap",
             )
+            or (k in ("output_router_logits", "output_hidden_states") and v is False)
             for k, v in kwargs.items()
         ),
         "Unsupported FlexAttention modifiers",

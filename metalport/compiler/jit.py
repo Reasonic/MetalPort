@@ -105,10 +105,20 @@ def compile_triton(path,name,*,command,tuning_globals=None):
         defs[name]=method
     require(name in defs,'Missing JIT definition')
     fn=defs[name]
-    require(not any((fn.args.kwonlyargs,fn.args.posonlyargs,fn.args.defaults,fn.args.vararg,fn.args.kwarg)),
+    require(not any((fn.args.kwonlyargs,fn.args.posonlyargs,fn.args.vararg,fn.args.kwarg)),
             'Expected simple positional Triton arguments')
     constexpr={arg.arg for arg in fn.args.args if arg.annotation and ast.unparse(arg.annotation)=='tl.constexpr'}
-    sig=inspect.Signature(inspect.Parameter(arg.arg,inspect.Parameter.POSITIONAL_OR_KEYWORD) for arg in fn.args.args)
+    defaults={}
+    for param,node in zip(reversed(fn.args.args),reversed(fn.args.defaults)):
+        require(param.arg in constexpr and isinstance(node,ast.Constant) and type(node.value) in (bool,int,float),
+                'Expected a literal constexpr default')
+        defaults[param.arg]=node.value
+    sig=inspect.Signature(inspect.Parameter(arg.arg,inspect.Parameter.POSITIONAL_OR_KEYWORD,
+                          default=defaults.get(arg.arg,inspect.Parameter.empty)) for arg in fn.args.args)
+    def bind(args,kwargs):
+        bound=sig.bind(*args,**kwargs)
+        bound.apply_defaults()
+        return bound.arguments
     # Keep original definitions including decorators, excluding unrelated
     # module initializers. The worker gets no tensor data or project directory.
     lines=text.splitlines(keepends=True)
@@ -124,6 +134,28 @@ def compile_triton(path,name,*,command,tuning_globals=None):
            and any(a.name=='tanh' and a.asname is None for a in n.names)
            for n in ast.walk(ast.parse(text))):
         prefix+='from triton.language.extra.libdevice import tanh\n'
+    # Carry only literal tl.constexpr definitions used by kernel bodies.
+    # No package initializer or arbitrary global expression runs in the worker.
+    reads={n.id for f in defs.values() for n in ast.walk(f)
+           if isinstance(n,ast.Name) and isinstance(n.ctx,ast.Load)}
+    constants=set()
+    for stmt in ast.parse(text).body:
+        if isinstance(stmt,ast.AnnAssign):
+            target=stmt.target
+        elif isinstance(stmt,ast.Assign) and len(stmt.targets)==1:
+            target=stmt.targets[0]
+        else:
+            continue
+        if not isinstance(target,ast.Name) or target.id not in reads:
+            continue
+        value=stmt.value
+        if not (isinstance(value,ast.Call) and ast.unparse(value.func)=='tl.constexpr'):
+            continue
+        require(target.id not in constants and len(constants)<64 and not value.keywords and
+                len(value.args)==1 and isinstance(value.args[0],ast.Constant)
+                and type(value.args[0].value) in (int,float,bool),'Expected unique literal global constexpr')
+        constants.add(target.id)
+        prefix+=target.id+' = '+ast.unparse(value)+'\n'
     source=prefix+'\n'.join(textwrap.dedent(''.join(lines[n.decorator_list[-1].lineno-1:n.end_lineno])) for n in defs.values())
     tile=_inplace_tile(fn)
     command=tuple(command)
@@ -132,15 +164,16 @@ def compile_triton(path,name,*,command,tuning_globals=None):
     class JIT:
         def __getitem__(self,grid):
             def launch(*args,**options):
-                compiled,shape,_=self.prepare(grid,args,options)
-                return compiled[shape](*args,**options)
+                compiled,shape,bound=self.prepare(grid,args,options)
+                launch_opts={k:v for k,v in options.items() if k not in bound}
+                return compiled[shape](*bound.values(),**launch_opts)
             return launch
 
         def geometry(self,grid,args,options):
             from .launch import geometry
             if callable(grid):
                 params={k:v for k,v in options.items() if k not in ('num_warps','num_stages','enable_fp_fusion')}
-                return geometry(grid(dict(sig.bind(*args,**params).arguments)))
+                return geometry(grid(dict(bind(args,params))))
             return geometry(grid)
 
         def prepare(self,grid,args,options):
@@ -151,7 +184,7 @@ def compile_triton(path,name,*,command,tuning_globals=None):
             stages=kwargs.pop('num_stages',3)
             require(type(stages) is int and 1<=stages<=16,'Invalid stage count')
             require(type(warps) is int and warps in (1,2,4,8,16,32) and type(fusion) is bool)
-            bound=sig.bind(*args,**kwargs).arguments
+            bound=bind(args,kwargs)
             kinds=[]
             constants={}
             for key,value in bound.items():

@@ -151,6 +151,10 @@ class _Emitter:
             if i.opcode=='phi':
                 for pred,v in zip(i.incoming_blocks,i.operands):
                     self.phis.setdefault((pred,i.block),[]).append((i,v))
+        # A direct load from a phi may select cached shared data or a
+        # global tail. Keep the predecessor's allocation ID alongside
+        # the offset. Never merge address spaces or permit a mixed store.
+        self.load_choices={}
         # Solve pointer provenance to a fixed point, including backedges.
         self.private={}
         self.allocas=set()
@@ -176,7 +180,17 @@ class _Emitter:
             before=len(self.ptr)
             for i,src in deps.items():
                 bases={self.ptr[v] for v in src if v in self.ptr}
-                require(len(bases)<=1,'Pointer can cross allocations')
+                if len(bases)>1:
+                    require(not warps and i.opcode=='phi' and len(src)==2
+                            and len(bases & self.shared.keys())==1
+                            and all(s in self.shared or 0<=s<len(self.args) for s in bases)
+                            and all(use.opcode=='load' for use in self.ops if i in use.operands),
+                            'Pointer can cross allocations')
+                    cached,=bases & self.shared.keys()
+                    other,=bases-{cached}
+                    self.ptr[i]=cached
+                    self.load_choices[i]=(cached,other)
+                    continue
                 if bases:
                     self.ptr[i]=next(iter(bases))
             if len(self.ptr)==before:
@@ -203,6 +217,9 @@ class _Emitter:
                 elif asm in _LOADS or asm in _ZERO_LOADS or asm==_HINT_LD or asm in plain_loads:
                     require(len(args)>=(2 if asm in _LOADS else 1),'Missing Triton load operands')
                     reads.add(self.ptr.get(args[1 if asm in _LOADS else 0]))
+        for phi,(_,slot) in self.load_choices.items():
+            require(slot not in writes,'Mixed load requires a read-only source')
+            self.declarations.append(f'bool cached_{self.env[phi]}=false;')
         self.mixed=(reads & writes)-self.shared.keys()-self.private.keys()-{None,-1}
 
     def value(self,v):
@@ -240,10 +257,22 @@ class _Emitter:
             self.code.append(f'{self.types[_type(i)]} p{n}={self.value(v)};')
         for n,(i,v) in enumerate(moves):
             self.code.append(f'{self.env[i]}=p{n};')
+            if i in self.load_choices:
+                cached=self.ptr[v]==self.load_choices[i][0]
+                self.code.append(f'cached_{self.env[i]}={int(cached)};')
         self.code.append(f'pc={self.labels[dst]}; continue; }}')
 
-    def memory(self,i,ptr,data=None,*,mask=None,other=None,zero=False):
-        slot=self.ptr[ptr]
+    def memory(self,i,ptr,data=None,*,mask=None,other=None,zero=False,source=None):
+        if source is None and ptr in self.load_choices:
+            require(data is None and mask is None and not zero)
+            a,b=self.load_choices[ptr]
+            self.code.append(f'if(cached_{self.env[ptr]})'+'{')
+            self.memory(i,ptr,source=a)
+            self.code.append('}else{')
+            self.memory(i,ptr,source=b)
+            self.code.append('}')
+            return
+        slot=self.ptr[ptr] if source is None else source
         if slot==-1:
             from . import tile
             require(self.capacity and mask is None)
@@ -320,8 +349,8 @@ class _Emitter:
             method='cas'
         else:
             require(match and ' monotonic,' in str(i)
-                    and dtype==('float' if match[1]=='fadd' else 'i32'),
-                    'Expected relaxed 32-bit atomics')
+                    and dtype in (('float','half') if match[1]=='fadd' else ('i32',)),
+                    'Expected relaxed scalar atomics')
             method=match[1]
         if slot in self.shared:
             from .shared import atomic
@@ -333,6 +362,25 @@ class _Emitter:
         require(self.access.setdefault(slot,spec)==spec,'Mixed atomic and plain accesses')
         offset=self.value(ptr)
         value=self.value(data)
+        if dtype=='half':
+            # Compare and swap the aligned word, preserving its other lane.
+            # Re-read both halves on every failed attempt. The returned
+            # value is the old half from the successful update.
+            self.code.extend([
+                '{',
+                f'ulong pos=ulong({offset})/2ul;',
+                f'if(ulong({offset})%2ul || pos>=ulong(n{slot}))'+'{fail(1u); return;}',
+                f'device atomic_uint* cell=b{slot}+(pos>>1);',
+                'uint lane16=uint(pos&1ul);',
+                'uint prior=atomic_load_explicit(cell,memory_order_relaxed);',
+                'for(uint retry=0;;++retry){',
+                'if(retry>=65536u){fail(8u);return;}',
+                'half2 pair=as_type<half2>(prior);',
+                f'{self.env[i]}=pair[lane16];',
+                f'pair[lane16]+=half({value});',
+                'if(atomic_compare_exchange_weak_explicit(cell,&prior,as_type<uint>(pair),memory_order_relaxed,memory_order_relaxed))break;',
+                '}}'])
+            return
         idx=f'(ulong({offset})/4ul)'
         self.code.append(f'if(ulong({offset})%4ul || {idx}>=ulong(n{slot}))'+'{fail(1u); return;}')
         if method=='cas':
@@ -800,7 +848,7 @@ class _Emitter:
                 const='const ' if spec[0]=='read' else ''
                 word='uchar' if spec[1]=='i8' else 'ulong' if spec[1]=='i64' else 'ushort' if spec[1] in _SMALL else 'uint'
                 if spec[0]=='atomic':
-                    word='atomic_float' if spec[1]=='float' else 'atomic_int'
+                    word={'float':'atomic_float','i32':'atomic_int','half':'atomic_uint'}[spec[1]]
                 self.signature.append(f'device {const}{word} *b{j}')
                 if self.packed_sizes:
                     self.declarations.append(f'int n{j}=int(mp_params[{j}]);')

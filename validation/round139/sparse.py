@@ -69,12 +69,10 @@ with (
             dict(shape=[n, c], errors=errors, ms=(time.perf_counter() - t) * 1000)
         )
     assert state.counts["compiler/llvm_metal"] == 18
-    from metalport.runtime import Unsupported
-
-    try:
-        m.voxelize_forward_cuda(gpu(x).half(), ids, ct)
-    except Unsupported as exc:
-        assert "atomics" in str(exc)
-    else:
-        raise AssertionError("Unverified half atomic path")
+    # Round 156 adds support for half atomic additions.
+    hx = torch.arange(24, dtype=torch.float16).reshape(8, 3) / 8
+    hi = torch.arange(8, dtype=torch.int32) % 4
+    hc = torch.full((4,), 2, dtype=torch.int32)
+    actual = m.voxelize_forward_cuda(gpu(hx), gpu(hi), gpu(hc))
+    check(actual, (hx[:4] + hx[4:]) / 2)
     print(json.dumps(dict(rows=rows, counts=dict(state.counts))))

@@ -129,10 +129,16 @@ def load(name, sources, *args, **kwargs):
             require(len(data) <= 16384 and data.isascii())
             return local_source(path,data.decode("ascii"))
         return _binding(read_unit(cpp[0]), [read_unit(p) for p in cuda],None,kwargs,multi=True)
+    if safe_options and enabled() and len(paths)==2 and any(Path(p).stat().st_size>16384 for p in paths):
+        from .compiler.project import resolve_project
+        return resolve_project(paths,kwargs)
     if safe_options and len(paths)==2:
         if [Path(p).suffix for p in paths]==[".cu",".cpp"]:
             paths=paths[::-1]
         units=[Path(p).read_bytes() for p in paths]
+        if enabled() and any(b"::class_" in data for data in units):
+            from .compiler.project import resolve_project
+            return resolve_project(paths,kwargs)
         key=tuple(sha256(data).hexdigest() for data in units)
         if key in _PAIRS or key==SAMPLER_PAIR:
             if kwargs.keys()-{"verbose"}:

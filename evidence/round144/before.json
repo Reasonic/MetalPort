@@ -1,0 +1,25 @@
+{
+  "commit": "88e18de8bc603a4485132a1efbe5a1306e1a1ea6",
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "cfa8221292d23e6424419975a932f759751893dd9ee6bad2321cc9fccf26ef63",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "placement": "source",
+  "implicit_fallback": false,
+  "first_rejection": {
+    "atomics": "Expected relaxed 32-bit atomics",
+    "bev": "{'voxel_pooling_train_forward_wrapper': 'Unsupported Clang expression CStyleCastExpr'}",
+    "completion": "Clang CUDA frontend: <stdin>:400:42: error: no member named 'CUDA' in namespace 'torch'",
+    "decoders": "Unsupported FlexAttention modifiers",
+    "harmonics": "Expected nested directory enumeration",
+    "losses": "Expected simple positional Triton arguments",
+    "objects": "Preprocessor directives require a reviewed translation unit",
+    "points": "Clang CUDA frontend: <stdin>:267:21: error: no member named 'log2' in namespace 'std'; did you mean simply 'log2'?",
+    "sampling": "Clang CUDA frontend: <stdin>:267:21: error: no member named 'log2' in namespace 'std'; did you mean simply 'log2'?",
+    "sparse": "Expected relaxed 32-bit atomics"
+  }
+}

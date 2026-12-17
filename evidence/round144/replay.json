@@ -1,0 +1,4727 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "95645e3d65ce3322bfefd977f6ac466a1ae534ec093b6b7588b71d52392cad35",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "manifest_sha256": "76f9c8e6a7eeb68999fb864a3c5813a0b285a027764d59422b69ff28092c6cfb",
+  "source": {
+    "144": {
+      "dynamic": {
+        "round": 144,
+        "topic": "PVCNN gather and scatter",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 6
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              29,
+              3
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              129,
+              13
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              513,
+              7
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.10019445791840553
+      },
+      "source": {
+        "round": 144,
+        "topic": "PVCNN gather and scatter",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 6
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              29,
+              3
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              129,
+              13
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              513,
+              7
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.02004537545144558
+      }
+    },
+    "145": {
+      "dynamic": {
+        "round": 145,
+        "topic": "PVCNN grouped neighborhoods",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 6
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              29,
+              3
+            ],
+            "errors": [
+              0.0,
+              4.76837158203125e-07
+            ]
+          },
+          {
+            "shape": [
+              2,
+              129,
+              13
+            ],
+            "errors": [
+              0.0,
+              4.76837158203125e-07
+            ]
+          },
+          {
+            "shape": [
+              2,
+              513,
+              7
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.05244887433946133
+      },
+      "source": {
+        "round": 145,
+        "topic": "PVCNN grouped neighborhoods",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 6
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              29,
+              3
+            ],
+            "errors": [
+              0.0,
+              4.76837158203125e-07
+            ]
+          },
+          {
+            "shape": [
+              2,
+              129,
+              13
+            ],
+            "errors": [
+              0.0,
+              4.76837158203125e-07
+            ]
+          },
+          {
+            "shape": [
+              2,
+              513,
+              7
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.009476250037550926
+      }
+    },
+    "146": {
+      "dynamic": {
+        "round": 146,
+        "topic": "PVCNN radius query",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              29,
+              3
+            ],
+            "errors": [
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              129,
+              13
+            ],
+            "errors": [
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              513,
+              7
+            ],
+            "errors": [
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.03192391712218523
+      },
+      "source": {
+        "round": 146,
+        "topic": "PVCNN radius query",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              29,
+              3
+            ],
+            "errors": [
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              129,
+              13
+            ],
+            "errors": [
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              513,
+              7
+            ],
+            "errors": [
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.005374208092689514
+      }
+    },
+    "147": {
+      "dynamic": {
+        "round": 147,
+        "topic": "PVCNN average voxelization",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 9
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              29,
+              3
+            ],
+            "errors": [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              129,
+              13
+            ],
+            "errors": [
+              0.0,
+              0.0,
+              2.384185791015625e-07,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              2,
+              513,
+              7
+            ],
+            "errors": [
+              0.0,
+              0.0,
+              1.7881393432617188e-07,
+              5.960464477539063e-08
+            ]
+          }
+        ],
+        "seconds": 0.08578062523156404
+      },
+      "source": {
+        "round": 147,
+        "topic": "PVCNN average voxelization",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 9
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              29,
+              3
+            ],
+            "errors": [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              129,
+              13
+            ],
+            "errors": [
+              0.0,
+              0.0,
+              1.1920928955078125e-07,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              2,
+              513,
+              7
+            ],
+            "errors": [
+              0.0,
+              0.0,
+              2.384185791015625e-07,
+              5.960464477539063e-08
+            ]
+          }
+        ],
+        "seconds": 0.009503374807536602
+      }
+    },
+    "148": {
+      "dynamic": {
+        "round": 148,
+        "topic": "PVCNN trilinear devoxelization",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 9
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              29,
+              3
+            ],
+            "errors": [
+              2.384185791015625e-07,
+              2.384185791015625e-07,
+              1.1920928955078125e-07
+            ]
+          },
+          {
+            "shape": [
+              2,
+              129,
+              13
+            ],
+            "errors": [
+              3.5762786865234375e-07,
+              3.5762786865234375e-07,
+              7.152557373046875e-07
+            ]
+          },
+          {
+            "shape": [
+              2,
+              513,
+              7
+            ],
+            "errors": [
+              3.5762786865234375e-07,
+              3.5762786865234375e-07,
+              3.5762786865234375e-06
+            ]
+          }
+        ],
+        "seconds": 0.19715254101902246
+      },
+      "source": {
+        "round": 148,
+        "topic": "PVCNN trilinear devoxelization",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 9
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              29,
+              3
+            ],
+            "errors": [
+              2.384185791015625e-07,
+              2.384185791015625e-07,
+              1.1920928955078125e-07
+            ]
+          },
+          {
+            "shape": [
+              2,
+              129,
+              13
+            ],
+            "errors": [
+              3.5762786865234375e-07,
+              3.5762786865234375e-07,
+              5.066394805908203e-07
+            ]
+          },
+          {
+            "shape": [
+              2,
+              513,
+              7
+            ],
+            "errors": [
+              3.5762786865234375e-07,
+              3.5762786865234375e-07,
+              2.6226043701171875e-06
+            ]
+          }
+        ],
+        "seconds": 0.12162429094314575
+      }
+    },
+    "149": {
+      "dynamic": {
+        "round": 149,
+        "topic": "PVCNN three-neighbor interpolation",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 9
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              29,
+              3
+            ],
+            "errors": [
+              2.384185791015625e-07,
+              0.0,
+              1.1920928955078125e-07,
+              7.152557373046875e-07
+            ]
+          },
+          {
+            "shape": [
+              2,
+              129,
+              13
+            ],
+            "errors": [
+              3.5762786865234375e-07,
+              0.0,
+              1.1920928955078125e-07,
+              1.9073486328125e-06
+            ]
+          },
+          {
+            "shape": [
+              2,
+              513,
+              7
+            ],
+            "errors": [
+              7.152557373046875e-07,
+              0.0,
+              1.7881393432617188e-07,
+              6.67572021484375e-06
+            ]
+          }
+        ],
+        "seconds": 0.1020682081580162
+      },
+      "source": {
+        "round": 149,
+        "topic": "PVCNN three-neighbor interpolation",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 9
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              29,
+              3
+            ],
+            "errors": [
+              2.384185791015625e-07,
+              0.0,
+              1.1920928955078125e-07,
+              7.152557373046875e-07
+            ]
+          },
+          {
+            "shape": [
+              2,
+              129,
+              13
+            ],
+            "errors": [
+              3.5762786865234375e-07,
+              0.0,
+              1.1920928955078125e-07,
+              1.9073486328125e-06
+            ]
+          },
+          {
+            "shape": [
+              2,
+              513,
+              7
+            ],
+            "errors": [
+              7.152557373046875e-07,
+              0.0,
+              1.7881393432617188e-07,
+              8.58306884765625e-06
+            ]
+          }
+        ],
+        "seconds": 0.012595666572451591
+      }
+    },
+    "150": {
+      "dynamic": {
+        "round": 150,
+        "topic": "PVCNN farthest-point sampling",
+        "suite": "U01",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/shared_spill": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "n": 79,
+            "error": 0.0
+          },
+          {
+            "n": 3072,
+            "error": 0.0
+          },
+          {
+            "n": 3511,
+            "error": 0.0
+          }
+        ],
+        "seconds": 0.06947125028818846
+      },
+      "source": {
+        "round": 150,
+        "topic": "PVCNN farthest-point sampling",
+        "suite": "U01",
+        "mode": "source",
+        "counts": {
+          "compiler/shared_spill": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "n": 79,
+            "error": 0.0
+          },
+          {
+            "n": 3072,
+            "error": 0.0
+          },
+          {
+            "n": 3511,
+            "error": 0.0
+          }
+        ],
+        "seconds": 0.21475649997591972
+      }
+    },
+    "151": {
+      "dynamic": {
+        "round": 151,
+        "topic": "BEVDepth point pooling FP32",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              2,
+              3,
+              3,
+              7,
+              4
+            ],
+            "error": 0.0
+          },
+          {
+            "shape": [
+              2,
+              2,
+              3,
+              5,
+              7,
+              32
+            ],
+            "error": 9.5367431640625e-07
+          },
+          {
+            "shape": [
+              2,
+              2,
+              3,
+              8,
+              8,
+              66
+            ],
+            "error": 9.5367431640625e-07
+          }
+        ],
+        "seconds": 0.06838966719806194
+      },
+      "source": {
+        "round": 151,
+        "topic": "BEVDepth point pooling FP32",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              2,
+              3,
+              3,
+              7,
+              4
+            ],
+            "error": 0.0
+          },
+          {
+            "shape": [
+              2,
+              2,
+              3,
+              5,
+              7,
+              32
+            ],
+            "error": 9.5367431640625e-07
+          },
+          {
+            "shape": [
+              2,
+              2,
+              3,
+              8,
+              8,
+              66
+            ],
+            "error": 9.5367431640625e-07
+          }
+        ],
+        "seconds": 0.20107270870357752
+      }
+    },
+    "152": {
+      "dynamic": {
+        "round": 152,
+        "topic": "BEVDepth depth and context pooling FP32",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              2,
+              3,
+              3,
+              7,
+              4
+            ],
+            "error": 0.0
+          },
+          {
+            "shape": [
+              2,
+              2,
+              3,
+              5,
+              7,
+              32
+            ],
+            "error": 5.513429641723633e-07
+          },
+          {
+            "shape": [
+              2,
+              2,
+              3,
+              8,
+              8,
+              66
+            ],
+            "error": 9.5367431640625e-07
+          }
+        ],
+        "seconds": 0.006498749367892742
+      },
+      "source": {
+        "round": 152,
+        "topic": "BEVDepth depth and context pooling FP32",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              2,
+              3,
+              3,
+              7,
+              4
+            ],
+            "error": 0.0
+          },
+          {
+            "shape": [
+              2,
+              2,
+              3,
+              5,
+              7,
+              32
+            ],
+            "error": 5.513429641723633e-07
+          },
+          {
+            "shape": [
+              2,
+              2,
+              3,
+              8,
+              8,
+              66
+            ],
+            "error": 9.5367431640625e-07
+          }
+        ],
+        "seconds": 0.06035670917481184
+      }
+    },
+    "153": {
+      "dynamic": {
+        "round": 153,
+        "topic": "BEVDepth point pooling FP16",
+        "suite": "U01",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              2,
+              3,
+              3,
+              7,
+              4
+            ],
+            "error": 0.0
+          },
+          {
+            "shape": [
+              2,
+              2,
+              3,
+              5,
+              7,
+              32
+            ],
+            "error": 0.0
+          },
+          {
+            "shape": [
+              2,
+              2,
+              3,
+              8,
+              8,
+              66
+            ],
+            "error": 0.0
+          }
+        ],
+        "seconds": 0.006063874810934067
+      },
+      "source": {
+        "round": 153,
+        "topic": "BEVDepth point pooling FP16",
+        "suite": "U01",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              2,
+              3,
+              3,
+              7,
+              4
+            ],
+            "error": 0.0
+          },
+          {
+            "shape": [
+              2,
+              2,
+              3,
+              5,
+              7,
+              32
+            ],
+            "error": 0.0
+          },
+          {
+            "shape": [
+              2,
+              2,
+              3,
+              8,
+              8,
+              66
+            ],
+            "error": 0.0
+          }
+        ],
+        "seconds": 0.06282720807939768
+      }
+    },
+    "154": {
+      "dynamic": {
+        "round": 154,
+        "topic": "BEVDepth depth and context pooling FP16",
+        "suite": "U01",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              2,
+              3,
+              3,
+              7,
+              4
+            ],
+            "error": 0.0
+          },
+          {
+            "shape": [
+              2,
+              2,
+              3,
+              5,
+              7,
+              32
+            ],
+            "error": 0.0
+          },
+          {
+            "shape": [
+              2,
+              2,
+              3,
+              8,
+              8,
+              66
+            ],
+            "error": 0.0
+          }
+        ],
+        "seconds": 0.006586582399904728
+      },
+      "source": {
+        "round": 154,
+        "topic": "BEVDepth depth and context pooling FP16",
+        "suite": "U01",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              2,
+              3,
+              3,
+              7,
+              4
+            ],
+            "error": 0.0
+          },
+          {
+            "shape": [
+              2,
+              2,
+              3,
+              5,
+              7,
+              32
+            ],
+            "error": 0.0
+          },
+          {
+            "shape": [
+              2,
+              2,
+              3,
+              8,
+              8,
+              66
+            ],
+            "error": 0.0
+          }
+        ],
+        "seconds": 0.061037542298436165
+      }
+    },
+    "155": {
+      "dynamic": {
+        "round": 155,
+        "topic": "CuPy half atomic collisions and rollback",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 6
+        },
+        "rows": [
+          {
+            "n": 1,
+            "error": 0.0,
+            "rollback": true
+          },
+          {
+            "n": 2,
+            "error": 0.0,
+            "rollback": true
+          },
+          {
+            "n": 3,
+            "error": 0.0,
+            "rollback": true
+          },
+          {
+            "n": 17,
+            "error": 0.0,
+            "rollback": true
+          },
+          {
+            "n": 64,
+            "error": 0.0,
+            "rollback": true
+          },
+          {
+            "n": 127,
+            "error": 0.0,
+            "rollback": true
+          }
+        ],
+        "seconds": 0.14162091724574566
+      },
+      "source": {
+        "round": 155,
+        "topic": "CuPy half atomic collisions and rollback",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 6
+        },
+        "rows": [
+          {
+            "n": 1,
+            "error": 0.0,
+            "rollback": true
+          },
+          {
+            "n": 2,
+            "error": 0.0,
+            "rollback": true
+          },
+          {
+            "n": 3,
+            "error": 0.0,
+            "rollback": true
+          },
+          {
+            "n": 17,
+            "error": 0.0,
+            "rollback": true
+          },
+          {
+            "n": 64,
+            "error": 0.0,
+            "rollback": true
+          },
+          {
+            "n": 127,
+            "error": 0.0,
+            "rollback": true
+          }
+        ],
+        "seconds": 0.150948416441679
+      }
+    },
+    "156": {
+      "dynamic": {
+        "round": 156,
+        "topic": "TorchSparse half scatter and interpolation gradients",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/split_export": 2,
+          "compiler/llvm_metal": 6
+        },
+        "rows": [
+          {
+            "shape": [
+              32,
+              5
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              128,
+              8
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              512,
+              13
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.25456079188734293
+      },
+      "source": {
+        "round": 156,
+        "topic": "TorchSparse half scatter and interpolation gradients",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/split_export": 2,
+          "compiler/llvm_metal": 6
+        },
+        "rows": [
+          {
+            "shape": [
+              32,
+              5
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              128,
+              8
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              512,
+              13
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.24774170853197575
+      }
+    },
+    "157": {
+      "dynamic": {
+        "round": 157,
+        "topic": "PoinTr bidirectional Chamfer distance",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 12
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              29,
+              35
+            ],
+            "errors": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.960464477539063e-08,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              2,
+              49,
+              105
+            ],
+            "errors": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.1920928955078125e-07,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              1,
+              33,
+              517
+            ],
+            "errors": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.960464477539062e-07,
+              2.9802322387695312e-08
+            ]
+          }
+        ],
+        "seconds": 0.13639895804226398
+      },
+      "source": {
+        "round": 157,
+        "topic": "PoinTr bidirectional Chamfer distance",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 12
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              29,
+              35
+            ],
+            "errors": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.960464477539063e-08,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              2,
+              49,
+              105
+            ],
+            "errors": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.1920928955078125e-07,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              1,
+              33,
+              517
+            ],
+            "errors": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              4.76837158203125e-07,
+              2.9802322387695312e-08
+            ]
+          }
+        ],
+        "seconds": 0.341666167601943
+      }
+    },
+    "158": {
+      "dynamic": {
+        "round": 158,
+        "topic": "PoinTr cubic feature sampling",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 4
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              9,
+              1
+            ],
+            "errors": [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              37,
+              2
+            ],
+            "errors": [
+              0.0,
+              0.0,
+              0.0,
+              9.5367431640625e-07
+            ]
+          }
+        ],
+        "seconds": 0.01303812488913536
+      },
+      "source": {
+        "round": 158,
+        "topic": "PoinTr cubic feature sampling",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 4
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              9,
+              1
+            ],
+            "errors": [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              37,
+              2
+            ],
+            "errors": [
+              0.0,
+              0.0,
+              0.0,
+              9.5367431640625e-07
+            ]
+          }
+        ],
+        "seconds": 0.08882120903581381
+      }
+    },
+    "159": {
+      "dynamic": {
+        "round": 159,
+        "topic": "PoinTr point gridding",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 4
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              31,
+              4
+            ],
+            "errors": [
+              2.384185791015625e-07,
+              0.0,
+              0.0,
+              2.384185791015625e-07
+            ]
+          },
+          {
+            "shape": [
+              2,
+              131,
+              8
+            ],
+            "errors": [
+              2.384185791015625e-07,
+              0.0,
+              0.0,
+              4.76837158203125e-07
+            ]
+          }
+        ],
+        "seconds": 0.006763124838471413
+      },
+      "source": {
+        "round": 159,
+        "topic": "PoinTr point gridding",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 4
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              31,
+              4
+            ],
+            "errors": [
+              2.384185791015625e-07,
+              0.0,
+              0.0,
+              2.384185791015625e-07
+            ]
+          },
+          {
+            "shape": [
+              2,
+              131,
+              8
+            ],
+            "errors": [
+              2.384185791015625e-07,
+              0.0,
+              0.0,
+              4.76837158203125e-07
+            ]
+          }
+        ],
+        "seconds": 0.2203955827280879
+      }
+    },
+    "160": {
+      "dynamic": {
+        "round": 160,
+        "topic": "PoinTr reverse gridding",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 4
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              9,
+              4
+            ],
+            "errors": [
+              3.5762786865234375e-07,
+              2.1606683731079102e-07
+            ]
+          },
+          {
+            "shape": [
+              2,
+              9,
+              8
+            ],
+            "errors": [
+              1.1920928955078125e-06,
+              1.430511474609375e-06
+            ]
+          }
+        ],
+        "seconds": 0.0056320419535040855
+      },
+      "source": {
+        "round": 160,
+        "topic": "PoinTr reverse gridding",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 4
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              9,
+              4
+            ],
+            "errors": [
+              3.5762786865234375e-07,
+              2.1606683731079102e-07
+            ]
+          },
+          {
+            "shape": [
+              2,
+              9,
+              8
+            ],
+            "errors": [
+              1.1920928955078125e-06,
+              1.430511474609375e-06
+            ]
+          }
+        ],
+        "seconds": 0.08239641692489386
+      }
+    },
+    "161": {
+      "dynamic": {
+        "round": 161,
+        "topic": "Stable DreamFusion SH optional null output",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 8
+        },
+        "rows": [
+          {
+            "degree": 1,
+            "errors": [
+              0.0
+            ]
+          },
+          {
+            "degree": 2,
+            "errors": [
+              2.9802322387695312e-08
+            ]
+          },
+          {
+            "degree": 3,
+            "errors": [
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "degree": 4,
+            "errors": [
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "degree": 5,
+            "errors": [
+              2.644956111907959e-07
+            ]
+          },
+          {
+            "degree": 6,
+            "errors": [
+              5.960464477539062e-07
+            ]
+          },
+          {
+            "degree": 7,
+            "errors": [
+              1.9073486328125e-06
+            ]
+          },
+          {
+            "degree": 8,
+            "errors": [
+              1.4379620552062988e-06
+            ]
+          }
+        ],
+        "seconds": 0.1963242506608367
+      },
+      "source": {
+        "round": 161,
+        "topic": "Stable DreamFusion SH optional null output",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 8
+        },
+        "rows": [
+          {
+            "degree": 1,
+            "errors": [
+              0.0
+            ]
+          },
+          {
+            "degree": 2,
+            "errors": [
+              2.9802322387695312e-08
+            ]
+          },
+          {
+            "degree": 3,
+            "errors": [
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "degree": 4,
+            "errors": [
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "degree": 5,
+            "errors": [
+              2.644956111907959e-07
+            ]
+          },
+          {
+            "degree": 6,
+            "errors": [
+              5.960464477539062e-07
+            ]
+          },
+          {
+            "degree": 7,
+            "errors": [
+              1.9073486328125e-06
+            ]
+          },
+          {
+            "degree": 8,
+            "errors": [
+              1.4379620552062988e-06
+            ]
+          }
+        ],
+        "seconds": 0.5056779170408845
+      }
+    },
+    "162": {
+      "dynamic": {
+        "round": 162,
+        "topic": "Stable DreamFusion SH optional Jacobian",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 4
+        },
+        "rows": [
+          {
+            "degree": 2,
+            "errors": [
+              2.9802322387695312e-08,
+              0.0
+            ]
+          },
+          {
+            "degree": 3,
+            "errors": [
+              5.960464477539063e-08,
+              1.1920928955078125e-07
+            ]
+          },
+          {
+            "degree": 4,
+            "errors": [
+              5.960464477539063e-08,
+              4.76837158203125e-07
+            ]
+          },
+          {
+            "degree": 5,
+            "errors": [
+              1.7881393432617188e-07,
+              4.76837158203125e-07
+            ]
+          }
+        ],
+        "seconds": 0.24310629162937403
+      },
+      "source": {
+        "round": 162,
+        "topic": "Stable DreamFusion SH optional Jacobian",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 4
+        },
+        "rows": [
+          {
+            "degree": 2,
+            "errors": [
+              2.9802322387695312e-08,
+              0.0
+            ]
+          },
+          {
+            "degree": 3,
+            "errors": [
+              5.960464477539063e-08,
+              1.1920928955078125e-07
+            ]
+          },
+          {
+            "degree": 4,
+            "errors": [
+              5.960464477539063e-08,
+              4.76837158203125e-07
+            ]
+          },
+          {
+            "degree": 5,
+            "errors": [
+              1.7881393432617188e-07,
+              4.76837158203125e-07
+            ]
+          }
+        ],
+        "seconds": 0.4854665417224169
+      }
+    },
+    "163": {
+      "dynamic": {
+        "round": 163,
+        "topic": "Stable DreamFusion SH backward contraction",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 8
+        },
+        "rows": [
+          {
+            "degree": 2,
+            "errors": [
+              2.9802322387695312e-08,
+              0.0,
+              1.1920928955078125e-07
+            ]
+          },
+          {
+            "degree": 3,
+            "errors": [
+              5.960464477539063e-08,
+              1.1920928955078125e-07,
+              4.76837158203125e-07
+            ]
+          },
+          {
+            "degree": 4,
+            "errors": [
+              1.1920928955078125e-07,
+              4.76837158203125e-07,
+              4.76837158203125e-07
+            ]
+          },
+          {
+            "degree": 5,
+            "errors": [
+              2.2351741790771484e-07,
+              7.152557373046875e-07,
+              1.9073486328125e-06
+            ]
+          }
+        ],
+        "seconds": 0.023369417525827885
+      },
+      "source": {
+        "round": 163,
+        "topic": "Stable DreamFusion SH backward contraction",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 8
+        },
+        "rows": [
+          {
+            "degree": 2,
+            "errors": [
+              2.9802322387695312e-08,
+              0.0,
+              1.1920928955078125e-07
+            ]
+          },
+          {
+            "degree": 3,
+            "errors": [
+              5.960464477539063e-08,
+              1.1920928955078125e-07,
+              4.76837158203125e-07
+            ]
+          },
+          {
+            "degree": 4,
+            "errors": [
+              1.1920928955078125e-07,
+              4.76837158203125e-07,
+              4.76837158203125e-07
+            ]
+          },
+          {
+            "degree": 5,
+            "errors": [
+              2.2351741790771484e-07,
+              7.152557373046875e-07,
+              1.9073486328125e-06
+            ]
+          }
+        ],
+        "seconds": 0.04702324979007244
+      }
+    },
+    "164": {
+      "dynamic": {
+        "round": 164,
+        "topic": "Scalar constructors and mixed exports",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 6
+        },
+        "rows": [
+          {
+            "n": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "n": 1025,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.07018062472343445
+      },
+      "source": {
+        "round": 164,
+        "topic": "Scalar constructors and mixed exports",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 6
+        },
+        "rows": [
+          {
+            "n": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "n": 1025,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.10815066657960415
+      }
+    },
+    "165": {
+      "dynamic": {
+        "round": 165,
+        "topic": "Tensor ownership and multiple const methods",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 4
+        },
+        "rows": [
+          {
+            "gain": 1.25,
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "gain": -0.75,
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.07662841584533453
+      },
+      "source": {
+        "round": 165,
+        "topic": "Tensor ownership and multiple const methods",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 4
+        },
+        "rows": [
+          {
+            "gain": 1.25,
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "gain": -0.75,
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.07941812463104725
+      }
+    },
+    "166": {
+      "dynamic": {
+        "round": 166,
+        "topic": "Instance isolation and session expiry",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 1
+        },
+        "rows": [
+          {
+            "error": 0.0
+          }
+        ],
+        "seconds": 0.0014521656557917595
+      },
+      "source": {
+        "round": 166,
+        "topic": "Instance isolation and session expiry",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 1
+        },
+        "rows": [
+          {
+            "error": 0.0
+          }
+        ],
+        "seconds": 0.0013398751616477966
+      }
+    },
+    "167": {
+      "dynamic": {
+        "round": 167,
+        "topic": "Liger KL divergence",
+        "suite": "U02",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 4
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              47
+            ],
+            "errors": [
+              8.381903171539307e-09,
+              2.9802322387695312e-08
+            ]
+          },
+          {
+            "shape": [
+              7,
+              131
+            ],
+            "errors": [
+              7.450580596923828e-09,
+              4.470348358154297e-08
+            ]
+          }
+        ],
+        "seconds": 0.09896141570061445
+      },
+      "source": {
+        "round": 167,
+        "topic": "Liger KL divergence",
+        "suite": "U02",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 4
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              47
+            ],
+            "errors": [
+              8.381903171539307e-09,
+              2.9802322387695312e-08
+            ]
+          },
+          {
+            "shape": [
+              7,
+              131
+            ],
+            "errors": [
+              7.450580596923828e-09,
+              4.470348358154297e-08
+            ]
+          }
+        ],
+        "seconds": 0.13877745904028416
+      }
+    },
+    "168": {
+      "dynamic": {
+        "round": 168,
+        "topic": "Liger scaled KL gradients",
+        "suite": "U02",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 4
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              47
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              7,
+              131
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.10235325060784817
+      },
+      "source": {
+        "round": 168,
+        "topic": "Liger scaled KL gradients",
+        "suite": "U02",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 4
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              47
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              7,
+              131
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.11252475064247847
+      }
+    },
+    "169": {
+      "dynamic": {
+        "round": 169,
+        "topic": "Liger total variation and masked labels",
+        "suite": "U02",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 2
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              47
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              7,
+              131
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.04384766612201929
+      },
+      "source": {
+        "round": 169,
+        "topic": "Liger total variation and masked labels",
+        "suite": "U02",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 2
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              47
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              7,
+              131
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.05394095927476883
+      }
+    },
+    "170": {
+      "dynamic": {
+        "round": 170,
+        "topic": "Cohere2 cached attention",
+        "suite": "U07",
+        "mode": "dynamic",
+        "rows": [
+          {
+            "softcaps": 0,
+            "windows": 3,
+            "params": 426368,
+            "fused": 6,
+            "fp32_mps": 0,
+            "calls": 6,
+            "max_logit_errors": [
+              2.60770320892334e-08,
+              2.2351741790771484e-08,
+              9.313225746154785e-09
+            ],
+            "top1": 82
+          }
+        ],
+        "counts": {
+          "compiler/hf_flex": 6
+        }
+      },
+      "source": {
+        "round": 170,
+        "topic": "Cohere2 cached attention",
+        "suite": "U07",
+        "mode": "source",
+        "rows": [
+          {
+            "softcaps": 0,
+            "windows": 3,
+            "params": 426368,
+            "fused": 6,
+            "fp32_mps": 0,
+            "calls": 6,
+            "max_logit_errors": [
+              2.60770320892334e-08,
+              2.2351741790771484e-08,
+              9.313225746154785e-09
+            ],
+            "top1": 82
+          }
+        ],
+        "counts": {
+          "compiler/hf_flex": 6
+        }
+      }
+    },
+    "171": {
+      "dynamic": {
+        "round": 171,
+        "topic": "SmolLM3 cached attention",
+        "suite": "U07",
+        "mode": "dynamic",
+        "rows": [
+          {
+            "softcaps": 0,
+            "windows": 0,
+            "params": 426624,
+            "fused": 6,
+            "fp32_mps": 0,
+            "calls": 6,
+            "max_logit_errors": [
+              4.76837158203125e-07,
+              3.8743019104003906e-07,
+              1.7881393432617188e-07
+            ],
+            "top1": 82
+          }
+        ],
+        "counts": {
+          "compiler/hf_flex": 6
+        }
+      },
+      "source": {
+        "round": 171,
+        "topic": "SmolLM3 cached attention",
+        "suite": "U07",
+        "mode": "source",
+        "rows": [
+          {
+            "softcaps": 0,
+            "windows": 0,
+            "params": 426624,
+            "fused": 6,
+            "fp32_mps": 0,
+            "calls": 6,
+            "max_logit_errors": [
+              4.76837158203125e-07,
+              3.8743019104003906e-07,
+              1.7881393432617188e-07
+            ],
+            "top1": 82
+          }
+        ],
+        "counts": {
+          "compiler/hf_flex": 6
+        }
+      }
+    },
+    "172": {
+      "dynamic": {
+        "round": 172,
+        "topic": "Qwen3Moe cached attention",
+        "suite": "U07",
+        "mode": "dynamic",
+        "rows": [
+          {
+            "softcaps": 0,
+            "windows": 0,
+            "params": 558848,
+            "fused": 6,
+            "fp32_mps": 0,
+            "calls": 6,
+            "max_logit_errors": [
+              4.172325134277344e-07,
+              2.980232238769531e-07,
+              2.3469328880310059e-07
+            ],
+            "top1": 82
+          }
+        ],
+        "counts": {
+          "compiler/hf_flex": 6
+        }
+      },
+      "source": {
+        "round": 172,
+        "topic": "Qwen3Moe cached attention",
+        "suite": "U07",
+        "mode": "source",
+        "rows": [
+          {
+            "softcaps": 0,
+            "windows": 0,
+            "params": 558848,
+            "fused": 6,
+            "fp32_mps": 0,
+            "calls": 6,
+            "max_logit_errors": [
+              4.172325134277344e-07,
+              2.980232238769531e-07,
+              2.3469328880310059e-07
+            ],
+            "top1": 82
+          }
+        ],
+        "counts": {
+          "compiler/hf_flex": 6
+        }
+      }
+    },
+    "173": {
+      "dynamic": {
+        "round": 173,
+        "topic": "Exaone4 cached attention",
+        "suite": "U07",
+        "mode": "dynamic",
+        "rows": [
+          {
+            "softcaps": 0,
+            "windows": 3,
+            "params": 557824,
+            "fused": 6,
+            "fp32_mps": 0,
+            "calls": 6,
+            "max_logit_errors": [
+              7.152557373046875e-07,
+              4.76837158203125e-07,
+              2.905726432800293e-07
+            ],
+            "top1": 82
+          }
+        ],
+        "counts": {
+          "compiler/hf_flex": 6
+        }
+      },
+      "source": {
+        "round": 173,
+        "topic": "Exaone4 cached attention",
+        "suite": "U07",
+        "mode": "source",
+        "rows": [
+          {
+            "softcaps": 0,
+            "windows": 3,
+            "params": 557824,
+            "fused": 6,
+            "fp32_mps": 0,
+            "calls": 6,
+            "max_logit_errors": [
+              7.152557373046875e-07,
+              4.76837158203125e-07,
+              2.905726432800293e-07
+            ],
+            "top1": 82
+          }
+        ],
+        "counts": {
+          "compiler/hf_flex": 6
+        }
+      }
+    }
+  },
+  "wheel": {
+    "144": {
+      "dynamic": {
+        "round": 144,
+        "topic": "PVCNN gather and scatter",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 6
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              29,
+              3
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              129,
+              13
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              513,
+              7
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.01789166685193777
+      },
+      "source": {
+        "round": 144,
+        "topic": "PVCNN gather and scatter",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 6
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              29,
+              3
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              129,
+              13
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              513,
+              7
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.013921666890382767
+      }
+    },
+    "145": {
+      "dynamic": {
+        "round": 145,
+        "topic": "PVCNN grouped neighborhoods",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 6
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              29,
+              3
+            ],
+            "errors": [
+              0.0,
+              4.76837158203125e-07
+            ]
+          },
+          {
+            "shape": [
+              2,
+              129,
+              13
+            ],
+            "errors": [
+              0.0,
+              4.76837158203125e-07
+            ]
+          },
+          {
+            "shape": [
+              2,
+              513,
+              7
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.010027209296822548
+      },
+      "source": {
+        "round": 145,
+        "topic": "PVCNN grouped neighborhoods",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 6
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              29,
+              3
+            ],
+            "errors": [
+              0.0,
+              4.76837158203125e-07
+            ]
+          },
+          {
+            "shape": [
+              2,
+              129,
+              13
+            ],
+            "errors": [
+              0.0,
+              4.76837158203125e-07
+            ]
+          },
+          {
+            "shape": [
+              2,
+              513,
+              7
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.007822084240615368
+      }
+    },
+    "146": {
+      "dynamic": {
+        "round": 146,
+        "topic": "PVCNN radius query",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              29,
+              3
+            ],
+            "errors": [
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              129,
+              13
+            ],
+            "errors": [
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              513,
+              7
+            ],
+            "errors": [
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.0063355425372719765
+      },
+      "source": {
+        "round": 146,
+        "topic": "PVCNN radius query",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              29,
+              3
+            ],
+            "errors": [
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              129,
+              13
+            ],
+            "errors": [
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              513,
+              7
+            ],
+            "errors": [
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.005208000540733337
+      }
+    },
+    "147": {
+      "dynamic": {
+        "round": 147,
+        "topic": "PVCNN average voxelization",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 9
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              29,
+              3
+            ],
+            "errors": [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              129,
+              13
+            ],
+            "errors": [
+              0.0,
+              0.0,
+              2.384185791015625e-07,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              2,
+              513,
+              7
+            ],
+            "errors": [
+              0.0,
+              0.0,
+              1.7881393432617188e-07,
+              5.960464477539063e-08
+            ]
+          }
+        ],
+        "seconds": 0.010487250052392483
+      },
+      "source": {
+        "round": 147,
+        "topic": "PVCNN average voxelization",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 9
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              29,
+              3
+            ],
+            "errors": [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              129,
+              13
+            ],
+            "errors": [
+              0.0,
+              0.0,
+              1.1920928955078125e-07,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              2,
+              513,
+              7
+            ],
+            "errors": [
+              0.0,
+              0.0,
+              1.7881393432617188e-07,
+              5.960464477539063e-08
+            ]
+          }
+        ],
+        "seconds": 0.009581542573869228
+      }
+    },
+    "148": {
+      "dynamic": {
+        "round": 148,
+        "topic": "PVCNN trilinear devoxelization",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 9
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              29,
+              3
+            ],
+            "errors": [
+              2.384185791015625e-07,
+              2.384185791015625e-07,
+              1.1920928955078125e-07
+            ]
+          },
+          {
+            "shape": [
+              2,
+              129,
+              13
+            ],
+            "errors": [
+              3.5762786865234375e-07,
+              3.5762786865234375e-07,
+              7.152557373046875e-07
+            ]
+          },
+          {
+            "shape": [
+              2,
+              513,
+              7
+            ],
+            "errors": [
+              3.5762786865234375e-07,
+              3.5762786865234375e-07,
+              4.0531158447265625e-06
+            ]
+          }
+        ],
+        "seconds": 0.1301568327471614
+      },
+      "source": {
+        "round": 148,
+        "topic": "PVCNN trilinear devoxelization",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 9
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              29,
+              3
+            ],
+            "errors": [
+              2.384185791015625e-07,
+              2.384185791015625e-07,
+              1.1920928955078125e-07
+            ]
+          },
+          {
+            "shape": [
+              2,
+              129,
+              13
+            ],
+            "errors": [
+              3.5762786865234375e-07,
+              3.5762786865234375e-07,
+              7.152557373046875e-07
+            ]
+          },
+          {
+            "shape": [
+              2,
+              513,
+              7
+            ],
+            "errors": [
+              3.5762786865234375e-07,
+              3.5762786865234375e-07,
+              2.384185791015625e-06
+            ]
+          }
+        ],
+        "seconds": 0.12458566576242447
+      }
+    },
+    "149": {
+      "dynamic": {
+        "round": 149,
+        "topic": "PVCNN three-neighbor interpolation",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 9
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              29,
+              3
+            ],
+            "errors": [
+              2.384185791015625e-07,
+              0.0,
+              1.1920928955078125e-07,
+              7.152557373046875e-07
+            ]
+          },
+          {
+            "shape": [
+              2,
+              129,
+              13
+            ],
+            "errors": [
+              3.5762786865234375e-07,
+              0.0,
+              1.1920928955078125e-07,
+              2.384185791015625e-06
+            ]
+          },
+          {
+            "shape": [
+              2,
+              513,
+              7
+            ],
+            "errors": [
+              7.152557373046875e-07,
+              0.0,
+              1.7881393432617188e-07,
+              7.62939453125e-06
+            ]
+          }
+        ],
+        "seconds": 0.012423625215888023
+      },
+      "source": {
+        "round": 149,
+        "topic": "PVCNN three-neighbor interpolation",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 9
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              29,
+              3
+            ],
+            "errors": [
+              2.384185791015625e-07,
+              0.0,
+              1.1920928955078125e-07,
+              7.152557373046875e-07
+            ]
+          },
+          {
+            "shape": [
+              2,
+              129,
+              13
+            ],
+            "errors": [
+              3.5762786865234375e-07,
+              0.0,
+              1.1920928955078125e-07,
+              1.9073486328125e-06
+            ]
+          },
+          {
+            "shape": [
+              2,
+              513,
+              7
+            ],
+            "errors": [
+              7.152557373046875e-07,
+              0.0,
+              1.7881393432617188e-07,
+              8.58306884765625e-06
+            ]
+          }
+        ],
+        "seconds": 0.011600249446928501
+      }
+    },
+    "150": {
+      "dynamic": {
+        "round": 150,
+        "topic": "PVCNN farthest-point sampling",
+        "suite": "U01",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/shared_spill": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "n": 79,
+            "error": 0.0
+          },
+          {
+            "n": 3072,
+            "error": 0.0
+          },
+          {
+            "n": 3511,
+            "error": 0.0
+          }
+        ],
+        "seconds": 0.07063525076955557
+      },
+      "source": {
+        "round": 150,
+        "topic": "PVCNN farthest-point sampling",
+        "suite": "U01",
+        "mode": "source",
+        "counts": {
+          "compiler/shared_spill": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "n": 79,
+            "error": 0.0
+          },
+          {
+            "n": 3072,
+            "error": 0.0
+          },
+          {
+            "n": 3511,
+            "error": 0.0
+          }
+        ],
+        "seconds": 0.09964320808649063
+      }
+    },
+    "151": {
+      "dynamic": {
+        "round": 151,
+        "topic": "BEVDepth point pooling FP32",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              2,
+              3,
+              3,
+              7,
+              4
+            ],
+            "error": 0.0
+          },
+          {
+            "shape": [
+              2,
+              2,
+              3,
+              5,
+              7,
+              32
+            ],
+            "error": 9.5367431640625e-07
+          },
+          {
+            "shape": [
+              2,
+              2,
+              3,
+              8,
+              8,
+              66
+            ],
+            "error": 9.5367431640625e-07
+          }
+        ],
+        "seconds": 0.06964012514799833
+      },
+      "source": {
+        "round": 151,
+        "topic": "BEVDepth point pooling FP32",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              2,
+              3,
+              3,
+              7,
+              4
+            ],
+            "error": 0.0
+          },
+          {
+            "shape": [
+              2,
+              2,
+              3,
+              5,
+              7,
+              32
+            ],
+            "error": 9.5367431640625e-07
+          },
+          {
+            "shape": [
+              2,
+              2,
+              3,
+              8,
+              8,
+              66
+            ],
+            "error": 9.5367431640625e-07
+          }
+        ],
+        "seconds": 0.07239000033587217
+      }
+    },
+    "152": {
+      "dynamic": {
+        "round": 152,
+        "topic": "BEVDepth depth and context pooling FP32",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              2,
+              3,
+              3,
+              7,
+              4
+            ],
+            "error": 0.0
+          },
+          {
+            "shape": [
+              2,
+              2,
+              3,
+              5,
+              7,
+              32
+            ],
+            "error": 5.513429641723633e-07
+          },
+          {
+            "shape": [
+              2,
+              2,
+              3,
+              8,
+              8,
+              66
+            ],
+            "error": 9.5367431640625e-07
+          }
+        ],
+        "seconds": 0.00895912479609251
+      },
+      "source": {
+        "round": 152,
+        "topic": "BEVDepth depth and context pooling FP32",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              2,
+              3,
+              3,
+              7,
+              4
+            ],
+            "error": 0.0
+          },
+          {
+            "shape": [
+              2,
+              2,
+              3,
+              5,
+              7,
+              32
+            ],
+            "error": 5.513429641723633e-07
+          },
+          {
+            "shape": [
+              2,
+              2,
+              3,
+              8,
+              8,
+              66
+            ],
+            "error": 9.5367431640625e-07
+          }
+        ],
+        "seconds": 0.008468291722238064
+      }
+    },
+    "153": {
+      "dynamic": {
+        "round": 153,
+        "topic": "BEVDepth point pooling FP16",
+        "suite": "U01",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              2,
+              3,
+              3,
+              7,
+              4
+            ],
+            "error": 0.0
+          },
+          {
+            "shape": [
+              2,
+              2,
+              3,
+              5,
+              7,
+              32
+            ],
+            "error": 0.0
+          },
+          {
+            "shape": [
+              2,
+              2,
+              3,
+              8,
+              8,
+              66
+            ],
+            "error": 0.0
+          }
+        ],
+        "seconds": 0.006005541421473026
+      },
+      "source": {
+        "round": 153,
+        "topic": "BEVDepth point pooling FP16",
+        "suite": "U01",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              2,
+              3,
+              3,
+              7,
+              4
+            ],
+            "error": 0.0
+          },
+          {
+            "shape": [
+              2,
+              2,
+              3,
+              5,
+              7,
+              32
+            ],
+            "error": 0.0
+          },
+          {
+            "shape": [
+              2,
+              2,
+              3,
+              8,
+              8,
+              66
+            ],
+            "error": 0.0
+          }
+        ],
+        "seconds": 0.005729459226131439
+      }
+    },
+    "154": {
+      "dynamic": {
+        "round": 154,
+        "topic": "BEVDepth depth and context pooling FP16",
+        "suite": "U01",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              2,
+              3,
+              3,
+              7,
+              4
+            ],
+            "error": 0.0
+          },
+          {
+            "shape": [
+              2,
+              2,
+              3,
+              5,
+              7,
+              32
+            ],
+            "error": 0.0
+          },
+          {
+            "shape": [
+              2,
+              2,
+              3,
+              8,
+              8,
+              66
+            ],
+            "error": 0.0
+          }
+        ],
+        "seconds": 0.006704041734337807
+      },
+      "source": {
+        "round": 154,
+        "topic": "BEVDepth depth and context pooling FP16",
+        "suite": "U01",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              2,
+              3,
+              3,
+              7,
+              4
+            ],
+            "error": 0.0
+          },
+          {
+            "shape": [
+              2,
+              2,
+              3,
+              5,
+              7,
+              32
+            ],
+            "error": 0.0
+          },
+          {
+            "shape": [
+              2,
+              2,
+              3,
+              8,
+              8,
+              66
+            ],
+            "error": 0.0
+          }
+        ],
+        "seconds": 0.005565708503127098
+      }
+    },
+    "155": {
+      "dynamic": {
+        "round": 155,
+        "topic": "CuPy half atomic collisions and rollback",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 6
+        },
+        "rows": [
+          {
+            "n": 1,
+            "error": 0.0,
+            "rollback": true
+          },
+          {
+            "n": 2,
+            "error": 0.0,
+            "rollback": true
+          },
+          {
+            "n": 3,
+            "error": 0.0,
+            "rollback": true
+          },
+          {
+            "n": 17,
+            "error": 0.0,
+            "rollback": true
+          },
+          {
+            "n": 64,
+            "error": 0.0,
+            "rollback": true
+          },
+          {
+            "n": 127,
+            "error": 0.0,
+            "rollback": true
+          }
+        ],
+        "seconds": 0.14338479191064835
+      },
+      "source": {
+        "round": 155,
+        "topic": "CuPy half atomic collisions and rollback",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 6
+        },
+        "rows": [
+          {
+            "n": 1,
+            "error": 0.0,
+            "rollback": true
+          },
+          {
+            "n": 2,
+            "error": 0.0,
+            "rollback": true
+          },
+          {
+            "n": 3,
+            "error": 0.0,
+            "rollback": true
+          },
+          {
+            "n": 17,
+            "error": 0.0,
+            "rollback": true
+          },
+          {
+            "n": 64,
+            "error": 0.0,
+            "rollback": true
+          },
+          {
+            "n": 127,
+            "error": 0.0,
+            "rollback": true
+          }
+        ],
+        "seconds": 0.17327058408409357
+      }
+    },
+    "156": {
+      "dynamic": {
+        "round": 156,
+        "topic": "TorchSparse half scatter and interpolation gradients",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/split_export": 2,
+          "compiler/llvm_metal": 6
+        },
+        "rows": [
+          {
+            "shape": [
+              32,
+              5
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              128,
+              8
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              512,
+              13
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.2464643744751811
+      },
+      "source": {
+        "round": 156,
+        "topic": "TorchSparse half scatter and interpolation gradients",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/split_export": 2,
+          "compiler/llvm_metal": 6
+        },
+        "rows": [
+          {
+            "shape": [
+              32,
+              5
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              128,
+              8
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              512,
+              13
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.28771104104816914
+      }
+    },
+    "157": {
+      "dynamic": {
+        "round": 157,
+        "topic": "PoinTr bidirectional Chamfer distance",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 12
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              29,
+              35
+            ],
+            "errors": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.960464477539063e-08,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              2,
+              49,
+              105
+            ],
+            "errors": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.1920928955078125e-07,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              1,
+              33,
+              517
+            ],
+            "errors": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.960464477539062e-07,
+              2.9802322387695312e-08
+            ]
+          }
+        ],
+        "seconds": 0.13872362487018108
+      },
+      "source": {
+        "round": 157,
+        "topic": "PoinTr bidirectional Chamfer distance",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 12
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              29,
+              35
+            ],
+            "errors": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              5.960464477539063e-08,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              2,
+              49,
+              105
+            ],
+            "errors": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.1920928955078125e-07,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              1,
+              33,
+              517
+            ],
+            "errors": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              2.980232238769531e-07,
+              2.9802322387695312e-08
+            ]
+          }
+        ],
+        "seconds": 0.13168262504041195
+      }
+    },
+    "158": {
+      "dynamic": {
+        "round": 158,
+        "topic": "PoinTr cubic feature sampling",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 4
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              9,
+              1
+            ],
+            "errors": [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              37,
+              2
+            ],
+            "errors": [
+              0.0,
+              0.0,
+              0.0,
+              9.5367431640625e-07
+            ]
+          }
+        ],
+        "seconds": 0.013299291953444481
+      },
+      "source": {
+        "round": 158,
+        "topic": "PoinTr cubic feature sampling",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 4
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              9,
+              1
+            ],
+            "errors": [
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              37,
+              2
+            ],
+            "errors": [
+              0.0,
+              0.0,
+              0.0,
+              9.5367431640625e-07
+            ]
+          }
+        ],
+        "seconds": 0.012531459331512451
+      }
+    },
+    "159": {
+      "dynamic": {
+        "round": 159,
+        "topic": "PoinTr point gridding",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 4
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              31,
+              4
+            ],
+            "errors": [
+              2.384185791015625e-07,
+              0.0,
+              0.0,
+              2.384185791015625e-07
+            ]
+          },
+          {
+            "shape": [
+              2,
+              131,
+              8
+            ],
+            "errors": [
+              2.384185791015625e-07,
+              0.0,
+              0.0,
+              4.76837158203125e-07
+            ]
+          }
+        ],
+        "seconds": 0.006687666289508343
+      },
+      "source": {
+        "round": 159,
+        "topic": "PoinTr point gridding",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 4
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              31,
+              4
+            ],
+            "errors": [
+              2.384185791015625e-07,
+              0.0,
+              0.0,
+              2.384185791015625e-07
+            ]
+          },
+          {
+            "shape": [
+              2,
+              131,
+              8
+            ],
+            "errors": [
+              1.1920928955078125e-07,
+              0.0,
+              0.0,
+              4.76837158203125e-07
+            ]
+          }
+        ],
+        "seconds": 0.006408499553799629
+      }
+    },
+    "160": {
+      "dynamic": {
+        "round": 160,
+        "topic": "PoinTr reverse gridding",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 4
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              9,
+              4
+            ],
+            "errors": [
+              3.5762786865234375e-07,
+              2.1606683731079102e-07
+            ]
+          },
+          {
+            "shape": [
+              2,
+              9,
+              8
+            ],
+            "errors": [
+              1.1920928955078125e-06,
+              1.430511474609375e-06
+            ]
+          }
+        ],
+        "seconds": 0.005582583136856556
+      },
+      "source": {
+        "round": 160,
+        "topic": "PoinTr reverse gridding",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 4
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              9,
+              4
+            ],
+            "errors": [
+              3.5762786865234375e-07,
+              2.1606683731079102e-07
+            ]
+          },
+          {
+            "shape": [
+              2,
+              9,
+              8
+            ],
+            "errors": [
+              1.1920928955078125e-06,
+              1.430511474609375e-06
+            ]
+          }
+        ],
+        "seconds": 0.0052502090111374855
+      }
+    },
+    "161": {
+      "dynamic": {
+        "round": 161,
+        "topic": "Stable DreamFusion SH optional null output",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 8
+        },
+        "rows": [
+          {
+            "degree": 1,
+            "errors": [
+              0.0
+            ]
+          },
+          {
+            "degree": 2,
+            "errors": [
+              2.9802322387695312e-08
+            ]
+          },
+          {
+            "degree": 3,
+            "errors": [
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "degree": 4,
+            "errors": [
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "degree": 5,
+            "errors": [
+              2.644956111907959e-07
+            ]
+          },
+          {
+            "degree": 6,
+            "errors": [
+              5.960464477539062e-07
+            ]
+          },
+          {
+            "degree": 7,
+            "errors": [
+              1.9073486328125e-06
+            ]
+          },
+          {
+            "degree": 8,
+            "errors": [
+              1.4379620552062988e-06
+            ]
+          }
+        ],
+        "seconds": 0.20841658301651478
+      },
+      "source": {
+        "round": 161,
+        "topic": "Stable DreamFusion SH optional null output",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 8
+        },
+        "rows": [
+          {
+            "degree": 1,
+            "errors": [
+              0.0
+            ]
+          },
+          {
+            "degree": 2,
+            "errors": [
+              2.9802322387695312e-08
+            ]
+          },
+          {
+            "degree": 3,
+            "errors": [
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "degree": 4,
+            "errors": [
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "degree": 5,
+            "errors": [
+              2.644956111907959e-07
+            ]
+          },
+          {
+            "degree": 6,
+            "errors": [
+              5.960464477539062e-07
+            ]
+          },
+          {
+            "degree": 7,
+            "errors": [
+              1.9073486328125e-06
+            ]
+          },
+          {
+            "degree": 8,
+            "errors": [
+              1.4379620552062988e-06
+            ]
+          }
+        ],
+        "seconds": 0.18934891559183598
+      }
+    },
+    "162": {
+      "dynamic": {
+        "round": 162,
+        "topic": "Stable DreamFusion SH optional Jacobian",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 4
+        },
+        "rows": [
+          {
+            "degree": 2,
+            "errors": [
+              2.9802322387695312e-08,
+              0.0
+            ]
+          },
+          {
+            "degree": 3,
+            "errors": [
+              5.960464477539063e-08,
+              1.1920928955078125e-07
+            ]
+          },
+          {
+            "degree": 4,
+            "errors": [
+              5.960464477539063e-08,
+              4.76837158203125e-07
+            ]
+          },
+          {
+            "degree": 5,
+            "errors": [
+              1.7881393432617188e-07,
+              4.76837158203125e-07
+            ]
+          }
+        ],
+        "seconds": 0.2549917493015528
+      },
+      "source": {
+        "round": 162,
+        "topic": "Stable DreamFusion SH optional Jacobian",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 4
+        },
+        "rows": [
+          {
+            "degree": 2,
+            "errors": [
+              2.9802322387695312e-08,
+              0.0
+            ]
+          },
+          {
+            "degree": 3,
+            "errors": [
+              5.960464477539063e-08,
+              1.1920928955078125e-07
+            ]
+          },
+          {
+            "degree": 4,
+            "errors": [
+              5.960464477539063e-08,
+              4.76837158203125e-07
+            ]
+          },
+          {
+            "degree": 5,
+            "errors": [
+              1.7881393432617188e-07,
+              4.76837158203125e-07
+            ]
+          }
+        ],
+        "seconds": 0.2323457496240735
+      }
+    },
+    "163": {
+      "dynamic": {
+        "round": 163,
+        "topic": "Stable DreamFusion SH backward contraction",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 8
+        },
+        "rows": [
+          {
+            "degree": 2,
+            "errors": [
+              2.9802322387695312e-08,
+              0.0,
+              1.1920928955078125e-07
+            ]
+          },
+          {
+            "degree": 3,
+            "errors": [
+              5.960464477539063e-08,
+              1.1920928955078125e-07,
+              4.76837158203125e-07
+            ]
+          },
+          {
+            "degree": 4,
+            "errors": [
+              1.1920928955078125e-07,
+              4.76837158203125e-07,
+              4.76837158203125e-07
+            ]
+          },
+          {
+            "degree": 5,
+            "errors": [
+              2.2351741790771484e-07,
+              7.152557373046875e-07,
+              1.9073486328125e-06
+            ]
+          }
+        ],
+        "seconds": 0.028309292159974575
+      },
+      "source": {
+        "round": 163,
+        "topic": "Stable DreamFusion SH backward contraction",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 8
+        },
+        "rows": [
+          {
+            "degree": 2,
+            "errors": [
+              2.9802322387695312e-08,
+              0.0,
+              1.1920928955078125e-07
+            ]
+          },
+          {
+            "degree": 3,
+            "errors": [
+              5.960464477539063e-08,
+              1.1920928955078125e-07,
+              4.76837158203125e-07
+            ]
+          },
+          {
+            "degree": 4,
+            "errors": [
+              1.1920928955078125e-07,
+              4.76837158203125e-07,
+              4.76837158203125e-07
+            ]
+          },
+          {
+            "degree": 5,
+            "errors": [
+              2.2351741790771484e-07,
+              7.152557373046875e-07,
+              1.9073486328125e-06
+            ]
+          }
+        ],
+        "seconds": 0.07412562519311905
+      }
+    },
+    "164": {
+      "dynamic": {
+        "round": 164,
+        "topic": "Scalar constructors and mixed exports",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 6
+        },
+        "rows": [
+          {
+            "n": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "n": 1025,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.06499212514609098
+      },
+      "source": {
+        "round": 164,
+        "topic": "Scalar constructors and mixed exports",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 6
+        },
+        "rows": [
+          {
+            "n": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "n": 1025,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.0620966674759984
+      }
+    },
+    "165": {
+      "dynamic": {
+        "round": 165,
+        "topic": "Tensor ownership and multiple const methods",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 4
+        },
+        "rows": [
+          {
+            "gain": 1.25,
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "gain": -0.75,
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.07318545784801245
+      },
+      "source": {
+        "round": 165,
+        "topic": "Tensor ownership and multiple const methods",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 4
+        },
+        "rows": [
+          {
+            "gain": 1.25,
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "gain": -0.75,
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.08816487528383732
+      }
+    },
+    "166": {
+      "dynamic": {
+        "round": 166,
+        "topic": "Instance isolation and session expiry",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 1
+        },
+        "rows": [
+          {
+            "error": 0.0
+          }
+        ],
+        "seconds": 0.0012230835855007172
+      },
+      "source": {
+        "round": 166,
+        "topic": "Instance isolation and session expiry",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 1
+        },
+        "rows": [
+          {
+            "error": 0.0
+          }
+        ],
+        "seconds": 0.0010402072221040726
+      }
+    },
+    "167": {
+      "dynamic": {
+        "round": 167,
+        "topic": "Liger KL divergence",
+        "suite": "U02",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 4
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              47
+            ],
+            "errors": [
+              8.381903171539307e-09,
+              2.9802322387695312e-08
+            ]
+          },
+          {
+            "shape": [
+              7,
+              131
+            ],
+            "errors": [
+              7.450580596923828e-09,
+              4.470348358154297e-08
+            ]
+          }
+        ],
+        "seconds": 0.09922308288514614
+      },
+      "source": {
+        "round": 167,
+        "topic": "Liger KL divergence",
+        "suite": "U02",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 4
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              47
+            ],
+            "errors": [
+              8.381903171539307e-09,
+              2.9802322387695312e-08
+            ]
+          },
+          {
+            "shape": [
+              7,
+              131
+            ],
+            "errors": [
+              7.450580596923828e-09,
+              4.470348358154297e-08
+            ]
+          }
+        ],
+        "seconds": 0.10231729131191969
+      }
+    },
+    "168": {
+      "dynamic": {
+        "round": 168,
+        "topic": "Liger scaled KL gradients",
+        "suite": "U02",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 4
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              47
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              7,
+              131
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.09701695758849382
+      },
+      "source": {
+        "round": 168,
+        "topic": "Liger scaled KL gradients",
+        "suite": "U02",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 4
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              47
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              7,
+              131
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.09946941584348679
+      }
+    },
+    "169": {
+      "dynamic": {
+        "round": 169,
+        "topic": "Liger total variation and masked labels",
+        "suite": "U02",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 2
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              47
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              7,
+              131
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.043685415759682655
+      },
+      "source": {
+        "round": 169,
+        "topic": "Liger total variation and masked labels",
+        "suite": "U02",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 2
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              47
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              7,
+              131
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.043098874390125275
+      }
+    },
+    "170": {
+      "dynamic": {
+        "round": 170,
+        "topic": "Cohere2 cached attention",
+        "suite": "U07",
+        "mode": "dynamic",
+        "rows": [
+          {
+            "softcaps": 0,
+            "windows": 3,
+            "params": 426368,
+            "fused": 6,
+            "fp32_mps": 0,
+            "calls": 6,
+            "max_logit_errors": [
+              2.60770320892334e-08,
+              2.2351741790771484e-08,
+              9.313225746154785e-09
+            ],
+            "top1": 82
+          }
+        ],
+        "counts": {
+          "compiler/hf_flex": 6
+        }
+      },
+      "source": {
+        "round": 170,
+        "topic": "Cohere2 cached attention",
+        "suite": "U07",
+        "mode": "source",
+        "rows": [
+          {
+            "softcaps": 0,
+            "windows": 3,
+            "params": 426368,
+            "fused": 6,
+            "fp32_mps": 0,
+            "calls": 6,
+            "max_logit_errors": [
+              2.60770320892334e-08,
+              2.2351741790771484e-08,
+              9.313225746154785e-09
+            ],
+            "top1": 82
+          }
+        ],
+        "counts": {
+          "compiler/hf_flex": 6
+        }
+      }
+    },
+    "171": {
+      "dynamic": {
+        "round": 171,
+        "topic": "SmolLM3 cached attention",
+        "suite": "U07",
+        "mode": "dynamic",
+        "rows": [
+          {
+            "softcaps": 0,
+            "windows": 0,
+            "params": 426624,
+            "fused": 6,
+            "fp32_mps": 0,
+            "calls": 6,
+            "max_logit_errors": [
+              4.76837158203125e-07,
+              3.8743019104003906e-07,
+              1.7881393432617188e-07
+            ],
+            "top1": 82
+          }
+        ],
+        "counts": {
+          "compiler/hf_flex": 6
+        }
+      },
+      "source": {
+        "round": 171,
+        "topic": "SmolLM3 cached attention",
+        "suite": "U07",
+        "mode": "source",
+        "rows": [
+          {
+            "softcaps": 0,
+            "windows": 0,
+            "params": 426624,
+            "fused": 6,
+            "fp32_mps": 0,
+            "calls": 6,
+            "max_logit_errors": [
+              4.76837158203125e-07,
+              3.8743019104003906e-07,
+              1.7881393432617188e-07
+            ],
+            "top1": 82
+          }
+        ],
+        "counts": {
+          "compiler/hf_flex": 6
+        }
+      }
+    },
+    "172": {
+      "dynamic": {
+        "round": 172,
+        "topic": "Qwen3Moe cached attention",
+        "suite": "U07",
+        "mode": "dynamic",
+        "rows": [
+          {
+            "softcaps": 0,
+            "windows": 0,
+            "params": 558848,
+            "fused": 6,
+            "fp32_mps": 0,
+            "calls": 6,
+            "max_logit_errors": [
+              4.172325134277344e-07,
+              2.980232238769531e-07,
+              2.3469328880310059e-07
+            ],
+            "top1": 82
+          }
+        ],
+        "counts": {
+          "compiler/hf_flex": 6
+        }
+      },
+      "source": {
+        "round": 172,
+        "topic": "Qwen3Moe cached attention",
+        "suite": "U07",
+        "mode": "source",
+        "rows": [
+          {
+            "softcaps": 0,
+            "windows": 0,
+            "params": 558848,
+            "fused": 6,
+            "fp32_mps": 0,
+            "calls": 6,
+            "max_logit_errors": [
+              4.172325134277344e-07,
+              2.980232238769531e-07,
+              2.3469328880310059e-07
+            ],
+            "top1": 82
+          }
+        ],
+        "counts": {
+          "compiler/hf_flex": 6
+        }
+      }
+    },
+    "173": {
+      "dynamic": {
+        "round": 173,
+        "topic": "Exaone4 cached attention",
+        "suite": "U07",
+        "mode": "dynamic",
+        "rows": [
+          {
+            "softcaps": 0,
+            "windows": 3,
+            "params": 557824,
+            "fused": 6,
+            "fp32_mps": 0,
+            "calls": 6,
+            "max_logit_errors": [
+              7.152557373046875e-07,
+              4.76837158203125e-07,
+              2.905726432800293e-07
+            ],
+            "top1": 82
+          }
+        ],
+        "counts": {
+          "compiler/hf_flex": 6
+        }
+      },
+      "source": {
+        "round": 173,
+        "topic": "Exaone4 cached attention",
+        "suite": "U07",
+        "mode": "source",
+        "rows": [
+          {
+            "softcaps": 0,
+            "windows": 3,
+            "params": 557824,
+            "fused": 6,
+            "fp32_mps": 0,
+            "calls": 6,
+            "max_logit_errors": [
+              7.152557373046875e-07,
+              4.76837158203125e-07,
+              2.905726432800293e-07
+            ],
+            "top1": 82
+          }
+        ],
+        "counts": {
+          "compiler/hf_flex": 6
+        }
+      }
+    }
+  }
+}

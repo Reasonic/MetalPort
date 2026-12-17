@@ -1,0 +1,322 @@
+{
+  "BEVDepth/bevdepth/ops/voxel_pooling_inference/__init__.py": {
+    "url": "https://raw.githubusercontent.com/Megvii-BaseDetection/BEVDepth/d78c7b58b10b9ada940462ba83ab24d99cae5833/bevdepth/ops/voxel_pooling_inference/__init__.py",
+    "sha256": "bd89298fd2b7a5b094bd073ea28cdf67ff6880aa34514aa9b2b34ea0d953ae02"
+  },
+  "BEVDepth/bevdepth/ops/voxel_pooling_inference/src/voxel_pooling_inference_forward.cpp": {
+    "url": "https://raw.githubusercontent.com/Megvii-BaseDetection/BEVDepth/d78c7b58b10b9ada940462ba83ab24d99cae5833/bevdepth/ops/voxel_pooling_inference/src/voxel_pooling_inference_forward.cpp",
+    "sha256": "e3de27f1b960d429992ef5cc9f121197af319188eb6b2d689a3ddd3d0674d9ac"
+  },
+  "BEVDepth/bevdepth/ops/voxel_pooling_inference/src/voxel_pooling_inference_forward_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/Megvii-BaseDetection/BEVDepth/d78c7b58b10b9ada940462ba83ab24d99cae5833/bevdepth/ops/voxel_pooling_inference/src/voxel_pooling_inference_forward_cuda.cu",
+    "sha256": "de40f0f56ae8f3f988f6c668d32d6f3b44363c0caec9b0b2a1ab93dc37507f48"
+  },
+  "BEVDepth/bevdepth/ops/voxel_pooling_inference/voxel_pooling_inference.py": {
+    "url": "https://raw.githubusercontent.com/Megvii-BaseDetection/BEVDepth/d78c7b58b10b9ada940462ba83ab24d99cae5833/bevdepth/ops/voxel_pooling_inference/voxel_pooling_inference.py",
+    "sha256": "cdb747c0a83c91ceaba0701a1b2cdf64bdc5b4d26e718864c5f6ba6444186f66"
+  },
+  "BEVDepth/bevdepth/ops/voxel_pooling_train/__init__.py": {
+    "url": "https://raw.githubusercontent.com/Megvii-BaseDetection/BEVDepth/d78c7b58b10b9ada940462ba83ab24d99cae5833/bevdepth/ops/voxel_pooling_train/__init__.py",
+    "sha256": "8313764fc8238992c9c94da998774dcf2f57b1695ee4aead9d22f15923d3ba91"
+  },
+  "BEVDepth/bevdepth/ops/voxel_pooling_train/src/voxel_pooling_train_forward.cpp": {
+    "url": "https://raw.githubusercontent.com/Megvii-BaseDetection/BEVDepth/d78c7b58b10b9ada940462ba83ab24d99cae5833/bevdepth/ops/voxel_pooling_train/src/voxel_pooling_train_forward.cpp",
+    "sha256": "3150339b2d59e8d70029240dc50f60cba804b7b1ce00b70dea35bb9e839f99cf"
+  },
+  "BEVDepth/bevdepth/ops/voxel_pooling_train/src/voxel_pooling_train_forward_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/Megvii-BaseDetection/BEVDepth/d78c7b58b10b9ada940462ba83ab24d99cae5833/bevdepth/ops/voxel_pooling_train/src/voxel_pooling_train_forward_cuda.cu",
+    "sha256": "3eeab535bd290f58c9931aa8c97df506858702541db55d8e167bfa34e7134026"
+  },
+  "BEVDepth/bevdepth/ops/voxel_pooling_train/voxel_pooling_train.py": {
+    "url": "https://raw.githubusercontent.com/Megvii-BaseDetection/BEVDepth/d78c7b58b10b9ada940462ba83ab24d99cae5833/bevdepth/ops/voxel_pooling_train/voxel_pooling_train.py",
+    "sha256": "9330db93f3b02b379306441d4fa211a517596c222248f4773b17053cc0bad4c2"
+  },
+  "BEVDepth/setup.py": {
+    "url": "https://raw.githubusercontent.com/Megvii-BaseDetection/BEVDepth/d78c7b58b10b9ada940462ba83ab24d99cae5833/setup.py",
+    "sha256": "c42361e690901f67ed0fe4db4aab7771095030ad9e6a8d62c2b4ea3a986e6174"
+  },
+  "BEVDepth/test/test_ops/test_voxel_pooling.py": {
+    "url": "https://raw.githubusercontent.com/Megvii-BaseDetection/BEVDepth/d78c7b58b10b9ada940462ba83ab24d99cae5833/test/test_ops/test_voxel_pooling.py",
+    "sha256": "cefd34675096d38153ca9fa451c6668a8a3d2cf36552f491fdc249c3bc15a4e8"
+  },
+  "Liger-Kernel/src/liger_kernel/ops/kl_div.py": {
+    "url": "https://raw.githubusercontent.com/linkedin/Liger-Kernel/b8acbbef029e0ee1de00a2b04c4c858d924387cf/src/liger_kernel/ops/kl_div.py",
+    "sha256": "18913fad02b66443dbb48f8ac5a8fb4ea3045d23cb9fc4de5d34d1b572b7fe7c"
+  },
+  "Liger-Kernel/src/liger_kernel/ops/tvd.py": {
+    "url": "https://raw.githubusercontent.com/linkedin/Liger-Kernel/b8acbbef029e0ee1de00a2b04c4c858d924387cf/src/liger_kernel/ops/tvd.py",
+    "sha256": "c23184ae298735abf0cd52b67b65a8f20e2d22dd18ab48d82d56070fd1cc85e6"
+  },
+  "PoinTr/extensions/chamfer_dist/__init__.py": {
+    "url": "https://raw.githubusercontent.com/yuxumin/PoinTr/4603257ed3db9e7dad349b712e1b2fe0da207015/extensions/chamfer_dist/__init__.py",
+    "sha256": "b20cd663873758d27ee802c7751702c53f2dd8d181a88f112db2beccd77ce478"
+  },
+  "PoinTr/extensions/chamfer_dist/chamfer.cu": {
+    "url": "https://raw.githubusercontent.com/yuxumin/PoinTr/4603257ed3db9e7dad349b712e1b2fe0da207015/extensions/chamfer_dist/chamfer.cu",
+    "sha256": "44214537a9135fc7f7691684cc3972b7f1a00e931ea035482744a1eb5211a8bb"
+  },
+  "PoinTr/extensions/chamfer_dist/chamfer_cuda.cpp": {
+    "url": "https://raw.githubusercontent.com/yuxumin/PoinTr/4603257ed3db9e7dad349b712e1b2fe0da207015/extensions/chamfer_dist/chamfer_cuda.cpp",
+    "sha256": "abbf40d5f6e30c553bd0e5f1813b0e5f3493c3c2c8a010947e056f088b07efd7"
+  },
+  "PoinTr/extensions/chamfer_dist/setup.py": {
+    "url": "https://raw.githubusercontent.com/yuxumin/PoinTr/4603257ed3db9e7dad349b712e1b2fe0da207015/extensions/chamfer_dist/setup.py",
+    "sha256": "e212a67b47d05ae9c7eeb239a992954d27c658cde3be2b03681237479120c950"
+  },
+  "PoinTr/extensions/cubic_feature_sampling/__init__.py": {
+    "url": "https://raw.githubusercontent.com/yuxumin/PoinTr/4603257ed3db9e7dad349b712e1b2fe0da207015/extensions/cubic_feature_sampling/__init__.py",
+    "sha256": "3bf4dd52c6b992a24428b58fcd35bf9da2064862d0afb41c6b46d83976a3670b"
+  },
+  "PoinTr/extensions/cubic_feature_sampling/cubic_feature_sampling.cu": {
+    "url": "https://raw.githubusercontent.com/yuxumin/PoinTr/4603257ed3db9e7dad349b712e1b2fe0da207015/extensions/cubic_feature_sampling/cubic_feature_sampling.cu",
+    "sha256": "9cd56c76098e18c15e30f202d7ccfea39490c858c63bb46979143f2a6988fa04"
+  },
+  "PoinTr/extensions/cubic_feature_sampling/cubic_feature_sampling_cuda.cpp": {
+    "url": "https://raw.githubusercontent.com/yuxumin/PoinTr/4603257ed3db9e7dad349b712e1b2fe0da207015/extensions/cubic_feature_sampling/cubic_feature_sampling_cuda.cpp",
+    "sha256": "bb1f455b5f76a48dd04fed7824da5929954ac89a13828cf6855ebecf1fb2c1b7"
+  },
+  "PoinTr/extensions/cubic_feature_sampling/setup.py": {
+    "url": "https://raw.githubusercontent.com/yuxumin/PoinTr/4603257ed3db9e7dad349b712e1b2fe0da207015/extensions/cubic_feature_sampling/setup.py",
+    "sha256": "1b5e606345317c9d0b1f8499d27f5b8ebdb6c8ae60508f0f1690f931048fefab"
+  },
+  "PoinTr/extensions/gridding/__init__.py": {
+    "url": "https://raw.githubusercontent.com/yuxumin/PoinTr/4603257ed3db9e7dad349b712e1b2fe0da207015/extensions/gridding/__init__.py",
+    "sha256": "d3d1d1e3b22bc821b32e4df3922bc6ad5bb66a3a80628999fdff8eec72e89f1f"
+  },
+  "PoinTr/extensions/gridding/gridding.cu": {
+    "url": "https://raw.githubusercontent.com/yuxumin/PoinTr/4603257ed3db9e7dad349b712e1b2fe0da207015/extensions/gridding/gridding.cu",
+    "sha256": "b212515cb41df0b3ccc1638abeb1621c180c557c2b4f91fe03f24e5c32544c77"
+  },
+  "PoinTr/extensions/gridding/gridding_cuda.cpp": {
+    "url": "https://raw.githubusercontent.com/yuxumin/PoinTr/4603257ed3db9e7dad349b712e1b2fe0da207015/extensions/gridding/gridding_cuda.cpp",
+    "sha256": "dcfe4ee11a79e3dcd7686b5e36c507f22d0f6e86dc080183140d009fe93ad4d6"
+  },
+  "PoinTr/extensions/gridding/gridding_reverse.cu": {
+    "url": "https://raw.githubusercontent.com/yuxumin/PoinTr/4603257ed3db9e7dad349b712e1b2fe0da207015/extensions/gridding/gridding_reverse.cu",
+    "sha256": "5b3ecbd3c9e48d169876788bb431ace9fa64505148da5458fe6ed8321cc3087b"
+  },
+  "PoinTr/extensions/gridding/setup.py": {
+    "url": "https://raw.githubusercontent.com/yuxumin/PoinTr/4603257ed3db9e7dad349b712e1b2fe0da207015/extensions/gridding/setup.py",
+    "sha256": "cf616e3d118a906a85fbf7bb01216f84b61a8b857c40e99673a2d4877bf879e4"
+  },
+  "pvcnn/modules/functional/backend.py": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/pvcnn/476715b113f9c119f88003729bc6475285f78819/modules/functional/backend.py",
+    "sha256": "1fa16ad7cebd3c67aa96e4f86a50697e159ecb61388dbd4d42036c0a542cd86f"
+  },
+  "pvcnn/modules/functional/devoxelization.py": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/pvcnn/476715b113f9c119f88003729bc6475285f78819/modules/functional/devoxelization.py",
+    "sha256": "65973ec1359028f31b3ce31e375c402d0a44f3dec58e2d5edcc76f6e286f44e0"
+  },
+  "pvcnn/modules/functional/src/ball_query/ball_query.cpp": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/pvcnn/476715b113f9c119f88003729bc6475285f78819/modules/functional/src/ball_query/ball_query.cpp",
+    "sha256": "d8a9593c30284063dca9dc7684557ce37e009edc8a2616f7938e40828a1d1c2d"
+  },
+  "pvcnn/modules/functional/src/ball_query/ball_query.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/pvcnn/476715b113f9c119f88003729bc6475285f78819/modules/functional/src/ball_query/ball_query.cu",
+    "sha256": "2d3ef3daa68fa6ec40c57d4879e359b319679e43d1b3843cd6cbda3f385d6ae3"
+  },
+  "pvcnn/modules/functional/src/ball_query/ball_query.cuh": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/pvcnn/476715b113f9c119f88003729bc6475285f78819/modules/functional/src/ball_query/ball_query.cuh",
+    "sha256": "d2a70e59a2ee7554e73adabb9480402fd8332732a6283ff95a6f09e5ea658420"
+  },
+  "pvcnn/modules/functional/src/ball_query/ball_query.hpp": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/pvcnn/476715b113f9c119f88003729bc6475285f78819/modules/functional/src/ball_query/ball_query.hpp",
+    "sha256": "58dc666ef70a97448738fbdaea4b860449395e8503e790426b1cb5437de70ecb"
+  },
+  "pvcnn/modules/functional/src/bindings.cpp": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/pvcnn/476715b113f9c119f88003729bc6475285f78819/modules/functional/src/bindings.cpp",
+    "sha256": "0dc27b655d62c316360699300695eb6303c554db32f8300cbeb7b6255d54bab7"
+  },
+  "pvcnn/modules/functional/src/cuda_utils.cuh": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/pvcnn/476715b113f9c119f88003729bc6475285f78819/modules/functional/src/cuda_utils.cuh",
+    "sha256": "385a28ce3ebc0b4105934da5e90fb0249bc25b91ecdaf71664db212ab5603294"
+  },
+  "pvcnn/modules/functional/src/grouping/grouping.cpp": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/pvcnn/476715b113f9c119f88003729bc6475285f78819/modules/functional/src/grouping/grouping.cpp",
+    "sha256": "02768373f379c21039a024960ef222220ec6089b83f89826c79bebb4e40ed551"
+  },
+  "pvcnn/modules/functional/src/grouping/grouping.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/pvcnn/476715b113f9c119f88003729bc6475285f78819/modules/functional/src/grouping/grouping.cu",
+    "sha256": "870b87777d574db6ececa189b71ab59676c982de35b4ea9bf4dec28f0d2ed6da"
+  },
+  "pvcnn/modules/functional/src/grouping/grouping.cuh": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/pvcnn/476715b113f9c119f88003729bc6475285f78819/modules/functional/src/grouping/grouping.cuh",
+    "sha256": "b37bd9bb04dcb7d324a6b5fd764a7956d703991fd0abdd497b4de2ded0fe42fb"
+  },
+  "pvcnn/modules/functional/src/grouping/grouping.hpp": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/pvcnn/476715b113f9c119f88003729bc6475285f78819/modules/functional/src/grouping/grouping.hpp",
+    "sha256": "f1f187606cc0e3b4e79be5da84d58fa078240092cdb358306655d25984db181c"
+  },
+  "pvcnn/modules/functional/src/interpolate/neighbor_interpolate.cpp": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/pvcnn/476715b113f9c119f88003729bc6475285f78819/modules/functional/src/interpolate/neighbor_interpolate.cpp",
+    "sha256": "747b468f15118b09aa9b9cc445005769d24be193ddb0df9d1baa5487b6afe419"
+  },
+  "pvcnn/modules/functional/src/interpolate/neighbor_interpolate.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/pvcnn/476715b113f9c119f88003729bc6475285f78819/modules/functional/src/interpolate/neighbor_interpolate.cu",
+    "sha256": "73021596ac08d7362913dfd46acb41ee407f2f2160780c8cace6b3486f7de92a"
+  },
+  "pvcnn/modules/functional/src/interpolate/neighbor_interpolate.cuh": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/pvcnn/476715b113f9c119f88003729bc6475285f78819/modules/functional/src/interpolate/neighbor_interpolate.cuh",
+    "sha256": "05164b1bbc84bf65eeb5cf420b5bf5ed57f70af5b2fd08fa81b4acb1c319cade"
+  },
+  "pvcnn/modules/functional/src/interpolate/neighbor_interpolate.hpp": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/pvcnn/476715b113f9c119f88003729bc6475285f78819/modules/functional/src/interpolate/neighbor_interpolate.hpp",
+    "sha256": "cc17c51c25894105e28345019767bf676609ddbf3dbbb0cd84fcdde2e3412575"
+  },
+  "pvcnn/modules/functional/src/interpolate/trilinear_devox.cpp": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/pvcnn/476715b113f9c119f88003729bc6475285f78819/modules/functional/src/interpolate/trilinear_devox.cpp",
+    "sha256": "6c74e21101e8a693518f3e3c2ea645003556c0892394fedf36e43194942ab232"
+  },
+  "pvcnn/modules/functional/src/interpolate/trilinear_devox.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/pvcnn/476715b113f9c119f88003729bc6475285f78819/modules/functional/src/interpolate/trilinear_devox.cu",
+    "sha256": "c70e61dcd86ef2ded8ca4d08ca0fd6561c2f7b2b195fcda6c9fb05c9294399ba"
+  },
+  "pvcnn/modules/functional/src/interpolate/trilinear_devox.cuh": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/pvcnn/476715b113f9c119f88003729bc6475285f78819/modules/functional/src/interpolate/trilinear_devox.cuh",
+    "sha256": "d227d192be99074d736f8a78b9b43890f41590fc9074f9048aa68b46bfbfd90f"
+  },
+  "pvcnn/modules/functional/src/interpolate/trilinear_devox.hpp": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/pvcnn/476715b113f9c119f88003729bc6475285f78819/modules/functional/src/interpolate/trilinear_devox.hpp",
+    "sha256": "4749943890cfe2a8198e16ceff3028aaf6e1a5b38b49b942bfd20ab384db4622"
+  },
+  "pvcnn/modules/functional/src/sampling/sampling.cpp": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/pvcnn/476715b113f9c119f88003729bc6475285f78819/modules/functional/src/sampling/sampling.cpp",
+    "sha256": "1e42ad4fc5c7d4ea9f22fa066c55eae1c8245ed8efa1aae662fe6b3c0942b129"
+  },
+  "pvcnn/modules/functional/src/sampling/sampling.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/pvcnn/476715b113f9c119f88003729bc6475285f78819/modules/functional/src/sampling/sampling.cu",
+    "sha256": "5d5df5a6001fff70a92377caad5fe2dc189534ab4fd72a7b503235768bf3375a"
+  },
+  "pvcnn/modules/functional/src/sampling/sampling.cuh": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/pvcnn/476715b113f9c119f88003729bc6475285f78819/modules/functional/src/sampling/sampling.cuh",
+    "sha256": "410b15508416f3fe3ecab107230906b2a80f62c660872407237ef25477bb904e"
+  },
+  "pvcnn/modules/functional/src/sampling/sampling.hpp": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/pvcnn/476715b113f9c119f88003729bc6475285f78819/modules/functional/src/sampling/sampling.hpp",
+    "sha256": "811c3a24bff88e82bd952a9e8e57d949d3230fc5aae1bb3a647562633d951467"
+  },
+  "pvcnn/modules/functional/src/utils.hpp": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/pvcnn/476715b113f9c119f88003729bc6475285f78819/modules/functional/src/utils.hpp",
+    "sha256": "6a996560abde88e2802a0448c7118d184ac6e93bb7b3c4a3615a3b60eec22289"
+  },
+  "pvcnn/modules/functional/src/voxelization/vox.cpp": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/pvcnn/476715b113f9c119f88003729bc6475285f78819/modules/functional/src/voxelization/vox.cpp",
+    "sha256": "dbc22e8cecc6f14bae6599a4ea6d0f2aad08bc2e0e315bdfab0e9996765ee3cd"
+  },
+  "pvcnn/modules/functional/src/voxelization/vox.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/pvcnn/476715b113f9c119f88003729bc6475285f78819/modules/functional/src/voxelization/vox.cu",
+    "sha256": "12fc6d6fc3ba78c73c0eb5c0ab1871f5c505d71e4bf68dbd04f83381970a5b0c"
+  },
+  "pvcnn/modules/functional/src/voxelization/vox.cuh": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/pvcnn/476715b113f9c119f88003729bc6475285f78819/modules/functional/src/voxelization/vox.cuh",
+    "sha256": "cf7229a05b7587234c321c833f73252300ae88fcf0074c7caddfcc0cfea770f4"
+  },
+  "pvcnn/modules/functional/src/voxelization/vox.hpp": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/pvcnn/476715b113f9c119f88003729bc6475285f78819/modules/functional/src/voxelization/vox.hpp",
+    "sha256": "c570c7be3b51fcf1a3617a48db03fdfdc28ecf0eb3d8d55688f3893df3d36e9d"
+  },
+  "pvcnn/modules/functional/voxelization.py": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/pvcnn/476715b113f9c119f88003729bc6475285f78819/modules/functional/voxelization.py",
+    "sha256": "2ad4128e8dd92e76d2e215b0dc7c31aba3978295e1e3888b58bcea91b5ba5b61"
+  },
+  "stable-dreamfusion/shencoder/__init__.py": {
+    "url": "https://raw.githubusercontent.com/ashawkey/stable-dreamfusion/5550b91862a3af7842bb04875b7f1211e5095a63/shencoder/__init__.py",
+    "sha256": "f4aa41f2e0e3f1b4749f24124fce2ff72d35084dd8ff86d4fc87c4a62dc2bee2"
+  },
+  "stable-dreamfusion/shencoder/backend.py": {
+    "url": "https://raw.githubusercontent.com/ashawkey/stable-dreamfusion/5550b91862a3af7842bb04875b7f1211e5095a63/shencoder/backend.py",
+    "sha256": "c273a8854062fd8997bd9543ef2cc91f343ac7500b40cd1c540c7e83502eee67"
+  },
+  "stable-dreamfusion/shencoder/setup.py": {
+    "url": "https://raw.githubusercontent.com/ashawkey/stable-dreamfusion/5550b91862a3af7842bb04875b7f1211e5095a63/shencoder/setup.py",
+    "sha256": "509c49abe8a120cbe290fee1c11a03f8416c77ca92cad12f3981f24494615857"
+  },
+  "stable-dreamfusion/shencoder/sphere_harmonics.py": {
+    "url": "https://raw.githubusercontent.com/ashawkey/stable-dreamfusion/5550b91862a3af7842bb04875b7f1211e5095a63/shencoder/sphere_harmonics.py",
+    "sha256": "c94fa3e3c164685bfbcf20dc7f5adaa24d1c51465654924a7a4c5a013e8e729e"
+  },
+  "stable-dreamfusion/shencoder/src/bindings.cpp": {
+    "url": "https://raw.githubusercontent.com/ashawkey/stable-dreamfusion/5550b91862a3af7842bb04875b7f1211e5095a63/shencoder/src/bindings.cpp",
+    "sha256": "0be9dcde271160c15444cdd8e09f101e06b711205e5f9fe051d9f007d733701d"
+  },
+  "stable-dreamfusion/shencoder/src/shencoder.cu": {
+    "url": "https://raw.githubusercontent.com/ashawkey/stable-dreamfusion/5550b91862a3af7842bb04875b7f1211e5095a63/shencoder/src/shencoder.cu",
+    "sha256": "4c5db745df24f29e711a7946b777a2e5ddadede5a5d9ccdf764e6dd1152f091e"
+  },
+  "stable-dreamfusion/shencoder/src/shencoder.h": {
+    "url": "https://raw.githubusercontent.com/ashawkey/stable-dreamfusion/5550b91862a3af7842bb04875b7f1211e5095a63/shencoder/src/shencoder.h",
+    "sha256": "f21200b2a0ba24d0ba0c5d4dae9fd0504d38568a6f813009651eae64e932caff"
+  },
+  "torchsparse/setup.py": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/setup.py",
+    "sha256": "9d4101eca4392d79d2f925da980c7e8aa4e7f43d0f707879e20e7a24d3c29227"
+  },
+  "torchsparse/torchsparse/backend/convolution/convolution_backward_wgrad_implicit_gemm_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/torchsparse/backend/convolution/convolution_backward_wgrad_implicit_gemm_cuda.cu",
+    "sha256": "0a8e3e7e3817bd3acbf662004d3491816b2f7bedd5278b1ea3378d783eb2ffd8"
+  },
+  "torchsparse/torchsparse/backend/convolution/convolution_backward_wgrad_implicit_gemm_sorted_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/torchsparse/backend/convolution/convolution_backward_wgrad_implicit_gemm_sorted_cuda.cu",
+    "sha256": "5b5508954a19ee0f54316e97ac3e694391c232fc06a94b68d023972a804cb50a"
+  },
+  "torchsparse/torchsparse/backend/convolution/convolution_forward_fetch_on_demand_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/torchsparse/backend/convolution/convolution_forward_fetch_on_demand_cuda.cu",
+    "sha256": "1e21e4a8bcb2e4146a11726c6410c33acaae7b95a9bfc56a03f531cce1a85824"
+  },
+  "torchsparse/torchsparse/backend/convolution/convolution_forward_implicit_gemm_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/torchsparse/backend/convolution/convolution_forward_implicit_gemm_cuda.cu",
+    "sha256": "d3458fa259aaebadd7cf4c6f1974f0f0e4ac71b6417f7717f5a62faea3b426de"
+  },
+  "torchsparse/torchsparse/backend/convolution/convolution_forward_implicit_gemm_sorted_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/torchsparse/backend/convolution/convolution_forward_implicit_gemm_sorted_cuda.cu",
+    "sha256": "ea9c28e31d9dcc643605434543b3da9c183042bff6b26ef39f201649ae2f82be"
+  },
+  "torchsparse/torchsparse/backend/convolution/convolution_gather_scatter_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/torchsparse/backend/convolution/convolution_gather_scatter_cuda.cu",
+    "sha256": "43897f3d5f6bde40a10209acd1fd208592859e9fdef4b658f4c44ebe2be4ef1a"
+  },
+  "torchsparse/torchsparse/backend/devoxelize/devoxelize_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/torchsparse/backend/devoxelize/devoxelize_cuda.cu",
+    "sha256": "91205df5e1a393ffd72cc4eeb33f92564960b757a7ad8f290fd637530721222d"
+  },
+  "torchsparse/torchsparse/backend/hash/hash_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/torchsparse/backend/hash/hash_cuda.cu",
+    "sha256": "60c264edca2d7546ddac7080403dfd91c617a800cb9f573244dccde81053c462"
+  },
+  "torchsparse/torchsparse/backend/others/count_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/torchsparse/backend/others/count_cuda.cu",
+    "sha256": "595081a6fd8eff00bc8dc648dc84ad4e9aa318b4c590d346b4e1d0c95d606a3b"
+  },
+  "torchsparse/torchsparse/backend/others/downsample_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/torchsparse/backend/others/downsample_cuda.cu",
+    "sha256": "26aa38bf5b51a23596c2f2e574149b871de789eb7cd6ed65a1e687d6c09d31da"
+  },
+  "torchsparse/torchsparse/backend/others/exclusive_scan_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/torchsparse/backend/others/exclusive_scan_cuda.cu",
+    "sha256": "b1e246eeefd3f1f28939d7fef08f9c3af7078e8adbc82cbd25b2a6631a71c67f"
+  },
+  "torchsparse/torchsparse/backend/others/query_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/torchsparse/backend/others/query_cuda.cu",
+    "sha256": "c9f10813e031c349e0b2d5865c190de7a863c02f917087426ce7e3680a3453d6"
+  },
+  "torchsparse/torchsparse/backend/others/reduce_bitmask_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/torchsparse/backend/others/reduce_bitmask_cuda.cu",
+    "sha256": "ae81cd41320983a9e0a2c1845a8de6fed63ca585a1b4f2f6c179b36ca4eb07e3"
+  },
+  "torchsparse/torchsparse/backend/others/reorder_map_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/torchsparse/backend/others/reorder_map_cuda.cu",
+    "sha256": "a4674c3bc16edbd02301dba69dd4cecce063f6138841e841ff74f62814094fbb"
+  },
+  "torchsparse/torchsparse/backend/others/sparsemapping_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/torchsparse/backend/others/sparsemapping_cuda.cu",
+    "sha256": "b7d49887c126c293de02d119612be428a32413ca2411fb3d53b4c26ff220295c"
+  },
+  "torchsparse/torchsparse/backend/pybind_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/torchsparse/backend/pybind_cuda.cu",
+    "sha256": "c1b1a41ac2cc9886931174871f4ac83c6ca9d41cdd0d489018fa19671bf46297"
+  },
+  "torchsparse/torchsparse/backend/voxelize/voxelize_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/torchsparse/backend/voxelize/voxelize_cuda.cu",
+    "sha256": "213df26ee47eaf95a35724c025333427f78500d9fa96add784058bab821fdb1f"
+  }
+}

@@ -8,6 +8,18 @@ This checklist covers the 0.33 development build, including the [attention and g
 - U11, U12, U15 and U17 lack required runtime features, reference artifacts or devices here. [Model prerequisites](#remaining-model-prerequisites) are tracked separately.
 - The [round 123 validation](validation/round123/README.md) runs 13 inputs that the v0.20 compiler rejected across all five open software items. CUDA execution, independent GPUs and full DeepSeek weights remain unavailable on this host.
 
+### Rounds 144–173 on M5
+
+[30-round checklist](validation/round144/README.md) · [Replay](evidence/round144/replay.json) · [Seeded runs](evidence/round144/rounds.json) · [Final compiler suite](evidence/round144/compatibility.json)
+
+Every round passed the 400 fixed cases with fresh input values. The additional checks below ran with source and dynamic placement. Nineteen focused on U03. Broader support remains partial for all five.
+
+- [x] **U03** · Run PV-CNN’s 12 exports, BEVDepth pooling, TorchSparse half scatter, PoinTr grids and Stable DreamFusion’s optional derivatives. Exercise immutable pybind objects in a controlled fixture.
+- [x] **U01** · Select shared or global memory for a checked load and accumulate FP16 values in global memory.
+- [x] **U02** · Run Liger KL and total variation kernels with literal constants, default arguments, masked labels and padding.
+- [x] **U04** · Verify contended FP16 additions, old values and rollback on six CuPy buffer sizes.
+- [x] **U07** · Match 328 of 328 eager MPS token choices across four small cached decoders per placement.
+
 ### Rounds 139–143 on M5
 
 [Five new rounds](validation/round139/README.md) passed all 400 fixed cases per seed with implicit MPS fallback disabled. The same cases recur with different values. The scoped wins below extend coverage. The seven partial milestones and four blocked milestones remain open.
@@ -170,11 +182,11 @@ The [native stream and allocator tests](validation/round123/native.py) remain se
 | Item | State | Latest verified behavior | Remaining boundary |
 | --- | --- | --- | --- |
 | P15 | Partial | [Original Transformer and pretrained layer shards](PERFORMANCE.md#two-rank-deepseek) | Full pretrained generation and larger checkpoint storage |
-| U01 | Target met · broader support partial | [Packed launch metadata and bidirectional Vision-RWKV](validation/round139/README.md) | Independent rejoining of divergent threads, device libraries, wider atomics and NVIDIA parity |
-| U02 | Target met · broader support partial | [GeGLU and SwiGLU in-place gradients](validation/round139/README.md) | Asynchronous copies, general PTX, additional layouts and unrestricted tuning policies |
-| U03 | Target met · broader support partial | [Single-unit, mixed pybind and JIT encoder builds](validation/round139/README.md) | Pybind classes, generated builds, general host code, external libraries and complex macros |
-| U04 | Target met · broader support partial | [Full M2M-PWC and soft splat gradients](validation/round139/README.md) | Driver pointers, external streams, binary modules and arbitrary DLPack producers |
-| U07 | Target met · broader support partial | [OLMo 2, Granite and Phi-3 cached attention](validation/round139/README.md) | Arbitrary fused layouts, higher derivatives, trainable score captures and overlapping cache writes |
+| U01 | Target met · broader support partial | [Shared and global reads, FP16 addition](validation/round144/README.md) | Independent rejoining of divergent threads, device libraries, wider atomics and NVIDIA parity |
+| U02 | Target met · broader support partial | [Liger loss and gradient kernels](validation/round144/README.md) | Asynchronous copies, general PTX, additional layouts and unrestricted tuning policies |
+| U03 | Target met · broader support partial | [Multi-file extensions, optional buffers and immutable objects](validation/round144/README.md) | Mutable and resource-owning classes, generated builds, general host code, external libraries and complex macros |
+| U04 | Target met · broader support partial | [FP16 atomics and bounds rollback](validation/round144/README.md) | Driver pointers, external streams, binary modules and arbitrary DLPack producers |
+| U07 | Target met · broader support partial | [Cohere 2, SmolLM3, Qwen3-MoE and EXAONE 4](validation/round144/README.md) | Arbitrary fused layouts, higher derivatives, trainable score captures and overlapping cache writes |
 | U10 | Verified | [Two native worker queues and events](COMPATIBILITY.md#native-queues-and-allocator) | Opt-in PyTorch 2.14 revision only |
 | U14 | Verified | [Native counters, default pool and pinned transfers](PERFORMANCE.md#native-queues-and-held-out-kernels) | Opt-in build, no custom CUDA pools |
 | U16 | Partial | [Native model collectives over Gloo](PERFORMANCE.md#two-rank-deepseek) | Independent accelerators and peer failures on those devices |

@@ -29,10 +29,15 @@ def _qualify(node, prefix, constants):
             _qualify(child, prefix, constants)
 
 
-def _exports(nodes, devices, ir, names=None):
+def _exports(nodes, devices, ir, names=None, classes=None):
     if names is None:
         names = bindings(nodes, None)
-    require(names and all(n.isidentifier() and not n.startswith("__") for n in names))
+    classes = classes or {}
+    require(not (classes.keys() & names.keys()), "Duplicate symbol")
+    require(
+        (names or classes)
+        and all(n.isidentifier() and not n.startswith("__") for n in names)
+    )
     exports = {}
     errors = {}
 
@@ -59,7 +64,12 @@ def _exports(nodes, devices, ir, names=None):
         except Unsupported as exc:
             errors[public] = str(exc)
             exports[public] = reject(str(exc))
-    if len(errors) == len(names):
+    if classes:
+        from .classes import build
+
+        for name, plan in classes.items():
+            exports[name] = build(plan, devices, ir, nodes)
+    if not classes and len(errors) == len(names):
         raise Unsupported(str(errors))
     return SimpleNamespace(**exports)
 
@@ -102,6 +112,7 @@ def resolve_project(paths, options, *, _names=None):
         includes.append(directory)
     flags = build_flags(options)
     nodes, devices, modules = [], {}, []
+    classes = {}
     seen = {}
     total = 0
     for ix, path in enumerate(absolute):
@@ -116,6 +127,12 @@ def resolve_project(paths, options, *, _names=None):
         text = flags[key] + unit(source)
         ast = json.loads(clang(text, ast="device"))
         local = list(functions(ast))
+        if "class_" in source and _names is None:
+            from .classes import extract
+
+            extra = extract(ast, local)
+            require(not classes.keys() & extra.keys())
+            classes.update(extra)
         constants = {
             n["id"]: int(children(n)[0]["value"])
             for n in children(ast)
@@ -146,7 +163,7 @@ def resolve_project(paths, options, *, _names=None):
         if cuda:
             modules.append(clang(text))
     try:
-        return _exports(nodes, devices, link_device(tuple(modules)), _names)
+        return _exports(nodes, devices, link_device(tuple(modules)), _names, classes)
     except (IndexError, KeyError, TypeError, ValueError) as exc:
         raise Unsupported("Unsupported or ambiguous host project") from exc
 

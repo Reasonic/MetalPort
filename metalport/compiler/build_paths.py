@@ -1,6 +1,7 @@
 """Resolve bounded local source lists in declarative torch extension builds."""
 
 import ast
+from pathlib import Path
 import re
 
 from .ir import require
@@ -23,7 +24,30 @@ def options(path, tree, setup, args):
     """Interpret literals and local path operations. No Python calls from setup.py."""
     names = {}
     imports = {}
+    body = []
     for stmt in tree.body:
+        if stmt is setup:
+            break
+        if (
+            isinstance(stmt, ast.If)
+            and ast.unparse(stmt.test) == "os.name == 'posix'"
+            and any(
+                isinstance(s, ast.Import)
+                and any(a.name == "os" and not a.asname for a in s.names)
+                for s in body
+            )
+            and not any(
+                isinstance(n, ast.Name)
+                and n.id == "os"
+                and isinstance(n.ctx, ast.Store)
+                for s in body
+                for n in ast.walk(s)
+            )
+        ):
+            body.extend(stmt.body)
+        else:
+            body.append(stmt)
+    for stmt in body:
         if stmt is setup:
             break
         if isinstance(stmt, ast.Import):
@@ -52,6 +76,39 @@ def options(path, tree, setup, args):
             )
             return read(names[node.id])
         if isinstance(node, ast.ListComp) and imports.get("os") == "os":
+            if len(node.generators) == 1:
+                loop = node.generators[0]
+                fn = node.elt
+                require(
+                    isinstance(loop.target, ast.Name)
+                    and not loop.ifs
+                    and not loop.is_async
+                    and isinstance(fn, ast.Call)
+                    and ast.unparse(fn.func) == "os.path.join"
+                    and not fn.keywords
+                    and 2 <= len(fn.args) <= 8
+                    and isinstance(fn.args[-1], ast.Name)
+                    and fn.args[-1].id == loop.target.id
+                    and loop.target.id not in names
+                    and loop.target.id not in ("os", "__file__")
+                )
+                files = read(loop.iter)
+                prefix = [read(v) for v in fn.args[:-1]]
+                require(
+                    type(files) is list
+                    and 1 <= len(files) <= 24
+                    and all(type(v) is str for v in prefix + files)
+                    and all(files)
+                    and all(not Path(v).is_absolute() for v in prefix + files)
+                )
+                return [
+                    str(
+                        local(
+                            path.parent, "/".join(v for v in prefix + [f] if v)
+                        ).relative_to(path.parent)
+                    )
+                    for f in files
+                ]
             return walk(path.parent, node, read)
         if isinstance(node, ast.Constant) and node.value is None:
             return None
@@ -119,9 +176,7 @@ def options(path, tree, setup, args):
 
     for arg in args.values():
         collect(arg)
-    for stmt in tree.body:
-        if stmt is setup:
-            break
+    for stmt in body:
         for node in ast.walk(stmt):
             if isinstance(node, ast.Name) and node.id in used:
                 if isinstance(node.ctx, ast.Store):
