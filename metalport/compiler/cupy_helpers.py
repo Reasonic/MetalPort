@@ -200,8 +200,34 @@ def placement_flags(tree, plan):
 
 def argument_packers(tree,plan,alias):
     """Keep tensor owners in guarded Tensor/ndarray argument packers."""
+    # Only adjust metadata under a positive, typed array guard.
+    numpy={a.asname or a.name for n in tree.body if isinstance(n,ast.Import)
+           for a in n.names if a.name=="numpy"}
+    for guard in ast.walk(tree):
+        if not isinstance(guard,ast.If) or not isinstance(guard.test,ast.Call):
+            continue
+        test=guard.test
+        if len(test.args)!=2 or not isinstance(test.args[0],ast.Name):
+            continue
+        item=test.args[0].id
+        if ast.unparse(test)!=f'isinstance({item}, {alias}.ndarray)':
+            continue
+        for stmt in guard.body:
+            if isinstance(stmt,ast.Return) and stmt.value and ast.unparse(stmt.value)==item+'.device.id':
+                stmt.value=plan.helper_call(stmt.value,'kernel_device_index',[stmt.value.value.value])
+            if isinstance(stmt,ast.Assert) and isinstance(stmt.test,ast.Compare):
+                v=stmt.test.left
+                if ast.unparse(v)==item+'.device.id':
+                    stmt.test.left=plan.helper_call(v,'kernel_device_index',[v.value.value])
+            while isinstance(stmt,ast.If) and isinstance(stmt.test,ast.Compare):
+                cond=stmt.test
+                if ast.unparse(cond.left)==item+'.dtype' and len(cond.comparators)==1:
+                    rhs=cond.comparators[0]
+                    if isinstance(rhs,ast.Attribute) and isinstance(rhs.value,ast.Name) and rhs.value.id in numpy and rhs.attr=='int':
+                        rhs.attr='int_'
+                stmt=stmt.orelse[0] if len(stmt.orelse)==1 else None
     for fn in ast.walk(tree):
-        if not isinstance(fn,ast.FunctionDef) or not fn.args.vararg:
+        if not isinstance(fn,ast.FunctionDef):
             continue
         if len(fn.body)<3:
             continue
@@ -215,7 +241,8 @@ def argument_packers(tree,plan,alias):
             continue
         if isinstance(loop,ast.For) and not loop.orelse:
             if not (isinstance(loop.target,ast.Name)
-                    and isinstance(loop.iter,ast.Name) and loop.iter.id==fn.args.vararg.arg
+                    and ((fn.args.vararg and isinstance(loop.iter,ast.Name) and loop.iter.id==fn.args.vararg.arg)
+                         or any(ast.unparse(loop.iter)==arg.arg+'.values()' for arg in fn.args.args))
                     and len(loop.body)==1 and isinstance(loop.body[0],ast.If)):
                 continue
             branch=loop.body[0]
@@ -234,8 +261,3 @@ def argument_packers(tree,plan,alias):
             v=stmt.value.args[0]
             stmt.value.args[0]=plan.helper_call(v,'resident_owner',[v.func.value])
             plan.note(stmt,'adapter','Keep typed owners in CuPy argument packer')
-            for stmt in branch.orelse[0].body:
-                if isinstance(stmt,ast.Assert) and isinstance(stmt.test,ast.Compare):
-                    v=stmt.test.left
-                    if ast.unparse(v)==name+'.device.id':
-                        stmt.test.left=plan.helper_call(v,'kernel_device_index',[v.value.value])

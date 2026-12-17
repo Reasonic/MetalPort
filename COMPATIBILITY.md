@@ -6,6 +6,8 @@ See the [compatibility checklist](CHECKLIST.md) for current coverage, the [valid
 
 ## Attention and compiler changes in the 0.33 development build
 
+The [seven open areas](CHECKLIST.md#seven-partial-items) now separate working features, larger tests on one Mac and remaining limits. The [extended results](benchmarks/frontier/README.md) distinguish building a kernel from running a model and checking its output.
+
 Use [compiler mode](GUIDE.md#experimental-compiler) on MPS. Automatic CPU fallback was disabled for the [model and kernel tests](validation/round134/README.md).
 
 - **Transformers** · The FlashAttention 2 adapter compiles supported four-argument mask functions using logical query positions and KV offsets. It handles composed boolean predicates, sliding windows, score soft caps and one sink logit per query head. Tests used 4.57.3 in inference mode. Dropout, requests for attention weights and untraceable functions remain unsupported.

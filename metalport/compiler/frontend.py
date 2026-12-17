@@ -13,6 +13,7 @@ _PRELUDE = r"""
 #define __device__ __attribute__((device))
 #define __global__ __attribute__((global))
 #define __launch_bounds__(n) __attribute__((launch_bounds(n)))
+#define __constant__ __attribute__((constant))
 #define __shared__ __attribute__((shared))
 #define __forceinline__ __attribute__((always_inline)) inline
 // CUDA built-ins are objects. Host code can legally shadow their names.
@@ -39,6 +40,65 @@ typedef _Float16 half;
 typedef _Float16 __half;
 template<class T> __device__ __forceinline__ T __ldg(const T* p){return *p;}
 typedef unsigned char uchar;
+#define MP_VEC(T) \
+struct alignas(2*sizeof(T)) T##2 { T x,y; }; \
+struct T##3 { T x,y,z; }; \
+struct alignas(4*sizeof(T)) T##4 { T x,y,z,w; }; \
+__device__ __forceinline__ T##2 make_##T##2(T x,T y){return {x,y};} \
+__device__ __forceinline__ T##3 make_##T##3(T x,T y,T z){return {x,y,z};} \
+__device__ __forceinline__ T##4 make_##T##4(T x,T y,T z,T w){return {x,y,z,w};}
+MP_VEC(float)
+MP_VEC(uint)
+MP_VEC(int)
+MP_VEC(uchar)
+#undef MP_VEC
+__device__ __forceinline__ uint atomicMin(uint* p,uint v){return __atomic_fetch_min(p,v,__ATOMIC_RELAXED);}
+__device__ __forceinline__ uint atomicMax(uint* p,uint v){return __atomic_fetch_max(p,v,__ATOMIC_RELAXED);}
+__device__ __forceinline__ unsigned long long atomicAdd(unsigned long long *p,unsigned long long v){return __atomic_fetch_add(p,v,__ATOMIC_RELAXED);}
+__device__ __forceinline__ unsigned long long atomicXor(unsigned long long *p,unsigned long long v){return __atomic_fetch_xor(p,v,__ATOMIC_RELAXED);}
+__device__ __forceinline__ uint __umulhi(uint x,uint y){return uint(((unsigned long long)x*y)>>32);}
+typedef unsigned short uint16_t;
+typedef short int16_t;
+typedef unsigned long long uint64_t;
+__device__ __forceinline__ float __uint_as_float(uint x){return __builtin_bit_cast(float,x);}
+__device__ __forceinline__ float __int_as_float(int x){return __builtin_bit_cast(float,x);}
+__device__ __forceinline__ uint __float_as_uint(float x){return __builtin_bit_cast(uint,x);}
+__device__ __forceinline__ int __float_as_int(float x){return __builtin_bit_cast(int,x);}
+__device__ __forceinline__ float __half2float(half x){return float(x);}
+__device__ __forceinline__ half __float2half(float x){return half(x);}
+__device__ __forceinline__ half __float2half_rn(float x){return half(x);}
+__device__ __forceinline__ bool isnan(float x){return (__float_as_uint(x)&0x7fffffffu)>0x7f800000u;}
+__device__ __forceinline__ bool isinf(float x){return (__float_as_uint(x)&0x7fffffffu)==0x7f800000u;}
+__device__ __forceinline__ bool signbit(float x){return __float_as_int(x)<0;}
+__device__ __forceinline__ float __fsub_rn(float a,float b){return a-b;}
+__device__ __forceinline__ float __fadd_rn(float a,float b){return a+b;}
+__device__ __forceinline__ float __fmul_rn(float a,float b){return a*b;}
+__device__ __forceinline__ float __fdiv_rn(float a,float b){return a/b;}
+__device__ __forceinline__ int __float2int_rn(float x){return int(__builtin_nearbyintf(x));}
+__device__ __forceinline__ int __float2int_rd(float x){return int(__builtin_floorf(x));}
+__device__ __forceinline__ int __float2int_ru(float x){return int(__builtin_ceilf(x));}
+__device__ __forceinline__ int __float2int_rz(float x){return int(x);}
+__device__ __forceinline__ float nearbyintf(float x){return __builtin_nearbyintf(x);}
+__device__ __forceinline__ float __saturatef(float x){return x>0.f?(x>1.f?1.f:x):0.f;}
+extern "C" __device__ float atan2f(float,float);
+extern "C" __device__ float atanf(float);
+extern "C" __device__ float tanf(float);
+__device__ __forceinline__ float tan(float x){return tanf(x);}
+__device__ __forceinline__ float atan(float x){return atanf(x);}
+__device__ __forceinline__ float atan2(float x,float y){return atan2f(x,y);}
+extern "C" __device__ float acosf(float);
+extern "C" __device__ float asinf(float);
+__device__ __forceinline__ uint atomicAdd(uint* p,uint v){return __atomic_fetch_add(p,v,__ATOMIC_RELAXED);}
+__device__ __forceinline__ uint atomicSub(uint* p,uint v){return __atomic_fetch_add(p,0u-v,__ATOMIC_RELAXED);}
+__device__ __forceinline__ int atomicSub(int* p,int v){return __atomic_fetch_add(p,int(0u-uint(v)),__ATOMIC_RELAXED);}
+__device__ __forceinline__ uint atomicXor(uint* p,uint v){return __atomic_fetch_xor(p,v,__ATOMIC_RELAXED);}
+__device__ __forceinline__ uint atomicOr(uint* p,uint v){return __atomic_fetch_or(p,v,__ATOMIC_RELAXED);}
+__device__ __forceinline__ uint atomicAnd(uint* p,uint v){return __atomic_fetch_and(p,v,__ATOMIC_RELAXED);}
+__device__ __forceinline__ uint atomicExch(uint* p,uint v){return __atomic_exchange_n(p,v,__ATOMIC_RELAXED);}
+__device__ __forceinline__ uint atomicCAS(uint* p,uint a,uint b){
+    __atomic_compare_exchange_n(p,&a,b,false,__ATOMIC_RELAXED,__ATOMIC_RELAXED);
+    return a;
+}
 typedef long long int64_t;
 typedef int int32_t;
 __device__ __forceinline__ int atomicAdd(int *p,int v){return __atomic_fetch_add(p,v,__ATOMIC_RELAXED);}
@@ -70,8 +130,33 @@ __device__ __forceinline__ int __popcll(unsigned long long v){return __builtin_p
 __device__ __forceinline__ int __ffsll(long long v){return __builtin_ffsll(v);}
 __device__ __forceinline__ int __clzll(long long v){return v?__builtin_clzll(v):64;}
 __device__ __forceinline__ unsigned long long __brevll(unsigned long long v){return __builtin_bitreverse64(v);}
+// Block votes use the existing checked barrier and shared atomics.
+#define MP_VOTE(name,init,op,expr) \
+__device__ __forceinline__ int __syncthreads_##name(int predicate){ \
+    __shared__ int result; \
+    if(threadIdx.x==0 && threadIdx.y==0 && threadIdx.z==0) result=init; \
+    __syncthreads(); op(&result,int(predicate!=0)); __syncthreads(); \
+    int vote=result; __syncthreads(); return expr; }
+MP_VOTE(and,1,atomicAnd,vote)
+MP_VOTE(or,0,atomicOr,vote)
+MP_VOTE(count,0,atomicAdd,vote)
+#undef MP_VOTE
 #define warpSize 32
+namespace std {
+template<class T> struct numeric_limits;
+template<> struct numeric_limits<float> {
+    __host__ __device__ static constexpr float max(){return __FLT_MAX__;}
+    __host__ __device__ static constexpr float lowest(){return -__FLT_MAX__;}
+    __host__ __device__ static constexpr float infinity(){return __builtin_inff();}
+};
+}
 #define M_PI 3.14159265358979323846
+#define INFINITY (__builtin_inff())
+#define FLT_MAX (__FLT_MAX__)
+#define CUDART_INF_F (__builtin_inff())
+#define CUDART_NAN_F (__builtin_nanf(""))
+extern "C" __device__ float fmodf(float,float);
+__device__ __forceinline__ float nearbyint(float x){return nearbyintf(x);}
 #define MP_SHFL(mode, type, suffix) \
 extern "C" __device__ type mp_shuffle_##mode##_##suffix(unsigned,type,int,int); \
 __device__ __forceinline__ type __shfl_##mode##_sync(unsigned mask,type v,int d,int w=32){ \
@@ -84,12 +169,27 @@ MP_SHFL(xor,float,f)
 MP_SHFL(xor,int,i)
 MP_SHFL(idx,int,i)
 MP_SHFL(idx,float,f)
+#define MP_SHFL_WIDE(mode) \
+__device__ __forceinline__ uint __shfl_##mode##_sync(uint m,uint v,int d,int w=32){ \
+    return uint(mp_shuffle_##mode##_i(m,int(v),d,w)); } \
+__device__ __forceinline__ unsigned long long __shfl_##mode##_sync(uint m,unsigned long long v,int d,int w=32){ \
+    uint lo=__shfl_##mode##_sync(m,uint(v),d,w); \
+    uint hi=__shfl_##mode##_sync(m,uint(v>>32),d,w); \
+    return (static_cast<unsigned long long>(hi)<<32)|lo; }
+MP_SHFL_WIDE(down)
+MP_SHFL_WIDE(up)
+MP_SHFL_WIDE(idx)
+MP_SHFL_WIDE(xor)
+#undef MP_SHFL_WIDE
 #define __shfl_sync __shfl_idx_sync
 __device__ __forceinline__ float fabsf(float x){return __builtin_fabsf(x);}
 __device__ __forceinline__ float sqrtf(float x){return __builtin_sqrtf(x);}
 __device__ __forceinline__ float fmaf(float x,float y,float z){return __builtin_fmaf(x,y,z);}
 __device__ __forceinline__ float fminf(float x,float y){return __builtin_fminf(x,y);}
 __device__ __forceinline__ float fmaxf(float x,float y){return __builtin_fmaxf(x,y);}
+__device__ __forceinline__ float fmin(float x,float y){return fminf(x,y);}
+__device__ __forceinline__ float fmax(float x,float y){return fmaxf(x,y);}
+__device__ __forceinline__ float fma(float x,float y,float z){return fmaf(x,y,z);}
 __device__ __forceinline__ float expf(float x){return __builtin_expf(x);}
 __device__ __forceinline__ float logf(float x){return __builtin_logf(x);}
 __device__ __forceinline__ float tanhf(float x){return __builtin_tanhf(x);}
@@ -133,21 +233,65 @@ __device__ __forceinline__ float pow(float a,float b){return powf(a,b);}
 """
 
 
+_COMPLEX = """
+template<class T> struct complex;
+template<> struct alignas(8) complex<float>{
+    float x,y;
+    __device__ complex(float a=0.f,float b=0.f):x(a),y(b){}
+    __device__ float real() const{return x;}
+    __device__ float imag() const{return y;}
+    __device__ complex operator+(complex b) const{return {x+b.x,y+b.y};}
+    __device__ complex operator-(complex b) const{return {x-b.x,y-b.y};}
+    __device__ complex operator*(complex b) const{return {x*b.x-y*b.y,x*b.y+y*b.x};}
+    __device__ complex& operator+=(complex b){x+=b.x;y+=b.y;return *this;}
+};
+__device__ inline float abs(complex<float> v){
+    float hi=fmaxf(fabsf(v.x),fabsf(v.y));
+    float lo=fminf(fabsf(v.x),fabsf(v.y));
+    if(__builtin_isinf(hi))return hi;
+    if(__builtin_isnan(v.x)||__builtin_isnan(v.y))return __builtin_nanf("");
+    if(hi==0.f)return 0.f;
+    float ratio=lo/hi;
+    return hi*sqrtf(1.f+ratio*ratio);
+}
+"""
+
 def _source(source):
     if type(source) is str and len(source)<=131072 and not source.isascii():
         source=re.sub(r'//[^\\\r\n]*$',lambda m:m[0].encode('ascii','ignore').decode(),source,flags=re.M)
     require(type(source) is str and source.isascii() and len(source)<=131072 and '\0' not in source,
             'Expected a bounded ASCII translation unit')
+    # Join continued function macros before validating all directives. Do
+    # not allow a continuation to absorb a directive or span a comment.
+    if '\\\n' in source:
+        lines=[]
+        for line in source.split('\n'):
+            if lines and lines[-1].endswith('\\'):
+                prev=lines[-1][:-1]
+                require(re.match(r'[ \t]*#define [A-Za-z_]\w*\(',prev)
+                        and len(prev)+len(line)<=8192 and '//' not in prev
+                        and '#' not in line,'Invalid macro continuation')
+                lines[-1]=prev+line
+            else:
+                lines.append(line)
+        source='\n'.join(lines)
+    source=re.sub(r'^[ \t]*#[ \t]*include[ \t]*<cupy/complex\.cuh>[ \t]*$',_COMPLEX,source,flags=re.M)
     # Only known declaration headers, supplied by the compiler ABI. No
     # include paths, user-controlled flags, plugins or build commands.
-    source=re.sub(r'^[ \t]*#[ \t]*include[ \t]*<(?:cmath|cstdio|stdio\.h|cuda_runtime\.h|cuda_fp16\.h|cuda\.h|math\.h|stdint\.h|torch/extension\.h|vector|cupy/(?:carray|atomics)\.cuh)>[ \t]*$',
+    source=re.sub(r'^[ \t]*#[ \t]*include[ \t]*<(?:cmath|cstdio|cstdint|stdexcept|limits|float\.h|cfloat|math_constants\.h|stdio\.h|cuda_runtime\.h|cuda_fp16\.h|cuda\.h|math\.h|stdint\.h|torch/extension\.h|vector|cupy/(?:carray|atomics)\.cuh)>[ \t]*$',
                   '',source,flags=re.M)
     source=re.sub(r'^[ \t]*#[ \t]*pragma[ \t]+unroll(?:[ \t]+[0-9]{1,4})?[ \t]*$','',source,flags=re.M)
+    # A literal empty payload has the same quiet NaN encoding.
+    source=re.sub(r'\bnanf\([ \t]*""[ \t]*\)','__builtin_nanf("")',source)
     # A single physical line cannot introduce a second directive.
     rest=re.sub(r'^[ \t]*#define [A-Za-z_]\w*\([A-Za-z_, ]*\) +[^#\\\r\n]+$',lambda m:m[0].replace('#','',1),source,flags=re.M)
+    defined=set(re.findall(r'^[ \t]*#define ([A-Za-z_]\w*)\(',source,re.M))
+    rest=re.sub(r'^[ \t]*#undef[ \t]+([A-Za-z_]\w*)[ \t]*$',
+                lambda m:'' if m[1] in defined else m[0],rest,flags=re.M)
     # Numeric object macros and unroll hints cannot introduce file access.
     rest=re.sub(r'^[ \t]*#[ \t]*define[ \t]+[A-Za-z_]\w*[ \t]+[0-9]{1,10}[uU]?[ \t]*$','',rest,flags=re.M)
     rest=re.sub(r'^[ \t]*#define[ \t]+\w+[ \t]+\([-+]?\d+(?:\.\d+)?(?:[Ee][+-]?\d+)?[fF]?\)[ \t]*$','',rest,flags=re.M)
+    rest=re.sub(r'^[ \t]*#[ \t]*define[ \t]+[A-Za-z_]\w*[ \t]+(?:0[xX][0-9a-fA-F]{1,16}[uUlL]{0,3}|[-+]?\d+\.\d*(?:[eE][-+]?\d+)?[fF]?)[ \t]*$','',rest,flags=re.M)
     # Leave branch evaluation to Clang, using the same numeric options
     # for the checked syntax tree and the generated device unit. Even
     # inactive branches still go through all the source restrictions.
@@ -178,7 +322,8 @@ def clang(source, *, ast=False, inline=False):
     require(result.returncode==0,'Clang CUDA frontend: '+result.stderr[:650])
     # Address-taken reference arguments often leave private pointer slots.
     # Retry only those kernels with a larger device inlining budget.
-    if not ast and not inline and 'alloca ptr,' in result.stdout:
+    if not ast and not inline and ('alloca ptr,' in result.stdout or
+            re.search(r'\bcall [^\n]*@_Z\d+',result.stdout)):
         return clang(source,inline=True)
     return result.stdout
 

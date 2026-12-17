@@ -1,0 +1,1347 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "0156ff84060b01cd26e5e48638418d02f1616f3587be83858ac03ae42f61c39f",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "manifest": "a0ecdc01b2ad978ec184268c9dbdfbf8a345fa3af78de2eff82cec91a6b9c293",
+  "implicit_fallback": false,
+  "compiled": 68,
+  "rows": [
+    {
+      "id": 0,
+      "repo": "recastsystems/woof",
+      "name": "mynn471_pack",
+      "compiled": false,
+      "reason": "use of undeclared identifier '__uint_as_float'"
+    },
+    {
+      "id": 1,
+      "repo": "chominit/gitrm",
+      "name": "batch_vote_ray_cast",
+      "compiled": false,
+      "reason": "Unsupported or invalid LLVM program: <llvmlite.binding.value.ValueRef object at <address>>"
+    },
+    {
+      "id": 2,
+      "repo": "tyohei/chainerkfac",
+      "name": "cupy_batched_unpack_arrays",
+      "compiled": false,
+      "reason": "static assertion expression is not an integral constant expression"
+    },
+    {
+      "id": 3,
+      "repo": "qbittensor-labs/breaking-rsa-solutions",
+      "name": "spmv",
+      "compiled": false,
+      "reason": "no matching function for call to 'atomicXor'"
+    },
+    {
+      "id": 4,
+      "repo": "PyTomography/PyTomography",
+      "name": "wfbp_bp",
+      "compiled": false,
+      "reason": "Preprocessor directives require a reviewed translation unit"
+    },
+    {
+      "id": 5,
+      "repo": "aladinibz/AladinEquationVinfinity",
+      "name": "ct_entropy_solver_14momentSOTA",
+      "compiled": false,
+      "reason": "Expected a bounded ASCII translation unit"
+    },
+    {
+      "id": 6,
+      "repo": "SAMresearchproject/SLC-GEN3-R3",
+      "name": "finish",
+      "compiled": false,
+      "reason": "Unknown pointer origin"
+    },
+    {
+      "id": 7,
+      "repo": "willgbryan/SIESTA-REMAG",
+      "name": "assemble",
+      "compiled": false,
+      "reason": "Unsupported double operation"
+    },
+    {
+      "id": 8,
+      "repo": "leggage/gaussian-model",
+      "name": "rasterization_v2",
+      "compiled": true
+    },
+    {
+      "id": 9,
+      "repo": "jaeunda/drone-doa-gpu",
+      "name": "cross_phat",
+      "compiled": false,
+      "reason": "unknown type name 'float2'; did you mean 'float'?"
+    },
+    {
+      "id": 10,
+      "repo": "s0ck3t/VideoIntoBlenderModel",
+      "name": "one_euro_blendshapes",
+      "compiled": true
+    },
+    {
+      "id": 11,
+      "repo": "SDUciphermind/CiphermindCryptanalysis",
+      "name": "schur_woodbury_v5_kernel",
+      "compiled": false,
+      "reason": "Preprocessor directives require a reviewed translation unit"
+    },
+    {
+      "id": 12,
+      "repo": "shroglck/Diff",
+      "name": "remap",
+      "compiled": true
+    },
+    {
+      "id": 13,
+      "repo": "yiran529/autoresearch-validation",
+      "name": "decode",
+      "compiled": false,
+      "reason": "use of undeclared identifier '__float_as_uint'"
+    },
+    {
+      "id": 14,
+      "repo": "Nicodelcampo/EdgeLab",
+      "name": "screen",
+      "compiled": false,
+      "reason": "use of undeclared identifier '__int_as_float'"
+    },
+    {
+      "id": 15,
+      "repo": "LeeHyunWon999/TP_encoding_SNN",
+      "name": "padded_sequence_mask_kernel",
+      "compiled": true
+    },
+    {
+      "id": 16,
+      "repo": "AlainPaillou/JETSONSKY",
+      "name": "FNR2_Color_C",
+      "compiled": false,
+      "reason": "Unsupported double operation"
+    },
+    {
+      "id": 17,
+      "repo": "Staatsgeheim/MathKernel",
+      "name": "leg_sweep",
+      "compiled": false,
+      "reason": "no matching function for call to 'atomicAdd'"
+    },
+    {
+      "id": 18,
+      "repo": "mwatson2/prismatron",
+      "name": "compute_optimized_3d_batch_v3_frames_kernel",
+      "compiled": false,
+      "reason": "Preprocessor directives require a reviewed translation unit"
+    },
+    {
+      "id": 19,
+      "repo": "Ayaan577/gpu-nds",
+      "name": "front_assign",
+      "compiled": true
+    },
+    {
+      "id": 20,
+      "repo": "haotianzh/ScisTreeCNA",
+      "name": "batch_matadd",
+      "compiled": false,
+      "reason": "Unknown pointer origin"
+    },
+    {
+      "id": 21,
+      "repo": "mikemol/substrate",
+      "name": "cf_window",
+      "compiled": true
+    },
+    {
+      "id": 22,
+      "repo": "CodeReclaimers/neat-python",
+      "name": "apply_activation",
+      "compiled": false,
+      "reason": "use of undeclared identifier 'nanf'"
+    },
+    {
+      "id": 23,
+      "repo": "ShngJZ/SSfM",
+      "name": "prj_scoring_function",
+      "compiled": false,
+      "reason": "Unlowered function _Z14ComputeAndVoteIfEvPKT_S2_S2_PS0_S3_S3_S3_S3_S3_S0_S0_S0_"
+    },
+    {
+      "id": 24,
+      "repo": "iantw89/data_engine",
+      "name": "nv12_bgr",
+      "compiled": true
+    },
+    {
+      "id": 25,
+      "repo": "0mega24/canny",
+      "name": "nonMaxSuppressionKernel",
+      "compiled": false,
+      "reason": "use of undeclared identifier 'atan2f'"
+    },
+    {
+      "id": 26,
+      "repo": "Ad-Deen/AGV-Project_Automama-Software_stack",
+      "name": "euclidean_gradient_target_kernel",
+      "compiled": false,
+      "reason": "Unsupported double operation"
+    },
+    {
+      "id": 27,
+      "repo": "jeehun98/AI_framework-dev",
+      "name": "lrelu_bwd",
+      "compiled": false,
+      "reason": "use of undeclared identifier '__half2float'"
+    },
+    {
+      "id": 28,
+      "repo": "Estevaobonatto/Spectra",
+      "name": "sha256_hash_kernel",
+      "compiled": false,
+      "reason": "Expected static local array"
+    },
+    {
+      "id": 29,
+      "repo": "mcyrus10/cy_im_utils",
+      "name": "compute_gst",
+      "compiled": false,
+      "reason": "use of undeclared identifier 'atan2f'"
+    },
+    {
+      "id": 30,
+      "repo": "JoonhoLee-Group/ipie",
+      "name": "get_dets_triples_kernel",
+      "compiled": false,
+      "reason": "Preprocessor directives require a reviewed translation unit"
+    },
+    {
+      "id": 31,
+      "repo": "KishantLab/TriangleCount",
+      "name": "Convert",
+      "compiled": true
+    },
+    {
+      "id": 32,
+      "repo": "jacobmorrier/fast-er",
+      "name": "output_count",
+      "compiled": true
+    },
+    {
+      "id": 33,
+      "repo": "TheCommonAI/common-network-dev",
+      "name": "affine2",
+      "compiled": false,
+      "reason": "use of undeclared identifier '__float_as_uint'"
+    },
+    {
+      "id": 34,
+      "repo": "hageldave/PyGlimmerMDS",
+      "name": "partial_fisher_yates",
+      "compiled": true
+    },
+    {
+      "id": 35,
+      "repo": "cjge-ustc/DF-SNN-official",
+      "name": "direct_lif_euler_backward",
+      "compiled": false,
+      "reason": "Optional buffers require launch-time specialization"
+    },
+    {
+      "id": 36,
+      "repo": "LouChao98/neural_based_dmv",
+      "name": "backtracking",
+      "compiled": false,
+      "reason": "Preprocessor directives require a reviewed translation unit"
+    },
+    {
+      "id": 37,
+      "repo": "cupy/cupy",
+      "name": "_ca_cfar_2d_kernel",
+      "compiled": false,
+      "reason": "Unsupported operand undef_value"
+    },
+    {
+      "id": 38,
+      "repo": "SeSam-MUL/Orienta",
+      "name": "fused_mul_max_argmax",
+      "compiled": false,
+      "reason": "Invalid dynamic shared memory size"
+    },
+    {
+      "id": 39,
+      "repo": "cn0xroot/IFDA",
+      "name": "render_pie",
+      "compiled": false,
+      "reason": "use of undeclared identifier 'atan2f'"
+    },
+    {
+      "id": 40,
+      "repo": "adelsaleh/hybridge",
+      "name": "sample_adr_element_indices",
+      "compiled": true
+    },
+    {
+      "id": 41,
+      "repo": "yuj1r0/cugen",
+      "name": "hap_moments",
+      "compiled": false,
+      "reason": "Unresolved pointer origin"
+    },
+    {
+      "id": 42,
+      "repo": "kell79643/ZKX_dev",
+      "name": "_ca_cfar_2d_kernel",
+      "compiled": false,
+      "reason": "Unsupported operand undef_value"
+    },
+    {
+      "id": 43,
+      "repo": "sb-ai-lab/Py-Boost",
+      "name": "tree_prediction_values_kernel",
+      "compiled": true
+    },
+    {
+      "id": 44,
+      "repo": "mengxh20/PPFTracker",
+      "name": "findpeak",
+      "compiled": false,
+      "reason": "Preprocessor directives require a reviewed translation unit"
+    },
+    {
+      "id": 45,
+      "repo": "rainlove1101/paraORA",
+      "name": "batched_csr_overlap",
+      "compiled": true
+    },
+    {
+      "id": 46,
+      "repo": "Ununvailable/CT-Image-Reconstruction-Project",
+      "name": "backproj_kernel",
+      "compiled": false,
+      "reason": "use of undeclared identifier '__float2int_rn'"
+    },
+    {
+      "id": 47,
+      "repo": "dsa110/dsa110-rt",
+      "name": "scatter_compact_to_dense_int8",
+      "compiled": true
+    },
+    {
+      "id": 48,
+      "repo": "deprekate/MERMAKE",
+      "name": "fill_simple",
+      "compiled": false,
+      "reason": "Expected static local array"
+    },
+    {
+      "id": 49,
+      "repo": "aitofound/ScienceIDE_Env",
+      "name": "create_csr_kernel",
+      "compiled": true
+    },
+    {
+      "id": 50,
+      "repo": "BEAM-Labs/denovo",
+      "name": "inference",
+      "compiled": false,
+      "reason": "use of undeclared identifier '__threadfence'"
+    },
+    {
+      "id": 51,
+      "repo": "weiliao001211/US_project",
+      "name": "applyUadj",
+      "compiled": false,
+      "reason": "unknown type name 'float2'; did you mean 'float'?"
+    },
+    {
+      "id": 52,
+      "repo": "3DTopia/MaterialAnything",
+      "name": "voronoiPass",
+      "compiled": false,
+      "reason": "Unresolved pointer origin"
+    },
+    {
+      "id": 53,
+      "repo": "ec175/spectrometry_public",
+      "name": "splats",
+      "compiled": true
+    },
+    {
+      "id": 54,
+      "repo": "yangma93/RSLaA",
+      "name": "mt_hit",
+      "compiled": false,
+      "reason": "Preprocessor directives require a reviewed translation unit"
+    },
+    {
+      "id": 55,
+      "repo": "rubaolee/rtdl",
+      "name": "compress_direct_partition_parents_kernel",
+      "compiled": true
+    },
+    {
+      "id": 56,
+      "repo": "royerlab/dexp",
+      "name": "warp_3d",
+      "compiled": false,
+      "reason": "unknown type name 'cudaTextureObject_t'"
+    },
+    {
+      "id": 57,
+      "repo": "muunkky/dotmatrix",
+      "name": "calculate_adjustments",
+      "compiled": true
+    },
+    {
+      "id": 58,
+      "repo": "silverling/ome",
+      "name": "accumulate_events",
+      "compiled": false,
+      "reason": "no matching function for call to 'atomicAdd'"
+    },
+    {
+      "id": 59,
+      "repo": "HeMu32/ColorMatch_LUTGen",
+      "name": "fused_sse_hist3",
+      "compiled": false,
+      "reason": "no matching function for call to 'atomicAdd'"
+    },
+    {
+      "id": 60,
+      "repo": "fwilliams/neural-splines",
+      "name": "stable_kernel",
+      "compiled": false,
+      "reason": "Preprocessor directives require a reviewed translation unit"
+    },
+    {
+      "id": 61,
+      "repo": "us4useu/arrus",
+      "name": "gpu_fir_complex64",
+      "compiled": false,
+      "reason": "Preprocessor directives require a reviewed translation unit"
+    },
+    {
+      "id": 62,
+      "repo": "interactivereport/ScaleSC",
+      "name": "find_indices",
+      "compiled": true
+    },
+    {
+      "id": 63,
+      "repo": "Dubnium-105/wt-ground-atlas",
+      "name": "slope",
+      "compiled": false,
+      "reason": "use of undeclared identifier '__fsub_rn'"
+    },
+    {
+      "id": 64,
+      "repo": "Benzoin96485/Electrolites",
+      "name": "scatter_rows",
+      "compiled": false,
+      "reason": "Unsupported double operation"
+    },
+    {
+      "id": 65,
+      "repo": "scorpionawaz/phagusynth-backend",
+      "name": "composite_blisters_kernel",
+      "compiled": true
+    },
+    {
+      "id": 66,
+      "repo": "OrbisLumen/Project-One-In-UESTC",
+      "name": "mydezero_cross_entropy",
+      "compiled": false,
+      "reason": "use of undeclared identifier '__int_as_float'"
+    },
+    {
+      "id": 67,
+      "repo": "qq456cvb/CPPF",
+      "name": "backvote",
+      "compiled": false,
+      "reason": "Preprocessor directives require a reviewed translation unit"
+    },
+    {
+      "id": 68,
+      "repo": "alihaydaroglu/suite3d",
+      "name": "zero_around_max_3d",
+      "compiled": true
+    },
+    {
+      "id": 69,
+      "repo": "mxhulab/cryotrans",
+      "name": "grad_gridding3d",
+      "compiled": true
+    },
+    {
+      "id": 70,
+      "repo": "zohimchandani/sc26_quantum_tutorial",
+      "name": "build_hash_table",
+      "compiled": false,
+      "reason": "no matching function for call to 'atomicCAS'"
+    },
+    {
+      "id": 71,
+      "repo": "stormliucong/agent_optimized_pgs_calculation",
+      "name": "vcf_record",
+      "compiled": false,
+      "reason": "Preprocessor directives require a reviewed translation unit"
+    },
+    {
+      "id": 72,
+      "repo": "alinowshad/NVIDIA-HybridSearch",
+      "name": "replay_rows",
+      "compiled": false,
+      "reason": "Preprocessor directives require a reviewed translation unit"
+    },
+    {
+      "id": 73,
+      "repo": "slac-lcls/glint",
+      "name": "pf9_stats",
+      "compiled": false,
+      "reason": "Computed double comparisons are unsupported"
+    },
+    {
+      "id": 74,
+      "repo": "964612858j5/Fusion_analysis",
+      "name": "s0_gauss",
+      "compiled": true
+    },
+    {
+      "id": 75,
+      "repo": "Lemonterminator/Mie_Postprocessing_Py",
+      "name": "bilateral3d",
+      "compiled": true
+    },
+    {
+      "id": 76,
+      "repo": "etiiiR/fhnw_hpc",
+      "name": "matmul_shared",
+      "compiled": true
+    },
+    {
+      "id": 77,
+      "repo": "murbina05/Hyper-Spec-I",
+      "name": "hd_enc_lvid_packed_cuda",
+      "compiled": false,
+      "reason": "Preprocessor directives require a reviewed translation unit"
+    },
+    {
+      "id": 78,
+      "repo": "C-TC/master_thesis",
+      "name": "gat_forward_lr_E_rowmax",
+      "compiled": false,
+      "reason": "use of undeclared identifier 'signbit'"
+    },
+    {
+      "id": 79,
+      "repo": "insight-platform/Savant",
+      "name": "nms_kernel",
+      "compiled": false,
+      "reason": "Shared pointer stride mismatch"
+    },
+    {
+      "id": 80,
+      "repo": "dimad285/PIC",
+      "name": "coarsen_bc_mask",
+      "compiled": true
+    },
+    {
+      "id": 81,
+      "repo": "dluccioni/MOSAIC",
+      "name": "gather_cell_candidates",
+      "compiled": true
+    },
+    {
+      "id": 82,
+      "repo": "mahmoudelshahapy97/yolo-platform",
+      "name": "nv12_letterbox",
+      "compiled": false,
+      "reason": "Unsupported LLVM operation"
+    },
+    {
+      "id": 83,
+      "repo": "icyveins7/pydsproutines",
+      "name": "group_xcorr_kernelv2",
+      "compiled": false,
+      "reason": "Preprocessor directives require a reviewed translation unit"
+    },
+    {
+      "id": 84,
+      "repo": "eXpensia/wraplorenzmie",
+      "name": "field",
+      "compiled": false,
+      "reason": "Preprocessor directives require a reviewed translation unit"
+    },
+    {
+      "id": 85,
+      "repo": "Darani-karthik/GPU-Accelerated-Financial-Sentiment-Analysis",
+      "name": "update_weights_tiled_kernel",
+      "compiled": false,
+      "reason": "Invalid dynamic shared memory size"
+    },
+    {
+      "id": 86,
+      "repo": "halbritt/agent-ee",
+      "name": "score_gpu",
+      "compiled": false,
+      "reason": "Unlowered function llvm.abs.i64"
+    },
+    {
+      "id": 87,
+      "repo": "sarahkaylor/stellar-forge",
+      "name": "hii_ray_keys",
+      "compiled": false,
+      "reason": "use of undeclared identifier 'atan2f'"
+    },
+    {
+      "id": 88,
+      "repo": "ashish1866/comparison-of-sorting-algorithms",
+      "name": "sample_sort",
+      "compiled": true
+    },
+    {
+      "id": 89,
+      "repo": "luvClorinde/CEC2026-Evolutionary-Edge-Bundling-as-a-Large-Scale-Multi-Objective-Optimization-Problem",
+      "name": "count_crossings",
+      "compiled": true
+    },
+    {
+      "id": 90,
+      "repo": "rose-omer/ml-yol-haritasi",
+      "name": "kopya",
+      "compiled": false,
+      "reason": "Invalid dynamic shared memory size"
+    },
+    {
+      "id": 91,
+      "repo": "tristanmanchester/tomojax",
+      "name": "finite_blocks",
+      "compiled": false,
+      "reason": "use of undeclared identifier '__syncthreads_and'"
+    },
+    {
+      "id": 92,
+      "repo": "Patto1155/rule30-foundry",
+      "name": "rule30_center",
+      "compiled": true
+    },
+    {
+      "id": 93,
+      "repo": "Pirate-Emperor/gpu-nvidia-old",
+      "name": "causal_attention_shared_tile",
+      "compiled": false,
+      "reason": "Preprocessor directives require a reviewed translation unit"
+    },
+    {
+      "id": 94,
+      "repo": "lucasgaldinos/gpu_accelerated",
+      "name": "two_opt_fixed_kernel",
+      "compiled": false,
+      "reason": "Invalid dynamic shared memory size"
+    },
+    {
+      "id": 95,
+      "repo": "luckyseoul/quadratic-minmax-limit",
+      "name": "scan_z1",
+      "compiled": false,
+      "reason": "no matching function for call to 'atomicAdd'"
+    },
+    {
+      "id": 96,
+      "repo": "ewannthomas/forest_fragmentation",
+      "name": "window_fraction",
+      "compiled": true
+    },
+    {
+      "id": 97,
+      "repo": "JSchoreels/anki-rwkv",
+      "name": "wkv_q",
+      "compiled": false,
+      "reason": "use of undeclared identifier '__syncwarp'; did you mean '__sync_swap'?"
+    },
+    {
+      "id": 98,
+      "repo": "stavoltafunzia/nngpr",
+      "name": "cdist",
+      "compiled": false,
+      "reason": "unknown type name 'DATA_TYPE'"
+    },
+    {
+      "id": 99,
+      "repo": "youliangzhu/pygamd-v1",
+      "name": "order_cell_members",
+      "compiled": false,
+      "reason": "unknown type name 'float4'; did you mean 'float'?"
+    },
+    {
+      "id": 100,
+      "repo": "Aminjahanimajd/cuda-digital-twin",
+      "name": "update",
+      "compiled": true
+    },
+    {
+      "id": 101,
+      "repo": "ayakacxy/TIS_envelope",
+      "name": "envelope_existing",
+      "compiled": true
+    },
+    {
+      "id": 102,
+      "repo": "nvidia-holoscan/holoscan-camera",
+      "name": "nv12_to_rgb",
+      "compiled": false,
+      "reason": "Unsupported LLVM operation"
+    },
+    {
+      "id": 103,
+      "repo": "RinoPaw/yuan",
+      "name": "replay",
+      "compiled": false,
+      "reason": "unknown type name 'uint4'; did you mean 'uint'?"
+    },
+    {
+      "id": 104,
+      "repo": "NVIDIA-TAO/tao-deploy",
+      "name": "rotate_iou_gpu_eval",
+      "compiled": false,
+      "reason": "__shared__ variable 'block_boxes' cannot be 'extern'"
+    },
+    {
+      "id": 105,
+      "repo": "sujalsin/gpu_graph_analytics",
+      "name": "random_walk_kernel",
+      "compiled": false,
+      "reason": "unknown type name 'curandState'"
+    },
+    {
+      "id": 106,
+      "repo": "BenjaminMD/basodino",
+      "name": "horizon",
+      "compiled": false,
+      "reason": "use of undeclared identifier 'isnan'"
+    },
+    {
+      "id": 107,
+      "repo": "Qianyv-Li8262/Black-Hole-Render",
+      "name": "generateLutPhysics",
+      "compiled": false,
+      "reason": "use of undeclared identifier '__saturatef'"
+    },
+    {
+      "id": 108,
+      "repo": "SuselMan/FlyMonster",
+      "name": "deliver",
+      "compiled": false,
+      "reason": "Unlowered function llvm.smin.i64"
+    },
+    {
+      "id": 109,
+      "repo": "harrisonford/organic-learning",
+      "name": "drive",
+      "compiled": true
+    },
+    {
+      "id": 110,
+      "repo": "baho-cb/anisotropic-ML",
+      "name": "g_all",
+      "compiled": true
+    },
+    {
+      "id": 111,
+      "repo": "slac-lcls/psana-performance",
+      "name": "accumulate",
+      "compiled": true
+    },
+    {
+      "id": 112,
+      "repo": "scorpionawaz/PharmaGuard-Synth",
+      "name": "procedural_foil_heightmap",
+      "compiled": true
+    },
+    {
+      "id": 113,
+      "repo": "kr-colab/pg_gpu",
+      "name": "ihh_ssl_kernel",
+      "compiled": true
+    },
+    {
+      "id": 114,
+      "repo": "MYaelMendez/SOVEREIGN",
+      "name": "shade_alpha",
+      "compiled": false,
+      "reason": "Unsupported LLVM operation"
+    },
+    {
+      "id": 115,
+      "repo": "aphid91/Fluoddity3D",
+      "name": "unpack_half_to_f4",
+      "compiled": false,
+      "reason": "unknown type name 'float4'; did you mean 'float'?"
+    },
+    {
+      "id": 116,
+      "repo": "aviad12g/ARC-AGI",
+      "name": "union_find_kernel",
+      "compiled": false,
+      "reason": "use of undeclared identifier 'find_root'"
+    },
+    {
+      "id": 117,
+      "repo": "Vgueca/SpecAnn",
+      "name": "update_spins_kernel",
+      "compiled": true
+    },
+    {
+      "id": 118,
+      "repo": "programmermdemonmiah/passport_photo_ai",
+      "name": "ml_iteration",
+      "compiled": true
+    },
+    {
+      "id": 119,
+      "repo": "ahnobari/pyFANTOM",
+      "name": "generate_elements_3d",
+      "compiled": true
+    },
+    {
+      "id": 120,
+      "repo": "252728student/AOWPD",
+      "name": "erato",
+      "compiled": true
+    },
+    {
+      "id": 121,
+      "repo": "mukulpatnaik/magic-square-of-squares",
+      "name": "screen_pairs",
+      "compiled": false,
+      "reason": "no matching function for call to 'atomicAdd'"
+    },
+    {
+      "id": 122,
+      "repo": "YAEemf/deca_auto_gui",
+      "name": "unrank",
+      "compiled": false,
+      "reason": "Unsupported LLVM operation"
+    },
+    {
+      "id": 123,
+      "repo": "umouyoumou-del/DeepInfer-SM86",
+      "name": "dp_paged_mla_attend_cta",
+      "compiled": false,
+      "reason": "use of undeclared identifier '__half2float'"
+    },
+    {
+      "id": 124,
+      "repo": "YaroslavFetisov/celluar-automaton-image-processing",
+      "name": "applyCAFilter",
+      "compiled": false,
+      "reason": "Expected FP32, bool, int32 or int64 scalar"
+    },
+    {
+      "id": 125,
+      "repo": "GCrequer/robot_mask_simulation",
+      "name": "cube2equi",
+      "compiled": false,
+      "reason": "unknown type name 'uchar3'; did you mean 'uchar'?"
+    },
+    {
+      "id": 126,
+      "repo": "nobodyiam/shiokaze-bayside",
+      "name": "gather",
+      "compiled": false,
+      "reason": "Unlowered function llvm.memset.p0.i64"
+    },
+    {
+      "id": 127,
+      "repo": "xingyun-24/causal-writability",
+      "name": "pairwise_patch_error",
+      "compiled": true
+    },
+    {
+      "id": 128,
+      "repo": "toropippi/CIPhassan",
+      "name": "cip_advect_staggered_f32",
+      "compiled": true
+    },
+    {
+      "id": 129,
+      "repo": "SukiYume/DRAFTS",
+      "name": "de_disp",
+      "compiled": false,
+      "reason": "Invalid dynamic shared memory size"
+    },
+    {
+      "id": 130,
+      "repo": "desboisGIT/ARES",
+      "name": "sensor_noise",
+      "compiled": false,
+      "reason": "use of undeclared identifier '__int_as_float'"
+    },
+    {
+      "id": 131,
+      "repo": "StephanChan/SSOCT_HE",
+      "name": "interp1d",
+      "compiled": true
+    },
+    {
+      "id": 132,
+      "repo": "zeidsolh/cs267finalproject",
+      "name": "compute_disparity",
+      "compiled": false,
+      "reason": "Unsupported double operation"
+    },
+    {
+      "id": 133,
+      "repo": "lfepy/lfepy-gpu",
+      "name": "compute_mtp_pattern",
+      "compiled": false,
+      "reason": "Unresolved pointer origin"
+    },
+    {
+      "id": 134,
+      "repo": "geoign/FujiShaderGPU",
+      "name": "fsg_openness_kernel",
+      "compiled": false,
+      "reason": "use of undeclared identifier 'isnan'"
+    },
+    {
+      "id": 135,
+      "repo": "py4dstem/py4DSTEM",
+      "name": "edge_boundary",
+      "compiled": true
+    },
+    {
+      "id": 136,
+      "repo": "moieric11/AirPlay-Windows",
+      "name": "decode_detection",
+      "compiled": false,
+      "reason": "Unknown pointer origin"
+    },
+    {
+      "id": 137,
+      "repo": "vcubiomag/cunibs",
+      "name": "cunibs_local_normals",
+      "compiled": true
+    },
+    {
+      "id": 138,
+      "repo": "cgonpa/PhotonLog",
+      "name": "splat",
+      "compiled": true
+    },
+    {
+      "id": 139,
+      "repo": "nikopetr/one-dimensional-convolution",
+      "name": "my_func",
+      "compiled": false,
+      "reason": "Preprocessor directives require a reviewed translation unit"
+    },
+    {
+      "id": 140,
+      "repo": "zerochocobo/VR-Video-Toolbox-CE",
+      "name": "_vrtb_lock",
+      "compiled": false,
+      "reason": "use of undeclared identifier '__float2half'"
+    },
+    {
+      "id": 141,
+      "repo": "alecjacobson/fast-stochastic-psr",
+      "name": "phases",
+      "compiled": false,
+      "reason": "use of undeclared identifier 'sincos'"
+    },
+    {
+      "id": 142,
+      "repo": "jglaser/tetramer-mc",
+      "name": "voxelize",
+      "compiled": true
+    },
+    {
+      "id": 143,
+      "repo": "tiagoantao/python-performance",
+      "name": "raw_mandelbrot",
+      "compiled": false,
+      "reason": "Preprocessor directives require a reviewed translation unit"
+    },
+    {
+      "id": 144,
+      "repo": "xAlg-ai/HashAttention-1.0",
+      "name": "bit_count_kernel_long",
+      "compiled": true
+    },
+    {
+      "id": 145,
+      "repo": "matt-black/pyspim",
+      "name": "deskew_kernel_u16",
+      "compiled": false,
+      "reason": "use of undeclared identifier 'nearbyintf'"
+    },
+    {
+      "id": 146,
+      "repo": "abhay1914/VisionEdge",
+      "name": "draw_bounding_boxes_kernel",
+      "compiled": false,
+      "reason": "Unsupported LLVM operation"
+    },
+    {
+      "id": 147,
+      "repo": "danionella/warpfield",
+      "name": "warp_volume_kernel",
+      "compiled": false,
+      "reason": "use of undeclared identifier '__float2int_rd'"
+    },
+    {
+      "id": 148,
+      "repo": "Zeffar/2048",
+      "name": "random_rollout_kernel",
+      "compiled": false,
+      "reason": "Kernel exceeds compiler resource bounds"
+    },
+    {
+      "id": 149,
+      "repo": "lwa-project/eLWA",
+      "name": "xengine2",
+      "compiled": false,
+      "reason": "unknown type name 'float2'; did you mean 'float'?"
+    },
+    {
+      "id": 150,
+      "repo": "moonmath-ai/Sable",
+      "name": "chacha_field",
+      "compiled": false,
+      "reason": "Preprocessor directives require a reviewed translation unit"
+    },
+    {
+      "id": 151,
+      "repo": "recastsystems/woof-nam",
+      "name": "twice",
+      "compiled": true
+    },
+    {
+      "id": 152,
+      "repo": "Mikoto-19909/greedy-failure-structures",
+      "name": "optima",
+      "compiled": false,
+      "reason": "no matching function for call to 'atomicMax'"
+    },
+    {
+      "id": 153,
+      "repo": "hpdic/stalk_public",
+      "name": "exact_l2_with_id_reuse",
+      "compiled": false,
+      "reason": "Invalid dynamic shared memory size"
+    },
+    {
+      "id": 154,
+      "repo": "QuangMacHUST/QuangTPS",
+      "name": "ray_marching",
+      "compiled": false,
+      "reason": "Mixed atomic and plain accesses"
+    },
+    {
+      "id": 155,
+      "repo": "5AKTH1/360imageAnalysis-Sakthi",
+      "name": "bicubic_remap",
+      "compiled": false,
+      "reason": "Preprocessor directives require a reviewed translation unit"
+    },
+    {
+      "id": 156,
+      "repo": "PyaeLinn01/BEV_Label_Generating_Using_2D_Segmentation",
+      "name": "resize_area",
+      "compiled": false,
+      "reason": "use of undeclared identifier 'fmin'"
+    },
+    {
+      "id": 157,
+      "repo": "Triwalt/srsran-cupy",
+      "name": "gold_bits_kernel",
+      "compiled": false,
+      "reason": "Expected static local array"
+    },
+    {
+      "id": 158,
+      "repo": "KishantLab/Metis_based_sampling",
+      "name": "csr_sort_by_deg",
+      "compiled": true
+    },
+    {
+      "id": 159,
+      "repo": "MYaelMendez/MYaelMendez.github.io",
+      "name": "shade_pass",
+      "compiled": false,
+      "reason": "Unsupported LLVM operation"
+    },
+    {
+      "id": 160,
+      "repo": "dalia-project/DALIA",
+      "name": "_compute_coo_block_mask_kernel",
+      "compiled": true
+    },
+    {
+      "id": 161,
+      "repo": "aladinibz/AladinEquationVinfinity",
+      "name": "ct_curl_kernel",
+      "compiled": true
+    },
+    {
+      "id": 162,
+      "repo": "AlainPaillou/JETSONSKY",
+      "name": "FNR2_Mono_C",
+      "compiled": false,
+      "reason": "Unsupported double operation"
+    },
+    {
+      "id": 163,
+      "repo": "SDUciphermind/CiphermindCryptanalysis",
+      "name": "k2a_stage1_fes_v5_kernel",
+      "compiled": false,
+      "reason": "Preprocessor directives require a reviewed translation unit"
+    },
+    {
+      "id": 164,
+      "repo": "jeehun98/AI_framework-dev",
+      "name": "elu_bwd_fromy",
+      "compiled": false,
+      "reason": "use of undeclared identifier '__half2float'"
+    },
+    {
+      "id": 165,
+      "repo": "Estevaobonatto/Spectra",
+      "name": "md5_hash_kernel",
+      "compiled": false,
+      "reason": "Expected static local array"
+    },
+    {
+      "id": 166,
+      "repo": "haotianzh/ScisTreeCNA",
+      "name": "batch_log_3vecdot",
+      "compiled": false,
+      "reason": "Unknown pointer origin"
+    },
+    {
+      "id": 167,
+      "repo": "Ad-Deen/AGV-Project_Automama-Software_stack",
+      "name": "greedy_trajectory_kernel",
+      "compiled": true
+    },
+    {
+      "id": 168,
+      "repo": "yiran529/autoresearch-validation",
+      "name": "decode",
+      "compiled": false,
+      "reason": "use of undeclared identifier '__float_as_uint'"
+    },
+    {
+      "id": 169,
+      "repo": "ShngJZ/SSfM",
+      "name": "epp_scoring_function",
+      "compiled": false,
+      "reason": "Expected static local array"
+    },
+    {
+      "id": 170,
+      "repo": "recastsystems/woof",
+      "name": "profile",
+      "compiled": true
+    },
+    {
+      "id": 171,
+      "repo": "qbittensor-labs/breaking-rsa-solutions",
+      "name": "inner2",
+      "compiled": false,
+      "reason": "no matching function for call to 'atomicXor'"
+    },
+    {
+      "id": 172,
+      "repo": "JoonhoLee-Group/ipie",
+      "name": "get_dets_doubles_kernel",
+      "compiled": false,
+      "reason": "Preprocessor directives require a reviewed translation unit"
+    },
+    {
+      "id": 173,
+      "repo": "shroglck/Diff",
+      "name": "patch_error",
+      "compiled": true
+    },
+    {
+      "id": 174,
+      "repo": "leggage/gaussian-model",
+      "name": "compute_color_gradv2",
+      "compiled": true
+    },
+    {
+      "id": 175,
+      "repo": "mcyrus10/cy_im_utils",
+      "name": "compute_symmetry",
+      "compiled": true
+    },
+    {
+      "id": 176,
+      "repo": "0mega24/canny",
+      "name": "grayscaleKernel",
+      "compiled": false,
+      "reason": "Unsupported LLVM operation"
+    },
+    {
+      "id": 177,
+      "repo": "royerlab/dexp",
+      "name": "warp_1d",
+      "compiled": false,
+      "reason": "unknown type name 'cudaTextureObject_t'"
+    },
+    {
+      "id": 178,
+      "repo": "qq456cvb/CPPF",
+      "name": "rot_voting",
+      "compiled": false,
+      "reason": "Preprocessor directives require a reviewed translation unit"
+    },
+    {
+      "id": 179,
+      "repo": "BEAM-Labs/denovo",
+      "name": "inference",
+      "compiled": false,
+      "reason": "use of undeclared identifier '__threadfence'"
+    },
+    {
+      "id": 180,
+      "repo": "tyohei/chainerkfac",
+      "name": "cupy_batched_pack_arrays",
+      "compiled": false,
+      "reason": "static assertion expression is not an integral constant expression"
+    },
+    {
+      "id": 181,
+      "repo": "jacobmorrier/fast-er",
+      "name": "indices_inverse",
+      "compiled": false,
+      "reason": "Unlowered function llvm.smax.i64"
+    },
+    {
+      "id": 182,
+      "repo": "mengxh20/PPFTracker",
+      "name": "ppf_voting",
+      "compiled": false,
+      "reason": "Preprocessor directives require a reviewed translation unit"
+    },
+    {
+      "id": 183,
+      "repo": "PyTomography/PyTomography",
+      "name": "tof_weighted_emission",
+      "compiled": false,
+      "reason": "use of undeclared identifier 'T_BINS'"
+    },
+    {
+      "id": 184,
+      "repo": "weiliao001211/US_project",
+      "name": "applyLadj",
+      "compiled": false,
+      "reason": "unknown type name 'float2'; did you mean 'float'?"
+    },
+    {
+      "id": 185,
+      "repo": "Ayaan577/gpu-nds",
+      "name": "decrement_dom_count",
+      "compiled": false,
+      "reason": "use of undeclared identifier 'atomicSub'"
+    },
+    {
+      "id": 186,
+      "repo": "964612858j5/Fusion_analysis",
+      "name": "s0_minmax",
+      "compiled": true
+    },
+    {
+      "id": 187,
+      "repo": "Benzoin96485/Electrolites",
+      "name": "couple_ov",
+      "compiled": false,
+      "reason": "use of undeclared identifier 'fma'; did you mean 'fmaf'?"
+    },
+    {
+      "id": 188,
+      "repo": "rubaolee/rtdl",
+      "name": "union_partition_pairs_kernel",
+      "compiled": false,
+      "reason": "no matching function for call to 'atomicMin'"
+    },
+    {
+      "id": 189,
+      "repo": "Lemonterminator/Mie_Postprocessing_Py",
+      "name": "bilateral2d",
+      "compiled": true
+    },
+    {
+      "id": 190,
+      "repo": "yuj1r0/cugen",
+      "name": "build_g_plane",
+      "compiled": true
+    },
+    {
+      "id": 191,
+      "repo": "luckyseoul/quadratic-minmax-limit",
+      "name": "scan_z0",
+      "compiled": false,
+      "reason": "no matching function for call to 'atomicAdd'"
+    },
+    {
+      "id": 192,
+      "repo": "luvClorinde/CEC2026-Evolutionary-Edge-Bundling-as-a-Large-Scale-Multi-Objective-Optimization-Problem",
+      "name": "bresenham",
+      "compiled": true
+    },
+    {
+      "id": 193,
+      "repo": "Darani-karthik/GPU-Accelerated-Financial-Sentiment-Analysis",
+      "name": "csr_mvt_improved",
+      "compiled": true
+    },
+    {
+      "id": 194,
+      "repo": "muunkky/dotmatrix",
+      "name": "measure_exposed_petals",
+      "compiled": true
+    },
+    {
+      "id": 195,
+      "repo": "mxhulab/cryotrans",
+      "name": "gridding3d",
+      "compiled": true
+    },
+    {
+      "id": 196,
+      "repo": "ashish1866/comparison-of-sorting-algorithms",
+      "name": "bitonic_sort",
+      "compiled": true
+    },
+    {
+      "id": 197,
+      "repo": "aitofound/ScienceIDE_Env",
+      "name": "hamming_kernel",
+      "compiled": true
+    },
+    {
+      "id": 198,
+      "repo": "deprekate/MERMAKE",
+      "name": "mirror",
+      "compiled": false,
+      "reason": "Expected static local array"
+    },
+    {
+      "id": 199,
+      "repo": "jaeunda/drone-doa-gpu",
+      "name": "extract_lags",
+      "compiled": false,
+      "reason": "unknown type name 'float2'; did you mean 'float'?"
+    }
+  ]
+}

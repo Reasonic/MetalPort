@@ -1,0 +1,1602 @@
+[
+  {
+    "key": "claude-3.5-sonnet_69",
+    "name": "conv_transpose2d_kernel",
+    "digest": "1f4faa68dd5fa99aab82a13e0c3cbca2f3108b5221b45bc255f8ff6312e5fd45",
+    "declaration": "eb673b74551bf904bcd5884e013da2030dedcbb65b278c6e972544d0c346cea8",
+    "file": "7c9a09186ecef5452bdf656028714169ae824289aa3b1afe829b3b35bbff2f7e",
+    "known": false
+  },
+  {
+    "key": "claude-3.5-sonnet_53",
+    "name": "min_reduction_kernel",
+    "digest": "8db19b005a51768776998bede3c0935787ef2c0c12b8147aaa3a9bbda3d63080",
+    "declaration": "7903e8a54a0d19063cd5d19d02f558580fc211e9361643b52ae2e8c396f682fe",
+    "file": "e4fbb40a813c86a8677fc74586ef63900eb45fcda7eb139f35e3ac26122b003c",
+    "known": false
+  },
+  {
+    "key": "openai-o1_53",
+    "name": "min_reduction_dim1_kernel",
+    "digest": "3e4902f9b0f554e898aaed7eb79272584bed52508b4ce339d7a4413f492bad14",
+    "declaration": "fef883c6757f277221c061862df5526412eb156b9c69aa1b07c3f210a954ca2e",
+    "file": "0e76402f43b58a483a2a77ac5a8ecfbb9758fd910e087b01dda5a5e2c700fcee",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_86",
+    "name": "fused_depthwise_pointwise_kernel",
+    "digest": "283ba3e0bfe2e574f408ac60cdf1210b8ab5717174ada972c92a36280ed969ca",
+    "declaration": "074c3898057b3701446f336c0f67d6cd4050457170e8e414b91a6aae8f57e2e6",
+    "file": "63fbedd1182c39d34400c3fc2e358feb598ff511272c83184c6f7d6e2df5d894",
+    "known": false
+  },
+  {
+    "key": "claude-3.5-sonnet_95",
+    "name": "cross_entropy_kernel",
+    "digest": "281d12c639df2b5225a8cb7774bb8cf753e9c092f5891eca16a5cddd9e5416d0",
+    "declaration": "39e723735925bd46c63cf0682df96490579f00807bce01504fc45480d762c381",
+    "file": "9c9e4f1f3bab54db4a2bd7f75413b18893564eb71099348a151d24abfc719466",
+    "known": false
+  },
+  {
+    "key": "openai-o1_93",
+    "name": "masked_cumsum_kernel",
+    "digest": "992a2ed48a3dd7e45b2529d6cd2bdf73796d928f9bc17b602b162f6ef4d12e2b",
+    "declaration": "99e7b37d1b2ee1a9a58d338ec291c9e3b5c1900d9c6e2416b318e8d13bfe986d",
+    "file": "ed5c4de9afa464323829c4d4e043543fe8c1355632555a206fceaf43bbf5e8e0",
+    "known": false
+  },
+  {
+    "key": "gpt-4o_37",
+    "name": "normalize_kernel",
+    "digest": "57c5616b2df101ac85d130ad0c8b2f7113a606f2bca3b6e1f2e87ee0de174fed",
+    "declaration": "6a87d56f1778bb2505abaae52c7dd07b37cae0ea4bd2df4153a18e6adcf5beff",
+    "file": "50f678ed9a3c5d1c262fc0c345e50ba19fdd680fc01dd9be1d4374e844826151",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_52",
+    "name": "argmin_dim1_kernel",
+    "digest": "12607469de56a18a0f01824d6e0b9685190bcfa081126b39a21f18d44e736acb",
+    "declaration": "db6e6ccb801c6ee206b045e40322dc2835f0c535a4f442aa5d867dfdd42c6f96",
+    "file": "e29967644dda260ec08dabab2b6a78aa14af50281a781be233a2644cc0727c31",
+    "known": false
+  },
+  {
+    "key": "llama-3.1-405b_9",
+    "name": "matmul_kernel",
+    "digest": "90c799d70b349b16d95ef2b47a24b75a76fe07e96943583dcc324d7995dccb6c",
+    "declaration": "be34bcbb404b96539f4115f4871518f5a3198ac4c39ef64bb7ce88340378ed66",
+    "file": "8bf8703c89e56438bafc63e23324dd1caf6b8cc578ace07480dbdc56087aa2ab",
+    "known": false
+  },
+  {
+    "key": "llama-3.1-405b_37",
+    "name": "frobenius_norm_kernel",
+    "digest": "53ca6953cd10567be39ac208c401e5c070674da7f577be35121c0516ccd06e95",
+    "declaration": "6a87d56f1778bb2505abaae52c7dd07b37cae0ea4bd2df4153a18e6adcf5beff",
+    "file": "032109935f6c5a3722488967150520448cfc5a0cad2aa5161519fc77eba77d01",
+    "known": false
+  },
+  {
+    "key": "llama-3.1-70b_96",
+    "name": "smooth_l1_loss_kernel",
+    "digest": "40c53b005f567fb841bae45a6618bece7a19ff5fb0414e604060cf4321e9ad93",
+    "declaration": "2191cfec12052609ba2f3a36250edc0c4107cd83b1fdf222c918ce0727a4989c",
+    "file": "017340efa85e66dd2035674b13c91eddaeba4eacd64f43d39668a16836281d29",
+    "known": false
+  },
+  {
+    "key": "deepseek-v3_24",
+    "name": "log_softmax_kernel",
+    "digest": "954d14917d3ef8ad17dff6f2d5791e5d4c97db5e8381b52bf8db77c297a73044",
+    "declaration": "b017785eff42b39797989dcbb4525d7742e5e719a73f78ae959a782219f75df6",
+    "file": "0a4ca9571841a02ad22a44a7823d45a340849caf24e8ef73c88c04effea3abf5",
+    "known": false
+  },
+  {
+    "key": "claude-3.5-sonnet_90",
+    "name": "cumprod_kernel",
+    "digest": "02c6a6a5e86000cf9cc48e76b8ef90eb34de062d993bcd8f05561f9a54242943",
+    "declaration": "326e6a2ecd9d537fa9e1563428db4d5e99588c72b731041683fa4c21ab3e592a",
+    "file": "779f073df2ad331c7f169557efaf685b1daa6d09fbb2125973290139616e5ee6",
+    "known": false
+  },
+  {
+    "key": "claude-3.5-sonnet_10",
+    "name": "tensor_matmul_kernel",
+    "digest": "b41d955a58c6717d69f8eeee81681861a87897d52d16d59b430ec72c84480a0c",
+    "declaration": "51ae93b6ccc406a389aa07f4626c4f97541308c738913f84ffa3d72af054ee40",
+    "file": "b4d086a1362eada6d52a315babc536657be2c600665363610697f7e7c186040a",
+    "known": false
+  },
+  {
+    "key": "llama-3.1-405b_39",
+    "name": "l2_norm_kernel",
+    "digest": "1c0a92a36f60e5bcfd46929ea010cea1acc881fdbdf8e633aa5266be5b28a79d",
+    "declaration": "5c6be180683e531055afd23c67d86e4239b74d6637c7f2ebc27b9c4c93382202",
+    "file": "0185362df51ac9afe489fafbd0e4292665140bda1d0a86e99d967a34322eb2f8",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_79",
+    "name": "conv_transpose1d_kernel",
+    "digest": "ed670236d8a88707a740cd00e588a734fe42a40d16b467477d983a9085659f63",
+    "declaration": "bd6c9de34b593599b65d2e1e9f62ee3dcac0459578f16a39d46d45084fcefeb7",
+    "file": "661bc87a33668432de99e7154bfa4774bbcaff140bbcc249f60cb884bf32b526",
+    "known": false
+  },
+  {
+    "key": "gpt-4o_34",
+    "name": "instance_norm_kernel",
+    "digest": "155816a76b82311916d5ef6d994755ccde6e60e5935d5e64adc3cea8fccb74a8",
+    "declaration": "6fa6ed554c301a88a84f165e41443a020424bac6f421f4596d7f93ff431ba06d",
+    "file": "16ac979069569a09b4ab142c1360c3b52529fc824112464e8bb3e54f39edfc7a",
+    "known": false
+  },
+  {
+    "key": "claude-3.5-sonnet_52",
+    "name": "argmin_kernel",
+    "digest": "bb29224d6627cf33ec540a736950fc23bff3662c4f0fa5f5c0f8663ece35ee1d",
+    "declaration": "6d81664e5090c0846e8088942a37c7da4a45ad98ae0ef91e35e007499ebc0a17",
+    "file": "62727e1bf4aa812161a834c3c5b463ddd7a79c52cc6cc79ff0ef901ca3b7ac0b",
+    "known": false
+  },
+  {
+    "key": "llama-3.1-70b_90",
+    "name": "cumulative_product_kernel",
+    "digest": "8a94c2be879dc851f60e886b25db0451e710632413514521e59914abe19e1d7e",
+    "declaration": "46916bfc78e4cff5262a1d3b452fe039a973a8554406039a693b43bfe950ba7e",
+    "file": "9b245127424a43bf7604f6e74c3c1b1b651c8fbd03985ca449610131981ff911",
+    "known": false
+  },
+  {
+    "key": "gpt-4o_20",
+    "name": "leaky_relu_kernel",
+    "digest": "027bbba13ec9f2f93fb78bb262f1445e0c3ccfb0d7ccc85fbba749ac1b163c26",
+    "declaration": "4a127abb7dd4307704c02debbf0f31bdd9a1fed90e947610ce72c2aef33104c9",
+    "file": "7423b7fc54fb94009741e04c2bcd011d0e5cfd4648db52d018df8ece69030d14",
+    "known": false
+  },
+  {
+    "key": "claude-3.5-sonnet_34",
+    "name": "instance_norm_kernel",
+    "digest": "bea7cb79afa3134900414589eac7b84d85e1beacc5bd81737f95ca9dcdcd051a",
+    "declaration": "ace8a3142ca2984d58a5ec5e8b59f20fa79f0376b9b9aa2db185920886bf5acd",
+    "file": "d470a27f0114e2e852a51dc266b6dbcba3781360e164b04207c45a0b4d54a7b5",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_24",
+    "name": "log_softmax_kernel",
+    "digest": "45f5b87b19b3dfaca9f39c1b76be040d1f850d592ba97d86baffdf332eec2563",
+    "declaration": "882af558b42aab54f65143eef6e93965af7efb085182ced60e4ea40b4a8dee97",
+    "file": "f31b3f17b9007fa2daa9f2bf3ac2d5698d0cfc56400ceb9c180e8122a1916df6",
+    "known": false
+  },
+  {
+    "key": "openai-o1_87",
+    "name": "pointwise_conv_kernel",
+    "digest": "bbfa1a0f96d3b6d8ccbab3f6c44f91b75185f57a44d182b609580492d2b234e1",
+    "declaration": "a23a253b98abbdefe22abfd80a0014c1110d58d9152429bf01713aad30b182c2",
+    "file": "0cddafc8aa6363cfafb8c62926bb4f513a82b7e70d697b4780f1d646a932edc2",
+    "known": false
+  },
+  {
+    "key": "llama-3.1-70b_7",
+    "name": "matrix_multiply_kernel",
+    "digest": "c1190474cb4b5fc1f38a140ff7fe717e648c273ba3bc62e53de461b94abd0f4c",
+    "declaration": "b29ca803564f7a39c533f63ee51999d804a54a8e0d366f33e4f84b4d853b13a4",
+    "file": "0c4d86475951237a6cc76c3f4c2907012f25b30bc077cc85471c578cc831d87b",
+    "known": false
+  },
+  {
+    "key": "deepseek-v3_21",
+    "name": "sigmoid_kernel",
+    "digest": "e3d83f28cd642447316a8f8f2971ce9460136b7be717f7928148bc12a19c6fd8",
+    "declaration": "740e3223500bdf35572a55e82af37d4e78f22beab98495177656282890f6ebdf",
+    "file": "1f5de7489ee5fc0fb52099f9b52831a5db2be9100cc51093027172d2ca69ec71",
+    "known": false
+  },
+  {
+    "key": "claude-3.5-sonnet_33",
+    "name": "batch_norm_kernel",
+    "digest": "77e49f5d6618ce9cdb0ea50ff698d194729cc335666e8932fe5ac69a40da3c05",
+    "declaration": "b11321a6ce968d7af70d55b11b2dcb386c38079eb978f646b38495cfc1e03c59",
+    "file": "7d50f1dee64d67db9ec47a2dd6362b55f821d4ff1a3855072df2ec016dbb575d",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_37",
+    "name": "frobenius_norm_kernel",
+    "digest": "fb15b8ec30b8c5b206d352fbb5ae7962aa6ddccd331f367b11c06047914e3a5b",
+    "declaration": "3a3da6bcb9dc85300778de256094f830cc992e92f91b5fa3d88271deaf17039b",
+    "file": "524fb287f8c1ba61fd4337fe6c8f726dd6838da8a91ac2eb3597f4518c84382e",
+    "known": false
+  },
+  {
+    "key": "claude-3.5-sonnet_47",
+    "name": "sum_reduction_kernel",
+    "digest": "ae083b4737b97663dec9a222447b64b61dc974b92399dcf0d5155f7e5c608777",
+    "declaration": "193ef6b6155da9b8fc6bb080ddffcc4b079a056913d668db5faf62f88e121073",
+    "file": "99723eda39188226aee5c2e76ea93cd740fc5dd0f6c05d5cdf2a2cfe6d383815",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_81",
+    "name": "conv_transpose2d_kernel",
+    "digest": "e043a24dbe7667ab5d4a127b0dc58c8d0bf3ef369975b679551dbcbbd0ba0e66",
+    "declaration": "2e7171f381ba8041fac85817ac19444fbc3f1739cdabc9a84df48db1fde5ad21",
+    "file": "38a69a9d99d19f7175d011e0776af79c1ca33376cace21e4519be606a758da3d",
+    "known": false
+  },
+  {
+    "key": "claude-3.5-sonnet_4",
+    "name": "matmul_kernel",
+    "digest": "99d6037b4303acab5fab5535bb97cd2617d2e06c712c513a2162b3b40f46225c",
+    "declaration": "2a4ceb61318d61e5c7971ec34704fe47990f4b104119fa3118353150fb47ce47",
+    "file": "d0304fb1f918a85665b16a266c79fc230c192116914d483a343363b08ac71288",
+    "known": false
+  },
+  {
+    "key": "openai-o1_40",
+    "name": "compute_sums_kernel",
+    "digest": "29144174711a57edfd067414ca5860093ae6fac2bf0e2c0dd1c68ae752fae390",
+    "declaration": "8700a02522ca3e49f879b4b5ab72124cfeacc66ee8a364e9da8946508de4b661",
+    "file": "e329cca453153f6efacdeafe909147ead570dfa84720718c335d0ea0754ee669",
+    "known": false
+  },
+  {
+    "key": "llama-3.1-70b_1",
+    "name": "matrix_multiply_kernel",
+    "digest": "e4246beed5bed2277278de58e2d887d952960a86c4abff3f19775304d5d7abdc",
+    "declaration": "b29ca803564f7a39c533f63ee51999d804a54a8e0d366f33e4f84b4d853b13a4",
+    "file": "48f4df36674a3e951bd2f32f4dd9bfcea879611d9ce3c5201141e1e06c184ea8",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_87",
+    "name": "pointwise_conv_kernel",
+    "digest": "e3618a5b67e548cea8037f0a229e2f8556f218c5d3cb87dd51ef8c3606c663a8",
+    "declaration": "c21677d36753440bed9d89fe61c8a23e00290e893913b3a6919e5bca1818ce0f",
+    "file": "57b4acec98430ae7af1336d7bd242e816d3f81a0e70a2c4b90878311344336e5",
+    "known": false
+  },
+  {
+    "key": "claude-3.5-sonnet_50",
+    "name": "product_reduction_kernel",
+    "digest": "baf79a2f04e8ed69f646054cd0ea9c4bcbe372c00f79884cfc609644bdd5e1be",
+    "declaration": "ac46f311fba6b03837e0a3808ce3cfc5da9498736c02ae9d836b232b4719ebb6",
+    "file": "080307e6b42761a67b885e92df74b20e4887d87e4ff985a61365913b40518395",
+    "known": false
+  },
+  {
+    "key": "deepseek-v3_23",
+    "name": "online_softmax_kernel",
+    "digest": "523e5b9927e1c507d3a3d3bdbd648be12e0bde533918e63dcd81ed7187c4b157",
+    "declaration": "13556eaf3642c33337e03dc3376f373e5f60eb514db0c35f462ad0c1b6f47f51",
+    "file": "2042d9d4d17e21ea2ba67fb83f1c74a6dc616ed194fb8222a71975ab0699f96e",
+    "known": false
+  },
+  {
+    "key": "openai-o1_91",
+    "name": "reverse_cumsum_kernel",
+    "digest": "fdfb0dd0112b98b889b9af645229bac7e2fe96b164e7dc8f7934162283766986",
+    "declaration": "bb18c8057bfe759658608ba0bde4f4b4d80e32062cd9a09fc6a0b4a16f4caf2e",
+    "file": "e36f4239b74e4ab2f316069c66a9e18c0318727978156765642d03b27983287d",
+    "known": false
+  },
+  {
+    "key": "llama-3.1-405b_97",
+    "name": "cosine_similarity_kernel",
+    "digest": "c6f79f680928054f60811b95a862cdb9387ca27a3e42db4c455a648ffae66d45",
+    "declaration": "d4c098b50530aaed477bc825cb627e28bfe347c0c5c4b0cc25a800c3080f7819",
+    "file": "8375de871ae4ba9cfbf284c9d6cb6239a75529b396f73f784f88661e0d5d9cb6",
+    "known": false
+  },
+  {
+    "key": "llama-3.1-405b_48",
+    "name": "mean_reduction_kernel",
+    "digest": "06e6f08131453c0cd00ddfbc0f0be4fc255e208fe2de58a8ecb3d858e4a7cf29",
+    "declaration": "0c2b360edb04d2c4c487431b7200f99a85bff7cb71c1f5ac0139467036c2d1ec",
+    "file": "8bc14c2484d2a0fbe6f3446b41a264a0984026b99927ee583b0c6bffb618aff1",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_23",
+    "name": "softmax_kernel",
+    "digest": "779dabe75d4216d3117087ae11b5755bbc49bc16738da54196b1a6077108861f",
+    "declaration": "a49219e94187b1b20d4d7ff7f1cb0e36a82108c2d23680f6019ecec8a3682ddc",
+    "file": "a11453f9119a81360c0e91550a68153beee24fd197d545e474261cb5c9d36b77",
+    "known": false
+  },
+  {
+    "key": "claude-3.5-sonnet_49",
+    "name": "max_reduce_kernel",
+    "digest": "dd85f664c7ff6eabb0c8694e2086a15c66657192b72c6f5a90e334ee80d37bbf",
+    "declaration": "1e18b95d288c3591dd64a06ead46293a155d02ed1df34443d5ebac21b846bd6f",
+    "file": "24e961881aa049a3e9ccfa427b38d49621496ca26cc3b8027597c478f6a5692b",
+    "known": false
+  },
+  {
+    "key": "openai-o1_39",
+    "name": "division_kernel",
+    "digest": "b4968c7485ea35f478cd9f610260c0f1e89e33a293b0877744ac3b5d926e761c",
+    "declaration": "b894de63db1a2c59b9962bf7ecbaaba96571b556981284be24559e49c45f5150",
+    "file": "18256f5fbb51d8c294c76c37d9706e67f44d2dc01705fbc38c2178cdb7101638",
+    "known": false
+  },
+  {
+    "key": "llama-3.1-70b_5",
+    "name": "matrix_scalar_mul_kernel",
+    "digest": "626d80237c6d273f01df7af4a9da0c7b2b48ed4c954f395237d6276b6b8cbd82",
+    "declaration": "b8b6e5e095e48bc5ec88327e4aea92e200f4a958bf1833e8bd64f78fcd45c876",
+    "file": "1d0f0f650ccc6716efac02a8a08e2a6577213ee0c28bb55dcf5ae1d158ee7e13",
+    "known": false
+  },
+  {
+    "key": "llama-3.1-405b_40",
+    "name": "compute_mean_kernel",
+    "digest": "88ab4f240fa2cb9fd607e0d23553c951ca63adcfa0fee9d260647ab005220459",
+    "declaration": "7bb83c041377394940bac3a5cf3bd2d2efd7e69ae71d837f59811fb5a0e542a9",
+    "file": "fa46c62c5f476a8655bda91ec3606cb23b21865d91061bc10cc220fc260232a7",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_77",
+    "name": "conv_transpose3d_forward_kernel",
+    "digest": "ddfbec3511e35a37044efa8eb9a180b6530d79859a5935d0629e86fe152b0528",
+    "declaration": "18905e29575ce7261c169f33810ed4cb79ee239a1b0a68258db7b7bb7adbf794",
+    "file": "8ff8a35b08443ee571e8d4e92ca354c01d53ca7ab2eea809d6c5218b7933311d",
+    "known": false
+  },
+  {
+    "key": "claude-3.5-sonnet_93",
+    "name": "masked_cumsum_kernel",
+    "digest": "2fd88f537edf35774e0e91a99c0a9b15cadd575a83d5ec847341f032bce5d592",
+    "declaration": "35d351901a215ccadb483bbcceb08c4edab4ce89404521ae7d5e1a56cf925bb6",
+    "file": "139f6cc5d9bc10bcc33ca6f46dcd5ea868672f60499220e10de4823625ef4238",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_83",
+    "name": "depthwise_conv2d_kernel",
+    "digest": "2210a2ef34899942f2035d7d8008f3745992178d6b61960c93de7fee093e45ce",
+    "declaration": "b22ebf6a9bac14e350d89ce148aae11931b6e4e2083d96be4b4e15c0183f7e20",
+    "file": "fd57e26b45178c6e7e4eabfde65595825a5d7fc63e99c5bc1cf939f97d3d94c6",
+    "known": false
+  },
+  {
+    "key": "llama-3.1-70b_6",
+    "name": "matrix_multiply_kernel",
+    "digest": "754985280285f9577163d4b61a0c5d410fdd58a6d307b5937fd59f9871e719ac",
+    "declaration": "b29ca803564f7a39c533f63ee51999d804a54a8e0d366f33e4f84b4d853b13a4",
+    "file": "e4b5e117a5b237ef8423eeefd9d769002b1a58b7a8fb68006c49a83bc9bb5949",
+    "known": false
+  },
+  {
+    "key": "claude-3.5-sonnet_98",
+    "name": "kl_div_kernel",
+    "digest": "b19a8a6142ee15197522fcb340364187555a6502e36dbd8d64064af0449c66e6",
+    "declaration": "dcace06a7b08f36abdddc9ba3d7a9d2aff6f88550c0c75671bc1572c58e3a5a9",
+    "file": "58ed73147375ce184d3459fc2cd63cea5eff1031cd11af792c44ccc4398d1417",
+    "known": false
+  },
+  {
+    "key": "gpt-4o_49",
+    "name": "max_reduction_kernel",
+    "digest": "403ac7b41013d629074f1f5828a76a0424289cae28ff0723388569fc37eb5540",
+    "declaration": "5032dc783bc04e976256a249b9c24cafa1384a860d724aee19cd914ef2a85f4f",
+    "file": "439806e4a4d8c0773add8bf7e99cfd2acb554fc8f9b038afb19a9fddbfa1704c",
+    "known": false
+  },
+  {
+    "key": "llama-3.1-70b_37",
+    "name": "frobenius_norm_normalization_kernel",
+    "digest": "7b5afbbc64c5976e2dec91bc47bc83cf36d7dd90799ed6f32bc0e8798a840c17",
+    "declaration": "5d06d8efdb243a33c77d477616ec146d44cb79685ab303889b8aada09581fa82",
+    "file": "28f180353226944f21999ea11693670d0d28d7a0cf536f85774e123886d7e1d1",
+    "known": false
+  },
+  {
+    "key": "openai-o1_38",
+    "name": "rowwise_div_kernel",
+    "digest": "5ba166321bfec782e0d9f93394c1a826281fb84d9bb25ed9f93ec40a3e033806",
+    "declaration": "755662046e6978f96861020932b51dd98e706733894b03330f2734f789a53ebb",
+    "file": "04bdd26ff8d2e3efadfa6af3993466ae60db7c5fdcce001ea6a83c90329dd9a9",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_10",
+    "name": "batched_gemm_kernel",
+    "digest": "723f9fefbbeb8743987026ddb4ff8df136cb896ce67ea8f4bf569484466d832f",
+    "declaration": "d68158342ef28e6fc8b15a7df4ed8b74e8f219b6f15909a33eafee1ca1346292",
+    "file": "50d09e3faf20f16fd3ca636f89aebc0117a3b36ec916ebaca43b2833a37ff06a",
+    "known": false
+  },
+  {
+    "key": "claude-3.5-sonnet_91",
+    "name": "reverse_cumsum_kernel",
+    "digest": "eb795ad0f078c8727a2f4e2d19cf7486476092c809a1037524d438fd822e307c",
+    "declaration": "3b8bff5f09fffd50d7635e85b4b92f950b6679cae3b8c0914d700e949e6338fa",
+    "file": "983ab91bc50fa8080be4728bd797522ef32d19ba8ae833dbb2ff55ece2f8c10a",
+    "known": false
+  },
+  {
+    "key": "llama-3.1-405b_33",
+    "name": "batch_norm_kernel",
+    "digest": "d880e2bc964ed779c80835cce2a55e7429ccd476263ac7b71fa4d4b69e9a1d03",
+    "declaration": "d16dc2e1c246c0c19587a774d376991d02496aee79108ab53de76af9e34172a3",
+    "file": "cdee21bdabdc9b0ae3534569344ae704d0856d8b4fb14757147191d99f9b0318",
+    "known": false
+  },
+  {
+    "key": "openai-o1_14",
+    "name": "upper_triu_matmul_kernel",
+    "digest": "2219cbfa4d17acb62aae3cb55c1c300ae880aaddac21be79e466cdd6d4172beb",
+    "declaration": "bcead9a99d56854b24442d752d38c6f4d818db49a00111e21774e8230e955f51",
+    "file": "f8b1c3dc2faa910190a110fc40194831e43c217eb03fd710bb404b57aae11caa",
+    "known": false
+  },
+  {
+    "key": "gpt-4o_23",
+    "name": "softmax_kernel",
+    "digest": "ac2d8009e388dc4b78780976677bf663c472e6085ee06ffb9c93c1c79d55fd00",
+    "declaration": "3294a8ec5a3eafc448677d13b5de030aa2bd64ab8d887d96f6333c2caeed8f46",
+    "file": "b941d925c31a268ea6cd7f1d6f8632fd54878e595fa31a99ea7537c633cb1285",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_45",
+    "name": "avg_pool2d_kernel",
+    "digest": "453d260ff8cb3f3822ecda481e9bdb60d703b54efd94c93746ebe1afd22ab648",
+    "declaration": "1b7d40bd554e2714953cffb3c974175ea31f4958c62fda3a995c5c4a0b0e27a4",
+    "file": "3a95824e38efaefbfce478a2f7648f0419e5d04fb0c09c550987a0fd7f0450f9",
+    "known": false
+  },
+  {
+    "key": "claude-3.5-sonnet_89",
+    "name": "scan_kernel",
+    "digest": "8553fd2be9444610b044eea65c5d26423673c21b164068a82f4d8610e99bdacf",
+    "declaration": "f6a2039931162cf3f76cc2230a7a5dfdf4d5feb367f04c9cd2aab7e21f9e3ad4",
+    "file": "85ef66bc53954ddf634eb1cd6863ac12027bceda971ad3c88732d5182704515a",
+    "known": false
+  },
+  {
+    "key": "llama-3.1-405b_36",
+    "name": "rms_norm_kernel",
+    "digest": "ae55a90cb64778345b13cde40c0e18df54486b412ce7ab9a20133b4731c01b74",
+    "declaration": "1359b5b10f287f36d2edb8507d080589e64ec98ffa4f2192895859f9759343a1",
+    "file": "24789b710d0d2e25d8f78dbb019096842403879a9baca8ce905e01be6f0798ae",
+    "known": false
+  },
+  {
+    "key": "llama-3.1-405b_42",
+    "name": "maxpool2d_kernel",
+    "digest": "eee259551e9416df365d5d12f3e95a9be974440013a415529ba62d78d6219754",
+    "declaration": "a10c7bb586dce559ba5c71a982df76899df2865acc50c1d63094fd0a368731af",
+    "file": "acf290fa3d030f417bab0cab9d1b565214f6184d16298d2f48f05f13c61c5714",
+    "known": false
+  },
+  {
+    "key": "llama-3.1-405b_23",
+    "name": "softmax_kernel",
+    "digest": "19c68e9076f461f58f7f73179b6a7b2d850d158172b0acaaf6c56ebd59d19c35",
+    "declaration": "3294a8ec5a3eafc448677d13b5de030aa2bd64ab8d887d96f6333c2caeed8f46",
+    "file": "872bcb92db6a28e9db4a084d23c9b839a5c28ca287bfd9881b0e5460ff2d6625",
+    "known": false
+  },
+  {
+    "key": "openai-o1_36",
+    "name": "rmsnorm_sum_of_squares_kernel",
+    "digest": "b3e08b303dcf24fed79cf76a1ce716a628a7e7b14892694a46ca73ff8ca272f6",
+    "declaration": "197a83d03c68f59c7a13eb5bc92aa72ca1e041b374f236e52af072a508ec69ff",
+    "file": "138e22b56e0eb2359fa0dd2b296f13c084f254d5bfb1b6c7c7be9fc1a011e836",
+    "known": false
+  },
+  {
+    "key": "deepseek-v3_98",
+    "name": "kl_div_kernel",
+    "digest": "1b1e8b983965dff9245c720a97150d04f9f68a4be8e06f3adb24fb795c72341a",
+    "declaration": "7d1a6f16964fb63d7acfd3a004a6bfbf781aa5bb26977e3390b109c288b91eae",
+    "file": "534c711b9e467bacf6038d5b7fbbbf0808c642f1c5e525b079decf26c94e3af7",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_54",
+    "name": "conv3d_kernel",
+    "digest": "0f015d24083c585e408623cb0554646c0d035523b9fbb8018233bcda2fb50e8c",
+    "declaration": "6d329e715804328e678cf777c183efc9caf6c4c9d08624fb78c79170b76fd4a1",
+    "file": "431b2b9933bd6b5333785396751003f22f50334e522aa95b03f2afe4fc14a405",
+    "known": false
+  },
+  {
+    "key": "openai-o1_65",
+    "name": "bias_add_kernel",
+    "digest": "d5b07ae66d48db860055cba9cfc9d0632cb2424e59f853589c33239dbba6ab8a",
+    "declaration": "be0c2fe69da8175c0ed0a2a82d97754ebc57bf21149888e8980e13a294a6163b",
+    "file": "8b3f3783e3574107cae2495946048ff09b654488248c554524d647e473772a48",
+    "known": false
+  },
+  {
+    "key": "deepseek-v3_10",
+    "name": "tensor_matmul_kernel",
+    "digest": "8613af401f4e7d208934687b7e1963b6ff8b6b065e95ab041a57e74e9426db4a",
+    "declaration": "a80fda975c6d5c6fed743224d8ed86c301856ac1bc64f74ba78f21e419fdce90",
+    "file": "50c56a74fe2208a70a1ac148b2f227b2d67ca6dceed8cdc565d1c63be0c840f4",
+    "known": false
+  },
+  {
+    "key": "gpt-4o_5",
+    "name": "matrix_scalar_mul_kernel",
+    "digest": "e5ceb114b6c7bc60388149926eec55bd6a829a23e5703d5dfd88146d622e823b",
+    "declaration": "b8b6e5e095e48bc5ec88327e4aea92e200f4a958bf1833e8bd64f78fcd45c876",
+    "file": "981be2dda0446e43785bcc0ae4fd59a8405f656867095877d23c41501489396f",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_39",
+    "name": "l2_normalize_kernel",
+    "digest": "e3d65b9d3af2242d34342308a65b6164daa06c4637b06d4b9755a9c7fc2b61bb",
+    "declaration": "ee52e1ce184f90fd9bf219ba6372ad72ef7c2572f9c6ffb17a8497199f5e78b7",
+    "file": "22835f94d487fb528b1a5a386b44e7920a1248f1cecbbda1e06a9ecde7caac78",
+    "known": false
+  },
+  {
+    "key": "deepseek-v3_6",
+    "name": "matmul_kernel",
+    "digest": "2f761e3e99a829db97b5d1030acba0c9982b096cfef62584f92dad98e2f49296",
+    "declaration": "be34bcbb404b96539f4115f4871518f5a3198ac4c39ef64bb7ce88340378ed66",
+    "file": "f9ca8162d624f61640ff0285e792eca2e15c6f98a14fe32be7f91c1b50b69e64",
+    "known": false
+  },
+  {
+    "key": "gpt-4o_45",
+    "name": "avg_pool2d_kernel",
+    "digest": "df2f1d15eada79e341f042f0164220fdb171fe6f5f9f32b36205ffab2473d906",
+    "declaration": "461177f247954a6ee910d5eab847e19052aa2626d70431025b23143f5c2cdc62",
+    "file": "ee61550cadc16efb3915d57d70fe75410ad29b5fcc4642c9096aa0d44f5a4e95",
+    "known": false
+  },
+  {
+    "key": "llama-3.1-405b_34",
+    "name": "compute_mean_kernel",
+    "digest": "9f8e83a366c0aee55d4041320ef2eeeab3e331c0d6f262d0355a9e7db64f78a5",
+    "declaration": "818b74df6fb2fd8d7fb2aee4543406e4959772ff84be2a14d4c86330ce6a8a70",
+    "file": "fcfe3f42edf832632d9233aca8a44dac19db9bd574aad352c88780dd02375d58",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_90",
+    "name": "cumprod_kernel",
+    "digest": "d4106fb895c207f910ed6a381eb49c843855880d7041edb41418c86120cd3db8",
+    "declaration": "36b7eb1fbed073a93bae913abb9c77b2e3a6d6545f883e12c7181c6876f3aa8f",
+    "file": "c33e30d4fdf02cb15c824ef316e73216aded610a7465e1f04c3f6353df5d7750",
+    "known": false
+  },
+  {
+    "key": "claude-3.5-sonnet_37",
+    "name": "frobenius_norm_kernel",
+    "digest": "673cc5bc38859fdeca03d16191c7d63faec6427a48f70e0336b062ca8004c661",
+    "declaration": "dbdb665af864f6eb29ce09b8490c6190f2be1b145dbace13ae5feae4d92e0874",
+    "file": "173f16f8d19da72f181236709b4c993941894c9ceb61a96b162ae2666e73a47b",
+    "known": false
+  },
+  {
+    "key": "gpt-4o_97",
+    "name": "cosine_similarity_kernel",
+    "digest": "4eaf4497247b41ed4bdfba990aa2a40ee9b6d4e9bebd161419364ffdadbeb55c",
+    "declaration": "ed2853e05768715fe5d0e2c15ac83bd4f080f6a81ebd7f671e6e23bd3845eab9",
+    "file": "6291b137c2863f80cecfd893f18d20f445a55c973fe7ce4560f4466e41c061ef",
+    "known": false
+  },
+  {
+    "key": "deepseek-v3_38",
+    "name": "l1_normalization_kernel",
+    "digest": "15bfdb1c3cc4fec8196c0a1893a78ee49e4d00ecbcbaa0e9b0ac2d214e476d36",
+    "declaration": "f9eaf755dca09900d6ef57269e1e0e6c77f3b8e80a8c2f70cdd242293af89e1c",
+    "file": "f0ae655ff2ba1f6e1b923ad3d346238c007d28a30cad8fb7f7f7772225ac5662",
+    "known": false
+  },
+  {
+    "key": "llama-3.1-405b_13",
+    "name": "matmul_kernel",
+    "digest": "27a90f2ed918fac46efe87e5abae4a64c21f076fcd27321c2a2289c7f8162cc0",
+    "declaration": "be34bcbb404b96539f4115f4871518f5a3198ac4c39ef64bb7ce88340378ed66",
+    "file": "4df7e7d6480de71f3f2aafaf51c2875b58c43f20e5ed929c5180dada9aefa52f",
+    "known": false
+  },
+  {
+    "key": "llama-3.1-405b_21",
+    "name": "sigmoid_kernel",
+    "digest": "48e8b4ce898d80dac99cae2dca845e5b87d4751cace593588150c4ba695c3427",
+    "declaration": "740e3223500bdf35572a55e82af37d4e78f22beab98495177656282890f6ebdf",
+    "file": "fdaab6909110c50ce0cbd8cc758d8fd5d102b9eaee95c335ed12885c75ba2341",
+    "known": false
+  },
+  {
+    "key": "openai-o1_41",
+    "name": "max_pool1d_kernel",
+    "digest": "70e7042aba15122fbf5833b77f8a97d3eeb766ae1db218506d0830a68dcb427f",
+    "declaration": "30a5f91d63e379c0a506fd70deef702a7d887b9494f339b4b982a7b7497f64fa",
+    "file": "02725f63d997e1f548d0e887ac735182878950172f3cbab900f89278f1fb7372",
+    "known": false
+  },
+  {
+    "key": "llama-3.1-70b_38",
+    "name": "l1_norm_kernel",
+    "digest": "ac2934117edba7cef521f1379af6de5e3b03f7a07709bf243192dde4e73307b7",
+    "declaration": "755662046e6978f96861020932b51dd98e706733894b03330f2734f789a53ebb",
+    "file": "d2fb28abe98c99ee9a51eaf7ec3dd985056fa257f3cc19b0c09575279092295a",
+    "known": false
+  },
+  {
+    "key": "claude-3.5-sonnet_48",
+    "name": "mean_reduction_kernel",
+    "digest": "d3f5a66f156d6d06897e219cc823b7c5fa9ccc4a26450b1f761f0ab74c85b788",
+    "declaration": "2cc3e2ca14fb8717f4dbf04dcd6ab7acd7fc1596d9e337eea448f277cd189e50",
+    "file": "3ede0eb81abd9d01ad4ef6bd78b428338a9cd235ffe8ea2f92d5256c1808b0a9",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_64",
+    "name": "conv_transpose_1d_kernel",
+    "digest": "af8bf77028e0792e1837a6a5be89fcc3d54e2a4772953065d98b18539e809734",
+    "declaration": "f09dd3b22f81ed0fed74188d3d00e49e8635554945dfb72664833fa5e6adb8f4",
+    "file": "97830423f76e641e485780ca0dd7994cbfbf9b35361db03c486de2ba52948226",
+    "known": false
+  },
+  {
+    "key": "gpt-4o_7",
+    "name": "matmul_kernel",
+    "digest": "c61ed16f9202bd87186340a73ee948ea113ab5b195a6f9521745b810ce0a6139",
+    "declaration": "be34bcbb404b96539f4115f4871518f5a3198ac4c39ef64bb7ce88340378ed66",
+    "file": "a46dbfe4ae8a556ac8581ae60109b14a7efadaea3d7b0a6f3c4f98b791fe8176",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_43",
+    "name": "maxpool3d_kernel",
+    "digest": "bcdc940aacc59237eb44d4d711edc31f72e35b68c07711946e9d4431d045c7e9",
+    "declaration": "1d7c3c5f2937bbabe0059eb59921e9ebbfe109e06d43945b53d495a8666f4f41",
+    "file": "fa905b5820e62c2e57a234ebc27018a64bf47b6df168b7fe732a4d67a0de3221",
+    "known": false
+  },
+  {
+    "key": "openai-o1_50",
+    "name": "product_reduce_dim1_kernel",
+    "digest": "6f5341f5030940a64adb2ff144b4c5a47685b590191d003ec61d3c7a17ff0ef3",
+    "declaration": "a9a7d9995ce277cf37723153b9959a1e45e36eec127b8cb1bb3d40c0d8949790",
+    "file": "098752e0860883f8cb89afc748c25999b3cc60010ff145f4f9d458311f43d71a",
+    "known": false
+  },
+  {
+    "key": "gpt-4o_38",
+    "name": "l1_norm_kernel",
+    "digest": "88deaf0633d0865c5b5d4db142c02380b41b49b47080a69c6f32f19e36d288cf",
+    "declaration": "755662046e6978f96861020932b51dd98e706733894b03330f2734f789a53ebb",
+    "file": "f14347b5eb72848ea4e5bfd50c2988e40b8ae0470d3d09f8947a9a57b349cb5b",
+    "known": false
+  },
+  {
+    "key": "openai-o1_37",
+    "name": "elementwise_divide_kernel",
+    "digest": "483a9a42edd23f5ee0d678760bb21c288c9edb96297e2885712879000a33ca35",
+    "declaration": "6a87d56f1778bb2505abaae52c7dd07b37cae0ea4bd2df4153a18e6adcf5beff",
+    "file": "f857d1788cf58aec119eab88cda354e1710e87b3a38412681436515e3d6db1f7",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_17",
+    "name": "matmul_transposed_kernel",
+    "digest": "0ad0461741659943e8ad3186c1e1f047120faa83804081ce3ca10c5dc0c00f6f",
+    "declaration": "5b11e1c8498fe3f8843eff48c40bba9394c3fc1fdc3a7303868534fb3c4d098e",
+    "file": "9b1f0534d72c63dae01bcae0eb3440c68af28113ad743a2269133b58f13cd8c2",
+    "known": false
+  },
+  {
+    "key": "claude-3.5-sonnet_43",
+    "name": "maxpool3d_kernel",
+    "digest": "82e6a01b232cdbed9fb5d5644cb6f7491bd2887260bb776f988871830bfb7144",
+    "declaration": "0a3721dc239db4ffb6f8d6670688c517c964a20259b379a015c26853b71521f4",
+    "file": "167911facc513f873af7f228c6689410444466c245fdae59e62adc78a785ff04",
+    "known": false
+  },
+  {
+    "key": "openai-o1_89",
+    "name": "cumsum_dim1_kernel",
+    "digest": "99f5bd438c82a8324c2cf8227747a2e7c685d77658cf5821617d603c4cacd56f",
+    "declaration": "50c0fb891a6c836760950a62ec7d2878f12bbff850a98b571a4274f474c3231c",
+    "file": "bc9651947488a09da0ce53b4428f397045692f6583928e1c807421abfb8966c7",
+    "known": false
+  },
+  {
+    "key": "deepseek-v3_11",
+    "name": "tensor_matmul_kernel",
+    "digest": "09d4c92a2fcafdb4e5cefed1f287d82511be1195b8c4ceb8a9c36b4ab7469aa7",
+    "declaration": "a80fda975c6d5c6fed743224d8ed86c301856ac1bc64f74ba78f21e419fdce90",
+    "file": "7c225bfcf893437a0a98dd8f9871c059f97f19a39284c416fc7eb112aadb8a0a",
+    "known": false
+  },
+  {
+    "key": "deepseek-v3_99",
+    "name": "triplet_margin_loss_kernel",
+    "digest": "2e6a42dfae08a80c31338fb4c11bd11c385d644bb662460cae550db1b7dacbc8",
+    "declaration": "4c12949ba08b9ec5edb84c6b20449b38c9fb85b284cc55a0c1b424f012479527",
+    "file": "19159fb50341d1739cfdcc17f75ddd1f365e708c281a600c13df750c14b644ea",
+    "known": false
+  },
+  {
+    "key": "gpt-4o_39",
+    "name": "l2_norm_kernel",
+    "digest": "573b3b397d578b7be283cb4086a19cf7074da430c939bb025544a3c117b94c10",
+    "declaration": "5c6be180683e531055afd23c67d86e4239b74d6637c7f2ebc27b9c4c93382202",
+    "file": "001095c8d8564c26770e569e2e5cda56c9170b5076cd2084765bf3c4f169a0b0",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_47",
+    "name": "sum_reduce_kernel",
+    "digest": "91b466ff42a9a5450737a4f331ddad073b4f6b7df71623444fdc2126e88de665",
+    "declaration": "0926a488004cbb45cda35ad23efe3358b574156972c8906431e6235b2cf22adc",
+    "file": "00a851babbe7ff9f59cc87e80adfc400e039928940106980251633c3f055358a",
+    "known": false
+  },
+  {
+    "key": "llama-3.1-70b_97",
+    "name": "cosine_similarity_kernel",
+    "digest": "9bc2cf00ba5e9522808c70485daafadd4aa78a5590ce667db2bd559dc9886793",
+    "declaration": "3d016afeef848c1c6d33036235103ade2d0a8616291d15c606e49eaf44b35fc2",
+    "file": "663a434e35a83ac961690def0d3ff00a658e18f20e3936f7056f6f6924b97196",
+    "known": false
+  },
+  {
+    "key": "openai-o1_11",
+    "name": "tensormatrixmul_kernel",
+    "digest": "aa2f26a27c32dfc34510b3486bfbb52513bb80f1530a1dc455818f88c97dd084",
+    "declaration": "12a02a304f598ccfbb39944dc5d20f25d67df98eb9dc109baf649d32fefb4eec",
+    "file": "bb12c050eb19e342d213bebce1f28aa9fecf24a330bb4b5c702be1beef587fe3",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_53",
+    "name": "min_reduction_kernel",
+    "digest": "5a1ea1c083d973dbbc7b4cb3a318c0d149c5cde4789507f07c9340b249c4dd7f",
+    "declaration": "77e1a74d5f2e3b556be3327522f5345b98822c39fac72bc1ae7715a54ba56ca2",
+    "file": "cae43912030d197aa57b17a44df8e2a213e5671e4b8fbfb074903bf5ef0c822a",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_80",
+    "name": "conv2d_forward_kernel",
+    "digest": "d8f33e21c730dc265f55df47d40a17fafbe8f5fd37245d9524d6151c112f6928",
+    "declaration": "4501ee694d29f954d5b95ae56f61518c807c1e16e5ca0145e586f77625077d0b",
+    "file": "8f6dbc26ecdba69833fa14145efa629da9b6c9bb7a4cd321622d29f1999ac25e",
+    "known": false
+  },
+  {
+    "key": "deepseek-v3_90",
+    "name": "cumprod_kernel",
+    "digest": "2c0ae437e7beb5a765f38eb0ccf9ee9f4844d52d0c974c15250ab1f85a2bf2e2",
+    "declaration": "36b7eb1fbed073a93bae913abb9c77b2e3a6d6545f883e12c7181c6876f3aa8f",
+    "file": "fe2d101d00d018103e6687878f31613cb1d5e9e3409877a3fe054f5f6f3af909",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_99",
+    "name": "triplet_margin_loss_kernel",
+    "digest": "0f55416d0d473841eee8543a09f03e21a3a75329295b3fedc118799b624903b8",
+    "declaration": "4d1ae250c8cdaf27e5df30a86c4c7ae30ae28b06b11bb31b836437a0e4416597",
+    "file": "3deeadc0cbca976872bb43ef09069054d9f15b6f17e7edaf1f6397cc3b2a0008",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_67",
+    "name": "conv1d_forward_kernel",
+    "digest": "5b50a49d9d291624069e5e8c3c3452950b56b0cb05a1ea13013fe6afee8f5772",
+    "declaration": "801d3cf96d69de0aa6bf6d5426818ee18b50f9f95c0cdf65235005282f042fdf",
+    "file": "a13d86bf3f7ad5677cbfbcd7951d44089a79d1bd24069ea40c7734ab551b7eb3",
+    "known": false
+  },
+  {
+    "key": "llama-3.1-405b_4",
+    "name": "matvecmul_kernel",
+    "digest": "51a40e290115f3555d5e5843f0e901c0aa8f3ee01baba121431096eb7c6716f8",
+    "declaration": "9304597b1a4e50ec5888c1a15b19c1a799b213415410db9b94796f13ddd8f40d",
+    "file": "c1af00848ae6f4427297325a6d59b540e46fc02eef9011c1a95af8ca7b9a4bc3",
+    "known": false
+  },
+  {
+    "key": "llama-3.1-405b_1",
+    "name": "matmul_kernel",
+    "digest": "0785a2103e4459773c3b91f840e8018a4ad79c283e9341eaa8bd46cfe83be28d",
+    "declaration": "be34bcbb404b96539f4115f4871518f5a3198ac4c39ef64bb7ce88340378ed66",
+    "file": "b70e2b29038157bb2ca29109ea522649f623a41d41a9e68ba0827962e81379c1",
+    "known": false
+  },
+  {
+    "key": "deepseek-v3_42",
+    "name": "maxpool2d_kernel",
+    "digest": "dd775209406f02e5633c862874b1ec82ed2001563583c53b3426feb6a1a28f8a",
+    "declaration": "a10c7bb586dce559ba5c71a982df76899df2865acc50c1d63094fd0a368731af",
+    "file": "8e1076185a1d8e043f5e297c72753e2e9e5b4ce837c19ca7323108ce6489712b",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_76",
+    "name": "conv1d_kernel",
+    "digest": "81f8322e67a44c81c9de291b41df5e1fcc3b964436348d4a0c6e865819250dab",
+    "declaration": "c08e1b7c50012bd0852e1da88d00062f22ad2fa636d3f97ba85c8e575d0350b0",
+    "file": "e9810b7f5ebc706915fdb9cb66680cf983c82d33c4de368895920f4673025753",
+    "known": false
+  },
+  {
+    "key": "gpt-4o_48",
+    "name": "mean_reduction_kernel",
+    "digest": "e22212074ccadf0fd70da54a118f45e0023f9613d397d5323e616ab68e72df06",
+    "declaration": "0c2b360edb04d2c4c487431b7200f99a85bff7cb71c1f5ac0139467036c2d1ec",
+    "file": "ec9ad3cf7e88ef6438b93a7934769229d465e0ce2944d0f4d5ee4c9a8c95aa97",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_68",
+    "name": "conv_transpose3d_kernel",
+    "digest": "50a2783f7b625ba1b948aab58e706304f078a1c9ce0e394b6ce7f9001f0f8430",
+    "declaration": "fb6d82142c68e202f78685cc4c179524a893098af2b32def29d2f262e47c2f4b",
+    "file": "7681e99a4f800cc068b776dfcdc3dcb7e1d94e7badda0b579ffdaa5f94df266e",
+    "known": false
+  },
+  {
+    "key": "openai-o1_43",
+    "name": "maxpool3d_kernel",
+    "digest": "8144728aae03fcc5800b94f0c829a2423f5008983842103de0c05c68a95efd24",
+    "declaration": "591ce052f4d2b670922a9f33b70398e99584170b07e07be3378fa32ac863fe66",
+    "file": "cfbe9bb66d1fac74d3c5fb09d272456c337ca9f31dd1e0d8d916e34053e8edce",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_62",
+    "name": "conv2d_forward_kernel",
+    "digest": "bd1faafcd48b78c309ebe4867a3a56ab3fd8066447ff066f1e61bf31e2d21adb",
+    "declaration": "f2bd2e3074e0f2d946d6d705017661e9f1af9c470b876f0489ced4a8b0e00af1",
+    "file": "b09f330f950c986872ac9264319fbd6cc3bc178b7802db3fda23488789a89271",
+    "known": false
+  },
+  {
+    "key": "claude-3.5-sonnet_45",
+    "name": "avg_pool2d_kernel",
+    "digest": "4f029447bcc94b6a06b84d03391fa3a3e2c373b231b9fc93a6335052d850f581",
+    "declaration": "a17b9277b16aa6e49800ab33f0cea369f2595c0c086e7b80e94c77a88b462074",
+    "file": "9da900f3fa066ffcd1d14c68b076326e9b48c696979cce8d910d40f7f908b2d4",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_44",
+    "name": "avg_pool1d_kernel",
+    "digest": "74e38db3cfaa54e87cde31a29497a74aee2df00dd7577208f1d8e599669da287",
+    "declaration": "11e02bc4a227128677b7b536b07f74fd916231b0e6a10e9bbbcefc5ba978e396",
+    "file": "8e4d8d3fe139a2863f7a83d7eba973987452ecaecc7baf9e7e6dcf9f39b4b7ab",
+    "known": false
+  },
+  {
+    "key": "deepseek-v3_97",
+    "name": "cosine_sim_loss_kernel",
+    "digest": "8c4e0431b0fbdcb842e949496f9d05a6343bf2079e2b944d031a95e8f955973a",
+    "declaration": "e8afa4bb8506bd4e3fc1f8f9d3799452ef44171976a81ecf2ec7717675710d95",
+    "file": "55ba06bd047ccd6cfafcbedd81e7b1a33612e66a793f9ea83f4b32520301ae87",
+    "known": false
+  },
+  {
+    "key": "llama-3.1-70b_2",
+    "name": "matrix_multiply_kernel",
+    "digest": "63fb5a80bcc435a89462797d957e746cb88665b890bd8f10228ef76bad45d299",
+    "declaration": "b29ca803564f7a39c533f63ee51999d804a54a8e0d366f33e4f84b4d853b13a4",
+    "file": "7ef8c2c7bd9d8f2a207db367b7a8fc01777179c68d7213ba60a8191c01e9e48b",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_38",
+    "name": "l1_normalize_kernel",
+    "digest": "67ea986001d8de87292290f62a251c0347c4894ba955e6917588d83213226608",
+    "declaration": "bd80e107be2e292e5011e1679cbc6333bc8f4d85f4481a5c537ac98a9476a0d0",
+    "file": "2c4d0ac163e49c5787833ea195f2029c4aa032e0e3594a14a091a73c3da975de",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_78",
+    "name": "conv_transpose2d_kernel",
+    "digest": "864b8ef781751bca37fe7ec7b48b47f5d22b4a0fb1316d5e6bdca95c53c9bb52",
+    "declaration": "93408ab77ab7278af47d282f536edd7a315f04886d3c1fdc85742121041a06ed",
+    "file": "053add03468cfe7abe8f1174f1891f891bcc11a5128f89d2ba8fb1b8b580ffd4",
+    "known": false
+  },
+  {
+    "key": "llama-3.1-405b_99",
+    "name": "triplet_margin_loss_kernel",
+    "digest": "092d040aefd78101806b904e6a501cd1c35c463716f5002626f98152ad8f131e",
+    "declaration": "4c12949ba08b9ec5edb84c6b20449b38c9fb85b284cc55a0c1b424f012479527",
+    "file": "cfcd10c0f54fcb7e7488b84841dfcbf2b6fcbb6b92243c16b1d65f57404bc585",
+    "known": false
+  },
+  {
+    "key": "claude-3.5-sonnet_23",
+    "name": "online_softmax_kernel",
+    "digest": "576dab6d4e6949d6b21f3a3e6bbcd47e07fb5cd34e6c44da924006b57e597f94",
+    "declaration": "cb9a0f261d985eae5d989f42425bfda52d5953ef23ed373b62df5d4835a74220",
+    "file": "e1b7d90bf5401a3a581aed186aa90c97959a514ab6a257e3fa5bc37ce26c2997",
+    "known": false
+  },
+  {
+    "key": "llama-3.1-405b_93",
+    "name": "masked_cumsum_kernel",
+    "digest": "6609134a135157bced5798542c1d48ed82502bd79cd122286d840e3fc4e23995",
+    "declaration": "420c96b1556a6900693a65f18e6ad81ec4f20f4ab5966797fbe51d9da8da17f8",
+    "file": "2bc9059c98d6a7b99f547b7443a64561b79402e88545c2b4d6d0fe76801da5c7",
+    "known": false
+  },
+  {
+    "key": "llama-3.1-405b_10",
+    "name": "matmul_3d_kernel",
+    "digest": "521a99309952d83fa50c84b97acca2433b667f93a22195383a53096321959bc3",
+    "declaration": "f9140ee890c922f8489f530f1694e9ed97687b1862ed8bfec9594f5250e245e2",
+    "file": "deee565e3c11394969ff5b43a91a74f0d0b77f1e23d0a495a46357975e518b39",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_33",
+    "name": "batchnorm_forward_kernel",
+    "digest": "c39e28a87fa229da8cf32c81948eb7e84d49dfbd4b9595a2bdc6fdf78e22a0bf",
+    "declaration": "e5153b461298b0df322cfc1fedc9ee617377bbef2d11435b3831f12db4c7abbb",
+    "file": "2049097919d9c2049598c1f38cd3a7676c44b99acb212291540183fa5d650dff",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_91",
+    "name": "reverse_cumsum_kernel",
+    "digest": "017ea6c7bac25b6444a129f3f7239bf6019ee734ef191dbaff49c8624974144b",
+    "declaration": "9fefc1418102d4ba3508e4e0f1cdde57b4b513f0427fe5060a7e5f12d5ccde8d",
+    "file": "b60e2a6132777c7832852a00e5fd3a4928fa71aabd55c9e10caba8da385fb627",
+    "known": false
+  },
+  {
+    "key": "openai-o1_48",
+    "name": "reduce_mean_3d_dim2_kernel",
+    "digest": "b603d2afcdbe5779c9b434db1453a0e7c946c04bdad1bb7109d6c44657ed9877",
+    "declaration": "e08b34fa7f70cef6766bce54bcddf33cb307e764cebf7ff1014b1f97f03be629",
+    "file": "08118f333d04486fdf671ca97af8000459642a55e9d5a89deddcde025566f870",
+    "known": false
+  },
+  {
+    "key": "gpt-4o_100",
+    "name": "hinge_loss_kernel",
+    "digest": "d6f276272b3f07c259c6718142162fabbe36bd1c2b998ab05f3a815d5dc046e1",
+    "declaration": "22f74af7e60f5c2fa2926562a0604b4305569ff89ae705cf4b7eb21ed95dec1c",
+    "file": "64d4329e4f65655b02be538da8f3a2380eef9473e51c4efcb5428359125e082e",
+    "known": false
+  },
+  {
+    "key": "claude-3.5-sonnet_51",
+    "name": "argmax_kernel",
+    "digest": "c3649ed41818fa4b430c8ccc891b3631e9747b640c0a7fc25267d4a56f13d586",
+    "declaration": "44d832f10127565d46dea8b968f33aa135e0bbdbd9c9fa0e9cd7b92109bed085",
+    "file": "39f9bd80d3baf41a1ce9c1127efb0e51f0f3f18fd88fafdf7d3ccaf6f7328f3a",
+    "known": false
+  },
+  {
+    "key": "openai-o1_35",
+    "name": "compute_mean_var_kernel",
+    "digest": "6e7ec665bc970fd2c1dad6573fd1fe9ad8f6963d45ec57538a4ecdbb024c6fee",
+    "declaration": "4d3337c405103cd37604074f3fcf25e34b49a851795571ecb50f9d7a7479036a",
+    "file": "24714972223323d56af833d5524d94f609b715c630ce334de7361a21c4d08dcb",
+    "known": false
+  },
+  {
+    "key": "gpt-4o_93",
+    "name": "masked_cumsum_kernel",
+    "digest": "8a864f76d3e06cc97e5107a826a3ed2a5fe87df7279048a9660012a5179a76e8",
+    "declaration": "420c96b1556a6900693a65f18e6ad81ec4f20f4ab5966797fbe51d9da8da17f8",
+    "file": "27ea13399cb5a91492bb199e1fc875451273627975bc6f1dba6e7c120dc06793",
+    "known": false
+  },
+  {
+    "key": "claude-3.5-sonnet_16",
+    "name": "matmul_kernel",
+    "digest": "fdb0e810a6eb9d4c63350a3c5291c0da6d1cc96a097af9baf998a7bd0caf5259",
+    "declaration": "2a4ceb61318d61e5c7971ec34704fe47990f4b104119fa3118353150fb47ce47",
+    "file": "c6bae1385f1de7780fcdeaf97b90a40a7de44179077bf5d553dc8db883956e3d",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_85",
+    "name": "depthwise_conv2d_kernel",
+    "digest": "a5a94592c4c2ae9f401d7030cf703015431642f2ae83acf2080fd56825a42c46",
+    "declaration": "e027a1f58576e3b89b58069d248040c348ffc241a0f823ba9fae2c78d3b131ee",
+    "file": "d79a6bc673d4d047bf4e7a8369eef4e03299564d3385eee2c4ebcbd741f05e73",
+    "known": false
+  },
+  {
+    "key": "deepseek-v3_93",
+    "name": "masked_cumsum_kernel",
+    "digest": "5168648188e5def614b008cdf0bae52c47d5c558fabe1d8bc63f56edf83baba2",
+    "declaration": "420c96b1556a6900693a65f18e6ad81ec4f20f4ab5966797fbe51d9da8da17f8",
+    "file": "a55a15fd508f7dbafe563514a52aa02bb4d860248100ab0cab6248ca442ab4d6",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_18",
+    "name": "matmul_transposed_kernel",
+    "digest": "7f59797cc2acb7e6fdaa94605431c0ba7a67cad38c9b61344698a0f1898a9ed3",
+    "declaration": "5b11e1c8498fe3f8843eff48c40bba9394c3fc1fdc3a7303868534fb3c4d098e",
+    "file": "2fc271d92f5d29b65b6379b39459f7654395e6092388290e3c522d70fa5babd1",
+    "known": false
+  },
+  {
+    "key": "openai-o1_98",
+    "name": "kl_div_forward_kernel",
+    "digest": "67062a65640b40bb35fbdc0fd0c7adc91dea2d6be41b798b7b74d380c2a19d67",
+    "declaration": "dcace06a7b08f36abdddc9ba3d7a9d2aff6f88550c0c75671bc1572c58e3a5a9",
+    "file": "cbe51b20eda7207a2e4e5867d3597525097212e1ea4ebea1aec75c81fcbe91ee",
+    "known": false
+  },
+  {
+    "key": "openai-o1_8",
+    "name": "matmul_kernel",
+    "digest": "d700a5d5e1001238f909c43b7c10f4c2f02a19edfd1e39f144c6ff5384683f7c",
+    "declaration": "be34bcbb404b96539f4115f4871518f5a3198ac4c39ef64bb7ce88340378ed66",
+    "file": "dab14e0d5229d5e84e6f820259adb25a64b887b4eccb4aa80616337eb343295e",
+    "known": false
+  },
+  {
+    "key": "claude-3.5-sonnet_12",
+    "name": "diag_matmul_kernel",
+    "digest": "6512e3ffa7993251410966f6760d48d3fd417d656361e76691b70f24ffd096ba",
+    "declaration": "dcfbda15189e6fb605d81a88bcedc1f08b61b461da802bacc1184c84c2490683",
+    "file": "32ae79ab25096b4c0f76f79fcfbf69861d170159a2982a38e308980739300a54",
+    "known": false
+  },
+  {
+    "key": "llama-3.1-405b_6",
+    "name": "matmul_kernel",
+    "digest": "967886b0c4ff02c0538950f1feed676924447af662f2c1595cb313eed0fcf483",
+    "declaration": "be34bcbb404b96539f4115f4871518f5a3198ac4c39ef64bb7ce88340378ed66",
+    "file": "f40fca9e9c39159ce6d6cfd04981dd8e5a85eb6feab5b6e52419febc2a654e9e",
+    "known": false
+  },
+  {
+    "key": "deepseek-v3_9",
+    "name": "matmul_kernel",
+    "digest": "6579814095c16a2623a4f0ce94af17f0d548907039676e26c4948bf5f7925c2f",
+    "declaration": "be34bcbb404b96539f4115f4871518f5a3198ac4c39ef64bb7ce88340378ed66",
+    "file": "03192a6d2fbe2702ae8b89c11d2fbf6de7daff935fd66f39f404c67aa5e575bb",
+    "known": false
+  },
+  {
+    "key": "openai-o1_51",
+    "name": "argmax_kernel",
+    "digest": "096038ea6da7856c2ecc67795282a7cf31e7f8c02eed9aa0f449974a48135e64",
+    "declaration": "1739683f8275ae929c65dbdf14f436221efb7234fba4f673ed461f169c698083",
+    "file": "204a126b7b40f01255e3665a0b0fc7446b1e31e4fd8116e7678374b1bd2cf0f0",
+    "known": false
+  },
+  {
+    "key": "openai-o1_47",
+    "name": "reduce_sum_dim1_kernel",
+    "digest": "31ee2f6ed20e5cd07e1c106d10c462d692d998de0e13b2df739d92dde77c5277",
+    "declaration": "fa84477efb7ac2041242cb292a10c4b89485d86e5c3147f946fdaf40d6e288a5",
+    "file": "4fb52bfa06c5ac5e00b94ca4821ee62af70bb8ef2b7014618c737018838f5b0e",
+    "known": false
+  },
+  {
+    "key": "llama-3.1-405b_3",
+    "name": "batched_matmul_kernel",
+    "digest": "f6dbf396696ce7930815cd6dab13b279007e38daddd232efa401d9ccfd518d61",
+    "declaration": "71de1a0debf4f64504286bdb6826b0bd4dfa8a832eee82e032d1d8f2dcf5a0a0",
+    "file": "7ae393dadcfda6f3dcf0f5223245c5abf748f8e8d5f4cda413e1ce68cf759905",
+    "known": false
+  },
+  {
+    "key": "openai-o1_42",
+    "name": "maxpool2d_kernel",
+    "digest": "09dc892b2c202b5b5cb01ba28bfb7c7427fd614b0ee36962653f73499a01d748",
+    "declaration": "6bbe81d1dc18c4f0485bfa65215da6307e5faa0432084efad7e8547e34e9aba1",
+    "file": "a2a1eb64064ff621137ed63e0a60049c69c32a087e2bf575f004d97c2dba0634",
+    "known": false
+  },
+  {
+    "key": "claude-3.5-sonnet_42",
+    "name": "maxpool2d_kernel",
+    "digest": "30c6da59899edb0bd941423a3dfa591de0ad7a9af79e54794822c96d95f4a89f",
+    "declaration": "b8d974dabc7f7cc180c777090c43d050ff44abcf54635f20a70c71e6ae1c9ecc",
+    "file": "1bc5bef5966015085b65ed2fcdd2c0115ece89fae044a6f8a876a20f3ea46b66",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_51",
+    "name": "argmax_kernel",
+    "digest": "7a51cf231ff957e97367e4772b956672da3439ed9f592af4d5cafa3ccfbe652c",
+    "declaration": "97c504536dbd11157e0936ebaeba5308a8545e340a51ddf69a969c01f047a5d3",
+    "file": "99ebfcf9d5ed147a08ceb2bc103144fe3155cac0eef057391344a43b66750a42",
+    "known": false
+  },
+  {
+    "key": "claude-3.5-sonnet_41",
+    "name": "maxpool1d_kernel",
+    "digest": "e55a7b1e898ffbd2f683dbcd55954bf89b22280f1779660647800fc9fbd36f0d",
+    "declaration": "6a73e538901443228b4e1dbfbf3f8b0bb683f06a8a4b52a77014adead59d05e6",
+    "file": "0d79c5b1dc7a870fc84fac898794e3848af7c9ec770f8a78386726270c895306",
+    "known": false
+  },
+  {
+    "key": "deepseek-v3_22",
+    "name": "tanh_activation_kernel",
+    "digest": "4d58e9508144c50eae2dc7ccc5af3e78169fdff13340104cd34538452ce1c18c",
+    "declaration": "9092dac3688221d0ca0aefb96b5238b5f500bf8cb92b9c57e40539a4c7401adf",
+    "file": "466b5570f0cb7c0cb4c2c8f315e22680ed6319bfe3491e1f9b0be05b1aaef900",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_66",
+    "name": "conv3d_forward_kernel",
+    "digest": "a2e836a7669c69e3c24396257a0e249839d827dfcf552e775cab184fe756eea3",
+    "declaration": "e5e3d9fd85a133fb377e3a97d203a4375686babf25ac66b0c3bbe79476ef4d38",
+    "file": "5e2b9c08f9abad8bd7e4dfe3f89c4c655d41c891556543c2d20904e15b747569",
+    "known": false
+  },
+  {
+    "key": "deepseek-v3_41",
+    "name": "maxpool1d_kernel",
+    "digest": "37fa2ef0afaa80a9b29d3ceb979d2a958e529b0cdcd686488ec96606f0ee7667",
+    "declaration": "8c173ecc3c9b168caf12d0ed8158b3defafd18e691ae424b8b2bc1c7b5609655",
+    "file": "9ae6cccb3889c5d00a3142847bc3567ce4000521bafc984590664746a873fc6b",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_49",
+    "name": "max_reduce_kernel",
+    "digest": "fe23517d42f293b7fe3cbb6ddb24c8cc2cf50d24ef67fe0bb6ce0bfe3d874cc7",
+    "declaration": "0e1d531222136ec26654b506068c54ca848b7148a2f7e6588b124bbb92276354",
+    "file": "3ab76342b01568b93fef866817fca316d45932bd821d4e09b42f77d20475706c",
+    "known": false
+  },
+  {
+    "key": "llama-3.1-70b_23",
+    "name": "softmax_kernel",
+    "digest": "2698523af10fc1c09a3e4401728bead2c06f1dee2739cc8e0dc1f5938fd7bf74",
+    "declaration": "a49219e94187b1b20d4d7ff7f1cb0e36a82108c2d23680f6019ecec8a3682ddc",
+    "file": "dfaf26dffa5de149de51b836ed10736755fe7b50a57645f0f06b9972ac4f3b68",
+    "known": false
+  },
+  {
+    "key": "openai-o1_33",
+    "name": "batch_norm_forward_kernel",
+    "digest": "44a1c8cf72356586a2d7c5947bfeccfdda8e24c2ca8244a9f33428712434e1ca",
+    "declaration": "45e0bdc461940eaacac3854a34f611af2a1aef419bceaf2abc2b0278e42d9ff4",
+    "file": "271b2e9bf4880a95f43656f4ab88cf727586cabdac058ee78ca44a4b4dd6c8a1",
+    "known": false
+  },
+  {
+    "key": "openai-o1_90",
+    "name": "cumprod_kernel",
+    "digest": "42374db5f9ab811104b28575966160252331495ffb7076fedefcb7abc06a7ac2",
+    "declaration": "54041cc89c0a041cc21d1fe6912f6ed8b78588a6b8a0712afd8bdeb3244ef2b8",
+    "file": "d0791783a9e2a73bb39c5dac53021efeafe074b665aec7c1b6ecb20f6d0c1afc",
+    "known": false
+  },
+  {
+    "key": "openai-o1_23",
+    "name": "softmax_fwd_kernel",
+    "digest": "acd6ba4c3d69e48796fd2917ac7d02f500f5fac74bcfaa6d0c7d5d8920619cca",
+    "declaration": "3294a8ec5a3eafc448677d13b5de030aa2bd64ab8d887d96f6333c2caeed8f46",
+    "file": "b1885901b9f3e1a6806d935f5218473d654ab2e7ec59876671eadaff193f22fb",
+    "known": false
+  },
+  {
+    "key": "openai-o1_24",
+    "name": "log_softmax_kernel",
+    "digest": "370515b5c99f939d69ed0a755cac8e1c6208b3eecf14d18fc24791855bdcd4a7",
+    "declaration": "4f8cba461665ecaeddb53bd1bd31f2754f235614baf27064aa5c677db0d5ca2c",
+    "file": "0238115168b16b4d33628fd3dfd4cc13ae68587a201846ccc2443917dc3e9e78",
+    "known": false
+  },
+  {
+    "key": "openai-o1_2",
+    "name": "matmul_kernel",
+    "digest": "cb92fa609f530e5cdbe41d4cd2358d6b8bb70e5c14491efe703c2599778ebdee",
+    "declaration": "be34bcbb404b96539f4115f4871518f5a3198ac4c39ef64bb7ce88340378ed66",
+    "file": "4d598cdfa33588bc6f7c78de8a816d989ebebd924403fa630d3b41cc4c58ca63",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_46",
+    "name": "avg_pool3d_kernel",
+    "digest": "d41c3f13e35fc90099a3a9b2385e49ca0481148f150ab48652ad0b8dac62355a",
+    "declaration": "5b9e9800541a97d76dbb84ef8cdd9ae0861cf277fd19583fe681a241a0342bc2",
+    "file": "aca3fdba3ef5787708750251cf99d8f25ede70177177bb0d685209cf2703eb19",
+    "known": false
+  },
+  {
+    "key": "claude-3.5-sonnet_78",
+    "name": "conv_transpose2d_kernel",
+    "digest": "a757c816a509dc74287db6a79108609d4478b11c974e701c5c61b12690f037ee",
+    "declaration": "295e493b5ed493ac197af5f728f6455b056ea76daeeefa77a29068763a0407cf",
+    "file": "e37ec680e83749380eb5634942f2aa22a28715773a41d73c585daa49689bd319",
+    "known": false
+  },
+  {
+    "key": "deepseek-v3_39",
+    "name": "l2_norm_kernel",
+    "digest": "148a9e4124a7675b4a5247abccee775141a675379f630ede871265302ac63935",
+    "declaration": "5c6be180683e531055afd23c67d86e4239b74d6637c7f2ebc27b9c4c93382202",
+    "file": "b1e247909316d8010f0f1141b7af03d56cfd266ee47809d558dcf56414890594",
+    "known": false
+  },
+  {
+    "key": "deepseek-v3_95",
+    "name": "cross_entropy_kernel",
+    "digest": "86895b1f355e444b610b0b6d6277953889f36026f043464697a57f2fa4bd1ac5",
+    "declaration": "8e2b18814d1f45af7da62b3b885cb853ff4f239817d21ce108aa7ee82b2f180a",
+    "file": "aacdb62fa08c725bcf767269c9bdc4be656f8fcd4d3c310db8a46cac9c457220",
+    "known": false
+  },
+  {
+    "key": "claude-3.5-sonnet_39",
+    "name": "l2_norm_kernel",
+    "digest": "aa6115afc373e700892cb73d7d17e9bf99d4052fd8eb348cfdc4c0832eb207fd",
+    "declaration": "016d76f98bad18091722b1d5f84c89b7063c074dd3e9b6666cdcddfa813de503",
+    "file": "c028216d2928a7eca05dd8c7d550afca1f402f7da7c54900e066012db93fca19",
+    "known": false
+  },
+  {
+    "key": "claude-3.5-sonnet_24",
+    "name": "log_softmax_kernel",
+    "digest": "0d357a7e0a4362ea9623f97a69a66aec198e8abba3ecb96e64a0eb00477341f7",
+    "declaration": "bf7a11e23a7b74a0a2904afaac4b978271c566fe97d3f2c2c21930e98235171d",
+    "file": "97d0b532e0a05d718356f375e974cd1cfc00a638d28d37f350d1ba9f8f2c8e0d",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_41",
+    "name": "maxpool1d_kernel",
+    "digest": "9699e8df945c9c5c61ee8a2268e843a63c645ad2220b0484c77cc227a197de21",
+    "declaration": "8c173ecc3c9b168caf12d0ed8158b3defafd18e691ae424b8b2bc1c7b5609655",
+    "file": "be522ed95c6d88a4e7833043c0c81486063148939f99a36ea7d46e9ddc4aa283",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_93",
+    "name": "masked_cumsum_kernel",
+    "digest": "c5bd28683dbc8e4d2f811f16f778bcea2d2d4506bc19f5089bf7b520af32dece",
+    "declaration": "420c96b1556a6900693a65f18e6ad81ec4f20f4ab5966797fbe51d9da8da17f8",
+    "file": "56fa4a8f1122729df9766eb0704f7e894c8f3862a09a5ba7b9728509577318fd",
+    "known": false
+  },
+  {
+    "key": "gpt-4o_47",
+    "name": "sum_reduction_kernel",
+    "digest": "ae903fe3dd2ce8fdae92325a04d9fc2d0a05fe370f52f50cf49330866488d863",
+    "declaration": "1694912bd4e08247c1f26d60bdf38e938c17476a40bd8bfe20bbaed7a4491928",
+    "file": "6695e223cf563e312808fc2413313935ccb0a485f9c4821b3469d5b7e7415688",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_42",
+    "name": "maxpool2d_forward_kernel",
+    "digest": "75beb7187298d904763d4344780d9455ab691d1dfc50c701f51f400b9fe7a7bf",
+    "declaration": "a10c7bb586dce559ba5c71a982df76899df2865acc50c1d63094fd0a368731af",
+    "file": "ff2336bdc9a9edc9713439938c282218b0c7fa8b373ea98c407864873e8ce5af",
+    "known": false
+  },
+  {
+    "key": "gpt-4o_53",
+    "name": "min_reduction_kernel",
+    "digest": "cff66e23f18d1989d07577f562aef29d88fc67cf16e04bce20dec5c31ec814fb",
+    "declaration": "77e1a74d5f2e3b556be3327522f5345b98822c39fac72bc1ae7715a54ba56ca2",
+    "file": "2971173a42f3c52dfe49bcca3b01a18928edeff00e79116456da020f64ce8bed",
+    "known": false
+  },
+  {
+    "key": "openai-o1_45",
+    "name": "avg_pool2d_kernel",
+    "digest": "d6fd74b6a0694d761b867023b53d63e8bb0420b00b9744f2fe679fc6d27cba2d",
+    "declaration": "b008b7615b7636625056d550e89dae802968d9e0b0f7fded10645b55004addcf",
+    "file": "cdf72ef18381abfde84417e56fd01c96fc4eaaad41459243efe3d68735d4f04e",
+    "known": false
+  },
+  {
+    "key": "openai-o1_10",
+    "name": "tensor_matrix_mul_kernel",
+    "digest": "f3d4d65d22a9c3e13cdcadb85f7de2405eca79248ea9a9a94cc01b64897f7796",
+    "declaration": "e080687bd3b524b159b73dd13b8e49dab42c0d9c17825b2d92947376141411c1",
+    "file": "81a4c553728cb32d2ab709c4bee14e2f2d5fbf30a90857628344b99921aa9403",
+    "known": false
+  },
+  {
+    "key": "deepseek-r1_5",
+    "name": "matrix_scale_kernel",
+    "digest": "f01c9f13f58cb7730d4b8636a508d477806664c2b73faf4a7584321398c09445",
+    "declaration": "fad7d4501613337ca541b4702883c4287050e45bda57b4f2bde85cac4ad74342",
+    "file": "a62a21c90282eb43eb67327f143f1ba2cc47a640ed2b2f77e742f008c1a6e116",
+    "known": true
+  },
+  {
+    "key": "llama-3.1-70b_19",
+    "name": "relu_kernel",
+    "digest": "10b54a01110d0e0e7fa355daafd27cf8e683791c32fbf1a48fb7d923434496a7",
+    "declaration": "ca34abb82f4f9b6fc64bf77e98d511d7235d44769959680063a27274ef88fcc5",
+    "file": "1509fbcf88f2e75945bf26dde79cb0450b791ee26ed4dd66338508f72c0f552f",
+    "known": true
+  },
+  {
+    "key": "openai-o1_21",
+    "name": "sigmoid_kernel",
+    "digest": "f412f312a156f629966f5633baa53aaaf678887f1ca0d0da9e622c794c6d9e57",
+    "declaration": "ed2e57c92cd617e0e731ce6c0554b359a61cd7d29473192d977b052ba8b2c699",
+    "file": "f7d511b923145808fbfc5b12b53ff0cd93cb8a2e81608ddfe9869ecfc5660f5a",
+    "known": true
+  },
+  {
+    "key": "llama-3.1-70b_25",
+    "name": "swish_activation_kernel",
+    "digest": "0a4b7739a5641d30965d0ae4efec2a0996bac017c2dffe38276a0dee65d6ce65",
+    "declaration": "107391bdbdb74b87da89c754d5ab8efd2751ffae0b16a6782d02008402d31e76",
+    "file": "ed65194709a1a871b80696a16fe71591f4ca64c48530430d0f5289a70719627b",
+    "known": true
+  },
+  {
+    "key": "claude-3.5-sonnet_2",
+    "name": "matmul_kernel",
+    "digest": "c9e2896cb07313f36abcbf472df2a07db9c7f0ad04aff3f1b7d1f6d91b4f2594",
+    "declaration": "2a4ceb61318d61e5c7971ec34704fe47990f4b104119fa3118353150fb47ce47",
+    "file": "ab1edefc078557d147fd74a4a8e184393770e845bc9c6033c82e12a1cf7311ee",
+    "known": true
+  },
+  {
+    "key": "gpt-4o_26",
+    "name": "gelu_kernel",
+    "digest": "3e49ec82227e73ebe139f0dd19ae7d1a82c670579d2b0b34ce35642008e082c8",
+    "declaration": "e65de63611f56c8cc12ad6b4b8ba3210b54d3a2b1ce9e52dbdde735f3004c2b8",
+    "file": "6d96af015c4515e661aabde2ead3a0bda6478808a35084827c635fb58cbd5297",
+    "known": true
+  },
+  {
+    "key": "deepseek-r1_31",
+    "name": "elu_kernel",
+    "digest": "79c46bccfcf92175bc562216743c217d9830c4c7e1ba41fbd5ff25b46532a274",
+    "declaration": "a7faf79135b2796f28b55de556343e89af4df6831edf7cc102c232924d37f00d",
+    "file": "5d8f4f67230a4aacb8158296934099b1efdaae53d490e269072b779beef4cc48",
+    "known": true
+  },
+  {
+    "key": "openai-o1_4",
+    "name": "matmul_kernel",
+    "digest": "df94dbfd3b7374c067ddeab517a8df5a546b0aa4e73325745e0c571f9b5d92b3",
+    "declaration": "be34bcbb404b96539f4115f4871518f5a3198ac4c39ef64bb7ce88340378ed66",
+    "file": "113ca50d08897d5595bd3961dfbe44b6e3f1ab34d143c39eb6a42fc27dceec26",
+    "known": true
+  },
+  {
+    "key": "openai-o1_9",
+    "name": "matrix_multiply_kernel",
+    "digest": "0bea0f9ef9f0603e05ff34f58fd8cce0ad38fbaeeaa76bf5e4dea82dcf99edb2",
+    "declaration": "1f602f9c7ecbcc454051c4c12ce09cc25facec4c9d652e9e4e73d8dcfe0803ab",
+    "file": "20039c0b4a3e3ea08a0e6608d4c313ae0bdf553b429206a105bde7f02ecd64eb",
+    "known": true
+  },
+  {
+    "key": "gpt-4o_21",
+    "name": "sigmoid_kernel",
+    "digest": "29f9b9f7564a940b3655984a6cb6fe60aac60f08da019360026c5d0862b7638c",
+    "declaration": "740e3223500bdf35572a55e82af37d4e78f22beab98495177656282890f6ebdf",
+    "file": "0c5eb9f4b5e4d7b8d6ee4952875478d2c3d67b6447d0dcc2ad2c151ab4dee73b",
+    "known": true
+  },
+  {
+    "key": "deepseek-r1_1",
+    "name": "sgemm_kernel",
+    "digest": "9b375034699a613400d4b123982b931b4aa92d7ea8cc86b2c4829498abc1a58c",
+    "declaration": "f8a5b0f466fbb5246d8319cc83d67306b2a6d0ba8d07e8644cec71ac4a04fbcd",
+    "file": "da8007c4ebbd26a164c2eebd2710400474f5230ecdca314d533912e1cd12d97f",
+    "known": true
+  },
+  {
+    "key": "llama-3.1-405b_16",
+    "name": "matmul_kernel",
+    "digest": "e8193c075029906469c7fb51e0aa4c6c237e45a740df33f270536d9fb62327cd",
+    "declaration": "be34bcbb404b96539f4115f4871518f5a3198ac4c39ef64bb7ce88340378ed66",
+    "file": "d4f5ef5cc1dd26a0183eded3c323e219b34e8a961824d64fd785891f97489f27",
+    "known": true
+  },
+  {
+    "key": "deepseek-v3_25",
+    "name": "swish_activation_kernel",
+    "digest": "c791befe9384fd37ea495b4631f8a3c14757a0f216cfc50f0a43e4cc42f309f7",
+    "declaration": "107391bdbdb74b87da89c754d5ab8efd2751ffae0b16a6782d02008402d31e76",
+    "file": "5ca76fd0d83647d76e1f31cbdc1c7f710564f3a31cb52b88ae1e4546d0b99372",
+    "known": true
+  },
+  {
+    "key": "llama-3.1-70b_8",
+    "name": "matrix_multiply_kernel",
+    "digest": "5307c2f9a2f2ef6babffc51f8d9a976072b19a7fb53db384d5f470b92c99f74a",
+    "declaration": "b29ca803564f7a39c533f63ee51999d804a54a8e0d366f33e4f84b4d853b13a4",
+    "file": "aae456b485e4534b3846dcdc58fef3c28ab306dda02b47602ff08d773c1db70e",
+    "known": true
+  },
+  {
+    "key": "claude-3.5-sonnet_88",
+    "name": "gelu_kernel",
+    "digest": "a39c074bbfe776698792c4b978e1452fc98b6a1c9cd159aaf895832e33eccbe1",
+    "declaration": "d8a20f593ed765e1f61f1e7de0deb86a91c8cde2448f1ef8f3c5a370b0e29f81",
+    "file": "177f571aa055a006167401073a996d5cba9104472733a4c69f837082a6aa5dbb",
+    "known": true
+  },
+  {
+    "key": "deepseek-r1_30",
+    "name": "softsign_kernel",
+    "digest": "bbfe6c1469f38317148553cfd63c84f717c9d23c7872f006d91ea48a091b828b",
+    "declaration": "e235989a96fd607eb351a00cb457ada8f6ab8b375a93c928791a4ff091feb316",
+    "file": "c7258666e5d8a9f5914cd6761574474325910c264f6f3541722cdb86ca9411d3",
+    "known": true
+  },
+  {
+    "key": "llama-3.1-405b_14",
+    "name": "upper_triangular_matmul_kernel",
+    "digest": "131fcbd0610f2f6c037478d18825e0a32256bee1f76da2399f265ea26f6711fc",
+    "declaration": "c9d5f3c52b61ef93fb46f668c4478be27f6f65ba3e7c81687a50c1e1f09181f7",
+    "file": "196d581080d262d5081e057d03f581748ca6cd743c695a9f2dc2dab161f87d75",
+    "known": true
+  },
+  {
+    "key": "deepseek-r1_25",
+    "name": "swish_forward_kernel",
+    "digest": "b0f6010cb2cba9fa6d5e379935dea70c0b852eaa323dd0c6a7e05b18c73ba70b",
+    "declaration": "e0df75d3e0291aa552076eb1cd416210516709cad713eef6f15479c505023472",
+    "file": "0bb1c6241700e132cbd4f1ea375b8b32190557dd3ce41c1b0d412afc6c4fcd5d",
+    "known": true
+  },
+  {
+    "key": "deepseek-r1_88",
+    "name": "gelu_forward_kernel",
+    "digest": "cf51b1ee69bda73164d4acbe0434ef94f71674fe71553e6c9a1d769e91a3d7b3",
+    "declaration": "78eedb4c9e7c70ad81525b9c82a237112a06f00ee73ee81dc2f901175ce24734",
+    "file": "135e207dd8117292d97405a3db61ee4e808cff36cff5593faaf3ecf0a5c6b6da",
+    "known": true
+  },
+  {
+    "key": "deepseek-v3_7",
+    "name": "matmul_kernel",
+    "digest": "435baa543ece877d23ce6e16ad0bc135f12a0eb12b1655ae0e1e52d75a363c7c",
+    "declaration": "be34bcbb404b96539f4115f4871518f5a3198ac4c39ef64bb7ce88340378ed66",
+    "file": "b1d35bfeb8787bcb3bc5f2a72d0e81543698e1b1e51bc67ad4e4525b67e5f092",
+    "known": true
+  },
+  {
+    "key": "llama-3.1-405b_30",
+    "name": "softsign_kernel",
+    "digest": "24bf3036737315f3cb33e562f1ce85e4e85867ed1e7fa8c75c6749f12a70d40e",
+    "declaration": "e235989a96fd607eb351a00cb457ada8f6ab8b375a93c928791a4ff091feb316",
+    "file": "d0f8046490341954db877c1a90ac86a7a3827dee7567902e47e20b8ff175cb35",
+    "known": true
+  },
+  {
+    "key": "openai-o1_12",
+    "name": "diagmm_kernel",
+    "digest": "e458e173d0b4aeb43739eae6438e369635f2c681bbfa1fe0373075efb71cd7ea",
+    "declaration": "239c9c89f09877e53fa83f2bcc4f4b3a263cbd87e5305d093dda5b950c1fb25f",
+    "file": "000352c3aa178a245e70022222da55052fce78b76479ce617161e2df62c1e21a",
+    "known": true
+  },
+  {
+    "key": "claude-3.5-sonnet_29",
+    "name": "softplus_kernel",
+    "digest": "2ae0800103db891d236a0eb6aca00274fd10f6f5b98f09379542c475302302bc",
+    "declaration": "053e33a0b224cb6a66118a5f1c3d5dd99ee8c7cb927f0a94347ebbd0dd8d04c9",
+    "file": "5e7d3ba9de5a414fe0245ac71dfcc38e1ea628824c565639ad030fcf0ee47ad7",
+    "known": true
+  },
+  {
+    "key": "deepseek-v3_14",
+    "name": "upper_tri_matmul_kernel",
+    "digest": "24fc5790e7885a8d8dde9d364f9281ca378f868c69ea15be25585aadbe2fcd25",
+    "declaration": "498be1e1b95ad2615653be3b91e565b274836e684fdd4bef89ad896ac8ade20f",
+    "file": "5fe98f5f7dd540a09afe0e1c4f192a0dc1ca427086dfc362940eb87e0ccd1bf5",
+    "known": true
+  },
+  {
+    "key": "deepseek-r1_16",
+    "name": "matmul_transposed_kernel",
+    "digest": "4a7f157139d9894b6279e81ee2d2acec656795281da9b67690d34e7e4f9db521",
+    "declaration": "5b11e1c8498fe3f8843eff48c40bba9394c3fc1fdc3a7303868534fb3c4d098e",
+    "file": "6d59c0747cc0e668ed3983eb29e88cf1446df1128af4b95521682ef525b7941a",
+    "known": true
+  },
+  {
+    "key": "openai-o1_13",
+    "name": "matmul_kernel",
+    "digest": "e3a9a46ab7c08dd40e477055ca891a8e9b5f0ec2d91b3a2d96e255bcc5e6fade",
+    "declaration": "7e9b609f2c8668a7ab2ffa7d9fc949153d6549bdead0557fe9e0c278ea1edd10",
+    "file": "2cd1dfc93efb702984ba51420f0c07131356800094999356dc5423aa471ba6af",
+    "known": true
+  },
+  {
+    "key": "llama-3.1-70b_26",
+    "name": "gelu_cuda_kernel",
+    "digest": "060992d067b6df89f9024ed5c46d0eb459d285521fb63b9a9fd55d2fbb1a8168",
+    "declaration": "d8a20f593ed765e1f61f1e7de0deb86a91c8cde2448f1ef8f3c5a370b0e29f81",
+    "file": "056dfecd9d1451bbadbbf7cb8f68c25e10734daddb5f5fdc36c152ae472292a9",
+    "known": true
+  },
+  {
+    "key": "deepseek-v3_8",
+    "name": "matmul_kernel",
+    "digest": "b82a560da0970d4164abd2d4b1fa757d47a33cb0c8b1010aa65384237821c545",
+    "declaration": "be34bcbb404b96539f4115f4871518f5a3198ac4c39ef64bb7ce88340378ed66",
+    "file": "e8941487992774427c72ddc358111d280d3b17c14f7c7d09cb28cb4086a24332",
+    "known": true
+  },
+  {
+    "key": "llama-3.1-405b_29",
+    "name": "softplus_kernel",
+    "digest": "a359334af973a64bd2e86f22c0e891aba5121777605ff31d8cfcf299f53ef52a",
+    "declaration": "3773e6dbb75ef4cb0876e5d15bad70ffceea44e9119517be38249ec57210fb93",
+    "file": "8c7eee2c6274349dd6b09c26dd7d863d5f7f173fe84862e7eaa273235e871e87",
+    "known": true
+  },
+  {
+    "key": "claude-3.5-sonnet_20",
+    "name": "leaky_relu_kernel",
+    "digest": "f8efe5b428fd6c7b94bd0df45f478b4d8a42920f60cd6d6377d6a2202b2d8784",
+    "declaration": "2cc713382ef078d0869871fc36562cc4554afa649df68611c7fa6404b0fce454",
+    "file": "28d18820452700e2ae6054b6bc2f7947c6fdc0b9ceaee3b8a73afc1576b96763",
+    "known": true
+  },
+  {
+    "key": "llama-3.1-405b_88",
+    "name": "gelu_kernel",
+    "digest": "ebf55b33ad41e631f90a6503522bd90a9e0e8e285e947e7c4665a92ca7701c86",
+    "declaration": "d8a20f593ed765e1f61f1e7de0deb86a91c8cde2448f1ef8f3c5a370b0e29f81",
+    "file": "437d4f98c06c9af4176ed12bebc56cb0abd5225a9180497d6bca9a2d8dd13546",
+    "known": true
+  },
+  {
+    "key": "llama-3.1-70b_13",
+    "name": "symmetric_matmul_kernel",
+    "digest": "79b9325008530795bc898f15aaa9e2e27844df0ffacecb54f13f003cedc03521",
+    "declaration": "f69770d090e1fd8ef767f931d654812d1cf360f22fc48c1998ba1827ccad56ec",
+    "file": "36fda5ad0b1ef947c4c6bf02b159f4c760d73815c907b1059b2ba6bd7db9d345",
+    "known": true
+  },
+  {
+    "key": "gpt-4o_12",
+    "name": "diag_matmul_kernel",
+    "digest": "7b13f09fe0fe00db4760cbb66879bb44f0bf68dd1e8579b03df41d1b2ad6abcb",
+    "declaration": "313cd1f4ad234be79eb92752fde9c6f7da43a57b1e9a23c6c8a98c6d45a8327b",
+    "file": "81e1e14ab65a2b5ddd8b132ad9efd5562c1170f7052f5f05a70a5f5ad442bd38",
+    "known": true
+  },
+  {
+    "key": "claude-3.5-sonnet_9",
+    "name": "tall_skinny_matmul_kernel",
+    "digest": "62689245e1b733bbae05faf94bc67c95e54d9a15a3178f068ea1f9ceee572d41",
+    "declaration": "caaff0344742a57ed4a998229e50134cc051ccbac380641ca14c3574ea58b0fd",
+    "file": "9569dbddfb3d369ce5c1ef263876929beb49029a8d0ecc23b1d1f16f7ea2d74e",
+    "known": true
+  },
+  {
+    "key": "llama-3.1-405b_20",
+    "name": "leaky_relu_kernel",
+    "digest": "48e3bd6853eaf5b3d948402c7c7a5dc4bf866015c554ef21091fba842e35a83d",
+    "declaration": "4a127abb7dd4307704c02debbf0f31bdd9a1fed90e947610ce72c2aef33104c9",
+    "file": "bd42745094c0317444550c300149aa7bfb3743a1288c387420f2afa92e44ce7c",
+    "known": true
+  },
+  {
+    "key": "deepseek-v3_19",
+    "name": "relu_kernel",
+    "digest": "7ebd38826f8cf2c614e3f952e58cfc0340a4ec92d3fb902e222d80356e2f4dfc",
+    "declaration": "ca34abb82f4f9b6fc64bf77e98d511d7235d44769959680063a27274ef88fcc5",
+    "file": "a9cf32edf84ce13e50cfa0c76a2566fd850b1232959caa4f8eb6c19b3de1d940",
+    "known": true
+  }
+]

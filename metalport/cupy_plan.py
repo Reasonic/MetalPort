@@ -163,7 +163,7 @@ def route(tree,plan):
     allowed = {'asarray','array','arange','asnumpy','empty','empty_like','zeros','zeros_like',
                'ones','float32','float16','int32','int64','RawKernel','RawModule','ndarray'}
     if enabled():
-        allowed.update(('from_dlpack','ascontiguousarray','memoize'))
+        allowed.update(('from_dlpack','ascontiguousarray','memoize','reshape','concatenate','uint8','int8','bool_'))
     found = grouped
     for n,p in parent.items():
         if isinstance(n,ast.arg) and n.arg==alias:

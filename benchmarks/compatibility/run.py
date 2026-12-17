@@ -16,7 +16,10 @@ import metalport
 from metalport.compiler import cuda, TritonKernel, use_compiler, compile_attention
 from metalport.runtime import session
 from metalport.extension_ops import load_inline
-from fetch import LOCK, LOCK_SHA, CACHE, digest, check, fixture
+if __package__:
+    from .fetch import LOCK, LOCK_SHA, CACHE, digest, check, fixture
+else:
+    from fetch import LOCK, LOCK_SHA, CACHE, digest, check, fixture
 
 TARGET = dict(U01=95, U02=95, U03=45, U04=48, U07=99)
 
@@ -123,6 +126,8 @@ def kernel(case, seed, ext=False):
 
 
 OPS = {
+    ast.BitAnd: operator.and_,
+    ast.BitOr: operator.or_,
     ast.Add: operator.add,
     ast.Sub: operator.sub,
     ast.Mult: operator.mul,

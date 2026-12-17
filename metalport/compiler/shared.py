@@ -4,15 +4,29 @@ import re
 from .ir import require
 
 
+def words(spec):
+    n,kind=spec
+    return 2*n if kind=='i64' else n
+
+
 def regions(fn, ops):
     table={}
     for field in fn.module.global_variables:
-        match=re.fullmatch(r'\[(\d+) x (float|i32)\]',str(field.global_value_type))
+        match=re.fullmatch(r'\[(\d+) x (float|i32|i64)\]',str(field.global_value_type))
         matrix=re.fullmatch(r'\[(\d+) x \[(\d+) x (float|i32)\]\]',str(field.global_value_type))
         # An extern byte array may back a float array. All GEP and memory
         # operations still have to use aligned 32-bit floating point cells.
         if str(field.global_value_type)=='[0 x i8]' and str(field.type)=='ptr addrspace(3)' and 'external ' in str(field):
             table[field.name]=(0,'float')
+        if (str(field.global_value_type) in ('float','i32') and str(field.type)=='ptr addrspace(3)'
+                and ' undef' in str(field)):
+            table[field.name]=(1,str(field.global_value_type))
+        pairs=re.fullmatch(r'\[(\d+) x \[(\d+) x %struct\.float2\]\]',str(field.global_value_type))
+        if pairs and str(field.type)=='ptr addrspace(3)' and ' undef' in str(field):
+            require(tuple(map(str,fn.module.get_struct_type('struct.float2').elements))==('float','float'))
+            count=int(pairs[1])*int(pairs[2])*2
+            require(0<count<=16384,'Shared vector matrix exceeds memory limit')
+            table[field.name]=(count,'float')
         if matrix and str(field.type)=='ptr addrspace(3)' and ' undef' in str(field):
             count=int(matrix[1])*int(matrix[2])
             require(0<count<=16384,'Shared matrix exceeds memory limit')
@@ -33,10 +47,11 @@ def regions(fn, ops):
                              folded[1] if folded else text)
             if key and key[1] in table:
                 offset=int(folded[2]) if folded else 0
-                require(offset%4==0 and 0<=offset<2**31,'Invalid shared offset')
-                result.setdefault(key[1],{})[v]=offset//4
+                stride=8 if table[key[1]][1]=='i64' else 4
+                require(offset%stride==0 and 0<=offset<2**31,'Invalid shared offset')
+                result.setdefault(key[1],{})[v]=offset//stride
     require(sum(table[name][0]==0 for name in result)<=1,'Multiple dynamic shared aliases')
-    total=sum(table[name][0] for name in result)
+    total=sum(words(table[name]) for name in result)
     require(total<=16384 and (total<=3583 or all(table[name][0] for name in result)),
             'Shared storage exceeds backend bounds')
     return [(table[name],aliases) for name,aliases in result.items()]
@@ -46,6 +61,18 @@ def access(slot,idx,value,dtype,write,capacity):
     # Each phase reserves 4096 stamps. Low ten bits identify a lane.
     # Reads can share a cell, but a plain write requires a single owner
     # for the phase. This permits reductions like x[lane] += x[lane+s].
+    if dtype=='ulong':
+        # Both words have the same phase and lane. Check before doubling.
+        bound=f'{capacity}ul' if capacity else '(MP_SHARED_SIZE/2ul)'
+        code=[f'if(ulong({idx})>={bound})'+'{fail(1u);return;}','{']
+        if not write:
+            code.append('uint lo,hi;')
+        for j,name in enumerate(('lo','hi')):
+            word=f'uint(({value})>>{32*j})' if write else name
+            code.extend(access(slot,f'(2ul*ulong({idx})+{j}ul)',word,'uint',write,2*capacity))
+        if not write:
+            code.append(f'{value}=ulong(lo)|(ulong(hi)<<32);')
+        return code+['}']
     offset=f'uint({idx})'
     bound=f'{capacity}ul' if capacity else 'MP_SHARED_SIZE'
     cell=f'&stamp{slot}[{offset}]'
@@ -74,6 +101,8 @@ def atomic(slot,idx,src,dst,op,capacity,compare=None):
           f'threadgroup atomic_uint *cell=&cell{slot}[{idx}];']
     if op=='cas':
         code.extend(compare_exchange(dst,compare,src,'cell',False))
+    elif op in ('umin','umax'):
+        code.append(f'{dst}=atomic_fetch_{op[1:]}_explicit(cell,uint({src}),memory_order_relaxed);')
     elif op in ('add','xchg','or','xor','and'):
         method='exchange' if op=='xchg' else 'fetch_'+op
         code.append(f'{dst}=atomic_{method}_explicit(cell,{src},memory_order_relaxed);')
@@ -95,13 +124,14 @@ def execution(body, slots):
     prefix=['threadgroup uint arrival[1024];','threadgroup uint resume;',
             'uint linear=lane.x+size.x*(lane.y+size.y*lane.z);',
             'uint count=size.x*size.y*size.z;']
-    total=sum(n for n,_ in slots.values())
+    total=sum(map(words,slots.values()))
     spill=total>3583
     if spill:
         # Two independent words per element for data and race tracking.
         prefix.append(f'uint base_addr={2*total}u*(group_id.x+groups.x*(group_id.y+groups.y*group_id.z));')
     offset=0
-    for slot,(n,_) in slots.items():
+    for slot,spec in slots.items():
+        n=words(spec)
         if spill:
             prefix.append(f'device atomic_uint *cell{slot}=scratch+base_addr+{offset}u, *stamp{slot}=cell{slot}+{n}u;')
             offset+=2*n

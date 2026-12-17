@@ -1,0 +1,1802 @@
+[
+  {
+    "repo": "MukundhMurthy/viral-mutation",
+    "uid": 9335,
+    "sha": "371422e418e8adc1ab9e68d2f09bd2f8aa5f00f0",
+    "name": "triton_poi_fused_bitwise_and_eq_3",
+    "n": 64,
+    "inputs": 2,
+    "digest": "47e02ea211b57fd9fef5bfb1bf3611851e457bd117c58fa4aad069c492e404ad"
+  },
+  {
+    "repo": "zhangyuejoslin/selfmonitoring-agent",
+    "uid": 4663,
+    "sha": "9401ceb492f6c4576d62404b62e815d184136b24",
+    "name": "triton_poi_fused_clone_6",
+    "n": 1024,
+    "inputs": 1,
+    "digest": "421ca1f1e5c8197d36df8e2ae222d2bed4f83bc0ba723c9153008954436f8835"
+  },
+  {
+    "repo": "ShinyaFUKUMOTO/LeMPA",
+    "uid": 1061,
+    "sha": "23b8c9f60fc13cf28d4485757d2ae0b3465b3e92",
+    "name": "triton_poi_fused_mul_0",
+    "n": 256,
+    "inputs": 2,
+    "digest": "73419ef11d549ac81fe2eebb1684a663563776b8d7867336d48f3e1174d573dc"
+  },
+  {
+    "repo": "DanielMorales9/FactorizationPyTorch",
+    "uid": 17198,
+    "sha": "50f0644fdb4a903550fb3f1ba78fb9fb8649ceb1",
+    "name": "triton_poi_fused_pow_1",
+    "n": 40,
+    "inputs": 1,
+    "digest": "105e9d8650e43864f9e99bbfdf444c23375168bb3efd9ad6834edd20792ef8f1"
+  },
+  {
+    "repo": "AgamChopra/simulation-in-a-box",
+    "uid": 11154,
+    "sha": "2a346a2fc83d79e542b64f1bd45c338d27a1934d",
+    "name": "triton_poi_fused_mul_sigmoid_0",
+    "n": 256,
+    "inputs": 1,
+    "digest": "c6b3d515e47d219c879365ad7423cc984be3a4117b1c1e0a5eb61e2709e403a0"
+  },
+  {
+    "repo": "candacelax/1-stage-wseg",
+    "uid": 3294,
+    "sha": "7a24791a3a78454e6611399ba55a808491551543",
+    "name": "triton_poi_fused_add_mul_0",
+    "n": 256,
+    "inputs": 2,
+    "digest": "3a8da21d1ed886c74d485d138e5a4817e8f839477096b266802d05cb12b94b70"
+  },
+  {
+    "repo": "RobertCsordas/tcf",
+    "uid": 17876,
+    "sha": "da20530dfb4336deddfbe5e79d62e72d1dc2580e",
+    "name": "triton_poi_fused_clone_1",
+    "n": 128,
+    "inputs": 1,
+    "digest": "6865f4e0cb94d689da8a9df32100d86517bb08b23869181c8bb7c89472a3bf8f"
+  },
+  {
+    "repo": "ShiZhuming/ChallengeCup",
+    "uid": 5818,
+    "sha": "c422d1e9864e2bc663a3ddb5e3487a04a0525fcc",
+    "name": "triton_poi_fused_mul_sigmoid_1",
+    "n": 256,
+    "inputs": 1,
+    "digest": "85916784f2783cedfa23279afb1352c9636322e268e98ced13c97666dc420e73"
+  },
+  {
+    "repo": "T-Visor/face-encryption",
+    "uid": 9525,
+    "sha": "b09c4daecb7c77b4caa8cf898c4b09981260179c",
+    "name": "triton_poi_fused__prelu_kernel_add_1",
+    "n": 256,
+    "inputs": 3,
+    "digest": "506f5f322640a7b130690d60260a9bc1a5b5db1a7fdf0f868f1816c1db423c2f"
+  },
+  {
+    "repo": "QuLog1/QuLog",
+    "uid": 970,
+    "sha": "121f3a8c6f5ee60cde771c36b9eef823a1b2597a",
+    "name": "triton_poi_fused_clone_0",
+    "n": 64,
+    "inputs": 1,
+    "digest": "8e11c457f7ca23ab35c91b1259998daad98e272919011c1ea01dd121876a5301"
+  },
+  {
+    "repo": "albertozurli/mammoth",
+    "uid": 1393,
+    "sha": "849234afe084b4f707de5300e953a2a8c104ea36",
+    "name": "triton_poi_fused_mul_0",
+    "n": 256,
+    "inputs": 2,
+    "digest": "c1f8130470d6cacdd6568a14fb0185b590c757fc7f4c78a495538b3a1313e99e"
+  },
+  {
+    "repo": "celdeldel/style_conditionnal_gan",
+    "uid": 1652,
+    "sha": "3a4623560af1e12d46e2f9ffa9726c29df9d5680",
+    "name": "triton_poi_fused_add_mul_0",
+    "n": 256,
+    "inputs": 3,
+    "digest": "3b09729bd2dbe8a6f11470832eb81d5a3632eaeb905e06252ffb8c47707d33b1"
+  },
+  {
+    "repo": "Otybrian/blogpost",
+    "uid": 2708,
+    "sha": "518599019e11cd7ee11e01470c4d51dfb4583274",
+    "name": "triton_poi_fused_div_sum_0",
+    "n": 64,
+    "inputs": 1,
+    "digest": "bd1c089030175b2136c339ce435f4437c03422bf109941869391a05e8a28ca24"
+  },
+  {
+    "repo": "LeiShenVictoria/Static-Dynamic-Attention-CNNRNN",
+    "uid": 11646,
+    "sha": "e2823717d22c9e543428d471ff19113bbb59ebfe",
+    "name": "triton_poi_fused_add_mul_rsub_sigmoid_sub_2",
+    "n": 256,
+    "inputs": 5,
+    "digest": "7c3732280a9a330a2d0862481e59913b47cb091333a5dff7ff9af52c99baa7b0"
+  },
+  {
+    "repo": "ai-in-motion/moai",
+    "uid": 18317,
+    "sha": "e38cac046c059d2e2331ef4883bbabc5a500a5cf",
+    "name": "triton_poi_fused_add_div_mul_pow_sub_0",
+    "n": 256,
+    "inputs": 2,
+    "digest": "4be9ffcc8cb834b1a5ea4a069e4372a57242f271a2ebea33a089c08b8f7c1732"
+  },
+  {
+    "repo": "KuangenZhang/StructuredRL",
+    "uid": 5448,
+    "sha": "9b05e5034ff0e045aabf83786efb0859f08e989a",
+    "name": "triton_poi_fused_mul_sigmoid_0",
+    "n": 256,
+    "inputs": 1,
+    "digest": "4c53deb38dfe24448646cab607cb9427d50620395fb14bcfc8b264da0e556911"
+  },
+  {
+    "repo": "qlindazm/asv-subtools",
+    "uid": 4237,
+    "sha": "fe1d31db9f3268622016babe944201f6ff81ed56",
+    "name": "triton_poi_fused_constant_pad_nd_0",
+    "n": 48,
+    "inputs": 1,
+    "digest": "52d2ab345532cf0117ae15a323b0cec8508c65bf3193da594c421a4c402a528d"
+  },
+  {
+    "repo": "lipovsek/bagua",
+    "uid": 12714,
+    "sha": "d8b03333ab6cf3745279311b9da76e99d5c2c00a",
+    "name": "triton_poi_fused_add_0",
+    "n": 64,
+    "inputs": 3,
+    "digest": "e466519fbbc3ccf2bca9d52352f42cc9d24504a95164d7907e3717f61bea9aca"
+  },
+  {
+    "repo": "Hcnaeg/DI-engine",
+    "uid": 2380,
+    "sha": "aba0c629f87649854091e9e59d948f83962e3e1e",
+    "name": "triton_poi_fused_mul_sigmoid_0",
+    "n": 256,
+    "inputs": 2,
+    "digest": "f86be402b0d9888b185b07c958df6c2b8b6d2b1c7eecd86f23cf89bf4d8a2b50"
+  },
+  {
+    "repo": "EdisonLeeeee/Graphgallery",
+    "uid": 5115,
+    "sha": "8ae9ef57d44f073d0ceaf3f33a3a998546f960a8",
+    "name": "triton_poi_fused_sigmoid_2",
+    "n": 44,
+    "inputs": 1,
+    "digest": "27f95b6a9c3ef052c592b5b6c57d8adcdb48deb1189dc086c52e7f3f1c8d72bd"
+  },
+  {
+    "repo": "dimoteo333/TL-DR",
+    "uid": 12293,
+    "sha": "b3bebc51e70a48294d7762fa73375cf1bf2ff068",
+    "name": "triton_poi_fused_sigmoid_2",
+    "n": 48,
+    "inputs": 1,
+    "digest": "8a4995f6410f6a3d9ecaea5cff9a4011c52a32e4280ddd9b8abc58c7a53d4599"
+  },
+  {
+    "repo": "dylan-albertazzi/Berkely_DeepRL",
+    "uid": 12330,
+    "sha": "997d066df7b429f6ad365dca8105490dae8f978e",
+    "name": "triton_poi_fused_relu_view_1",
+    "n": 16320,
+    "inputs": 1,
+    "digest": "1fa2a348374b860cbb7f8c37394865735d542003109e24359102d00ad5cd3ffa"
+  },
+  {
+    "repo": "RongchangLi/DEN",
+    "uid": 17884,
+    "sha": "f8b744f96a3a68cf0784080ffd561a5279715727",
+    "name": "triton_poi_fused_convolution_0",
+    "n": 128,
+    "inputs": 1,
+    "digest": "ba32a25c6f4d16a018bf4d68188a3560096419fdbda3e7812df63863b68f4465"
+  },
+  {
+    "repo": "DingLyu/Investigating-and-Modeling-the-Dynamics-of-Long-Ties",
+    "uid": 11348,
+    "sha": "aa37c3d5c85a8d1696db3dda7dcb22782b737d17",
+    "name": "triton_poi_fused_add_mul_pow_0",
+    "n": 256,
+    "inputs": 4,
+    "digest": "79e086505320ed843e1f7d82ace6d44afcdf85f80eee5562445bf8e70a75454d"
+  },
+  {
+    "repo": "bladesaber/mmgeneration",
+    "uid": 1573,
+    "sha": "158b49f7efd8028f231f6e9ca758ae0e20dd72ae",
+    "name": "triton_poi_fused_lift_fresh_mul_sqrt_0",
+    "n": 32,
+    "inputs": 1,
+    "digest": "73c8923bf21711469e198c205d52c537f0ac1151aba11b034c2ebec59ec5ae40"
+  },
+  {
+    "repo": "Chahalprincy/deepchem",
+    "uid": 224,
+    "sha": "9d1a6a879cc74b065694b3ddb763d52151d57b7a",
+    "name": "triton_poi_fused_mul_repeat_0",
+    "n": 256,
+    "inputs": 2,
+    "digest": "35453e58f757c7c1ca3bba81a0d54e7a64006c803111e438167d5fa00555fa00"
+  },
+  {
+    "repo": "ayasyrev/pt_utils",
+    "uid": 1503,
+    "sha": "cb29b8fb4a3981248e1055979cc773f719dccdc7",
+    "name": "triton_poi_fused_div_sub_0",
+    "n": 192,
+    "inputs": 3,
+    "digest": "e934de86389194defdff72e98e33902ccc1c3491026a6176de16492a52811ccd"
+  },
+  {
+    "repo": "LbsIrving/PyTorch",
+    "uid": 766,
+    "sha": "314dbe9efc9e0116a7342d4ae3ab168c1c3afa32",
+    "name": "triton_poi_fused_add_mul_pow_0",
+    "n": 256,
+    "inputs": 5,
+    "digest": "057dd94aec1d1944143c017718eede4a96063a4281d946923da7109bf03b40f4"
+  },
+  {
+    "repo": "P-Schumacher/tonic",
+    "uid": 9345,
+    "sha": "8d45a1668a3d60430bb36a7119947fc97d2690aa",
+    "name": "triton_poi_fused_add_mul_sigmoid_sub_0",
+    "n": 256,
+    "inputs": 3,
+    "digest": "a0645273aafaada35b72df22f87420ff53916395f3a7706cf935fa75b437d3c4"
+  },
+  {
+    "repo": "mirecta/nncase",
+    "uid": 4176,
+    "sha": "d2efa59677a26f4259b3b6a5b6ec05ea16d4e40c",
+    "name": "triton_poi_fused_neg_0",
+    "n": 256,
+    "inputs": 1,
+    "digest": "7c1c9e6bc906d4c4cf92a9f3cb8227aefda7737b43ff75f7cabe0fdbbd71082f"
+  },
+  {
+    "repo": "AjianIronSide/Datadriven-GPVAD",
+    "uid": 8898,
+    "sha": "8590b5f794beb9640b8fe70ac1f5add5944425b3",
+    "name": "triton_poi_fused_add_div_mul_sum_2",
+    "n": 160,
+    "inputs": 2,
+    "digest": "02c8291c05ef98ee17efa920f7869ad64b0ac63e382127097ec631d68e095d8e"
+  },
+  {
+    "repo": "DeepDuke/Face_Keypoints_Dectection",
+    "uid": 485,
+    "sha": "9f09e1ad113734a9ba5d006d3f817a497db572aa",
+    "name": "triton_poi_fused_avg_pool2d_9",
+    "n": 39200,
+    "inputs": 1,
+    "digest": "19bf679a973846b609b40dc6dd9f6d6e58e8c5b04c3ed3e5ba4ac6d4d39ca5f2"
+  },
+  {
+    "repo": "Zenodia/NeMo",
+    "uid": 1303,
+    "sha": "3c288d8a7caf667c95444c39434e3ebc5f53d911",
+    "name": "triton_poi_fused_mul_sigmoid_1",
+    "n": 256,
+    "inputs": 1,
+    "digest": "921609914f9cf42f3d6eda288b8d3592ae7cfe9040792fdbbcfce5b1dbe9c7f7"
+  },
+  {
+    "repo": "Treedy2020/TransNet",
+    "uid": 18051,
+    "sha": "dd0e43e1931153baea4e5fe8cb31dc5ff0cb7b09",
+    "name": "triton_poi_fused_div_1",
+    "n": 64,
+    "inputs": 2,
+    "digest": "e6f652beab91344a0b1ef368a6b4282f8b1ee530b00f185b668ec3d80e0a2939"
+  },
+  {
+    "repo": "pjh4993/FCOS",
+    "uid": 4159,
+    "sha": "27f79e3fd3f5043796450b9a2201b42c744fd3df",
+    "name": "triton_poi_fused_add_mul_1",
+    "n": 256,
+    "inputs": 5,
+    "digest": "3f73245e53b4b8a3d248eabd1a5a6e67ce48ffc0ae6648be03aa61d465a62d59"
+  },
+  {
+    "repo": "PranjaliJain/matchmaker",
+    "uid": 14266,
+    "sha": "b7e22eb8b70cccabf0729076df7cbab3f4ba4a1f",
+    "name": "triton_poi_fused_add_native_layer_norm_1",
+    "n": 256,
+    "inputs": 5,
+    "digest": "9994e08e987da10db574e3ba819a288518aba6f3de336c828e18edf93a2d5949"
+  },
+  {
+    "repo": "HwangJohn/feature_representation",
+    "uid": 2356,
+    "sha": "27389caacc9c026b65f47ab0cbb4e6d0465e6a60",
+    "name": "triton_poi_fused_mul_2",
+    "n": 256,
+    "inputs": 2,
+    "digest": "f05b9fd55689b289bfa375bada594133c775b10f6601c757e14d89bc6527a966"
+  },
+  {
+    "repo": "Genevievekim/semantic-segmentation-1",
+    "uid": 13709,
+    "sha": "f28b026e44cff80fe3ca4cac94cea27e4073821b",
+    "name": "triton_poi_fused_add_mul_sigmoid_1",
+    "n": 256,
+    "inputs": 2,
+    "digest": "464271f00402a2de49941bdbebb159054af75b817b7c10cb02a1614c354f12d8"
+  },
+  {
+    "repo": "JGU-VC/activation-pattern-analysis",
+    "uid": 589,
+    "sha": "14da42ad541ee4faf35d360a6e871fd44decd33d",
+    "name": "triton_poi_fused_mul_0",
+    "n": 256,
+    "inputs": 2,
+    "digest": "4224c58428af21e4b7d18feeb63c0335174a2f682b846d6a9e486d02b96fa24d"
+  },
+  {
+    "repo": "Chay16/PortfolioOptimization",
+    "uid": 2096,
+    "sha": "d8a6e7215d64038766beaf1c9325abc46ef05ffc",
+    "name": "triton_poi_fused_prod_sigmoid_0",
+    "n": 64,
+    "inputs": 1,
+    "digest": "11a23f2c95bc541302436cffc7794b8eafebc2637e25a302e6b8db4252139f94"
+  },
+  {
+    "repo": "MargeryLab/nnConRes",
+    "uid": 9325,
+    "sha": "a5aba912d0f0f30490ae820fb6d3dbb8cf1556d4",
+    "name": "triton_poi_fused_mean_0",
+    "n": 64,
+    "inputs": 1,
+    "digest": "88ba0344f8994af2a6c8311eb3e1faefcced383b2aeff1ab7017dc4edf98fc31"
+  },
+  {
+    "repo": "yifanc96/yifanc-DL",
+    "uid": 11101,
+    "sha": "25d56cec776fb151c8f6bcbd997bca94f07f3597",
+    "name": "triton_poi_fused_add_mul_12",
+    "n": 64,
+    "inputs": 3,
+    "digest": "3f3cc241404ea0cf04257eb0119576265ebf5e6aec23164226b47159b30f3a39"
+  },
+  {
+    "repo": "justinjohn0306/CIPS-3D",
+    "uid": 6994,
+    "sha": "69a910a7841846419a6b5e03182c8cf061a82584",
+    "name": "triton_poi_fused_add_mul_0",
+    "n": 256,
+    "inputs": 1,
+    "digest": "434be3cdbf375ffb6bc4635175dcdd9a1827e2016adbef97fb9ca420a16c51bc"
+  },
+  {
+    "repo": "maxkvant/LinearizedNNs",
+    "uid": 7177,
+    "sha": "eb0198be70ca55e7463b97a5023d2f6ffe0f8ba6",
+    "name": "triton_poi_fused_add_div_0",
+    "n": 256,
+    "inputs": 1,
+    "digest": "438db7714be7645d93b365ab8161cc452891be3acccddc2a66a59263f2c23c2f"
+  },
+  {
+    "repo": "bokutotu/cgnet",
+    "uid": 1563,
+    "sha": "a35170001d969d51548dd01522b1ab93e43741b4",
+    "name": "triton_poi_fused_div_0",
+    "n": 256,
+    "inputs": 2,
+    "digest": "684a0c378648100c47d94bbe4bd55e28bad9554fbb4893acc1a5a2e4693379d1"
+  },
+  {
+    "repo": "aliyun/dro-sfm",
+    "uid": 14818,
+    "sha": "8707e2e0ef799d7d47418a018060f503ef449fe3",
+    "name": "triton_poi_fused_repeat_1",
+    "n": 384,
+    "inputs": 1,
+    "digest": "473d5ca3fcc4075fb672cf7ba5745b7526ee3308c4cd84359a78217183d75bb6"
+  },
+  {
+    "repo": "hongyehu/NeuralRG",
+    "uid": 15530,
+    "sha": "ff4eb18f7f9e083dac6f3da3995f3f69ecf381e8",
+    "name": "triton_poi_fused_cat_0",
+    "n": 1024,
+    "inputs": 1,
+    "digest": "13b314c48808dd711f78c18a019fc511d4fae891ec1551b15d35601a4967716d"
+  },
+  {
+    "repo": "zeta1999/torchSR",
+    "uid": 11091,
+    "sha": "8f8154486f6c0f09942ccf86cdcbf496e2309d4e",
+    "name": "triton_poi_fused_add_0",
+    "n": 192,
+    "inputs": 2,
+    "digest": "47f36ad868b8d4a2592287d683771089620539da8d1e536c5e665e8d2ec03eb6"
+  },
+  {
+    "repo": "ishikasingh/teach",
+    "uid": 15618,
+    "sha": "5554f02f55c22abfe5c2a749dbb24c13377726c8",
+    "name": "triton_poi_fused_add_embedding_5",
+    "n": 256,
+    "inputs": 2,
+    "digest": "46e1f8ae197458bfc121d494c8e0a2855ea2aded14faea9fec80039e2745f0e9"
+  },
+  {
+    "repo": "Ulian7/DeepCTR",
+    "uid": 1198,
+    "sha": "d8f519a722a4d6a4f1fe18e04af54cfd1369c9a5",
+    "name": "triton_poi_fused__softmax_2",
+    "n": 128,
+    "inputs": 1,
+    "digest": "95fdb874967c6e477f763d1b67a1caed37ebb5928e4a5ccca16bbdb012845c46"
+  },
+  {
+    "repo": "ChandreyeeB/Blind-Image-Deconvolution-using-Deep-Generative-Priors",
+    "uid": 7848,
+    "sha": "4198bd2d325a32ffc4e714c486540e63440ab110",
+    "name": "triton_poi_fused_add_mul_0",
+    "n": 256,
+    "inputs": 3,
+    "digest": "642d82d59c2e9bdb54fd5b79d3e538bdf20355a80171f9bca96bacb5bb077e2c"
+  },
+  {
+    "repo": "CrispyHarder/ppuda",
+    "uid": 806,
+    "sha": "15950ba297188163eaadd8ab69268ee7f6ffcf2a",
+    "name": "triton_poi_fused_add_0",
+    "n": 256,
+    "inputs": 2,
+    "digest": "9d289eecfabfdd25efe1382f4208bf37706b3db14c62b7308ad08d63adb6bb09"
+  },
+  {
+    "repo": "abhigoudar/ceres_python_bindings",
+    "uid": 14730,
+    "sha": "2106d043bce37adcfef450dd23d3005480948c37",
+    "name": "triton_poi_fused_rsub_0",
+    "n": 256,
+    "inputs": 1,
+    "digest": "056737e6d6c97b8d49dabc4c92a74272f6f4670f170389550edf8f3ed89a4d65"
+  },
+  {
+    "repo": "TAN-OpenLab/TCSE-net",
+    "uid": 9546,
+    "sha": "fc6ecf704a9c128a9b5b6853cffa8486ee0f54e8",
+    "name": "triton_poi_fused_add_sum_5",
+    "n": 64,
+    "inputs": 2,
+    "digest": "bff23668039527e479c96a0bd6eba4989e3abf15f74a694e4094660e2f4098b9"
+  },
+  {
+    "repo": "ppomelo/Attentive-Transformation-Based-Normalization",
+    "uid": 4131,
+    "sha": "62ad02eb025613e90f4fe0e0a9f0f85839e53092",
+    "name": "triton_poi_fused__native_batch_norm_legit_add_mul_3",
+    "n": 256,
+    "inputs": 5,
+    "digest": "7de16f3e771b56d37cc0aef896f4b17c887285da78a5df2078372edcb6d9fb88"
+  },
+  {
+    "repo": "Levigty/AimCLR",
+    "uid": 8453,
+    "sha": "6cd73767f17748792508647355fa324fa63e235d",
+    "name": "triton_poi_fused_index_put_lift_fresh_0",
+    "n": 100,
+    "inputs": 1,
+    "digest": "cbe9831ac0107d9175aa38395d3fd508451b22f5c4c40f7cb93fd99708afe93c"
+  },
+  {
+    "repo": "AndersonYong/URetinex-Net-Retinex-based-Deep-Unfolding-Network-for-Low-light-Image-Enhancem",
+    "uid": 8929,
+    "sha": "9d837b8df9c761defb1eca390b3a60aa4a6fbb1a",
+    "name": "triton_poi_fused_add_div_mul_0",
+    "n": 256,
+    "inputs": 4,
+    "digest": "40b403ba0fa7c87ce0fcd65923dff687d1771db5feaeb82151e79d4f97dedebc"
+  },
+  {
+    "repo": "yifding/W2NER",
+    "uid": 13150,
+    "sha": "d13128e45f3930a8b8faa794318939dc90a75974",
+    "name": "triton_poi_fused_clone_1",
+    "n": 100,
+    "inputs": 1,
+    "digest": "c18d37a13cc0f68b765955c12baa09d8d999b161a6bfe191f5ba47458c3d5fe5"
+  },
+  {
+    "repo": "nmaac/acon",
+    "uid": 16178,
+    "sha": "99fd67928a6ffb0543b54614303caada96c756f5",
+    "name": "triton_poi_fused_add_mul_sigmoid_sub_0",
+    "n": 256,
+    "inputs": 4,
+    "digest": "d63168ae56544156cb60dd98a1a84dd654cb8e17cd86c6562d131ff9f0228312"
+  },
+  {
+    "repo": "dendisuhubdy/pytorch_geometric",
+    "uid": 1831,
+    "sha": "a0592f61aef617c0c8ff61b3d822d04901054c22",
+    "name": "triton_poi_fused_add_div_2",
+    "n": 256,
+    "inputs": 3,
+    "digest": "b60ef55ae5b0e5529c266659af247d276f8cc3a9cc02760554be976916a0be93"
+  },
+  {
+    "repo": "skulick/self-attentive-parser",
+    "uid": 4365,
+    "sha": "04a91e80cc05bcfe8f48145517f58e85f0c8ade6",
+    "name": "triton_poi_fused_clone_0",
+    "n": 48,
+    "inputs": 1,
+    "digest": "1dc73ac37d154d299c1edc6de6762a85bf0167979d868f34658bb5911943b09b"
+  },
+  {
+    "repo": "Guydada/MIND-Recommender-System-Ptoject-Pytorch-TF-IDF--Deep-Learning",
+    "uid": 5247,
+    "sha": "1f42db2f5bc29d6bafbd3261407b41ab1a6eae95",
+    "name": "triton_poi_fused__prelu_kernel_1",
+    "n": 3200,
+    "inputs": 2,
+    "digest": "d1f40106d9aa376ec46fc7d06a2659b15af01b7264ffa3b96e07f24026ff6943"
+  },
+  {
+    "repo": "BlueAmulet/BasicSR",
+    "uid": 7822,
+    "sha": "7040913d8659a05af4c2428feb71c260efbf1e9c",
+    "name": "triton_poi_fused_mul_sigmoid_0",
+    "n": 256,
+    "inputs": 2,
+    "digest": "0427cda786cf306828df909f7e019240ab090c3c36e559efca067a3dbc4097ed"
+  },
+  {
+    "repo": "dattientran/attorch",
+    "uid": 12391,
+    "sha": "469b225846c6d8a7d833ebac19d040c7a407a0ff",
+    "name": "triton_poi_fused_sub_0",
+    "n": 256,
+    "inputs": 1,
+    "digest": "662e58031e16a2abb647feaff12bc35596fdb96811804d241844f4a0c1ebad66"
+  },
+  {
+    "repo": "SeleSchaefer/super_resolution",
+    "uid": 17946,
+    "sha": "bf28a959fb150ceeadbd9f0bcfc12f3025cf82f4",
+    "name": "triton_poi_fused_leaky_relu_leaky_relu_backward_1",
+    "n": 256,
+    "inputs": 1,
+    "digest": "53ee8bbe73078478e9416c3ad52656ae7f65541bd4b0f56b524515aac7a65f23"
+  },
+  {
+    "repo": "THUNLP-MT/PLM4MT",
+    "uid": 1103,
+    "sha": "85bd2ee9d96b07ac827e14d4b3e5b0d0924c3401",
+    "name": "triton_poi_fused_add_1",
+    "n": 64,
+    "inputs": 2,
+    "digest": "63857bd3bebf563c86c962c34f8f090b1e339c6e325dffc112180d0f544ef80e"
+  },
+  {
+    "repo": "fallcat/synst",
+    "uid": 6677,
+    "sha": "0fa4adffa825af4a62b6e739b59c4125a7b6698e",
+    "name": "triton_poi_fused_neg_sum_1",
+    "n": 64,
+    "inputs": 1,
+    "digest": "58613c9555f7a9e60a29f36a6a3c002090d6214e72a1504116ea4478f7ba33d2"
+  },
+  {
+    "repo": "Holmes-Alan/RefVAE",
+    "uid": 8261,
+    "sha": "836b8f1168f1b0f923b609a48e202ace7806f79c",
+    "name": "triton_poi_fused_convolution_leaky_relu_leaky_relu_backward_1",
+    "n": 256,
+    "inputs": 2,
+    "digest": "51b56bdef85e937ba673d2c97413d63a335d72c9721228f8f37cb71a0cc36a52"
+  },
+  {
+    "repo": "yifanpu001/PytorchToCaffe",
+    "uid": 4721,
+    "sha": "37c1ebfc3547e93b1c174721036d03c831c60e48",
+    "name": "triton_poi_fused_mul_0",
+    "n": 256,
+    "inputs": 1,
+    "digest": "3510e6d064c723a13dba561e4a800e9dda3f59456e61c1c19a2988d1707717a0"
+  },
+  {
+    "repo": "CharlesPikachu/mcibi",
+    "uid": 7888,
+    "sha": "6ce453504741c2eed1d290306055258a377a4094",
+    "name": "triton_poi_fused_add_mul_3",
+    "n": 256,
+    "inputs": 3,
+    "digest": "a8b2f8e360e6c6910683eb4775f9a88fff7892cfa83cf000de7eb3acafdc1e37"
+  },
+  {
+    "repo": "LindgeW/DomainAdaption4DependencyParsing",
+    "uid": 5533,
+    "sha": "5de136a37d8fe730e4235ed95bf923763fe21ea6",
+    "name": "triton_poi_fused__softmax_mul_sum_1",
+    "n": 64,
+    "inputs": 2,
+    "digest": "0532afef180e9630f7d776a34465967b71cab151eb73658c6460a1ff07e32558"
+  },
+  {
+    "repo": "AjaybirRandhawa/Face-Generator",
+    "uid": 18428,
+    "sha": "9cac0822b6e6337c3599e949154ce44eeae5746b",
+    "name": "triton_poi_fused_add_leaky_relu_mean_pow_1",
+    "n": 64,
+    "inputs": 2,
+    "digest": "3603cf5c0515910bfbcb31e22a5c6bd6615c5d1e6c2541f575b3cfa9dbc114ec"
+  },
+  {
+    "repo": "IW276/IW276SS20-P3",
+    "uid": 574,
+    "sha": "7970bd332cc021cf1879f326c444eff3cf8593a1",
+    "name": "triton_poi_fused_mul_0",
+    "n": 256,
+    "inputs": 1,
+    "digest": "f3505c2e4caf980776ff75269d7d4079d81d09f9390c897ccf746819182b8799"
+  },
+  {
+    "repo": "B0BBB/seq2seq.pytorch",
+    "uid": 118,
+    "sha": "54bb0e9f3e5c7db7f257841ed652e8ff447b8ee4",
+    "name": "triton_poi_fused__softmax_1",
+    "n": 64,
+    "inputs": 1,
+    "digest": "91343514a47aae3bf6044c613558318aaad0b1a0ddc9ae78ffe9d059c5723cc4"
+  },
+  {
+    "repo": "MartrixG/transformer",
+    "uid": 829,
+    "sha": "8cd1e31d11aff6059fad28d4cfe27e936d611c8c",
+    "name": "triton_poi_fused_clone_4",
+    "n": 512,
+    "inputs": 1,
+    "digest": "b8a23648d035a4983317ba7ff5c1a28d5ae799bdaa2fcf78ed967c1ada839844"
+  },
+  {
+    "repo": "abcdefg-dev-dd/asxdcvfg",
+    "uid": 6056,
+    "sha": "83421d4a133810968d6e04b256a9312895452941",
+    "name": "triton_poi_fused_mv_1",
+    "n": 64,
+    "inputs": 2,
+    "digest": "57d0067612c8fac669c062eb2ba86c756ce714b838009da58efaf9842f7b3e6b"
+  },
+  {
+    "repo": "sugi-san/PAMA",
+    "uid": 13038,
+    "sha": "95141ebf0d3b61828a0e545f989f96b8ef569f34",
+    "name": "triton_poi_fused_convolution_hardtanh_backward_11",
+    "n": 256,
+    "inputs": 2,
+    "digest": "cda43e67a20f2c114df1d14d34796b4f645ec5d8055666439609b876d6a65c2e"
+  },
+  {
+    "repo": "MichaelArbel/GeneralizedEBM",
+    "uid": 8560,
+    "sha": "b2fb244bacef23a7347aecc0e8ff4863153f94f0",
+    "name": "triton_poi_fused_add_mul_pow_0",
+    "n": 256,
+    "inputs": 3,
+    "digest": "53f7d3d93910f946d8f7e38e2124de84ce440d7e4018f397db3e8b6bebd4108a"
+  },
+  {
+    "repo": "Sriram-Ravula/ncsnv2",
+    "uid": 2862,
+    "sha": "f610b59441a34063fae1c02aa06837b7eec95c03",
+    "name": "triton_poi_fused_add_mul_2",
+    "n": 256,
+    "inputs": 7,
+    "digest": "7d2c7230c0a48348bcd1ab291583ee8c3407dc0abb0347ac120652ea494e0e9b"
+  },
+  {
+    "repo": "sagnik/captum",
+    "uid": 4350,
+    "sha": "d6b663745ee6c01f072a4358233dec381324c283",
+    "name": "triton_poi_fused_div_sub_0",
+    "n": 256,
+    "inputs": 1,
+    "digest": "9e6078eae61af004ceb780887b51f04b77823ea2a0aadc3afc5d4821e89ec21f"
+  },
+  {
+    "repo": "DAQuestionAnswering/Bert-n-Pals",
+    "uid": 7035,
+    "sha": "d5a288b9ac62259e70c249635108ba3906e19f00",
+    "name": "triton_poi_fused_mul_sigmoid_0",
+    "n": 256,
+    "inputs": 2,
+    "digest": "8f0140782ccb95b88526625ef6b5ceb10ccdb4ebbef69a264b82b8e2d8d71c31"
+  },
+  {
+    "repo": "LQNew/AUMC",
+    "uid": 17744,
+    "sha": "c3ce9c289bc8c0912431d68ec4fe260f640df3bc",
+    "name": "triton_poi_fused_stack_10",
+    "n": 1024,
+    "inputs": 2,
+    "digest": "9204ae7a857851ebd3c4b8d29be32456f57fc7c2cd90a9c01463a19174e838c4"
+  },
+  {
+    "repo": "liangzhang-lz/SparrowRecSys",
+    "uid": 7087,
+    "sha": "9fe1a27d3903117e6e2b5487c0689c0bd9281473",
+    "name": "triton_poi_fused__prelu_kernel_1",
+    "n": 512,
+    "inputs": 2,
+    "digest": "51e6d013b89563e4e05ee4868f96e27f987b22f20ffde92035d9eaa8298a54e8"
+  },
+  {
+    "repo": "NYU-DICE-Lab/open_clip",
+    "uid": 864,
+    "sha": "fd71804b503135fb1c7cc8de3a0d6599741c8ed9",
+    "name": "triton_poi_fused_mul_sigmoid_0",
+    "n": 256,
+    "inputs": 1,
+    "digest": "e4d708d9191308df409220a68d5e4a69ee675a0289b3bab5ccfd9529c0f7fb5c"
+  },
+  {
+    "repo": "ngbsLab/Korean-Speech-Recognition",
+    "uid": 7344,
+    "sha": "3867bf7d23222da6812c9b98a93d3c6f7b3c80fc",
+    "name": "triton_poi_fused_cat_view_4",
+    "n": 8256,
+    "inputs": 1,
+    "digest": "3ad1742bc4757268a58c1d7214a106b0689e732d8836f5e4c170b2a01030003f"
+  },
+  {
+    "repo": "Nickeilf/pysimt",
+    "uid": 9503,
+    "sha": "05c8de92d0e2b930e40939ad3695d8d2c2954dda",
+    "name": "triton_poi_fused_mul_sum_3",
+    "n": 64,
+    "inputs": 2,
+    "digest": "cf6ddb7a189637a60c847695efa4bb974ace6c304ac145f9d44c834b01d80197"
+  },
+  {
+    "repo": "elad-c/model_optimization",
+    "uid": 10642,
+    "sha": "b0ecf41c3f9434008d57d7fe724ff8585e19d4cc",
+    "name": "triton_poi_fused_cat_0",
+    "n": 512,
+    "inputs": 1,
+    "digest": "7e1d628cb5deaef980b0ab0432c92971eefe7a64950bd3e3320f0bc41d10ef73"
+  },
+  {
+    "repo": "roholazandie/entmax",
+    "uid": 7629,
+    "sha": "657374e6a792ec6840b6f78bc759cc1f51570aad",
+    "name": "triton_poi_fused_add_div_mul_sub_15",
+    "n": 256,
+    "inputs": 3,
+    "digest": "c96d4dd4ecf66b6fb817f8152848683eb4c20d8de39316ca1ee64652fa782dc6"
+  },
+  {
+    "repo": "nlakshmanan/Transformer",
+    "uid": 10654,
+    "sha": "4562f8e9b282d0a70f26903a7b4410cb6132364b",
+    "name": "triton_poi_fused_clone_4",
+    "n": 256,
+    "inputs": 1,
+    "digest": "d12ff3e8431a0bc6913d8d2baaabbef3bf4cf4e95a95e8b38d8d9d52891323a3"
+  },
+  {
+    "repo": "Dee-chen/scGCN",
+    "uid": 7938,
+    "sha": "604818fbaf32ef2fd6ee7bd601f4fe8eff26ac94",
+    "name": "triton_poi_fused_mul_sigmoid_1",
+    "n": 256,
+    "inputs": 2,
+    "digest": "7b68a144c09f2f90abebbfd9598cddf46fdae2e6916e42f29abc9195a54206ab"
+  },
+  {
+    "repo": "Ali-Homsi/githubrepo",
+    "uid": 40,
+    "sha": "7163f110193142a97ec05f76ff7d897c6cedb915",
+    "name": "triton_poi_fused_add_mul_0",
+    "n": 256,
+    "inputs": 3,
+    "digest": "aee3a94a31e01bd05e3a59a552734c9df93e550b70d32ee8055ad619a0c8ef9f"
+  },
+  {
+    "repo": "OpenXAIProject/dac",
+    "uid": 8640,
+    "sha": "652776e21b56dcb68839363bb077d5c5ea28d81e",
+    "name": "triton_poi_fused_add_mul_2",
+    "n": 256,
+    "inputs": 4,
+    "digest": "399ce031dc26071b47b9480844ef3fb2ef71617e54807690b7033d40a1a6a88a"
+  },
+  {
+    "repo": "pYtoner/EasyOCR",
+    "uid": 7437,
+    "sha": "cbb2df77ae789dd4c7807541e0357d9a698ba801",
+    "name": "triton_poi_fused_mean_0",
+    "n": 64,
+    "inputs": 1,
+    "digest": "6f1a16e5b70d9a250e18802419d175f9741d90c36d337cc829c5bfee93099203"
+  },
+  {
+    "repo": "davide-belli/generative-graph-transformer",
+    "uid": 15143,
+    "sha": "949aacf57246e8c28df7dfa38e5c59bf8b2b0ee8",
+    "name": "triton_poi_fused_div_sum_2",
+    "n": 1024,
+    "inputs": 1,
+    "digest": "7df988f9619f14b165154271c723796d210e9e30f99d5c9d4d5e3a166581edc3"
+  },
+  {
+    "repo": "MickeyZeng/Data-Visualization",
+    "uid": 832,
+    "sha": "c7005d1096545d7a5eb96dd0c9bc13e874d42fa4",
+    "name": "triton_poi_fused_mul_0",
+    "n": 256,
+    "inputs": 1,
+    "digest": "c552af734def49f1ce9384b8cf2629eea3dbde59ec57fa5030b051d00495472d"
+  },
+  {
+    "repo": "ElliotHYLee/MyPyTorchAPI",
+    "uid": 11395,
+    "sha": "edb25b724372367e96e3bd2f420c023c4efbfcd7",
+    "name": "triton_poi_fused_mul_sigmoid_0",
+    "n": 256,
+    "inputs": 1,
+    "digest": "d2ac331d17225d4e1594f3ca9a3bda365155247e32c4c9d43bfff6ff1577b413"
+  },
+  {
+    "repo": "juaduan/babybrainguardian",
+    "uid": 6992,
+    "sha": "b871e3a83fef98c2e05dd8857721a3c964a46418",
+    "name": "triton_poi_fused_add_repeat_0",
+    "n": 64,
+    "inputs": 2,
+    "digest": "cc955c71929bb7c08890a34d4237e9905ec2f6b0995a1e46538d3dd6877721b7"
+  },
+  {
+    "repo": "fengtaoo/opmft",
+    "uid": 6700,
+    "sha": "64f2a12c724295cd913eda02502f2e2a20f2dd55",
+    "name": "triton_poi_fused_div_mul_1",
+    "n": 64,
+    "inputs": 3,
+    "digest": "4267f31f0a60d5b450f0a942dfe3dce3e3b9e57d5c44eb8c105441767e3b35e2"
+  },
+  {
+    "repo": "TuBui/deep_image_comparator",
+    "uid": 1153,
+    "sha": "2dea7738d794b91a960ee9f41461a4e3ffcd5e44",
+    "name": "triton_poi_fused_pow_sub_sum_0",
+    "n": 32,
+    "inputs": 1,
+    "digest": "1207fc858f3718585d60b936c8a0b4b36595570f94926a5ada964ad93ca309a2"
+  },
+  {
+    "repo": "HKUST-KnowComp/BMGF-RoBERTa",
+    "uid": 8216,
+    "sha": "8e9eebd7e9fb6cc2492131fc8eaa5b5b29d999fd",
+    "name": "triton_poi_fused_add_mul_rsub_sigmoid_4",
+    "n": 64,
+    "inputs": 3,
+    "digest": "e6668641c25f24a1b0a54267f4990cd1de6c54c29e6be4ed6e07abeddaf332bf"
+  },
+  {
+    "repo": "KwonGihyun/DiagonalGAN",
+    "uid": 8438,
+    "sha": "9e401c00e741d700f85df2c715ee11c1e66e1d1c",
+    "name": "triton_poi_fused_add_mul_sigmoid_1",
+    "n": 64,
+    "inputs": 3,
+    "digest": "266e4ed597b82162520625d49175c544a6295f66aa83a21440c413e331ae30be"
+  },
+  {
+    "repo": "Lotayou/BasicSR",
+    "uid": 2646,
+    "sha": "6cf9a706dd680d54f7dc26e87318ff79f76c0dbf",
+    "name": "triton_poi_fused_mul_sigmoid_0",
+    "n": 256,
+    "inputs": 1,
+    "digest": "c10318799328af723abc8e4718e4e7d1f6a2a19c6bd8392b396ab7e3d49958b2"
+  },
+  {
+    "repo": "LaurenSpiegel/fastai_docs",
+    "uid": 757,
+    "sha": "4fe6b62116d88dea9610548133e6cadb6b260a73",
+    "name": "triton_poi_fused_add_mul_sigmoid_0",
+    "n": 256,
+    "inputs": 1,
+    "digest": "a0fb4803be6ad254b450a984d7a2c665e2e8cf57dda422955f251cd92567a1c8"
+  },
+  {
+    "repo": "julian-parker/DAFX22_FNO",
+    "uid": 3793,
+    "sha": "72f30144317a3f8ba8ea23ecf9a0333c81fc87db",
+    "name": "triton_poi_fused_add_1",
+    "n": 512,
+    "inputs": 2,
+    "digest": "8b3b44ed1d3b4e74c216ba0ed8831a6b1f8b67591a259bddf975d138bf037cc3"
+  },
+  {
+    "repo": "Wizaron/torchgeometry",
+    "uid": 5975,
+    "sha": "59a8d25dd811ded6a139d5c0c2442b06f43dc775",
+    "name": "triton_poi_fused_add_div_0",
+    "n": 192,
+    "inputs": 1,
+    "digest": "a730855d0e0a3a417af020e341fa5e1cc1ad0d7798145856ecdd08a6704ba48b"
+  },
+  {
+    "repo": "CuongNguyen218/ObjectDetection-OneStageDet",
+    "uid": 359,
+    "sha": "60efe8b0ee6782b2aea20a32264b2ce1fc21901f",
+    "name": "triton_poi_fused_add_mul_0",
+    "n": 256,
+    "inputs": 3,
+    "digest": "551daa9bb7c7e12c02b8e43b85e53a4c86ff1e65c6ae77409b4d8de806bbad10"
+  },
+  {
+    "repo": "juyongjiang/Simple-SR",
+    "uid": 7019,
+    "sha": "76820511abc04fbe6e4a79d23c67aee97406d563",
+    "name": "triton_poi_fused_clone_0",
+    "n": 256,
+    "inputs": 1,
+    "digest": "20739987534170e7b27b431a502f08b530252054cbd01a5fb54b4fb68617eb05"
+  },
+  {
+    "repo": "byeongjokim/LateTemporalModeling3DCNN_for_sign",
+    "uid": 1648,
+    "sha": "e3a802fcf91dc3930aea782464ee34d9b747d3ab",
+    "name": "triton_poi_fused_add_mul_0",
+    "n": 256,
+    "inputs": 4,
+    "digest": "f76ded9268d70bf653e05a8f899cacc0f5de2f01ae30901daf24e9a5be7718c0"
+  },
+  {
+    "repo": "desh2608/icefall",
+    "uid": 3420,
+    "sha": "1603744469d167d848e074f2ea98c587153205fa",
+    "name": "triton_poi_fused_glu_2",
+    "n": 64,
+    "inputs": 1,
+    "digest": "7c3c13f0f8c7160cf4658cb1417c8101fb574b229274a5033a027732774c5116"
+  },
+  {
+    "repo": "ClashLuke/HomebrewNLP",
+    "uid": 281,
+    "sha": "18d9a9a32af4e5e5672a9261ef6ac613dc9194c0",
+    "name": "triton_poi_fused_mul_0",
+    "n": 256,
+    "inputs": 1,
+    "digest": "713e85b594c054b5f7062475a32759e8fdbcacda1445420395b74e530604bc71"
+  },
+  {
+    "repo": "LTTBasic/lecttue-diagonosis",
+    "uid": 767,
+    "sha": "a9573f79da1fa8dcdd649bfd819ffad67ecad309",
+    "name": "triton_poi_fused_add_mul_sigmoid_4",
+    "n": 256,
+    "inputs": 4,
+    "digest": "a555754cb0ee31de3563f2fbe5a26d34e41335fc5c8f84ff3768bf8d32a5822d"
+  },
+  {
+    "repo": "mtcarilli/CME_approximations",
+    "uid": 4045,
+    "sha": "1ffd1cc0bd17679116964ee33634c0d76c50064e",
+    "name": "triton_poi_fused_add_mul_sigmoid_3",
+    "n": 64,
+    "inputs": 1,
+    "digest": "0e80c820fa910e38ce2c0544325c72fe8bae9e1b3e60bb3f79de83389a425daa"
+  },
+  {
+    "repo": "AntoBcc/benchmarking-gnns",
+    "uid": 1961,
+    "sha": "c5750054b2f4ba0822f203fa18d382f6a3b16542",
+    "name": "triton_poi_fused_add_div_mul_sub_1",
+    "n": 256,
+    "inputs": 5,
+    "digest": "693e0b1b12304fda6a306d3d0ee400eb3badff1565820209459e17080c858762"
+  },
+  {
+    "repo": "h0ngwen/torchaudio-augmentations",
+    "uid": 6773,
+    "sha": "d044f9d020e12032ab9280acf5f34a337e72d212",
+    "name": "triton_poi_fused_flip_0",
+    "n": 256,
+    "inputs": 1,
+    "digest": "a43aef1d1b352f0b9a24e0131283fd890a1bd1a0d31ac8689ec190b8b4ba7948"
+  },
+  {
+    "repo": "fancyliumeng/asv-subtools",
+    "uid": 6693,
+    "sha": "56a13484472e7ae6eb00d762c00d57e581e78eb4",
+    "name": "triton_poi_fused_mul_sigmoid_3",
+    "n": 64,
+    "inputs": 2,
+    "digest": "1db5aaf82bf491e461f6d5ba0d94af21059c99147e86dde059e1fc650680562e"
+  },
+  {
+    "repo": "AIpakchoi/visualDet3D",
+    "uid": 4784,
+    "sha": "920f6f8ea44eac4c1896b7d157c015e039ac39f9",
+    "name": "triton_poi_fused_add_convolution_0",
+    "n": 256,
+    "inputs": 3,
+    "digest": "be618f184fb3f2ed00277de44962548e7a186403dfcbca85c9f605ff7b87260c"
+  },
+  {
+    "repo": "BDBC-KG-NLP/MixCSE_AAAI2022",
+    "uid": 4884,
+    "sha": "884145e24a5258c044fedb658df9999f012df875",
+    "name": "triton_poi_fused_div_sum_1",
+    "n": 64,
+    "inputs": 1,
+    "digest": "94af8bd7821a42d8344ceba1a24057e2ea0c6e6d0e08e484afefc209c921dbce"
+  },
+  {
+    "repo": "ZGCTroy/guided-diffusion",
+    "uid": 1307,
+    "sha": "af987bb2b65db2875148a5466df79736ea5ae6a1",
+    "name": "triton_poi_fused_mul_3",
+    "n": 272,
+    "inputs": 2,
+    "digest": "076b964c0c7e398ef63432289ef895625595e034e0775a67833e720a40115d2f"
+  },
+  {
+    "repo": "X-CCS/TensorFlowTTS",
+    "uid": 1231,
+    "sha": "157fab4cbcf11a68ff62f6ec364af43447247c76",
+    "name": "triton_poi_fused_leaky_relu_0",
+    "n": 256,
+    "inputs": 1,
+    "digest": "6b550806651817f8d97b18a04a8badc47827420ad1867002aca33df67bf4a481"
+  },
+  {
+    "repo": "bugface/NeMo",
+    "uid": 1581,
+    "sha": "431c561380a120e9e164a4c9deed8f1ca9acace5",
+    "name": "triton_poi_fused_add_clamp_div_sqrt_sub_sum_1",
+    "n": 1024,
+    "inputs": 3,
+    "digest": "f4553f9308e5d0f720b9b1997be065e30fa7b8fc9cd5e2c3b99be2772c7caf0e"
+  },
+  {
+    "repo": "nima1999nikkhah/SimSiam_gMLP",
+    "uid": 4103,
+    "sha": "9cccd1092c02267951d39ae77c0fe5a91d735903",
+    "name": "triton_poi_fused_native_layer_norm_1",
+    "n": 32,
+    "inputs": 1,
+    "digest": "b719bb6644b7476b8db52285b389da4e150100b8d33786cae23b7edfe68875a7"
+  },
+  {
+    "repo": "xkp793003821/nas-segm-pytorch",
+    "uid": 13112,
+    "sha": "c4b59ab56bd539bf08493c6d85072849213a3d62",
+    "name": "triton_poi_fused_add_0",
+    "n": 256,
+    "inputs": 1,
+    "digest": "027308cc917f8bb6418e3f5328300fd7c0d75365ffd32b382129edc2fd99ea31"
+  },
+  {
+    "repo": "charlesyz/PCDet",
+    "uid": 1660,
+    "sha": "1eb6b1dc5a3d563d7532b1c8ee3be007cbeafc80",
+    "name": "triton_poi_fused_div_sum_0",
+    "n": 256,
+    "inputs": 2,
+    "digest": "4b05431a9c78fd94647a1ffef0046fa5af4a07116b754c17236ea1c218cdb358"
+  },
+  {
+    "repo": "akashAD98/EfficientNetv2-with-Detectron2",
+    "uid": 3055,
+    "sha": "1ba7f32cda31550ed4a040c15271612fa3f73d74",
+    "name": "triton_poi_fused_add_sigmoid_3",
+    "n": 256,
+    "inputs": 2,
+    "digest": "5e71192bd3df19d2594372700336f2528b04bb8dff11aaaeffe5935add73a922"
+  },
+  {
+    "repo": "YingqiLiulll/scrips_for_SR",
+    "uid": 1288,
+    "sha": "04fa6fdaf157e913d3e2521cd80315a10a2ccedc",
+    "name": "triton_poi_fused_convolution_leaky_relu_leaky_relu_backward_8",
+    "n": 1024,
+    "inputs": 2,
+    "digest": "a64becd03970bb1f319089a3e422693ae0939dc34211f8333e541375396f827a"
+  },
+  {
+    "repo": "kage08/CAMul",
+    "uid": 10385,
+    "sha": "79f8a27f472943229fb087bae8e405e38e5e0b47",
+    "name": "triton_poi_fused_mul_sum_4",
+    "n": 256,
+    "inputs": 2,
+    "digest": "5357521e7aed04dfb3e4e7e3b43c5f98640a41acf0174491b66f31b6214d222e"
+  },
+  {
+    "repo": "p768lwy3/torecsys",
+    "uid": 16218,
+    "sha": "2251366268b4fbe6f8c3ab1628fa72a0db043dcd",
+    "name": "triton_poi_fused_add_0",
+    "n": 256,
+    "inputs": 2,
+    "digest": "40130a95d5ed39509abf2e2691ad66fae4c06bc1ce78099663b5e938ca8d37d2"
+  },
+  {
+    "repo": "SKBL5694/guard",
+    "uid": 2793,
+    "sha": "55fa719197b08e11729a5dcc48418c49bd142f4a",
+    "name": "triton_poi_fused_clone_0",
+    "n": 1024,
+    "inputs": 1,
+    "digest": "da4f5a9dd503130f302a5b5197cba72256cc85823bd484fed9991932eee80f49"
+  },
+  {
+    "repo": "arwhirang/affinity_prediction_BGNN",
+    "uid": 9747,
+    "sha": "b8a2a5de16a61a46dadd53856d758e7f63f9ca91",
+    "name": "triton_poi_fused_mul_0",
+    "n": 64,
+    "inputs": 2,
+    "digest": "8d7df1c1fad4947ff1af8dc641758fa206889ebf40669b973b720efdfbb23f22"
+  },
+  {
+    "repo": "Timliang/RL-Competition",
+    "uid": 9558,
+    "sha": "638462b95a5aab0bbae46677a59ffc90ba6cd971",
+    "name": "triton_poi_fused_div_mul_neg_pow_sub_sum_4",
+    "n": 64,
+    "inputs": 3,
+    "digest": "f620968760b66e75a51cf19b1c531a9c4c51fa7052874624ffe90af34337a60d"
+  },
+  {
+    "repo": "Fanzhongjie/ARFE",
+    "uid": 462,
+    "sha": "4b96b8c5bc0895d3d30acec2a490f81a860fe860",
+    "name": "triton_poi_fused_sigmoid_0",
+    "n": 256,
+    "inputs": 1,
+    "digest": "0de3cde46d0ba37a602b4a89e485211cf289ee1e5098b76b486d906a3b537644"
+  },
+  {
+    "repo": "Artanic30/RentalPrediction",
+    "uid": 2002,
+    "sha": "5804ab9b453d2a40bce2bb304c31efc98a803ed8",
+    "name": "triton_poi_fused_mul_sigmoid_9",
+    "n": 64,
+    "inputs": 1,
+    "digest": "6822931dcc5556c5065432ec6304f03bf1a05e791bab606cf5909ac54db34b71"
+  },
+  {
+    "repo": "sunwhawhang/headpose-fsanet-pytorch",
+    "uid": 4476,
+    "sha": "d37d39dbff649b2f607367f35d9eadba2fea18f7",
+    "name": "triton_poi_fused_mean_mul_sub_0",
+    "n": 64,
+    "inputs": 1,
+    "digest": "768ec5ef5aecab9af3ec1cdd1419d54b30acfb46a6a11471e17e4478ef90d261"
+  },
+  {
+    "repo": "Knight825/models-pytorch",
+    "uid": 8403,
+    "sha": "133559eebb8795d78a32fa44d49408d0c5167ae9",
+    "name": "triton_poi_fused_add_convolution_mul_sigmoid_3",
+    "n": 256,
+    "inputs": 5,
+    "digest": "f6acb212a67c80abb9f937d324ff65303c25e9250ecfaf3eb8645c679b44f564"
+  },
+  {
+    "repo": "adynmiles/DARTS-FQA",
+    "uid": 6093,
+    "sha": "a088a0efeb1160d0cdbf2b2a3e30f132c16eb53f",
+    "name": "triton_poi_fused_mul_0",
+    "n": 256,
+    "inputs": 1,
+    "digest": "6ac6274ca93323a87f2888877a16e0ccbeb1d6561938d6adecba5c47d3feec97"
+  },
+  {
+    "repo": "AyushExel/GANSketching",
+    "uid": 13352,
+    "sha": "c72524ac4425de898087af7a4c554b777a4e2218",
+    "name": "triton_poi_fused_repeat_0",
+    "n": 1024,
+    "inputs": 1,
+    "digest": "139a4d41de8be2d3f1d32e216b60150e80a07ed909d37c98e900ee7ed4400e48"
+  },
+  {
+    "repo": "shushu-qin/deeponet",
+    "uid": 16448,
+    "sha": "5bbe066279bba055ad80e04c364140363c87634a",
+    "name": "triton_poi_fused_add_mul_sigmoid_0",
+    "n": 1280,
+    "inputs": 3,
+    "digest": "b1e08fb4453017c1cec00a85c2dd6fc623d41b77b3b514bbe2f5e39d8b530fad"
+  },
+  {
+    "repo": "nhorton04/mobile_styletransfer",
+    "uid": 7333,
+    "sha": "db8b9a61b67fd58b9e4d61457ee58e36800cfbbe",
+    "name": "triton_poi_fused_mul_0",
+    "n": 256,
+    "inputs": 3,
+    "digest": "46282655c76abe8b5e23e0b0c36b8f5c7d1e756daf68166fa8e831e77e819e01"
+  },
+  {
+    "repo": "jsonW0/StrokeOrderEmbeddings",
+    "uid": 3786,
+    "sha": "aa73b216a118de2efba1d299b96990ba9244fa3f",
+    "name": "triton_poi_fused_cat_0",
+    "n": 64,
+    "inputs": 2,
+    "digest": "1f87145af5f68feb8eb5a16fbea2ba54bdee50a3d5a6db46c7d9a79ddb727f09"
+  },
+  {
+    "repo": "workingcoder/EDCNN",
+    "uid": 16730,
+    "sha": "68305f465d2b731b60ce78bd0c95c7742d9f52d1",
+    "name": "triton_poi_fused_mul_0",
+    "n": 144,
+    "inputs": 2,
+    "digest": "af39b1fea0dd80d18cd75449faee21202597aadc72522cfcb5006c97abb4970c"
+  },
+  {
+    "repo": "glynpu/icefall",
+    "uid": 3546,
+    "sha": "d766dc5aeea1a8aefab033e581948b07c4ac4bc0",
+    "name": "triton_poi_fused_mul_sigmoid_sub_0",
+    "n": 256,
+    "inputs": 1,
+    "digest": "e74f6ff8528863ae532cdf1b69fad32d764312a21e094aa353d89d078f389539"
+  },
+  {
+    "repo": "jonndoe/Character-Level-Language-Modeling-with-Deeper-Self-Attention-pytorch",
+    "uid": 3770,
+    "sha": "d27d2d390f0831330405c16bd29c7f331ad2007a",
+    "name": "triton_poi_fused_add_0",
+    "n": 256,
+    "inputs": 2,
+    "digest": "54c82823c2b371debf0287bdcd77531d27a374c958655c3d75bb071915c0840e"
+  },
+  {
+    "repo": "MiaoyunZhao/GANTransferLimitedData",
+    "uid": 8536,
+    "sha": "5545bc37a1d7d4f28a9c3588aaa12a616bbddd88",
+    "name": "triton_poi_fused_add_mul_repeat_0",
+    "n": 256,
+    "inputs": 3,
+    "digest": "e381453460bf95dc4798123c91b202390da5cfac181e674951e4589b40881f20"
+  },
+  {
+    "repo": "Angelinaa/KOBE",
+    "uid": 69,
+    "sha": "4d25487051e2791a977e59297f70a25e51806466",
+    "name": "triton_poi_fused_mul_0",
+    "n": 64,
+    "inputs": 2,
+    "digest": "4b88230d79f8950318c61bb476bdaaa2af4c8ae694e3d3e918f7798b836d3bd4"
+  },
+  {
+    "repo": "Brandon-Rozek/EvolutionaryAlgo",
+    "uid": 8886,
+    "sha": "9652327bd5aa7791dc7f2aa5b3e680f9df05638d",
+    "name": "triton_poi_fused_view_1",
+    "n": 8000,
+    "inputs": 1,
+    "digest": "eb0e448813bc62c35bd8e35b171030cb5338ed0cec89d8f376acbc01cd539527"
+  },
+  {
+    "repo": "a101269/Chinese_Semantic_Dependency_Parser_with_knowledge",
+    "uid": 6054,
+    "sha": "ca9998045c7789bc3ea5ad6a8ce7fe0af8308669",
+    "name": "triton_poi_fused_sum_7",
+    "n": 256,
+    "inputs": 1,
+    "digest": "ad55c5817197e31bd8faa86d950b78c2da0b66b3cd22f7a60b53523b48c63ea7"
+  },
+  {
+    "repo": "alexandre-giuly/Project-Acoustic-Scene-Classification-DCASE",
+    "uid": 9693,
+    "sha": "13b565c20e59f204151d2dafbd221c7e1b9303c5",
+    "name": "triton_poi_fused_add_mul_0",
+    "n": 256,
+    "inputs": 3,
+    "digest": "ed518e27adc8d1dbf798ebcafd863275267d60e26d1da3432f4a3453091d395d"
+  },
+  {
+    "repo": "ketan0/ddim",
+    "uid": 3822,
+    "sha": "26f2de1107885a3f332dd8435b73a1eaedbe10a8",
+    "name": "triton_poi_fused_add_mul_0",
+    "n": 256,
+    "inputs": 3,
+    "digest": "be0a9630d86728c0eb4ffe176c00a24b3aaf54da2c7ed8e82d65b1d0604500c8"
+  },
+  {
+    "repo": "sanweiliti/HMP",
+    "uid": 16374,
+    "sha": "3d1a96ec86a72396349daa9f8dde9b2e5a3fc578",
+    "name": "triton_poi_fused_add_div_pow_0",
+    "n": 256,
+    "inputs": 1,
+    "digest": "18e87b0ba1c50333ce42e37fe2da83f38c18057d219a008f4989ae1acf8466b5"
+  },
+  {
+    "repo": "globz-eu/PyTorch-Multi-Style-Transfer",
+    "uid": 3549,
+    "sha": "d00ca44ffee6a4eb4b517f3f1a6eabf72db2a3d2",
+    "name": "triton_poi_fused_mul_0",
+    "n": 256,
+    "inputs": 1,
+    "digest": "aec67b127fe24c63b5aa6837c73582991256c6ab373d7d1a34aef5f19088b536"
+  },
+  {
+    "repo": "Hwihuni/Deep-Model-Watermarking",
+    "uid": 682,
+    "sha": "73ea2286ace0aac3d55f6056da38ea2bc38ed00d",
+    "name": "triton_poi_fused_repeat_4",
+    "n": 512,
+    "inputs": 1,
+    "digest": "9536041cfbdcc52042f71a5e59ad6e5c79e0e9eef54ac4be249989048215184e"
+  },
+  {
+    "repo": "BruceChanJianLe/drlnd-tennis-project3",
+    "uid": 11257,
+    "sha": "cb2b880c55eedb6eef3775ed19e90aeec60174d8",
+    "name": "triton_poi_fused_relu_view_1",
+    "n": 35200,
+    "inputs": 1,
+    "digest": "3d5a5e3ea9524d2cbc8ccd132b0d6ca3c43737d46715dba797cf590ed8af7546"
+  },
+  {
+    "repo": "saifullah3396/doc_robustness",
+    "uid": 4395,
+    "sha": "80207fb44709d4b97de826331c074784be9c75ca",
+    "name": "triton_poi_fused_repeat_0",
+    "n": 192,
+    "inputs": 1,
+    "digest": "e9cc95036dc97c97e1cb2eab1f89e594081d1d5a35d075f053cd0b1dd1576c65"
+  },
+  {
+    "repo": "ThomasRanvier/cnn_style_transfer",
+    "uid": 1222,
+    "sha": "90b6c76c20263c22f4e45184d572284726ecbd7b",
+    "name": "triton_poi_fused_repeat_5",
+    "n": 256,
+    "inputs": 1,
+    "digest": "3dd824fbc43a62bddc673c7d8437a7b232a5f53aa5db80d3c0d873aac3e8df82"
+  },
+  {
+    "repo": "reinforcementdriving/SA-Det3D",
+    "uid": 16326,
+    "sha": "682cbf5a3023bd580632435d1e4e0acb0ae08ab8",
+    "name": "triton_poi_fused_add_native_group_norm_4",
+    "n": 64,
+    "inputs": 6,
+    "digest": "38536291f5a813901d97b59a5edee78a9edfcba6338e2759da84c3551c97a9ec"
+  },
+  {
+    "repo": "p-sodmann/sharpened_cosine_similarity_torch",
+    "uid": 4115,
+    "sha": "0562e54f6494f365e321da9ae91edaba8595e3aa",
+    "name": "triton_poi_fused_convolution_ones_like_pow_sum_0",
+    "n": 64,
+    "inputs": 1,
+    "digest": "157bdd3e2e1845dbcbcedccdb85f920d18117826651887e2c3cb23db529a89bc"
+  },
+  {
+    "repo": "jina-ai/finetuner",
+    "uid": 15682,
+    "sha": "6b8701c6ca372310364e6791c1c2761700dfc150",
+    "name": "triton_poi_fused_repeat_0",
+    "n": 160,
+    "inputs": 1,
+    "digest": "11a6771dfd5a5e1d05828c6740e7281602456f7bbad4acfdd30ac3f11aafd4cc"
+  },
+  {
+    "repo": "Jovonni/jukebox",
+    "uid": 669,
+    "sha": "965a6f78aae67506a6e4fcdb205e2c39132e12e0",
+    "name": "triton_poi_fused_mul_0",
+    "n": 256,
+    "inputs": 1,
+    "digest": "424797a125c3b29b702f85b442773b9c4a5fb4046fc8f67a3a0cc36677429f3c"
+  },
+  {
+    "repo": "ChristophReich1996/kornia",
+    "uid": 284,
+    "sha": "35f955b46e8015da1cb9faa28c6943ec2b09cc2a",
+    "name": "triton_poi_fused_flip_0",
+    "n": 256,
+    "inputs": 1,
+    "digest": "6c07a84c15d4e269cfceb6c367b420d753b3e5f1fb07c97f23914d57eb882e69"
+  },
+  {
+    "repo": "Vivianyzw/Dual.DBNet.pytorch",
+    "uid": 1180,
+    "sha": "19d823ed7c05076c087a3f7ad1127c71c1c0d692",
+    "name": "triton_poi_fused_add_mul_neg_threshold_0",
+    "n": 256,
+    "inputs": 1,
+    "digest": "077eb58c990c67287c4b694845c25f9adb2b6025b31630aca82b59a90ba9562a"
+  },
+  {
+    "repo": "nikolasmorshuis/gadolinium_prediction",
+    "uid": 7349,
+    "sha": "7d6640df5b62ce578a947d3a9b9c701c3d1ccd79",
+    "name": "triton_poi_fused_add_gt_lt_mul_where_0",
+    "n": 256,
+    "inputs": 1,
+    "digest": "bb71b9ac396f69d73b2fad5352c64e2688474ed564de32bd8ecfbfb8180aaf3c"
+  },
+  {
+    "repo": "Yottaxx/T-LSTM",
+    "uid": 18155,
+    "sha": "92618d8c3ee2418b194a2e1592512548da955b77",
+    "name": "triton_poi_fused_add_mul_sigmoid_1",
+    "n": 256,
+    "inputs": 2,
+    "digest": "05b038c5de53dd57cc4cb5cfeec1d1be9ef2146286d8bfa40ffd7cd731afa9d7"
+  },
+  {
+    "repo": "jaketae/res-mlp",
+    "uid": 12597,
+    "sha": "6c957e4fe67a2f13d9b4fd3fa36b7eddcf5323fd",
+    "name": "triton_poi_fused_add_mul_1",
+    "n": 256,
+    "inputs": 7,
+    "digest": "16be1d9552d26786557ccf57464700cd878c24a2577d62042ca46fb562bc1c85"
+  },
+  {
+    "repo": "JHorcasitas/cnn_document_binarization",
+    "uid": 17474,
+    "sha": "075f76aed375ca14a53011f4dfeb12379debb5b3",
+    "name": "triton_poi_fused_max_pool2d_with_indices_relu_view_4",
+    "n": 13520,
+    "inputs": 1,
+    "digest": "703b467b62c364f9c4d476e113479dace5a21453267fc128cc82d29c14764ca7"
+  },
+  {
+    "repo": "jasonjabbour/motion_imitation",
+    "uid": 3710,
+    "sha": "a28e7cd9dca2fbdd6823f19db4f66b496dd29144",
+    "name": "triton_poi_fused__softmax_3",
+    "n": 128,
+    "inputs": 1,
+    "digest": "bd19be9cf5c2272b89c6bb881376e14e041adb1d0448a050518195a302086ecf"
+  },
+  {
+    "repo": "AlbertiPot/attention-is-all-you-need-pytorch",
+    "uid": 37,
+    "sha": "c5ec40907db281b85b3bd7a5dd8016940291add0",
+    "name": "triton_poi_fused_native_layer_norm_10",
+    "n": 64,
+    "inputs": 5,
+    "digest": "c461d671508e98e8d813a4716b4b8f5c153d8eeb48fe13b48bb0ba0ff0293a68"
+  },
+  {
+    "repo": "Finspire13/RL-Surgical-Gesture-Segmentation",
+    "uid": 8096,
+    "sha": "0cb166208f463cd36726f91d1ccaa25093736b47",
+    "name": "triton_poi_fused_div_repeat_1",
+    "n": 64,
+    "inputs": 2,
+    "digest": "4ec8a1e3bb0cab5c8b439b51a06b6a6d406b9d6df627d8bcdec82f617cbe7108"
+  },
+  {
+    "repo": "wizofe/urus-mri-recon",
+    "uid": 4542,
+    "sha": "eab8e48dca31d2b936ce69ccc251ec5a4a10facc",
+    "name": "triton_poi_fused_cat_ge_le_lift_fresh_where_1",
+    "n": 128,
+    "inputs": 2,
+    "digest": "fa02b9a3a9c3c1e8de8e8cbda28a893c1050c77b2e0d81245a8e47f05e4d05d7"
+  },
+  {
+    "repo": "SwaggyZhang/Geometry-aware",
+    "uid": 1105,
+    "sha": "a750c00aa2f0bda5160dfdeee2eef5230fd9d993",
+    "name": "triton_poi_fused_clone_0",
+    "n": 256,
+    "inputs": 1,
+    "digest": "50841378c70cfe458c4aad4ea693f9ad779c43fa507c4f71f977ce91c21d13a7"
+  },
+  {
+    "repo": "Rexiome/NATSpeech",
+    "uid": 14310,
+    "sha": "238165e8cd430531b69c484cabb032c1313ee73b",
+    "name": "triton_poi_fused_add_0",
+    "n": 64,
+    "inputs": 3,
+    "digest": "47da07827695a5cbac6edd4b1c2e990e03292655cd471d7df370df29998e65c9"
+  },
+  {
+    "repo": "NethraGunti/Woven-Artificial-Profile-WARP-Face-Video-Synthesis-from-Profile-and-Audio",
+    "uid": 879,
+    "sha": "231d8daa8dddfd5eda8a092eb99c5d0e59d8b3f7",
+    "name": "triton_poi_fused_mul_0",
+    "n": 144,
+    "inputs": 1,
+    "digest": "c6eae027953d91714f2995486f4fae00f673f0b41b3a33687605918dc400f45a"
+  },
+  {
+    "repo": "geotrellis/deeplab-nlcd",
+    "uid": 10380,
+    "sha": "9444299597e1d1bc34ee187f2092890449c188be",
+    "name": "triton_poi_fused_add_div_mul_sub_0",
+    "n": 64,
+    "inputs": 1,
+    "digest": "0e29e68180ce2367bf333f6bd6dca7746ae8b1e5bd0af464034c5d5cf6c2cbad"
+  },
+  {
+    "repo": "jkulhanek/viewformer",
+    "uid": 15728,
+    "sha": "9ad2c5a2f7abe4b7ff490ced0132bf3d2f07e29c",
+    "name": "triton_poi_fused_mul_0",
+    "n": 256,
+    "inputs": 1,
+    "digest": "b527cfcb82c4c32050c5a628380833587573c2cac884c848c2206619d01c5c42"
+  },
+  {
+    "repo": "ashutoshml/lightning-tutorials",
+    "uid": 6251,
+    "sha": "898b8b6f9852c0b80f034a3187bc1cd34dd521ce",
+    "name": "triton_poi_fused_gt_mul_where_0",
+    "n": 256,
+    "inputs": 1,
+    "digest": "3c1c86127d0fe9cae7a83b5a6dea7efd870b61726bfebf253474bf8741f8b85f"
+  },
+  {
+    "repo": "ZiwenZhuang/AlphaZero_Gomoku",
+    "uid": 12032,
+    "sha": "72db1c3eda1f6133da24c924da6032ea3569076e",
+    "name": "triton_poi_fused_sigmoid_0",
+    "n": 60,
+    "inputs": 1,
+    "digest": "e7bc7ac541045c48dbe869fb2a89df1a58b6cc689519d2eda4ec7311521e96c3"
+  },
+  {
+    "repo": "achrefjarray/ESRGANplus-master",
+    "uid": 1409,
+    "sha": "ba470ec5c565a6dc8b48575b1e185ef6b796aec6",
+    "name": "triton_poi_fused_convolution_leaky_relu_leaky_relu_backward_20",
+    "n": 256,
+    "inputs": 2,
+    "digest": "6e9aac4bb5782aec0447b685909757e28c97774f77582c4519038175e83ed739"
+  },
+  {
+    "repo": "Raiselimit/TorchBlocks",
+    "uid": 5750,
+    "sha": "a5baecb9a2470ff175087475630f2b7db3f7ef51",
+    "name": "triton_poi_fused_mean_1",
+    "n": 256,
+    "inputs": 1,
+    "digest": "e100cdb65d8b1a9f3bfeb4c463dc3c08ebc0426f61aae7c2813b53eb7b412e04"
+  },
+  {
+    "repo": "markWJJ/LM-LSTM-CRF",
+    "uid": 12752,
+    "sha": "e468974ce2193a5579417f9e253eb6c997932636",
+    "name": "triton_poi_fused_add_0",
+    "n": 1024,
+    "inputs": 3,
+    "digest": "676def4328fbbfad862c34701ae607e6df1f66ed268a84ffbc54f40cb1cc07bc"
+  },
+  {
+    "repo": "cjbumgardner/HE_for_Medical_Data",
+    "uid": 6458,
+    "sha": "248dcd8b48924fe1f6edbeee4e16282d4a31069a",
+    "name": "triton_poi_fused_mul_sum_1",
+    "n": 256,
+    "inputs": 2,
+    "digest": "73d7193b0ae671e4ba1373eb374db57df5045b465913ace81e47c818a7f0bbe2"
+  },
+  {
+    "repo": "MoyGcc/hpcwild",
+    "uid": 14068,
+    "sha": "8ed35c3f188284af2a4dd0d68b09fbceb105c2ba",
+    "name": "triton_poi_fused_add_div_mul_pow_0",
+    "n": 256,
+    "inputs": 1,
+    "digest": "33caeca81d3b067b66632a0d5bf46def2339a4f3e8a7be7466f9857fd4f14af3"
+  },
+  {
+    "repo": "AlexMinhao/NAS_GNN",
+    "uid": 0,
+    "sha": "89183988a96e1d6baed910ab3843c13282f8b077",
+    "name": "triton_poi_fused_sum_0",
+    "n": 64,
+    "inputs": 1,
+    "digest": "b862d181cbe8e37aca7b761ffffa7331474993773840ebb5aa8efc59abb439f7"
+  },
+  {
+    "repo": "irsisyphus/reconet",
+    "uid": 15689,
+    "sha": "863acf8dde4d45c8521634af27878fe04f3b2e56",
+    "name": "triton_poi_fused_repeat_10",
+    "n": 384,
+    "inputs": 1,
+    "digest": "8d86aedc4a77485f100c0d46fd7efa70046da88959379488502d5c3226481604"
+  },
+  {
+    "repo": "ciaochiaociao/CLNER",
+    "uid": 3379,
+    "sha": "a31fb1c3bfdaa5d62147dc892489d29a85e6b385",
+    "name": "triton_poi_fused__unsafe_view_clone_0",
+    "n": 48,
+    "inputs": 1,
+    "digest": "57152b290ca33bbc4636f4216976e757ab0bf0e5fb297ffeb9dc29675f36d80f"
+  },
+  {
+    "repo": "GT-SALT/Disfluency-Generation-and-Detection",
+    "uid": 8166,
+    "sha": "72126172b466aa74277f3cf0f73b915e5dbeefbb",
+    "name": "triton_poi_fused_clone_4",
+    "n": 128,
+    "inputs": 1,
+    "digest": "e345cb0467b42fc004f5d96d43435884eb45785cb54037c07aa75ef289f4cf3f"
+  },
+  {
+    "repo": "cansakirt/disco-diffusion",
+    "uid": 3262,
+    "sha": "a7e9cfc098e1c216f8ab04901e3e9c6dc9ca4edb",
+    "name": "triton_poi_fused_mul_0",
+    "n": 256,
+    "inputs": 1,
+    "digest": "cc1945c8f5708e6ea26a2c42df34e81fd88ea0eefcba0ef4879f697367ffa14b"
+  },
+  {
+    "repo": "unilight/crank",
+    "uid": 4482,
+    "sha": "0dc5d9df17f3186155b1c9583ab604ff218ad9a6",
+    "name": "triton_poi_fused_add_sub_3",
+    "n": 64,
+    "inputs": 2,
+    "digest": "17fcd08935b7e8f62631100c31e37aa32dac9f986f13bd3d868eca9edc24bb93"
+  },
+  {
+    "repo": "akarshkumar0101/timm-mlp-shaker",
+    "uid": 1386,
+    "sha": "ab211dd137b790ac57f5ed924c2ada148d54a194",
+    "name": "triton_poi_fused_addcmul_0",
+    "n": 256,
+    "inputs": 3,
+    "digest": "48bf91efc6f522ac57d3a656e6d35c8a4af357e8f42036dafa891292eb911b4c"
+  },
+  {
+    "repo": "Bhaskers-Blu-Org2/seismic-deeplearning",
+    "uid": 158,
+    "sha": "15d45fb8c9cef463fd01fae2e087ba62c98cb799",
+    "name": "triton_poi_fused_mul_sigmoid_3",
+    "n": 256,
+    "inputs": 2,
+    "digest": "24496e66b8ddd35b0861f3869b26264bf3ce3f98490be97149fa38b4f3c2f522"
+  },
+  {
+    "repo": "Archjbald/PoseStylizer",
+    "uid": 1980,
+    "sha": "95aae02d1f4ac83536d91b8db5f78d12e7830f97",
+    "name": "triton_poi_fused_leaky_relu_backward_2",
+    "n": 512,
+    "inputs": 2,
+    "digest": "785827fa1d5b97b458be550e40bf567b48a8811c0c807339050509206adff004"
+  },
+  {
+    "repo": "COEN-390/YOLOv5-Lite",
+    "uid": 11273,
+    "sha": "06a53f5d001c5d37729f55f47cbd46cc8eb63f84",
+    "name": "triton_poi_fused_mul_silu_3",
+    "n": 256,
+    "inputs": 2,
+    "digest": "14e0c85ab31e7e088cf3d13c4df53a3580ffc6a7ab0969bd2c9466cf1dd86d13"
+  },
+  {
+    "repo": "HotaekHan/Synthetically_Supervised_Text_Recognition",
+    "uid": 17391,
+    "sha": "a6bb7d3039b1280c6efe177b69d8b985d2e13285",
+    "name": "triton_poi_fused_avg_pool2d_5",
+    "n": 128,
+    "inputs": 1,
+    "digest": "256c64599dc06a3fb4cfd69859ad607b2c3638ec9f0edf9d3e6ddda28128f3ad"
+  },
+  {
+    "repo": "FizzerYu/CollaborativeVAE",
+    "uid": 488,
+    "sha": "4714cce49acba258600b1b5bbcd3a1a4762385e6",
+    "name": "triton_poi_fused__softmax_1",
+    "n": 256,
+    "inputs": 1,
+    "digest": "afc081c1fec505588f40ad9c0e117c1abe0c715c125375eb32a0895268786bd6"
+  },
+  {
+    "repo": "m-dml/lil2021swe",
+    "uid": 7152,
+    "sha": "45352f214ec28c9f91dd24ed3669f492d8b68382",
+    "name": "triton_poi_fused_mul_1",
+    "n": 256,
+    "inputs": 1,
+    "digest": "d6d5ac05455dbdc978af3759216ded0b5c978d551e2ee9a3d9cf55eb7a72f67a"
+  },
+  {
+    "repo": "bratao/DeepSpeed",
+    "uid": 6361,
+    "sha": "c50d8955e942e5e26cf81835d59ec3f20ef8540d",
+    "name": "triton_poi_fused_mul_0",
+    "n": 256,
+    "inputs": 1,
+    "digest": "9de743f6378066de6c4cb942e8af41cc07b147304574917a63b1665cf56c9c58"
+  },
+  {
+    "repo": "KnowingNothing/FlexTensor",
+    "uid": 13959,
+    "sha": "00f6cd7e038af7714b833fde7034d465fe2dc4a7",
+    "name": "triton_poi_fused_add_mul_0",
+    "n": 512,
+    "inputs": 5,
+    "digest": "ff1a4a80951a887e1b7148c315f5fe1e71c0a9f6f51428acdacb0eb3afaf8519"
+  },
+  {
+    "repo": "royerloic/aydin",
+    "uid": 16354,
+    "sha": "f9c61a24030891d008c318b250da5faec69fcd7d",
+    "name": "triton_poi_fused_convolution_leaky_relu_leaky_relu_backward_3",
+    "n": 256,
+    "inputs": 2,
+    "digest": "8197c772a1fa8cbc71ebbdb7e29ac50a23024d816420caf531d3e511185e3e39"
+  },
+  {
+    "repo": "NicholasPaulBrazeauSanchez/squad",
+    "uid": 11755,
+    "sha": "7343f41b186f1647e474824e5035c8dd639028b2",
+    "name": "triton_poi_fused_mul_sigmoid_5",
+    "n": 128,
+    "inputs": 2,
+    "digest": "c3d0c2a2ed8e87dda03bf1e43ee1a4cb3d599cc190db6b6ee9d9f81dfbea6db9"
+  },
+  {
+    "repo": "zhujiagang/realtime-refined-random",
+    "uid": 11041,
+    "sha": "3aa8169049ab8be8b1ea5a78bbe9b89ac6c15593",
+    "name": "triton_poi_fused_sigmoid_sigmoid_backward_3",
+    "n": 256,
+    "inputs": 2,
+    "digest": "1f952afa7252ef7ab0acce26460d748912ffd9807fe49c7599e04fa97d526414"
+  },
+  {
+    "repo": "CeadeS/PyTorchH5Dataset",
+    "uid": 2079,
+    "sha": "9ee6e49f2a780345abd708abf2e0c47bb5475e0a",
+    "name": "triton_poi_fused_div_mul_sub_0",
+    "n": 256,
+    "inputs": 1,
+    "digest": "3ee60883086edeebefbc43fdf9606c8d5668695ed3f3d13aafaf1fddef6f43f8"
+  },
+  {
+    "repo": "hyunobae/BasicSR",
+    "uid": 12533,
+    "sha": "f2c2fc6cf28933658816c808f55c95fa20b16483",
+    "name": "triton_poi_fused_mul_ones_1",
+    "n": 36,
+    "inputs": 1,
+    "digest": "de1d37f428c5d75d5d6c4df7961a8174bbea5c94a5b94f1c8fc3d0facc971ed4"
+  }
+]

@@ -48,6 +48,9 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False,temporary=None):
             if kind=='i1':
                 require(type(v) is bool,'Expected bool scalar')
                 v=int(v)
+            if kind=='i8':
+                require(type(v) in (np.int8,np.uint8),'Expected a typed byte scalar')
+                v=int(v)
             if kind=='float':
                 require(type(v) in (float,np.float32) and isfinite(v) and abs(v)<=3.40282346e38,
                         'Expected a finite FP32 scalar')
@@ -107,13 +110,16 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False,temporary=None):
                 bind(buf,v.numel())
                 pending.append((v,buf,None))
         elif role in ('write','inout'):
-            require(not full or role=='write','Read/write buffers must start initialized')
+            fresh=full and role=='inout'
+            if fresh:
+                require(temporary is not None and not kernel.warps,'Read/write buffers must start initialized')
+                source=f'#define MP_FRESH_{index}\n'+source
             require(not v.is_inference() or torch.is_inference_mode_enabled(),'Use inference mode')
             buf=torch.empty_like(v) if full else v.clone()
-            marks=torch.zeros(v.numel(),device=v.device,dtype=torch.int32)
+            marks=torch.zeros((2 if fresh else 1)*v.numel(),device=v.device,dtype=torch.int32)
             bind(buf,v.numel())
             params.append(marks)
-            pending.append((v,buf,marks))
+            pending.append((v,buf,marks[:v.numel()]))
         else:
             bind(v.clone() if v.storage_offset() else v,v.numel())
     if packed is not None:

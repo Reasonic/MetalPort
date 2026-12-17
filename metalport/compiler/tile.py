@@ -4,7 +4,7 @@ import re
 from .ir import require, _type
 
 TYPES={'ptr addrspace(3)':'long','<1 x i32>':'uint','<1 x i16>':'ushort',
-       '<2 x float>':'float2','<2 x i32>':'uint2','{ i32, i32, i32, i32 }':'uint4',
+       '<2 x float>':'float2','<2 x i1>':'bool2','<2 x i32>':'uint2','{ i32, i32, i32, i32 }':'uint4',
        '{ float, float, float, float }':'float4'}
 _LDS='ptr asm sideeffect "@$2 ld.shared.b32 $0, [ $1 + 0 ];", "=r,r,b"'
 _STS='ptr asm sideeffect "@$2 st.shared.b32 [ $0 + 0 ], $1;", "r,r,b"'
@@ -103,7 +103,7 @@ def vector(g,i,args):
         require(args[-1].value_kind.name=='constant_int')
         index=args[-1].get_constant_value()
         if op=='extractelement':
-            require(_type(args[0])=='<2 x i32>' and index<2)
+            require(_type(args[0]) in ('<2 x i32>','<2 x float>','<2 x i1>') and index<2)
             out(f'{dst}={g.value(args[0])}[{index}];')
         elif _type(i)=='<1 x i16>':
             require(index==0)

@@ -1,0 +1,1802 @@
+[
+  {
+    "repo": "recastsystems/woof",
+    "name": "mynn471_pack",
+    "url": "https://raw.githubusercontent.com/recastsystems/woof/49c2b44639bc857c1184c2906cc69ea886184f44/woof/core/mynn471_gpu.py",
+    "line": 252,
+    "key": "e5eeeceb7b48361768e3c029c0046b984f253646",
+    "file": "c63784bbc2e25b1f91d0d59aa7cc0999e0ba52997272e8004f6efa9e379583b2",
+    "digest": "faeaac03dc0fa5743db3c11f4a3664d016e3f226bb9b03b606e939ed7b9b2e64"
+  },
+  {
+    "repo": "chominit/gitrm",
+    "name": "batch_vote_ray_cast",
+    "url": "https://raw.githubusercontent.com/chominit/gitrm/085611175034da328fcff5e1f57ea9dc6118c702/25.12.25_ORB/UAV_Pipeline_backup/run_v39_full_gpu_v28.py",
+    "line": 74,
+    "key": "2aaae74f15cdffb22db63a427a4db741e36547e4",
+    "file": "9f20c821aea64cc4bc2451ec40830e243fbffde105d3bf809bb213ef61476b67",
+    "digest": "b25f007449d019519a7af3730f41b6cbc4200435773381a90a91a471084f2c93"
+  },
+  {
+    "repo": "tyohei/chainerkfac",
+    "name": "cupy_batched_unpack_arrays",
+    "url": "https://raw.githubusercontent.com/tyohei/chainerkfac/99e88396268e8b7d099fdb6bbf54e309e98293c8/chainerkfac/communicators/pure_nccl_communicator.py",
+    "line": 381,
+    "key": "9a16a710f5fcd7d136280cfa7df06fb72c62db13",
+    "file": "78554ee35bc8b9162da56c8df8948658a498725e245ca126d2653024340edcce",
+    "digest": "a70c246233764d7589cfbd5afc861f08ce2759dc3f9d4efbac9c89b985805bc6"
+  },
+  {
+    "repo": "qbittensor-labs/breaking-rsa-solutions",
+    "name": "spmv",
+    "url": "https://raw.githubusercontent.com/qbittensor-labs/breaking-rsa-solutions/048b4a19577aa78078804a83f15ab6529754fcde/solutions/480-bit/msieve-gpu/gpu_la.py",
+    "line": 97,
+    "key": "e9fffbb2406525681c9662f0b14fd57236f922c0",
+    "file": "0a685a37949e0fbfb35007e98f5a0a0b69984fa54a503f7154f8d0eb40e511c1",
+    "digest": "88c29b8998a06512ddb2c876b0ae6eda1f40cd50c05c8ae7a97d88d70c8fd5cb"
+  },
+  {
+    "repo": "PyTomography/PyTomography",
+    "name": "wfbp_bp",
+    "url": "https://raw.githubusercontent.com/PyTomography/PyTomography/dc00f6fda033124ed2a135fc7c8e9d79ec6bd915/src/pytomography/projectors/CT/_wfbp_cuda.py",
+    "line": 111,
+    "key": "9f40f038f10151ddf04decdd772a4ada8f85a868",
+    "file": "1751cb00b31ac51ee0731e4c1175f2a0165cd7103300fcf6b5cb9fd7c3928d3d",
+    "digest": "71f204ab8ccd0c75ab467b69cf544feb46ff732798abed11a507932ccb885dd4"
+  },
+  {
+    "repo": "aladinibz/AladinEquationVinfinity",
+    "name": "ct_entropy_solver_14momentSOTA",
+    "url": "https://raw.githubusercontent.com/aladinibz/AladinEquationVinfinity/09fa820d677b098821d27dc325318592b2350ecd/Sims/ct_entropy_solver_14momentKurtisis.py",
+    "line": 3,
+    "key": "9f1061f7e8504bbc4dde8c1dee94304649db55fd",
+    "file": "1c2648757ac54208c6c53fa6a0160a812a88127064fd25473c3af1fdf34bafeb",
+    "digest": "6c8348787d36d38f80712821a66a28ffe5c6e630f701cb3f13ca861b85141ce2"
+  },
+  {
+    "repo": "SAMresearchproject/SLC-GEN3-R3",
+    "name": "finish",
+    "url": "https://raw.githubusercontent.com/SAMresearchproject/SLC-GEN3-R3/7051c84f4bf8a9fc35b56fadc32645b957018f4e/frustrated-spin/GEN4/spin_tools_install1/install-gen3/failed_new/CURRENT_REVISION/engines/SLC/gen3/spin_vendor/catalog_gpu.py",
+    "line": 15,
+    "key": "6836cc5508316bec7095b93ed32e1cef04e608ac",
+    "file": "0c197f7053800101b3f7a9a0d107430bd27c467d5885573dd5cfbe86fac7b4d2",
+    "digest": "9428e03ee11c2802c1538c4a5586bcefb990c51379c4c2300930ce5b58e316c9"
+  },
+  {
+    "repo": "willgbryan/SIESTA-REMAG",
+    "name": "assemble",
+    "url": "https://raw.githubusercontent.com/willgbryan/SIESTA-REMAG/85a8afb783f32db357020f441ab73ce805dc77c0/src/siesta_remag/magnetic/multiplet.py",
+    "line": 128,
+    "key": "118bfbf18bf3985ab5820482d249456a54523898",
+    "file": "d0ca54d8126532cee3c48f5c2566ec1bacb27193683bc694f610c2f18edcffa2",
+    "digest": "ca8eb8eb3f9a790d74937d88b936d40d92ca411e8eeb88310db58c8c7a8387e2"
+  },
+  {
+    "repo": "leggage/gaussian-model",
+    "name": "rasterization_v2",
+    "url": "https://raw.githubusercontent.com/leggage/gaussian-model/c1ebfb6c66f90a43672b67dc689b08e60d01fa65/user_te.py",
+    "line": 281,
+    "key": "b15b62102303e310c7a1298aaa786b8738e7b4fe",
+    "file": "2aab1c4758cb899c7b3e194eb7f9e553bf230d171a6ac0b0e9e35803a5ab4c05",
+    "digest": "888c16eeff339c47c159c03ad5d4c631eecd8cb9193ea654e1581a43f6bca60a"
+  },
+  {
+    "repo": "jaeunda/drone-doa-gpu",
+    "name": "cross_phat",
+    "url": "https://raw.githubusercontent.com/jaeunda/drone-doa-gpu/3101cb037da140f9e0a85e6a35b3deb35e4f1851/experiments/phase1_gpu_doa/phase1_doa_scan.py",
+    "line": 633,
+    "key": "ef6349189330a9ba59fc79bdb721adb01110168d",
+    "file": "764ffbb7fc8713f04ad11d736966b66fed0d7926294454ed80d4410ef0dd8c75",
+    "digest": "1829ce79fad1b968f2bf63a93c519d98d1dd716560acf4beac5769370e140627"
+  },
+  {
+    "repo": "s0ck3t/VideoIntoBlenderModel",
+    "name": "one_euro_blendshapes",
+    "url": "https://raw.githubusercontent.com/s0ck3t/VideoIntoBlenderModel/c1f1fa8f01524d60197c4d65306349e266d339cb/v2bm/cuda_accel.py",
+    "line": 1198,
+    "key": "ea3601f3e7c8de665114b8b537229c38c77bb230",
+    "file": "2a79d7df0ed4ce6299f66fc8c33be438ab26956f9a12be7a94e4359a86dc62c6",
+    "digest": "56cd6e0c8e91988a6322f7cfdd9e3370a09e877d441a89a73ae68bbe9d3fada9"
+  },
+  {
+    "repo": "SDUciphermind/CiphermindCryptanalysis",
+    "name": "schur_woodbury_v5_kernel",
+    "url": "https://raw.githubusercontent.com/SDUciphermind/CiphermindCryptanalysis/a4edd9457ac780bcdcaf8b203a04cdb31b70a76d/HashCollision/sha3/sha3-224-6r/src/fused_all_r2_connector_gpu.py",
+    "line": 1487,
+    "key": "bb84f7d9ef490925a7d5e1de9e0c8ce81b001e69",
+    "file": "62ddfa787da29fc4cd33c03c70bae19c03b0e2c5bb4379bd6551f508c98aac58",
+    "digest": "d34b817789a479b7238cd3783046c691f5fb001404ac1aa8e619f6483d0b4125"
+  },
+  {
+    "repo": "shroglck/Diff",
+    "name": "remap",
+    "url": "https://raw.githubusercontent.com/shroglck/Diff/c07bd0a1a45c6db4f365eb98ed3d493b49a0f244/diffsynth/extensions/FastBlend/cupy_kernels.py",
+    "line": 3,
+    "key": "70e2790a2c67a2dd537f4188b38ebfc785f1fb34",
+    "file": "d8b630a3facc01327d960c3692cfaf00137e6c17bad5b464896768976ec99401",
+    "digest": "9fa32a6bf1f1a6ed115304368cb59fbcf6c24497fe62c83c609d36f5abd6bb10"
+  },
+  {
+    "repo": "yiran529/autoresearch-validation",
+    "name": "decode",
+    "url": "https://raw.githubusercontent.com/yiran529/autoresearch-validation/74ff8c4d1ce56435e9c5a9a281962115b6ebdf9f/methods/v5-n033-research/source/comm_hooks/sparse_q4_hook.py",
+    "line": 314,
+    "key": "61f6aa58e0ae8a8bec2926cfe691b2d4c351d575",
+    "file": "2af802d1072b917f4d65997ebcf9738c9d40add80309b7b18b2f2c5c6c55500b",
+    "digest": "d1c3bf16efa86812087c31364715be53e3d3a04fefc5f5d534e936b26e48ee96"
+  },
+  {
+    "repo": "Nicodelcampo/EdgeLab",
+    "name": "screen",
+    "url": "https://raw.githubusercontent.com/Nicodelcampo/EdgeLab/09900bce2977cdccf4a6986eccfecb79ca297385/edgelab/funnel/screen.py",
+    "line": 99,
+    "key": "2a2eff7e9b9a80bc3d5b700ff5a638fd79f16061",
+    "file": "43fec8f4ce906fe9a606ab639a58d207076cafed28b1b8c4116839cd8f55cfe9",
+    "digest": "cbe77d67ee8cf0afdbde0569f6d504f23c8125af48cf32e3e1026fa08747d813"
+  },
+  {
+    "repo": "LeeHyunWon999/TP_encoding_SNN",
+    "name": "padded_sequence_mask_kernel",
+    "url": "https://raw.githubusercontent.com/LeeHyunWon999/TP_encoding_SNN/c7a0d6d45e23a308f33deda8786fe978c0509a45/temp_from_GRU_and_encoding/spikingjelly/datasets/__init__.py",
+    "line": 554,
+    "key": "9ca240cc59ea1e0fe64771efaf430cd02fa883ca",
+    "file": "1df4da09ed1a014b3d2bb74faf6817385bb1f12de650a126e001cb3252e5c1a3",
+    "digest": "eea3d335f00fe27f3ead7b7631a08807ab3aacfbdd227be40fa6ab727806cbfb"
+  },
+  {
+    "repo": "AlainPaillou/JETSONSKY",
+    "name": "FNR2_Color_C",
+    "url": "https://raw.githubusercontent.com/AlainPaillou/JETSONSKY/2b6be84a270a308ca10cb55ae90e5ca10a0f767d/JetsonSky/cuda_kernels.py",
+    "line": 219,
+    "key": "39771fe33822f3fd8e567e671f473ddd6b6aa78f",
+    "file": "8aaa5fa7ee86b938a228bc3f5cd5f638169af01ed44888791068cc7b6253d55e",
+    "digest": "69ce65ad84540f48ad77f8ddab112bfc786914790ae4d3e3805fecb1c301ebdd"
+  },
+  {
+    "repo": "Staatsgeheim/MathKernel",
+    "name": "leg_sweep",
+    "url": "https://raw.githubusercontent.com/Staatsgeheim/MathKernel/a9ae55cf4a8490729c745c57c5ff70127b721d00/src/mathkernel/cuboid.py",
+    "line": 226,
+    "key": "b8a96928a54d8b522a5b18dcf1a358e1eb7e5731",
+    "file": "ca1d888ccc644f9db14c9d82af95ebf4aadfa6b12c60056df5184366adc467bb",
+    "digest": "7c4a1079c6e9fb2488a152d9e15ecb92e8a960adfe656ef565706598eb22873e"
+  },
+  {
+    "repo": "mwatson2/prismatron",
+    "name": "compute_optimized_3d_batch_v3_frames_kernel",
+    "url": "https://raw.githubusercontent.com/mwatson2/prismatron/9ebe4840544b436c4893ca699373a175c61fa5ff/src/utils/kernels/compute_optimized_3d_batch_v3.py",
+    "line": 227,
+    "key": "940ad3eca3757ce830cb0772cf6656503e5ff2f2",
+    "file": "3f3e4346c94100023c11d9144af352fd0029af461e56b8c8bbdd46fd9eccb1cb",
+    "digest": "a26b01e9e781a234b3f24a14bbf4db52e6a250b53121a34b5cdcebce573af6da"
+  },
+  {
+    "repo": "Ayaan577/gpu-nds",
+    "name": "front_assign",
+    "url": "https://raw.githubusercontent.com/Ayaan577/gpu-nds/1150f168a31adf465b647000da8da34f2f484d7e/src/python_gpu/gpu_nds_cupy.py",
+    "line": 502,
+    "key": "54fe7f63a221d444817429f56e03ca796fd271ca",
+    "file": "08d262142908ef663ce119ffdb0bd3b99be3c646b9e5d037c39087cdcc006352",
+    "digest": "4d30c596b27465f2befec84a8263c3348a8eeb0322969f664658569fce9593df"
+  },
+  {
+    "repo": "haotianzh/ScisTreeCNA",
+    "name": "batch_matadd",
+    "url": "https://raw.githubusercontent.com/haotianzh/ScisTreeCNA/442b53e14850ce7099599a3417c7a1085262c682/scistreecna/util/kernels.py",
+    "line": 893,
+    "key": "3da9fb170f32f3749bd82c418fccff6750a784f8",
+    "file": "06e965d443ba79269a5502508fb754d9b8c20ec75654cdd82dbbf1edaa472450",
+    "digest": "1daef2439c62f857472240b449c7ceb47494ff6447bd84dfcdbdd69c7aa352f3"
+  },
+  {
+    "repo": "mikemol/substrate",
+    "name": "cf_window",
+    "url": "https://raw.githubusercontent.com/mikemol/substrate/771283c81af1ba0c7c680c373e62a6b14ba9815c/jea/evolution/02_carrier/jea_carrier_trace.py",
+    "line": 53,
+    "key": "64ef4bca9ec79729bfc3638faf32dd0a6bbcec46",
+    "file": "1626e64daa4cab56402baa09c4a9a54246ee6ff0757c38ca63b7d270aa38640d",
+    "digest": "738bb66cdac2f0372c8af93c39b5c6b1aae2ea9135841de88b78044ad33da490"
+  },
+  {
+    "repo": "CodeReclaimers/neat-python",
+    "name": "apply_activation",
+    "url": "https://raw.githubusercontent.com/CodeReclaimers/neat-python/7d9acae0a1e5d7ed6199ffbd525dd15c5c87a86f/neat/gpu/_cupy_backend.py",
+    "line": 92,
+    "key": "7a65f332d8b522753fb94aa291b52f7efcce66e0",
+    "file": "1021a42aace728cd3355e6f6f842c41c074b6b7ee783aea92e248b77ccc9c22b",
+    "digest": "0b05c1b888cb3b34dd1e00113e5a58bd1f94e532cdb7fed181df41b4257180f8"
+  },
+  {
+    "repo": "ShngJZ/SSfM",
+    "name": "prj_scoring_function",
+    "url": "https://raw.githubusercontent.com/ShngJZ/SSfM/8990e6c79dc850764e0786f38ec3c9f5b4db9551/source/training/core/bawotriang.py",
+    "line": 125,
+    "key": "6338ae9570fae45d8066675034f7c3a8d6ae05cc",
+    "file": "e432704953cd6d4df07e5f1a01866e3be339a4143ebe96a78e92ddd688a547b8",
+    "digest": "5659fbc852aca967dcee37fae5173abd119cf517cc67f0b3fe56880b641b419d"
+  },
+  {
+    "repo": "iantw89/data_engine",
+    "name": "nv12_bgr",
+    "url": "https://raw.githubusercontent.com/iantw89/data_engine/926995c336cc499d5bb0753b1baca5a7ab95baad/src/data_engine/video_gpu.py",
+    "line": 141,
+    "key": "cafca96dadbeb81c40e465ab1b2a8fed60959cfc",
+    "file": "0f559f5164ecee877726e00f14e82f4eb038298f9b838e96f7aa272d38223aa8",
+    "digest": "e7ac321c6724a78434f30e75cfaa9191949819a04f9628953bb03388ff5cd705"
+  },
+  {
+    "repo": "0mega24/canny",
+    "name": "nonMaxSuppressionKernel",
+    "url": "https://raw.githubusercontent.com/0mega24/canny/10f36e2753792d1d3363b2e92ccb4d04dec16890/canny.py",
+    "line": 278,
+    "key": "7d8ce46455d7c7caffcb53bef113011b345734ac",
+    "file": "97fe45fd69d6db0e9b1e86b1da2fa415e5c30e5e141244691f96e47d78d1421f",
+    "digest": "5ae9a726547ac662b339e50c2a3360ddf5b20a462ae17fbc02cb7975054883dc"
+  },
+  {
+    "repo": "Ad-Deen/AGV-Project_Automama-Software_stack",
+    "name": "euclidean_gradient_target_kernel",
+    "url": "https://raw.githubusercontent.com/Ad-Deen/AGV-Project_Automama-Software_stack/b3e73fca5cd6ec1ddd205b1b86583b8b5766a482/automama/daddyutils/navstack13.py",
+    "line": 164,
+    "key": "9afd7e9ee4d80df3588ac87bbd1d9298b60918b5",
+    "file": "ac0d610c68bc18a07aae94dbf87de750442b19a274d54cfa5b8d5cd081aab40d",
+    "digest": "63685cf3fba86058243ceedcaddc3c6c0dc932069024b41b944f9ec1179e5aa6"
+  },
+  {
+    "repo": "jeehun98/AI_framework-dev",
+    "name": "lrelu_bwd",
+    "url": "https://raw.githubusercontent.com/jeehun98/AI_framework-dev/01e3122cce66f47e6802f8a03be8ffc95c775477/graph_executor_v2/python/graph_executor_v2/layers/activations.py",
+    "line": 71,
+    "key": "d4e1815836074542d2edb6fec85ffccb1d33520f",
+    "file": "a2e2785fc096fdf7918f8b1654fccefcbed7f36033a2da27beff4d45c443413d",
+    "digest": "cee41928b30168a8f31d0177f7570125f2946035af964cfadd7b33bc437b7265"
+  },
+  {
+    "repo": "Estevaobonatto/Spectra",
+    "name": "sha256_hash_kernel",
+    "url": "https://raw.githubusercontent.com/Estevaobonatto/Spectra/0357015a61026828a7561bb44410530f169f15d2/spectra/modules/hash_cracker.py",
+    "line": 5830,
+    "key": "76718d0b33d41761db3a78b08d2e18e1838c904f",
+    "file": "c88b74856531ccf8ed4cd6b69d96404cf1a7bfe93ee4e0f78351246d3365a09a",
+    "digest": "8a837454642aafa0bec752fb903f94bfdaf9fc911c44189dd41d76421b208948"
+  },
+  {
+    "repo": "mcyrus10/cy_im_utils",
+    "name": "compute_gst",
+    "url": "https://raw.githubusercontent.com/mcyrus10/cy_im_utils/e39696800760bbf453be43e88e5996cdf2ed2409/cy_im_utils/event/ncc.py",
+    "line": 156,
+    "key": "6978447306ca1cb370ebe23490acf7d08c3556a9",
+    "file": "96bd60bfcb56525683d175f8d5ba1f19990cc4c2113bf3202c18a7501b1e7f0b",
+    "digest": "82ca8eb988a66cd966c7c327d775897f22c9980642324291f27fb7be26a5e27b"
+  },
+  {
+    "repo": "JoonhoLee-Group/ipie",
+    "name": "get_dets_triples_kernel",
+    "url": "https://raw.githubusercontent.com/JoonhoLee-Group/ipie/17d36727e5274eda7ad6bbcd55a8558260267964/ipie/estimators/kernels/gpu/wicks_gpu.py",
+    "line": 218,
+    "key": "21f695e0b72db082842190af50e9c9baa6fe9725",
+    "file": "37c5b84eed09a3e20b18b713f6f9fa5b2c5dc21122a6df5c042b43cd797a45be",
+    "digest": "da142438f697362a1be83d21e822bf43f339f1b3e432527ad9e028c2a7808ebd"
+  },
+  {
+    "repo": "KishantLab/TriangleCount",
+    "name": "Convert",
+    "url": "https://raw.githubusercontent.com/KishantLab/TriangleCount/1da2f7265d1b0f293cc1d0e38e15cbbfc6c2ffb9/Med_dataset/without_part_preprocess.py",
+    "line": 62,
+    "key": "585327681c11a59df53444ac104e68c098a853a6",
+    "file": "6aea83d6e1265dd1860c3f0ee75dca6b9408db84462658dda85751469f34fae1",
+    "digest": "94ce7b49e71f42caeaad7be35f4b1039fd125c6718528a2d1380364cf6e2591b"
+  },
+  {
+    "repo": "jacobmorrier/fast-er",
+    "name": "output_count",
+    "url": "https://raw.githubusercontent.com/jacobmorrier/fast-er/de73127952a2be595fb5d85f4516756ee9b9b464/faster/deduplication.py",
+    "line": 248,
+    "key": "7659ce49bccd3398ee936fb1d16d24b1afd40c88",
+    "file": "dea5020270ef6ac8798d1d134347ac7a79bb41976eed705c733acdbf6c617b61",
+    "digest": "4e858613382fd8452bb1ad84da611fa1bf52a5bf777cf4f252d003963852c8b8"
+  },
+  {
+    "repo": "TheCommonAI/common-network-dev",
+    "name": "affine2",
+    "url": "https://raw.githubusercontent.com/TheCommonAI/common-network-dev/92c28e6644576c24f2ac18221037ce3657356597/commonnet/backends/packed2_cuda.py",
+    "line": 74,
+    "key": "4aa7cb5af87a4f16d58fc5e72417fc35224caf4c",
+    "file": "db63e863bea09f91ab11a942a4bf0a44ebc6f110ffb02ce3b09bf81a49da662b",
+    "digest": "157ef8e30676f3ec620123f1ddb515c4b9f88641d524d199c28516b4397c66a5"
+  },
+  {
+    "repo": "hageldave/PyGlimmerMDS",
+    "name": "partial_fisher_yates",
+    "url": "https://raw.githubusercontent.com/hageldave/PyGlimmerMDS/50fc2330e0ba6303370af9c5d705e4e57643d395/pyglimmermds/glimmer_alg_gpu.py",
+    "line": 16,
+    "key": "8c606815cd7c4f0d4c8005e7949a9db525dd93c4",
+    "file": "2d0580ac8578ea092889e37460ea5a7b9b8b671b8e111d6b37e6a63c6f8ecd46",
+    "digest": "354ac48010280816b23f1431d05d1889e673c216908788e91d73dc2d27256245"
+  },
+  {
+    "repo": "cjge-ustc/DF-SNN-official",
+    "name": "direct_lif_euler_backward",
+    "url": "https://raw.githubusercontent.com/cjge-ustc/DF-SNN-official/dafd42dd9ad021c58c1799e4f3b516ce50894cc5/spikeDE_dis/direct_euler_cupy.py",
+    "line": 135,
+    "key": "55e452f7e95d7f458652a573f107ec190b92df06",
+    "file": "96073a9ecc007441f7f6a6b68abf80aa2cd4d8644c4c64c427d1893ce529a91c",
+    "digest": "518a4de8a70bab3b5258d676c9a4e1cec1af0abc5b69d30dbda26a96cd804bf7"
+  },
+  {
+    "repo": "LouChao98/neural_based_dmv",
+    "name": "backtracking",
+    "url": "https://raw.githubusercontent.com/LouChao98/neural_based_dmv/eff1666547f74451656d4d3b5c3dbab61299fd71/module/eisner.py",
+    "line": 291,
+    "key": "1096c8d2367a31ab2f0137c183661eb8464785f0",
+    "file": "17522b8814a9d3e47c5856794317ddb39d5f761618545d61597ac18cdd85ce1b",
+    "digest": "841064cec20917f5678ce821037a575b7b8d1451bea183187372bfa2493e798e"
+  },
+  {
+    "repo": "cupy/cupy",
+    "name": "_ca_cfar_2d_kernel",
+    "url": "https://raw.githubusercontent.com/cupy/cupy/d3d6ab31fc06f3be7e35dded392f61ab875736f8/cupyx/signal/_radartools/_radartools.py",
+    "line": 223,
+    "key": "8b5b053b6bfac4bc1a7e22915406953c03aedda3",
+    "file": "9e9df78e7686d18a08872758b4f8bb722054c74566c59211b69be10e7fc6dc36",
+    "digest": "37085fe42fe7981df214aec48211019c2249bf70ec06415c15f6d4ecdfb9eda4"
+  },
+  {
+    "repo": "SeSam-MUL/Orienta",
+    "name": "fused_mul_max_argmax",
+    "url": "https://raw.githubusercontent.com/SeSam-MUL/Orienta/7f9c9ddd867949c82ce9432d069590c7f756301e/backend/spherical_gpu/_math/fused_kernels.py",
+    "line": 184,
+    "key": "b53a55967e6d548851cd6b3125d6f0d1bd137076",
+    "file": "26cfc05c2b5966f3615cc0aec6562fb56e97bbf8ce4e04eb8ca03d698c3a2cdf",
+    "digest": "3d1adcae665b8ce48b8626c8321ac98659c1085aa3a24bd26a8f7456031c2978"
+  },
+  {
+    "repo": "cn0xroot/IFDA",
+    "name": "render_pie",
+    "url": "https://raw.githubusercontent.com/cn0xroot/IFDA/90c11c2179c8a1c907529a9e866c06b636375077/ifda/report/piechart.py",
+    "line": 165,
+    "key": "e552b5483776c198d413338bb5680ae5a878d492",
+    "file": "1c717bb915c210f4e49b3d54902713c95a8239b4461eb7a9940668f8e6013e7e",
+    "digest": "9ec7825682ff812856422a4107fae2d0c60453119e4a72909efd951a33f717e7"
+  },
+  {
+    "repo": "adelsaleh/hybridge",
+    "name": "sample_adr_element_indices",
+    "url": "https://raw.githubusercontent.com/adelsaleh/hybridge/16f615b84262837be6777312810af6cf3b99fc46/hybridge/mixed/raw_cuda/tensor_tuning.py",
+    "line": 248,
+    "key": "0231ae2b8f013db17a1771c0360483a775299ab1",
+    "file": "02b3e10b18aa607fceddf074838ff14f7f5bb8f59a4fc2ed350ba78e89efa51d",
+    "digest": "3c2b19736f01cd585cc35c8a7aeab7400f333f0e0ac70b94d0d9560f5c42b3a8"
+  },
+  {
+    "repo": "yuj1r0/cugen",
+    "name": "hap_moments",
+    "url": "https://raw.githubusercontent.com/yuj1r0/cugen/7282b6d187077734f655d28e4646b12f6bede18f/cugen/ld.py",
+    "line": 2125,
+    "key": "497ce0de560a554a48ac2db138c025ae130c9208",
+    "file": "5a513957a517417dfd204ce9fc76cdec1098757458b368a6a572644fd408b7bb",
+    "digest": "fcd26153f0802783195f038d6d39382b1a702eea3a2b6ebd1b5edfaf7537af49"
+  },
+  {
+    "repo": "kell79643/ZKX_dev",
+    "name": "_ca_cfar_2d_kernel",
+    "url": "https://raw.githubusercontent.com/kell79643/ZKX_dev/daf187da3936fd7be2f6f5f9fdc5ce1cce65b0c3/ZKX/cupy-13.6.0/cupyx/signal/_radartools/_radartools.py",
+    "line": 220,
+    "key": "dd3430a308f9cd0606a0273bc01adff28cca4e25",
+    "file": "130de8610c2bf7ea3874b6ff36e44daaca8ac3bf64275833933a8168f9ce7113",
+    "digest": "a2de9cd2c8b88b7456f957a62050f567adcaa60c639af64c6fffa49c9830a81d"
+  },
+  {
+    "repo": "sb-ai-lab/Py-Boost",
+    "name": "tree_prediction_values_kernel",
+    "url": "https://raw.githubusercontent.com/sb-ai-lab/Py-Boost/4ae66cd56435f1e338f9733db25826e30e3bc9b8/py_boost/gpu/utils.py",
+    "line": 733,
+    "key": "7ca452c83e9a82946bd026b2cf841380e6f28fc5",
+    "file": "73014034f71eaed9c682cd9ff12f1631558472e93465f9c3081f9e62062aa882",
+    "digest": "c2df273a2d391d94bb37ab14e908e337aae4e5a27ec26fdb16a8a99dceaeca7e"
+  },
+  {
+    "repo": "mengxh20/PPFTracker",
+    "name": "findpeak",
+    "url": "https://raw.githubusercontent.com/mengxh20/PPFTracker/e8d0fd34003192f19ab6e7081fe1752c95b16bdc/models/voting.py",
+    "line": 150,
+    "key": "af0b0f7d592d68c70e185ec5ba1602f935b8a37c",
+    "file": "73b7043eff0304a023c6396d40ce657a4d20fcd21512b3f76fb959b678d93121",
+    "digest": "da693e0b23ec90823656aad35b6df07e9f833a74257e2db5dd7e8837576c9f82"
+  },
+  {
+    "repo": "rainlove1101/paraORA",
+    "name": "batched_csr_overlap",
+    "url": "https://raw.githubusercontent.com/rainlove1101/paraORA/33bd2c5026a439cf7f22ba1f2dff07f3ac35850d/scripts/revision/run_r1_batched_query_scaling.py",
+    "line": 78,
+    "key": "13a58f5220d9fae5d3a2a8438e4b5c96c7379ebf",
+    "file": "4044fd7eebc0a43ee3f7eb2b1e7b0c3ba71ec45e2bdd3839b1f8c31f5033b757",
+    "digest": "8c981ba75dd8b420b2290171bab76a74eb4a5d90d62d29bbb28f96f5f5551f4d"
+  },
+  {
+    "repo": "Ununvailable/CT-Image-Reconstruction-Project",
+    "name": "backproj_kernel",
+    "url": "https://raw.githubusercontent.com/Ununvailable/CT-Image-Reconstruction-Project/fcf341866ce885ea4c117e6a2b00908c6b29a3ac/gpu_implementation/cuda_filter_projection.py",
+    "line": 61,
+    "key": "4e4d62ddad787c916f376fdfd8bec9fa30f63636",
+    "file": "05114bb735b9bb108dcf941d80113f1311c3a1236ddc95e92f92fa5a07c930d3",
+    "digest": "3a88b9506110dc835538f1fd94ab3a39ec668a551d136234d5d1436f149298f7"
+  },
+  {
+    "repo": "dsa110/dsa110-rt",
+    "name": "scatter_compact_to_dense_int8",
+    "url": "https://raw.githubusercontent.com/dsa110/dsa110-rt/6ff0415872cfd7c59ac0d21960e480962ad3d200/src/dsart/transport/gpu_scatter.py",
+    "line": 178,
+    "key": "08d3c26104bae4a12c9046aae9a1af50baf3a197",
+    "file": "1072f2a4eae2bcede2f48e0ae1ee452413dfe50b2664018dcd535f24d62be2fd",
+    "digest": "53aa759442423f8e9ee8912d84fea1ca2e07fed9f502a5cba4aa415271318d4e"
+  },
+  {
+    "repo": "deprekate/MERMAKE",
+    "name": "fill_simple",
+    "url": "https://raw.githubusercontent.com/deprekate/MERMAKE/37fce2a4d9b8f6e1353973c379b75c01f26f94a1/mermake/fill.py",
+    "line": 113,
+    "key": "15adc138c70cb5b67dc49d4c5d0b564d784d3cb5",
+    "file": "8e75ff1e66b39f15d1032a453564e0bcd274415f9a6c30864fad77e25cf5aaa1",
+    "digest": "475752b80f020fbf9ee8b8945d85c45e5df8660322bb9d497b1b77e2b54d5575"
+  },
+  {
+    "repo": "aitofound/ScienceIDE_Env",
+    "name": "create_csr_kernel",
+    "url": "https://raw.githubusercontent.com/aitofound/ScienceIDE_Env/9c31ccfe4e9d359fcd924c71399cba0b9b0069f2/code/scirpy/src/scirpy/ir_dist/metrics.py",
+    "line": 956,
+    "key": "f6f7f22528ce97683ab6eed57c5d7783f9893dd0",
+    "file": "20c5f7f40a3047ff8151687651e10781edf91832f8208e86860a29e5839541a7",
+    "digest": "aae23c1b13d48c67af94f3fbba5dbb06019311768f20f2ecf81e9e567ef96f6c"
+  },
+  {
+    "repo": "BEAM-Labs/denovo",
+    "name": "inference",
+    "url": "https://raw.githubusercontent.com/BEAM-Labs/denovo/437f3c7ae55d8069cf8eda81e38cf222293f7cb5/RefineNovo/RefineNovo/denovo/mass_con.py",
+    "line": 105,
+    "key": "6d48853b423cd84d58b88a98e32d57ae660a63aa",
+    "file": "b2732e93b3fb418dd87260285a3a6f1120991d38832dd16c33d914f366d3b405",
+    "digest": "aec2acf1b1698b9b5df8a20da94fda7176811d881bbabb7bd8d24449a49d369c"
+  },
+  {
+    "repo": "weiliao001211/US_project",
+    "name": "applyUadj",
+    "url": "https://raw.githubusercontent.com/weiliao001211/US_project/955d26c987a68e426295558071b7c3b8a0822fdb/build/lib/chirpy/optimization/operator/functions/applyBlockLU.py",
+    "line": 304,
+    "key": "caa55f369961856ad899279a28731fd72a494b2e",
+    "file": "927f8ae589b9a2dc51fcf66f3b9e660971eaa9230ea5e8b968e04c7bb66ed49f",
+    "digest": "d1c0a54b7693f29e56188a5607b32639c8abd38b6e6f18e138712f60e96e722e"
+  },
+  {
+    "repo": "3DTopia/MaterialAnything",
+    "name": "voronoiPass",
+    "url": "https://raw.githubusercontent.com/3DTopia/MaterialAnything/be3d6b32a195f968540abc2ee106dc02d4b07479/lib/voronoi.py",
+    "line": 106,
+    "key": "dda6f0628bd661d1e23e18ee0c8e38e8e3307643",
+    "file": "dc3efedfc185c35043340f6e59e6dd654100f08bb54a13a80440e27b87aceca1",
+    "digest": "44e0ee3cdc18d8f85531e254deab6d64a4d68b563b3a65b5df152db65c41593d"
+  },
+  {
+    "repo": "ec175/spectrometry_public",
+    "name": "splats",
+    "url": "https://raw.githubusercontent.com/ec175/spectrometry_public/4044372cd4c0e685b7e2c5b49af4f0c217a9648f/engines/bio-lab/src/kit/splats.py",
+    "line": 65,
+    "key": "83067e3be79e761986318ec86105ff8a23e6d20a",
+    "file": "911d432f55ead4b2c651d3c58744308cff13ce8571700cbfd131eb609700817f",
+    "digest": "d19d33911a28055616067b23a3592a088ecc4f62581417eb535aa36187f7eb05"
+  },
+  {
+    "repo": "yangma93/RSLaA",
+    "name": "mt_hit",
+    "url": "https://raw.githubusercontent.com/yangma93/RSLaA/2e67ce75b6a2599a9b29797cceabdb02f4ec1489/src/lidarsim/raycast.py",
+    "line": 229,
+    "key": "8208f92dffab98a49dc74a36b0d6697e9be830e9",
+    "file": "7b829b11b8f52345868f0ffacf08d6b9baafbfa3a0eb665947441b77fc8bfaec",
+    "digest": "e97ec351c19dd1fcc8a2fda1e6ec4864e2814c1b358293bbd39841f014e37a30"
+  },
+  {
+    "repo": "rubaolee/rtdl",
+    "name": "compress_direct_partition_parents_kernel",
+    "url": "https://raw.githubusercontent.com/rubaolee/rtdl/1ff69831f4f23596bd9f8b9e6aa4081886899f1b/src/rtdsl/v2_8_fixed_radius_graph_component_front_door.py",
+    "line": 3799,
+    "key": "62b01d67bb8bae26861a43f1454ddb9f69904a79",
+    "file": "5be63c7dfbb40cd70463c82603080753aa3c58e9913f9bb2d0196a46b9522d58",
+    "digest": "0c09a40d59c47cc2e56bff6d5432cbc77395c568ddf789d0f7cffa04da512eb1"
+  },
+  {
+    "repo": "royerlab/dexp",
+    "name": "warp_3d",
+    "url": "https://raw.githubusercontent.com/royerlab/dexp/8e8399f5d0d8f1e1ae0ddfa6cb6011921929ae0b/dexp/processing/interpolation/_cupy/warp_3d.py",
+    "line": 89,
+    "key": "3b12ce767cf399090b74156feaee52c787f1d108",
+    "file": "54a1c7ef27ff640ca69db39d1867bc6e4c86ccc2d0768c552657f5e9d130a4a2",
+    "digest": "4a6daba8c85ead22b637bb695b71d20b487da4ca3d7cbeb4f2f30bfa8ce9fa02"
+  },
+  {
+    "repo": "muunkky/dotmatrix",
+    "name": "calculate_adjustments",
+    "url": "https://raw.githubusercontent.com/muunkky/dotmatrix/f1d83e050e960a066b861974682ef2cce2400e42/src/dotmatrix/gpu_renderer.py",
+    "line": 971,
+    "key": "09119a7a289dd0298413e6a7c79e4a12a1d9d37a",
+    "file": "8f1e2268f43301b4250ffd260024b144d0cb092aabebbc89875f1d2b799afb96",
+    "digest": "0cd23e658ff547e9e343e02f642d47c5acdac79493389ae26ff8d78a0d04e54f"
+  },
+  {
+    "repo": "silverling/ome",
+    "name": "accumulate_events",
+    "url": "https://raw.githubusercontent.com/silverling/ome/e6fadc3a8b0b65cd3218e59cfdc8ebbce7b5028a/src/ome/repr/frame.py",
+    "line": 23,
+    "key": "386172bb8d892718d2b4493335ae747aad1c5dad",
+    "file": "1725ad47516b2bea9c88dcfbda5fd501ceecc14f0f41dae3c929af10fe90752c",
+    "digest": "426bceb2c40b5a6e680d90b8ef9038c4aefde658b1cdd8449927506b3921a315"
+  },
+  {
+    "repo": "HeMu32/ColorMatch_LUTGen",
+    "name": "fused_sse_hist3",
+    "url": "https://raw.githubusercontent.com/HeMu32/ColorMatch_LUTGen/692b6061af007882bb80ba502d407973da8c102d/LossObj/optimizer.py",
+    "line": 243,
+    "key": "b7f5847724571b5694f938d663cc0a20ea6d1502",
+    "file": "bf6adcd50d38b99306c359e5060ecf5910d5011226f1c159cb0fcff41eb2ed76",
+    "digest": "176773a03c78faca04fc9d321257650ca7b3b0fc910dc3d7a89799197d17c28d"
+  },
+  {
+    "repo": "fwilliams/neural-splines",
+    "name": "stable_kernel",
+    "url": "https://raw.githubusercontent.com/fwilliams/neural-splines/e94b4f0c9ba4c75585bd6bdbef43d65a25efac2b/neural_splines/falkon_kernels.py",
+    "line": 342,
+    "key": "eeb54b9ff98067d7062f80c930c26780a66ec1a2",
+    "file": "8d0dcbd5450e095eb9ea6f5a51bbe520e35e6ba574322bcf9bc25ce303ace8d8",
+    "digest": "a7c9892211e9f48d88bd141d26bf1f1206b4b339580dba93a74cad2748e83dd1"
+  },
+  {
+    "repo": "us4useu/arrus",
+    "name": "gpu_fir_complex64",
+    "url": "https://raw.githubusercontent.com/us4useu/arrus/91622729d501f8f2d673183fd17adc50e8344447/api/python/arrus/utils/fir.py",
+    "line": 53,
+    "key": "3a550f740e99a0ee28368487e27dffbf8f9991cd",
+    "file": "f95eb6174e1a5e4fdf7fb7c3c66f066eb29bc9ff83002d87b61cdbabfca45222",
+    "digest": "c68a15fa15088b50572ad3b13eeff9d0aa0caf1fd43b643d27e7b7c6f0a8a127"
+  },
+  {
+    "repo": "interactivereport/ScaleSC",
+    "name": "find_indices",
+    "url": "https://raw.githubusercontent.com/interactivereport/ScaleSC/a7362f5cc88b3a7d3b246e85bd2a4ad53d9bdc35/src/scalesc/kernels.py",
+    "line": 185,
+    "key": "61fc675289cc1a211f466aad376320a2ccf2b04c",
+    "file": "87f92d267e065a5ebe573b9ab017ac4014893363d8cab94abed4be930e6a92e0",
+    "digest": "e92ddfa1e1805c8f15d7ec4d581607599cc6410d7fd17058b0d49ba38a2ec167"
+  },
+  {
+    "repo": "Dubnium-105/wt-ground-atlas",
+    "name": "slope",
+    "url": "https://raw.githubusercontent.com/Dubnium-105/wt-ground-atlas/57c6859cabf440df7a3cf7486983b16e0dc9b014/backend/vendor/grp_probability_v2/lib/wt_armor/gpu_slope.py",
+    "line": 54,
+    "key": "9e0aef63dbb9eb86cb7d06d3369d13c3e3241d0d",
+    "file": "4540c45c386ff85e1dfd8ecc2f554c40e32ac305b5962733eb442d0871303fc1",
+    "digest": "3b54b3d730033ec338400fb13a805563596b767be387730f4fc5f3d1a9e16e26"
+  },
+  {
+    "repo": "Benzoin96485/Electrolites",
+    "name": "scatter_rows",
+    "url": "https://raw.githubusercontent.com/Benzoin96485/Electrolites/51fac6ad85117ec9e33e2b5d3bfce6f13cd08775/electrolites/dlpno/ovgen.py",
+    "line": 182,
+    "key": "093a14052a2cfe0c09a2b29335d75afbdcabab4f",
+    "file": "9b395ea8cbb0fb9ad81afddd9d8831ed6ff979f4de617cea1c58428b4600971d",
+    "digest": "85320f13a04f784eb0e47118652775abfe70df07637b40c59b5e88d787cc9e51"
+  },
+  {
+    "repo": "scorpionawaz/phagusynth-backend",
+    "name": "composite_blisters_kernel",
+    "url": "https://raw.githubusercontent.com/scorpionawaz/phagusynth-backend/563f7c1a6ad2281704bc258590223f3b60a48fd7/gpu_renderer/blister_compositor.py",
+    "line": 290,
+    "key": "6e0e8f64d4b695e3a861bf5092bc989f6716fb1b",
+    "file": "1e7a2bbc20a173df1d651bdaaeb8eef57ad762dc22ed5f64fd86d8bc61c744c2",
+    "digest": "c0af3e8c74ea77a3e905ce0a4dca0f858cf2673d3242ea7485705b1a55f63c9b"
+  },
+  {
+    "repo": "OrbisLumen/Project-One-In-UESTC",
+    "name": "mydezero_cross_entropy",
+    "url": "https://raw.githubusercontent.com/OrbisLumen/Project-One-In-UESTC/33e89c211e47b647f3b65d9daf81ced85dd79ceb/src/mydezero/functions.py",
+    "line": 669,
+    "key": "da6bfb158b922128f6f49c79fc88b0248ffeaa2f",
+    "file": "a2eb117b8a58bfc8d6ab4e547417a065d0b65c5fddbb2681fb0881a4871169bd",
+    "digest": "9de87690ea760683ba2c5bf6fdf9ea7b168a25df2f73bbcd03b0b113662d174d"
+  },
+  {
+    "repo": "qq456cvb/CPPF",
+    "name": "backvote",
+    "url": "https://raw.githubusercontent.com/qq456cvb/CPPF/a3d83745e6b2eba82f9e4e5f757393ce58696695/models/voting.py",
+    "line": 70,
+    "key": "f0d64c8adfd3b6926c6b8af672f0041298c1881b",
+    "file": "ab832137ac87902328a5d97d7b1eb65519fb3a1d7539064f02e4ad7512d6040b",
+    "digest": "5863e4da94a32f10132dbec0e93e5e5ec8c4a5e42b1722057da199a4a1f452f1"
+  },
+  {
+    "repo": "alihaydaroglu/suite3d",
+    "name": "zero_around_max_3d",
+    "url": "https://raw.githubusercontent.com/alihaydaroglu/suite3d/fb87beff3c4c32a215dd9c65c090276b8404eb9e/suite3d/reg_3d.py",
+    "line": 2087,
+    "key": "b1d7fe102adadc9ee820e357e5c6c25dc91d4211",
+    "file": "84d3605ef3c94ef4fe377b3fdaaa6898cdc5c5ca925de5ea74e0059cb41ab079",
+    "digest": "607ee76dcd24aa25621248c948f8bbef54900335d3452f9536dae0d5398474d4"
+  },
+  {
+    "repo": "mxhulab/cryotrans",
+    "name": "grad_gridding3d",
+    "url": "https://raw.githubusercontent.com/mxhulab/cryotrans/6e8daed51be78c2f20c04f42b4f6021d90bb0e1b/src/cryotrans/gridding.py",
+    "line": 45,
+    "key": "6f81698f18011e80f32d0154bcedd45a6d0cbc8a",
+    "file": "842cb114386554d94f691480f2a1cb0c10eb4849cf8c7f1115694dbc5fb03be0",
+    "digest": "83c4efb069ff6716ee7a93b2eb8cfd054e6f89dfa7d508beb542337f0794b47d"
+  },
+  {
+    "repo": "zohimchandani/sc26_quantum_tutorial",
+    "name": "build_hash_table",
+    "url": "https://raw.githubusercontent.com/zohimchandani/sc26_quantum_tutorial/937f1d02267bb3a6e96a08e9f496e8a734e854f2/II_SKQD/skqd_src/pre_and_postprocessing.py",
+    "line": 395,
+    "key": "eb0389f22b611379a3208ae762e2a11320c8130c",
+    "file": "b92fcfb23096598238cefb8c8a3e8204f52fb1bbb088b0e924a3c61afd272bb8",
+    "digest": "38c31b26c440fb71f273b2174ee9cec560202bdc98df12bf91be35d2d8a079e5"
+  },
+  {
+    "repo": "stormliucong/agent_optimized_pgs_calculation",
+    "name": "vcf_record",
+    "url": "https://raw.githubusercontent.com/stormliucong/agent_optimized_pgs_calculation/be5e67df22cf8aae7edf0e6923d521b6cc828f2a/calculate_distribution_pgs_1kg.py",
+    "line": 1182,
+    "key": "816edb91599b223f65f8562176af27f5e93e1fc7",
+    "file": "e2b3595abff8a91d5a9b383c5b67b5725a5c1ce7710f3e2665ff65a25b57100e",
+    "digest": "36633d90bcdba64c01ccdb275faa7eba218b8c9ccd48242b90b64c01d34eaa91"
+  },
+  {
+    "repo": "alinowshad/NVIDIA-HybridSearch",
+    "name": "replay_rows",
+    "url": "https://raw.githubusercontent.com/alinowshad/NVIDIA-HybridSearch/3e10c4fa2cc6a7c1751135112f934902529a79ac/scripts/36_bridge_empty_row_study.py",
+    "line": 190,
+    "key": "7804c44476d662f59eff5488ab7ee010407c8ca5",
+    "file": "8f8a58becb54ad4d589b779edbb23b30b4801e557f9b4e4138272254033288ea",
+    "digest": "c9c82632ab2303ce4913238415b39100389070bc439385c9d92d72d1048d0d95"
+  },
+  {
+    "repo": "slac-lcls/glint",
+    "name": "pf9_stats",
+    "url": "https://raw.githubusercontent.com/slac-lcls/glint/31189a59277c4d48acb54391fc36f0277ab02fd5/glint/peakfinder9.py",
+    "line": 118,
+    "key": "73333bd946e03ff6afc990ff30f4a187f77b117e",
+    "file": "b287b55ad4599ba2f5385509c7f048a6f48f968bbb8de281b785881bdef68239",
+    "digest": "e4a3ee62ae624f5e198d9b4dd97d4772764d0e14364b3e8db9278e884431824c"
+  },
+  {
+    "repo": "964612858j5/Fusion_analysis",
+    "name": "s0_gauss",
+    "url": "https://raw.githubusercontent.com/964612858j5/Fusion_analysis/d36287218a6a1ca8cbd15a58f0478ade2543cce8/core/gpu_kernels.py",
+    "line": 197,
+    "key": "5be62f62dab8775c6059a36650f8773dd5329f19",
+    "file": "46b283b881fc5271bc8575e77cc031479cf3be067404b4709dd4099853855c66",
+    "digest": "8a8f6c17a0ab28e58075be9049fa5d5d75ce1491fef40c786d4f0a0801d80017"
+  },
+  {
+    "repo": "Lemonterminator/Mie_Postprocessing_Py",
+    "name": "bilateral3d",
+    "url": "https://raw.githubusercontent.com/Lemonterminator/Mie_Postprocessing_Py/576c147540579dc02dedf64b8c53f83201bca482/OSCC_postprocessing/filters/bilateral_filter_rawKernel.py",
+    "line": 100,
+    "key": "ea39efef6c280a704be7d1db3f4e7e79b2b8d819",
+    "file": "55d9fb86876d750784d3b63c4eb955554f5d923658387c71e6da720a1531910a",
+    "digest": "53200448e7b7d5fd1dc9b84deb11919774bad2c5acbab61104420cea28ba8e1b"
+  },
+  {
+    "repo": "etiiiR/fhnw_hpc",
+    "name": "matmul_shared",
+    "url": "https://raw.githubusercontent.com/etiiiR/fhnw_hpc/9549b399e9974269e293ff63864a2cf25ae7f9b0/fs24-mc2-etiiiR/experiment_shared.py",
+    "line": 8,
+    "key": "608bef9e17a4f01d8608940347da8ea8cd27b320",
+    "file": "0467ce81859ed78e344cbb3cd1f3e023664b92018618d6855ed621d2ca95303c",
+    "digest": "90a224c7783ede3d2ae1d84d0c2df70acdf448e7b1dc1f9e853a75dc5c58e6af"
+  },
+  {
+    "repo": "murbina05/Hyper-Spec-I",
+    "name": "hd_enc_lvid_packed_cuda",
+    "url": "https://raw.githubusercontent.com/murbina05/Hyper-Spec-I/b25f927864d5ed03b43323cbbbc0ece6e5ac2cff/src/hd_cluster.py",
+    "line": 115,
+    "key": "c78a95dfcaf215388f4a083bf349d14578bd0a14",
+    "file": "8513e8aef282473a4acbc6d39c4246f4c8e5a52da86481f005a7f7ac539ac3d5",
+    "digest": "34de325bfd7264373e14fc8e3364c881b9107292696ab95fbf09b6e67953431a"
+  },
+  {
+    "repo": "C-TC/master_thesis",
+    "name": "gat_forward_lr_E_rowmax",
+    "url": "https://raw.githubusercontent.com/C-TC/master_thesis/0e8ede4bea4566075a4b483b2a33edf78ea32ba5/kernel_opt/GAT_kernel.py",
+    "line": 16,
+    "key": "95f6f2cd80005496e51dc8370cdea34a8770459f",
+    "file": "cf99d68a8ecb83c68e549a9867f7f8c4b88292866f81d4eae917d9c1436020dc",
+    "digest": "3c78ad05c71b0a6a108b946f12f2722360edffcebe3f5c83e9a48ed6bbf3c1e1"
+  },
+  {
+    "repo": "insight-platform/Savant",
+    "name": "nms_kernel",
+    "url": "https://raw.githubusercontent.com/insight-platform/Savant/24a3c8d82fc42cc04a903c71e62084ba7ee9f8a0/savant/utils/nms.py",
+    "line": 167,
+    "key": "b411608aae77a6e37c5882de1c98e9a415fbe4b3",
+    "file": "1b0b9c29adf05a7a09996a22e1265ec16846208b01dd3d2ca895a856afbac8f3",
+    "digest": "f98b9fffd0232c4f7636b21f90e8548cbc433533182678a923a1ef1f4aa43210"
+  },
+  {
+    "repo": "dimad285/PIC",
+    "name": "coarsen_bc_mask",
+    "url": "https://raw.githubusercontent.com/dimad285/PIC/48fddcc79f8f027690dceeac1bcfbba07fbc78de/src/multigrid.py",
+    "line": 235,
+    "key": "218d43275616b84b3b31517b8b56ae583c05dc6b",
+    "file": "e5dd651a809dc483c1d09c399c556e650ea7578350bde67484ee6a98424540fc",
+    "digest": "1541040197f6b77c49f002a481f176749ce0890adf427a09f661ac3642368911"
+  },
+  {
+    "repo": "dluccioni/MOSAIC",
+    "name": "gather_cell_candidates",
+    "url": "https://raw.githubusercontent.com/dluccioni/MOSAIC/3097649a922956419106f784d460bda755815945/Deformation.py",
+    "line": 948,
+    "key": "adc2c666da668f92c4e6c147a8a39f363502f858",
+    "file": "8ebfcaf909c5d5c5d4f1bb60e3621d7adf4f676c72f8398f96c6109fbafbaa4e",
+    "digest": "81c987d4043f993098f63d89f709b06ba53cc10aec9d53b53ae62b0d5117f2a5"
+  },
+  {
+    "repo": "mahmoudelshahapy97/yolo-platform",
+    "name": "nv12_letterbox",
+    "url": "https://raw.githubusercontent.com/mahmoudelshahapy97/yolo-platform/726951382decf27e111f598f92202e6e2b218626/workers/gpu_prep.py",
+    "line": 67,
+    "key": "25193e07d7e047a8b34390579bc09bb726474b95",
+    "file": "3c5b3949cd9c23f273b4bb65a993ca6c1bb5533d322b03e002483388042ce20e",
+    "digest": "7d1848439ed128e5228619bae813dd6bb350e38a00dba5c49d9529c920214ee1"
+  },
+  {
+    "repo": "icyveins7/pydsproutines",
+    "name": "group_xcorr_kernelv2",
+    "url": "https://raw.githubusercontent.com/icyveins7/pydsproutines/e005737704c23cb64083837ade18d4fd20f5affb/xcorrRoutines.py",
+    "line": 1798,
+    "key": "e6a3b8049511ba546541c9204f874d5c22e6cff7",
+    "file": "cba55677fb5d82e4a88470de9942b1b9a0eb244b2b1aab5ac4cbc1d43d3e892d",
+    "digest": "5a7281b9627addb2eafab4e00fbab7f3d29b7005966a99b0db16e2a0a8ea3303"
+  },
+  {
+    "repo": "eXpensia/wraplorenzmie",
+    "name": "field",
+    "url": "https://raw.githubusercontent.com/eXpensia/wraplorenzmie/606d7136c79d86fddf5bd5add92f2e87acf647fb/wraplorenzmie/pylorenzmie/theory/cupyLorenzMie.py",
+    "line": 260,
+    "key": "0b48aa944a3d118f616bac0baef292c005f87cbf",
+    "file": "ed285e45081204d8ffba4164ccf110f16c217c892cf1de6bedb198f6f3544cf2",
+    "digest": "a5aaa1ccf9b8b216ab3868e557423f5d7d4f8e310f5684a3d9878f92c71abc1f"
+  },
+  {
+    "repo": "Darani-karthik/GPU-Accelerated-Financial-Sentiment-Analysis",
+    "name": "update_weights_tiled_kernel",
+    "url": "https://raw.githubusercontent.com/Darani-karthik/GPU-Accelerated-Financial-Sentiment-Analysis/6e77d8245ffa5f06944fc81d8bc60ffd11f3ea46/src/tfidf/softmax_regression_tiled.py",
+    "line": 154,
+    "key": "b861f8fd479fa57e001a5d11e03c5ffcd289df1a",
+    "file": "ce112c329ec802edfb192d552486cc23f479193e8e423d573fb108dbe77bc6b2",
+    "digest": "f32e4392113118f21263df5650ef159416010ca4611ba833360f1fc9753dce19"
+  },
+  {
+    "repo": "halbritt/agent-ee",
+    "name": "score_gpu",
+    "url": "https://raw.githubusercontent.com/halbritt/agent-ee/b26ec8f8aacd85a218b5c1d98ad9153a0d175541/docs/research/2026-10-21-gpu-pcb/experiments/placement_score.py",
+    "line": 104,
+    "key": "c4febe8de82ea6852fb09c43568dd81cea0b304b",
+    "file": "633d284a9428e9a99cdb72c2dc64a32e6970170985433cbb1eaf57643b7071b4",
+    "digest": "7f543f1c3345ad6f1cfcc6960412e43d396b3c8ed26a97d2279ab3ce0c9d2a08"
+  },
+  {
+    "repo": "sarahkaylor/stellar-forge",
+    "name": "hii_ray_keys",
+    "url": "https://raw.githubusercontent.com/sarahkaylor/stellar-forge/64510977b0f5d42b006179e47ef95f3f718bdbd0/sfx/feedback.py",
+    "line": 403,
+    "key": "97830b4a6467b7cf9ed66a952bb0f1b0c3482069",
+    "file": "d65bc2bd96258e452a767d5b7cc00c50ac00597b9a123a5b6ba225bc60af3b1e",
+    "digest": "2714f5df8f36f45827c6aa57556cb216cb60976b3cf58db4235fbbf4104ed9c9"
+  },
+  {
+    "repo": "ashish1866/comparison-of-sorting-algorithms",
+    "name": "sample_sort",
+    "url": "https://raw.githubusercontent.com/ashish1866/comparison-of-sorting-algorithms/6eccd740df37941b5d4686bfa3571f7ff53468ec/compare_sort.py",
+    "line": 753,
+    "key": "f4d089cd17aa30f782c9446f32df2888d99c418b",
+    "file": "d7e2d2c329e9bb8414f1ea5e7f19b64a5b7ea5ac5b48e2148ed14569af3551ef",
+    "digest": "13d479a5920caebbbb7dcc2da2aa17647a1fe7f01e4bf217751f73c760e6e6c1"
+  },
+  {
+    "repo": "luvClorinde/CEC2026-Evolutionary-Edge-Bundling-as-a-Large-Scale-Multi-Objective-Optimization-Problem",
+    "name": "count_crossings",
+    "url": "https://raw.githubusercontent.com/luvClorinde/CEC2026-Evolutionary-Edge-Bundling-as-a-Large-Scale-Multi-Objective-Optimization-Problem/0264a365b27bdbdd80289a45e362b526db62bad6/src/util/function.py",
+    "line": 57,
+    "key": "baaff3ff70fbf21008988d1efaa2e669fb87be28",
+    "file": "e8514f5f6b6bc809d5dc036366e39737b3bf5a1f0925bff3dbe80ee5730bdd07",
+    "digest": "68048acca5185413c5fb9fedbd9a510d9ea6590e1b682cf8df35e69eabda5855"
+  },
+  {
+    "repo": "rose-omer/ml-yol-haritasi",
+    "name": "kopya",
+    "url": "https://raw.githubusercontent.com/rose-omer/ml-yol-haritasi/77f85f0512c311e2902bda7c8d44feebca350dc2/asama-8/yazilar/moduller/8.1/gist/ders-8-1-gpu-mimarisi-roofline.py",
+    "line": 130,
+    "key": "befc0b65e21845472341429781ac135a4ef7d55b",
+    "file": "c650f083d5761914ab17f8d637b459b99768456bcc72be52d88b9f96901f1a92",
+    "digest": "c671723c3be936b69319e533ce2623542a4c1f6f75a653e3cfc4b86cef25b02a"
+  },
+  {
+    "repo": "tristanmanchester/tomojax",
+    "name": "finite_blocks",
+    "url": "https://raw.githubusercontent.com/tristanmanchester/tomojax/634e994bf1ea0e193c83f8173103251420ca4ec8/src/tomojax/recon/_fourier_cuda.py",
+    "line": 241,
+    "key": "69a553069b1b3f50b83538318ca48e35d0a6450a",
+    "file": "565a1ea782a363ace4d581f655773e5130bf382fb2c1871d9d0756f869a5cbc3",
+    "digest": "93f16e00886e7d95e9837f1fb7244f71901d9545a6d5479924bd7b5f44a2330d"
+  },
+  {
+    "repo": "Patto1155/rule30-foundry",
+    "name": "rule30_center",
+    "url": "https://raw.githubusercontent.com/Patto1155/rule30-foundry/62793cc47c27ba9cb630bf602a1bcf30d1c11cbd/experiments/sim_200m.py",
+    "line": 100,
+    "key": "e28c1a1ad062536370c12c994ac6a524a669110c",
+    "file": "eff9b2dfb520619b02a2139dabfa286ecf779d7210cf7d4604df0e61b99aab08",
+    "digest": "ba428a51bcb7d4150054844433a5494505222de83b5166315b0ecad5fc4459a7"
+  },
+  {
+    "repo": "Pirate-Emperor/gpu-nvidia-old",
+    "name": "causal_attention_shared_tile",
+    "url": "https://raw.githubusercontent.com/Pirate-Emperor/gpu-nvidia-old/834f6e696beda62f231df919de598b2a898450b1/src/variants/shared_tile_v2.py",
+    "line": 164,
+    "key": "0b316b90efa8b55d46e4eb7012a0295305061d97",
+    "file": "fb0fe944502a3b4300c0335607aee5dbe9e5b4ec5cb5b590111908b18fc9adb7",
+    "digest": "069f3b9255d314f8be504877a8c3be1866cf003a323ef6dd39749f1bdd4cb610"
+  },
+  {
+    "repo": "lucasgaldinos/gpu_accelerated",
+    "name": "two_opt_fixed_kernel",
+    "url": "https://raw.githubusercontent.com/lucasgaldinos/gpu_accelerated/f16a4a9d4b86a67937b3853844739b1b679df611/code/src/algorithms/improvement/two_opt_gpu_validated.py",
+    "line": 146,
+    "key": "6744e9fade5856dbb96623b6a63c9a81bf9de64d",
+    "file": "906cbe379d8a7e98fa18c03eb3a7f90fbedb3761f74d08e15ce156521f5d9aba",
+    "digest": "c7a4ed592f596ca0437db55c7acc6b844ba680408e9e9c478c12f00e1dfc8a4c"
+  },
+  {
+    "repo": "luckyseoul/quadratic-minmax-limit",
+    "name": "scan_z1",
+    "url": "https://raw.githubusercontent.com/luckyseoul/quadratic-minmax-limit/34bf3f99651b6e58c09843f7e0f5e13bd54ede6e/scripts/p7_infinity7_positive_z1_mod7_gpu.py",
+    "line": 350,
+    "key": "efd38326a4b6bed5036762da4eac6f96975c6f37",
+    "file": "2e03ddbc8f27a0e00fef2ee603571c6fdd50a4a42e9785806c61f2237e082019",
+    "digest": "cf2bc55b36283f81821b0c1b21345443352a16619f024a62e731f9106f575455"
+  },
+  {
+    "repo": "ewannthomas/forest_fragmentation",
+    "name": "window_fraction",
+    "url": "https://raw.githubusercontent.com/ewannthomas/forest_fragmentation/83cbe84c5f11a03f7326980938d023715732f70f/src/hansen/overlapping_v1.py",
+    "line": 14,
+    "key": "a0935f4a695763495e3728b385e8f46de2219cf7",
+    "file": "0bc3b8f022117f9f6a88fb8c5653ca44d88706fffc6e5668df77ab0ba795375a",
+    "digest": "e0328eb51f72134ca7d431844c0c5d2a0022660f4d6e6c17c162bf1ea5fe337c"
+  },
+  {
+    "repo": "JSchoreels/anki-rwkv",
+    "name": "wkv_q",
+    "url": "https://raw.githubusercontent.com/JSchoreels/anki-rwkv/93e42c52c2299727e1a238a03f66e38f56e561e3/scripts/compress_wkv_cuda.py",
+    "line": 137,
+    "key": "a65a12b7cf7fa480ae3e8bb04b261d56e7f560a1",
+    "file": "e519c79aac4e6fff812ee3d89366fa70c17e9429b6344cfa7a86d38f61324c2f",
+    "digest": "7afb4089b7b4954cff6de3f8923ca4ee63fd09554d4259067e5cced30740156f"
+  },
+  {
+    "repo": "stavoltafunzia/nngpr",
+    "name": "cdist",
+    "url": "https://raw.githubusercontent.com/stavoltafunzia/nngpr/904224260c05c4f66500f7a8459fc7e1aa7e8eb6/nngpr/cupy_nngpr.py",
+    "line": 671,
+    "key": "e27de24c3f354d26a92fd76bf8a71bd3784f34ee",
+    "file": "8d1830a1386d77d702d206160ab5f19ea121c76286924fbe2e001a501f0b0a0b",
+    "digest": "c126090df259a504a1fbec776eaebaf7bc928d588264b383e5f2f07e80a59c40"
+  },
+  {
+    "repo": "youliangzhu/pygamd-v1",
+    "name": "order_cell_members",
+    "url": "https://raw.githubusercontent.com/youliangzhu/pygamd-v1/d4c567c342f139eb27d8baf983e3fa9be367dad3/pygamd/plists/cluster_tiles.py",
+    "line": 142,
+    "key": "9b5ede1c608fdbffb92ae16cd74ebcf4cb399067",
+    "file": "42585c7a1159db41c3a6e6f13b0ae06a185f57993d9f2ee289945605f285ccd3",
+    "digest": "8363b69531dcb7808d40f9cad588d836bba6d39439793298a01139f0716762cb"
+  },
+  {
+    "repo": "Aminjahanimajd/cuda-digital-twin",
+    "name": "update",
+    "url": "https://raw.githubusercontent.com/Aminjahanimajd/cuda-digital-twin/9eb2f812a8b96d514cf9dd92fa51f50262ba7513/main.py",
+    "line": 33,
+    "key": "58f1bb92fee749e388d47ba91b1f75791f54c9f4",
+    "file": "b0f466c18b551cbeccf28f84da7f1444b4ff2ef33d23ce7768e6366c12031848",
+    "digest": "cf5aef6041c8c6fe2f78a95bd1546cb850365069516fc4692b2492bbcccd37dd"
+  },
+  {
+    "repo": "ayakacxy/TIS_envelope",
+    "name": "envelope_existing",
+    "url": "https://raw.githubusercontent.com/ayakacxy/TIS_envelope/2ae527f31621186ca5cb9833d6f95cb5d2fc83f7/fast_tis_envelope/backends/cupy_backend.py",
+    "line": 107,
+    "key": "07e79f7cf12fcbc3734d2b079c98c65b4daaa18d",
+    "file": "1208edf7cf00051194f170a6b83497467f9147a41c4d50def3e031956c7ea2e3",
+    "digest": "1ed62b8728db9ddedc2966bf7b01bf561f986084e593dde10b136328ce8bc549"
+  },
+  {
+    "repo": "nvidia-holoscan/holoscan-camera",
+    "name": "nv12_to_rgb",
+    "url": "https://raw.githubusercontent.com/nvidia-holoscan/holoscan-camera/54fcf55d43bb357415776e18512c8ee543886fc4/operators/sipl_capture_op/python/converters.py",
+    "line": 73,
+    "key": "f1cceb964f7d97063881b7174c47d908dd1e24e8",
+    "file": "f76879017623a1951d32f1ce42197abec7bfc9d1dfa334f29c6705c4448112a9",
+    "digest": "6b9faa1d512a694bd4a50935698c1c669add266523fea3e7db95ea9ea06002ff"
+  },
+  {
+    "repo": "RinoPaw/yuan",
+    "name": "replay",
+    "url": "https://raw.githubusercontent.com/RinoPaw/yuan/977b0baf3d24fccc89da58810936758bb6e9748b/archive/2026-12-15-pc-cleanup/codex-2026-12-09/neng/work/yuan_gpu_replay.py",
+    "line": 117,
+    "key": "f8955af28d40ad475548babf251124c199775be6",
+    "file": "3ad3d8804c24442269cc9c0553d3d799f27a48c1714e1497a6863cf3df312319",
+    "digest": "82d33cd0aba182d3a463bff801e246e3f3f7dc68da0782cf1b98276b8746572b"
+  },
+  {
+    "repo": "NVIDIA-TAO/tao-deploy",
+    "name": "rotate_iou_gpu_eval",
+    "url": "https://raw.githubusercontent.com/NVIDIA-TAO/tao-deploy/afaddd09e8182c9f6964da12a60976a855d6fb0e/nvidia_tao_deploy/cv/pointpillars/utils/rotate_iou_pycuda.py",
+    "line": 9,
+    "key": "2fc1ef1e2f3ac2ffbfc1da44755dd02f55ef5f85",
+    "file": "ee522729b46adcfe0be622c4592302a66b94b03ae6cf04b6fb1252cc0a3506fd",
+    "digest": "eda92b58f8b3585d5b657e605dc9782eca33396e0089085cc574538e1f6e0349"
+  },
+  {
+    "repo": "sujalsin/gpu_graph_analytics",
+    "name": "random_walk_kernel",
+    "url": "https://raw.githubusercontent.com/sujalsin/gpu_graph_analytics/59ea352a92ba045e5e4e87d11ac2a3c3401c50b7/src/algorithms/node2vec.py",
+    "line": 44,
+    "key": "b28cce840506ae3f86ecc6d62f7021096b51594b",
+    "file": "fd7e9aa560f8d99498b361ce0dfc5446b3b557d5db89370841c6a15171f9c60b",
+    "digest": "d6ffcfbbcf4a55c4405a23bcd0205d3c1f7471050128fa1a9fcaf82548de1378"
+  },
+  {
+    "repo": "BenjaminMD/basodino",
+    "name": "horizon",
+    "url": "https://raw.githubusercontent.com/BenjaminMD/basodino/6a19f9a66d0bd33da706e076512c6da99c4ebb1f/relief/relief_gpu.py",
+    "line": 33,
+    "key": "d9cf9409be863addb11eef2aaa7253771365002f",
+    "file": "2921caf66027c2b2e7fba8db9978577b353b76877052eb1d3c83b6fad7eacce9",
+    "digest": "7ff65033f1011bc10cf4ad24fdb5c5eb832d4a45882e55bfeee76ee19641b97f"
+  },
+  {
+    "repo": "Qianyv-Li8262/Black-Hole-Render",
+    "name": "generateLutPhysics",
+    "url": "https://raw.githubusercontent.com/Qianyv-Li8262/Black-Hole-Render/1a9a29ecf4ed348b4627c4670985b5f3adf7feb2/tools/generate_lut_physics.py",
+    "line": 225,
+    "key": "5bfec312573b761faf1be25bbfb6269baea8d19a",
+    "file": "598d6e3e0a87f82185e70e982e3fdc35e1bc4345fbb91f296838d746bc32ec23",
+    "digest": "4edc9a2468ea42a8496362180b77aa0b1a220762688dfcfb95407aa01aa0a477"
+  },
+  {
+    "repo": "SuselMan/FlyMonster",
+    "name": "deliver",
+    "url": "https://raw.githubusercontent.com/SuselMan/FlyMonster/bed99cc33ab9d0a6812f16390c4fc203ff4ffe44/flysim/fastbrain.py",
+    "line": 57,
+    "key": "23a1f8ed3dc8a680f0c5c44050e08b16b3f03608",
+    "file": "4726580339d5d9e40bcb3bb71281069603e79094758901bb8be0a42628bfdab6",
+    "digest": "d53e605ce40c75bf8247be43b47bdb42189f2079b193a8f53689f5ad7423d145"
+  },
+  {
+    "repo": "harrisonford/organic-learning",
+    "name": "drive",
+    "url": "https://raw.githubusercontent.com/harrisonford/organic-learning/18131c894086ad2f3094464866671ce675b82a1f/organic/develop.py",
+    "line": 105,
+    "key": "5ad7cfc892f9e8ddbb0a6f68ec2dbe23959c63c6",
+    "file": "549d8e93ac11a6e402b272bd3caac9e60066f049a044a787ef58b40ea34d1ced",
+    "digest": "a60ecbf4eb25c8860378eaa96dbc1aaed683bcce98c61ace9b99413b8e167507"
+  },
+  {
+    "repo": "baho-cb/anisotropic-ML",
+    "name": "g_all",
+    "url": "https://raw.githubusercontent.com/baho-cb/anisotropic-ML/95f697e63350d7be04e3165c6a50710a6ff92b72/nep_simulator/cudakernels/SingleKernel.py",
+    "line": 3,
+    "key": "176a38c37a75bc457eaab1fe704402418dc145f8",
+    "file": "506ba7b9494e03cd25df81adf9e5b9296b5d5308ca234673a3ef78f793b7f9ae",
+    "digest": "c40f5d487f65d65bf775033c0a7b73ab8b7e9d2960aaad07ac5b7266d4bfe00d"
+  },
+  {
+    "repo": "slac-lcls/psana-performance",
+    "name": "accumulate",
+    "url": "https://raw.githubusercontent.com/slac-lcls/psana-performance/1a10d82cdab51d08fe69201b9a3e663d3dfc6dff/archives/legacy/328d46f57dbed910e44fd3d06ce85c65469ac282/psana/psana/gpu/notes/archives/scaling-20261116/sources/sdf-20261115/reference/notes/mfx_expand10_stage3a_20261105/cube.py",
+    "line": 123,
+    "key": "e81ae1436cf010b0324883243fd314bb1a0a4fe1",
+    "file": "3b3452da6d05edb8b9b3d7ad23efd4f18d210ac34ebd0849ebf5099cabdf4415",
+    "digest": "c7dcc7692e518c24e7be881a174dcad48f1cd30270c9623510bb9a36cfa9645b"
+  },
+  {
+    "repo": "scorpionawaz/PharmaGuard-Synth",
+    "name": "procedural_foil_heightmap",
+    "url": "https://raw.githubusercontent.com/scorpionawaz/PharmaGuard-Synth/dcfa5d8d787fa4b36a236a11159373b92b221e81/backend/gpu_renderer/noise_shaders.py",
+    "line": 215,
+    "key": "67cc98539920bb2c1003846ad5c02698ebfd4afc",
+    "file": "bc5fda0dfb379d0d0eac8aef8d834ec6778b20304b63fd92151481c97644ae7e",
+    "digest": "874e33154d90071ac2cf215f7bcd7f7ac40ab02572bce1adac98f6ddc410e006"
+  },
+  {
+    "repo": "kr-colab/pg_gpu",
+    "name": "ihh_ssl_kernel",
+    "url": "https://raw.githubusercontent.com/kr-colab/pg_gpu/4fbf75776f21bde2fd6ad6297782b32aa90f862b/pg_gpu/selection.py",
+    "line": 1204,
+    "key": "31db26640cb10e09f41200790cca76726023b261",
+    "file": "70c85b48b3f99b8597dad327da1be41390fc870b9790cd028ca9fe1d272297a8",
+    "digest": "69fb268bf69c2cbb22076c6d353057e2f88a77f5d67a0c5f0929c3c8538de363"
+  },
+  {
+    "repo": "MYaelMendez/SOVEREIGN",
+    "name": "shade_alpha",
+    "url": "https://raw.githubusercontent.com/MYaelMendez/SOVEREIGN/1dc34ebdc3d7e99d09b503b0ee4c3a87bea103d3/hermes-plugins/asimov-pet/asimov_pet.py",
+    "line": 75,
+    "key": "39ea622233c612551215abc5159b1d5e27d3f7a5",
+    "file": "f8a07c66c0e5bf333d313366362cb1f5739f5271ffb6d4a158de69054fde0426",
+    "digest": "09bf1bcaded8b5533e3f71da9376cd51d1822c4b7e4c04d3e2ec0810f1feb2b3"
+  },
+  {
+    "repo": "aphid91/Fluoddity3D",
+    "name": "unpack_half_to_f4",
+    "url": "https://raw.githubusercontent.com/aphid91/Fluoddity3D/3d0ab24630c56c3e7c65267ea7637c7646c48d78/volrender_denoise.py",
+    "line": 157,
+    "key": "6d6327a53d8e9a8ea326c36e0271e86cb2161248",
+    "file": "8733a829b32d162f44e8a92b2848a1f83c1a4ab135e7b2c002a144c3cd0f864b",
+    "digest": "5b5e5179297c78f10f9f67624d5395f077a3952fe03498991431a058f5b2bb10"
+  },
+  {
+    "repo": "aviad12g/ARC-AGI",
+    "name": "union_find_kernel",
+    "url": "https://raw.githubusercontent.com/aviad12g/ARC-AGI/4cbe0ad2e962e8dfd3167cf9a0fe48235950f148/src/arc_solver/perception/blob_labeling.py",
+    "line": 71,
+    "key": "52e5f2c8c2349d988c685caa7f4cb097cd7a2a38",
+    "file": "818c30c8c1781c682c133d0f72bf3c0cc5a7ce22ece3f6f37cf839157b811392",
+    "digest": "7b7b31b6f9562d66a503376b399e38687b7d0f04b60f9e8c1f0dbceba93f0857"
+  },
+  {
+    "repo": "Vgueca/SpecAnn",
+    "name": "update_spins_kernel",
+    "url": "https://raw.githubusercontent.com/Vgueca/SpecAnn/8997d7112bd48552a404aed87ecc759ec011dd9b/models/spec_signed_lap.py",
+    "line": 284,
+    "key": "24d74ff919edebfd1d54251c029ccdb595132a6b",
+    "file": "8ebcbfe464c78a5864f080171481aec79ebeb4ac180fe5097bd767bb7e98f912",
+    "digest": "70826f49c4803be2a8ba99e5b3881c26cae9033a391c78020cecaa5825120c0d"
+  },
+  {
+    "repo": "programmermdemonmiah/passport_photo_ai",
+    "name": "ml_iteration",
+    "url": "https://raw.githubusercontent.com/programmermdemonmiah/passport_photo_ai/b6d94a7ebe23db9a96cbdee9035708e76678926e/.venv/lib/site-packages/pymatting/foreground/estimate_foreground_ml_cupy.py",
+    "line": 34,
+    "key": "d1bea88b8215f54fb5e3f460e0c93d7177bf44d1",
+    "file": "646fe8d3ac333d954bf670c8011bdf9a3d45df7f57b7727fd213c3bddef02d50",
+    "digest": "1f14a81d1a97c71c8c8c3d0726f27d04aceefee39e9758fe83335d44eec524d9"
+  },
+  {
+    "repo": "ahnobari/pyFANTOM",
+    "name": "generate_elements_3d",
+    "url": "https://raw.githubusercontent.com/ahnobari/pyFANTOM/ffa4c95f087f86933629cb1926030b80501c3136/pyFANTOM/core/CUDA/Kernels/_geom.py",
+    "line": 52,
+    "key": "e84111a22f59843c1b91b013431155f8c326aaed",
+    "file": "7a4de38d5c19e060ce9c19a5c11665490051e79feb61271c5ea88c49f52e8540",
+    "digest": "3d5bd20fe78095a8e9adeac48e87d7cffddc2749a875b537bebd0a04c7d75961"
+  },
+  {
+    "repo": "252728student/AOWPD",
+    "name": "erato",
+    "url": "https://raw.githubusercontent.com/252728student/AOWPD/bd399a5d6bfbf030d48e1e8f37d0f916d1067f46/GPU/SitoGPU.py",
+    "line": 4,
+    "key": "7125eb43a3377ee65b146bd316edecfbeaf61faf",
+    "file": "476f763f9164583224e9e629372ec89f921947bf4dce2c62a8832993837f5e22",
+    "digest": "d807fff3d192023d5f2aef84f780f1606c5839815370c517a6b8e49f6ff37966"
+  },
+  {
+    "repo": "mukulpatnaik/magic-square-of-squares",
+    "name": "screen_pairs",
+    "url": "https://raw.githubusercontent.com/mukulpatnaik/magic-square-of-squares/434d426fc4a568e478ff615a396541f2be83e6a1/search/gpu_normalized_search.py",
+    "line": 245,
+    "key": "17f6a496675dc1cd8297e5b78c41f7c648422aa0",
+    "file": "b39e84323c254c0c8219227464576a1ac7e2d07b51d5429775ddada06fb6ce18",
+    "digest": "53c34a6b65d845ed9a9eb2a055517baba93d5c43af1acee4d9f15c0abcb16777"
+  },
+  {
+    "repo": "YAEemf/deca_auto_gui",
+    "name": "unrank",
+    "url": "https://raw.githubusercontent.com/YAEemf/deca_auto_gui/4e0ef30b5db060780f8e08663a111aea244a9d9c/src/deca_auto/main.py",
+    "line": 92,
+    "key": "84e206172ba764c5375cc0a09a8db7cabafc77d0",
+    "file": "7fd8fc9a197ea66be306b7425a9dcf3ac1ce0f23a729e1b81afa4367d5345ec2",
+    "digest": "ea80ce58beba3f8c06bcd75581a7ba2246be2af3e920b2f3d487032d7ed9b297"
+  },
+  {
+    "repo": "umouyoumou-del/DeepInfer-SM86",
+    "name": "dp_paged_mla_attend_cta",
+    "url": "https://raw.githubusercontent.com/umouyoumou-del/DeepInfer-SM86/3a077f258f16f20b1e742b731918aa9e52228434/pypi/deepinfer-sm86/src/deepinfer/moe/paged_mla_kernel.py",
+    "line": 345,
+    "key": "dc54e7d33135b0c5b1117ef2b79bbb68bf7fa2f8",
+    "file": "cf54a37a9170bbf8edd4e307e04c793f4a3a47af1b2dcb09a571170b0ae54458",
+    "digest": "3d63dd88a2a8e0384c86aa2c9cf897d9fd341d9044d5394ae9012ae48b886967"
+  },
+  {
+    "repo": "YaroslavFetisov/celluar-automaton-image-processing",
+    "name": "applyCAFilter",
+    "url": "https://raw.githubusercontent.com/YaroslavFetisov/celluar-automaton-image-processing/a358836f1d51a695ade2d3f922d1770342647cfd/CUDA/filter_cuda.py",
+    "line": 10,
+    "key": "f660249a3d06103cd1816147a4c8c0c2a0d610d7",
+    "file": "3f8bfb1c39d428753e79ce06030e1bfafad11c61f23526ba83b7071b33204966",
+    "digest": "63f6d8f8a97fc7fb58061eb8a67c2c701aada5c7d44681de23c56912f4220d24"
+  },
+  {
+    "repo": "GCrequer/robot_mask_simulation",
+    "name": "cube2equi",
+    "url": "https://raw.githubusercontent.com/GCrequer/robot_mask_simulation/97504097d25dc2e95733473d0142374afc2c7752/utils/ros1_workspace/src/equirect_mask_package/src/Tiles2EquiCU.py",
+    "line": 3,
+    "key": "de033232056fc130e3c312be58776ea029979d1e",
+    "file": "dd6b1b300c68a4c3ee80d21080ef556c5b3456c7f6fa62325f4f2b475b45208c",
+    "digest": "10b593b48a83b001c06e90edf251a5c38e0a2db326c4fc8559e41e9d1296c965"
+  },
+  {
+    "repo": "nobodyiam/shiokaze-bayside",
+    "name": "gather",
+    "url": "https://raw.githubusercontent.com/nobodyiam/shiokaze-bayside/537d7b190ecb6a49d057a700a9a4ea3542104da7/tools/colab/portal.py",
+    "line": 140,
+    "key": "da2eb14c66196ca84fd9245460a48eec89e51981",
+    "file": "75b56c743c8b33de342988a7e7fa881b1b285e3f5107972abe3c4865d137e8b8",
+    "digest": "d8c73438ce8bde005f46c26dac7afa21d647822703e4cd1d62afaa3e237149b3"
+  },
+  {
+    "repo": "xingyun-24/causal-writability",
+    "name": "pairwise_patch_error",
+    "url": "https://raw.githubusercontent.com/xingyun-24/causal-writability/b3b98612dcbdbacc07a6677ad3614f54616b8b27/reproduction/freefall/lib/diffsynth/diffsynth/extensions/FastBlend/cupy_kernels.py",
+    "line": 82,
+    "key": "e98599265bc6698eb1dde1bbca64c8eef715cd75",
+    "file": "9a340da8fad8751607f35d16337f89a25b9ce6cf887f0b89322b83855418439a",
+    "digest": "39342ca2c31fb407680bf3ff7f30458ce6c7305c3d4b2a77b77904fe537db86b"
+  },
+  {
+    "repo": "toropippi/CIPhassan",
+    "name": "cip_advect_staggered_f32",
+    "url": "https://raw.githubusercontent.com/toropippi/CIPhassan/5ea0227143eab4368f604a2e22ba34ef8e6f5159/minimal_cipns.py",
+    "line": 174,
+    "key": "1b9588a231c7dcfe43ebb703b7d0a4caf5e789ea",
+    "file": "8dd0428e6691ac3abf24b293e44ba53eaa77dec56c3382a18f2a1b689577128c",
+    "digest": "7c56745b9834d70982e2a16bdacadeff67ba33b9bddff41f3abdf7148fcd69ea"
+  },
+  {
+    "repo": "SukiYume/DRAFTS",
+    "name": "de_disp",
+    "url": "https://raw.githubusercontent.com/SukiYume/DRAFTS/4256d4754dbda8c20755e746349fb3634633f820/dataset_generation/dedispersion.py",
+    "line": 31,
+    "key": "51ef4e479db87edfd6811ac17bbeb866cfcef65e",
+    "file": "c5ab083a92e278de8be354a1dd16d4b980b4f08849f9ec3a5262f9a45fc2ec65",
+    "digest": "ea63d81e24ac2cafd02eb50995cbffea652d7c09a25ebadd76c0f7092dd27693"
+  },
+  {
+    "repo": "desboisGIT/ARES",
+    "name": "sensor_noise",
+    "url": "https://raw.githubusercontent.com/desboisGIT/ARES/d7f23c75c17b5e8fa1ca6e0e80d4a1df9c8e7092/reports/phase_4_learning_artifacts/diagnosis/runtime_source_snapshot/depth.py",
+    "line": 176,
+    "key": "e2a982d9bca47e5b248a5e6a8f2fc3150250011d",
+    "file": "71657288c9c8ccd716931bd311b1f8efc7a3250f7d70d8584f8e4220dd84ec88",
+    "digest": "cffbddd5b102e851eadd2ea4f4f2bed3c621fa2fd3d23e0db7866827a0f62a01"
+  },
+  {
+    "repo": "StephanChan/SSOCT_HE",
+    "name": "interp1d",
+    "url": "https://raw.githubusercontent.com/StephanChan/SSOCT_HE/1121557c815a6d136c60a62438b7690336cbea4c/ThreadGPU.py",
+    "line": 40,
+    "key": "7b5102021d0a7f04ad540d7d506da02a4740a176",
+    "file": "b731ca6defc08c566350e76b07c57679b9fec498f2fdb4e69784b555fc7a94ff",
+    "digest": "2a960769f483ed080302843cd83b796b29b3454a1061dd3b4ba2c12313ab4784"
+  },
+  {
+    "repo": "zeidsolh/cs267finalproject",
+    "name": "compute_disparity",
+    "url": "https://raw.githubusercontent.com/zeidsolh/cs267finalproject/b5ab87285fdc1e6846375c7ef8f56db9ec76b421/PyCuda_implementation/compute_disparity_gpu.py",
+    "line": 71,
+    "key": "031e0cb8d897ccea5bd136ebcb5f1ff90ca402d8",
+    "file": "4f12494e9ee8ef0c9b7010810404bda52acfc5a44312ac1faefa8729a4c11f6b",
+    "digest": "10d9fc6623a414efe84db5f282c5aedcdd0dec5ba8837ffa245c16bf155ee509"
+  },
+  {
+    "repo": "lfepy/lfepy-gpu",
+    "name": "compute_mtp_pattern",
+    "url": "https://raw.githubusercontent.com/lfepy/lfepy-gpu/6d01e24cf54a22e1fdf067bb20a6d27c49cac752/lfepy/Descriptor/MTP.py",
+    "line": 7,
+    "key": "ddc1090f80de5028bc367a2cd4d30901a374aacb",
+    "file": "0eb4fbe7460bb057309433c6a77c442e3caf47b5e2b5b1d0190e37a0f0bbaa1f",
+    "digest": "dabdd88ffc3f8545c7121e4970fcf6b3172ce2caed9509c87f63e596879950ee"
+  },
+  {
+    "repo": "geoign/FujiShaderGPU",
+    "name": "fsg_openness_kernel",
+    "url": "https://raw.githubusercontent.com/geoign/FujiShaderGPU/03249a80eff992ec37d735844ff56d38d725b70c/FujiShaderGPU/algorithms/_impl_openness.py",
+    "line": 90,
+    "key": "6725ae390ea77f10916bbd4df613a67af24f2774",
+    "file": "5acb3eac5f1515488501be778dc4351f9ab7be79068454abd97146332b370acb",
+    "digest": "6caa4da73fb890181bbcc3400c0e83e099e9a7e20b29c5f55ab430c26adea694"
+  },
+  {
+    "repo": "py4dstem/py4DSTEM",
+    "name": "edge_boundary",
+    "url": "https://raw.githubusercontent.com/py4dstem/py4DSTEM/68746cd7a586e614685769c6b437997fd353b53e/py4DSTEM/braggvectors/kernels.py",
+    "line": 97,
+    "key": "d36ae172be239716c180f1223ecea0fb749e96a8",
+    "file": "5aa677c97ea2e8a702a432f41870c038d5486edacf548e97daf084a7d399eed7",
+    "digest": "5be7cdc817dffa0f287e0ff2d44178fde8791460f19c123be85385a1498afba2"
+  },
+  {
+    "repo": "moieric11/AirPlay-Windows",
+    "name": "decode_detection",
+    "url": "https://raw.githubusercontent.com/moieric11/AirPlay-Windows/1fbda0028aa0b76d77a2c644b86a7f9de595beca/tools/face_swap_detection.py",
+    "line": 54,
+    "key": "0e3e3a47e29149890ddfb3fcfb0ccaa2776b9edb",
+    "file": "833c0511270fd88673ee8c7a551f6a2e847ffd34753a702624ef5012f943b810",
+    "digest": "da3cf54080bfb754f6627209930a11fdb18091b2200a5ebb420a0de88d99cda2"
+  },
+  {
+    "repo": "vcubiomag/cunibs",
+    "name": "cunibs_local_normals",
+    "url": "https://raw.githubusercontent.com/vcubiomag/cunibs/f60c04f5162ae018ef133ee7a7d028b7b0525d46/src/cunibs/placement/contact.py",
+    "line": 227,
+    "key": "23f7b380a3f5341ae596c044815351fb76071504",
+    "file": "6ef5ad5aa625e9017ccf39beb643e36d245381799fc44a9c281c2f07461bc834",
+    "digest": "f092b2d56c9dfedb416432f05fb73f7bb2eeadb4f25fe48a0df5cee8404ef605"
+  },
+  {
+    "repo": "cgonpa/PhotonLog",
+    "name": "splat",
+    "url": "https://raw.githubusercontent.com/cgonpa/PhotonLog/efcd952948c2c31d8e9299f90e054850ec7ec03d/photonlog/video/gpu.py",
+    "line": 80,
+    "key": "a0f051c54346fc060c3b5e6ffa2a4afa0cbf0f98",
+    "file": "80a0451e590ba4fb9e987250435f8b515d58be3f79959db8ed2458213ccee4f4",
+    "digest": "6c96a2abdb6f8ca2585dd8f9a9ec0e9bcf8b8b5c529c1c5079dde27579b24b01"
+  },
+  {
+    "repo": "nikopetr/one-dimensional-convolution",
+    "name": "my_func",
+    "url": "https://raw.githubusercontent.com/nikopetr/one-dimensional-convolution/4fb08fcec80cfe46661975fc63b1de74634b9ec7/code_files/MyFunctions.py",
+    "line": 36,
+    "key": "4fd4f29c9ee5f85b262b224aea168bb722ed44c2",
+    "file": "c7b454f7a50b36336fdbdb661099fea495708bb2ac173f4f6001b6409a6ed395",
+    "digest": "995c9bc65f646b21a9960d4d08538af274eebea48674bae377bff33851631c7d"
+  },
+  {
+    "repo": "zerochocobo/VR-Video-Toolbox-CE",
+    "name": "_vrtb_lock",
+    "url": "https://raw.githubusercontent.com/zerochocobo/VR-Video-Toolbox-CE/246db740dc2bc8b11fcf11832219c5add237ab93/gpu_engine/runtime.py",
+    "line": 274,
+    "key": "27cad03f56a846ec322edd1578102e70e5df982d",
+    "file": "736421924097eb588b43a0265da6a7d3bfabe82a47c11d12e120979fb76c0f83",
+    "digest": "7bac3f9008162d02822eb571471805daa9b546d630dca3a3e1f16facf31f5d0f"
+  },
+  {
+    "repo": "alecjacobson/fast-stochastic-psr",
+    "name": "phases",
+    "url": "https://raw.githubusercontent.com/alecjacobson/fast-stochastic-psr/de0d0165f4e836863ae7aa63664fa08cee7d0fd5/geospsr/spectral_tail.py",
+    "line": 61,
+    "key": "cb73e7f8741a832edefca8f4a14270e63de1d845",
+    "file": "727c380f925fed48f6932f903e295975365e81e58836e1c79781abc2488eb865",
+    "digest": "47704e061e1938d59308cc9b7f217d3b46b1c3eadebb646b0e11ee7bb16b0488"
+  },
+  {
+    "repo": "jglaser/tetramer-mc",
+    "name": "voxelize",
+    "url": "https://raw.githubusercontent.com/jglaser/tetramer-mc/b3cbddedd2dd8e3930033a30ea23cb0329166922/tools/fft_depletion_docking_gpu.py",
+    "line": 23,
+    "key": "69d74a7954b226d8e06b6eebc582864079ceb4b5",
+    "file": "e532039c233fab631618ee84b55b5018deee6f7bbb15be96959033db89709773",
+    "digest": "2fab9ae2cf6be87d5b684fafb255a86de8d438eab3c12bd5406309fb78b811d7"
+  },
+  {
+    "repo": "tiagoantao/python-performance",
+    "name": "raw_mandelbrot",
+    "url": "https://raw.githubusercontent.com/tiagoantao/python-performance/c73cc4890120192eee78506ca0b6eda783154470/09-gpu/sec4-cupy/mandelbrot_c.py",
+    "line": 34,
+    "key": "fae0cbf4ed60a6da82caeb0d80aa660dcc59f6ed",
+    "file": "bf75c0749134b2b0eb4da49e4700fbcd939fb6907d8baef0d5b5ecc08b4c5abd",
+    "digest": "34e6e99f90e6fc66b285de4dab1138cf5c7d66349c8dae29f504c42b5d8f8c0e"
+  },
+  {
+    "repo": "xAlg-ai/HashAttention-1.0",
+    "name": "bit_count_kernel_long",
+    "url": "https://raw.githubusercontent.com/xAlg-ai/HashAttention-1.0/72ef2e76f98b013fd080482ed2743a86a534fed5/efficiency/kernels/bit_count_long.py",
+    "line": 4,
+    "key": "243f676ab838b395f2c98010e13491068fecc7d6",
+    "file": "6c4fef292d3b9ea35fd5d53ccc7826ada0d9a2b14506276d4d74f15da4c36c14",
+    "digest": "288581afaf97a057cacfe416d6a6c760886ea09e0502a2a8cc756cc3e4746d94"
+  },
+  {
+    "repo": "matt-black/pyspim",
+    "name": "deskew_kernel_u16",
+    "url": "https://raw.githubusercontent.com/matt-black/pyspim/a643aa53c148687fa95aa7fe6f1626ee36024a3b/packages/pyspim/src/pyspim/deskew/_ortho_gpu.py",
+    "line": 279,
+    "key": "9bf1cf22de99337062bd359256027543364cf353",
+    "file": "e863e8879230318723119d0d2e6ea20f9431326bad088ebc235fc752e0487745",
+    "digest": "acdad13a20ab0ee73efe0e6d54e40fe8436474614a89c2a40adec23fa874d6fd"
+  },
+  {
+    "repo": "abhay1914/VisionEdge",
+    "name": "draw_bounding_boxes_kernel",
+    "url": "https://raw.githubusercontent.com/abhay1914/VisionEdge/ab2bef68f522025bdb6836c9bc083ab5de694f6b/backend/zero_copy_pipeline.py",
+    "line": 55,
+    "key": "7b6cc8f76000fc2c23333d159b74d8036d6a0575",
+    "file": "d246ab04aeb1fee07e313974df2647875a214393c83e07d7c8842e1cfabbfec9",
+    "digest": "7848b559e35edd12f63571c461af89a108d6544355918a5237c72159ce8bec72"
+  },
+  {
+    "repo": "danionella/warpfield",
+    "name": "warp_volume_kernel",
+    "url": "https://raw.githubusercontent.com/danionella/warpfield/47a6549eb4fd456158acccb7b01eac7b26fba842/src/warpfield/backends/_cupy/warp.py",
+    "line": 5,
+    "key": "ff883a87067ffbd6b5d87fe19127037316ff18fc",
+    "file": "844c7b581824f63cc59356ae0f7549c4125ce9d1716f5c9deed72fdb13f252e4",
+    "digest": "07854fa21dde43b43323f229c66d0c36fb7ec07df7b422e78025f372d6ff4c5f"
+  },
+  {
+    "repo": "Zeffar/2048",
+    "name": "random_rollout_kernel",
+    "url": "https://raw.githubusercontent.com/Zeffar/2048/cc28d2e3328a8aca088ae465d01a7458bd849d1e/decision_tree/mcts_cuda/mcts_cuda.py",
+    "line": 426,
+    "key": "aedb1df3dd589db18ba5aaf7d32f93621de6140d",
+    "file": "60ebe049b10d566b272df35e25a75aa8cae689597a0506dbde36fcc1daff885c",
+    "digest": "5894102caa0125fbf2a7e3bde62a7a3460fef4efa2adfdee489f9dcc2f062cf4"
+  },
+  {
+    "repo": "lwa-project/eLWA",
+    "name": "xengine2",
+    "url": "https://raw.githubusercontent.com/lwa-project/eLWA/fe30c93113ad10d2e3269b14b6e26be88c4c25e6/xcupy.py",
+    "line": 14,
+    "key": "d544847f240ad7bb818c469880b492479d7d38d6",
+    "file": "b7610b255a69e424632225123eaef4a07b19b295880b9993e300f10a06d680e8",
+    "digest": "da762bfe335d9988a42e92da92d9a829b6a094f2857e6e3d6e6c9ef49d9bb242"
+  },
+  {
+    "repo": "moonmath-ai/Sable",
+    "name": "chacha_field",
+    "url": "https://raw.githubusercontent.com/moonmath-ai/Sable/d12cc4a301fc8e3cc4dd48b2871552e5b5c50ce3/zk/recur_glm/zkpcs.py",
+    "line": 108,
+    "key": "e3324ddf17309a316e518ae6e0f4d95c3cd438ea",
+    "file": "9ae24fd3c45d05ae07af98a20ca4890996fa9a09213367515bda2c783df0df27",
+    "digest": "518ab44c9d92201514fed6397def22143a4db659c1aaac3611f19152805cee2b"
+  },
+  {
+    "repo": "recastsystems/woof-nam",
+    "name": "twice",
+    "url": "https://raw.githubusercontent.com/recastsystems/woof-nam/ac78e5e55bbc9806d1e44b2c8a0e4a02786f7a79/namgpu/doctor.py",
+    "line": 43,
+    "key": "9a6d054984ad87a183ea252d9cd27c087d8c6b8c",
+    "file": "4c1a334143ccca7012252a827b9b39ad8276fb45700c2a837fee0457f39c437d",
+    "digest": "8075ec354ae2ab8011acc681716eba757170f9f7a6de803dfd79eacef2ae13c1"
+  },
+  {
+    "repo": "Mikoto-19909/greedy-failure-structures",
+    "name": "optima",
+    "url": "https://raw.githubusercontent.com/Mikoto-19909/greedy-failure-structures/f4fcda7d1e94f86d5e8455f0d010602f4f28fe01/analysis/r2_cuda_backend.py",
+    "line": 70,
+    "key": "12008076f3cdd2c340e34d9d195936f92edf4e32",
+    "file": "862f310becb0f587d0a7f11c42acb5e78a215d23e3bb0243b4485df883402d48",
+    "digest": "c98397d7912ec7c33bd799d4badc7043551d78f8050ff33bb8606bc1228bf230"
+  },
+  {
+    "repo": "hpdic/stalk_public",
+    "name": "exact_l2_with_id_reuse",
+    "url": "https://raw.githubusercontent.com/hpdic/stalk_public/fe253cd059099b5034a97288cdb77e7bc2943893/src/exact_refinement_reuse.py",
+    "line": 140,
+    "key": "1a6977d99bdb47380679a360a0f11bd6cde78bad",
+    "file": "f7ca40a10edca3f78ab73ae9b155920542af4d2e5188ed0cc5a71751bb27b711",
+    "digest": "44ad6950ebb80f6da16e92ae55d5c8a403153a0bd300ec5ce6aa61c9dac721d6"
+  },
+  {
+    "repo": "QuangMacHUST/QuangTPS",
+    "name": "ray_marching",
+    "url": "https://raw.githubusercontent.com/QuangMacHUST/QuangTPS/95fa97fe0c54dbf4db9e084791d3cecb612e8b36/quangtps/dose/algorithms/acuros_gpu.py",
+    "line": 612,
+    "key": "a915fe8b969f48c2a66e6f4a84ebf00fc4cb0eaf",
+    "file": "6fd5647ac36e9721efa111e8998f3765502501ba30d5cd6119b7200570b7c777",
+    "digest": "ca41bf5e0aa786b7f9600503f172a6431b1e08c95b153304e5f851ef2947abc7"
+  },
+  {
+    "repo": "5AKTH1/360imageAnalysis-Sakthi",
+    "name": "bicubic_remap",
+    "url": "https://raw.githubusercontent.com/5AKTH1/360imageAnalysis-Sakthi/a3301340bcc2457397537cea91980acd53771dac/EXTRAS/mummas_stitcher_1080GPU_V5.py",
+    "line": 842,
+    "key": "84266ffb44bad970fa58cc1baf6ac16ac273f1db",
+    "file": "d82c6a35ad3651c3a4b31333114de79d905c5dc5148ef5bf4b7c8bdf3422b288",
+    "digest": "bfc388575db3a914d520a8af8465660743644910d9644986e9c5693f78434806"
+  },
+  {
+    "repo": "PyaeLinn01/BEV_Label_Generating_Using_2D_Segmentation",
+    "name": "resize_area",
+    "url": "https://raw.githubusercontent.com/PyaeLinn01/BEV_Label_Generating_Using_2D_Segmentation/8d08a60a2b90387d9943302a6baaa2b123a3e554/utils/slam_utils/render_backend.py",
+    "line": 49,
+    "key": "e4300df9a190dbdab5fed14ea49ea26aebcb7450",
+    "file": "9da86350f7c08a00172feb65450b92d9091c1a62ab1a6c86486c283f45b3a54f",
+    "digest": "0d71c5b29c3035f073eb5487e26c92f382cf8d750a7964af2ba8babc69e667bd"
+  },
+  {
+    "repo": "Triwalt/srsran-cupy",
+    "name": "gold_bits_kernel",
+    "url": "https://raw.githubusercontent.com/Triwalt/srsran-cupy/6a3d6bb1ca84a588e9fb7edd38dca34762df7022/src/srsran_cupy/sequences/gold.py",
+    "line": 170,
+    "key": "6f4a261c78066f29e3795da45f6140a78ae4da0f",
+    "file": "5588fb0f85d6198eeab20209f5f60e7d4c6dee99e041144bd0637fa6f44559f9",
+    "digest": "445068994fbf4565c68bed43cc457d28506c179a47a6df9b87011e0829abb4da"
+  },
+  {
+    "repo": "KishantLab/Metis_based_sampling",
+    "name": "csr_sort_by_deg",
+    "url": "https://raw.githubusercontent.com/KishantLab/Metis_based_sampling/652926476ceebe82622944f909e23a18f774df44/python/dgl/metis_sampling.py",
+    "line": 17,
+    "key": "5a1d74bdff6e8e85bf257eba02f1b03483f27dba",
+    "file": "594a9a40d4be9b8117e91ac4d6a1c5954493150ed006e407a9266f28442784c6",
+    "digest": "e2ecf2fdd0caaca035648583163fe84158e8f4a71562796e514b90f0c4557427"
+  },
+  {
+    "repo": "MYaelMendez/MYaelMendez.github.io",
+    "name": "shade_pass",
+    "url": "https://raw.githubusercontent.com/MYaelMendez/MYaelMendez.github.io/55f254f5f6a3c004d814d610487dba36ab260fe3/tinygpu/rtx_raster.py",
+    "line": 141,
+    "key": "19717bfc1ed6d09ce8034d1ccd01913e0de25a3f",
+    "file": "082108712c9b5e38fa5163ab2764bdd3b912579478534b6fbfae41c3244ce4bd",
+    "digest": "8a83dffe1a67c93af3ed9b45fb81a3cee03f8558bf28666e4dbbdd5015e6af39"
+  },
+  {
+    "repo": "dalia-project/DALIA",
+    "name": "_compute_coo_block_mask_kernel",
+    "url": "https://raw.githubusercontent.com/dalia-project/DALIA/c7436aee0229abf6fd6c57f88588ba7ccbba02b4/src/dalia/kernels/blockmapping.py",
+    "line": 12,
+    "key": "4d873c3593f969da14d53a9bfc196300aea87c12",
+    "file": "ef05e5da909fa865f74c811006fd7ee52f972e573e6e78c703589be2df15ca06",
+    "digest": "893ae4ca8556eb5980d1a1a1b2417657f689bb1317e6313bdfe274f04d60002b"
+  },
+  {
+    "repo": "aladinibz/AladinEquationVinfinity",
+    "name": "ct_curl_kernel",
+    "url": "https://raw.githubusercontent.com/aladinibz/AladinEquationVinfinity/09fa820d677b098821d27dc325318592b2350ecd/Sims/Karnel05.py",
+    "line": 184,
+    "key": "54e2421b7c717976f47ac23ff34e8d925e33d73e",
+    "file": "0d3a48e874e35cf741cb52b713862c386306dd8c28456b1eaf6e1bfb51294dd1",
+    "digest": "cdc3969b3903cc5af868a3a288c926e7c4ce534790bdda064f691ab2c0512360"
+  },
+  {
+    "repo": "AlainPaillou/JETSONSKY",
+    "name": "FNR2_Mono_C",
+    "url": "https://raw.githubusercontent.com/AlainPaillou/JETSONSKY/2b6be84a270a308ca10cb55ae90e5ca10a0f767d/JetsonSky/cuda_kernels.py",
+    "line": 284,
+    "key": "39771fe33822f3fd8e567e671f473ddd6b6aa78f",
+    "file": "8aaa5fa7ee86b938a228bc3f5cd5f638169af01ed44888791068cc7b6253d55e",
+    "digest": "04ada991a579b6b4ce2f2e0d610c9f41384429e0f1fbbcabaa447471585ba2ad"
+  },
+  {
+    "repo": "SDUciphermind/CiphermindCryptanalysis",
+    "name": "k2a_stage1_fes_v5_kernel",
+    "url": "https://raw.githubusercontent.com/SDUciphermind/CiphermindCryptanalysis/a4edd9457ac780bcdcaf8b203a04cdb31b70a76d/HashCollision/sha3/sha3-224-6r/src/fused_all_r2_connector_gpu.py",
+    "line": 1488,
+    "key": "bb84f7d9ef490925a7d5e1de9e0c8ce81b001e69",
+    "file": "62ddfa787da29fc4cd33c03c70bae19c03b0e2c5bb4379bd6551f508c98aac58",
+    "digest": "d34b817789a479b7238cd3783046c691f5fb001404ac1aa8e619f6483d0b4125"
+  },
+  {
+    "repo": "jeehun98/AI_framework-dev",
+    "name": "elu_bwd_fromy",
+    "url": "https://raw.githubusercontent.com/jeehun98/AI_framework-dev/01e3122cce66f47e6802f8a03be8ffc95c775477/graph_executor_v2/python/graph_executor_v2/layers/activations.py",
+    "line": 161,
+    "key": "d4e1815836074542d2edb6fec85ffccb1d33520f",
+    "file": "a2e2785fc096fdf7918f8b1654fccefcbed7f36033a2da27beff4d45c443413d",
+    "digest": "d49280c347eeb6665860be7412611d665b5fd809d7944b2ad2ee45b016a54b3f"
+  },
+  {
+    "repo": "Estevaobonatto/Spectra",
+    "name": "md5_hash_kernel",
+    "url": "https://raw.githubusercontent.com/Estevaobonatto/Spectra/0357015a61026828a7561bb44410530f169f15d2/spectra/modules/hash_cracker.py",
+    "line": 5586,
+    "key": "76718d0b33d41761db3a78b08d2e18e1838c904f",
+    "file": "c88b74856531ccf8ed4cd6b69d96404cf1a7bfe93ee4e0f78351246d3365a09a",
+    "digest": "0b721a54bd4c31c788fbc9d3bc45b19eaa1721f16c72b94cb81201bc7f7b6e50"
+  },
+  {
+    "repo": "haotianzh/ScisTreeCNA",
+    "name": "batch_log_3vecdot",
+    "url": "https://raw.githubusercontent.com/haotianzh/ScisTreeCNA/442b53e14850ce7099599a3417c7a1085262c682/scistreecna/util/kernels.py",
+    "line": 888,
+    "key": "3da9fb170f32f3749bd82c418fccff6750a784f8",
+    "file": "06e965d443ba79269a5502508fb754d9b8c20ec75654cdd82dbbf1edaa472450",
+    "digest": "c6ed1191edc86f98114a43f932e53dbe8a013a2ffcd044e435aba9cc9b106893"
+  },
+  {
+    "repo": "Ad-Deen/AGV-Project_Automama-Software_stack",
+    "name": "greedy_trajectory_kernel",
+    "url": "https://raw.githubusercontent.com/Ad-Deen/AGV-Project_Automama-Software_stack/b3e73fca5cd6ec1ddd205b1b86583b8b5766a482/automama/daddyutils/navstack13.py",
+    "line": 644,
+    "key": "9afd7e9ee4d80df3588ac87bbd1d9298b60918b5",
+    "file": "ac0d610c68bc18a07aae94dbf87de750442b19a274d54cfa5b8d5cd081aab40d",
+    "digest": "0338057972740316cc19d4d416aa9fccb4f0a1df3f8c6521b10f62960054ddc0"
+  },
+  {
+    "repo": "yiran529/autoresearch-validation",
+    "name": "decode",
+    "url": "https://raw.githubusercontent.com/yiran529/autoresearch-validation/74ff8c4d1ce56435e9c5a9a281962115b6ebdf9f/methods/v5-n027-retained/source/comm_hooks/sparse_q4_hook.py",
+    "line": 293,
+    "key": "81ac433a8260927e2b355122b4ad4a5117627aa7",
+    "file": "b070d8e53c642a3d53cf9e9461afd3229b5b747ca75f67761a17849cdeae596d",
+    "digest": "edbea044d7086cabbeb071b9e103986297388daa23298c7be08b9676ec9d6dea"
+  },
+  {
+    "repo": "ShngJZ/SSfM",
+    "name": "epp_scoring_function",
+    "url": "https://raw.githubusercontent.com/ShngJZ/SSfM/8990e6c79dc850764e0786f38ec3c9f5b4db9551/source/training/core/bawotriang.py",
+    "line": 6,
+    "key": "6338ae9570fae45d8066675034f7c3a8d6ae05cc",
+    "file": "e432704953cd6d4df07e5f1a01866e3be339a4143ebe96a78e92ddd688a547b8",
+    "digest": "3bba6dd597853f6568205320c9e96acb1d6387bd26e8249b55233338ba3b5918"
+  },
+  {
+    "repo": "recastsystems/woof",
+    "name": "profile",
+    "url": "https://raw.githubusercontent.com/recastsystems/woof/49c2b44639bc857c1184c2906cc69ea886184f44/tools/hail_wrf461/compare_gpu.py",
+    "line": 25,
+    "key": "27bff47538f5ac9585d280126c8ea7be3fdaaa6f",
+    "file": "f17ff475679e8076cf6ddbaae520a20ea04d7e68ef5a9aa08707c375e98ebea2",
+    "digest": "84e14e4bbb1773cd20a70ecb7de36655ff4cd2b78fa32f1131ca4f1d743df863"
+  },
+  {
+    "repo": "qbittensor-labs/breaking-rsa-solutions",
+    "name": "inner2",
+    "url": "https://raw.githubusercontent.com/qbittensor-labs/breaking-rsa-solutions/048b4a19577aa78078804a83f15ab6529754fcde/solutions/480-bit/msieve-gpu/gpu_la.py",
+    "line": 98,
+    "key": "e9fffbb2406525681c9662f0b14fd57236f922c0",
+    "file": "0a685a37949e0fbfb35007e98f5a0a0b69984fa54a503f7154f8d0eb40e511c1",
+    "digest": "88c29b8998a06512ddb2c876b0ae6eda1f40cd50c05c8ae7a97d88d70c8fd5cb"
+  },
+  {
+    "repo": "JoonhoLee-Group/ipie",
+    "name": "get_dets_doubles_kernel",
+    "url": "https://raw.githubusercontent.com/JoonhoLee-Group/ipie/17d36727e5274eda7ad6bbcd55a8558260267964/ipie/estimators/kernels/gpu/wicks_gpu.py",
+    "line": 140,
+    "key": "21f695e0b72db082842190af50e9c9baa6fe9725",
+    "file": "37c5b84eed09a3e20b18b713f6f9fa5b2c5dc21122a6df5c042b43cd797a45be",
+    "digest": "fd2aeae385e54bda4018f951715512e99515d233adaec711f637de9db1ee4a52"
+  },
+  {
+    "repo": "shroglck/Diff",
+    "name": "patch_error",
+    "url": "https://raw.githubusercontent.com/shroglck/Diff/c07bd0a1a45c6db4f365eb98ed3d493b49a0f244/diffsynth/extensions/FastBlend/cupy_kernels.py",
+    "line": 46,
+    "key": "70e2790a2c67a2dd537f4188b38ebfc785f1fb34",
+    "file": "d8b630a3facc01327d960c3692cfaf00137e6c17bad5b464896768976ec99401",
+    "digest": "5ec44327f7cc941459a088432bf23e01fd9a294a8c7459624701f1fd30fa56b4"
+  },
+  {
+    "repo": "leggage/gaussian-model",
+    "name": "compute_color_gradv2",
+    "url": "https://raw.githubusercontent.com/leggage/gaussian-model/c1ebfb6c66f90a43672b67dc689b08e60d01fa65/user_te.py",
+    "line": 283,
+    "key": "b15b62102303e310c7a1298aaa786b8738e7b4fe",
+    "file": "2aab1c4758cb899c7b3e194eb7f9e553bf230d171a6ac0b0e9e35803a5ab4c05",
+    "digest": "5dcb73f64e20f0e59ad1ac96e65857079abe2c43787695dab7643aea40c96e9e"
+  },
+  {
+    "repo": "mcyrus10/cy_im_utils",
+    "name": "compute_symmetry",
+    "url": "https://raw.githubusercontent.com/mcyrus10/cy_im_utils/e39696800760bbf453be43e88e5996cdf2ed2409/cy_im_utils/event/ncc.py",
+    "line": 13,
+    "key": "6978447306ca1cb370ebe23490acf7d08c3556a9",
+    "file": "96bd60bfcb56525683d175f8d5ba1f19990cc4c2113bf3202c18a7501b1e7f0b",
+    "digest": "0028599926c269f7bebbf181d02509f9c00b692f992ff5620131fe7adaaae078"
+  },
+  {
+    "repo": "0mega24/canny",
+    "name": "grayscaleKernel",
+    "url": "https://raw.githubusercontent.com/0mega24/canny/10f36e2753792d1d3363b2e92ccb4d04dec16890/canny.py",
+    "line": 182,
+    "key": "7d8ce46455d7c7caffcb53bef113011b345734ac",
+    "file": "97fe45fd69d6db0e9b1e86b1da2fa415e5c30e5e141244691f96e47d78d1421f",
+    "digest": "d1a57bfebf96f9c4522b25a68461c9f5de32228f5b3b2f1e3e93f622aa0a750f"
+  },
+  {
+    "repo": "royerlab/dexp",
+    "name": "warp_1d",
+    "url": "https://raw.githubusercontent.com/royerlab/dexp/8e8399f5d0d8f1e1ae0ddfa6cb6011921929ae0b/dexp/processing/interpolation/_cupy/warp_1d.py",
+    "line": 75,
+    "key": "affbad7b534a028cb611d76b540793b708e673f7",
+    "file": "484f85502129e0f00c2b50fde9b9e0473a3ea5a18bad75760e4b388bdd1c12a6",
+    "digest": "5c9d76276e54f823d0f998f1d13c2c1464e4e3cecda8ec09ed7fb223c699e06d"
+  },
+  {
+    "repo": "qq456cvb/CPPF",
+    "name": "rot_voting",
+    "url": "https://raw.githubusercontent.com/qq456cvb/CPPF/a3d83745e6b2eba82f9e4e5f757393ce58696695/models/voting.py",
+    "line": 115,
+    "key": "f0d64c8adfd3b6926c6b8af672f0041298c1881b",
+    "file": "ab832137ac87902328a5d97d7b1eb65519fb3a1d7539064f02e4ad7512d6040b",
+    "digest": "e53ac21f26ac4b575e27f1006f250512e7629de984c3b94b2e98d403e188b2f6"
+  },
+  {
+    "repo": "BEAM-Labs/denovo",
+    "name": "inference",
+    "url": "https://raw.githubusercontent.com/BEAM-Labs/denovo/437f3c7ae55d8069cf8eda81e38cf222293f7cb5/OmniNovo/OmniNovo/train/mass_con_rules_v2.py",
+    "line": 7,
+    "key": "cfc2ff5e665ea654929496471b4f7e201ed64c2e",
+    "file": "9084a9f182580364af1a799b20bf9143a12da1d6cf0e71a40dd5f87af6e87b06",
+    "digest": "733d9d273b1b7f480195b5b00c3046a906c12ca9c9547c13a73452dfb29cf674"
+  },
+  {
+    "repo": "tyohei/chainerkfac",
+    "name": "cupy_batched_pack_arrays",
+    "url": "https://raw.githubusercontent.com/tyohei/chainerkfac/99e88396268e8b7d099fdb6bbf54e309e98293c8/chainerkfac/communicators/pure_nccl_communicator.py",
+    "line": 301,
+    "key": "9a16a710f5fcd7d136280cfa7df06fb72c62db13",
+    "file": "78554ee35bc8b9162da56c8df8948658a498725e245ca126d2653024340edcce",
+    "digest": "d845a36d3a4946b82d483f156ec9e2675a9b4bf0dd00c2a2886f4a49bc090e0e"
+  },
+  {
+    "repo": "jacobmorrier/fast-er",
+    "name": "indices_inverse",
+    "url": "https://raw.githubusercontent.com/jacobmorrier/fast-er/de73127952a2be595fb5d85f4516756ee9b9b464/faster/deduplication.py",
+    "line": 343,
+    "key": "7659ce49bccd3398ee936fb1d16d24b1afd40c88",
+    "file": "dea5020270ef6ac8798d1d134347ac7a79bb41976eed705c733acdbf6c617b61",
+    "digest": "9fdb06026ca665c6c613834124f3eb8d70030d358892129c030e435ce9742e82"
+  },
+  {
+    "repo": "mengxh20/PPFTracker",
+    "name": "ppf_voting",
+    "url": "https://raw.githubusercontent.com/mengxh20/PPFTracker/e8d0fd34003192f19ab6e7081fe1752c95b16bdc/models/voting.py",
+    "line": 4,
+    "key": "af0b0f7d592d68c70e185ec5ba1602f935b8a37c",
+    "file": "73b7043eff0304a023c6396d40ce657a4d20fcd21512b3f76fb959b678d93121",
+    "digest": "48f19e9bcac4c8910211582058962337599be2dbac306a1d1c32b7f0bb089b99"
+  },
+  {
+    "repo": "PyTomography/PyTomography",
+    "name": "tof_weighted_emission",
+    "url": "https://raw.githubusercontent.com/PyTomography/PyTomography/dc00f6fda033124ed2a135fc7c8e9d79ec6bd915/src/pytomography/utils/_sss_cuda.py",
+    "line": 66,
+    "key": "c986b926f7dbddb712311ca32f9b2b849b6c6a96",
+    "file": "2a1cc0b54e693a78b97011d77b47f79d1725f280828e85489bfcc55efb47bb50",
+    "digest": "e92976c9dd99edaf52ad275a798a7cc6ccdd304fc1b2e2828445c8ed29219613"
+  },
+  {
+    "repo": "weiliao001211/US_project",
+    "name": "applyLadj",
+    "url": "https://raw.githubusercontent.com/weiliao001211/US_project/955d26c987a68e426295558071b7c3b8a0822fdb/build/lib/chirpy/optimization/operator/functions/applyBlockLU.py",
+    "line": 305,
+    "key": "caa55f369961856ad899279a28731fd72a494b2e",
+    "file": "927f8ae589b9a2dc51fcf66f3b9e660971eaa9230ea5e8b968e04c7bb66ed49f",
+    "digest": "2a6d4054a96ce2be25aeb20ef534df5633daef66e7247bd9dbd086fc04eed758"
+  },
+  {
+    "repo": "Ayaan577/gpu-nds",
+    "name": "decrement_dom_count",
+    "url": "https://raw.githubusercontent.com/Ayaan577/gpu-nds/1150f168a31adf465b647000da8da34f2f484d7e/src/python_gpu/gpu_nds_cupy.py",
+    "line": 503,
+    "key": "54fe7f63a221d444817429f56e03ca796fd271ca",
+    "file": "08d262142908ef663ce119ffdb0bd3b99be3c646b9e5d037c39087cdcc006352",
+    "digest": "93a5c90587213850497a08ce3e0f242b17f8b6a4508d80252989db22e3fa18e2"
+  },
+  {
+    "repo": "964612858j5/Fusion_analysis",
+    "name": "s0_minmax",
+    "url": "https://raw.githubusercontent.com/964612858j5/Fusion_analysis/d36287218a6a1ca8cbd15a58f0478ade2543cce8/core/gpu_kernels.py",
+    "line": 196,
+    "key": "5be62f62dab8775c6059a36650f8773dd5329f19",
+    "file": "46b283b881fc5271bc8575e77cc031479cf3be067404b4709dd4099853855c66",
+    "digest": "8a8f6c17a0ab28e58075be9049fa5d5d75ce1491fef40c786d4f0a0801d80017"
+  },
+  {
+    "repo": "Benzoin96485/Electrolites",
+    "name": "couple_ov",
+    "url": "https://raw.githubusercontent.com/Benzoin96485/Electrolites/51fac6ad85117ec9e33e2b5d3bfce6f13cd08775/electrolites/dlpno/ovgen.py",
+    "line": 143,
+    "key": "093a14052a2cfe0c09a2b29335d75afbdcabab4f",
+    "file": "9b395ea8cbb0fb9ad81afddd9d8831ed6ff979f4de617cea1c58428b4600971d",
+    "digest": "34e9681ce4e2be664451d8bad062dc5ebc0daf3b668102bfb5d5b476a5b4568e"
+  },
+  {
+    "repo": "rubaolee/rtdl",
+    "name": "union_partition_pairs_kernel",
+    "url": "https://raw.githubusercontent.com/rubaolee/rtdl/1ff69831f4f23596bd9f8b9e6aa4081886899f1b/src/rtdsl/v2_8_fixed_radius_graph_component_front_door.py",
+    "line": 4046,
+    "key": "62b01d67bb8bae26861a43f1454ddb9f69904a79",
+    "file": "5be63c7dfbb40cd70463c82603080753aa3c58e9913f9bb2d0196a46b9522d58",
+    "digest": "910352f8a5835261aff7a1165ab254aa14a5e61b5a7b7a78b388abbe53d404de"
+  },
+  {
+    "repo": "Lemonterminator/Mie_Postprocessing_Py",
+    "name": "bilateral2d",
+    "url": "https://raw.githubusercontent.com/Lemonterminator/Mie_Postprocessing_Py/576c147540579dc02dedf64b8c53f83201bca482/OSCC_postprocessing/filters/bilateral_filter_rawKernel.py",
+    "line": 57,
+    "key": "ea39efef6c280a704be7d1db3f4e7e79b2b8d819",
+    "file": "55d9fb86876d750784d3b63c4eb955554f5d923658387c71e6da720a1531910a",
+    "digest": "feefedc5a7211f507c6053b83b6addba40328da11028358532757a0112ba4295"
+  },
+  {
+    "repo": "yuj1r0/cugen",
+    "name": "build_g_plane",
+    "url": "https://raw.githubusercontent.com/yuj1r0/cugen/7282b6d187077734f655d28e4646b12f6bede18f/cugen/ld.py",
+    "line": 2159,
+    "key": "497ce0de560a554a48ac2db138c025ae130c9208",
+    "file": "5a513957a517417dfd204ce9fc76cdec1098757458b368a6a572644fd408b7bb",
+    "digest": "237ead42cd2a7b16ab701339f0f7960f06e795f8bbd883cce946751fd8774820"
+  },
+  {
+    "repo": "luckyseoul/quadratic-minmax-limit",
+    "name": "scan_z0",
+    "url": "https://raw.githubusercontent.com/luckyseoul/quadratic-minmax-limit/34bf3f99651b6e58c09843f7e0f5e13bd54ede6e/scripts/p7_infinity7_positive_z0_mod7_gpu.py",
+    "line": 165,
+    "key": "b74654b3bd6cfa6c41f0dd3f8cb91f5af22d76cf",
+    "file": "f748005d9be3286094cf7693941544d762f8bef3ae30a27c19b32fb781e7d951",
+    "digest": "9fdac4615ea71d05835b12a957d0d243c4e58a3b81e19fb51841495e7aa62039"
+  },
+  {
+    "repo": "luvClorinde/CEC2026-Evolutionary-Edge-Bundling-as-a-Large-Scale-Multi-Objective-Optimization-Problem",
+    "name": "bresenham",
+    "url": "https://raw.githubusercontent.com/luvClorinde/CEC2026-Evolutionary-Edge-Bundling-as-a-Large-Scale-Multi-Objective-Optimization-Problem/0264a365b27bdbdd80289a45e362b526db62bad6/src/util/function.py",
+    "line": 8,
+    "key": "baaff3ff70fbf21008988d1efaa2e669fb87be28",
+    "file": "e8514f5f6b6bc809d5dc036366e39737b3bf5a1f0925bff3dbe80ee5730bdd07",
+    "digest": "72f585f67aa660e4b553f6b22f6e8a41eac4cb47eeafcee127b1583527f49dc0"
+  },
+  {
+    "repo": "Darani-karthik/GPU-Accelerated-Financial-Sentiment-Analysis",
+    "name": "csr_mvt_improved",
+    "url": "https://raw.githubusercontent.com/Darani-karthik/GPU-Accelerated-Financial-Sentiment-Analysis/6e77d8245ffa5f06944fc81d8bc60ffd11f3ea46/src/tfidf/ridge_classifier.py",
+    "line": 72,
+    "key": "9563fa9e09d1bce3b64af1fa7072e95232db5ebc",
+    "file": "2f0ce6d859b3dd8208aab836b3a18cc153fe98be59e89329b26ce8e771f2be76",
+    "digest": "c0fb149c16a3cbf7f24f0646a2c4281e6e21ad7bafe97bfab1945c3fecb42ef6"
+  },
+  {
+    "repo": "muunkky/dotmatrix",
+    "name": "measure_exposed_petals",
+    "url": "https://raw.githubusercontent.com/muunkky/dotmatrix/f1d83e050e960a066b861974682ef2cce2400e42/src/dotmatrix/gpu_renderer.py",
+    "line": 920,
+    "key": "09119a7a289dd0298413e6a7c79e4a12a1d9d37a",
+    "file": "8f1e2268f43301b4250ffd260024b144d0cb092aabebbc89875f1d2b799afb96",
+    "digest": "136254f346f56d80eb042018be6bb84fbfbbdb5f3dad4dd04956398085ea02b9"
+  },
+  {
+    "repo": "mxhulab/cryotrans",
+    "name": "gridding3d",
+    "url": "https://raw.githubusercontent.com/mxhulab/cryotrans/6e8daed51be78c2f20c04f42b4f6021d90bb0e1b/src/cryotrans/gridding.py",
+    "line": 10,
+    "key": "6f81698f18011e80f32d0154bcedd45a6d0cbc8a",
+    "file": "842cb114386554d94f691480f2a1cb0c10eb4849cf8c7f1115694dbc5fb03be0",
+    "digest": "8f3e4e555361df72fe360a98ad25a74b91ebacc5323f2ceafce4d0d2ff13e612"
+  },
+  {
+    "repo": "ashish1866/comparison-of-sorting-algorithms",
+    "name": "bitonic_sort",
+    "url": "https://raw.githubusercontent.com/ashish1866/comparison-of-sorting-algorithms/6eccd740df37941b5d4686bfa3571f7ff53468ec/compare_sort.py",
+    "line": 721,
+    "key": "f4d089cd17aa30f782c9446f32df2888d99c418b",
+    "file": "d7e2d2c329e9bb8414f1ea5e7f19b64a5b7ea5ac5b48e2148ed14569af3551ef",
+    "digest": "af8862325bebae7feca699bf97035de1f503ab171ac3e0b99e6e072b1f654343"
+  },
+  {
+    "repo": "aitofound/ScienceIDE_Env",
+    "name": "hamming_kernel",
+    "url": "https://raw.githubusercontent.com/aitofound/ScienceIDE_Env/9c31ccfe4e9d359fcd924c71399cba0b9b0069f2/code/scirpy/src/scirpy/ir_dist/metrics.py",
+    "line": 896,
+    "key": "f6f7f22528ce97683ab6eed57c5d7783f9893dd0",
+    "file": "20c5f7f40a3047ff8151687651e10781edf91832f8208e86860a29e5839541a7",
+    "digest": "ccb9a8495f031e68e5272d732de048dd262e82f51023554cffc2e54f996c2d3c"
+  },
+  {
+    "repo": "deprekate/MERMAKE",
+    "name": "mirror",
+    "url": "https://raw.githubusercontent.com/deprekate/MERMAKE/37fce2a4d9b8f6e1353973c379b75c01f26f94a1/mermake/fill.py",
+    "line": 6,
+    "key": "15adc138c70cb5b67dc49d4c5d0b564d784d3cb5",
+    "file": "8e75ff1e66b39f15d1032a453564e0bcd274415f9a6c30864fad77e25cf5aaa1",
+    "digest": "053daca8156250671d8f722d4589f45551648252a19081a60ef8e537699a845d"
+  },
+  {
+    "repo": "jaeunda/drone-doa-gpu",
+    "name": "extract_lags",
+    "url": "https://raw.githubusercontent.com/jaeunda/drone-doa-gpu/3101cb037da140f9e0a85e6a35b3deb35e4f1851/experiments/phase1_gpu_doa/phase1_doa_scan.py",
+    "line": 634,
+    "key": "ef6349189330a9ba59fc79bdb721adb01110168d",
+    "file": "764ffbb7fc8713f04ad11d736966b66fed0d7926294454ed80d4410ef0dd8c75",
+    "digest": "1829ce79fad1b968f2bf63a93c519d98d1dd716560acf4beac5769370e140627"
+  }
+]

@@ -58,7 +58,7 @@ template<class T,int N> struct MPView {
 };
 template<class T,int N,template<class> class Traits=DefaultPtrTraits>
 using PackedTensorAccessor32=MPView<T,N>&;
-enum ScalarType {Float,Int,Double,Half,kBool,kByte,kChar,kInt8,kUInt8,kInt,kInt32,kInt64,kFloat,kFloat32,kHalf,kFloat16};
+enum ScalarType {Float,Int,Double,Half,kBool,kByte,kChar,kInt8,kUInt8,kInt,kInt32,kInt64,kLong,kFloat,kFloat32,kHalf,kFloat16};
 struct Device {int type() const; bool is_cuda() const; operator int() const;};
 struct TensorOptions {
     TensorOptions dtype(int) const; TensorOptions dtype(ScalarType) const;
@@ -69,7 +69,13 @@ struct TensorOptions {
 TensorOptions device(Device);
 TensorOptions dtype(ScalarType); TensorOptions dtype(int);
 struct Scalar {long toLong() const;};
+struct MPShape {
+    int operator[](int) const; int size() const;
+    bool operator==(MPShape) const; bool operator!=(MPShape) const;
+};
 struct Tensor {
+    bool defined() const; Tensor mean() const;
+    Tensor mean(std::initializer_list<int>,bool) const;
     Tensor operator[](int) const; Tensor& operator[](Tensor); Tensor& operator=(int);
     Tensor cumsum(int) const; Tensor& cumsum_(int); Tensor sum() const;
     template<class T> T item() const;
@@ -80,13 +86,15 @@ struct Tensor {
     Tensor select(int,int) const; Tensor to(ScalarType) const;
     Tensor view(std::initializer_list<int>) const;
     Tensor contiguous() const; Tensor options() const;
-    int numel() const; int dim() const; int stride(int) const; int size(int) const; long sizes() const;
+    int numel() const; int dim() const; int stride(int) const; int size(int) const; MPShape sizes() const;
     bool is_contiguous() const; bool is_cuda() const;
     int scalar_type() const; Device device() const;
     template<class T> T* data_ptr() const; template<class T> T* data() const;
 };
 template<class T> T wrap_pybind_function(T f){return f;}
 Tensor zeros(std::initializer_list<int>,Tensor);
+Tensor zeros(int,Tensor); Tensor zeros(int,TensorOptions);
+Tensor mean(Tensor); Tensor sum(Tensor);
 Tensor empty(std::initializer_list<int>,Tensor);
 Tensor empty(std::initializer_list<int>,TensorOptions);
 Tensor zeros(std::initializer_list<int>,TensorOptions);
@@ -190,6 +198,9 @@ def functions(tree):
     for n in children(tree):
         if n['kind']=='FunctionDecl':
             yield n
+        # torch::sum and other ABI helpers are not global exports.
+        if n['kind']=='NamespaceDecl' and n.get('name')=='torch':
+            continue
         if n['kind'] in ('LinkageSpecDecl','NamespaceDecl','FunctionTemplateDecl'):
             yield from functions(n)
 
@@ -311,6 +322,10 @@ def expr(n):
         return ('number',float(n['value']))
     if k=='MemberExpr' and n['name'] in ('x','y','z') and typ(xs[0]) in ('dim3','const dim3'):
         return ('axis','xyz'.index(n['name']),expr(xs[0]))
+    if k=='CXXOperatorCallExpr' and typ(xs[1]).removeprefix('const ')=='torch::MPShape':
+        op=reference(xs[0])['name']
+        require(op in ('operator[]','operator==','operator!='))
+        return ('meta_shape',op,expr(xs[1]),expr(xs[2]))
     if k=='CXXOperatorCallExpr' and reference(xs[0])['name']=='operator=' and typ(n)=='torch::Tensor':
         require(xs[1]['kind']=='DeclRefExpr' and typ(xs[1])=='torch::Tensor')
         rhs=expr(xs[2])
@@ -413,14 +428,16 @@ def expr(n):
             return ('configure','device',expr(children(member)[0]),('mps_device',))
         if typ(n)=='torch::TensorOptions' and name in ('dtype','device') and len(args)==1:
             return ('configure',name,expr(children(member)[0]),expr(args[0]))
-        require(member['kind']=='MemberExpr' and name in ('type','dtype','view','select','to','options','contiguous','numel','dim','stride','size','data','data_ptr','sizes','is_contiguous','is_cuda','device','scalar_type','operator int'))
+        require(member['kind']=='MemberExpr' and name in ('type','dtype','view','select','to','options','contiguous','numel','dim','stride','size','data','data_ptr','sizes','defined','mean','sum','is_contiguous','is_cuda','device','scalar_type','operator int'))
         if name in ('data_ptr','data'):
             require(typ(n) in ('bool *','uint8_t *','int8_t *','unsigned char *','signed char *','float *','int *','long *','long long *','half *','__half *','_Float16 *'))
             return ('ptr',typ(n),expr(children(member)[0]))
         return (name,expr(children(member)[0]),*map(expr,args))
     if k=='CallExpr':
         name=reference(xs[0])['name']
-        if name=='make_long4' and len(xs)==5:
+        if name in ('sum','mean') and len(xs)==2 and typ(n)=='torch::Tensor':
+            return (name,expr(xs[1]))
+        if name=='make_long4'  and len(xs)==5:
             return ('long4',*map(expr,xs[1:]))
         if name=='cudaMalloc':
             _,addr,size=xs
@@ -457,6 +474,8 @@ def expr(n):
         if name=='full' and len(xs)==4 and typ(n)=='torch::Tensor':
             return ('full',expr(xs[1]),expr(xs[3]),expr(xs[2]))
         if name in ('empty','zeros') and typ(n)=='torch::Tensor':
+            if len(xs)==3 and typ(xs[1])=='int':
+                return (name,('shape',expr(xs[1])),expr(xs[2]))
             require(len(xs)==3 and typ(xs[1])=='std::initializer_list<int>')
             return (name,expr(xs[1]),expr(xs[2]))
         if name in ('mp_fp32','mp_fp16') and len(xs)==2:
@@ -776,6 +795,14 @@ def make_host(fn, devices, ir, nodes):
                 val=value(xs[0])
                 require(type(val) is int and -2**31<=val<2**31,'Host narrowing overflow')
                 return val
+            if tag=='meta_shape':
+                data,other=map(value,xs[1:])
+                require(type(data) is tuple)
+                if xs[0]=='operator[]':
+                    require(type(other) is int and 0<=other<len(data),'Invalid shape index')
+                    return data[other]
+                require(type(other) is tuple)
+                return (data==other)==(xs[0]=='operator==')
             if tag=='shape':
                 dims=tuple(map(value,xs))
                 require(all(type(d) is int and (0<d<=2**26 or d==-1) for d in dims) and
@@ -783,7 +810,7 @@ def make_host(fn, devices, ir, nodes):
                 return dims
             if tag=='dtype_constant':
                 return {'Double':torch.float64,'Half':torch.float16,'Int':torch.int32,'Float':torch.float32,'kBool':torch.bool,'kByte':torch.uint8,'kUInt8':torch.uint8,
-                        'kChar':torch.int8,'kInt8':torch.int8,'kInt':torch.int32,'kInt32':torch.int32,'kInt64':torch.int64,
+                        'kChar':torch.int8,'kInt8':torch.int8,'kInt':torch.int32,'kInt32':torch.int32,'kInt64':torch.int64,'kLong':torch.int64,
                         'kFloat':torch.float32,'kFloat32':torch.float32,
                         'kHalf':torch.float16,'kFloat16':torch.float16}[xs[0]]
             if tag=='legacy_options':
@@ -924,6 +951,24 @@ def make_host(fn, devices, ir, nodes):
                         'uint8_t *':torch.uint8,'int8_t *':torch.int8}.get(xs[0],torch.float16))
                 return t
             t=value(xs[0])
+            if tag=='defined':
+                require(t is None or type(t) is torch.Tensor)
+                return t is not None
+            if tag=='size' and type(t) is tuple and len(xs)==1:
+                return len(t)
+            if tag in ('mean','sum'):
+                require(type(t) is torch.Tensor and t in ready and t.dtype==torch.float32 and room(),
+                        'Expected a ready FP32 tensor for reduction')
+                if len(xs)==1:
+                    result=getattr(t,tag)()
+                else:
+                    dims,keep=map(value,xs[1:])
+                    require(type(dims) is tuple and len(set(dims))==len(dims)
+                            and all(0<=d<t.ndim for d in dims) and type(keep) is bool)
+                    result=getattr(t,tag)(dim=dims,keepdim=keep)
+                ready.add(result)
+                owned.add(result)
+                return result
             if tag in ('to','zero_as'):
                 dtype=value(xs[1])
                 if tag=='zero_as' and type(dtype) is dict:
@@ -1074,7 +1119,7 @@ def make_host(fn, devices, ir, nodes):
                             owned.add(staged[v])
                     vs=[staged.get(v,v) for v in vs]
                     writes=[]
-                    has_atomic=any(role in ('atomic','inout') for role,_ in kernel.parameters)
+                    has_atomic=any(role=='atomic' for role,_ in kernel.parameters)
                     for (role,_),v in zip(kernel.parameters,vs,strict=True):
                         if role in ('write','atomic','inout'):
                             require(v in owned,'Cannot overwrite extension input')

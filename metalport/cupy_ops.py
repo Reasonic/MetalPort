@@ -10,8 +10,10 @@ from .cupy_plan import parse
 from ._compiler_state import enabled
 from .runtime import Unsupported, _active, record
 
+uint8, int8, bool_ = np.uint8, np.int8, np.bool_
 float32, float16, int32, int64 = np.float32, np.float16, np.int32, np.int64
-_TYPES = {np.dtype(k):v for k,v in ((float32,torch.float32),(float16,torch.float16),
+_TYPES = {np.dtype(k):v for k,v in ((uint8,torch.uint8),(int8,torch.int8),(bool_,torch.bool),
+                                   (float32,torch.float32),(float16,torch.float16),
                                    (int32,torch.int32),(int64,torch.int64))}
 _NUMPY = {v:k for k,v in _TYPES.items()}
 
@@ -345,6 +347,21 @@ def ascontiguousarray(a,dtype=None):
     return asarray(a,dtype,order='C')
 
 
+def reshape(a,newshape,order='C'):
+    if order!='C':
+        raise Unsupported("Only C-order reshape is supported")
+    return ndarray(_tensor(a).reshape(newshape if type(newshape) is not int else (newshape,)))
+
+
+def concatenate(arrays,axis=0):
+    if type(arrays) not in (tuple,list) or not arrays or type(axis) is not int:
+        raise Unsupported("Expected an array sequence and integer axis")
+    items=[_tensor(a) for a in arrays]
+    if any(t.dtype!=items[0].dtype or not t.ndim or t.ndim!=items[0].ndim for t in items):
+        raise Unsupported("Expected equal ranks and dtypes")
+    return ndarray(torch.cat(items,dim=axis))
+
+
 class RawKernel:
     """A checked pointwise operation or restricted numeric CUDA program."""
     def __init__(self,code,name,options=(),backend='nvrtc'):
@@ -386,7 +403,9 @@ class RawKernel:
         if isinstance(self.compiled,tuple):
             raise Unsupported("Optional buffers require launch-time specialization")
         if self.compiled is not None and log_stream is None and _device().type=='mps':
-            self.compiled.compile()
+            # Warm a minimal specialization. The launch still checks and
+            # compiles the actual caller-supplied dynamic memory size.
+            self.compiled.compile(shared_mem=4 if self.compiled.dynamic_limit else 0)
             record('cupy/compile_llvm_metal')
             return
         if self.compiled is not None:
@@ -400,6 +419,12 @@ class RawKernel:
 
     def _argument(self,index,array):
         t=_tensor(array)
+        # Clang may fold a complex<float> load to an aligned 64-bit word.
+        # Only accept an interleaved pair proven by its LLVM struct stride.
+        if t.dtype==torch.float32 and index in self.compiled.packed_float_inputs:
+            if not t.is_contiguous() or t.ndim<1 or t.shape[-1]!=2 or t.storage_offset()%2:
+                raise Unsupported("Expected aligned, interleaved float pairs")
+            return t.view(torch.int64)
         # Some kernels accept a Python count uploaded as a 0-d array
         # through a CUDA const int&. Never reinterpret ordinary pointers.
         if (t.ndim==0 and t.dtype==torch.int64 and index in self.compiled.scalar_refs
@@ -449,7 +474,7 @@ class RawKernel:
                 for index,(v,(role,kind)) in enumerate(zip(args,self.compiled.parameters)):
                     if wrapper and role=='scalar' and kind=='i32' and type(v) is int and -(1<<31)<=v<1<<31:
                         values.append(int32(v))
-                    elif role=='scalar' and type(v) in (int32,int64,float32):
+                    elif role=='scalar' and type(v) in (int32,int64,float32,int8,uint8):
                         values.append(v)
                     elif role=='unused' and v is None:
                         # Proven unreachable by the LLVM operand scan.

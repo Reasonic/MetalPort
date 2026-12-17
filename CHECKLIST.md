@@ -8,6 +8,24 @@ This checklist covers the 0.33 development build, including the [attention and g
 - U11, U12, U15 and U17 lack required runtime features, reference artifacts or devices here. [Model prerequisites](#remaining-model-prerequisites) are tracked separately.
 - The [round 123 validation](validation/round123/README.md) runs 13 inputs that the v0.20 compiler rejected across all five open software items. CUDA execution, independent GPUs and full DeepSeek weights remain unavailable on this host.
 
+## Seven partial items
+
+Each row has three milestones. **A** covers the working core. **B** is a larger, reproducible test on one Mac. **C** describes the remaining general capability. **11 of 21 subitems passed** across seven working cores and four extended tests. These subitems explain the seven parent rows and do not change the original denominator of 33.
+
+| Item | A · Core | B · Extended test | C · Still open |
+| --- | --- | --- | --- |
+| P15 · DeepSeek-V3 | ✓ Reduced model and real layer | ✓ 20 prompt batches on two local ranks | Full pretrained model |
+| U01 · CUDA C++ | ✓ Reviewed kernels | **183/200** Metal builds | General CUDA toolchain |
+| U02 · Triton | ✓ Reference suite | ✓ 200/200 pointwise exports | General JIT and target-specific code |
+| U03 · Extensions | ✓ Reviewed bindings | **152/200** wrappers resolved | Arbitrary C++ builds and libraries |
+| U04 · CuPy | ✓ Inference kernels | **138/200** Metal builds and 20/20 classifier runs | NVIDIA runtime and binaries |
+| U07 · Attention | ✓ Reviewed layouts | ✓ 200/200 numerical cases | Arbitrary fused kernels |
+| U16 · Sharding | ✓ Local partitions | ✓ 200 collectives and peer recovery | Independent accelerators |
+
+[Extended benchmark and raw results](benchmarks/frontier/README.md) · [CuPy selection and failures](benchmarks/cupy/README.md)
+
+U01 and U03 share 20 executable extension fixtures. Those and 21 separate CuPy kernels passed at two sizes each. The larger source counts measure compilation or binding only. The classifiers use seeded weights from two projects. Both distributed workers use one physical M5. The four blocked parent rows still require separate evidence.
+
 ### Rounds 204–233 on M5
 
 [All 30 rounds](validation/round204/README.md) · [Prior wheel](evidence/round204/before.json) · [Replays](evidence/round204/replay.json) · [Seed ledger](evidence/round204/rounds.json) · [Final suite](evidence/round204/compatibility.json)
@@ -233,6 +251,9 @@ Work in numerical order. Record the old failure, implement a shared route, test 
 - [x] **P13 CUDA graphs** — Detect eligible eager paths beyond the reviewed decoder. Verify state, RNG and repeated updates without advertising graph capture.
 - [x] **P14 Backward operators** — Implement additional inference-time gradient primitives with independent gradient checks, shape and padding coverage.
 - [ ] **P15 DeepSeek-V3** — Verify the original model beyond the linear operator, including MLA, experts, routing, cache and real checkpoint shards. Full-scale validation needs suitable storage and memory.
+  - [x] **P15-A** · Run reduced generation and real V3/R1 layer 3 with checkpoint-backed routing.
+  - [x] **P15-B** · Match 20 five-token prompt batches to CPU on two local ranks in both placements.
+  - [ ] **P15-C** · Load and generate with the full pretrained 671B checkpoint, including all ranks and cache layers.
   - [x] [Round 120](PERFORMANCE.md#two-rank-deepseek) — Four-layer synthetic generation, then pretrained V3 and R1 layer 3 with packed rank-local expert caches.
   - [x] [Round 119](PERFORMANCE.md#packed-experts-on-m5) — Exact live routing and prefix preservation with eight resident packed experts and independent CPU arithmetic.
   - [x] [Round 118](PERFORMANCE.md#separate-checkpoint-files) — Whole-expert ownership with live layer 3 routing, exact caches and CPU reference checks.
@@ -242,6 +263,9 @@ Work in numerical order. Record the old failure, implement a shared route, test 
 ## Original unsupported features and new implementations
 
 - [ ] **U01 CUDA C++ translation** — Build a validated compiler path for source, memory spaces, launch geometry, barriers and numerical semantics. Expand conformance toward arbitrary kernels. File fingerprints alone do not qualify.
+  - [x] **U01-A** · Translate the reviewed CUDA C++ kernels and verify both input sizes.
+  - [ ] **U01-B** · Build all 200 device entries on Metal and verify 40 reviewed executions.
+  - [ ] **U01-C** · Handle arbitrary CUDA language features, external SDK calls and device linking.
   - [x] [Size and stride vectors, shared views and boolean launch arguments](validation/round138/README.md)
   - [x] [Compatibility benchmark](benchmarks/compatibility/README.md) · 100/100 on the M5 from source and wheel.
   - [x] [Round 123](PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) — 364 warps across four block sizes passed votes and compaction. Split masks worked and two invalid masks preserved outputs.
@@ -258,6 +282,9 @@ Work in numerical order. Record the old failure, implement a shared route, test 
   - [x] [Independent shared arrays](COMPATIBILITY.md#multiple-static-shared-arrays) with a single uniform barrier and checked pointer qualifiers.
   - [x] [Explicit FP32 row pitches](COMPATIBILITY.md#explicit-row-pitches), including offsets, transpose and preservation of padding.
 - [ ] **U02 General Triton compilation** — Support intermediate representation, control flow, autotuning, memory and synchronization semantics beyond selected AST patterns. Run unseen packages.
+  - [x] **U02-A** · Execute the original Triton reference suite.
+  - [x] **U02-B** · Match all 200 additional exported pointwise programs to independent references.
+  - [ ] **U02-C** · Support general Triton JIT, arbitrary synchronization, autotuning and target-specific operations.
   - [x] [Liger GeGLU and tiled SwiGLU with padded strides](validation/round138/README.md)
   - [x] [Compatibility benchmark](benchmarks/compatibility/README.md) · 100/100 on the M5 from source and wheel.
   - [x] [Round 123](PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) — 40 matrix cases matched exactly. Two original DeepSeek V4 normalization kernels ran 36 times with a shared helper.
@@ -273,6 +300,9 @@ Work in numerical order. Record the old failure, implement a shared route, test 
   - [x] [Bounded literal vector loops](COMPATIBILITY.md#literal-triton-loops-and-multidimensional-cuda-wrappers) and [two-output RMS](COMPATIBILITY.md#two-output-triton-rms-normalization) on supported layouts.
   - [x] [Feature flags with loop limits](PERFORMANCE.md#triton-loops-with-feature-flags) with invalid variants rejected at launch.
 - [ ] **U03 Unknown CUDA extension translation** — Automatically resolve bindings, build flags, multiple sources, layouts and dispatch without hand-authored project rules.
+  - [x] **U03-A** · Run the reviewed extension bindings and original loaders.
+  - [ ] **U03-B** · Resolve every export in 200 wrappers and verify 40 reviewed executions.
+  - [ ] **U03-C** · Reproduce arbitrary build systems, native dependencies, lifetimes and ABI behavior.
   - [x] [DirectVoxGO extension tests](validation/round204/README.md) and [typed field replacement](tests/test_round204.py)
   - [x] [Swin window operations on square grids](validation/round174/README.md#swin-window-merge)
   - [x] [Pretrained InternImage-T and eight extension integrations](validation/round138/README.md)
@@ -292,6 +322,9 @@ Work in numerical order. Record the old failure, implement a shared route, test 
   - [x] [Packed dim3 tensor wrappers](PERFORMANCE.md#literal-loops-and-dim3-wrappers) with verified allocation, launch bounds and contiguous buffers.
   - [x] [FP32 arguments](PERFORMANCE.md#scalar-arguments-in-tensor-bindings) across inline and multi-file bindings.
 - [ ] **U04 Arbitrary CuPy RawKernel** — Validate runtime compilation, launch parameters, device interop and synchronization against CUDA.
+  - [x] **U04-A** · Run the original 50 CuPy fixtures plus common inference kernels.
+  - [ ] **U04-B** · Build 200 RawKernel entries, verify 42 numerical replays and match 20 complete classifier runs in both placements.
+  - [ ] **U04-C** · Emulate the NVIDIA runtime, binary modules, device pointers and stream semantics.
   - [x] [SpikingJelly networks and recurrent neurons](validation/round204/README.md)
   - [x] [SAN classifiers, RedNet backbones and Metal queue interop](validation/round174/README.md)
   - [x] [AdaCoF end-to-end frame interpolation with seeded weights](validation/round138/README.md)
@@ -307,6 +340,9 @@ Work in numerical order. Record the old failure, implement a shared route, test 
 - [x] **U05 bitsandbytes INT4 and INT8** — Check NF4/FP4, nested scales, outliers, serialization and whole-model generation against quantized controls.
 - [x] **U06 GPTQ, AWQ and Marlin** — Support each packed layout, zero points, groups and permutations. Validate separate checkpoints and matched precision.
 - [ ] **U07 Arbitrary fused attention** — Lower unknown fused layouts, masks, rotary and cache combinations. Verify outputs and memory behavior on held-out kernels.
+  - [x] **U07-A** · Match the reviewed attention layouts and cache paths.
+  - [x] **U07-B** · Match 200 additional attention layouts, including score statistics, against FP32 references.
+  - [ ] **U07-C** · Support arbitrary fused attention, mask code, rotary layouts, cache updates and training kernels.
   - [x] [Gemma 2 softcapping with additive bias and cached windows](validation/round138/README.md)
   - [x] [Shared and strided KV appends](validation/round134/README.md#cache-memory-and-latency) · Check identical outputs and log-sum-exp at four lengths through 32,512 tokens, with no separate KV prefix buffers at launch.
   - [x] [Compatibility benchmark](benchmarks/compatibility/README.md) · 100/100 on the M5 from source and wheel.
@@ -342,6 +378,9 @@ Work in numerical order. Record the old failure, implement a shared route, test 
   - [x] [Checked host pinning](PERFORMANCE.md#pinned-host-transfers) on a capable allocator and explicit synchronization for round trips.
 - [ ] **U15 Multi-GPU and NCCL** — Validate real communication, collectives and peer ordering across devices. A single M5 cannot verify this.
 - [ ] **U16 Distributed sharding** — Verify multi-rank checkpoint loading, partitioned inference, communication and failure handling on multiple devices.
+  - [x] **U16-A** · Partition weights and execute the reviewed rank-local paths.
+  - [x] **U16-B** · Verify 200 collectives, invalid operations and peer-loss recovery in each placement on one GPU.
+  - [ ] **U16-C** · Demonstrate recovery, sharding and performance across independent physical accelerators.
   - [x] [Round 120](PERFORMANCE.md#two-rank-deepseek) — Two rank-local state dictionaries, 603 sums and 32 gathers per worker, plus three-rank peer loss tests.
   - [x] [Round 119](PERFORMANCE.md#sharing-one-m5) — Disjoint Qwen files, owner-routed packed experts and peer disconnects on a single GPU.
   - [x] [Round 118](PERFORMANCE.md#separate-checkpoint-files) — Separate rank-local Qwen files, whole-expert dispatch, callback recovery and rejection after peer loss.

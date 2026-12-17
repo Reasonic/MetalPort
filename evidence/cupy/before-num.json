@@ -1,0 +1,266 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "0156ff84060b01cd26e5e48638418d02f1616f3587be83858ac03ae42f61c39f",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "manifest": "a0ecdc01b2ad978ec184268c9dbdfbf8a345fa3af78de2eff82cec91a6b9c293",
+  "implicit_fallback": false,
+  "rows": [
+    {
+      "id": 15,
+      "n": 17,
+      "passed": false,
+      "reason": "Use array factories to create a resident array"
+    },
+    {
+      "id": 19,
+      "n": 17,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 40,
+      "n": 17,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 48,
+      "n": 17,
+      "passed": false,
+      "reason": "Expected static local array"
+    },
+    {
+      "id": 198,
+      "n": 17,
+      "passed": false,
+      "reason": "Expected static local array"
+    },
+    {
+      "id": 58,
+      "n": 17,
+      "passed": false,
+      "reason": "no matching function for call to 'atomicAdd'"
+    },
+    {
+      "id": 109,
+      "n": 17,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 111,
+      "n": 17,
+      "passed": false,
+      "reason": "Use array factories to create a resident array"
+    },
+    {
+      "id": 135,
+      "n": 17,
+      "passed": false,
+      "reason": "Use array factories to create a resident array"
+    },
+    {
+      "id": 140,
+      "n": 17,
+      "passed": false,
+      "reason": "use of undeclared identifier '__float2half'"
+    },
+    {
+      "id": 144,
+      "n": 17,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 151,
+      "n": 17,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 190,
+      "n": 17,
+      "passed": false,
+      "reason": "Use array factories to create a resident array"
+    },
+    {
+      "id": 157,
+      "n": 17,
+      "passed": false,
+      "reason": "Expected static local array"
+    },
+    {
+      "id": 3,
+      "n": 17,
+      "passed": false,
+      "reason": "no matching function for call to 'atomicXor'"
+    },
+    {
+      "id": 90,
+      "n": 17,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 139,
+      "n": 17,
+      "passed": false,
+      "reason": "Preprocessor directives require a reviewed translation unit"
+    },
+    {
+      "id": 143,
+      "n": 17,
+      "passed": false,
+      "reason": "Preprocessor directives require a reviewed translation unit"
+    },
+    {
+      "id": 196,
+      "n": 17,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 199,
+      "n": 17,
+      "passed": false,
+      "reason": "unknown type name 'float2'; did you mean 'float'?"
+    },
+    {
+      "id": 61,
+      "n": 17,
+      "passed": false,
+      "reason": "Preprocessor directives require a reviewed translation unit"
+    },
+    {
+      "id": 15,
+      "n": 131,
+      "passed": false,
+      "reason": "Use array factories to create a resident array"
+    },
+    {
+      "id": 19,
+      "n": 131,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 40,
+      "n": 131,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 48,
+      "n": 131,
+      "passed": false,
+      "reason": "Expected static local array"
+    },
+    {
+      "id": 198,
+      "n": 131,
+      "passed": false,
+      "reason": "Expected static local array"
+    },
+    {
+      "id": 58,
+      "n": 131,
+      "passed": false,
+      "reason": "no matching function for call to 'atomicAdd'"
+    },
+    {
+      "id": 109,
+      "n": 131,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 111,
+      "n": 131,
+      "passed": false,
+      "reason": "Use array factories to create a resident array"
+    },
+    {
+      "id": 135,
+      "n": 131,
+      "passed": false,
+      "reason": "Use array factories to create a resident array"
+    },
+    {
+      "id": 140,
+      "n": 131,
+      "passed": false,
+      "reason": "use of undeclared identifier '__float2half'"
+    },
+    {
+      "id": 144,
+      "n": 131,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 151,
+      "n": 131,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 190,
+      "n": 131,
+      "passed": false,
+      "reason": "Use array factories to create a resident array"
+    },
+    {
+      "id": 157,
+      "n": 131,
+      "passed": false,
+      "reason": "Expected static local array"
+    },
+    {
+      "id": 3,
+      "n": 131,
+      "passed": false,
+      "reason": "no matching function for call to 'atomicXor'"
+    },
+    {
+      "id": 90,
+      "n": 131,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 139,
+      "n": 131,
+      "passed": false,
+      "reason": "Preprocessor directives require a reviewed translation unit"
+    },
+    {
+      "id": 143,
+      "n": 131,
+      "passed": false,
+      "reason": "Preprocessor directives require a reviewed translation unit"
+    },
+    {
+      "id": 196,
+      "n": 131,
+      "passed": true,
+      "error": 0.0
+    },
+    {
+      "id": 199,
+      "n": 131,
+      "passed": false,
+      "reason": "unknown type name 'float2'; did you mean 'float'?"
+    },
+    {
+      "id": 61,
+      "n": 131,
+      "passed": false,
+      "reason": "Preprocessor directives require a reviewed translation unit"
+    }
+  ]
+}

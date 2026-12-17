@@ -10,6 +10,14 @@ import struct
 from .ir import require, _type
 
 SOURCE = """
+// For a normalized pair only one word can have a fractional part
+// near an integer boundary. Keep the sign of that residual when
+// truncating, even when the high word alone would round up.
+inline long mp_truncate(float2 v) {
+    long whole=long(v.x)+long(v.y);
+    float tail=(v.x-trunc(v.x))+(v.y-trunc(v.y));
+    return whole+long(whole<0 && tail>0.f)-long(whole>0 && tail<0.f);
+}
 inline float2 mp_sum(float a, float b) {
     float s=a+b, t=s-a;
     return float2(s,(a-(s-t))+(b-t));
@@ -114,12 +122,16 @@ def validate(ops):
                     )
             require(
                 op in ("fadd", "fsub", "fmul", "fdiv", "fneg", "select", "phi")
+                or (not ordered and op in ("sitofp", "uitofp")
+                    and _type(operands[0]) in ("i8", "i16", "i32", "i64"))
                 or (op == "fpext" and _type(operands[0]) in ("float", "half")),
                 "Unsupported double operation",
             )
         elif any(_type(x) == "double" for x in operands):
             require(
-                op == "fcmp" or (op == "fptrunc" and _type(inst) == "float"),
+                op == "fcmp" or (op == "fptrunc" and _type(inst) == "float")
+                or (not ordered and op in ("fptosi", "fptoui")
+                    and _type(inst) in ("i32", "i64")),
                 "Unsupported use of double",
             )
     if ordered and any(

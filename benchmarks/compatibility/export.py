@@ -40,6 +40,14 @@ def build():
         check(row["src"], ref["digest"])
         if row["name"] != ref["name"]:
             raise ValueError("Entry mismatch")
+    export_locked(CACHE,100)
+
+
+def export_locked(folder,count):
+    if __package__:
+        from .fetch import check
+    else:
+        from fetch import check
     (wheel,) = CACHE.glob("triton-3.5.1-*.whl")
     check(wheel.read_bytes(), SHA)
     buf = io.BytesIO()
@@ -47,7 +55,7 @@ def build():
         for f in (
             wheel,
             Path(__file__),
-            CACHE / "U02.json",
+            folder / "U02.json",
             Path("metalport/compiler/triton_export.py"),
         ):
             archive.add(f, arcname=f.name)
@@ -81,10 +89,10 @@ def build():
         timeout=700,
     )
     exports = json.loads(data)
-    if len(exports) != 100:
-        raise ValueError("Expected 100 exports")
+    if len(exports) != count:
+        raise ValueError(f"Expected {count} exports")
     print(sum("llvm" in x for x in exports), "upstream exports")
-    (CACHE / "exports.json").write_bytes(data)
+    (folder / "exports.json").write_bytes(data)
 
 
 if __name__ == "__main__":
