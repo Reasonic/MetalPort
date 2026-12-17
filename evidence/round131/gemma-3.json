@@ -1,0 +1,109 @@
+{
+  "model": "gemma",
+  "context": 1024,
+  "checkpoint": "700b710a9a99c295ed546647aa81cacf9f81f4c573ea2be613a0e2517a44afab",
+  "chip": "Apple M5",
+  "software": {
+    "metalport": "0.30.0",
+    "runtime_sha256": "dac061d7f9b5112c6974935aacc409c3e34fbf144b0c64975625c4079543946b",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "transformers": "4.57.3",
+  "baseline": {
+    "linear_cache.py": "6776491288d49c49789ddd812e408df5c6310edcde7666f36ad690b7fbf7e8a9",
+    "linear_cache.metal": "3ab903fd12f99360b925e799d54fe99e365634d1a8bf8371c105106ea41b4f78"
+  },
+  "dtype": "float32",
+  "median_ms": {
+    "native_warm": 105.84802087396383,
+    "v029_fresh": 121.9223951920867,
+    "v029_warm": 103.70118776336312,
+    "compact_fresh": 119.86441584303975,
+    "compact_warm": 103.65631245076656
+  },
+  "samples_ms": {
+    "native_warm": [
+      106.59233387559652,
+      105.36795947700739,
+      105.56337516754866,
+      105.97662534564734,
+      105.98512459546328,
+      105.71941640228033
+    ],
+    "v029_fresh": [
+      122.37050011754036,
+      120.77425047755241,
+      122.20020778477192,
+      120.37929054349661,
+      122.46599979698658,
+      121.64458259940147
+    ],
+    "v029_warm": [
+      103.39525062590837,
+      104.00712490081787,
+      103.05470880120993,
+      102.90620755404234,
+      104.01145741343498,
+      105.21191637963057
+    ],
+    "compact_fresh": [
+      119.8070403188467,
+      119.7644155472517,
+      118.91879141330719,
+      120.3061668202281,
+      120.91966718435287,
+      119.9217913672328
+    ],
+    "compact_warm": [
+      102.57054213434458,
+      103.35349943488836,
+      102.57145762443542,
+      103.95912546664476,
+      104.16387487202883,
+      104.4449582695961
+    ]
+  },
+  "counts": {
+    "v029_fresh": {
+      "linear/check_batch": 1,
+      "linear/prepared": 91,
+      "linear/packed": 637
+    },
+    "v029_warm": {
+      "linear/packed": 728
+    },
+    "compact_fresh": {
+      "linear/check_batch": 1,
+      "linear/prepared": 91,
+      "linear/packed": 637
+    },
+    "compact_warm": {
+      "linear/packed": 728
+    }
+  },
+  "extra_bytes": {
+    "v029": 524288000,
+    "compact": 393216000
+  },
+  "max_relative_l2": {
+    "native": 0,
+    "v029": 0,
+    "compact": 0
+  },
+  "logits_sha256": {
+    "native": "0e5605a10a75c8f6c5455768b6088a5269ec5b6ee8e86bf1295011c94bf13b48",
+    "v029": "0e5605a10a75c8f6c5455768b6088a5269ec5b6ee8e86bf1295011c94bf13b48",
+    "compact": "0e5605a10a75c8f6c5455768b6088a5269ec5b6ee8e86bf1295011c94bf13b48"
+  },
+  "cache_sha256": {
+    "native": "a9a51f04373372edba6b0f43d9169a57511ef4a87116dcc127e02505c001e353",
+    "v029": "a9a51f04373372edba6b0f43d9169a57511ef4a87116dcc127e02505c001e353",
+    "compact": "a9a51f04373372edba6b0f43d9169a57511ef4a87116dcc127e02505c001e353"
+  },
+  "story_packed_calls": 5643,
+  "story_sha256": "9b6d31f4a146e499b168804de0ff2c78928bf78791493250050b3e7798b592f0",
+  "story_cache_sha256": "13b8ab4c3b356b2049cb0fabe224e0c2e3e224b21dc5701b3d8475655fcc27c7"
+}
