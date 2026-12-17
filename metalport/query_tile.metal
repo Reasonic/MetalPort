@@ -6,11 +6,11 @@ kernel void query_tile(device const T *query, device const T *keys, device const
 #if MASK_BITS == 8
         device const uchar *mask,
 #endif
-        constant uint &ko, constant uint &vo, constant uint &planes, constant uint &heads,
-        constant uint &groups, constant uint &width, constant uint &size, constant uint &hnd,
-        constant uint &window, constant float &scale, constant float &cap,
+        constant uint &ko, constant uint &vo, constant uint &heads, constant uint &groups,
+        constant uint &width, constant uint &size, constant float &scale,
         constant uint &queries, constant uint &mb, constant uint &mh, constant uint &mq,
-        constant uint &key_width, constant uint &value_hnd,
+        constant uint &key_width, constant uint &kb, constant uint &kh, constant uint &kn,
+        constant uint &vb, constant uint &vh, constant uint &vn,
         uint slot [[threadgroup_position_in_grid]], uint lane [[thread_index_in_threadgroup]]) {
     threadgroup float scores[Q_COUNT][128];
     threadgroup float scratch[4];
@@ -21,9 +21,9 @@ kernel void query_tile(device const T *query, device const T *keys, device const
     uint head=first_row/Q_COUNT+slot/parts, batch=head/heads, group=(head%heads)/(heads/groups);
     uint origin=batch*mb+(head%heads)*mh+first;
     uint simd=lane/32, vec=lane%32;
-    uint dst=(slot/parts*Q_COUNT*parts+slot%parts)*131;
-    uint kbase=ko+(batch*groups*size+(hnd ? group*size+first : first*groups+group))*KEY_DIM;
-    uint vbase=vo+(batch*groups*size+(value_hnd ? group*size+first : first*groups+group))*128;
+    uint dst=(slot/parts*Q_COUNT*parts+slot%parts)*(VALUE_DIM+3);
+    uint kbase=ko+batch*kb+group*kh+first*kn;
+    uint vbase=vo+batch*vb+group*vh+first*vn;
     float q[Q_COUNT][KEY_DIM/32];
     #pragma unroll
     for(uint r=0;r<Q_COUNT;r++)
@@ -31,7 +31,7 @@ kernel void query_tile(device const T *query, device const T *keys, device const
             q[r][j]=float(query[(head*Q_COUNT+r)*KEY_DIM+j*32+vec]);
     for(uint t=simd;t<count;t+=4) {
         float k[KEY_DIM/32];
-        uint pos=kbase+t*(hnd ? KEY_DIM : groups*KEY_DIM);
+        uint pos=kbase+t*kn;
         for(uint j=0;j<KEY_DIM/32;j++) k[j]=float(keys[pos+j*32+vec]);
         #pragma unroll
         for(uint r=0;r<Q_COUNT;r++) {
@@ -89,15 +89,16 @@ kernel void query_tile(device const T *query, device const T *keys, device const
         total=simd_sum(vec<4 ? scratch[vec] : 0.f);
         threadgroup_barrier(mem_flags::mem_threadgroup);
         if(lane==0) {
-            uint off=dst+r*parts*131;
+            uint off=dst+r*parts*(VALUE_DIM+3);
             partials[off]=high;
             partials[off+1]=shift;
             partials[off+2]=total;
         }
     }
+    if (lane>=VALUE_DIM) return;
     float acc[Q_COUNT]={};
     for(uint t=0;t<count;t++) {
-        float val=float(values[vbase+t*(value_hnd ? 128 : groups*128)+lane]);
+        float val=float(values[vbase+t*vn+lane]);
         #pragma unroll
         for(uint r=0;r<Q_COUNT;r++) {
 #if MASK_BITS == 8
@@ -106,5 +107,5 @@ kernel void query_tile(device const T *query, device const T *keys, device const
             acc[r]=fma(scores[r][t],val,acc[r]);
         }
     }
-    for(uint r=0;r<Q_COUNT;r++) partials[dst+r*parts*131+3+lane]=acc[r];
+    for(uint r=0;r<Q_COUNT;r++) partials[dst+r*parts*(VALUE_DIM+3)+3+lane]=acc[r];
 }

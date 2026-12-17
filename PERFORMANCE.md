@@ -27,6 +27,31 @@ These measurements come from a MacBook Pro with an Apple M5, a 10-core GPU and 3
 
 On MPS, both placement modes passed the original six unchanged demos. The v0.15 suite covers 21 entry points. The earlier tables retain their original runtime versions and timings. HED ran within 0.2% of native PyTorch across the five median timings. The specialized FastWan runner took 26.5% less time than FastMetal-QAD on the tested prompt, with visibly different output. The measurements below cannot separate the cost of CUDA from differences in GPU hardware or establish a ranking against NVIDIA GPUs.
 
+## Shared attention cache reads
+
+[Method and replay commands](validation/round124/README.md) · [Cache measurements](evidence/round124/layouts.json) · [Model measurements](evidence/round124/models.json) · [Native comparisons](evidence/round124/repeats.json)
+
+On the 10-core M5, sharing key and value reads reduced the median time for eight FP16 Qwen2.5-0.5B decode steps from **112.17 to 103.38 ms** after an 8,192-token prefix. At 4,096 tokens or fewer, the differences in the tested models stayed below 1%. Logits and new cache entries matched byte for byte throughout. Both columns use MetalPort with identical pretrained weights, inputs and precision.
+
+| Eight-token decode | Independent reads | Shared reads |
+| --- | ---: | ---: |
+| SmolLM-135M · 1,536-token prefix · FP16 | 98.12 ms | 98.29 ms |
+| Qwen2.5-0.5B-Instruct · 4,096 · FP16 | 100.69 ms | 101.09 ms |
+| Qwen2.5-0.5B-Instruct · 4,096 · BF16 | 102.35 ms | 101.65 ms |
+| Qwen2.5-0.5B-Instruct · 8,192 · FP16 | 112.17 ms | 103.38 ms |
+
+In 42 synthetic attention cases the new path was faster in all 42, with a median **1.45×** speedup over independent reads. All outputs matched exactly. The largest relative L2 difference from CPU FP64 was 0.00176 across FP16 and BF16. For the 28 padded or interleaved cache cases, reading directly was **1.96×** as fast at the median as copying both caches before each call.
+
+### Masked FP16 attention versus native MPS
+
+These times cover one attention operation only. They compare identical inputs, boolean masks and PyTorch calls in three fresh processes. All warmup and timed outputs were within 0.001 relative L2 of CPU FP64. An unmasked native trial failed the accuracy check and is excluded.
+
+| Queries × keys · query/KV heads · width | Native PyTorch MPS | MetalPort dynamic | Ratio |
+| --- | ---: | ---: | ---: |
+| 1 × 4,096 · 16/4 · 64 | 1.391 ms | 0.273 ms | 5.10× |
+| 4 × 4,096 · 16/4 · 64 | 1.437 ms | 0.432 ms | 3.32× |
+| 1 × 8,192 · 32/4 · 128 | 8.667 ms | 0.560 ms | 15.47× |
+
 ## CuPy pointwise launches
 
 [Round 26 evidence](evidence/round26/results.json) · [Replay](validation/round26/README.md)

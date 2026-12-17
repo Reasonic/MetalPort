@@ -24,20 +24,25 @@ def checked(*args,**kwargs):
                           and t.size(1)==q.size(1) for t in (k,v))
                   and (v.size(3)!=q.size(3) or type(mask) is torch.Tensor and mask.dtype==torch.float32))
         grouped=(kwargs.get('enable_gqa') is True and type(k) is torch.Tensor and not k.is_nested
-                 and k.ndim==4 and k.size(1)<q.size(1))
-        if ((grouped or ordinary) and q.ndim==4
+                 and k.ndim==q.ndim and k.size(-3)<q.size(-3))
+        if ((grouped or ordinary)
                 and q.dtype in (torch.float16,torch.bfloat16)
                 and not torch.is_autocast_enabled('mps')
                 and len(args)<=6 and kwargs.keys()<=set(('query','key','value','attn_mask',
                     'dropout_p','is_causal')[len(args):])|{'scale','enable_gqa'}
                 and type(argument(4,'dropout_p',0.)) in (float,int)
                 and argument(4,'dropout_p',0.)==0 and argument(5,'is_causal',False) is False
-                and all(type(t) is torch.Tensor and t.ndim==4 and not t.is_nested
+                and all(type(t) is torch.Tensor and t.ndim==q.ndim and not t.is_nested
                         and t.device==q.device and t.dtype==q.dtype for t in (q,k,v))
-                and (mask is None or type(mask) is torch.Tensor and not mask.is_nested)):
+                and (mask is None or type(mask) is torch.Tensor and not mask.is_nested and mask.ndim<=q.ndim)):
             from .infer_paged import dense_decode
-            result=dense_decode(q,k,v,mask,kwargs.get('scale'))
+            unbatched=q.ndim==3
+            tensors=(q.unsqueeze(0),k.unsqueeze(0),v.unsqueeze(0)) if unbatched else (q,k,v)
+            result=dense_decode(*tensors,mask,kwargs.get('scale'))
             if result is not None:
+                if unbatched:
+                    record('attention/unbatched_short')
+                    return result.squeeze(0)
                 return result
         if (all(isinstance(t,torch.Tensor) and t.ndim==q.ndim and t.layout==torch.strided
                 and t.device==q.device and t.dtype==q.dtype and not t.is_nested for t in (q,k,v))

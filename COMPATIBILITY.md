@@ -739,6 +739,12 @@ The [Triton planner](metalport/vector_plan.py) accepts a final masked row loop w
 
 The [strided update planner](metalport/strided_plan.py) also accepts a separate scalar load followed by an in-place add, subtract or multiply over a masked row loop. The [runtime](metalport/vector.py) verifies the actual row and column strides, nonoverlap, shape, dtype and disjoint scalar storage before writing. The [Liger check](validation/round118/liger.py) exercises this path in inference mode.
 
+### Strided key and value caches
+
+The current [dense attention reader](metalport/infer_paged.py) accepts independent, nonnegative batch, head and token strides. This includes a prefix of a preallocated cache, interleaved keys and values, offsets, stepped slices and shared read-only batches. Each feature vector must have unit stride. The complete address span including holes and offsets must fit below 2³¹ elements. Explicit grouped SDPA also accepts unbatched head × token × width inputs. This extension concerns cache reads only.
+
+Queries can share key and value reads across positions or within one KV group. Single-token sharing supports equal widths of 64, 96 or 128 with no mask or a boolean mask shared by heads. Per-head visibility, additive bias and custom modifiers retain independent head reads. The kernel selection depends on shape and precision. [Tests and measurements](validation/round124/README.md) cover storage bounds, masked rows, compiled attention and pretrained models.
+
 ### Short grouped queries
 
 In v0.18, [dense grouped attention](metalport/infer_paged.py) accepts one to eight query positions. KV can be packed in head-major order or stored in sequence-major order and transposed to the logical head-major shape. Both caches must share a supported order. The kernel reads the original KV storage and materializes only a short query or mask when necessary. Boolean masks of rank two to four can broadcast over batch, heads and queries. The final extent must match the full cache length. Fully masked queries return zeros. See [long-context decode](#long-context-decode) for the current limits.

@@ -73,7 +73,9 @@ The **M5 with 10 GPU cores** is the first Mac we’ve tested. Vision, feed-forwa
 
 | Mac GPU | Memory | Vision | Feed-forward | Attention | FastWan total |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [M5 · 10 cores](evidence/community/m5.json) | 32 GB | 1.423 ms | 3.900 ms | 2.815 ms | 91.73 s |
+| [M5 · 10 cores](evidence/round124/m5.json) | 32 GB | 1.412 ms | 3.889 ms | 3.127 ms | 89.26 s |
+
+For a longer attention test without model downloads, add `--decode` to the benchmark command. It measures [FP16 grouped attention with 4,096 and 8,192 cached tokens](PERFORMANCE.md#masked-fp16-attention-versus-native-mps).
 
 For the optional video test, follow the [FastWan setup](RUNNERS.md#fastwan-video-generation) first.
 
@@ -84,7 +86,7 @@ python benchmarks/community/compare.py video.json
 
 **Have another Mac GPU?** Paste the generated `.md` summary into a [GitHub issue](https://github.com/Reasonic/MetalPort/issues/new) and attach the matching `.json` report. Nothing is uploaded automatically.
 
-[Native MPS and MetalPort timings](evidence/community/m5.md) · [Benchmark guide and comparison rules](benchmarks/community/README.md)
+[Native MPS and MetalPort timings](evidence/round124/m5.md) · [Benchmark guide and comparison rules](benchmarks/community/README.md)
 
 ## Use your own model
 

@@ -89,6 +89,20 @@ class CommunityTests(unittest.TestCase):
                 self.assertLessEqual(record["relative_l2"], 1e-3)
                 self.assertEqual(len(record["samples_ms"]), 21)
 
+    def test_decode_benchmark(self):
+        import torch
+
+        if not torch.backends.mps.is_available():
+            self.skipTest("Requires an Apple GPU")
+        with torch.inference_mode():
+            rows = benchmark.decode_cases(torch)
+        self.assertEqual(len(rows), 3)
+        for case in rows:
+            self.assertEqual(set(case["timings"]), {"native", "metalport"})
+            for timing in case["timings"].values():
+                self.assertLessEqual(timing["relative_l2"], 0.001)
+                self.assertEqual(len(timing["samples_ms"]), 21)
+
     def test_cache_integrity(self):
         import numpy as np
         import wan_context as cache

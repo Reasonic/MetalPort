@@ -29,6 +29,11 @@ def arguments(cmd):
     )
     cmd.add_argument("--output", type=Path, help="Save JSON and a Markdown summary alongside it")
     cmd.add_argument(
+        "--decode",
+        action="store_true",
+        help="Also measure FP16 grouped-query attention on MPS without model downloads",
+    )
+    cmd.add_argument(
         "--fastwan",
         action="store_true",
         help="Also generate a fixed 480p clip using the local FastWan checkout and weights",
@@ -181,6 +186,60 @@ def run_cases(torch, device):
     return cases
 
 
+def decode_cases(torch):
+    """Time identical grouped SDPA calls, then check every output against CPU FP64."""
+    from torch.nn import functional as F
+    from . import enable
+
+    rows = []
+    for heads, groups, queries, length, width in (
+        (16, 4, 1, 4096, 64),
+        (16, 4, 4, 4096, 64),
+        (32, 4, 1, 8192, 128),
+    ):
+        gen = torch.Generator(device="cpu").manual_seed(SEED)
+        q = torch.randn(1, heads, queries, width, generator=gen, device="cpu").half()
+        k, v = torch.randn(2, 1, groups, length, width, generator=gen, device="cpu").half()
+        # Use the same suffix-aligned visibility on both paths. For one query
+        # the explicit all-valid mask also avoids unstable native MPS reads.
+        mask = torch.ones(queries, length, dtype=torch.bool, device="cpu").tril(length - queries)
+        ref = F.scaled_dot_product_attention(
+            q.double(),
+            k.double().repeat_interleave(heads // groups, 1),
+            v.double().repeat_interleave(heads // groups, 1),
+            attn_mask=mask,
+        )
+        inputs = tuple(x.to("mps") for x in (q, k, v))
+        visible = mask.to("mps")
+        name = f"GQA · {queries} × {length} · {heads}/{groups} heads · dim {width}"
+        row = dict(name=name, shapes=[list(t.shape) for t in inputs], timings={})
+        for route in ("native", "metalport"):
+            outputs = []
+
+            def call():
+                y = F.scaled_dot_product_attention(*inputs, attn_mask=visible, enable_gqa=True)
+                outputs.append(y)
+                return y
+
+            with enable("mps") if route == "metalport" else nullcontext() as state:
+                _, timing = measure(call, torch.mps.synchronize)
+                if (
+                    state is not None
+                    and state.counts["attention/dense_gqa_metal"] != WARMUPS + TRIALS
+                ):
+                    raise RuntimeError("Unexpected decode path")
+            if any(y.shape != q.shape or not y.is_mps or y.dtype != q.dtype for y in outputs):
+                raise ValueError(f"{name} returned an unexpected output")
+            results = torch.stack(outputs).cpu().double()
+            errors = (results - ref).flatten(1).norm(dim=1) / ref.norm().clamp_min(1e-9)
+            error = float(errors.max())
+            if not math.isfinite(error) or error > 1e-3:
+                raise ValueError(f"{name} {route} failed CPU verification, max relative L2 {error}")
+            row["timings"][route] = {**timing, "relative_l2": error}
+        rows.append(row)
+    return rows
+
+
 def fastwan():
     root = Path(__file__).resolve().parent.parent
     if root != Path.cwd().resolve() or not (root / "wan_trials.py").is_file():
@@ -285,17 +344,24 @@ def markdown(result):
         f"**{result['suite']} · {label}**",
         f"{h['device'].upper()} · {env['os']} {env['os_version']} · PyTorch {env['torch']} · MetalPort {env['metalport']} ({env['runtime_sha256'][:10]})",
         "",
-        "FP32 synthetic inference · median ms over 21 calls · lower is better",
-        "",
-        "| Workload | Native PyTorch | MetalPort |",
-        "| --- | ---: | ---: |",
     ]
-    for row in result["cases"]:
-        cells = [
-            f"{t['median_ms']:.3f}" if t else "—"
-            for t in (row["timings"].get(k) for k in ("native", "metalport"))
+    for key, label in (("cases", "FP32 synthetic inference"), ("decode", "FP16 grouped attention")):
+        if key not in result:
+            continue
+        lines += [
+            f"{label} · median ms over {result['repeats']} calls · lower is better",
+            "",
+            "| Workload | Native PyTorch | MetalPort |",
+            "| --- | ---: | ---: |",
         ]
-        lines.append("| " + " | ".join([row["name"], *cells]) + " |")
+        for row in result[key]:
+            cells = [
+                f"{t['median_ms']:.3f}" if t else "—"
+                for t in (row["timings"].get(k) for k in ("native", "metalport"))
+            ]
+            lines.append("| " + " | ".join([row["name"], *cells]) + " |")
+        lines.append("")
+    lines.pop()
     if "fastwan" in result:
         v = result["fastwan"]
         lines += [
@@ -311,6 +377,8 @@ def run(args):
 
     hardware_info = hardware(torch, args.device)
     device = hardware_info["device"]
+    if args.decode and device != "mps":
+        raise ValueError("--decode requires MPS")
     if args.fastwan and device != "mps":
         raise ValueError("--fastwan requires MPS")
     if args.output:
@@ -339,6 +407,8 @@ def run(args):
         result["fastwan"] = fastwan()
     with torch.inference_mode():
         result["cases"] = run_cases(torch, device)
+        if args.decode:
+            result["decode"] = decode_cases(torch)
     summary = markdown(result)
     if args.output:
         with path.open("x", encoding="utf-8") as f:

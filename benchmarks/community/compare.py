@@ -40,12 +40,22 @@ def row(name, unit, local, baseline):
 
 def quick(local):
     base = read(EVIDENCE / "community/m5.json")
+    if local["software"]["runtime_sha256"] != base["software"]["runtime_sha256"]:
+        base = read(EVIDENCE / "round124/m5.json")
     require(local["hardware"]["device"] == "mps", "Use an MPS report")
     match(local, base, ("suite", "precision", "seed", "warmups", "repeats"))
     match(local["software"], base["software"], ("torch", "runtime_sha256"))
     require(len(local["cases"]) == len(base["cases"]), "Incomplete suite")
+    measured, reference = list(local["cases"]), list(base["cases"])
+    if "decode" in local:
+        require(
+            "decode" in base and len(local["decode"]) == len(base["decode"]),
+            "Incomplete or unsupported decode suite",
+        )
+        measured.extend(local["decode"])
+        reference.extend(base["decode"])
     rows = []
-    for case, ref in zip(local["cases"], base["cases"], strict=True):
+    for case, ref in zip(measured, reference, strict=True):
         match(case, ref, ("name", "shapes"))
         for route in ("native", "metalport"):
             t = case["timings"][route]

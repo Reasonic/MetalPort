@@ -49,12 +49,22 @@ kernel void batch_read(device const T *query, device const T *keys, device const
 #elif MASK_BITS
         device const uchar *mask,
 #endif
+#if DENSE && !MP_CACHE
+        constant uint &ko, constant uint &vo, constant uint &heads, constant uint &groups,
+        constant uint &width, constant uint &size, constant float &scale,
+        constant uint &queries, constant uint &mb, constant uint &mh, constant uint &mq,
+        constant uint &key_width, constant uint &kb, constant uint &kh, constant uint &kn,
+        constant uint &vb, constant uint &vh, constant uint &vn
+#else
         constant uint &ko, constant uint &vo, constant uint &planes, constant uint &heads,
         constant uint &groups, constant uint &width, constant uint &size, constant uint &hnd,
         constant uint &window, constant float &scale, constant float &cap,
 #if DENSE
         constant uint &queries, constant uint &mb, constant uint &mh, constant uint &mq,
         constant uint &key_width, constant uint &value_hnd
+#endif
+#endif
+#if DENSE
 #if MP_CACHE
         , device const int *mapping, device const T *new_keys, device const T *new_vals
 #endif
@@ -94,7 +104,12 @@ kernel void batch_read(device const T *query, device const T *keys, device const
     qindex+=int(size)-int(queries);
 #endif
 #endif
+#if DENSE && !MP_CACHE
+    const float cap=0.f;
+    uint count=length, start=0;
+#else
     uint count=min(length,window), start=length-count;
+#endif
 #if SPLIT
     if(first>=count) return;
     start+=first;
@@ -134,13 +149,12 @@ kernel void batch_read(device const T *query, device const T *keys, device const
         device const T *key_source=fresh ? new_keys : keys;
 #else
 #if DENSE
-        uint page=batch;
-        uint idx=hnd ? group*size+pos : pos*groups+group;
+        uint base=ko+batch*kb+group*kh+pos*kn;
 #else
         uint page=uint(pages[offset+pos/size]);
         uint idx=hnd ? group*size+pos%size : (pos%size)*groups+group;
-#endif
         uint base=ko+(page*planes*size*groups+idx)*key_width;
+#endif
         device const T *key_source=keys;
 #endif
 #if COMPENSATE
@@ -273,18 +287,21 @@ kernel void batch_read(device const T *query, device const T *keys, device const
             uint base=(fresh ? 0u : vo)+(token*groups+group)*width+j;
 #else
 #if DENSE
-            uint page=batch;
-            uint idx=value_hnd ? group*size+pos : pos*groups+group;
+            uint base=vo+batch*vb+group*vh+pos*vn+j;
             uint stop=count-t;
 #else
             uint page=uint(pages[offset+pos/size]);
             uint idx=value_hnd ? group*size+pos%size : (pos%size)*groups+group;
             uint stop=min(count-t,size-pos%size);
-#endif
             uint base=vo+(page*planes*size*groups+idx)*width+j;
+#endif
             device const T *value_source=values;
 #endif
+#if DENSE && !MP_CACHE
+            uint step=vn;
+#else
             uint step=value_hnd ? width : groups*width;
+#endif
             for(uint r=0;r<stop;r++) {
 #if MASK_BITS
                 if(!visible(mask,origin+pos+r)) continue;

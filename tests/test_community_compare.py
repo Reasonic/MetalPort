@@ -29,6 +29,20 @@ class ComparisonTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             compare.quick(sample)
 
+    def test_grouped_attention_report(self):
+        sample = compare.read(compare.EVIDENCE / "round124/m5.json")
+        self.assertEqual(len(compare.quick(sample)), 14)
+        sample.pop("fastwan")
+        self.assertEqual(len(compare.quick(sample)), 12)
+        sample["decode"][0]["timings"]["native"]["relative_l2"] = 0.01
+        with self.assertRaises(ValueError):
+            compare.quick(sample)
+        sample.pop("decode")
+        self.assertEqual(len(compare.quick(sample)), 6)
+        sample["software"]["runtime_sha256"] = "unknown"
+        with self.assertRaises(ValueError):
+            compare.quick(sample)
+
     def test_decode(self):
         sample = compare.read(compare.EVIDENCE / "round117/results.json")["results"]["qwen-source"]
         self.assertTrue(all("same time" in row for row in compare.qwen(sample)))

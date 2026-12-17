@@ -20,6 +20,7 @@ def _library(dtype,bits,split,dense=False,wide=False,tile=None,modifier=None,aux
     code=Path(__file__).with_suffix('.metal').read_text()
     if tile:
         defines+=f'#define Q_COUNT {tile[0]}\n#define KEY_DIM {tile[1]}\n'
+        defines+=f'#define VALUE_DIM {tile[2]}\n'
         code+='\n'+Path(__file__).with_name('query_tile.metal').read_text()
     return torch.mps.compile_shader(defines+code)
 
@@ -61,11 +62,49 @@ def _tile(m,d,dv,bits):
     # Two masked rows do not usually amortize reading both visibility maps.
     if bits and m==2:
         return None
-    return (m,d) if 2<=m<=4 and d in (64,128,192,256) and dv==128 and bits in (0,8) else None
+    return (m,d) if 2<=m<=4 and d in (64,96,128,192,256) and dv in (64,96,128) and bits in (0,8) else None
+
+
+def _head_tile(group_size,d,dv,n,dtype):
+    # For a single token, adjacent query heads within one KV group can
+    # share the same key/value loads. Do not cross a group boundary.
+    if d!=dv or d not in (64,96,128) or group_size<2:
+        return None
+    if dtype==torch.bfloat16:
+        if n<2048 and d<128:
+            return None
+        limit=2 if n<2048 else 4
+    else:
+        limit=8 if n>=4096 else 4
+    for count in (8,7,4,3,2):
+        if count<=limit and group_size%count==0:
+            return count,d
+    if group_size==7 and d==64 and n>=4096:
+        return 7,d
+    return None
+
+
+def _cache_view(x):
+    """Expose a read-only storage span and element strides, including holes."""
+    if x.is_neg() or x.is_conj() or x.stride(3)!=1:
+        return None
+    strides=x.stride()[:3]
+    if x.is_contiguous() and max(strides)<2**31:
+        end=x.storage_offset()+x.numel()
+        if end>=2**31:
+            return None
+        return x.as_strided((end,),(1,),0),strides
+    strides=tuple(stride if count>1 else 0 for stride,count in zip(x.stride(),x.shape))
+    # Include the initial storage offset. Bound every reachable Metal index,
+    # not just the number of visible elements in a sliced or expanded view.
+    end=x.storage_offset()+1+sum((count-1)*stride for count,stride in zip(x.shape,strides))
+    if min(strides)<0 or not 0<end<2**31:
+        return None
+    return x.as_strided((end,),(1,),0),strides[:3]
 
 
 def dense_decode(q,k,v,mask,scale,*,modifier=None,buffers=(),aux=False):
-    """Read grouped KV in either packed layout without expanding the cache."""
+    """Read grouped KV directly, including padded and interleaved cache views."""
     from .spatial import _base
     if (q.layout!=torch.strided or q.is_conj() or q.is_neg() or k.shape[:3]!=v.shape[:3]
             or q.shape[0]!=k.shape[0] or q.shape[3]!=k.shape[3]
@@ -77,8 +116,8 @@ def dense_decode(q,k,v,mask,scale,*,modifier=None,buffers=(),aux=False):
     within = (1<=m<=8 and 1024<=n<=32768) if modifier is None else (1<=m<=4096 and 1<=n<=32768)
     if not (b>0 and 0<g<=h and h%g==0 and within and 0<d<=256 and 0<dv<=256):
         return None
-    hnd,vhnd=_contig(k),_contig(v)
-    if not (hnd or _contig(k.transpose(1,2))) or not (vhnd or _contig(v.transpose(1,2))):
+    keys,values=_cache_view(k),_cache_view(v)
+    if keys is None or values is None:
         return None
     rows=b*h*m
     strides=(0,0,0)
@@ -96,8 +135,6 @@ def dense_decode(q,k,v,mask,scale,*,modifier=None,buffers=(),aux=False):
     parts=(n+127)//128
     if rows*max(d,dv,128)>=2**31:
         return None
-    def storage(x):
-        return x.as_strided((x.numel()+x.storage_offset(),),(1,),0)
     if mask is not None:
         # Retain broadcasts rather than allocating B*H*Q*N bytes. Collapse
         # expanded leading dimensions before making the mask contiguous.
@@ -109,18 +146,31 @@ def dense_decode(q,k,v,mask,scale,*,modifier=None,buffers=(),aux=False):
     if bits==32:
         mask=mask.float()
     tile=_tile(m,d,dv,bits) if modifier is None else None
+    effective_heads=h
+    # A shared boolean mask is identical across all heads in the tile.
+    if modifier is None and m==1 and bits in (0,8) and strides[1]==0:
+        tile=_head_tile(h//g,d,dv,n,q.dtype)
+        if tile:
+            effective_heads=h//tile[0]
+            record('attention/shared_kv_heads')
+    if tile:
+        tile=(*tile,dv)
     lib=_library(q.dtype,bits,True,True,parts>32,tile,modifier,aux)
     out=torch.empty((b,h,m,dv),dtype=q.dtype,device=q.device)
     masks=() if mask is None else (mask,)
-    args=(*masks,k.storage_offset(),v.storage_offset(),1,h,g,dv,n,int(hnd),n,float(scale),0.,m,*strides,d,int(vhnd))
+    args=(*masks,k.storage_offset(),v.storage_offset(),effective_heads,g,dv,n,float(scale),m,*strides,d,
+          *keys[1],*values[1])
     stats=torch.empty((b,h,m,2),dtype=torch.float32,device=q.device) if aux else None
     merge=(out,stats,dv,n) if aux else (out,dv,n)
-    _split(lib,(_base(q),storage(k),storage(v)),args+buffers,merge,rows,parts,dv,m if tile else 1)
+    _split(lib,(_base(q),keys[0],values[0]),args+buffers,merge,rows,parts,dv,tile[0] if tile else 1)
     if tile:
         record("attention/query_tile")
     if dv!=d:
         record('attention/asymmetric_width')
-    if hnd!=vhnd:
+    if not (k.is_contiguous() or k.transpose(1,2).is_contiguous()) or not (
+            v.is_contiguous() or v.transpose(1,2).is_contiguous()):
+        record('attention/strided_cache')
+    if k.is_contiguous()!=v.is_contiguous():
         record('attention/mixed_layout')
     if bits==32:
         record('attention/additive_mask')
