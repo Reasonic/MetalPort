@@ -149,7 +149,7 @@ def route(tree,plan):
             return
         if not isinstance(n,ast.Name) or n.id!=alias:
             continue
-        if enabled() and isinstance(p,ast.Attribute) and p.attr=='_util':
+        if enabled() and isinstance(p,ast.Attribute) and p.attr in ('_util','util'):
             method=parent.get(p)
             if not isinstance(method,ast.Attribute) or method.attr!='memoize':
                 return
@@ -159,7 +159,7 @@ def route(tree,plan):
             method=parent[p]
             if not isinstance(method,ast.Attribute):
                 return
-            if enabled() and method.attr in ('Stream','Event','Device','get_cuda_path'):
+            if enabled() and method.attr in ('Stream','Event','Device','get_cuda_path','compile_with_cache'):
                 call=parent[method]
                 if not isinstance(call,ast.Call) or call.func is not method:
                     return
@@ -221,7 +221,7 @@ def resident_call(plan,node):
         return (isinstance(x,ast.Call) and not x.args and not x.keywords
                 and isinstance(x.func,ast.Attribute) and x.func.attr=='data_ptr')
     if not all(map(pointer,args.elts)):
-        if 'stream' in kw or not any(map(pointer,args.elts)):
+        if ('stream' in kw and not isinstance(kw['stream'],ast.Name)) or not any(map(pointer,args.elts)):
             return
         # Keep mixed scalar/pointer launches typed across **kwargs forwarding.
         args.elts=[plan.helper_call(x,'resident_owner',[x.func.value]) if pointer(x) else x

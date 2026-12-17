@@ -138,7 +138,7 @@ class _Emitter:
                 self.ptr[a]=j
                 self.env[a]='0L'
             else:
-                require(t in ('float','i32','i64'),'Expected FP32, int32 or int64 scalar')
+                require(t in ('float','i1','i32','i64'),'Expected FP32, bool, int32 or int64 scalar')
                 self.env[a]=f'a{j}' if t=='float' else f'{_TYPES[t]}(a{j})'
         for j,i in enumerate(self.ops):
             t=_type(i)
@@ -224,6 +224,9 @@ class _Emitter:
         if kind=='constant_fp' and _type(v)=='double':
             from .wide import constant
             return constant(v.get_constant_value(),self.ordered)
+        if kind=='constant_fp' and _type(v)=='half':
+            n=struct.unpack('<H',struct.pack('<e',v.get_constant_value()))[0]
+            return f'as_type<half>(ushort({n}u))'
         if kind=='constant_fp' and _type(v)=='float':
             n=struct.unpack('<I',struct.pack('<f',v.get_constant_value()))[0]
             return f'as_type<float>({n}u)'
@@ -261,7 +264,9 @@ class _Emitter:
         if slot in self.shared:
             from .shared import access
             n,kind=self.shared[slot]
-            require(kind==dtype and mask is None)
+            # Dynamic shared memory is byte-addressed. Both supported
+            # 32-bit views preserve their bits through the same uint cells.
+            require((kind==dtype or (not n and {kind,dtype}=={'i32','float'})) and mask is None)
             value=self.value(data) if write else self.env[i]
             self.code.extend(access(slot,self.value(ptr),value,_TYPES[dtype],write,n))
             return
@@ -353,6 +358,14 @@ class _Emitter:
                 self.policies.add(i)
                 return
             require(self.warps,'Unsupported assembly')
+            if asm=='ptr asm "rcp.approx.ftz.f32 $0,$1;", "=f,f"':
+                require(len(args)==1 and _type(i)==_type(args[0])=='float')
+                x=self.value(args[0])
+                # Preserve signed zero on both sides of the FTZ reciprocal.
+                self.code.append(f'float {self.env[i]}_x=abs({x})<FLT_MIN ? copysign(0.f,{x}) : {x};')
+                self.code.append(f'float {self.env[i]}_r=1.f/{self.env[i]}_x;')
+                r=self.env[i]+'_r'
+                return f'(abs({r})<FLT_MIN ? copysign(0.f,{r}) : {r})'
             if asm in _ZERO_LOADS or asm==_HINT_LD:
                 require(_type(i)==_ZERO_LOADS.get(asm,'i32') and len(args)==(3 if asm==_HINT_LD else 2))
                 if asm==_HINT_LD:
@@ -650,7 +663,7 @@ class _Emitter:
                 size=1
             expr=f'long(ulong({x})+ulong({offset})*{size}ul)'
         elif op=='fpext' and _type(i)=='double':
-            expr=f'float2({x},0.f)'
+            expr=f'float2(float({x}),0.f)'
         elif op=='fptrunc' and t=='double':
             expr=f'({x}).x'
         elif op in _BINARY and t=='double':
@@ -780,13 +793,13 @@ class _Emitter:
                 abi.append(('scalar',_type(a)))
                 if len(self.args)>16:
                     # Pack scalar metadata in 8-byte slots, preserving its bit pattern.
-                    word={'i32':'int','float':'float','i64':'long'}[_type(a)]
+                    word={'i1':'int','i32':'int','float':'float','i64':'long'}[_type(a)]
                     raw=f'mp_params[{j}]'
                     if word!='long':
                         raw=f'uint({raw})'
                     self.declarations.append(f'{word} a{j}=as_type<{word}>({raw});')
                 else:
-                    self.signature.append(('constant '+{'i32':'int','float':'float','i64':'long'}[_type(a)]+' &')+f'a{j}')
+                    self.signature.append(('constant '+{'i1':'int','i32':'int','float':'float','i64':'long'}[_type(a)]+' &')+f'a{j}')
         if len(self.args)>16:
             self.signature.append('constant ulong *mp_params')
         if self.dimensions:

@@ -2,6 +2,7 @@
 
 import ast
 import inspect
+from pathlib import Path
 from .ir import require
 from ..runtime import Unsupported
 
@@ -17,11 +18,11 @@ def guarded_body(tree):
             yield stmt
 
 
-def factory(tree, call, requested):
+def factory(tree, call, requested, *, directory=None):
     """Interpret local data operations on literal build arguments only."""
     if not isinstance(call.func, ast.Name):
         return
-    if not any(
+    if directory is None and not any(
         isinstance(n, ast.Constant)
         and n.value in (requested, requested.rsplit(".", 1)[-1])
         for n in ast.walk(call)
@@ -66,6 +67,9 @@ def factory(tree, call, requested):
     )
     marker = object()
     env["CUDAExtension"] = marker
+    env["CppExtension"] = object()
+    if directory is not None:
+        env["__file__"] = directory / "setup.py"
     budget = 1024
 
     def evaluate(node):
@@ -125,7 +129,44 @@ def factory(tree, call, requested):
                     opts[k.arg] = evaluate(k.value)
                 return (marker, opts)
             require(not node.keywords)
-            if ast.unparse(node.func) == "os.path.join":
+            op = ast.unparse(node.func)
+            if (
+                directory is not None
+                and len(node.args) == 1
+                and op in ("os.path.abspath", "os.path.dirname", "glob.glob")
+            ):
+                from .build_paths import local
+
+                arg = evaluate(node.args[0])
+                if op == "os.path.abspath":
+                    require(arg == directory / "setup.py")
+                    return arg
+                if op == "os.path.dirname":
+                    require(arg == directory / "setup.py")
+                    return directory
+                require(
+                    isinstance(arg, Path)
+                    and arg.is_relative_to(directory)
+                    and arg.name in ("*.cpp", "*.cu", "*.cc")
+                )
+                parent = arg.parent
+                if parent != directory:
+                    parent = local(directory, str(parent.relative_to(directory)))
+                if not parent.exists():
+                    return []
+                require(parent.is_dir())
+                files = []
+                for i, item in enumerate(parent.iterdir()):
+                    require(i < 4096, "Excessive source directory")
+                    if item.name.startswith(".") or item.suffix != arg.name[1:]:
+                        continue
+                    require(
+                        not item.is_symlink() and item.is_file() and len(files) < 24,
+                        "Bad source file",
+                    )
+                    files.append(item)
+                return sorted(files)
+            if op == "os.path.join":
                 parts = []
                 for x in node.args:
                     if isinstance(x, ast.Starred):
@@ -137,10 +178,17 @@ def factory(tree, call, requested):
                 require(
                     1 <= len(parts) <= 32
                     and all(
-                        type(s) is str and len(s) <= 512 and not s.startswith("/")
+                        (
+                            isinstance(s, Path)
+                            and directory is not None
+                            and s.is_relative_to(directory)
+                        )
+                        or (type(s) is str and len(s) <= 512 and not s.startswith("/"))
                         for s in parts
                     )
                 )
+                if any(isinstance(s, Path) for s in parts):
+                    return Path(*parts)
                 return "/".join(s for s in parts if s)
             if isinstance(node.func, ast.Attribute):
                 base = evaluate(node.func.value)
@@ -187,6 +235,32 @@ def factory(tree, call, requested):
     )
     statements(fn.body[:-1])
     result = evaluate(fn.body[-1].value)
+    if directory is not None:
+        require(
+            type(result) is list and 1 <= len(result) <= 24,
+            "Expected a list of extensions",
+        )
+        matches = []
+        for item in result:
+            require(type(item) is tuple and len(item) == 2 and item[0] is marker)
+            spec = item[1]
+            if spec.get("name") != requested:
+                continue
+            for field in ("include_dirs", "sources"):
+                values = spec.get(field, [])
+                require(type(values) is list and len(values) <= 24)
+                from .build_paths import local
+
+                paths = [
+                    v.relative_to(directory).as_posix() if isinstance(v, Path) else v
+                    for v in values
+                ]
+                for path in paths:
+                    local(directory, path)
+                spec[field] = paths
+            matches.append(spec)
+        require(len(matches) <= 1, "Duplicate extension declaration")
+        return matches[0] if matches else None
     require(
         type(result) is tuple and len(result) == 2 and result[0] is marker,
         "Expected CUDAExtension",
@@ -231,11 +305,16 @@ def concat(a, b):
 def cuda_branch(test):
     if isinstance(test, ast.BoolOp):
         if isinstance(test.op, ast.Or):
-            return cuda_branch(test.values[0])
+            return cuda_branch(test.values[0]) or (
+                len(test.values) == 2
+                and ast.unparse(test.values[0]) == "os.environ.get('FORCE_CUDA')"
+                and cuda_branch(test.values[1])
+            )
         return all(cuda_branch(v) for v in test.values)
     return ast.unparse(test) in (
         "torch.cuda.is_available()",
         "torch.version.cuda is not None",
+        "CUDA_HOME is not None",
     )
 
 

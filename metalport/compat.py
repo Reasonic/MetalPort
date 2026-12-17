@@ -116,7 +116,36 @@ class Plan(ast.NodeTransformer):
                 self.note(node, "review", f"{a.name}: {msg}")
         return node
 
+    def visit_Compare(self,node):
+        # Older vision projects truncate 0.24 to 0.2 and then import removed APIs.
+        if (self.compiler and len(node.ops)==1 and isinstance(node.ops[0],ast.Lt)
+                and isinstance(node.left,ast.Call) and isinstance(node.left.func,ast.Name)
+                and node.left.func.id=="float" and ast.unparse(node.left)=="float(torchvision.__version__[:3])"
+                and isinstance(node.comparators[0],ast.Constant)
+                and node.comparators[0].value in (0.5,0.7)):
+            self.note(node,"adapter","Compare torchvision major and minor versions")
+            return self.helper_call(node,"vision_before",
+                    [node.left.args[0].value,ast.Constant(round(10*node.comparators[0].value))])
+        return self.generic_visit(node)
+
+    def visit_ClassDef(self,node):
+        if (self.cupy and self.compiler and not node.bases and not node.keywords
+                and not node.decorator_list and len(node.body)==1):
+            field=node.body[0]
+            if (isinstance(field,ast.Assign) and len(field.targets)==1
+                    and isinstance(field.targets[0],ast.Name) and field.targets[0].id=='ptr'):
+                ptr=field.value
+                if (isinstance(ptr,ast.Attribute) and ptr.attr=='cuda_stream'
+                        and isinstance(ptr.value,ast.Call) and not ptr.value.args and not ptr.value.keywords
+                        and self.qualified(ptr.value.func)=='torch.cuda.current_stream'):
+                    field.value=ptr.value
+        return self.generic_visit(node)
+
     def visit_Attribute(self, node):
+        if (self.compiler and node.attr=="version" and isinstance(node.value,ast.Call)
+                and self.qualified(node.value.func)=="pkg_resources.get_distribution"
+                and not node.value.keywords and len(node.value.args)==1):
+            return self.helper_call(node,"distribution_version",[node.value.func,self.visit(node.value.args[0])])
         if self.cupy and node.attr=='is_cuda' and isinstance(node.ctx,ast.Load):
             return self.helper_call(node,'kernel_device',[self.visit(node.value)])
         # An importable adapter may implement only a subset of the source module.

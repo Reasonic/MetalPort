@@ -8,6 +8,18 @@ This checklist covers the 0.33 development build, including the [attention and g
 - U11, U12, U15 and U17 lack required runtime features, reference artifacts or devices here. [Model prerequisites](#remaining-model-prerequisites) are tracked separately.
 - The [round 123 validation](validation/round123/README.md) runs 13 inputs that the v0.20 compiler rejected across all five open software items. CUDA execution, independent GPUs and full DeepSeek weights remain unavailable on this host.
 
+### Pretrained InternImage and FlowNet2 on M5
+
+The [round 138 report](validation/round138/README.md) covers eight extension imports across seven repositories. All eight previously failed to load. They now run in both placement modes. Five integrations share related deformable attention code. The separate [compiler suite](evidence/round138/compatibility.json) still passes 400 of 400 cases.
+
+- [x] **U03** · Run all 30 DCNv3 blocks of pretrained InternImage-T on a photo. All 1,000 logits agreed within 0.0000015. Compile both FlowNet2 bindings and the deformable attention packages without editing upstream files.
+- [x] **U01** · Pass checked size and stride vectors, boolean kernel arguments and dynamic shared-memory views. Verify FP32 and FP16 gradient exports against CPU controls.
+- [x] **U02** · Run Liger's tanh GeGLU and tiled SwiGLU kernels with padded rows.
+- [x] **U04** · Run both adaptive filters in the full AdaCoF network with seeded weights.
+- [x] **U07** · Apply softcapping before attention bias. Match all 164 tested token choices on small Gemma 2 and Gemma 3 configurations.
+
+**U03 remains partial.** The compiler can follow a bounded build helper and counted host loops. Builds requiring arbitrary code generation, external CUDA libraries or opaque C++ objects still fall outside its supported subset.
+
 ### Package discovery and Pointcept in the 0.33 development build
 
 The [round 137 report](validation/round137/README.md) separates complete model forwards from individual operator tests. All five benchmark targets remain met. The broad feature counts are unchanged.
@@ -146,11 +158,11 @@ The [native stream and allocator tests](validation/round123/native.py) remain se
 | Item | State | Latest verified behavior | Remaining boundary |
 | --- | --- | --- | --- |
 | P15 | Partial | [Original Transformer and pretrained layer shards](PERFORMANCE.md#two-rank-deepseek) | Full pretrained generation and larger checkpoint storage |
-| U01 | Target met · broader support partial | [Bounded shared loops and checked temporary storage](validation/round137/README.md) | Independent rejoining of divergent threads, device libraries, wider atomics and NVIDIA parity |
-| U02 | Target met · broader support partial | [Strided Triton activation and gradient kernels](validation/round137/README.md) | Asynchronous copies, general PTX, additional layouts and unrestricted tuning policies |
-| U03 | Target met · broader support partial | [Pointcept 16/16, 11 operator modules and RAFT](validation/round137/README.md) | Arbitrary host code and build systems, external libraries and complex macros |
-| U04 | Target met · broader support partial | [SoftSplat and shared correlation](validation/round137/README.md) | Driver pointers, external streams, binary modules and arbitrary DLPack producers |
-| U07 | Target met · broader support partial | [Batched cached attention and sliding windows](validation/round137/README.md) | Arbitrary fused layouts, higher derivatives, trainable score captures and overlapping cache writes |
+| U01 | Target met · broader support partial | [Size and stride vectors, shared views and boolean launch arguments](validation/round138/README.md) | Independent rejoining of divergent threads, device libraries, wider atomics and NVIDIA parity |
+| U02 | Target met · broader support partial | [Liger GeGLU and tiled SwiGLU with padded strides](validation/round138/README.md) | Asynchronous copies, general PTX, additional layouts and unrestricted tuning policies |
+| U03 | Target met · broader support partial | [Pretrained InternImage-T and eight extension integrations](validation/round138/README.md) | Arbitrary host code and build systems, external libraries and complex macros |
+| U04 | Target met · broader support partial | [AdaCoF end-to-end frame interpolation with seeded weights](validation/round138/README.md) | Driver pointers, external streams, binary modules and arbitrary DLPack producers |
+| U07 | Target met · broader support partial | [Gemma 2 softcapping with additive bias and cached windows](validation/round138/README.md) | Arbitrary fused layouts, higher derivatives, trainable score captures and overlapping cache writes |
 | U10 | Verified | [Two native worker queues and events](COMPATIBILITY.md#native-queues-and-allocator) | Opt-in PyTorch 2.14 revision only |
 | U14 | Verified | [Native counters, default pool and pinned transfers](PERFORMANCE.md#native-queues-and-held-out-kernels) | Opt-in build, no custom CUDA pools |
 | U16 | Partial | [Native model collectives over Gloo](PERFORMANCE.md#two-rank-deepseek) | Independent accelerators and peer failures on those devices |
@@ -185,6 +197,7 @@ Work in numerical order. Record the old failure, implement a shared route, test 
 ## Original unsupported features and new implementations
 
 - [ ] **U01 CUDA C++ translation** — Build a validated compiler path for source, memory spaces, launch geometry, barriers and numerical semantics. Expand conformance toward arbitrary kernels. File fingerprints alone do not qualify.
+  - [x] [Size and stride vectors, shared views and boolean launch arguments](validation/round138/README.md)
   - [x] [Compatibility benchmark](benchmarks/compatibility/README.md) · 100/100 on the M5 from source and wheel.
   - [x] [Round 123](PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) — 364 warps across four block sizes passed votes and compaction. Split masks worked and two invalid masks preserved outputs.
   - [x] [Round 122](PERFORMANCE.md#compiler-extensions-on-m5) — Four block widths passed contended histogram and shuffle checks. Six shared and global compare-and-swap elections passed. Width-eight shuffles and signed extrema passed separate boundary tests.
@@ -200,6 +213,7 @@ Work in numerical order. Record the old failure, implement a shared route, test 
   - [x] [Independent shared arrays](COMPATIBILITY.md#multiple-static-shared-arrays) with a single uniform barrier and checked pointer qualifiers.
   - [x] [Explicit FP32 row pitches](COMPATIBILITY.md#explicit-row-pitches), including offsets, transpose and preservation of padding.
 - [ ] **U02 General Triton compilation** — Support intermediate representation, control flow, autotuning, memory and synchronization semantics beyond selected AST patterns. Run unseen packages.
+  - [x] [Liger GeGLU and tiled SwiGLU with padded strides](validation/round138/README.md)
   - [x] [Compatibility benchmark](benchmarks/compatibility/README.md) · 100/100 on the M5 from source and wheel.
   - [x] [Round 123](PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) — 40 matrix cases matched exactly. Two original DeepSeek V4 normalization kernels ran 36 times with a shared helper.
   - [x] [Round 122](PERFORMANCE.md#compiler-extensions-on-m5) — Seven upstream variants load together. Multi-warp reductions, matrix tiles, tuning and invalid scratch checks passed.
@@ -214,6 +228,7 @@ Work in numerical order. Record the old failure, implement a shared route, test 
   - [x] [Bounded literal vector loops](COMPATIBILITY.md#literal-triton-loops-and-multidimensional-cuda-wrappers) and [two-output RMS](COMPATIBILITY.md#two-output-triton-rms-normalization) on supported layouts.
   - [x] [Feature flags with loop limits](PERFORMANCE.md#triton-loops-with-feature-flags) with invalid variants rejected at launch.
 - [ ] **U03 Unknown CUDA extension translation** — Automatically resolve bindings, build flags, multiple sources, layouts and dispatch without hand-authored project rules.
+  - [x] [Pretrained InternImage-T and eight extension integrations](validation/round138/README.md)
   - [x] [Pointcept and RAFT](validation/round137/README.md) · Read extension factories, recursive sources and package mappings. Run a 19-file extension, a multi-launch ROI pool and packed tensor accessors. Keep the edge-tile rejection in the negative tests.
   - [x] [Point Transformer](validation/round135/README.md) · Resolve the complete 13-source extension from the original setup declaration. Verify all ten exports at three sizes and run both placement modes without editing the model.
   - [x] [Compatibility benchmark](benchmarks/compatibility/README.md) · 50/50 on the M5 from source and wheel.
@@ -230,6 +245,7 @@ Work in numerical order. Record the old failure, implement a shared route, test 
   - [x] [Packed dim3 tensor wrappers](PERFORMANCE.md#literal-loops-and-dim3-wrappers) with verified allocation, launch bounds and contiguous buffers.
   - [x] [FP32 arguments](PERFORMANCE.md#scalar-arguments-in-tensor-bindings) across inline and multi-file bindings.
 - [ ] **U04 Arbitrary CuPy RawKernel** — Validate runtime compilation, launch parameters, device interop and synchronization against CUDA.
+  - [x] [AdaCoF end-to-end frame interpolation with seeded weights](validation/round138/README.md)
   - [x] [Compatibility benchmark](benchmarks/compatibility/README.md) · 50/50 on the M5 from source and wheel.
   - [x] [Round 123](PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) — Both placements shared MPS storage, preserved explicit copies and rejected overlapping writes and unsafe view exports.
   - [x] [Round 122](PERFORMANCE.md#compiler-extensions-on-m5) — Six template launches and 16 cross-queue launches per native placement passed. Stale handles were rejected.
@@ -242,6 +258,7 @@ Work in numerical order. Record the old failure, implement a shared route, test 
 - [x] **U05 bitsandbytes INT4 and INT8** — Check NF4/FP4, nested scales, outliers, serialization and whole-model generation against quantized controls.
 - [x] **U06 GPTQ, AWQ and Marlin** — Support each packed layout, zero points, groups and permutations. Validate separate checkpoints and matched precision.
 - [ ] **U07 Arbitrary fused attention** — Lower unknown fused layouts, masks, rotary and cache combinations. Verify outputs and memory behavior on held-out kernels.
+  - [x] [Gemma 2 softcapping with additive bias and cached windows](validation/round138/README.md)
   - [x] [Shared and strided KV appends](validation/round134/README.md#cache-memory-and-latency) · Check identical outputs and log-sum-exp at four lengths through 32,512 tokens, with no separate KV prefix buffers at launch.
   - [x] [Compatibility benchmark](benchmarks/compatibility/README.md) · 100/100 on the M5 from source and wheel.
   - [x] [Round 123](PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) — Nine indexed attention cases passed. Six cache sizes matched v0.20 exactly in both builds.

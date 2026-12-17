@@ -11,17 +11,22 @@ from .ir import require
 from ..runtime import Unsupported
 
 
-def _qualify(node, prefix):
+def _qualify(node, prefix, constants):
     # Clang AST IDs are process-local addresses. Never merge them directly.
     if isinstance(node, dict):
+        if (
+            node.get("kind") == "DeclRefExpr"
+            and node["referencedDecl"].get("id") in constants
+        ):
+            node["integer_literal"] = constants[node["referencedDecl"]["id"]]
         for key, value in node.items():
             if key == "id" and isinstance(value, str):
                 node[key] = prefix + value
             else:
-                _qualify(value, prefix)
+                _qualify(value, prefix, constants)
     elif isinstance(node, list):
         for child in node:
-            _qualify(child, prefix)
+            _qualify(child, prefix, constants)
 
 
 def _exports(nodes, devices, ir):
@@ -62,7 +67,9 @@ def resolve_project(paths, options):
     from .extension import build_flags
 
     paths = [Path(p) for p in paths]
-    require(2 <= len(paths) <= 24 and all(p.suffix in (".cpp", ".cu") for p in paths))
+    require(
+        2 <= len(paths) <= 24 and all(p.suffix in (".cpp", ".cc", ".cu") for p in paths)
+    )
     require(1 <= sum(p.suffix == ".cu" for p in paths) <= 12)
     require(
         all(
@@ -74,7 +81,7 @@ def resolve_project(paths, options):
     require(len(set(absolute)) == len(paths), "Repeated project unit")
     # Only a directory that contains an explicit host file can authorize
     # parent-relative includes from its descendant source directories.
-    roots = {p.parent for p in absolute if p.suffix == ".cpp"}
+    roots = {p.parent for p in absolute if p.suffix in (".cpp", ".cc")}
     options = dict(options)
     directories = options.pop("extra_include_paths", ())
     require(type(directories) in (list, tuple) and len(directories) <= 8)
@@ -108,7 +115,17 @@ def resolve_project(paths, options):
         text = flags[key] + unit(source)
         ast = json.loads(clang(text, ast="device"))
         local = list(functions(ast))
-        _qualify(local, str(ix) + ":")
+        constants = {
+            n["id"]: int(children(n)[0]["value"])
+            for n in children(ast)
+            if n["kind"] == "VarDecl"
+            and typ(n) == "const int"
+            and children(n)
+            and all(a["kind"] == "CUDAConstantAttr" for a in children(n)[1:])
+            and children(n)[0]["kind"] == "IntegerLiteral"
+            and typ(children(n)[0]) == "int"
+        }
+        _qualify(local, str(ix) + ":", constants)
         for fn in local:
             attrs = {c["kind"] for c in children(fn)}
             symbol = fn.get("mangledName")
@@ -170,6 +187,11 @@ def declaration(path, name):
         if not isinstance(call.func, ast.Name) or call.func.id != "setup":
             continue
         for kw in call.keywords:
+            if kw.arg == "ext_modules" and isinstance(kw.value, ast.Call):
+                spec = factory(tree, kw.value, name, directory=path.parent)
+                if spec is not None:
+                    matches.append(spec)
+                continue
             if kw.arg != "ext_modules" or not isinstance(
                 kw.value, (ast.List, ast.Tuple)
             ):
@@ -222,7 +244,9 @@ def route(tree, plan, path, root):
     from importlib.machinery import PathFinder
     import sys
 
-    for i, stmt in enumerate(tree.body):
+    # Extension imports are often guarded to explain how to build the op.
+    bodies = [tree.body] + [s.body for s in tree.body if isinstance(s, ast.Try)]
+    for body, i, stmt in ((b, i, s) for b in bodies for i, s in enumerate(b)):
         if not isinstance(stmt, ast.Import) or len(stmt.names) != 1:
             continue
         item = stmt.names[0]
@@ -254,7 +278,7 @@ def route(tree, plan, path, root):
                     "project_extension",
                     [ast.Constant(str(parent)), ast.Constant(name)],
                 )
-                tree.body[i] = ast.copy_location(
+                body[i] = ast.copy_location(
                     ast.Assign([ast.Name(item.asname or name, ast.Store())], call), stmt
                 )
                 break
@@ -294,7 +318,7 @@ def load_declared(root, directory, name):
     require(
         2 <= len(paths) <= 24
         and any(p.suffix == ".cu" for p in paths)
-        and any(p.suffix == ".cpp" for p in paths)
+        and any(p.suffix in (".cpp", ".cc") for p in paths)
     )
     return resolve_project(paths, {**extra, **flags(spec)})
 
@@ -433,3 +457,26 @@ def package_spec(root, fullname):
             file = local(root, folders[fullname] + "/__init__.py")
             if file.is_file():
                 return spec_from_file_location(fullname, file)
+
+
+def declared_version(directory, name):
+    import ast
+    from .build_factory import guarded_body
+
+    path = Path(directory) / "setup.py"
+    if not path.is_file() or path.is_symlink() or path.stat().st_size > 65536:
+        return
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    for stmt in guarded_body(tree):
+        if (
+            isinstance(stmt, ast.Expr)
+            and isinstance(stmt.value, ast.Call)
+            and ast.unparse(stmt.value.func) == "setup"
+        ):
+            fields = {
+                kw.arg: kw.value.value
+                for kw in stmt.value.keywords
+                if isinstance(kw.value, ast.Constant)
+            }
+            if fields.get("name") == name and type(fields.get("version")) is str:
+                return fields["version"]

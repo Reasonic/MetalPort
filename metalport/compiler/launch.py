@@ -40,6 +40,9 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False,temporary=None):
             require(type(v) is torch.Tensor and v.is_mps,'Expected an MPS tensor')
             continue
         if role=='scalar':
+            if kind=='i1':
+                require(type(v) is bool,'Expected bool scalar')
+                v=int(v)
             if kind=='float':
                 require(type(v) in (float,np.float32) and isfinite(v) and abs(v)<=3.40282346e38,
                         'Expected a finite FP32 scalar')

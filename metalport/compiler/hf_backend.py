@@ -14,13 +14,22 @@ FLEX = "metalport_flex_attention"
 
 
 @lru_cache(maxsize=32)
-def _kernel(causal, offset):
-    from .attention import compile_attention
+def _kernel(causal, offset, cap=None):
+    from .attention import _compile
 
     def visible(b, h, q, k):
         return k <= q + offset
 
-    return compile_attention(mask_mod=visible if causal else None)
+    def soften(s, b, h, q, k):
+        import torch
+
+        return cap * torch.tanh(s / cap)
+
+    return _compile(
+        soften if cap is not None else None,
+        visible if causal else None,
+        post_bias=cap is not None,
+    )
 
 
 def attention(
@@ -164,6 +173,7 @@ def flex(
                 "output_attentions",
                 "is_causal",
                 "sliding_window",
+                "softcap",
             )
             for k, v in kwargs.items()
         ),
@@ -221,6 +231,15 @@ def flex(
             attention_mask = attention_mask.masked_fill(hidden, float("-inf"))
         record("compiler/hf_flex_window")
 
+    cap = kwargs.get("softcap")
+    if cap is not None:
+        require(
+            type(cap) in (float, int) and 1e-30 <= cap <= 3.4e38,
+            "Invalid attention softcap",
+        )
+        cap = float(cap)
+        record("compiler/hf_flex_softcap")
+
     def run():
         # With large cancelling QK terms even small changes in the reduction
         # order affect logits. Preserve ATen FP32 ordering for ordinary MHA
@@ -232,10 +251,15 @@ def flex(
         ):
             factor = query.size(-1) ** -0.5 if scaling is None else scaling
             require(type(factor) in (float, int) and -3.4e38 <= factor <= 3.4e38)
-            scores = (query @ key.transpose(-1, -2)) * factor + attention_mask
+            scores = (query @ key.transpose(-1, -2)) * factor
+            if cap is not None:
+                scores = cap * torch.tanh(scores / cap)
+            scores = scores + attention_mask
             record("compiler/hf_flex_fp32")
             return scores.softmax(-1) @ value
-        return _kernel(False, 0)(query, key, value, mask=attention_mask, scale=scaling)
+        return _kernel(False, 0, cap)(
+            query, key, value, mask=attention_mask, scale=scaling
+        )
 
     out = placed_call(run)
     record("compiler/hf_flex")

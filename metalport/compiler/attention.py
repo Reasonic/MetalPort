@@ -151,7 +151,7 @@ def compile_attention(score_mod=None,mask_mod=None):
     return _compile(score_mod,mask_mod)
 
 
-def _compile(score_mod, mask_mod, *, block_lookup=None):
+def _compile(score_mod, mask_mod, *, block_lookup=None, post_bias=False):
     """Trace trusted, pure score(s,b,h,q,k) and mask(b,h,q,k) functions once."""
     bindings=[]
     code=['inline bool mp_visible(int b,int h,int q,int k MP_DECL) {']
@@ -173,6 +173,9 @@ def _compile(score_mod, mask_mod, *, block_lookup=None):
     require(len(slots)+int(guarded)<=6,'Too many attention buffers')
     macros=['#define MP_DECL '+''.join(f', device const {t} *{n}' for t,n in slots),
             '#define MP_PASS '+''.join(f', {n}' for _,n in slots)]
+    if post_bias:
+        require(score_mod is not None)
+        macros.append('#define MP_POST_BIAS 1')
     if guarded:
         macros[0]+=', device atomic_uint *mp_fault'
         macros[1]+=', mp_fault'

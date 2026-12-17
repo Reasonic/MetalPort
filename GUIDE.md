@@ -134,11 +134,11 @@ python3 -m pip install '.[compiler,cuda-source]'
 metalport run --compiler inference.py
 ```
 
-For projects that import an unbuilt extension, leave the original `setup.py` and sources together under the project root. The compiler can read [CUDAExtension helpers, package mappings and local source lists](COMPATIBILITY.md#local-cuda-extension-packages) without running the build script. Try [Pointcept with 16 extension bindings](validation/round137/README.md#reproduce), the [Point Transformer example](validation/round135/README.md#reproduce-locally) or [PointMLP with PointNet++](validation/round136/README.md#reproduce).
+For projects that import an unbuilt extension, leave the original `setup.py` and sources together under the project root. The compiler can read [CUDAExtension helpers, package mappings and local source lists](COMPATIBILITY.md#local-cuda-extension-packages) without running the build script. Try [pretrained InternImage-T and the FlowNet2 operators](validation/round138/README.md#reproduce), [Pointcept with 16 extension bindings](validation/round137/README.md#reproduce), the [Point Transformer example](validation/round135/README.md#reproduce-locally) or [PointMLP with PointNet++](validation/round136/README.md#reproduce).
 
 For Transformers 4.57.3, keep the model's `attn_implementation="flash_attention_2"` and use inference mode. See [tested checkpoints and attention options](validation/round134/README.md#transformers) for examples with sliding windows, score caps and sink logits.
 
-Models requesting `attn_implementation="flex_attention"` can use [causal sliding windows with cached queries](validation/round137/README.md#attention) and the [four-dimensional mask path](validation/round136/README.md#transformers-attention) in inference mode. It uses the model’s additive bias or boolean visibility. The dense mask budget limits sequence length.
+Models requesting `attn_implementation="flex_attention"` can use [score softcapping before additive bias](validation/round138/README.md#other-software-items), [causal sliding windows with cached queries](validation/round137/README.md#attention) and the [four-dimensional mask path](validation/round136/README.md#transformers-attention) in inference mode. It uses the model’s additive bias or boolean visibility. The dense mask budget limits sequence length.
 
 Use a trusted project and an installed Clang CUDA frontend. Upstream Triton compilation additionally needs [a local compiler worker or matching exports](validation/round121/README.md).
 

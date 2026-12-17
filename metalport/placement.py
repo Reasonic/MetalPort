@@ -905,3 +905,27 @@ def typed_constructor(fn,kind):
             raise Unsupported("Expected dimensions or a sequence")
         return torch.empty(args or (0,),dtype=dtype,device="mps")
     return create
+
+
+
+def distribution_version(get_distribution, name):
+    """Fall back to literal setup metadata only for a loaded local extension."""
+    import pkg_resources
+    try:
+        return get_distribution(name).version
+    except pkg_resources.DistributionNotFound:
+        state=_active.get()
+        if state is None or get_distribution is not pkg_resources.get_distribution or type(name) is not str:
+            raise
+        from .compiler.project import declared_version
+        versions=[declared_version(folder,name) for folder,key in getattr(state,"_declared_extensions",{})
+                  if key==name or key.startswith(name+".")]
+        if len(versions)==1 and versions[0]:
+            return versions[0]
+        raise
+
+
+def vision_before(version,minor):
+    from packaging.version import Version
+    parsed=Version(version)
+    return (parsed.major,parsed.minor)<(0,minor)

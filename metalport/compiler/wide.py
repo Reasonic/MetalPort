@@ -114,7 +114,7 @@ def validate(ops):
                     )
             require(
                 op in ("fadd", "fsub", "fmul", "fdiv", "fneg", "select", "phi")
-                or (op == "fpext" and _type(operands[0]) == "float"),
+                or (op == "fpext" and _type(operands[0]) in ("float", "half")),
                 "Unsupported double operation",
             )
         elif any(_type(x) == "double" for x in operands):

@@ -1,0 +1,390 @@
+{
+  "AdaCoF-pytorch/cupy_module/__init__.py": {
+    "url": "https://raw.githubusercontent.com/HyeongminLEE/AdaCoF-pytorch/6009ee99426397163d2f4eab11da56470a45c7ac/cupy_module/__init__.py",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "AdaCoF-pytorch/cupy_module/adacof.py": {
+    "url": "https://raw.githubusercontent.com/HyeongminLEE/AdaCoF-pytorch/6009ee99426397163d2f4eab11da56470a45c7ac/cupy_module/adacof.py",
+    "sha256": "91dac7257b11313c52f6c0cf1d344519b39a3f9f2e88d19231105700bcb72fe1"
+  },
+  "AdaCoF-pytorch/models/__init__.py": {
+    "url": "https://raw.githubusercontent.com/HyeongminLEE/AdaCoF-pytorch/6009ee99426397163d2f4eab11da56470a45c7ac/models/__init__.py",
+    "sha256": "a5242182f45f750ed85a180998efec3b4e03841b8bcb89a1d150aacc57c58791"
+  },
+  "AdaCoF-pytorch/models/adacofnet.py": {
+    "url": "https://raw.githubusercontent.com/HyeongminLEE/AdaCoF-pytorch/6009ee99426397163d2f4eab11da56470a45c7ac/models/adacofnet.py",
+    "sha256": "294b388eb752eba41f4970562a5645d2d2bf57348562410d79c9a628640cdfea"
+  },
+  "AdaCoF-pytorch/utility.py": {
+    "url": "https://raw.githubusercontent.com/HyeongminLEE/AdaCoF-pytorch/6009ee99426397163d2f4eab11da56470a45c7ac/utility.py",
+    "sha256": "fbfa5b4ba485b129f654237375e22914f7a7ce54816dcf60394456d2797d33cd"
+  },
+  "DAB-DETR/models/dab_deformable_detr/ops/functions/__init__.py": {
+    "url": "https://raw.githubusercontent.com/IDEA-Research/DAB-DETR/723ddb80e95dbd3c9a2e4ef68c1e0fa9319167cf/models/dab_deformable_detr/ops/functions/__init__.py",
+    "sha256": "e1a39c1cf23562b11d696d81f95cf8bef368c48149b681d1eadc7f6d188edd3a"
+  },
+  "DAB-DETR/models/dab_deformable_detr/ops/functions/ms_deform_attn_func.py": {
+    "url": "https://raw.githubusercontent.com/IDEA-Research/DAB-DETR/723ddb80e95dbd3c9a2e4ef68c1e0fa9319167cf/models/dab_deformable_detr/ops/functions/ms_deform_attn_func.py",
+    "sha256": "dd9906037ce7dc45b9ef6f39d4934bb4dddefc3e09049024496827714b6738bc"
+  },
+  "DAB-DETR/models/dab_deformable_detr/ops/modules/__init__.py": {
+    "url": "https://raw.githubusercontent.com/IDEA-Research/DAB-DETR/723ddb80e95dbd3c9a2e4ef68c1e0fa9319167cf/models/dab_deformable_detr/ops/modules/__init__.py",
+    "sha256": "3a40cdcd146fc93c3f4ba9702924582f6502e5fcd1ceccf687e9d0e6ff2d7b5f"
+  },
+  "DAB-DETR/models/dab_deformable_detr/ops/modules/ms_deform_attn.py": {
+    "url": "https://raw.githubusercontent.com/IDEA-Research/DAB-DETR/723ddb80e95dbd3c9a2e4ef68c1e0fa9319167cf/models/dab_deformable_detr/ops/modules/ms_deform_attn.py",
+    "sha256": "1a093690d4fd1cb50aadba936f3450b54f7919dbed7dc68410a1ee622a40e408"
+  },
+  "DAB-DETR/models/dab_deformable_detr/ops/setup.py": {
+    "url": "https://raw.githubusercontent.com/IDEA-Research/DAB-DETR/723ddb80e95dbd3c9a2e4ef68c1e0fa9319167cf/models/dab_deformable_detr/ops/setup.py",
+    "sha256": "135607e6a77e47d3db4ce72960c951bd76292cafa8ba93b5b76b1beb1003c8f2"
+  },
+  "DAB-DETR/models/dab_deformable_detr/ops/src/cpu/ms_deform_attn_cpu.cpp": {
+    "url": "https://raw.githubusercontent.com/IDEA-Research/DAB-DETR/723ddb80e95dbd3c9a2e4ef68c1e0fa9319167cf/models/dab_deformable_detr/ops/src/cpu/ms_deform_attn_cpu.cpp",
+    "sha256": "d7f7c3d2df2484f3905005e13c8dc12dd943fd4451a59a059bda367eefa4dccd"
+  },
+  "DAB-DETR/models/dab_deformable_detr/ops/src/cpu/ms_deform_attn_cpu.h": {
+    "url": "https://raw.githubusercontent.com/IDEA-Research/DAB-DETR/723ddb80e95dbd3c9a2e4ef68c1e0fa9319167cf/models/dab_deformable_detr/ops/src/cpu/ms_deform_attn_cpu.h",
+    "sha256": "b9114ab52ea7610184b3eb9672731c3d1a7ce92e69bfdec6cf661ae988416aef"
+  },
+  "DAB-DETR/models/dab_deformable_detr/ops/src/cuda/ms_deform_attn_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/IDEA-Research/DAB-DETR/723ddb80e95dbd3c9a2e4ef68c1e0fa9319167cf/models/dab_deformable_detr/ops/src/cuda/ms_deform_attn_cuda.cu",
+    "sha256": "65cf318c67d99d6b163027e7190bc8776ff16a7197b332ad537f70cf6cc12be0"
+  },
+  "DAB-DETR/models/dab_deformable_detr/ops/src/cuda/ms_deform_attn_cuda.h": {
+    "url": "https://raw.githubusercontent.com/IDEA-Research/DAB-DETR/723ddb80e95dbd3c9a2e4ef68c1e0fa9319167cf/models/dab_deformable_detr/ops/src/cuda/ms_deform_attn_cuda.h",
+    "sha256": "c9cd9345e0881dfeebbfa5e98b6e6990a3d415a430bcbaaba3706ce5a2379401"
+  },
+  "DAB-DETR/models/dab_deformable_detr/ops/src/cuda/ms_deform_im2col_cuda.cuh": {
+    "url": "https://raw.githubusercontent.com/IDEA-Research/DAB-DETR/723ddb80e95dbd3c9a2e4ef68c1e0fa9319167cf/models/dab_deformable_detr/ops/src/cuda/ms_deform_im2col_cuda.cuh",
+    "sha256": "136729520587cbf0593209d692af61a1e8af5909bcf34b8bacb8844878496bad"
+  },
+  "DAB-DETR/models/dab_deformable_detr/ops/src/ms_deform_attn.h": {
+    "url": "https://raw.githubusercontent.com/IDEA-Research/DAB-DETR/723ddb80e95dbd3c9a2e4ef68c1e0fa9319167cf/models/dab_deformable_detr/ops/src/ms_deform_attn.h",
+    "sha256": "2fdc244f99e3e3b9af8dae02e09139de3f546eef83748495c3f175f48278cf41"
+  },
+  "DAB-DETR/models/dab_deformable_detr/ops/src/vision.cpp": {
+    "url": "https://raw.githubusercontent.com/IDEA-Research/DAB-DETR/723ddb80e95dbd3c9a2e4ef68c1e0fa9319167cf/models/dab_deformable_detr/ops/src/vision.cpp",
+    "sha256": "8dec032236873cee3ae86921dabbbb02c62ffd95ddbb83aef0b1b856771e8a61"
+  },
+  "DINO/models/dino/ops/functions/__init__.py": {
+    "url": "https://raw.githubusercontent.com/IDEA-Research/DINO/d84a491d41898b3befd8294d1cf2614661fc0953/models/dino/ops/functions/__init__.py",
+    "sha256": "e1a39c1cf23562b11d696d81f95cf8bef368c48149b681d1eadc7f6d188edd3a"
+  },
+  "DINO/models/dino/ops/functions/ms_deform_attn_func.py": {
+    "url": "https://raw.githubusercontent.com/IDEA-Research/DINO/d84a491d41898b3befd8294d1cf2614661fc0953/models/dino/ops/functions/ms_deform_attn_func.py",
+    "sha256": "dd9906037ce7dc45b9ef6f39d4934bb4dddefc3e09049024496827714b6738bc"
+  },
+  "DINO/models/dino/ops/modules/__init__.py": {
+    "url": "https://raw.githubusercontent.com/IDEA-Research/DINO/d84a491d41898b3befd8294d1cf2614661fc0953/models/dino/ops/modules/__init__.py",
+    "sha256": "3a40cdcd146fc93c3f4ba9702924582f6502e5fcd1ceccf687e9d0e6ff2d7b5f"
+  },
+  "DINO/models/dino/ops/modules/ms_deform_attn.py": {
+    "url": "https://raw.githubusercontent.com/IDEA-Research/DINO/d84a491d41898b3befd8294d1cf2614661fc0953/models/dino/ops/modules/ms_deform_attn.py",
+    "sha256": "658e8180b715775b3f8d3fb9c25932ca4bc618bc94a74439ed0eecace4857156"
+  },
+  "DINO/models/dino/ops/setup.py": {
+    "url": "https://raw.githubusercontent.com/IDEA-Research/DINO/d84a491d41898b3befd8294d1cf2614661fc0953/models/dino/ops/setup.py",
+    "sha256": "9675fc02e522204d6f3af59dca6dcad00b59a8b2b192e30e54f3e04279e279f2"
+  },
+  "DINO/models/dino/ops/src/cpu/ms_deform_attn_cpu.cpp": {
+    "url": "https://raw.githubusercontent.com/IDEA-Research/DINO/d84a491d41898b3befd8294d1cf2614661fc0953/models/dino/ops/src/cpu/ms_deform_attn_cpu.cpp",
+    "sha256": "d7f7c3d2df2484f3905005e13c8dc12dd943fd4451a59a059bda367eefa4dccd"
+  },
+  "DINO/models/dino/ops/src/cpu/ms_deform_attn_cpu.h": {
+    "url": "https://raw.githubusercontent.com/IDEA-Research/DINO/d84a491d41898b3befd8294d1cf2614661fc0953/models/dino/ops/src/cpu/ms_deform_attn_cpu.h",
+    "sha256": "b9114ab52ea7610184b3eb9672731c3d1a7ce92e69bfdec6cf661ae988416aef"
+  },
+  "DINO/models/dino/ops/src/cuda/ms_deform_attn_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/IDEA-Research/DINO/d84a491d41898b3befd8294d1cf2614661fc0953/models/dino/ops/src/cuda/ms_deform_attn_cuda.cu",
+    "sha256": "65cf318c67d99d6b163027e7190bc8776ff16a7197b332ad537f70cf6cc12be0"
+  },
+  "DINO/models/dino/ops/src/cuda/ms_deform_attn_cuda.h": {
+    "url": "https://raw.githubusercontent.com/IDEA-Research/DINO/d84a491d41898b3befd8294d1cf2614661fc0953/models/dino/ops/src/cuda/ms_deform_attn_cuda.h",
+    "sha256": "c9cd9345e0881dfeebbfa5e98b6e6990a3d415a430bcbaaba3706ce5a2379401"
+  },
+  "DINO/models/dino/ops/src/cuda/ms_deform_im2col_cuda.cuh": {
+    "url": "https://raw.githubusercontent.com/IDEA-Research/DINO/d84a491d41898b3befd8294d1cf2614661fc0953/models/dino/ops/src/cuda/ms_deform_im2col_cuda.cuh",
+    "sha256": "136729520587cbf0593209d692af61a1e8af5909bcf34b8bacb8844878496bad"
+  },
+  "DINO/models/dino/ops/src/ms_deform_attn.h": {
+    "url": "https://raw.githubusercontent.com/IDEA-Research/DINO/d84a491d41898b3befd8294d1cf2614661fc0953/models/dino/ops/src/ms_deform_attn.h",
+    "sha256": "2fdc244f99e3e3b9af8dae02e09139de3f546eef83748495c3f175f48278cf41"
+  },
+  "DINO/models/dino/ops/src/vision.cpp": {
+    "url": "https://raw.githubusercontent.com/IDEA-Research/DINO/d84a491d41898b3befd8294d1cf2614661fc0953/models/dino/ops/src/vision.cpp",
+    "sha256": "8dec032236873cee3ae86921dabbbb02c62ffd95ddbb83aef0b1b856771e8a61"
+  },
+  "Deformable-DETR/models/deformable_transformer.py": {
+    "url": "https://raw.githubusercontent.com/fundamentalvision/Deformable-DETR/11169a60c33333af00a4849f1808023eba96a931/models/deformable_transformer.py",
+    "sha256": "bc33ad1e3149be1903588e246b02148019c8c1339ece70bfc24cbf4d0a143bfc"
+  },
+  "Deformable-DETR/models/ops/functions/__init__.py": {
+    "url": "https://raw.githubusercontent.com/fundamentalvision/Deformable-DETR/11169a60c33333af00a4849f1808023eba96a931/models/ops/functions/__init__.py",
+    "sha256": "e1a39c1cf23562b11d696d81f95cf8bef368c48149b681d1eadc7f6d188edd3a"
+  },
+  "Deformable-DETR/models/ops/functions/ms_deform_attn_func.py": {
+    "url": "https://raw.githubusercontent.com/fundamentalvision/Deformable-DETR/11169a60c33333af00a4849f1808023eba96a931/models/ops/functions/ms_deform_attn_func.py",
+    "sha256": "dd9906037ce7dc45b9ef6f39d4934bb4dddefc3e09049024496827714b6738bc"
+  },
+  "Deformable-DETR/models/ops/modules/__init__.py": {
+    "url": "https://raw.githubusercontent.com/fundamentalvision/Deformable-DETR/11169a60c33333af00a4849f1808023eba96a931/models/ops/modules/__init__.py",
+    "sha256": "3a40cdcd146fc93c3f4ba9702924582f6502e5fcd1ceccf687e9d0e6ff2d7b5f"
+  },
+  "Deformable-DETR/models/ops/modules/ms_deform_attn.py": {
+    "url": "https://raw.githubusercontent.com/fundamentalvision/Deformable-DETR/11169a60c33333af00a4849f1808023eba96a931/models/ops/modules/ms_deform_attn.py",
+    "sha256": "1a093690d4fd1cb50aadba936f3450b54f7919dbed7dc68410a1ee622a40e408"
+  },
+  "Deformable-DETR/models/ops/setup.py": {
+    "url": "https://raw.githubusercontent.com/fundamentalvision/Deformable-DETR/11169a60c33333af00a4849f1808023eba96a931/models/ops/setup.py",
+    "sha256": "167e8f8ffa224514c1f195b5091b5ed6f7cfcabfe8b967719ddede3c402a103f"
+  },
+  "Deformable-DETR/models/ops/src/cpu/ms_deform_attn_cpu.cpp": {
+    "url": "https://raw.githubusercontent.com/fundamentalvision/Deformable-DETR/11169a60c33333af00a4849f1808023eba96a931/models/ops/src/cpu/ms_deform_attn_cpu.cpp",
+    "sha256": "d7f7c3d2df2484f3905005e13c8dc12dd943fd4451a59a059bda367eefa4dccd"
+  },
+  "Deformable-DETR/models/ops/src/cpu/ms_deform_attn_cpu.h": {
+    "url": "https://raw.githubusercontent.com/fundamentalvision/Deformable-DETR/11169a60c33333af00a4849f1808023eba96a931/models/ops/src/cpu/ms_deform_attn_cpu.h",
+    "sha256": "b9114ab52ea7610184b3eb9672731c3d1a7ce92e69bfdec6cf661ae988416aef"
+  },
+  "Deformable-DETR/models/ops/src/cuda/ms_deform_attn_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/fundamentalvision/Deformable-DETR/11169a60c33333af00a4849f1808023eba96a931/models/ops/src/cuda/ms_deform_attn_cuda.cu",
+    "sha256": "65cf318c67d99d6b163027e7190bc8776ff16a7197b332ad537f70cf6cc12be0"
+  },
+  "Deformable-DETR/models/ops/src/cuda/ms_deform_attn_cuda.h": {
+    "url": "https://raw.githubusercontent.com/fundamentalvision/Deformable-DETR/11169a60c33333af00a4849f1808023eba96a931/models/ops/src/cuda/ms_deform_attn_cuda.h",
+    "sha256": "c9cd9345e0881dfeebbfa5e98b6e6990a3d415a430bcbaaba3706ce5a2379401"
+  },
+  "Deformable-DETR/models/ops/src/cuda/ms_deform_im2col_cuda.cuh": {
+    "url": "https://raw.githubusercontent.com/fundamentalvision/Deformable-DETR/11169a60c33333af00a4849f1808023eba96a931/models/ops/src/cuda/ms_deform_im2col_cuda.cuh",
+    "sha256": "136729520587cbf0593209d692af61a1e8af5909bcf34b8bacb8844878496bad"
+  },
+  "Deformable-DETR/models/ops/src/ms_deform_attn.h": {
+    "url": "https://raw.githubusercontent.com/fundamentalvision/Deformable-DETR/11169a60c33333af00a4849f1808023eba96a931/models/ops/src/ms_deform_attn.h",
+    "sha256": "2fdc244f99e3e3b9af8dae02e09139de3f546eef83748495c3f175f48278cf41"
+  },
+  "Deformable-DETR/models/ops/src/vision.cpp": {
+    "url": "https://raw.githubusercontent.com/fundamentalvision/Deformable-DETR/11169a60c33333af00a4849f1808023eba96a931/models/ops/src/vision.cpp",
+    "sha256": "8dec032236873cee3ae86921dabbbb02c62ffd95ddbb83aef0b1b856771e8a61"
+  },
+  "Deformable-DETR/util/misc.py": {
+    "url": "https://raw.githubusercontent.com/fundamentalvision/Deformable-DETR/11169a60c33333af00a4849f1808023eba96a931/util/misc.py",
+    "sha256": "a59160a600005dad56a9f575e65037f3b0d9771a9a55184d46ed3df2640cf1e2"
+  },
+  "InternImage/classification/configs/internimage_t_1k_224.yaml": {
+    "url": "https://raw.githubusercontent.com/OpenGVLab/InternImage/31c962dc6c1ceb23e580772f7daaa6944694fbe6/classification/configs/internimage_t_1k_224.yaml",
+    "sha256": "90628679a87ab2a6617e7939b2e1a1704a48cb76ad85849ccd34fd6ee774aa57"
+  },
+  "InternImage/classification/models/intern_image.py": {
+    "url": "https://raw.githubusercontent.com/OpenGVLab/InternImage/31c962dc6c1ceb23e580772f7daaa6944694fbe6/classification/models/intern_image.py",
+    "sha256": "eef7671016a0fddeff69e9b3bcbae975b357dfe38b396cd42ebbb1087a2b7ecb"
+  },
+  "InternImage/classification/ops_dcnv3/functions/__init__.py": {
+    "url": "https://raw.githubusercontent.com/OpenGVLab/InternImage/31c962dc6c1ceb23e580772f7daaa6944694fbe6/classification/ops_dcnv3/functions/__init__.py",
+    "sha256": "ab5f62919fbf3a27ee0c1492137a2fe003318c4c950e29d2bc4a82a4cd798aba"
+  },
+  "InternImage/classification/ops_dcnv3/functions/dcnv3_func.py": {
+    "url": "https://raw.githubusercontent.com/OpenGVLab/InternImage/31c962dc6c1ceb23e580772f7daaa6944694fbe6/classification/ops_dcnv3/functions/dcnv3_func.py",
+    "sha256": "78e45c8184de17b9a402bbf4695a970c8f7432f65da145b014709817738cce3c"
+  },
+  "InternImage/classification/ops_dcnv3/modules/__init__.py": {
+    "url": "https://raw.githubusercontent.com/OpenGVLab/InternImage/31c962dc6c1ceb23e580772f7daaa6944694fbe6/classification/ops_dcnv3/modules/__init__.py",
+    "sha256": "16b7ef53b497cd3d406987798521ca2fbd8c2be1059802eaf4d19ef1b7d52ef9"
+  },
+  "InternImage/classification/ops_dcnv3/modules/dcnv3.py": {
+    "url": "https://raw.githubusercontent.com/OpenGVLab/InternImage/31c962dc6c1ceb23e580772f7daaa6944694fbe6/classification/ops_dcnv3/modules/dcnv3.py",
+    "sha256": "4ede42112d28aa64aea6b6c2005ed11b0bfbeb7af11710f2eb4cfb2fb3394e3d"
+  },
+  "InternImage/classification/ops_dcnv3/setup.py": {
+    "url": "https://raw.githubusercontent.com/OpenGVLab/InternImage/31c962dc6c1ceb23e580772f7daaa6944694fbe6/classification/ops_dcnv3/setup.py",
+    "sha256": "6402333f0787fa8fd4a78a376f9bfe8fb128f7b84f5b427b7e8125e2f75056fb"
+  },
+  "InternImage/classification/ops_dcnv3/src/cpu/dcnv3_cpu.cpp": {
+    "url": "https://raw.githubusercontent.com/OpenGVLab/InternImage/31c962dc6c1ceb23e580772f7daaa6944694fbe6/classification/ops_dcnv3/src/cpu/dcnv3_cpu.cpp",
+    "sha256": "bd630ec812ac2c9f2299011b6bd425bbf68419d3739126be6b3589095430800c"
+  },
+  "InternImage/classification/ops_dcnv3/src/cpu/dcnv3_cpu.h": {
+    "url": "https://raw.githubusercontent.com/OpenGVLab/InternImage/31c962dc6c1ceb23e580772f7daaa6944694fbe6/classification/ops_dcnv3/src/cpu/dcnv3_cpu.h",
+    "sha256": "a9a5cddbcd54a1e2be95975a795ba0bb0cf8d0a293c195dc60a829699e73e93f"
+  },
+  "InternImage/classification/ops_dcnv3/src/cuda/dcnv3_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/OpenGVLab/InternImage/31c962dc6c1ceb23e580772f7daaa6944694fbe6/classification/ops_dcnv3/src/cuda/dcnv3_cuda.cu",
+    "sha256": "2e0a93193cc18eceea59e479b63eff6b47d9ff896f31fe06896facc58706182f"
+  },
+  "InternImage/classification/ops_dcnv3/src/cuda/dcnv3_cuda.h": {
+    "url": "https://raw.githubusercontent.com/OpenGVLab/InternImage/31c962dc6c1ceb23e580772f7daaa6944694fbe6/classification/ops_dcnv3/src/cuda/dcnv3_cuda.h",
+    "sha256": "957c6c4f6ed42d0230784082760a697f59396201c1a4b674dd40a25c5899bcac"
+  },
+  "InternImage/classification/ops_dcnv3/src/cuda/dcnv3_im2col_cuda.cuh": {
+    "url": "https://raw.githubusercontent.com/OpenGVLab/InternImage/31c962dc6c1ceb23e580772f7daaa6944694fbe6/classification/ops_dcnv3/src/cuda/dcnv3_im2col_cuda.cuh",
+    "sha256": "071af2f1bbe8256d32736098ec14643f1a0c3accdffa0c2190a670cebb3b1624"
+  },
+  "InternImage/classification/ops_dcnv3/src/dcnv3.h": {
+    "url": "https://raw.githubusercontent.com/OpenGVLab/InternImage/31c962dc6c1ceb23e580772f7daaa6944694fbe6/classification/ops_dcnv3/src/dcnv3.h",
+    "sha256": "c03c2fefc7b5c1c8fa1ae5bc6266bfac31037229e48a9d6799065ce8ce142a77"
+  },
+  "InternImage/classification/ops_dcnv3/src/vision.cpp": {
+    "url": "https://raw.githubusercontent.com/OpenGVLab/InternImage/31c962dc6c1ceb23e580772f7daaa6944694fbe6/classification/ops_dcnv3/src/vision.cpp",
+    "sha256": "bd3109dce27f7636ceb6dce0dadd97ddff767bcc28bd5da57d94bec9e1bee2ed"
+  },
+  "Liger-Kernel/src/liger_kernel/ops/geglu.py": {
+    "url": "https://raw.githubusercontent.com/linkedin/Liger-Kernel/b8acbbef029e0ee1de00a2b04c4c858d924387cf/src/liger_kernel/ops/geglu.py",
+    "sha256": "c868f150d58fe1ff2913872b500fd76764075f73f6ea655217bdc2e0a72fc097"
+  },
+  "Liger-Kernel/src/liger_kernel/ops/swiglu.py": {
+    "url": "https://raw.githubusercontent.com/linkedin/Liger-Kernel/b8acbbef029e0ee1de00a2b04c4c858d924387cf/src/liger_kernel/ops/swiglu.py",
+    "sha256": "eaad6b3d19af9a084d53641c134fe90008175f9d0eb9a1bc5a7075d174835214"
+  },
+  "MOTR/models/ops/functions/__init__.py": {
+    "url": "https://raw.githubusercontent.com/megvii-research/MOTR/8690da3392159635ca37c31975126acf40220724/models/ops/functions/__init__.py",
+    "sha256": "11ca7437b98a18c3e0b366f01ba38825eef0b39731f78d32ca805caf0dcb2dc1"
+  },
+  "MOTR/models/ops/functions/ms_deform_attn_func.py": {
+    "url": "https://raw.githubusercontent.com/megvii-research/MOTR/8690da3392159635ca37c31975126acf40220724/models/ops/functions/ms_deform_attn_func.py",
+    "sha256": "b6ce5180f55bbc797aee0e634ccc86a61f9ea7e42bd228e4dca61eb602e148d9"
+  },
+  "MOTR/models/ops/modules/__init__.py": {
+    "url": "https://raw.githubusercontent.com/megvii-research/MOTR/8690da3392159635ca37c31975126acf40220724/models/ops/modules/__init__.py",
+    "sha256": "1ff123e054243f5a7315f4c08b4b7ad966216e347ea6b8b40ac9f0208273900c"
+  },
+  "MOTR/models/ops/modules/ms_deform_attn.py": {
+    "url": "https://raw.githubusercontent.com/megvii-research/MOTR/8690da3392159635ca37c31975126acf40220724/models/ops/modules/ms_deform_attn.py",
+    "sha256": "1505ec08466500c7059d820402defade05964a2a4a150390e6696478571c3744"
+  },
+  "MOTR/models/ops/setup.py": {
+    "url": "https://raw.githubusercontent.com/megvii-research/MOTR/8690da3392159635ca37c31975126acf40220724/models/ops/setup.py",
+    "sha256": "167e8f8ffa224514c1f195b5091b5ed6f7cfcabfe8b967719ddede3c402a103f"
+  },
+  "MOTR/models/ops/src/cpu/ms_deform_attn_cpu.cpp": {
+    "url": "https://raw.githubusercontent.com/megvii-research/MOTR/8690da3392159635ca37c31975126acf40220724/models/ops/src/cpu/ms_deform_attn_cpu.cpp",
+    "sha256": "d7f7c3d2df2484f3905005e13c8dc12dd943fd4451a59a059bda367eefa4dccd"
+  },
+  "MOTR/models/ops/src/cpu/ms_deform_attn_cpu.h": {
+    "url": "https://raw.githubusercontent.com/megvii-research/MOTR/8690da3392159635ca37c31975126acf40220724/models/ops/src/cpu/ms_deform_attn_cpu.h",
+    "sha256": "b9114ab52ea7610184b3eb9672731c3d1a7ce92e69bfdec6cf661ae988416aef"
+  },
+  "MOTR/models/ops/src/cuda/ms_deform_attn_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/megvii-research/MOTR/8690da3392159635ca37c31975126acf40220724/models/ops/src/cuda/ms_deform_attn_cuda.cu",
+    "sha256": "65cf318c67d99d6b163027e7190bc8776ff16a7197b332ad537f70cf6cc12be0"
+  },
+  "MOTR/models/ops/src/cuda/ms_deform_attn_cuda.h": {
+    "url": "https://raw.githubusercontent.com/megvii-research/MOTR/8690da3392159635ca37c31975126acf40220724/models/ops/src/cuda/ms_deform_attn_cuda.h",
+    "sha256": "c9cd9345e0881dfeebbfa5e98b6e6990a3d415a430bcbaaba3706ce5a2379401"
+  },
+  "MOTR/models/ops/src/cuda/ms_deform_im2col_cuda.cuh": {
+    "url": "https://raw.githubusercontent.com/megvii-research/MOTR/8690da3392159635ca37c31975126acf40220724/models/ops/src/cuda/ms_deform_im2col_cuda.cuh",
+    "sha256": "136729520587cbf0593209d692af61a1e8af5909bcf34b8bacb8844878496bad"
+  },
+  "MOTR/models/ops/src/ms_deform_attn.h": {
+    "url": "https://raw.githubusercontent.com/megvii-research/MOTR/8690da3392159635ca37c31975126acf40220724/models/ops/src/ms_deform_attn.h",
+    "sha256": "2fdc244f99e3e3b9af8dae02e09139de3f546eef83748495c3f175f48278cf41"
+  },
+  "MOTR/models/ops/src/vision.cpp": {
+    "url": "https://raw.githubusercontent.com/megvii-research/MOTR/8690da3392159635ca37c31975126acf40220724/models/ops/src/vision.cpp",
+    "sha256": "8dec032236873cee3ae86921dabbbb02c62ffd95ddbb83aef0b1b856771e8a61"
+  },
+  "Mask2Former/mask2former/modeling/pixel_decoder/ops/functions/__init__.py": {
+    "url": "https://raw.githubusercontent.com/facebookresearch/Mask2Former/9b0651c6c1d5b3af2e6da0589b719c514ec0d69a/mask2former/modeling/pixel_decoder/ops/functions/__init__.py",
+    "sha256": "7415ff520ad22f839a4bb3c5c869b4022b776f2d7ab08df8daf94a3bc64079fd"
+  },
+  "Mask2Former/mask2former/modeling/pixel_decoder/ops/functions/ms_deform_attn_func.py": {
+    "url": "https://raw.githubusercontent.com/facebookresearch/Mask2Former/9b0651c6c1d5b3af2e6da0589b719c514ec0d69a/mask2former/modeling/pixel_decoder/ops/functions/ms_deform_attn_func.py",
+    "sha256": "cf206cc3c80e07ae71957ee5d3001a5179edf3139efa1e649362593cb1673730"
+  },
+  "Mask2Former/mask2former/modeling/pixel_decoder/ops/modules/__init__.py": {
+    "url": "https://raw.githubusercontent.com/facebookresearch/Mask2Former/9b0651c6c1d5b3af2e6da0589b719c514ec0d69a/mask2former/modeling/pixel_decoder/ops/modules/__init__.py",
+    "sha256": "b72cb718272847a052ec5e8caae1095718438fe2e09b94e9b3acff7b3da7d3f0"
+  },
+  "Mask2Former/mask2former/modeling/pixel_decoder/ops/modules/ms_deform_attn.py": {
+    "url": "https://raw.githubusercontent.com/facebookresearch/Mask2Former/9b0651c6c1d5b3af2e6da0589b719c514ec0d69a/mask2former/modeling/pixel_decoder/ops/modules/ms_deform_attn.py",
+    "sha256": "e958c034cd2c2695a7141554760ba21ba472ad9a5e0f30f945634a81b91120f5"
+  },
+  "Mask2Former/mask2former/modeling/pixel_decoder/ops/setup.py": {
+    "url": "https://raw.githubusercontent.com/facebookresearch/Mask2Former/9b0651c6c1d5b3af2e6da0589b719c514ec0d69a/mask2former/modeling/pixel_decoder/ops/setup.py",
+    "sha256": "43337887620f7ddc5fd892abaa837c1a4fbdb0fb767c9cfda78a013f80997780"
+  },
+  "Mask2Former/mask2former/modeling/pixel_decoder/ops/src/cpu/ms_deform_attn_cpu.cpp": {
+    "url": "https://raw.githubusercontent.com/facebookresearch/Mask2Former/9b0651c6c1d5b3af2e6da0589b719c514ec0d69a/mask2former/modeling/pixel_decoder/ops/src/cpu/ms_deform_attn_cpu.cpp",
+    "sha256": "d52c782c5793858269d5440249fae6b475f0257e7076b815708d1c4486e72b92"
+  },
+  "Mask2Former/mask2former/modeling/pixel_decoder/ops/src/cpu/ms_deform_attn_cpu.h": {
+    "url": "https://raw.githubusercontent.com/facebookresearch/Mask2Former/9b0651c6c1d5b3af2e6da0589b719c514ec0d69a/mask2former/modeling/pixel_decoder/ops/src/cpu/ms_deform_attn_cpu.h",
+    "sha256": "ef7a0fb1be1985aecbf6b459a5038d688075ca7802e095b58b1377531c4362ee"
+  },
+  "Mask2Former/mask2former/modeling/pixel_decoder/ops/src/cuda/ms_deform_attn_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/facebookresearch/Mask2Former/9b0651c6c1d5b3af2e6da0589b719c514ec0d69a/mask2former/modeling/pixel_decoder/ops/src/cuda/ms_deform_attn_cuda.cu",
+    "sha256": "9b45778524e75be7696f1fdb3c41564efae162930d5e8f9f89cff74b98167f1c"
+  },
+  "Mask2Former/mask2former/modeling/pixel_decoder/ops/src/cuda/ms_deform_attn_cuda.h": {
+    "url": "https://raw.githubusercontent.com/facebookresearch/Mask2Former/9b0651c6c1d5b3af2e6da0589b719c514ec0d69a/mask2former/modeling/pixel_decoder/ops/src/cuda/ms_deform_attn_cuda.h",
+    "sha256": "402ad3a8815d8ee6baeadb73d80444f3d6d286af46feed8bc50162f9cfde83a0"
+  },
+  "Mask2Former/mask2former/modeling/pixel_decoder/ops/src/cuda/ms_deform_im2col_cuda.cuh": {
+    "url": "https://raw.githubusercontent.com/facebookresearch/Mask2Former/9b0651c6c1d5b3af2e6da0589b719c514ec0d69a/mask2former/modeling/pixel_decoder/ops/src/cuda/ms_deform_im2col_cuda.cuh",
+    "sha256": "08d0644c24d46f7d6c9e804c3d42522e06f517da454d9dc29cdc2dcf53ef9dfb"
+  },
+  "Mask2Former/mask2former/modeling/pixel_decoder/ops/src/ms_deform_attn.h": {
+    "url": "https://raw.githubusercontent.com/facebookresearch/Mask2Former/9b0651c6c1d5b3af2e6da0589b719c514ec0d69a/mask2former/modeling/pixel_decoder/ops/src/ms_deform_attn.h",
+    "sha256": "0ba60b45502da4152aae2e8f5198803032913e8745f4637598dadb7896a23414"
+  },
+  "Mask2Former/mask2former/modeling/pixel_decoder/ops/src/vision.cpp": {
+    "url": "https://raw.githubusercontent.com/facebookresearch/Mask2Former/9b0651c6c1d5b3af2e6da0589b719c514ec0d69a/mask2former/modeling/pixel_decoder/ops/src/vision.cpp",
+    "sha256": "4ed8ff5bcf34126aaeec6d28d8cfc985d7534451c5df6d7bada273ec51676284"
+  },
+  "flownet2-pytorch/networks/channelnorm_package/__init__.py": {
+    "url": "https://raw.githubusercontent.com/NVIDIA/flownet2-pytorch/bce69c881ad2b11bef1e6ce9fd0dfd45bd8a1756/networks/channelnorm_package/__init__.py",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "flownet2-pytorch/networks/channelnorm_package/channelnorm.py": {
+    "url": "https://raw.githubusercontent.com/NVIDIA/flownet2-pytorch/bce69c881ad2b11bef1e6ce9fd0dfd45bd8a1756/networks/channelnorm_package/channelnorm.py",
+    "sha256": "9e2532d4ee2ddce30e6afb97d4c5ecef96cb36165d92c92212dd82e4475bc5e4"
+  },
+  "flownet2-pytorch/networks/channelnorm_package/channelnorm_cuda.cc": {
+    "url": "https://raw.githubusercontent.com/NVIDIA/flownet2-pytorch/bce69c881ad2b11bef1e6ce9fd0dfd45bd8a1756/networks/channelnorm_package/channelnorm_cuda.cc",
+    "sha256": "450ae509ed7b0259377540ef2cbd22d1f947820b70035dedfe4920d00d455992"
+  },
+  "flownet2-pytorch/networks/channelnorm_package/channelnorm_kernel.cu": {
+    "url": "https://raw.githubusercontent.com/NVIDIA/flownet2-pytorch/bce69c881ad2b11bef1e6ce9fd0dfd45bd8a1756/networks/channelnorm_package/channelnorm_kernel.cu",
+    "sha256": "31187394f925a8673767981ba17dd37eb9e8fdfd4adede933520ca17f2f1e3b1"
+  },
+  "flownet2-pytorch/networks/channelnorm_package/channelnorm_kernel.cuh": {
+    "url": "https://raw.githubusercontent.com/NVIDIA/flownet2-pytorch/bce69c881ad2b11bef1e6ce9fd0dfd45bd8a1756/networks/channelnorm_package/channelnorm_kernel.cuh",
+    "sha256": "1842bfa4f298ed5a7350f7b8521d11b1b78ae34c876f06fefa33493179f5d024"
+  },
+  "flownet2-pytorch/networks/channelnorm_package/setup.py": {
+    "url": "https://raw.githubusercontent.com/NVIDIA/flownet2-pytorch/bce69c881ad2b11bef1e6ce9fd0dfd45bd8a1756/networks/channelnorm_package/setup.py",
+    "sha256": "bec0dee00874c705c80a9acf4650cebb3571baa7e8e422ab10badc91c8a0ed13"
+  },
+  "flownet2-pytorch/networks/resample2d_package/__init__.py": {
+    "url": "https://raw.githubusercontent.com/NVIDIA/flownet2-pytorch/bce69c881ad2b11bef1e6ce9fd0dfd45bd8a1756/networks/resample2d_package/__init__.py",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "flownet2-pytorch/networks/resample2d_package/resample2d.py": {
+    "url": "https://raw.githubusercontent.com/NVIDIA/flownet2-pytorch/bce69c881ad2b11bef1e6ce9fd0dfd45bd8a1756/networks/resample2d_package/resample2d.py",
+    "sha256": "7a774302c7ad0442834bc62d38adf737d5960f872cf0948e1f4ede1cc2de394b"
+  },
+  "flownet2-pytorch/networks/resample2d_package/resample2d_cuda.cc": {
+    "url": "https://raw.githubusercontent.com/NVIDIA/flownet2-pytorch/bce69c881ad2b11bef1e6ce9fd0dfd45bd8a1756/networks/resample2d_package/resample2d_cuda.cc",
+    "sha256": "91158c1cc8b3a35f20741afbc38e95620131cc1098d8a3a6cf2c9f8a46932cc0"
+  },
+  "flownet2-pytorch/networks/resample2d_package/resample2d_kernel.cu": {
+    "url": "https://raw.githubusercontent.com/NVIDIA/flownet2-pytorch/bce69c881ad2b11bef1e6ce9fd0dfd45bd8a1756/networks/resample2d_package/resample2d_kernel.cu",
+    "sha256": "91a4b7a86d21a0a8d24e29e36510b16ce96f163040dfc59dde49d854b3abed7e"
+  },
+  "flownet2-pytorch/networks/resample2d_package/resample2d_kernel.cuh": {
+    "url": "https://raw.githubusercontent.com/NVIDIA/flownet2-pytorch/bce69c881ad2b11bef1e6ce9fd0dfd45bd8a1756/networks/resample2d_package/resample2d_kernel.cuh",
+    "sha256": "9fcf9ede79f470c16c328481c869ce26b91a086fecf931e9b4babb9bd7a190a7"
+  },
+  "flownet2-pytorch/networks/resample2d_package/setup.py": {
+    "url": "https://raw.githubusercontent.com/NVIDIA/flownet2-pytorch/bce69c881ad2b11bef1e6ce9fd0dfd45bd8a1756/networks/resample2d_package/setup.py",
+    "sha256": "989b91f158728be7f900164ce7385dddc41d21f6f524522471832fd40ed79a7c"
+  },
+  "hub/images/dog.jpg": {
+    "url": "https://raw.githubusercontent.com/pytorch/hub/c3beaae7d32fca2a23fec30aa7938ef5c9b6e5d5/images/dog.jpg",
+    "sha256": "f3f87bb8ab3c26c7ecfd3ac60421d7f32b0503d1d6c5baf8bac42ed93d86351a"
+  },
+  "model.safetensors": {
+    "url": "https://huggingface.co/OpenGVLab/internimage_t_1k_224/resolve/5bbdaf823e44c821d6ab663dd8474ce1874ad85a/model.safetensors",
+    "sha256": "d190e409a63dbe3c2b8a1ccbc77298ba067c85a1fb7cdb330a1706596a947429"
+  }
+}

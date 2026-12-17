@@ -155,6 +155,12 @@ class ndarray:
 
 class _Cuda:
     @staticmethod
+    def compile_with_cache(source,options=()):
+        if not enabled():
+            raise Unsupported('Source compilation requires compiler mode')
+        return RawModule(code=source,options=options)
+
+    @staticmethod
     def get_cuda_path():
         return None
 
@@ -301,6 +307,7 @@ class _util:
         return decorate
 
 
+util=_util
 memoize=_util.memoize
 
 
@@ -371,13 +378,16 @@ class RawKernel:
                 if (self.compiled is None or not torch.is_inference_mode_enabled()
                         or len(args)!=len(self.compiled.parameters)):
                     raise Unsupported('Expected a typed inference kernel')
-                if stream is not None and not (isinstance(stream,tuple)
+                wrapper=type(stream) is type and vars(stream).get('ptr') is state.current_queue()
+                if stream is not None and not wrapper and not (isinstance(stream,tuple)
                         and getattr(type(stream),'_fields',())==('ptr',)
                         and len(stream)==1 and stream[0] is state.current_queue()):
                     raise Unsupported('Expected the originating current stream')
                 values=[]
-                for v,(role,_) in zip(args,self.compiled.parameters):
-                    if role=='scalar' and type(v) in (int32,int64,float32):
+                for v,(role,kind) in zip(args,self.compiled.parameters):
+                    if wrapper and role=='scalar' and kind=='i32' and type(v) is int and -(1<<31)<=v<1<<31:
+                        values.append(int32(v))
+                    elif role=='scalar' and type(v) in (int32,int64,float32):
                         values.append(v)
                     elif role!='scalar' and type(v) is resident_owner and v.state is state:
                         values.append(v.tensor)

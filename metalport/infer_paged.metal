@@ -191,7 +191,7 @@ kernel void batch_read(device const T *query, device const T *keys, device const
             float z=dot.x*scale;
             float correction=fma(dot.x,scale,-z)+dot.y*scale;
             float2 scaled=add_term(float2(z,0.f),correction);
-#if MASK_BITS == 32
+#if MASK_BITS == 32 && !MP_POST_BIAS
             float bias=mask[origin+pos];
             scaled=isfinite(bias) ? add_term(scaled,bias) : float2(INFINITY,0.f);
 #endif
@@ -203,7 +203,7 @@ kernel void batch_read(device const T *query, device const T *keys, device const
         for (uint j=vec;j<key_width;j+=32)
             dot=fma(float(query[row*key_width+j]),float(key_source[base+j*key_step]),dot);
         float z=simd_sum(dot)*scale;
-#if MASK_BITS == 32
+#if MASK_BITS == 32 && !MP_POST_BIAS
         float bias=mask[origin+pos];
         z=isfinite(bias) ? z+bias : INFINITY;
 #endif
@@ -216,6 +216,10 @@ kernel void batch_read(device const T *query, device const T *keys, device const
         float z=score[lane];
         if(z!=-INFINITY) {
             score[lane]=mp_modify(z,int(batch),int(head%heads),qindex,int(start+lane) MP_PASS);
+#if MASK_BITS == 32 && MP_POST_BIAS
+            // Softcapping transforms QK only. Keep finite padding sentinels hidden.
+            score[lane]+=mask[origin+start+lane];
+#endif
         }
 #if COMPENSATE
         residual[lane]=bfloat(0.f);

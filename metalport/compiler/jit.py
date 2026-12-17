@@ -98,6 +98,11 @@ def compile_triton(path,name,*,command,tuning_globals=None):
            and any(a.name=='libdevice' and a.asname is None for a in n.names)
            for n in ast.parse(text).body):
         prefix+='from triton.language.extra import libdevice\n'
+    if any(isinstance(n,ast.ImportFrom) and not n.level
+           and n.module in ('triton.language.extra.libdevice','triton.language.extra.cuda.libdevice')
+           and any(a.name=='tanh' and a.asname is None for a in n.names)
+           for n in ast.walk(ast.parse(text))):
+        prefix+='from triton.language.extra.libdevice import tanh\n'
     source=prefix+'\n'.join(textwrap.dedent(''.join(lines[n.decorator_list[-1].lineno-1:n.end_lineno])) for n in defs.values())
     command=tuple(command)
     cache=export_cache.location(command)
