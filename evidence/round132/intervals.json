@@ -1,0 +1,296 @@
+{
+  "chip": "Apple M5",
+  "torch": "2.9.1",
+  "cases": [
+    {
+      "heads": 14,
+      "groups": 2,
+      "length": 4097,
+      "width": 64,
+      "tile": 7,
+      "runs": {
+        "parallel": {
+          "exact": true,
+          "base_us": 54.47484242419402,
+          "candidate_us": 55.15366016576687,
+          "ratio": 0.9876922449111695,
+          "wins": 3
+        },
+        "unroll": {
+          "exact": true,
+          "base_us": 54.92967708657186,
+          "candidate_us": 49.76733665292462,
+          "ratio": 1.1037294896781233,
+          "wins": 6
+        },
+        "read": {
+          "exact": true,
+          "base_us": 80.87069727480412,
+          "candidate_us": 96.19964597125848,
+          "ratio": 0.8406548325444546,
+          "wins": 3
+        },
+        "stride": {
+          "exact": true,
+          "base_us": 52.71439052497347,
+          "candidate_us": 54.39585462833445,
+          "ratio": 0.9690883778764069,
+          "wins": 1
+        },
+        "parallel_unroll": {
+          "exact": true,
+          "base_us": 62.46355284626285,
+          "candidate_us": 47.22309919695059,
+          "ratio": 1.322733024906938,
+          "wins": 6
+        },
+        "parallel_read_unroll": {
+          "exact": true,
+          "base_us": 53.9157772436738,
+          "candidate_us": 48.26474469155073,
+          "ratio": 1.1170840659831014,
+          "wins": 5
+        },
+        "parallel_read_unroll_stride": {
+          "exact": true,
+          "base_us": 54.56337627644341,
+          "candidate_us": 49.19791050876181,
+          "ratio": 1.1090588139251574,
+          "wins": 6
+        }
+      }
+    },
+    {
+      "heads": 16,
+      "groups": 8,
+      "length": 2049,
+      "width": 128,
+      "tile": 2,
+      "runs": {
+        "parallel": {
+          "exact": true,
+          "base_us": 144.6979003958404,
+          "candidate_us": 144.13540096332628,
+          "ratio": 1.0039025765270342,
+          "wins": 4
+        },
+        "unroll": {
+          "exact": true,
+          "base_us": 152.49396286283928,
+          "candidate_us": 143.7751731524865,
+          "ratio": 1.060641830708183,
+          "wins": 6
+        },
+        "read": {
+          "exact": true,
+          "base_us": 152.11283850173155,
+          "candidate_us": 152.0217047072947,
+          "ratio": 1.0005994788350276,
+          "wins": 2
+        },
+        "stride": {
+          "exact": true,
+          "base_us": 152.9297054124375,
+          "candidate_us": 152.25781438251337,
+          "ratio": 1.0044128508782884,
+          "wins": 2
+        },
+        "parallel_unroll": {
+          "exact": true,
+          "base_us": 151.9027864560485,
+          "candidate_us": 143.92620263000327,
+          "ratio": 1.0554213456638672,
+          "wins": 6
+        },
+        "parallel_read_unroll": {
+          "exact": true,
+          "base_us": 152.14496913055578,
+          "candidate_us": 143.73871575420102,
+          "ratio": 1.0584828752103908,
+          "wins": 6
+        },
+        "parallel_read_unroll_stride": {
+          "exact": true,
+          "base_us": 152.00261259451509,
+          "candidate_us": 143.17445068930587,
+          "ratio": 1.0616601765378284,
+          "wins": 6
+        }
+      }
+    },
+    {
+      "heads": 32,
+      "groups": 4,
+      "length": 1537,
+      "width": 64,
+      "tile": 4,
+      "runs": {
+        "parallel": {
+          "exact": true,
+          "base_us": 54.642364072302975,
+          "candidate_us": 54.085064524163805,
+          "ratio": 1.0103041302260105,
+          "wins": 4
+        },
+        "unroll": {
+          "exact": true,
+          "base_us": 50.632806960493326,
+          "candidate_us": 45.580731239169836,
+          "ratio": 1.110837969992504,
+          "wins": 5
+        },
+        "read": {
+          "exact": true,
+          "base_us": 48.66406864797075,
+          "candidate_us": 49.10677671432495,
+          "ratio": 0.9909847867040913,
+          "wins": 2
+        },
+        "stride": {
+          "exact": true,
+          "base_us": 49.02868143593271,
+          "candidate_us": 49.79601362720132,
+          "ratio": 0.984590489571851,
+          "wins": 3
+        },
+        "parallel_unroll": {
+          "exact": true,
+          "base_us": 49.301248509436846,
+          "candidate_us": 47.14323828617732,
+          "ratio": 1.0457756043435027,
+          "wins": 3
+        },
+        "parallel_read_unroll": {
+          "exact": true,
+          "base_us": 54.917531087994576,
+          "candidate_us": 47.683133743703365,
+          "ratio": 1.1517181606220779,
+          "wins": 6
+        },
+        "parallel_read_unroll_stride": {
+          "exact": true,
+          "base_us": 56.49476467321316,
+          "candidate_us": 43.717872661848865,
+          "ratio": 1.2922578623665342,
+          "wins": 6
+        }
+      }
+    },
+    {
+      "heads": 16,
+      "groups": 4,
+      "length": 4096,
+      "width": 96,
+      "tile": 4,
+      "runs": {
+        "parallel": {
+          "exact": true,
+          "base_us": 109.63453678414226,
+          "candidate_us": 108.27952064573765,
+          "ratio": 1.0125140574166178,
+          "wins": 4
+        },
+        "unroll": {
+          "exact": true,
+          "base_us": 110.35850426803032,
+          "candidate_us": 104.513019323349,
+          "ratio": 1.055930686746272,
+          "wins": 6
+        },
+        "read": {
+          "exact": true,
+          "base_us": 109.57378738870224,
+          "candidate_us": 111.65535155062875,
+          "ratio": 0.981357237848267,
+          "wins": 1
+        },
+        "stride": {
+          "exact": true,
+          "base_us": 109.91319625948867,
+          "candidate_us": 110.25258572772145,
+          "ratio": 0.9969217096724522,
+          "wins": 2
+        },
+        "parallel_unroll": {
+          "exact": true,
+          "base_us": 109.96612642581263,
+          "candidate_us": 103.92448166385293,
+          "ratio": 1.0581349520847416,
+          "wins": 5
+        },
+        "parallel_read_unroll": {
+          "exact": true,
+          "base_us": 109.14409843583901,
+          "candidate_us": 103.16318366676569,
+          "ratio": 1.0579752830078673,
+          "wins": 6
+        },
+        "parallel_read_unroll_stride": {
+          "exact": true,
+          "base_us": 109.34807748223345,
+          "candidate_us": 103.12674567103386,
+          "ratio": 1.0603270448487256,
+          "wins": 6
+        }
+      }
+    },
+    {
+      "heads": 32,
+      "groups": 4,
+      "length": 8193,
+      "width": 128,
+      "tile": 8,
+      "runs": {
+        "parallel": {
+          "exact": true,
+          "base_us": 293.8021013202767,
+          "candidate_us": 292.6580103424688,
+          "ratio": 1.003909310312296,
+          "wins": 3
+        },
+        "unroll": {
+          "exact": true,
+          "base_us": 292.6779367650548,
+          "candidate_us": 282.9018825044235,
+          "ratio": 1.0345563421992374,
+          "wins": 5
+        },
+        "read": {
+          "exact": true,
+          "base_us": 293.7022557792564,
+          "candidate_us": 296.31770060708124,
+          "ratio": 0.9911735113276513,
+          "wins": 2
+        },
+        "stride": {
+          "exact": true,
+          "base_us": 293.12502980853117,
+          "candidate_us": 292.14409490426385,
+          "ratio": 1.0033577091626267,
+          "wins": 5
+        },
+        "parallel_unroll": {
+          "exact": true,
+          "base_us": 292.9149195551872,
+          "candidate_us": 282.5069629276792,
+          "ratio": 1.0368414162951887,
+          "wins": 6
+        },
+        "parallel_read_unroll": {
+          "exact": true,
+          "base_us": 294.7074632781247,
+          "candidate_us": 282.3845328142246,
+          "ratio": 1.043638829439738,
+          "wins": 6
+        },
+        "parallel_read_unroll_stride": {
+          "exact": true,
+          "base_us": 294.2196248720089,
+          "candidate_us": 281.79079527035356,
+          "ratio": 1.0441065847794317,
+          "wins": 6
+        }
+      }
+    }
+  ]
+}

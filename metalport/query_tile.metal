@@ -131,6 +131,9 @@ kernel void query_tile(device const T *query,
     }
     if (lane>=VALUE_DIM) return;
     float acc[Q_COUNT]={};
+#if MP_UNROLL_VALUES
+    #pragma clang loop unroll_count(8)
+#endif
     for(uint t=0;t<count;t++) {
 #if MP_APPEND
         float val=first+t==size-1 ? float(new_v[group*VALUE_DIM+lane]) : float(values[vbase+t*vn+lane]);

@@ -22,6 +22,8 @@ def _library(dtype,bits,split,dense=False,wide=False,tile=None,modifier=None,aux
     if tile:
         defines+=f'#define Q_COUNT {tile[0]}\n#define KEY_DIM {tile[1]}\n'
         defines+=f'#define VALUE_DIM {tile[2]}\n'
+        if dtype == torch.float32 and not bits and not append:
+            defines+='#define MP_UNROLL_VALUES 1\n'
         code+='\n'+Path(__file__).with_name('query_tile.metal').read_text()
     return torch.mps.compile_shader(defines+code)
 
