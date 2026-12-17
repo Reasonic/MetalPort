@@ -166,7 +166,7 @@ def dense_decode(q,k,v,mask,scale,*,modifier=None,buffers=(),aux=False):
     masks=() if mask is None else (mask,)
     args=(*masks,k.storage_offset(),v.storage_offset(),effective_heads,g,dv,n,float(scale),m,*strides,d,
           *keys[1],*values[1])
-    stats=torch.empty((b,h,m,2),dtype=torch.float32,device=q.device) if aux else None
+    stats=torch.empty((b,h,m,3 if aux==2 else 2),dtype=torch.float32,device=q.device) if aux else None
     merge=(out,stats,dv,n) if aux else (out,dv,n)
     src=(_base(q),keys[0],values[0])
     if direct:

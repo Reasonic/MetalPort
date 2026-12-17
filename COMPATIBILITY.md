@@ -1,8 +1,16 @@
-# MetalPort 0.31 · Automatic PyTorch inference on Apple silicon
+# MetalPort 0.32 · Automatic PyTorch inference on Apple silicon
 
 MetalPort redirects common single-GPU CUDA device requests and selected imports in trusted Python inference scripts. It uses local rules and PyTorch. Execution requires no LLM, API key, conversion service or Internet connection once the needed packages and weights are present.
 
 See the [compatibility checklist](CHECKLIST.md) for current coverage, the [validation report](PERFORMANCE.md) for measured results and the [original six-model study](REAL_MODELS.md) for the first set of scripts.
+
+## Attention and compiler updates in v0.32
+
+- [Compiled attention](GUIDE.md#train-a-custom-attention-layer) supports first derivatives of the output and log-sum-exp with respect to Q, K, V and an additive mask. The forward and backward passes share the same traced visibility and score functions. Maximum-score gradients, higher derivatives, trainable captures and differentiating cache mutations remain unsupported.
+- The compiled FlashAttention cache path with `return_softmax_lse=True` checks writable strides and independent storage before a paged or dense append. Sliced feature axes can require contiguous copies. Overlapping or shared writable pages are rejected.
+- CUDA source can use `__popcll`, `__clzll`, `__ffsll` and `__brevll`. The Triton backend handles additional checked global memory transfers at 16, 32 and 64 bits. [Ten fresh exports](validation/round133/README.md) exercise these transfers.
+- Extension projects can include quoted headers below the including directory and query tensor rank and stride for contiguous inputs. Traversal, symlinks, unsupported types and out-of-range dimensions are rejected.
+- CuPy `RawModule.compile()` can prepare source kernels on MPS, including explicit template specializations. This requires compiler mode and no compiler log stream. Driver modules and external device pointers remain outside this path.
 
 ## Source and decoder updates in v0.31
 

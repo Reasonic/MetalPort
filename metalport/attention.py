@@ -293,10 +293,11 @@ def flash_attn_with_kvcache(q, k_cache, v_cache, k=None, v=None, rotary_cos=None
         if k.shape[2:] != k_cache.shape[2:] or cache_seqlens is None:
             raise Unsupported("Cache updates require matching KV heads and explicit lengths")
         ptr = lambda t: t.untyped_storage().data_ptr()
-        if (not k_cache.is_contiguous() or not v_cache.is_contiguous() or
+        safe=cache_pages.writable if compiled else torch.Tensor.is_contiguous
+        if (not safe(k_cache) or not safe(v_cache) or
                 ptr(k_cache) == ptr(v_cache) or
                 any(ptr(x) in (ptr(k_cache), ptr(v_cache)) for x in (q,k,v))):
-            raise Unsupported("Cache updates require contiguous, independent storage")
+            raise Unsupported("Cache updates require nonoverlapping, independent storage")
     paged=block_table is not None
     if paged and cache_seqlens is None:
         raise Unsupported("Paged caches require explicit lengths")

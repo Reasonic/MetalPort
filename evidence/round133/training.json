@@ -1,0 +1,54 @@
+{
+  "runtime": {
+    "metalport": "0.32.0",
+    "runtime_sha256": "55b76454c9f34729f99e5f2e0980d0151a5ad1a9d4fbf5b3f7038a7bb8331a37",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "seed": 133,
+  "steps": [
+    {
+      "step": 0,
+      "max_abs": {
+        "weights": 1.46649272725341e-08,
+        "gradient": 9.007818528410094e-09,
+        "loss": 4.76837158203125e-07
+      }
+    },
+    {
+      "step": 1,
+      "max_abs": {
+        "weights": 2.8162732590431006e-08,
+        "gradient": 3.0628491782744294e-09,
+        "loss": 2.9802322387695312e-08
+      }
+    },
+    {
+      "step": 2,
+      "max_abs": {
+        "weights": 3.624509770094875e-08,
+        "gradient": 3.5626270076388744e-09,
+        "loss": 5.960464477539063e-08
+      }
+    }
+  ],
+  "saved": [
+    {
+      "length": 512,
+      "saved_bytes": 1073152,
+      "dense_logits_bytes": 4194304
+    },
+    {
+      "length": 1024,
+      "saved_bytes": 2146304,
+      "dense_logits_bytes": 16777216
+    },
+    {
+      "length": 2048,
+      "saved_bytes": 4292608,
+      "dense_logits_bytes": 67108864
+    }
+  ]
+}

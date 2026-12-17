@@ -1,0 +1,21 @@
+{
+  "software": {
+    "metalport": "0.32.0",
+    "runtime_sha256": "55b76454c9f34729f99e5f2e0980d0151a5ad1a9d4fbf5b3f7038a7bb8331a37",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "cases": {
+    "sliced": {
+      "passed": true
+    },
+    "backward": {
+      "passed": true
+    },
+    "bias": {
+      "passed": true
+    }
+  }
+}

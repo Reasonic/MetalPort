@@ -2,6 +2,8 @@
 
 [Faster decoding](#faster-decoding-on-m5) · [Compact projections](#compact-projections-on-m5) · [First use](#checking-packed-weights-in-batches) · [Packed linear weights](#packed-linear-weights-for-decoding) · [Cache reuse](#reusing-the-key-and-value-cache) · [Tiled attention](#tiled-prefill-and-fused-decoding) · [Automatic runner](#automatic-runner) · [CUDA extensions and FP8](#cuda-extensions-and-block-fp8) · [Transfer tests](#spynet-and-attention-transfer) · [Energy efficiency](#energy-efficiency-on-apple-m5) · [Compare alternatives](#comparison-with-other-projects) · [Language, vision and speech](#language-vision-and-speech) · [Mamba](#mamba) · [FastWan](#fastwan) · [Upscaling and 3D](#upscaling-and-3d) · [Reproduction](#reproduction)
 
+**v0.32** · [Attention training and compiler transfer](validation/round133/README.md) passed 54 attention comparisons with a CPU FP64 oracle and 40 exact Triton transfers on the M5. The largest FP32 absolute gradient error was 0.00000313. These checks measure correctness. See the [separate inference timings](evidence/round133/m5.md) for performance on this release.
+
 **v0.22** · [Six configurations ran unchanged](benchmarks/transfer/README.md) and the wheel passed [563 tests and 400 compiler cases](evidence/transfer/comparison.json). See the [same-Mac timings for Pythia, SmolLM and YOLOv8n](benchmarks/comparison/README.md). On YOLOv8n the repeated pass took 8.95 ms per image versus 8.55 ms for mpsify.
 
 **v0.21 compiler compatibility** · [400 of 400 cases](benchmarks/compatibility/README.md) met the numerical and device checks on both source and wheel. All five suites cleared their individual thresholds. These are pass counts, independent of latency or throughput.

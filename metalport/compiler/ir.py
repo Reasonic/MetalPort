@@ -50,7 +50,7 @@ _BINARY={'add':'+','sub':'-','mul':'*','and':'&','or':'|','xor':'^',
          'fadd':'+','fsub':'-','fmul':'*','fdiv':'/'}
 _TEST={'eq':'==','ne':'!=','gt':'>','ge':'>=','lt':'<','le':'<='}
 _BUILTIN={'tid':'lane','ctaid':'group_id','ntid':'size','nctaid':'groups'}
-_MATH={'floor':'floor','ceil':'ceil','trunc':'trunc','round':'round','ceil':'ceil','trunc':'trunc','round':'round','ceil':'ceil','trunc':'trunc','round':'round','pow':'precise::pow','log10':'precise::log10','tanh':'precise::tanh','sqrt':'precise::sqrt','sin':'precise::sin','cos':'precise::cos',
+_MATH={'floor':'floor','ceil':'ceil','trunc':'trunc','round':'round','pow':'precise::pow','log10':'precise::log10','tanh':'precise::tanh','sqrt':'precise::sqrt','sin':'precise::sin','cos':'precise::cos',
        'exp':'precise::exp','exp2':'precise::exp2','log':'precise::log','log2':'precise::log2',
        'fabs':'abs','fma':'fma','minnum':'fmin','maxnum':'fmax'}
 
@@ -61,11 +61,17 @@ _ST=r'ptr asm sideeffect "@$2 st.global.b32 [ $1 + 0 ], { $0 };", "r,l,b"'
 
 
 _ZERO_LD=r'ptr asm sideeffect "mov.u32 $0, 0x0;\0A\09@$2 ld.global.b32 { $0 }, [ $1 + 0 ];", "=r,l,b"'
-_PLAIN_LD=_ZERO_LD.replace('@$2 ','').replace('r,l,b','r,l')
 _POLICY=r'ptr asm sideeffect "mov.u64 $0, 0x0;\0A\09createpolicy.fractional.L2::evict_last.b64 $0, 1.0;", "=l"'
 _HINT_LD=r'ptr asm sideeffect "mov.u32 $0, 0x0;\0A\09@$3 ld.global.L1::evict_last.L2::cache_hint.b32 { $0 }, [ $1 + 0 ], $2;", "=r,l,l,b"'
-_LD16=_LD.replace('32','16').replace('=r,r','=c,c')
-_ST16=_ST.replace('32','16').replace('"r,l','"c,l')
+
+def _memory_forms(template):
+    return {template.replace('32',str(width)).replace('r,',reg+','):f'i{width}'
+            for width,reg in ((16,'c'),(32,'r'),(64,'l'))}
+
+
+_ZERO_LOADS=_memory_forms(_ZERO_LD)
+_LOADS=_memory_forms(_LD)
+_STORES=_memory_forms(_ST)
 _SMALL=('half','bfloat','i16')
 
 
@@ -283,22 +289,21 @@ class _Emitter:
                 require(not args and _type(i)=='i64')
                 self.policies.add(i)
                 return
-            if self.warps and asm in (_ZERO_LD,_PLAIN_LD,_HINT_LD):
-                require(_type(i)=='i32' and len(args)=={_ZERO_LD:2,_PLAIN_LD:1,_HINT_LD:3}[asm])
+            require(self.warps,'Unsupported assembly')
+            if asm in _ZERO_LOADS or asm==_HINT_LD:
+                require(_type(i)==_ZERO_LOADS.get(asm,'i32') and len(args)==(3 if asm==_HINT_LD else 2))
                 if asm==_HINT_LD:
                     require(args[1] in self.policies,'Unknown cache policy')
-                pred=None if asm==_PLAIN_LD else args[-1]
-                require(pred is None or _type(pred)=='i1')
-                return self.memory(i,args[0],mask=pred,zero=True)
-            require(self.warps and len(args)==3,'Unsupported assembly')
+                require(_type(args[-1])=='i1' and _type(args[0])=='ptr addrspace(1)')
+                return self.memory(i,args[0],mask=args[-1],zero=True)
+            require(len(args)==3,'Unsupported assembly')
             data,ptr,mask=args
-            short=_type(data)=='i16'
-            require((short or _type(data)=='i32') and _type(mask)=='i1')
-            if str(callee)==(_LD16 if short else _LD):
-                require(_type(i)==_type(data))
+            require(_type(mask)=='i1' and _type(ptr)=='ptr addrspace(1)')
+            if asm in _LOADS:
+                require(_type(i)==_type(data)==_LOADS[asm])
                 self.memory(i,ptr,mask=mask,other=data)
-            elif str(callee)==(_ST16 if short else _ST):
-                require(_type(i)=='void')
+            elif asm in _STORES:
+                require(_type(i)=='void' and _type(data)==_STORES[asm])
                 self.memory(i,ptr,data,mask=mask)
             else:
                 raise Unsupported('No lowering for this Triton memory operation')
@@ -342,6 +347,18 @@ class _Emitter:
             if '.ftz.' in fn:
                 x=f'(abs({x})<0x1p-126f ? copysign(0.f,{x}) : {x})'
             return f'precise::rsqrt({x})'
+        if fn in ('llvm.ctpop.i64','llvm.cttz.i64','llvm.ctlz.i64','llvm.bitreverse.i64'):
+            require(_type(i)==_type(args[0])=='i64')
+            x=self.value(args[0])
+            lo,hi=f'uint({x})',f'uint({x}>>32ul)'
+            # Split in two to avoid relying on 64-bit SIMD bit intrinsics.
+            if fn=='llvm.ctpop.i64':
+                return f'ulong(popcount({lo})+popcount({hi}))'
+            if fn=='llvm.cttz.i64':
+                return f'ulong({lo} ? ctz({lo}) : 32u+ctz({hi}))'
+            if fn=='llvm.ctlz.i64':
+                return f'ulong({hi} ? clz({hi}) : 32u+clz({lo}))'
+            return f'((ulong(reverse_bits({lo}))<<32ul)|ulong(reverse_bits({hi})))'
         if fn in ('llvm.ctpop.i32','llvm.cttz.i32','llvm.ctlz.i32','llvm.bitreverse.i32'):
             op={'ctpop':'popcount','cttz':'ctz','ctlz':'clz','bitreverse':'reverse_bits'}[fn.split('.')[1]]
             return f'{op}({self.value(args[0])})'

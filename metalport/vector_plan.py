@@ -236,12 +236,6 @@ def translate(fn, *, fp16=False, enabled=(), rows=False, helpers=(), loop_bound=
                 # Equivalent unary operations exported through tl.math.
                 unary.update({"tl.math."+op:op for op in (
                     "ceil","floor","sin","cos","exp","exp2","sqrt","log","log2","abs")})
-                # Equivalent unary operations exported through tl.math.
-                unary.update({"tl.math."+op:op for op in (
-                    "ceil","floor","sin","cos","exp","exp2","sqrt","log","log2","abs")})
-                # Equivalent unary operations exported through tl.math.
-                unary.update({"tl.math."+op:op for op in (
-                    "ceil","floor","sin","cos","exp","exp2","sqrt","log","log2","abs")})
                 if name in unary:
                     x = expr(arg)
                     require(x[0]=="tensor", "expected tensor operand")

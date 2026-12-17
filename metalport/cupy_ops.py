@@ -406,6 +406,18 @@ class RawModule:
             raise Unsupported("Expected a complete module of independent checked kernels")
         self._kernels={name:RawKernel(source,name) for name,source in functions.items()}
 
+    def compile(self,log_stream=None):
+        """Warm every checked entry point on this device without launching it."""
+        if not enabled() or log_stream is not None or _device().type!='mps':
+            raise Unsupported('RawModule.compile requires the MPS compiler without a log stream')
+        from .compiler.raw import entries
+        names=entries(self.module) if self.module is not None else tuple(self._kernels)
+        if not names:
+            raise Unsupported('No checked kernels in module')
+        for name in names:
+            self.get_function(name).compile()
+        record('cupy/compile_module')
+
     def get_function(self,name):
         if self.module is not None and type(name) is str and name not in self._kernels:
             from .compiler import from_llvm

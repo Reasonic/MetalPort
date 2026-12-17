@@ -68,7 +68,10 @@ def _expression(node,args):
     return f'float({a}) {_BINARY[f]} float({b})','float'
 
 
-def _emit(fn,mask,code,bindings):
+def _emit(fn,mask,code,bindings,dual=None):
+    slopes={}
+    if dual is not None and fn is None:
+        dual.append("    return float2(s,1.f);")
     if fn is None:
         return 'true' if mask else 's'
     try:
@@ -84,6 +87,8 @@ def _emit(fn,mask,code,bindings):
             require(names,'Unexpected modifier arguments')
             name=names.pop(0)
             env[node]=(name,'float' if name=='s' else 'int')
+            if name=='s':
+                slopes[node]='1.f'
         elif node.op=='get_attr':
             env[node]=getattr(module,node.target)
         elif node.op=='call_method' and node.target=='__getitem__':
@@ -92,15 +97,29 @@ def _emit(fn,mask,code,bindings):
             temp='v'+str(len(code))
             code.append(f'    {dtype} {temp} = {text};')
             env[node]=(temp,dtype)
+            if dual is not None:
+                dual.append(code[-1])
         elif node.op=='call_function':
             require(node.args,'Empty modifier call')
-            text,dtype=_expression(node,[_value(arg,env) for arg in node.args])
+            args=[_value(arg,env) for arg in node.args]
+            text,dtype=_expression(node,args)
             temp='v'+str(len(code))
             code.append(f'    {dtype} {temp} = {text};')
             env[node]=(temp,dtype)
+            if dual is not None:
+                dual.append(code[-1])
+                if dtype=='float' and any(arg in slopes for arg in node.args):
+                    from .attention_grad import tangent
+                    terms=[slopes.get(arg,'0.f') for arg in node.args]
+                    expr=tangent(node.target,args,terms,temp)
+                    dual.append(f'    float d{temp} = {expr};')
+                    slopes[node]='d'+temp
         elif node.op=='output':
             result,dtype=_value(node.args[0],env)
             require(not names and dtype==('bool' if mask else 'float'),'Wrong modifier signature or result')
+            if dual is not None:
+                slope=slopes.get(node.args[0],'0.f')
+                dual.append(f'    return float2({result},{slope});')
             return result
         else:
             raise Unsupported('Unsupported score graph node '+node.op)
@@ -121,7 +140,9 @@ def _compile(score_mod, mask_mod, *, block_lookup=None):
     visible=_emit(mask_mod,True,code,bindings)
     code.extend([f'    return {visible};','}',
                  'inline float mp_modify(float s,int b,int h,int q,int k MP_DECL) {'])
-    score=_emit(score_mod,False,code,bindings)
+    dual=['inline float2 mp_dual(float s,int b,int h,int q,int k MP_DECL) {']
+    score=_emit(score_mod,False,code,bindings,dual)
+    dual.append('}')
     code.extend([f'    return {score};','}'])
     slots=[(item.word,f'mp_data{i}') for i,item in enumerate(bindings)]
     if block_lookup:
@@ -136,17 +157,42 @@ def _compile(score_mod, mask_mod, *, block_lookup=None):
         macros[1]+=', mp_fault'
         macros.append(CHECK_INDEX)
     plain=score_mod is None and mask_mod is None and block_lookup is None
-    return partial(_run,'\n'.join(macros+code),tuple(bindings),plain)
+    return partial(_run,'\n'.join(macros+code),tuple(bindings),plain,"\n".join(dual))
 
 
-def _run(modifier,bindings,plain,q,k,v,*,scale=None,mask=None,block_data=None,aux=False,suffix_padding=False):
+def _run(modifier,bindings,plain,dual,q,k,v,*,scale=None,mask=None,block_data=None,aux=False,suffix_padding=False):
     from .masks import bind,needs_guard
     require(all(type(t) is torch.Tensor and t.is_mps and t.ndim==4 and t.layout==torch.strided
-                and t.device==q.device and t.dtype==q.dtype and not t.requires_grad and not t.is_nested
+                and t.device==q.device and t.dtype==q.dtype and not t.is_nested
                 for t in (q,k,v)) and q.dtype in (torch.float16,torch.bfloat16,torch.float32)
-            and not torch.is_autocast_enabled('mps'),'Expected MPS inference tensors')
-    require(mask is None or type(mask) is torch.Tensor and not mask.requires_grad)
+            and not torch.is_autocast_enabled('mps'),'Expected MPS attention tensors')
+    require(mask is None or type(mask) is torch.Tensor)
+    require((block_data is not None)==("mp_blocks" in modifier), 'Unexpected block metadata')
+    require(type(aux) is bool or dual is None and aux==2,'Invalid auxiliary output option')
+    if torch.is_grad_enabled() and any(t is not None and t.requires_grad for t in (q,k,v,mask)):
+        from .attention_grad import Attention
+        require(dual is not None and not suffix_padding,'Unsupported gradient options')
+        require(all(0<t.numel()<2**31 and not t.is_neg() for t in (q,k,v))
+                and math.prod(k.shape[:3])<2**26 and math.prod(q.shape[:3])<2**26
+                and q.size(-1)<=256 and v.size(-1)<=256 and q.size(2)<=4096 and k.size(2)<=32768,
+                'Unsupported backward shape')
+        if mask is not None:
+            require(mask.device==q.device and mask.layout==torch.strided and not mask.is_nested
+                    and not mask.is_neg() and mask.numel()<2**31)
+            require(not mask.requires_grad or q.size(0)*q.size(1)*q.size(2)*k.size(2)<=2**24,
+                    'Trainable attention bias exceeds scratch limit')
+        plan=(modifier,bindings,plain,dual,scale,aux)
+        return Attention.apply(q,k,v,mask,block_data,plan,*(b.tensor for b in bindings))
+    if torch.is_grad_enabled():
+        with torch.no_grad():
+            return _run(modifier,bindings,plain,None,q,k,v,scale=scale,mask=mask,block_data=block_data,
+                        aux=aux,suffix_padding=suffix_padding)
     check_inference('compiled attention',q)
+    if k.stride(-1)!=1 or v.stride(-1)!=1:
+        require(k.numel()<2**30 and v.numel()<2**30,'Excessive cache packing')
+        k=k.contiguous() if k.stride(-1)!=1 else k
+        v=v.contiguous() if v.stride(-1)!=1 else v
+        record('compiler/packed_features')
     buffers=bind(bindings,q,k)
     if block_data is not None:
         buffers.append(block_data)
@@ -181,7 +227,7 @@ def create_block_mask(mask_mod,B,H,Q_LEN,KV_LEN,device='cuda',BLOCK_SIZE=128,_co
 
 def flex_attention(query,key,value,score_mod=None,block_mask=None,scale=None,enable_gqa=False,
                    return_lse=False,kernel_options=None,*,return_aux=None):
-    """Inference subset of torch.nn.attention.flex_attention."""
+    """Checked FlexAttention with first derivatives on MPS."""
     from torch.nn.attention.flex_attention import AuxOutput,AuxRequest
     from .masks import blocks
     require(kernel_options is None and not (return_lse and return_aux is not None)

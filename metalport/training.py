@@ -35,6 +35,8 @@ class _Training(Compatibility):
 
     def validate(self,events):
         for event in events:
+            if event['kind']=='adapter' and event['action']=='FlexAttention via FX and Metal':
+                continue
             if event['kind']=='device':
                 continue
             if event['kind']=='runtime' and event['action'] in (

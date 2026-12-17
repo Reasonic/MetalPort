@@ -45,3 +45,16 @@ def module(code,options,names):
 def raw_kernel(code,name,options):
     llvm,_=module(code,options,())
     return from_llvm(llvm,name)
+
+
+def entries(module):
+    """Enumerate defined kernels, preserving explicitly requested aliases."""
+    from llvmlite import binding as llvm
+    text,symbols=module
+    with llvm.create_context() as context, llvm.parse_assembly(text,context=context) as unit:
+        unit.verify()
+        names={fn.name for fn in unit.functions if not fn.is_declaration
+               and 'ptx_kernel void ' in str(fn).split('{',1)[0]}
+    require(names and len(names)<=32 and set(symbols.values())<=names,
+            'Expected one to 32 defined kernels')
+    return (*symbols,*sorted(names-set(symbols.values())))

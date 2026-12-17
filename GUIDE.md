@@ -146,6 +146,29 @@ metalport run --compiler --transformers-fp32 inference.py
 
 This option loads supported unquantized FP16 and BF16 FlashAttention checkpoints in FP32. It roughly doubles weight storage. Without it, the requested dtype is preserved. See [the paired precision results](benchmarks/transfer/README.md#when-precision-matters). The backend temporarily registers an attention implementation and wraps Transformers dispatch during the session. Run each project in its own process.
 
+### Train a custom attention layer
+
+For a layer with a score function or mask, use the Python API with ordinary PyTorch gradient tracking. This example uses a causal window and a soft cap on each score.
+
+```python
+import torch
+from metalport.compiler import compile_attention
+
+attention = compile_attention(
+    score_mod=lambda score, b, h, i, j: 2.0 * torch.tanh(score / 2.0),
+    mask_mod=lambda b, h, i, j: (i >= j) & (i - j < 64),
+)
+q, k, v = [
+    torch.randn(1, heads, 128, 64, device="mps", requires_grad=True)
+    for heads in (4, 2, 2)
+]
+out = attention(q, k, v)
+out.square().mean().backward()
+print(q.grad.norm().item())
+```
+
+Keep this outside the inference runner. To load a project that imports PyTorch FlexAttention, combine `use_compiler()` from `metalport.compiler` with `metalport.training.enable("mps", root=...)` before importing its modules. See the [unmodified training example](tests/test_attention_grad.py) and [measured limits](validation/round133/README.md). Use the `mask=` argument for a trainable additive bias. Tensors captured inside a modifier must remain constant during the step.
+
 ### Reuse the cache during generation
 
 For a Transformers 4.57.x model that generates one token at a time, try

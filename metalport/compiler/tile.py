@@ -12,6 +12,8 @@ _LD16=r'ptr asm sideeffect "mov.u16 $0, 0x0;\0A\09ld.global.b16 { $0 }, [ $1 + 0
 _LOADS={_LD16.replace('.u16 ',f'.u{n} ').replace('.b16 ',f'.b{n} ').replace('=c,l',f'={reg},l'):f'i{n}'
         for n,reg in ((16,'c'),(32,'r'),(64,'l'))}
 _ST32='ptr asm sideeffect "st.global.b32 [ $1 + 0 ], { $0 };", "r,l"'
+_STORES={_ST32.replace('.b32 ',f'.b{n} ').replace('"r,l"',f'"{reg},l"'):f'i{n}'
+         for n,reg in ((16,'c'),(32,'r'),(64,'l'))}
 _LDM='ptr asm sideeffect "ldmatrix.sync.aligned.m8n8.x4.shared.b16 {$0, $1, $2, $3}, [$4];", "=r,=r,=r,=r,r"'
 _TRANS=_LDM.replace('x4.shared','x4.trans.shared')
 _MMA=('ptr asm sideeffect "mma.sync.aligned.m16n8k16.row.col.f32.f16.f16.f32 '
@@ -124,8 +126,8 @@ def intrinsic(g,i,asm,args):
     if asm in _LOADS:
         require(types==['ptr addrspace(1)'] and _type(i)==_LOADS[asm])
         g.memory(i,args[0])
-    elif asm==_ST32:
-        require(types==['i32','ptr addrspace(1)'])
+    elif asm in _STORES:
+        require(types==[_STORES[asm],'ptr addrspace(1)'] and _type(i)=='void')
         g.memory(i,args[1],args[0])
     elif asm in (_LDS,_STS):
         require(g.capacity and g.ptr[args[0]]==-1 and _type(args[-1])=='i1')

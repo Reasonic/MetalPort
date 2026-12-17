@@ -1,0 +1,113 @@
+{
+  "runtime": {
+    "metalport": "0.32.0",
+    "runtime_sha256": "55b76454c9f34729f99e5f2e0980d0151a5ad1a9d4fbf5b3f7038a7bb8331a37",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "source_sha256": "d2b6167c877ff10c8a8f8cdc68bdda680ce428e03b2830bf7442a28228847313",
+  "cases": [
+    {
+      "name": "rotate_tiles",
+      "kind": "*fp16",
+      "exact_lengths": [
+        128,
+        256,
+        1024
+      ]
+    },
+    {
+      "name": "move_tail",
+      "kind": "*fp16",
+      "exact_lengths": [
+        1,
+        127,
+        128,
+        129,
+        509
+      ]
+    },
+    {
+      "name": "rotate_tiles",
+      "kind": "*bf16",
+      "exact_lengths": [
+        128,
+        256,
+        1024
+      ]
+    },
+    {
+      "name": "move_tail",
+      "kind": "*bf16",
+      "exact_lengths": [
+        1,
+        127,
+        128,
+        129,
+        509
+      ]
+    },
+    {
+      "name": "rotate_tiles",
+      "kind": "*fp32",
+      "exact_lengths": [
+        128,
+        256,
+        1024
+      ]
+    },
+    {
+      "name": "move_tail",
+      "kind": "*fp32",
+      "exact_lengths": [
+        1,
+        127,
+        128,
+        129,
+        509
+      ]
+    },
+    {
+      "name": "rotate_tiles",
+      "kind": "*i32",
+      "exact_lengths": [
+        128,
+        256,
+        1024
+      ]
+    },
+    {
+      "name": "move_tail",
+      "kind": "*i32",
+      "exact_lengths": [
+        1,
+        127,
+        128,
+        129,
+        509
+      ]
+    },
+    {
+      "name": "rotate_tiles",
+      "kind": "*i64",
+      "exact_lengths": [
+        128,
+        256,
+        1024
+      ]
+    },
+    {
+      "name": "move_tail",
+      "kind": "*i64",
+      "exact_lengths": [
+        1,
+        127,
+        128,
+        129,
+        509
+      ]
+    }
+  ]
+}

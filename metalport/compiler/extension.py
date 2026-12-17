@@ -29,7 +29,7 @@ struct Tensor {
     int dtype() const;
     Tensor view(std::initializer_list<int>) const;
     Tensor contiguous() const; Tensor options() const;
-    int numel() const; int size(int) const; long sizes() const;
+    int numel() const; int dim() const; int stride(int) const; int size(int) const; long sizes() const;
     bool is_contiguous() const; bool is_cuda() const;
     int scalar_type() const; Device device() const;
     template<class T> T* data_ptr() const;
@@ -166,7 +166,7 @@ def expr(n):
     if k=='IntegerLiteral':
         return ('int',int(n['value']))
     if k in ('CXXConstructExpr','CXXTemporaryObjectExpr') and typ(n) in ('dim3','const dim3') and len(xs)==3:
-        return ('dim',*map(expr,xs))
+        return ('dim3',*map(expr,xs))
     if k in ('ParenExpr','CXXFunctionalCastExpr','MaterializeTemporaryExpr','ExprWithCleanups','CXXConstructExpr','CXXDefaultArgExpr','ImplicitCastExpr'):
         require(n.get('castKind') in (None,'NoOp','LValueToRValue','ConstructorConversion','IntegralCast','UserDefinedConversion'),
                 'Unsupported host conversion')
@@ -187,7 +187,7 @@ def expr(n):
         name=member['name']
         if typ(n)=='torch::TensorOptions' and name in ('dtype','device') and len(args)==1:
             return ('configure',name,expr(children(member)[0]),expr(args[0]))
-        require(member['kind']=='MemberExpr' and name in ('dtype','view','options','contiguous','numel','size','data_ptr','sizes','is_contiguous','is_cuda','device','scalar_type','operator int'))
+        require(member['kind']=='MemberExpr' and name in ('dtype','view','options','contiguous','numel','dim','stride','size','data_ptr','sizes','is_contiguous','is_cuda','device','scalar_type','operator int'))
         if name=='data_ptr':
             require(typ(n) in ('float *','int *','half *','__half *','_Float16 *'))
             return ('ptr',typ(n),expr(children(member)[0]))
@@ -349,7 +349,7 @@ def make_host(fn, devices, ir, nodes):
                 return value(xs[1])[xs[0]]
             if tag in ('int','number'):
                 return xs[0]
-            if tag=='dim':
+            if tag=='dim3':
                 return tuple(map(value,xs))
             if tag in ('min','max'):
                 return (min if tag=='min' else max)(map(value,xs))
@@ -429,8 +429,14 @@ def make_host(fn, devices, ir, nodes):
                 return t.dtype
             if tag=='numel':
                 return t.numel()
-            if tag=='size':
-                return t.size(value(xs[1]))
+            if tag=='dim':
+                return t.dim()
+            if tag in ('size','stride'):
+                axis=value(xs[1])
+                require(type(axis) is int and -t.dim()<=axis<t.dim(),'Invalid tensor dimension')
+                result=t.size(axis) if tag=='size' else t.stride(axis)
+                require(0<=result<2**31,'Tensor metadata exceeds integer range')
+                return result
             require(tag in ('empty_like','zeros_like') and len(owned)<32)
             out=torch.empty_like(t)
             owned.add(out)

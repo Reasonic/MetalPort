@@ -17,8 +17,6 @@ def shader(dtype,sources,steps,result,*,vector=False):
     ops={'mul':'*','add':'+','sub':'-','maximum':'<','minimum':'>'}
     functions={'sin':'precise::sin','cos':'precise::cos','abs':'abs','exp':'precise::exp',
                'log':'precise::log','sqrt':'precise::sqrt','floor':'floor','ceil':'ceil',
-               'log2':'precise::log2','exp2':'precise::exp2','floor':'floor','ceil':'ceil',
-               'log2':'precise::log2','exp2':'precise::exp2','floor':'floor','ceil':'ceil',
                'log2':'precise::log2','exp2':'precise::exp2'}
     for idx,(op,*args) in enumerate(steps):
         if op=='load':

@@ -1,0 +1,91 @@
+#include <metal_stdlib>
+using namespace metal;
+#pragma METAL fp math_mode(safe)
+#pragma METAL fp contract(off)
+// MP_PROGRAM
+
+#if MASK == 8
+#define M_DECL , device const uchar *mask
+#elif MASK == 32
+#define M_DECL , device const float *mask
+#else
+#define M_DECL
+#endif
+#if BIAS_GRAD
+#define B_DECL , device float *db
+#else
+#define B_DECL
+#endif
+#define ARGUMENTS device const float *q, device const float *k, device const float *v, \
+    device const float *dy, device const float *stats, device const float *delta, \
+    device float *dq, device float *dk, device float *dv, \
+    constant uint &heads, constant uint &groups, constant uint &m, constant uint &n, \
+    constant uint &width, constant uint &values, constant float &scale, \
+    constant uint &mb, constant uint &mh, constant uint &mq B_DECL M_DECL MP_DECL, \
+    uint row [[threadgroup_position_in_grid]], uint lane [[thread_index_in_simdgroup]]
+
+inline float dot_row(device const float *x, device const float *y, uint d, uint lane) {
+    float a=0.f;
+    for (uint i=lane;i<d;i+=32) a=fma(x[i],y[i],a);
+    return simd_sum(a);
+}
+
+// Recompute an edge from the saved maximum and inverse sum. No score matrix or
+// cross-threadgroup atomics. The same visibility test runs in both passes.
+#if MASK == 8
+#define VALID if(!mask[b*mb+h*mh+i*mq+j]) continue;
+#define BIAS 0.f
+#elif MASK == 32
+#define VALID if(mask[b*mb+h*mh+i*mq+j]==-INFINITY) continue;
+#define BIAS mask[b*mb+h*mh+i*mq+j]
+#else
+#define VALID
+#define BIAS 0.f
+#endif
+
+#define EDGE \
+    if (stats[r*3+2]==0.f || !mp_visible(b,h,i,j MP_PASS)) continue; \
+    VALID \
+    float score=dot_row(q+r*width,k+t*width,width,lane)*scale + BIAS; \
+    float2 pair=mp_dual(score,b,h,i,j MP_PASS); \
+    if (pair.x==-INFINITY) continue; \
+    float prob=precise::exp(pair.x-stats[r*3+1])*stats[r*3+2]; \
+    float dp=dot_row(dy+r*values,v+t*values,values,lane); \
+    float ds=prob*(dp-delta[r])*pair.y;
+
+kernel void query_grad(ARGUMENTS) {
+    uint r=row, b=r/(m*heads), h=(r/m)%heads, i=r%m;
+    uint base=(b*groups+h/(heads/groups))*n;
+    float acc[8]={};
+    for(uint j=0;j<n;++j) {
+        uint t=base+j;
+#if BIAS_GRAD
+        if(!lane) db[r*n+j]=0.f;
+#endif
+        EDGE
+#if BIAS_GRAD
+        if(!lane) db[r*n+j]=ds;
+#endif
+        for(uint l=lane;l<width;l+=32)
+            acc[l/32]=fma(ds*scale,k[t*width+l],acc[l/32]);
+    }
+    for(uint l=lane;l<width;l+=32) dq[r*width+l]=acc[l/32];
+}
+
+kernel void kv_grad(ARGUMENTS) {
+    uint t=row, b=t/(n*groups), group=(t/n)%groups, j=t%n;
+    uint ratio=heads/groups;
+    float ak[8]={}, av[8]={};
+    for(uint h=group*ratio;h<(group+1)*ratio;++h) {
+        for(uint i=0;i<m;++i) {
+            uint r=(b*heads+h)*m+i;
+            EDGE
+            for(uint l=lane;l<width;l+=32)
+                ak[l/32]=fma(ds*scale,q[r*width+l],ak[l/32]);
+            for(uint l=lane;l<values;l+=32)
+                av[l/32]=fma(prob,dy[r*values+l],av[l/32]);
+        }
+    }
+    for(uint l=lane;l<width;l+=32) dk[t*width+l]=ak[l/32];
+    for(uint l=lane;l<values;l+=32) dv[t*values+l]=av[l/32];
+}

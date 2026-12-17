@@ -8,6 +8,18 @@ This checklist covers v0.31, including the [attention and generation tests](vali
 - U11, U12, U15 and U17 lack required runtime features, reference artifacts or devices here. [Model prerequisites](#remaining-model-prerequisites) are tracked separately.
 - The [round 123 validation](validation/round123/README.md) runs 13 inputs that the v0.20 compiler rejected across all five open software items. CUDA execution, independent GPUs and full DeepSeek weights remain unavailable on this host.
 
+### What changed in v0.32
+
+Source and wheel each passed [649 tests](evidence/round133/validation.json) and [400 compiler cases](evidence/round133/compatibility.json) with automatic CPU fallback disabled. [Validation and reproduction](validation/round133/README.md) · [M5 report](evidence/round133/m5.md)
+
+- [x] U07 · Run a FlexAttention training module unchanged and compare 54 forward and first-derivative cases with CPU FP64. Check rotary appends through sliced cache views.
+- [x] U03 · Resolve nested project headers, tensor rank and stride. Reject linked paths, parent traversal and invalid axes.
+- [x] U02 · Execute 10 of 10 fresh Triton exports across five dtypes. The v0.31 benchmark wheel ran 6 of 10.
+- [x] U01 · Check 64-bit population count, leading zeros, first set bit and bit reversal against integer references.
+- [x] U04 · Compile and launch multiple named template kernels from a CuPy source module on MPS.
+
+The five software items have new passing subcases. The original broader targets remain open in the [feature matrix](COMPATIBILITY.md). The previous v0.31 benchmark used a wheel whose CUDA prelude differed from the tagged source. This release removes the duplicate definitions and adds a [Git and wheel check](validation/round133/verify_release.py).
+
 ### What changed in v0.31
 
 - [x] Source and wheel each passed 638 regression tests and 400 compiler cases with implicit CPU fallback disabled.
@@ -94,7 +106,7 @@ The [native stream and allocator tests](validation/round123/native.py) remain se
 | U02 | Target met · broader support partial | [BF16, runtime matrix loops and vLLM static methods](PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) | Asynchronous copies, general PTX, additional layouts and unrestricted tuning policies |
 | U03 | Target met · broader support partial | [Dtype dispatch, vector outputs and local headers](PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) | Arbitrary host code and build systems, external libraries and complex macros |
 | U04 | Target met · broader support partial | [Local DLPack, templates and native queue ordering](PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) | Driver pointers, external streams, binary modules and arbitrary DLPack producers |
-| U07 | Target met · broader support partial | [Padded inference and shared cache reads](PERFORMANCE.md#dense-attention-and-long-context-generation), [indexed modifiers and rotary](PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) | Arbitrary layouts, automatic gradients and [additional cache write layouts](validation/round127/README.md) |
+| U07 | Target met · broader support partial | [First derivatives and strided rotary cache writes](validation/round133/README.md), [padded inference](PERFORMANCE.md#dense-attention-and-long-context-generation) | Arbitrary fused layouts, higher derivatives, trainable score captures and overlapping cache writes |
 | U10 | Verified | [Two native worker queues and events](COMPATIBILITY.md#native-queues-and-allocator) | Opt-in PyTorch 2.14 revision only |
 | U14 | Verified | [Native counters, default pool and pinned transfers](PERFORMANCE.md#native-queues-and-held-out-kernels) | Opt-in build, no custom CUDA pools |
 | U16 | Partial | [Native model collectives over Gloo](PERFORMANCE.md#two-rank-deepseek) | Independent accelerators and peer failures on those devices |

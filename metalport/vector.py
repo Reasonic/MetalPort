@@ -29,7 +29,7 @@ _OPS = {"add":operator.add, "sub":operator.sub, "mul":operator.mul, "div":operat
 
 _OPS.update({name: getattr(operator, name) for name in ("gt","ge","lt","le","eq","ne","neg")})
 _OPS.update({"where":torch.where, "half":torch.Tensor.half, "bfloat16":torch.Tensor.bfloat16,
-             "floor":torch.floor, "ceil":torch.ceil, "floor":torch.floor, "ceil":torch.ceil, "floor":torch.floor, "ceil":torch.ceil, "rsqrt":torch.rsqrt, "log":torch.log, "log2":torch.log2, "exp2":torch.exp2,
+             "floor":torch.floor, "ceil":torch.ceil, "rsqrt":torch.rsqrt, "log":torch.log, "log2":torch.log2, "exp2":torch.exp2,
              "minimum":lambda x,y: torch.minimum(x,y) if torch.is_tensor(y) else x.clamp_max(y),
              "maximum":lambda x,y: torch.maximum(x,y) if torch.is_tensor(y) else x.clamp_min(y)})
 
@@ -94,7 +94,7 @@ def _vector_adapter(out, inputs, steps, idx, block, scalar):
     if (out.is_mps and block is None and not scalar and out.dtype==torch.float32
             and 6<=len(steps)<=32
             and all(x is not out for x in inputs.values())
-            and all(step[0] in ('load','float','add','mul','sub','sin','cos','exp','log','abs','sqrt','floor','ceil','exp2','log2','floor','ceil','exp2','log2','floor','ceil','exp2','log2')
+            and all(step[0] in ('load','float','add','mul','sub','sin','cos','exp','log','abs','sqrt','floor','ceil','exp2','log2')
                     for step in steps)):
         from .row_fusion import shader
         kernel=shader(out.dtype,tuple(inputs),steps,idx,vector=True)

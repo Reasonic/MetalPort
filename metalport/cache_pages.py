@@ -4,6 +4,20 @@ import torch
 from .runtime import Unsupported, record
 
 
+def writable(cache):
+    """Prove disjoint addresses even for transposed or padded cache axes."""
+    if (cache.layout!=torch.strided or cache.is_neg() or cache.is_conj()
+            or cache.requires_grad or cache.is_nested):
+        return False
+    span=1
+    for stride,count in sorted(zip(cache.stride(),cache.shape)):
+        if count>1:
+            if stride<span:
+                return False
+            span+=(count-1)*stride
+    return span+cache.storage_offset()<2**31
+
+
 def pages(table,cache,sizes,added=0):
     if (not isinstance(table,torch.Tensor) or table.ndim!=2 or table.dtype!=torch.int32
             or table.device!=cache.device or table.size(0)!=len(sizes) or not cache.size(0)

@@ -367,7 +367,9 @@ kernel void merge_intervals(device const float *partials, device T *out,
     float high=simd_max(peak);
 #if MASK_BITS || CUSTOM
     if(high==-INFINITY) {
-#if MP_STATS
+#if MP_STATS == 2
+        if(lane==0){ stats[3*row]=-INFINITY; stats[3*row+1]=-INFINITY; stats[3*row+2]=0.f; }
+#elif MP_STATS
         if(lane==0){ stats[2*row]=-INFINITY; stats[2*row+1]=-INFINITY; }
 #endif
         for(uint j=lane;j<width;j+=128) out[row*width+j]=T(0.f);
@@ -396,7 +398,14 @@ kernel void merge_intervals(device const float *partials, device T *out,
     float total=simd_sum(i<n ? factor*partials[p+2] : 0.f);
     if(lane<n) factors[lane]=factor;
 #endif
-#if MP_STATS
+#if MP_STATS == 2
+    // Keep the normalization separate so a large common offset cannot erase it.
+    if(lane==0){
+        stats[3*row]=high+(shift+precise::log(total));
+        stats[3*row+1]=high+shift;
+        stats[3*row+2]=1.f/total;
+    }
+#elif MP_STATS
     if(lane==0){ stats[2*row]=high+(shift+precise::log(total)); stats[2*row+1]=high+shift; }
 #endif
 #if !DENSE

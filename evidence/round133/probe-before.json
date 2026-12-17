@@ -1,0 +1,24 @@
+{
+  "software": {
+    "metalport": "0.31.0",
+    "runtime_sha256": "925ae0e22e5dbdd5653191b84a74a2e920040f2a8c3b68b20123bf3050521101",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "cases": {
+    "sliced": {
+      "passed": false,
+      "reason": "Unsupported attention geometry, layout or mask"
+    },
+    "backward": {
+      "passed": false,
+      "reason": "Expected MPS inference tensors"
+    },
+    "bias": {
+      "passed": false,
+      "reason": "Expected MPS inference tensors"
+    }
+  }
+}
