@@ -28,6 +28,13 @@ def declaration(tree, ext, root, name):
         for s in tree.body
     ):
         return
+
+    def literal(node):
+        try:
+            return ast.literal_eval(node)
+        except (ValueError, TypeError, SyntaxError) as exc:
+            raise Unsupported("Expected literal build options") from exc
+
     env = {}
     files = None
     source_name = ext.args[1].id
@@ -64,7 +71,7 @@ def declaration(tree, ext, root, name):
         if isinstance(node, ast.Compare) and len(node.ops) == 1:
             lhs = expr(node.left)
             require(lhs == "cuda")
-            rhs = ast.literal_eval(node.comparators[0])
+            rhs = literal(node.comparators[0])
             if isinstance(node.ops[0], ast.Eq) and type(rhs) is str:
                 return lhs == rhs
             if isinstance(node.ops[0], ast.In) and type(rhs) is list:
@@ -113,7 +120,7 @@ def declaration(tree, ext, root, name):
                 k.arg == "extra_compile_args" and ast.unparse(k.value) == key
                 for k in ext.keywords
             ):
-                env[key] = ast.literal_eval(value)
+                env[key] = literal(value)
         if (
             isinstance(stmt, ast.For)
             and files
@@ -162,6 +169,12 @@ def declaration(tree, ext, root, name):
     require(len(ext.keywords) == 1 and ext.keywords[0].arg == "extra_compile_args")
     flags = env.get(ast.unparse(ext.keywords[0].value))
     require(type(flags) is dict and not flags.keys() - {"cxx", "nvcc"})
+    require(
+        all(
+            type(items) in (list, tuple) and all(type(item) is str for item in items)
+            for items in flags.values()
+        )
+    )
     require(
         all(
             f in ("-g", "-O3", "-fopenmp", "-lgomp", "-std=c++17")

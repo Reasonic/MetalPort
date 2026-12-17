@@ -1,4 +1,12 @@
 {
+  "Liger-Kernel/src/liger_kernel/ops/geglu.py": {
+    "url": "https://raw.githubusercontent.com/linkedin/Liger-Kernel/b8acbbef029e0ee1de00a2b04c4c858d924387cf/src/liger_kernel/ops/geglu.py",
+    "sha256": "c868f150d58fe1ff2913872b500fd76764075f73f6ea655217bdc2e0a72fc097"
+  },
+  "Liger-Kernel/src/liger_kernel/ops/swiglu.py": {
+    "url": "https://raw.githubusercontent.com/linkedin/Liger-Kernel/b8acbbef029e0ee1de00a2b04c4c858d924387cf/src/liger_kernel/ops/swiglu.py",
+    "sha256": "eaad6b3d19af9a084d53641c134fe90008175f9d0eb9a1bc5a7075d174835214"
+  },
   "M2M_VFI/Test/model/backwarp.py": {
     "url": "https://raw.githubusercontent.com/feinanshan/M2M_VFI/3570b4ab67cb842fd91857814643aa4f243e6793/Test/model/backwarp.py",
     "sha256": "85ef7061ec3399dd42515e20d7a23c21a7ba4bcba420ceed1de5c93f22364fdd"
@@ -58,6 +66,26 @@
   "pytorch-loss/setup.py": {
     "url": "https://raw.githubusercontent.com/CoinCheung/pytorch-loss/67d015844e4597c3ff6895fc831cd22ac7d59299/setup.py",
     "sha256": "2a315457c4b41091686af1591c139af1c5bbac0cc2b26076cb3face43e6e934d"
+  },
+  "torch-ngp/freqencoder/backend.py": {
+    "url": "https://raw.githubusercontent.com/ashawkey/torch-ngp/b6e080468925f0bb44827b4f8f0ed08291dcf8a9/freqencoder/backend.py",
+    "sha256": "0b894711d34a089b2b5c5f8f7badd87e03e139243b1c999ba919a748294b99c9"
+  },
+  "torch-ngp/freqencoder/freq.py": {
+    "url": "https://raw.githubusercontent.com/ashawkey/torch-ngp/b6e080468925f0bb44827b4f8f0ed08291dcf8a9/freqencoder/freq.py",
+    "sha256": "3a4b1f3d36bace9b22c27606cecd7e004add03811c9b2d205414814dfbfc4eae"
+  },
+  "torch-ngp/freqencoder/src/bindings.cpp": {
+    "url": "https://raw.githubusercontent.com/ashawkey/torch-ngp/b6e080468925f0bb44827b4f8f0ed08291dcf8a9/freqencoder/src/bindings.cpp",
+    "sha256": "f33648288a64bdde1344322b5bd307cc2f752ec8d5d43690e93c425537f0e759"
+  },
+  "torch-ngp/freqencoder/src/freqencoder.cu": {
+    "url": "https://raw.githubusercontent.com/ashawkey/torch-ngp/b6e080468925f0bb44827b4f8f0ed08291dcf8a9/freqencoder/src/freqencoder.cu",
+    "sha256": "0fdf6e9395875354110cc6b61f0b54b0a2ec730815f7815bf9921d09d21f05f4"
+  },
+  "torch-ngp/freqencoder/src/freqencoder.h": {
+    "url": "https://raw.githubusercontent.com/ashawkey/torch-ngp/b6e080468925f0bb44827b4f8f0ed08291dcf8a9/freqencoder/src/freqencoder.h",
+    "sha256": "08053a56be92626e1bbd81112f636d90ca16e93f1cbcbab6bc11d389860c0bce"
   },
   "torchsparse/setup.py": {
     "url": "https://raw.githubusercontent.com/mit-han-lab/torchsparse/385f5ce8718fcae93540511b7f5832f4e71fd835/setup.py",

@@ -1,0 +1,65 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "ce7a1eea34d95aa250279c61e6ec9f9ef55b49061ff4971f92cda25128459e2d",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "commit": "76ccca65b92876ef66705d6acf2e7b624a36097c",
+  "placement": "dynamic",
+  "failures": {
+    "activations": "ModuleNotFoundError: No module named 'swish_cpp'",
+    "vision": "metalport.runtime.Unsupported: Preprocessor directives require a reviewed translation unit",
+    "sparse": "AttributeError: module 'torchsparse.backend' has no attribute 'count_cpu'",
+    "splat": "metalport.runtime.Unsupported: Unsupported or repeated compiler options",
+    "interpolate": "metalport.runtime.Unsupported: Unsupported or repeated compiler options",
+    "frequency": "metalport.runtime.Unsupported: Unsupported or repeated compiler options",
+    "gates": "metalport.runtime.Unsupported: Metal launch rejected: overlapping writes"
+  },
+  "decoders": {
+    "olmo2": {
+      "softcaps": 0,
+      "windows": 0,
+      "params": 558080,
+      "fused": 6,
+      "fp32_mps": 0,
+      "calls": 6,
+      "max_logit_errors": [
+        6.854534149169922e-07,
+        4.76837158203125e-07,
+        2.5331974029541016e-07
+      ],
+      "top1": 82
+    },
+    "granite": {
+      "softcaps": 0,
+      "windows": 0,
+      "params": 557696,
+      "fused": 6,
+      "fp32_mps": 0,
+      "calls": 6,
+      "max_logit_errors": [
+        5.960464477539062e-07,
+        3.5762786865234375e-07,
+        1.564621925354004e-07
+      ],
+      "top1": 82
+    },
+    "phi3": {
+      "softcaps": 0,
+      "windows": 6,
+      "params": 557696,
+      "fused": 6,
+      "fp32_mps": 0,
+      "calls": 6,
+      "max_logit_errors": [
+        3.8743019104003906e-07,
+        2.980232238769531e-07,
+        1.7136335372924805e-07
+      ],
+      "top1": 82
+    }
+  }
+}

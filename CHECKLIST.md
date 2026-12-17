@@ -8,6 +8,18 @@ This checklist covers the 0.33 development build, including the [attention and g
 - U11, U12, U15 and U17 lack required runtime features, reference artifacts or devices here. [Model prerequisites](#remaining-model-prerequisites) are tracked separately.
 - The [round 123 validation](validation/round123/README.md) runs 13 inputs that the v0.20 compiler rejected across all five open software items. CUDA execution, independent GPUs and full DeepSeek weights remain unavailable on this host.
 
+### Rounds 139–143 on M5
+
+[Five new rounds](validation/round139/README.md) passed all 400 fixed cases per seed with implicit MPS fallback disabled. The same cases recur with different values. The scoped wins below extend coverage. The seven partial milestones and four blocked milestones remain open.
+
+- [x] **U03** · Load single-file Swish and Mish extensions, the torch-ngp frequency encoder and five TorchSparse CUDA functions from a mixed pybind backend.
+- [x] **U01** · Run Vision-RWKV's shared-memory operator and pack large kernel argument lists. The newer backward passes. Its forward still rejects a divergent shuffle. The [gradient comparison](validation/round139/README.md) separates the published formula from the derivative of the forward implementation.
+- [x] **U02** · Run three Liger backward kernels with two in-place outputs and verify untouched padding.
+- [x] **U04** · Run the 7.61M-parameter M2M-PWC interpolator end to end with seeded weights. Both frames agreed with the CPU operator control within 0.000007.
+- [x] **U07** · Match eager MPS on all 246 next-token choices across small OLMo 2, Granite and Phi-3 configurations per placement.
+
+[Full replay](evidence/round139/replay.json) · [Regression tests](evidence/round139/validation.json) · [Compiler suite](evidence/round139/compatibility.json)
+
 ### Pretrained InternImage and FlowNet2 on M5
 
 The [round 138 report](validation/round138/README.md) covers eight extension imports across seven repositories. All eight previously failed to load. They now run in both placement modes. Five integrations share related deformable attention code. The separate [compiler suite](evidence/round138/compatibility.json) still passes 400 of 400 cases.
@@ -158,11 +170,11 @@ The [native stream and allocator tests](validation/round123/native.py) remain se
 | Item | State | Latest verified behavior | Remaining boundary |
 | --- | --- | --- | --- |
 | P15 | Partial | [Original Transformer and pretrained layer shards](PERFORMANCE.md#two-rank-deepseek) | Full pretrained generation and larger checkpoint storage |
-| U01 | Target met · broader support partial | [Size and stride vectors, shared views and boolean launch arguments](validation/round138/README.md) | Independent rejoining of divergent threads, device libraries, wider atomics and NVIDIA parity |
-| U02 | Target met · broader support partial | [Liger GeGLU and tiled SwiGLU with padded strides](validation/round138/README.md) | Asynchronous copies, general PTX, additional layouts and unrestricted tuning policies |
-| U03 | Target met · broader support partial | [Pretrained InternImage-T and eight extension integrations](validation/round138/README.md) | Arbitrary host code and build systems, external libraries and complex macros |
-| U04 | Target met · broader support partial | [AdaCoF end-to-end frame interpolation with seeded weights](validation/round138/README.md) | Driver pointers, external streams, binary modules and arbitrary DLPack producers |
-| U07 | Target met · broader support partial | [Gemma 2 softcapping with additive bias and cached windows](validation/round138/README.md) | Arbitrary fused layouts, higher derivatives, trainable score captures and overlapping cache writes |
+| U01 | Target met · broader support partial | [Packed launch metadata and bidirectional Vision-RWKV](validation/round139/README.md) | Independent rejoining of divergent threads, device libraries, wider atomics and NVIDIA parity |
+| U02 | Target met · broader support partial | [GeGLU and SwiGLU in-place gradients](validation/round139/README.md) | Asynchronous copies, general PTX, additional layouts and unrestricted tuning policies |
+| U03 | Target met · broader support partial | [Single-unit, mixed pybind and JIT encoder builds](validation/round139/README.md) | Pybind classes, generated builds, general host code, external libraries and complex macros |
+| U04 | Target met · broader support partial | [Full M2M-PWC and soft splat gradients](validation/round139/README.md) | Driver pointers, external streams, binary modules and arbitrary DLPack producers |
+| U07 | Target met · broader support partial | [OLMo 2, Granite and Phi-3 cached attention](validation/round139/README.md) | Arbitrary fused layouts, higher derivatives, trainable score captures and overlapping cache writes |
 | U10 | Verified | [Two native worker queues and events](COMPATIBILITY.md#native-queues-and-allocator) | Opt-in PyTorch 2.14 revision only |
 | U14 | Verified | [Native counters, default pool and pinned transfers](PERFORMANCE.md#native-queues-and-held-out-kernels) | Opt-in build, no custom CUDA pools |
 | U16 | Partial | [Native model collectives over Gloo](PERFORMANCE.md#two-rank-deepseek) | Independent accelerators and peer failures on those devices |

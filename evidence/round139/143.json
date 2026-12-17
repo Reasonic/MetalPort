@@ -1,0 +1,340 @@
+{
+  "lock": "666af6547d89cc2750b9471eb1bc45ea2e1cde3b1e9229962fabafa2dc84c7ee",
+  "harness": "03a0073b057347db0c3fb523ddc209bd488e40484d76fa8c1dbe8c7f6a68542d",
+  "seed": 143033,
+  "torch": "2.9.1",
+  "numpy": "2.2.6",
+  "runtime": "2561dbcca1fb1411c6700a3ccc435ee65f05b3b94f09821ab6e8cf67839c8e74",
+  "implicit_fallback": false,
+  "artifacts": "a760ec5685e7f81b514e7a738a957b9055185088435a5c733d206c37cfabe66b",
+  "suites": {
+    "U01": 100,
+    "U02": 100,
+    "U03": 50,
+    "U04": 50,
+    "U07": 100
+  },
+  "extension_tests": 33,
+  "frequency": {
+    "dynamic": {
+      "rows": [
+        {
+          "shape": [
+            13,
+            2,
+            3
+          ],
+          "errors": [
+            1.7881393432617188e-07,
+            2.1457672119140625e-06
+          ]
+        },
+        {
+          "shape": [
+            129,
+            3,
+            6
+          ],
+          "errors": [
+            9.5367431640625e-07,
+            6.103515625e-05
+          ]
+        },
+        {
+          "shape": [
+            1029,
+            5,
+            8
+          ],
+          "errors": [
+            4.454515874385834e-06,
+            0.001495361328125
+          ]
+        }
+      ],
+      "counts": {
+        "tensor.cuda": 3,
+        "compiler/llvm_metal": 6
+      }
+    },
+    "source": {
+      "rows": [
+        {
+          "shape": [
+            13,
+            2,
+            3
+          ],
+          "errors": [
+            1.7881393432617188e-07,
+            2.1457672119140625e-06
+          ]
+        },
+        {
+          "shape": [
+            129,
+            3,
+            6
+          ],
+          "errors": [
+            9.5367431640625e-07,
+            6.103515625e-05
+          ]
+        },
+        {
+          "shape": [
+            1029,
+            5,
+            8
+          ],
+          "errors": [
+            4.454515874385834e-06,
+            0.001495361328125
+          ]
+        }
+      ],
+      "counts": {
+        "tensor.cuda": 3,
+        "compiler/llvm_metal": 6
+      }
+    }
+  },
+  "gates": {
+    "dynamic": {
+      "rows": [
+        {
+          "kernel": "_swiglu_backward_kernel",
+          "shape": [
+            3,
+            47
+          ],
+          "errors": [
+            2.384185791015625e-07,
+            1.1920928955078125e-07
+          ]
+        },
+        {
+          "kernel": "_swiglu_backward_kernel",
+          "shape": [
+            7,
+            97
+          ],
+          "errors": [
+            4.76837158203125e-07,
+            2.384185791015625e-07
+          ]
+        },
+        {
+          "kernel": "_swiglu_backward_kernel_tiled",
+          "shape": [
+            3,
+            47
+          ],
+          "errors": [
+            2.384185791015625e-07,
+            1.1920928955078125e-07
+          ]
+        },
+        {
+          "kernel": "_swiglu_backward_kernel_tiled",
+          "shape": [
+            7,
+            97
+          ],
+          "errors": [
+            2.384185791015625e-07,
+            4.76837158203125e-07
+          ]
+        },
+        {
+          "kernel": "_geglu_tanh_backward_kernel",
+          "shape": [
+            3,
+            47
+          ],
+          "errors": [
+            2.384185791015625e-07,
+            2.384185791015625e-07
+          ]
+        },
+        {
+          "kernel": "_geglu_tanh_backward_kernel",
+          "shape": [
+            7,
+            97
+          ],
+          "errors": [
+            2.384185791015625e-07,
+            1.1920928955078125e-07
+          ]
+        }
+      ],
+      "counts": {
+        "compiler/llvm_metal": 6
+      }
+    },
+    "source": {
+      "rows": [
+        {
+          "kernel": "_swiglu_backward_kernel",
+          "shape": [
+            3,
+            47
+          ],
+          "errors": [
+            2.384185791015625e-07,
+            1.1920928955078125e-07
+          ]
+        },
+        {
+          "kernel": "_swiglu_backward_kernel",
+          "shape": [
+            7,
+            97
+          ],
+          "errors": [
+            4.76837158203125e-07,
+            2.384185791015625e-07
+          ]
+        },
+        {
+          "kernel": "_swiglu_backward_kernel_tiled",
+          "shape": [
+            3,
+            47
+          ],
+          "errors": [
+            2.384185791015625e-07,
+            1.1920928955078125e-07
+          ]
+        },
+        {
+          "kernel": "_swiglu_backward_kernel_tiled",
+          "shape": [
+            7,
+            97
+          ],
+          "errors": [
+            2.384185791015625e-07,
+            4.76837158203125e-07
+          ]
+        },
+        {
+          "kernel": "_geglu_tanh_backward_kernel",
+          "shape": [
+            3,
+            47
+          ],
+          "errors": [
+            2.384185791015625e-07,
+            2.384185791015625e-07
+          ]
+        },
+        {
+          "kernel": "_geglu_tanh_backward_kernel",
+          "shape": [
+            7,
+            97
+          ],
+          "errors": [
+            2.384185791015625e-07,
+            1.1920928955078125e-07
+          ]
+        }
+      ],
+      "counts": {
+        "compiler/llvm_metal": 6
+      }
+    }
+  },
+  "decoders": {
+    "dynamic": {
+      "olmo2": {
+        "softcaps": 0,
+        "windows": 0,
+        "params": 558080,
+        "fused": 6,
+        "fp32_mps": 0,
+        "calls": 6,
+        "max_logit_errors": [
+          6.854534149169922e-07,
+          4.76837158203125e-07,
+          2.5331974029541016e-07
+        ],
+        "top1": 82
+      },
+      "granite": {
+        "softcaps": 0,
+        "windows": 0,
+        "params": 557696,
+        "fused": 6,
+        "fp32_mps": 0,
+        "calls": 6,
+        "max_logit_errors": [
+          5.960464477539062e-07,
+          3.5762786865234375e-07,
+          1.564621925354004e-07
+        ],
+        "top1": 82
+      },
+      "phi3": {
+        "softcaps": 0,
+        "windows": 6,
+        "params": 557696,
+        "fused": 6,
+        "fp32_mps": 0,
+        "calls": 6,
+        "max_logit_errors": [
+          3.8743019104003906e-07,
+          2.980232238769531e-07,
+          1.7136335372924805e-07
+        ],
+        "top1": 82
+      }
+    },
+    "source": {
+      "olmo2": {
+        "softcaps": 0,
+        "windows": 0,
+        "params": 558080,
+        "fused": 6,
+        "fp32_mps": 0,
+        "calls": 6,
+        "max_logit_errors": [
+          6.854534149169922e-07,
+          4.76837158203125e-07,
+          2.5331974029541016e-07
+        ],
+        "top1": 82
+      },
+      "granite": {
+        "softcaps": 0,
+        "windows": 0,
+        "params": 557696,
+        "fused": 6,
+        "fp32_mps": 0,
+        "calls": 6,
+        "max_logit_errors": [
+          5.960464477539062e-07,
+          3.5762786865234375e-07,
+          1.564621925354004e-07
+        ],
+        "top1": 82
+      },
+      "phi3": {
+        "softcaps": 0,
+        "windows": 6,
+        "params": 557696,
+        "fused": 6,
+        "fp32_mps": 0,
+        "calls": 6,
+        "max_logit_errors": [
+          3.8743019104003906e-07,
+          2.980232238769531e-07,
+          1.7136335372924805e-07
+        ],
+        "top1": 82
+      }
+    }
+  }
+}

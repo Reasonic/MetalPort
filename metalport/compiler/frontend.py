@@ -108,6 +108,8 @@ __device__ __forceinline__ float log2f(float x){return __builtin_log2f(x);}
 __device__ __forceinline__ float log2(float x){return log2f(x);}
 __device__ __forceinline__ float floorf(float x){return __builtin_floorf(x);}
 __device__ __forceinline__ float rsqrtf(float x){return 1.f/sqrtf(x);}
+extern "C" __device__ float scalbnf(float,int);
+__device__ __forceinline__ float __sinf(float x){return __builtin_sinf(x);}
 extern "C" __device__ float erff(float);
 extern "C" __device__ float log1pf(float);
 __device__ __forceinline__ float min(float a,float b){return fminf(a,b);}

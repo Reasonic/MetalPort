@@ -56,7 +56,7 @@ template<class T,int N> struct MPView {
 };
 template<class T,int N,template<class> class Traits=DefaultPtrTraits>
 using PackedTensorAccessor32=MPView<T,N>&;
-enum ScalarType {Float,Int,kBool,kByte,kChar,kInt8,kUInt8,kInt,kInt32,kFloat,kFloat32,kHalf,kFloat16};
+enum ScalarType {Float,Int,Double,Half,kBool,kByte,kChar,kInt8,kUInt8,kInt,kInt32,kFloat,kFloat32,kHalf,kFloat16};
 struct Device {int type() const; bool is_cuda() const; operator int() const;};
 struct TensorOptions {
     TensorOptions dtype(int) const; TensorOptions dtype(ScalarType) const;
@@ -198,7 +198,7 @@ def unit(src):
     # fixed declaration ABI and reject unrestricted token pasting.
     src=re.sub(r'//[^\\\n]*$','',src,flags=re.M)
     src=re.sub(r'^[ \t]*#include <(?:stdlib|cuda_runtime_api|torch/types|torch/torch|c10/util/Half|THC/THCDeviceUtils|ATen/(?:ATen|Context|OpMathType)|torch/serialize/tensor|THC/THC|assert|ATen/core/TensorAccessor|ATen/cuda/CUDAContext|stdio|c10/cuda/(?:CUDAException|CUDAGuard|CUDAStream)|ATen/Dispatch)\.h>[ \t]*$','',src,flags=re.M)
-    src=re.sub(r'^[ \t]*#include <(?:thrust/device_vector\.h|algorithm|cfloat|iostream|cstring|THC/THCDeviceUtils\.cuh|THC/THCAtomics\.cuh)>[ \t]*$','',src,flags=re.M)
+    src=re.sub(r'^[ \t]*#include <(?:thrust/device_vector\.h|stdexcept|algorithm|cfloat|iostream|cstring|THC/THCDeviceUtils\.cuh|THC/THCAtomics\.cuh)>[ \t]*$','',src,flags=re.M)
     src=re.sub(r'^[ \t]*#include<vector>[ \t]*$','',src,flags=re.M)
     lines=[]
     for line in src.split('\n'):
@@ -326,7 +326,7 @@ def expr(n):
                 return ('promote_bool',expr(xs[0]))
             if typ(n).removeprefix('const ') in ('int','long long') and typ(xs[0]) in ('int','long long','unsigned int','long'):
                 return ('checked',expr(xs[0]))
-            require(typ(n) in ('unsigned int','unsigned long','unsigned long long') and typ(xs[0]) in ('int','long long','unsigned long'))
+            require(typ(n) in ('const unsigned int','unsigned int','unsigned long','unsigned long long') and typ(xs[0]) in ('int','long long','unsigned long'))
             return ('uint',expr(xs[0]))
         arg,=xs
         return expr(arg)
@@ -446,7 +446,10 @@ def statements(nodes, devices, ir, *, void_body=False):
             for v in xs:
                 if v['kind']=='TypeAliasDecl':
                     continue
-                require(v['kind']=='VarDecl' and not v.get('storageClass'))
+                require(v['kind']=='VarDecl')
+                if v.get('storageClass'):
+                    require(v['storageClass']=='static' and v.get('constexpr') and typ(v)=='const unsigned int'
+                            and len(children(v))==1,'Expected a local unsigned compile-time constant')
                 if not children(v) and typ(v)=='int *':
                     actions.append(('set',v['id'],('null',)))
                     continue
@@ -571,7 +574,7 @@ def make_host(fn, devices, ir, nodes):
             params.pop(0)
         require(body['kind']=='CompoundStmt' and all(p['kind']=='ParmVarDecl' and not children(p)
                 and typ(p) in ('torch::Tensor','const torch::Tensor','torch::Tensor &','const torch::Tensor &',
-                               'bool','int','const int','long long','unsigned int','float','const float','float *','const float *','int *','const int *','long *','const long *','long long *','const long long *','_Float16 *','const _Float16 *','void *') for p in params))
+                               'bool','int','const int','long long','unsigned int','const unsigned int','float','const float','float *','const float *','int *','const int *','long *','const long *','long long *','const long long *','_Float16 *','const _Float16 *','void *') for p in params))
         program=statements(children(body),devices,ir,void_body=typ(f).startswith('void ('))
         def visit(op):
             if type(op) is tuple:
@@ -631,7 +634,7 @@ def make_host(fn, devices, ir, nodes):
                     v=v.item()
                 require(type(v) is (bool if typ(p)=='bool' else float if typ(p) in ('float','const float') else int),'Wrong host scalar')
                 if type(v) is int:
-                    require(0<=v<2**32 if typ(p)=='unsigned int' else -2**31<=v<2**31)
+                    require(0<=v<2**32 if typ(p) in ('unsigned int','const unsigned int') else -2**31<=v<2**31)
             env[p['id']]=v
 
         current_stream=object()
@@ -704,7 +707,7 @@ def make_host(fn, devices, ir, nodes):
                         dims.count(-1)<=1 and abs(math.prod(dims))<=2**26,'Invalid dimensions')
                 return dims
             if tag=='dtype_constant':
-                return {'Int':torch.int32,'Float':torch.float32,'kBool':torch.bool,'kByte':torch.uint8,'kUInt8':torch.uint8,
+                return {'Double':torch.float64,'Half':torch.float16,'Int':torch.int32,'Float':torch.float32,'kBool':torch.bool,'kByte':torch.uint8,'kUInt8':torch.uint8,
                         'kChar':torch.int8,'kInt8':torch.int8,'kInt':torch.int32,'kInt32':torch.int32,
                         'kFloat':torch.float32,'kFloat32':torch.float32,
                         'kHalf':torch.float16,'kFloat16':torch.float16}[xs[0]]
@@ -996,7 +999,15 @@ def build_flags(options):
     for key in ('extra_cuda_cflags','extra_cflags'):
         flags=options.get(key,())
         require(type(flags) in (list,tuple) and all(type(f) is str for f in flags),'Invalid build flags')
+        if '-std=c++14' in flags:
+            require(sum('std=' in f for f in flags)==1)
+            flags=[f for f in flags if f!='-std=c++14']
         if key=='extra_cuda_cflags':
+            # The declaration ABI starts with these legacy exclusions unset.
+            for macro in ('__CUDA_NO_HALF_OPERATORS__','__CUDA_NO_HALF_CONVERSIONS__','__CUDA_NO_HALF2_OPERATORS__'):
+                if '-U'+macro in flags:
+                    require(flags.count('-U'+macro)==1 and '-D'+macro not in flags)
+                    flags=[f for f in flags if f!='-U'+macro]
             parts=iter(flags)
             flags=[('-gencode='+next(parts,'')) if f=='-gencode' else f for f in parts]
             if flags and tuple(flags[-2:])==('-Xfatbin','-compress-all'):
@@ -1004,7 +1015,7 @@ def build_flags(options):
             # Resource reporting / PTX scheduling hints have no Metal equivalent.
             # Keep the stricter math mode for fast-math requests.
             flags=[f for f in flags if not re.fullmatch(
-                r'-gencode=arch=compute_([0-9]{2,3}),code=(?:sm|compute)_\1|-res-usage|--use_fast_math|-Xptxas -O[123]|--maxrregcount[ =][1-9]\d{0,2}',f)]
+                r'-gencode=arch=compute_([0-9]{2,3}),code=(?:sm|compute)_\1|-res-usage|--?use_fast_math|-Xptxas -O[123]|--maxrregcount[ =][1-9]\d{0,2}',f)]
         elif '-std=c++11' in flags:
             # Clang parses our restricted host subset in C++17 mode. Never
             # forward user switches or allow conflicting dialect requests.

@@ -62,6 +62,27 @@ def _definitions(text):
     return found
 
 
+def _inplace_tile(fn):
+    """Infer a single contiguous tile for elementwise in-place Triton kernels."""
+    loads, stores, ranges = set(), set(), []
+    for call in ast.walk(fn):
+        if not isinstance(call,ast.Call):
+            continue
+        op=ast.unparse(call.func)
+        if op=='tl.arange':
+            ranges.append(call)
+        elif op in ('tl.load','tl.store') and call.args:
+            pointer=call.args[0]
+            if isinstance(pointer,ast.BinOp) and isinstance(pointer.op,ast.Add) and isinstance(pointer.left,ast.Name):
+                (loads if op=='tl.load' else stores).add(pointer.left.id)
+        elif isinstance(call.func,ast.Attribute) and isinstance(call.func.value,ast.Name) and op.startswith('tl.') and op not in ('tl.sigmoid','tl.program_id','tl.exp','tl.where'):
+            return
+    if loads & stores and len(ranges)==1:
+        args=ranges[0].args
+        if len(args)==2 and isinstance(args[0],ast.Constant) and args[0].value==0 and isinstance(args[1],ast.Name):
+            return args[1].id
+
+
 def compile_triton(path,name,*,command,tuning_globals=None):
     """Specialize on launch. The command must run triton_export.py locally.
 
@@ -104,6 +125,7 @@ def compile_triton(path,name,*,command,tuning_globals=None):
            for n in ast.walk(ast.parse(text))):
         prefix+='from triton.language.extra.libdevice import tanh\n'
     source=prefix+'\n'.join(textwrap.dedent(''.join(lines[n.decorator_list[-1].lineno-1:n.end_lineno])) for n in defs.values())
+    tile=_inplace_tile(fn)
     command=tuple(command)
     cache=export_cache.location(command)
 
@@ -144,6 +166,12 @@ def compile_triton(path,name,*,command,tuning_globals=None):
                 else:
                     require(type(value) in (int,float))
                     kinds.append('i32' if type(value) is int else 'fp32')
+            # Replicated lanes in a narrow tile read the same in-place
+            # buffers before masked stores. Specialize to active warps
+            # instead of weakening Metal's per-element ownership checks.
+            width=constants.get(tile)
+            if 'num_warps' not in options and type(width) is int and width in (32,64):
+                warps=width//32
             request=dict(entry=name,source=source,signature=kinds,constants=constants,warps=warps,fusion=fusion)
             if stages!=3:
                 request['stages']=stages

@@ -402,6 +402,9 @@ class _Emitter:
             require(1<=rank<=8 and 0<=axis<rank and stride in (0,1)
                     and self.dimensions.setdefault(slot,rank)==rank,'Invalid tensor dimension')
             return f'uint(mp_layout[{slot*16+stride*8+axis}])'
+        if fn in ('scalbnf','llvm.ldexp.f32.i32'):
+            require(len(args)==2 and _type(i)==_type(args[0])=='float' and _type(args[1])=='i32')
+            return f'ldexp({self.value(args[0])},as_type<int>({self.value(args[1])}))'
         if fn in ('erff','log1pf'):
             require(len(args)==1 and _type(i)==_type(args[0])=='float')
             x=self.value(args[0])
