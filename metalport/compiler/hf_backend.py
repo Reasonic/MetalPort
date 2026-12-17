@@ -10,6 +10,7 @@ from .ir import require
 
 MODULE = "transformers.modeling_utils"
 KEY = "metalport_compiled_attention"
+FLEX = "metalport_flex_attention"
 
 
 @lru_cache(maxsize=32)
@@ -136,6 +137,86 @@ def _run(query, key, value, mask, scaling, causal):
     return out
 
 
+def flex(
+    module, query, key, value, attention_mask, dropout=0.0, scaling=None, **kwargs
+):
+    """Use the model's complete additive mask including dynamic per-head bias."""
+    import torch
+    from ..placement import _active, placed_call
+
+    state = _active.get()
+    require(
+        enabled()
+        and state
+        and state.device == "mps"
+        and not state.training
+        and not module.training
+        and not torch.is_grad_enabled()
+        and dropout == 0
+        and not kwargs.get("output_attentions")
+        and all(
+            v is None
+            or k
+            in (
+                "position_ids",
+                "use_cache",
+                "cache_position",
+                "output_attentions",
+                "is_causal",
+            )
+            for k, v in kwargs.items()
+        ),
+        "Unsupported FlexAttention modifiers",
+    )
+    require(
+        type(attention_mask) is torch.Tensor
+        and attention_mask.ndim == 4
+        and attention_mask.shape[-2:] == (query.size(-2), key.size(-2))
+        and attention_mask.device == query.device
+        and attention_mask.dtype
+        in (torch.bool, torch.float16, torch.float32, torch.bfloat16),
+        "Expected complete four-dimensional visibility or additive bias",
+    )
+    # This mask already includes causal constraints. Suffix padding and
+    # reapplying a causal triangle would change custom prefix visibility.
+    require(
+        all(
+            type(t) is torch.Tensor
+            and t.is_mps
+            and t.ndim == 4
+            and t.dtype == query.dtype
+            for t in (query, key, value)
+        )
+        and attention_mask.shape[0] in (1, query.size(0))
+        and attention_mask.shape[1] in (1, query.size(1))
+        and query.size(0) == key.size(0)
+        and key.shape[:3] == value.shape[:3]
+        and query.size(-1) == key.size(-1)
+        and not torch.is_autocast_enabled("mps"),
+        "Incompatible FlexAttention inputs",
+    )
+
+    def run():
+        # With large cancelling QK terms even small changes in the reduction
+        # order affect logits. Preserve ATen FP32 ordering for ordinary MHA
+        # with bounded score storage. Never expand grouped key/value heads.
+        if (
+            query.dtype == attention_mask.dtype == torch.float32
+            and query.size(1) == key.size(1)
+            and query.size(0) * query.size(1) * query.size(2) * key.size(2) <= 2**20
+        ):
+            factor = query.size(-1) ** -0.5 if scaling is None else scaling
+            require(type(factor) in (float, int) and -3.4e38 <= factor <= 3.4e38)
+            scores = (query @ key.transpose(-1, -2)) * factor + attention_mask
+            record("compiler/hf_flex_fp32")
+            return scores.softmax(-1) @ value
+        return _kernel(False, 0)(query, key, value, mask=attention_mask, scale=scaling)
+
+    out = placed_call(run)
+    record("compiler/hf_flex")
+    return out.transpose(1, 2).contiguous(), None
+
+
 @contextmanager
 def install(module):
     from ..placement import _active
@@ -144,6 +225,13 @@ def install(module):
     from transformers.masking_utils import causal_mask_function
 
     flash_mask = masks["flash_attention_2"]
+
+    def flex_mask(batch_size, cache_position, kv_length, *args, **kwargs):
+        require(
+            batch_size * cache_position.numel() * kv_length <= 2**24,
+            "Dense FlexAttention mask exceeds 16M elements",
+        )
+        return masks["eager"](batch_size, cache_position, kv_length, *args, **kwargs)
 
     @wraps(flash_mask)
     def padding(*args, **kwargs):
@@ -198,6 +286,15 @@ def install(module):
             and state
             and state.device == "mps"
             and not state.training
+            and attn_implementation == "flex_attention"
+            and getattr(self, "_supports_flex_attn", False)
+        ):
+            return FLEX
+        if (
+            enabled()
+            and state
+            and state.device == "mps"
+            and not state.training
             and attn_implementation == "flash_attention_2"
             and self._supports_flash_attn
         ):
@@ -220,13 +317,15 @@ def install(module):
             from .kv_reserve import install as install_reserve
 
             cleanup.enter_context(install_reserve())
-        for registry, fn in [
-            (module.ALL_ATTENTION_FUNCTIONS, attention),
-            (masks, padding),
+        for registry, key, fn in [
+            (module.ALL_ATTENTION_FUNCTIONS, KEY, attention),
+            (masks, KEY, padding),
+            (module.ALL_ATTENTION_FUNCTIONS, FLEX, flex),
+            (masks, FLEX, flex_mask),
         ]:
-            require(KEY not in registry, "Attention backend name already in use")
-            registry.register(KEY, fn)
-            cleanup.callback(registry._global_mapping.pop, KEY, None)
+            require(key not in registry, "Attention backend name already in use")
+            registry.register(key, fn)
+            cleanup.callback(registry._global_mapping.pop, key, None)
         if transformers_fp32.get():
             module._get_dtype = precision
         cls._check_and_adjust_attn_implementation = choose

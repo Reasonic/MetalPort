@@ -142,7 +142,7 @@ def route(tree,plan):
     allowed = {'asarray','array','arange','asnumpy','empty','empty_like','zeros','zeros_like',
                'ones','float32','float16','int32','int64','RawKernel','RawModule','ndarray'}
     if enabled():
-        allowed.update(('from_dlpack','ascontiguousarray'))
+        allowed.update(('from_dlpack','ascontiguousarray','memoize'))
     found = False
     for n,p in parent.items():
         if isinstance(n,ast.arg) and n.arg==alias:
@@ -159,7 +159,7 @@ def route(tree,plan):
             method=parent[p]
             if not isinstance(method,ast.Attribute):
                 return
-            if enabled() and method.attr in ('Stream','Event'):
+            if enabled() and method.attr in ('Stream','Event','Device','get_cuda_path'):
                 call=parent[method]
                 if not isinstance(call,ast.Call) or call.func is not method:
                     return
@@ -197,6 +197,18 @@ def resident_call(plan,node):
             and plan.qualified(node.args[1]) in ('torch.cuda.FloatTensor','torch.cuda.HalfTensor',
                                                 'torch.cuda.IntTensor','torch.cuda.LongTensor')):
         return plan.helper_call(node,'kernel_isinstance',[node.func,*map(plan.visit,node.args)])
+    if plan.qualified(node.func)=='torch.cuda.get_device_name' and not node.args and not node.keywords:
+        return plan.helper_call(node,'kernel_device_name',[])
+    # A Python launch wrapper may package the queue separately. Carry the
+    # actual queue object until the final RawKernel call.
+    if (isinstance(node.func,ast.Call) and plan.qualified(node.func.func)=='collections.namedtuple'
+            and len(node.func.args)==2 and isinstance(node.func.args[1],ast.Constant)
+            and node.func.args[1].value=='ptr' and len(node.args)==1 and not node.keywords):
+        ptr=node.args[0]
+        if (isinstance(ptr,ast.Attribute) and ptr.attr=='cuda_stream' and isinstance(ptr.value,ast.Call)
+                and plan.qualified(ptr.value.func)=='torch.cuda.current_stream'):
+            node.args[0]=ptr.value
+            return plan.generic_visit(node)
     if node.args or len(node.keywords) not in (3,4):
         return
     kw={k.arg:k.value for k in node.keywords}
@@ -205,9 +217,16 @@ def resident_call(plan,node):
     args=kw['args']
     if not isinstance(args,(ast.List,ast.Tuple)) or not args.elts:
         return
-    if not all(isinstance(x,ast.Call) and not x.args and not x.keywords
-               and isinstance(x.func,ast.Attribute) and x.func.attr=='data_ptr' for x in args.elts):
-        return
+    def pointer(x):
+        return (isinstance(x,ast.Call) and not x.args and not x.keywords
+                and isinstance(x.func,ast.Attribute) and x.func.attr=='data_ptr')
+    if not all(map(pointer,args.elts)):
+        if 'stream' in kw or not any(map(pointer,args.elts)):
+            return
+        # Keep mixed scalar/pointer launches typed across **kwargs forwarding.
+        args.elts=[plan.helper_call(x,'resident_owner',[x.func.value]) if pointer(x) else x
+                   for x in args.elts]
+        return plan.generic_visit(node)
     if 'stream' in kw:
         wrapped=kw['stream']
         if not (isinstance(wrapped,ast.Call) and not wrapped.args and len(wrapped.keywords)==1

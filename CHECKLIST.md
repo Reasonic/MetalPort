@@ -8,6 +8,18 @@ This checklist covers the 0.33 development build, including the [attention and g
 - U11, U12, U15 and U17 lack required runtime features, reference artifacts or devices here. [Model prerequisites](#remaining-model-prerequisites) are tracked separately.
 - The [round 123 validation](validation/round123/README.md) runs 13 inputs that the v0.20 compiler rejected across all five open software items. CUDA execution, independent GPUs and full DeepSeek weights remain unavailable on this host.
 
+### PointMLP and decoder transfer in the 0.33 development build
+
+All five software items gained coverage. The [new tests](validation/round136/README.md) ran with implicit CPU fallback disabled. The broad support counts above are unchanged.
+
+- [x] U01 · Preserve the ordering of widened FP32 distances, large finite sentinels, NaN and infinity. Enforce kernel launch bounds.
+- [x] U02 · Run exact GeGLU and expand a finite Flash Linear Attention tuning grid with explicit platform settings.
+- [x] U03 · Run **9/9 PointNet++ and 9/9 OpenPCDet batch exports** at three sizes. Resolve PointNet++ from both the original JIT loader and the package declaration. Three [PointMLP forwards](validation/round136/README.md#pointmlp-transfer) matched the sampling control exactly in both placements.
+- [x] U04 · Run the original SepConv forward with live tensor owners, a typed scalar and a wrapped current stream.
+- [x] U07 · Check dynamic per-head bias and cached generation. All **129/129** top choices matched eager MPS across [three decoders](validation/round136/README.md#transformers-attention). Pythia used bounded native FP32 operations to preserve numerical agreement.
+
+Source and installed wheel each passed [676 tests](evidence/round136/validation.json) and [400 compatibility cases](evidence/round136/compatibility.json). [Qwen logits](evidence/round136/generate.json) and the [FastWan video hash](evidence/round136/m5.json) matched the previous build.
+
 ### Point Transformer in the 0.33 development build
 
 - [x] U03 · Automatically discover a local CUDAExtension, link seven C++ and six CUDA units and run **all ten Point Transformer exports**. The [full segmentation model](validation/round135/README.md) ran unchanged in both placements with initialized weights. All 4,096 predicted classes and all logits matched the control.
@@ -123,11 +135,11 @@ The [native stream and allocator tests](validation/round123/native.py) remain se
 | Item | State | Latest verified behavior | Remaining boundary |
 | --- | --- | --- | --- |
 | P15 | Partial | [Original Transformer and pretrained layer shards](PERFORMANCE.md#two-rank-deepseek) | Full pretrained generation and larger checkpoint storage |
-| U01 | Target met · broader support partial | [Private arrays, large shared tiles and parallel barrier checks](validation/round135/README.md#extension-coverage) | Independent rejoining of divergent threads, device libraries, wider atomics and NVIDIA parity |
-| U02 | Target met · broader support partial | [Gated and ungated Triton normalization](validation/round134/README.md#cuda-and-triton) | Asynchronous copies, general PTX, additional layouts and unrestricted tuning policies |
-| U03 | Target met · broader support partial | [Declarative packages, host linking and status returns](validation/round135/README.md) | Arbitrary host code and build systems, external libraries and complex macros |
-| U04 | Target met · broader support partial | [CuPy calls with live tensor arguments and current stream](validation/round134/README.md#cuda-and-triton) | Driver pointers, external streams, binary modules and arbitrary DLPack producers |
-| U07 | Target met · broader support partial | [Composed masks, sinks and direct shared KV appends](validation/round134/README.md#attention-cache-coverage) | Arbitrary fused layouts, higher derivatives, trainable score captures and overlapping cache writes |
+| U01 | Target met · broader support partial | [Widened comparisons and launch bounds](validation/round136/README.md) | Independent rejoining of divergent threads, device libraries, wider atomics and NVIDIA parity |
+| U02 | Target met · broader support partial | [GeGLU and bounded tuning grids](validation/round136/README.md) | Asynchronous copies, general PTX, additional layouts and unrestricted tuning policies |
+| U03 | Target met · broader support partial | [JIT and package discovery, 18 point-cloud exports](validation/round136/README.md) | Arbitrary host code and build systems, external libraries and complex macros |
+| U04 | Target met · broader support partial | [Wrapped SepConv launch with typed scalars](validation/round136/README.md) | Driver pointers, external streams, binary modules and arbitrary DLPack producers |
+| U07 | Target met · broader support partial | [Per-head FlexAttention masks and cached decoders](validation/round136/README.md) | Arbitrary fused layouts, higher derivatives, trainable score captures and overlapping cache writes |
 | U10 | Verified | [Two native worker queues and events](COMPATIBILITY.md#native-queues-and-allocator) | Opt-in PyTorch 2.14 revision only |
 | U14 | Verified | [Native counters, default pool and pinned transfers](PERFORMANCE.md#native-queues-and-held-out-kernels) | Opt-in build, no custom CUDA pools |
 | U16 | Partial | [Native model collectives over Gloo](PERFORMANCE.md#two-rank-deepseek) | Independent accelerators and peer failures on those devices |

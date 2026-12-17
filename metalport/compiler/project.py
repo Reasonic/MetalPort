@@ -75,6 +75,23 @@ def resolve_project(paths, options):
     # Only a directory that contains an explicit host file can authorize
     # parent-relative includes from its descendant source directories.
     roots = {p.parent for p in absolute if p.suffix == ".cpp"}
+    options = dict(options)
+    directories = options.pop("extra_include_paths", ())
+    require(type(directories) in (list, tuple) and len(directories) <= 8)
+    includes = []
+    for item in directories:
+        require(isinstance(item, (str, Path)))
+        directory = Path(item).absolute()
+        require(
+            directory.resolve() == directory
+            and directory.is_dir()
+            and any(
+                directory.parent in (p, p.parent) and p.parent != p.parent.parent
+                for p in roots
+            ),
+            "Expected local extension include directory",
+        )
+        includes.append(directory)
     flags = build_flags(options)
     nodes, devices, modules = [], {}, []
     seen = {}
@@ -82,7 +99,9 @@ def resolve_project(paths, options):
     for ix, path in enumerate(absolute):
         root = next((p for p in reversed(path.parents) if p in roots), path.parent)
         cuda = path.suffix == ".cu"
-        source = expand(path, path.read_text(encoding="utf-8"), root=root)
+        source = expand(
+            path, path.read_text(encoding="utf-8"), root=root, includes=includes
+        )
         total += len(source)
         require(total <= 524288, "Extension project exceeds source limit")
         key = "extra_cuda_cflags" if cuda else "extra_cflags"
@@ -115,7 +134,7 @@ def resolve_project(paths, options):
 
 
 def declaration(path, name):
-    """Recognize literal extension declarations. Never import or run setup.py."""
+    """Recognize local extension declarations. Never import or run setup.py."""
     import ast
 
     if not path.is_file() or path.is_symlink() or path.stat().st_size > 65536:
@@ -159,7 +178,8 @@ def declaration(path, name):
                 args = dict(zip(("name", "sources"), ext.args))
                 if any(
                     k.arg in args
-                    or k.arg not in ("name", "sources", "extra_compile_args")
+                    or k.arg
+                    not in ("name", "sources", "extra_compile_args", "include_dirs")
                     for k in ext.keywords
                 ):
                     continue
@@ -168,12 +188,9 @@ def declaration(path, name):
                     isinstance(args.get("name"), ast.Constant)
                     and args["name"].value == name
                 ):
-                    try:
-                        matches.append(
-                            {k: ast.literal_eval(v) for k, v in args.items()}
-                        )
-                    except (TypeError, ValueError) as exc:
-                        raise Unsupported("Expected literal extension options") from exc
+                    from .build_paths import options
+
+                    matches.append(options(path, tree, stmt, args))
     require(len(matches) <= 1, "Duplicate extension declaration")
     return matches[0] if matches else None
 
@@ -189,9 +206,10 @@ def route(tree, plan, path, root):
         item = stmt.names[0]
         name = item.name
         if (
-            not name.isidentifier()
+            not all(part.isidentifier() for part in name.split("."))
+            or ("." in name and not item.asname)
             or name in sys.modules
-            or name in sys.stdlib_module_names
+            or name.split(".")[0] in sys.stdlib_module_names
             or PathFinder.find_spec(name, [str(path.parent), str(root), *sys.path])
             is not None
         ):
@@ -199,6 +217,14 @@ def route(tree, plan, path, root):
         for parent in path.resolve().parents:
             if not parent.is_relative_to(root):
                 break
+            if "." in name:
+                package = parent.joinpath(*name.split(".")[:-1])
+                if (
+                    not package.is_dir()
+                    or package.resolve() != package
+                    or PathFinder.find_spec(name, [str(package)]) is not None
+                ):
+                    continue
             if declaration(parent / "setup.py", name):
                 plan.note(stmt, "adapter", f"Local CUDAExtension {name}")
                 call = plan.helper_call(
@@ -213,7 +239,7 @@ def route(tree, plan, path, root):
 
 
 def load_declared(root, directory, name):
-    import re
+    from .build_paths import local
     from ..extension_ops import load
 
     folder = Path(directory)
@@ -225,18 +251,14 @@ def load_declared(root, directory, name):
     require(
         spec and type(spec.get("sources")) in (list, tuple), "Missing extension sources"
     )
-    paths = []
-    for file in spec["sources"]:
-        require(type(file) is str and len(file) <= 512)
-        path = folder
-        for part in file.split("/"):
-            require(
-                re.fullmatch(r"[A-Za-z_0-9][A-Za-z_0-9.-]*", part),
-                "Invalid project source",
-            )
-            path = path / part
-            require(not path.is_symlink(), "Linked extension source")
-        paths.append(path)
+    paths = [local(folder, file) for file in spec["sources"]]
+    includes = spec.get("include_dirs", [])
+    require(type(includes) is list and len(includes) <= 8)
+    extra = (
+        {"extra_include_paths": [local(folder, d) for d in includes]}
+        if includes
+        else {}
+    )
     require(
         2 <= len(paths) <= 24
         and any(p.suffix == ".cu" for p in paths)
@@ -250,6 +272,7 @@ def load_declared(root, directory, name):
     return load(
         name,
         paths,
+        **extra,
         extra_cflags=flags.get("cxx", ()),
         extra_cuda_cflags=flags.get("nvcc", ()),
     )

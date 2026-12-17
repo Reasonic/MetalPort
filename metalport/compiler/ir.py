@@ -26,6 +26,7 @@ class Kernel:
     warps: int | None
     dynamic_limit: int | None
     scratch_words: int = 0
+    max_threads: int = 1024
 
     def launch(self, grid, block, args, *, full=False, shared_mem=0):
         from .launch import run
@@ -96,7 +97,7 @@ class _Emitter:
         self.wide=any(_type(i)=='double' or any(_type(a)=='double' for a in i.operands) for i in self.ops)
         if self.wide:
             from .wide import validate
-            validate(self.ops)
+            self.ordered = validate(self.ops)
         self.labels={b:i for i,b in enumerate(self.blocks)}
         self.env={}
         self.ptr={}
@@ -219,7 +220,7 @@ class _Emitter:
             return str(n)+{'i8':'u','i16':'u','i32':'u','i64':'ul','i1':''}[_type(v)]
         if kind=='constant_fp' and _type(v)=='double':
             from .wide import constant
-            return constant(v.get_constant_value())
+            return constant(v.get_constant_value(),self.ordered)
         if kind=='constant_fp' and _type(v)=='float':
             n=struct.unpack('<I',struct.pack('<f',v.get_constant_value()))[0]
             return f'as_type<float>({n}u)'
@@ -381,6 +382,13 @@ class _Emitter:
             require(not args or len(args)==1 and self.value(args[0])=='0u')
             self.barrier()
             return
+        if fn in ('llvm.nvvm.fma.rn.ftz.f','llvm.nvvm.fma.rn.f','llvm.nvvm.ex2.approx.ftz.f32'):
+            fused='.fma.' in fn
+            require(len(args)==(3 if fused else 1) and _type(i)=='float' and all(_type(t)=='float' for t in args))
+            def flush(x):
+                return f'mp_flush({x})' if '.ftz.' in fn else x
+            op='fma' if fused else 'precise::exp2'
+            return flush(op+'('+','.join(flush(self.value(t)) for t in args)+')')
         if fn=='llvm.nvvm.ex2.approx.f32':
             require(len(args)==1 and _type(i)==_type(args[0])=='float')
             return f'precise::exp2({self.value(args[0])})'
@@ -390,6 +398,10 @@ class _Emitter:
         if fn=='__nvvm_reflect' and len(args)==1 and args[0].value_kind.name=='global_variable':
             if r'constant [17 x i8] c"__CUDA_PREC_SQRT\00"' in str(args[0]):
                 return '1u'
+        if fn in ('llvm.nvvm.fabs.ftz.f32','llvm.nvvm.fabs.f32'):
+            require(len(args)==1 and _type(args[0])==_type(i)=='float')
+            x=f'abs({self.value(args[0])})'
+            return f'({x}<0x1p-126f ? 0.f : {x})' if '.ftz.' in fn else x
         if fn in ('llvm.nvvm.sqrt.rn.f','llvm.nvvm.sqrt.rn.ftz.f',
                   'llvm.nvvm.sqrt.approx.f','llvm.nvvm.sqrt.approx.ftz.f'):
             require(len(args)==1 and _type(args[0])==_type(i)=='float')
@@ -490,6 +502,10 @@ class _Emitter:
         text=str(i)
         out=self.code.append
         if op in ('phi','alloca'):
+            return
+        if op=='call' and args[-1].name=='llvm.experimental.noalias.scope.decl':
+            # Metadata only. Storage overlap checks remain mandatory at launch.
+            require(len(args)==2 and _type(args[0])=='metadata' and _type(i)=='void')
             return
         if op=='call' and re.fullmatch(r'llvm\.lifetime\.(?:start|end)\.p0',args[-1].name):
             require(self.ptr.get(args[-2]) in self.private and args[-2] in self.allocas)
@@ -618,6 +634,15 @@ class _Emitter:
                 if cond.startswith('s'):
                     x,y=f'{_SIGN[t]}({x})',f'{_SIGN[t]}({y})'
                 expr=f'({x} {_TEST[cond[-2:]]} {y})'
+            elif t=='double':
+                require(len(cond)==3 and cond[0] in 'ou' and cond[1:] in _TEST)
+                sign=_TEST[cond[1:]]
+                expr=f'(({x}).x==({y}).x ? ({x}).y {sign} ({y}).y : ({x}).x {sign} ({y}).x)'
+                nan=f'(isnan(({x}).x) || isnan(({y}).x))'
+                if cond[0]=='u':
+                    expr=f'({nan} || {expr})'
+                elif cond=='one':
+                    expr=f'(!{nan} && {expr})'
             else:
                 require(cond[0] in 'ou' and len(cond)==3)
                 expr=f'({x} {_TEST[cond[1:]]} {y})'
@@ -647,7 +672,7 @@ class _Emitter:
         else:
             raise Unsupported('No Metal lowering for LLVM '+op)
         out(f'{self.env[i]}={expr};')
-        if _type(i)=='double':
+        if _type(i)=='double' and not self.ordered:
             val=self.env[i]
             out(f'if(!all(isfinite({val})) || ({val}.x!=0.f && abs({val}.x)<0x1p-100f) || abs({val}.x)>0x1p100f)'+'{fail(128u);return;}')
             if op in ('fmul','fdiv'):
@@ -725,6 +750,7 @@ class _Emitter:
         return tuple(abi),'\n'.join(['#include <metal_stdlib>','using namespace metal;',
            '#pragma METAL fp math_mode(safe)','#pragma METAL fp contract(off)',
            '#define fail(e) atomic_fetch_or_explicit(errors,e,memory_order_relaxed)',
+           'inline float mp_flush(float x){return abs(x)<0x1p-126f ? copysign(0.f,x) : x;}',
            wide.SOURCE if self.wide else '',
            matrix_source(self.matrix_kind) if hasattr(self,'matrix_kind') else '',
            'kernel void mp_run('+', '.join(self.signature)+'){',*self.declarations,
@@ -738,4 +764,11 @@ def lower(fn,warps,capacity=0):
     abi,msl=gen.generate()
     sizes=[n for n,_ in gen.shared.values()]
     limit=(3583-sum(sizes))*4 if 0 in sizes else None
-    return Kernel(fn.name,abi,msl,len(gen.blocks),len(gen.ops),warps,limit,gen.scratch_words)
+    max_threads=1024
+    if not warps:
+        for attr in fn.attributes:
+            match=re.search(rb'"nvvm\.maxntid"="([^"]+)"',attr)
+            if match:
+                require(match[1].isdigit() and 0<int(match[1])<=1024,'Invalid launch bound')
+                max_threads=int(match[1])
+    return Kernel(fn.name,abi,msl,len(gen.blocks),len(gen.ops),warps,limit,gen.scratch_words,max_threads)

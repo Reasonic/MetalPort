@@ -5,7 +5,7 @@ import re
 from .ir import require
 
 
-def expand(path, source, *, root=None):
+def expand(path, source, *, root=None, includes=()):
     """Read quoted headers relative to their including file. Clang itself still has no include path."""
     once=set()
     total=0
@@ -33,9 +33,14 @@ def expand(path, source, *, root=None):
             require(len(parts)<=12 and len(name)<=512 and
                     all(re.fullmatch(r'[A-Za-z_][A-Za-z0-9_.-]{0,99}',part) for part in parts)
                     and name.endswith(('.h','.hpp','.cuh')), 'Expected a project header')
-            for part in parts:
-                child=child/part
-                require(not child.is_symlink(),'Unexpected linked project path')
+            search = (child,) if name.startswith('../') else (child, *includes)
+            for folder in search:
+                child = folder
+                for part in parts:
+                    child=child/part
+                    require(not child.is_symlink(),'Unexpected linked project path')
+                if child.exists():
+                    break
             if child in once:
                 continue
             require(child not in stack,'Recursive header include')

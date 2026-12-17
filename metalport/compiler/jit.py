@@ -62,8 +62,12 @@ def _definitions(text):
     return found
 
 
-def compile_triton(path,name,*,command):
-    """Specialize on launch. The command must run triton_export.py locally."""
+def compile_triton(path,name,*,command,tuning_globals=None):
+    """Specialize on launch. The command must run triton_export.py locally.
+
+    Pass tuning_globals for a local config factory that branches on imported
+    platform flags. Only booleans and empty keyword mappings are supported.
+    """
     require(isinstance(command,(tuple,list)) and command and all(type(v) is str for v in command),
             'Provide a local Triton compiler argv')
     text=Path(path).read_text()
@@ -137,5 +141,9 @@ def compile_triton(path,name,*,command):
             return compiled,shape,bound
     if len(fn.decorator_list)==2:
         from .tune import Autotuner,options
-        return Autotuner(JIT(),options(fn.decorator_list[0],sig,constexpr))
+        decorator=fn.decorator_list[0]
+        if tuning_globals is not None:
+            from .config_grid import expand
+            decorator=expand(text,decorator,tuning_globals)
+        return Autotuner(JIT(),options(decorator,sig,constexpr,grid=tuning_globals is not None))
     return JIT()

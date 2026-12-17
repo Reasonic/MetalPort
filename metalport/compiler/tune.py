@@ -7,7 +7,7 @@ from ..runtime import Unsupported,record
 from .ir import require
 
 
-def options(decorator,signature,constants):
+def options(decorator,signature,constants,*,grid=False):
     require(isinstance(decorator,ast.Call) and ast.unparse(decorator.func)=='triton.autotune'
             and not decorator.args and len(decorator.keywords)==2,'Unsupported autotuner')
     args={kw.arg:kw.value for kw in decorator.keywords}
@@ -26,10 +26,20 @@ def options(decorator,signature,constants):
             for kw in node.keywords:
                 require(kw.arg in ('num_warps','num_stages') and kw.arg not in config)
                 val=ast.literal_eval(kw.value)
-                require(type(val) is int and 1<=val<=16)
+                require(type(val) is int and 1<=val<=(32 if grid and kw.arg=="num_warps" else 16))
                 config[kw.arg]=val
             configs.append(config)
-        require(1<=len(configs)<=16,'Expected one to sixteen configurations')
+        require(1<=len(configs)<=(64 if grid else 16),'Invalid number of configurations')
+        if grid and len(configs)>16:
+            # Cap cold compilation costs on large Cartesian grids. Prefer a
+            # first declared tile for each of the four smaller warp counts.
+            choices={}
+            for cfg in configs:
+                warps=cfg.get("num_warps",4)
+                if warps in (1,2,4,8):
+                    choices.setdefault(warps,cfg)
+            require(choices,"No small-workgroup configurations")
+            configs=list(choices.values())
     except (ValueError,TypeError) as exc:
         raise Unsupported('Expected literal tuning parameters') from exc
     return configs
@@ -71,7 +81,7 @@ class Autotuner:
                     return compiled[shape](*args,**opts)
                 buffers=[]
                 for name,(role,_) in zip([n for n in bound if n not in compiled.constants],compiled.kernel.parameters,strict=True):
-                    require(role!='atomic','Atomic reductions require a reset policy')
+                    require(role not in ('atomic','inout'),'Mutating inputs require a reset policy')
                     if role=='write':
                         bound[name]=torch.empty_like(bound[name])
                         buffers.append(bound[name])

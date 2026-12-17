@@ -134,9 +134,11 @@ python3 -m pip install '.[compiler,cuda-source]'
 metalport run --compiler inference.py
 ```
 
-For projects that import an unbuilt extension, leave the original `setup.py` and sources together under the project root. The compiler can read [literal CUDAExtension declarations](COMPATIBILITY.md#local-cuda-extension-packages) without running the build script. Try the [Point Transformer example](validation/round135/README.md#reproduce-locally).
+For projects that import an unbuilt extension, leave the original `setup.py` and sources together under the project root. The compiler can read [CUDAExtension declarations and local source globs](COMPATIBILITY.md#local-cuda-extension-packages) without running the build script. Try the [Point Transformer example](validation/round135/README.md#reproduce-locally) or [PointMLP with PointNet++](validation/round136/README.md#reproduce).
 
 For Transformers 4.57.3, keep the model's `attn_implementation="flash_attention_2"` and use inference mode. See [tested checkpoints and attention options](validation/round134/README.md#transformers) for examples with sliding windows, score caps and sink logits.
+
+Models requesting `attn_implementation="flex_attention"` can use the [four-dimensional mask path](validation/round136/README.md#transformers-attention) in inference mode. It uses the model’s additive bias or boolean visibility. The dense mask budget limits sequence length.
 
 Use a trusted project and an installed Clang CUDA frontend. Upstream Triton compilation additionally needs [a local compiler worker or matching exports](validation/round121/README.md).
 

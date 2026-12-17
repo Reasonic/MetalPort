@@ -1,0 +1,108 @@
+"""Compare unchanged Transformers decoders with eager MPS logits and cache."""
+
+import sys
+import json
+import traceback
+from pathlib import Path
+from contextlib import nullcontext
+import torch
+import transformers as hf
+from transformers import modeling_utils  # noqa: F401
+import metalport
+from metalport.compiler import use_compiler
+
+ROOT = Path(".cache/round136").resolve()
+
+
+def make(name, backend):
+    if name == "doge":
+        cfg = hf.DogeConfig(
+            hidden_size=128,
+            intermediate_size=256,
+            num_attention_heads=4,
+            num_key_value_heads=2,
+            num_hidden_layers=2,
+            vocab_size=1024,
+            keep_window_size=16,
+            attn_implementation=backend,
+        )
+        m = hf.DogeForCausalLM(cfg)
+        for layer in m.model.layers:
+            layer.self_attn.A.copy_(torch.tensor([0.43, -0.71]))
+        return m.eval()
+    return hf.AutoModelForCausalLM.from_pretrained(
+        ROOT / name,
+        attn_implementation=backend,
+        dtype=torch.float32,
+        use_safetensors=True,
+        local_files_only=True,
+    ).eval()
+
+
+def run(name, compiled):
+    torch.manual_seed(136)
+    with (
+        use_compiler() if compiled else nullcontext(),
+        metalport.enable("mps", root=ROOT) if compiled else nullcontext() as state,
+    ):
+        net = make(name, "flex_attention" if compiled else "eager").to("mps")
+        if compiled and net.config._attn_implementation != "metalport_flex_attention":
+            raise RuntimeError("No compiled FlexAttention route")
+        cache = None
+        total = 0
+        ys = []
+        for size in [37, 5, 1]:
+            ids = (
+                torch.arange(total, total + size, device="mps") * 17 + 3
+            ) % net.config.vocab_size
+            total += size
+            out = net(
+                input_ids=ids[None],
+                attention_mask=torch.ones(1, total, device="mps", dtype=torch.long),
+                past_key_values=cache,
+                use_cache=True,
+            )
+            cache = out.past_key_values
+            assert cache.get_seq_length() == total
+            ys.append(out.logits.cpu())
+        if compiled:
+            assert (
+                state.counts["compiler/hf_flex"] == 3 * net.config.num_hidden_layers
+            ), state.counts
+        return ys, dict(
+            params=sum(p.numel() for p in net.parameters()),
+            fused=state.counts["compiler/fx_attention"] if state else 0,
+            fp32_mps=state.counts["compiler/hf_flex_fp32"] if state else 0,
+            calls=state.counts["compiler/hf_flex"] if state else 0,
+        )
+
+
+@torch.inference_mode()
+def check(name):
+    ref, _ = run(name, False)
+    got, data = run(name, True)
+    for a, b in zip(got, ref, strict=True):
+        torch.testing.assert_close(a, b, rtol=5e-4, atol=2e-4)
+        assert torch.equal(a.argmax(-1), b.argmax(-1))
+    return dict(
+        **data,
+        max_logit_errors=[(x - y).abs().max().item() for x, y in zip(got, ref)],
+        top1=43,
+    )
+
+
+if __name__ == "__main__":
+    from validation.round136.fetch import inputs
+
+    inputs()
+    rows = {}
+    for name in ("doge", "Tiny-LLM", "pythia-14m"):
+        try:
+            rows[name] = check(name)
+        except Exception as exc:
+            traceback.print_exc(limit=-5)
+            rows[name] = dict(error=str(exc)[:250])
+        print(name, rows[name])
+    Path(sys.argv[1]).write_text(json.dumps(rows, indent=2) + "\n")
+    if any("error" in v for v in rows.values()):
+        sys.exit(1)

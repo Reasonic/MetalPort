@@ -155,6 +155,19 @@ class ndarray:
 
 class _Cuda:
     @staticmethod
+    def get_cuda_path():
+        return None
+
+    @staticmethod
+    def Device(index):
+        from contextlib import nullcontext
+        from .compiler.queues import session
+        session()
+        if index is not None and (type(index) is not int or index!=0):
+            raise Unsupported('Expected the current MPS device')
+        return nullcontext()
+
+    @staticmethod
     def Stream(*args,**kwargs):
         from .compiler.queues import Stream
         return Stream(*args,**kwargs)
@@ -288,6 +301,9 @@ class _util:
         return decorate
 
 
+memoize=_util.memoize
+
+
 def ascontiguousarray(a,dtype=None):
     return asarray(a,dtype,order='C')
 
@@ -347,6 +363,28 @@ class RawKernel:
         self._prepare()
         if enabled() and type(args) is list:
             args=tuple(args)
+        if enabled() and type(args) is tuple:
+            from .placement import resident_owner
+            if any(type(v) is resident_owner for v in args):
+                from .compiler.queues import session
+                state=session()
+                if (self.compiled is None or not torch.is_inference_mode_enabled()
+                        or len(args)!=len(self.compiled.parameters)):
+                    raise Unsupported('Expected a typed inference kernel')
+                if stream is not None and not (isinstance(stream,tuple)
+                        and getattr(type(stream),'_fields',())==('ptr',)
+                        and len(stream)==1 and stream[0] is state.current_queue()):
+                    raise Unsupported('Expected the originating current stream')
+                values=[]
+                for v,(role,_) in zip(args,self.compiled.parameters):
+                    if role=='scalar' and type(v) in (int32,int64,float32):
+                        values.append(v)
+                    elif role!='scalar' and type(v) is resident_owner and v.state is state:
+                        values.append(v.tensor)
+                    else:
+                        raise Unsupported('Invalid typed argument or stale tensor owner')
+                record('cupy/resident_mixed')
+                return self.compiled.launch(grid,block,values,shared_mem=shared_mem)
         if stream is not None:
             if enabled() and stream is not cuda.get_current_stream():
                 from .compiler.queues import session,unwrap

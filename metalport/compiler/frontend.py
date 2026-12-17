@@ -12,6 +12,7 @@ from .ir import lower, require
 _PRELUDE = r"""
 #define __device__ __attribute__((device))
 #define __global__ __attribute__((global))
+#define __launch_bounds__(n) __attribute__((launch_bounds(n)))
 #define __shared__ __attribute__((shared))
 #define __forceinline__ __attribute__((always_inline)) inline
 // CUDA built-ins are objects. Host code can legally shadow their names.

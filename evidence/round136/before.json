@@ -1,0 +1,69 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "0bf699a0a01449cfd2fafb8555b7f3c9f0b4cbdb27da4dba697ff3c4f5ccd570",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "commit": "892749b",
+  "cloud": {
+    "pointnet2": {
+      "error": "Unrecognized CUDA extension sources or build options"
+    },
+    "openpcdet": {
+      "error": "Unsupported LLVM operation"
+    },
+    "pointnet2_setup": {
+      "error": "Unrecognized CUDA extension sources or build options"
+    }
+  },
+  "models": {
+    "doge": {
+      "error": "No compiled FlexAttention route"
+    },
+    "Tiny-LLM": {
+      "error": "No compiled FlexAttention route"
+    },
+    "pythia-14m": {
+      "error": "No compiled FlexAttention route"
+    }
+  },
+  "kernels": {
+    "sepconv": {
+      "error": "No module named 'cupy'"
+    },
+    "geglu": {
+      "error": "Unlowered function llvm.nvvm.fabs.ftz.f32"
+    },
+    "swiglu": {
+      "errors": [
+        2.384185791015625e-07,
+        4.76837158203125e-07,
+        5.960464477539063e-08
+      ]
+    },
+    "fused_add_rms_layernorm": {
+      "errors": [
+        [
+          7.152557373046875e-07,
+          0.0
+        ],
+        [
+          4.76837158203125e-07,
+          0.0
+        ],
+        [
+          1.1920928955078125e-07,
+          0.0
+        ]
+      ]
+    },
+    "fla": {
+      "error": "compile_triton() got an unexpected keyword argument 'tuning_globals'"
+    }
+  },
+  "source": "PointMLP import failed during PointNet++ JIT setup",
+  "dynamic": "PointMLP import failed during PointNet++ JIT setup"
+}

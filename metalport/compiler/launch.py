@@ -28,7 +28,7 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False):
     grid,block=geometry(grid),geometry(block)
     require(not torch.is_grad_enabled() and not torch.is_autocast_enabled('mps'),
             'Use inference mode without autocast')
-    require(prod(block)<=1024 and block[2]<=64 and prod(grid)*prod(block)<=2**26
+    require(prod(block)<=kernel.max_threads and block[2]<=64 and prod(grid)*prod(block)<=2**26
             and max(grid[1:])<=65535 and len(args)==len(kernel.parameters),'Invalid launch')
     require(not kernel.warps or block==(kernel.warps*32,1,1),'Triton launch warp mismatch')
     params=[]

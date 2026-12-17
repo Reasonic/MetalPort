@@ -6,7 +6,7 @@ from .ir import _type, require, _BINARY, _TEST, _TYPES
 SHAPE = {
     f"<{width} x {kind}>": (width, kind)
     for width in (4, 8, 16)
-    for kind in ("float", "i32", "i1")
+    for kind in ("float", "i32", "i64", "i1")
 }
 TYPES = {
     ty: f"metal::array<{_TYPES[kind]},{width}>" for ty, (width, kind) in SHAPE.items()
@@ -27,8 +27,11 @@ def constant(v):
         require(match)
         values = [match[1]] * width
     else:
-        require(re.fullmatch(r"<i32 -?\d+(?:, i32 -?\d+)*>", body))
-        values = re.findall(r"i32 (-?\d+)", body)
+        # Triton leaves lanes overwritten by a later shuffle unspecified.
+        require(
+            re.fullmatch(r"<i32 (?:-?\d+|poison)(?:, i32 (?:-?\d+|poison))*>", body)
+        )
+        values = re.findall(r"i32 (-?\d+)", body.replace("poison", "0"))
     require(len(values) == width)
     return TYPES[ty] + "{" + ",".join(f"{int(i) & 0xFFFFFFFF}u" for i in values) + "}"
 
@@ -70,7 +73,12 @@ def emit(g, i, args):
         g.code.append(f"{dst}={g.value(args[0])}; {dst}[{lane}]={g.value(args[1])};")
         return
     if op == "shufflevector":
-        size, _ = SHAPE[_type(args[0])]
+        # Two-lane sources already use native Metal vectors.
+        size = (
+            2
+            if _type(args[0]) in ("<2 x i32>", "<2 x float>")
+            else SHAPE[_type(args[0])][0]
+        )
         for lane, idx in enumerate(shuffle(i, width)):
             if idx is None:
                 expr = "0"
@@ -92,10 +100,16 @@ def emit(g, i, args):
             expr = f"as_type<{_TYPES[kind]}>({x})"
         elif op == "select":
             expr = f"{x} ? {ys[0]} : {ys[1]}"
+        elif op in ("zext", "sext"):
+            require(kind == "i64" and SHAPE[_type(args[0])][1] == "i32")
+            expr = f"ulong(long(int({x})))" if op == "sext" else f"ulong({x})"
         elif op == "icmp":
             cond = re.search(r"\bicmp (?:samesign )?(\w+) ", str(i))[1]
-            require(SHAPE[_type(args[0])][1] == "i32")
-            cast = "int" if cond.startswith("s") else "uint"
+            operand = SHAPE[_type(args[0])][1]
+            require(operand in ("i32", "i64"))
+            cast = "long" if operand == "i64" else "int"
+            if not cond.startswith("s"):
+                cast = "u" + cast
             expr = f"{cast}({x}) {_TEST[cond[-2:]]} {cast}({ys[0]})"
         else:
             require(False, "Unsupported vector instruction " + op)

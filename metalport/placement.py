@@ -829,6 +829,21 @@ def kernel_isinstance(fn,value,kind):
     return fn(value,kind)
 
 
+def kernel_device_name():
+    from .compiler.queues import session
+    session()
+    return torch.mps.get_name() if hasattr(torch.mps,'get_name') else 'Apple MPS'
+
+
+class resident_owner:
+    def __init__(self,tensor):
+        from .compiler.queues import session
+        if type(tensor) is not torch.Tensor or not tensor.is_mps:
+            raise Unsupported('Expected a resident MPS tensor')
+        self.state=session()
+        self.tensor=tensor
+
+
 def resident_kernel(fn):
     """Preserve the queue and buffer ownership of a direct CuPy pointer call."""
     from . import cupy_ops
