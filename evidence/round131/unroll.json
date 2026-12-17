@@ -1,0 +1,426 @@
+{
+  "chip": "Apple M5",
+  "torch": "2.9.1",
+  "cases": [
+    {
+      "model": "qwen",
+      "key": "model.layers.0.mlp.up_proj.weight",
+      "shape": [
+        4864,
+        896
+      ],
+      "repetitions": 32,
+      "runs": {
+        "variable_2": {
+          "exact": true,
+          "base_us": 61.88084080349654,
+          "candidate_us": 63.78971738740802,
+          "ratio": 0.9700754814084145,
+          "wins": 3
+        },
+        "variable_4": {
+          "exact": true,
+          "base_us": 62.03319935593754,
+          "candidate_us": 60.57617429178208,
+          "ratio": 1.024052774563433,
+          "wins": 5
+        },
+        "variable_8": {
+          "exact": true,
+          "base_us": 62.18814814928919,
+          "candidate_us": 62.08008562680334,
+          "ratio": 1.0017406954483838,
+          "wins": 2
+        },
+        "variable_16": {
+          "exact": true,
+          "base_us": 61.35288276709616,
+          "candidate_us": 61.72720168251544,
+          "ratio": 0.9939359163348351,
+          "wins": 2
+        },
+        "fixed_4": {
+          "exact": true,
+          "base_us": 62.62109673116356,
+          "candidate_us": 61.068349168635905,
+          "ratio": 1.0254263883610126,
+          "wins": 5
+        },
+        "fixed_8": {
+          "exact": true,
+          "base_us": 61.55077426228672,
+          "candidate_us": 59.874990256503224,
+          "ratio": 1.0279880464047588,
+          "wins": 5
+        },
+        "fixed_16": {
+          "exact": true,
+          "base_us": 61.138023738749325,
+          "candidate_us": 60.53387187421322,
+          "ratio": 1.0099803935520846,
+          "wins": 3
+        }
+      }
+    },
+    {
+      "model": "qwen",
+      "key": "model.layers.0.mlp.down_proj.weight",
+      "shape": [
+        896,
+        4864
+      ],
+      "repetitions": 32,
+      "runs": {
+        "variable_2": {
+          "exact": true,
+          "base_us": 65.85157825611532,
+          "candidate_us": 63.47461021505296,
+          "ratio": 1.0374475405679398,
+          "wins": 4
+        },
+        "variable_4": {
+          "exact": true,
+          "base_us": 64.78972500190139,
+          "candidate_us": 62.31183942873031,
+          "ratio": 1.0397658871233482,
+          "wins": 6
+        },
+        "variable_8": {
+          "exact": true,
+          "base_us": 64.43359598051757,
+          "candidate_us": 63.267594669014215,
+          "ratio": 1.0184296766394125,
+          "wins": 6
+        },
+        "variable_16": {
+          "exact": true,
+          "base_us": 65.0084693916142,
+          "candidate_us": 61.02409679442644,
+          "ratio": 1.0652917913821818,
+          "wins": 6
+        },
+        "fixed_4": {
+          "exact": true,
+          "base_us": 63.54817014653236,
+          "candidate_us": 61.78840703796595,
+          "ratio": 1.0284804738125894,
+          "wins": 4
+        },
+        "fixed_8": {
+          "exact": true,
+          "base_us": 64.32943337131292,
+          "candidate_us": 60.91601972002536,
+          "ratio": 1.0560347453260384,
+          "wins": 6
+        },
+        "fixed_16": {
+          "exact": true,
+          "base_us": 64.13475784938782,
+          "candidate_us": 61.063794419169426,
+          "ratio": 1.050291067881205,
+          "wins": 6
+        }
+      }
+    },
+    {
+      "model": "qwen3",
+      "key": "model.layers.0.self_attn.q_proj.weight",
+      "shape": [
+        2048,
+        1024
+      ],
+      "repetitions": 32,
+      "runs": {
+        "variable_2": {
+          "exact": true,
+          "base_us": 32.98958472441882,
+          "candidate_us": 34.423195756971836,
+          "ratio": 0.9583533428251598,
+          "wins": 2
+        },
+        "variable_4": {
+          "exact": true,
+          "base_us": 33.429692848585546,
+          "candidate_us": 33.145828638225794,
+          "ratio": 1.0085641005828523,
+          "wins": 3
+        },
+        "variable_8": {
+          "exact": true,
+          "base_us": 32.890631700865924,
+          "candidate_us": 33.132178941741586,
+          "ratio": 0.9927095878209402,
+          "wins": 2
+        },
+        "variable_16": {
+          "exact": true,
+          "base_us": 32.843759981915355,
+          "candidate_us": 32.944008125923574,
+          "ratio": 0.9969570143491637,
+          "wins": 2
+        },
+        "fixed_4": {
+          "exact": true,
+          "base_us": 32.47526183258742,
+          "candidate_us": 32.45311381760985,
+          "ratio": 1.0006824619388466,
+          "wins": 3
+        },
+        "fixed_8": {
+          "exact": true,
+          "base_us": 33.64778240211308,
+          "candidate_us": 32.544907298870385,
+          "ratio": 1.0338877936604531,
+          "wins": 4
+        },
+        "fixed_16": {
+          "exact": true,
+          "base_us": 33.19531970191747,
+          "candidate_us": 32.34115138184279,
+          "ratio": 1.0264111908073326,
+          "wins": 6
+        }
+      }
+    },
+    {
+      "model": "llama",
+      "key": "model.layers.0.mlp.down_proj.weight",
+      "shape": [
+        2048,
+        5632
+      ],
+      "repetitions": 32,
+      "runs": {
+        "variable_2": {
+          "exact": true,
+          "base_us": 185.27149222791195,
+          "candidate_us": 188.9004051918164,
+          "ratio": 0.9807892790901136,
+          "wins": 2
+        },
+        "variable_4": {
+          "exact": true,
+          "base_us": 188.81574214901775,
+          "candidate_us": 183.75326180830598,
+          "ratio": 1.0275504243619524,
+          "wins": 5
+        },
+        "variable_8": {
+          "exact": true,
+          "base_us": 189.5800669444725,
+          "candidate_us": 184.26562019158155,
+          "ratio": 1.0288412279369614,
+          "wins": 6
+        },
+        "variable_16": {
+          "exact": true,
+          "base_us": 189.75588318426162,
+          "candidate_us": 186.40951020643115,
+          "ratio": 1.017951728826092,
+          "wins": 6
+        },
+        "fixed_4": {
+          "exact": true,
+          "base_us": 193.41404549777508,
+          "candidate_us": 184.3066420406103,
+          "ratio": 1.0494144071875502,
+          "wins": 5
+        },
+        "fixed_8": {
+          "exact": true,
+          "base_us": 189.88997908309102,
+          "candidate_us": 184.28773910272866,
+          "ratio": 1.0303994178214941,
+          "wins": 5
+        },
+        "fixed_16": {
+          "exact": true,
+          "base_us": 190.19466708414257,
+          "candidate_us": 185.439464985393,
+          "ratio": 1.0256428808135536,
+          "wins": 6
+        }
+      }
+    },
+    {
+      "model": "gemma",
+      "key": "model.layers.0.mlp.gate_proj.weight",
+      "shape": [
+        2048,
+        640
+      ],
+      "repetitions": 32,
+      "runs": {
+        "variable_2": {
+          "exact": true,
+          "base_us": 23.459637304767966,
+          "candidate_us": 23.201180738396943,
+          "ratio": 1.0111398022921863,
+          "wins": 4
+        },
+        "variable_4": {
+          "exact": true,
+          "base_us": 23.925123969092965,
+          "candidate_us": 23.988279281184077,
+          "ratio": 0.9973672429209772,
+          "wins": 2
+        },
+        "variable_8": {
+          "exact": true,
+          "base_us": 23.565764422528446,
+          "candidate_us": 24.4785042013973,
+          "ratio": 0.962712599946497,
+          "wins": 4
+        },
+        "variable_16": {
+          "exact": true,
+          "base_us": 24.09439184702933,
+          "candidate_us": 22.833337425254285,
+          "ratio": 1.055228650910238,
+          "wins": 3
+        },
+        "fixed_4": {
+          "exact": true,
+          "base_us": 24.555338313803077,
+          "candidate_us": 23.22526415809989,
+          "ratio": 1.0572684188497947,
+          "wins": 4
+        },
+        "fixed_8": {
+          "exact": true,
+          "base_us": 23.168628104031086,
+          "candidate_us": 22.65365037601441,
+          "ratio": 1.0227326598348994,
+          "wins": 4
+        },
+        "fixed_16": {
+          "exact": true,
+          "base_us": 23.329397663474083,
+          "candidate_us": 25.064466171897948,
+          "ratio": 0.9307757645215996,
+          "wins": 2
+        }
+      }
+    },
+    {
+      "model": "qwen",
+      "key": "model.embed_tokens.weight",
+      "shape": [
+        151936,
+        896
+      ],
+      "repetitions": 4,
+      "runs": {
+        "variable_2": {
+          "exact": true,
+          "base_us": 2196.2395403534174,
+          "candidate_us": 2158.7343653663993,
+          "ratio": 1.0173736869105952,
+          "wins": 6
+        },
+        "variable_4": {
+          "exact": true,
+          "base_us": 2192.3750173300505,
+          "candidate_us": 2163.0729315802455,
+          "ratio": 1.0135465084519357,
+          "wins": 4
+        },
+        "variable_8": {
+          "exact": true,
+          "base_us": 2126.718871295452,
+          "candidate_us": 2135.948045179248,
+          "ratio": 0.9956791206112782,
+          "wins": 2
+        },
+        "variable_16": {
+          "exact": true,
+          "base_us": 2116.708317771554,
+          "candidate_us": 2128.7603303790092,
+          "ratio": 0.9943384830901516,
+          "wins": 2
+        },
+        "fixed_4": {
+          "exact": true,
+          "base_us": 2126.395935192704,
+          "candidate_us": 2086.6458071395755,
+          "ratio": 1.0190497725666336,
+          "wins": 6
+        },
+        "fixed_8": {
+          "exact": true,
+          "base_us": 2129.3906029313803,
+          "candidate_us": 2043.505315668881,
+          "ratio": 1.04202841392384,
+          "wins": 6
+        },
+        "fixed_16": {
+          "exact": true,
+          "base_us": 2117.35931225121,
+          "candidate_us": 2063.312567770481,
+          "ratio": 1.0261941623993158,
+          "wins": 6
+        }
+      }
+    },
+    {
+      "model": "qwen3",
+      "key": "lm_head.weight",
+      "shape": [
+        151936,
+        1024
+      ],
+      "repetitions": 4,
+      "runs": {
+        "variable_2": {
+          "exact": true,
+          "base_us": 2391.9009836390615,
+          "candidate_us": 2368.1927705183625,
+          "ratio": 1.0100110993563711,
+          "wins": 4
+        },
+        "variable_4": {
+          "exact": true,
+          "base_us": 2391.354297287762,
+          "candidate_us": 2289.4113790243864,
+          "ratio": 1.0445280036595337,
+          "wins": 6
+        },
+        "variable_8": {
+          "exact": true,
+          "base_us": 2377.8853937983513,
+          "candidate_us": 2275.755163282156,
+          "ratio": 1.0448775123809453,
+          "wins": 6
+        },
+        "variable_16": {
+          "exact": true,
+          "base_us": 2387.1458834037185,
+          "candidate_us": 2397.729200311005,
+          "ratio": 0.995586108345382,
+          "wins": 3
+        },
+        "fixed_4": {
+          "exact": true,
+          "base_us": 2386.0885994508862,
+          "candidate_us": 2292.098943144083,
+          "ratio": 1.0410059332682546,
+          "wins": 6
+        },
+        "fixed_8": {
+          "exact": true,
+          "base_us": 2385.114668868482,
+          "candidate_us": 2283.182227984071,
+          "ratio": 1.0446448994018371,
+          "wins": 6
+        },
+        "fixed_16": {
+          "exact": true,
+          "base_us": 2386.4321410655975,
+          "candidate_us": 2306.2501568347216,
+          "ratio": 1.0347672536707484,
+          "wins": 6
+        }
+      }
+    }
+  ]
+}
