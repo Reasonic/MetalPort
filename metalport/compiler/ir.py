@@ -28,6 +28,7 @@ class Kernel:
     scratch_words: int = 0
     max_threads: int = 1024
     dimensions: tuple = ()
+    packed_sizes: bool = False
 
     def launch(self, grid, block, args, *, full=False, shared_mem=0):
         from .launch import run
@@ -776,6 +777,14 @@ class _Emitter:
                         self.barrier()
                 after_barrier=i.opcode=='call' and self.continuation!=before
             self.code.append('}')
+        # Count actual Metal bindings, including each writable buffer's
+        # coverage marks. Pack lengths only when the plain ABI cannot fit.
+        scalar_count=sum(not a.type.is_pointer for a in self.args)
+        bindings=sum(2+int(role in ('write','inout')) for role,_ in self.access.values())
+        bindings+=1 if len(self.args)>16 else scalar_count
+        bindings+=bool(self.dimensions)+int(sum(n for n,_ in self.shared.values())>3583)
+        self.packed_sizes=bindings>30
+        pack=self.packed_sizes or len(self.args)>16
         abi=[]
         for j,a in enumerate(self.args):
             if a.type.is_pointer:
@@ -789,12 +798,16 @@ class _Emitter:
                 word='uchar' if spec[1]=='i8' else 'ulong' if spec[1]=='i64' else 'ushort' if spec[1] in _SMALL else 'uint'
                 if spec[0]=='atomic':
                     word='atomic_float' if spec[1]=='float' else 'atomic_int'
-                self.signature.extend([f'device {const}{word} *b{j}',f'constant int &n{j}'])
+                self.signature.append(f'device {const}{word} *b{j}')
+                if self.packed_sizes:
+                    self.declarations.append(f'int n{j}=int(mp_params[{j}]);')
+                else:
+                    self.signature.append(f'constant int &n{j}')
                 if spec[0] in ('write','inout'):
                     self.signature.append(f'device atomic_uint *seen{j}')
             else:
                 abi.append(('scalar',_type(a)))
-                if len(self.args)>16:
+                if pack:
                     # Pack scalar metadata in 8-byte slots, preserving its bit pattern.
                     word={'i1':'int','i32':'int','float':'float','i64':'long'}[_type(a)]
                     raw=f'mp_params[{j}]'
@@ -803,7 +816,7 @@ class _Emitter:
                     self.declarations.append(f'{word} a{j}=as_type<{word}>({raw});')
                 else:
                     self.signature.append(('constant '+{'i1':'int','i32':'int','float':'float','i64':'long'}[_type(a)]+' &')+f'a{j}')
-        if len(self.args)>16:
+        if pack:
             self.signature.append('constant ulong *mp_params')
         if self.dimensions:
             self.signature.append("constant int *mp_layout")
@@ -851,4 +864,4 @@ def lower(fn,warps,capacity=0):
             if match:
                 require(match[1].isdigit() and 0<int(match[1])<=1024,'Invalid launch bound')
                 max_threads=int(match[1])
-    return Kernel(fn.name,abi,msl,len(gen.blocks),len(gen.ops),warps,limit,gen.scratch_words,max_threads,tuple(sorted(gen.dimensions.items())))
+    return Kernel(fn.name,abi,msl,len(gen.blocks),len(gen.ops),warps,limit,gen.scratch_words,max_threads,tuple(sorted(gen.dimensions.items())),gen.packed_sizes)

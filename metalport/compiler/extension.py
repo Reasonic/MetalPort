@@ -208,6 +208,9 @@ def unit(src):
         if re.fullmatch(r'[ \t]*#define [A-Za-z_]\w{0,62} +at::opmath_type<[A-Za-z_]\w{0,62}>[ \t]*',line):
             lines.append(line)
             continue
+        if re.fullmatch(r'[ \t]*#define [A-Za-z_]\w{0,62} +\((?:[A-Za-z_]\w{0,62}|[0-9]{1,10})(?:[ \t]*[+*/-][ \t]*(?:[A-Za-z_]\w{0,62}|[0-9]{1,10})){1,8}\)[ \t]*',line):
+            lines.append(line)
+            continue
         # Arithmetic object macros may reference other numeric constants.
         # Preserve C++ operator precedence and reject directives and calls.
         if re.fullmatch(r'[ \t]*#define [A-Za-z_]\w{0,62} +(?:[A-Za-z_]\w{0,62}|[0-9]{1,10})(?:[ \t]*[+*/-][ \t]*(?:[A-Za-z_]\w{0,62}|[0-9]{1,10})){1,8}[ \t]*',line):

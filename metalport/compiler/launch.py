@@ -34,7 +34,12 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False,temporary=None):
     params=[]
     pending=[]
     storage={}
-    packed=np.zeros(len(args),dtype=np.int64) if len(args)>16 else None
+    packed=np.zeros(len(args),dtype=np.int64) if len(args)>16 or kernel.packed_sizes else None
+    def bind(tensor, count):
+        params.append(tensor)
+        if not kernel.packed_sizes:
+            params.append(count)
+
     for index,((role,kind),v) in enumerate(zip(kernel.parameters,args)):
         if role=='unused':
             require(type(v) is torch.Tensor and v.is_mps,'Expected an MPS tensor')
@@ -75,6 +80,8 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False,temporary=None):
         require(all(end<=a or start>=b or role==other=='read' for a,b,other in regions),
                 'Input or output alias')
         regions.append((start,end,role))
+        if kernel.packed_sizes:
+            packed[index]=v.numel()
         if temporary is not None and v in temporary:
             # Combine the shadow and data planes only inside this launch.
             require(not full and kind=='i32' and role in ('write','inout','read'))
@@ -82,7 +89,7 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False,temporary=None):
             require(flags.shape==v.shape and flags.dtype==v.dtype and flags.device==v.device)
             source=f'#define MP_TEMP_{index}\n'+source
             buf=torch.cat((v,flags))
-            params.extend([buf,v.numel()])
+            bind(buf,v.numel())
             if role!='read':
                 params.append(torch.zeros(v.numel(),device=v.device,dtype=torch.int32))
                 pending.extend([(v,buf[:v.numel()],None),(flags,buf[v.numel():],None)])
@@ -90,20 +97,23 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False,temporary=None):
             require(not full,'Atomic output must start initialized')
             require(not v.is_inference() or torch.is_inference_mode_enabled(),'Use inference mode')
             buf=v.clone()
-            params.extend([buf,v.numel()])
+            bind(buf,v.numel())
             pending.append((v,buf,None))
         elif role in ('write','inout'):
             require(not full or role=='write','Read/write buffers must start initialized')
             require(not v.is_inference() or torch.is_inference_mode_enabled(),'Use inference mode')
             buf=torch.empty_like(v) if full else v.clone()
             marks=torch.zeros(v.numel(),device=v.device,dtype=torch.int32)
-            params.extend([buf,v.numel(),marks])
+            bind(buf,v.numel())
+            params.append(marks)
             pending.append((v,buf,marks))
         else:
-            params.extend([v.clone() if v.storage_offset() else v,v.numel()])
+            bind(v.clone() if v.storage_offset() else v,v.numel())
     if packed is not None:
         params.append(torch.from_numpy(packed).to('mps'))
         record('compiler/packed_scalars')
+        if kernel.packed_sizes:
+            record('compiler/packed_sizes')
     if kernel.dimensions:
         layout=np.zeros((len(args),16),dtype=np.int32)
         for slot,rank in kernel.dimensions:

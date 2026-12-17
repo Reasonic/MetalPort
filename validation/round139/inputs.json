@@ -1,4 +1,20 @@
 {
+  "Vision-RWKV/classification/mmcls_custom/models/backbones/cuda/wkv_cuda.cu": {
+    "url": "https://raw.githubusercontent.com/OpenGVLab/Vision-RWKV/0e0e38a6fd4475ae3817e14420ab85fab08d9097/classification/mmcls_custom/models/backbones/cuda/wkv_cuda.cu",
+    "sha256": "f2fbdde70abd2e2b540ee44519e2455a40e02dc9d17ccb330d18d68641f12227"
+  },
+  "Vision-RWKV/classification/mmcls_custom/models/backbones/cuda/wkv_op.cpp": {
+    "url": "https://raw.githubusercontent.com/OpenGVLab/Vision-RWKV/0e0e38a6fd4475ae3817e14420ab85fab08d9097/classification/mmcls_custom/models/backbones/cuda/wkv_op.cpp",
+    "sha256": "b36d802158591a9766347054277cfe7f7be896680ff9961bfb6db114185f9d8e"
+  },
+  "Vision-RWKV/classification/mmcls_custom/models/backbones/cuda_new/bi_wkv.cpp": {
+    "url": "https://raw.githubusercontent.com/OpenGVLab/Vision-RWKV/0e0e38a6fd4475ae3817e14420ab85fab08d9097/classification/mmcls_custom/models/backbones/cuda_new/bi_wkv.cpp",
+    "sha256": "b6d872eb8a8884d672ee1129fa5e9a60996c259071b3bf5e7aae4d00b317370b"
+  },
+  "Vision-RWKV/classification/mmcls_custom/models/backbones/cuda_new/bi_wkv_kernel.cu": {
+    "url": "https://raw.githubusercontent.com/OpenGVLab/Vision-RWKV/0e0e38a6fd4475ae3817e14420ab85fab08d9097/classification/mmcls_custom/models/backbones/cuda_new/bi_wkv_kernel.cu",
+    "sha256": "5e7f812241b26c8925425f13ef9114d8b4016615d936974b71c30a5bd9254c26"
+  },
   "pytorch-loss/csrc/common.hpp": {
     "url": "https://raw.githubusercontent.com/CoinCheung/pytorch-loss/67d015844e4597c3ff6895fc831cd22ac7d59299/csrc/common.hpp",
     "sha256": "e8f903672e83d813307742504f23ad69d8e5ea05b6a5ecc0fba128766715fe4f"
