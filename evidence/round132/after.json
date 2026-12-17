@@ -1,0 +1,50 @@
+{
+  "software": {
+    "metalport": "0.31.0",
+    "runtime_sha256": "925ae0e22e5dbdd5653191b84a74a2e920040f2a8c3b68b20123bf3050521101",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "cases": {
+    "U01": {
+      "test": "test_portable_math.DeviceMath.test_cuda",
+      "passed": true,
+      "failures": []
+    },
+    "U02": {
+      "test": "test_portable_math.DeviceMath.test_triton",
+      "passed": true,
+      "failures": []
+    },
+    "U03": {
+      "test": "test_portable_math.DeviceMath.test_extension",
+      "passed": true,
+      "failures": []
+    },
+    "U04": {
+      "test": "test_portable_math.DeviceMath.test_cupy",
+      "passed": true,
+      "failures": []
+    },
+    "U07": {
+      "test": "test_kv_reserve.CacheTests.test_chunk_growth_and_strides",
+      "passed": true,
+      "failures": []
+    }
+  },
+  "tests_sha256": {
+    "test_portable_math.py": "bcb3740eaf78af2e837a0f1526ad821bae2a3cb54b98aa8c5ddbee040b1416c6",
+    "test_kv_reserve.py": "0becbea196f390e4a4388bbbff903794a105795f6142db11ce4f3b27aa1018c8"
+  },
+  "hardware": {
+    "mps_count": 1,
+    "chip": "Apple M5",
+    "cuda_count": 0,
+    "cuda_build": null,
+    "nccl": false,
+    "mps_graph": false,
+    "tensorrt_package": false
+  }
+}

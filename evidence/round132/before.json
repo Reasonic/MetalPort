@@ -1,0 +1,66 @@
+{
+  "software": {
+    "metalport": "0.30.0",
+    "runtime_sha256": "d57f528aa35b4a27293e71b675b56d36c2b5aff8f05f84437d1ed044679df06e",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "cases": {
+    "U01": {
+      "test": "test_portable_math.DeviceMath.test_cuda",
+      "passed": false,
+      "failures": [
+        "metalport.runtime.Unsupported: Clang CUDA frontend: <stdin>:102:16: error: use of undeclared identifier 'ceilf'",
+        "metalport.runtime.Unsupported: Clang CUDA frontend: <stdin>:102:16: error: use of undeclared identifier 'roundf'",
+        "metalport.runtime.Unsupported: Clang CUDA frontend: <stdin>:102:16: error: use of undeclared identifier 'truncf'",
+        "metalport.runtime.Unsupported: Clang CUDA frontend: <stdin>:102:16: error: use of undeclared identifier 'exp2f'; did you mean 'expf'?",
+        "metalport.runtime.Unsupported: Clang CUDA frontend: <stdin>:102:16: error: use of undeclared identifier 'log2f'; did you mean 'logf'?"
+      ]
+    },
+    "U02": {
+      "test": "test_portable_math.DeviceMath.test_triton",
+      "passed": false,
+      "failures": [
+        "ModuleNotFoundError: No module named 'triton'"
+      ]
+    },
+    "U03": {
+      "test": "test_portable_math.DeviceMath.test_extension",
+      "passed": false,
+      "failures": [
+        "metalport.runtime.Unsupported: Preprocessor directives require a reviewed translation unit"
+      ]
+    },
+    "U04": {
+      "test": "test_portable_math.DeviceMath.test_cupy",
+      "passed": false,
+      "failures": [
+        "metalport.runtime.Unsupported: Preprocessor directives require a reviewed translation unit"
+      ]
+    },
+    "U07": {
+      "test": "test_kv_reserve.CacheTests.test_chunk_growth_and_strides",
+      "passed": false,
+      "failures": [
+        "AssertionError: 0 != 2",
+        "AssertionError: 0 != 2",
+        "AssertionError: 0 != 2"
+      ]
+    }
+  },
+  "tests_sha256": {
+    "test_portable_math.py": "bcb3740eaf78af2e837a0f1526ad821bae2a3cb54b98aa8c5ddbee040b1416c6",
+    "test_kv_reserve.py": "0becbea196f390e4a4388bbbff903794a105795f6142db11ce4f3b27aa1018c8"
+  },
+  "hardware": {
+    "mps_count": 1,
+    "chip": "Apple M5",
+    "cuda_count": 0,
+    "cuda_build": null,
+    "nccl": false,
+    "mps_graph": false,
+    "tensorrt_package": false
+  }
+}

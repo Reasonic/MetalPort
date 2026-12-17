@@ -110,8 +110,32 @@ class CacheTests(unittest.TestCase):
                 k, v = layer.update(chunk, -chunk)
             self.assertTrue(torch.equal(k, x))
             self.assertTrue(torch.equal(v, -x))
-            self.assertEqual(state.counts["compiler/kv_reserve"], 2)
-            self.assertEqual(state.counts["compiler/kv_reuse"], 1)
+            self.assertEqual(state.counts["compiler/kv_reserve"], 1)
+            self.assertEqual(state.counts["compiler/kv_reuse"], 3)
+
+    def test_chunk_growth_and_strides(self):
+        for dtype in (torch.float32, torch.float16, torch.bfloat16):
+            with self.subTest(dtype=dtype), self.session() as state:
+                layer = self.cls()
+                x = torch.randn(2, 777, 3, 32, device="mps", dtype=dtype).transpose(
+                    1, 2
+                )
+                pos = 0
+                for n in (512, 3, 5, *([8] * 31), 7, 2):
+                    t = x[:, :, pos : pos + n]
+                    pos += n
+                    k, v = layer.update(t, -t)
+                    self.assertTrue(torch.equal(k, x[:, :, :pos]))
+                    self.assertTrue(torch.equal(v, -k))
+                self.assertEqual(state.counts["compiler/kv_reserve"], 2)
+                self.assertEqual(state.counts["compiler/kv_reuse"], 33)
+                # Appending from the same allocation must not overwrite source views.
+                source = k[:, :, :2]
+                expected = torch.cat((k, source), 2)
+                k, v = layer.update(source, v[:, :, :2])
+                self.assertTrue(torch.equal(k, expected))
+                self.assertTrue(torch.equal(v, -k))
+                self.assertEqual(state.counts["compiler/kv_reserve"], 3)
 
     def test_fallbacks(self):
         class Custom(self.cls):
@@ -122,7 +146,7 @@ class CacheTests(unittest.TestCase):
                 (self.cls, "cpu", 512, 1),
                 (Custom, "mps", 512, 1),
                 (self.cls, "mps", 511, 1),
-                (self.cls, "mps", 512, 2),
+                (self.cls, "mps", 512, 9),
             ):
                 layer = cls()
                 x = torch.randn(1, 2, size, 8, device=device)
