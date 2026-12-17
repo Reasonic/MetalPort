@@ -24,6 +24,14 @@ def defines(options):
 
 
 def preprocess(code,options):
+    # Some CuPy wrappers unconditionally add the CUDA SDK search paths.
+    # They have no effect on self-contained kernels. Never pass them to
+    # Clang or read those directories. Reject any actual header lookup.
+    if type(options) is tuple and any(type(f) is str and f.startswith('-I') for f in options):
+        require(len(options)<=32 and type(code) is str and '#' not in code and '%:' not in code and '??=' not in code,
+                'Include options require self-contained source')
+        options=tuple(f for f in options if not (type(f) is str and
+                      re.fullmatch(r'-I ?/usr/local/cuda(?:-\d{1,2}\.\d{1,2})?/?(?:/include)?',f)))
     return defines(options)+_source(code)
 
 

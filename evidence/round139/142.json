@@ -1,0 +1,126 @@
+{
+  "lock": "666af6547d89cc2750b9471eb1bc45ea2e1cde3b1e9229962fabafa2dc84c7ee",
+  "harness": "03a0073b057347db0c3fb523ddc209bd488e40484d76fa8c1dbe8c7f6a68542d",
+  "seed": 142033,
+  "torch": "2.9.1",
+  "numpy": "2.2.6",
+  "runtime": "5a2fa6470bf517b3dca719a5fd15a15406b897c40bba94e39a14d38e6867ed70",
+  "implicit_fallback": false,
+  "artifacts": "a760ec5685e7f81b514e7a738a957b9055185088435a5c733d206c37cfabe66b",
+  "suites": {
+    "U01": 100,
+    "U02": 100,
+    "U03": 50,
+    "U04": 50,
+    "U07": 100
+  },
+  "extension_tests": 31,
+  "splat": {
+    "dynamic": {
+      "rows": [
+        {
+          "shape": [
+            1,
+            3,
+            7,
+            11
+          ],
+          "errors": {
+            "sum": 2.384185791015625e-07,
+            "avg": 2.384185791015625e-07,
+            "linear": 1.1920928955078125e-07,
+            "soft": 2.384185791015625e-07,
+            "input_grad": 1.1920928955078125e-07,
+            "flow_grad": 9.5367431640625e-07
+          }
+        },
+        {
+          "shape": [
+            2,
+            13,
+            11,
+            13
+          ],
+          "errors": {
+            "sum": 2.384185791015625e-07,
+            "avg": 2.384185791015625e-07,
+            "linear": 2.384185791015625e-07,
+            "soft": 4.76837158203125e-07,
+            "input_grad": 2.384185791015625e-07,
+            "flow_grad": 2.86102294921875e-06
+          }
+        }
+      ],
+      "counts": {
+        "cupy/resident_mixed": 12,
+        "compiler/llvm_metal": 12
+      }
+    },
+    "source": {
+      "rows": [
+        {
+          "shape": [
+            1,
+            3,
+            7,
+            11
+          ],
+          "errors": {
+            "sum": 2.384185791015625e-07,
+            "avg": 2.384185791015625e-07,
+            "linear": 1.1920928955078125e-07,
+            "soft": 2.384185791015625e-07,
+            "input_grad": 1.1920928955078125e-07,
+            "flow_grad": 9.5367431640625e-07
+          }
+        },
+        {
+          "shape": [
+            2,
+            13,
+            11,
+            13
+          ],
+          "errors": {
+            "sum": 2.384185791015625e-07,
+            "avg": 3.5762786865234375e-07,
+            "linear": 2.384185791015625e-07,
+            "soft": 4.76837158203125e-07,
+            "input_grad": 2.384185791015625e-07,
+            "flow_grad": 2.86102294921875e-06
+          }
+        }
+      ],
+      "counts": {
+        "cupy/resident_mixed": 12,
+        "compiler/llvm_metal": 12
+      }
+    }
+  },
+  "interpolate": {
+    "dynamic": {
+      "params": 7610715,
+      "errors": [
+        6.020069122314453e-06,
+        5.0961971282958984e-06
+      ],
+      "counts": {
+        "cupy/resident_mixed": 26,
+        "compiler/llvm_metal": 26,
+        "grid_forward/metal": 44
+      }
+    },
+    "source": {
+      "params": 7610715,
+      "errors": [
+        6.020069122314453e-06,
+        5.0961971282958984e-06
+      ],
+      "counts": {
+        "cupy/resident_mixed": 26,
+        "compiler/llvm_metal": 26,
+        "grid_forward/metal": 44
+      }
+    }
+  }
+}

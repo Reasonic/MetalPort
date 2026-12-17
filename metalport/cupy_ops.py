@@ -389,6 +389,9 @@ class RawKernel:
                         values.append(int32(v))
                     elif role=='scalar' and type(v) in (int32,int64,float32):
                         values.append(v)
+                    elif role=='unused' and v is None:
+                        # Proven unreachable by the LLVM operand scan.
+                        values.append(None)
                     elif role!='scalar' and type(v) is resident_owner and v.state is state:
                         values.append(v.tensor)
                     else:

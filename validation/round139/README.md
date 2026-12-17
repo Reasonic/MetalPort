@@ -21,3 +21,9 @@ The original recurrence subtracts a shifted diagonal and inserts the preceding k
 [TorchSparse](sparse.py) combines hash table classes and tensor operators in the same registration unit. Previously the namespace import led to a missing CPU method. A constrained setup reader now discovers device-selected source lists without executing setup. Direct pybind exports resolve to unique CUDA providers on demand. Scoped device dispatch selects those imported methods for MPS tensors. No class registration code runs.
 
 At 17, 257 and 1,025 points the original count, voxelization and interpolation wrappers and two backward exports matched CPU scatter, gather and autograd. Negative indices and empty voxels are included. [Results](../../evidence/round139/141.json) cover 18 launches per mode in the pinned source subset. Unsupported half atomics reject independently of float. The full package initialization, hash tables, sparse convolutions and training are outside this test.
+
+## 142 · M2M-VFI end to end
+
+The baseline rejected legacy CuPy compilation options. The compiler now accepts inert SDK search hints on self-contained sources only, keeps tensor owners through inline named-tuple stream wrappers and accepts a null argument only for an LLVM-proven unused pointer. No user include paths reach Clang.
+
+[Soft splatting](splat.py) checks sum, average, linear and soft weighting plus both sum derivatives against CPU scatter and autograd. [Full M2M-PWC](interpolate.py) runs the original 7,610,715-parameter model with seeded weights on two 113 × 125 frames. A second pass with identical weights replaces only the cost volume and splat functions with CPU references. The two outputs at 25% and 50% differ by at most 0.0000061 across both placements. [Results](../../evidence/round139/142.json) cover 26 Metal launches for the full model per mode. No checkpoint quality or speed comparison is implied.

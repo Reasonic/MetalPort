@@ -42,7 +42,7 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False,temporary=None):
 
     for index,((role,kind),v) in enumerate(zip(kernel.parameters,args)):
         if role=='unused':
-            require(type(v) is torch.Tensor and v.is_mps,'Expected an MPS tensor')
+            require(v is None or (type(v) is torch.Tensor and v.is_mps),'Expected an MPS tensor or null')
             continue
         if role=='scalar':
             if kind=='i1':

@@ -1,4 +1,24 @@
 {
+  "M2M_VFI/Test/model/backwarp.py": {
+    "url": "https://raw.githubusercontent.com/feinanshan/M2M_VFI/3570b4ab67cb842fd91857814643aa4f243e6793/Test/model/backwarp.py",
+    "sha256": "85ef7061ec3399dd42515e20d7a23c21a7ba4bcba420ceed1de5c93f22364fdd"
+  },
+  "M2M_VFI/Test/model/costvol.py": {
+    "url": "https://raw.githubusercontent.com/feinanshan/M2M_VFI/3570b4ab67cb842fd91857814643aa4f243e6793/Test/model/costvol.py",
+    "sha256": "3c79b9ed7af25319d72d1ef90264b2bad8934bfc90929a6c8a02f30d49bbd0de"
+  },
+  "M2M_VFI/Test/model/m2m.py": {
+    "url": "https://raw.githubusercontent.com/feinanshan/M2M_VFI/3570b4ab67cb842fd91857814643aa4f243e6793/Test/model/m2m.py",
+    "sha256": "ea5456dc45909f95377ee9d7c63d7a06b272e6800d499fe03f510e12a31e09b5"
+  },
+  "M2M_VFI/Test/model/pwcnet.py": {
+    "url": "https://raw.githubusercontent.com/feinanshan/M2M_VFI/3570b4ab67cb842fd91857814643aa4f243e6793/Test/model/pwcnet.py",
+    "sha256": "4cfcc43712cf84332eff967b5cf2d80c66565f06fe8e5f2381fafcd9157c40ac"
+  },
+  "M2M_VFI/Test/model/softsplat.py": {
+    "url": "https://raw.githubusercontent.com/feinanshan/M2M_VFI/3570b4ab67cb842fd91857814643aa4f243e6793/Test/model/softsplat.py",
+    "sha256": "a900aee5e78a99709c7b31ec30d9ea430c53d43e6006e23feb755fdc4cad04fa"
+  },
   "Vision-RWKV/classification/mmcls_custom/models/backbones/cuda/wkv_cuda.cu": {
     "url": "https://raw.githubusercontent.com/OpenGVLab/Vision-RWKV/0e0e38a6fd4475ae3817e14420ab85fab08d9097/classification/mmcls_custom/models/backbones/cuda/wkv_cuda.cu",
     "sha256": "f2fbdde70abd2e2b540ee44519e2455a40e02dc9d17ccb330d18d68641f12227"

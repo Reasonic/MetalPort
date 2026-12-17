@@ -221,7 +221,20 @@ def resident_call(plan,node):
         return (isinstance(x,ast.Call) and not x.args and not x.keywords
                 and isinstance(x.func,ast.Attribute) and x.func.attr=='data_ptr')
     if not all(map(pointer,args.elts)):
-        if ('stream' in kw and not isinstance(kw['stream'],ast.Name)) or not any(map(pointer,args.elts)):
+        stream=kw.get('stream')
+        if stream is not None and not isinstance(stream,ast.Name):
+            if not (isinstance(stream,ast.Call) and isinstance(stream.func,ast.Call)
+                    and plan.qualified(stream.func.func)=='collections.namedtuple'
+                    and len(stream.func.args)==2 and not stream.func.keywords
+                    and isinstance(stream.func.args[1],ast.Constant) and stream.func.args[1].value=='ptr'
+                    and len(stream.args)==1 and not stream.keywords):
+                return
+            ptr=stream.args[0]
+            if not (isinstance(ptr,ast.Attribute) and ptr.attr=='cuda_stream'
+                    and isinstance(ptr.value,ast.Call) and not ptr.value.args and not ptr.value.keywords
+                    and plan.qualified(ptr.value.func)=='torch.cuda.current_stream'):
+                return
+        if not any(map(pointer,args.elts)):
             return
         # Keep mixed scalar/pointer launches typed across **kwargs forwarding.
         args.elts=[plan.helper_call(x,'resident_owner',[x.func.value]) if pointer(x) else x
