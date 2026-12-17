@@ -85,7 +85,7 @@ def step(model, cache, seed, pack, flash, folder):
 
 
 @torch.inference_mode()
-def run(name, release, *, sources=SOURCES, baseline="v028", candidate="batched"):
+def prepare(name):
     folder = DATA / name
     for file, info in LOCK[name]["files"].items():
         assert digest(folder / file, info["hash"]) == info["digest"]
@@ -129,6 +129,28 @@ def run(name, release, *, sources=SOURCES, baseline="v028", candidate="batched")
             .cuda()
         )
 
+    return native, model, cache, x[:, -1:], flash, folder, previous, tokenizer
+
+
+@torch.inference_mode()
+def run(
+    name,
+    release,
+    *,
+    sources=SOURCES,
+    baseline="v028",
+    candidate="batched",
+    control=nullcontext,
+    baseline_report=None,
+):
+    native, model, cache, seed, flash, folder, previous, tokenizer = prepare(name)
+    length = SIZES[name]
+    expected_bytes = previous["extra_bytes"]
+    expected_count = previous["first_trial"]["packed"]["counts"]["linear/prepared"]
+    if baseline_report is not None:
+        expected_bytes = baseline_report["extra_bytes"]["compact"]
+        expected_count = baseline_report["counts"]["compact_fresh"]["linear/prepared"]
+
     def create():
         return LinearCache(compact=False) if candidate == "batched" else LinearCache()
 
@@ -145,9 +167,10 @@ def run(name, release, *, sources=SOURCES, baseline="v028", candidate="batched")
             pack = configs[mode]() if configs[mode] else None
             for phase in ("fresh", "warm") if pack else ("warm",):
                 label = f"{mode}_{phase}"
-                ms, scores, prefix, calls = step(
-                    model if pack else native, cache, x[:, -1:], pack, flash, folder
-                )
+                with control() if mode == baseline else nullcontext():
+                    ms, scores, prefix, calls = step(
+                        model if pack else native, cache, seed, pack, flash, folder
+                    )
                 assert scores.isfinite().all() and prefix.get_seq_length() == length + 8
                 if gold is None:
                     gold = scores
@@ -169,7 +192,7 @@ def run(name, release, *, sources=SOURCES, baseline="v028", candidate="batched")
                     caches[mode] = final
                 if pack:
                     if mode == baseline or candidate == "batched":
-                        assert pack.nbytes == previous["extra_bytes"]
+                        assert pack.nbytes == expected_bytes
                     assert 0 < pack.nbytes <= pack.limit
                     sizes[mode] = pack.nbytes
                     assert calls.get("linear/packed", 0) > 0
@@ -177,12 +200,7 @@ def run(name, release, *, sources=SOURCES, baseline="v028", candidate="batched")
                     if phase == "fresh" and (
                         mode == baseline or candidate == "batched"
                     ):
-                        assert (
-                            calls["linear/prepared"]
-                            == previous["first_trial"]["packed"]["counts"][
-                                "linear/prepared"
-                            ]
-                        )
+                        assert calls["linear/prepared"] == expected_count
                         if mode == "batched":
                             assert calls["linear/check_batch"] == 1
                     elif phase == "warm":

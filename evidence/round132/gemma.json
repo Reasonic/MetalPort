@@ -1,0 +1,114 @@
+{
+  "model": "gemma",
+  "context": 1024,
+  "checkpoint": "700b710a9a99c295ed546647aa81cacf9f81f4c573ea2be613a0e2517a44afab",
+  "chip": "Apple M5",
+  "software": {
+    "metalport": "0.31.0",
+    "runtime_sha256": "925ae0e22e5dbdd5653191b84a74a2e920040f2a8c3b68b20123bf3050521101",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "transformers": "4.57.3",
+  "baseline": {
+    "compiler/kv_reserve.py": "6b09e0606e2f770f591793faed8bf423a8f47eae5212edc856e03de7b85536c0",
+    "linear_cache.py": "2ef85bf2ca4546b08c19c7a01a1f86064a7c6af86795bd1d593a6e411874c497",
+    "linear_cache.metal": "47209d42ef1dcf2b711566abf878752009ee9dbd420a91f6540171d753bc26a6",
+    "infer_paged.py": "c783229443e8d13c1362208639334aa9fb2d721de3281d9855b2faa37fb21496",
+    "infer_paged.metal": "2cc4cd8a0bce0e8eb4cfbd6317824c1268d8a47529ad3422306a04a7c6739b73",
+    "query_tile.metal": "0fa8265308c91ad27683bf75f0f736e7f68b8f771e7f195628331b5ca23842dd"
+  },
+  "dtype": "float32",
+  "median_ms": {
+    "native_warm": 106.99485475197434,
+    "v030_fresh": 121.02160416543484,
+    "v030_warm": 103.92935434356332,
+    "optimized_fresh": 121.8527089804411,
+    "optimized_warm": 105.06722889840603
+  },
+  "samples_ms": {
+    "native_warm": [
+      106.72304127365351,
+      109.75508391857147,
+      108.66204183548689,
+      107.0029167458415,
+      105.97179271280766,
+      106.98679275810719
+    ],
+    "v030_fresh": [
+      121.18508294224739,
+      121.80412467569113,
+      120.71770895272493,
+      119.63662505149841,
+      120.92962488532066,
+      121.11358344554901
+    ],
+    "v030_warm": [
+      107.33841545879841,
+      102.71470807492733,
+      105.33004067838192,
+      103.30950003117323,
+      104.09320890903473,
+      103.76549977809191
+    ],
+    "optimized_fresh": [
+      121.2068758904934,
+      122.91512545198202,
+      122.4985420703888,
+      121.13020848482847,
+      124.66649990528822,
+      121.15095742046833
+    ],
+    "optimized_warm": [
+      104.71262503415346,
+      104.64349947869778,
+      105.43399956077337,
+      107.20066633075476,
+      105.4218327626586,
+      102.98654064536095
+    ]
+  },
+  "counts": {
+    "v030_fresh": {
+      "linear/check_batch": 1,
+      "linear/prepared": 91,
+      "linear/packed": 637
+    },
+    "v030_warm": {
+      "linear/packed": 728
+    },
+    "optimized_fresh": {
+      "linear/check_batch": 2,
+      "linear/prepared": 91,
+      "linear/wide_retry": 2,
+      "linear/packed": 635
+    },
+    "optimized_warm": {
+      "linear/packed": 728
+    }
+  },
+  "extra_bytes": {
+    "v030": 393216000,
+    "optimized": 393871360
+  },
+  "max_relative_l2": {
+    "native": 0,
+    "v030": 0,
+    "optimized": 0
+  },
+  "logits_sha256": {
+    "native": "0e5605a10a75c8f6c5455768b6088a5269ec5b6ee8e86bf1295011c94bf13b48",
+    "v030": "0e5605a10a75c8f6c5455768b6088a5269ec5b6ee8e86bf1295011c94bf13b48",
+    "optimized": "0e5605a10a75c8f6c5455768b6088a5269ec5b6ee8e86bf1295011c94bf13b48"
+  },
+  "cache_sha256": {
+    "native": "a9a51f04373372edba6b0f43d9169a57511ef4a87116dcc127e02505c001e353",
+    "v030": "a9a51f04373372edba6b0f43d9169a57511ef4a87116dcc127e02505c001e353",
+    "optimized": "a9a51f04373372edba6b0f43d9169a57511ef4a87116dcc127e02505c001e353"
+  },
+  "story_packed_calls": 5641,
+  "story_sha256": "9b6d31f4a146e499b168804de0ff2c78928bf78791493250050b3e7798b592f0",
+  "story_cache_sha256": "13b8ab4c3b356b2049cb0fabe224e0c2e3e224b21dc5701b3d8475655fcc27c7"
+}
