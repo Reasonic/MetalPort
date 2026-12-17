@@ -193,3 +193,31 @@ class Storage(unittest.TestCase):
         b = torch.zeros_like(a)
         self.assertEqual(f(a, b), 1)
         self.assertTrue(torch.equal(a, b) and a.all().item())
+
+    @torch.inference_mode()
+    def test_simd_votes_and_partial_groups(self):
+        kernel = cuda(
+            """__global__ void vote(int *out,int active,int stop){
+            __shared__ int buf[128];
+            int i=threadIdx.x;
+            if(i>=active) return;
+            buf[i]=i;
+            __syncthreads();
+            int r=buf[active-i-1];
+            if(i>=stop) return;
+            __syncthreads();
+            out[i]=r;
+        }""",
+            "vote",
+        )
+        for lanes, active in [(17, 17), (77, 65), (128, 33), (128, 97)]:
+            y = torch.full((lanes,), -1, dtype=torch.int32, device="mps")
+            kernel.launch((1,), (lanes,), (y, active, active))
+            expected = torch.full((lanes,), -1, dtype=torch.int32)
+            expected[:active] = torch.arange(active).flip(0)
+            self.assertTrue(torch.equal(y.cpu(), expected))
+            for stop in (1, min(32, active - 1)):
+                y.fill_(42)
+                with self.assertRaisesRegex(Unsupported, "divergent"):
+                    kernel.launch((1,), (lanes,), (y, active, stop))
+                self.assertTrue(torch.all(y == 42))

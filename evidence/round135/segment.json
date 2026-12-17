@@ -1,0 +1,122 @@
+{
+  "baseline": {
+    "runtime": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "bdd8d6dbc2176cd16d999e5c6af3aba9ec890fa54c45db45e56727232de3bd64",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "dynamic": {
+      "parameters": 7767729,
+      "weights": "initialized",
+      "points": 4096,
+      "classes": 13,
+      "forward_s": [
+        1.5737272500991821,
+        1.3371622506529093,
+        1.3430755408480763,
+        1.3391552502289414,
+        1.33537891600281,
+        1.338280082680285
+      ],
+      "logits_sha256": "b83418d6868c0263ed07b3a27055cb45362689b71237682943c2663ff397864b",
+      "top1": 4096,
+      "max_abs": 0.0,
+      "relative_l2": 0.0,
+      "calls": {
+        "compiler/project_extension": 1,
+        "tensor.cuda": 935,
+        "synchronize": 12,
+        "compiler/llvm_metal": 288
+      },
+      "warm_median_ms": 1338.280082680285
+    },
+    "source": {
+      "parameters": 7767729,
+      "weights": "initialized",
+      "points": 4096,
+      "classes": 13,
+      "forward_s": [
+        1.5637670420110226,
+        1.331651666201651,
+        1.3331650421023369,
+        1.3315907921642065,
+        1.3315466651692986,
+        1.3351762499660254
+      ],
+      "logits_sha256": "b83418d6868c0263ed07b3a27055cb45362689b71237682943c2663ff397864b",
+      "top1": 4096,
+      "max_abs": 0.0,
+      "relative_l2": 0.0,
+      "calls": {
+        "compiler/project_extension": 1,
+        "tensor.cuda": 935,
+        "synchronize": 12,
+        "compiler/llvm_metal": 288
+      },
+      "warm_median_ms": 1331.651666201651
+    }
+  },
+  "final": {
+    "runtime": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "0bf699a0a01449cfd2fafb8555b7f3c9f0b4cbdb27da4dba697ff3c4f5ccd570",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "dynamic": {
+      "parameters": 7767729,
+      "weights": "initialized",
+      "points": 4096,
+      "classes": 13,
+      "forward_s": [
+        0.45183291751891375,
+        0.2305755838751793,
+        0.22458512522280216,
+        0.22335945907980204,
+        0.22273254208266735,
+        0.22263533435761929
+      ],
+      "logits_sha256": "b83418d6868c0263ed07b3a27055cb45362689b71237682943c2663ff397864b",
+      "top1": 4096,
+      "max_abs": 0.0,
+      "relative_l2": 0.0,
+      "calls": {
+        "compiler/project_extension": 1,
+        "tensor.cuda": 935,
+        "synchronize": 12,
+        "compiler/llvm_metal": 288
+      },
+      "warm_median_ms": 223.35945907980204
+    },
+    "source": {
+      "parameters": 7767729,
+      "weights": "initialized",
+      "points": 4096,
+      "classes": 13,
+      "forward_s": [
+        0.44662304129451513,
+        0.21851979196071625,
+        0.21840779203921556,
+        0.22216545790433884,
+        0.21777920797467232,
+        0.21807375084608793
+      ],
+      "logits_sha256": "b83418d6868c0263ed07b3a27055cb45362689b71237682943c2663ff397864b",
+      "top1": 4096,
+      "max_abs": 0.0,
+      "relative_l2": 0.0,
+      "calls": {
+        "compiler/project_extension": 1,
+        "tensor.cuda": 935,
+        "synchronize": 12,
+        "compiler/llvm_metal": 288
+      },
+      "warm_median_ms": 218.40779203921556
+    }
+  }
+}

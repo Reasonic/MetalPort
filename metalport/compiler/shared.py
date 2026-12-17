@@ -122,11 +122,18 @@ def execution(body, slots):
             break;
         }
         if(!budget) fail(8u);
-        arrival[linear]=idle ? retired : next;
+        // First check each SIMD group in parallel. A group of retired
+        // guards contributes no continuation to the block-wide vote.
+        uint lowest=simd_min(idle ? retired : next);
+        uint highest=simd_max(idle ? 0u : next);
+        if(!simd_lane){
+            if(lowest!=retired && lowest!=highest){fail(32u);lowest=0u;}
+            arrival[simd_id]=lowest;
+        }
         threadgroup_barrier(mem_flags::mem_threadgroup);
         if(!linear){
             uint agreed=retired;
-            for(uint t=0;t<count;t++){
+            for(uint t=0;t<simd_count;t++){
                 uint token=arrival[t];
                 if(token==retired) continue;
                 if(agreed==retired) agreed=token;

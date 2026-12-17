@@ -1,0 +1,245 @@
+{
+  "runtime": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "0bf699a0a01449cfd2fafb8555b7f3c9f0b4cbdb27da4dba697ff3c4f5ccd570",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "rollback": "Metal launch rejected: out of bounds",
+  "calls": {
+    "compiler/llvm_metal": 30
+  },
+  "rows": [
+    {
+      "shape": [
+        17,
+        7,
+        3,
+        8,
+        2
+      ],
+      "results": {
+        "grouping_forward_cuda": {
+          "max_abs": [
+            0.0
+          ],
+          "first_ms": 4.571208730340004
+        },
+        "grouping_backward_cuda": {
+          "max_abs": [
+            0.0
+          ],
+          "first_ms": 1.4092093333601952
+        },
+        "interpolation_forward_cuda": {
+          "max_abs": [
+            0.0
+          ],
+          "first_ms": 1.3818331062793732
+        },
+        "interpolation_backward_cuda": {
+          "max_abs": [
+            2.384185791015625e-07
+          ],
+          "first_ms": 1.1338340118527412
+        },
+        "subtraction_forward_cuda": {
+          "max_abs": [
+            0.0
+          ],
+          "first_ms": 1.4116670936346054
+        },
+        "subtraction_backward_cuda": {
+          "max_abs": [
+            2.384185791015625e-07,
+            1.1920928955078125e-07
+          ],
+          "first_ms": 1.047375611960888
+        },
+        "aggregation_forward_cuda": {
+          "max_abs": [
+            0.0
+          ],
+          "first_ms": 0.855165533721447
+        },
+        "aggregation_backward_cuda": {
+          "max_abs": [
+            4.76837158203125e-07,
+            0.0,
+            0.0
+          ],
+          "first_ms": 0.6976248696446419
+        },
+        "knnquery_cuda": {
+          "max_abs": [
+            0.0,
+            0.0
+          ],
+          "first_ms": 1.3827914372086525
+        },
+        "furthestsampling_cuda": {
+          "max_abs": [
+            0.0,
+            0.0
+          ],
+          "first_ms": 0.8335420861840248
+        }
+      }
+    },
+    {
+      "shape": [
+        41,
+        16,
+        8,
+        17,
+        4
+      ],
+      "results": {
+        "grouping_forward_cuda": {
+          "max_abs": [
+            0.0
+          ],
+          "first_ms": 0.45070797204971313
+        },
+        "grouping_backward_cuda": {
+          "max_abs": [
+            4.76837158203125e-07
+          ],
+          "first_ms": 0.45029167085886
+        },
+        "interpolation_forward_cuda": {
+          "max_abs": [
+            9.5367431640625e-07
+          ],
+          "first_ms": 0.46562496572732925
+        },
+        "interpolation_backward_cuda": {
+          "max_abs": [
+            4.76837158203125e-07
+          ],
+          "first_ms": 0.440291129052639
+        },
+        "subtraction_forward_cuda": {
+          "max_abs": [
+            0.0
+          ],
+          "first_ms": 0.4630414769053459
+        },
+        "subtraction_backward_cuda": {
+          "max_abs": [
+            9.5367431640625e-07,
+            4.76837158203125e-07
+          ],
+          "first_ms": 0.4952074959874153
+        },
+        "aggregation_forward_cuda": {
+          "max_abs": [
+            4.76837158203125e-07
+          ],
+          "first_ms": 0.4925839602947235
+        },
+        "aggregation_backward_cuda": {
+          "max_abs": [
+            9.5367431640625e-07,
+            0.0,
+            9.5367431640625e-07
+          ],
+          "first_ms": 0.5973326042294502
+        },
+        "knnquery_cuda": {
+          "max_abs": [
+            0.0,
+            0.0
+          ],
+          "first_ms": 0.8611250668764114
+        },
+        "furthestsampling_cuda": {
+          "max_abs": [
+            0.0,
+            0.0
+          ],
+          "first_ms": 0.9912503883242607
+        }
+      }
+    },
+    {
+      "shape": [
+        129,
+        23,
+        16,
+        32,
+        8
+      ],
+      "results": {
+        "grouping_forward_cuda": {
+          "max_abs": [
+            0.0
+          ],
+          "first_ms": 0.44283363968133926
+        },
+        "grouping_backward_cuda": {
+          "max_abs": [
+            9.5367431640625e-07
+          ],
+          "first_ms": 0.4597501829266548
+        },
+        "interpolation_forward_cuda": {
+          "max_abs": [
+            0.0
+          ],
+          "first_ms": 0.4537496715784073
+        },
+        "interpolation_backward_cuda": {
+          "max_abs": [
+            9.5367431640625e-07
+          ],
+          "first_ms": 0.47958362847566605
+        },
+        "subtraction_forward_cuda": {
+          "max_abs": [
+            0.0
+          ],
+          "first_ms": 0.4792911931872368
+        },
+        "subtraction_backward_cuda": {
+          "max_abs": [
+            1.9073486328125e-06,
+            9.5367431640625e-07
+          ],
+          "first_ms": 0.4960419610142708
+        },
+        "aggregation_forward_cuda": {
+          "max_abs": [
+            0.0
+          ],
+          "first_ms": 0.4969583824276924
+        },
+        "aggregation_backward_cuda": {
+          "max_abs": [
+            9.5367431640625e-07,
+            0.0,
+            1.9073486328125e-06
+          ],
+          "first_ms": 0.6078751757740974
+        },
+        "knnquery_cuda": {
+          "max_abs": [
+            0.0,
+            0.0
+          ],
+          "first_ms": 1.4946656301617622
+        },
+        "furthestsampling_cuda": {
+          "max_abs": [
+            0.0,
+            0.0
+          ],
+          "first_ms": 1.5643741935491562
+        }
+      }
+    }
+  ],
+  "compile_ms": 900.0004176050425
+}

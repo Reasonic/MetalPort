@@ -8,7 +8,15 @@ This checklist covers the 0.33 development build, including the [attention and g
 - U11, U12, U15 and U17 lack required runtime features, reference artifacts or devices here. [Model prerequisites](#remaining-model-prerequisites) are tracked separately.
 - The [round 123 validation](validation/round123/README.md) runs 13 inputs that the v0.20 compiler rejected across all five open software items. CUDA execution, independent GPUs and full DeepSeek weights remain unavailable on this host.
 
-### Changes in the 0.33 development build
+### Point Transformer in the 0.33 development build
+
+- [x] U03 · Automatically discover a local CUDAExtension, link seven C++ and six CUDA units and run **all ten Point Transformer exports**. The [full segmentation model](validation/round135/README.md) ran unchanged in both placements with initialized weights. All 4,096 predicted classes and all logits matched the control.
+- [x] U01 · Lower bounded thread-local arrays and larger shared arrays. Parallel synchronization checks cut the warmed model median from 1,338 to 223 ms in dynamic placement, with [identical outputs](evidence/round135/segment.json).
+- [ ] U01 and U03 · The [four Chamfer extensions](evidence/round135/chamfer.json) passed 24 of 32 shapes. Eight attempted uninitialized reads and were rejected before committing results. General build programs, foreign libraries and unsupported device operations keep these broader items open.
+
+Source and installed wheel each passed [667 tests](evidence/round135/validation.json) and [400 compiler checks](evidence/round135/compatibility.json) with automatic CPU fallback disabled. · [M5 benchmark](evidence/round135/m5.md)
+
+### Earlier changes in the 0.33 development build
 
 [Eight model configurations](validation/round134/README.md) passed on the M5, up from one on v0.32. Five used downloaded weights and three used small initialized configurations. Five additional upstream components passed, up from zero. Both builds ran the same inputs with automatic CPU fallback disabled.
 
@@ -115,9 +123,9 @@ The [native stream and allocator tests](validation/round123/native.py) remain se
 | Item | State | Latest verified behavior | Remaining boundary |
 | --- | --- | --- | --- |
 | P15 | Partial | [Original Transformer and pretrained layer shards](PERFORMANCE.md#two-rank-deepseek) | Full pretrained generation and larger checkpoint storage |
-| U01 | Target met · broader support partial | [Byte buffers and register vector lowering](tests/test_compiler_composition.py) | Independent rejoining of divergent threads, device libraries, wider atomics and NVIDIA parity |
+| U01 | Target met · broader support partial | [Private arrays, large shared tiles and parallel barrier checks](validation/round135/README.md#extension-coverage) | Independent rejoining of divergent threads, device libraries, wider atomics and NVIDIA parity |
 | U02 | Target met · broader support partial | [Gated and ungated Triton normalization](validation/round134/README.md#cuda-and-triton) | Asynchronous copies, general PTX, additional layouts and unrestricted tuning policies |
-| U03 | Target met · broader support partial | [Byte and bool bindings, tensor metadata and local headers](tests/test_compiler_composition.py) | Arbitrary host code and build systems, external libraries and complex macros |
+| U03 | Target met · broader support partial | [Declarative packages, host linking and status returns](validation/round135/README.md) | Arbitrary host code and build systems, external libraries and complex macros |
 | U04 | Target met · broader support partial | [CuPy calls with live tensor arguments and current stream](validation/round134/README.md#cuda-and-triton) | Driver pointers, external streams, binary modules and arbitrary DLPack producers |
 | U07 | Target met · broader support partial | [Composed masks, sinks and direct shared KV appends](validation/round134/README.md#attention-cache-coverage) | Arbitrary fused layouts, higher derivatives, trainable score captures and overlapping cache writes |
 | U10 | Verified | [Two native worker queues and events](COMPATIBILITY.md#native-queues-and-allocator) | Opt-in PyTorch 2.14 revision only |
@@ -183,6 +191,7 @@ Work in numerical order. Record the old failure, implement a shared route, test 
   - [x] [Bounded literal vector loops](COMPATIBILITY.md#literal-triton-loops-and-multidimensional-cuda-wrappers) and [two-output RMS](COMPATIBILITY.md#two-output-triton-rms-normalization) on supported layouts.
   - [x] [Feature flags with loop limits](PERFORMANCE.md#triton-loops-with-feature-flags) with invalid variants rejected at launch.
 - [ ] **U03 Unknown CUDA extension translation** — Automatically resolve bindings, build flags, multiple sources, layouts and dispatch without hand-authored project rules.
+  - [x] [Point Transformer](validation/round135/README.md) · Resolve the complete 13-source extension from the original setup declaration. Verify all ten exports at three sizes and run both placement modes without editing the model.
   - [x] [Compatibility benchmark](benchmarks/compatibility/README.md) · 50/50 on the M5 from source and wheel.
   - [x] [Round 123](PERFORMANCE.md#compiler-transfer-and-direct-cache-reads) — An inline two-output extension and a file-based template extension passed in both placements with scoped build flags.
   - [x] [Round 122](PERFORMANCE.md#compiler-extensions-on-m5) — Clang and LLVM linked separate translation units and ran two unmodified KernelBench examples. Missing and duplicate symbols were rejected.

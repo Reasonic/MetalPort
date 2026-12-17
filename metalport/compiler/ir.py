@@ -711,6 +711,9 @@ class _Emitter:
                          'uint3 group_id [[threadgroup_position_in_grid]]',
                          'uint3 size [[threads_per_threadgroup]]','uint3 groups [[threadgroups_per_grid]]']
         if self.shared or self.continuation!=len(self.blocks):
+            self.signature+=['uint simd_id [[simdgroup_index_in_threadgroup]]',
+                             'uint simd_lane [[thread_index_in_simdgroup]]',
+                             'uint simd_count [[simdgroups_per_threadgroup]]']
             from .shared import execution
             body=execution(self.code,self.shared)
         else:
