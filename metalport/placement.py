@@ -954,3 +954,10 @@ def vision_before(version,minor):
     from packaging.version import Version
     parsed=Version(version)
     return (parsed.major,parsed.minor)<(0,minor)
+
+
+def kernel_device_index(array):
+    from .cupy_ops import _tensor
+    from .compiler.queues import session
+    session()
+    return _tensor(array).get_device()

@@ -32,6 +32,9 @@ def preprocess(code,options):
                 'Include options require self-contained source')
         options=tuple(f for f in options if not (type(f) is str and
                       re.fullmatch(r'-I ?/usr/local/cuda(?:-\d{1,2}\.\d{1,2})?/?(?:/include)?',f)))
+    if type(options) is tuple and options==('-use_fast_math',):
+        # Precision-preserving translation of the NVRTC optimization hint.
+        options=()
     return defines(options)+_source(code)
 
 
@@ -79,4 +82,11 @@ def raw_entry(text, name):
     require(type(name) is str, "Expected a kernel name")
     if nullable(text,name):
         return text,name
-    return from_llvm(text,name)
+    from dataclasses import replace
+    program=from_llvm(text,name)
+    header=re.search(r'^define [^\n]*ptx_kernel void @'+re.escape(name)+r'\(([^\n]*)\) [^\n]*\{$',text,re.M)
+    if header:
+        refs=tuple(map(int,re.findall(r'ptr [^,%]*?\bnonnull\b[^,%]*?dereferenceable\(4\) %(\d+)\b',header[1])))
+        if refs:
+            return replace(program,scalar_refs=refs)
+    return program

@@ -1,0 +1,18 @@
+{
+  "commit": "fc9f03adb170334a63d065fd8c7ffde10c1024d8",
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "3fbd1206650d958e7e9653da16842e748669773d203939e3874dbda3cfdd1f20",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "placement": "source",
+  "implicit_fallback": false,
+  "first_result": {
+    "neurons": "AttributeError: 'NoneType' object has no attribute 'asarray'",
+    "networks": "ImportError: CuPy is not installed! You can install it from \"https://github.com/cupy/cupy\".",
+    "voxels": "metalport.runtime.Unsupported: Clang CUDA frontend: <stdin>:336:41: error: no matching function for call to 'pow'"
+  }
+}

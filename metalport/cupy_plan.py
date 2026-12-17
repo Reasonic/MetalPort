@@ -129,10 +129,31 @@ def _module_call(call,literals):
 
 def route(tree,plan):
     from ._compiler_state import enabled
-    # Scope only unconditional, plain imports. Leave optional dependencies,
-    # unsupported module members and dynamic source strings on their native path.
+    # Support plain imports and bounded optional CuPy guards. Leave modules
+    # with unsupported member access on their native path.
     imports = [n for n in tree.body if isinstance(n,ast.Import)
                and len(n.names)==1 and n.names[0].name=='cupy']
+    fallback=None
+    grouped=False
+    if not imports and enabled():
+        for block in tree.body:
+            if not isinstance(block,ast.Try) or not block.body or len(block.handlers)!=1 or block.finalbody or block.orelse:
+                continue
+            imp=block.body[0]
+            handler=block.handlers[0]
+            if not isinstance(imp,ast.Import) or len(imp.names)!=1 or imp.names[0].name!='cupy' or not handler.body:
+                continue
+            # Optional imports sometimes include the package's own CUDA helpers.
+            if not all(isinstance(s,ast.ImportFrom) and s.level and s.module is None
+                       for s in block.body[1:]):
+                continue
+            last=next((s for s in handler.body if isinstance(s,ast.Assign)),None)
+            if (isinstance(last,ast.Assign) and len(last.targets)==1 and isinstance(last.targets[0],ast.Name)
+                    and last.targets[0].id==(imp.names[0].asname or 'cupy')
+                    and isinstance(last.value,ast.Constant) and last.value.value is None):
+                grouped=len(block.body)>1
+                fallback=last.targets[0]
+                imports.append(imp)
     if len(imports)!=1:
         return
     link = imports[0].names[0]
@@ -143,11 +164,17 @@ def route(tree,plan):
                'ones','float32','float16','int32','int64','RawKernel','RawModule','ndarray'}
     if enabled():
         allowed.update(('from_dlpack','ascontiguousarray','memoize'))
-    found = False
+    found = grouped
     for n,p in parent.items():
         if isinstance(n,ast.arg) and n.arg==alias:
             return
-        if not isinstance(n,ast.Name) or n.id!=alias:
+        if n is fallback or not isinstance(n,ast.Name) or n.id!=alias:
+            continue
+        if (fallback is not None and isinstance(p,ast.Compare) and p.left is n
+                and len(p.ops)==1 and isinstance(p.ops[0],ast.Is)
+                and isinstance(p.comparators[0],ast.Constant) and p.comparators[0].value is None
+                and isinstance(parent.get(p),ast.If) and isinstance(parent[p].body[0],ast.Raise)):
+            found=True
             continue
         if enabled() and isinstance(p,ast.Attribute) and p.attr in ('_util','util'):
             method=parent.get(p)
@@ -184,6 +211,9 @@ def route(tree,plan):
             if not isinstance(call,ast.Call) or call.func is not p or (not enabled() and not _kernel_call(call,literals)):
                 return
     if found:
+        if enabled():
+            from .compiler.cupy_helpers import argument_packers
+            argument_packers(tree,plan,alias)
         plan.cupy_alias=alias
         plan.cupy_kernels=set()
         def scope(node):

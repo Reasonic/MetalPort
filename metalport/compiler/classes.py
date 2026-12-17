@@ -1,4 +1,4 @@
-"""Lower immutable pybind constructor fields to explicit host method arguments."""
+"""Lower typed pybind fields to explicit host method arguments."""
 
 from copy import deepcopy
 import json
@@ -114,7 +114,38 @@ def parse(call, tree):
         require(node["kind"] != "CXXThisExpr", "Opaque use of this")
         return {**node, "inner": [rewrite(c) for c in children(node)]}
 
+    def setter(method):
+        """Map straight-line field replacements to constructor argument slots."""
+        *args, body = children(method)
+        require(body["kind"] == "CompoundStmt" and 0 < len(args) <= len(params))
+        require(all(a["kind"] == "ParmVarDecl" and not children(a) for a in args))
+        slots = {}
+        for stmt in children(body):
+            if stmt["kind"] == "CXXOperatorCallExpr":
+                op, lhs, rhs = children(stmt)
+                require(
+                    reference(op)["name"] == "operator=" and typ(lhs) == "torch::Tensor"
+                )
+            else:
+                require(stmt["kind"] == "BinaryOperator" and stmt["opcode"] == "=")
+                lhs, rhs = children(stmt)
+            require(lhs["kind"] == "MemberExpr")
+            (owner,) = children(lhs)
+            require(owner["kind"] == "CXXThisExpr")
+            field = mapping[lhs["referencedMemberDecl"]]
+            while rhs["kind"] == "ImplicitCastExpr":
+                require(rhs["castKind"] in ("NoOp", "LValueToRValue"))
+                (rhs,) = children(rhs)
+            require(rhs["kind"] == "DeclRefExpr")
+            key = reference(rhs)["id"]
+            (arg,) = [a for a in args if a["id"] == key]
+            require(typ(field) == typ(arg) and key not in slots)
+            slots[key] = params.index(field)
+        require(len(set(slots.values())) == len(args))
+        return tuple(slots[a["id"]] for a in args)
+
     methods = {}
+    setters = {}
     for name, target in reversed(chain):
         key = label(name)
         (method,) = [
@@ -122,9 +153,12 @@ def parse(call, tree):
             for n in decls
             if n["kind"] == "CXXMethodDecl" and n["id"] == reference(target)["id"]
         ]
+        require(key not in methods and key not in setters, "Duplicate class binding")
+        if typ(method).startswith("void (") and typ(method).endswith(")"):
+            setters[key] = setter(method)
+            continue
         require(
-            key not in methods
-            and typ(method).endswith(") const")
+            typ(method).endswith(") const")
             and typ(method).startswith("torch::Tensor ("),
             "Expected unique const tensor method",
         )
@@ -132,7 +166,7 @@ def parse(call, tree):
         fn["inner"] = deepcopy(params) + fn["inner"]
         methods[key] = fn
     require(methods)
-    return label(public), (kinds, methods)
+    return label(public), (kinds, methods, setters)
 
 
 def extract(tree, nodes):
@@ -160,17 +194,13 @@ def extract(tree, nodes):
 def build(plan, devices, ir, nodes):
     from .queues import session
 
-    kinds, methods = plan
+    kinds, methods, setters = plan
     programs = {name: make_host(fn, devices, ir, nodes) for name, fn in methods.items()}
 
-    def create(*args):
+    def validate(values):
         import torch
-        from types import SimpleNamespace
-        import weakref
 
-        state = weakref.ref(session())
-        require(len(kinds) == len(args), "Wrong constructor arity")
-        for kind, arg in zip(kinds, args):
+        for kind, arg in zip(kinds, values, strict=True):
             if kind == "torch::Tensor":
                 require(
                     type(arg) is torch.Tensor and arg.is_mps and not arg.requires_grad,
@@ -183,6 +213,14 @@ def build(plan, devices, ir, nodes):
                 if kind == "int":
                     require(-(2**31) <= arg < 2**31)
 
+    def create(*args):
+        from types import SimpleNamespace
+        import weakref
+
+        state = weakref.ref(session())
+        require(len(kinds) == len(args), "Wrong constructor arity")
+        validate(args)
+
         def bind(fn):
             def invoke(*values):
                 require(
@@ -193,6 +231,22 @@ def build(plan, devices, ir, nodes):
 
             return invoke
 
-        return SimpleNamespace(**{k: bind(fn) for k, fn in programs.items()})
+        def setter(slots):
+            def replace(*values):
+                nonlocal args
+                require(session() is state(), "Stale extension object")
+                require(len(values) == len(slots), "Wrong setter arity")
+                updated = list(args)
+                for slot, value in zip(slots, values):
+                    updated[slot] = value
+                validate(updated)
+                args = tuple(updated)
+
+            return replace
+
+        return SimpleNamespace(
+            **{k: bind(fn) for k, fn in programs.items()},
+            **{k: setter(slots) for k, slots in setters.items()},
+        )
 
     return create

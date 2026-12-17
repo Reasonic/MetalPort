@@ -1,0 +1,60 @@
+{
+  "sources": {
+    "DirectVoxGO/lib/cuda/adam_upd.cpp": {
+      "url": "https://raw.githubusercontent.com/sunset1995/DirectVoxGO/341e1fc4e96efff146d42cd6f31b8199a3e536f7/lib/cuda/adam_upd.cpp",
+      "sha256": "2c1a44d432c2fc5ec3e381aa3be195e0120fbebe911818d56e053decc58187b5"
+    },
+    "DirectVoxGO/lib/cuda/adam_upd_kernel.cu": {
+      "url": "https://raw.githubusercontent.com/sunset1995/DirectVoxGO/341e1fc4e96efff146d42cd6f31b8199a3e536f7/lib/cuda/adam_upd_kernel.cu",
+      "sha256": "574014bb428a82eb68c17472b5c18253826f59235dfda04c72ab481599630c07"
+    },
+    "DirectVoxGO/lib/cuda/render_utils.cpp": {
+      "url": "https://raw.githubusercontent.com/sunset1995/DirectVoxGO/341e1fc4e96efff146d42cd6f31b8199a3e536f7/lib/cuda/render_utils.cpp",
+      "sha256": "5eda5b0e09d1ab5f01013fad9bc5fa428df76e4d6c4c270cab0ba78aa8c3d3cd"
+    },
+    "DirectVoxGO/lib/cuda/render_utils_kernel.cu": {
+      "url": "https://raw.githubusercontent.com/sunset1995/DirectVoxGO/341e1fc4e96efff146d42cd6f31b8199a3e536f7/lib/cuda/render_utils_kernel.cu",
+      "sha256": "e6634ce966fbf6ad04f67a7e4632e187147c0e43f8914764dc049524a79db7e9"
+    },
+    "DirectVoxGO/lib/cuda/total_variation.cpp": {
+      "url": "https://raw.githubusercontent.com/sunset1995/DirectVoxGO/341e1fc4e96efff146d42cd6f31b8199a3e536f7/lib/cuda/total_variation.cpp",
+      "sha256": "c1a7ceccd9683d83b274ee2b3115b74890ae5bf0a8c171a482984a4d9349ee9c"
+    },
+    "DirectVoxGO/lib/cuda/total_variation_kernel.cu": {
+      "url": "https://raw.githubusercontent.com/sunset1995/DirectVoxGO/341e1fc4e96efff146d42cd6f31b8199a3e536f7/lib/cuda/total_variation_kernel.cu",
+      "sha256": "bffbc6ee019faa68d1aa69b4c8b921be8679790ca6e0d4cf49a003aa799aa639"
+    },
+    "DirectVoxGO/lib/cuda/ub360_utils.cpp": {
+      "url": "https://raw.githubusercontent.com/sunset1995/DirectVoxGO/341e1fc4e96efff146d42cd6f31b8199a3e536f7/lib/cuda/ub360_utils.cpp",
+      "sha256": "3c411a22e7263209b8d52ade3040b9b9de3a0d4f84db04e78b3ea5d76423eaeb"
+    },
+    "DirectVoxGO/lib/cuda/ub360_utils_kernel.cu": {
+      "url": "https://raw.githubusercontent.com/sunset1995/DirectVoxGO/341e1fc4e96efff146d42cd6f31b8199a3e536f7/lib/cuda/ub360_utils_kernel.cu",
+      "sha256": "b7320fb25b5f0cd91727d0ac445e9c4baaba39ed32a51524016e432262055eec"
+    },
+    "DirectVoxGO/lib/dcvgo.py": {
+      "url": "https://raw.githubusercontent.com/sunset1995/DirectVoxGO/341e1fc4e96efff146d42cd6f31b8199a3e536f7/lib/dcvgo.py",
+      "sha256": "ee57328ddbafded324e95cc49cd4a304759ca62e4ac1fa29925a7d2d136bbc52"
+    },
+    "DirectVoxGO/lib/dmpigo.py": {
+      "url": "https://raw.githubusercontent.com/sunset1995/DirectVoxGO/341e1fc4e96efff146d42cd6f31b8199a3e536f7/lib/dmpigo.py",
+      "sha256": "7d5a8acee49509f201c8c15faa8fb2f592842b354e791b31dd2df619a4573244"
+    },
+    "DirectVoxGO/lib/dvgo.py": {
+      "url": "https://raw.githubusercontent.com/sunset1995/DirectVoxGO/341e1fc4e96efff146d42cd6f31b8199a3e536f7/lib/dvgo.py",
+      "sha256": "9a0974c11bf2849590a195a3094a8e9b8abbc96237b44a90448d8d097650458a"
+    },
+    "DirectVoxGO/lib/grid.py": {
+      "url": "https://raw.githubusercontent.com/sunset1995/DirectVoxGO/341e1fc4e96efff146d42cd6f31b8199a3e536f7/lib/grid.py",
+      "sha256": "709ab9f34d582b2d5ea9be66a3530850369380dbd18b9672ab6ecd32f6a36bd7"
+    },
+    "DirectVoxGO/lib/masked_adam.py": {
+      "url": "https://raw.githubusercontent.com/sunset1995/DirectVoxGO/341e1fc4e96efff146d42cd6f31b8199a3e536f7/lib/masked_adam.py",
+      "sha256": "c5e7e1ff74d7f5512356c72c2823b3d62b1e8fbc4eedf5be1133620c1fa3c21c"
+    }
+  },
+  "spikingjelly": {
+    "url": "https://files.pythonhosted.org/packages/0b/6b/712f9ca9c8fd9a2b2aa01256ccc65daa74ed77237805ac378b7c5aeec808/spikingjelly-0.0.0.0.14-py3-none-any.whl",
+    "sha256": "9f43c8f3164909e8503d6b5488a16c07b4e5338c6a70529fca408593c4baf151"
+  }
+}

@@ -163,14 +163,27 @@ class Compiler(unittest.TestCase):
             cuda('extern __device__ float f(float); extern "C" __global__ void k(float *x){x[0]=f(0.f);}','k')
 
     def test_conflicting_pointer_origins(self):
-        with self.assertRaises(Unsupported):
-            from_llvm("""define ptx_kernel void @k(ptr %a, ptr %b, ptr %c, i32 %i) {
+        code="""define ptx_kernel void @k(ptr %a, ptr %b, ptr %c, i32 %i) {
               %test = icmp slt i32 %i, 7
               %ptr = select i1 %test, ptr %a, ptr %b
               %v = load float, ptr %ptr
               store float %v, ptr %c
               ret void
-            }""",'k')
+            }"""
+        program=from_llvm(code,'k')
+        # A direct load can carry the selected allocation, never a store
+        # or further pointer arithmetic that would lose that identity.
+        for unsafe in (code.replace('store float %v, ptr %c','store float %v, ptr %ptr'),
+                       code.replace('%v = load float, ptr %ptr',
+                                    '%p = getelementptr float, ptr %ptr, i32 1\n  %v = load float, ptr %p')):
+            with self.assertRaises(Unsupported):
+                from_llvm(unsafe,'k')
+        if torch.backends.mps.is_available():
+            with torch.inference_mode():
+                x,y,z=(torch.tensor([v],device='mps') for v in (2.,-1.,0.))
+                for i,expected in ((6,2.),(7,-1.)):
+                    program.launch((1,),(1,),(x,y,z,i))
+                    self.assertEqual(z.item(),expected)
 
     @unittest.skipUnless(torch.backends.mps.is_available(),'MPS required')
     @torch.inference_mode()

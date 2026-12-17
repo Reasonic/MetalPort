@@ -20,7 +20,7 @@ ROUTES = {
     "flashinfer.prefill": ("metalport.infer_attention", {"BatchPrefillWithPagedKVCacheWrapper", "single_prefill_with_kv_cache"}),
     "flashinfer.decode": ("metalport.infer_attention", {"BatchDecodeWithPagedKVCacheWrapper", "single_decode_with_kv_cache"}),
     "diff_gaussian_rasterization": ("metalport.raster", {"GaussianRasterizationSettings", "GaussianRasterizer"}),
-    "torch_scatter": ("metalport.indexed", {"scatter", "scatter_add", "scatter_sum", "scatter_mean"}),
+    "torch_scatter": ("metalport.indexed", {"scatter", "scatter_add", "scatter_sum", "scatter_mean", "segment_coo"}),
     "bitsandbytes.functional": ("metalport.quantized", {"QuantState", "dequantize_4bit", "int8_vectorwise_dequant"}),
     "xformers.ops": ("metalport.xops", _X_BIASES | {"memory_efficient_attention", "unbind", "fmha"}),
     "xformers.ops.fmha": ("metalport.xops", _X_BIASES | {"memory_efficient_attention", "attn_bias"}),

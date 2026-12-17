@@ -1,0 +1,794 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "0156ff84060b01cd26e5e48638418d02f1616f3587be83858ac03ae42f61c39f",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "results": [
+    {
+      "round": 174,
+      "placement": "source",
+      "topic": "SAN subtraction zeropad forward",
+      "max_error": 0.0,
+      "mismatches": [],
+      "calls": {
+        "cupy/resident_launch": 2,
+        "compiler/llvm_metal": 2
+      },
+      "sha256": "462ece09327f64ffd79037d70aa602228b5552a4f18191652a62faea6f442290"
+    },
+    {
+      "round": 174,
+      "placement": "dynamic",
+      "topic": "SAN subtraction zeropad forward",
+      "max_error": 0.0,
+      "mismatches": [],
+      "calls": {
+        "cupy/resident_launch": 2,
+        "compiler/llvm_metal": 2
+      },
+      "sha256": "089b9cd45b6b7d26bfb3989584b372ab7dcdce64a3c77a315227b5ea6b69c00b"
+    },
+    {
+      "round": 175,
+      "placement": "source",
+      "topic": "SAN subtraction refpad forward",
+      "max_error": 0.0,
+      "mismatches": [],
+      "calls": {
+        "cupy/resident_launch": 2,
+        "compiler/llvm_metal": 2
+      },
+      "sha256": "1ec1c3d913642465fc232749fec96714e7eba9017acf8e146f4f0c2b2444f749"
+    },
+    {
+      "round": 175,
+      "placement": "dynamic",
+      "topic": "SAN subtraction refpad forward",
+      "max_error": 0.0,
+      "mismatches": [],
+      "calls": {
+        "cupy/resident_launch": 2,
+        "compiler/llvm_metal": 2
+      },
+      "sha256": "5437824ffd940eebfa76a9cd861c9a3b76c695fc8aeb0623e6ca5cba6fb3a23e"
+    },
+    {
+      "round": 176,
+      "placement": "source",
+      "topic": "SAN subtraction2 zeropad forward",
+      "max_error": 0.0,
+      "mismatches": [],
+      "calls": {
+        "cupy/resident_launch": 2,
+        "compiler/llvm_metal": 2
+      },
+      "sha256": "8a3a0268e6b2604d5d9278797c359e2b6ededd133978744de9bf75eae32f0604"
+    },
+    {
+      "round": 176,
+      "placement": "dynamic",
+      "topic": "SAN subtraction2 zeropad forward",
+      "max_error": 0.0,
+      "mismatches": [],
+      "calls": {
+        "cupy/resident_launch": 2,
+        "compiler/llvm_metal": 2
+      },
+      "sha256": "051037a3f5b9167948dd5b8d75bac469043a1fe99769f939ae8667acfdb0fc7d"
+    },
+    {
+      "round": 177,
+      "placement": "source",
+      "topic": "SAN subtraction2 refpad forward",
+      "max_error": 0.0,
+      "mismatches": [],
+      "calls": {
+        "cupy/resident_launch": 2,
+        "compiler/llvm_metal": 2
+      },
+      "sha256": "2f28509116618514e0c4d4409ef1d4dee3361cd33dd0d4f1ed97719a7f4704ee"
+    },
+    {
+      "round": 177,
+      "placement": "dynamic",
+      "topic": "SAN subtraction2 refpad forward",
+      "max_error": 0.0,
+      "mismatches": [],
+      "calls": {
+        "cupy/resident_launch": 2,
+        "compiler/llvm_metal": 2
+      },
+      "sha256": "0dfb2fd78f195cf38398e697453c6784e5ae709c6ad7919464ac5a03da07e50d"
+    },
+    {
+      "round": 178,
+      "placement": "source",
+      "topic": "SAN aggregation zeropad forward",
+      "max_error": 2.384185791015625e-07,
+      "mismatches": [],
+      "calls": {
+        "cupy/resident_launch": 2,
+        "compiler/llvm_metal": 2
+      },
+      "sha256": "cd13cea4ca577a49ff4d4f6a04462378add5532f06134b5e12d4237aeaa44601"
+    },
+    {
+      "round": 178,
+      "placement": "dynamic",
+      "topic": "SAN aggregation zeropad forward",
+      "max_error": 2.384185791015625e-07,
+      "mismatches": [],
+      "calls": {
+        "cupy/resident_launch": 2,
+        "compiler/llvm_metal": 2
+      },
+      "sha256": "9e7b5e6df78c2c21710e5475c73e0823928017555aabf1e5c17e64fdcbfbb339"
+    },
+    {
+      "round": 179,
+      "placement": "source",
+      "topic": "SAN aggregation refpad forward",
+      "max_error": 4.76837158203125e-07,
+      "mismatches": [],
+      "calls": {
+        "cupy/resident_launch": 2,
+        "compiler/llvm_metal": 2
+      },
+      "sha256": "0a32ed07aea99d33c22ef4f6605a9bb7c5e8a871acbc6ddedd7c6fd7996eb075"
+    },
+    {
+      "round": 179,
+      "placement": "dynamic",
+      "topic": "SAN aggregation refpad forward",
+      "max_error": 4.76837158203125e-07,
+      "mismatches": [],
+      "calls": {
+        "cupy/resident_launch": 2,
+        "compiler/llvm_metal": 2
+      },
+      "sha256": "e497854df01f2edbed473085b949b9fd00ae709db26dedce4c9f44b8d0b699e9"
+    },
+    {
+      "round": 180,
+      "placement": "source",
+      "topic": "SAN subtraction zeropad backward",
+      "max_error": 2.86102294921875e-06,
+      "mismatches": [],
+      "calls": {
+        "cupy/resident_launch": 4,
+        "compiler/llvm_metal": 4
+      },
+      "sha256": "9c2854839f561c93778f383c59b227d2e4e2d3d716a93f48aacb6cb3310e8713"
+    },
+    {
+      "round": 180,
+      "placement": "dynamic",
+      "topic": "SAN subtraction zeropad backward",
+      "max_error": 2.86102294921875e-06,
+      "mismatches": [],
+      "calls": {
+        "cupy/resident_launch": 4,
+        "compiler/llvm_metal": 4
+      },
+      "sha256": "d1b2b9cd2a887b3c683209bff01e6355ab215b490f95228ff5dd5b8a49ad1d60"
+    },
+    {
+      "round": 181,
+      "placement": "source",
+      "topic": "SAN subtraction refpad backward",
+      "max_error": 2.86102294921875e-06,
+      "mismatches": [],
+      "calls": {
+        "cupy/resident_launch": 4,
+        "compiler/llvm_metal": 4
+      },
+      "sha256": "15e397f44c317f65bc5f3a0a5c0ebca6dfb2e1f1effc75dfef335d7eb641ea8a"
+    },
+    {
+      "round": 181,
+      "placement": "dynamic",
+      "topic": "SAN subtraction refpad backward",
+      "max_error": 2.86102294921875e-06,
+      "mismatches": [],
+      "calls": {
+        "cupy/resident_launch": 4,
+        "compiler/llvm_metal": 4
+      },
+      "sha256": "affb0106a7f0c4d2fcab31f484725e8a4e9644336940e67332b6fae4873aef90"
+    },
+    {
+      "round": 182,
+      "placement": "source",
+      "topic": "SAN subtraction2 zeropad backward",
+      "max_error": 9.5367431640625e-07,
+      "mismatches": [],
+      "calls": {
+        "cupy/resident_launch": 6,
+        "compiler/llvm_metal": 6
+      },
+      "sha256": "6a4b1975fa90295d9d321327ee046c79457bcea9c67e89003d2df2d428e2623a"
+    },
+    {
+      "round": 182,
+      "placement": "dynamic",
+      "topic": "SAN subtraction2 zeropad backward",
+      "max_error": 9.5367431640625e-07,
+      "mismatches": [],
+      "calls": {
+        "cupy/resident_launch": 6,
+        "compiler/llvm_metal": 6
+      },
+      "sha256": "fdf722bbc27c1c8fcae9e558a60053a324c1102f02a81dcd13b17f218e6713c1"
+    },
+    {
+      "round": 183,
+      "placement": "source",
+      "topic": "SAN subtraction2 refpad backward",
+      "max_error": 9.5367431640625e-07,
+      "mismatches": [],
+      "calls": {
+        "cupy/resident_launch": 6,
+        "compiler/llvm_metal": 6
+      },
+      "sha256": "e68f650f5c04d037952af781bfbfa33574f512d6a8c816ae13dd499b38bf1ad8"
+    },
+    {
+      "round": 183,
+      "placement": "dynamic",
+      "topic": "SAN subtraction2 refpad backward",
+      "max_error": 9.5367431640625e-07,
+      "mismatches": [],
+      "calls": {
+        "cupy/resident_launch": 6,
+        "compiler/llvm_metal": 6
+      },
+      "sha256": "2d05865dffe0947c921a646ab6c2487e010b84a27b4b024fe091a8b5c0dd0308"
+    },
+    {
+      "round": 184,
+      "placement": "source",
+      "topic": "SAN aggregation zeropad backward",
+      "max_error": 4.76837158203125e-07,
+      "mismatches": [],
+      "calls": {
+        "cupy/resident_launch": 6,
+        "compiler/llvm_metal": 6
+      },
+      "sha256": "893ece8e749ca373282fb69067763690c29524acf7e1760fd1f66b4bf71106f6"
+    },
+    {
+      "round": 184,
+      "placement": "dynamic",
+      "topic": "SAN aggregation zeropad backward",
+      "max_error": 4.76837158203125e-07,
+      "mismatches": [],
+      "calls": {
+        "cupy/resident_launch": 6,
+        "compiler/llvm_metal": 6
+      },
+      "sha256": "9023cb43f82fb1cceedad533f5a7eaa2630f8e1cfe1b4e4f5a3b32b2544aeb71"
+    },
+    {
+      "round": 185,
+      "placement": "source",
+      "topic": "SAN aggregation refpad backward",
+      "max_error": 9.5367431640625e-07,
+      "mismatches": [],
+      "calls": {
+        "cupy/resident_launch": 6,
+        "compiler/llvm_metal": 6
+      },
+      "sha256": "7a0c30d8c80332dbf96441df18393beda845ad4671ba3912a495bb8b87fff3b2"
+    },
+    {
+      "round": 185,
+      "placement": "dynamic",
+      "topic": "SAN aggregation refpad backward",
+      "max_error": 9.5367431640625e-07,
+      "mismatches": [],
+      "calls": {
+        "cupy/resident_launch": 6,
+        "compiler/llvm_metal": 6
+      },
+      "sha256": "5eafcbb3caf8769b47d2bb6bfe383f00d17f82e59bb484dcf96b4d2ed599895d"
+    },
+    {
+      "round": 186,
+      "placement": "source",
+      "topic": "SAN pairwise classifier",
+      "max_error": 1.4901161193847656e-08,
+      "mismatches": [],
+      "calls": {
+        "tensor.cuda": 20,
+        "cupy/resident_launch": 30,
+        "compiler/llvm_metal": 30
+      },
+      "sha256": "0d62f41db4794d3416f6cc9c93d062e6cc63bac3b1d6b9fb8ae82be92b6e34db"
+    },
+    {
+      "round": 186,
+      "placement": "dynamic",
+      "topic": "SAN pairwise classifier",
+      "max_error": 1.4901161193847656e-08,
+      "mismatches": [],
+      "calls": {
+        "tensor.cuda": 20,
+        "cupy/resident_launch": 30,
+        "compiler/llvm_metal": 30
+      },
+      "sha256": "4e306c86413b54c2e1f06677dbe7d4d1e26309776b6817f5dff61e57dbe5cf04"
+    },
+    {
+      "round": 187,
+      "placement": "source",
+      "topic": "SAN patchwise classifier",
+      "max_error": 1.862645149230957e-08,
+      "mismatches": [],
+      "calls": {
+        "cupy/resident_launch": 10,
+        "compiler/llvm_metal": 10
+      },
+      "sha256": "241aeab52542e1ac37014f2f5635c6b1c68e8ec25ca04190ca72f196697d3dc0"
+    },
+    {
+      "round": 187,
+      "placement": "dynamic",
+      "topic": "SAN patchwise classifier",
+      "max_error": 1.862645149230957e-08,
+      "mismatches": [],
+      "calls": {
+        "cupy/resident_launch": 10,
+        "compiler/llvm_metal": 10
+      },
+      "sha256": "2a0bc4e819602236c743f4cc43dd999f81833008695e43b50a1dfaa827df2363"
+    },
+    {
+      "round": 188,
+      "placement": "source",
+      "topic": "Involution biased forward",
+      "max_error": 1.9073486328125e-06,
+      "mismatches": [],
+      "calls": {
+        "cupy/resident_launch": 2,
+        "compiler/llvm_metal": 2
+      },
+      "sha256": "12ea54cb0b4932fe439a922a1088db1ffe217439bc2b498b777497a2ddbce35d"
+    },
+    {
+      "round": 188,
+      "placement": "dynamic",
+      "topic": "Involution biased forward",
+      "max_error": 1.9073486328125e-06,
+      "mismatches": [],
+      "calls": {
+        "cupy/resident_launch": 2,
+        "compiler/llvm_metal": 2
+      },
+      "sha256": "8555ff6e1d39aa4cbf70ed18bc50de13923db7193a874fdee24a3e9fb6b72aff"
+    },
+    {
+      "round": 189,
+      "placement": "source",
+      "topic": "Involution input and weight gradients",
+      "max_error": 0.0,
+      "mismatches": [],
+      "calls": {
+        "cupy/resident_launch": 6,
+        "compiler/llvm_metal": 6
+      },
+      "sha256": "ea3c7b808a4f4467661e26e24c4612c8d17d966c8e3680003b44ed5d1c90ea20"
+    },
+    {
+      "round": 189,
+      "placement": "dynamic",
+      "topic": "Involution input and weight gradients",
+      "max_error": 0.0,
+      "mismatches": [],
+      "calls": {
+        "cupy/resident_launch": 6,
+        "compiler/llvm_metal": 6
+      },
+      "sha256": "e118c455092bd0da52e34799bd75fa671ed0d33213f960598db9c4d1eab1e164"
+    },
+    {
+      "round": 190,
+      "placement": "source",
+      "topic": "Involution MMCV block and RedNet backbones",
+      "max_error": 5.7220458984375e-06,
+      "mismatches": [],
+      "calls": {
+        "cupy/resident_launch": 28,
+        "compiler/llvm_metal": 28
+      },
+      "sha256": "b7880cf5449c749699c84fd0d0a41ab7f643744f89f5af94786d6614523ae523"
+    },
+    {
+      "round": 190,
+      "placement": "dynamic",
+      "topic": "Involution MMCV block and RedNet backbones",
+      "max_error": 5.7220458984375e-06,
+      "mismatches": [],
+      "calls": {
+        "cupy/resident_launch": 28,
+        "compiler/llvm_metal": 28
+      },
+      "sha256": "761325889e44697c2b703f36d68c576ccf1fce34c847af24712e280a18c78200"
+    },
+    {
+      "round": 191,
+      "placement": "source",
+      "topic": "shared DLPack storage",
+      "max_error": 0.0,
+      "mismatches": [],
+      "calls": {
+        "cupy/protocol_import": 3,
+        "cupy/resident_tensor": 3,
+        "cupy/dlpack_import": 3,
+        "compiler/llvm_metal": 3,
+        "cupy/dlpack_export": 3
+      },
+      "sha256": "b0f3f2d7d9cb87d8f987e60582c9d71d7383318627661ae256aa8cd0e334c292"
+    },
+    {
+      "round": 191,
+      "placement": "dynamic",
+      "topic": "shared DLPack storage",
+      "max_error": 0.0,
+      "mismatches": [],
+      "calls": {
+        "cupy/protocol_import": 3,
+        "cupy/resident_tensor": 3,
+        "cupy/dlpack_import": 3,
+        "compiler/llvm_metal": 3,
+        "cupy/dlpack_export": 3
+      },
+      "sha256": "853508a4924c189e8fc4473400b4ea85a2d6fc0a63d3ed24d7cf3a8bd703078f"
+    },
+    {
+      "round": 192,
+      "placement": "source",
+      "topic": "DLPack copy isolation",
+      "max_error": 0.0,
+      "mismatches": [],
+      "calls": {
+        "cupy/protocol_import": 3,
+        "cupy/resident_tensor": 3,
+        "cupy/dlpack_import": 3,
+        "compiler/llvm_metal": 3,
+        "cupy/dlpack_export": 3
+      },
+      "sha256": "db4136a8fc262eced54af0977daa66828430495fd7dd82efdc44d0c349d07038"
+    },
+    {
+      "round": 192,
+      "placement": "dynamic",
+      "topic": "DLPack copy isolation",
+      "max_error": 0.0,
+      "mismatches": [],
+      "calls": {
+        "cupy/protocol_import": 3,
+        "cupy/resident_tensor": 3,
+        "cupy/dlpack_import": 3,
+        "compiler/llvm_metal": 3,
+        "cupy/dlpack_export": 3
+      },
+      "sha256": "93112d2b69eb0e2437ab2dd8351fef9d73f6138226d8266105e7e298793ac71e"
+    },
+    {
+      "round": 193,
+      "placement": "source",
+      "topic": "offset buffer ownership",
+      "max_error": 0.0,
+      "mismatches": [],
+      "calls": {
+        "cupy/resident_tensor": 3,
+        "compiler/llvm_metal": 3,
+        "cupy/dlpack_export": 3,
+        "cupy/resident_mixed": 6
+      },
+      "sha256": "9814dfa9b69f97cd28e3764065d4867cb8352b9eb794f5414bdc6d74c2dad2d9"
+    },
+    {
+      "round": 193,
+      "placement": "dynamic",
+      "topic": "offset buffer ownership",
+      "max_error": 0.0,
+      "mismatches": [],
+      "calls": {
+        "cupy/resident_tensor": 3,
+        "compiler/llvm_metal": 3,
+        "cupy/dlpack_export": 3,
+        "cupy/resident_mixed": 6
+      },
+      "sha256": "4f2ac2c19ba9711bd159422ef6524d0e51a69108bb6afcf77b15a00e338359ea"
+    },
+    {
+      "round": 194,
+      "placement": "source",
+      "topic": "borrowed PyTorch stream",
+      "max_error": 0.0,
+      "mismatches": [],
+      "calls": {
+        "cupy/resident_tensor": 6,
+        "compiler/llvm_metal": 3,
+        "cupy/dlpack_export": 3,
+        "cupy/resident_mixed": 3,
+        "cupy/borrowed_queue": 9,
+        "stream/default_context": 3,
+        "cupy/stream_context": 3,
+        "event/mps": 3
+      },
+      "sha256": "71b90f58c335d0416b98671cca8af85dd1aa626fe0fb661efffae6cd37862596"
+    },
+    {
+      "round": 194,
+      "placement": "dynamic",
+      "topic": "borrowed PyTorch stream",
+      "max_error": 0.0,
+      "mismatches": [],
+      "calls": {
+        "cupy/resident_tensor": 6,
+        "compiler/llvm_metal": 3,
+        "cupy/dlpack_export": 3,
+        "cupy/resident_mixed": 3,
+        "cupy/borrowed_queue": 9,
+        "stream/default_context": 3,
+        "cupy/stream_context": 3,
+        "event/mps": 3
+      },
+      "sha256": "962394d819e08ff4c67e58cea077ea63abb6ac435afdacb628928962def3327a"
+    },
+    {
+      "round": 195,
+      "placement": "source",
+      "topic": "native stream handoff",
+      "max_error": 0.0,
+      "mismatches": [],
+      "calls": {
+        "cupy/borrowed_queue": 9,
+        "cupy/resident_tensor": 3,
+        "stream/native_record": 9,
+        "stream/native_wait": 9,
+        "cupy/stream_context": 6,
+        "cupy/resident_mixed": 3,
+        "compiler/llvm_metal": 6,
+        "cupy/current_stream": 3,
+        "cupy/dlpack_export": 3
+      },
+      "sha256": "785189f240be79fe5776e7da26780609d8f6200ab2e68fd3cd20f7ec7ea577eb"
+    },
+    {
+      "round": 195,
+      "placement": "dynamic",
+      "topic": "native stream handoff",
+      "max_error": 0.0,
+      "mismatches": [],
+      "calls": {
+        "cupy/borrowed_queue": 9,
+        "cupy/resident_tensor": 3,
+        "stream/native_record": 9,
+        "stream/native_wait": 9,
+        "cupy/stream_context": 6,
+        "cupy/resident_mixed": 3,
+        "compiler/llvm_metal": 6,
+        "cupy/current_stream": 3,
+        "cupy/dlpack_export": 3
+      },
+      "sha256": "d910d8260d359fbb2693df3068313988278a9ce666df147bcf0d286c0cbfa29f"
+    },
+    {
+      "round": 196,
+      "placement": "source",
+      "topic": "explicit launch and event ordering",
+      "max_error": 0.0,
+      "mismatches": [],
+      "calls": {
+        "cupy/borrowed_queue": 9,
+        "cupy/resident_tensor": 3,
+        "stream/native_record": 9,
+        "stream/native_wait": 9,
+        "cupy/stream_context": 3,
+        "cupy/resident_mixed": 6,
+        "compiler/llvm_metal": 6,
+        "cupy/dlpack_export": 3
+      },
+      "sha256": "c3ed492045f062276ab72e4cfd7012921b4fea8013c839c00573310f6c7824c9"
+    },
+    {
+      "round": 196,
+      "placement": "dynamic",
+      "topic": "explicit launch and event ordering",
+      "max_error": 0.0,
+      "mismatches": [],
+      "calls": {
+        "cupy/borrowed_queue": 9,
+        "cupy/resident_tensor": 3,
+        "stream/native_record": 9,
+        "stream/native_wait": 9,
+        "cupy/stream_context": 3,
+        "cupy/resident_mixed": 6,
+        "compiler/llvm_metal": 6,
+        "cupy/dlpack_export": 3
+      },
+      "sha256": "0d4ab5085b86db9117cc1f59e4b81f11c72a5dc835c63d0df6557183a0c12239"
+    },
+    {
+      "round": 197,
+      "placement": "source",
+      "topic": "positional tensor launch",
+      "max_error": 0.0,
+      "mismatches": [],
+      "calls": {
+        "cupy/resident_mixed": 3,
+        "compiler/llvm_metal": 3
+      },
+      "sha256": "6f1b9f7d65575b32ce1218cbdc7cc9f73f9cf1eae3ff563fa152d5c055efc633"
+    },
+    {
+      "round": 197,
+      "placement": "dynamic",
+      "topic": "positional tensor launch",
+      "max_error": 0.0,
+      "mismatches": [],
+      "calls": {
+        "cupy/resident_mixed": 3,
+        "compiler/llvm_metal": 3
+      },
+      "sha256": "8f5e529d0419db70ff424221df89823f7a0088cbd05107a4f0ab6970117881d1"
+    },
+    {
+      "round": 198,
+      "placement": "source",
+      "topic": "shared tile with cached reads",
+      "max_error": 0.0,
+      "mismatches": [],
+      "calls": {
+        "compiler/llvm_metal": 3,
+        "cupy/resident_launch": 3
+      },
+      "sha256": "c714c7ec302071378d1df8b5ee805f4a0aac5a6682b9270e8eb31de1ee6eed7f"
+    },
+    {
+      "round": 198,
+      "placement": "dynamic",
+      "topic": "shared tile with cached reads",
+      "max_error": 0.0,
+      "mismatches": [],
+      "calls": {
+        "compiler/llvm_metal": 3,
+        "cupy/resident_launch": 3
+      },
+      "sha256": "ae4e61945c1dc8323079179aba1e3ea3c12474e26195c3e19cd103f8eb4917b9"
+    },
+    {
+      "round": 199,
+      "placement": "source",
+      "topic": "optional RawModule and RawKernel bias",
+      "max_error": 0.0,
+      "mismatches": [],
+      "calls": {
+        "compiler/llvm_metal": 18,
+        "cupy/resident_tensor": 9
+      },
+      "sha256": "e2f74d9e771f321a6272c4c6add2dfd5bf86698f31c9a84d3eb9b00e8b497460"
+    },
+    {
+      "round": 199,
+      "placement": "dynamic",
+      "topic": "optional RawModule and RawKernel bias",
+      "max_error": 0.0,
+      "mismatches": [],
+      "calls": {
+        "compiler/llvm_metal": 18,
+        "cupy/resident_tensor": 9
+      },
+      "sha256": "b4a851f6f1c367d5c3bb7b4826c93d8ea81e7a21257d698398096bf0f68874e1"
+    },
+    {
+      "round": 200,
+      "placement": "source",
+      "topic": "Swin partition",
+      "max_error": 0.0,
+      "mismatches": [],
+      "calls": {
+        "compiler/llvm_metal": 8
+      },
+      "sha256": "87742fde094c7d0f94feaaa67f4bb33472ef4e4118554de4c5ef8dac9d10c7df"
+    },
+    {
+      "round": 200,
+      "placement": "dynamic",
+      "topic": "Swin partition",
+      "max_error": 0.0,
+      "mismatches": [],
+      "calls": {
+        "compiler/llvm_metal": 8
+      },
+      "sha256": "53183bafef21d595e05c731fc7c65724d733e7bc61dc80a00791481bbfbd2785"
+    },
+    {
+      "round": 201,
+      "placement": "source",
+      "topic": "Swin partition backward",
+      "max_error": 0.0,
+      "mismatches": [],
+      "calls": {
+        "compiler/llvm_metal": 16
+      },
+      "sha256": "f381424e46748d7aa81a4cc2acf896b7f93d75c58e034edc327b52f06dedd46d"
+    },
+    {
+      "round": 201,
+      "placement": "dynamic",
+      "topic": "Swin partition backward",
+      "max_error": 0.0,
+      "mismatches": [],
+      "calls": {
+        "compiler/llvm_metal": 16
+      },
+      "sha256": "c863a7bb5a6ddad2451cd6459beb5af1706d25ef5672915f86a1d10c87753210"
+    },
+    {
+      "round": 202,
+      "placement": "source",
+      "topic": "Swin merge square grids",
+      "max_error": 0.0,
+      "mismatches": [
+        3455,
+        3456
+      ],
+      "calls": {
+        "compiler/llvm_metal": 8
+      },
+      "sha256": "34033192bdc56919c9b991c1e8bbc7d36c34a4d2624e074b178e904655d7bb95"
+    },
+    {
+      "round": 202,
+      "placement": "dynamic",
+      "topic": "Swin merge square grids",
+      "max_error": 0.0,
+      "mismatches": [
+        3455,
+        3456
+      ],
+      "calls": {
+        "compiler/llvm_metal": 8
+      },
+      "sha256": "81f7be2cc40ca2a349093ca45fe4839970fa001438d24201c5ef72cc0ad318ff"
+    },
+    {
+      "round": 203,
+      "placement": "source",
+      "topic": "Swin merge backward",
+      "max_error": 0.0,
+      "mismatches": [],
+      "calls": {
+        "compiler/llvm_metal": 16
+      },
+      "sha256": "13b2781485cd462c4e968a15b70774e3e3071e8015b85420f7f80ce082e551c0"
+    },
+    {
+      "round": 203,
+      "placement": "dynamic",
+      "topic": "Swin merge backward",
+      "max_error": 0.0,
+      "mismatches": [],
+      "calls": {
+        "compiler/llvm_metal": 16
+      },
+      "sha256": "8e604fe13869e2fad2efc96ad61facd3d6d59e83d80b82fc9c61f11156184999"
+    }
+  ],
+  "native": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "0156ff84060b01cd26e5e48638418d02f1616f3587be83858ac03ae42f61c39f",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.12.11",
+    "torch": "2.14.0"
+  }
+}

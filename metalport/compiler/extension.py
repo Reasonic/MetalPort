@@ -31,7 +31,7 @@ long4 make_long4(int,int,int,int);
 namespace std {
 using ::floor; using ::ceil; double pow(int,int); double cbrt(double); double log(double); double log2(double); int max(int,int); int min(int,int);
 template<class T> struct initializer_list {const T* ptr; const T* end;};
-template<class T> struct vector {vector(initializer_list<T>);};
+template<class T> struct vector {vector(initializer_list<T>); T& operator[](int);};
 }
 // Contiguous accessors cross the device boundary as one buffer plus
 // checked shape/stride metadata. No CUDA object layout crosses into Metal.
@@ -58,7 +58,7 @@ template<class T,int N> struct MPView {
 };
 template<class T,int N,template<class> class Traits=DefaultPtrTraits>
 using PackedTensorAccessor32=MPView<T,N>&;
-enum ScalarType {Float,Int,Double,Half,kBool,kByte,kChar,kInt8,kUInt8,kInt,kInt32,kFloat,kFloat32,kHalf,kFloat16};
+enum ScalarType {Float,Int,Double,Half,kBool,kByte,kChar,kInt8,kUInt8,kInt,kInt32,kInt64,kFloat,kFloat32,kHalf,kFloat16};
 struct Device {int type() const; bool is_cuda() const; operator int() const;};
 struct TensorOptions {
     TensorOptions dtype(int) const; TensorOptions dtype(ScalarType) const;
@@ -67,9 +67,12 @@ struct TensorOptions {
     TensorOptions requires_grad(bool) const;
 };
 TensorOptions device(Device);
-TensorOptions dtype(ScalarType);
+TensorOptions dtype(ScalarType); TensorOptions dtype(int);
 struct Scalar {long toLong() const;};
 struct Tensor {
+    Tensor operator[](int) const; Tensor& operator[](Tensor); Tensor& operator=(int);
+    Tensor cumsum(int) const; Tensor& cumsum_(int); Tensor sum() const;
+    template<class T> T item() const;
     template<class T,int N,template<class> class Traits=DefaultPtrTraits>
     PackedTensorAccessor32<T,N,Traits> packed_accessor32() const;
     Tensor max() const; Scalar item() const;
@@ -89,6 +92,7 @@ Tensor empty(std::initializer_list<int>,TensorOptions);
 Tensor zeros(std::initializer_list<int>,TensorOptions);
 Tensor full(std::initializer_list<int>,double,TensorOptions);
 Tensor empty_like(Tensor);
+Tensor ones_like(Tensor); Tensor ones(std::initializer_list<int>,Tensor);
 Tensor zeros_like(Tensor); Tensor zeros_like(Tensor,int);
 TensorOptions CUDA(ScalarType);
 Tensor zeros_like(Tensor,TensorOptions);
@@ -116,6 +120,7 @@ CUDAStream getCurrentCUDAStream();
 }}
 torch::Device device_of(torch::Tensor);
 double ceil(double);
+__host__ float pow(float,float); __host__ float sqrt(float);
 #define NULL nullptr
 int cudaMalloc(int**,size_t);
 int cudaFree(int*);
@@ -192,7 +197,7 @@ def functions(tree):
 def unit(src):
     if type(src) in (tuple,list):
         src,=src
-    # Splice only function macros or a split parameter list. Every
+    # Splice function macros, parameter lists and simple expressions. Every
     # resulting line still passes the directive checks below.
     require(type(src) is str and len(src)<=131072)
     lines=[]
@@ -200,7 +205,9 @@ def unit(src):
         if lines and lines[-1].endswith('\\'):
             previous=lines[-1][:-1]
             require((re.match(r'[ \t]*#define [A-Za-z_]\w*\(',previous)
-                     or re.fullmatch(r'[ \t\w,*()]+,[ \t]*',previous))
+                     or re.fullmatch(r'[ \t\w,*()]+,[ \t]*',previous)
+                     or (previous.rstrip().endswith(('+','|')) and
+                         re.fullmatch(r'[\w. \t+*()\[\]<>|=-]+;?[ \t]*',previous+line.rstrip('\\'))))
                     and len(previous)+len(line)<=8192 and '//' not in previous
                     and (not line.lstrip().startswith('#') or previous.lstrip().startswith('#define ')),
                     'Invalid continuation')
@@ -353,9 +360,9 @@ def expr(n):
                 return expr(xs[0])
             if typ(n)=='int' and typ(xs[0])=='bool':
                 return ('promote_bool',expr(xs[0]))
-            if typ(n).removeprefix('const ') in ('int','long long') and typ(xs[0]) in ('int','long long','unsigned int','long'):
+            if typ(n).removeprefix('const ') in ('int','long long') and typ(xs[0]) in ('int','long long','unsigned int','long','unsigned long long'):
                 return ('checked',expr(xs[0]))
-            require(typ(n) in ('const unsigned int','unsigned int','unsigned long','unsigned long long') and typ(xs[0]) in ('int','long long','unsigned long'))
+            require(typ(n).removeprefix('const ') in ('unsigned int','unsigned long','unsigned long long') and typ(xs[0]) in ('int','long long','unsigned long','unsigned int'))
             return ('uint',expr(xs[0]))
         arg,=xs
         return expr(arg)
@@ -433,6 +440,8 @@ def expr(n):
             return ('current_stream',)
         if name in ('printf','exit','fprintf'):
             return ('diagnostic',)
+        if name in ('pow','sqrt') and typ(n)=='float' and len(xs)==(3 if name=='pow' else 2):
+            return ('scalar_math',name,*map(expr,xs[1:]))
         if name=='pow' and len(xs)==3 and typ(n)=='double' and all(typ(x)=='int' for x in xs[1:]):
             return ('int_power',*map(expr,xs[1:]))
         if name in ('log','log2','cbrt') and typ(n)=='double' and len(xs)==2 and typ(xs[1])=='double':
@@ -510,6 +519,10 @@ def statements(nodes, devices, ir, *, void_body=False):
                     actions.append(('unset',v['id']))
                     continue
                 actions.append(('set',v['id'],expr(arg)))
+        elif k=='CompoundAssignOperator' and typ(n)=='float' and n['opcode'] in ('/=','*=','+=','-='):
+            ref=reference(xs[0])
+            require(ref['kind'] in ('ParmVarDecl','VarDecl') and typ(xs[0])=='float')
+            actions.append(('set',ref['id'],('fp_binary',n['opcode'][0],expr(xs[0]),expr(xs[1]))))
         elif k=='ForStmt':
             require(len(xs)==5 and all(xs[i] for i in (0,2,3,4)),'Incomplete counted loop')
             init,placeholder,test,inc,body=xs
@@ -615,7 +628,7 @@ def make_host(fn, devices, ir, nodes):
         # translation unit. Qualified AST IDs use the unit number as prefix.
         local=n.get('inline') or n.get('storageClass')=='static'
         return (n['id'].partition(':')[0] if local and ':' in n['id'] else None,
-                n.get('mangledName'),typ(n))
+                n.get('mangledName'),re.sub(r'([(,] *)const (int|float|bool)(?=[,)])',r'\1\2',typ(n)))
     by_symbol={linkage(n):n for n in definitions.values() if 'mangledName' in n}
     definitions.update({n['id']:by_symbol[linkage(n)] for n in nodes
                         if n['id'] not in definitions and linkage(n) in by_symbol})
@@ -770,7 +783,7 @@ def make_host(fn, devices, ir, nodes):
                 return dims
             if tag=='dtype_constant':
                 return {'Double':torch.float64,'Half':torch.float16,'Int':torch.int32,'Float':torch.float32,'kBool':torch.bool,'kByte':torch.uint8,'kUInt8':torch.uint8,
-                        'kChar':torch.int8,'kInt8':torch.int8,'kInt':torch.int32,'kInt32':torch.int32,
+                        'kChar':torch.int8,'kInt8':torch.int8,'kInt':torch.int32,'kInt32':torch.int32,'kInt64':torch.int64,
                         'kFloat':torch.float32,'kFloat32':torch.float32,
                         'kHalf':torch.float16,'kFloat16':torch.float16}[xs[0]]
             if tag=='legacy_options':
@@ -803,6 +816,15 @@ def make_host(fn, devices, ir, nodes):
                 return (min if tag=='min' else max)(map(value,xs))
             if tag=='double':
                 return float(value(xs[0]))
+            if tag=='scalar_math':
+                import ctypes
+                values=[ctypes.c_float(value(k)).value for k in xs[1:]]
+                try:
+                    result=ctypes.c_float(getattr(math,xs[0])(*values)).value
+                except (ValueError,OverflowError) as exc:
+                    raise Unsupported('Invalid scalar math') from exc
+                require(math.isfinite(result))
+                return result
             if tag=='int_power':
                 base,power=map(value,xs)
                 require(0<=power<=31 and abs(base)<=2**31,'Invalid dimension power')
@@ -1136,7 +1158,7 @@ def resolve(cpp, cu, requested, options):
         # A PyBind function may live in the C++ unit and forward pointers
         # into a separate CUDA launch wrapper. Resolve both in one Clang AST.
         targets={} if inline else bindings(declarations,requested)
-        joint=any(n.get('name') in targets.values() and typ(n).startswith(('void (','int ('))
+        joint=any(n.get('name') in targets.values()
                   and any(c['kind']=='CompoundStmt' for c in children(n)) for n in declarations)
         if joint:
             require(not flags_by_unit['extra_cflags'],'Separate host defines are unsupported')

@@ -52,6 +52,10 @@ class ndarray:
         self._value=value
 
     @property
+    def flags(self):
+        return {"C_CONTIGUOUS":_tensor(self).is_contiguous()}
+
+    @property
     def data(self):
         from .placement import resident_owner
         return resident_owner(_tensor(self))
@@ -227,6 +231,8 @@ def asarray(a,dtype=None,order=None,*,copy=None):
         return ndarray(value.to(target).contiguous())
     if copy is False:
         raise ValueError("A host input requires a device copy")
+    if enabled() and (type(a) in (int,float) or isinstance(a,np.generic)):
+        a=np.asarray(a,dtype=dtype)
     if not isinstance(a,(np.ndarray,list,tuple)):
         raise Unsupported("Expected host array data")
     if dtype is not None:
@@ -392,6 +398,17 @@ class RawKernel:
         _kernel(self.program)
         record('cupy/compile_metal')
 
+    def _argument(self,index,array):
+        t=_tensor(array)
+        # Some kernels accept a Python count uploaded as a 0-d array
+        # through a CUDA const int&. Never reinterpret ordinary pointers.
+        if (t.ndim==0 and t.dtype==torch.int64 and index in self.compiled.scalar_refs
+                and self.compiled.parameters[index]==('read','i32')):
+            if not -(1<<31)<=t.item()<1<<31:
+                raise Unsupported("Scalar reference exceeds int32")
+            return t.to(torch.int32)
+        return t
+
     def __call__(self,grid,block,args,*,shared_mem=0,stream=None):
         self._prepare()
         if enabled() and isinstance(self.compiled,tuple):
@@ -429,7 +446,7 @@ class RawKernel:
                         and len(stream)==1 and stream[0] is state.current_queue()):
                     raise Unsupported('Expected the originating current stream')
                 values=[]
-                for v,(role,kind) in zip(args,self.compiled.parameters):
+                for index,(v,(role,kind)) in enumerate(zip(args,self.compiled.parameters)):
                     if wrapper and role=='scalar' and kind=='i32' and type(v) is int and -(1<<31)<=v<1<<31:
                         values.append(int32(v))
                     elif role=='scalar' and type(v) in (int32,int64,float32):
@@ -438,7 +455,7 @@ class RawKernel:
                         # Proven unreachable by the LLVM operand scan.
                         values.append(None)
                     elif role!='scalar' and type(v) is ndarray:
-                        values.append(_tensor(v))
+                        values.append(self._argument(index,v))
                     elif role!='scalar' and type(v) is resident_owner and v.state is state:
                         values.append(v.tensor)
                     else:
@@ -459,7 +476,7 @@ class RawKernel:
         if self.compiled is not None:
             if type(args) is not tuple or type(shared_mem) is not int or _device().type!='mps':
                 raise Unsupported('Expected MPS arguments and a shared memory size')
-            values=[_tensor(v) if isinstance(v,ndarray) else v for v in args]
+            values=[self._argument(i,v) if isinstance(v,ndarray) else v for i,v in enumerate(args)]
             return self.compiled.launch(grid,block,values,shared_mem=shared_mem)
         if self.program is not None:
             from .cuda_launch import launch

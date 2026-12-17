@@ -11,8 +11,8 @@
 | PyTorch inference | Common CUDA device calls, checkpoint loading, autocast, seeding and [25 tested scripts](#where-it-works) | General training, CUDA graph capture and replay |
 | CUDA C++ · **100/100** | Source compilation, tiled shared memory, checked in-place updates, barriers and selected atomics | General divergent scheduling, general device libraries and full FP64 |
 | Triton · **100/100** | Pointwise kernels from 100 KernelBook repositories via pinned upstream exports | General JIT, asynchronous copies and unrestricted layouts |
-| PyTorch extensions · **50/50** | Selected inline CUDA wrappers, tensor allocation, views and launches | Arbitrary C++ host code, external libraries and custom build systems |
-| CuPy · **50/50** | One RawKernel per project, including sparse operations and image processing | Driver pointers, foreign streams and binary modules |
+| PyTorch extensions · **50/50** | Selected inline CUDA wrappers, [JIT extensions and typed setters](validation/round204/README.md), allocation and views | Arbitrary C++ host code, external libraries and custom build systems |
+| CuPy · **50/50** | Sparse and image kernels, [generated spiking neurons](validation/round204/README.md) and their argument packers | Driver pointers, foreign streams and binary modules |
 | Attention · **100/100** | Dense and grouped heads, custom masks and biases, FP32, FP16 and BF16 | Arbitrary fused layouts, gradients and fully fused cache writes |
 | Quantized inference | Selected NF4, FP4, INT8, GPTQ, AWQ, Marlin and FP8 paths | Full pretrained DeepSeek-V3 and R1 generation |
 | NVIDIA runtime | Single-device inference on MPS and selected [native queue operations](COMPATIBILITY.md#native-queues-and-allocator) | TensorRT engines, arbitrary PTX or CUDA binaries, multi-GPU NCCL |

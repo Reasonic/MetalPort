@@ -76,3 +76,12 @@ scatter_add=scatter_sum
 
 def scatter_mean(src,index,dim=-1,out=None,dim_size=None):
     return scatter(src,index,dim,out,dim_size,'mean')
+
+
+def segment_coo(src,index,out=None,dim_size=None,reduce="sum"):
+    """Reduce sorted FP32 rows on the first axis using the checked scatter path."""
+    if (reduce not in ("add","sum") or index.ndim!=1 or index.dtype!=torch.int64
+            or index.device!=src.device or index.layout!=torch.strided
+            or (index.numel()>1 and bool((index[1:]<index[:-1]).any()))):
+        raise Unsupported("Expected a sorted vector of int64 segment IDs and sum reduction")
+    return scatter_sum(src,index,0,out,dim_size)

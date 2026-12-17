@@ -8,6 +8,15 @@ This checklist covers the 0.33 development build, including the [attention and g
 - U11, U12, U15 and U17 lack required runtime features, reference artifacts or devices here. [Model prerequisites](#remaining-model-prerequisites) are tracked separately.
 - The [round 123 validation](validation/round123/README.md) runs 13 inputs that the v0.20 compiler rejected across all five open software items. CUDA execution, independent GPUs and full DeepSeek weights remain unavailable on this host.
 
+### Rounds 204–233 on M5
+
+[All 30 rounds](validation/round204/README.md) · [Prior wheel](evidence/round204/before.json) · [Replays](evidence/round204/replay.json) · [Seed ledger](evidence/round204/rounds.json) · [Final suite](evidence/round204/compatibility.json)
+
+- [x] **U04** · Verify 12 SpikingJelly neuron configurations, then run eight complete network configurations across five architectures. Check spikes, membrane voltages and output votes in source and dynamic placement.
+- [x] **U03** · Exercise four DirectVoxGO extensions through their upstream loaders. Check three Adam variants, dense and sparse total variation, ray masks and four density conversion exports.
+- [x] **U03** · [Replace tensor and scalar fields together](tests/test_round204.py) on a session-owned object. Reject malformed updates before changing any field.
+- [ ] **U03 and U04** · General C++ object lifetimes, build scripts and external libraries remain open. No CUDA device was available for foreign stream, driver pointer or NVIDIA execution checks.
+
 ### Rounds 174–203 on M5
 
 [30-round checklist](validation/round174/README.md) · [Prior wheel](evidence/round174/before.json) · [Replay](evidence/round174/replay.json) · [Seed ledger](evidence/round174/rounds.json) · [Final compiler suite](evidence/round174/compatibility.json)
@@ -196,8 +205,8 @@ The [native stream and allocator tests](validation/round123/native.py) remain se
 | P15 | Partial | [Original Transformer and pretrained layer shards](PERFORMANCE.md#two-rank-deepseek) | Full pretrained generation and larger checkpoint storage |
 | U01 | Target met · broader support partial | [Shared and global reads, FP16 addition](validation/round144/README.md) | Independent rejoining of divergent threads, device libraries, wider atomics and NVIDIA parity |
 | U02 | Target met · broader support partial | [Liger loss and gradient kernels](validation/round144/README.md) | Asynchronous copies, general PTX, additional layouts and unrestricted tuning policies |
-| U03 | Target met · broader support partial | [Swin window operations](validation/round174/README.md#swin-window-merge) and [immutable objects](validation/round144/README.md) | Mutable and resource-owning classes, generated builds, general host code, external libraries and complex macros |
-| U04 | Target met · broader support partial | [SAN, RedNet, borrowed queues and optional buffers](validation/round174/README.md) | CUDA driver pointers, foreign streams, binary modules, unrestricted DLPack and NVIDIA execution parity |
+| U03 | Target met · broader support partial | [DirectVoxGO and checked setters](validation/round204/README.md), [Swin windows](validation/round174/README.md#swin-window-merge) | Arbitrary mutation and resource-owning classes, generated builds, general host code, external libraries and complex macros |
+| U04 | Target met · broader support partial | [SpikingJelly](validation/round204/README.md), [SAN, RedNet, borrowed queues and optional buffers](validation/round174/README.md) | CUDA driver pointers, foreign streams, binary modules, unrestricted DLPack and NVIDIA execution parity |
 | U07 | Target met · broader support partial | [Cohere 2, SmolLM3, Qwen3-MoE and EXAONE 4](validation/round144/README.md) | Arbitrary fused layouts, higher derivatives, trainable score captures and overlapping cache writes |
 | U10 | Verified | [Two native worker queues and events](COMPATIBILITY.md#native-queues-and-allocator) | Opt-in PyTorch 2.14 revision only |
 | U14 | Verified | [Native counters, default pool and pinned transfers](PERFORMANCE.md#native-queues-and-held-out-kernels) | Opt-in build, no custom CUDA pools |
@@ -264,6 +273,7 @@ Work in numerical order. Record the old failure, implement a shared route, test 
   - [x] [Bounded literal vector loops](COMPATIBILITY.md#literal-triton-loops-and-multidimensional-cuda-wrappers) and [two-output RMS](COMPATIBILITY.md#two-output-triton-rms-normalization) on supported layouts.
   - [x] [Feature flags with loop limits](PERFORMANCE.md#triton-loops-with-feature-flags) with invalid variants rejected at launch.
 - [ ] **U03 Unknown CUDA extension translation** — Automatically resolve bindings, build flags, multiple sources, layouts and dispatch without hand-authored project rules.
+  - [x] [DirectVoxGO extension tests](validation/round204/README.md) and [typed field replacement](tests/test_round204.py)
   - [x] [Swin window operations on square grids](validation/round174/README.md#swin-window-merge)
   - [x] [Pretrained InternImage-T and eight extension integrations](validation/round138/README.md)
   - [x] [Pointcept and RAFT](validation/round137/README.md) · Read extension factories, recursive sources and package mappings. Run a 19-file extension, a multi-launch ROI pool and packed tensor accessors. Keep the edge-tile rejection in the negative tests.
@@ -282,6 +292,7 @@ Work in numerical order. Record the old failure, implement a shared route, test 
   - [x] [Packed dim3 tensor wrappers](PERFORMANCE.md#literal-loops-and-dim3-wrappers) with verified allocation, launch bounds and contiguous buffers.
   - [x] [FP32 arguments](PERFORMANCE.md#scalar-arguments-in-tensor-bindings) across inline and multi-file bindings.
 - [ ] **U04 Arbitrary CuPy RawKernel** — Validate runtime compilation, launch parameters, device interop and synchronization against CUDA.
+  - [x] [SpikingJelly networks and recurrent neurons](validation/round204/README.md)
   - [x] [SAN classifiers, RedNet backbones and Metal queue interop](validation/round174/README.md)
   - [x] [AdaCoF end-to-end frame interpolation with seeded weights](validation/round138/README.md)
   - [x] [Compatibility benchmark](benchmarks/compatibility/README.md) · 50/50 on the M5 from source and wheel.

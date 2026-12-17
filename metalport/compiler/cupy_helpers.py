@@ -196,3 +196,46 @@ def placement_flags(tree, plan):
             arg = call.args[i]
             call.args[i] = plan.helper_call(arg, "kernel_device", [arg.value])
             plan.note(call, "device", "Local tensor factory placement flag")
+
+
+def argument_packers(tree,plan,alias):
+    """Keep tensor owners in guarded Tensor/ndarray argument packers."""
+    for fn in ast.walk(tree):
+        if not isinstance(fn,ast.FunctionDef) or not fn.args.vararg:
+            continue
+        if len(fn.body)<3:
+            continue
+        init,loop,ret=fn.body[-3:]
+        if not (isinstance(init,ast.Assign) and len(init.targets)==1
+                and isinstance(init.targets[0],ast.Name) and ast.unparse(init.value)=='[]'
+                and isinstance(ret,ast.Return) and ret.value is not None):
+            continue
+        target=init.targets[0].id
+        if ast.unparse(ret.value)!=f'tuple({target})':
+            continue
+        if isinstance(loop,ast.For) and not loop.orelse:
+            if not (isinstance(loop.target,ast.Name)
+                    and isinstance(loop.iter,ast.Name) and loop.iter.id==fn.args.vararg.arg
+                    and len(loop.body)==1 and isinstance(loop.body[0],ast.If)):
+                continue
+            branch=loop.body[0]
+            name=loop.target.id
+            if not (ast.unparse(branch.test)==f'isinstance({name}, torch.Tensor)'
+                    and len(branch.orelse)==1 and isinstance(branch.orelse[0],ast.If)
+                    and ast.unparse(branch.orelse[0].test)==f'isinstance({name}, {alias}.ndarray)'):
+                continue
+            arrays=branch.orelse[0]
+            if not (branch.body and arrays.body
+                    and ast.unparse(branch.body[-1])==f'{target}.append({name}.data_ptr())'
+                    and ast.unparse(arrays.body[-1])==f'{target}.append({name})'
+                    and sum(isinstance(x,ast.Name) and x.id==target for x in ast.walk(loop))==2):
+                continue
+            stmt=branch.body[-1]
+            v=stmt.value.args[0]
+            stmt.value.args[0]=plan.helper_call(v,'resident_owner',[v.func.value])
+            plan.note(stmt,'adapter','Keep typed owners in CuPy argument packer')
+            for stmt in branch.orelse[0].body:
+                if isinstance(stmt,ast.Assert) and isinstance(stmt.test,ast.Compare):
+                    v=stmt.test.left
+                    if ast.unparse(v)==name+'.device.id':
+                        stmt.test.left=plan.helper_call(v,'kernel_device_index',[v.value.value])

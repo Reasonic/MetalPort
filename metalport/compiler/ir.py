@@ -29,6 +29,7 @@ class Kernel:
     max_threads: int = 1024
     dimensions: tuple = ()
     packed_sizes: bool = False
+    scalar_refs: tuple = ()
 
     def launch(self, grid, block, args, *, full=False, shared_mem=0):
         from .launch import run
@@ -181,6 +182,12 @@ class _Emitter:
             for i,src in deps.items():
                 bases={self.ptr[v] for v in src if v in self.ptr}
                 if len(bases)>1:
+                    if (not warps and i.opcode=='select' and len(src)==2
+                            and all(0<=s<len(self.args) for s in bases)
+                            and all(use.opcode=='load' for use in self.ops if i in use.operands)):
+                        self.ptr[i]=self.ptr[src[0]]
+                        self.load_choices[i]=tuple(self.ptr[v] for v in src)
+                        continue
                     require(not warps and i.opcode=='phi' and len(src)==2
                             and len(bases & self.shared.keys())==1
                             and all(s in self.shared or 0<=s<len(self.args) for s in bases)
@@ -218,7 +225,10 @@ class _Emitter:
                     require(len(args)>=(2 if asm in _LOADS else 1),'Missing Triton load operands')
                     reads.add(self.ptr.get(args[1 if asm in _LOADS else 0]))
         for phi,(_,slot) in self.load_choices.items():
-            require(slot not in writes,'Mixed load requires a read-only source')
+            if phi.opcode=='select':
+                reads.add(slot)
+            else:
+                require(slot not in writes,'Mixed load requires a read-only source')
             self.declarations.append(f'bool cached_{self.env[phi]}=false;')
         self.mixed=(reads & writes)-self.shared.keys()-self.private.keys()-{None,-1}
 
@@ -771,6 +781,8 @@ class _Emitter:
                 elif cond=='one':
                     expr=f'(!isnan({x}) && !isnan({y}) && {expr})'
         elif op=='select':
+            if i in self.load_choices:
+                out(f'cached_{self.env[i]}=bool({x});')
             expr=f'({x} ? {xs[1]} : {xs[2]})'
         elif op in ('shl','lshr','ashr'):
             require(t in _SIGN)

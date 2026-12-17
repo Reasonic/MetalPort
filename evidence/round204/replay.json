@@ -1,0 +1,6679 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "0156ff84060b01cd26e5e48638418d02f1616f3587be83858ac03ae42f61c39f",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "manifest_sha256": "62700e7c968ab05b7371f52947abadf3967aa4390a97bd7e6d121cb39debfb6e",
+  "source": {
+    "204": {
+      "dynamic": {
+        "round": 204,
+        "topic": "SpikingJelly IF hard reset",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 12,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.12927520833909512
+      },
+      "source": {
+        "round": 204,
+        "topic": "SpikingJelly IF hard reset",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 12,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.1234085001051426
+      }
+    },
+    "205": {
+      "dynamic": {
+        "round": 205,
+        "topic": "SpikingJelly IF soft reset",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 9,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.037334416061639786
+      },
+      "source": {
+        "round": 205,
+        "topic": "SpikingJelly IF soft reset",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 9,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.08959141653031111
+      }
+    },
+    "206": {
+      "dynamic": {
+        "round": 206,
+        "topic": "SpikingJelly LIF decay hard reset",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 18,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              5.960464477539063e-08
+            ]
+          }
+        ],
+        "seconds": 0.03984108380973339
+      },
+      "source": {
+        "round": 206,
+        "topic": "SpikingJelly LIF decay hard reset",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 18,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              5.960464477539063e-08
+            ]
+          }
+        ],
+        "seconds": 0.0721054170280695
+      }
+    },
+    "207": {
+      "dynamic": {
+        "round": 207,
+        "topic": "SpikingJelly LIF decay soft reset",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 15,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              1.1920928955078125e-07
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              5.960464477539063e-08
+            ]
+          }
+        ],
+        "seconds": 0.040729000233113766
+      },
+      "source": {
+        "round": 207,
+        "topic": "SpikingJelly LIF decay soft reset",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 15,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              1.1920928955078125e-07
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              5.960464477539063e-08
+            ]
+          }
+        ],
+        "seconds": 0.06409225054085255
+      }
+    },
+    "208": {
+      "dynamic": {
+        "round": 208,
+        "topic": "SpikingJelly LIF additive hard reset",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 18,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.03950562421232462
+      },
+      "source": {
+        "round": 208,
+        "topic": "SpikingJelly LIF additive hard reset",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 18,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.06151829194277525
+      }
+    },
+    "209": {
+      "dynamic": {
+        "round": 209,
+        "topic": "SpikingJelly LIF additive soft reset",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 15,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.03836133237928152
+      },
+      "source": {
+        "round": 209,
+        "topic": "SpikingJelly LIF additive soft reset",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 15,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.06419458333402872
+      }
+    },
+    "210": {
+      "dynamic": {
+        "round": 210,
+        "topic": "SpikingJelly ParametricLIF decay hard reset",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 18,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              2.9802322387695312e-08
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              5.960464477539063e-08
+            ]
+          }
+        ],
+        "seconds": 0.039802209474146366
+      },
+      "source": {
+        "round": 210,
+        "topic": "SpikingJelly ParametricLIF decay hard reset",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 18,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              2.9802322387695312e-08
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              5.960464477539063e-08
+            ]
+          }
+        ],
+        "seconds": 0.038968583568930626
+      }
+    },
+    "211": {
+      "dynamic": {
+        "round": 211,
+        "topic": "SpikingJelly ParametricLIF decay soft reset",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 15,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              1.1920928955078125e-07
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              1.1920928955078125e-07
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              1.1920928955078125e-07
+            ]
+          }
+        ],
+        "seconds": 0.03809200040996075
+      },
+      "source": {
+        "round": 211,
+        "topic": "SpikingJelly ParametricLIF decay soft reset",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 15,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              1.1920928955078125e-07
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              1.1920928955078125e-07
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              1.1920928955078125e-07
+            ]
+          }
+        ],
+        "seconds": 0.03773474972695112
+      }
+    },
+    "212": {
+      "dynamic": {
+        "round": 212,
+        "topic": "SpikingJelly QIF hard reset",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 30,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.04494441580027342
+      },
+      "source": {
+        "round": 212,
+        "topic": "SpikingJelly QIF hard reset",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 30,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.04269308317452669
+      }
+    },
+    "213": {
+      "dynamic": {
+        "round": 213,
+        "topic": "SpikingJelly QIF soft reset",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 27,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.04096770938485861
+      },
+      "source": {
+        "round": 213,
+        "topic": "SpikingJelly QIF soft reset",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 27,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.07625912502408028
+      }
+    },
+    "214": {
+      "dynamic": {
+        "round": 214,
+        "topic": "SpikingJelly EIF hard reset",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 30,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              1.7881393432617188e-07
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              5.960464477539063e-08
+            ]
+          }
+        ],
+        "seconds": 0.043278541415929794
+      },
+      "source": {
+        "round": 214,
+        "topic": "SpikingJelly EIF hard reset",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 30,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              1.7881393432617188e-07
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              5.960464477539063e-08
+            ]
+          }
+        ],
+        "seconds": 0.0433579171076417
+      }
+    },
+    "215": {
+      "dynamic": {
+        "round": 215,
+        "topic": "SpikingJelly EIF soft reset",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 27,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              1.7881393432617188e-07
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              5.960464477539063e-08
+            ]
+          }
+        ],
+        "seconds": 0.04344387538731098
+      },
+      "source": {
+        "round": 215,
+        "topic": "SpikingJelly EIF soft reset",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 27,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              1.7881393432617188e-07
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              5.960464477539063e-08
+            ]
+          }
+        ],
+        "seconds": 0.06926891673356295
+      }
+    },
+    "216": {
+      "dynamic": {
+        "round": 216,
+        "topic": "SpikingJelly MNISTNet with QIF",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 8,
+          "cupy/from_host": 80,
+          "cupy/resident_mixed": 8,
+          "compiler/llvm_metal": 8
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              1,
+              1,
+              28,
+              28
+            ],
+            "errors": [
+              0.0,
+              1.9073486328125e-06,
+              1.7881393432617188e-07,
+              8.940696716308594e-07,
+              1.9073486328125e-06
+            ],
+            "vote_range": [
+              0.0,
+              0.800000011920929
+            ],
+            "winners": [
+              1,
+              6,
+              2
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              1,
+              28,
+              28
+            ],
+            "errors": [
+              0.0,
+              1.2516975402832031e-06,
+              2.384185791015625e-07,
+              1.7881393432617188e-06,
+              1.6689300537109375e-06
+            ],
+            "vote_range": [
+              0.10000000149011612,
+              0.800000011920929
+            ],
+            "winners": [
+              1,
+              6
+            ]
+          }
+        ],
+        "seconds": 0.23450125008821487
+      },
+      "source": {
+        "round": 216,
+        "topic": "SpikingJelly MNISTNet with QIF",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 8,
+          "cupy/from_host": 80,
+          "cupy/resident_mixed": 8,
+          "compiler/llvm_metal": 8
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              1,
+              1,
+              28,
+              28
+            ],
+            "errors": [
+              0.0,
+              1.9073486328125e-06,
+              1.7881393432617188e-07,
+              8.940696716308594e-07,
+              1.9073486328125e-06
+            ],
+            "vote_range": [
+              0.0,
+              0.800000011920929
+            ],
+            "winners": [
+              1,
+              6,
+              2
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              1,
+              28,
+              28
+            ],
+            "errors": [
+              0.0,
+              1.2516975402832031e-06,
+              2.384185791015625e-07,
+              1.7881393432617188e-06,
+              1.6689300537109375e-06
+            ],
+            "vote_range": [
+              0.10000000149011612,
+              0.800000011920929
+            ],
+            "winners": [
+              1,
+              6
+            ]
+          }
+        ],
+        "seconds": 0.30268495809286833
+      }
+    },
+    "217": {
+      "dynamic": {
+        "round": 217,
+        "topic": "SpikingJelly NMNISTNet with QIF",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 8,
+          "cupy/from_host": 80,
+          "cupy/resident_mixed": 8,
+          "compiler/llvm_metal": 8
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              1,
+              2,
+              32,
+              32
+            ],
+            "errors": [
+              0.0,
+              1.3113021850585938e-06,
+              1.7881393432617188e-07,
+              1.9073486328125e-06,
+              1.3113021850585938e-06
+            ],
+            "vote_range": [
+              0.0,
+              0.800000011920929
+            ],
+            "winners": [
+              6,
+              1,
+              9
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              2,
+              32,
+              32
+            ],
+            "errors": [
+              5.960464477539063e-08,
+              1.4901161193847656e-06,
+              2.086162567138672e-07,
+              2.086162567138672e-06,
+              1.7285346984863281e-06
+            ],
+            "vote_range": [
+              0.10000000149011612,
+              0.8999999761581421
+            ],
+            "winners": [
+              6,
+              6
+            ]
+          }
+        ],
+        "seconds": 0.07921708282083273
+      },
+      "source": {
+        "round": 217,
+        "topic": "SpikingJelly NMNISTNet with QIF",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 8,
+          "cupy/from_host": 80,
+          "cupy/resident_mixed": 8,
+          "compiler/llvm_metal": 8
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              1,
+              2,
+              32,
+              32
+            ],
+            "errors": [
+              0.0,
+              1.3113021850585938e-06,
+              1.7881393432617188e-07,
+              1.9073486328125e-06,
+              1.3113021850585938e-06
+            ],
+            "vote_range": [
+              0.0,
+              0.800000011920929
+            ],
+            "winners": [
+              6,
+              1,
+              9
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              2,
+              32,
+              32
+            ],
+            "errors": [
+              5.960464477539063e-08,
+              1.4901161193847656e-06,
+              2.086162567138672e-07,
+              2.086162567138672e-06,
+              1.7285346984863281e-06
+            ],
+            "vote_range": [
+              0.10000000149011612,
+              0.8999999761581421
+            ],
+            "winners": [
+              6,
+              6
+            ]
+          }
+        ],
+        "seconds": 0.08287174999713898
+      }
+    },
+    "218": {
+      "dynamic": {
+        "round": 218,
+        "topic": "SpikingJelly CIFAR10Net with QIF",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 16,
+          "cupy/from_host": 160,
+          "cupy/resident_mixed": 16,
+          "compiler/llvm_metal": 16
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              1,
+              3,
+              32,
+              32
+            ],
+            "errors": [
+              0.0,
+              1.430511474609375e-06,
+              2.384185791015625e-07,
+              2.384185791015625e-07,
+              1.1920928955078125e-07,
+              5.960464477539063e-08,
+              0.0,
+              9.5367431640625e-07,
+              1.430511474609375e-06
+            ],
+            "vote_range": [
+              0.0,
+              0.800000011920929
+            ],
+            "winners": [
+              1,
+              4,
+              1
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              3,
+              32,
+              32
+            ],
+            "errors": [
+              5.960464477539063e-08,
+              1.0132789611816406e-06,
+              2.384185791015625e-07,
+              3.5762786865234375e-07,
+              1.7881393432617188e-07,
+              1.1920928955078125e-07,
+              5.960464477539063e-08,
+              1.430511474609375e-06,
+              2.0265579223632812e-06
+            ],
+            "vote_range": [
+              0.0,
+              0.8999999761581421
+            ],
+            "winners": [
+              3,
+              1
+            ]
+          }
+        ],
+        "seconds": 0.1257787086069584
+      },
+      "source": {
+        "round": 218,
+        "topic": "SpikingJelly CIFAR10Net with QIF",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 16,
+          "cupy/from_host": 160,
+          "cupy/resident_mixed": 16,
+          "compiler/llvm_metal": 16
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              1,
+              3,
+              32,
+              32
+            ],
+            "errors": [
+              0.0,
+              1.430511474609375e-06,
+              2.384185791015625e-07,
+              2.384185791015625e-07,
+              1.1920928955078125e-07,
+              5.960464477539063e-08,
+              0.0,
+              9.5367431640625e-07,
+              1.430511474609375e-06
+            ],
+            "vote_range": [
+              0.0,
+              0.800000011920929
+            ],
+            "winners": [
+              1,
+              4,
+              1
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              3,
+              32,
+              32
+            ],
+            "errors": [
+              5.960464477539063e-08,
+              1.0132789611816406e-06,
+              2.384185791015625e-07,
+              3.5762786865234375e-07,
+              1.7881393432617188e-07,
+              1.1920928955078125e-07,
+              5.960464477539063e-08,
+              1.430511474609375e-06,
+              2.0265579223632812e-06
+            ],
+            "vote_range": [
+              0.0,
+              0.8999999761581421
+            ],
+            "winners": [
+              3,
+              1
+            ]
+          }
+        ],
+        "seconds": 0.12536654248833656
+      }
+    },
+    "219": {
+      "dynamic": {
+        "round": 219,
+        "topic": "SpikingJelly CIFAR10DVSNet with QIF",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 12,
+          "cupy/from_host": 120,
+          "cupy/resident_mixed": 12,
+          "compiler/llvm_metal": 12
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              1,
+              2,
+              128,
+              128
+            ],
+            "errors": [
+              0.0,
+              1.9073486328125e-06,
+              4.76837158203125e-07,
+              1.341104507446289e-07,
+              5.960464477539063e-08,
+              9.5367431640625e-07,
+              5.364418029785156e-07
+            ],
+            "vote_range": [
+              0.0,
+              0.699999988079071
+            ],
+            "winners": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              2,
+              128,
+              128
+            ],
+            "errors": [
+              5.960464477539063e-08,
+              1.9073486328125e-06,
+              5.364418029785156e-07,
+              1.7881393432617188e-07,
+              8.940696716308594e-08,
+              9.5367431640625e-07,
+              7.152557373046875e-07
+            ],
+            "vote_range": [
+              0.0,
+              0.8999999761581421
+            ],
+            "winners": [
+              3,
+              0
+            ]
+          }
+        ],
+        "seconds": 0.10755629185587168
+      },
+      "source": {
+        "round": 219,
+        "topic": "SpikingJelly CIFAR10DVSNet with QIF",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 12,
+          "cupy/from_host": 120,
+          "cupy/resident_mixed": 12,
+          "compiler/llvm_metal": 12
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              1,
+              2,
+              128,
+              128
+            ],
+            "errors": [
+              0.0,
+              1.9073486328125e-06,
+              4.76837158203125e-07,
+              1.341104507446289e-07,
+              5.960464477539063e-08,
+              9.5367431640625e-07,
+              5.364418029785156e-07
+            ],
+            "vote_range": [
+              0.0,
+              0.699999988079071
+            ],
+            "winners": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              2,
+              128,
+              128
+            ],
+            "errors": [
+              5.960464477539063e-08,
+              1.9073486328125e-06,
+              5.364418029785156e-07,
+              1.7881393432617188e-07,
+              8.940696716308594e-08,
+              9.5367431640625e-07,
+              7.152557373046875e-07
+            ],
+            "vote_range": [
+              0.0,
+              0.8999999761581421
+            ],
+            "winners": [
+              3,
+              0
+            ]
+          }
+        ],
+        "seconds": 0.11172304209321737
+      }
+    },
+    "220": {
+      "dynamic": {
+        "round": 220,
+        "topic": "SpikingJelly DVSGestureNet with QIF",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 14,
+          "cupy/from_host": 140,
+          "cupy/resident_mixed": 14,
+          "compiler/llvm_metal": 14
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              1,
+              2,
+              128,
+              128
+            ],
+            "errors": [
+              0.0,
+              1.7881393432617188e-06,
+              3.5762786865234375e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              2.384185791015625e-07,
+              4.172325134277344e-07,
+              9.5367431640625e-07
+            ],
+            "vote_range": [
+              0.0,
+              0.800000011920929
+            ],
+            "winners": [
+              6,
+              3,
+              10
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              2,
+              128,
+              128
+            ],
+            "errors": [
+              0.0,
+              2.5033950805664062e-06,
+              5.364418029785156e-07,
+              3.5762786865234375e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              3.5762786865234375e-07,
+              9.5367431640625e-07
+            ],
+            "vote_range": [
+              0.10000000149011612,
+              0.699999988079071
+            ],
+            "winners": [
+              1,
+              8
+            ]
+          }
+        ],
+        "seconds": 0.11416899971663952
+      },
+      "source": {
+        "round": 220,
+        "topic": "SpikingJelly DVSGestureNet with QIF",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 14,
+          "cupy/from_host": 140,
+          "cupy/resident_mixed": 14,
+          "compiler/llvm_metal": 14
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              1,
+              2,
+              128,
+              128
+            ],
+            "errors": [
+              0.0,
+              1.7881393432617188e-06,
+              3.5762786865234375e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              2.384185791015625e-07,
+              4.172325134277344e-07,
+              9.5367431640625e-07
+            ],
+            "vote_range": [
+              0.0,
+              0.800000011920929
+            ],
+            "winners": [
+              6,
+              3,
+              10
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              2,
+              128,
+              128
+            ],
+            "errors": [
+              0.0,
+              2.5033950805664062e-06,
+              5.364418029785156e-07,
+              3.5762786865234375e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              3.5762786865234375e-07,
+              9.5367431640625e-07
+            ],
+            "vote_range": [
+              0.10000000149011612,
+              0.699999988079071
+            ],
+            "winners": [
+              1,
+              8
+            ]
+          }
+        ],
+        "seconds": 0.12640504073351622
+      }
+    },
+    "221": {
+      "dynamic": {
+        "round": 221,
+        "topic": "SpikingJelly MNISTNet with EIF",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 8,
+          "cupy/from_host": 80,
+          "cupy/resident_mixed": 8,
+          "compiler/llvm_metal": 8
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              1,
+              1,
+              28,
+              28
+            ],
+            "errors": [
+              5.960464477539063e-08,
+              9.5367431640625e-07,
+              1.1920928955078125e-07,
+              7.152557373046875e-07,
+              1.7881393432617188e-06
+            ],
+            "vote_range": [
+              0.10000000149011612,
+              0.8999999761581421
+            ],
+            "winners": [
+              4,
+              7,
+              7
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              1,
+              28,
+              28
+            ],
+            "errors": [
+              5.960464477539063e-08,
+              1.0728836059570312e-06,
+              1.7881393432617188e-07,
+              8.344650268554688e-07,
+              1.5497207641601562e-06
+            ],
+            "vote_range": [
+              0.10000000149011612,
+              0.8999999761581421
+            ],
+            "winners": [
+              1,
+              7
+            ]
+          }
+        ],
+        "seconds": 0.08814987447112799
+      },
+      "source": {
+        "round": 221,
+        "topic": "SpikingJelly MNISTNet with EIF",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 8,
+          "cupy/from_host": 80,
+          "cupy/resident_mixed": 8,
+          "compiler/llvm_metal": 8
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              1,
+              1,
+              28,
+              28
+            ],
+            "errors": [
+              5.960464477539063e-08,
+              9.5367431640625e-07,
+              1.1920928955078125e-07,
+              7.152557373046875e-07,
+              1.7881393432617188e-06
+            ],
+            "vote_range": [
+              0.10000000149011612,
+              0.8999999761581421
+            ],
+            "winners": [
+              4,
+              7,
+              7
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              1,
+              28,
+              28
+            ],
+            "errors": [
+              5.960464477539063e-08,
+              1.0728836059570312e-06,
+              1.7881393432617188e-07,
+              8.344650268554688e-07,
+              1.5497207641601562e-06
+            ],
+            "vote_range": [
+              0.10000000149011612,
+              0.8999999761581421
+            ],
+            "winners": [
+              1,
+              7
+            ]
+          }
+        ],
+        "seconds": 0.09266449976712465
+      }
+    },
+    "222": {
+      "dynamic": {
+        "round": 222,
+        "topic": "SpikingJelly CIFAR10Net with EIF",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 16,
+          "cupy/from_host": 160,
+          "cupy/resident_mixed": 16,
+          "compiler/llvm_metal": 16
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              1,
+              3,
+              32,
+              32
+            ],
+            "errors": [
+              0.0,
+              1.0728836059570312e-06,
+              1.1920928955078125e-07,
+              2.384185791015625e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.7881393432617188e-07,
+              8.344650268554688e-07,
+              1.5497207641601562e-06
+            ],
+            "vote_range": [
+              0.10000000149011612,
+              0.800000011920929
+            ],
+            "winners": [
+              8,
+              1,
+              0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              3,
+              32,
+              32
+            ],
+            "errors": [
+              5.960464477539063e-08,
+              1.0728836059570312e-06,
+              1.1920928955078125e-07,
+              2.384185791015625e-07,
+              1.341104507446289e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              9.5367431640625e-07,
+              2.0265579223632812e-06
+            ],
+            "vote_range": [
+              0.4000000059604645,
+              0.8999999761581421
+            ],
+            "winners": [
+              1,
+              6
+            ]
+          }
+        ],
+        "seconds": 0.10198304150253534
+      },
+      "source": {
+        "round": 222,
+        "topic": "SpikingJelly CIFAR10Net with EIF",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 16,
+          "cupy/from_host": 160,
+          "cupy/resident_mixed": 16,
+          "compiler/llvm_metal": 16
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              1,
+              3,
+              32,
+              32
+            ],
+            "errors": [
+              0.0,
+              1.0728836059570312e-06,
+              1.1920928955078125e-07,
+              2.384185791015625e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.7881393432617188e-07,
+              8.344650268554688e-07,
+              1.5497207641601562e-06
+            ],
+            "vote_range": [
+              0.10000000149011612,
+              0.800000011920929
+            ],
+            "winners": [
+              8,
+              1,
+              0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              3,
+              32,
+              32
+            ],
+            "errors": [
+              5.960464477539063e-08,
+              1.0728836059570312e-06,
+              1.1920928955078125e-07,
+              2.384185791015625e-07,
+              1.341104507446289e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              9.5367431640625e-07,
+              2.0265579223632812e-06
+            ],
+            "vote_range": [
+              0.4000000059604645,
+              0.8999999761581421
+            ],
+            "winners": [
+              1,
+              6
+            ]
+          }
+        ],
+        "seconds": 0.09147583320736885
+      }
+    },
+    "223": {
+      "dynamic": {
+        "round": 223,
+        "topic": "SpikingJelly DVSGestureNet with EIF",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 14,
+          "cupy/from_host": 140,
+          "cupy/resident_mixed": 14,
+          "compiler/llvm_metal": 14
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              1,
+              2,
+              128,
+              128
+            ],
+            "errors": [
+              5.960464477539063e-08,
+              9.5367431640625e-07,
+              2.384185791015625e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              3.5762786865234375e-07,
+              6.556510925292969e-07
+            ],
+            "vote_range": [
+              0.0,
+              0.8999999761581421
+            ],
+            "winners": [
+              0,
+              2,
+              9
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              2,
+              128,
+              128
+            ],
+            "errors": [
+              0.0,
+              9.5367431640625e-07,
+              2.384185791015625e-07,
+              2.384185791015625e-07,
+              1.7881393432617188e-07,
+              1.1920928955078125e-07,
+              4.76837158203125e-07,
+              5.960464477539062e-07
+            ],
+            "vote_range": [
+              0.10000000149011612,
+              1.0
+            ],
+            "winners": [
+              2,
+              4
+            ]
+          }
+        ],
+        "seconds": 0.10904670786112547
+      },
+      "source": {
+        "round": 223,
+        "topic": "SpikingJelly DVSGestureNet with EIF",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 14,
+          "cupy/from_host": 140,
+          "cupy/resident_mixed": 14,
+          "compiler/llvm_metal": 14
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              1,
+              2,
+              128,
+              128
+            ],
+            "errors": [
+              5.960464477539063e-08,
+              9.5367431640625e-07,
+              2.384185791015625e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              3.5762786865234375e-07,
+              6.556510925292969e-07
+            ],
+            "vote_range": [
+              0.0,
+              0.8999999761581421
+            ],
+            "winners": [
+              0,
+              2,
+              9
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              2,
+              128,
+              128
+            ],
+            "errors": [
+              0.0,
+              9.5367431640625e-07,
+              2.384185791015625e-07,
+              2.384185791015625e-07,
+              1.7881393432617188e-07,
+              1.1920928955078125e-07,
+              4.76837158203125e-07,
+              5.960464477539062e-07
+            ],
+            "vote_range": [
+              0.10000000149011612,
+              1.0
+            ],
+            "winners": [
+              2,
+              4
+            ]
+          }
+        ],
+        "seconds": 0.1034118328243494
+      }
+    },
+    "224": {
+      "dynamic": {
+        "round": 224,
+        "topic": "DirectVoxGO adam_upd",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 12
+        },
+        "rows": [
+          {
+            "shape": [
+              17
+            ],
+            "errors": [
+              0.0,
+              4.470348358154297e-08,
+              3.3527612686157227e-08,
+              0.0,
+              1.4901161193847656e-08,
+              4.470348358154297e-08,
+              5.21540641784668e-08,
+              0.0,
+              1.4901161193847656e-08,
+              5.960464477539063e-08,
+              7.450580596923828e-08,
+              0.0,
+              1.4901161193847656e-08,
+              5.960464477539063e-08,
+              8.940696716308594e-08,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              3,
+              11,
+              19
+            ],
+            "errors": [
+              1.4901161193847656e-08,
+              5.960464477539063e-08,
+              8.195638656616211e-08,
+              0.0,
+              1.1920928955078125e-07,
+              8.940696716308594e-08,
+              9.685754776000977e-08,
+              0.0,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.341104507446289e-07,
+              0.0,
+              2.384185791015625e-07,
+              1.1920928955078125e-07,
+              1.341104507446289e-07,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              1,
+              4,
+              8,
+              5,
+              7
+            ],
+            "errors": [
+              2.9802322387695312e-08,
+              8.940696716308594e-08,
+              1.341104507446289e-07,
+              0.0,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.341104507446289e-07,
+              0.0,
+              2.384185791015625e-07,
+              1.1920928955078125e-07,
+              1.341104507446289e-07,
+              0.0,
+              2.384185791015625e-07,
+              1.1920928955078125e-07,
+              1.4901161193847656e-07,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.047584958374500275
+      },
+      "source": {
+        "round": 224,
+        "topic": "DirectVoxGO adam_upd",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 12
+        },
+        "rows": [
+          {
+            "shape": [
+              17
+            ],
+            "errors": [
+              0.0,
+              4.470348358154297e-08,
+              3.3527612686157227e-08,
+              0.0,
+              1.4901161193847656e-08,
+              4.470348358154297e-08,
+              5.21540641784668e-08,
+              0.0,
+              1.4901161193847656e-08,
+              5.960464477539063e-08,
+              7.450580596923828e-08,
+              0.0,
+              1.4901161193847656e-08,
+              5.960464477539063e-08,
+              8.940696716308594e-08,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              3,
+              11,
+              19
+            ],
+            "errors": [
+              1.4901161193847656e-08,
+              5.960464477539063e-08,
+              8.195638656616211e-08,
+              0.0,
+              1.1920928955078125e-07,
+              8.940696716308594e-08,
+              9.685754776000977e-08,
+              0.0,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.341104507446289e-07,
+              0.0,
+              2.384185791015625e-07,
+              1.1920928955078125e-07,
+              1.341104507446289e-07,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              1,
+              4,
+              8,
+              5,
+              7
+            ],
+            "errors": [
+              2.9802322387695312e-08,
+              8.940696716308594e-08,
+              1.341104507446289e-07,
+              0.0,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.341104507446289e-07,
+              0.0,
+              2.384185791015625e-07,
+              1.1920928955078125e-07,
+              1.341104507446289e-07,
+              0.0,
+              2.384185791015625e-07,
+              1.1920928955078125e-07,
+              1.4901161193847656e-07,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.042446957901120186
+      }
+    },
+    "225": {
+      "dynamic": {
+        "round": 225,
+        "topic": "DirectVoxGO masked_adam_upd",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 12
+        },
+        "rows": [
+          {
+            "shape": [
+              17
+            ],
+            "errors": [
+              7.450580596923828e-09,
+              4.470348358154297e-08,
+              2.9802322387695312e-08,
+              0.0,
+              1.4901161193847656e-08,
+              4.470348358154297e-08,
+              2.9802322387695312e-08,
+              0.0,
+              2.9802322387695312e-08,
+              5.960464477539063e-08,
+              3.725290298461914e-08,
+              0.0,
+              2.9802322387695312e-08,
+              1.1920928955078125e-07,
+              4.842877388000488e-08,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              3,
+              11,
+              19
+            ],
+            "errors": [
+              1.4901161193847656e-08,
+              8.940696716308594e-08,
+              8.195638656616211e-08,
+              0.0,
+              1.1920928955078125e-07,
+              8.940696716308594e-08,
+              8.195638656616211e-08,
+              0.0,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              0.0,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.6391277313232422e-07,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              1,
+              4,
+              8,
+              5,
+              7
+            ],
+            "errors": [
+              1.4901161193847656e-08,
+              8.940696716308594e-08,
+              8.195638656616211e-08,
+              0.0,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              0.0,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              0.0,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.4901161193847656e-07,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.020907624624669552
+      },
+      "source": {
+        "round": 225,
+        "topic": "DirectVoxGO masked_adam_upd",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 12
+        },
+        "rows": [
+          {
+            "shape": [
+              17
+            ],
+            "errors": [
+              7.450580596923828e-09,
+              4.470348358154297e-08,
+              2.9802322387695312e-08,
+              0.0,
+              1.4901161193847656e-08,
+              4.470348358154297e-08,
+              2.9802322387695312e-08,
+              0.0,
+              2.9802322387695312e-08,
+              5.960464477539063e-08,
+              3.725290298461914e-08,
+              0.0,
+              2.9802322387695312e-08,
+              1.1920928955078125e-07,
+              4.842877388000488e-08,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              3,
+              11,
+              19
+            ],
+            "errors": [
+              1.4901161193847656e-08,
+              8.940696716308594e-08,
+              8.195638656616211e-08,
+              0.0,
+              1.1920928955078125e-07,
+              8.940696716308594e-08,
+              8.195638656616211e-08,
+              0.0,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              0.0,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.6391277313232422e-07,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              1,
+              4,
+              8,
+              5,
+              7
+            ],
+            "errors": [
+              1.4901161193847656e-08,
+              8.940696716308594e-08,
+              8.195638656616211e-08,
+              0.0,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              0.0,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              0.0,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.4901161193847656e-07,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.018209999427199364
+      }
+    },
+    "226": {
+      "dynamic": {
+        "round": 226,
+        "topic": "DirectVoxGO adam_upd_with_perlr",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 12
+        },
+        "rows": [
+          {
+            "shape": [
+              17
+            ],
+            "errors": [
+              0.0,
+              2.9802322387695312e-08,
+              1.4901161193847656e-08,
+              0.0,
+              1.4901161193847656e-08,
+              4.470348358154297e-08,
+              4.0978193283081055e-08,
+              0.0,
+              1.4901161193847656e-08,
+              5.960464477539063e-08,
+              4.470348358154297e-08,
+              0.0,
+              1.4901161193847656e-08,
+              5.960464477539063e-08,
+              7.450580596923828e-08,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              3,
+              11,
+              19
+            ],
+            "errors": [
+              5.960464477539063e-08,
+              8.940696716308594e-08,
+              1.1175870895385742e-07,
+              0.0,
+              1.1920928955078125e-07,
+              8.940696716308594e-08,
+              1.1920928955078125e-07,
+              0.0,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              0.0,
+              2.384185791015625e-07,
+              1.4901161193847656e-07,
+              1.341104507446289e-07,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              1,
+              4,
+              8,
+              5,
+              7
+            ],
+            "errors": [
+              2.384185791015625e-07,
+              8.940696716308594e-08,
+              7.450580596923828e-08,
+              0.0,
+              2.384185791015625e-07,
+              1.1920928955078125e-07,
+              9.685754776000977e-08,
+              0.0,
+              2.384185791015625e-07,
+              1.1920928955078125e-07,
+              1.043081283569336e-07,
+              0.0,
+              2.384185791015625e-07,
+              1.1920928955078125e-07,
+              1.341104507446289e-07,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.021764292381703854
+      },
+      "source": {
+        "round": 226,
+        "topic": "DirectVoxGO adam_upd_with_perlr",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 12
+        },
+        "rows": [
+          {
+            "shape": [
+              17
+            ],
+            "errors": [
+              0.0,
+              2.9802322387695312e-08,
+              1.4901161193847656e-08,
+              0.0,
+              1.4901161193847656e-08,
+              4.470348358154297e-08,
+              4.0978193283081055e-08,
+              0.0,
+              1.4901161193847656e-08,
+              5.960464477539063e-08,
+              4.470348358154297e-08,
+              0.0,
+              1.4901161193847656e-08,
+              5.960464477539063e-08,
+              7.450580596923828e-08,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              3,
+              11,
+              19
+            ],
+            "errors": [
+              5.960464477539063e-08,
+              8.940696716308594e-08,
+              1.1175870895385742e-07,
+              0.0,
+              1.1920928955078125e-07,
+              8.940696716308594e-08,
+              1.1920928955078125e-07,
+              0.0,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              0.0,
+              2.384185791015625e-07,
+              1.4901161193847656e-07,
+              1.341104507446289e-07,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              1,
+              4,
+              8,
+              5,
+              7
+            ],
+            "errors": [
+              2.384185791015625e-07,
+              8.940696716308594e-08,
+              7.450580596923828e-08,
+              0.0,
+              2.384185791015625e-07,
+              1.1920928955078125e-07,
+              9.685754776000977e-08,
+              0.0,
+              2.384185791015625e-07,
+              1.1920928955078125e-07,
+              1.043081283569336e-07,
+              0.0,
+              2.384185791015625e-07,
+              1.1920928955078125e-07,
+              1.341104507446289e-07,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.020047749392688274
+      }
+    },
+    "227": {
+      "dynamic": {
+        "round": 227,
+        "topic": "DirectVoxGO dense total variation",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              1,
+              1,
+              5,
+              3
+            ],
+            "errors": [
+              1.1920928955078125e-07,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              1,
+              3,
+              7,
+              9,
+              11
+            ],
+            "errors": [
+              2.384185791015625e-07,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              4,
+              3,
+              17
+            ],
+            "errors": [
+              2.384185791015625e-07,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.00583366584032774
+      },
+      "source": {
+        "round": 227,
+        "topic": "DirectVoxGO dense total variation",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              1,
+              1,
+              5,
+              3
+            ],
+            "errors": [
+              1.1920928955078125e-07,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              1,
+              3,
+              7,
+              9,
+              11
+            ],
+            "errors": [
+              2.384185791015625e-07,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              4,
+              3,
+              17
+            ],
+            "errors": [
+              2.384185791015625e-07,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.005431083030998707
+      }
+    },
+    "228": {
+      "dynamic": {
+        "round": 228,
+        "topic": "DirectVoxGO sparse total variation",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              1,
+              1,
+              5,
+              3
+            ],
+            "errors": [
+              1.4901161193847656e-08,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              1,
+              3,
+              7,
+              9,
+              11
+            ],
+            "errors": [
+              2.384185791015625e-07,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              4,
+              3,
+              17
+            ],
+            "errors": [
+              2.384185791015625e-07,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.005881167016923428
+      },
+      "source": {
+        "round": 228,
+        "topic": "DirectVoxGO sparse total variation",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              1,
+              1,
+              5,
+              3
+            ],
+            "errors": [
+              1.4901161193847656e-08,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              1,
+              3,
+              7,
+              9,
+              11
+            ],
+            "errors": [
+              2.384185791015625e-07,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              4,
+              3,
+              17
+            ],
+            "errors": [
+              2.384185791015625e-07,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.005423792637884617
+      }
+    },
+    "229": {
+      "dynamic": {
+        "round": 229,
+        "topic": "DirectVoxGO ray distance mask",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              13
+            ],
+            "errors": [
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              257,
+              7
+            ],
+            "errors": [
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              513,
+              39
+            ],
+            "errors": [
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.07276383321732283
+      },
+      "source": {
+        "round": 229,
+        "topic": "DirectVoxGO ray distance mask",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              13
+            ],
+            "errors": [
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              257,
+              7
+            ],
+            "errors": [
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              513,
+              39
+            ],
+            "errors": [
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.064044707454741
+      }
+    },
+    "230": {
+      "dynamic": {
+        "round": 230,
+        "topic": "DirectVoxGO raw2alpha",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              17
+            ],
+            "errors": [
+              3.814697265625e-06,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              513
+            ],
+            "errors": [
+              1.52587890625e-05,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              4099
+            ],
+            "errors": [
+              3.0517578125e-05,
+              1.1920928955078125e-07
+            ]
+          }
+        ],
+        "seconds": 0.019623958505690098
+      },
+      "source": {
+        "round": 230,
+        "topic": "DirectVoxGO raw2alpha",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              17
+            ],
+            "errors": [
+              3.814697265625e-06,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              513
+            ],
+            "errors": [
+              1.52587890625e-05,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              4099
+            ],
+            "errors": [
+              3.0517578125e-05,
+              1.1920928955078125e-07
+            ]
+          }
+        ],
+        "seconds": 0.0652514174580574
+      }
+    },
+    "231": {
+      "dynamic": {
+        "round": 231,
+        "topic": "DirectVoxGO raw2alpha_nonuni",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              17
+            ],
+            "errors": [
+              2.384185791015625e-07,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              513
+            ],
+            "errors": [
+              7.62939453125e-06,
+              1.1920928955078125e-07
+            ]
+          },
+          {
+            "shape": [
+              4099
+            ],
+            "errors": [
+              6.103515625e-05,
+              1.7881393432617188e-07
+            ]
+          }
+        ],
+        "seconds": 0.006943916901946068
+      },
+      "source": {
+        "round": 231,
+        "topic": "DirectVoxGO raw2alpha_nonuni",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              17
+            ],
+            "errors": [
+              2.384185791015625e-07,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              513
+            ],
+            "errors": [
+              7.62939453125e-06,
+              1.1920928955078125e-07
+            ]
+          },
+          {
+            "shape": [
+              4099
+            ],
+            "errors": [
+              6.103515625e-05,
+              1.7881393432617188e-07
+            ]
+          }
+        ],
+        "seconds": 0.02679700031876564
+      }
+    },
+    "232": {
+      "dynamic": {
+        "round": 232,
+        "topic": "DirectVoxGO raw2alpha_backward",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              17
+            ],
+            "errors": [
+              1.4901161193847656e-08
+            ]
+          },
+          {
+            "shape": [
+              513
+            ],
+            "errors": [
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              4099
+            ],
+            "errors": [
+              5.960464477539063e-08
+            ]
+          }
+        ],
+        "seconds": 0.00528766680508852
+      },
+      "source": {
+        "round": 232,
+        "topic": "DirectVoxGO raw2alpha_backward",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              17
+            ],
+            "errors": [
+              1.4901161193847656e-08
+            ]
+          },
+          {
+            "shape": [
+              513
+            ],
+            "errors": [
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              4099
+            ],
+            "errors": [
+              5.960464477539063e-08
+            ]
+          }
+        ],
+        "seconds": 0.022182165645062923
+      }
+    },
+    "233": {
+      "dynamic": {
+        "round": 233,
+        "topic": "DirectVoxGO raw2alpha_nonuni_backward",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              17
+            ],
+            "errors": [
+              1.4901161193847656e-08
+            ]
+          },
+          {
+            "shape": [
+              513
+            ],
+            "errors": [
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              4099
+            ],
+            "errors": [
+              1.1920928955078125e-07
+            ]
+          }
+        ],
+        "seconds": 0.006854374893009663
+      },
+      "source": {
+        "round": 233,
+        "topic": "DirectVoxGO raw2alpha_nonuni_backward",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              17
+            ],
+            "errors": [
+              1.4901161193847656e-08
+            ]
+          },
+          {
+            "shape": [
+              513
+            ],
+            "errors": [
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              4099
+            ],
+            "errors": [
+              1.1920928955078125e-07
+            ]
+          }
+        ],
+        "seconds": 0.021768417209386826
+      }
+    }
+  },
+  "wheel": {
+    "204": {
+      "dynamic": {
+        "round": 204,
+        "topic": "SpikingJelly IF hard reset",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 12,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.11439083330333233
+      },
+      "source": {
+        "round": 204,
+        "topic": "SpikingJelly IF hard reset",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 12,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.1160684172064066
+      }
+    },
+    "205": {
+      "dynamic": {
+        "round": 205,
+        "topic": "SpikingJelly IF soft reset",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 9,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.03713154047727585
+      },
+      "source": {
+        "round": 205,
+        "topic": "SpikingJelly IF soft reset",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 9,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.038003415800631046
+      }
+    },
+    "206": {
+      "dynamic": {
+        "round": 206,
+        "topic": "SpikingJelly LIF decay hard reset",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 18,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              5.960464477539063e-08
+            ]
+          }
+        ],
+        "seconds": 0.041701540350914
+      },
+      "source": {
+        "round": 206,
+        "topic": "SpikingJelly LIF decay hard reset",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 18,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              5.960464477539063e-08
+            ]
+          }
+        ],
+        "seconds": 0.03886350058019161
+      }
+    },
+    "207": {
+      "dynamic": {
+        "round": 207,
+        "topic": "SpikingJelly LIF decay soft reset",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 15,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              1.1920928955078125e-07
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              5.960464477539063e-08
+            ]
+          }
+        ],
+        "seconds": 0.04444683250039816
+      },
+      "source": {
+        "round": 207,
+        "topic": "SpikingJelly LIF decay soft reset",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 15,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              1.1920928955078125e-07
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              5.960464477539063e-08
+            ]
+          }
+        ],
+        "seconds": 0.03710291627794504
+      }
+    },
+    "208": {
+      "dynamic": {
+        "round": 208,
+        "topic": "SpikingJelly LIF additive hard reset",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 18,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.041222416795790195
+      },
+      "source": {
+        "round": 208,
+        "topic": "SpikingJelly LIF additive hard reset",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 18,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.04142133425921202
+      }
+    },
+    "209": {
+      "dynamic": {
+        "round": 209,
+        "topic": "SpikingJelly LIF additive soft reset",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 15,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.03875845763832331
+      },
+      "source": {
+        "round": 209,
+        "topic": "SpikingJelly LIF additive soft reset",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 15,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.03616187535226345
+      }
+    },
+    "210": {
+      "dynamic": {
+        "round": 210,
+        "topic": "SpikingJelly ParametricLIF decay hard reset",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 18,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              2.9802322387695312e-08
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              5.960464477539063e-08
+            ]
+          }
+        ],
+        "seconds": 0.04193554073572159
+      },
+      "source": {
+        "round": 210,
+        "topic": "SpikingJelly ParametricLIF decay hard reset",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 18,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              2.9802322387695312e-08
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              5.960464477539063e-08
+            ]
+          }
+        ],
+        "seconds": 0.04112362489104271
+      }
+    },
+    "211": {
+      "dynamic": {
+        "round": 211,
+        "topic": "SpikingJelly ParametricLIF decay soft reset",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 15,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              1.1920928955078125e-07
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              1.1920928955078125e-07
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              1.1920928955078125e-07
+            ]
+          }
+        ],
+        "seconds": 0.03811495751142502
+      },
+      "source": {
+        "round": 211,
+        "topic": "SpikingJelly ParametricLIF decay soft reset",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 15,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              1.1920928955078125e-07
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              1.1920928955078125e-07
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              1.1920928955078125e-07
+            ]
+          }
+        ],
+        "seconds": 0.03750583250075579
+      }
+    },
+    "212": {
+      "dynamic": {
+        "round": 212,
+        "topic": "SpikingJelly QIF hard reset",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 30,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.046350291930139065
+      },
+      "source": {
+        "round": 212,
+        "topic": "SpikingJelly QIF hard reset",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 30,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.0431473758071661
+      }
+    },
+    "213": {
+      "dynamic": {
+        "round": 213,
+        "topic": "SpikingJelly QIF soft reset",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 27,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.04281474929302931
+      },
+      "source": {
+        "round": 213,
+        "topic": "SpikingJelly QIF soft reset",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 27,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.042059874162077904
+      }
+    },
+    "214": {
+      "dynamic": {
+        "round": 214,
+        "topic": "SpikingJelly EIF hard reset",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 30,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              1.7881393432617188e-07
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              5.960464477539063e-08
+            ]
+          }
+        ],
+        "seconds": 0.043492875061929226
+      },
+      "source": {
+        "round": 214,
+        "topic": "SpikingJelly EIF hard reset",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 30,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              1.7881393432617188e-07
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              5.960464477539063e-08
+            ]
+          }
+        ],
+        "seconds": 0.04562624916434288
+      }
+    },
+    "215": {
+      "dynamic": {
+        "round": 215,
+        "topic": "SpikingJelly EIF soft reset",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 27,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              1.7881393432617188e-07
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              5.960464477539063e-08
+            ]
+          }
+        ],
+        "seconds": 0.044047958217561245
+      },
+      "source": {
+        "round": 215,
+        "topic": "SpikingJelly EIF soft reset",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 3,
+          "cupy/from_host": 27,
+          "cupy/resident_mixed": 3,
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              4,
+              17
+            ],
+            "errors": [
+              0.0,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              9,
+              513
+            ],
+            "errors": [
+              0.0,
+              1.7881393432617188e-07
+            ]
+          },
+          {
+            "shape": [
+              3,
+              1031
+            ],
+            "errors": [
+              0.0,
+              5.960464477539063e-08
+            ]
+          }
+        ],
+        "seconds": 0.044152374379336834
+      }
+    },
+    "216": {
+      "dynamic": {
+        "round": 216,
+        "topic": "SpikingJelly MNISTNet with QIF",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 8,
+          "cupy/from_host": 80,
+          "cupy/resident_mixed": 8,
+          "compiler/llvm_metal": 8
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              1,
+              1,
+              28,
+              28
+            ],
+            "errors": [
+              0.0,
+              1.9073486328125e-06,
+              1.7881393432617188e-07,
+              8.940696716308594e-07,
+              1.9073486328125e-06
+            ],
+            "vote_range": [
+              0.0,
+              0.800000011920929
+            ],
+            "winners": [
+              1,
+              6,
+              2
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              1,
+              28,
+              28
+            ],
+            "errors": [
+              0.0,
+              1.2516975402832031e-06,
+              2.384185791015625e-07,
+              1.7881393432617188e-06,
+              1.6689300537109375e-06
+            ],
+            "vote_range": [
+              0.10000000149011612,
+              0.800000011920929
+            ],
+            "winners": [
+              1,
+              6
+            ]
+          }
+        ],
+        "seconds": 0.23536033276468515
+      },
+      "source": {
+        "round": 216,
+        "topic": "SpikingJelly MNISTNet with QIF",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 8,
+          "cupy/from_host": 80,
+          "cupy/resident_mixed": 8,
+          "compiler/llvm_metal": 8
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              1,
+              1,
+              28,
+              28
+            ],
+            "errors": [
+              0.0,
+              1.9073486328125e-06,
+              1.7881393432617188e-07,
+              8.940696716308594e-07,
+              1.9073486328125e-06
+            ],
+            "vote_range": [
+              0.0,
+              0.800000011920929
+            ],
+            "winners": [
+              1,
+              6,
+              2
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              1,
+              28,
+              28
+            ],
+            "errors": [
+              0.0,
+              1.2516975402832031e-06,
+              2.384185791015625e-07,
+              1.7881393432617188e-06,
+              1.6689300537109375e-06
+            ],
+            "vote_range": [
+              0.10000000149011612,
+              0.800000011920929
+            ],
+            "winners": [
+              1,
+              6
+            ]
+          }
+        ],
+        "seconds": 0.22802070807665586
+      }
+    },
+    "217": {
+      "dynamic": {
+        "round": 217,
+        "topic": "SpikingJelly NMNISTNet with QIF",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 8,
+          "cupy/from_host": 80,
+          "cupy/resident_mixed": 8,
+          "compiler/llvm_metal": 8
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              1,
+              2,
+              32,
+              32
+            ],
+            "errors": [
+              0.0,
+              1.3113021850585938e-06,
+              1.7881393432617188e-07,
+              1.9073486328125e-06,
+              1.3113021850585938e-06
+            ],
+            "vote_range": [
+              0.0,
+              0.800000011920929
+            ],
+            "winners": [
+              6,
+              1,
+              9
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              2,
+              32,
+              32
+            ],
+            "errors": [
+              5.960464477539063e-08,
+              1.4901161193847656e-06,
+              2.086162567138672e-07,
+              2.086162567138672e-06,
+              1.7285346984863281e-06
+            ],
+            "vote_range": [
+              0.10000000149011612,
+              0.8999999761581421
+            ],
+            "winners": [
+              6,
+              6
+            ]
+          }
+        ],
+        "seconds": 0.06969649996608496
+      },
+      "source": {
+        "round": 217,
+        "topic": "SpikingJelly NMNISTNet with QIF",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 8,
+          "cupy/from_host": 80,
+          "cupy/resident_mixed": 8,
+          "compiler/llvm_metal": 8
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              1,
+              2,
+              32,
+              32
+            ],
+            "errors": [
+              0.0,
+              1.3113021850585938e-06,
+              1.7881393432617188e-07,
+              1.9073486328125e-06,
+              1.3113021850585938e-06
+            ],
+            "vote_range": [
+              0.0,
+              0.800000011920929
+            ],
+            "winners": [
+              6,
+              1,
+              9
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              2,
+              32,
+              32
+            ],
+            "errors": [
+              5.960464477539063e-08,
+              1.4901161193847656e-06,
+              2.086162567138672e-07,
+              2.086162567138672e-06,
+              1.7285346984863281e-06
+            ],
+            "vote_range": [
+              0.10000000149011612,
+              0.8999999761581421
+            ],
+            "winners": [
+              6,
+              6
+            ]
+          }
+        ],
+        "seconds": 0.07907441630959511
+      }
+    },
+    "218": {
+      "dynamic": {
+        "round": 218,
+        "topic": "SpikingJelly CIFAR10Net with QIF",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 16,
+          "cupy/from_host": 160,
+          "cupy/resident_mixed": 16,
+          "compiler/llvm_metal": 16
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              1,
+              3,
+              32,
+              32
+            ],
+            "errors": [
+              0.0,
+              1.430511474609375e-06,
+              2.384185791015625e-07,
+              2.384185791015625e-07,
+              1.1920928955078125e-07,
+              5.960464477539063e-08,
+              0.0,
+              9.5367431640625e-07,
+              1.430511474609375e-06
+            ],
+            "vote_range": [
+              0.0,
+              0.800000011920929
+            ],
+            "winners": [
+              1,
+              4,
+              1
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              3,
+              32,
+              32
+            ],
+            "errors": [
+              5.960464477539063e-08,
+              1.0132789611816406e-06,
+              2.384185791015625e-07,
+              3.5762786865234375e-07,
+              1.7881393432617188e-07,
+              1.1920928955078125e-07,
+              5.960464477539063e-08,
+              1.430511474609375e-06,
+              2.0265579223632812e-06
+            ],
+            "vote_range": [
+              0.0,
+              0.8999999761581421
+            ],
+            "winners": [
+              3,
+              1
+            ]
+          }
+        ],
+        "seconds": 0.08400508388876915
+      },
+      "source": {
+        "round": 218,
+        "topic": "SpikingJelly CIFAR10Net with QIF",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 16,
+          "cupy/from_host": 160,
+          "cupy/resident_mixed": 16,
+          "compiler/llvm_metal": 16
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              1,
+              3,
+              32,
+              32
+            ],
+            "errors": [
+              0.0,
+              1.430511474609375e-06,
+              2.384185791015625e-07,
+              2.384185791015625e-07,
+              1.1920928955078125e-07,
+              5.960464477539063e-08,
+              0.0,
+              9.5367431640625e-07,
+              1.430511474609375e-06
+            ],
+            "vote_range": [
+              0.0,
+              0.800000011920929
+            ],
+            "winners": [
+              1,
+              4,
+              1
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              3,
+              32,
+              32
+            ],
+            "errors": [
+              5.960464477539063e-08,
+              1.0132789611816406e-06,
+              2.384185791015625e-07,
+              3.5762786865234375e-07,
+              1.7881393432617188e-07,
+              1.1920928955078125e-07,
+              5.960464477539063e-08,
+              1.430511474609375e-06,
+              2.0265579223632812e-06
+            ],
+            "vote_range": [
+              0.0,
+              0.8999999761581421
+            ],
+            "winners": [
+              3,
+              1
+            ]
+          }
+        ],
+        "seconds": 0.10676733311265707
+      }
+    },
+    "219": {
+      "dynamic": {
+        "round": 219,
+        "topic": "SpikingJelly CIFAR10DVSNet with QIF",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 12,
+          "cupy/from_host": 120,
+          "cupy/resident_mixed": 12,
+          "compiler/llvm_metal": 12
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              1,
+              2,
+              128,
+              128
+            ],
+            "errors": [
+              0.0,
+              1.9073486328125e-06,
+              4.76837158203125e-07,
+              1.341104507446289e-07,
+              5.960464477539063e-08,
+              9.5367431640625e-07,
+              5.364418029785156e-07
+            ],
+            "vote_range": [
+              0.0,
+              0.699999988079071
+            ],
+            "winners": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              2,
+              128,
+              128
+            ],
+            "errors": [
+              5.960464477539063e-08,
+              1.9073486328125e-06,
+              5.364418029785156e-07,
+              1.7881393432617188e-07,
+              8.940696716308594e-08,
+              9.5367431640625e-07,
+              7.152557373046875e-07
+            ],
+            "vote_range": [
+              0.0,
+              0.8999999761581421
+            ],
+            "winners": [
+              3,
+              0
+            ]
+          }
+        ],
+        "seconds": 0.0902627082541585
+      },
+      "source": {
+        "round": 219,
+        "topic": "SpikingJelly CIFAR10DVSNet with QIF",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 12,
+          "cupy/from_host": 120,
+          "cupy/resident_mixed": 12,
+          "compiler/llvm_metal": 12
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              1,
+              2,
+              128,
+              128
+            ],
+            "errors": [
+              0.0,
+              1.9073486328125e-06,
+              4.76837158203125e-07,
+              1.341104507446289e-07,
+              5.960464477539063e-08,
+              9.5367431640625e-07,
+              5.364418029785156e-07
+            ],
+            "vote_range": [
+              0.0,
+              0.699999988079071
+            ],
+            "winners": [
+              0,
+              0,
+              0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              2,
+              128,
+              128
+            ],
+            "errors": [
+              5.960464477539063e-08,
+              1.9073486328125e-06,
+              5.364418029785156e-07,
+              1.7881393432617188e-07,
+              8.940696716308594e-08,
+              9.5367431640625e-07,
+              7.152557373046875e-07
+            ],
+            "vote_range": [
+              0.0,
+              0.8999999761581421
+            ],
+            "winners": [
+              3,
+              0
+            ]
+          }
+        ],
+        "seconds": 0.14847483299672604
+      }
+    },
+    "220": {
+      "dynamic": {
+        "round": 220,
+        "topic": "SpikingJelly DVSGestureNet with QIF",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 14,
+          "cupy/from_host": 140,
+          "cupy/resident_mixed": 14,
+          "compiler/llvm_metal": 14
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              1,
+              2,
+              128,
+              128
+            ],
+            "errors": [
+              0.0,
+              1.7881393432617188e-06,
+              3.5762786865234375e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              2.384185791015625e-07,
+              4.172325134277344e-07,
+              9.5367431640625e-07
+            ],
+            "vote_range": [
+              0.0,
+              0.800000011920929
+            ],
+            "winners": [
+              6,
+              3,
+              10
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              2,
+              128,
+              128
+            ],
+            "errors": [
+              0.0,
+              2.5033950805664062e-06,
+              5.364418029785156e-07,
+              3.5762786865234375e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              3.5762786865234375e-07,
+              9.5367431640625e-07
+            ],
+            "vote_range": [
+              0.10000000149011612,
+              0.699999988079071
+            ],
+            "winners": [
+              1,
+              8
+            ]
+          }
+        ],
+        "seconds": 0.0963194165378809
+      },
+      "source": {
+        "round": 220,
+        "topic": "SpikingJelly DVSGestureNet with QIF",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 14,
+          "cupy/from_host": 140,
+          "cupy/resident_mixed": 14,
+          "compiler/llvm_metal": 14
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              1,
+              2,
+              128,
+              128
+            ],
+            "errors": [
+              0.0,
+              1.7881393432617188e-06,
+              3.5762786865234375e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              2.384185791015625e-07,
+              4.172325134277344e-07,
+              9.5367431640625e-07
+            ],
+            "vote_range": [
+              0.0,
+              0.800000011920929
+            ],
+            "winners": [
+              6,
+              3,
+              10
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              2,
+              128,
+              128
+            ],
+            "errors": [
+              0.0,
+              2.5033950805664062e-06,
+              5.364418029785156e-07,
+              3.5762786865234375e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              3.5762786865234375e-07,
+              9.5367431640625e-07
+            ],
+            "vote_range": [
+              0.10000000149011612,
+              0.699999988079071
+            ],
+            "winners": [
+              1,
+              8
+            ]
+          }
+        ],
+        "seconds": 0.1112668327987194
+      }
+    },
+    "221": {
+      "dynamic": {
+        "round": 221,
+        "topic": "SpikingJelly MNISTNet with EIF",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 8,
+          "cupy/from_host": 80,
+          "cupy/resident_mixed": 8,
+          "compiler/llvm_metal": 8
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              1,
+              1,
+              28,
+              28
+            ],
+            "errors": [
+              5.960464477539063e-08,
+              9.5367431640625e-07,
+              1.1920928955078125e-07,
+              7.152557373046875e-07,
+              1.7881393432617188e-06
+            ],
+            "vote_range": [
+              0.10000000149011612,
+              0.8999999761581421
+            ],
+            "winners": [
+              4,
+              7,
+              7
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              1,
+              28,
+              28
+            ],
+            "errors": [
+              5.960464477539063e-08,
+              1.0728836059570312e-06,
+              1.7881393432617188e-07,
+              8.344650268554688e-07,
+              1.5497207641601562e-06
+            ],
+            "vote_range": [
+              0.10000000149011612,
+              0.8999999761581421
+            ],
+            "winners": [
+              1,
+              7
+            ]
+          }
+        ],
+        "seconds": 0.08614833373576403
+      },
+      "source": {
+        "round": 221,
+        "topic": "SpikingJelly MNISTNet with EIF",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 8,
+          "cupy/from_host": 80,
+          "cupy/resident_mixed": 8,
+          "compiler/llvm_metal": 8
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              1,
+              1,
+              28,
+              28
+            ],
+            "errors": [
+              5.960464477539063e-08,
+              9.5367431640625e-07,
+              1.1920928955078125e-07,
+              7.152557373046875e-07,
+              1.7881393432617188e-06
+            ],
+            "vote_range": [
+              0.10000000149011612,
+              0.8999999761581421
+            ],
+            "winners": [
+              4,
+              7,
+              7
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              1,
+              28,
+              28
+            ],
+            "errors": [
+              5.960464477539063e-08,
+              1.0728836059570312e-06,
+              1.7881393432617188e-07,
+              8.344650268554688e-07,
+              1.5497207641601562e-06
+            ],
+            "vote_range": [
+              0.10000000149011612,
+              0.8999999761581421
+            ],
+            "winners": [
+              1,
+              7
+            ]
+          }
+        ],
+        "seconds": 0.09040204156190157
+      }
+    },
+    "222": {
+      "dynamic": {
+        "round": 222,
+        "topic": "SpikingJelly CIFAR10Net with EIF",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 16,
+          "cupy/from_host": 160,
+          "cupy/resident_mixed": 16,
+          "compiler/llvm_metal": 16
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              1,
+              3,
+              32,
+              32
+            ],
+            "errors": [
+              0.0,
+              1.0728836059570312e-06,
+              1.1920928955078125e-07,
+              2.384185791015625e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.7881393432617188e-07,
+              8.344650268554688e-07,
+              1.5497207641601562e-06
+            ],
+            "vote_range": [
+              0.10000000149011612,
+              0.800000011920929
+            ],
+            "winners": [
+              8,
+              1,
+              0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              3,
+              32,
+              32
+            ],
+            "errors": [
+              5.960464477539063e-08,
+              1.0728836059570312e-06,
+              1.1920928955078125e-07,
+              2.384185791015625e-07,
+              1.341104507446289e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              9.5367431640625e-07,
+              2.0265579223632812e-06
+            ],
+            "vote_range": [
+              0.4000000059604645,
+              0.8999999761581421
+            ],
+            "winners": [
+              1,
+              6
+            ]
+          }
+        ],
+        "seconds": 0.08361304178833961
+      },
+      "source": {
+        "round": 222,
+        "topic": "SpikingJelly CIFAR10Net with EIF",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 16,
+          "cupy/from_host": 160,
+          "cupy/resident_mixed": 16,
+          "compiler/llvm_metal": 16
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              1,
+              3,
+              32,
+              32
+            ],
+            "errors": [
+              0.0,
+              1.0728836059570312e-06,
+              1.1920928955078125e-07,
+              2.384185791015625e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.7881393432617188e-07,
+              8.344650268554688e-07,
+              1.5497207641601562e-06
+            ],
+            "vote_range": [
+              0.10000000149011612,
+              0.800000011920929
+            ],
+            "winners": [
+              8,
+              1,
+              0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              3,
+              32,
+              32
+            ],
+            "errors": [
+              5.960464477539063e-08,
+              1.0728836059570312e-06,
+              1.1920928955078125e-07,
+              2.384185791015625e-07,
+              1.341104507446289e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              9.5367431640625e-07,
+              2.0265579223632812e-06
+            ],
+            "vote_range": [
+              0.4000000059604645,
+              0.8999999761581421
+            ],
+            "winners": [
+              1,
+              6
+            ]
+          }
+        ],
+        "seconds": 0.06961166672408581
+      }
+    },
+    "223": {
+      "dynamic": {
+        "round": 223,
+        "topic": "SpikingJelly DVSGestureNet with EIF",
+        "suite": "U04",
+        "mode": "dynamic",
+        "counts": {
+          "current_device/single": 14,
+          "cupy/from_host": 140,
+          "cupy/resident_mixed": 14,
+          "compiler/llvm_metal": 14
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              1,
+              2,
+              128,
+              128
+            ],
+            "errors": [
+              5.960464477539063e-08,
+              9.5367431640625e-07,
+              2.384185791015625e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              3.5762786865234375e-07,
+              6.556510925292969e-07
+            ],
+            "vote_range": [
+              0.0,
+              0.8999999761581421
+            ],
+            "winners": [
+              0,
+              2,
+              9
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              2,
+              128,
+              128
+            ],
+            "errors": [
+              0.0,
+              9.5367431640625e-07,
+              2.384185791015625e-07,
+              2.384185791015625e-07,
+              1.7881393432617188e-07,
+              1.1920928955078125e-07,
+              4.76837158203125e-07,
+              5.960464477539062e-07
+            ],
+            "vote_range": [
+              0.10000000149011612,
+              1.0
+            ],
+            "winners": [
+              2,
+              4
+            ]
+          }
+        ],
+        "seconds": 0.10209229215979576
+      },
+      "source": {
+        "round": 223,
+        "topic": "SpikingJelly DVSGestureNet with EIF",
+        "suite": "U04",
+        "mode": "source",
+        "counts": {
+          "current_device/single": 14,
+          "cupy/from_host": 140,
+          "cupy/resident_mixed": 14,
+          "compiler/llvm_metal": 14
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              1,
+              2,
+              128,
+              128
+            ],
+            "errors": [
+              5.960464477539063e-08,
+              9.5367431640625e-07,
+              2.384185791015625e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              3.5762786865234375e-07,
+              6.556510925292969e-07
+            ],
+            "vote_range": [
+              0.0,
+              0.8999999761581421
+            ],
+            "winners": [
+              0,
+              2,
+              9
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              2,
+              128,
+              128
+            ],
+            "errors": [
+              0.0,
+              9.5367431640625e-07,
+              2.384185791015625e-07,
+              2.384185791015625e-07,
+              1.7881393432617188e-07,
+              1.1920928955078125e-07,
+              4.76837158203125e-07,
+              5.960464477539062e-07
+            ],
+            "vote_range": [
+              0.10000000149011612,
+              1.0
+            ],
+            "winners": [
+              2,
+              4
+            ]
+          }
+        ],
+        "seconds": 0.08029387518763542
+      }
+    },
+    "224": {
+      "dynamic": {
+        "round": 224,
+        "topic": "DirectVoxGO adam_upd",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 12
+        },
+        "rows": [
+          {
+            "shape": [
+              17
+            ],
+            "errors": [
+              0.0,
+              4.470348358154297e-08,
+              3.3527612686157227e-08,
+              0.0,
+              1.4901161193847656e-08,
+              4.470348358154297e-08,
+              5.21540641784668e-08,
+              0.0,
+              1.4901161193847656e-08,
+              5.960464477539063e-08,
+              7.450580596923828e-08,
+              0.0,
+              1.4901161193847656e-08,
+              5.960464477539063e-08,
+              8.940696716308594e-08,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              3,
+              11,
+              19
+            ],
+            "errors": [
+              1.4901161193847656e-08,
+              5.960464477539063e-08,
+              8.195638656616211e-08,
+              0.0,
+              1.1920928955078125e-07,
+              8.940696716308594e-08,
+              9.685754776000977e-08,
+              0.0,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.341104507446289e-07,
+              0.0,
+              2.384185791015625e-07,
+              1.1920928955078125e-07,
+              1.341104507446289e-07,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              1,
+              4,
+              8,
+              5,
+              7
+            ],
+            "errors": [
+              2.9802322387695312e-08,
+              8.940696716308594e-08,
+              1.341104507446289e-07,
+              0.0,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.341104507446289e-07,
+              0.0,
+              2.384185791015625e-07,
+              1.1920928955078125e-07,
+              1.341104507446289e-07,
+              0.0,
+              2.384185791015625e-07,
+              1.1920928955078125e-07,
+              1.4901161193847656e-07,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.03930395841598511
+      },
+      "source": {
+        "round": 224,
+        "topic": "DirectVoxGO adam_upd",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 12
+        },
+        "rows": [
+          {
+            "shape": [
+              17
+            ],
+            "errors": [
+              0.0,
+              4.470348358154297e-08,
+              3.3527612686157227e-08,
+              0.0,
+              1.4901161193847656e-08,
+              4.470348358154297e-08,
+              5.21540641784668e-08,
+              0.0,
+              1.4901161193847656e-08,
+              5.960464477539063e-08,
+              7.450580596923828e-08,
+              0.0,
+              1.4901161193847656e-08,
+              5.960464477539063e-08,
+              8.940696716308594e-08,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              3,
+              11,
+              19
+            ],
+            "errors": [
+              1.4901161193847656e-08,
+              5.960464477539063e-08,
+              8.195638656616211e-08,
+              0.0,
+              1.1920928955078125e-07,
+              8.940696716308594e-08,
+              9.685754776000977e-08,
+              0.0,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.341104507446289e-07,
+              0.0,
+              2.384185791015625e-07,
+              1.1920928955078125e-07,
+              1.341104507446289e-07,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              1,
+              4,
+              8,
+              5,
+              7
+            ],
+            "errors": [
+              2.9802322387695312e-08,
+              8.940696716308594e-08,
+              1.341104507446289e-07,
+              0.0,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.341104507446289e-07,
+              0.0,
+              2.384185791015625e-07,
+              1.1920928955078125e-07,
+              1.341104507446289e-07,
+              0.0,
+              2.384185791015625e-07,
+              1.1920928955078125e-07,
+              1.4901161193847656e-07,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.040107833221554756
+      }
+    },
+    "225": {
+      "dynamic": {
+        "round": 225,
+        "topic": "DirectVoxGO masked_adam_upd",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 12
+        },
+        "rows": [
+          {
+            "shape": [
+              17
+            ],
+            "errors": [
+              7.450580596923828e-09,
+              4.470348358154297e-08,
+              2.9802322387695312e-08,
+              0.0,
+              1.4901161193847656e-08,
+              4.470348358154297e-08,
+              2.9802322387695312e-08,
+              0.0,
+              2.9802322387695312e-08,
+              5.960464477539063e-08,
+              3.725290298461914e-08,
+              0.0,
+              2.9802322387695312e-08,
+              1.1920928955078125e-07,
+              4.842877388000488e-08,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              3,
+              11,
+              19
+            ],
+            "errors": [
+              1.4901161193847656e-08,
+              8.940696716308594e-08,
+              8.195638656616211e-08,
+              0.0,
+              1.1920928955078125e-07,
+              8.940696716308594e-08,
+              8.195638656616211e-08,
+              0.0,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              0.0,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.6391277313232422e-07,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              1,
+              4,
+              8,
+              5,
+              7
+            ],
+            "errors": [
+              1.4901161193847656e-08,
+              8.940696716308594e-08,
+              8.195638656616211e-08,
+              0.0,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              0.0,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              0.0,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.4901161193847656e-07,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.02038499992340803
+      },
+      "source": {
+        "round": 225,
+        "topic": "DirectVoxGO masked_adam_upd",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 12
+        },
+        "rows": [
+          {
+            "shape": [
+              17
+            ],
+            "errors": [
+              7.450580596923828e-09,
+              4.470348358154297e-08,
+              2.9802322387695312e-08,
+              0.0,
+              1.4901161193847656e-08,
+              4.470348358154297e-08,
+              2.9802322387695312e-08,
+              0.0,
+              2.9802322387695312e-08,
+              5.960464477539063e-08,
+              3.725290298461914e-08,
+              0.0,
+              2.9802322387695312e-08,
+              1.1920928955078125e-07,
+              4.842877388000488e-08,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              3,
+              11,
+              19
+            ],
+            "errors": [
+              1.4901161193847656e-08,
+              8.940696716308594e-08,
+              8.195638656616211e-08,
+              0.0,
+              1.1920928955078125e-07,
+              8.940696716308594e-08,
+              8.195638656616211e-08,
+              0.0,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              0.0,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.6391277313232422e-07,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              1,
+              4,
+              8,
+              5,
+              7
+            ],
+            "errors": [
+              1.4901161193847656e-08,
+              8.940696716308594e-08,
+              8.195638656616211e-08,
+              0.0,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              0.0,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              0.0,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.4901161193847656e-07,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.018179958686232567
+      }
+    },
+    "226": {
+      "dynamic": {
+        "round": 226,
+        "topic": "DirectVoxGO adam_upd_with_perlr",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 12
+        },
+        "rows": [
+          {
+            "shape": [
+              17
+            ],
+            "errors": [
+              0.0,
+              2.9802322387695312e-08,
+              1.4901161193847656e-08,
+              0.0,
+              1.4901161193847656e-08,
+              4.470348358154297e-08,
+              4.0978193283081055e-08,
+              0.0,
+              1.4901161193847656e-08,
+              5.960464477539063e-08,
+              4.470348358154297e-08,
+              0.0,
+              1.4901161193847656e-08,
+              5.960464477539063e-08,
+              7.450580596923828e-08,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              3,
+              11,
+              19
+            ],
+            "errors": [
+              5.960464477539063e-08,
+              8.940696716308594e-08,
+              1.1175870895385742e-07,
+              0.0,
+              1.1920928955078125e-07,
+              8.940696716308594e-08,
+              1.1920928955078125e-07,
+              0.0,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              0.0,
+              2.384185791015625e-07,
+              1.4901161193847656e-07,
+              1.341104507446289e-07,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              1,
+              4,
+              8,
+              5,
+              7
+            ],
+            "errors": [
+              2.384185791015625e-07,
+              8.940696716308594e-08,
+              7.450580596923828e-08,
+              0.0,
+              2.384185791015625e-07,
+              1.1920928955078125e-07,
+              9.685754776000977e-08,
+              0.0,
+              2.384185791015625e-07,
+              1.1920928955078125e-07,
+              1.043081283569336e-07,
+              0.0,
+              2.384185791015625e-07,
+              1.1920928955078125e-07,
+              1.341104507446289e-07,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.02127537503838539
+      },
+      "source": {
+        "round": 226,
+        "topic": "DirectVoxGO adam_upd_with_perlr",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 12
+        },
+        "rows": [
+          {
+            "shape": [
+              17
+            ],
+            "errors": [
+              0.0,
+              2.9802322387695312e-08,
+              1.4901161193847656e-08,
+              0.0,
+              1.4901161193847656e-08,
+              4.470348358154297e-08,
+              4.0978193283081055e-08,
+              0.0,
+              1.4901161193847656e-08,
+              5.960464477539063e-08,
+              4.470348358154297e-08,
+              0.0,
+              1.4901161193847656e-08,
+              5.960464477539063e-08,
+              7.450580596923828e-08,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              3,
+              11,
+              19
+            ],
+            "errors": [
+              5.960464477539063e-08,
+              8.940696716308594e-08,
+              1.1175870895385742e-07,
+              0.0,
+              1.1920928955078125e-07,
+              8.940696716308594e-08,
+              1.1920928955078125e-07,
+              0.0,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              1.1920928955078125e-07,
+              0.0,
+              2.384185791015625e-07,
+              1.4901161193847656e-07,
+              1.341104507446289e-07,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              1,
+              4,
+              8,
+              5,
+              7
+            ],
+            "errors": [
+              2.384185791015625e-07,
+              8.940696716308594e-08,
+              7.450580596923828e-08,
+              0.0,
+              2.384185791015625e-07,
+              1.1920928955078125e-07,
+              9.685754776000977e-08,
+              0.0,
+              2.384185791015625e-07,
+              1.1920928955078125e-07,
+              1.043081283569336e-07,
+              0.0,
+              2.384185791015625e-07,
+              1.1920928955078125e-07,
+              1.341104507446289e-07,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.019227665849030018
+      }
+    },
+    "227": {
+      "dynamic": {
+        "round": 227,
+        "topic": "DirectVoxGO dense total variation",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              1,
+              1,
+              5,
+              3
+            ],
+            "errors": [
+              1.1920928955078125e-07,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              1,
+              3,
+              7,
+              9,
+              11
+            ],
+            "errors": [
+              2.384185791015625e-07,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              4,
+              3,
+              17
+            ],
+            "errors": [
+              2.384185791015625e-07,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.006519833579659462
+      },
+      "source": {
+        "round": 227,
+        "topic": "DirectVoxGO dense total variation",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              1,
+              1,
+              5,
+              3
+            ],
+            "errors": [
+              1.1920928955078125e-07,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              1,
+              3,
+              7,
+              9,
+              11
+            ],
+            "errors": [
+              2.384185791015625e-07,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              4,
+              3,
+              17
+            ],
+            "errors": [
+              2.384185791015625e-07,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.0060796672478318214
+      }
+    },
+    "228": {
+      "dynamic": {
+        "round": 228,
+        "topic": "DirectVoxGO sparse total variation",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              1,
+              1,
+              5,
+              3
+            ],
+            "errors": [
+              1.4901161193847656e-08,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              1,
+              3,
+              7,
+              9,
+              11
+            ],
+            "errors": [
+              2.384185791015625e-07,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              4,
+              3,
+              17
+            ],
+            "errors": [
+              2.384185791015625e-07,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.005788292735815048
+      },
+      "source": {
+        "round": 228,
+        "topic": "DirectVoxGO sparse total variation",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              1,
+              1,
+              1,
+              5,
+              3
+            ],
+            "errors": [
+              1.4901161193847656e-08,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              1,
+              3,
+              7,
+              9,
+              11
+            ],
+            "errors": [
+              2.384185791015625e-07,
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              2,
+              1,
+              4,
+              3,
+              17
+            ],
+            "errors": [
+              2.384185791015625e-07,
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.005480083636939526
+      }
+    },
+    "229": {
+      "dynamic": {
+        "round": 229,
+        "topic": "DirectVoxGO ray distance mask",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              13
+            ],
+            "errors": [
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              257,
+              7
+            ],
+            "errors": [
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              513,
+              39
+            ],
+            "errors": [
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.07283920794725418
+      },
+      "source": {
+        "round": 229,
+        "topic": "DirectVoxGO ray distance mask",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              3,
+              13
+            ],
+            "errors": [
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              257,
+              7
+            ],
+            "errors": [
+              0.0
+            ]
+          },
+          {
+            "shape": [
+              513,
+              39
+            ],
+            "errors": [
+              0.0
+            ]
+          }
+        ],
+        "seconds": 0.06323725078254938
+      }
+    },
+    "230": {
+      "dynamic": {
+        "round": 230,
+        "topic": "DirectVoxGO raw2alpha",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              17
+            ],
+            "errors": [
+              3.814697265625e-06,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              513
+            ],
+            "errors": [
+              1.52587890625e-05,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              4099
+            ],
+            "errors": [
+              3.0517578125e-05,
+              1.1920928955078125e-07
+            ]
+          }
+        ],
+        "seconds": 0.02467604260891676
+      },
+      "source": {
+        "round": 230,
+        "topic": "DirectVoxGO raw2alpha",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              17
+            ],
+            "errors": [
+              3.814697265625e-06,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              513
+            ],
+            "errors": [
+              1.52587890625e-05,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              4099
+            ],
+            "errors": [
+              3.0517578125e-05,
+              1.1920928955078125e-07
+            ]
+          }
+        ],
+        "seconds": 0.019328417256474495
+      }
+    },
+    "231": {
+      "dynamic": {
+        "round": 231,
+        "topic": "DirectVoxGO raw2alpha_nonuni",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              17
+            ],
+            "errors": [
+              2.384185791015625e-07,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              513
+            ],
+            "errors": [
+              7.62939453125e-06,
+              1.1920928955078125e-07
+            ]
+          },
+          {
+            "shape": [
+              4099
+            ],
+            "errors": [
+              6.103515625e-05,
+              1.7881393432617188e-07
+            ]
+          }
+        ],
+        "seconds": 0.007367249578237534
+      },
+      "source": {
+        "round": 231,
+        "topic": "DirectVoxGO raw2alpha_nonuni",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              17
+            ],
+            "errors": [
+              2.384185791015625e-07,
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              513
+            ],
+            "errors": [
+              7.62939453125e-06,
+              1.1920928955078125e-07
+            ]
+          },
+          {
+            "shape": [
+              4099
+            ],
+            "errors": [
+              6.103515625e-05,
+              1.7881393432617188e-07
+            ]
+          }
+        ],
+        "seconds": 0.008186583407223225
+      }
+    },
+    "232": {
+      "dynamic": {
+        "round": 232,
+        "topic": "DirectVoxGO raw2alpha_backward",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              17
+            ],
+            "errors": [
+              1.4901161193847656e-08
+            ]
+          },
+          {
+            "shape": [
+              513
+            ],
+            "errors": [
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              4099
+            ],
+            "errors": [
+              5.960464477539063e-08
+            ]
+          }
+        ],
+        "seconds": 0.005528625100851059
+      },
+      "source": {
+        "round": 232,
+        "topic": "DirectVoxGO raw2alpha_backward",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              17
+            ],
+            "errors": [
+              1.4901161193847656e-08
+            ]
+          },
+          {
+            "shape": [
+              513
+            ],
+            "errors": [
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              4099
+            ],
+            "errors": [
+              5.960464477539063e-08
+            ]
+          }
+        ],
+        "seconds": 0.0037731658667325974
+      }
+    },
+    "233": {
+      "dynamic": {
+        "round": 233,
+        "topic": "DirectVoxGO raw2alpha_nonuni_backward",
+        "suite": "U03",
+        "mode": "dynamic",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              17
+            ],
+            "errors": [
+              1.4901161193847656e-08
+            ]
+          },
+          {
+            "shape": [
+              513
+            ],
+            "errors": [
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              4099
+            ],
+            "errors": [
+              1.1920928955078125e-07
+            ]
+          }
+        ],
+        "seconds": 0.006263165734708309
+      },
+      "source": {
+        "round": 233,
+        "topic": "DirectVoxGO raw2alpha_nonuni_backward",
+        "suite": "U03",
+        "mode": "source",
+        "counts": {
+          "compiler/llvm_metal": 3
+        },
+        "rows": [
+          {
+            "shape": [
+              17
+            ],
+            "errors": [
+              1.4901161193847656e-08
+            ]
+          },
+          {
+            "shape": [
+              513
+            ],
+            "errors": [
+              5.960464477539063e-08
+            ]
+          },
+          {
+            "shape": [
+              4099
+            ],
+            "errors": [
+              1.1920928955078125e-07
+            ]
+          }
+        ],
+        "seconds": 0.003759416751563549
+      }
+    }
+  }
+}
