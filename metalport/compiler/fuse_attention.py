@@ -422,7 +422,7 @@ def _sdpa(
 
 def lower(program):
     """Find the score subgraph between two matmuls, retaining live broadcast inputs."""
-    from .selected_attention import lower_selected
+    from .selected_attention import lower_selected, lower_weighted
 
     graph = program.graph
     count = lower_selected(graph)
@@ -476,7 +476,12 @@ def lower(program):
             "Expected FP32 softmax over keys",
         )
         score = Score()
-        source = score.compile(p.args[0])
+        try:
+            source = score.compile(p.args[0])
+        except Unsupported:
+            lower_weighted(graph, product, p, v, passthrough, flat)
+            count += 1
+            continue
         require(flat == bool(score.heads), "Inconsistent batch/head layout")
         if flat:
             base = score.dot.args[0]
@@ -511,10 +516,12 @@ def lower(program):
                     )
                 ):
                     removing.add(check)
-        require(
-            all(set(n.users) <= removing | {product} for n in removing),
-            "Cannot discard observable attention probabilities or scores",
-        )
+        if not all(set(n.users) <= removing | {product} for n in removing):
+            lower_weighted(
+                graph, product, p, v, passthrough[:-1] if flat else passthrough, flat
+            )
+            count += 1
+            continue
         with graph.inserting_before(product):
             types = tuple(n.meta["val"].dtype == torch.bool for n in score.inputs)
             result = graph.call_function(

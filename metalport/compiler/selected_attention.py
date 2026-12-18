@@ -1,4 +1,4 @@
-"""Lower a private top-k softmax and gathered value reduction to one Metal dispatch."""
+"""Lower softmax and a dense or selected value reduction to one Metal dispatch."""
 
 from functools import lru_cache
 import operator
@@ -13,20 +13,33 @@ from ..spatial import _base
 aten = torch.ops.aten
 
 
-@lru_cache(maxsize=1)
-def _kernel():
-    return torch.mps.compile_shader("""
+@lru_cache(maxsize=4)
+def _kernel(selected, visible):
+    flags = f"#define SELECTED {int(selected)}\n#define VISIBLE {int(visible)}\n"
+    return torch.mps.compile_shader(
+        flags
+        + """
 #include <metal_stdlib>
 using namespace metal;
 #pragma METAL fp math_mode(safe)
-kernel void mix(device const float *scores, device const long *ids,
+kernel void mix(device const float *scores,
+#if SELECTED
+                device const long *ids,
+#endif
+#if VISIBLE
+                device float *probs,
+#endif
                 device const float *bank, device float *out,
                 constant uint &queries, constant uint &keys,
                 constant uint &width, constant uint &count,
                 uint row [[threadgroup_position_in_grid]],
                 ushort lane [[thread_index_in_threadgroup]]) {
+#if SELECTED
     threadgroup float weights[128];
     threadgroup uint offsets[128];
+#else
+    threadgroup float weights[4096];
+#endif
     float peak = -INFINITY;
     uint start = row*count;
     for (uint i=lane; i<count; i+=32)
@@ -37,21 +50,32 @@ kernel void mix(device const float *scores, device const long *ids,
         float a = precise::exp(scores[start+i]-peak);
         weights[i] = a;
         sum += a;
+#if SELECTED
         offsets[i] = ((row/queries)*keys+uint(ids[start+i]))*width;
+#endif
     }
     float norm = 1.f/simd_sum(sum);
     threadgroup_barrier(mem_flags::mem_threadgroup);
+#if VISIBLE
+    for (uint i=lane; i<count; i+=32)
+        probs[start+i] = weights[i]*norm;
+#endif
     for (uint d=lane; d<width; d+=32) {
         float value = 0.f;
         for (uint i=0; i<count; ++i)
+#if SELECTED
             value += (weights[i]*norm)*bank[offsets[i]+d];
+#else
+            value += (weights[i]*norm)*bank[((row/queries)*keys+i)*width+d];
+#endif
         out[row*width+d] = value;
     }
 }
-""").mix
+"""
+    ).mix
 
 
-def _mix(scores, ids, bank, source, axis):
+def _mix(scores, ids, bank, source, axis, visible=False):
     # The matcher requires ids and scores from the same unmodified topk.
     # Check the source extent at replay. k alone cannot bound the indices.
     require(
@@ -72,11 +96,16 @@ def _mix(scores, ids, bank, source, axis):
         "Invalid selected attention bank or index extent",
     )
     values = bank.select(-3, 0)
+    return _reduce(scores, values, axis, visible, ids.select(-1, 0))
+
+
+def _reduce(scores, values, axis, visible, ids=None):
+    selected = ids is not None
     queries, count = scores.shape[-2:]
     keys, width = values.shape[-2:]
     require(
         queries > 0
-        and 0 < count <= 128
+        and 0 < count <= (128 if selected else 4096)
         and 0 < width <= 1024
         and 0 < values.numel() < 2**31
         and 0 < scores.numel() < 2**31
@@ -84,9 +113,13 @@ def _mix(scores, ids, bank, source, axis):
         "Unsupported selected attention geometry",
     )
     result = scores.new_empty((*scores.shape[:-1], width))
-    _kernel()(
+    extras = [_base(ids)] if selected else []
+    if visible:
+        probabilities = scores.new_empty(scores.shape)
+        extras.append(probabilities)
+    _kernel(selected, visible)(
         _base(scores),
-        _base(ids.select(-1, 0)),
+        *extras,
         _base(values),
         result,
         queries,
@@ -96,9 +129,14 @@ def _mix(scores, ids, bank, source, axis):
         threads=32 * (scores.numel() // count),
         group_size=32,
     )
-    record("compiler/selected_attention")
+    record("compiler/selected_attention" if selected else "compiler/weighted_attention")
     record("compiler/fused_region")
-    return result.unsqueeze(axis) if axis else result
+    if axis:
+        result = result.unsqueeze(axis)
+    if visible:
+        record("compiler/attention_weights")
+        return result, probabilities
+    return result
 
 
 def _is(node, target):
@@ -199,7 +237,10 @@ def lower_selected(graph):
             and 1 <= top.args[1] <= 128
         ):
             continue
-        private.update((p, gather))
+        private.add(gather)
+        visible = bool(set(p.users) - private - {end})
+        if not visible:
+            private.add(p)
         if not all(set(n.users) <= private | {end} for n in private):
             continue
         nodes = list(graph.nodes)
@@ -208,8 +249,21 @@ def lower_selected(graph):
             for n in nodes[nodes.index(top) : nodes.index(end)]
         ):
             continue
+        if visible and any(
+            nodes.index(u) < nodes.index(end) for u in set(p.users) - private - {end}
+        ):
+            continue
         with graph.inserting_before(end):
-            result = graph.call_function(_mix, (scores, ids, bank, top.args[0], axis))
+            result = graph.call_function(
+                _mix, (scores, ids, bank, top.args[0], axis, visible)
+            )
+            if visible:
+                weights = graph.call_function(operator.getitem, (result, 1))
+                weights.meta.update(p.meta)
+                for u in set(p.users) - private - {end}:
+                    u.replace_input_with(p, weights)
+                private.add(p)
+                result = graph.call_function(operator.getitem, (result, 0))
             result.meta.update(end.meta)
         end.replace_all_uses_with(result)
         graph.erase_node(end)
@@ -218,3 +272,88 @@ def lower_selected(graph):
                 graph.erase_node(n)
         count += 1
     return count
+
+
+def _weighted(scores, values, flat, visible):
+    """Fuse over already computed scores when the row program needs ATen."""
+    require(
+        scores.is_mps
+        and scores.device == values.device
+        and scores.dtype == values.dtype == torch.float32
+        and not torch.is_autocast_enabled("mps")
+        and not scores.is_neg()
+        and not values.is_neg()
+        and 2 <= scores.ndim <= 6,
+        "Expected FP32 attention scores and values",
+    )
+    if flat:
+        require(
+            scores.ndim == 4
+            and values.ndim == 3
+            and scores.size(0) * scores.size(1) == values.size(0)
+        )
+        values = values.unflatten(0, scores.shape[:2])
+    require(
+        scores.ndim == values.ndim and values.size(-2) == scores.size(-1),
+        "Incompatible attention geometry",
+    )
+    target = (*scores.shape[:-2], *values.shape[-2:])
+    require(torch.broadcast_shapes(values.shape, target) == target)
+    result = _reduce(scores, values.expand(target), 0, visible)
+    if not flat:
+        return result
+    return (result[0].flatten(0, 1), result[1]) if visible else result.flatten(0, 1)
+
+
+def lower_weighted(graph, product, p, v, passthrough, flat):
+    """Replace only the softmax and product, retaining the entire score program."""
+    require(
+        p.meta["val"].dtype
+        == v.meta["val"].dtype
+        == p.args[0].meta["val"].dtype
+        == torch.float32
+    )
+    chain = {p, *passthrough}
+    if flat:
+        require(not (set(passthrough[0].users) - {product}))
+    users = {node: set(node.users) - chain - {product} for node in chain}
+    visible = any(users.values())
+    nodes = list(graph.nodes)
+    first = nodes.index(p)
+    last = nodes.index(product)
+    require(
+        not any(
+            getattr(getattr(n.target, "_schema", None), "is_mutable", False)
+            for n in nodes[first:last]
+        ),
+        "Mutation between attention weights and product",
+    )
+    if nodes.index(v) < first:
+        insert = p
+    else:
+        require(
+            all(nodes.index(u) > last for targets in users.values() for u in targets),
+            "Values unavailable before probability use",
+        )
+        insert = product
+    if flat:
+        original = passthrough[0].meta["val"].shape
+        b, h, m, n = p.meta["val"].shape
+        require(
+            str(original) == str(torch.Size([b * h, m, n])),
+            "Invalid flattened probability layout",
+        )
+    with graph.inserting_before(insert):
+        result = graph.call_function(_weighted, (p.args[0], v, flat, visible))
+        if visible:
+            weights = graph.call_function(operator.getitem, (result, 1))
+            weights.meta.update(p.meta)
+            result = graph.call_function(operator.getitem, (result, 0))
+            for node, targets in users.items():
+                for u in targets:
+                    u.replace_input_with(node, weights)
+        result.meta.update(product.meta)
+    product.replace_all_uses_with(result)
+    graph.erase_node(product)
+    for node in [*passthrough, p]:
+        graph.erase_node(node)

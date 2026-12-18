@@ -469,11 +469,13 @@ def capture_with_backend(backend, function, /, *args, **kwargs):
     return g, result
 
 
-def capture_dynamic(module, args, dynamic_shapes, *, fuse_attention=False):
+def capture_dynamic(module, args, dynamic_shapes, *, fuse_attention=False, mutable_inputs=()):
     """Export one guarded MPS graph for multiple shapes of an eval module.
 
     Supply tuples of positional tensor inputs and maps from axis to bounded
     torch.export.Dim. replay(*new_inputs) returns the new result tensors.
+    A tuple of mutable input positions opts into staged state updates. The
+    caller owns disjoint buffers. Returned views refer to the staged results.
     """
     from .graph_dynamic import DynamicGraph
-    return DynamicGraph(module, args, dynamic_shapes, fuse_attention)
+    return DynamicGraph(module, args, dynamic_shapes, fuse_attention, mutable_inputs)

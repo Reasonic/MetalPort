@@ -57,9 +57,15 @@ class RoutedAttention(unittest.TestCase):
         m = Dim("queries", min=2, max=9)
         a = torch.randn(2, 7, 160, device="mps")
         v = torch.randn(2, 160, 64, device="mps")
-        for net in (Weighted(5, True), Weighted(129)):
-            with self.assertRaisesRegex(Unsupported, "No supported attention"):
-                capture_dynamic(net.eval(), (a, v), ({1: m}, {}), fuse_attention=True)
+        net = Weighted(5, True).eval()
+        g = capture_dynamic(net, (a, v), ({1: m}, {}), fuse_attention=True)
+        with session("mps") as stats:
+            torch.testing.assert_close(g.replay(a, v), net(a, v), rtol=3e-5, atol=5e-6)
+            self.assertEqual(stats["compiler/attention_weights"], 1)
+        with self.assertRaisesRegex(Unsupported, "No supported attention"):
+            capture_dynamic(
+                Weighted(129).eval(), (a, v), ({1: m}, {}), fuse_attention=True
+            )
 
     @torch.inference_mode()
     def test_smaller_value_bank(self):

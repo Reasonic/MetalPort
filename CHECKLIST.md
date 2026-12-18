@@ -4,6 +4,7 @@ This checklist covers the 0.33 development build, including the [attention and g
 
 **22 of 33 scoped milestones verified locally.** All 33 have had a first pass. Nine are partial and two are blocked. U10 and U14 require the [tested opt-in build](COMPATIBILITY.md#native-queues-and-allocator). Eleven of 12 model groups have a scoped end-to-end pass, including two native Apple backends. A checked row covers only the stated behavior and linked inputs. It does not certify the entire library.
 
+- [Returned attention maps and cache updates](benchmarks/field/VISIBLE.md) passed another 50 cases on both PyTorch builds, including 80 replays across eight new pretrained checkpoints. All 120 invalid cache reads left the caller's buffers unchanged.
 - [Dynamic routing and attention](benchmarks/field/ROUTED.md) passed 50/50 selected cases per PyTorch build. Seven new pretrained backbones plus a retrieval head matched all selected IDs in 70 replays. The isolated top-k stage ran 1.20–1.42× faster with fusion on M5.
 - The [three-expert review and 50 follow-up cases](benchmarks/field/REVIEW.md) resolved 50 targeted failures across eight partial items on both tested PyTorch builds. Seven pretrained classifiers now replay top-five ranking and gather exactly. The [remaining work](benchmarks/field/REVIEW.md#what-could-unblock-the-remaining-work) still includes the full DeepSeek checkpoint and hardware-specific tests.
 - Partial implementations cover P15, U01–U04, U07, U11, U16 and U17. [Dynamic replay and attention fusion](benchmarks/field/DYNAMIC.md) passed on ten additional checkpoints on Apple M5. The open C milestones include arbitrary GPU commands and arbitrary fused kernels.
@@ -371,6 +372,7 @@ Work in numerical order. Record the old failure, implement a shared route, test 
   - [x] **U07-A** · Match the reviewed attention layouts and cache paths.
   - [x] **U07-B** · Match 200 additional attention layouts, including score statistics, against FP32 references.
   - [ ] **U07-C** · Support arbitrary fused attention, mask code, rotary layouts, cache updates and training kernels.
+    - [x] [Return dense and sparse attention probabilities](benchmarks/field/VISIBLE.md) with separate consumers and score reductions. 1,150 fused calls returned weights across two builds.
     - [x] [Eight pretrained checkpoints](benchmarks/field/TRANSFER.md#attention) passed in both placements. Checked packed rotary attention, local and global masks, speech cross-attention, full causal biases and int64 mask values that fit int32.
     - [x] [Left-padded caches](tests/test_attention_transfer.py) passed append, physical page, strided storage, rotary position and invalid metadata checks.
     - [x] First derivatives passed on all eight checkpoints with zero attention dropout. Packed and variable-length Q/K/V gradients also passed independent tests.
@@ -412,6 +414,7 @@ Work in numerical order. Record the old failure, implement a shared route, test 
   - [x] **U11-B** · Check 12,288 replays using [first-layer Qwen weights](evidence/field/graph-replay.json) at six lengths in FP16 and FP32 against eager inference.
   - [x] [Qwen generation with replayed feed-forward layers](benchmarks/field/REPLAY.md#token-generation-with-decode-layer-replay) · 96 sequences matched eager MPS. Prompt processing, attention and KV updates stayed in PyTorch. [Gemma 3](benchmarks/field/REPLAY.md#transfer-to-gemma-3) needed a narrower replay path for BF16 on the earlier build. Its eager FP16 control failed.
   - [ ] **U11-C** · Cover full decoder capture, RNG, graph pools, stream ordering and arbitrary device operations.
+    - [x] [Stage updates to dynamic cache inputs](benchmarks/field/VISIBLE.md) across 12 write patterns. Verify partial and full slices, checked reads and recovery after failed steps.
     - [x] [Capture the full FP32 decoder step](benchmarks/field/TRANSFER.md#decoder-replay) through the LM head and KV writes. All 6,144 choices matched on six checkpoints. Five passed the complete numerical test on both builds.
     - [x] [Replay whole backbones](benchmarks/field/TRANSFER.md#backbone-replay) on eight additional checkpoints, with changed inputs, two shapes and two PyTorch builds.
     - [x] [Check RNG, pools and ordering](tests/test_graph_program.py) for FP32 uniform and normal draws, serial scratch reuse and fenced native streams on the supported 2.14 build.

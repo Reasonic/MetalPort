@@ -6,6 +6,8 @@ See the [compatibility checklist](CHECKLIST.md) for current coverage, the [valid
 
 ## Attention and compiler changes in the 0.33 development build
 
+[Returned attention probabilities and cache updates](benchmarks/field/VISIBLE.md) passed on eight more model backbones and 42 focused checks. Use `mutable_inputs=(1,)` to opt the second argument into staged state updates during dynamic replay. FP32 attention can return probabilities alongside its value product.
+
 [Dynamic routing and attention](benchmarks/field/ROUTED.md) now work together for selected top-k retrieval graphs. The FP32 kernel fuses softmax, value lookup and accumulation for up to 128 selected keys. MPS replay supports additional layouts through rank six and checks derived gather, index-select and embedding indices before reading the table. General GPU capture and arbitrary fused kernels remain open.
 
 A [second panel of 50 cases](benchmarks/field/REVIEW.md) passed on PyTorch 2.9.1 and 2.14.0. Fixed ATen replay now supports paired results such as top-k values and indices. Exported attention fuses ten more score forms. The compiler handles additional Triton constants, CUDA math, PTX bit instructions and extension methods. CuPy masks stay on device. Explicitly staged Gloo supports signed integer bitwise reductions.

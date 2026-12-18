@@ -104,7 +104,7 @@ class DynamicTests(unittest.TestCase):
             )
 
     @torch.inference_mode()
-    def test_reject_observable_probabilities_and_reductions(self):
+    def test_observable_probabilities_and_reductions(self):
         class Weights(torch.nn.Module):
             def forward(self, q, k, v):
                 p = (q @ k.transpose(-1, -2)).softmax(-1)
@@ -116,9 +116,19 @@ class DynamicTests(unittest.TestCase):
                 return (s - s.mean(-1, keepdim=True)).softmax(-1) @ v
 
         for net in (Weights(), Reduction()):
-            with self.assertRaises(Unsupported):
-                capture_dynamic(
-                    net.eval(), sample()[:3], shapes()[:3], fuse_attention=True
+            graph = capture_dynamic(
+                net.eval(), sample()[:3], shapes()[:3], fuse_attention=True
+            )
+            with session("mps") as counts:
+                for n in (7, 131, 512):
+                    args = sample(n=n)[:3]
+                    torch.testing.assert_close(
+                        graph.replay(*args), net(*args), rtol=3e-5, atol=5e-6
+                    )
+                self.assertEqual(counts["compiler/weighted_attention"], 3)
+                self.assertEqual(
+                    counts["compiler/attention_weights"],
+                    3 if isinstance(net, Weights) else 0,
                 )
 
     @torch.inference_mode()

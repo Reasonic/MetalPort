@@ -1,0 +1,1594 @@
+{
+  "baseline": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "1952fd2022dd0eb3f92fad158318107ca2655dc5f31118f638ca10bab769a327",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "transformers": "4.57.3",
+    "implicit_fallback": false,
+    "rows": [
+      {
+        "group": "weights",
+        "name": "weights",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Cannot discard observable attention probabilities or scores"
+      },
+      {
+        "group": "weights",
+        "name": "scores",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Cannot discard observable attention probabilities or scores"
+      },
+      {
+        "group": "weights",
+        "name": "mean_heads",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Cannot discard observable attention probabilities or scores"
+      },
+      {
+        "group": "weights",
+        "name": "log_weights",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Cannot discard observable attention probabilities or scores"
+      },
+      {
+        "group": "weights",
+        "name": "entropy",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Cannot discard observable attention probabilities or scores"
+      },
+      {
+        "group": "weights",
+        "name": "prefix",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Cannot discard observable attention probabilities or scores"
+      },
+      {
+        "group": "weights",
+        "name": "transpose",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Cannot discard observable attention probabilities or scores"
+      },
+      {
+        "group": "weights",
+        "name": "mass",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Cannot discard observable attention probabilities or scores"
+      },
+      {
+        "group": "weights",
+        "name": "second_value",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Cannot discard observable attention probabilities or scores"
+      },
+      {
+        "group": "weights",
+        "name": "max_weight",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Cannot discard observable attention probabilities or scores"
+      },
+      {
+        "group": "weights",
+        "name": "masked",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Cannot discard observable attention probabilities or scores"
+      },
+      {
+        "group": "reductions",
+        "name": "center",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Unsupported score constant or captured tensor"
+      },
+      {
+        "group": "reductions",
+        "name": "standardize",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Unsupported score constant or captured tensor"
+      },
+      {
+        "group": "reductions",
+        "name": "norm",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Unsupported score constant or captured tensor"
+      },
+      {
+        "group": "reductions",
+        "name": "logsumexp",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Unsupported score constant or captured tensor"
+      },
+      {
+        "group": "reductions",
+        "name": "amax",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Unsupported score constant or captured tensor"
+      },
+      {
+        "group": "reductions",
+        "name": "variance",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Unsupported score constant or captured tensor"
+      },
+      {
+        "group": "reductions",
+        "name": "mean_gate",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Unsupported score constant or captured tensor"
+      },
+      {
+        "group": "reductions",
+        "name": "range",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Unsupported score constant or captured tensor"
+      },
+      {
+        "group": "reductions",
+        "name": "softmax_score",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Expected an attention score"
+      },
+      {
+        "group": "reductions",
+        "name": "log_softmax",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Cannot fuse score operation aten.log_softmax.int"
+      },
+      {
+        "group": "reductions",
+        "name": "cumulative",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Cannot fuse score operation aten.cumsum.default"
+      },
+      {
+        "group": "sparse",
+        "name": "weighted",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "No supported attention region found"
+      },
+      {
+        "group": "sparse",
+        "name": "reverse",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "No supported attention region found"
+      },
+      {
+        "group": "sparse",
+        "name": "keepdim",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "No supported attention region found"
+      },
+      {
+        "group": "sparse",
+        "name": "row",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "No supported attention region found"
+      },
+      {
+        "group": "sparse",
+        "name": "column",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "No supported attention region found"
+      },
+      {
+        "group": "sparse",
+        "name": "vecdot",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "No supported attention region found"
+      },
+      {
+        "group": "sparse",
+        "name": "inner",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "No supported attention region found"
+      },
+      {
+        "group": "sparse",
+        "name": "einsum",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "No supported attention region found"
+      },
+      {
+        "group": "state",
+        "name": "copy",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Dynamic replay cannot update external state"
+      },
+      {
+        "group": "state",
+        "name": "slice",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Cannot export dynamic inference graph: Constraints violated (queries)! For more information, run with TORCH_LOGS=\"+dynamic\"."
+      },
+      {
+        "group": "state",
+        "name": "transpose_copy",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Dynamic replay cannot update external state"
+      },
+      {
+        "group": "state",
+        "name": "packed",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Dynamic replay cannot update external state"
+      },
+      {
+        "group": "state",
+        "name": "index",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Dynamic replay cannot update external state"
+      },
+      {
+        "group": "state",
+        "name": "scatter",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Dynamic replay cannot update external state"
+      },
+      {
+        "group": "state",
+        "name": "add",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Dynamic replay cannot update external state"
+      },
+      {
+        "group": "state",
+        "name": "scale",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Dynamic replay cannot update external state"
+      },
+      {
+        "group": "state",
+        "name": "ema",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Dynamic replay cannot update external state"
+      },
+      {
+        "group": "state",
+        "name": "reset",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Dynamic replay cannot update external state"
+      },
+      {
+        "group": "state",
+        "name": "masked_reset",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Dynamic replay cannot update external state"
+      },
+      {
+        "group": "state",
+        "name": "rolling",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Dynamic replay cannot update external state"
+      },
+      {
+        "group": "models",
+        "name": "bart",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Cannot discard observable attention probabilities or scores"
+      },
+      {
+        "group": "models",
+        "name": "distil",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Non-MPS tensor in dynamic graph at lift_fresh_copy"
+      },
+      {
+        "group": "models",
+        "name": "esm",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Cannot discard observable attention probabilities or scores"
+      },
+      {
+        "group": "models",
+        "name": "flan",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Cannot discard observable attention probabilities or scores"
+      },
+      {
+        "group": "models",
+        "name": "fr",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Cannot discard observable attention probabilities or scores"
+      },
+      {
+        "group": "models",
+        "name": "regs",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Cannot discard observable attention probabilities or scores"
+      },
+      {
+        "group": "models",
+        "name": "swin",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Unsupported score constant or captured tensor"
+      },
+      {
+        "group": "models",
+        "name": "tiny",
+        "passed": false,
+        "error": "Unsupported",
+        "detail": "Cannot discard observable attention probabilities or scores"
+      }
+    ]
+  },
+  "main": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "f09d5f7fb781fe294bcfe854b86f2eee463e2944a7c45e8fc514792db10fefef",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "transformers": "4.57.3",
+    "implicit_fallback": false,
+    "rows": [
+      {
+        "group": "weights",
+        "name": "weights",
+        "passed": true,
+        "outputs": 2,
+        "sites": 1,
+        "max_relative": 1.4869601727696136e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "weights",
+        "name": "scores",
+        "passed": true,
+        "outputs": 2,
+        "sites": 1,
+        "max_relative": 1.3686778288501955e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 0,
+        "comparisons": 10
+      },
+      {
+        "group": "weights",
+        "name": "mean_heads",
+        "passed": true,
+        "outputs": 2,
+        "sites": 1,
+        "max_relative": 1.5271321274212823e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "weights",
+        "name": "log_weights",
+        "passed": true,
+        "outputs": 2,
+        "sites": 1,
+        "max_relative": 1.5601196423631336e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "weights",
+        "name": "entropy",
+        "passed": true,
+        "outputs": 2,
+        "sites": 1,
+        "max_relative": 1.551206736394306e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "weights",
+        "name": "prefix",
+        "passed": true,
+        "outputs": 2,
+        "sites": 1,
+        "max_relative": 1.4015438409842318e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "weights",
+        "name": "transpose",
+        "passed": true,
+        "outputs": 2,
+        "sites": 1,
+        "max_relative": 1.5275062992259336e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "weights",
+        "name": "mass",
+        "passed": true,
+        "outputs": 2,
+        "sites": 1,
+        "max_relative": 1.5537740694071545e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "weights",
+        "name": "second_value",
+        "passed": true,
+        "outputs": 2,
+        "sites": 1,
+        "max_relative": 1.474674604651227e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "weights",
+        "name": "max_weight",
+        "passed": true,
+        "outputs": 2,
+        "sites": 1,
+        "max_relative": 1.504038493749249e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "weights",
+        "name": "masked",
+        "passed": true,
+        "outputs": 2,
+        "sites": 1,
+        "max_relative": 1.4076265131279797e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "reductions",
+        "name": "center",
+        "passed": true,
+        "outputs": 1,
+        "sites": 1,
+        "max_relative": 1.4345999943543575e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 0,
+        "comparisons": 5
+      },
+      {
+        "group": "reductions",
+        "name": "standardize",
+        "passed": true,
+        "outputs": 1,
+        "sites": 1,
+        "max_relative": 1.5928080188132299e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 0,
+        "comparisons": 5
+      },
+      {
+        "group": "reductions",
+        "name": "norm",
+        "passed": true,
+        "outputs": 1,
+        "sites": 1,
+        "max_relative": 2.3905494117570925e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 0,
+        "comparisons": 5
+      },
+      {
+        "group": "reductions",
+        "name": "logsumexp",
+        "passed": true,
+        "outputs": 1,
+        "sites": 1,
+        "max_relative": 1.6309007833115174e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 0,
+        "comparisons": 5
+      },
+      {
+        "group": "reductions",
+        "name": "amax",
+        "passed": true,
+        "outputs": 1,
+        "sites": 1,
+        "max_relative": 1.5195236358067632e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 0,
+        "comparisons": 5
+      },
+      {
+        "group": "reductions",
+        "name": "variance",
+        "passed": true,
+        "outputs": 1,
+        "sites": 1,
+        "max_relative": 1.9246802196448698e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 0,
+        "comparisons": 5
+      },
+      {
+        "group": "reductions",
+        "name": "mean_gate",
+        "passed": true,
+        "outputs": 1,
+        "sites": 1,
+        "max_relative": 1.9337061019086832e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 0,
+        "comparisons": 5
+      },
+      {
+        "group": "reductions",
+        "name": "range",
+        "passed": true,
+        "outputs": 1,
+        "sites": 1,
+        "max_relative": 2.2697849999531172e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 0,
+        "comparisons": 5
+      },
+      {
+        "group": "reductions",
+        "name": "softmax_score",
+        "passed": true,
+        "outputs": 1,
+        "sites": 1,
+        "max_relative": 2.339824760611009e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 0,
+        "comparisons": 5
+      },
+      {
+        "group": "reductions",
+        "name": "log_softmax",
+        "passed": true,
+        "outputs": 1,
+        "sites": 1,
+        "max_relative": 2.629960249578289e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 0,
+        "comparisons": 5
+      },
+      {
+        "group": "reductions",
+        "name": "cumulative",
+        "passed": true,
+        "outputs": 1,
+        "sites": 1,
+        "max_relative": 1.7399976570686704e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 0,
+        "comparisons": 5
+      },
+      {
+        "group": "sparse",
+        "name": "weighted",
+        "passed": true,
+        "outputs": 3,
+        "sites": 1,
+        "max_relative": 9.983334336993721e-08,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "sparse",
+        "name": "reverse",
+        "passed": true,
+        "outputs": 3,
+        "sites": 1,
+        "max_relative": 1.685376957993867e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "sparse",
+        "name": "keepdim",
+        "passed": true,
+        "outputs": 3,
+        "sites": 1,
+        "max_relative": 1.0618565227105137e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "sparse",
+        "name": "row",
+        "passed": true,
+        "outputs": 3,
+        "sites": 1,
+        "max_relative": 9.278357993025566e-08,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "sparse",
+        "name": "column",
+        "passed": true,
+        "outputs": 3,
+        "sites": 1,
+        "max_relative": 9.444424620141945e-08,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "sparse",
+        "name": "vecdot",
+        "passed": true,
+        "outputs": 3,
+        "sites": 1,
+        "max_relative": 1.0831677599298928e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "sparse",
+        "name": "inner",
+        "passed": true,
+        "outputs": 3,
+        "sites": 1,
+        "max_relative": 9.127312239343155e-08,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "sparse",
+        "name": "einsum",
+        "passed": true,
+        "outputs": 3,
+        "sites": 1,
+        "max_relative": 9.039605686211871e-08,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "state",
+        "name": "copy",
+        "passed": true,
+        "max_relative": 1.4940611947622529e-07,
+        "sites": 1,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "rollback": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "state",
+        "name": "slice",
+        "passed": true,
+        "max_relative": 1.3938820586645306e-07,
+        "sites": 1,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "rollback": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "state",
+        "name": "transpose_copy",
+        "passed": true,
+        "max_relative": 1.3819560251704388e-07,
+        "sites": 1,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "rollback": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "state",
+        "name": "packed",
+        "passed": true,
+        "max_relative": 1.3824335098888696e-07,
+        "sites": 1,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "rollback": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "state",
+        "name": "index",
+        "passed": true,
+        "max_relative": 1.1687163237183995e-07,
+        "sites": 1,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "rollback": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "state",
+        "name": "scatter",
+        "passed": true,
+        "max_relative": 1.3388566344474384e-07,
+        "sites": 1,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "rollback": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "state",
+        "name": "add",
+        "passed": true,
+        "max_relative": 1.4311787310816726e-07,
+        "sites": 1,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "rollback": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "state",
+        "name": "scale",
+        "passed": true,
+        "max_relative": 1.265083540147316e-07,
+        "sites": 1,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "rollback": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "state",
+        "name": "ema",
+        "passed": true,
+        "max_relative": 1.3004775212266395e-07,
+        "sites": 1,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "rollback": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "state",
+        "name": "reset",
+        "passed": true,
+        "max_relative": 0.0,
+        "sites": 1,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "rollback": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "state",
+        "name": "masked_reset",
+        "passed": true,
+        "max_relative": 1.1413240486035647e-07,
+        "sites": 1,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "rollback": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "state",
+        "name": "rolling",
+        "passed": true,
+        "max_relative": 1.1958796619637724e-07,
+        "sites": 1,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "rollback": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "models",
+        "name": "bart",
+        "passed": true,
+        "outputs": 20,
+        "sites": 18,
+        "max_relative": 2.7526298254088033e-06,
+        "replays": 5,
+        "calls": 90,
+        "weights": 90,
+        "comparisons": 100
+      },
+      {
+        "group": "models",
+        "name": "distil",
+        "passed": true,
+        "outputs": 7,
+        "sites": 6,
+        "max_relative": 2.233321083622286e-06,
+        "replays": 5,
+        "calls": 30,
+        "weights": 30,
+        "comparisons": 35
+      },
+      {
+        "group": "models",
+        "name": "esm",
+        "passed": true,
+        "outputs": 7,
+        "sites": 6,
+        "max_relative": 1.8104685750586214e-06,
+        "replays": 5,
+        "calls": 30,
+        "weights": 30,
+        "comparisons": 35
+      },
+      {
+        "group": "models",
+        "name": "flan",
+        "passed": true,
+        "outputs": 26,
+        "sites": 24,
+        "max_relative": 3.772874151763972e-06,
+        "replays": 5,
+        "calls": 120,
+        "weights": 120,
+        "comparisons": 130
+      },
+      {
+        "group": "models",
+        "name": "fr",
+        "passed": true,
+        "outputs": 13,
+        "sites": 12,
+        "max_relative": 1.5956400602590293e-05,
+        "replays": 5,
+        "calls": 60,
+        "weights": 60,
+        "comparisons": 65
+      },
+      {
+        "group": "models",
+        "name": "regs",
+        "passed": true,
+        "outputs": 13,
+        "sites": 12,
+        "max_relative": 2.7450325887912186e-06,
+        "replays": 5,
+        "calls": 60,
+        "weights": 60,
+        "comparisons": 65
+      },
+      {
+        "group": "models",
+        "name": "swin",
+        "passed": true,
+        "outputs": 5,
+        "sites": 12,
+        "max_relative": 2.129735548805911e-06,
+        "replays": 5,
+        "calls": 60,
+        "weights": 20,
+        "comparisons": 25
+      },
+      {
+        "group": "models",
+        "name": "tiny",
+        "passed": true,
+        "outputs": 4,
+        "sites": 3,
+        "max_relative": 8.086868206191866e-07,
+        "replays": 5,
+        "calls": 15,
+        "weights": 15,
+        "comparisons": 20
+      }
+    ]
+  },
+  "alternate": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "f09d5f7fb781fe294bcfe854b86f2eee463e2944a7c45e8fc514792db10fefef",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "transformers": "5.25.1",
+    "implicit_fallback": false,
+    "rows": [
+      {
+        "group": "weights",
+        "name": "weights",
+        "passed": true,
+        "outputs": 2,
+        "sites": 1,
+        "max_relative": 1.4953982940824062e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "weights",
+        "name": "scores",
+        "passed": true,
+        "outputs": 2,
+        "sites": 1,
+        "max_relative": 1.4917334567599028e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 0,
+        "comparisons": 10
+      },
+      {
+        "group": "weights",
+        "name": "mean_heads",
+        "passed": true,
+        "outputs": 2,
+        "sites": 1,
+        "max_relative": 1.5905145289707434e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "weights",
+        "name": "log_weights",
+        "passed": true,
+        "outputs": 2,
+        "sites": 1,
+        "max_relative": 1.4558442273937544e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "weights",
+        "name": "entropy",
+        "passed": true,
+        "outputs": 2,
+        "sites": 1,
+        "max_relative": 1.5768011962791206e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "weights",
+        "name": "prefix",
+        "passed": true,
+        "outputs": 2,
+        "sites": 1,
+        "max_relative": 1.4306928619589598e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "weights",
+        "name": "transpose",
+        "passed": true,
+        "outputs": 2,
+        "sites": 1,
+        "max_relative": 1.663583759636822e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "weights",
+        "name": "mass",
+        "passed": true,
+        "outputs": 2,
+        "sites": 1,
+        "max_relative": 1.3868319115317718e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "weights",
+        "name": "second_value",
+        "passed": true,
+        "outputs": 2,
+        "sites": 1,
+        "max_relative": 1.5963674115937465e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "weights",
+        "name": "max_weight",
+        "passed": true,
+        "outputs": 2,
+        "sites": 1,
+        "max_relative": 1.5143388054639217e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "weights",
+        "name": "masked",
+        "passed": true,
+        "outputs": 2,
+        "sites": 1,
+        "max_relative": 1.592726732724259e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "reductions",
+        "name": "center",
+        "passed": true,
+        "outputs": 1,
+        "sites": 1,
+        "max_relative": 1.4683693905226392e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 0,
+        "comparisons": 5
+      },
+      {
+        "group": "reductions",
+        "name": "standardize",
+        "passed": true,
+        "outputs": 1,
+        "sites": 1,
+        "max_relative": 1.5464216573946032e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 0,
+        "comparisons": 5
+      },
+      {
+        "group": "reductions",
+        "name": "norm",
+        "passed": true,
+        "outputs": 1,
+        "sites": 1,
+        "max_relative": 2.5081951093852695e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 0,
+        "comparisons": 5
+      },
+      {
+        "group": "reductions",
+        "name": "logsumexp",
+        "passed": true,
+        "outputs": 1,
+        "sites": 1,
+        "max_relative": 1.566425140708816e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 0,
+        "comparisons": 5
+      },
+      {
+        "group": "reductions",
+        "name": "amax",
+        "passed": true,
+        "outputs": 1,
+        "sites": 1,
+        "max_relative": 1.580702502224085e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 0,
+        "comparisons": 5
+      },
+      {
+        "group": "reductions",
+        "name": "variance",
+        "passed": true,
+        "outputs": 1,
+        "sites": 1,
+        "max_relative": 1.9037467779980943e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 0,
+        "comparisons": 5
+      },
+      {
+        "group": "reductions",
+        "name": "mean_gate",
+        "passed": true,
+        "outputs": 1,
+        "sites": 1,
+        "max_relative": 1.7816179820329126e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 0,
+        "comparisons": 5
+      },
+      {
+        "group": "reductions",
+        "name": "range",
+        "passed": true,
+        "outputs": 1,
+        "sites": 1,
+        "max_relative": 2.423566343168204e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 0,
+        "comparisons": 5
+      },
+      {
+        "group": "reductions",
+        "name": "softmax_score",
+        "passed": true,
+        "outputs": 1,
+        "sites": 1,
+        "max_relative": 2.538673697927152e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 0,
+        "comparisons": 5
+      },
+      {
+        "group": "reductions",
+        "name": "log_softmax",
+        "passed": true,
+        "outputs": 1,
+        "sites": 1,
+        "max_relative": 2.3943056248754147e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 0,
+        "comparisons": 5
+      },
+      {
+        "group": "reductions",
+        "name": "cumulative",
+        "passed": true,
+        "outputs": 1,
+        "sites": 1,
+        "max_relative": 1.8295108361598977e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 0,
+        "comparisons": 5
+      },
+      {
+        "group": "sparse",
+        "name": "weighted",
+        "passed": true,
+        "outputs": 3,
+        "sites": 1,
+        "max_relative": 9.005492529468029e-08,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "sparse",
+        "name": "reverse",
+        "passed": true,
+        "outputs": 3,
+        "sites": 1,
+        "max_relative": 9.330919681360683e-08,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "sparse",
+        "name": "keepdim",
+        "passed": true,
+        "outputs": 3,
+        "sites": 1,
+        "max_relative": 9.000778788958996e-08,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "sparse",
+        "name": "row",
+        "passed": true,
+        "outputs": 3,
+        "sites": 1,
+        "max_relative": 9.257627198167029e-08,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "sparse",
+        "name": "column",
+        "passed": true,
+        "outputs": 3,
+        "sites": 1,
+        "max_relative": 9.447520454841651e-08,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "sparse",
+        "name": "vecdot",
+        "passed": true,
+        "outputs": 3,
+        "sites": 1,
+        "max_relative": 1.2120825942929514e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "sparse",
+        "name": "inner",
+        "passed": true,
+        "outputs": 3,
+        "sites": 1,
+        "max_relative": 1.0071445899484388e-07,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "sparse",
+        "name": "einsum",
+        "passed": true,
+        "outputs": 3,
+        "sites": 1,
+        "max_relative": 9.238008402689957e-08,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "state",
+        "name": "copy",
+        "passed": true,
+        "max_relative": 1.4345553722705517e-07,
+        "sites": 1,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "rollback": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "state",
+        "name": "slice",
+        "passed": true,
+        "max_relative": 1.2879117150532693e-07,
+        "sites": 1,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "rollback": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "state",
+        "name": "transpose_copy",
+        "passed": true,
+        "max_relative": 1.4231700617983734e-07,
+        "sites": 1,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "rollback": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "state",
+        "name": "packed",
+        "passed": true,
+        "max_relative": 1.474523116939963e-07,
+        "sites": 1,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "rollback": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "state",
+        "name": "index",
+        "passed": true,
+        "max_relative": 1.4247763147068326e-07,
+        "sites": 1,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "rollback": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "state",
+        "name": "scatter",
+        "passed": true,
+        "max_relative": 1.299040377489291e-07,
+        "sites": 1,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "rollback": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "state",
+        "name": "add",
+        "passed": true,
+        "max_relative": 1.422823032726228e-07,
+        "sites": 1,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "rollback": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "state",
+        "name": "scale",
+        "passed": true,
+        "max_relative": 1.7500737214959372e-07,
+        "sites": 1,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "rollback": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "state",
+        "name": "ema",
+        "passed": true,
+        "max_relative": 1.700880574162511e-07,
+        "sites": 1,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "rollback": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "state",
+        "name": "reset",
+        "passed": true,
+        "max_relative": 0.0,
+        "sites": 1,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "rollback": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "state",
+        "name": "masked_reset",
+        "passed": true,
+        "max_relative": 1.1623180995457005e-07,
+        "sites": 1,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "rollback": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "state",
+        "name": "rolling",
+        "passed": true,
+        "max_relative": 1.5284537369097961e-07,
+        "sites": 1,
+        "replays": 5,
+        "calls": 5,
+        "weights": 5,
+        "rollback": 5,
+        "comparisons": 10
+      },
+      {
+        "group": "models",
+        "name": "bart",
+        "passed": true,
+        "outputs": 20,
+        "sites": 18,
+        "max_relative": 2.566387593105901e-06,
+        "replays": 5,
+        "calls": 90,
+        "weights": 90,
+        "comparisons": 100
+      },
+      {
+        "group": "models",
+        "name": "distil",
+        "passed": true,
+        "outputs": 7,
+        "sites": 6,
+        "max_relative": 2.1252926671877503e-06,
+        "replays": 5,
+        "calls": 30,
+        "weights": 30,
+        "comparisons": 35
+      },
+      {
+        "group": "models",
+        "name": "esm",
+        "passed": true,
+        "outputs": 7,
+        "sites": 6,
+        "max_relative": 1.7772092633094871e-06,
+        "replays": 5,
+        "calls": 30,
+        "weights": 30,
+        "comparisons": 35
+      },
+      {
+        "group": "models",
+        "name": "flan",
+        "passed": true,
+        "outputs": 26,
+        "sites": 24,
+        "max_relative": 3.0855380828143097e-06,
+        "replays": 5,
+        "calls": 120,
+        "weights": 120,
+        "comparisons": 130
+      },
+      {
+        "group": "models",
+        "name": "fr",
+        "passed": true,
+        "outputs": 13,
+        "sites": 12,
+        "max_relative": 4.6463355829473585e-06,
+        "replays": 5,
+        "calls": 60,
+        "weights": 60,
+        "comparisons": 65
+      },
+      {
+        "group": "models",
+        "name": "regs",
+        "passed": true,
+        "outputs": 13,
+        "sites": 12,
+        "max_relative": 2.4917262635426596e-06,
+        "replays": 5,
+        "calls": 60,
+        "weights": 60,
+        "comparisons": 65
+      },
+      {
+        "group": "models",
+        "name": "swin",
+        "passed": true,
+        "outputs": 5,
+        "sites": 12,
+        "max_relative": 2.3168067855294794e-06,
+        "replays": 5,
+        "calls": 60,
+        "weights": 20,
+        "comparisons": 25
+      },
+      {
+        "group": "models",
+        "name": "tiny",
+        "passed": true,
+        "outputs": 4,
+        "sites": 3,
+        "max_relative": 8.894505185708113e-07,
+        "replays": 5,
+        "calls": 15,
+        "weights": 15,
+        "comparisons": 20
+      }
+    ]
+  }
+}
