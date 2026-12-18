@@ -26,7 +26,7 @@ Each row has three milestones. **A** covers the working core. **B** is a larger,
 
 ### Textual PTX on M5
 
-The [CuPy PTX loader](benchmarks/field/PTX.md) ran **240 of 400** NVIDIA-generated assembly files through Metal. It passed 30,848 numerical launches and 540 checks that rejected truncated outputs without modifying storage. The other 160 files failed at import. The [source and wheel suites](evidence/ptx/validation.json) each passed 775 tests. This reuses the CUDA panels below. U04-B keeps its original denominator. U17 still needs broader PTX coverage and separate CUDA driver and binary validation.
+The [CuPy PTX loader](benchmarks/field/PTX.md) passed **400 of 400** NVIDIA-generated assembly files, up from 240. On the same 128 seeds, 51,584 numerical launches passed and all 930 truncated-output tests preserved storage. One color conversion matched NVIDIA's fused instruction order exactly. Five output bytes differed by one level from the earlier unfused CPU calculation. The [source and wheel suites](evidence/ptx/full-validation.json) each passed 780 tests. U04-B uses a separate panel. U17 still needs NVIDIA hardware comparison and driver and binary checks.
 
 ### Fresh CUDA tests on M5
 
@@ -404,7 +404,8 @@ Work in numerical order. Record the old failure, implement a shared route, test 
   - [ ] Verify whole-model sharded loading and execution on independent accelerators with real peer failures.
 - [ ] **U17 CUDA binaries and PTX** — Test PTX and binary execution separately, including ABI and driver behavior. Source translation does not qualify.
   - [x] [Load textual PTX via CuPy](benchmarks/field/PTX.md) and verify the supported subset on M5 without CUDA source at launch.
-  - [ ] Cover the remaining 160 PTX imports and compare the launches with NVIDIA device results.
+  - [x] Run all 400 pinned PTX files against CPU references on M5, including the 160 previously rejected at import.
+  - [ ] Compare numerical results and device-side failures with a real NVIDIA GPU. Broader PTX modules, instruction coverage and driver interactions remain open.
   - [ ] Exercise compiled binary modules with driver-level checks for arguments, memory and launch behavior.
 - [x] **U18 Training and backpropagation** — Build separate autograd-capable paths. Verify gradients, optimizer states, mixed precision, checkpoint resumption and convergence.
 

@@ -1,0 +1,4428 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "04d2b3c3e73ddec3851380c7cf431619f455a5903287d3f708b8ba9558a3672f",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "implicit_fallback": false,
+  "seed": 7310400,
+  "count": 64,
+  "manifests": [
+    "f8fdf44928de0566996aa9d1fd12216c0e1a1cdfbdc4578ed929f3f7658e5aab",
+    "b792b3a374eec4d753fcbbba0f87b0ab18fa2122a69315b8dda53b10897e7bda"
+  ],
+  "passed": 400,
+  "rows": [
+    {
+      "id": 0,
+      "panel": "primary",
+      "ptx": "c228871be3b6e6a8613da666b0b3dcb022e834a63106edcf4a689e8ab324b96f",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 1,
+      "panel": "primary",
+      "ptx": "72d209399426ff47f782696a84e0c18e9d8ba6198bd0e86744580118657cd337",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 1.862645149230957e-08
+    },
+    {
+      "id": 2,
+      "panel": "primary",
+      "ptx": "f9f43eaa3bac43eb940d50cbfac734e8862cbb15601192d6fb269c91a44a6d81",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 3,
+      "panel": "primary",
+      "ptx": "371918674eeded07a7e2cf2fb50db106f93c2a16d5b743d061a21ccca46cd4c1",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 4,
+      "panel": "primary",
+      "ptx": "d047913baf5329a86df9d7145ef11327eac977332dde456e1f9470056b693d53",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 5,
+      "panel": "primary",
+      "ptx": "c702fa0ffdd100f6b22a978af710562917597a6b20228c097fbcea4a26ad3eb0",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 6,
+      "panel": "primary",
+      "ptx": "28864cc84e45c43c9fc700d16c965f42eee638b3819e005a404c31f27856a092",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 7,
+      "panel": "primary",
+      "ptx": "b0f6e52d45863f2d2bef7e3c6c1efb4fea6a17494f9f545f8fffa5ef9098ac60",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 8,
+      "panel": "primary",
+      "ptx": "b2aa9a9f413b83035619928a0647459054a243cb14b37ccc493d2d730e6c35e1",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 9,
+      "panel": "primary",
+      "ptx": "d3fe537788d561160877138317e461a34f8a9b495f1ddf82a7b98ea46cbbbb75",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 10,
+      "panel": "primary",
+      "ptx": "cea09bdf91a610de9f0f4c0af6202d4d74f96c0bcd90b79e4af50b9770797f6f",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 11,
+      "panel": "primary",
+      "ptx": "86770852a68743dbb1fe79db2607c9420f39f7371a59f16b18b8fb6e13ef6623",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 12,
+      "panel": "primary",
+      "ptx": "84f3dcaead10d705595d937c4511936324b5d75fe86844d3cbc664c646fae597",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 13,
+      "panel": "primary",
+      "ptx": "d43362a7379c278b28a3649d80d4300200143661d09f128ab57885c85d670514",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 14,
+      "panel": "primary",
+      "ptx": "b514dc0333aa6c58fb0aca20320f02581c2d05571f81de00b4c96a888aa5c66c",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 15,
+      "panel": "primary",
+      "ptx": "4e04c03cd715494164967d9c6f582adc1b997ba61f2e4bbea45ec6c94f5557a1",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 9.5367431640625e-07
+    },
+    {
+      "id": 16,
+      "panel": "primary",
+      "ptx": "5e608ffb98bab1117cf66f80507986bc7496f7921114d0aa2c63bbb2d5a5b931",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 17,
+      "panel": "primary",
+      "ptx": "e0a45799ffd4c4857abba9f28bde7543fcda252545389899ce5555c64c14a1ba",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 18,
+      "panel": "primary",
+      "ptx": "a8fa5c06852829b8f6d691e3488c7540dfb89d3151498becf0abc9c5ead25979",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 19,
+      "panel": "primary",
+      "ptx": "8582d2db5ab6687039e591370cfb0c346bc8fdc40df280d9f5e9765521a7de7f",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 20,
+      "panel": "primary",
+      "ptx": "41e7dedc9478d86e9d36f10fe45eba0c213cb272d446608a1907f6ba4c5d6fb2",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 21,
+      "panel": "primary",
+      "ptx": "2df66232f3a0d61b4a80363332cbf48ea9b4392f000b180f2ce12113e235cee4",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 22,
+      "panel": "primary",
+      "ptx": "6dce3e5e4835eec18240a4752833df757b171ddda36496aebb2660896e7a021d",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 23,
+      "panel": "primary",
+      "ptx": "49e2a062dfbc40eb7cd9783a943a6c34aacb248112afcd2246c053cbe6189295",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 24,
+      "panel": "primary",
+      "ptx": "afb53e20a5e2232023966fe2398d9acb00eeb99d0528714d23caa22946c284c0",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 25,
+      "panel": "primary",
+      "ptx": "d581f8b5b33d220bb117a0d5e20fa3da69afa7c2cee491f752de1eaab2b7a4b5",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 26,
+      "panel": "primary",
+      "ptx": "e68fc7620b659e041877c6e340ac27f6453cc813335676acef72bfd57e4da308",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 27,
+      "panel": "primary",
+      "ptx": "b7980124c58ea992cc65815c8f232530ab17d4ef3b4cfa4958f802f7597db385",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 28,
+      "panel": "primary",
+      "ptx": "7a1e52e5ed44e67094490c99c96b42c2dfa7b8fb1aa1f6385c3d2c02a5fdbcd8",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 29,
+      "panel": "primary",
+      "ptx": "b9ccef7fe8aa71f66e1518e94a9a16847d35ac8234db4602801072264d438e5c",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 30,
+      "panel": "primary",
+      "ptx": "0eac90e2efbc92c3234c6bb0659620ac78ef7f43e918525615b54d88e41e0b60",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 31,
+      "panel": "primary",
+      "ptx": "a6a434b3e92b59f96495bf94e5163898108e29f32ea4771483919bdfb1a62cde",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 32,
+      "panel": "primary",
+      "ptx": "925c18abf90f3db3c20ba8dd85171619fd8ac04bd2e4cefb5f047d21584b8778",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 33,
+      "panel": "primary",
+      "ptx": "9d8915d373048f633d82feea6546c09779c9f59365998dbcb367ef3d04c16211",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 34,
+      "panel": "primary",
+      "ptx": "6969a5b5e1f92bd5a0f1a99ebc326e3b7316e4ccf605dcdb2e9e6fd6f894ac07",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "id": 35,
+      "panel": "primary",
+      "ptx": "d50c06f6bcfdc3f578b270920799da7ddfc379553bb1d887588240977f0ca203",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 1.1920928955078125e-07
+    },
+    {
+      "id": 36,
+      "panel": "primary",
+      "ptx": "d4a1867931bbc91382f09edeb04e8d988d91723fa2d11ad9f11bc5915b5ac0f8",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 37,
+      "panel": "primary",
+      "ptx": "d4b4394785b0a3b483cdadd9faaa3694278b8dcfaba526a909b276d5095e3ab7",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 38,
+      "panel": "primary",
+      "ptx": "ecff6c64b82807b5770ae90cbb0f660adc502728074bfa970185c75b98e1f090",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 39,
+      "panel": "primary",
+      "ptx": "7c7f07e2c78fe822e4260834c776fb2d05cbb33ec535aa27605a84771f0a47a4",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 3.5762786865234375e-07
+    },
+    {
+      "id": 40,
+      "panel": "primary",
+      "ptx": "f3cab037195b05d9e047564b1d6a7b3c801cf9ff9412638de5f3344c176676e2",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Expected matching contiguous MPS inference buffers": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 41,
+      "panel": "primary",
+      "ptx": "f55eb000d01b224c3e53b479d5035fa77d4ed018657be58ff29b8f2ad6423116",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 42,
+      "panel": "primary",
+      "ptx": "8ed8e83783e1f7d0780c2e680e132e3aecc7995a8dd99bc32f7e4ea7f59c3adf",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 43,
+      "panel": "primary",
+      "ptx": "de5e7b2bfc4ee8acb45b3a07466eae12aaae84f71fbbb4e66d0e9cb5737e318d",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 44,
+      "panel": "primary",
+      "ptx": "46d36a4c943db3e49b5c6246f1b215fd1e73e36d7a42f43c24c6d45e7b8d5c9d",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 45,
+      "panel": "primary",
+      "ptx": "3143cea87cec54e890a83ca0fb979d3e1bbe48d50234493b1e84dc1ae06f7099",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 46,
+      "panel": "primary",
+      "ptx": "8a12fd0db8384a4b7511bc99a5800b9efc1881e98f8b945adb1096346f0e6712",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 47,
+      "panel": "primary",
+      "ptx": "f6907eeefd0a246e87668d5c0e4b38fc51b17a9f77336ac6d00110b3bb8c871d",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 48,
+      "panel": "primary",
+      "ptx": "bf14b34ac764c095fcc23783879f3a1afac7fe62d369f7d20d7b22a093e52208",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 49,
+      "panel": "primary",
+      "ptx": "7d47778be975ac1dcbca7b5d43fa27f0b532f77b6f112b2adb4ba0e32ecfdbf9",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 50,
+      "panel": "primary",
+      "ptx": "0caab7bcfa42d56efb4597c77f0634b89dfced043e69707d3fd84c2542ba43c4",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "id": 51,
+      "panel": "primary",
+      "ptx": "1b1604efc466a02626ff67ea46776c852b4df0837279e3937f4519220e1fdb73",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 52,
+      "panel": "primary",
+      "ptx": "1f0fde9d492fbb3da0dd2b2a930d6227cb6d0e16e21b1ca5037d17859c04b138",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 53,
+      "panel": "primary",
+      "ptx": "d6866f3c3425b5a3952cdd8356e7796b1581b9e8e7b4f287bb948424e765dbce",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 54,
+      "panel": "primary",
+      "ptx": "86357bb6685d4fcdfbe36c1676bb3515016fd1732e21a51740da90bd3e78047d",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 55,
+      "panel": "primary",
+      "ptx": "9a24f2f7d2b1fed1429afc00c791418b0328eeb8881fd635d3703bf280734f92",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 5.960464477539063e-08
+    },
+    {
+      "id": 56,
+      "panel": "primary",
+      "ptx": "a1584f882918706d40a00a5775779c50af6f5bda0e298e148902b4d38f1e8c3a",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 57,
+      "panel": "primary",
+      "ptx": "37afd5aaf0755c8c37aa6ea4fbd7b825f79e44174206f93d6c8d2c0a750709cb",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 58,
+      "panel": "primary",
+      "ptx": "cde37b26d9c167d2ab9a0c88c8b29e3e5cd9638a84dd7ab46f6a021b6a35498d",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 59,
+      "panel": "primary",
+      "ptx": "dbe68ecef30e56185fdb4d867d43f0c0b593f2a96743b3dc416a48a1fb2c62aa",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 60,
+      "panel": "primary",
+      "ptx": "40a394dc3c5dc1838b2298f95089ce577138db48fa2f55af822f417bda1afaa5",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 61,
+      "panel": "primary",
+      "ptx": "601e069dbef64d048a6cdbe0f803d20f71e2a87c2be1286a98d163090adae6c2",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 62,
+      "panel": "primary",
+      "ptx": "aa3b1d65416bf1a841b64becb7cd00fbe155eba99ebec525fd531f380d912dec",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 63,
+      "panel": "primary",
+      "ptx": "a34d0b5ae4012d4df1e5ebb2ccbd228d29c23fec97bb0090592024b0ce8aa3bf",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 64,
+      "panel": "primary",
+      "ptx": "430c7bf5cd0fb5e009dfbaa81a8d9dcd2a0a01a78ade9578be4297bd260fc1c6",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 65,
+      "panel": "primary",
+      "ptx": "285a963f2155f1f887ce49ad9ded6af2903248cbea3980a39c1504f68f3e7e69",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 66,
+      "panel": "primary",
+      "ptx": "760ec2a4c85e7e944831085069572d9b644169978ccfe989ebcdc6e5e202bb5f",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 67,
+      "panel": "primary",
+      "ptx": "e62898fef9a129f942d36149c3da6bf8c3f4ba7e406551221da2ff83297855e4",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Expected matching contiguous MPS inference buffers": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 68,
+      "panel": "primary",
+      "ptx": "73f60d0694ad57be22690ee233078b3c3a57c9caf9768d6951024fe09f7a4f8f",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 69,
+      "panel": "primary",
+      "ptx": "1096a838cacc77d36cf44d9b2227fe2996218058079051e1b450f2309948f90d",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 70,
+      "panel": "primary",
+      "ptx": "bb4dea590918ca8ff8c79538298cd7a5cadd00449f6dd2ffdb68ee25aae3a617",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 71,
+      "panel": "primary",
+      "ptx": "15041572b118e610e681bd619f02b3a7cfe10e2b7677e1a1b4edef00f887e57d",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "unfused_different_bytes": 2,
+      "unfused_different_launches": 2,
+      "unfused_max_delta": 1,
+      "output_bytes": 29184,
+      "max_abs": 0
+    },
+    {
+      "id": 72,
+      "panel": "primary",
+      "ptx": "7ad0b27a6b72a7fddf4b2d37ab32b17e7b2d2ddf7a6ae86bd32589c5711b7039",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 9.5367431640625e-07
+    },
+    {
+      "id": 73,
+      "panel": "primary",
+      "ptx": "1072e1f61261ffc8e0f45c4ff04cecd65568bfba3bed1ea1b0e19b09e0f5d15c",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 74,
+      "panel": "primary",
+      "ptx": "1f334beda9c5552711afae9961ce6d5170abf00537d60f642eb4bd5d565c0428",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 75,
+      "panel": "primary",
+      "ptx": "0628ff00f3b62a9d25ce850b563376575f0f6cd80f5e9d6d1cbe85f00eb988de",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 76,
+      "panel": "primary",
+      "ptx": "7712d74a4f4aab5fc51474e7d3556a82d64e3b4f875a2aa643460a93ff0e41ea",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Expected matching contiguous MPS inference buffers": 1,
+        "Metal launch rejected: out of bounds": 3
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 77,
+      "panel": "primary",
+      "ptx": "4b9169c8f8c07ee8fb3bc34baae70e36ae0ae00bc556ccbb70ab93304cd8ef11",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 78,
+      "panel": "primary",
+      "ptx": "a47023e1351c893fb3200805fba3a1db5754300d0ed59c096bb8f75e66bb60cb",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 79,
+      "panel": "primary",
+      "ptx": "3c2c79441fc8b74a2f67215864c9ca933dfe83a0a3996138c171bdabba9aa1e9",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 80,
+      "panel": "primary",
+      "ptx": "9e6c9ede704bf71d65b8b8479322c0b50de182e89083cb0428738012a0301a7f",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 81,
+      "panel": "primary",
+      "ptx": "d1e4473925571a1bcbacdca3300edcae899d79041e2b70cf14ce07fd72fcd139",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 82,
+      "panel": "primary",
+      "ptx": "0716d210fed9bcdceaee84952148ecfd7fc2356a4f707c8e08ccfd2e8db00e21",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 83,
+      "panel": "primary",
+      "ptx": "f09d7f684f5783ca1cd6cf54422f15a7d0f85ee3d6cff6e18cb87396711f5795",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 84,
+      "panel": "primary",
+      "ptx": "f26a0b7e32a39256001ac5e5f44aa11c9b3ace685b19e90f4399d68cd40b8aec",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 85,
+      "panel": "primary",
+      "ptx": "5c5c947079df95073ceaf44609c8f49cd17eb7d6d221debb272b22ff4aabd9f2",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 86,
+      "panel": "primary",
+      "ptx": "b44d21b28d9e6471779edaa3702ad411b0675c7e307a3d98ccef2d28da9c2a8f",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 87,
+      "panel": "primary",
+      "ptx": "f96a1e87d46e41eb647e17cc8693cdcbb50f16b49205120cbbc598aa56545960",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 88,
+      "panel": "primary",
+      "ptx": "dc8bcf82d709e4df5258f740df833a8c1868cc62f72654d5392ed9fcae41e365",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 89,
+      "panel": "primary",
+      "ptx": "e97970c8866ff0491a3e0ac2e75e42e41edaa6b10db57e0a7eff38049ea6ac57",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 3.814697265625e-06
+    },
+    {
+      "id": 90,
+      "panel": "primary",
+      "ptx": "102adf61fc71282353f5beefcbd247a04fb57a6b2b054919ffc9569d2126c978",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 91,
+      "panel": "primary",
+      "ptx": "cc36ec5f0abc2ba8796f1767bc646063ddaead127a1e462c0d66ade7f939d182",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 92,
+      "panel": "primary",
+      "ptx": "811a30e52b5c798e013ec7324ad98df61e62951e27845d0e24f463ca8b1735a9",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 93,
+      "panel": "primary",
+      "ptx": "bbfea3a0acba87f852dc5f900aa0bfdb0bd733618327a826eb94ce41e7466461",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 94,
+      "panel": "primary",
+      "ptx": "f4ff8b4ae22bc59592591fdc3883dfe8a23d025c132de1f0be9e6f8495bf3f5e",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 95,
+      "panel": "primary",
+      "ptx": "9928765bb53a42b87f7d1a81f79301a9e0de24fe0ab408ed2b9a550c6e745dcc",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Expected matching contiguous MPS inference buffers": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 96,
+      "panel": "primary",
+      "ptx": "dc9f3c83dff994a27f807da6095035a55a1f7d5a0aad23f3a0d86dc0998b72e5",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 97,
+      "panel": "primary",
+      "ptx": "761bc47aeb116eef023432e9d4d4785aa3616082fd781e236764b3be32962aca",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 98,
+      "panel": "primary",
+      "ptx": "31d59282f42629782352542c7274d58eff3399e146800e2863ab25296a3d05b6",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 99,
+      "panel": "primary",
+      "ptx": "1e9c724f6019fb8846dd2a38b0d6311608fa24e6b50ac6ccbb5e1ade1aca63c0",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 100,
+      "panel": "primary",
+      "ptx": "6852638d3c87549e185067e51c8180cce2ea5ea8a7d7b08dde7d045ecf882eb2",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 101,
+      "panel": "primary",
+      "ptx": "45691fe236f19624a966c4d577a4cbd3c400750a4d7504da172c2f9a15cbc80c",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 102,
+      "panel": "primary",
+      "ptx": "c6e1d756d36e7d69f4fe7655a249086f4d55c32d5c271550ff90d94fadf896cc",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 103,
+      "panel": "primary",
+      "ptx": "fb82b9dc30a49d5bfa8f1257603bcfb3cb328aadcef20a9025b47f5f7286a534",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 104,
+      "panel": "primary",
+      "ptx": "1ec45316ef6bf0272a01494c9c3d5188c88f9e45275496d44a588d0e70cabbd7",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 105,
+      "panel": "primary",
+      "ptx": "9073964ba21df6dea9b5985b9c0e6f720a56f459ac2220cef00d06fd4c505bd3",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 5.960464477539063e-08
+    },
+    {
+      "id": 106,
+      "panel": "primary",
+      "ptx": "e9c0bbc11c87c8e1b0f66f7a096facfba75bc0aabfa99d69edc3f4b61d0b4b43",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 107,
+      "panel": "primary",
+      "ptx": "499c3c04db4c88e01550fd17b17f65983bc54406c6ea248f14de5a903e20ef8c",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 2.86102294921875e-06
+    },
+    {
+      "id": 108,
+      "panel": "primary",
+      "ptx": "1d9fd0a0ecf781abbd5ac709e8cb81c761e182c0a6ce0d9c3bff00d76c9a8f2e",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 109,
+      "panel": "primary",
+      "ptx": "1d5ccaf2f115940df39f7dbea32cde59e0393af3bb4df46b246a57f9032d57ac",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 110,
+      "panel": "primary",
+      "ptx": "794d996a9d93278e41856b0969cd0fffc1375d3c066c5b31cff02218b4c125e6",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 111,
+      "panel": "primary",
+      "ptx": "749b730d212565a9fa0ff093ff3f591c1fcf706d42aee495b5acd597dc9d6244",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 112,
+      "panel": "primary",
+      "ptx": "e8594b45d23f318168cca49c66bddf0e91c95922660ed2bd72b99e28c0b8d30f",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 113,
+      "panel": "primary",
+      "ptx": "43f2f9c418fd2a24701c5771318e1b1419452cd3b93444a80a10dd467f34bf45",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 114,
+      "panel": "primary",
+      "ptx": "05d215a51f41020267d53d572ddd30799fa8ca3b832bf32da09e9e8c4c56e36e",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 115,
+      "panel": "primary",
+      "ptx": "5f2619547f95bc8df0448e3ce2b7d0a362c5dc6bca3ac4a608e9480037147038",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 116,
+      "panel": "primary",
+      "ptx": "89b99bc02bdc43b55315a7c087d14bf5432d1fd6329850a74af2f2fea3d25c51",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 117,
+      "panel": "primary",
+      "ptx": "dbad89cba0901dd421610139fde4717140052c48a95f743f9815febf48e5715f",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 118,
+      "panel": "primary",
+      "ptx": "2937efa3d725b0253e3c99ad1eb874e060c87c0c2edcf6da099fd8f34c5673fd",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 119,
+      "panel": "primary",
+      "ptx": "ba5056f44c929f1abe8efdb316d0b223147a50e934daeed1aa0d0192de73cda0",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 120,
+      "panel": "primary",
+      "ptx": "57f3c416edf5f6bbb72e7dcdfe1db37d9960be32a84c848c21bd4835ffbc0a1c",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 121,
+      "panel": "primary",
+      "ptx": "4cb383fb7e04017f9840e605e77d5df3350e54aa095ecf96fa8b9555ec74bdd2",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 122,
+      "panel": "primary",
+      "ptx": "98faf7316846debb262a7a0b0ee6418a2c7ca52b1b94480e42181db259a6d6f6",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 123,
+      "panel": "primary",
+      "ptx": "5674b5ffcb07f37e02d98affdfd87fa2d332a4b91ee9062de2670d6818a179da",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 124,
+      "panel": "primary",
+      "ptx": "6c68bed989c926d5755de1ccaa8fa294f8e784f60e8175e3de2081c098a7b641",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 125,
+      "panel": "primary",
+      "ptx": "d3974b72032cd500bb10c0d835d6413b6bed55108ff6ddb1f053c5fdce87a209",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 126,
+      "panel": "primary",
+      "ptx": "6cfabce86e313d31e6a71312026dc407af5da710a86785564c5023bc12532c94",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 127,
+      "panel": "primary",
+      "ptx": "1d8699daf16ee9ccdf751ec99582088736287019839f24e556f77ec655a41b69",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 128,
+      "panel": "primary",
+      "ptx": "611ad0cda7c0a6e7036d5561782e2f010e3dc733fb73167b4f5e59b546ed8188",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 3.5762786865234375e-07
+    },
+    {
+      "id": 129,
+      "panel": "primary",
+      "ptx": "4cc0f85c196840066534e0c13cac2e045795fb71b9e07fdee0bf175eea205ebc",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 130,
+      "panel": "primary",
+      "ptx": "cee798356877483b35a7622bbd0c8d060a183513bf3665e70efd1952ca71a236",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 131,
+      "panel": "primary",
+      "ptx": "bd428a7ff276bd1bcc82743a0954e66972fb4821bed2e61389105d3e78f76596",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 132,
+      "panel": "primary",
+      "ptx": "990a5f295d52bc053487d18a4d58d7584c173b3e5414c8c9ed59ec4e0b3fbd01",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 133,
+      "panel": "primary",
+      "ptx": "fcc0e6fdaecb36cb449260664ba6843b1f3f59865e7c3e10fbe2d467df7b78c5",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 134,
+      "panel": "primary",
+      "ptx": "055fd161090c47aa6fedc91dca34df46e3300991598be6e3c33cf87a42bdaecc",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 3.814697265625e-06
+    },
+    {
+      "id": 135,
+      "panel": "primary",
+      "ptx": "9086b49afc221d3c1deb5f8f9d12250cc98cc520a093a13d63f9564397272222",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 136,
+      "panel": "primary",
+      "ptx": "994db69c7d542255c781b344ec6c8d97025d6edbb2f6b94916421d45ba20d5e0",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 137,
+      "panel": "primary",
+      "ptx": "ce3dbc8cf1135e5111b25972d11d3a5b000edc1f4e2554423bc54aa3ef26685f",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 138,
+      "panel": "primary",
+      "ptx": "870ecfc06fed26d825a54f27d0ea337bbe95bd5de5bf2adf3a70e58894545aed",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Expected matching contiguous MPS inference buffers": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 139,
+      "panel": "primary",
+      "ptx": "c3ad6f1239259fb39f417dff60c19056a61fddebf600e3bb9571cf69980877f1",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 140,
+      "panel": "primary",
+      "ptx": "d082881f0f4877843668dd14031ca1312d383627a9c9722f828ba7468e0eb179",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "id": 141,
+      "panel": "primary",
+      "ptx": "cdff5b2ddaca58ab8aa21df755bdf2df683318454c38914d7adbc21a7b9165d7",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 5.960464477539063e-08
+    },
+    {
+      "id": 142,
+      "panel": "primary",
+      "ptx": "7d51aba0d2586e6729756551d47797a06742db3bb4baf39ed2ed907d9cff307c",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 3.5762786865234375e-07
+    },
+    {
+      "id": 143,
+      "panel": "primary",
+      "ptx": "14261294e993599813820b808be4447c21c53c92ba3dce8f13111d843a07104c",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 144,
+      "panel": "primary",
+      "ptx": "22040134c49ead162cffef1897899c7692ae092df307392966830f204334ed05",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 145,
+      "panel": "primary",
+      "ptx": "e35b452fab6d256b33d09990252813617344520f52dfe863227e66b891c33b5a",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 146,
+      "panel": "primary",
+      "ptx": "b19a43226953bcf755192d6087ef5e03b900195ce5d43bfdf99efb8784090713",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 147,
+      "panel": "primary",
+      "ptx": "d66f6366554890b956603666c946c68ae758abb7ee21f3db52fb7300958d31aa",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 148,
+      "panel": "primary",
+      "ptx": "8a9c967a5a2b3587ee0bb622baa618689853dbe647d58e7345633365c8f9f4c6",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "id": 149,
+      "panel": "primary",
+      "ptx": "dbf48334c79ed6b0caec180e0831883425b3b255095943a14da5efbafbd5914e",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 150,
+      "panel": "primary",
+      "ptx": "9e06dd09c2485c713eae9f96a33560ccccd89d4b155f19d8a64a6aae5332c187",
+      "passed": 128,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 151,
+      "panel": "primary",
+      "ptx": "9a8f286552806f4b52bac1840a0a42ace21e355902d64283aeea16c2ccab48df",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 152,
+      "panel": "primary",
+      "ptx": "348f4fa76d8a1a60f5a175cdb6ee8154b4e0ec0c0b0e05af406ac93c14072ea6",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 153,
+      "panel": "primary",
+      "ptx": "d692e08cfeb5c727ebf1de0837f317b47aea05bfe4f8935592cdb5e2b66597aa",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 154,
+      "panel": "primary",
+      "ptx": "219281aa6ba5edc865e7f589919c8236991b2fc4284d8f1dc4e17b7dfb289505",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 155,
+      "panel": "primary",
+      "ptx": "c401b117132e1597acea057af18de641f580d61578220be5713e424ceac80192",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 156,
+      "panel": "primary",
+      "ptx": "78b548722d892df5f7da1fa1572696dbf2db45a9bae7f99d566287b9b761dd87",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 157,
+      "panel": "primary",
+      "ptx": "f2922b30045a08ab0e8ec4fb71414fbc98425572775155e1ca7f958c69ef08fb",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 158,
+      "panel": "primary",
+      "ptx": "01bca24ab0b840daa8f454ada94f2494489e659dcceded4788e63a8d64882825",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 159,
+      "panel": "primary",
+      "ptx": "41197d272ea7a61ab3006c1b8f881ddf4cc010b2f8b61131cb5d47c9bad153bc",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 160,
+      "panel": "primary",
+      "ptx": "8d15c5b265c1b8856182801781dba86abef98e258c0015c4de0315b3c96de366",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 161,
+      "panel": "primary",
+      "ptx": "267d5c42e98e8a715784d53f28ee484d3324e35ee670ff51bb51dd2666f12ec5",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 162,
+      "panel": "primary",
+      "ptx": "b7bd87740e96499be75f4ad2f59158bcc7830547330cb78e09011de0de73ef88",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 163,
+      "panel": "primary",
+      "ptx": "6286fbce0edae74072e8551c4ee7e6c8922c6b4d2830d20083b5cdc7c981cdc9",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 164,
+      "panel": "primary",
+      "ptx": "5c8fb6e7f4f1cc19ada592a7518a4030e2035bfc0b13c9709c0d0fdb10162c96",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 165,
+      "panel": "primary",
+      "ptx": "51151f705c683466f482e49321621eb173f53c50d4be6e7c393c931d87d31ed1",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 166,
+      "panel": "primary",
+      "ptx": "1d64bb870ae42de2cd9348fba52dc7dc4a92bdeb8a5e44ce2676d1c2fcad1a24",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 167,
+      "panel": "primary",
+      "ptx": "9d636affdc797530ccdb4b531383462e54c5235cf91f7fd2fd61a0196578098e",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 168,
+      "panel": "primary",
+      "ptx": "86908102923583fc200fedc621ff401ee4318a9abe0397b4bcc6fdf357f1b273",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 169,
+      "panel": "primary",
+      "ptx": "2ed0941f75af95cf9790be7d3a9e0af73e5f77fda169cd3cc18275ba9b8faa3d",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 170,
+      "panel": "primary",
+      "ptx": "a4ebfc90697bf2593ffdedf1b74aa94baa1a0cf71017549c4794fc96c6edc1bd",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 171,
+      "panel": "primary",
+      "ptx": "c4137b23fceb14dc6416f54a47169684d38c8243dd06a19636a29e3283bdb391",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 172,
+      "panel": "primary",
+      "ptx": "f4b98d292d30a17add858e5b5aebce0d8bc1993e6507006f77e6378d1a6f69a2",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Expected matching contiguous MPS inference buffers": 4,
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 173,
+      "panel": "primary",
+      "ptx": "f5bbacadcb444d493840640a09f0b19db5e3764dfb777187617a5be93611b0ce",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 174,
+      "panel": "primary",
+      "ptx": "9322639179abba20e10277fd4aa17afa30d54d619085704e9306ec8a183c39ea",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 175,
+      "panel": "primary",
+      "ptx": "aba77b12fbadcd47a424eddbf6074f6393666e3dacf23553e5904dbca12cc85e",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 176,
+      "panel": "primary",
+      "ptx": "fd2ce6d844688bf83c327f6291c68fed1c7274bab4d0531430ee4bad5b6c1b7b",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 5.7220458984375e-06
+    },
+    {
+      "id": 177,
+      "panel": "primary",
+      "ptx": "3d1868515f26f87c9af2cd02e406da753107a7eb1236203d2b9e9c6e5ec54bd0",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 178,
+      "panel": "primary",
+      "ptx": "5e09cfe581a042545a93aa63f141c4339a19da14e7445796fc3f73207aac4525",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 179,
+      "panel": "primary",
+      "ptx": "c474faa7328761e7f223e32ce8322fd637c3485fda7d922985f16547e83488f1",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 180,
+      "panel": "primary",
+      "ptx": "2d10799a65d996db472e3e148cb55480d561d721a3dc8434342c86d4203b4fa7",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 181,
+      "panel": "primary",
+      "ptx": "74fc184b0bd283da8a075c77b2663cb177438c2b01bf0a19873a0acabffa35fd",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 182,
+      "panel": "primary",
+      "ptx": "b2f12f1e882b23da85c39ec6ecfa0ce946f67affa3e20e33d18a79d2b3f4f4ae",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 183,
+      "panel": "primary",
+      "ptx": "301ea4f910fe5bb819a89c9feef4bf17e6bd380c883a1272e8132d6952b52c9c",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 184,
+      "panel": "primary",
+      "ptx": "a7e59b13f7432c00bdc00fe95fe4f3000cdca06c3c23bc7c994dd6fe075e108d",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 185,
+      "panel": "primary",
+      "ptx": "f5534d13477a4646ea27412752252fa471ca445581d390567a0b62fe1172e79a",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "id": 186,
+      "panel": "primary",
+      "ptx": "d2dfa360e04c38355442561044eee862f5555c59fd8ecf98281bc2152cce0ec9",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 187,
+      "panel": "primary",
+      "ptx": "082b4315f4a4aa54fd3b9b41329ea4b1f06b077b5f8756806f9f0ce7886b1031",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 188,
+      "panel": "primary",
+      "ptx": "c472d27d4749ac7a945e5f6e2f59ea0bc2d8f9fac552e019aa88bb70a084852d",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 189,
+      "panel": "primary",
+      "ptx": "7e57c9ba364cf249dda6da975f1ed5e67b71a42637b6e9306b0b69ef844bc8e8",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 190,
+      "panel": "primary",
+      "ptx": "3a2d32af8aaa2f0f4abc882d252a724e779b8d4aca95c5b6a9a7ed8c54fc25c6",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "id": 191,
+      "panel": "primary",
+      "ptx": "8b16c2262aada9c2a953872ad1d7597a3f58a85828b10f18251bc5912280e6e1",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 192,
+      "panel": "primary",
+      "ptx": "f920dbb9060ffd790b53c389074972bdd2d2f20645f60634a0341d20256915c7",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 193,
+      "panel": "primary",
+      "ptx": "71c0a9251e9dfc8a40e4e262b09de2baa5055700bbbbb0b0750fa233c4b169b3",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 194,
+      "panel": "primary",
+      "ptx": "226bc3b2836ce5ed613d5b99f824db95ac3f53623b2bdae8b9afc3ec95bcdf0b",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 195,
+      "panel": "primary",
+      "ptx": "581cbc1480fb0e68bb213c88223371c939bfa2b273364dca34dd394d9d536fa6",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 196,
+      "panel": "primary",
+      "ptx": "4e2ed833589068dec46ecc5ad0f1d068e0361cad997fa186335a0573196a781b",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 197,
+      "panel": "primary",
+      "ptx": "c6ddffc0db65ab45981badc5c64fcaa251900e3afaf76a695dfe6748c0ea9a24",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 198,
+      "panel": "primary",
+      "ptx": "7e68b5c3dba5dd23f1ad167b491b4f152920566a240336a6ff048fa6524336f7",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 199,
+      "panel": "primary",
+      "ptx": "58a8fa2808551642e64ce6fc0a389e538d8636445f733140adfb7051ecf4e6f4",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 0,
+      "panel": "reserve",
+      "ptx": "6093893b61d90a19c627196d4e9fbe1dcd04bf0450d7457feabf62818ee1558e",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 1,
+      "panel": "reserve",
+      "ptx": "f5bfe86922cd2f783aa3a03abf84aa85b9cec0c96c098f2964d131325d7fb5c2",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 2,
+      "panel": "reserve",
+      "ptx": "19460f399e0c53754533063008a58add2b319b755c9e96f0136d8ea7608145e8",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 3,
+      "panel": "reserve",
+      "ptx": "c5194b27f2142273db21e777229bcc3e575037717ed452e07c79f4db1551edb5",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 4,
+      "panel": "reserve",
+      "ptx": "ad72bea9ba808b600a6934d7b82a89597baa3ba5ef8f76e2741ae5a5a0d7833d",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 5,
+      "panel": "reserve",
+      "ptx": "9965b3b00056dc430acecbe302d1e477cce54737ec95452613b20a32af58881b",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 6,
+      "panel": "reserve",
+      "ptx": "c846fafb6ea485673b50f33d8ae84037311d316f896d2c1888596e3a20f2dfa1",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 6
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 7,
+      "panel": "reserve",
+      "ptx": "2fc188dcae509fe2a28080e5b8dc098b392f0aff0774b892a82fb854fed2ff79",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 8,
+      "panel": "reserve",
+      "ptx": "53e77707c5c29ed897b2e604b60e2f903ad54335ab9cb6436f6ee39166b4efc7",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 9,
+      "panel": "reserve",
+      "ptx": "e8c719dbe80ebe82b4e747e1235c336b66c1e5945a3e71b8944493757d76c744",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 10,
+      "panel": "reserve",
+      "ptx": "54dcb4e71b83480fc6a1656f74dd9468b9d7029609bc09e0227577ddcb8ce589",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "id": 11,
+      "panel": "reserve",
+      "ptx": "9cff72219f6b6fae85db10869564767afa4ae3e39671d382784e74c32ad0177d",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 12,
+      "panel": "reserve",
+      "ptx": "835aba83a8022abbf44338bb640f5bf72e780f3b7af5b858e317f25937a9be46",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 1.1920928955078125e-07
+    },
+    {
+      "id": 13,
+      "panel": "reserve",
+      "ptx": "2f2070a71721a581d804786fc1ee135be1848cdb7b424030d4170e52291af025",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 14,
+      "panel": "reserve",
+      "ptx": "bcfa7ce88e17904679b38276e49526bfac631118d34004b428b6a128b944e4de",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 15,
+      "panel": "reserve",
+      "ptx": "aad28b2a2a311253ca143818b24cdf497171c815f4428f36da291dd9d640538d",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 16,
+      "panel": "reserve",
+      "ptx": "c47123192497b127dfcd08b110e29f21c1228d04e56ff888f45e5f05c3c665b5",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 17,
+      "panel": "reserve",
+      "ptx": "68b0491a3af547c3047eff4023e67a931f5eb5b139e1c4dee1e794b9c4920830",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 18,
+      "panel": "reserve",
+      "ptx": "271eb187f169040154bd5a8a9a1e34dc2e9c50bca46121bd9e18461211bb6a92",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 19,
+      "panel": "reserve",
+      "ptx": "a47d66b2f42df36e15271fe05fc0bab1ef13aff5bc4a0300a9a5f0e611cc695e",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 20,
+      "panel": "reserve",
+      "ptx": "2ca3ecb5ef7b2fe8c8144ae3fe1470af569e287672f8bcb5d76fb4a4f105f825",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 21,
+      "panel": "reserve",
+      "ptx": "eb5932d09505982e1585d96f5396b566df76282ad39e9573ed6dc20bd4aa0cc4",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 1.7881393432617188e-07
+    },
+    {
+      "id": 22,
+      "panel": "reserve",
+      "ptx": "239834df2f556d4c0eaf79320dfa39fe2d9b811e4b4d0193c51a51f277b1d8d4",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 23,
+      "panel": "reserve",
+      "ptx": "a5499fc7066a19895fea0d3147796027ac764163b82026a1c78a03eb50c8e60b",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 24,
+      "panel": "reserve",
+      "ptx": "248a8bf610d2ce1a4aad2da6a51c533d0c9f3a102169a2bcd41b0e1b91ac3c38",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2,
+        "Expected matching contiguous MPS inference buffers": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 25,
+      "panel": "reserve",
+      "ptx": "5c19895512b896a49561103efa9696d4ac39a0155a091a125d123f5f801d773c",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 5.960464477539063e-08
+    },
+    {
+      "id": 26,
+      "panel": "reserve",
+      "ptx": "d5ba7d51628e6e7a87007ca9fa536fc57e665900f65340865607f41cf9fdf739",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 27,
+      "panel": "reserve",
+      "ptx": "9dff61cac04f3fd219593a8493f40525a4fff39fa80451794b80361194030414",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 28,
+      "panel": "reserve",
+      "ptx": "9d57cbb33ebc532ac2d68a6c3ba09601721530c59bd70a3a373f9c3939d9f626",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 29,
+      "panel": "reserve",
+      "ptx": "3ed3c96e25a7f4b944d54a22a76971fc6e185433b0118ef78237ab86b5f57b0a",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 30,
+      "panel": "reserve",
+      "ptx": "362bbb02b2527769a2100eda453e17252da5f83979d3491b161b3cbb323e8fe1",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 31,
+      "panel": "reserve",
+      "ptx": "9668cd7b07ef87e363c7465ae76dc946af7a5fb173b2c7c80d3ce9d4f8331a84",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 9.5367431640625e-07
+    },
+    {
+      "id": 32,
+      "panel": "reserve",
+      "ptx": "d3f63331a2d4da6f1581e905eb974cedf1d99c1e753566c9be41676329ce97bf",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 33,
+      "panel": "reserve",
+      "ptx": "4ba575ee4b139134bc9be2b5326eadd1b43439b2b43bd121e38e9d1768282927",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 34,
+      "panel": "reserve",
+      "ptx": "ae8124282810ed226c3477c26cab0d57c604a31141a7e1bed02837419dd4e97e",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 9.5367431640625e-07
+    },
+    {
+      "id": 35,
+      "panel": "reserve",
+      "ptx": "a53f13688723466dea987333a916c4a0be5d1c999957b785901404795d0e9bf1",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 36,
+      "panel": "reserve",
+      "ptx": "dfbd4642fde92d25ed81916c05d5e7ff6b9ada95373a147fdf555a576fe2b48e",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 37,
+      "panel": "reserve",
+      "ptx": "212716115f1a542dbee51fa069a1922dafb2d07d9ca3eacb9880c220e3b60ac3",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 38,
+      "panel": "reserve",
+      "ptx": "4e5778dd435ce99d54bed0c2058ff86060b93154f9e27c4e597fc9a6f80e7631",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 39,
+      "panel": "reserve",
+      "ptx": "4d4c099da4fb6240419e5e2026671edf676785610b16de1419fb4a78f35f2509",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 40,
+      "panel": "reserve",
+      "ptx": "7088bcc8461202673ee653b6f1ad25bf29ccfd7c4afbfa206657d835e4766e09",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 41,
+      "panel": "reserve",
+      "ptx": "d8ade3278b1704e4b6ba2fc7efa90053f4e0c3d89c18cdc16ee9d0b3fac42a12",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 42,
+      "panel": "reserve",
+      "ptx": "a5ec6f1d259c471e8eb4ede1ee250592704692ba366cbef88e8c23be0df27c52",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 43,
+      "panel": "reserve",
+      "ptx": "0c6f5eabc54e696181f30df991ab93ac2323780eb277cb215f83de45b6757c8b",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 44,
+      "panel": "reserve",
+      "ptx": "e134447b46ae9f060bf3f7fe7707219c9e45a0e086c43149412c78626e0d8f1f",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 45,
+      "panel": "reserve",
+      "ptx": "565804cafaee7e8e3de7643d91b5fdb817fef4639c76c8aaf60bbaed337f1630",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 46,
+      "panel": "reserve",
+      "ptx": "2bf6e5500bd9229e10969536d0e94b610a92a6fd3d05c9733200d8c99655f6d6",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 47,
+      "panel": "reserve",
+      "ptx": "85e3016e912f9813c4059be1b0cb0b31023ad7b5d44c33e3877dea8dccda8d1e",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 48,
+      "panel": "reserve",
+      "ptx": "e2b62209a34025cf01262dcb23ee87775a1099df8f22ad678edc6944a0b0322c",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 49,
+      "panel": "reserve",
+      "ptx": "8d6a5fe7f77e2ac2679807aaf4b87d9b8d029c91b3a948319f1de3a6028e256f",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 50,
+      "panel": "reserve",
+      "ptx": "8999e72532a5bbcbbdc446640882c0df97ec606c8f61c50c9a4f3e49f37df641",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 51,
+      "panel": "reserve",
+      "ptx": "a2ddbda4e355048416d7443a02563f5967ae6641e7ccd420eff3c542a241841d",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 9.5367431640625e-07
+    },
+    {
+      "id": 52,
+      "panel": "reserve",
+      "ptx": "7c96b7ac78f9c7da4cc999ac078edb5f6c14e8d763dd27b82538bc1000bfc455",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 53,
+      "panel": "reserve",
+      "ptx": "7e64aa58df8b0a213936fbc7706ac4854455d4b74a21826fa3ab2f9b0911ef43",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 54,
+      "panel": "reserve",
+      "ptx": "f96e72b7c2ad4b60ca19e7e7eb55f5aadbe13191a4ff7a56cde1155d3218ce9a",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 55,
+      "panel": "reserve",
+      "ptx": "0926a2972458d72466aa5da220a8f22ed963ebafa2daafae4194aefb47ba768f",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 7.152557373046875e-07
+    },
+    {
+      "id": 56,
+      "panel": "reserve",
+      "ptx": "54dc0a1fbc547a8a37388ac7dd3678f9839ec42c39c489672ddfa6d04a8822ac",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 9.5367431640625e-07
+    },
+    {
+      "id": 57,
+      "panel": "reserve",
+      "ptx": "72a4ccbef51acfbfdd965d5eb26923e64ef4b59a8771957a596f389f9003a9e7",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 58,
+      "panel": "reserve",
+      "ptx": "0239bda7ceecb5014bdb7f7e5350e7ee80a86118d32c3ea527f3a49d7d5264e1",
+      "passed": 192,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 6
+      },
+      "max_abs": 9.5367431640625e-07
+    },
+    {
+      "id": 59,
+      "panel": "reserve",
+      "ptx": "dac3d1e6ffda5a29f9b0d7e24161a7c36d5cc6c7cb9db6d31a4ab6bf41586dff",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 60,
+      "panel": "reserve",
+      "ptx": "e0173eaa849b654c49d4396d4e8d9433f67cd41cd2cca72943e5d727d5fba195",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 61,
+      "panel": "reserve",
+      "ptx": "9f3c7ca5b198a4c8fe56790e49c7807ab7004b19879919b6a7a81ba86ec31be1",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 6
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 62,
+      "panel": "reserve",
+      "ptx": "ec70ac5ec726cf7feb5661c0a7c6bc875dab45744c92d360d07e40b2a1d76b75",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 63,
+      "panel": "reserve",
+      "ptx": "387255bc3861ec97718b22bcc30a25e95754657bd008c725f37f291e9b6591ab",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 64,
+      "panel": "reserve",
+      "ptx": "33f5bf6b9eb4416cb52b481e42416652b187b2a7761bbc8cffdb162315a8dec5",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 65,
+      "panel": "reserve",
+      "ptx": "9bc10fe56552af114c35b92f1151f7a6c3396468498bba3c44c6cff707c9f1d1",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 66,
+      "panel": "reserve",
+      "ptx": "bea2783cb5e319f268feb1d0efa0294a80ee7a798693baae3f12de4548d57b2e",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 67,
+      "panel": "reserve",
+      "ptx": "fc7f861a918adf2da9d0ec3d1fe57c40a8d57fde17571cb61580861fe7be63fc",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 68,
+      "panel": "reserve",
+      "ptx": "fbd46301d21cf966648449ead1801bf1164ae3431f89d49642b5a87915f451b9",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds, divergent barrier": 2
+      },
+      "max_abs": 5.960464477539062e-07
+    },
+    {
+      "id": 69,
+      "panel": "reserve",
+      "ptx": "df20c1a2e7f6a09dbd23c6b9b2cc69159fe920248a4a3a47dc5e85bf2f6536c8",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 70,
+      "panel": "reserve",
+      "ptx": "ccf400feb2fc3efe9d007307c91b6d742ba27b2f0208fd5df3112ad958a0e4ac",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 1.1920928955078125e-07
+    },
+    {
+      "id": 71,
+      "panel": "reserve",
+      "ptx": "c6281c3b9fb8f6050e82a4c511d2d270fd0a339c2eedbf386c3b0a9d4a00b5eb",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 72,
+      "panel": "reserve",
+      "ptx": "e2ba515654cab33b8b94e4335ac4aab74df50bebb07ba05adcb9c84bf800c220",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 73,
+      "panel": "reserve",
+      "ptx": "d27a10aac4d19ed9f936d6dae62cb2b306333e6256c76b061612576d9b424365",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 74,
+      "panel": "reserve",
+      "ptx": "a1e36d0e3e1890bd6bec491e71af8a73f02587e4e3a415924e6e0cb95356e147",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 75,
+      "panel": "reserve",
+      "ptx": "57c8a5d830d171429206c060573bd95e1103a14dbb1c11653b59657064941090",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 76,
+      "panel": "reserve",
+      "ptx": "d650bbebd177b1bb74d7c8f4e766b8b7e13fc4d8a7c322504022eb5bf0b3cce3",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 77,
+      "panel": "reserve",
+      "ptx": "cf23c74a9b5ed234721e38076b1aae9aa3a25c6f301b0f841fc48e119f978ae9",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 9.5367431640625e-07
+    },
+    {
+      "id": 78,
+      "panel": "reserve",
+      "ptx": "0723439982279ce987ad1a23513ed34f04defbfd5163440a2c295da5ae44504c",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 79,
+      "panel": "reserve",
+      "ptx": "6f62cabb566308aad3625c8d1fec4f6f034b0bd3300a4ecfe2abc39327850b07",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 80,
+      "panel": "reserve",
+      "ptx": "dfec41530ec255cbcbe07b87a5b2280c5f2f5135fc066871cd7f880b202ea0b3",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 3
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 81,
+      "panel": "reserve",
+      "ptx": "dce92cf9d799074b0190024127409c7c20f1de87008bf619bab8b35d3b4010b5",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 82,
+      "panel": "reserve",
+      "ptx": "c014b59c8266c5a061ade86f647da8338be5a619476d4fd2e9c964d4d14b54b1",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 83,
+      "panel": "reserve",
+      "ptx": "93289088de6f095a072b72e1f9682fafca08c3ab85bba22530cc79aa6cef5ab8",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 84,
+      "panel": "reserve",
+      "ptx": "e1dc482b7b4de78c84dad6fdf1bf23208a4415d3554c7d10dcd7fbf34b61a939",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 85,
+      "panel": "reserve",
+      "ptx": "fd39a0cf355a384d9cd6a07ea4b9babb513e78ea1abc1540960e35412d6cbc3a",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 86,
+      "panel": "reserve",
+      "ptx": "7a311875b6302213034bf84d510f2e1590e09ba475c24105b0a7ae12425fb4a0",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 87,
+      "panel": "reserve",
+      "ptx": "4127cb49658c431d120249206f494419216645828d28fb15bfa02bee341ce1cd",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 88,
+      "panel": "reserve",
+      "ptx": "df04fb5f2d69cb2a745b7764855d381ca5c52c1ff8d3d2a7b694e2decafc85c8",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 5.960464477539063e-08
+    },
+    {
+      "id": 89,
+      "panel": "reserve",
+      "ptx": "4158ad334374bf5e0470798574b53d9ddefaa50e3ce165f63e1d7b6a482ada60",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 90,
+      "panel": "reserve",
+      "ptx": "207be62d134926d1d04d5a3cf7568fa1eb8d961f5c37e1b79a57eb7d8062001e",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 91,
+      "panel": "reserve",
+      "ptx": "d9d3a86b8e5631b6f778bcd86c32baac362e6f9b45c174453cf6ff92f35a8435",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 92,
+      "panel": "reserve",
+      "ptx": "c5ff06c042b6573c4fc65ad9da4287632a7fb1c58120b5c8179639168f379e77",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 93,
+      "panel": "reserve",
+      "ptx": "e263a62dd91d0211a08586b1ad349d62eef0a4b7323df2ac24d259cd909ea361",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 94,
+      "panel": "reserve",
+      "ptx": "a492d0efd3db6774bab6435ed895800f776c0d56e4b5e706e64126b28c8ab92c",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 95,
+      "panel": "reserve",
+      "ptx": "b67da9dbd9f287fd3614e1f7729aad98fb1fcd88791b4f0a447fa04fb5330b75",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 96,
+      "panel": "reserve",
+      "ptx": "92d391512844cac34d1978b11968c0972b9dcdc60d95acd5c3f36684806468f8",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "id": 97,
+      "panel": "reserve",
+      "ptx": "2c30ac9baa2ef573f6e431ad11de7f7812635c51de4043827880894a06031958",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Expected complete aligned PTX words": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 98,
+      "panel": "reserve",
+      "ptx": "bee573a111b4959eef5cdb1f89d5b2e750566180093b0edbe26199fdcd2c96db",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 99,
+      "panel": "reserve",
+      "ptx": "e513f8e016bff4d2bd1107d99ffff6932965684c82f4dd7d3caabf66f6584fbb",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 100,
+      "panel": "reserve",
+      "ptx": "bfb10b297c08fdd2f9c41aa510e2434cdc67d54800d4755e8915f9f99501b414",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Expected matching contiguous MPS inference buffers": 1,
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 101,
+      "panel": "reserve",
+      "ptx": "575292ab4115b1cf1299abbd3fc47b1380d24966b999e4ee3884e39158fc9492",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 102,
+      "panel": "reserve",
+      "ptx": "55dc43bb0273bca510a8196a682b18b07770281f443cb48a43cc2aef7b46c013",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "id": 103,
+      "panel": "reserve",
+      "ptx": "cf6b47ac2733caabf7757cf4cf34ee4b19ed4f92d9672c7d81626983250c5d32",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 104,
+      "panel": "reserve",
+      "ptx": "10f7bb16f3ed91bce32fe2bb5a457e8967f76ac45ba3eabc17dadd6bdcd038b7",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 105,
+      "panel": "reserve",
+      "ptx": "6f134021a7addc3c2e189a7e314ea8b335e306f0d67e20867ab518b0db316876",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 9.5367431640625e-07
+    },
+    {
+      "id": 106,
+      "panel": "reserve",
+      "ptx": "318fa39799d20685b26fe6eeedf9bb30d8977ec22b5bc60d06a8ce9ef1240745",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 107,
+      "panel": "reserve",
+      "ptx": "f74d4cc06e8987b84286ecd0d8cef074a007e5b38188995a39977c682b5e68ac",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 108,
+      "panel": "reserve",
+      "ptx": "f188d2de55bb23ed6906cbcb63100c97ec7b252f3348ac166c69069f23bc8e34",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "id": 109,
+      "panel": "reserve",
+      "ptx": "d24c4ef963d38c68d431dd705c0c0e19c2b6bdb733be573ceb37ad97e3f3826a",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 110,
+      "panel": "reserve",
+      "ptx": "5c8cd05e74f2961a6ac193a67abd7b129e34a7ffcb05e2d87cf2a6fc4c071786",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 6
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 111,
+      "panel": "reserve",
+      "ptx": "8d0d696ac562d579a80b1c619bc9be4e7a39965b1b3fd434a7f9c355c4b03d69",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 112,
+      "panel": "reserve",
+      "ptx": "a64f42c11f916385e2b2139585434dcee9dc6796627f959ead47e2a5451f4134",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 113,
+      "panel": "reserve",
+      "ptx": "ea89799942191891e97217b4591152b7e99da0d6bf5952fdec73a7ce63d00ab4",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 114,
+      "panel": "reserve",
+      "ptx": "898ad6fb621a43e51e115abdee063bdd2856f992d468748d57a0691e79d02d1f",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 115,
+      "panel": "reserve",
+      "ptx": "044004ba5d14a9bafa85a919a6de24c510b1ad6b835e5a7361b75e9ae43c16a5",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 116,
+      "panel": "reserve",
+      "ptx": "d6f11297cc40eebe3ae0f28d2f42e94f06e0f921b04e1d39ea2e87ece94c7b2f",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 117,
+      "panel": "reserve",
+      "ptx": "0a6709d1001ce48174e84b909ef5182aa8fdef1c37617fc20c9077e781305694",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 118,
+      "panel": "reserve",
+      "ptx": "3a84dd31975ca156fb657c63f48caba5d976d5918ec2a96425b47012416cccae",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 119,
+      "panel": "reserve",
+      "ptx": "a7f5fa2982b5fbca17f616a039081b1c7a89f81719705a960a2a7ab0bae7137d",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 120,
+      "panel": "reserve",
+      "ptx": "76fc413d7290f6d14b5a71e104ae42dff1db2a7977860e9c22e7b43ef4619417",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 121,
+      "panel": "reserve",
+      "ptx": "5866470a80f529da92a5ead2dce32295c181ada21bbcb00a07d86e065b923b45",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 122,
+      "panel": "reserve",
+      "ptx": "68789a0e9c3252d3c9946229523c18a981b9d5dc830b9ad593789ce6f2d12594",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 123,
+      "panel": "reserve",
+      "ptx": "1aa9c3617abd2ab5bb782658ff7a878785c50683e4e9ebcac81febccb4e32db8",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 124,
+      "panel": "reserve",
+      "ptx": "c5b125cc9695b37240c45d259a267d42ff161868fed2c0e90f6ed116aae837b5",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "id": 125,
+      "panel": "reserve",
+      "ptx": "5d56f4d51645c2c48e8f4cb789452c478179d83d5fa1b5941502bf0022ca9d4a",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 1.1920928955078125e-07
+    },
+    {
+      "id": 126,
+      "panel": "reserve",
+      "ptx": "e32da71e2f674a4966b17f902e76e5bc7810183b993a441d8a775a447cac90a1",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 127,
+      "panel": "reserve",
+      "ptx": "ca5fa5f78ebd15c29e870f73fc7d16e2fed3a92fe08e0e7b74e6314823a2931c",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 128,
+      "panel": "reserve",
+      "ptx": "6c25d2d77687a704666b09ec079d33260eced0e894d34f47f1db68886f9d2460",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 129,
+      "panel": "reserve",
+      "ptx": "31871d1329adbe34aee22758f6f00eb657f422e37df20511ed51764e2404c543",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 130,
+      "panel": "reserve",
+      "ptx": "8922956ab6a36d4729984bc6a20b161e03fe880897c9b1b76b860c96a9937b24",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 131,
+      "panel": "reserve",
+      "ptx": "4f5f26a274759fddfdd507cef89402150829db47e8f9051b4848636c35049371",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 132,
+      "panel": "reserve",
+      "ptx": "6f9d4cad97f1ae1e110e43eeba07a6924a6666562d114619ec4492d22616dab1",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 9
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 133,
+      "panel": "reserve",
+      "ptx": "923c1e1bca06a59eec5cf63e7cca8c3b2832fc05790ecf972e1d10fdefeae77a",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 134,
+      "panel": "reserve",
+      "ptx": "ae9e02f0dc7863fe7ac8ef2970aa4d60885d14064d54b7e7789ce87954b2c0bd",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 3.814697265625e-06
+    },
+    {
+      "id": 135,
+      "panel": "reserve",
+      "ptx": "b3ebf2af9caa098f03af3ccbee61e9ec9256948d775234237f20aa02f3c658c3",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 9.5367431640625e-07
+    },
+    {
+      "id": 136,
+      "panel": "reserve",
+      "ptx": "b23eb3814ecce62d11c366b2c92191d6d9b0ff1951a8bc7271db7cf510364868",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 137,
+      "panel": "reserve",
+      "ptx": "dac39dac533c3cd56445e30095aeaa6a1f520221e3512fe620135d57cf7a47b6",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 6
+      },
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 138,
+      "panel": "reserve",
+      "ptx": "bf2ecd31c75ff1fcbe4ac212df2468929f83d419e95d966dfa67e8e208a80b03",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 139,
+      "panel": "reserve",
+      "ptx": "00b0cff3704d158179015255ce0721269689c60dedf0d41cb53af2ac4ea1bb7d",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "id": 140,
+      "panel": "reserve",
+      "ptx": "f5747eaee04b4b697b5637c86e3ff78abd40c562a6c2056e54e3ffc007f5e324",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 141,
+      "panel": "reserve",
+      "ptx": "a721f1443c477d18ef4a39da56646d786361fa0835ed78ec26e2275f57b3f7a6",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 142,
+      "panel": "reserve",
+      "ptx": "02ef60282823180c5f4ce8e988401e758901e57d967f5222aa25171c8bd04c17",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 143,
+      "panel": "reserve",
+      "ptx": "eea0ebaf40757812f09f8b87ce269b1152c612e7e09c54faa7f990d3461d12b2",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 6
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 144,
+      "panel": "reserve",
+      "ptx": "d70b4abb2e020e46b53a8a1bac599994f8ef0003dc5d1621c3180e58afd1e212",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 145,
+      "panel": "reserve",
+      "ptx": "77e3924605b034d76c14f0f1ece6adc615e129428b8070ace4d250c6004b8ec5",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 146,
+      "panel": "reserve",
+      "ptx": "96d709294b19f52ebd6913c3c4879b65ef6d35fae9f89eb7e8402182faf5808b",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "id": 147,
+      "panel": "reserve",
+      "ptx": "271a13098279c757cfe245780901ca6c8b29a5879e923b7a1fa628ef9567db5a",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "id": 148,
+      "panel": "reserve",
+      "ptx": "d45c6c9d3ed3cc2303b1c8637dafbdf7418bb453ee481f695090bd1e73e7ee36",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 149,
+      "panel": "reserve",
+      "ptx": "4091684ac2d91413313616cd13e6ef0cfe17b12fa704c199117eebe9c961f5fe",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 1.1920928955078125e-07
+    },
+    {
+      "id": 150,
+      "panel": "reserve",
+      "ptx": "86c8879b1d05a418018afdbafe02b2233434e1a2890f1fe61a11969a5cbcec9e",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 151,
+      "panel": "reserve",
+      "ptx": "cccf89e0ca602c80e15d468b6acf04b01f9641ff94327ad919661e34e99de1ab",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 152,
+      "panel": "reserve",
+      "ptx": "f3787404c1db0297216e824568f5a6542b9e96f516137b18d098ea115650816e",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 153,
+      "panel": "reserve",
+      "ptx": "1849d3843ba15513045068f8b25d315bef56e47b1c5b90164a8e9af3629408ad",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 154,
+      "panel": "reserve",
+      "ptx": "f38e09e6d81de3408558f3e4b167e3030e363f6ac5f766fe96cab1f315440db9",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 155,
+      "panel": "reserve",
+      "ptx": "2c482424f2a61b5a2f4d9f599fae8b7a89639416bdaaa4c73a7354903f35610b",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 156,
+      "panel": "reserve",
+      "ptx": "b1682ca224e09a5e041c4f95097e648367f8268c818458e414f40b1348e44987",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "id": 157,
+      "panel": "reserve",
+      "ptx": "e6015b04faa93bdb2a472c09a9541a52d09d16e56d63d7f847230c6de2164451",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 158,
+      "panel": "reserve",
+      "ptx": "c60b4586b100b83ef1552020fe6042ee3cf299fbcf72ac83a16ce78bf8798a2b",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 159,
+      "panel": "reserve",
+      "ptx": "fe4526057b24aa543a2a382f9b9fdda650baa51d8e13d0588d9ed409bad9785b",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "id": 160,
+      "panel": "reserve",
+      "ptx": "3c6dfa4eae1aa1a8aa4a3f50699ccd20d9f9efca159144ce7f4f099b764e4615",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 9
+      },
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 161,
+      "panel": "reserve",
+      "ptx": "0ca0bb579128e7e69ebf1973dc469409b5e80dddc0bea4f602954968e826093f",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 162,
+      "panel": "reserve",
+      "ptx": "72599d3e38eb30ee3de54ce9cf074a900c870fc36b864c0d951ebb826a99e2bb",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 163,
+      "panel": "reserve",
+      "ptx": "2338cc4fa5fe1302b8e9d2c3069094224ac934230ddc4a5178057b61180f8132",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 164,
+      "panel": "reserve",
+      "ptx": "78a40a6c732d107984b8fd0fd359a29059337af7809a20a920f2e27d205ea705",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 165,
+      "panel": "reserve",
+      "ptx": "b0895bc1f93d1de1131333aba0b44106ec0a82b7c7c2694a2f88d89778f5dda8",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 9.5367431640625e-07
+    },
+    {
+      "id": 166,
+      "panel": "reserve",
+      "ptx": "c4e38ccf450616fa4d7d42c90ec52bdc0bc9ac67c6787243a6d917b4d3adb1fc",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 1.1920928955078125e-07
+    },
+    {
+      "id": 167,
+      "panel": "reserve",
+      "ptx": "d1f4c95d993a64a8d6c31739b7b9f21068f07ed3ac0a47cf2fbf3ba0831b331d",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 168,
+      "panel": "reserve",
+      "ptx": "261031f084e065d783d0c39b44e09d2a8f65febdd057a4ad4d49c27ac0fc5a6b",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "id": 169,
+      "panel": "reserve",
+      "ptx": "371c1a4278de566441b539ac6c903957835c1878da320d7a17f15c0a9cb77a74",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 170,
+      "panel": "reserve",
+      "ptx": "7500c55d9693dc49b0b5ae1fd5659ed26aaab84c56dcd8539f911478eabe44b8",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 171,
+      "panel": "reserve",
+      "ptx": "9db0caf07f2964728ab64dc36d801fb2ba7c7c67ec86a75fad662459629e92c5",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 9.5367431640625e-07
+    },
+    {
+      "id": 172,
+      "panel": "reserve",
+      "ptx": "71b8126617ce84b72026cde4a53166caffb91907b914d5c53f5cb28725c122b4",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 3.814697265625e-06
+    },
+    {
+      "id": 173,
+      "panel": "reserve",
+      "ptx": "0d4ae71edfd03aff5facdbdaefdf239ccf8c79374349b73353dcb3ec997fc390",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 174,
+      "panel": "reserve",
+      "ptx": "d8ed790b039ef18c2eee333d73b97de3997e13586d994314fe0f34296036c75a",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 175,
+      "panel": "reserve",
+      "ptx": "49190d349fbc52ecb4bdf6281923ae2018a90b41f68665d25b7d5ed7176f14c9",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 176,
+      "panel": "reserve",
+      "ptx": "2f9e7bf8c3f4f073cc338b46018dff9f6ec2212808376f1d88d8ae54ee04cb5c",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 177,
+      "panel": "reserve",
+      "ptx": "a55ed44b7cef7abe87cde1bae6b75eea45026319e40923b5c42216410907f4ae",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 178,
+      "panel": "reserve",
+      "ptx": "8eddce0db63ff74a410c4191f72c931c50b40430fce53bf1b0d94c9571beca53",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 179,
+      "panel": "reserve",
+      "ptx": "6d7068d6232697c3b85b415f9f354cb9a6fac4104acd941c32be78d00f587601",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 180,
+      "panel": "reserve",
+      "ptx": "a7487508465522aed1e800da46f89dc8fef449870acb03e2f759f6059d0c54f9",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 5.960464477539063e-08
+    },
+    {
+      "id": 181,
+      "panel": "reserve",
+      "ptx": "d12544a8bd3b584914d3b5706c02ec63e1fee62e28555802ebf6c7b479418efb",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 182,
+      "panel": "reserve",
+      "ptx": "e5f9e7f242b420c251f00a9cc39da3996c8bf4c65eff6a0870819de0b225b69d",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 183,
+      "panel": "reserve",
+      "ptx": "02d2eab850d10c3b08424ecdf92751a2d4062607996aee0e78a92ce241e09ec9",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 184,
+      "panel": "reserve",
+      "ptx": "bcb611fe7dffb3c40036cdc799902f3bca0e2dff74e4ea38d01d8a92e83bbd49",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "id": 185,
+      "panel": "reserve",
+      "ptx": "b54abc2676f033e6e620b208d610247fa8eafd31f1a83ccc85ffd9cbc6ff07a5",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 186,
+      "panel": "reserve",
+      "ptx": "5373cec00da33e56a2ad4ab25fe03599cfe528e4d71ddee6cdfd731a9f735b3d",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 187,
+      "panel": "reserve",
+      "ptx": "0764175c18f76498f009663ae463041092981ff1b7ada7c7c67a799bb9ff9925",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 188,
+      "panel": "reserve",
+      "ptx": "bbe60b5f68b9f2af4d53e0961260e0bc8cf90ecf5e4675079f5127661b1b7771",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 189,
+      "panel": "reserve",
+      "ptx": "09fb67789f6dbc295d99eea7e65551217109cccfd13c9e2db5dd82b419e175c1",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "id": 190,
+      "panel": "reserve",
+      "ptx": "0452e76c8f6e1f45932090a84c6b9808ef3bb061a7b4991b90343cec8b15ed63",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 191,
+      "panel": "reserve",
+      "ptx": "0437d66ad515a74b5ad169de9fa50552a82b4ad420ce39f5874031722d340bb5",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 192,
+      "panel": "reserve",
+      "ptx": "1e69a03feb602e9c46f5a27021dd76331f3d32fc4e1307eb1762ec5e8912de61",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 1.1920928955078125e-07
+    },
+    {
+      "id": 193,
+      "panel": "reserve",
+      "ptx": "975dc460d4711b4436f581839ff4d44cfeccf8f042fb7626953764faffac39fd",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 194,
+      "panel": "reserve",
+      "ptx": "a60e0b71616e3353091fd61afaa96769abe9a51adb6d7f1d8bbe584c0bc906a9",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 195,
+      "panel": "reserve",
+      "ptx": "6b1031338c049e9feb37d4292955a9f56ae2de1a107f26df1de11fd2ede8a2c3",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 196,
+      "panel": "reserve",
+      "ptx": "e7d499faba2ca1946cc5f611e683512aa80fbf00a5a60120193ffbb8bfebb159",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 197,
+      "panel": "reserve",
+      "ptx": "d13b06aefacab130dc44760bdc036a0a0bb8c9600aeb604119b03cb4b719a300",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 5.960464477539063e-08
+    },
+    {
+      "id": 198,
+      "panel": "reserve",
+      "ptx": "fb67d221a72e0667ae8434a8cf3df1b815df2ef13740aa581f942fe30db69796",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 2
+      },
+      "max_abs": 0
+    },
+    {
+      "id": 199,
+      "panel": "reserve",
+      "ptx": "1b309a32f8d33378d01c856b1db358a44556cb026c2cca241545ee184e9e9540",
+      "passed": 64,
+      "failed": 0,
+      "guards": {
+        "Metal launch rejected: out of bounds": 4
+      },
+      "max_abs": 0
+    }
+  ]
+}

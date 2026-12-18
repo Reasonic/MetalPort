@@ -45,7 +45,7 @@ def row(name, unit, local, baseline):
 
 def quick(local):
     for path in (
-        "ptx/community.json", "field/recheck.json", "field/m5.json", "restore/m5.json", "nextB/m5.json", "frontier/m5.json", "round204/m5.json", "round174/m5.json", "round144/m5.json", "round139/m5.json", "round138/m5.json", "round137/m5.json", "round136/m5.json", "round135/m5.json", "round134/m5.json", "round133/m5.json", "round132/m5.json", "round131/m5.json", "round130/m5.json", "round129/m5.json", "round128/m5.json",
+        "ptx/full-community.json", "ptx/community.json", "field/recheck.json", "field/m5.json", "restore/m5.json", "nextB/m5.json", "frontier/m5.json", "round204/m5.json", "round174/m5.json", "round144/m5.json", "round139/m5.json", "round138/m5.json", "round137/m5.json", "round136/m5.json", "round135/m5.json", "round134/m5.json", "round133/m5.json", "round132/m5.json", "round131/m5.json", "round130/m5.json", "round129/m5.json", "round128/m5.json",
         "round127/m5.json", "round126/m5.json", "round125/m5.json",
         "round124/m5.json", "community/m5.json",
     ):

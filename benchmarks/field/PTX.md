@@ -1,43 +1,51 @@
 # Running textual PTX on Apple Silicon
 
-MetalPort can now run a subset of CuPy applications that load a kernel from a `.ptx` file. The application can keep using `cupy.RawModule(path=...)` and `get_function(name)`. Enable the compiler when launching a trusted script.
+**400 of 400 NVIDIA-generated PTX files ran on an Apple M5**, up from [240 on the previous build](../../evidence/ptx/m5.json). This is a fixed test panel used during development. The results measure what the compiler handles on those workloads. Coverage on new projects is still unknown.
+
+## Try it
+
+If your application uses `cupy.RawModule(path="kernel.ptx")` and `get_function(name)`, keep those calls. From a trusted checkout, enable the compiler when launching the application.
 
 ```sh
 python -m pip install '.[compiler]'
 python -m metalport run --compiler --report report.json your_script.py
 ```
 
-A successful import records `cupy/ptx`. Check for `compiler/llvm_metal` to confirm a kernel ran. The [small vector example](../../tests/test_ptx.py) includes the assembly and an MPS launch. Use the CUDA C++ source when available for broader coverage.
+A successful import records `cupy/ptx`. Check for `compiler/llvm_metal` to confirm a launch. The [small example](../../tests/test_ptx.py) includes a PTX file and an MPS launch. The application does not need Docker, NVRTC or the original CUDA code to run these files.
 
 ## M5 results
 
-The same [two sets of real CUDA kernels](README.md#cuda-panels) went through two paths. The source path compiled CUDA C++ with Clang. For the PTX path, NVIDIA NVRTC 12.6.77 first generated PTX for compute capability 8.9. The replay loaded only those assembly files. All 400 SHA-256 digests match the original [primary](../../evidence/field/nvrtc.json) and [reserve](../../evidence/field/nvrtc-reserve.json) records. These tests reuse existing kernels.
+We used the same [two sets of CUDA kernels](README.md#cuda-panels) as the original test. NVIDIA NVRTC 12.6.77 produced PTX for compute capability 8.9. The runner checks all 400 assembly SHA-256 hashes against the [primary](../../evidence/field/nvrtc.json) and [reserve](../../evidence/field/nvrtc-reserve.json) records. Each file must compile, launch on Metal and match independent CPU calculations. Implicit MPS CPU fallback was disabled.
 
-| Panel | CUDA C++ passed | PTX passed | PTX rejected at import | PTX launches checked | Truncated outputs rejected |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Primary | 200 | 111 | 89 | 14,336 | 258 |
-| Reserve | 200 | 129 | 71 | 16,512 | 282 |
-| Total | 400 | **240** | **160** | **30,848** | **540** |
+| Panel | Earlier PTX passes | Current PTX passes | Numerical launches | Truncated outputs rejected |
+| --- | ---: | ---: | ---: | ---: |
+| Primary | 111/200 | 200/200 | 25,728 | 460 |
+| Reserve | 129/200 | 200/200 | 25,856 | 470 |
+| Total | 240/400 | **400/400** | **51,584** | **930** |
 
-[Per-kernel measurements and diagnostics](../../evidence/ptx/m5.json) · [Launch runner](ptx.py) · [Numerical checks](numerical.py) · [Buffer checks](guards.py)
+[Per-kernel measurements](../../evidence/ptx/full.json) · [Launch runner](ptx.py) · [Numerical checks](numerical.py) · [Buffer checks](guards.py) · [Offline audit](verify_ptx.py)
 
-Each accepted kernel ran with 128 seeds starting at 5,601,000, alternating two input variants. Primary case 150 also exercised a second path. Each successful launch had to increment the LLVM Metal dispatch counter. We compared the results with CPU references on one 10-core M5 with 32 GB memory and implicit MPS fallback disabled. FP32 output tensors used absolute and relative tolerances of 0.00003. The largest observed absolute difference was 0.00000191. Other ordinary tensors were compared exactly.
+Each kernel ran with the original 128 seeds starting at 5,601,000. Two variants alternate. Primary case 150 exercises two paths and reserve case 58 exercises three. Each successful launch must increment the LLVM Metal dispatch counter. We ran on one 10-core Apple M5 with 32 GB memory. FP32 outputs use absolute and relative tolerances of 0.00003. The largest observed absolute difference was 0.00002289.
 
-For each changed output in the first two variants, the guard test shortened its view to exclude a known write and checked the full backing allocations byte for byte. Metal rejected 536 out-of-bounds accesses. Four launches failed earlier on buffer layout or alignment. All 540 left the buffers unchanged.
+### Why the color conversion has two comparisons
 
-### Regression checks
+In primary case 71, NVRTC combined multiplication and addition into four binary64 fused multiply-add instructions. A CPU implementation that rounds the multiplication separately can give a different byte after truncation. The [PTX runner](ptx.py) now calculates the four fused operations independently on CPU. The output must match every byte. The original [CUDA C++ reference](oracles.py) is unchanged.
 
-The [validation summary](../../evidence/ptx/validation.json) records 775 passing tests from source and 775 from the installed wheel. The wheel reproduced the same 240 PTX imports on four other seeds, passed all 400 checks across the five compatibility suites and reran both CUDA C++ panels through both APIs. A separate regression checks that using a resident tensor cannot bypass the required size for a PTX parameter record, even when the kernel reads only its first field.
+The PTX output matched the fused reference exactly. Compared with the original unfused calculation, five of 58,368 bytes differed by one level across five launches. An [additional 64-seed run](../../evidence/ptx/rounding.json) included the seed that exposed the discrepancy. Two of 29,184 bytes differed from the unfused calculation by one level. That run also passed all 400 kernels, with 25,792 numerical launches.
 
-## What the compiler accepts
+### Failure handling and regression checks
 
-The [reader](../../metalport/compiler/ptx.py) parses a subset of [NVIDIA's PTX instructions](https://docs.nvidia.com/cuda/parallel-thread-execution/index.html). It checks register definitions on incoming control flow paths, tracks pointer origins, verifies LLVM IR and uses the existing checked Metal backend. The CuPy adapter accepts a path alone, without build options or name expressions.
+For each changed output in the first two variants, the guard test shortened the view to exclude a known write. It compared every original allocation byte for byte after rejection. All 930 rejected launches left storage unchanged. The Metal backend reported 912 out-of-bounds accesses and two additional cases with both bounds and divergent-barrier errors. Sixteen launches stopped earlier on layout or alignment checks.
 
-- One 64-bit-address entry per regular ASCII file up to 128 KiB. The reader recognizes selected targets from sm_70 through sm_90 and version headers 7.0–7.8 or 8.0–8.5.
-- Selected register operations, global loads and stores, parameter records, FP32 arithmetic, branches and loops. Pointer arguments must resolve to MetalPort buffers.
-- The largest rejection groups include unsupported module declarations, registers that alternate between addresses and integers, and incompatible element types. Approximate math instructions such as `ex2.approx.ftz.f32` also remain open.
+The [validation summary](../../evidence/ptx/full-validation.json) records 780 passing tests from source and 780 from the installed wheel. The wheel repeated the PTX panel with eight additional seeds, passed all 400 cases across the five compatibility suites and reran both CUDA C++ panels through both APIs.
 
-This is a step toward U04 and U17. The original [CuPy source panel](../cupy/RESTORED.md) remains at 199 of 200 builds with caller context. The M5 tests do not establish CUDA driver behavior, NVIDIA numerical parity, or execution of cubins, fatbins or SASS. No NVIDIA GPU ran these tests.
+## What changed
+
+The [PTX reader](../../metalport/compiler/ptx.py) tracks buffer origins across pointer moves and selections, checks conditional register initialization and verifies LLVM IR before using the Metal backend. It handles selected vector transfers, saturating conversions, FP32 and binary64 operations, literal tables, per-thread arrays, barriers and shared memory. Recognized NVIDIA assertion failures abort the launch before staged outputs are committed. The [NVIDIA PTX instruction reference](https://docs.nvidia.com/cuda/parallel-thread-execution/index.html) documents the source instruction semantics.
+
+The loader accepts a single 64-bit-address entry per regular ASCII file up to 128 KiB. It recognizes selected targets from sm_70 through sm_90 and version headers 7.0–7.8 or 8.0–8.5. Use a path alone, without build options or name expressions. Unsupported instructions and storage layouts can still reject a module. Binary64 arithmetic uses checked emulation with restricted ranges. Device pointers require verified buffer ownership. Some pointer tables require an explicit MetalPort offset table.
+
+U17 remains open for wider PTX coverage, NVIDIA device comparison and compiled CUDA binaries. No NVIDIA GPU executed this test. The original [CuPy source panel](../cupy/RESTORED.md) still has 199 of 200 builds with caller context. This PTX benchmark uses different files.
 
 ## Reproduce
 

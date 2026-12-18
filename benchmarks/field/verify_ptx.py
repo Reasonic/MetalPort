@@ -39,6 +39,17 @@ def verify(data):
             copies = {("primary", 150): 2, ("reserve", 58): 3}.get((panel, i), 1)
             assert row["passed"] == data["count"] * copies
             assert math.isfinite(row["max_abs"]) and row["max_abs"] >= 0
+            if (panel, i) == ("primary", 71):
+                assert row["max_abs"] == 0
+                assert 0 <= row["unfused_different_launches"] <= data["count"]
+                assert (
+                    row["unfused_different_launches"]
+                    <= row["unfused_different_bytes"]
+                    <= row["output_bytes"]
+                )
+                assert row["unfused_max_delta"] == int(
+                    row["unfused_different_bytes"] > 0
+                )
             assert row["guards"]
             for reason, count in row["guards"].items():
                 assert reason and type(count) is int and count > 0
@@ -52,13 +63,13 @@ def verify(data):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "report", nargs="?", type=Path, default=Path("evidence/ptx/m5.json")
+        "report", nargs="?", type=Path, default=Path("evidence/ptx/full.json")
     )
     args = parser.parse_args()
     if not __debug__:
         parser.error("Checks require Python assertions")
     counts, total, guards = verify(json.loads(args.report.read_bytes()))
-    assert counts["primary"] >= 111 and counts["reserve"] >= 129
+    assert counts["primary"] == counts["reserve"] == 200
     print(
         dict(counts),
         total,

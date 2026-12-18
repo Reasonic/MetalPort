@@ -584,7 +584,7 @@ class RawKernel:
             # PTX addresses are byte offsets. NVRTC can legally pack bytes
             # or read a single word from a wider integer allocation.
             role,kind=self.compiled.parameters[index]
-            if role in ('read','write','inout') and kind=='i32' and t.dtype in (
+            if role in ('read','write','inout','atomic') and kind=='i32' and t.dtype in (
                     torch.int8,torch.uint8,torch.int16,torch.int64,torch.uint64,torch.uint16,torch.float32):
                 if t.requires_grad or not t.is_contiguous() or t.numel()*t.element_size()%4 or t.storage_offset()*t.element_size()%4:
                     raise Unsupported("Expected complete aligned PTX words")

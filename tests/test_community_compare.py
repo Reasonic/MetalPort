@@ -30,6 +30,8 @@ class ComparisonTests(unittest.TestCase):
             compare.quick(sample)
 
     def test_updated_adapter_reference(self):
+        reference = compare.read(compare.EVIDENCE / "ptx/full-community.json")
+        self.assertEqual(len(compare.quick(reference)), 14)
         current = compare.read(compare.EVIDENCE / "ptx/community.json")
         self.assertEqual(len(compare.quick(current)), 14)
         latest = compare.read(compare.EVIDENCE / "field/recheck.json")

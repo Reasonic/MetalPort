@@ -19,6 +19,38 @@ from metalport.compiler import use_compiler
 from metalport.runtime import Unsupported
 
 
+def fused_yuv(inputs):
+    """NVRTC contracts the YUV conversion into four binary64 FMAs.
+    Compute each once-rounded result independently on the CPU."""
+    try:
+        from math import fma
+    except ImportError:  # Python 3.11 and 3.12
+        from fractions import Fraction
+
+        def fma(x, y, z):
+            return float(Fraction(x) * Fraction(y) + Fraction(z))
+
+    image, _, h, w, _, channels, uv_order = inputs
+    assert channels == 4
+    pixels = image[:h].tolist()
+    pairs = image[h:].view(h // 2, w // 2, 2).tolist()
+    out = []
+    for y, line in enumerate(pixels):
+        for x, byte in enumerate(line):
+            a, b = pairs[y // 2][x // 2]
+            u, v = (a - 128, b - 128) if uv_order else (b - 128, a - 128)
+            lum = (byte - 16) * 1.164
+            out.append(
+                [
+                    fma(1.596, v, lum),
+                    fma(-0.391, u, fma(-0.813, v, lum)),
+                    fma(2.018, u, lum),
+                    255,
+                ]
+            )
+    return torch.tensor(out, dtype=torch.float64).clamp(0, 255).byte().view(h, w, 4)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("dest", type=Path)
@@ -87,6 +119,23 @@ def main():
                         row = rows[i]
                         before = state.counts["compiler/llvm_metal"]
                         try:
+                            if panel == "primary" and i == 71:
+                                expected = fused_yuv(args[0])
+                                source = args[1][1]
+                                delta = (source.int() - expected.int()).abs()
+                                row["unfused_different_bytes"] = row.get(
+                                    "unfused_different_bytes", 0
+                                ) + int(delta.count_nonzero())
+                                row["unfused_different_launches"] = row.get(
+                                    "unfused_different_launches", 0
+                                ) + int(delta.any())
+                                row["unfused_max_delta"] = max(
+                                    row.get("unfused_max_delta", 0), int(delta.max())
+                                )
+                                row["output_bytes"] = (
+                                    row.get("output_bytes", 0) + source.numel()
+                                )
+                                args[1] = {1: expected}
                             err = numerical.check_launch(op.compiled, op, *args)
                             assert state.counts["compiler/llvm_metal"] == before + 1
                             if j < 2:
@@ -164,7 +213,7 @@ def main():
         )
         + "\n"
     )
-    if bad or clean < 240:
+    if bad or clean != 400:
         raise SystemExit(1)
 
 

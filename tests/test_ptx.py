@@ -224,3 +224,125 @@ class PTX(unittest.TestCase):
                 else:
                     fn((1,), (32,), args)
                     self.assertTrue(torch.equal(y, x * 0.5))
+
+    def test_extended_verifier(self):
+        vector = "ld.global.v2.f32 {%f2, %f4}, [%rd6];"
+        for before, after in [
+            ("ld.global.f32 %f2, [%rd6];", vector.replace("%f4", "%f2")),
+            ("ld.global.f32 %f2, [%rd6];", vector.replace("{", "")),
+            ("ld.global.f32 %f2, [%rd6];", vector.replace(".v2", ".v4")),
+            ("ld.global.f32 %f2, [%rd6];", "ld.global.nc.f32 %f2, [%rd7];"),
+            ("ld.global.f32 %f2, [%rd6];", "ld.local.u32 %r1, [%rd6];"),
+            ("ld.global.f32 %f2, [%rd6];", "bar.sync 1;"),
+            ("ld.global.f32 %f2, [%rd6];", "mov.u64 %rd6, 123;"),
+            ("done:", "done:\ncall.uni __assertfail, ();"),
+            ("ret;", "bar.sync 0;"),
+            (".reg .pred", ".local .align 4 .b8 scratch[8192];\n.reg .pred"),
+        ]:
+            with self.subTest(after=after), self.assertRaises(Unsupported):
+                compile_module(VECTOR.replace(before, after))
+
+    def launch(self, text, x, y, count):
+        self.file.write_text(text)
+        fn = cp.RawModule(path=str(self.file)).get_function("scale")
+        fn((1,), (32,), (cp.asarray(x), cp.asarray(y), count, 1.0))
+
+    @unittest.skipUnless(torch.backends.mps.is_available(), "requires MPS")
+    @torch.inference_mode()
+    def test_vector_and_late_failure(self):
+        text = (
+            VECTOR.replace("mul.wide.u32 %rd5, %r5, 4;", "mul.wide.u32 %rd5, %r5, 8;")
+            .replace(
+                "ld.global.f32 %f2, [%rd6];", "ld.global.v2.f32 {%f2, %f4}, [%rd6];"
+            )
+            .replace(
+                "st.global.f32 [%rd7], %f3;", "st.global.v2.f32 [%rd7], {%f4, %f3};"
+            )
+        )
+        with use_compiler(), metalport.enable("mps"):
+            x = torch.arange(64, dtype=torch.float32, device="mps")
+            y = torch.full_like(x, -1)
+            self.launch(text, x, y, 32)
+            self.assertTrue(torch.equal(y, x.view(-1, 2).flip(1).flatten()))
+            for bad, dst in [
+                (text, y[:-1]),
+                (text.replace("done:", "trap;\ndone:"), y),
+            ]:
+                y.fill_(-1)
+                with self.assertRaises(Unsupported):
+                    self.launch(bad, x, dst, 32)
+                self.assertTrue((y == -1).all())
+
+    @unittest.skipUnless(torch.backends.mps.is_available(), "requires MPS")
+    @torch.inference_mode()
+    def test_guarded_register(self):
+        # One branch may skip the definition. The matching predicate also
+        # skips its use. Inverting that predicate must abort all writes.
+        text = VECTOR.replace(
+            "ld.global.f32 %f2, [%rd6];",
+            """setp.eq.u32 %p1, %r5, 0;
+@%p1 bra join;
+ld.global.f32 %f2, [%rd6];
+join:
+@%p1 bra done;""",
+        )
+        with use_compiler(), metalport.enable("mps"):
+            x = torch.arange(32, dtype=torch.float32, device="mps")
+            y = torch.full_like(x, -1)
+            self.launch(text, x, y, 32)
+            self.assertEqual(y[0].item(), -1)
+            self.assertTrue(torch.equal(y[1:], x[1:]))
+            y.fill_(-1)
+            with self.assertRaises(Unsupported):
+                self.launch(text.replace("join:\n@%p1", "join:\n@!%p1"), x, y, 32)
+            self.assertTrue((y == -1).all())
+
+    @unittest.skipUnless(torch.backends.mps.is_available(), "requires MPS")
+    @torch.inference_mode()
+    def test_saturating_conversion(self):
+        text = VECTOR.replace(
+            "mul.f32 %f3, %f1, %f2;", "cvt.rzi.s32.f32 %r1, %f2;"
+        ).replace("st.global.f32 [%rd7], %f3;", "st.global.s32 [%rd7], %r1;")
+        with use_compiler(), metalport.enable("mps"):
+            x = torch.tensor(
+                [
+                    float("nan"),
+                    float("inf"),
+                    -float("inf"),
+                    1.75,
+                    -2.5,
+                    2.0**31,
+                    -(2.0**32),
+                ],
+                device="mps",
+            )
+            y = torch.zeros_like(x, dtype=torch.int32)
+            self.launch(text, x, y, len(x))
+            self.assertEqual(
+                y.tolist(), [0, 2**31 - 1, -(2**31), 1, -2, 2**31 - 1, -(2**31)]
+            )
+
+    @unittest.skipUnless(torch.backends.mps.is_available(), "requires MPS")
+    @torch.inference_mode()
+    def test_shared_memory(self):
+        text = VECTOR.replace(
+            ".reg .pred", ".shared .align 4 .b8 cells[128];\n.reg .pred"
+        ).replace(
+            "mul.f32 %f3, %f1, %f2;",
+            """mov.u64 %rd3, cells;
+add.s64 %rd4, %rd3, %rd5;
+st.shared.f32 [%rd4], %f2;
+bar.sync 0;
+sub.s64 %rd5, 124, %rd5;
+add.s64 %rd4, %rd3, %rd5;
+ld.shared.f32 %f3, [%rd4];""",
+        )
+        with use_compiler(), metalport.enable("mps"):
+            x = torch.arange(32, dtype=torch.float32, device="mps")
+            y = torch.full_like(x, -1)
+            self.launch(text, x, y, 32)
+            self.assertTrue(torch.equal(y, x.flip(0)))
+            y.fill_(-1)
+            with self.assertRaises(Unsupported):
+                self.launch(text.replace("cells[128]", "cells[124]"), x, y, 32)
+            self.assertTrue((y == -1).all())

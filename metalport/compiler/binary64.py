@@ -51,6 +51,7 @@ def validate(ops):
             in ("load", "store", "phi", "select", "fmul", "fadd", "fsub", "fneg")
             or op.opcode in ("fcmp", "fdiv")
             or op.opcode=="atomicrmw" and "atomicrmw fadd ptr " in str(op)
+            or op.opcode=="bitcast" and {_type(op),_type(args[0])}=={"double","i64"}
             or op.opcode == "fpext"
             and _type(args[0]) == "float"
             or op.opcode == "fptosi"

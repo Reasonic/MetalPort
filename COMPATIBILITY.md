@@ -44,7 +44,7 @@ The [project linker](metalport/compiler/project.py) supports up to 24 files incl
 - The compiled FlashAttention cache path with `return_softmax_lse=True` checks writable strides and independent storage before a paged or dense append. Sliced feature axes can require contiguous copies. Overlapping or shared writable pages are rejected.
 - CUDA source can use `__popcll`, `__clzll`, `__ffsll` and `__brevll`. The Triton backend handles additional checked global memory transfers at 16, 32 and 64 bits. [Ten fresh exports](validation/round133/README.md) exercise these transfers.
 - Extension projects can include quoted headers below the including directory and query tensor rank and stride for contiguous inputs. Traversal, symlinks, unsupported types and out-of-range dimensions are rejected.
-- [Textual PTX](benchmarks/field/PTX.md) · In compiler mode, CuPy `RawModule(path="kernel.ptx")` accepts one supported entry from an ASCII file up to 128 KiB. The M5 ran 240 of 400 NVRTC outputs. Driver handles, cubins and fatbins remain unsupported.
+- [Textual PTX](benchmarks/field/PTX.md) · In compiler mode, CuPy `RawModule(path="kernel.ptx")` accepts one supported entry from an ASCII file up to 128 KiB. The M5 ran all 400 NVRTC outputs in the fixed panel, including vector transfers, barriers, shared storage and scratch arrays. Results use CPU references. General PTX support remains open. Driver handles, cubins and fatbins remain unsupported.
 - CuPy `RawModule.compile()` can prepare source kernels on MPS, including explicit template specializations. This requires compiler mode and no compiler log stream. Driver modules and external device pointers remain outside this path.
 
 ## Source and decoder updates in v0.31

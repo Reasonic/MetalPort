@@ -154,7 +154,7 @@ class _Emitter:
         if self.wide and not self.binary:
             from .binary64 import needs_integer_rounding, ELEMENTARY
             self.binary=needs_integer_rounding(self.ops) or any(
-                op.opcode=='call' and list(op.operands)[-1].name in (*ELEMENTARY,'mp_sqrt_double')
+                op.opcode=='call' and list(op.operands)[-1].name in (*ELEMENTARY,'mp_sqrt_double','llvm.fma.f64')
                 for op in self.ops)
         if self.wide and any(op.opcode=='phi' and _type(op)=='double' for op in self.ops) and any(op.opcode=='fdiv' and _type(op)=='double' for op in self.ops) and any(
                 op.opcode=='fcmp' and _type(next(iter(op.operands)))=='double' for op in self.ops):
@@ -628,7 +628,9 @@ class _Emitter:
                     self.code.append(f'{self.env[i]}=ulong(lo)|(ulong(hi)<<32);')
                 self.code.append('}')
                 return
-            require((kind==dtype or (not n and {kind,dtype}=={'i32','float'})) and mask is None)
+            # Shared cells store raw words. PTX may initialize an FP32
+            # cell with a bit-identical integer store.
+            require((kind==dtype or {kind,dtype}=={'i32','float'}) and mask is None)
             value=self.value(data) if write else self.env[i]
             self.code.extend(access(slot,self.value(ptr),value,_TYPES[dtype],write,n))
             return
@@ -1145,6 +1147,17 @@ class _Emitter:
             require(not args or len(args)==1 and self.value(args[0])=='0u')
             self.barrier()
             return
+        if fn=='llvm.fptoui.sat.i32.f32':
+            require(len(args)==1 and _type(args[0])=='float' and _type(i)=='i32')
+            x=self.value(args[0])
+            return f'(!({x}>0.f) ? 0u : ({x}>=0x1p32f ? 0xffffffffu : uint({x})))'
+        if fn=='llvm.fptosi.sat.i32.f32':
+            require(len(args)==1 and _type(args[0])=='float' and _type(i)=='i32')
+            x=self.value(args[0])
+            return f'(isnan({x}) ? 0u : ({x}>=0x1p31f ? 0x7fffffffu : ({x}<=-0x1p31f ? 0x80000000u : uint(int({x})))))'
+        if fn=='llvm.nvvm.rcp.approx.ftz.f':
+            require(len(args)==1 and _type(args[0])==_type(i)=='float')
+            return f'mp_flush(1.f/mp_flush({self.value(args[0])}))'
         if fn in ('llvm.nvvm.saturate.f','llvm.nvvm.saturate.ftz.f'):
             require(len(args)==1 and _type(args[0])==_type(i)=='float')
             x=self.value(args[0])
@@ -1184,7 +1197,7 @@ class _Emitter:
         if fn=='llvm.copysign.f32':
             require(len(args)==2 and all(_type(a)=='float' for a in args))
             return f'copysign({self.value(args[0])},{self.value(args[1])})'
-        if self.warps:
+        if self.warps or fn=="llvm.nvvm.add.rz.f":
             from . import reduction
             result=reduction.intrinsic(self,fn,i,args)
             if result is not None:
@@ -1509,6 +1522,8 @@ class _Emitter:
             expr=f'mp_trunc32({x},errors)'
         elif self.binary and op=='fptrunc' and t=='double':
             expr=f'mp_narrow({x},errors)'
+        elif self.binary and op=='bitcast' and {t,_type(i)}=={'double','i64'}:
+            expr=x
         elif self.binary and op=='fdiv' and t=='double':
             expr=f'mp_div64({x},{xs[1]},errors)'
         elif self.binary and op=='fcmp' and t=='double':
