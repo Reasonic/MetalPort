@@ -1,6 +1,6 @@
 # CuPy on Apple M5 with caller inputs restored
 
-[Checklist](../../CHECKLIST.md#seven-partial-items) · [Previous run](../frontier/NEXT.md) · [Corpus selection](README.md) · [M5 benchmark](../../evidence/restore/m5.md)
+[Checklist](../../CHECKLIST.md#partial-items) · [Previous run](../frontier/NEXT.md) · [Corpus selection](README.md) · [M5 benchmark](../../evidence/restore/m5.md)
 
 **199 of 200 kernels built on Metal.** The remaining solver contains incomplete CUDA. We also ran a separate experiment with two explicit source repairs. That version built all 200 and passed both numerical probes for each repaired kernel. U04-B remains open for unedited sources.
 

@@ -4,13 +4,13 @@
 
 ## Feature support
 
-The [seven open areas](CHECKLIST.md#seven-partial-items) now separate working features, larger tests on one Mac and remaining limits. The [CuPy follow-up](benchmarks/cupy/RESTORED.md) covers 199 builds with caller inputs. The [extended results](benchmarks/frontier/NEXT.md) distinguish building a kernel from running a model and checking its output.
+The [eight partially supported areas](CHECKLIST.md#partial-items) now separate working features, larger tests on one Mac and remaining limits. The [CuPy follow-up](benchmarks/cupy/RESTORED.md) covers 199 builds with caller inputs. The [extended results](benchmarks/frontier/NEXT.md) distinguish building a kernel from running a model and checking its output.
 
 **All five [compiler benchmark targets](benchmarks/compatibility/README.md) passed on M5.** MetalPort v0.22 passed 400 of 400 cases with implicit CPU fallback disabled. The same cases passed from a built wheel with different input values. These scores cover selected programs and configurations. They do not predict whether an arbitrary model will run.
 
 | Feature | Supported in this checkout | In progress or unavailable |
 | --- | --- | --- |
-| PyTorch inference | Common CUDA device calls, checkpoint loading, autocast, seeding and [25 tested scripts](#where-it-works) | General training, CUDA graph capture and replay |
+| PyTorch inference | Common CUDA device calls, checkpoint loading, autocast, seeding, [25 tested scripts](#where-it-works) and [opt-in graph replay](benchmarks/field/REPLAY.md) | General training and unrestricted graph capture |
 | CUDA C++ · **100/100** | Source compilation, tiled shared memory, checked in-place updates, barriers and selected atomics | General divergent scheduling, general device libraries and full FP64 |
 | Triton · **100/100** | Pointwise kernels from 100 KernelBook repositories via pinned upstream exports | General JIT, asynchronous copies and unrestricted layouts |
 | PyTorch extensions · **50/50** | Selected inline CUDA wrappers, [JIT extensions and typed setters](validation/round204/README.md), allocation and views | Arbitrary C++ host code, external libraries and custom build systems |
@@ -55,7 +55,7 @@ These [separate power measurements](PERFORMANCE.md#energy-efficiency-on-apple-m5
 
 ## What ran on one Apple M5
 
-**MetalPort v0.22** passed [563 regression tests from source](evidence/transfer/results.json) and [563 from the extracted wheel](evidence/transfer/comparison.json). The [compatibility checklist](CHECKLIST.md) tracks 22 verified milestones, seven partial and four blocked. It distinguishes unchanged applications from model tests that use hooks, native backends and individual operator checks.
+**MetalPort v0.22** passed [563 regression tests from source](evidence/transfer/results.json) and [563 from the extracted wheel](evidence/transfer/comparison.json). The [compatibility checklist](CHECKLIST.md) tracks 22 verified milestones, eight partial and three blocked. It distinguishes unchanged applications from model tests that use hooks, native backends and individual operator checks.
 
 | Result | What we measured |
 | :--- | :--- |
@@ -279,7 +279,7 @@ For project imports, pass `root="."` and import the project inside the context. 
 | Custom CUDA, CuPy or Triton kernels | [Reviewed adapters](COMPATIBILITY.md#new-in-v015) for filtered Snake activation and Mamba operations, [stereo sampling](PERFORMANCE.md#stereo-correlation-sampling) and [CuPy adapters](COMPATIBILITY.md#local-vision-adapters) for correlation, forward warping and frame interpolation. MetalPort also handles [checked CUDA source](COMPATIBILITY.md#restricted-cuda-source-compilation), [generated PyTorch bindings](COMPATIBILITY.md#generated-tensor-bindings) and [Triton branch selection](COMPATIBILITY.md#triton-constexpr-choices) |
 | NumPy float64 prompt coordinates | Opt-in `--exact-fp32-inputs` for exactly representable values. [SAM reproduced all three reference masks](PERFORMANCE.md#three-more-vision-projects) pixel for pixel. |
 
-MetalPort targets **single-device inference**. It cannot execute arbitrary CUDA binaries or compile arbitrary Triton programs. A separate [experimental training path](COMPATIBILITY.md#experimental-training) covers a small AdamW workload. Distributed execution and CUDA graph replay remain unsupported. Check the [compatibility guide](COMPATIBILITY.md) for exact signatures and restrictions.
+MetalPort targets **single-device inference**. It cannot execute arbitrary CUDA binaries or compile arbitrary Triton programs. A separate [experimental training path](COMPATIBILITY.md#experimental-training) covers a small AdamW workload. The [local rank tests](benchmarks/field/EXTENDED.md) share one device. The [experimental graph bridge](benchmarks/field/REPLAY.md) supports a subset of PyTorch inference operations. Check the [compatibility guide](COMPATIBILITY.md) for exact signatures and restrictions.
 
 <details>
 <summary><strong>Explore all 25 tested scripts and compare runtimes</strong></summary>

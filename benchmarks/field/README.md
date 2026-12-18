@@ -4,7 +4,7 @@
 
 The runs used one 10-core Apple M5, 32 GiB of unified memory, macOS 26.6.2, Python 3.13.9 and PyTorch 2.9.1. Implicit MPS CPU fallback was disabled. CPU references, source compilation, validation and explicitly staged communication still use the CPU. NVIDIA's NVRTC compiled device source to PTX offline. No NVIDIA GPU executed the kernels.
 
-[Run the tests](#reproduce) · [Raw results](../../evidence/field/) · [Checklist](../../CHECKLIST.md#seven-partial-items) · [Community performance results](../../evidence/field/recheck.md)
+[Latest compatibility results](EXTENDED.md) · [Native graph replay](REPLAY.md) · [Run the tests](#reproduce) · [Raw results](../../evidence/field/) · [Checklist](../../CHECKLIST.md#partial-items) · [Community performance results](../../evidence/field/recheck.md)
 
 [PTX replay](PTX.md) measures how many of the same kernels work when only NVIDIA-generated assembly is available.
 

@@ -1,0 +1,4749 @@
+{
+  "builds": {
+    "wheel2": {
+      "wheel_sha256": "fbc7bff96d7f776a687a318badb960d6aed80775c204df9f95447539e9bd0150",
+      "tests": {
+        "passed": 823,
+        "seconds": 35.823
+      },
+      "compatibility": {
+        "lock": "666af6547d89cc2750b9471eb1bc45ea2e1cde3b1e9229962fabafa2dc84c7ee",
+        "harness": "e7b80b1c3bb322932140af681b077a0460409dd220546540886361ea6d535df2",
+        "seed": 699156,
+        "torch": "2.9.1",
+        "numpy": "2.2.6",
+        "runtime": "7cdeab3ba59a471307468236498053533a8444234c5285c831fef91924165370",
+        "implicit_fallback": false,
+        "artifacts": "a760ec5685e7f81b514e7a738a957b9055185088435a5c733d206c37cfabe66b",
+        "suites": {
+          "U01": {
+            "target": 95,
+            "passes": 100,
+            "met": true,
+            "cases": 100
+          },
+          "U02": {
+            "target": 95,
+            "passes": 100,
+            "met": true,
+            "cases": 100
+          },
+          "U03": {
+            "target": 45,
+            "passes": 50,
+            "met": true,
+            "cases": 50
+          },
+          "U04": {
+            "target": 48,
+            "passes": 50,
+            "met": true,
+            "cases": 50
+          },
+          "U07": {
+            "target": 99,
+            "passes": 100,
+            "met": true,
+            "cases": 100
+          }
+        }
+      }
+    },
+    "wheel3": {
+      "wheel_sha256": "8eb6d3e5209069181324d622e97738c22e33211987f76207642ff31b4cc5eabd",
+      "tests": {
+        "passed": 824,
+        "seconds": 40.91
+      },
+      "compatibility": {
+        "lock": "666af6547d89cc2750b9471eb1bc45ea2e1cde3b1e9229962fabafa2dc84c7ee",
+        "harness": "e7b80b1c3bb322932140af681b077a0460409dd220546540886361ea6d535df2",
+        "seed": 699156,
+        "torch": "2.9.1",
+        "numpy": "2.2.6",
+        "runtime": "9bd3a08f221e55830e4a5d5a9d4422bca41eead816c681ffd01b3da84d152b5b",
+        "implicit_fallback": false,
+        "artifacts": "a760ec5685e7f81b514e7a738a957b9055185088435a5c733d206c37cfabe66b",
+        "suites": {
+          "U01": {
+            "target": 95,
+            "passes": 100,
+            "met": true,
+            "cases": 100
+          },
+          "U02": {
+            "target": 95,
+            "passes": 100,
+            "met": true,
+            "cases": 100
+          },
+          "U03": {
+            "target": 45,
+            "passes": 50,
+            "met": true,
+            "cases": 50
+          },
+          "U04": {
+            "target": 48,
+            "passes": 50,
+            "met": true,
+            "cases": 50
+          },
+          "U07": {
+            "target": 99,
+            "passes": 100,
+            "met": true,
+            "cases": 100
+          }
+        }
+      }
+    },
+    "wheel4": {
+      "wheel_sha256": "2db0324e45bf831b33d41b2f844fa25256496a59244f013cab47ad9657cd8d37",
+      "tests": {
+        "passed": 825,
+        "seconds": 43.413
+      },
+      "compatibility": {
+        "lock": "666af6547d89cc2750b9471eb1bc45ea2e1cde3b1e9229962fabafa2dc84c7ee",
+        "harness": "e7b80b1c3bb322932140af681b077a0460409dd220546540886361ea6d535df2",
+        "seed": 699156,
+        "torch": "2.9.1",
+        "numpy": "2.2.6",
+        "runtime": "32e71a6e4cfacb62a6669886519261b4dd0c320496e42bcece166300a9717335",
+        "implicit_fallback": false,
+        "artifacts": "a760ec5685e7f81b514e7a738a957b9055185088435a5c733d206c37cfabe66b",
+        "suites": {
+          "U01": {
+            "target": 95,
+            "passes": 100,
+            "met": true,
+            "cases": 100
+          },
+          "U02": {
+            "target": 95,
+            "passes": 100,
+            "met": true,
+            "cases": 100
+          },
+          "U03": {
+            "target": 45,
+            "passes": 50,
+            "met": true,
+            "cases": 50
+          },
+          "U04": {
+            "target": 48,
+            "passes": 50,
+            "met": true,
+            "cases": 50
+          },
+          "U07": {
+            "target": 99,
+            "passes": 100,
+            "met": true,
+            "cases": 100
+          }
+        }
+      }
+    },
+    "wheel5": {
+      "wheel_sha256": "96b3a7c4356408c6b7065ab55610e82b04b94f168ea2e628597b028a639f8619",
+      "tests": {
+        "passed": 826,
+        "seconds": 44.235
+      },
+      "compatibility": {
+        "lock": "666af6547d89cc2750b9471eb1bc45ea2e1cde3b1e9229962fabafa2dc84c7ee",
+        "harness": "e7b80b1c3bb322932140af681b077a0460409dd220546540886361ea6d535df2",
+        "seed": 699156,
+        "torch": "2.9.1",
+        "numpy": "2.2.6",
+        "runtime": "32e71a6e4cfacb62a6669886519261b4dd0c320496e42bcece166300a9717335",
+        "implicit_fallback": false,
+        "artifacts": "a760ec5685e7f81b514e7a738a957b9055185088435a5c733d206c37cfabe66b",
+        "suites": {
+          "U01": {
+            "target": 95,
+            "passes": 100,
+            "met": true,
+            "cases": 100
+          },
+          "U02": {
+            "target": 95,
+            "passes": 100,
+            "met": true,
+            "cases": 100
+          },
+          "U03": {
+            "target": 45,
+            "passes": 50,
+            "met": true,
+            "cases": 50
+          },
+          "U04": {
+            "target": 48,
+            "passes": 50,
+            "met": true,
+            "cases": 50
+          },
+          "U07": {
+            "target": 99,
+            "passes": 100,
+            "met": true,
+            "cases": 100
+          }
+        }
+      }
+    },
+    "wheel6": {
+      "wheel_sha256": "a33f5fd8a5952b157cc62b115129144c9335cb8ccc2237917e9b23abc889f193",
+      "tests": {
+        "passed": 826,
+        "seconds": 84.016
+      },
+      "compatibility": {
+        "lock": "666af6547d89cc2750b9471eb1bc45ea2e1cde3b1e9229962fabafa2dc84c7ee",
+        "harness": "e7b80b1c3bb322932140af681b077a0460409dd220546540886361ea6d535df2",
+        "seed": 699156,
+        "torch": "2.9.1",
+        "numpy": "2.2.6",
+        "runtime": "32e71a6e4cfacb62a6669886519261b4dd0c320496e42bcece166300a9717335",
+        "implicit_fallback": false,
+        "artifacts": "a760ec5685e7f81b514e7a738a957b9055185088435a5c733d206c37cfabe66b",
+        "suites": {
+          "U01": {
+            "target": 95,
+            "passes": 100,
+            "met": true,
+            "cases": 100
+          },
+          "U02": {
+            "target": 95,
+            "passes": 100,
+            "met": true,
+            "cases": 100
+          },
+          "U03": {
+            "target": 45,
+            "passes": 50,
+            "met": true,
+            "cases": 50
+          },
+          "U04": {
+            "target": 48,
+            "passes": 50,
+            "met": true,
+            "cases": 50
+          },
+          "U07": {
+            "target": 99,
+            "passes": 100,
+            "met": true,
+            "cases": 100
+          }
+        }
+      }
+    }
+  },
+  "graph_cli": {
+    "device_kwarg": 1,
+    "cuda_graph/CUDAGraph": 1,
+    "cuda_graph/graph": 1
+  },
+  "modules": {
+    "extra0": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "068608942e6c899879bf80f92a3e9215b80be1d213461a56c7ebf716b0c5fc8a",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "reports": [
+        {
+          "model": "llama",
+          "weights_sha256": "80521b40281d6ce74e35c9282c22539e75aa0ac8578892b2a59955ef78d55da1",
+          "layers": 30,
+          "passed": 270,
+          "failed": [],
+          "state_exact": true,
+          "addresses_stable": true,
+          "sizes": [
+            1,
+            17,
+            128
+          ],
+          "replays": 69120,
+          "dtypes": {
+            "torch.bfloat16": {
+              "limit": 0.012,
+              "max_relative": 0.009539816528558731
+            },
+            "torch.float16": {
+              "limit": 0.002,
+              "max_relative": 0.0010039779590442777
+            },
+            "torch.float32": {
+              "limit": 5e-05,
+              "max_relative": 2.121307574043385e-07
+            }
+          }
+        },
+        {
+          "model": "llama",
+          "weights_sha256": "7198d242c2903a94acc187bbaaf864637f4af8890b13b220fdf4e4af99590628",
+          "layers": 1,
+          "passed": 9,
+          "failed": [],
+          "state_exact": true,
+          "addresses_stable": true,
+          "sizes": [
+            1,
+            17,
+            128
+          ],
+          "replays": 2304,
+          "dtypes": {
+            "torch.bfloat16": {
+              "limit": 0.012,
+              "max_relative": 0.005314452573657036
+            },
+            "torch.float16": {
+              "limit": 0.002,
+              "max_relative": 0.0007640466210432351
+            },
+            "torch.float32": {
+              "limit": 5e-05,
+              "max_relative": 1.4637724632393656e-07
+            }
+          }
+        },
+        {
+          "model": "gpt_neox",
+          "weights_sha256": "116a02532db461f91386a5b20f942ff2c8d4de7341e21b55caafc3d7b25f49a1",
+          "layers": 6,
+          "passed": 54,
+          "failed": [],
+          "state_exact": true,
+          "addresses_stable": true,
+          "sizes": [
+            1,
+            17,
+            128
+          ],
+          "replays": 13824,
+          "dtypes": {
+            "torch.bfloat16": {
+              "limit": 0.012,
+              "max_relative": 0.0031473704148083925
+            },
+            "torch.float16": {
+              "limit": 0.002,
+              "max_relative": 0.0006057947175577283
+            },
+            "torch.float32": {
+              "limit": 5e-05,
+              "max_relative": 0.0
+            }
+          }
+        },
+        {
+          "model": "gpt_neox",
+          "weights_sha256": "02ddadd516061264cd44b47c84ae49c6641f869e6d3f06c7d0e4855f31e34059",
+          "layers": 6,
+          "passed": 54,
+          "failed": [],
+          "state_exact": true,
+          "addresses_stable": true,
+          "sizes": [
+            1,
+            17,
+            128
+          ],
+          "replays": 13824,
+          "dtypes": {
+            "torch.bfloat16": {
+              "limit": 0.012,
+              "max_relative": 0.0033972556702792645
+            },
+            "torch.float16": {
+              "limit": 0.002,
+              "max_relative": 0.00044780486496165395
+            },
+            "torch.float32": {
+              "limit": 5e-05,
+              "max_relative": 0.0
+            }
+          }
+        },
+        {
+          "model": "gemma3_text",
+          "weights_sha256": "700b710a9a99c295ed546647aa81cacf9f81f4c573ea2be613a0e2517a44afab",
+          "layers": 18,
+          "passed": 162,
+          "failed": [],
+          "state_exact": true,
+          "addresses_stable": true,
+          "sizes": [
+            1,
+            17,
+            128
+          ],
+          "replays": 41472,
+          "dtypes": {
+            "torch.bfloat16": {
+              "limit": 0.012,
+              "max_relative": 0.0032570045441389084
+            },
+            "torch.float16": {
+              "limit": 0.002,
+              "max_relative": 0.000518336019013077
+            },
+            "torch.float32": {
+              "limit": 5e-05,
+              "max_relative": 0.0
+            }
+          }
+        }
+      ]
+    },
+    "extra1": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "068608942e6c899879bf80f92a3e9215b80be1d213461a56c7ebf716b0c5fc8a",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "reports": [
+        {
+          "model": "llama",
+          "weights_sha256": "80521b40281d6ce74e35c9282c22539e75aa0ac8578892b2a59955ef78d55da1",
+          "layers": 30,
+          "passed": 270,
+          "failed": [],
+          "state_exact": true,
+          "addresses_stable": true,
+          "sizes": [
+            1,
+            17,
+            128
+          ],
+          "replays": 69120,
+          "dtypes": {
+            "torch.bfloat16": {
+              "limit": 0.012,
+              "max_relative": 0.009539816528558731
+            },
+            "torch.float16": {
+              "limit": 0.002,
+              "max_relative": 0.0010039779590442777
+            },
+            "torch.float32": {
+              "limit": 5e-05,
+              "max_relative": 2.121307574043385e-07
+            }
+          }
+        },
+        {
+          "model": "llama",
+          "weights_sha256": "7198d242c2903a94acc187bbaaf864637f4af8890b13b220fdf4e4af99590628",
+          "layers": 1,
+          "passed": 9,
+          "failed": [],
+          "state_exact": true,
+          "addresses_stable": true,
+          "sizes": [
+            1,
+            17,
+            128
+          ],
+          "replays": 2304,
+          "dtypes": {
+            "torch.bfloat16": {
+              "limit": 0.012,
+              "max_relative": 0.005314452573657036
+            },
+            "torch.float16": {
+              "limit": 0.002,
+              "max_relative": 0.0007640466210432351
+            },
+            "torch.float32": {
+              "limit": 5e-05,
+              "max_relative": 1.4637724632393656e-07
+            }
+          }
+        },
+        {
+          "model": "gpt_neox",
+          "weights_sha256": "116a02532db461f91386a5b20f942ff2c8d4de7341e21b55caafc3d7b25f49a1",
+          "layers": 6,
+          "passed": 54,
+          "failed": [],
+          "state_exact": true,
+          "addresses_stable": true,
+          "sizes": [
+            1,
+            17,
+            128
+          ],
+          "replays": 13824,
+          "dtypes": {
+            "torch.bfloat16": {
+              "limit": 0.012,
+              "max_relative": 7.004699000390247e-05
+            },
+            "torch.float16": {
+              "limit": 0.002,
+              "max_relative": 0.0002817060158122331
+            },
+            "torch.float32": {
+              "limit": 5e-05,
+              "max_relative": 3.32267291014432e-07
+            }
+          }
+        },
+        {
+          "model": "gpt_neox",
+          "weights_sha256": "02ddadd516061264cd44b47c84ae49c6641f869e6d3f06c7d0e4855f31e34059",
+          "layers": 6,
+          "passed": 54,
+          "failed": [],
+          "state_exact": true,
+          "addresses_stable": true,
+          "sizes": [
+            1,
+            17,
+            128
+          ],
+          "replays": 13824,
+          "dtypes": {
+            "torch.bfloat16": {
+              "limit": 0.012,
+              "max_relative": 0.0004148109001107514
+            },
+            "torch.float16": {
+              "limit": 0.002,
+              "max_relative": 0.00022448075469583273
+            },
+            "torch.float32": {
+              "limit": 5e-05,
+              "max_relative": 2.837061572336097e-07
+            }
+          }
+        },
+        {
+          "model": "gemma3_text",
+          "weights_sha256": "700b710a9a99c295ed546647aa81cacf9f81f4c573ea2be613a0e2517a44afab",
+          "layers": 18,
+          "passed": 162,
+          "failed": [],
+          "state_exact": true,
+          "addresses_stable": true,
+          "sizes": [
+            1,
+            17,
+            128
+          ],
+          "replays": 41472,
+          "dtypes": {
+            "torch.bfloat16": {
+              "limit": 0.012,
+              "max_relative": 0.00327048497274518
+            },
+            "torch.float16": {
+              "limit": 0.002,
+              "max_relative": 0.0005174652324058115
+            },
+            "torch.float32": {
+              "limit": 5e-05,
+              "max_relative": 1.5016578913673584e-07
+            }
+          }
+        }
+      ]
+    },
+    "confirm0": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "4ae5b79d91966c4b585336d1e4807ae4547b229ff1dc8648bc883edb9a31d9d0",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "reports": [
+        {
+          "model": "qwen2",
+          "weights_sha256": "fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe",
+          "layers": 24,
+          "inputs": {
+            "tokens": 512,
+            "token_sha256": "d72076baf81011a079345d244c6615324e72db6be3b4825eb954561756594f13"
+          },
+          "passed": 216,
+          "failed": [],
+          "state_exact": true,
+          "addresses_stable": true,
+          "sizes": [
+            1,
+            17,
+            128
+          ],
+          "replays": 55296,
+          "dtypes": {
+            "torch.bfloat16": {
+              "limit": 0.012,
+              "max_relative": 0.006459252908825874
+            },
+            "torch.float16": {
+              "limit": 0.002,
+              "max_relative": 0.0008050256292335689
+            },
+            "torch.float32": {
+              "limit": 5e-05,
+              "max_relative": 1.9557566588446207e-07
+            }
+          }
+        },
+        {
+          "model": "qwen3",
+          "weights_sha256": "f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b",
+          "layers": 28,
+          "inputs": {
+            "tokens": 512,
+            "token_sha256": "d72076baf81011a079345d244c6615324e72db6be3b4825eb954561756594f13"
+          },
+          "passed": 252,
+          "failed": [],
+          "state_exact": true,
+          "addresses_stable": true,
+          "sizes": [
+            1,
+            17,
+            128
+          ],
+          "replays": 64512,
+          "dtypes": {
+            "torch.bfloat16": {
+              "limit": 0.012,
+              "max_relative": 0.006827476900070906
+            },
+            "torch.float16": {
+              "limit": 0.002,
+              "max_relative": 0.0008776422473601997
+            },
+            "torch.float32": {
+              "limit": 5e-05,
+              "max_relative": 1.9223149649860716e-07
+            }
+          }
+        }
+      ]
+    },
+    "confirm1": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "4ae5b79d91966c4b585336d1e4807ae4547b229ff1dc8648bc883edb9a31d9d0",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "reports": [
+        {
+          "model": "qwen2",
+          "weights_sha256": "fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe",
+          "layers": 24,
+          "inputs": {
+            "tokens": 512,
+            "token_sha256": "d72076baf81011a079345d244c6615324e72db6be3b4825eb954561756594f13"
+          },
+          "passed": 216,
+          "failed": [],
+          "state_exact": true,
+          "addresses_stable": true,
+          "sizes": [
+            1,
+            17,
+            128
+          ],
+          "replays": 55296,
+          "dtypes": {
+            "torch.bfloat16": {
+              "limit": 0.012,
+              "max_relative": 0.006459252908825874
+            },
+            "torch.float16": {
+              "limit": 0.002,
+              "max_relative": 0.0008050256292335689
+            },
+            "torch.float32": {
+              "limit": 5e-05,
+              "max_relative": 1.9557566588446207e-07
+            }
+          }
+        },
+        {
+          "model": "qwen3",
+          "weights_sha256": "f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b",
+          "layers": 28,
+          "inputs": {
+            "tokens": 512,
+            "token_sha256": "d72076baf81011a079345d244c6615324e72db6be3b4825eb954561756594f13"
+          },
+          "passed": 252,
+          "failed": [],
+          "state_exact": true,
+          "addresses_stable": true,
+          "sizes": [
+            1,
+            17,
+            128
+          ],
+          "replays": 64512,
+          "dtypes": {
+            "torch.bfloat16": {
+              "limit": 0.012,
+              "max_relative": 0.006827476900070906
+            },
+            "torch.float16": {
+              "limit": 0.002,
+              "max_relative": 0.0008776422473601997
+            },
+            "torch.float32": {
+              "limit": 5e-05,
+              "max_relative": 1.9223149649860716e-07
+            }
+          }
+        }
+      ]
+    },
+    "problem0": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "4ae5b79d91966c4b585336d1e4807ae4547b229ff1dc8648bc883edb9a31d9d0",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "reports": [
+        {
+          "model": "qwen3",
+          "weights_sha256": "f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b",
+          "layers": 1,
+          "inputs": {
+            "synthetic": true
+          },
+          "passed": 6,
+          "failed": [
+            {
+              "layer": 27,
+              "rows": 1,
+              "dtype": "torch.float16",
+              "replays": 512,
+              "max_relative": 0.00042127500637434423,
+              "limit": 0.002,
+              "passed": false,
+              "addresses_stable": true,
+              "state_exact": true,
+              "nonfinite_replays": 1,
+              "first_nonfinite": [
+                {
+                  "index": 5,
+                  "position": 185,
+                  "replay": 1024,
+                  "eager": 1024
+                }
+              ]
+            },
+            {
+              "layer": 27,
+              "rows": 17,
+              "dtype": "torch.float16",
+              "replays": 512,
+              "max_relative": 0.0002320981293451041,
+              "limit": 0.002,
+              "passed": false,
+              "addresses_stable": true,
+              "state_exact": true,
+              "nonfinite_replays": 6,
+              "first_nonfinite": [
+                {
+                  "index": 3,
+                  "position": 111,
+                  "replay": 2048,
+                  "eager": 2048
+                }
+              ]
+            },
+            {
+              "layer": 27,
+              "rows": 128,
+              "dtype": "torch.float16",
+              "replays": 512,
+              "max_relative": 0.00012614157458301634,
+              "limit": 0.002,
+              "passed": false,
+              "addresses_stable": true,
+              "state_exact": true,
+              "nonfinite_replays": 18,
+              "first_nonfinite": [
+                {
+                  "index": 0,
+                  "position": 0,
+                  "replay": 2048,
+                  "eager": 2048
+                }
+              ]
+            }
+          ],
+          "state_exact": true,
+          "addresses_stable": true,
+          "sizes": [
+            1,
+            17,
+            128
+          ],
+          "replays": 4608,
+          "dtypes": {
+            "torch.bfloat16": {
+              "limit": 0.012,
+              "max_relative": 0.0057896701619029045
+            },
+            "torch.float16": {
+              "limit": 0.002,
+              "max_relative": 0.00042127500637434423
+            },
+            "torch.float32": {
+              "limit": 5e-05,
+              "max_relative": 9.354263852401346e-08
+            }
+          }
+        }
+      ]
+    },
+    "problem1": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "4ae5b79d91966c4b585336d1e4807ae4547b229ff1dc8648bc883edb9a31d9d0",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "reports": [
+        {
+          "model": "qwen3",
+          "weights_sha256": "f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b",
+          "layers": 1,
+          "inputs": {
+            "synthetic": true
+          },
+          "passed": 6,
+          "failed": [
+            {
+              "layer": 27,
+              "rows": 1,
+              "dtype": "torch.float16",
+              "replays": 512,
+              "max_relative": 0.00042127500637434423,
+              "limit": 0.002,
+              "passed": false,
+              "addresses_stable": true,
+              "state_exact": true,
+              "nonfinite_replays": 1,
+              "first_nonfinite": [
+                {
+                  "index": 5,
+                  "position": 185,
+                  "replay": 1024,
+                  "eager": 1024
+                }
+              ]
+            },
+            {
+              "layer": 27,
+              "rows": 17,
+              "dtype": "torch.float16",
+              "replays": 512,
+              "max_relative": 0.0002320981293451041,
+              "limit": 0.002,
+              "passed": false,
+              "addresses_stable": true,
+              "state_exact": true,
+              "nonfinite_replays": 6,
+              "first_nonfinite": [
+                {
+                  "index": 3,
+                  "position": 111,
+                  "replay": 2048,
+                  "eager": 2048
+                }
+              ]
+            },
+            {
+              "layer": 27,
+              "rows": 128,
+              "dtype": "torch.float16",
+              "replays": 512,
+              "max_relative": 0.00012614157458301634,
+              "limit": 0.002,
+              "passed": false,
+              "addresses_stable": true,
+              "state_exact": true,
+              "nonfinite_replays": 18,
+              "first_nonfinite": [
+                {
+                  "index": 0,
+                  "position": 0,
+                  "replay": 2048,
+                  "eager": 2048
+                }
+              ]
+            }
+          ],
+          "state_exact": true,
+          "addresses_stable": true,
+          "sizes": [
+            1,
+            17,
+            128
+          ],
+          "replays": 4608,
+          "dtypes": {
+            "torch.bfloat16": {
+              "limit": 0.012,
+              "max_relative": 0.0057896701619029045
+            },
+            "torch.float16": {
+              "limit": 0.002,
+              "max_relative": 0.00042127500637434423
+            },
+            "torch.float32": {
+              "limit": 5e-05,
+              "max_relative": 9.354263852401346e-08
+            }
+          }
+        }
+      ]
+    },
+    "final-problem0": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "da3844de573aa833ec0ed260212c57bec1c1e9c95522787375f56045b036df7c",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "reports": [
+        {
+          "model": "qwen3",
+          "weights_sha256": "f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b",
+          "layers": 1,
+          "inputs": {
+            "synthetic": true
+          },
+          "passed": 6,
+          "failed": [
+            {
+              "layer": 27,
+              "rows": 1,
+              "dtype": "torch.float16",
+              "replays": 512,
+              "max_relative": 0.0,
+              "limit": 0.002,
+              "passed": false,
+              "addresses_stable": true,
+              "state_exact": true,
+              "nonfinite_replays": 1,
+              "first_nonfinite": [
+                {
+                  "index": 5,
+                  "position": 185,
+                  "replay": 1024,
+                  "eager": 1024
+                }
+              ]
+            },
+            {
+              "layer": 27,
+              "rows": 17,
+              "dtype": "torch.float16",
+              "replays": 512,
+              "max_relative": 0.0,
+              "limit": 0.002,
+              "passed": false,
+              "addresses_stable": true,
+              "state_exact": true,
+              "nonfinite_replays": 6,
+              "first_nonfinite": [
+                {
+                  "index": 3,
+                  "position": 111,
+                  "replay": 2048,
+                  "eager": 2048
+                }
+              ]
+            },
+            {
+              "layer": 27,
+              "rows": 128,
+              "dtype": "torch.float16",
+              "replays": 512,
+              "max_relative": 0.0,
+              "limit": 0.002,
+              "passed": false,
+              "addresses_stable": true,
+              "state_exact": true,
+              "nonfinite_replays": 18,
+              "first_nonfinite": [
+                {
+                  "index": 0,
+                  "position": 0,
+                  "replay": 2048,
+                  "eager": 2048
+                }
+              ]
+            }
+          ],
+          "state_exact": true,
+          "addresses_stable": true,
+          "sizes": [
+            1,
+            17,
+            128
+          ],
+          "replays": 4608,
+          "dtypes": {
+            "torch.bfloat16": {
+              "limit": 0.012,
+              "max_relative": 0.0
+            },
+            "torch.float16": {
+              "limit": 0.002,
+              "max_relative": 0.0
+            },
+            "torch.float32": {
+              "limit": 5e-05,
+              "max_relative": 0.0
+            }
+          }
+        }
+      ]
+    },
+    "final-problem1": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "da3844de573aa833ec0ed260212c57bec1c1e9c95522787375f56045b036df7c",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "reports": [
+        {
+          "model": "qwen3",
+          "weights_sha256": "f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b",
+          "layers": 1,
+          "inputs": {
+            "synthetic": true
+          },
+          "passed": 6,
+          "failed": [
+            {
+              "layer": 27,
+              "rows": 1,
+              "dtype": "torch.float16",
+              "replays": 512,
+              "max_relative": 0.0,
+              "limit": 0.002,
+              "passed": false,
+              "addresses_stable": true,
+              "state_exact": true,
+              "nonfinite_replays": 1,
+              "first_nonfinite": [
+                {
+                  "index": 5,
+                  "position": 185,
+                  "replay": 1024,
+                  "eager": 1024
+                }
+              ]
+            },
+            {
+              "layer": 27,
+              "rows": 17,
+              "dtype": "torch.float16",
+              "replays": 512,
+              "max_relative": 0.0,
+              "limit": 0.002,
+              "passed": false,
+              "addresses_stable": true,
+              "state_exact": true,
+              "nonfinite_replays": 6,
+              "first_nonfinite": [
+                {
+                  "index": 3,
+                  "position": 111,
+                  "replay": 2048,
+                  "eager": 2048
+                }
+              ]
+            },
+            {
+              "layer": 27,
+              "rows": 128,
+              "dtype": "torch.float16",
+              "replays": 512,
+              "max_relative": 0.0,
+              "limit": 0.002,
+              "passed": false,
+              "addresses_stable": true,
+              "state_exact": true,
+              "nonfinite_replays": 18,
+              "first_nonfinite": [
+                {
+                  "index": 0,
+                  "position": 0,
+                  "replay": 2048,
+                  "eager": 2048
+                }
+              ]
+            }
+          ],
+          "state_exact": true,
+          "addresses_stable": true,
+          "sizes": [
+            1,
+            17,
+            128
+          ],
+          "replays": 4608,
+          "dtypes": {
+            "torch.bfloat16": {
+              "limit": 0.012,
+              "max_relative": 0.0
+            },
+            "torch.float16": {
+              "limit": 0.002,
+              "max_relative": 0.0
+            },
+            "torch.float32": {
+              "limit": 5e-05,
+              "max_relative": 0.0
+            }
+          }
+        }
+      ]
+    },
+    "final-confirm0": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "da3844de573aa833ec0ed260212c57bec1c1e9c95522787375f56045b036df7c",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "reports": [
+        {
+          "model": "qwen2",
+          "weights_sha256": "fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe",
+          "layers": 24,
+          "inputs": {
+            "tokens": 512,
+            "token_sha256": "d72076baf81011a079345d244c6615324e72db6be3b4825eb954561756594f13"
+          },
+          "passed": 216,
+          "failed": [],
+          "state_exact": true,
+          "addresses_stable": true,
+          "sizes": [
+            1,
+            17,
+            128
+          ],
+          "replays": 27648,
+          "dtypes": {
+            "torch.bfloat16": {
+              "limit": 0.012,
+              "max_relative": 0.0
+            },
+            "torch.float16": {
+              "limit": 0.002,
+              "max_relative": 0.0
+            },
+            "torch.float32": {
+              "limit": 5e-05,
+              "max_relative": 0.0
+            }
+          }
+        },
+        {
+          "model": "qwen3",
+          "weights_sha256": "f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b",
+          "layers": 28,
+          "inputs": {
+            "tokens": 512,
+            "token_sha256": "d72076baf81011a079345d244c6615324e72db6be3b4825eb954561756594f13"
+          },
+          "passed": 252,
+          "failed": [],
+          "state_exact": true,
+          "addresses_stable": true,
+          "sizes": [
+            1,
+            17,
+            128
+          ],
+          "replays": 32256,
+          "dtypes": {
+            "torch.bfloat16": {
+              "limit": 0.012,
+              "max_relative": 0.0
+            },
+            "torch.float16": {
+              "limit": 0.002,
+              "max_relative": 0.0
+            },
+            "torch.float32": {
+              "limit": 5e-05,
+              "max_relative": 0.0
+            }
+          }
+        }
+      ]
+    },
+    "final-confirm1": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "da3844de573aa833ec0ed260212c57bec1c1e9c95522787375f56045b036df7c",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "reports": [
+        {
+          "model": "qwen2",
+          "weights_sha256": "fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe",
+          "layers": 24,
+          "inputs": {
+            "tokens": 512,
+            "token_sha256": "d72076baf81011a079345d244c6615324e72db6be3b4825eb954561756594f13"
+          },
+          "passed": 216,
+          "failed": [],
+          "state_exact": true,
+          "addresses_stable": true,
+          "sizes": [
+            1,
+            17,
+            128
+          ],
+          "replays": 27648,
+          "dtypes": {
+            "torch.bfloat16": {
+              "limit": 0.012,
+              "max_relative": 0.0
+            },
+            "torch.float16": {
+              "limit": 0.002,
+              "max_relative": 0.0
+            },
+            "torch.float32": {
+              "limit": 5e-05,
+              "max_relative": 0.0
+            }
+          }
+        },
+        {
+          "model": "qwen3",
+          "weights_sha256": "f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b",
+          "layers": 28,
+          "inputs": {
+            "tokens": 512,
+            "token_sha256": "d72076baf81011a079345d244c6615324e72db6be3b4825eb954561756594f13"
+          },
+          "passed": 252,
+          "failed": [],
+          "state_exact": true,
+          "addresses_stable": true,
+          "sizes": [
+            1,
+            17,
+            128
+          ],
+          "replays": 32256,
+          "dtypes": {
+            "torch.bfloat16": {
+              "limit": 0.012,
+              "max_relative": 0.0
+            },
+            "torch.float16": {
+              "limit": 0.002,
+              "max_relative": 0.0
+            },
+            "torch.float32": {
+              "limit": 5e-05,
+              "max_relative": 0.0
+            }
+          }
+        }
+      ]
+    },
+    "final-extra0": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "da3844de573aa833ec0ed260212c57bec1c1e9c95522787375f56045b036df7c",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "reports": [
+        {
+          "model": "llama",
+          "weights_sha256": "80521b40281d6ce74e35c9282c22539e75aa0ac8578892b2a59955ef78d55da1",
+          "layers": 30,
+          "inputs": {
+            "synthetic": true
+          },
+          "passed": 270,
+          "failed": [],
+          "state_exact": true,
+          "addresses_stable": true,
+          "sizes": [
+            1,
+            17,
+            128
+          ],
+          "replays": 34560,
+          "dtypes": {
+            "torch.bfloat16": {
+              "limit": 0.012,
+              "max_relative": 0.0
+            },
+            "torch.float16": {
+              "limit": 0.002,
+              "max_relative": 0.0
+            },
+            "torch.float32": {
+              "limit": 5e-05,
+              "max_relative": 0.0
+            }
+          }
+        },
+        {
+          "model": "llama",
+          "weights_sha256": "7198d242c2903a94acc187bbaaf864637f4af8890b13b220fdf4e4af99590628",
+          "layers": 1,
+          "inputs": {
+            "synthetic": true
+          },
+          "passed": 9,
+          "failed": [],
+          "state_exact": true,
+          "addresses_stable": true,
+          "sizes": [
+            1,
+            17,
+            128
+          ],
+          "replays": 1152,
+          "dtypes": {
+            "torch.bfloat16": {
+              "limit": 0.012,
+              "max_relative": 0.0
+            },
+            "torch.float16": {
+              "limit": 0.002,
+              "max_relative": 0.0
+            },
+            "torch.float32": {
+              "limit": 5e-05,
+              "max_relative": 0.0
+            }
+          }
+        },
+        {
+          "model": "gpt_neox",
+          "weights_sha256": "116a02532db461f91386a5b20f942ff2c8d4de7341e21b55caafc3d7b25f49a1",
+          "layers": 6,
+          "inputs": {
+            "synthetic": true
+          },
+          "passed": 54,
+          "failed": [],
+          "state_exact": true,
+          "addresses_stable": true,
+          "sizes": [
+            1,
+            17,
+            128
+          ],
+          "replays": 6912,
+          "dtypes": {
+            "torch.bfloat16": {
+              "limit": 0.012,
+              "max_relative": 0.0031473704148083925
+            },
+            "torch.float16": {
+              "limit": 0.002,
+              "max_relative": 0.0004557696229312569
+            },
+            "torch.float32": {
+              "limit": 5e-05,
+              "max_relative": 0.0
+            }
+          }
+        },
+        {
+          "model": "gpt_neox",
+          "weights_sha256": "02ddadd516061264cd44b47c84ae49c6641f869e6d3f06c7d0e4855f31e34059",
+          "layers": 6,
+          "inputs": {
+            "synthetic": true
+          },
+          "passed": 54,
+          "failed": [],
+          "state_exact": true,
+          "addresses_stable": true,
+          "sizes": [
+            1,
+            17,
+            128
+          ],
+          "replays": 6912,
+          "dtypes": {
+            "torch.bfloat16": {
+              "limit": 0.012,
+              "max_relative": 0.0030294302850961685
+            },
+            "torch.float16": {
+              "limit": 0.002,
+              "max_relative": 0.00044780486496165395
+            },
+            "torch.float32": {
+              "limit": 5e-05,
+              "max_relative": 0.0
+            }
+          }
+        },
+        {
+          "model": "gemma3_text",
+          "weights_sha256": "700b710a9a99c295ed546647aa81cacf9f81f4c573ea2be613a0e2517a44afab",
+          "layers": 18,
+          "inputs": {
+            "synthetic": true
+          },
+          "passed": 162,
+          "failed": [],
+          "state_exact": true,
+          "addresses_stable": true,
+          "sizes": [
+            1,
+            17,
+            128
+          ],
+          "replays": 20736,
+          "dtypes": {
+            "torch.bfloat16": {
+              "limit": 0.012,
+              "max_relative": 0.0024494100362062454
+            },
+            "torch.float16": {
+              "limit": 0.002,
+              "max_relative": 0.0003392922517377883
+            },
+            "torch.float32": {
+              "limit": 5e-05,
+              "max_relative": 0.0
+            }
+          }
+        }
+      ]
+    },
+    "final-extra1": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "da3844de573aa833ec0ed260212c57bec1c1e9c95522787375f56045b036df7c",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "reports": [
+        {
+          "model": "llama",
+          "weights_sha256": "80521b40281d6ce74e35c9282c22539e75aa0ac8578892b2a59955ef78d55da1",
+          "layers": 30,
+          "inputs": {
+            "synthetic": true
+          },
+          "passed": 270,
+          "failed": [],
+          "state_exact": true,
+          "addresses_stable": true,
+          "sizes": [
+            1,
+            17,
+            128
+          ],
+          "replays": 34560,
+          "dtypes": {
+            "torch.bfloat16": {
+              "limit": 0.012,
+              "max_relative": 0.0
+            },
+            "torch.float16": {
+              "limit": 0.002,
+              "max_relative": 0.0
+            },
+            "torch.float32": {
+              "limit": 5e-05,
+              "max_relative": 0.0
+            }
+          }
+        },
+        {
+          "model": "llama",
+          "weights_sha256": "7198d242c2903a94acc187bbaaf864637f4af8890b13b220fdf4e4af99590628",
+          "layers": 1,
+          "inputs": {
+            "synthetic": true
+          },
+          "passed": 9,
+          "failed": [],
+          "state_exact": true,
+          "addresses_stable": true,
+          "sizes": [
+            1,
+            17,
+            128
+          ],
+          "replays": 1152,
+          "dtypes": {
+            "torch.bfloat16": {
+              "limit": 0.012,
+              "max_relative": 0.0
+            },
+            "torch.float16": {
+              "limit": 0.002,
+              "max_relative": 0.0
+            },
+            "torch.float32": {
+              "limit": 5e-05,
+              "max_relative": 0.0
+            }
+          }
+        },
+        {
+          "model": "gpt_neox",
+          "weights_sha256": "116a02532db461f91386a5b20f942ff2c8d4de7341e21b55caafc3d7b25f49a1",
+          "layers": 6,
+          "inputs": {
+            "synthetic": true
+          },
+          "passed": 54,
+          "failed": [],
+          "state_exact": true,
+          "addresses_stable": true,
+          "sizes": [
+            1,
+            17,
+            128
+          ],
+          "replays": 6912,
+          "dtypes": {
+            "torch.bfloat16": {
+              "limit": 0.012,
+              "max_relative": 4.945466571371071e-05
+            },
+            "torch.float16": {
+              "limit": 0.002,
+              "max_relative": 0.0002817060158122331
+            },
+            "torch.float32": {
+              "limit": 5e-05,
+              "max_relative": 2.9555266678471526e-07
+            }
+          }
+        },
+        {
+          "model": "gpt_neox",
+          "weights_sha256": "02ddadd516061264cd44b47c84ae49c6641f869e6d3f06c7d0e4855f31e34059",
+          "layers": 6,
+          "inputs": {
+            "synthetic": true
+          },
+          "passed": 54,
+          "failed": [],
+          "state_exact": true,
+          "addresses_stable": true,
+          "sizes": [
+            1,
+            17,
+            128
+          ],
+          "replays": 6912,
+          "dtypes": {
+            "torch.bfloat16": {
+              "limit": 0.012,
+              "max_relative": 0.0004148109001107514
+            },
+            "torch.float16": {
+              "limit": 0.002,
+              "max_relative": 0.00019889132818207145
+            },
+            "torch.float32": {
+              "limit": 5e-05,
+              "max_relative": 2.669350749329169e-07
+            }
+          }
+        },
+        {
+          "model": "gemma3_text",
+          "weights_sha256": "700b710a9a99c295ed546647aa81cacf9f81f4c573ea2be613a0e2517a44afab",
+          "layers": 18,
+          "inputs": {
+            "synthetic": true
+          },
+          "passed": 162,
+          "failed": [],
+          "state_exact": true,
+          "addresses_stable": true,
+          "sizes": [
+            1,
+            17,
+            128
+          ],
+          "replays": 20736,
+          "dtypes": {
+            "torch.bfloat16": {
+              "limit": 0.012,
+              "max_relative": 0.0
+            },
+            "torch.float16": {
+              "limit": 0.002,
+              "max_relative": 0.0
+            },
+            "torch.float32": {
+              "limit": 5e-05,
+              "max_relative": 1.5016578913673584e-07
+            }
+          }
+        }
+      ]
+    }
+  },
+  "sdpa": {
+    "sdpa0": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "4ae5b79d91966c4b585336d1e4807ae4547b229ff1dc8648bc883edb9a31d9d0",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "results": [
+        {
+          "shape": [
+            1,
+            1,
+            1,
+            4096,
+            128
+          ],
+          "dtype": "torch.float32",
+          "causal": false,
+          "seed": 3288464,
+          "replays": 1024,
+          "norm_max": 1.1401668587041058e-07,
+          "attention_max": 1.386476128573122e-06,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1,
+            4096,
+            128
+          ],
+          "dtype": "torch.float32",
+          "causal": true,
+          "seed": 3288465,
+          "replays": 1024,
+          "norm_max": 1.1038188318934772e-07,
+          "attention_max": 0.0,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1,
+            4096,
+            128
+          ],
+          "dtype": "torch.float16",
+          "causal": false,
+          "seed": 3288466,
+          "replays": 1024,
+          "norm_max": 0.00016624391719233245,
+          "attention_max": 0.0014647232601419091,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1,
+            4096,
+            128
+          ],
+          "dtype": "torch.float16",
+          "causal": true,
+          "seed": 3288467,
+          "replays": 1024,
+          "norm_max": 0.00018782676488626748,
+          "attention_max": 0.0,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1,
+            4096,
+            128
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": false,
+          "seed": 3288468,
+          "replays": 1024,
+          "norm_max": 0.0,
+          "attention_max": 0.011116099543869495,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1,
+            4096,
+            128
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": true,
+          "seed": 3288469,
+          "replays": 1024,
+          "norm_max": 0.0004248158074915409,
+          "attention_max": 0.0,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            2,
+            4,
+            17,
+            117,
+            64
+          ],
+          "dtype": "torch.float32",
+          "causal": false,
+          "seed": 3288470,
+          "replays": 1024,
+          "norm_max": 6.354071757641577e-08,
+          "attention_max": 7.480945782845083e-07,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            2,
+            4,
+            17,
+            117,
+            64
+          ],
+          "dtype": "torch.float32",
+          "causal": true,
+          "seed": 3288471,
+          "replays": 1024,
+          "norm_max": 6.206103364547744e-08,
+          "attention_max": 3.1993968718779797e-07,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            2,
+            4,
+            17,
+            117,
+            64
+          ],
+          "dtype": "torch.float16",
+          "causal": false,
+          "seed": 3288472,
+          "replays": 1024,
+          "norm_max": 4.35851798101794e-05,
+          "attention_max": 0.0004951569135300815,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            2,
+            4,
+            17,
+            117,
+            64
+          ],
+          "dtype": "torch.float16",
+          "causal": true,
+          "seed": 3288473,
+          "replays": 1024,
+          "norm_max": 5.4196738346945494e-05,
+          "attention_max": 0.000375879870261997,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            2,
+            4,
+            17,
+            117,
+            64
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": false,
+          "seed": 3288474,
+          "replays": 1024,
+          "norm_max": 9.661447984399274e-05,
+          "attention_max": 0.004079694859683514,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            2,
+            4,
+            17,
+            117,
+            64
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": true,
+          "seed": 3288475,
+          "replays": 1024,
+          "norm_max": 0.00016046538075897843,
+          "attention_max": 0.002968329004943371,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            2,
+            47,
+            31,
+            32
+          ],
+          "dtype": "torch.float32",
+          "causal": false,
+          "seed": 3288476,
+          "replays": 1024,
+          "norm_max": 6.34232861784767e-08,
+          "attention_max": 2.9269102697071503e-07,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            2,
+            47,
+            31,
+            32
+          ],
+          "dtype": "torch.float32",
+          "causal": true,
+          "seed": 3288477,
+          "replays": 1024,
+          "norm_max": 6.411087838387175e-08,
+          "attention_max": 3.0956263685766316e-07,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            2,
+            47,
+            31,
+            32
+          ],
+          "dtype": "torch.float16",
+          "causal": false,
+          "seed": 3288478,
+          "replays": 1024,
+          "norm_max": 5.4937372624408454e-05,
+          "attention_max": 0.00046848366037011147,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            2,
+            47,
+            31,
+            32
+          ],
+          "dtype": "torch.float16",
+          "causal": true,
+          "seed": 3288479,
+          "replays": 1024,
+          "norm_max": 5.305074591888115e-05,
+          "attention_max": 0.00044172987691126764,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            2,
+            47,
+            31,
+            32
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": false,
+          "seed": 3288480,
+          "replays": 1024,
+          "norm_max": 0.0001449007395422086,
+          "attention_max": 0.003735549980774522,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            2,
+            47,
+            31,
+            32
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": true,
+          "seed": 3288481,
+          "replays": 1024,
+          "norm_max": 0.00014059020031709224,
+          "attention_max": 0.003487784881144762,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            4,
+            128,
+            128,
+            128
+          ],
+          "dtype": "torch.float32",
+          "causal": false,
+          "seed": 3288482,
+          "replays": 1024,
+          "norm_max": 6.032981758608003e-08,
+          "attention_max": 9.180391202789906e-07,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            4,
+            128,
+            128,
+            128
+          ],
+          "dtype": "torch.float32",
+          "causal": true,
+          "seed": 3288483,
+          "replays": 1024,
+          "norm_max": 5.97178200223425e-08,
+          "attention_max": 7.142032814044796e-07,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            4,
+            128,
+            128,
+            128
+          ],
+          "dtype": "torch.float16",
+          "causal": false,
+          "seed": 3288484,
+          "replays": 1024,
+          "norm_max": 2.2141677618492395e-05,
+          "attention_max": 0.00047753885155543685,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            4,
+            128,
+            128,
+            128
+          ],
+          "dtype": "torch.float16",
+          "causal": true,
+          "seed": 3288485,
+          "replays": 1024,
+          "norm_max": 2.5595512852305546e-05,
+          "attention_max": 0.00044472559238784015,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            4,
+            128,
+            128,
+            128
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": false,
+          "seed": 3288486,
+          "replays": 1024,
+          "norm_max": 0.0001278002018807456,
+          "attention_max": 0.003918346017599106,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            4,
+            128,
+            128,
+            128
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": true,
+          "seed": 3288487,
+          "replays": 1024,
+          "norm_max": 0.00015931435336824507,
+          "attention_max": 0.003468200331553817,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            257,
+            1025,
+            64
+          ],
+          "dtype": "torch.float32",
+          "causal": false,
+          "seed": 3288488,
+          "replays": 1024,
+          "norm_max": 6.182380474228921e-08,
+          "attention_max": 1.1239179684707779e-06,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            257,
+            1025,
+            64
+          ],
+          "dtype": "torch.float32",
+          "causal": true,
+          "seed": 3288489,
+          "replays": 1024,
+          "norm_max": 6.164711408018775e-08,
+          "attention_max": 6.563806778103753e-07,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            257,
+            1025,
+            64
+          ],
+          "dtype": "torch.float16",
+          "causal": false,
+          "seed": 3288490,
+          "replays": 1024,
+          "norm_max": 4.387342414702289e-05,
+          "attention_max": 0.0005713837454095483,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            257,
+            1025,
+            64
+          ],
+          "dtype": "torch.float16",
+          "causal": true,
+          "seed": 3288491,
+          "replays": 1024,
+          "norm_max": 3.3914791856659576e-05,
+          "attention_max": 0.0004623827408067882,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            257,
+            1025,
+            64
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": false,
+          "seed": 3288492,
+          "replays": 1024,
+          "norm_max": 0.0002451562322676182,
+          "attention_max": 0.004550289828330278,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            257,
+            1025,
+            64
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": true,
+          "seed": 3288493,
+          "replays": 1024,
+          "norm_max": 0.00012200853961985558,
+          "attention_max": 0.003802729770541191,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1024,
+            1024,
+            32
+          ],
+          "dtype": "torch.float32",
+          "causal": false,
+          "seed": 3288494,
+          "replays": 1024,
+          "norm_max": 5.9264447571649725e-08,
+          "attention_max": 8.236892767854442e-07,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1024,
+            1024,
+            32
+          ],
+          "dtype": "torch.float32",
+          "causal": true,
+          "seed": 3288495,
+          "replays": 1024,
+          "norm_max": 5.944226444398737e-08,
+          "attention_max": 6.767675131413853e-07,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1024,
+            1024,
+            32
+          ],
+          "dtype": "torch.float16",
+          "causal": false,
+          "seed": 3288496,
+          "replays": 1024,
+          "norm_max": 2.8810442017856985e-05,
+          "attention_max": 0.0005265891668386757,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1024,
+            1024,
+            32
+          ],
+          "dtype": "torch.float16",
+          "causal": true,
+          "seed": 3288497,
+          "replays": 1024,
+          "norm_max": 2.577127088443376e-05,
+          "attention_max": 0.0004905978566966951,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1024,
+            1024,
+            32
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": false,
+          "seed": 3288498,
+          "replays": 1024,
+          "norm_max": 0.00012050201621605083,
+          "attention_max": 0.00422697002068162,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1024,
+            1024,
+            32
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": true,
+          "seed": 3288499,
+          "replays": 1024,
+          "norm_max": 0.00023361481726169586,
+          "attention_max": 0.003891927655786276,
+          "limit": 0.012,
+          "passed": true
+        }
+      ]
+    },
+    "sdpa1": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "4ae5b79d91966c4b585336d1e4807ae4547b229ff1dc8648bc883edb9a31d9d0",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "results": [
+        {
+          "shape": [
+            1,
+            1,
+            1,
+            4096,
+            128
+          ],
+          "dtype": "torch.float32",
+          "causal": false,
+          "seed": 3288464,
+          "replays": 1024,
+          "norm_max": 1.1401668587041058e-07,
+          "attention_max": 1.386476128573122e-06,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1,
+            4096,
+            128
+          ],
+          "dtype": "torch.float32",
+          "causal": true,
+          "seed": 3288465,
+          "replays": 1024,
+          "norm_max": 1.1038188318934772e-07,
+          "attention_max": 0.0,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1,
+            4096,
+            128
+          ],
+          "dtype": "torch.float16",
+          "causal": false,
+          "seed": 3288466,
+          "replays": 1024,
+          "norm_max": 0.00016624391719233245,
+          "attention_max": 0.0014647232601419091,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1,
+            4096,
+            128
+          ],
+          "dtype": "torch.float16",
+          "causal": true,
+          "seed": 3288467,
+          "replays": 1024,
+          "norm_max": 0.00018782676488626748,
+          "attention_max": 0.0,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1,
+            4096,
+            128
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": false,
+          "seed": 3288468,
+          "replays": 1024,
+          "norm_max": 0.0,
+          "attention_max": 0.011116099543869495,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1,
+            4096,
+            128
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": true,
+          "seed": 3288469,
+          "replays": 1024,
+          "norm_max": 0.0004248158074915409,
+          "attention_max": 0.0,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            2,
+            4,
+            17,
+            117,
+            64
+          ],
+          "dtype": "torch.float32",
+          "causal": false,
+          "seed": 3288470,
+          "replays": 1024,
+          "norm_max": 6.354071757641577e-08,
+          "attention_max": 7.480945782845083e-07,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            2,
+            4,
+            17,
+            117,
+            64
+          ],
+          "dtype": "torch.float32",
+          "causal": true,
+          "seed": 3288471,
+          "replays": 1024,
+          "norm_max": 6.206103364547744e-08,
+          "attention_max": 3.1993968718779797e-07,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            2,
+            4,
+            17,
+            117,
+            64
+          ],
+          "dtype": "torch.float16",
+          "causal": false,
+          "seed": 3288472,
+          "replays": 1024,
+          "norm_max": 4.35851798101794e-05,
+          "attention_max": 0.0004951569135300815,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            2,
+            4,
+            17,
+            117,
+            64
+          ],
+          "dtype": "torch.float16",
+          "causal": true,
+          "seed": 3288473,
+          "replays": 1024,
+          "norm_max": 5.4196738346945494e-05,
+          "attention_max": 0.000375879870261997,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            2,
+            4,
+            17,
+            117,
+            64
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": false,
+          "seed": 3288474,
+          "replays": 1024,
+          "norm_max": 9.661447984399274e-05,
+          "attention_max": 0.004079694859683514,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            2,
+            4,
+            17,
+            117,
+            64
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": true,
+          "seed": 3288475,
+          "replays": 1024,
+          "norm_max": 0.00016046538075897843,
+          "attention_max": 0.002968329004943371,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            2,
+            47,
+            31,
+            32
+          ],
+          "dtype": "torch.float32",
+          "causal": false,
+          "seed": 3288476,
+          "replays": 1024,
+          "norm_max": 6.34232861784767e-08,
+          "attention_max": 2.9269102697071503e-07,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            2,
+            47,
+            31,
+            32
+          ],
+          "dtype": "torch.float32",
+          "causal": true,
+          "seed": 3288477,
+          "replays": 1024,
+          "norm_max": 6.411087838387175e-08,
+          "attention_max": 3.0956263685766316e-07,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            2,
+            47,
+            31,
+            32
+          ],
+          "dtype": "torch.float16",
+          "causal": false,
+          "seed": 3288478,
+          "replays": 1024,
+          "norm_max": 5.4937372624408454e-05,
+          "attention_max": 0.00046848366037011147,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            2,
+            47,
+            31,
+            32
+          ],
+          "dtype": "torch.float16",
+          "causal": true,
+          "seed": 3288479,
+          "replays": 1024,
+          "norm_max": 5.305074591888115e-05,
+          "attention_max": 0.00044172987691126764,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            2,
+            47,
+            31,
+            32
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": false,
+          "seed": 3288480,
+          "replays": 1024,
+          "norm_max": 0.0001449007395422086,
+          "attention_max": 0.003735549980774522,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            2,
+            47,
+            31,
+            32
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": true,
+          "seed": 3288481,
+          "replays": 1024,
+          "norm_max": 0.00014059020031709224,
+          "attention_max": 0.003487784881144762,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            4,
+            128,
+            128,
+            128
+          ],
+          "dtype": "torch.float32",
+          "causal": false,
+          "seed": 3288482,
+          "replays": 1024,
+          "norm_max": 6.032981758608003e-08,
+          "attention_max": 9.180391202789906e-07,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            4,
+            128,
+            128,
+            128
+          ],
+          "dtype": "torch.float32",
+          "causal": true,
+          "seed": 3288483,
+          "replays": 1024,
+          "norm_max": 5.97178200223425e-08,
+          "attention_max": 7.142032814044796e-07,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            4,
+            128,
+            128,
+            128
+          ],
+          "dtype": "torch.float16",
+          "causal": false,
+          "seed": 3288484,
+          "replays": 1024,
+          "norm_max": 2.2141677618492395e-05,
+          "attention_max": 0.00047753885155543685,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            4,
+            128,
+            128,
+            128
+          ],
+          "dtype": "torch.float16",
+          "causal": true,
+          "seed": 3288485,
+          "replays": 1024,
+          "norm_max": 2.5595512852305546e-05,
+          "attention_max": 0.00044472559238784015,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            4,
+            128,
+            128,
+            128
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": false,
+          "seed": 3288486,
+          "replays": 1024,
+          "norm_max": 0.0001278002018807456,
+          "attention_max": 0.003918346017599106,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            4,
+            128,
+            128,
+            128
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": true,
+          "seed": 3288487,
+          "replays": 1024,
+          "norm_max": 0.00015931435336824507,
+          "attention_max": 0.003468200331553817,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            257,
+            1025,
+            64
+          ],
+          "dtype": "torch.float32",
+          "causal": false,
+          "seed": 3288488,
+          "replays": 1024,
+          "norm_max": 6.182380474228921e-08,
+          "attention_max": 1.1239179684707779e-06,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            257,
+            1025,
+            64
+          ],
+          "dtype": "torch.float32",
+          "causal": true,
+          "seed": 3288489,
+          "replays": 1024,
+          "norm_max": 6.164711408018775e-08,
+          "attention_max": 6.563806778103753e-07,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            257,
+            1025,
+            64
+          ],
+          "dtype": "torch.float16",
+          "causal": false,
+          "seed": 3288490,
+          "replays": 1024,
+          "norm_max": 4.387342414702289e-05,
+          "attention_max": 0.0005713837454095483,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            257,
+            1025,
+            64
+          ],
+          "dtype": "torch.float16",
+          "causal": true,
+          "seed": 3288491,
+          "replays": 1024,
+          "norm_max": 3.3914791856659576e-05,
+          "attention_max": 0.0004623827408067882,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            257,
+            1025,
+            64
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": false,
+          "seed": 3288492,
+          "replays": 1024,
+          "norm_max": 0.0002451562322676182,
+          "attention_max": 0.004550289828330278,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            257,
+            1025,
+            64
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": true,
+          "seed": 3288493,
+          "replays": 1024,
+          "norm_max": 0.00012200853961985558,
+          "attention_max": 0.003802729770541191,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1024,
+            1024,
+            32
+          ],
+          "dtype": "torch.float32",
+          "causal": false,
+          "seed": 3288494,
+          "replays": 1024,
+          "norm_max": 5.9264447571649725e-08,
+          "attention_max": 8.236892767854442e-07,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1024,
+            1024,
+            32
+          ],
+          "dtype": "torch.float32",
+          "causal": true,
+          "seed": 3288495,
+          "replays": 1024,
+          "norm_max": 5.944226444398737e-08,
+          "attention_max": 6.767675131413853e-07,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1024,
+            1024,
+            32
+          ],
+          "dtype": "torch.float16",
+          "causal": false,
+          "seed": 3288496,
+          "replays": 1024,
+          "norm_max": 2.8810442017856985e-05,
+          "attention_max": 0.0005265891668386757,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1024,
+            1024,
+            32
+          ],
+          "dtype": "torch.float16",
+          "causal": true,
+          "seed": 3288497,
+          "replays": 1024,
+          "norm_max": 2.577127088443376e-05,
+          "attention_max": 0.0004905978566966951,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1024,
+            1024,
+            32
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": false,
+          "seed": 3288498,
+          "replays": 1024,
+          "norm_max": 0.00012050201621605083,
+          "attention_max": 0.00422697002068162,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1024,
+            1024,
+            32
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": true,
+          "seed": 3288499,
+          "replays": 1024,
+          "norm_max": 0.00023361481726169586,
+          "attention_max": 0.003891927655786276,
+          "limit": 0.012,
+          "passed": true
+        }
+      ]
+    },
+    "final-sdpa0": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "da3844de573aa833ec0ed260212c57bec1c1e9c95522787375f56045b036df7c",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "results": [
+        {
+          "shape": [
+            1,
+            1,
+            1,
+            4096,
+            128
+          ],
+          "dtype": "torch.float32",
+          "causal": false,
+          "seed": 3288464,
+          "replays": 256,
+          "norm_max": 1.0421329221799169e-07,
+          "attention_max": 1.0311625828762772e-06,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1,
+            4096,
+            128
+          ],
+          "dtype": "torch.float32",
+          "causal": true,
+          "seed": 3288465,
+          "replays": 256,
+          "norm_max": 1.0117908999518477e-07,
+          "attention_max": 0.0,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1,
+            4096,
+            128
+          ],
+          "dtype": "torch.float16",
+          "causal": false,
+          "seed": 3288466,
+          "replays": 256,
+          "norm_max": 0.00016624391719233245,
+          "attention_max": 0.0006471526576206088,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1,
+            4096,
+            128
+          ],
+          "dtype": "torch.float16",
+          "causal": true,
+          "seed": 3288467,
+          "replays": 256,
+          "norm_max": 0.00018782676488626748,
+          "attention_max": 0.0,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1,
+            4096,
+            128
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": false,
+          "seed": 3288468,
+          "replays": 256,
+          "norm_max": 0.0,
+          "attention_max": 0.0005646118079312146,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1,
+            4096,
+            128
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": true,
+          "seed": 3288469,
+          "replays": 256,
+          "norm_max": 0.0,
+          "attention_max": 0.0,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            2,
+            4,
+            17,
+            117,
+            64
+          ],
+          "dtype": "torch.float32",
+          "causal": false,
+          "seed": 3288470,
+          "replays": 256,
+          "norm_max": 6.176501443633242e-08,
+          "attention_max": 7.134138968467596e-07,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            2,
+            4,
+            17,
+            117,
+            64
+          ],
+          "dtype": "torch.float32",
+          "causal": true,
+          "seed": 3288471,
+          "replays": 256,
+          "norm_max": 6.123126183865679e-08,
+          "attention_max": 3.0214897606128943e-07,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            2,
+            4,
+            17,
+            117,
+            64
+          ],
+          "dtype": "torch.float16",
+          "causal": false,
+          "seed": 3288472,
+          "replays": 256,
+          "norm_max": 2.205091186624486e-05,
+          "attention_max": 8.568562770960853e-05,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            2,
+            4,
+            17,
+            117,
+            64
+          ],
+          "dtype": "torch.float16",
+          "causal": true,
+          "seed": 3288473,
+          "replays": 256,
+          "norm_max": 5.4196738346945494e-05,
+          "attention_max": 3.514350100886077e-05,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            2,
+            4,
+            17,
+            117,
+            64
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": false,
+          "seed": 3288474,
+          "replays": 256,
+          "norm_max": 5.7380391808692366e-05,
+          "attention_max": 0.0001694120728643611,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            2,
+            4,
+            17,
+            117,
+            64
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": true,
+          "seed": 3288475,
+          "replays": 256,
+          "norm_max": 0.00016046538075897843,
+          "attention_max": 0.000109915628854651,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            2,
+            47,
+            31,
+            32
+          ],
+          "dtype": "torch.float32",
+          "causal": false,
+          "seed": 3288476,
+          "replays": 256,
+          "norm_max": 6.251215722841152e-08,
+          "attention_max": 2.731209463036066e-07,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            2,
+            47,
+            31,
+            32
+          ],
+          "dtype": "torch.float32",
+          "causal": true,
+          "seed": 3288477,
+          "replays": 256,
+          "norm_max": 6.260579255012999e-08,
+          "attention_max": 2.732285508955101e-07,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            2,
+            47,
+            31,
+            32
+          ],
+          "dtype": "torch.float16",
+          "causal": false,
+          "seed": 3288478,
+          "replays": 256,
+          "norm_max": 5.4937372624408454e-05,
+          "attention_max": 5.4160962463356555e-05,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            2,
+            47,
+            31,
+            32
+          ],
+          "dtype": "torch.float16",
+          "causal": true,
+          "seed": 3288479,
+          "replays": 256,
+          "norm_max": 3.964267307310365e-05,
+          "attention_max": 0.00011106362944701687,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            2,
+            47,
+            31,
+            32
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": false,
+          "seed": 3288480,
+          "replays": 256,
+          "norm_max": 0.0001449007395422086,
+          "attention_max": 0.0003118751337751746,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            2,
+            47,
+            31,
+            32
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": true,
+          "seed": 3288481,
+          "replays": 256,
+          "norm_max": 9.88456595223397e-05,
+          "attention_max": 0.00020201354345772415,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            4,
+            128,
+            128,
+            128
+          ],
+          "dtype": "torch.float32",
+          "causal": false,
+          "seed": 3288482,
+          "replays": 256,
+          "norm_max": 5.8807554381701266e-08,
+          "attention_max": 9.180391202789906e-07,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            4,
+            128,
+            128,
+            128
+          ],
+          "dtype": "torch.float32",
+          "causal": true,
+          "seed": 3288483,
+          "replays": 256,
+          "norm_max": 5.932885116521902e-08,
+          "attention_max": 7.09288656253193e-07,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            4,
+            128,
+            128,
+            128
+          ],
+          "dtype": "torch.float16",
+          "causal": false,
+          "seed": 3288484,
+          "replays": 256,
+          "norm_max": 1.8529410226619802e-05,
+          "attention_max": 4.983703911420889e-05,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            4,
+            128,
+            128,
+            128
+          ],
+          "dtype": "torch.float16",
+          "causal": true,
+          "seed": 3288485,
+          "replays": 256,
+          "norm_max": 1.7469825252192095e-05,
+          "attention_max": 4.804816489922814e-05,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            4,
+            128,
+            128,
+            128
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": false,
+          "seed": 3288486,
+          "replays": 256,
+          "norm_max": 9.418467379873618e-05,
+          "attention_max": 0.00014674807607661933,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            4,
+            128,
+            128,
+            128
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": true,
+          "seed": 3288487,
+          "replays": 256,
+          "norm_max": 7.123019167920575e-05,
+          "attention_max": 0.00015410738706123084,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            257,
+            1025,
+            64
+          ],
+          "dtype": "torch.float32",
+          "causal": false,
+          "seed": 3288488,
+          "replays": 256,
+          "norm_max": 6.029486598890799e-08,
+          "attention_max": 1.043164957081899e-06,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            257,
+            1025,
+            64
+          ],
+          "dtype": "torch.float32",
+          "causal": true,
+          "seed": 3288489,
+          "replays": 256,
+          "norm_max": 5.965355143189299e-08,
+          "attention_max": 6.20283572061453e-07,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            257,
+            1025,
+            64
+          ],
+          "dtype": "torch.float16",
+          "causal": false,
+          "seed": 3288490,
+          "replays": 256,
+          "norm_max": 2.3043015971779823e-05,
+          "attention_max": 3.9874772483017296e-05,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            257,
+            1025,
+            64
+          ],
+          "dtype": "torch.float16",
+          "causal": true,
+          "seed": 3288491,
+          "replays": 256,
+          "norm_max": 2.898148522945121e-05,
+          "attention_max": 4.581140092341229e-05,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            257,
+            1025,
+            64
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": false,
+          "seed": 3288492,
+          "replays": 256,
+          "norm_max": 8.469033491564915e-05,
+          "attention_max": 0.00019828967924695462,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            257,
+            1025,
+            64
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": true,
+          "seed": 3288493,
+          "replays": 256,
+          "norm_max": 7.22153126844205e-05,
+          "attention_max": 0.0002382592501817271,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1024,
+            1024,
+            32
+          ],
+          "dtype": "torch.float32",
+          "causal": false,
+          "seed": 3288494,
+          "replays": 256,
+          "norm_max": 5.855413576227875e-08,
+          "attention_max": 7.722516102148802e-07,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1024,
+            1024,
+            32
+          ],
+          "dtype": "torch.float32",
+          "causal": true,
+          "seed": 3288495,
+          "replays": 256,
+          "norm_max": 5.90419162449507e-08,
+          "attention_max": 6.419850819838757e-07,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1024,
+            1024,
+            32
+          ],
+          "dtype": "torch.float16",
+          "causal": false,
+          "seed": 3288496,
+          "replays": 256,
+          "norm_max": 2.2965175958233885e-05,
+          "attention_max": 4.766936763189733e-05,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1024,
+            1024,
+            32
+          ],
+          "dtype": "torch.float16",
+          "causal": true,
+          "seed": 3288497,
+          "replays": 256,
+          "norm_max": 2.188368307542987e-05,
+          "attention_max": 6.641152140218765e-05,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1024,
+            1024,
+            32
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": false,
+          "seed": 3288498,
+          "replays": 256,
+          "norm_max": 0.00012050201621605083,
+          "attention_max": 0.00017724094504956156,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1024,
+            1024,
+            32
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": true,
+          "seed": 3288499,
+          "replays": 256,
+          "norm_max": 0.00015655819152016193,
+          "attention_max": 0.00012906665506307036,
+          "limit": 0.012,
+          "passed": true
+        }
+      ]
+    },
+    "final-sdpa1": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "da3844de573aa833ec0ed260212c57bec1c1e9c95522787375f56045b036df7c",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "results": [
+        {
+          "shape": [
+            1,
+            1,
+            1,
+            4096,
+            128
+          ],
+          "dtype": "torch.float32",
+          "causal": false,
+          "seed": 3288464,
+          "replays": 256,
+          "norm_max": 1.0421329221799169e-07,
+          "attention_max": 1.0311625828762772e-06,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1,
+            4096,
+            128
+          ],
+          "dtype": "torch.float32",
+          "causal": true,
+          "seed": 3288465,
+          "replays": 256,
+          "norm_max": 1.0117908999518477e-07,
+          "attention_max": 0.0,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1,
+            4096,
+            128
+          ],
+          "dtype": "torch.float16",
+          "causal": false,
+          "seed": 3288466,
+          "replays": 256,
+          "norm_max": 0.00016624391719233245,
+          "attention_max": 0.0006471526576206088,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1,
+            4096,
+            128
+          ],
+          "dtype": "torch.float16",
+          "causal": true,
+          "seed": 3288467,
+          "replays": 256,
+          "norm_max": 0.00018782676488626748,
+          "attention_max": 0.0,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1,
+            4096,
+            128
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": false,
+          "seed": 3288468,
+          "replays": 256,
+          "norm_max": 0.0,
+          "attention_max": 0.0005646118079312146,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1,
+            4096,
+            128
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": true,
+          "seed": 3288469,
+          "replays": 256,
+          "norm_max": 0.0,
+          "attention_max": 0.0,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            2,
+            4,
+            17,
+            117,
+            64
+          ],
+          "dtype": "torch.float32",
+          "causal": false,
+          "seed": 3288470,
+          "replays": 256,
+          "norm_max": 6.176501443633242e-08,
+          "attention_max": 7.134138968467596e-07,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            2,
+            4,
+            17,
+            117,
+            64
+          ],
+          "dtype": "torch.float32",
+          "causal": true,
+          "seed": 3288471,
+          "replays": 256,
+          "norm_max": 6.123126183865679e-08,
+          "attention_max": 3.0214897606128943e-07,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            2,
+            4,
+            17,
+            117,
+            64
+          ],
+          "dtype": "torch.float16",
+          "causal": false,
+          "seed": 3288472,
+          "replays": 256,
+          "norm_max": 2.205091186624486e-05,
+          "attention_max": 8.568562770960853e-05,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            2,
+            4,
+            17,
+            117,
+            64
+          ],
+          "dtype": "torch.float16",
+          "causal": true,
+          "seed": 3288473,
+          "replays": 256,
+          "norm_max": 5.4196738346945494e-05,
+          "attention_max": 3.514350100886077e-05,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            2,
+            4,
+            17,
+            117,
+            64
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": false,
+          "seed": 3288474,
+          "replays": 256,
+          "norm_max": 5.7380391808692366e-05,
+          "attention_max": 0.0001694120728643611,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            2,
+            4,
+            17,
+            117,
+            64
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": true,
+          "seed": 3288475,
+          "replays": 256,
+          "norm_max": 0.00016046538075897843,
+          "attention_max": 0.000109915628854651,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            2,
+            47,
+            31,
+            32
+          ],
+          "dtype": "torch.float32",
+          "causal": false,
+          "seed": 3288476,
+          "replays": 256,
+          "norm_max": 6.251215722841152e-08,
+          "attention_max": 2.731209463036066e-07,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            2,
+            47,
+            31,
+            32
+          ],
+          "dtype": "torch.float32",
+          "causal": true,
+          "seed": 3288477,
+          "replays": 256,
+          "norm_max": 6.260579255012999e-08,
+          "attention_max": 2.732285508955101e-07,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            2,
+            47,
+            31,
+            32
+          ],
+          "dtype": "torch.float16",
+          "causal": false,
+          "seed": 3288478,
+          "replays": 256,
+          "norm_max": 5.4937372624408454e-05,
+          "attention_max": 5.4160962463356555e-05,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            2,
+            47,
+            31,
+            32
+          ],
+          "dtype": "torch.float16",
+          "causal": true,
+          "seed": 3288479,
+          "replays": 256,
+          "norm_max": 3.964267307310365e-05,
+          "attention_max": 0.00011106362944701687,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            2,
+            47,
+            31,
+            32
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": false,
+          "seed": 3288480,
+          "replays": 256,
+          "norm_max": 0.0001449007395422086,
+          "attention_max": 0.0003118751337751746,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            2,
+            47,
+            31,
+            32
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": true,
+          "seed": 3288481,
+          "replays": 256,
+          "norm_max": 9.88456595223397e-05,
+          "attention_max": 0.00020201354345772415,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            4,
+            128,
+            128,
+            128
+          ],
+          "dtype": "torch.float32",
+          "causal": false,
+          "seed": 3288482,
+          "replays": 256,
+          "norm_max": 5.8807554381701266e-08,
+          "attention_max": 9.180391202789906e-07,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            4,
+            128,
+            128,
+            128
+          ],
+          "dtype": "torch.float32",
+          "causal": true,
+          "seed": 3288483,
+          "replays": 256,
+          "norm_max": 5.932885116521902e-08,
+          "attention_max": 7.09288656253193e-07,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            4,
+            128,
+            128,
+            128
+          ],
+          "dtype": "torch.float16",
+          "causal": false,
+          "seed": 3288484,
+          "replays": 256,
+          "norm_max": 1.8529410226619802e-05,
+          "attention_max": 4.983703911420889e-05,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            4,
+            128,
+            128,
+            128
+          ],
+          "dtype": "torch.float16",
+          "causal": true,
+          "seed": 3288485,
+          "replays": 256,
+          "norm_max": 1.7469825252192095e-05,
+          "attention_max": 4.804816489922814e-05,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            4,
+            128,
+            128,
+            128
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": false,
+          "seed": 3288486,
+          "replays": 256,
+          "norm_max": 9.418467379873618e-05,
+          "attention_max": 0.00014674807607661933,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            4,
+            128,
+            128,
+            128
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": true,
+          "seed": 3288487,
+          "replays": 256,
+          "norm_max": 7.123019167920575e-05,
+          "attention_max": 0.00015410738706123084,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            257,
+            1025,
+            64
+          ],
+          "dtype": "torch.float32",
+          "causal": false,
+          "seed": 3288488,
+          "replays": 256,
+          "norm_max": 6.029486598890799e-08,
+          "attention_max": 1.043164957081899e-06,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            257,
+            1025,
+            64
+          ],
+          "dtype": "torch.float32",
+          "causal": true,
+          "seed": 3288489,
+          "replays": 256,
+          "norm_max": 5.965355143189299e-08,
+          "attention_max": 6.20283572061453e-07,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            257,
+            1025,
+            64
+          ],
+          "dtype": "torch.float16",
+          "causal": false,
+          "seed": 3288490,
+          "replays": 256,
+          "norm_max": 2.3043015971779823e-05,
+          "attention_max": 3.9874772483017296e-05,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            257,
+            1025,
+            64
+          ],
+          "dtype": "torch.float16",
+          "causal": true,
+          "seed": 3288491,
+          "replays": 256,
+          "norm_max": 2.898148522945121e-05,
+          "attention_max": 4.581140092341229e-05,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            257,
+            1025,
+            64
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": false,
+          "seed": 3288492,
+          "replays": 256,
+          "norm_max": 8.469033491564915e-05,
+          "attention_max": 0.00019828967924695462,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            257,
+            1025,
+            64
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": true,
+          "seed": 3288493,
+          "replays": 256,
+          "norm_max": 7.22153126844205e-05,
+          "attention_max": 0.0002382592501817271,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1024,
+            1024,
+            32
+          ],
+          "dtype": "torch.float32",
+          "causal": false,
+          "seed": 3288494,
+          "replays": 256,
+          "norm_max": 5.855413576227875e-08,
+          "attention_max": 7.722516102148802e-07,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1024,
+            1024,
+            32
+          ],
+          "dtype": "torch.float32",
+          "causal": true,
+          "seed": 3288495,
+          "replays": 256,
+          "norm_max": 5.90419162449507e-08,
+          "attention_max": 6.419850819838757e-07,
+          "limit": 5e-05,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1024,
+            1024,
+            32
+          ],
+          "dtype": "torch.float16",
+          "causal": false,
+          "seed": 3288496,
+          "replays": 256,
+          "norm_max": 2.2965175958233885e-05,
+          "attention_max": 4.766936763189733e-05,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1024,
+            1024,
+            32
+          ],
+          "dtype": "torch.float16",
+          "causal": true,
+          "seed": 3288497,
+          "replays": 256,
+          "norm_max": 2.188368307542987e-05,
+          "attention_max": 6.641152140218765e-05,
+          "limit": 0.002,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1024,
+            1024,
+            32
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": false,
+          "seed": 3288498,
+          "replays": 256,
+          "norm_max": 0.00012050201621605083,
+          "attention_max": 0.00017724094504956156,
+          "limit": 0.012,
+          "passed": true
+        },
+        {
+          "shape": [
+            1,
+            1,
+            1024,
+            1024,
+            32
+          ],
+          "dtype": "torch.bfloat16",
+          "causal": true,
+          "seed": 3288499,
+          "replays": 256,
+          "norm_max": 0.00015655819152016193,
+          "attention_max": 0.00012906665506307036,
+          "limit": 0.012,
+          "passed": true
+        }
+      ]
+    }
+  },
+  "reductions": {
+    "persistent1-1": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "bc6d53f0a2890f93324d8f653e45595b84f43943bcc5d91b3c11e16a8b32c4fc",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "manifest": "e3287661455d543841b75b6c5df0f03fed383a429b3659189dedad1f63886460",
+      "rblock": null,
+      "implicit_fallback": false,
+      "seed": 8516101,
+      "block": 1,
+      "warps": 1,
+      "count": 56,
+      "seconds": 29.055818624794483,
+      "kernels": 200,
+      "checks": 11200,
+      "failed": [],
+      "max_abs": 6.103515625e-05
+    },
+    "persistent4-4": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "bc6d53f0a2890f93324d8f653e45595b84f43943bcc5d91b3c11e16a8b32c4fc",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "manifest": "e3287661455d543841b75b6c5df0f03fed383a429b3659189dedad1f63886460",
+      "rblock": null,
+      "implicit_fallback": false,
+      "seed": 8516101,
+      "block": 4,
+      "warps": 4,
+      "count": 56,
+      "seconds": 33.8528248751536,
+      "kernels": 200,
+      "checks": 11200,
+      "failed": [],
+      "max_abs": 6.103515625e-05
+    },
+    "persistent8-2": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "bc6d53f0a2890f93324d8f653e45595b84f43943bcc5d91b3c11e16a8b32c4fc",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "manifest": "e3287661455d543841b75b6c5df0f03fed383a429b3659189dedad1f63886460",
+      "rblock": null,
+      "implicit_fallback": false,
+      "seed": 8516101,
+      "block": 8,
+      "warps": 2,
+      "count": 56,
+      "seconds": 42.75553579162806,
+      "kernels": 200,
+      "checks": 11200,
+      "failed": [],
+      "max_abs": 6.103515625e-05
+    },
+    "persistent16-4": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "bc6d53f0a2890f93324d8f653e45595b84f43943bcc5d91b3c11e16a8b32c4fc",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "manifest": "e3287661455d543841b75b6c5df0f03fed383a429b3659189dedad1f63886460",
+      "rblock": null,
+      "implicit_fallback": false,
+      "seed": 8516101,
+      "block": 16,
+      "warps": 4,
+      "count": 56,
+      "seconds": 47.203502332791686,
+      "kernels": 200,
+      "checks": 11200,
+      "failed": [],
+      "max_abs": 6.103515625e-05
+    },
+    "persistent4-8": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "bc6d53f0a2890f93324d8f653e45595b84f43943bcc5d91b3c11e16a8b32c4fc",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "manifest": "e3287661455d543841b75b6c5df0f03fed383a429b3659189dedad1f63886460",
+      "rblock": null,
+      "implicit_fallback": false,
+      "seed": 8516101,
+      "block": 4,
+      "warps": 8,
+      "count": 56,
+      "seconds": 38.02145633287728,
+      "kernels": 200,
+      "checks": 11200,
+      "failed": [],
+      "max_abs": 6.103515625e-05
+    },
+    "persistent1-16": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "bc6d53f0a2890f93324d8f653e45595b84f43943bcc5d91b3c11e16a8b32c4fc",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "manifest": "e3287661455d543841b75b6c5df0f03fed383a429b3659189dedad1f63886460",
+      "rblock": null,
+      "implicit_fallback": false,
+      "seed": 8516101,
+      "block": 1,
+      "warps": 16,
+      "count": 56,
+      "seconds": 35.97832354158163,
+      "kernels": 200,
+      "checks": 11200,
+      "failed": [],
+      "max_abs": 6.103515625e-05
+    },
+    "persistent8-32": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "bc6d53f0a2890f93324d8f653e45595b84f43943bcc5d91b3c11e16a8b32c4fc",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "manifest": "e3287661455d543841b75b6c5df0f03fed383a429b3659189dedad1f63886460",
+      "rblock": null,
+      "implicit_fallback": false,
+      "seed": 8516101,
+      "block": 8,
+      "warps": 32,
+      "count": 56,
+      "seconds": 38.403988875448704,
+      "kernels": 200,
+      "checks": 11200,
+      "failed": [],
+      "max_abs": 9.1552734375e-05
+    },
+    "reserve-red": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "bc6d53f0a2890f93324d8f653e45595b84f43943bcc5d91b3c11e16a8b32c4fc",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "manifest": "daeb1b6b6e87eeb63a3dfb692f33a1bcf488e0ebcdd4ad4427d0c9071c9ccae0",
+      "rblock": null,
+      "implicit_fallback": false,
+      "seed": 7412300,
+      "block": 4,
+      "warps": 4,
+      "count": 152,
+      "seconds": 23.2647145409137,
+      "kernels": 57,
+      "checks": 8664,
+      "failed": [],
+      "max_abs": 7.62939453125e-06
+    },
+    "loop32": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "bc6d53f0a2890f93324d8f653e45595b84f43943bcc5d91b3c11e16a8b32c4fc",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "manifest": "98c5dea8168a6a0187726ef36061905119eef72a93e9af4ba5466bee8ce410ad",
+      "rblock": 32,
+      "implicit_fallback": false,
+      "seed": 6741300,
+      "block": 1,
+      "warps": 1,
+      "count": 192,
+      "seconds": 416.52568749990314,
+      "kernels": 67,
+      "checks": 12864,
+      "failed": [],
+      "max_abs": 0.00390625
+    },
+    "loop64": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "bc6d53f0a2890f93324d8f653e45595b84f43943bcc5d91b3c11e16a8b32c4fc",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "manifest": "98c5dea8168a6a0187726ef36061905119eef72a93e9af4ba5466bee8ce410ad",
+      "rblock": 64,
+      "implicit_fallback": false,
+      "seed": 6741300,
+      "block": 1,
+      "warps": 2,
+      "count": 192,
+      "seconds": 356.1618101252243,
+      "kernels": 67,
+      "checks": 12864,
+      "failed": [],
+      "max_abs": 0.00390625
+    },
+    "loop128": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "bc6d53f0a2890f93324d8f653e45595b84f43943bcc5d91b3c11e16a8b32c4fc",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "manifest": "98c5dea8168a6a0187726ef36061905119eef72a93e9af4ba5466bee8ce410ad",
+      "rblock": 128,
+      "implicit_fallback": false,
+      "seed": 6741300,
+      "block": 1,
+      "warps": 4,
+      "count": 192,
+      "seconds": 291.1407503336668,
+      "kernels": 67,
+      "checks": 12864,
+      "failed": [],
+      "max_abs": 0.00390625
+    },
+    "loop256": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "bc6d53f0a2890f93324d8f653e45595b84f43943bcc5d91b3c11e16a8b32c4fc",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "manifest": "98c5dea8168a6a0187726ef36061905119eef72a93e9af4ba5466bee8ce410ad",
+      "rblock": 256,
+      "implicit_fallback": false,
+      "seed": 6741300,
+      "block": 1,
+      "warps": 8,
+      "count": 192,
+      "seconds": 290.0981254996732,
+      "kernels": 67,
+      "checks": 12864,
+      "failed": [],
+      "max_abs": 0.00390625
+    }
+  },
+  "restored": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "da3844de573aa833ec0ed260212c57bec1c1e9c95522787375f56045b036df7c",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "manifest": "a0ecdc01b2ad978ec184268c9dbdfbf8a345fa3af78de2eff82cec91a6b9c293",
+    "implicit_fallback": false,
+    "compiled": 199,
+    "caller_profiles": [
+      13,
+      33,
+      60,
+      72,
+      98,
+      168,
+      183
+    ],
+    "failed": [
+      {
+        "id": 5,
+        "repo": "aladinibz/AladinEquationVinfinity",
+        "name": "ct_entropy_solver_14momentSOTA",
+        "compiled": false,
+        "reason": "CUDA device code does not support variadic functions"
+      }
+    ],
+    "validations": 76,
+    "expected_rejections": [
+      {
+        "id": 104,
+        "variant": 0,
+        "config": {},
+        "grid": [
+          1,
+          1
+        ],
+        "block": [
+          64
+        ],
+        "shared_bytes": 0,
+        "passed": false,
+        "reason": "Metal launch rejected: out of bounds",
+        "expected_rejection": true
+      },
+      {
+        "id": 104,
+        "variant": 1,
+        "config": {},
+        "grid": [
+          1,
+          1
+        ],
+        "block": [
+          64
+        ],
+        "shared_bytes": 0,
+        "passed": false,
+        "reason": "Metal launch rejected: out of bounds",
+        "expected_rejection": true
+      }
+    ]
+  },
+  "panels": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "da3844de573aa833ec0ed260212c57bec1c1e9c95522787375f56045b036df7c",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "implicit_fallback": false,
+    "panels": {
+      "primary": {
+        "manifest": "f8fdf44928de0566996aa9d1fd12216c0e1a1cdfbdc4578ed929f3f7658e5aab",
+        "counts": {
+          "build": 200,
+          "direct": 200,
+          "cupy": 200
+        }
+      },
+      "reserve": {
+        "manifest": "b792b3a374eec4d753fcbbba0f87b0ab18fa2122a69315b8dda53b10897e7bda",
+        "counts": {
+          "build": 200,
+          "direct": 200,
+          "cupy": 200
+        }
+      }
+    },
+    "passed": true
+  },
+  "source_tests": {
+    "passed": 825,
+    "seconds": 52.201
+  },
+  "source_tests_updated": {
+    "passed": 826,
+    "seconds": 45.492
+  },
+  "source_tests_final": {
+    "passed": 826,
+    "seconds": 50.412
+  },
+  "wide": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "4ae5b79d91966c4b585336d1e4807ae4547b229ff1dc8648bc883edb9a31d9d0",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "implicit_fallback": false,
+    "seed": 9870050,
+    "samples": 39958,
+    "large": true,
+    "decode": false,
+    "extended": false,
+    "wide": true,
+    "precise_scores": true,
+    "elapsed_s": 3058.089332542382,
+    "failed": 0,
+    "activations": true,
+    "failures": []
+  },
+  "packed": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "da3844de573aa833ec0ed260212c57bec1c1e9c95522787375f56045b036df7c",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "count": 512,
+    "results": [
+      {
+        "route": "source",
+        "unsigned": false,
+        "vector": false,
+        "checked": 4544704
+      },
+      {
+        "route": "ptx",
+        "unsigned": false,
+        "vector": false,
+        "checked": 4544704
+      },
+      {
+        "route": "source",
+        "unsigned": true,
+        "vector": false,
+        "checked": 4544704
+      },
+      {
+        "route": "ptx",
+        "unsigned": true,
+        "vector": false,
+        "checked": 4544704
+      },
+      {
+        "route": "source",
+        "unsigned": false,
+        "vector": true,
+        "checked": 4544704
+      },
+      {
+        "route": "ptx",
+        "unsigned": false,
+        "vector": true,
+        "checked": 4544704
+      },
+      {
+        "route": "source",
+        "unsigned": true,
+        "vector": true,
+        "checked": 4544704
+      },
+      {
+        "route": "ptx",
+        "unsigned": true,
+        "vector": true,
+        "checked": 4544704
+      }
+    ]
+  },
+  "graph_cli_214": {
+    "device_kwarg": 1,
+    "cuda_graph/CUDAGraph": 1,
+    "cuda_graph/graph": 1
+  },
+  "exchanges": [
+    {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "da3844de573aa833ec0ed260212c57bec1c1e9c95522787375f56045b036df7c",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "seconds": 34.23206766601652,
+      "world": 2,
+      "count": 5200,
+      "seed": 500300,
+      "valid": 20801,
+      "rejected": 7
+    },
+    {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "da3844de573aa833ec0ed260212c57bec1c1e9c95522787375f56045b036df7c",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "seconds": 44.887184750288725,
+      "world": 4,
+      "count": 5200,
+      "seed": 500300,
+      "valid": 20801,
+      "rejected": 7
+    }
+  ],
+  "source_compatibility": {
+    "lock": "666af6547d89cc2750b9471eb1bc45ea2e1cde3b1e9229962fabafa2dc84c7ee",
+    "harness": "e7b80b1c3bb322932140af681b077a0460409dd220546540886361ea6d535df2",
+    "seed": 699156,
+    "torch": "2.9.1",
+    "numpy": "2.2.6",
+    "runtime": "32e71a6e4cfacb62a6669886519261b4dd0c320496e42bcece166300a9717335",
+    "implicit_fallback": false,
+    "suites": {
+      "U01": {
+        "target": 95,
+        "passes": 100,
+        "met": true,
+        "cases": 100
+      },
+      "U02": {
+        "target": 95,
+        "passes": 100,
+        "met": true,
+        "cases": 100
+      },
+      "U03": {
+        "target": 45,
+        "passes": 50,
+        "met": true,
+        "cases": 50
+      },
+      "U04": {
+        "target": 48,
+        "passes": 50,
+        "met": true,
+        "cases": 50
+      },
+      "U07": {
+        "target": 99,
+        "passes": 100,
+        "met": true,
+        "cases": 100
+      }
+    },
+    "artifacts": "a760ec5685e7f81b514e7a738a957b9055185088435a5c733d206c37cfabe66b"
+  },
+  "literal": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "da3844de573aa833ec0ed260212c57bec1c1e9c95522787375f56045b036df7c",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "manifest": "a0ecdc01b2ad978ec184268c9dbdfbf8a345fa3af78de2eff82cec91a6b9c293",
+    "implicit_fallback": false,
+    "compiled": 192,
+    "cases": 200
+  },
+  "repairs": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "da3844de573aa833ec0ed260212c57bec1c1e9c95522787375f56045b036df7c",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "manifest": "a0ecdc01b2ad978ec184268c9dbdfbf8a345fa3af78de2eff82cec91a6b9c293",
+    "implicit_fallback": false,
+    "compiled": 200,
+    "caller_profiles": [
+      13,
+      33,
+      60,
+      72,
+      98,
+      168,
+      183
+    ],
+    "source_repairs": [
+      5,
+      104
+    ],
+    "cases": 200
+  },
+  "numerical": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "da3844de573aa833ec0ed260212c57bec1c1e9c95522787375f56045b036df7c",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "manifest": "a0ecdc01b2ad978ec184268c9dbdfbf8a345fa3af78de2eff82cec91a6b9c293",
+    "implicit_fallback": false,
+    "cases": 42,
+    "passed": 42
+  }
+}

@@ -47,14 +47,23 @@ class DecodeMLP(torch.nn.Module):
         return self.y.clone()
 
 
+class NonfiniteLogits(Exception):
+    def __init__(self, step, count):
+        super().__init__(f"Nonfinite logits at step {step}")
+        self.step = step
+        self.count = count
+
+
 def decode(model, ids, count):
     cache = None
     tokens, logits = [], []
-    for _ in range(count):
+    for step in range(count):
         out = model(input_ids=ids, past_key_values=cache, use_cache=True, logits_to_keep=1)
         cache = out.past_key_values
         scores = out.logits[0, -1].float().cpu()
-        assert torch.isfinite(scores).all()
+        finite = torch.isfinite(scores)
+        if not finite.all():
+            raise NonfiniteLogits(step, int((~finite).sum()))
         token = int(scores.argmax())
         tokens.append(token)
         logits.append(scores)
@@ -62,14 +71,38 @@ def decode(model, ids, count):
     return tokens, torch.stack(logits)
 
 
-def compare(model, inputs, count, dtype):
-    refs = [decode(model, ids, count) for ids in inputs]
+def compare(model, inputs, count, dtype, promote_gelu=False, projections=False):
+    # Optional control for differences between the two eager MPS GELU implementations.
+    # Keep the actual replay path and all other layers unchanged.
+    refs = []
+    handles = []
+    try:
+        if promote_gelu:
+            for layer in model.model.layers:
+                def fp32(module, args, output):
+                    x = args[0]
+                    return torch.nn.functional.gelu(x.float(), approximate="tanh").to(x.dtype)
+                handles.append(layer.mlp.act_fn.register_forward_hook(fp32))
+        for i, ids in enumerate(inputs):
+            try:
+                refs.append(decode(model, ids, count))
+            except NonfiniteLogits as exc:
+                return dict(dtype=str(dtype), results=[], replays=0,
+                            failure=dict(stage="eager", prompt=i, step=exc.step, nonfinite=exc.count))
+    finally:
+        for handle in handles:
+            handle.remove()
     layers = model.model.layers
-    wrappers = [DecodeMLP(block.mlp) for block in layers]
+    if projections:
+        slots = [(block.mlp, name) for block in layers
+                 for name in ("gate_proj", "up_proj", "down_proj")]
+    else:
+        slots = [(block, "mlp") for block in layers]
+    wrappers = [DecodeMLP(getattr(parent, name)) for parent, name in slots]
     rows = []
     try:
-        for block, wrapper in zip(layers, wrappers):
-            block.mlp = wrapper
+        for (parent, name), wrapper in zip(slots, wrappers):
+            setattr(parent, name, wrapper)
         for i, (ids, (expected, logits)) in enumerate(zip(inputs, refs)):
             actual, scores = decode(model, ids, count)
             # Only compare logits for identical contexts, including the first divergent decision.
@@ -83,8 +116,8 @@ def compare(model, inputs, count, dtype):
             print(i, common, worst, flush=True)
         assert all(w.replays == len(inputs) * (count-1) for w in wrappers)
     finally:
-        for block, wrapper in zip(layers, wrappers):
-            block.mlp = wrapper.layer
+        for (parent, name), wrapper in zip(slots, wrappers):
+            setattr(parent, name, wrapper.layer)
             wrapper.g.reset()
     return dict(layers=len(layers), replays=sum(w.replays for w in wrappers),
                 dtype=str(dtype), limit=LIMITS[dtype], results=rows)
@@ -98,6 +131,10 @@ def main():
     parser.add_argument("--tokens", type=int, default=32)
     parser.add_argument("--prompts", type=int, default=len(PROMPTS))
     parser.add_argument("--dtype", choices=("float32", "float16", "bfloat16"), default="float32")
+    parser.add_argument("--promote-gelu", action="store_true",
+                        help="Diagnostic only. Use FP32 tanh GELU in the eager Gemma 3 control")
+    parser.add_argument("--projections", action="store_true",
+                        help="Replay the three MLP projections separately, leaving activation and gating eager")
     args = parser.parse_args()
     assert __debug__ and os.environ.get("PYTORCH_ENABLE_MPS_FALLBACK") == "0"
     assert 1 <= args.prompts <= len(PROMPTS) and 2 <= args.tokens <= 256
@@ -110,15 +147,20 @@ def main():
     tokenizer = transformers.AutoTokenizer.from_pretrained(args.model, **local)
     model = transformers.AutoModelForCausalLM.from_pretrained(
         args.model, dtype=dtype, use_safetensors=True, attn_implementation="sdpa", **local).eval().to("mps")
-    assert model.config.model_type in ("qwen2", "qwen3")
+    assert model.config.model_type in ("qwen2", "qwen3", "gemma3_text")
     inputs = [tokenizer(text, return_tensors="pt").input_ids.to("mps") for text in PROMPTS[:args.prompts]]
     assert all(ids.numel() > 1 for ids in inputs)
-    report = compare(model, inputs, args.tokens, dtype)
+    if args.promote_gelu and (model.config.model_type != "gemma3_text"
+                              or model.config.hidden_activation != "gelu_pytorch_tanh"):
+        parser.error("This control requires a Gemma 3 checkpoint with tanh GELU")
+    report = compare(model, inputs, args.tokens, dtype, args.promote_gelu, args.projections)
+    report["projections"] = args.projections
+    report["promote_gelu"] = args.promote_gelu
     assert info == runtime_info(torch)
     report.update(software=info, model=model.config.model_type, transformers=transformers.__version__,
                   weights_sha256=digest, tokens=args.tokens)
     args.dest.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
-    if not all(r["passed"] for r in report["results"]):
+    if "failure" in report or not all(r["passed"] for r in report["results"]):
         raise SystemExit(1)
 
 

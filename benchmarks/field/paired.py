@@ -40,6 +40,11 @@ def switches(cfg, seed):
         visible &= torch.arange(n) <= torch.arange(m).view(-1, 1) + n - m
 
     def active(s):
+        if cfg["mode"] in ("upper", "lower"):
+            # Keep ties distinct. PyTorch splits the incoming derivative
+            # equally between operands for equal minimum/maximum inputs.
+            other = 0.2 * s + 0.25 if cfg["mode"] == "upper" else -0.3 * s - 0.15
+            return (s > other).int() - (s < other).int()
         if cfg["mode"] == "rectify":
             return s > 0
         lo, hi = {"exponential": (-2.0, 2.0), "saturate": (-1.25, 1.75)}[cfg["mode"]]
@@ -57,8 +62,9 @@ def switches(cfg, seed):
     return info
 
 
-def compare(files):
+def compare(files, *, activations=False):
     reports = []
+    samples, seed = (10240, 9070000) if activations else (41142, 1351000)
     expected = None
     for file in files:
         meta = json.loads(file.with_suffix(".meta.json").read_bytes())
@@ -70,7 +76,7 @@ def compare(files):
         for n, line in enumerate(file.open()):
             row = json.loads(line)
             assert row["seed"] == meta["seed"] + n
-            if n >= 41142:
+            if n >= samples:
                 assert "failure" not in row
                 continue
             cfg = row["config"]
@@ -83,11 +89,11 @@ def compare(files):
                 failures.append(f)
             lines += 1
         assert (
-            lines == 41142
+            lines == samples
             and meta["failed"] == len(failures)
             and n + 1 == meta["samples"]
         )
-        assert meta["seed"] == 1351000
+        assert meta["seed"] == seed
         h = config_digest.hexdigest()
         if expected is not None:
             assert h == expected
@@ -98,16 +104,26 @@ def compare(files):
                 run=meta, hash=sha256(file.read_bytes()).hexdigest(), failures=failures
             )
         )
+    if activations:
+        eager, precise = [r["run"] for r in reports]
+        assert not eager["precise_scores"] and precise["precise_scores"]
+        assert eager["software"] == precise["software"]
+        assert all(r["activations"] and r["large"] and r["wide"] and r["samples"] == samples
+                   for r in (eager, precise))
     return dict(paired=lines, configs_hash=expected, modes=modes, runs=reports)
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("output", type=Path)
-    p.add_argument("inputs", nargs=4, type=Path, metavar="TRACE")
+    p.add_argument("--activations", action="store_true",
+                   help="Compare the two 10,240-sample activation runs, eager then precise")
+    p.add_argument("inputs", nargs="+", type=Path, metavar="TRACE")
     a = p.parse_args()
+    if not __debug__ or len(a.inputs) != (2 if a.activations else 4):
+        p.error("Use assertions and provide four traces, or two with --activations")
     torch.set_num_threads(1)
-    a.output.write_text(json.dumps(compare(a.inputs), indent=2, allow_nan=False) + "\n")
+    a.output.write_text(json.dumps(compare(a.inputs, activations=a.activations), indent=2, allow_nan=False) + "\n")
 
 
 if __name__ == "__main__":

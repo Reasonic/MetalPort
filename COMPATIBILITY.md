@@ -6,7 +6,7 @@ See the [compatibility checklist](CHECKLIST.md) for current coverage, the [valid
 
 ## Attention and compiler changes in the 0.33 development build
 
-The [seven open areas](CHECKLIST.md#seven-partial-items) now separate working features, larger tests on one Mac and remaining limits. The [field tests](benchmarks/field/README.md) check two additional 200-kernel panels, Triton reductions, extension wrappers and distributed inference on one M5. The [CuPy follow-up](benchmarks/cupy/RESTORED.md) covers 199 builds with caller inputs. The [extended results](benchmarks/frontier/NEXT.md) distinguish building a kernel from running a model and checking its output.
+The [eight partially supported areas](CHECKLIST.md#partial-items) now separate working features, larger tests on one Mac and remaining limits. The [field tests](benchmarks/field/README.md) check two additional 200-kernel panels, Triton reductions, extension wrappers and distributed inference on one M5. The [CuPy follow-up](benchmarks/cupy/RESTORED.md) covers 199 builds with caller inputs. The [extended results](benchmarks/frontier/NEXT.md) distinguish building a kernel from running a model and checking its output.
 
 Use [compiler mode](GUIDE.md#experimental-compiler) on MPS. Automatic CPU fallback was disabled for the [model and kernel tests](validation/round134/README.md).
 
@@ -210,7 +210,9 @@ The [CUDA and Triton adapters](PERFORMANCE.md#custom-cuda-and-triton-kernels) ad
 | Gated selective scan and Triton state update | Metal recurrence with FP32 accumulation, FP16 or FP32 inputs, up to 32 state elements, shared input-dependent B/C, softplus, bias, skip and gate. The single-step route updates the caller's state in place |
 | Triton residual RMSNorm and LayerNorm | PyTorch operations on the selected device with FP32 normalization and optional residual output. Inference only |
 
-For the reviewed graph-enabled decoder, MetalPort selects upstream eager decoding and reports `cuda_graph/eager`. The adapter rejects CUDA event timing. Unknown graph dispatchers and arbitrary CUDA or Triton source still need review. A simple if/else that only selects a Torch device, optionally seeding CUDA, now follows the requested accelerator. Standalone capability checks keep their native behavior.
+With `--compiler` and `METALPORT_MPS_GRAPH=1`, calls to `torch.cuda.CUDAGraph()` and `torch.cuda.graph(g)` can use a synchronous MPSGraph executable. Use fixed, disjoint MPS allocations on one thread with gradients disabled. The [example and limits](benchmarks/field/REPLAY.md) list supported operations and PyTorch builds. The [extended tests](benchmarks/field/EXTENDED.md) cover the compiler and communication changes.
+
+By default, MetalPort selects upstream eager decoding for the reviewed graph-enabled decoder and reports `cuda_graph/eager`. The adapter rejects CUDA event timing. Unknown graph dispatchers and arbitrary CUDA or Triton source still need review. A simple if/else that only selects a Torch device, optionally seeding CUDA, now follows the requested accelerator. Standalone capability checks keep their native behavior.
 
 MetalPort supports legacy `tensor.type(name)` calls with common CUDA tensor type strings and the corresponding strings returned by MPS tensors. This lets code construct a grid on CPU and convert it with `grid.type(features.type())` on MPS. Explicit unsupported types still use PyTorch's error handling.
 

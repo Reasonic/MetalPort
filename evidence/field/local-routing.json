@@ -1,0 +1,1403 @@
+{
+  "devices": {
+    "torch": "2.9.1",
+    "mps": 1,
+    "cuda": 0,
+    "cuda_build": null,
+    "nccl": false,
+    "gloo": true,
+    "tensorrt": false,
+    "torch_mps_graph": false,
+    "torch_git": "5811a8d7da873dd699ff6687092c225caffcf1bb"
+  },
+  "default_logit_limit": 0.0001,
+  "groups": {
+    "naive2": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "7f905644963bdec83ba1e102a4e62fce4cfcfc8dd2ebb41407fe6731ff0411b2",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "model_source": "fdb7995bc234badbf0011b5af8cf391be94343abc51305428cb9a04452116f02",
+      "world": 2,
+      "rank": 0,
+      "physical_gpus": 1,
+      "seed": 547800,
+      "placement": "source",
+      "implicit_fallback": false,
+      "random_weights": true,
+      "attention": "naive",
+      "dim": 512,
+      "layers": 8,
+      "router": "sigmoid",
+      "parameters": 53806592,
+      "offset": 0,
+      "collectives": {
+        "valid": 32001,
+        "rejected": 20
+      },
+      "local_parameters": 27231744,
+      "calls": {
+        "gloo/staged_gather_into": 8000,
+        "gloo/staged_scatter_sum": 4000,
+        "gloo/staged_broadcast": 8001,
+        "gloo/staged_all_to_all": 4000,
+        "gloo/staged_exchange_list": 4000,
+        "gloo/staged_gather": 6450,
+        "gloo/staged_sum": 58800
+      },
+      "elapsed": 227.37602241616696,
+      "batches": 490,
+      "token_matches": 490,
+      "max_relative": 0.00027710499125532806,
+      "errors": [
+        {
+          "index": 335,
+          "relative": 0.00027710499125532806,
+          "match": true
+        }
+      ],
+      "compensated": false
+    },
+    "naive4": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "7f905644963bdec83ba1e102a4e62fce4cfcfc8dd2ebb41407fe6731ff0411b2",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "model_source": "fdb7995bc234badbf0011b5af8cf391be94343abc51305428cb9a04452116f02",
+      "world": 4,
+      "rank": 0,
+      "physical_gpus": 1,
+      "seed": 547800,
+      "placement": "dynamic",
+      "implicit_fallback": false,
+      "random_weights": true,
+      "attention": "naive",
+      "dim": 512,
+      "layers": 8,
+      "router": "sigmoid",
+      "parameters": 53806592,
+      "offset": 0,
+      "collectives": {
+        "valid": 32001,
+        "rejected": 20
+      },
+      "local_parameters": 13944320,
+      "calls": {
+        "torch.device": 1,
+        "gloo/staged_gather_into": 8000,
+        "gloo/staged_scatter_sum": 4000,
+        "gloo/staged_broadcast": 8001,
+        "gloo/staged_all_to_all": 4000,
+        "gloo/staged_exchange_list": 4000,
+        "gloo/staged_gather": 6450,
+        "gloo/staged_sum": 58800
+      },
+      "elapsed": 328.14660416636616,
+      "batches": 490,
+      "token_matches": 490,
+      "max_relative": 0.00036595083656720817,
+      "errors": [
+        {
+          "index": 34,
+          "relative": 0.00036595083656720817,
+          "match": true
+        },
+        {
+          "index": 335,
+          "relative": 0.000277122191619128,
+          "match": true
+        }
+      ],
+      "compensated": false
+    },
+    "absorb2": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "7f905644963bdec83ba1e102a4e62fce4cfcfc8dd2ebb41407fe6731ff0411b2",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "model_source": "fdb7995bc234badbf0011b5af8cf391be94343abc51305428cb9a04452116f02",
+      "world": 2,
+      "rank": 0,
+      "physical_gpus": 1,
+      "seed": 550900,
+      "placement": "source",
+      "implicit_fallback": false,
+      "random_weights": true,
+      "attention": "absorb",
+      "dim": 512,
+      "layers": 8,
+      "router": "softmax",
+      "parameters": 53806592,
+      "offset": 0,
+      "collectives": {
+        "valid": 32001,
+        "rejected": 20
+      },
+      "local_parameters": 27231744,
+      "calls": {
+        "gloo/staged_gather_into": 8000,
+        "gloo/staged_scatter_sum": 4000,
+        "gloo/staged_broadcast": 8001,
+        "gloo/staged_all_to_all": 4000,
+        "gloo/staged_exchange_list": 4000,
+        "gloo/staged_gather": 6450,
+        "gloo/staged_sum": 58800
+      },
+      "elapsed": 227.32676675077528,
+      "batches": 490,
+      "token_matches": 490,
+      "max_relative": 0.000404352875193581,
+      "errors": [
+        {
+          "index": 187,
+          "relative": 0.000404352875193581,
+          "match": true
+        }
+      ],
+      "compensated": false
+    },
+    "absorb4": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "7f905644963bdec83ba1e102a4e62fce4cfcfc8dd2ebb41407fe6731ff0411b2",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "model_source": "fdb7995bc234badbf0011b5af8cf391be94343abc51305428cb9a04452116f02",
+      "world": 4,
+      "rank": 0,
+      "physical_gpus": 1,
+      "seed": 550900,
+      "placement": "dynamic",
+      "implicit_fallback": false,
+      "random_weights": true,
+      "attention": "absorb",
+      "dim": 512,
+      "layers": 8,
+      "router": "softmax",
+      "parameters": 53806592,
+      "offset": 0,
+      "collectives": {
+        "valid": 32001,
+        "rejected": 20
+      },
+      "local_parameters": 13944320,
+      "calls": {
+        "torch.device": 1,
+        "gloo/staged_gather_into": 8000,
+        "gloo/staged_scatter_sum": 4000,
+        "gloo/staged_broadcast": 8001,
+        "gloo/staged_all_to_all": 4000,
+        "gloo/staged_exchange_list": 4000,
+        "gloo/staged_gather": 6450,
+        "gloo/staged_sum": 58800
+      },
+      "elapsed": 329.42972195893526,
+      "batches": 490,
+      "token_matches": 490,
+      "max_relative": 0.00040437778807245195,
+      "errors": [
+        {
+          "index": 187,
+          "relative": 0.00040437778807245195,
+          "match": true
+        }
+      ],
+      "compensated": false
+    },
+    "rmsnaive2": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "f7c0eea7ff4e42fa65ed3b9940109821563af810bbfe3a34d3c9e7c785b17a72",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "model_source": "fdb7995bc234badbf0011b5af8cf391be94343abc51305428cb9a04452116f02",
+      "world": 2,
+      "rank": 0,
+      "physical_gpus": 1,
+      "seed": 547800,
+      "placement": "source",
+      "implicit_fallback": false,
+      "random_weights": true,
+      "attention": "naive",
+      "dim": 512,
+      "layers": 8,
+      "router": "sigmoid",
+      "compensated": true,
+      "parameters": 53806592,
+      "offset": 0,
+      "collectives": {
+        "valid": 32001,
+        "rejected": 20
+      },
+      "local_parameters": 27231744,
+      "calls": {
+        "gloo/staged_gather_into": 8000,
+        "gloo/staged_scatter_sum": 4000,
+        "gloo/staged_broadcast": 8001,
+        "gloo/staged_all_to_all": 4000,
+        "gloo/staged_exchange_list": 4000,
+        "gloo/staged_gather": 6450,
+        "gloo/staged_sum": 58800,
+        "rms_norm/compensated": 80850
+      },
+      "elapsed": 243.19177283346653,
+      "batches": 490,
+      "token_matches": 490,
+      "max_relative": 2.115903726007673e-06,
+      "errors": []
+    },
+    "rmsnaive4": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "f7c0eea7ff4e42fa65ed3b9940109821563af810bbfe3a34d3c9e7c785b17a72",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "model_source": "fdb7995bc234badbf0011b5af8cf391be94343abc51305428cb9a04452116f02",
+      "world": 4,
+      "rank": 0,
+      "physical_gpus": 1,
+      "seed": 547800,
+      "placement": "dynamic",
+      "implicit_fallback": false,
+      "random_weights": true,
+      "attention": "naive",
+      "dim": 512,
+      "layers": 8,
+      "router": "sigmoid",
+      "compensated": true,
+      "parameters": 53806592,
+      "offset": 0,
+      "collectives": {
+        "valid": 32001,
+        "rejected": 20
+      },
+      "local_parameters": 13944320,
+      "calls": {
+        "torch.device": 1,
+        "gloo/staged_gather_into": 8000,
+        "gloo/staged_scatter_sum": 4000,
+        "gloo/staged_broadcast": 8001,
+        "gloo/staged_all_to_all": 4000,
+        "gloo/staged_exchange_list": 4000,
+        "gloo/staged_gather": 6450,
+        "gloo/staged_sum": 58800,
+        "rms_norm/compensated": 80850
+      },
+      "elapsed": 339.9737305007875,
+      "batches": 490,
+      "token_matches": 490,
+      "max_relative": 0.004671437665820122,
+      "errors": [
+        {
+          "index": 34,
+          "relative": 0.00036599638406187296,
+          "match": true
+        },
+        {
+          "index": 335,
+          "relative": 0.00027712175506167114,
+          "match": true
+        },
+        {
+          "index": 457,
+          "relative": 0.004671437665820122,
+          "match": true
+        }
+      ]
+    },
+    "rmsabsorb2": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "f7c0eea7ff4e42fa65ed3b9940109821563af810bbfe3a34d3c9e7c785b17a72",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "model_source": "fdb7995bc234badbf0011b5af8cf391be94343abc51305428cb9a04452116f02",
+      "world": 2,
+      "rank": 0,
+      "physical_gpus": 1,
+      "seed": 550900,
+      "placement": "source",
+      "implicit_fallback": false,
+      "random_weights": true,
+      "attention": "absorb",
+      "dim": 512,
+      "layers": 8,
+      "router": "softmax",
+      "compensated": true,
+      "parameters": 53806592,
+      "offset": 0,
+      "collectives": {
+        "valid": 32001,
+        "rejected": 20
+      },
+      "local_parameters": 27231744,
+      "calls": {
+        "gloo/staged_gather_into": 8000,
+        "gloo/staged_scatter_sum": 4000,
+        "gloo/staged_broadcast": 8001,
+        "gloo/staged_all_to_all": 4000,
+        "gloo/staged_exchange_list": 4000,
+        "gloo/staged_gather": 6450,
+        "gloo/staged_sum": 58800,
+        "rms_norm/compensated": 80850
+      },
+      "elapsed": 237.99984487518668,
+      "batches": 490,
+      "token_matches": 490,
+      "max_relative": 0.0004043841327074915,
+      "errors": [
+        {
+          "index": 187,
+          "relative": 0.0004043841327074915,
+          "match": true
+        }
+      ]
+    },
+    "rmsabsorb4": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "f7c0eea7ff4e42fa65ed3b9940109821563af810bbfe3a34d3c9e7c785b17a72",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "model_source": "fdb7995bc234badbf0011b5af8cf391be94343abc51305428cb9a04452116f02",
+      "world": 4,
+      "rank": 0,
+      "physical_gpus": 1,
+      "seed": 550900,
+      "placement": "dynamic",
+      "implicit_fallback": false,
+      "random_weights": true,
+      "attention": "absorb",
+      "dim": 512,
+      "layers": 8,
+      "router": "softmax",
+      "compensated": true,
+      "parameters": 53806592,
+      "offset": 0,
+      "collectives": {
+        "valid": 32001,
+        "rejected": 20
+      },
+      "local_parameters": 13944320,
+      "calls": {
+        "torch.device": 1,
+        "gloo/staged_gather_into": 8000,
+        "gloo/staged_scatter_sum": 4000,
+        "gloo/staged_broadcast": 8001,
+        "gloo/staged_all_to_all": 4000,
+        "gloo/staged_exchange_list": 4000,
+        "gloo/staged_gather": 6450,
+        "gloo/staged_sum": 58800,
+        "rms_norm/compensated": 80850
+      },
+      "elapsed": 340.3669000007212,
+      "batches": 490,
+      "token_matches": 490,
+      "max_relative": 0.0004043921653646976,
+      "errors": [
+        {
+          "index": 187,
+          "relative": 0.0004043921653646976,
+          "match": true
+        }
+      ]
+    },
+    "fresh0": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "f7c0eea7ff4e42fa65ed3b9940109821563af810bbfe3a34d3c9e7c785b17a72",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "model_source": "fdb7995bc234badbf0011b5af8cf391be94343abc51305428cb9a04452116f02",
+      "world": 4,
+      "rank": 0,
+      "physical_gpus": 1,
+      "seed": 587100,
+      "placement": "source",
+      "implicit_fallback": false,
+      "random_weights": true,
+      "attention": "absorb",
+      "dim": 384,
+      "layers": 7,
+      "router": "sigmoid",
+      "compensated": true,
+      "parameters": 26685952,
+      "offset": 0,
+      "collectives": {
+        "valid": 8001,
+        "rejected": 20
+      },
+      "local_parameters": 6994432,
+      "calls": {
+        "gloo/staged_gather_into": 2000,
+        "gloo/staged_scatter_sum": 1000,
+        "gloo/staged_broadcast": 2001,
+        "gloo/staged_all_to_all": 1000,
+        "gloo/staged_exchange_list": 1000,
+        "gloo/staged_gather": 3500,
+        "gloo/staged_sum": 52500,
+        "rms_norm/compensated": 72500
+      },
+      "elapsed": 247.32928004208952,
+      "batches": 500,
+      "token_matches": 500,
+      "max_relative": 0.00997917726635933,
+      "errors": [
+        {
+          "index": 415,
+          "relative": 0.00997917726635933,
+          "match": true
+        }
+      ]
+    },
+    "fresh1": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "f7c0eea7ff4e42fa65ed3b9940109821563af810bbfe3a34d3c9e7c785b17a72",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "model_source": "fdb7995bc234badbf0011b5af8cf391be94343abc51305428cb9a04452116f02",
+      "world": 2,
+      "rank": 0,
+      "physical_gpus": 1,
+      "seed": 591163,
+      "placement": "dynamic",
+      "implicit_fallback": false,
+      "random_weights": true,
+      "attention": "naive",
+      "dim": 512,
+      "layers": 6,
+      "router": "softmax",
+      "compensated": true,
+      "parameters": 39107840,
+      "offset": 0,
+      "collectives": {
+        "valid": 8001,
+        "rejected": 20
+      },
+      "local_parameters": 19799296,
+      "calls": {
+        "torch.device": 1,
+        "gloo/staged_gather_into": 2000,
+        "gloo/staged_scatter_sum": 1000,
+        "gloo/staged_broadcast": 2001,
+        "gloo/staged_all_to_all": 1000,
+        "gloo/staged_exchange_list": 1000,
+        "gloo/staged_gather": 3500,
+        "gloo/staged_sum": 45000,
+        "rms_norm/compensated": 62500
+      },
+      "elapsed": 165.68493420723826,
+      "batches": 500,
+      "token_matches": 500,
+      "max_relative": 5.7385019317734987e-05,
+      "errors": []
+    },
+    "ref0": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "f7c0eea7ff4e42fa65ed3b9940109821563af810bbfe3a34d3c9e7c785b17a72",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "model_source": "fdb7995bc234badbf0011b5af8cf391be94343abc51305428cb9a04452116f02",
+      "world": 4,
+      "rank": 0,
+      "physical_gpus": 1,
+      "seed": 587100,
+      "placement": "source",
+      "implicit_fallback": false,
+      "random_weights": true,
+      "attention": "absorb",
+      "dim": 384,
+      "layers": 7,
+      "router": "sigmoid",
+      "compensated": false,
+      "parameters": 26685952,
+      "offset": 0,
+      "collectives": {
+        "valid": 8001,
+        "rejected": 20
+      },
+      "local_parameters": 6994432,
+      "calls": {
+        "gloo/staged_gather_into": 2000,
+        "gloo/staged_scatter_sum": 1000,
+        "gloo/staged_broadcast": 2001,
+        "gloo/staged_all_to_all": 1000,
+        "gloo/staged_exchange_list": 1000,
+        "gloo/staged_gather": 3500,
+        "gloo/staged_sum": 52500
+      },
+      "elapsed": 231.9415830830112,
+      "batches": 500,
+      "token_matches": 500,
+      "max_relative": 1.5146011946853832e-06,
+      "errors": []
+    },
+    "ref1": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "f7c0eea7ff4e42fa65ed3b9940109821563af810bbfe3a34d3c9e7c785b17a72",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "model_source": "fdb7995bc234badbf0011b5af8cf391be94343abc51305428cb9a04452116f02",
+      "world": 2,
+      "rank": 0,
+      "physical_gpus": 1,
+      "seed": 591163,
+      "placement": "dynamic",
+      "implicit_fallback": false,
+      "random_weights": true,
+      "attention": "naive",
+      "dim": 512,
+      "layers": 6,
+      "router": "softmax",
+      "compensated": false,
+      "parameters": 39107840,
+      "offset": 0,
+      "collectives": {
+        "valid": 8001,
+        "rejected": 20
+      },
+      "local_parameters": 19799296,
+      "calls": {
+        "torch.device": 1,
+        "gloo/staged_gather_into": 2000,
+        "gloo/staged_scatter_sum": 1000,
+        "gloo/staged_broadcast": 2001,
+        "gloo/staged_all_to_all": 1000,
+        "gloo/staged_exchange_list": 1000,
+        "gloo/staged_gather": 3500,
+        "gloo/staged_sum": 45000
+      },
+      "elapsed": 159.11809950042516,
+      "batches": 500,
+      "token_matches": 500,
+      "max_relative": 5.737060200772248e-05,
+      "errors": []
+    }
+  },
+  "traces": {
+    "tie457": {
+      "index": 457,
+      "shape": [
+        2,
+        16
+      ],
+      "reference": [
+        [
+          182,
+          323,
+          201,
+          212,
+          212
+        ],
+        [
+          244,
+          42,
+          405,
+          223,
+          187
+        ]
+      ],
+      "predicted": [
+        [
+          182,
+          323,
+          201,
+          212,
+          212
+        ],
+        [
+          244,
+          42,
+          405,
+          223,
+          187
+        ]
+      ],
+      "relative": 0.004671437665820122,
+      "match": true,
+      "route_changes": [
+        {
+          "index": 3,
+          "layer": "layers.4.ffn.gate",
+          "row": 20,
+          "ref": [
+            5,
+            1,
+            2,
+            7
+          ],
+          "actual": [
+            5,
+            1,
+            2,
+            4
+          ],
+          "cpu_group_margin": 0.14203082752321183,
+          "local_group_margin": 0.1420304256687981,
+          "activation_error": 4.112720489501953e-06
+        },
+        {
+          "index": 4,
+          "layer": "layers.5.ffn.gate",
+          "row": 20,
+          "ref": [
+            5,
+            4,
+            7,
+            0
+          ],
+          "actual": [
+            15,
+            14,
+            10,
+            12
+          ],
+          "cpu_group_margin": 0.016300296030599515,
+          "local_group_margin": -0.02679992162918937,
+          "activation_error": 0.23769640922546387
+        },
+        {
+          "index": 6,
+          "layer": "layers.7.ffn.gate",
+          "row": 20,
+          "ref": [
+            9,
+            15,
+            10,
+            8
+          ],
+          "actual": [
+            9,
+            15,
+            10,
+            13
+          ],
+          "cpu_group_margin": -0.044105351080516275,
+          "local_group_margin": -0.28870888356059365,
+          "activation_error": 0.6569085121154785
+        }
+      ],
+      "per_step": [
+        0.00489756790921092,
+        0.004865127615630627,
+        0.005233416333794594,
+        0.0044484818354249,
+        0.0037802124861627817
+      ]
+    },
+    "tracenaive434": {
+      "index": 34,
+      "shape": [
+        2,
+        128
+      ],
+      "reference": [
+        [
+          465,
+          146,
+          330,
+          300,
+          303
+        ],
+        [
+          83,
+          202,
+          350,
+          481,
+          397
+        ]
+      ],
+      "predicted": [
+        [
+          465,
+          146,
+          330,
+          300,
+          303
+        ],
+        [
+          83,
+          202,
+          350,
+          481,
+          397
+        ]
+      ],
+      "relative": 0.00036595083656720817,
+      "match": true,
+      "route_changes": [
+        {
+          "index": 3,
+          "layer": "layers.4.ffn.gate",
+          "row": 196,
+          "ref": [
+            5,
+            4,
+            1,
+            0
+          ],
+          "actual": [
+            5,
+            4,
+            1,
+            6
+          ],
+          "cpu_group_margin": 0.15656934411548606,
+          "local_group_margin": 0.15656969467965687,
+          "activation_error": 3.6954879760742188e-06
+        }
+      ],
+      "per_step": [
+        0.00033729965798556805,
+        0.00038397969910874963,
+        0.00032752484548836946,
+        0.0003908439539372921,
+        0.0003903349279426038
+      ]
+    },
+    "traceabsorb2187": {
+      "index": 187,
+      "shape": [
+        2,
+        97
+      ],
+      "reference": [
+        [
+          251,
+          98,
+          342,
+          211,
+          96
+        ],
+        [
+          63,
+          365,
+          98,
+          409,
+          295
+        ]
+      ],
+      "predicted": [
+        [
+          251,
+          98,
+          342,
+          211,
+          96
+        ],
+        [
+          63,
+          365,
+          98,
+          409,
+          295
+        ]
+      ],
+      "relative": 0.000404352875193581,
+      "match": true,
+      "route_changes": [
+        {
+          "index": 3,
+          "layer": "layers.4.ffn.gate",
+          "row": 73,
+          "ref": [
+            3,
+            7,
+            4,
+            6
+          ],
+          "actual": [
+            13,
+            11,
+            10,
+            15
+          ],
+          "cpu_group_margin": -8.24507692120946e-08,
+          "local_group_margin": -1.09481157883895e-06,
+          "activation_error": 4.023313522338867e-06
+        }
+      ],
+      "per_step": [
+        0.0004136275965720415,
+        0.00038446439430117607,
+        0.00041731068631634116,
+        0.0004191136686131358,
+        0.0003875851398333907
+      ]
+    },
+    "tracenaive2335": {
+      "index": 335,
+      "shape": [
+        3,
+        128
+      ],
+      "reference": [
+        [
+          327,
+          504,
+          327,
+          504,
+          327
+        ],
+        [
+          163,
+          373,
+          111,
+          146,
+          76
+        ],
+        [
+          83,
+          33,
+          488,
+          172,
+          254
+        ]
+      ],
+      "predicted": [
+        [
+          327,
+          504,
+          327,
+          504,
+          327
+        ],
+        [
+          163,
+          373,
+          111,
+          146,
+          76
+        ],
+        [
+          83,
+          33,
+          488,
+          172,
+          254
+        ]
+      ],
+      "relative": 0.00027710499125532806,
+      "match": true,
+      "route_changes": [
+        {
+          "index": 4,
+          "layer": "layers.5.ffn.gate",
+          "row": 314,
+          "ref": [
+            12,
+            9,
+            15,
+            11
+          ],
+          "actual": [
+            12,
+            9,
+            15,
+            13
+          ],
+          "cpu_group_margin": -0.623122119230803,
+          "local_group_margin": -0.623123515777621,
+          "activation_error": 3.814697265625e-06
+        },
+        {
+          "index": 5,
+          "layer": "layers.6.ffn.gate",
+          "row": 314,
+          "ref": [
+            4,
+            2,
+            5,
+            1
+          ],
+          "actual": [
+            13,
+            11,
+            8,
+            12
+          ],
+          "cpu_group_margin": 0.015022297883889868,
+          "local_group_margin": -0.01217226540482852,
+          "activation_error": 0.2238180935382843
+        },
+        {
+          "index": 6,
+          "layer": "layers.7.ffn.gate",
+          "row": 314,
+          "ref": [
+            13,
+            12,
+            11,
+            15
+          ],
+          "actual": [
+            13,
+            12,
+            11,
+            10
+          ],
+          "cpu_group_margin": -0.19458062176990704,
+          "local_group_margin": -0.1360990152695878,
+          "activation_error": 0.5436286926269531
+        }
+      ],
+      "per_step": [
+        0.0002923375286627561,
+        0.0002789653080981225,
+        0.00026399875059723854,
+        0.00028116864268667996,
+        0.00026768827228806913
+      ]
+    },
+    "traceabsorb4187": {
+      "index": 187,
+      "shape": [
+        2,
+        97
+      ],
+      "reference": [
+        [
+          251,
+          98,
+          342,
+          211,
+          96
+        ],
+        [
+          63,
+          365,
+          98,
+          409,
+          295
+        ]
+      ],
+      "predicted": [
+        [
+          251,
+          98,
+          342,
+          211,
+          96
+        ],
+        [
+          63,
+          365,
+          98,
+          409,
+          295
+        ]
+      ],
+      "relative": 0.00040437778807245195,
+      "match": true,
+      "route_changes": [
+        {
+          "index": 3,
+          "layer": "layers.4.ffn.gate",
+          "row": 73,
+          "ref": [
+            3,
+            7,
+            4,
+            6
+          ],
+          "actual": [
+            13,
+            11,
+            10,
+            15
+          ],
+          "cpu_group_margin": -8.24507692120946e-08,
+          "local_group_margin": -7.542646587310742e-07,
+          "activation_error": 5.7220458984375e-06
+        }
+      ],
+      "per_step": [
+        0.00041374017018824816,
+        0.0003844258317258209,
+        0.00041732797399163246,
+        0.0004191224288661033,
+        0.000387609179597348
+      ]
+    },
+    "tracenaive4335": {
+      "index": 335,
+      "shape": [
+        3,
+        128
+      ],
+      "reference": [
+        [
+          327,
+          504,
+          327,
+          504,
+          327
+        ],
+        [
+          163,
+          373,
+          111,
+          146,
+          76
+        ],
+        [
+          83,
+          33,
+          488,
+          172,
+          254
+        ]
+      ],
+      "predicted": [
+        [
+          327,
+          504,
+          327,
+          504,
+          327
+        ],
+        [
+          163,
+          373,
+          111,
+          146,
+          76
+        ],
+        [
+          83,
+          33,
+          488,
+          172,
+          254
+        ]
+      ],
+      "relative": 0.000277122191619128,
+      "match": true,
+      "route_changes": [
+        {
+          "index": 4,
+          "layer": "layers.5.ffn.gate",
+          "row": 314,
+          "ref": [
+            12,
+            9,
+            15,
+            11
+          ],
+          "actual": [
+            12,
+            9,
+            15,
+            13
+          ],
+          "cpu_group_margin": -0.623122119230803,
+          "local_group_margin": -0.6231235332940164,
+          "activation_error": 3.933906555175781e-06
+        },
+        {
+          "index": 5,
+          "layer": "layers.6.ffn.gate",
+          "row": 314,
+          "ref": [
+            4,
+            2,
+            5,
+            1
+          ],
+          "actual": [
+            13,
+            11,
+            8,
+            12
+          ],
+          "cpu_group_margin": 0.015022297883889868,
+          "local_group_margin": -0.012172254791656512,
+          "activation_error": 0.22381985187530518
+        },
+        {
+          "index": 6,
+          "layer": "layers.7.ffn.gate",
+          "row": 314,
+          "ref": [
+            13,
+            12,
+            11,
+            15
+          ],
+          "actual": [
+            13,
+            12,
+            11,
+            10
+          ],
+          "cpu_group_margin": -0.19458062176990704,
+          "local_group_margin": -0.13609896200571536,
+          "activation_error": 0.5436267852783203
+        }
+      ],
+      "per_step": [
+        0.00029236747650429606,
+        0.0002789856225717813,
+        0.00026400599745102227,
+        0.00028116011526435614,
+        0.00026772479759529233
+      ]
+    },
+    "tie415": {
+      "index": 415,
+      "shape": [
+        2,
+        16
+      ],
+      "reference": [
+        [
+          429,
+          402,
+          271,
+          26,
+          114
+        ],
+        [
+          343,
+          171,
+          343,
+          171,
+          343
+        ]
+      ],
+      "predicted": [
+        [
+          429,
+          402,
+          271,
+          26,
+          114
+        ],
+        [
+          343,
+          171,
+          343,
+          171,
+          343
+        ]
+      ],
+      "relative": 0.00997917726635933,
+      "match": true,
+      "route_changes": [
+        {
+          "index": 0,
+          "layer": "layers.1.ffn.gate",
+          "row": 19,
+          "ref": [
+            11,
+            9,
+            10,
+            15
+          ],
+          "actual": [
+            11,
+            9,
+            10,
+            14
+          ],
+          "cpu_group_margin": -0.45660359320146016,
+          "local_group_margin": -0.4566029749381827,
+          "activation_error": 2.5033950805664062e-06
+        },
+        {
+          "index": 4,
+          "layer": "layers.5.ffn.gate",
+          "row": 30,
+          "ref": [
+            4,
+            0,
+            6,
+            1
+          ],
+          "actual": [
+            4,
+            0,
+            6,
+            3
+          ],
+          "cpu_group_margin": 0.4032865701490387,
+          "local_group_margin": 0.3932188803892185,
+          "activation_error": 0.04075402021408081
+        },
+        {
+          "index": 5,
+          "layer": "layers.6.ffn.gate",
+          "row": 19,
+          "ref": [
+            9,
+            12,
+            11,
+            10
+          ],
+          "actual": [
+            2,
+            0,
+            1,
+            4
+          ],
+          "cpu_group_margin": -0.004020835753567487,
+          "local_group_margin": 0.0775371970018981,
+          "activation_error": 0.29848945140838623
+        }
+      ],
+      "per_step": [
+        0.010456300340592861,
+        0.010611016303300858,
+        0.00964714027941227,
+        0.009989378973841667,
+        0.00919984932988882
+      ]
+    },
+    "allrtie4": {
+      "index": 81,
+      "shape": [
+        1,
+        64
+      ],
+      "reference": [
+        [
+          315,
+          341,
+          385,
+          194,
+          102
+        ]
+      ],
+      "predicted": [
+        [
+          315,
+          341,
+          385,
+          194,
+          102
+        ]
+      ],
+      "relative": 8.374531716981437e-07,
+      "match": true,
+      "route_changes": [],
+      "per_step": [
+        1.3631547517434228e-06,
+        5.710011805604154e-07,
+        6.593157308998343e-07,
+        7.249234386108583e-07,
+        6.157829375297297e-07
+      ]
+    },
+    "allrtie2": {
+      "index": 81,
+      "shape": [
+        1,
+        64
+      ],
+      "reference": [
+        [
+          315,
+          341,
+          385,
+          194,
+          102
+        ]
+      ],
+      "predicted": [
+        [
+          315,
+          341,
+          385,
+          194,
+          102
+        ]
+      ],
+      "relative": 8.773411650508933e-07,
+      "match": true,
+      "route_changes": [],
+      "per_step": [
+        1.4694455785502214e-06,
+        5.892822514397267e-07,
+        6.717758083141234e-07,
+        7.46228408843308e-07,
+        5.968436198600102e-07
+      ]
+    }
+  },
+  "staged": [
+    {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "7f905644963bdec83ba1e102a4e62fce4cfcfc8dd2ebb41407fe6731ff0411b2",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "seconds": 30.522843958809972,
+      "world": 2,
+      "count": 5200,
+      "seed": 500300,
+      "valid": 20801,
+      "rejected": 7
+    },
+    {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "7f905644963bdec83ba1e102a4e62fce4cfcfc8dd2ebb41407fe6731ff0411b2",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "seconds": 42.937164458446205,
+      "world": 4,
+      "count": 5200,
+      "seed": 500300,
+      "valid": 20801,
+      "rejected": 7
+    }
+  ]
+}
