@@ -16,18 +16,34 @@ using namespace metal;
 #else
 #define B_DECL
 #endif
+#if MP_SCATTER
+#define ADDRESS_DECL , device int *addresses
+#else
+#define ADDRESS_DECL
+#endif
 #define ARGUMENTS device const float *q, device const float *k, device const float *v, \
     device const float *dy, device const float *stats, device const float *delta, \
     device float *dq, device float *dk, device float *dv, \
     constant uint &heads, constant uint &groups, constant uint &m, constant uint &n, \
     constant uint &width, constant uint &values, constant float &scale, \
-    constant uint &mb, constant uint &mh, constant uint &mq B_DECL M_DECL MP_DECL, \
+    constant uint &mb, constant uint &mh, constant uint &mq B_DECL ADDRESS_DECL M_DECL MP_DECL, \
     uint row [[threadgroup_position_in_grid]], uint lane [[thread_index_in_simdgroup]]
 
 inline float dot_row(device const float *x, device const float *y, uint d, uint lane) {
     float a=0.f;
     for (uint i=lane;i<d;i+=32) a=fma(x[i],y[i],a);
     return simd_sum(a);
+}
+
+// The softmax correction and the per-key derivative need the same
+// reduction order. When a row selects a single value, dp - delta should
+// cancel exactly even if the products have very different magnitudes.
+kernel void row_dot(device const float *dy, device const float *out,
+                    device float *result, constant uint &width,
+                    uint row [[threadgroup_position_in_grid]],
+                    uint lane [[thread_index_in_simdgroup]]) {
+    float dot=dot_row(dy+row*width,out+row*width,width,lane);
+    if (!lane) result[row]=dot;
 }
 
 // Recompute an edge from the saved maximum and inverse sum. No score matrix or
@@ -63,7 +79,8 @@ inline float dot_row(device const float *x, device const float *y, uint d, uint 
     if (stats[r*3+2]==0.f || !mp_visible(b,h,i,j MP_PASS)) continue; \
     VALID \
     float score=MP_RAW_SCORE; \
-    float2 pair=mp_dual(score,b,h,i,j MP_PASS); \
+    int address=0; \
+    float2 pair=mp_dual(score,b,h,i,j,address MP_PASS); \
     if (pair.x==-INFINITY) continue; \
     float prob=precise::exp((pair.x+MP_POST)-stats[r*3+1])*stats[r*3+2]; \
     float dp=dot_row(dy+r*values,v+t*values,values,lane); \
@@ -78,15 +95,29 @@ kernel void query_grad(ARGUMENTS) {
         uint t=base+j;
 #if BIAS_GRAD
         if(!lane) db[r*n+j]=0.f;
+#if MP_SCATTER
+        if(!lane) addresses[r*n+j]=0;
+#endif
 #endif
         EDGE
 #if BIAS_GRAD
+#if MP_CAPTURE < 0
         if(!lane) db[r*n+j]=MP_DB;
+#else
+        if(!lane) db[r*n+j]=ds;
+#if MP_SCATTER
+        if(!lane) addresses[r*n+j]=address;
 #endif
+#endif
+#endif
+#if MP_CAPTURE < 0
         for(uint l=lane;l<width;l+=32)
             acc[l/32]=fma(ds*scale,k[t*width+l],acc[l/32]);
+#endif
     }
+#if MP_CAPTURE < 0
     for(uint l=lane;l<width;l+=32) dq[r*width+l]=acc[l/32];
+#endif
 }
 
 kernel void kv_grad(ARGUMENTS) {

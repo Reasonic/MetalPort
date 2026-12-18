@@ -56,6 +56,7 @@ def tangent(fn, args, derivatives, result):
         return f"{d}*({a}>20.f ? 1.f : {sig})"
     if fn is functional.mish:
         from .attention import _log1p
+
         tail = _log1p(f"precise::exp(-abs({a}))")
         t = f"precise::tanh(max(0.f,{a})+{tail})"
         return f"{d}*({t}+({a})*{sig}*(1.f-{t}*{t}))"
@@ -91,10 +92,24 @@ def tangent(fn, args, derivatives, result):
 
 
 @lru_cache(maxsize=32)
-def _library(program, kind, bias_grad, slots):
-    header = f"#define SLOTS {slots}\n#define MASK {kind}\n#define BIAS_GRAD {int(bias_grad)}\n"
+def _library(program, kind, bias_grad, slots, capture=-1, scatter=False):
+    header = f"#define MP_SCATTER {int(scatter)}\n#define MP_CAPTURE {capture}\n#define SLOTS {slots}\n#define MASK {kind}\n#define BIAS_GRAD {int(bias_grad)}\n"
     shader = Path(__file__).parents[1].joinpath("attention_grad.metal").read_text()
     return torch.mps.compile_shader(header + shader.replace("// MP_PROGRAM", program))
+
+
+def _reduce_capture(edges, binding):
+    """Sum over missing axes, undo a permutation, and zero unused rows."""
+    axes = binding.indices
+    missing = tuple(i for i, name in enumerate("bhqk") if name not in axes)
+    present = [name for name in "bhqk" if name in axes]
+    total = edges.sum(missing) if missing else edges
+    total = total.permute([present.index(name) for name in axes])
+    if tuple(total.shape) != binding.dims:
+        padded = total.new_zeros(binding.dims)
+        padded[tuple(slice(n) for n in total.shape)].copy_(total)
+        total = padded
+    return total.to(binding.dtype)
 
 
 class Attention(torch.autograd.Function):
@@ -158,9 +173,6 @@ class Attention(torch.autograd.Function):
         dy = (
             torch.zeros_like(out) if grad is None else _base(grad.resolve_neg().float())
         )
-        delta = (dy * out).sum(-1)
-        if grad_stats is not None:
-            delta = delta - grad_stats[..., 0]
         buffers = bind(bindings, q, k)
         if block is not None:
             buffers.append(block)
@@ -189,13 +201,17 @@ class Attention(torch.autograd.Function):
         db = None
         if needs_bias:
             db = dy.new_empty((b, h, m, n))
-            buffers.insert(0, db)
+
         x, y, z = (_base(t.float()) for t in (q, k, v))
         dx, dk, dv_out = (torch.empty_like(t) for t in (x, y, z))
         lib = _library(
             modifier + "\n" + dual, kind, needs_bias, max(8, (max(d, dv) + 31) // 32)
         )
-        args = (
+        delta = dy.new_empty((b, h, m))
+        lib.row_dot(dy, _base(out), delta, dv, threads=b * h * m * 32, group_size=32)
+        if grad_stats is not None:
+            delta = delta - grad_stats[..., 0]
+        common = (
             x,
             y,
             z,
@@ -213,12 +229,45 @@ class Attention(torch.autograd.Function):
             dv,
             float(d**-0.5 if scale is None else scale),
             *strides,
-            *buffers,
         )
+        args = (*common, *((db,) if needs_bias else ()), *buffers)
         if ctx.needs_input_grad[0] or needs_bias:
             lib.query_grad(*args, threads=b * h * m * 32, group_size=32)
         if ctx.needs_input_grad[1] or ctx.needs_input_grad[2]:
             lib.kv_grad(*args, threads=b * g * n * 32, group_size=32)
+        # Reuse the dense bias derivative output for one tangent seed at
+        # a time. Capture-only passes never modify the Q/K/V gradients.
+        table_grads = [None] * len(bindings)
+        for slot, required in enumerate(ctx.needs_input_grad[6:]):
+            if not required:
+                continue
+            require(bindings[slot].trainable, "Recompile after changing requires_grad")
+            binding = bindings[slot]
+            kernel = _library(
+                modifier + "\n" + dual,
+                kind,
+                True,
+                max(8, (max(d, dv) + 31) // 32),
+                slot,
+                binding.needs_scatter,
+            )
+            edges = dy.new_empty((b, h, m, n))
+            locations = (
+                (torch.empty_like(edges, dtype=torch.int32),)
+                if binding.needs_scatter
+                else ()
+            )
+            params = (*common, edges, *locations, *buffers)
+            kernel.query_grad(*params, threads=b * h * m * 32, group_size=32)
+            if locations:
+                # Every index is checked in the same MSL program as the
+                # forward lookup. Masked edges contribute zero to bin zero.
+                result = edges.new_zeros(binding.tensor.numel())
+                result.scatter_add_(0, locations[0].flatten().long(), edges.flatten())
+                table_grads[slot] = result.view(binding.dims).to(binding.dtype)
+            else:
+                table_grads[slot] = _reduce_capture(edges, binding)
+            record("compiler/score_capture_backward")
         if fault is not None:
             require(not fault.item(), "Backward capture index out of bounds")
         record("compiler/attention_backward")
@@ -231,5 +280,5 @@ class Attention(torch.autograd.Function):
             db.sum_to_size(mask.shape).to(mask.dtype) if needs_bias else None,
             None,
             None,
-            *([None] * len(captures)),
+            *table_grads,
         )

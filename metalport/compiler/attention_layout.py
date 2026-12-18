@@ -90,7 +90,16 @@ def symbolic_sdpa(
 @symbolic_sdpa.register_fake
 def _shape(query, key, value, attn_mask, dropout_p, is_causal, scale, enable_gqa):
     require(2 <= query.ndim <= 6 and query.ndim == key.ndim == value.ndim)
-    prefix = torch.broadcast_shapes(query.shape[:-2], key.shape[:-2], value.shape[:-2])
+    if enable_gqa:
+        require(query.ndim >= 4)
+        prefix = (
+            *torch.broadcast_shapes(query.shape[:-3], key.shape[:-3], value.shape[:-3]),
+            query.size(-3),
+        )
+    else:
+        prefix = torch.broadcast_shapes(
+            query.shape[:-2], key.shape[:-2], value.shape[:-2]
+        )
     return query.new_empty((*prefix, query.size(-2), value.size(-1)))
 
 
@@ -105,25 +114,11 @@ def _symbolic(
     scale=None,
     enable_gqa=False,
 ):
-    if enable_gqa or (
-        query.ndim == 4
-        and not any(
-            type(t.shape[0]) is int and t.size(0) == 1 for t in (query, key, value)
-        )
-    ):
-        return F.scaled_dot_product_attention(
-            query,
-            key,
-            value,
-            attn_mask,
-            dropout_p,
-            is_causal,
-            scale=scale,
-            enable_gqa=enable_gqa,
-        )
-    require(dropout_p == 0 and type(is_causal) is bool and enable_gqa is False)
+    # Even a rank-four MPS fake kernel can specialize a prompt to at most
+    # nine queries. Defer the algorithm choice until sizes are concrete.
+    require(dropout_p == 0 and type(is_causal) is bool and type(enable_gqa) is bool)
     return symbolic_sdpa(
-        query, key, value, attn_mask, float(dropout_p), is_causal, scale, False
+        query, key, value, attn_mask, float(dropout_p), is_causal, scale, enable_gqa
     )
 
 
@@ -148,8 +143,14 @@ def _take(input, indices, dim=None, *, out=None):
 
 
 class ExportRouting(torch.overrides.TorchFunctionMode):
+    def __init__(self, fuse):
+        super().__init__()
+        self.fuse = fuse
+
     def __torch_function__(self, func, types, args=(), kwargs=None):
-        if func is torch.take_along_dim or func is torch.Tensor.take_along_dim:
+        if self.fuse and (
+            func is torch.take_along_dim or func is torch.Tensor.take_along_dim
+        ):
             return _take(*args, **(kwargs or {}))
         if func is F.scaled_dot_product_attention:
             return _symbolic(*args, **(kwargs or {}))

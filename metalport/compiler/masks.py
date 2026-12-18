@@ -13,13 +13,18 @@ class Binding:
     dtype: torch.dtype
     indices: tuple
     word: str
+    trainable: bool
+
+    @property
+    def needs_scatter(self):
+        return len(set(self.indices))!=len(self.indices) or not set(self.indices)<=set("bhqk")
 
 
-def capture(node,env,bindings):
+def capture(node,env,bindings, *, allow_grad=False):
     source,index=node.args
     tensor=env[source]
     indices=index if isinstance(index,tuple) else (index,)
-    require(type(tensor) is torch.Tensor and tensor.ndim==len(indices) and 1<=tensor.ndim<=4)
+    require(type(tensor) in (torch.Tensor,torch.nn.Parameter) and tensor.ndim==len(indices) and 1<=tensor.ndim<=4)
     names=[]
     for i in indices:
         if type(i) is int:
@@ -33,8 +38,11 @@ def capture(node,env,bindings):
            torch.float16:('half','float'),torch.bfloat16:('bfloat','float')}
     require(tensor.dtype in types,f'Unsupported captured tensor dtype {tensor.dtype}')
     word,kind=types[tensor.dtype]
-    require(tensor.layout==torch.strided and not tensor.requires_grad and 0<tensor.numel()<2**31)
-    binding=Binding(tensor,tuple(tensor.shape),tensor.dtype,tuple(names),word)
+    require(tensor.layout==torch.strided and 0<tensor.numel()<2**31)
+    if tensor.requires_grad:
+        require(allow_grad and kind=="float" and tensor.numel()<=2**24,
+                "Expected a bounded floating-point table in the score modifier")
+    binding=Binding(tensor,tuple(tensor.shape),tensor.dtype,tuple(names),word,tensor.requires_grad)
     slot=next((j for j,t in enumerate(bindings) if t.tensor is tensor and t.indices==binding.indices),None)
     if slot is None:
         slot=len(bindings)
@@ -44,7 +52,7 @@ def capture(node,env,bindings):
         if name not in ('b','h','q','k'):
             name=f'mp_checked_index({name},{tensor.size(axis)},mp_fault)'
         expr=f'({expr}*{tensor.size(axis)}+{name})'
-    return f'{kind}(mp_data{slot}[{expr}])',kind
+    return f'{kind}(mp_data{slot}[{expr}])',kind,slot,expr
 
 
 def needs_guard(bindings):
@@ -66,7 +74,7 @@ def bind(bindings,q,k):
     for item in bindings:
         t=item.tensor
         require(t.device==q.device and tuple(t.shape)==item.dims and t.dtype==item.dtype
-                and not t.requires_grad and not t.is_neg() and not t.is_conj()
+                and t.requires_grad==item.trainable and not t.is_neg() and not t.is_conj()
                 and all(limits.get(name,0)<=n for name,n in zip(item.indices,item.dims)),
                 'Captured tensor device, shape or index mismatch')
         if t.dtype == torch.int64:

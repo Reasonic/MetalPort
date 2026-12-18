@@ -149,6 +149,25 @@ def _expression(node,args,fn=None):
     return f'float({a}) {_BINARY[f]} float({b})','float'
 
 
+class _ScoreTracer(fx.Tracer):
+    """Keep closure parameters attached to the synthetic FX root by identity."""
+
+    def create_arg(self, value):
+        if isinstance(value, torch.nn.Parameter) and not any(
+            value is saved for saved in self.root.parameters()
+        ):
+            self.root.register_parameter(f"_mp_table_{len(self.root._parameters)}", value)
+        return super().create_arg(value)
+
+
+def _trace(fn):
+    if isinstance(fn, torch.nn.Module):
+        return fx.symbolic_trace(fn)
+    tracer = _ScoreTracer()
+    graph = tracer.trace(fn)
+    return fx.GraphModule(tracer.root, graph)
+
+
 def _emit(fn,mask,code,bindings,dual=None,boundaries=None):
     slopes={}
     if dual is not None and fn is None:
@@ -156,7 +175,7 @@ def _emit(fn,mask,code,bindings,dual=None,boundaries=None):
     if fn is None:
         return 'true' if mask else 's'
     try:
-        module=fx.symbolic_trace(fn)
+        module=_trace(fn)
         graph=module.graph
     except Exception as exc:
         raise Unsupported('Cannot trace this scalar attention modifier') from exc
@@ -229,17 +248,23 @@ def _emit(fn,mask,code,bindings,dual=None,boundaries=None):
             name=names.pop(0)
             env[node]=(name,'float' if name=='s' else 'int')
             if name=='s':
-                slopes[node]='1.f'
+                slopes[node]='float(MP_CAPTURE < 0)'
         elif node.op=='get_attr':
-            env[node]=getattr(module,node.target)
-        elif node.op=='call_method' and node.target=='__getitem__':
+            owner,_,attr=node.target.rpartition('.')
+            env[node]=getattr(module.get_submodule(owner),attr)
+        elif (node.op=='call_method' and node.target=='__getitem__') or (
+                node.op=='call_function' and node.target==op.getitem):
             from .masks import capture
-            text,dtype=capture(node,env,bindings)
+            text,dtype,slot,offset=capture(node,env,bindings,allow_grad=not mask)
             temp='v'+str(len(code))
             code.append(f'    {dtype} {temp} = {text};')
             env[node]=(temp,dtype)
             if dual is not None:
                 dual.append(code[-1])
+                if bindings[slot].trainable:
+                    slopes[node]=f'float(MP_CAPTURE == {slot})'
+                    if bindings[slot].needs_scatter:
+                        dual.append(f'    if (MP_CAPTURE == {slot}) mp_address={offset};')
         elif node.op=='call_function' or (node.op=='call_method' and node.target in _METHODS):
             target=node.target if node.op=='call_function' else _METHODS[node.target]
             require(node.args,'Empty modifier call')
@@ -285,7 +310,7 @@ def _compile(score_mod, mask_mod, *, block_lookup=None, post_bias=False):
     visible=_emit(mask_mod,True,code,bindings)
     code.extend([f'    return {visible};','}',
                  'inline float mp_modify(float s,int b,int h,int q,int k MP_DECL) {'])
-    dual=['inline float2 mp_dual(float s,int b,int h,int q,int k MP_DECL) {']
+    dual=['inline float2 mp_dual(float s,int b,int h,int q,int k,thread int &mp_address MP_DECL) {']
     boundaries=set()
     score=_emit(score_mod,False,code,bindings,dual,boundaries)
     dual.append('}')
@@ -319,9 +344,18 @@ def _run(modifier,bindings,plain,dual,q,k,v,*,scale=None,mask=None,block_data=No
                 for t in (q,k,v)) and q.dtype in (torch.float16,torch.bfloat16,torch.float32)
             and not torch.is_autocast_enabled('mps'),'Expected MPS attention tensors')
     require(mask is None or type(mask) is torch.Tensor)
+    if mask is not None:
+        # The shader advances one element per key. Preserve the other
+        # broadcasts and let autograd reduce a singleton key axis.
+        while mask.ndim < 2:
+            mask = mask.unsqueeze(0)
+        if mask.size(-1) == 1 and k.size(2) != 1:
+            require(mask.numel() * k.size(2) <= 2**24, "Expanded mask exceeds scratch limit")
+            mask = mask.expand(*mask.shape[:-1], k.size(2))
     require((block_data is not None)==("mp_blocks" in modifier), 'Unexpected block metadata')
     require(type(aux) is bool or dual is None and aux==2,'Invalid auxiliary output option')
-    if torch.is_grad_enabled() and any(t is not None and t.requires_grad for t in (q,k,v,mask)):
+    trainable=any(item.trainable for item in bindings)
+    if torch.is_grad_enabled() and (trainable or any(t is not None and t.requires_grad for t in (q,k,v,mask))):
         from .attention_grad import Attention
         require(dual is not None and not suffix_padding,'Unsupported gradient options')
         require(all(0<t.numel()<2**31 and not t.is_neg() for t in (q,k,v))
@@ -333,6 +367,9 @@ def _run(modifier,bindings,plain,dual,q,k,v,*,scale=None,mask=None,block_data=No
                     and not mask.is_neg() and mask.numel()<2**31)
             require(not mask.requires_grad or q.size(0)*q.size(1)*q.size(2)*k.size(2)<=2**24,
                     'Trainable attention bias exceeds scratch limit')
+        if trainable:
+            require(q.size(0)*q.size(1)*q.size(2)*k.size(2)<=2**24,
+                    'Trainable score table exceeds scratch limit')
         plan=(modifier,bindings,plain,dual,scale,aux)
         return Attention.apply(q,k,v,mask,block_data,plan,*(b.tensor for b in bindings))
     if torch.is_grad_enabled():

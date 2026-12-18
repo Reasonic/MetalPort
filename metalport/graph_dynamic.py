@@ -8,6 +8,7 @@ from threading import get_ident
 
 import torch
 from .runtime import Unsupported
+from .graph_state import ReplayState
 from .graph_ops import require
 
 
@@ -100,16 +101,18 @@ def _export(module, args, shapes, fuse, stateful=False):
         )
         from ._compiler_state import export_attention
 
+        from .compiler.attention_layout import ExportRouting
+
         if fuse:
             from .compiler import flash_export  # noqa: F401
-            from .compiler.attention_layout import ExportRouting
+
         token = export_attention.set(fuse)
         try:
             with (
                 cache,
                 _trace_attributes(module),
                 _symbolic_layouts() if stateful else nullcontext(),
-                ExportRouting() if fuse else nullcontext(),
+                ExportRouting(fuse),
                 _StateMode() if stateful else nullcontext(),
             ):
                 return torch.export.export(
@@ -146,6 +149,7 @@ _STATE_WRITES = {
     "aten.mul_.Tensor",
     "aten.lerp_.Scalar",
     "aten.index_copy_.default",
+    "aten.index_put_.default",
     "aten.scatter_.src",
 }
 
@@ -153,6 +157,7 @@ _STATE_WRITES = {
 def _check_graph(graph, mutable_inputs=()):
     """Permit scratch updates and selected writes to isolated state inputs."""
     state = set()
+    writes = set()
     aliases = set()
     indices = {}
     inputs = []
@@ -185,6 +190,8 @@ def _check_graph(graph, mutable_inputs=()):
                             if i < len(node.args)
                             else node.kwargs.get(arg.name)
                         )
+                        if isinstance(target, torch.fx.Node) and target in state:
+                            writes.add(node)
                         require(
                             isinstance(target, torch.fx.Node)
                             and (
@@ -259,77 +266,7 @@ def _check_graph(graph, mutable_inputs=()):
                         val.is_mps or literal,
                         f"Non-MPS tensor in dynamic graph at {node.name}",
                     )
-    return indices
-
-
-def _checked_index(table, index, dim, source=None, axis=None):
-    limit = table.numel() if dim is None else table.size(dim)
-    # A selector can address any row of its source, even for topk(1).
-    # A smaller table needs the same value check as an external route.
-    if source is None or source.size(axis) > limit:
-        require(
-            bool(((index >= 0) & (index < limit)).all()), "Dynamic index out of bounds"
-        )
-    return index
-
-
-def _selector(index):
-    # Only pass through views that preserve integer values.
-    aten = torch.ops.aten
-    while index.target in (
-        aten.unsqueeze.default,
-        aten.expand.default,
-        aten.view.default,
-        aten.reshape.default,
-        aten.transpose.int,
-    ):
-        index = index.args[0]
-    if index.target == operator.getitem and index.args[1] == 1:
-        producer = index.args[0]
-        if producer.target == aten.topk.default:
-            axis = producer.args[2] if len(producer.args) > 2 else -1
-            return producer.args[0], axis
-    return None, None
-
-
-def _guard_indices(program):
-    """Check actual replay indices immediately before the corresponding read."""
-    aten = torch.ops.aten
-    graph = program.graph
-    count = 0
-    mutable = False
-    for node in list(graph.nodes):
-        mutable |= getattr(getattr(node.target, "_schema", None), "is_mutable", False)
-        if node.target in (
-            aten.gather.default,
-            aten.index_select.default,
-            aten.index_copy_.default,
-            aten.scatter_.src,
-        ):
-            slot, dim = 2, node.args[1]
-        elif node.target == aten.take_along_dim.default:
-            slot, dim = 1, node.args[2] if len(node.args) > 2 else None
-        elif node.target == aten.embedding.default:
-            if node.args[1].op == "placeholder" and not mutable:
-                continue  # Already checked during argument validation.
-            slot, dim = 1, 0
-        else:
-            continue
-        args = list(node.args)
-        index = args[slot]
-        source, axis = (None, None) if mutable else _selector(index)
-        with graph.inserting_before(node):
-            checked = graph.call_function(
-                _checked_index, (args[0], index, dim, source, axis)
-            )
-            checked.meta.update(index.meta)
-        args[slot] = checked
-        node.args = tuple(args)
-        count += 1
-    if count:
-        graph.lint()
-        program.recompile()
-    return count
+    return indices, writes
 
 
 def _positional(module, count):
@@ -344,7 +281,9 @@ def _positional(module, count):
 class DynamicGraph:
     """One exported FX graph, with guarded tensor arguments and fresh results."""
 
-    def __init__(self, module, args, shapes, fuse, mutable_inputs=()):
+    def __init__(
+        self, module, args, shapes, fuse, mutable_inputs=(), state_mode="staged"
+    ):
         require(
             torch.is_inference_mode_enabled()
             and isinstance(module, torch.nn.Module)
@@ -352,7 +291,7 @@ class DynamicGraph:
             "Use an eval module inside torch.inference_mode()",
         )
         require(
-            type(fuse) is bool
+            (type(fuse) is bool or type(fuse) is str and fuse == "scores")
             and isinstance(args, tuple)
             and len(args) > 0
             and isinstance(shapes, tuple)
@@ -365,6 +304,11 @@ class DynamicGraph:
             and len(set(mutable_inputs)) == len(mutable_inputs),
             "Expected unique mutable input positions",
         )
+        require(
+            type(state_mode) is str and state_mode in ("staged", "journal"),
+            "Invalid state mode",
+        )
+        self.journal = state_mode == "journal"
         self.mutable_inputs = mutable_inputs
         self.protected = (
             tuple(module.parameters()) + tuple(module.buffers())
@@ -399,7 +343,7 @@ class DynamicGraph:
             if any(p.kind == p.VAR_POSITIONAL for p in sig.parameters.values()):
                 module = _positional(module, len(args))
             exported = _export(
-                module, self._stage(args), shapes, fuse, bool(mutable_inputs)
+                module, self._stage(args), shapes, fuse is True, bool(mutable_inputs)
             )
             require(
                 not exported.graph_signature.buffers_to_mutate
@@ -410,24 +354,39 @@ class DynamicGraph:
                 "Dynamic replay cannot update external state",
             )
             program = exported.module()
-            if mutable_inputs:
-                for node in program.graph.nodes:
-                    if node.target == torch.ops.metalport.state_copy.default:
-                        node.target = torch.ops.aten.copy_.default
+            changed = False
+            for node in program.graph.nodes:
+                if node.target == torch.ops.metalport.state_copy.default:
+                    node.target = torch.ops.aten.copy_.default
+                    changed = True
+                if (
+                    fuse is not True
+                    and node.target == torch.ops.metalport.symbolic_sdpa.default
+                ):
+                    # Keep the native implementation and reduction order.
+                    node.target = torch.ops.aten.scaled_dot_product_attention.default
+                    node.kwargs = dict(scale=node.args[6], enable_gqa=node.args[7])
+                    node.args = node.args[:6]
+                    changed = True
+            if changed:
                 program.recompile()
         except Unsupported:
             raise
         except Exception as exc:
             raise Unsupported(f"Cannot export dynamic inference graph: {exc}") from exc
-        self.indices = _check_graph(program.graph, mutable_inputs)
+        self.indices, writes = _check_graph(program.graph, mutable_inputs)
         self.fusions = 0
         self.replays = 0
         if fuse:
-            from .compiler.fuse_attention import lower
+            if fuse == "scores":
+                from .compiler.score_epilogue import lower
+            else:
+                from .compiler.fuse_attention import lower
 
             self.fusions = lower(program)
             require(self.fusions > 0, "No supported attention region found")
-        self.checked_indices = _guard_indices(program)
+        self._state = ReplayState(program, mutable_inputs, writes, self.journal)
+        self.checked_indices = self._state.checked_indices
         self.program = program
 
     def validate(self, args):
@@ -468,7 +427,7 @@ class DynamicGraph:
                     "Embedding index out of bounds",
                 )
 
-    def _stage(self, args):
+    def _stage(self, args, *, clone=True):
         if not self.mutable_inputs:
             return args
         staged = list(args)
@@ -490,19 +449,15 @@ class DynamicGraph:
                 ),
                 "Expected disjoint mutable inputs",
             )
-            staged[i] = x.clone()
+            if clone:
+                staged[i] = x.clone()
         return tuple(staged)
 
     def replay(self, *args):
         require(self.program is not None, "Dynamic graph was reset")
         self.validate(args)
-        staged = self._stage(args)
-        result = self.program(*staged)
-        torch.mps.synchronize()
-        if self.mutable_inputs:
-            for i in self.mutable_inputs:
-                args[i].copy_(staged[i])
-            torch.mps.synchronize()
+        staged = self._stage(args, clone=not self.journal)
+        result = self._state.run(self.program, args, staged)
         self.replays += 1
         return result
 
