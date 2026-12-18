@@ -17,8 +17,8 @@ _SLICE_WRITES = torch.__version__.startswith("2.9.")
 def _commit_plan(graph, writes, sites, journal):
     """Prove all state writes select rows on a single original input axis.
 
-    Only select() may remove an axis. Transposes, arbitrary views and mixed
-    mutation types retain the whole-buffer copy. A guard can represent many
+    Map axis permutations and selections back to the original storage.
+    Reject unproven changes in row coordinates. A guard can represent many
     layers. Staged copies require one guard. Journals can save several
     ranges on a common axis without backing up a row more than once.
     """
@@ -26,28 +26,50 @@ def _commit_plan(graph, writes, sites, journal):
     inputs = [n for n in graph.nodes if n.op == "placeholder"]
     plan = {}
     for node in writes:
-        if node not in sites or not (
-            node.target == aten.index_copy_.default
-            or journal
-            and node.target == aten.scatter_.src
-        ):
+        if node not in sites:
             return {}
         base, dim = node.args[:2]
+        if node.target == aten.index_put_.default and journal:
+            # The advanced-index guard records the chosen integer dimension.
+            dim = dim.args[3]
+        elif node.target != aten.index_copy_.default and not (
+            journal and node.target == aten.scatter_.src
+        ):
+            return {}
         if not base.meta["val"].ndim:
             return {}
         axis = dim % base.meta["val"].ndim
-        while base in writes or base.target == aten.select.int:
+        while base not in inputs:
             if base in writes:
-                # An in-place operation returns its destination, preserving
-                # both rank and axis numbering for the next write.
+                # In-place operations return the original destination.
                 base = base.args[0]
                 continue
+            if base.target not in (
+                aten.select.int,
+                aten.transpose.int,
+                aten.permute.default,
+                aten.slice.Tensor,
+            ):
+                return {}
+            if len(base.args) < 2:
+                return {}
             parent, selected = base.args[:2]
-            if selected % parent.meta["val"].ndim <= axis:
-                axis += 1
+            rank = parent.meta["val"].ndim
+            if base.target == aten.select.int:
+                if selected % rank <= axis:
+                    axis += 1
+            elif base.target == aten.transpose.int:
+                left, right = selected % rank, base.args[2] % rank
+                if axis == left:
+                    axis = right
+                elif axis == right:
+                    axis = left
+            elif base.target == aten.permute.default:
+                axis = selected[axis] % rank
+            elif selected % rank == axis:
+                # A slice on this axis can shift the origin or change the stride.
+                return {}
             base = parent
-        if base not in inputs:
-            return {}
         slot = inputs.index(base)
         if journal:
             direction, guards = plan.setdefault(slot, (axis, set()))
@@ -96,7 +118,7 @@ def _checked_index(table, index, dim, source=None, axis=None, site=None):
     return index
 
 
-def _checked_advanced(table, indices):
+def _checked_advanced(table, indices, site=None, selected=None):
     """Guard ATen's list of optional broadcast indices at the point of use."""
     axis = 0
     valid = None
@@ -122,6 +144,16 @@ def _checked_advanced(table, indices):
     if valid is not None:
         record("graph/dynamic_index_check")
         require(bool(valid), "Dynamic advanced index out of bounds")
+    spans = _checked_spans.get()
+    if isinstance(spans, _Journal) and site in spans.pending:
+        # Negative advanced indices wrap. Compute the span in the original
+        # nonnegative coordinates, after validating all axes.
+        index = indices[selected]
+        if index.numel():
+            normalized = torch.where(index < 0, index + table.size(selected), index)
+            lo, hi = torch.stack((normalized.min(), normalized.max())).tolist()
+            spans[site] = (lo, hi + 1 - lo, False)
+        spans.save(site)
     return indices
 
 
@@ -330,8 +362,23 @@ def _guard_indices(program, mutable_inputs=()):
             aten._unsafe_index.Tensor,
         ):
             args = list(node.args)
+            selected = None
+            if node.target == aten.index_put_.default:
+                # A boolean tensor may consume more than one axis. Limit
+                # journaling to integer subscripts with known axis mapping.
+                for dim, entry in enumerate(args[1]):
+                    if entry is None:
+                        continue
+                    if entry.meta["val"].dtype not in (torch.int32, torch.int64):
+                        selected = None
+                        break
+                    selected = dim
+                if selected is not None:
+                    sites[node] = count
             with graph.inserting_before(node):
-                args[1] = graph.call_function(_checked_advanced, (args[0], args[1]))
+                args[1] = graph.call_function(
+                    _checked_advanced, (args[0], args[1], count, selected)
+                )
             node.args = tuple(args)
             count += 1
             continue
@@ -436,6 +483,8 @@ class ReplayState:
                     require(_scratch_write(node), "Unknown mutation in journal replay")
         if self._commits and (self.journal or _SLICE_WRITES):
             for node in writes:
+                if node.target == torch.ops.aten.index_put_.default:
+                    continue  # _checked_advanced snapshots immediately before this write.
                 node.target = (
                     _scatter_rows
                     if node.target == torch.ops.aten.scatter_.src

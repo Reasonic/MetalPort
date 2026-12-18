@@ -287,7 +287,7 @@ class CommitTests(unittest.TestCase):
                         self.assertTrue(torch.equal(state, ref))
                     self.assertEqual(
                         counts["graph/partial_commit"],
-                        {"direct": 2, "range": 3}.get(mode, 0),
+                        {"direct": 2, "range": 3, "transpose": 2}.get(mode, 0),
                     )
                     self.assertEqual(
                         counts["graph/slice_update"],
@@ -331,21 +331,22 @@ class AdvancedCache(unittest.TestCase):
         args = (bank, *sample(3))
         with self.assertRaises(Unsupported):
             capture_dynamic(net, args, axes)
-        g = capture_dynamic(net, args, axes, mutable_inputs=(0,))
-        for n in (1, 7, 14, 2):
-            good = sample(n)
-            before = bank.clone()
-            for i, offset in ((0, 5), (1, -18), (1, 17), (3, -6), (3, 5)):
-                bad = sample(n)
-                bad[i][-1] = offset
-                with self.assertRaisesRegex(Unsupported, "index"):
-                    g.replay(bank, *bad)
-                self.assertTrue(torch.equal(bank, before))
-            expected = net(ref, *good)
-            got = g.replay(bank, *good)
-            self.assertTrue(torch.equal(expected, got))
-            self.assertTrue(torch.equal(ref, bank))
-        self.assertEqual(g.replays, 4)
+        for mode in ("staged", "journal"):
+            g = capture_dynamic(net, args, axes, mutable_inputs=(0,), state_mode=mode)
+            for n in (1, 7, 14, 2):
+                good = sample(n)
+                before = bank.clone()
+                for i, offset in ((0, 5), (1, -18), (1, 17), (3, -6), (3, 5)):
+                    bad = sample(n)
+                    bad[i][-1] = offset
+                    with self.assertRaisesRegex(Unsupported, "index"):
+                        g.replay(bank, *bad)
+                    self.assertTrue(torch.equal(bank, before))
+                expected = net(ref, *good)
+                got = g.replay(bank, *good)
+                self.assertTrue(torch.equal(expected, got))
+                self.assertTrue(torch.equal(ref, bank))
+            self.assertEqual(g.replays, 4)
 
 
 @unittest.skipUnless(torch.backends.mps.is_available(), "requires MPS")
@@ -535,3 +536,50 @@ class JournalTests(unittest.TestCase):
                 with self.assertRaisesRegex(Unsupported, "index"):
                     graph.replay(*args, state)
             self.assertTrue(torch.equal(before, state))
+
+    @torch.inference_mode()
+    def test_view_coordinates(self):
+        class Net(torch.nn.Module):
+            def forward(self, cache, idx, patch, rows, batch_patch, read):
+                cache[:, 1:].transpose(2, -1).index_copy_(
+                    -1, idx, patch[:, 1:].transpose(2, -1)
+                )
+                cache.permute(0, 2, 1, 3)[rows, idx] = batch_patch
+                return cache.index_select(2, read)
+
+        def sample(n):
+            ids = torch.arange(n, device="mps")
+            return (
+                ids + 2,
+                torch.randn(3, 4, n, 7, device="mps"),
+                ids % 3,
+                torch.randn(n, 4, 7, device="mps"),
+            )
+
+        ref = torch.randn(3, 4, 35, 7, device="mps")
+        cache = ref.clone()
+        net = Net().eval()
+        read = torch.tensor([0, 3, 17], device="mps")
+        d = Dim("length", min=1, max=31)
+        graph = capture_dynamic(
+            net,
+            (cache, *sample(3), read),
+            ({}, {0: d}, {2: d}, {0: d}, {0: d}, {}),
+            mutable_inputs=(0,),
+            state_mode="journal",
+        )
+        with session("mps") as stats:
+            for n in (3, 1, 31, 7):
+                patch = sample(n)
+                with self.assertRaisesRegex(Unsupported, "index"):
+                    graph.replay(cache, *patch, read + 35)
+                self.assertTrue(torch.equal(cache, ref))
+                # The two operations overlap on the same cache rows.
+                self.assertTrue(
+                    torch.equal(
+                        graph.replay(cache, *patch, read), net(ref, *patch, read)
+                    )
+                )
+                self.assertTrue(torch.equal(cache, ref))
+            self.assertEqual(stats["graph/journal_restore"], 4)
+            self.assertEqual(stats["graph/journal_snapshot"], 8)
