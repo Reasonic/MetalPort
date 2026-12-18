@@ -10,6 +10,7 @@ from ..runtime import Unsupported
 from .ir import lower, require
 
 _PRELUDE = r"""
+#define NULL nullptr
 #define __device__ __attribute__((device))
 #define __global__ __attribute__((global))
 #define __launch_bounds__(...) __attribute__((launch_bounds(__VA_ARGS__)))
@@ -46,6 +47,10 @@ typedef unsigned long long size_t;
 typedef unsigned int uint;
 typedef _Float16 half;
 typedef _Float16 __half;
+__device__ __forceinline__ void *memcpy(void *d,const void *s,size_t n){
+    return __builtin_memcpy(d,s,n);
+}
+template<class T> __device__ __forceinline__ T __ldcg(const T* p){return *p;}
 template<class T> __device__ __forceinline__ T __ldg(const T* p){return *p;}
 typedef unsigned char uchar;
 #define MP_VEC(T) \
@@ -59,6 +64,7 @@ MP_VEC(float)
 MP_VEC(uint)
 MP_VEC(int)
 MP_VEC(uchar)
+MP_VEC(char)
 #undef MP_VEC
 __device__ __forceinline__ uint atomicMin(uint* p,uint v){return __atomic_fetch_min(p,v,__ATOMIC_RELAXED);}
 __device__ __forceinline__ uint atomicMax(uint* p,uint v){return __atomic_fetch_max(p,v,__ATOMIC_RELAXED);}
@@ -107,6 +113,8 @@ __device__ __forceinline__ int atomicSub(int* p,int v){return __atomic_fetch_add
 __device__ __forceinline__ uint atomicXor(uint* p,uint v){return __atomic_fetch_xor(p,v,__ATOMIC_RELAXED);}
 __device__ __forceinline__ uint atomicOr(uint* p,uint v){return __atomic_fetch_or(p,v,__ATOMIC_RELAXED);}
 __device__ __forceinline__ uint atomicAnd(uint* p,uint v){return __atomic_fetch_and(p,v,__ATOMIC_RELAXED);}
+extern "C" __device__ float mp_exchange_float(float*,float);
+__device__ __forceinline__ float atomicExch(float* p,float v){return mp_exchange_float(p,v);}
 __device__ __forceinline__ uint atomicExch(uint* p,uint v){return __atomic_exchange_n(p,v,__ATOMIC_RELAXED);}
 __device__ __forceinline__ uint atomicCAS(uint* p,uint a,uint b){
     __atomic_compare_exchange_n(p,&a,b,false,__ATOMIC_RELAXED,__ATOMIC_RELAXED);
@@ -117,6 +125,7 @@ typedef int int32_t;
 __device__ __forceinline__ int atomicAdd(int *p,int v){return __atomic_fetch_add(p,v,__ATOMIC_RELAXED);}
 __device__ __forceinline__ _Float16 __hmul(_Float16 a,_Float16 b){return a*b;}
 __device__ __forceinline__ _Float16 atomicAdd(_Float16 *p,_Float16 v){return __atomic_fetch_add(p,v,__ATOMIC_RELAXED);}
+__device__ __forceinline__ double atomicAdd(double *p,double v){return __atomic_fetch_add(p,v,__ATOMIC_RELAXED);}
 __device__ __forceinline__ float atomicAdd(float *p,float v){return __atomic_fetch_add(p,v,__ATOMIC_RELAXED);}
 __device__ __forceinline__ int atomicCAS(int *p,int a,int b){
     __atomic_compare_exchange_n(p,&a,b,false,__ATOMIC_RELAXED,__ATOMIC_RELAXED);
@@ -224,6 +233,10 @@ __device__ __forceinline__ double __fma_rn(double x,double y,double z){return __
 __device__ __forceinline__ float fmaf(float x,float y,float z){return __builtin_fmaf(x,y,z);}
 __device__ __forceinline__ float fminf(float x,float y){return __builtin_fminf(x,y);}
 __device__ __forceinline__ float fmaxf(float x,float y){return __builtin_fmaxf(x,y);}
+template<class T> struct __mp_double_only {};
+template<> struct __mp_double_only<double> { using type = double; };
+template<class T> __device__ __forceinline__ typename __mp_double_only<T>::type fmin(T x,T y){return __builtin_fmin(x,y);}
+template<class T> __device__ __forceinline__ typename __mp_double_only<T>::type fmax(T x,T y){return __builtin_fmax(x,y);}
 __device__ __forceinline__ float fmin(float x,float y){return fminf(x,y);}
 __device__ __forceinline__ float fmax(float x,float y){return fmaxf(x,y);}
 __device__ __forceinline__ double fma(double x,double y,double z){return __builtin_fma(x,y,z);}
@@ -252,6 +265,38 @@ extern "C" __device__ float scalbnf(float,int);
 __device__ __forceinline__ float __sinf(float x){return __builtin_sinf(x);}
 extern "C" __device__ float erff(float);
 extern "C" __device__ float log1pf(float);
+// Device overload resolution prefers device-only functions over host/device.
+// Keep exact integers out of the single-precision overloads.
+template<class T, class=decltype(T{} | T{})>
+__device__ __forceinline__ T min(T a,T b){return a<b?a:b;}
+template<class T, class=decltype(T{} | T{})>
+__device__ __forceinline__ T max(T a,T b){return a>b?a:b;}
+#define MP_BINARY64_OVERLOAD(op) \
+extern "C" __device__ double mp_##op##_double(double); \
+template<class T> __device__ __forceinline__ typename __mp_double_only<T>::type op(T a){return mp_##op##_double(a);}
+MP_BINARY64_OVERLOAD(sqrt)
+MP_BINARY64_OVERLOAD(log)
+MP_BINARY64_OVERLOAD(log1p)
+MP_BINARY64_OVERLOAD(exp)
+MP_BINARY64_OVERLOAD(tanh)
+MP_BINARY64_OVERLOAD(abs)
+MP_BINARY64_OVERLOAD(fabs)
+MP_BINARY64_OVERLOAD(ceil)
+MP_BINARY64_OVERLOAD(floor)
+MP_BINARY64_OVERLOAD(trunc)
+MP_BINARY64_OVERLOAD(round)
+#undef MP_BINARY64_OVERLOAD
+extern "C" __device__ bool mp_isinf_double(double);
+template<class T, class=typename __mp_double_only<T>::type> __device__ __forceinline__ bool isinf(T x){return mp_isinf_double(x);}
+extern "C" __device__ bool mp_isfinite_double(double);
+template<class T, class=typename __mp_double_only<T>::type> __device__ __forceinline__ bool isfinite(T x){return mp_isfinite_double(x);}
+extern "C" __device__ bool mp_isnan_double(double);
+template<class T, class=typename __mp_double_only<T>::type> __device__ __forceinline__ bool isnan(T x){return mp_isnan_double(x);}
+
+extern "C" __device__ double mp_pow_double(double,double);
+template<class T> __device__ __forceinline__ typename __mp_double_only<T>::type pow(T a,T b){return mp_pow_double(a,b);}
+template<class T> __device__ __forceinline__ typename __mp_double_only<T>::type min(T a,T b){return __builtin_fmin(a,b);}
+template<class T> __device__ __forceinline__ typename __mp_double_only<T>::type max(T a,T b){return __builtin_fmax(a,b);}
 __device__ __forceinline__ float min(float a,float b){return fminf(a,b);}
 __device__ __forceinline__ float max(float a,float b){return fmaxf(a,b);}
 __host__ __device__ __forceinline__ int min(int a,int b){return a<b?a:b;}
@@ -279,7 +324,7 @@ __device__ __forceinline__ void sincospif(float x,float *s,float *c){
 }
 __device__ __forceinline__ float log1p(float x){return log1pf(x);}
 __device__ __forceinline__ float erf(float x){return erff(x);}
-__device__ __forceinline__ float floor(float x){return floorf(x);}
+__host__ __device__ __forceinline__ float floor(float x){return __builtin_floorf(x);}
 __device__ __forceinline__ float pow(float a,float b){return powf(a,b);}
 """
 
@@ -503,7 +548,16 @@ def from_llvm(text, name, *, triton_warps=None, shared_bytes=0):
     try:
         with llvm.create_context() as context, llvm.parse_assembly(text,context=context) as module:
             module.verify()
-            return lower(module.get_function(name),triton_warps,shared_bytes)
+            plan=lower(module.get_function(name),triton_warps,shared_bytes)
+            if triton_warps is None and not shared_bytes:
+                from .specialize import nullable
+                if nullable(text,name):
+                    # Keep the verified all-present launch path. A direct
+                    # launch with a missing buffer must prove the argument
+                    # dead before any work is dispatched, as CuPy does.
+                    from dataclasses import replace
+                    return replace(plan,nullable_ir=text)
+            return plan
     except Unsupported:
         raise
     except (RuntimeError,NameError,KeyError,ValueError,IndexError,TypeError,OverflowError) as exc:

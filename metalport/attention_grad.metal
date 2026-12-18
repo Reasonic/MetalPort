@@ -43,10 +43,15 @@ inline float dot_row(device const float *x, device const float *y, uint d, uint 
 #define BIAS 0.f
 #endif
 
+#if MP_STABLE_EDGE
+#define MP_RAW_SCORE mp_dot_score(q+r*width,k+t*width,width,1u,lane,scale,BIAS)
+#else
+#define MP_RAW_SCORE (dot_row(q+r*width,k+t*width,width,lane)*scale + BIAS)
+#endif
 #define EDGE \
     if (stats[r*3+2]==0.f || !mp_visible(b,h,i,j MP_PASS)) continue; \
     VALID \
-    float score=dot_row(q+r*width,k+t*width,width,lane)*scale + BIAS; \
+    float score=MP_RAW_SCORE; \
     float2 pair=mp_dual(score,b,h,i,j MP_PASS); \
     if (pair.x==-INFINITY) continue; \
     float prob=precise::exp(pair.x-stats[r*3+1])*stats[r*3+2]; \

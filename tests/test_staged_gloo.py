@@ -29,13 +29,31 @@ class RankState(unittest.TestCase):
             rank_reader(net,lambda k:None,2,2)
 
     def test_restoration(self):
-        original=dist.all_reduce,dist.all_gather
+        names=('all_reduce','all_gather','all_gather_into_tensor','reduce_scatter_tensor',
+               'all_to_all','all_to_all_single','broadcast')
+        original={n:getattr(dist,n) for n in names}
         with patch('metalport.collectives._group',return_value=(0,2,lambda:None)):
             with self.assertRaisesRegex(RuntimeError,'sentinel'),staged_gloo():
                 with self.assertRaises(Unsupported),staged_gloo():
                     self.fail()
+                for name,fn in original.items():
+                    self.assertIsNot(getattr(dist,name),fn)
                 raise RuntimeError('sentinel')
-        self.assertEqual(original,(dist.all_reduce,dist.all_gather))
+        self.assertEqual(original,{n:getattr(dist,n) for n in names})
+
+    def test_token_exchange(self):
+        from metalport.collectives import _exchange_lists, _splits
+        self.assertEqual(_splits(0,None,4),[0]*4)
+        self.assertEqual(_splits(8,[],4),[2]*4)
+        self.assertEqual(_splits(5,(3,0,2),3),[3,0,2])
+        for counts in (None,[],[3,2],[1,1,1],[True,2,2],[3,3,-1],[3,1.,1]):
+            self.assertIsNone(_splits(5,counts,3))
+        a=torch.arange(6,dtype=torch.int64).view(3,2)
+        b=a.clone()
+        self.assertTrue(_exchange_lists([a,a[:0]],[b,b[:0]],2))
+        self.assertTrue(_exchange_lists([a,a],[b,b.clone()],2))
+        for targets in ([b,b],[b,a],[b,a.view(2,3)],[b,a.int()],[a,a[:0]],[]):
+            self.assertFalse(_exchange_lists([a,a],targets,2))
 
 
 class LocalExpertSlots(unittest.TestCase):

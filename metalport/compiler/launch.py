@@ -1,6 +1,8 @@
 """Bounded, transactional MPS launch of a compiler-generated kernel."""
 from functools import lru_cache
 from math import prod, isfinite
+from threading import RLock
+from weakref import WeakKeyDictionary
 
 import numpy as np
 import torch
@@ -15,6 +17,24 @@ def shader(source):
         return torch.mps.compile_shader(source).mp_run
     except (RuntimeError,SyntaxError) as exc:
         raise Unsupported('Generated shader rejected by Metal: '+str(exc)[:450]) from exc
+
+
+# Keep only the most recent specialization while its owning kernel is
+# alive. Large modules can cycle through more functions than the shared
+# source LRU holds. Never retain a buffer or an invocation here.
+_live_shaders=WeakKeyDictionary()
+_shader_lock=RLock()
+
+
+def pipeline(kernel,source):
+    with _shader_lock:
+        cached=_live_shaders.get(kernel)
+        if cached is not None and cached[0]==source:
+            return cached[1]
+    result=shader(source)
+    with _shader_lock:
+        _live_shaders[kernel]=(source,result)
+    return result
 
 
 def geometry(value):
@@ -34,6 +54,12 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False,temporary=None,fre
     metadata,scatter=[],[]
     if kernel.grouped_inputs:
         require(temporary is None,'Cannot pack temporary buffers')
+    if kernel.pointer_outputs:
+        from .tables import validate_offsets
+        require(not kernel.textures and temporary is None and fresh_outputs is None)
+        args=list(args)
+        for slot,src in kernel.pointer_outputs:
+            args[slot]=validate_offsets(args[slot],args[src])
     if kernel.segments:
         from .tables import pack
         require(not full and temporary is None and fresh_outputs is None,'Table launches require initialized buffers')
@@ -67,6 +93,10 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False,temporary=None,fre
             if kind=='i8':
                 require(type(v) in (np.int8,np.uint8),'Expected a typed byte scalar')
                 v=int(v)
+            if kind=='double':
+                require(type(v) in (float,np.float64) and isfinite(v),'Expected a finite binary64 scalar')
+                v=np.float64(v).view(np.int64)
+                kind='i64'
             if kind=='float':
                 require(type(v) in (float,np.float32) and isfinite(v) and abs(v)<=3.40282346e38,
                         'Expected a finite FP32 scalar')
@@ -87,6 +117,13 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False,temporary=None,fre
                 else:
                     packed[index]=int(v)
             continue
+        if (kind=='i32' and index in kernel.byte_packets and type(v) is torch.Tensor
+                and v.dtype in (torch.int8,torch.uint8)):
+            require(role in ('read','write','inout') and temporary is None and v.is_mps
+                    and v.layout==torch.strided and not v.is_nested and v.is_contiguous()
+                    and not v.is_neg() and v.storage_offset()%4==0 and v.numel()%4==0,
+                    'Expected aligned four-byte packets')
+            v=v.view(-1).view(torch.int32)
         require(type(v) is torch.Tensor and v.is_mps and v.layout==torch.strided and not v.is_nested
                 and (v.dtype in (torch.uint8,torch.int8,torch.bool) if kind=='i8' else v.dtype=={'float':torch.float32,'i32':torch.int32,'i64':torch.int64,'half':torch.float16,'bfloat':torch.bfloat16}[kind]) and not v.is_neg()
                 and v.is_contiguous() and not v.requires_grad and 0<v.numel()<=2**26,
@@ -114,6 +151,15 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False,temporary=None,fre
             if role!='read':
                 params.append(torch.zeros(v.numel(),device=v.device,dtype=torch.int32))
                 pending.extend([(v,buf[:v.numel()],None),(flags,buf[v.numel():],None)])
+        elif index in kernel.snapshot_slots:
+            require(role=='inout' and not full and not temporary and not fresh_outputs
+                    and (not v.is_inference() or torch.is_inference_mode_enabled()),
+                    'Expected an initialized reduction target')
+            # Preserve the load phase independently of store scheduling.
+            buf=torch.cat((v.reshape(-1),v.reshape(-1)))
+            bind(buf,v.numel())
+            params.append(torch.zeros(2*v.numel(),device=v.device,dtype=torch.int32))
+            pending.append((v,buf[:v.numel()].view_as(v),None))
         elif role=='atomic':
             require(not full,'Atomic output must start initialized')
             require(not v.is_inference() or torch.is_inference_mode_enabled(),'Use inference mode')
@@ -184,7 +230,7 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False,temporary=None,fre
         params.append(torch.tensor([*block,*grid],dtype=torch.int32,device='mps'))
         grid=block=(1,1,1)
         record('compiler/ordered_grid')
-    op=shader(source)
+    op=pipeline(kernel,source)
     op(*params,flag,threads=tuple(a*b for a,b in zip(grid,block)),group_size=block)
     error=flag.item()
     require(not error,'Metal launch rejected: '+', '.join(msg for bit,msg in (

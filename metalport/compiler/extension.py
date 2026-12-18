@@ -812,6 +812,9 @@ def make_host(fn, devices, ir, nodes):
         # Count allocations separately from views into an existing buffer.
         metadata=set()
         aliases=set()
+        # A whole contiguous reshape has the same byte extent and can
+        # inherit a coverage proof. Never do this for an offset or slice.
+        full_views={}
         def room():
             return len(owned)-len(aliases)<32
         mutable=set()
@@ -1176,7 +1179,8 @@ def make_host(fn, devices, ir, nodes):
                 require(t in ready and t.is_contiguous(),'Expected initialized contiguous slice')
                 if tag=='select':
                     axis,index=map(value,xs[1:])
-                    require(type(index) is int and axis==0 and t.ndim>0 and 0<=index<t.size(0),'Invalid outer selection')
+                    require(type(index) is int and type(axis) is int and -t.ndim<=axis<t.ndim
+                            and -t.size(axis)<=index<t.size(axis),'Invalid tensor selection')
                     alias=t.select(axis,index)
                 else:
                     index=value(xs[1])
@@ -1189,10 +1193,14 @@ def make_host(fn, devices, ir, nodes):
                 return alias
             if tag=='view':
                 shape=value(xs[1])
-                require(t in ready and type(shape) is tuple and t.is_contiguous())
+                require((t in ready or t in owned and t not in temporary)
+                        and type(shape) is tuple and t.is_contiguous())
                 require(t.numel()%abs(math.prod(shape))==0 if -1 in shape else t.numel()==math.prod(shape))
                 alias=t.view(shape)
-                ready.add(alias)
+                if t in ready:
+                    ready.add(alias)
+                else:
+                    full_views[alias]=full_views.get(t,t)
                 if t in owned:
                     owned.add(alias)
                     aliases.add(alias)
@@ -1213,6 +1221,8 @@ def make_host(fn, devices, ir, nodes):
                 if type(base) is torch.device:
                     base=dict(device=base,dtype=torch.get_default_dtype())
                 if type(base) is dict:
+                    if set(base)=={'device'}:
+                        base=dict(base,dtype=torch.get_default_dtype())
                     require(set(base)=={'device','dtype'} and base['device'].type=='mps'
                             and base['dtype'] in (torch.float32,torch.float16,torch.int32,torch.int64,torch.bool,torch.uint8,torch.int8))
                     buf=torch.empty(t,**base)
@@ -1338,6 +1348,9 @@ def make_host(fn, devices, ir, nodes):
                         shared_mem=value(shared),temporary=temporary,fresh_outputs=fresh)
                     launches+=1
                     ready.update(writes)
+                    if full_views:
+                        ready.update(full_views.get(v,v) for v in writes)
+                        ready.update(view for view,base in full_views.items() if base in ready)
                 else:
                     out=value(xs[0])
                     require(type(out) in (float,int,bool,list) or (type(out) is tuple and len(out)==3 and all(type(d) is int for d in out)) or out in ready,'Uninitialized result')

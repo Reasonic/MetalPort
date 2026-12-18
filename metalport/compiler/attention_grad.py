@@ -29,6 +29,22 @@ def tangent(fn, args, derivatives, result):
             return f"{d} * float({b}) + {e} * float({a})"
         if fn is op.truediv:
             return f"({d} - {result} * {e}) / float({b})"
+    if fn is torch.sigmoid:
+        return f"{d} * {result} * (1.f - {result})"
+    if fn is torch.square:
+        return f"2.f * {d} * float({a})"
+    if fn is torch.relu:
+        return f"({a} > 0.f ? {d} : 0.f)"
+    if fn is torch.sqrt:
+        return f"0.5f * {d} / {result}"
+    if fn is torch.rsqrt:
+        return f"-0.5f * {d} * {result} * {result} * {result}"
+    if fn is torch.log:
+        return f"{d} / float({a})"
+    if fn is torch.log2:
+        return f"1.4426950408889634f * {d} / float({a})"
+    if fn is torch.exp2:
+        return f"0.6931471805599453f * {d} * {result}"
     if fn is torch.tanh:
         return f"{d} * (1.f - {result} * {result})"
     if fn is torch.exp:

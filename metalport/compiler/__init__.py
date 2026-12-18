@@ -2,10 +2,11 @@
 
 from .frontend import cuda, from_llvm
 from .ir import Kernel
+from .tables import OffsetTable
 
 from .session import use_compiler, TritonKernel
 from .jit import compile_triton
-__all__ = ['cuda', 'from_llvm', 'Kernel', 'use_compiler', 'TritonKernel', 'compile_triton']
+__all__ = ['cuda', 'from_llvm', 'Kernel', 'OffsetTable', 'use_compiler', 'TritonKernel', 'compile_triton']
 
 
 def compile_attention(score_mod=None, mask_mod=None):

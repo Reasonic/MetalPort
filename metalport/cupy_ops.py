@@ -7,12 +7,18 @@ import numpy as np
 import torch
 
 from .cupy_plan import parse
+from . import cupy_arrays as arrays
+
 from ._compiler_state import enabled
 from .runtime import Unsupported, _active, record
 
+clip, expand_dims, full, full_like, pad, where = (
+    arrays.clip, arrays.expand_dims, arrays.full, arrays.full_like, arrays.pad, arrays.where
+)
+uint32, uint64 = np.uint32, np.uint64
 uint8, int8, bool_ = np.uint8, np.int8, np.bool_
 float32, float16, int32, int64 = np.float32, np.float16, np.int32, np.int64
-_TYPES = {np.dtype(k):v for k,v in ((uint8,torch.uint8),(int8,torch.int8),(bool_,torch.bool),
+_TYPES = {np.dtype(k):v for k,v in ((uint32,torch.uint32),(uint64,torch.uint64),(uint8,torch.uint8),(int8,torch.int8),(bool_,torch.bool),
                                    (float32,torch.float32),(float16,torch.float16),
                                    (int32,torch.int32),(int64,torch.int64))}
 _NUMPY = {v:k for k,v in _TYPES.items()}
@@ -131,6 +137,13 @@ class ndarray:
         raise Unsupported("Implicit host scalar reads are unavailable")
 
     def __getitem__(self,key):
+        if enabled():
+            if type(key) is slice and key==slice(None,None,-1):
+                # MPS has no negative strides. A reversed read is a copy.
+                return ndarray(_tensor(self).flip(0))
+            keys=key if type(key) is tuple else (key,)
+            if keys and isinstance(keys[0],(ndarray,np.ndarray)):
+                return arrays.gather(self,keys)
         return ndarray(_tensor(self)[_index(key)])
 
     def __setitem__(self,key,value):
@@ -155,6 +168,8 @@ class ndarray:
         return asnumpy(self)
 
     def _binary(self,other,op):
+        if enabled():
+            return arrays.binary(self,other,op)
         a,b=_tensor(self),_tensor(other)
         if a.dtype!=b.dtype:
             raise Unsupported("Mixed dtype promotion is unavailable")
@@ -170,6 +185,145 @@ class ndarray:
         return self._binary(other,operator.mul)
 
 
+    __radd__=__add__
+    __rmul__=__mul__
+
+    def __neg__(self):
+        return ndarray(-_tensor(self))
+
+    def __rsub__(self,other):
+        return arrays.binary(other,self,operator.sub)
+
+    def __truediv__(self,other):
+        return arrays.binary(self,other,operator.truediv)
+
+    def __rtruediv__(self,other):
+        return arrays.binary(other,self,operator.truediv)
+
+    def astype(self,dtype,order='K',casting='unsafe',subok=None,copy=True):
+        if order not in ('K','C') or subok not in (None,False) or type(copy) is not bool:
+            raise Unsupported('Expected C or preserved layout and a boolean copy flag')
+        target=_dtype(dtype)
+        if not np.can_cast(self.dtype,dtype,casting=casting):
+            raise Unsupported('Unsafe array conversion')
+        x=_tensor(self)
+        if not copy and x.dtype==target and (order=='K' or x.is_contiguous()):
+            return self
+        if target in arrays.WORDS and x.dtype in (torch.int32,torch.int64):
+            signed=arrays.WORDS[target]
+            return ndarray(x.to(dtype=signed,copy=True,memory_format=torch.contiguous_format).view(target))
+        if target!=x.dtype and (target in arrays.WORDS or x.dtype in arrays.WORDS):
+            raise Unsupported('Wide unsigned arrays require identical types')
+        fmt=torch.preserve_format if order=='K' else torch.contiguous_format
+        return ndarray(x.to(dtype=target,copy=True,memory_format=fmt))
+
+    def argsort(self,axis=-1,kind=None):
+        return argsort(self,axis,kind)
+
+    def transpose(self,*axes):
+        if len(axes)==1 and type(axes[0]) in (list,tuple):
+            axes=tuple(axes[0])
+        return arrays.transpose(self,axes or None)
+
+    def sum(self,axis=None,dtype=None,out=None,keepdims=False):
+        return arrays.reduction('sum',self,axis,dtype,out,keepdims)
+
+    def mean(self,axis=None,dtype=None,out=None,keepdims=False):
+        return arrays.reduction('mean',self,axis,dtype,out,keepdims)
+
+    def max(self,axis=None,out=None,keepdims=False):
+        return arrays.reduction('max',self,axis,None,out,keepdims)
+
+    def min(self,axis=None,out=None,keepdims=False):
+        return arrays.reduction('min',self,axis,None,out,keepdims)
+
+    def clip(self,a_min,a_max,out=None):
+        return clip(self,a_min,a_max,out)
+
+
+def argsort(a,axis=-1,kind=None):
+    x=_tensor(a)
+    if kind not in (None,'stable') or x.dtype not in (torch.float32,torch.float16,torch.int32,torch.int64):
+        raise Unsupported('Expected stable sorting of floats or signed integers')
+    if axis is None:
+        x=x.reshape(-1)
+        axis=0
+    if type(axis) is not int:
+        raise Unsupported('Expected one sort axis')
+    return ndarray(torch.argsort(x,dim=axis,stable=True))
+
+
+def transpose(a,axes=None):
+    return arrays.transpose(a,axes)
+
+
+def sum(a,axis=None,dtype=None,out=None,keepdims=False):
+    return arrays.reduction('sum',a,axis,dtype,out,keepdims)
+
+
+def mean(a,axis=None,dtype=None,out=None,keepdims=False):
+    return arrays.reduction('mean',a,axis,dtype,out,keepdims)
+
+
+def max(a,axis=None,out=None,keepdims=False):
+    return arrays.reduction('max',a,axis,None,out,keepdims)
+
+
+def min(a,axis=None,out=None,keepdims=False):
+    return arrays.reduction('min',a,axis,None,out,keepdims)
+
+
+def exp(x):
+    return ndarray(torch.exp(arrays.numeric(x)))
+
+
+def ceil(x):
+    return ndarray(torch.ceil(arrays.numeric(x)))
+
+
+def sqrt(x):
+    return ndarray(torch.sqrt(arrays.numeric(x)))
+
+
+def abs(x):
+    value=_tensor(x)
+    return x.copy() if value.dtype in arrays.WORDS else ndarray(torch.abs(value))
+
+
+class _StreamFactory:
+    @property
+    def null(self):
+        from .compiler.queues import session,external
+        return external(session().default_queue())
+
+    def __call__(self,*args,**kwargs):
+        from .compiler.queues import Stream
+        return Stream(*args,**kwargs)
+
+
+class _LocalDevice:
+    id=0
+
+    def __init__(self,index=None):
+        from .compiler.queues import session
+        self.owner=session()
+        if index is not None and (type(index) is not int or index!=0):
+            raise Unsupported('Expected the current MPS device')
+
+    def use(self):
+        from .compiler.queues import session
+        if session() is not self.owner:
+            raise Unsupported('Device belongs to another session')
+        self.owner.current_queue().check()
+        return self
+
+    def __enter__(self):
+        return self.use()
+
+    def __exit__(self,*args):
+        pass
+
+
 class _Cuda:
     @staticmethod
     def compile_with_cache(source,options=()):
@@ -181,24 +335,14 @@ class _Cuda:
     def get_cuda_path():
         return None
 
-    @staticmethod
-    def Device(index):
-        from contextlib import nullcontext
-        from .compiler.queues import session
-        session()
-        if index is not None and (type(index) is not int or index!=0):
-            raise Unsupported('Expected the current MPS device')
-        return nullcontext()
+    Device=_LocalDevice
 
     @staticmethod
     def ExternalStream(ptr,device_id=-1):
         from .compiler.queues import external
         return external(ptr,device_id)
 
-    @staticmethod
-    def Stream(*args,**kwargs):
-        from .compiler.queues import Stream
-        return Stream(*args,**kwargs)
+    Stream=_StreamFactory()
 
     @staticmethod
     def Event(*args,**kwargs):
@@ -236,6 +380,8 @@ def asarray(a,dtype=None,order=None,*,copy=None):
             return a.copy() if copy else a
         if copy is False:
             raise ValueError("A conversion requires a copy")
+        if target!=value.dtype and (target in arrays.WORDS or value.dtype in arrays.WORDS):
+            raise Unsupported('Wide unsigned arrays require identical types')
         return ndarray(value.to(target).contiguous())
     if copy is False:
         raise ValueError("A host input requires a device copy")
@@ -295,19 +441,23 @@ def zeros(shape,dtype=float):
 
 
 def ones(shape,dtype=float):
-    return _create(torch.ones,shape,dtype)
+    return full(shape,1,dtype)
 
 
 def empty(shape,dtype=float):
     return _create(torch.empty,shape,dtype)
 
 
-def empty_like(a):
-    return ndarray(torch.empty_like(_tensor(a)))
+def empty_like(a,dtype=None):
+    return ndarray(torch.empty_like(_tensor(a),dtype=_dtype(dtype) if dtype is not None else None))
 
 
-def zeros_like(a):
-    return ndarray(torch.zeros_like(_tensor(a)))
+def zeros_like(a,dtype=None):
+    return full_like(a,0,dtype)
+
+
+def ones_like(a,dtype=None):
+    return full_like(a,1,dtype)
 
 
 def arange(start,stop=None,step=1,dtype=None):
@@ -430,6 +580,8 @@ class RawKernel:
 
     def _argument(self,index,array):
         t=_tensor(array)
+        if t.dtype in arrays.WORDS:
+            return t.view(arrays.WORDS[t.dtype])
         # Clang may fold a complex<float> load to an aligned 64-bit word.
         # Only accept an interleaved pair proven by its LLVM struct stride.
         if t.dtype==torch.float32 and index in self.compiled.packed_float_inputs:
@@ -520,10 +672,22 @@ class RawKernel:
             if type(args) is not tuple or type(shared_mem) is not int or _device().type!='mps':
                 raise Unsupported('Expected MPS arguments and a shared memory size')
             values=[self._argument(i,v) if isinstance(v,ndarray) else v for i,v in enumerate(args)]
+            # Bind Python integers in CuPy argument tuples using Clang's
+            # declaration. Direct launches still require typed scalars.
+            for index,(lo,hi) in self.compiled.scalar_bounds:
+                if index<len(values) and type(values[index]) is int:
+                    if not lo<=values[index]<=hi:
+                        raise Unsupported('CuPy scalar outside parameter range')
+                    small=self.compiled.parameters[index][1]=='i8'
+                    signed,unsigned=(np.int8,np.uint8) if small else (np.int16,np.uint16)
+                    values[index]=(signed if lo<0 else unsigned)(values[index])
+            for index,v in enumerate(values):
+                if type(v) in (uint32,uint64):
+                    values[index]=v.view(np.int32 if type(v) is uint32 else np.int64)
             for index in self.compiled.tables:
                 if index>=len(values) or type(values[index]) not in (tuple,list):
                     raise Unsupported("Supply the array members of a pointer table")
-                values[index]=tuple(v if type(v) is int else _tensor(v) for v in values[index])
+                values[index]=tuple(v if v is None or type(v) is int else _tensor(v) for v in values[index])
             return self.compiled.launch(grid,block,values,shared_mem=shared_mem)
         if self.program is not None:
             from .cuda_launch import launch

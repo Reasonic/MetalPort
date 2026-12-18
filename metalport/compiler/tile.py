@@ -3,7 +3,7 @@ import re
 
 from .ir import require, _type
 
-TYPES={'ptr addrspace(3)':'long','<1 x i32>':'uint','<1 x i16>':'ushort',
+TYPES={'i4':'uint','ptr addrspace(3)':'long','<1 x i32>':'uint','<1 x i16>':'ushort',
        '<2 x float>':'float2','<2 x i1>':'bool2','<2 x i32>':'uint2','{ i32, i32, i32, i32 }':'uint4',
        '{ float, float, float, float }':'float4'}
 _LDS='ptr asm sideeffect "@$2 ld.shared.b32 $0, [ $1 + 0 ];", "=r,r,b"'
@@ -34,9 +34,10 @@ def configure(gen,capacity):
             if v.value_kind.name=='global_variable' and v.name=='global_smem':
                 offset=0
             elif v.value_kind.name=='constant_expr':
-                m=re.fullmatch(r'ptr addrspace\(3\) getelementptr (?:inbounds )?\(i8, ptr addrspace\(3\) @global_smem, i32 (\d+)\)',str(v))
+                m=re.fullmatch(r'ptr addrspace\(3\) getelementptr (?:(?:inbounds|nuw|nusw) )*\(i8, ptr addrspace\(3\) @global_smem, i32 (\d+)\)',str(v))
                 require(m,'Unknown scratch base')
                 offset=int(m[1])
+                require(offset<capacity,'Scratch offset exceeds allocation')
             else:
                 continue
             gen.ptr[v]=-1
@@ -71,13 +72,28 @@ def access(g,offset,expr,size,write=False,cast=False):
 
 def memory(g,i,ptr,data):
     index=g.value(ptr)
+    kind=_type(i if data is None else data)
+    if kind in ('<2 x i32>', '<4 x i32>', '<4 x float>'):
+        for j in range(int(kind[1])):
+            base=f'({index})+{4*j}L'
+            if data is None:
+                access(g,base,f'{g.env[i]}[{j}]',4,cast='float' in kind)
+            else:
+                word=f'as_type<uint>({g.value(data)}[{j}])'
+                for k in range(2):
+                    access(g,f'{base}+{2*k}L',f'({word}>>{16*k})',2,True)
+        return
     if data is None:
-        size={'float':4,'i32':4,'<2 x i32>':8}.get(_type(i))
+        size={'float':4,'i32':4}.get(_type(i))
         require(size,'Unsupported scratch read')
         access(g,index,g.env[i],size,cast=_type(i)=='float')
     else:
         rhs=g.value(data)
         kind=_type(data)
+        if kind in ('float','i32'):
+            for k in range(2):
+                access(g,f'({index})+{2*k}L',f'(as_type<uint>({rhs})>>{16*k})',2,True)
+            return
         require(kind in ('<1 x i16>','<1 x i32>','<2 x float>'),'Unsupported scratch store')
         if kind=='<1 x i16>':
             access(g,index,rhs,2,True)
@@ -105,11 +121,11 @@ def vector(g,i,args):
         if op=='extractelement':
             require(_type(args[0]) in ('<2 x i32>','<2 x float>','<2 x i1>') and index<2)
             out(f'{dst}={g.value(args[0])}[{index}];')
-        elif _type(i)=='<1 x i16>':
+        elif _type(i) in ('<1 x i16>','<1 x i32>'):
             require(index==0)
             out(f'{dst}={g.value(args[1])};')
         else:
-            require(_type(i) in ('<2 x float>','<2 x i32>') and index<2)
+            require(_type(i) in ('<2 x float>','<2 x i32>','<2 x i1>') and index<2)
             if args[0].value_kind.name!='poison_value':
                 out(f'{dst}={g.value(args[0])};')
             out(f'{dst}[{index}]={g.value(args[1])};')
@@ -123,7 +139,20 @@ def intrinsic(g,i,asm,args):
         # The outer continuation machine checks block barriers. Each matrix
         # instruction additionally requires all 32 lanes at this program point.
         out('if(simd_sum(1u)!=32u){fail(64u);return;}')
-    if asm in _LOADS:
+    if asm=='ptr asm sideeffect "ldmatrix.sync.aligned.m8n8.x1.shared.b16 {$0}, [$1];", "=r,r"':
+        require(g.capacity and types==['i32'] and _type(i)=='i32')
+        if args[0].value_kind.name=='constant_expr':
+            require(str(args[0])=='i32 ptrtoint (ptr addrspace(3) @global_smem to i32)')
+            base='0u'
+        else:
+            base=v(args[0])
+        out('if(simd_sum(1u)!=32u){fail(64u);return;}')
+        out('{uint row=(lane.x%32u)/4u, col=lane.x%4u;')
+        out(f'long base=long(simd_shuffle(uint({base}),ushort(row)));')
+        out('if(base%16L){fail(1u);return;}')
+        access(g,'base+4L*long(col)',g.env[i],4)
+        out('}')
+    elif asm in _LOADS:
         require(types==['ptr addrspace(1)'] and _type(i)==_LOADS[asm])
         g.memory(i,args[0])
     elif asm in _STORES:
@@ -221,7 +250,6 @@ def matrix_source(kind, native=False):
 def pair(g,i,args):
     """Two-lane arithmetic emitted by LLVM's straight-line vectorizer."""
     op=i.opcode
-    dst=g.env[i]
     t=_type(i)
     require(t in ('<2 x i32>','<2 x float>') and _type(args[0])==t)
     x=g.value(args[0])
@@ -235,9 +263,12 @@ def pair(g,i,args):
         return f'{x}.'+''.join('y' if idx=='1' else 'x' for idx in m.groups())
     require(t=='<2 x i32>')
     y=g.value(args[1])
-    if op=='shl':
+    if op in ('shl','lshr','ashr'):
         g.code.append(f'if(any({y}>=32u))'+'{fail(4u);return;}')
-        return f'({x} << {y})'
+        if op=='ashr':
+            return f'uint2(int2({x}) >> {y})'
+        symbol='<<' if op=='shl' else '>>'
+        return f'({x} {symbol} {y})'
     require(op in ('sdiv','srem','udiv','urem'))
     g.code.append(f'if(any({y}==0u))'+'{fail(4u);return;}')
     if op[0]=='s':

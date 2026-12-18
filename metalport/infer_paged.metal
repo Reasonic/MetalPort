@@ -176,7 +176,14 @@ kernel void batch_read(device const T *query, device const T *keys, device const
 #if !MP_STRIDED_CACHE
         constexpr uint key_step=1u;
 #endif
-#if COMPENSATE
+#if MP_STABLE_EDGE && !COMPENSATE
+        float bias=0.f;
+#if MASK_BITS == 32
+        bias=mask[origin+pos];
+#endif
+        float z=mp_dot_score(query+row*key_width,key_source+base,key_width,key_step,vec,scale,bias);
+        if(vec==0) score[t]=isfinite(bias) ? z : INFINITY;
+#elif COMPENSATE
         // Each finite BF16 product fits the FP32 significand. The
         // intermediate sums can still lose small terms to cancellation.
         float2 dot=0.f;

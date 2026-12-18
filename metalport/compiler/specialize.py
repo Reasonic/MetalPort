@@ -152,6 +152,10 @@ def _lower(text, name, signature):
                 pm.add_sccp_pass()
                 pm.add_simplify_cfg_pass()
                 pm.add_instruction_combine_pass()
+                # InstCombine can expose a constant branch whose untaken
+                # edge feeds poison into a PHI. Remove unreachable edges
+                # before verifying the remaining SSA values.
+                pm.add_simplify_cfg_pass()
                 pm.add_aggressive_dce_pass()
                 pm.run(mod, builder)
             mod.verify()

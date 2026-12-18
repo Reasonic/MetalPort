@@ -143,7 +143,7 @@ OPS = {
 }
 
 
-def oracle(case, seed):
+def oracle(case, seed, *, sampler=None, finite=True):
     """Vectorize the straight-line lane expressions in NumPy without eval."""
     n = case["n"]
     env = {"XBLOCK": 128, "out_ptr0": 0, **{f"in_ptr{i}": 0 for i in range(case["inputs"])}}
@@ -187,7 +187,7 @@ def oracle(case, seed):
                 if not (0 <= np.min(ix) and length <= 2**24):
                     raise ValueError("Invalid load")
                 if ptr not in buffers or len(buffers[ptr]) < length:
-                    buffers[ptr] = (
+                    buffers[ptr] = sampler(seed + int(ptr[6:]),length) if sampler else (
                         np.random.default_rng(seed + int(ptr[6:]))
                         .uniform(-0.97, 1.13, length)
                         .astype("f")
@@ -202,7 +202,7 @@ def oracle(case, seed):
         result = value(stmt.value)
         if isinstance(stmt, ast.Assign):
             env[stmt.targets[0].id] = result
-    if not np.isfinite(gold).all():
+    if finite and not np.isfinite(gold).all():
         raise ValueError("Nonfinite oracle")
     return [
         torch.from_numpy(buffers[f"in_ptr{i}"]) for i in range(case["inputs"])
@@ -347,7 +347,10 @@ def main():
                     if suite == "U03":
                         err = kernel(case, seed, True)
                     if suite == "U04":
-                        from raw import raw
+                        if __package__:
+                            from .raw import raw
+                        else:
+                            from raw import raw
 
                         err = raw(case, seed, compare)
                     if suite == "U07":

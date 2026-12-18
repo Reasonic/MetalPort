@@ -48,9 +48,9 @@ class Guards(unittest.TestCase):
             with self.assertRaises(Unsupported):
                 kernel("unsigned long long *x", updates)
         # Multiplication now has an integer binary64 implementation.
-        # sqrt must still fail instead of narrowing to the float overload.
+        # Unsupported trig operations must still fail instead of narrowing to float.
         with self.assertRaisesRegex(Unsupported, "binary64"):
-            kernel("double *x", "x[i]=sqrt(x[i]);")
+            kernel("double *x", "x[i]=sin(x[i]);")
 
 
 @unittest.skipUnless(

@@ -6,18 +6,42 @@ or out-of-range arithmetic signals an error and discards staged results.
 """
 
 from .ir import _type, require
+from .elementary import FUNCTIONS
+
+ELEMENTARY = {f"mp_{op}_double":op for op in FUNCTIONS}
+
+
+def needs_integer_rounding(ops):
+    """Keep integral casts of double polynomials precise at truncation boundaries.
+
+    A two-float approximation may cross a whole-number boundary. Select
+    the finite integer implementation when the complete double graph
+    is a straight-line polynomial in signed 32-bit inputs.
+    """
+    converted = False
+    for op in ops:
+        args = list(op.operands)
+        if _type(op) != "double" and not any(_type(a) == "double" for a in args):
+            continue
+        if op.opcode == "sitofp" and _type(args[0]) == "i32":
+            continue
+        if op.opcode == "fptosi" and _type(op) == "i32":
+            converted = True
+        elif op.opcode not in ("fmul", "fadd", "fsub", "fneg"):
+            return False
+    return converted
 
 
 def validate(ops):
-    # The freestanding CUDA header provides some math functions only
-    # for float. C++ can silently narrow an unsupported double overload
-    # and promote the result again. Keep storage arithmetic separate
-    # from the mixed-precision path until those overloads are available.
-    if any(op.opcode == "load" and _type(op) == "double" for op in ops):
-        require(
-            not any(op.opcode == "fpext" and _type(op) == "double" for op in ops),
-            "Cannot promote float math back into binary64 storage",
-        )
+    # Optimizers often use float locals even when their input/output
+    # template is double. Honor the emitted casts, but do not silently
+    # select float-only library functions on a double round trip.
+    if (any(op.opcode == "load" and _type(op) == "double" for op in ops)
+            and any(op.opcode == "fptrunc" for op in ops)):
+        for op in ops:
+            if op.opcode == "call" and _type(op) == "float":
+                require(list(op.operands)[-1].name in ("llvm.sqrt.f32","llvm.fma.f32","llvm.floor.f32","llvm.ceil.f32"),
+                        "Cannot promote float math back into binary64 storage")
     for op in ops:
         args = list(op.operands)
         if _type(op) != "double" and not any(_type(x) == "double" for x in args):
@@ -26,16 +50,19 @@ def validate(ops):
             op.opcode
             in ("load", "store", "phi", "select", "fmul", "fadd", "fsub", "fneg")
             or op.opcode in ("fcmp", "fdiv")
+            or op.opcode=="atomicrmw" and "atomicrmw fadd ptr " in str(op)
             or op.opcode == "fpext"
             and _type(args[0]) == "float"
             or op.opcode == "fptosi"
             and _type(op) == "i32"
+            or op.opcode == "fptoui" and _type(op) in ("i32","i64")
+            or op.opcode == "fptosi" and _type(op) == "i64"
             or op.opcode == "fptrunc"
             and _type(op) == "float"
-            or op.opcode == "sitofp"
-            and _type(args[0]) == "i32"
+            or op.opcode == "sitofp" and _type(args[0]) in ("i32","i64")
+            or op.opcode == "uitofp" and _type(args[0]) in ("i1","i8","i16","i32","i64")
             or op.opcode == "call"
-            and args[-1].name == "llvm.fma.f64",
+            and args[-1].name in ("llvm.fma.f64", "llvm.minnum.f64", "llvm.maxnum.f64", "mp_sqrt_double", *ELEMENTARY),
             "Unsupported binary64 storage operation",
         )
 
@@ -134,6 +161,43 @@ inline float mp_narrow(ulong bits,device atomic_uint* errors){
     if(m==(1u<<24)){a.e++;m>>=1;}
     if(a.e < -126 || a.e>127){fail(128u);return 0.f;}
     return as_type<float>(sign|(uint(a.e+127)<<23)|(m&0x7fffffu));
+}
+// Process two bits of the radicand per digit. The exact remainder
+// distinguishes the two adjacent roots without floating-point rounding.
+inline ulong mp_sqrt64(ulong value,device atomic_uint* errors){
+    mp_d a=mp_unpack(value,errors);
+    if(!a.hi)return value;
+    if(a.neg){fail(128u);return 0ul;}
+    int odd=a.e&1, e=(a.e-odd)/2;
+    ulong m=(a.hi>>10)<<odd;
+    ulong root=0,rest=0;
+    for(int i=52;i>=0;--i){
+        ulong pair=i>=26 ? ((m>>(2*(i-26)))&3ul) : 0ul;
+        rest=(rest<<2)|pair;
+        ulong trial=(root<<2)|1ul;
+        root<<=1;
+        if(rest>=trial){rest-=trial;root++;}
+    }
+    if(rest>root)root++;
+    if(root==(1ul<<53)){root>>=1;e++;}
+    return (ulong(e+1023)<<52)|(root&0xffffffffffffful);
+}
+inline ulong mp_intdouble(ulong v,bool signed_input,device atomic_uint* errors){
+    if(!v)return 0ul;
+    bool neg=signed_input && bool(v>>63);
+    ulong mag=neg ? 0ul-v : v;
+    int e=63-int(clz(mag));
+    ulong hi=e==63 ? mag>>1 : mag<<(62-e);
+    ulong lo=e==63 ? mag<<63 : 0ul;
+    return mp_pack(mp_d{hi,lo,e,neg},errors);
+}
+inline ulong mp_trunc64(ulong bits,bool signed_output,int width,device atomic_uint* errors){
+    mp_d a=mp_unpack(bits,errors);
+    if(a.e<0)return 0ul;
+    if(a.e>=width || (!signed_output && a.neg)){fail(4u);return 0ul;}
+    ulong mag=a.e==63 ? a.hi<<1 : a.hi>>(62-a.e);
+    if(signed_output && mag>(1ul<<63)-1ul+ulong(a.neg))fail(4u);
+    return a.neg ? 0ul-mag : mag;
 }
 inline uint mp_trunc32(ulong bits,device atomic_uint* errors){
     mp_d a=mp_unpack(bits,errors);

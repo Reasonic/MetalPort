@@ -70,6 +70,14 @@ def configure(gen, deps):
                 kinds.setdefault(slot, set()).add(
                     _type(op if op.opcode == "load" else args[0])
                 )
+        if (
+            op.opcode == "icmp"
+            and args[0] in refs
+            and _type(args[0]) == "ptr"
+            and args[1].value_kind.name == "constant_pointer_null"
+            and ("icmp eq ptr " in str(op) or "icmp ne ptr " in str(op))
+        ):
+            continue
         if any(arg in gen.entries for arg in args):
             require(
                 op.opcode in ("getelementptr", "load", "store", "inttoptr", "trunc"),
@@ -192,6 +200,8 @@ def pack(kernel, args):
             require(j not in kernel.segments)
             continue
         for x in parts:
+            if x is None and j in kernel.tables:
+                continue
             if type(x) is int and j in kernel.tables:
                 require(
                     role == "read" and -(1 << 63) <= x < 1 << 64,
@@ -216,6 +226,9 @@ def pack(kernel, args):
         buffers = []
         pos = 0
         for x in parts:
+            if x is None:
+                desc.extend([0, 0, 6])  # Distinguish null from integer metadata.
+                continue
             if type(x) is int:
                 desc.extend(
                     [((x >> shift) + 2**31) % 2**32 - 2**31 for shift in (0, 32)] + [0]
@@ -245,8 +258,118 @@ def pack(kernel, args):
             else torch.zeros(1, device="mps", dtype=torch.uint8)
         )
         metadata.append(torch.tensor(desc, device="mps", dtype=torch.int32))
-        if role != "read":
+        if role != "read" and buffers:
             scatter.extend(
                 zip(buffers, flat[j].split([b.numel() for b in buffers]), strict=True)
             )
     return flat, metadata, scatter
+
+
+class OffsetTable:
+    """Resident element offsets relative to one tensor, never CUDA addresses.
+
+    Pass this object as the destination for a pointer-producing kernel. Use
+    members() to feed bounded views into a subsequent pointer-table launch.
+    """
+
+    def __init__(self, base, offsets):
+        self.base = base
+        self.offsets = offsets
+
+    def members(self, length):
+        validate_offsets(self, self.base)
+        require(type(length) is int and length > 0)
+        values = self.offsets.view(-1).cpu().tolist()
+        require(
+            all(0 <= n <= self.base.numel() - length for n in values),
+            "Table member outside the original allocation",
+        )
+        return tuple(self.base.view(-1).narrow(0, n, length) for n in values)
+
+
+def validate_offsets(table, base):
+    import torch
+
+    require(
+        type(table) is OffsetTable
+        and table.base is base
+        and type(base) is torch.Tensor
+        and base.is_mps
+        and base.is_contiguous()
+        and not base.requires_grad
+        and not base.is_neg()
+        and type(table.offsets) is torch.Tensor
+        and table.offsets.is_mps
+        and table.offsets.is_contiguous()
+        and table.offsets.dtype == torch.int64
+        and 0 < table.offsets.numel() <= 4096,
+        "Expected offsets tied to the source tensor",
+    )
+    return table.offsets
+
+
+def pointer_outputs(gen):
+    """Accept only single-origin, typed scalar GEPs into explicit tables."""
+    import re
+
+    output = {}
+    for inst in gen.ops:
+        if inst.opcode != "store":
+            continue
+        base, dst = inst.operands
+        if _type(base) != "ptr":
+            continue
+        src = gen.ptr.get(base)
+        slot = gen.ptr.get(dst)
+        require(
+            not gen.warps
+            and not gen.segments
+            and not gen.store_choices
+            and not gen.load_choices
+            and not gen.pixel_choices
+            and src is not None
+            and slot is not None
+            and slot != src
+            and 0 <= src < len(gen.args)
+            and 0 <= slot < len(gen.args)
+            and output.setdefault(slot, src) == src,
+            "Expected a single table base",
+        )
+        spec = re.search(
+            r"getelementptr (?:(?:inbounds|nuw|nusw) )*(float|i32|i64|i8|half),",
+            str(base),
+        )
+        require(
+            spec and gen.access.setdefault(src, ("read", spec[1])) == ("read", spec[1]),
+            "A pointer result requires a typed element index",
+        )
+        gen.access[slot] = ("write", "i64")
+    for op in gen.ops:
+        for x in op.operands:
+            if gen.ptr.get(x) in output:
+                require(
+                    op.opcode == "getelementptr"
+                    or op.opcode == "store"
+                    and _type(next(iter(op.operands))) == "ptr",
+                    "Cannot mix offsets with data",
+                )
+    return output
+
+
+def store_offset(gen, base, dst):
+    slot = gen.ptr[dst]
+    src = gen.pointer_outputs[slot]
+    width = {"float": 4, "i32": 4, "i64": 8, "half": 2, "i8": 1}[gen.access[src][1]]
+    gen.code.extend(
+        [
+            "{",
+            f"ulong pos=ulong({gen.value(dst)}), off=ulong({gen.value(base)});",
+            f"if(pos%8ul || pos/8ul>=ulong(n{slot}) || off%{width}ul || off/{width}ul>=ulong(n{src}))"
+            + "{fail(1u);return;}",
+            "uint owner=1u+lane.x+size.x*(lane.y+size.y*(lane.z+size.z*(group_id.x+groups.x*(group_id.y+groups.y*group_id.z))));",
+            f"uint prior=atomic_fetch_max_explicit(&seen{slot}[pos/8ul],owner,memory_order_relaxed);",
+            "if(prior && prior!=owner){fail(2u);return;}",
+            f"b{slot}[pos/8ul]=off/{width}ul;",
+            "}",
+        ]
+    )

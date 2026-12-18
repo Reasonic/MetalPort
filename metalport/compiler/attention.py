@@ -15,7 +15,9 @@ from .ir import require
 _BINARY={op.add:'+',op.sub:'-',op.mul:'*',op.truediv:'/',op.le:'<=',op.lt:'<',
          op.gt:'>',op.ge:'>=',op.eq:'==',op.ne:'!=',op.and_:'&&',op.or_:'||'}
 _UNARY={torch.tanh:'precise::tanh', torch.exp:'precise::exp', torch.sin:'precise::sin',
-        torch.cos:'precise::cos',torch.abs:'abs',op.abs:'abs',op.neg:'-'}
+        torch.cos:'precise::cos',torch.sqrt:'precise::sqrt',torch.rsqrt:'precise::rsqrt',
+        torch.log:'precise::log',torch.log2:'precise::log2',torch.exp2:'precise::exp2',
+        torch.abs:'abs',op.abs:'abs',op.neg:'-'}
 
 
 def _value(arg,env):
@@ -35,11 +37,42 @@ def _value(arg,env):
     raise Unsupported('Unsupported score constant or captured tensor')
 
 
-def _expression(node,args):
-    f=node.target
+_METHODS={fn.__name__:fn for fn in (
+    torch.sigmoid, torch.square, torch.relu, torch.log, torch.log2, torch.sqrt,
+    torch.rsqrt, torch.tanh, torch.exp, torch.exp2, torch.abs, torch.sin, torch.cos)}
+
+
+def _clipping(node,env):
+    """Allow constant bounds. Clamp uses the inclusive derivative at both ends."""
+    require(1<=len(node.args)<=3 and set(node.kwargs)<={'min','max'})
+    val,dtype=_value(node.args[0],env)
+    require(dtype=='float')
+    expr=val
+    predicates=[]
+    for j,(name,fn,cmp) in enumerate((('min','max','>='),('max','min','<=')),1):
+        if j<len(node.args):
+            require(name not in node.kwargs)
+            bound=node.args[j]
+        else:
+            bound=node.kwargs.get(name)
+        if bound is None:continue
+        require(type(bound) in (int,float) and math.isfinite(bound))
+        literal=_value(bound,env)[0]
+        expr=f'{fn}({expr},float({literal}))'
+        predicates.append(f'({val}{cmp}float({literal}))')
+    require(predicates)
+    return expr,' && '.join(predicates)
+
+
+def _expression(node,args,fn=None):
+    f=fn or node.target
     (a,ta),*rest=args
     if ta=='int' and not rest and f in (op.neg,op.abs,torch.abs):
         return (f'int(0u-uint({a}))' if f==op.neg else f'int(abs({a}))'),'int'
+    if not rest and ta=='float':
+        if f==torch.sigmoid:return f'(1.f/(1.f+precise::exp(-({a}))))','float'
+        if f==torch.square:return f'({a})*({a})','float'
+        if f==torch.relu:return f'max(0.f,{a})','float'
     if f in _UNARY and not rest and ta!='bool':
         return f'{_UNARY[f]}(float({a}))','float'
     if f==op.invert and not rest and ta=='bool':
@@ -68,7 +101,7 @@ def _expression(node,args):
     return f'float({a}) {_BINARY[f]} float({b})','float'
 
 
-def _emit(fn,mask,code,bindings,dual=None):
+def _emit(fn,mask,code,bindings,dual=None,boundaries=None):
     slopes={}
     if dual is not None and fn is None:
         dual.append("    return float2(s,1.f);")
@@ -88,6 +121,19 @@ def _emit(fn,mask,code,bindings,dual=None):
         if mask and node.op=='call_method' and node.target in ('new_ones','new_zeros'):
             require(len(node.args)==2 and node.args[1]==() and node.kwargs=={'dtype':torch.bool})
             env[node]=('true' if node.target=='new_ones' else 'false','bool')
+            continue
+        if ((node.op=='call_function' and node.target is torch.clamp)
+                or (node.op=='call_method' and node.target=='clamp')):
+            expr,predicate=_clipping(node,env)
+            if boundaries is not None:boundaries.add(node)
+            temp='v'+str(len(code))
+            code.append(f'    float {temp} = {expr};')
+            env[node]=(temp,'float')
+            if dual is not None:
+                dual.append(code[-1])
+                if node.args[0] in slopes:
+                    dual.append(f'    float d{temp} = ({predicate}) ? {slopes[node.args[0]]} : 0.f;')
+                    slopes[node]='d'+temp
             continue
         require(not node.kwargs,'Unsupported score graph')
         if mask and node.op=='call_function' and node.target is getattr:
@@ -120,10 +166,14 @@ def _emit(fn,mask,code,bindings,dual=None):
             env[node]=(temp,dtype)
             if dual is not None:
                 dual.append(code[-1])
-        elif node.op=='call_function':
+        elif node.op=='call_function' or (node.op=='call_method' and node.target in _METHODS):
+            target=node.target if node.op=='call_function' else _METHODS[node.target]
             require(node.args,'Empty modifier call')
             args=[_value(arg,env) for arg in node.args]
-            text,dtype=_expression(node,args)
+            text,dtype=_expression(node,args,target)
+            if boundaries is not None and (target is torch.relu or
+                    (dtype=='bool' and any(arg in slopes for arg in node.args))):
+                boundaries.add(node)
             temp='v'+str(len(code))
             code.append(f'    {dtype} {temp} = {text};')
             env[node]=(temp,dtype)
@@ -132,7 +182,7 @@ def _emit(fn,mask,code,bindings,dual=None):
                 if dtype=='float' and any(arg in slopes for arg in node.args):
                     from .attention_grad import tangent
                     terms=[slopes.get(arg,'0.f') for arg in node.args]
-                    expr=tangent(node.target,args,terms,temp)
+                    expr=tangent(target,args,terms,temp)
                     dual.append(f'    float d{temp} = {expr};')
                     slopes[node]='d'+temp
         elif node.op=='output':
@@ -162,7 +212,8 @@ def _compile(score_mod, mask_mod, *, block_lookup=None, post_bias=False):
     code.extend([f'    return {visible};','}',
                  'inline float mp_modify(float s,int b,int h,int q,int k MP_DECL) {'])
     dual=['inline float2 mp_dual(float s,int b,int h,int q,int k MP_DECL) {']
-    score=_emit(score_mod,False,code,bindings,dual)
+    boundaries=set()
+    score=_emit(score_mod,False,code,bindings,dual,boundaries)
     dual.append('}')
     code.extend([f'    return {score};','}'])
     slots=[(item.word,f'mp_data{i}') for i,item in enumerate(bindings)]
@@ -173,6 +224,9 @@ def _compile(score_mod, mask_mod, *, block_lookup=None, post_bias=False):
     require(len(slots)+int(guarded)<=6,'Too many attention buffers')
     macros=['#define MP_DECL '+''.join(f', device const {t} *{n}' for t,n in slots),
             '#define MP_PASS '+''.join(f', {n}' for _,n in slots)]
+    if boundaries and not post_bias:
+        from .stable_score import SOURCE
+        macros.append(SOURCE)
     if post_bias:
         require(score_mod is not None)
         macros.append('#define MP_POST_BIAS 1')

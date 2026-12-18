@@ -149,6 +149,7 @@ def validate(ops, direct=()):
                     )
             require(
                 op in ("fadd", "fsub", "fmul", "fdiv", "fneg", "select", "phi")
+                or (not ordered and op=="call" and operands[-1].name in ("llvm.minnum.f64","llvm.maxnum.f64"))
                 or (not ordered and op in ("sitofp", "uitofp")
                     and _type(operands[0]) in ("i8", "i16", "i32", "i64"))
                 or (op == "fpext" and _type(operands[0]) in ("float", "half")),

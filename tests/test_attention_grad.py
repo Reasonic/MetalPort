@@ -56,6 +56,29 @@ class AttentionGrad(unittest.TestCase):
         for u, v in zip(x, [a, b, c]):
             torch.testing.assert_close(u.grad.cpu(), v.grad, atol=2e-5, rtol=2e-5)
 
+    def test_piecewise_score_cancellation(self):
+        # All three nonzero terms land on lane zero. A single accumulator
+        # drops the unit residual and would put the first edge inside the clip.
+        q=torch.ones(1,1,1,128,device="mps")
+        k=torch.zeros(1,1,3,128)
+        k[0,0,0,[0,32,64]]=torch.tensor([2.**28,1.,-2.**28])
+        k[0,0,1,0]=.5
+        k=k.to("mps")
+        v=torch.tensor([1.,2.,4.],device="mps").view(1,1,3,1)
+        for fn in (lambda s,b,h,i,j:s.clamp(-.5,.5),
+                   lambda s,b,h,i,j:torch.clamp(s,min=-.5,max=.5)):
+            bias=torch.zeros(1,3,device="mps",requires_grad=True)
+            out=compile_attention(fn)(q,k,v,mask=bias,scale=1.)
+            out.sum().backward()
+            raw=torch.tensor([1.,.5,0.],requires_grad=True)
+            ref=(raw.clamp(-.5,.5).softmax(0)*v.cpu().flatten()).sum()
+            ref.backward()
+            torch.testing.assert_close(out.cpu().squeeze(),ref)
+            torch.testing.assert_close(bias.grad.cpu().flatten(),raw.grad)
+        for bad in (lambda s,b,h,i,j:s.clamp(min=s),
+                    lambda s,b,h,i,j:s.clamp(max=float("nan"))):
+            with self.assertRaises(Unsupported):compile_attention(bad)
+
     def test_partial_grads_and_offset(self):
         for i in range(4):
             x = [torch.zeros(1, 1, n, 8, device="mps") for n in (2, 17, 17)]

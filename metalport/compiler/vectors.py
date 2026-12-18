@@ -21,6 +21,13 @@ def constant(v):
     # indexing or address calculation is generated from the mask text.
     if body in ("zeroinitializer", "poison", "undef"):
         return TYPES[ty] + "{}"
+    if kind=="float":
+        import struct
+        m=re.fullmatch(r"splat \(float (0x[0-9A-Fa-f]{16}|[-+]?\d+\.\d+e[+-]\d+)\)",body)
+        require(m,'Unsupported float vector constant')
+        val=struct.unpack(">d",bytes.fromhex(m[1][2:]))[0] if m[1].startswith('0x') else float(m[1])
+        bits=struct.unpack('I',struct.pack('f',val))[0]
+        return TYPES[ty]+'{'+','.join([f'as_type<float>({bits}u)']*width)+'}'
     require(kind == "i32", "Unsupported register vector constant")
     if body.startswith("splat "):
         match = re.fullmatch(r"splat \(i32 (-?\d+)\)", body)
@@ -95,6 +102,14 @@ def emit(g, i, args):
         x, *ys = [f"{g.value(a)}[{lane}]" for a in args]
         if op in _BINARY:
             expr = f"{x} {_BINARY[op]} {ys[0]}"
+        elif op == "fcmp":
+            require(kind=="i1" and SHAPE[_type(args[0])][1]=="float")
+            match=re.search(r'\bfcmp (o|u)(eq|ne|gt|ge|lt|le) ',str(i))
+            require(match,'Unsupported vector comparison')
+            y=ys[0]
+            equal=f'({x} {_TEST[match[2]]} {y})'
+            nan=f'(isnan({x}) || isnan({y}))'
+            expr=f'{nan} || {equal}' if match[1]=='u' else f'!{nan} && {equal}'
         elif op == "bitcast":
             require({kind, SHAPE[_type(args[0])][1]} == {"float", "i32"})
             expr = f"as_type<{_TYPES[kind]}>({x})"

@@ -12,32 +12,48 @@ def words(spec):
 def regions(fn, ops):
     table={}
     for field in fn.module.global_variables:
-        match=re.fullmatch(r'\[(\d+) x (float|i32|i64|half|i8|i16)\]',str(field.global_value_type))
+        match=re.fullmatch(r'\[(\d+) x (float|i32|i64|half|i8|i16|double)\]',str(field.global_value_type))
         matrix=re.fullmatch(r'\[(\d+) x \[(\d+) x (float|i32|double|i8|i16|i64)\]\]',str(field.global_value_type))
         # An extern byte array may back a float array. All GEP and memory
         # operations still have to use aligned 32-bit floating point cells.
         if str(field.global_value_type) in ('[0 x i8]','[0 x double]') and str(field.type)=='ptr addrspace(3)' and 'external ' in str(field):
-            table[field.name]=(0,'float')
+            # An explicit byte-array GEP addresses individual cells.
+            # Casts to float use the older word-addressed ABI.
+            byte_index=any(re.search(r'getelementptr [^\n]*\[0 x i8\],[^\n]*@'+re.escape(field.name)+r'(?=\W)',str(op))
+                           for op in ops if op.opcode=='getelementptr')
+            table[field.name]=(0,'i8' if byte_index else 'float')
+            # Keep the allocation in word units when the caller uses
+            # aligned extern double storage for float pairs. Real double
+            # arrays occupy two checked words per element.
+            if str(field.global_value_type)=='[0 x double]' and any(
+                    'double' in str(op).split('ptr',1)[0] and op.opcode in ('load','store')
+                    for op in ops):
+                table[field.name]=(0,'i64')
         if (str(field.global_value_type) in ('float','i32','i64') and str(field.type)=='ptr addrspace(3)'
                 and ' undef' in str(field)):
             table[field.name]=(1,str(field.global_value_type))
+        vectors=re.fullmatch(r'\[(\d+) x (?:\[(\d+) x )?%struct\.(float|int|uint)4\]\]?',str(field.global_value_type))
+        if vectors and str(field.type)=='ptr addrspace(3)' and ' undef' in str(field):
+            elem='float' if vectors[3]=='float' else 'i32'
+            require(tuple(map(str,fn.module.get_struct_type('struct.'+vectors[3]+'4').elements))==(elem,)*4)
+            table[field.name]=(int(vectors[1])*int(vectors[2] or 1)*4,elem)
         pairs=re.fullmatch(r'\[(\d+) x \[(\d+) x %struct\.float2\]\]',str(field.global_value_type))
         if pairs and str(field.type)=='ptr addrspace(3)' and ' undef' in str(field):
             require(tuple(map(str,fn.module.get_struct_type('struct.float2').elements))==('float','float'))
             count=int(pairs[1])*int(pairs[2])*2
             require(0<count<=16384,'Shared vector matrix exceeds memory limit')
             table[field.name]=(count,'float')
-        cube=re.fullmatch(r'\[(\d+) x \[(\d+) x \[(\d+) x (i32|i8|i64)\]\]\]',str(field.global_value_type))
+        cube=re.fullmatch(r'\[(\d+) x \[(\d+) x \[(\d+) x (i32|i8|i64|float)\]\]\]',str(field.global_value_type))
         if cube and str(field.type)=='ptr addrspace(3)' and ' undef' in str(field):
             table[field.name]=(int(cube[1])*int(cube[2])*int(cube[3]),cube[4])
         if matrix and str(field.type)=='ptr addrspace(3)' and ' undef' in str(field):
             count=int(matrix[1])*int(matrix[2])
             require(0<count<=16384,'Shared matrix exceeds memory limit')
             table[field.name]=(count,'i64' if matrix[3]=='double' else matrix[3])
-        if match and not (match[1]=='0' and match[2] in ('i8','i16')) and str(field.type)=='ptr addrspace(3)' and (
+        if match and not (match[1]=='0' and match[2] in ('i8','i16','double')) and str(field.type)=='ptr addrspace(3)' and (
                 ' undef' in str(field) or match[1]=='0' and 'external ' in str(field)):
             require(match[2]!='half' or int(match[1])>0,'Expected static shared half array')
-            table[field.name]=(int(match[1]),match[2])
+            table[field.name]=(int(match[1]),'i64' if match[2]=='double' else match[2])
     result={}
     for inst in ops:
         for v in inst.operands:
@@ -259,3 +275,42 @@ def synchronized_loops(blocks,ptr,shared):
                 for pred in preds if block not in dom[pred] for i in pred.instructions):
             joins.add(block)
     return latches,joins
+
+
+def broadcast_joins(blocks,ptr,shared):
+    """Find uniform shared broadcasts at reduction exits.
+
+    Clang can place the broadcast in a separate block. Every predecessor
+    must have completed a block barrier and done no memory work since.
+    Only the first non-PHI instruction may be the broadcast. The extra
+    rendezvous retains the normal divergence and initialization checks.
+    """
+    incoming={b:set() for b in blocks}
+    fenced=set()
+    for block in blocks:
+        ops=list(block.instructions)
+        term=ops[-1]
+        for edge in term.operands:
+            if edge.value_kind.name=='basic_block':
+                incoming[edge].add(block)
+        if term.opcode!='br':
+            continue
+        for op in reversed(ops[:-1]):
+            if op.opcode in ('add','sub','icmp','lshr','ashr','and','or','xor','sdiv','udiv','zext','trunc'):
+                continue
+            if op.opcode=='call' and list(op.operands)[-1].name.startswith('llvm.nvvm.read.ptx.sreg.'):
+                continue
+            if op.opcode=='call' and list(op.operands)[-1].name in (
+                    'llvm.nvvm.barrier0','llvm.nvvm.barrier.cta.sync.aligned.all'):
+                fenced.add(block)
+            break
+    result=set()
+    for block,parents in incoming.items():
+        if len(parents)<2 or not parents.issubset(fenced):
+            continue
+        inst=next(op for op in block.instructions if op.opcode!='phi')
+        if inst.opcode=='load':
+            pointer,=inst.operands
+            if pointer.is_constant and ptr.get(pointer) in shared:
+                result.add(inst)
+    return result

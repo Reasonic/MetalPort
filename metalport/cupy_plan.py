@@ -163,6 +163,8 @@ def route(tree,plan):
     allowed = {'asarray','array','arange','asnumpy','empty','empty_like','zeros','zeros_like',
                'ones','float32','float16','int32','int64','RawKernel','RawModule','ndarray'}
     if enabled():
+        allowed.update(('argsort','uint32','uint64','full','full_like','ones_like','clip','pad','expand_dims','transpose',
+                        'where','min','max','mean','sum','exp','sqrt','ceil','abs'))
         allowed.update(('from_dlpack','ascontiguousarray','memoize','reshape','concatenate','uint8','int8','bool_'))
     found = grouped
     for n,p in parent.items():
@@ -186,6 +188,16 @@ def route(tree,plan):
             method=parent[p]
             if not isinstance(method,ast.Attribute):
                 return
+            if enabled() and method.attr=='Stream' and isinstance(parent[method],ast.Attribute) and parent[method].attr=='null':
+                null=parent[method]
+                sync=parent[null]
+                if not isinstance(sync,ast.Attribute) or sync.attr!='synchronize':
+                    return
+                call=parent[sync]
+                if not isinstance(call,ast.Call) or call.func is not sync or call.args or call.keywords:
+                    return
+                found=True
+                continue
             if enabled() and method.attr in ('ExternalStream','Stream','Event','Device','get_cuda_path','compile_with_cache'):
                 call=parent[method]
                 if not isinstance(call,ast.Call) or call.func is not method:

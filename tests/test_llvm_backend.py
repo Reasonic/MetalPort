@@ -142,7 +142,9 @@ class Compiler(unittest.TestCase):
             cuda('__global__ void copy(int *p){*p=1;} __global__ void copy(float *p){*p=2.f;}','copy')
 
     def test_double_boundary(self):
-        for source in ('__global__ void f(double *x,float *y){*y=float(*x);}',
+        # A direct cast now uses checked integer rounding. A missing
+        # math overload must still reject an implicit narrowing.
+        for source in ('__global__ void f(double *x,float *y){*y=sin(*x);}',
                        '__global__ void f(float *x,float *y){*y=double(*x)*1.e80;}'):
             with self.assertRaises(Unsupported):
                 cuda(source,'f')
