@@ -14,6 +14,7 @@ from mlx.utils import tree_flatten
 import numpy as np
 
 from . import mlx_dense
+from .mlx_fusion import try_adapter, try_adapter_qkv, try_modulation
 from .mlx_ops import InputMajorLinear, adapter_swiglu, attention, dense_self_attention, swiglu
 from .mlx_packed import decoder_qk, packed_affine, packed_residual, prepare_qkv, split_rotary
 from .mlx_q4 import try_q4_matmul
@@ -163,6 +164,9 @@ class _Transformer:
         self.q4_row_calls = 0
         self.tiled_calls = 0
         self.use_tiled = optimized
+        self.use_fusion = optimized
+        self.queue_blocks = False
+        self.fusions = dict(residual=0, swiglu=0, modulation=0, qkv=0)
         self.fused_calls = 0
         self.weights = _read(root, "transformer")
         self.adapter = _read(root, "turbo_lora")
@@ -170,7 +174,7 @@ class _Transformer:
         _check_adapter(self.adapter, self.blocks)
         self.calls = 0
 
-    def _linear_parts(self, name, x):
+    def _projection(self, name, x):
         w = self.weights[name + ".weight"]
         if w.dtype == mx.uint32:
             x = x.astype(mx.bfloat16)
@@ -187,8 +191,12 @@ class _Transformer:
         a = self.adapter.get(name + ".lora_A.weight")
         if a is not None:
             b = self.adapter[name + ".lora_B.weight"]
-            return y, ((x.astype(a.dtype) @ a.T) @ b.T).astype(y.dtype)
-        return y, None
+            return y, x.astype(a.dtype) @ a.T, b
+        return y, None, None
+
+    def _linear_parts(self, name, x):
+        base, low, weight = self._projection(name, x)
+        return base, None if low is None else (low @ weight.T).astype(base.dtype)
 
     def linear(self, name, x):
         base, delta = self._linear_parts(name, x)
@@ -197,16 +205,43 @@ class _Transformer:
     def norm(self, name, x):
         return mx.fast.rms_norm(x, self.weights[name + ".weight"], 1e-5)
 
-    def attend(self, name, x, rope=None):
+    def _output(self, name, x, residual):
+        if residual is None:
+            return self.linear(name, x)
+        base, low, weight = self._projection(name, x)
+        if self.use_fusion and low is not None:
+            value = try_adapter(base, low, weight, residual)
+            if value is not None:
+                self.fusions["residual"] += 1
+                return value
+        if low is not None:
+            base = base + (low @ weight.T).astype(base.dtype)
+        return packed_residual(*residual, base)
+
+    def _modulate(self, name, x, ids, scale, shift):
+        if self.use_fusion:
+            value = try_modulation(x, self.weights[name + ".weight"], ids, scale, shift)
+            if value is not None:
+                self.fusions["modulation"] += 1
+                return value
+        return packed_affine(self.norm(name, x), ids, scale, shift)
+
+    def attend(self, name, x, rope=None, residual=None):
         n = x.shape[1]
-        qkv, delta = self._linear_parts(name + ".qkv_proj", x)
+        qkv, low, weight = self._projection(name + ".qkv_proj", x)
         prepared = None
         tiled = (self.use_tiled and rope is not None and 10000 <= n <= 32767
                  and mlx_dense.available(qkv.dtype))
         if self.optimized and rope is not None:
-            prepared = prepare_qkv(qkv, self.weights[name + ".q_norm.weight"],
-                                   self.weights[name + ".k_norm.weight"], *rope,
-                                   delta=delta, pad64=tiled)
+            args = (self.weights[name + ".q_norm.weight"], self.weights[name + ".k_norm.weight"], *rope)
+            if self.use_fusion and low is not None:
+                prepared = try_adapter_qkv(qkv, low, weight, *args, pad64=tiled)
+                if prepared is not None:
+                    self.fusions["qkv"] += 1
+        if prepared is None:
+            delta = None if low is None else (low @ weight.T).astype(qkv.dtype)
+            if self.optimized and rope is not None:
+                prepared = prepare_qkv(qkv, *args, delta=delta, pad64=tiled)
         if prepared is None:
             if delta is not None:
                 qkv = qkv + delta
@@ -229,13 +264,19 @@ class _Transformer:
             value = mx.fast.scaled_dot_product_attention(
                 q.swapaxes(1, 2), k.swapaxes(1, 2), v.swapaxes(1, 2),
                 scale=128 ** -0.5).swapaxes(1, 2)
-        return self.linear(name + ".out_proj", value.reshape(1, n, -1))
+        return self._output(name + ".out_proj", value.reshape(1, n, -1), residual)
 
     def _sdpa(self, q, k, v):
         return dense_self_attention(q, k, v) if self.optimized else attention(q, k, v)
 
-    def mlp(self, name, x):
-        base, delta = self._linear_parts(name + ".fc1", x)
+    def mlp(self, name, x, residual=None):
+        base, low, weight = self._projection(name + ".fc1", x)
+        if self.use_fusion and low is not None:
+            fused = try_adapter(base, low, weight)
+            if fused is not None:
+                self.fusions["swiglu"] += 1
+                return self._output(name + ".fc2", fused, residual)
+        delta = None if low is None else (low @ weight.T).astype(base.dtype)
         if self.optimized and x.shape[1] >= 1024:
             gate, up = mx.split(base, 2, axis=-1)
             y = (swiglu(gate, up) if delta is None else
@@ -243,7 +284,7 @@ class _Transformer:
         else:
             gate, up = mx.split(base if delta is None else base + delta, 2, axis=-1)
             y = nn.silu(gate) * up
-        return self.linear(name + ".fc2", y)
+        return self._output(name + ".fc2", y, residual)
 
     def refine(self, features):
         x = self.linear("condition_proj", features)
@@ -277,13 +318,18 @@ class _Transformer:
         a = self.linear("audio_patch_proj", audio)
         v = self.linear("video_patch_proj", video)
         x = mx.concatenate([text, a[None].astype(text.dtype), v[None].astype(text.dtype)], axis=1)
-        for name in self.blocks:
+        for index, name in enumerate(self.blocks):
             sa, ca, ga, sf, cf, gf = tables[name]
-            y = packed_affine(self.norm(name + ".norm1", x), ids, ca, sa)
-            x = packed_residual(x, ids, ga, self.attend(name + ".attn", y, rope))
-            y = packed_affine(self.norm(name + ".norm2", x), ids, cf, sf)
-            x = packed_residual(x, ids, gf, self.mlp(name + ".mlp", y))
-            mx.eval(x)
+            y = self._modulate(name + ".norm1", x, ids, ca, sa)
+            x = self.attend(name + ".attn", y, rope, residual=(x, ids, ga))
+            y = self._modulate(name + ".norm2", x, ids, cf, sf)
+            x = self.mlp(name + ".mlp", y, residual=(x, ids, gf))
+            # Bound outstanding graphs. The two final blocks are consumed
+            # by the prediction heads and synchronized at the step boundary.
+            if self.queue_blocks and index % 4 != 3:
+                mx.async_eval(x)
+            else:
+                mx.eval(x)
         shift, scale = tables["final_layer"]
 
         def head(kind, rows, idx):
@@ -303,6 +349,9 @@ def _sample(root, features, h, w, frames, audio_len, steps, seed, stats, *, tran
         raise ValueError("This H3 path supports at most 32767 packed tokens")
     stats["tokens"] = tokens
     net = transformer(root, stats["optimized"])
+    net.queue_blocks = stats.get("queue_blocks", False)
+    if stats.get("separate_adapters"):
+        net.use_fusion = False
     if stats.get("stock_q4"):
         net.use_q4_rows = False
     if stats.get("previous_dense"):
@@ -332,13 +381,15 @@ def _sample(root, features, h, w, frames, audio_len, steps, seed, stats, *, tran
     stats["fused_qkv_calls"] = net.fused_calls
     stats["q4_row_calls"] = net.q4_row_calls
     stats["tiled_attention_calls"] = net.tiled_calls
+    stats["fusions"] = net.fusions
     if not (mx.all(mx.isfinite(video)) & mx.all(mx.isfinite(audio))).item():
         raise ArithmeticError("Nonfinite H3 latents")
     return video, audio
 
 
 def generate(model, *, prompt, width=864, height=480, num_frames=124, steps=4, seed=42,
-             fast=False, turbo=True, optimized=None, stock_q4=False, previous_dense=False):
+             fast=False, turbo=True, optimized=None, stock_q4=False, previous_dense=False,
+             separate_adapters=False, queue_blocks=False):
     """Return interleaved RGB8, signed stereo PCM16 at 32 kHz, and timings."""
     from mflux.models.minimax_h3.latent_creator.h3_layout import video_latent_num_frames, audio_latent_num_frames
     from mflux.models.minimax_h3.model.h3_precision import disable_tf32
@@ -369,7 +420,8 @@ def generate(model, *, prompt, width=864, height=480, num_frames=124, steps=4, s
     input_major = bool(optimized and not previous_dense and min(h, w) >= 16 and supported())
     stats = {"mlx": mx.__version__, "device": mx.device_info()["device_name"],
              "optimized": optimized, "stock_q4": stock_q4, "previous_dense": previous_dense,
-             "input_major_decoder": input_major}
+             "input_major_decoder": input_major, "separate_adapters": separate_adapters,
+             "queue_blocks": queue_blocks}
     limit = mx.set_cache_limit(768 << 20)
     mx.reset_peak_memory()
     start = perf_counter()

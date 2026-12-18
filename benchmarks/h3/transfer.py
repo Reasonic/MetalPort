@@ -11,11 +11,20 @@ def measure(reference, candidate, repeats):
     import mlx.core as mx
     a, b = reference(), candidate()
     mx.eval(a, b)
-    if (a.shape != b.shape or a.dtype != b.dtype or a.dtype not in (mx.float16, mx.bfloat16)
-            or not mx.all(mx.isfinite(a)).item()
-            or not mx.array_equal(a.view(mx.uint16), b.view(mx.uint16)).item()):
-        raise ArithmeticError("Output is nonfinite or differs from the reference")
-    result = dict(shape=a.shape, dtype=str(a.dtype), identical_bits=True)
+    def verify(x, y):
+        if (x.shape != y.shape or x.dtype != y.dtype or x.dtype not in (mx.float16, mx.bfloat16)
+                or not mx.all(mx.isfinite(x)).item()
+                or not mx.array_equal(x.view(mx.uint16), y.view(mx.uint16)).item()):
+            raise ArithmeticError("Output is nonfinite or differs from the reference")
+
+    if isinstance(a, tuple):
+        for x, y in zip(a, b, strict=True):
+            verify(x, y)
+        result = dict(shapes=[t.shape for t in a], dtype=str(a[0].dtype), identical_bits=True)
+        del x, y
+    else:
+        verify(a, b)
+        result = dict(shape=a.shape, dtype=str(a.dtype), identical_bits=True)
     del a, b
     times = [[], []]
     for i in range(repeats):

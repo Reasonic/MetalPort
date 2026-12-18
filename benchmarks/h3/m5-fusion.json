@@ -1,0 +1,880 @@
+{
+  "control_commit": "398527bc8a040296a249e344e7ca3d6206a81a4f",
+  "device": "Apple M5",
+  "memory_gib": 32,
+  "macos": "26.6.2",
+  "mlx": "0.32.5",
+  "request_time": "Text through stereo PCM and RGB, excluding mux",
+  "cases": {
+    "full": {
+      "request": {
+        "width": 864,
+        "height": 480,
+        "num_frames": 124,
+        "seed": 42,
+        "steps": 4,
+        "prompt": "A small wooden sailboat with a bright orange triangular sail rocks gently on a blue lake in the morning sunshine. The camera stays still. Ripples spread across the water. Soft sounds of water lapping against wood.",
+        "fast": false,
+        "turbo": true
+      },
+      "tokens": 15442,
+      "pairs": [
+        {
+          "first": "candidate",
+          "candidate": {
+            "text_s": 2.584153,
+            "sampling_s": 269.159425,
+            "video_s": 80.469289,
+            "audio_s": 2.441024,
+            "request_s": 354.654115,
+            "peak_mlx_bytes": 16122587504,
+            "joint_attention_calls": 200,
+            "tiled_attention_calls": 200,
+            "q4_row_calls": 800
+          },
+          "control": {
+            "text_s": 2.549842,
+            "sampling_s": 285.631322,
+            "video_s": 80.332718,
+            "audio_s": 2.429798,
+            "request_s": 370.943912,
+            "peak_mlx_bytes": 16506043330,
+            "joint_attention_calls": 200,
+            "tiled_attention_calls": 200,
+            "q4_row_calls": 800
+          }
+        },
+        {
+          "first": "control",
+          "candidate": {
+            "text_s": 2.519472,
+            "sampling_s": 270.57525,
+            "video_s": 80.547671,
+            "audio_s": 2.421649,
+            "request_s": 356.064265,
+            "peak_mlx_bytes": 16122587504,
+            "joint_attention_calls": 200,
+            "tiled_attention_calls": 200,
+            "q4_row_calls": 800
+          },
+          "control": {
+            "text_s": 2.570225,
+            "sampling_s": 286.255009,
+            "video_s": 80.494144,
+            "audio_s": 2.447427,
+            "request_s": 371.767084,
+            "peak_mlx_bytes": 16506043330,
+            "joint_attention_calls": 200,
+            "tiled_attention_calls": 200,
+            "q4_row_calls": 800
+          }
+        },
+        {
+          "first": "candidate",
+          "candidate": {
+            "text_s": 2.543118,
+            "sampling_s": 269.973463,
+            "video_s": 80.385293,
+            "audio_s": 2.444099,
+            "request_s": 355.346267,
+            "peak_mlx_bytes": 16122587504,
+            "joint_attention_calls": 200,
+            "tiled_attention_calls": 200,
+            "q4_row_calls": 800
+          },
+          "control": {
+            "text_s": 2.541623,
+            "sampling_s": 284.619582,
+            "video_s": 80.312718,
+            "audio_s": 2.424915,
+            "request_s": 369.89911,
+            "peak_mlx_bytes": 16506043330,
+            "joint_attention_calls": 200,
+            "tiled_attention_calls": 200,
+            "q4_row_calls": 800
+          }
+        },
+        {
+          "first": "control",
+          "candidate": {
+            "text_s": 2.561656,
+            "sampling_s": 268.638941,
+            "video_s": 80.357071,
+            "audio_s": 2.425136,
+            "request_s": 353.983052,
+            "peak_mlx_bytes": 16122587504,
+            "joint_attention_calls": 200,
+            "tiled_attention_calls": 200,
+            "q4_row_calls": 800
+          },
+          "control": {
+            "text_s": 2.538363,
+            "sampling_s": 284.425347,
+            "video_s": 80.302919,
+            "audio_s": 2.420802,
+            "request_s": 369.687671,
+            "peak_mlx_bytes": 16506043330,
+            "joint_attention_calls": 200,
+            "tiled_attention_calls": 200,
+            "q4_row_calls": 800
+          }
+        }
+      ],
+      "rgb_sha256": "0bb1712d327b2b3fda8a75e15abeef891736c8856178acf15109b50f1716c2b0",
+      "pcm_sha256": "76dbc29853358181c4cf43a82b025b392f7c07d4df798e1c86c0a3de10c55e53",
+      "mp4_sha256": "53831a89a8555d04485de2efc1849601b33915fdd8c6d1af68df34eb3237026d",
+      "samples_per_channel": 165333,
+      "fusions": {
+        "residual": 400,
+        "swiglu": 200,
+        "modulation": 400,
+        "qkv": 200
+      },
+      "candidate_median_s": 355.000191,
+      "control_median_s": 370.421511
+    },
+    "train": {
+      "request": {
+        "width": 704,
+        "height": 384,
+        "num_frames": 124,
+        "seed": 849,
+        "steps": 4,
+        "prompt": "A green steam train curves past red maple trees beside a still lake in autumn. The camera tracks the train. Quiet rhythmic railway sounds, soft wind and distant birds.",
+        "fast": false,
+        "turbo": true
+      },
+      "tokens": 10216,
+      "pairs": [
+        {
+          "first": "control",
+          "candidate": {
+            "text_s": 2.523831,
+            "sampling_s": 157.309397,
+            "video_s": 43.180488,
+            "audio_s": 2.431402,
+            "request_s": 205.445371,
+            "peak_mlx_bytes": 14743241656,
+            "joint_attention_calls": 200,
+            "tiled_attention_calls": 200,
+            "q4_row_calls": 800
+          },
+          "control": {
+            "text_s": 2.508054,
+            "sampling_s": 166.098713,
+            "video_s": 43.224295,
+            "audio_s": 2.487586,
+            "request_s": 214.318906,
+            "peak_mlx_bytes": 14996941132,
+            "joint_attention_calls": 200,
+            "tiled_attention_calls": 200,
+            "q4_row_calls": 800
+          }
+        },
+        {
+          "first": "control",
+          "candidate": {
+            "text_s": 2.56786,
+            "sampling_s": 157.159017,
+            "video_s": 43.139702,
+            "audio_s": 2.437816,
+            "request_s": 205.304689,
+            "peak_mlx_bytes": 14743241656,
+            "joint_attention_calls": 200,
+            "tiled_attention_calls": 200,
+            "q4_row_calls": 800
+          },
+          "control": {
+            "text_s": 2.545409,
+            "sampling_s": 165.81548,
+            "video_s": 43.258204,
+            "audio_s": 2.430318,
+            "request_s": 214.049633,
+            "peak_mlx_bytes": 14996941132,
+            "joint_attention_calls": 200,
+            "tiled_attention_calls": 200,
+            "q4_row_calls": 800
+          }
+        }
+      ],
+      "rgb_sha256": "7b56f58b54b17672c24b797fce416d08e58d4ac138366c42a39e3588b408725f",
+      "pcm_sha256": "818e7c7c07d153299f886d9ed876df743ccd95c73b08af63833b6ab5c8ea02b3",
+      "mp4_sha256": "cfa5f1fe273da63a529e1d2b11162486b5f23f9a80f271eab1758ea0548b9bad",
+      "samples_per_channel": 165333,
+      "fusions": {
+        "residual": 400,
+        "swiglu": 200,
+        "modulation": 400,
+        "qkv": 200
+      },
+      "candidate_median_s": 205.37502999999998,
+      "control_median_s": 214.1842695
+    },
+    "kite": {
+      "request": {
+        "width": 832,
+        "height": 480,
+        "num_frames": 107,
+        "seed": 209,
+        "steps": 4,
+        "prompt": "Two colorful kites drift above a rocky shore. Steady wide shot of wind blowing through the grass, a distant gull calls.",
+        "fast": false,
+        "turbo": true
+      },
+      "tokens": 12863,
+      "pairs": [
+        {
+          "first": "candidate",
+          "candidate": {
+            "text_s": 2.533751,
+            "sampling_s": 210.880875,
+            "video_s": 55.353538,
+            "audio_s": 2.01215,
+            "request_s": 270.780575,
+            "peak_mlx_bytes": 15440013384,
+            "joint_attention_calls": 200,
+            "tiled_attention_calls": 200,
+            "q4_row_calls": 800
+          },
+          "control": {
+            "text_s": 2.545891,
+            "sampling_s": 223.012966,
+            "video_s": 55.489202,
+            "audio_s": 2.002935,
+            "request_s": 283.051232,
+            "peak_mlx_bytes": 15759437959,
+            "joint_attention_calls": 200,
+            "tiled_attention_calls": 200,
+            "q4_row_calls": 800
+          }
+        }
+      ],
+      "rgb_sha256": "ac8d2301b1e02f93c010f973e2e60d6a9037b9c8fbed86c1faec6c59cfd31d82",
+      "pcm_sha256": "70b0099877be10d41c2a875c37cc1883b5fd3e81927b8df953c0e0679772bc9a",
+      "mp4_sha256": "ab739f826bd78d84798412f8f992e166fd49d1b84de1f1f9552c3da1ef3052b3",
+      "samples_per_channel": 142400,
+      "fusions": {
+        "residual": 400,
+        "swiglu": 200,
+        "modulation": 400,
+        "qkv": 200
+      },
+      "candidate_median_s": 270.780575,
+      "control_median_s": 283.051232
+    },
+    "bird": {
+      "request": {
+        "width": 480,
+        "height": 256,
+        "num_frames": 56,
+        "seed": 314,
+        "steps": 4,
+        "prompt": "A turquoise kingfisher dives from a low branch into a clear stream. Water splashes in sunlight. Natural birdsong, one splash, no music.",
+        "fast": false,
+        "turbo": true
+      },
+      "tokens": 2257,
+      "pairs": [
+        {
+          "first": "candidate",
+          "candidate": {
+            "text_s": 2.513136,
+            "sampling_s": 29.550996,
+            "video_s": 7.149778,
+            "audio_s": 1.022567,
+            "request_s": 40.236668,
+            "peak_mlx_bytes": 12716440908,
+            "joint_attention_calls": 200,
+            "tiled_attention_calls": 0,
+            "q4_row_calls": 800
+          },
+          "control": {
+            "text_s": 2.516518,
+            "sampling_s": 30.552879,
+            "video_s": 7.109024,
+            "audio_s": 1.049273,
+            "request_s": 41.227909,
+            "peak_mlx_bytes": 12991613972,
+            "joint_attention_calls": 200,
+            "tiled_attention_calls": 0,
+            "q4_row_calls": 800
+          }
+        },
+        {
+          "first": "candidate",
+          "candidate": {
+            "text_s": 2.550051,
+            "sampling_s": 29.244767,
+            "video_s": 7.09969,
+            "audio_s": 1.048273,
+            "request_s": 39.94299,
+            "peak_mlx_bytes": 12716441004,
+            "joint_attention_calls": 200,
+            "tiled_attention_calls": 0,
+            "q4_row_calls": 800
+          },
+          "control": {
+            "text_s": 2.496991,
+            "sampling_s": 30.383784,
+            "video_s": 7.090346,
+            "audio_s": 1.021422,
+            "request_s": 40.992745,
+            "peak_mlx_bytes": 12991597588,
+            "joint_attention_calls": 200,
+            "tiled_attention_calls": 0,
+            "q4_row_calls": 800
+          }
+        }
+      ],
+      "rgb_sha256": "54b1c25c697cc1bef0d5c9e12ccfb621f6bcacad7367cbb714b9f173fa5468e6",
+      "pcm_sha256": "1df9713c4e44a4f1c8496bf1c1516d92fedbe6c4763dc39c24b286cf0224b103",
+      "mp4_sha256": "44101eeacadba69f7debedfe2bf1ae0f3c298e04476745e34ac91fcf6af4f8a0",
+      "samples_per_channel": 74400,
+      "fusions": {
+        "residual": 400,
+        "swiglu": 200,
+        "modulation": 400,
+        "qkv": 200
+      },
+      "candidate_median_s": 40.089829,
+      "control_median_s": 41.110327
+    }
+  },
+  "operator_tests": {
+    "device": "Apple M5",
+    "mlx": "0.32.5",
+    "seed": 42,
+    "rows": 15442,
+    "block": 0,
+    "repeats": 10,
+    "h3": {
+      "modulation": {
+        "shape": [
+          1,
+          15442,
+          5376
+        ],
+        "dtype": "mlx.core.bfloat16",
+        "identical_bits": true,
+        "baseline_ms": [
+          5.1691243425011635,
+          5.247917026281357,
+          5.191583186388016,
+          5.349625833332539,
+          5.369333550333977,
+          5.257041193544865,
+          5.244290456175804,
+          5.266833119094372,
+          5.245707929134369,
+          5.406084470450878
+        ],
+        "candidate_ms": [
+          2.8119171038269997,
+          2.8000418096780777,
+          2.8135422617197037,
+          2.794957719743252,
+          2.785499207675457,
+          2.7730418369174004,
+          2.829374745488167,
+          2.822042442858219,
+          2.7855001389980316,
+          2.8318744152784348
+        ],
+        "baseline_median_ms": 5.252479109913111,
+        "candidate_median_ms": 2.8059794567525387
+      },
+      "residual": {
+        "shape": [
+          1,
+          15442,
+          5376
+        ],
+        "dtype": "mlx.core.bfloat16",
+        "identical_bits": true,
+        "baseline_ms": [
+          9.298083372414112,
+          9.229457937180996,
+          9.441332891583443,
+          9.17945895344019,
+          9.259833954274654,
+          9.246041998267174,
+          9.176832623779774,
+          9.343374520540237,
+          9.227625094354153,
+          9.376375004649162
+        ],
+        "candidate_ms": [
+          4.306875169277191,
+          4.307666793465614,
+          4.299541935324669,
+          4.352999851107597,
+          4.426333121955395,
+          4.296333529055119,
+          4.315166734158993,
+          4.324167035520077,
+          4.380415193736553,
+          4.303917288780212
+        ],
+        "baseline_median_ms": 9.252937976270914,
+        "candidate_median_ms": 4.3114167638123035
+      },
+      "qkv": {
+        "shapes": [
+          [
+            1,
+            15488,
+            56,
+            128
+          ],
+          [
+            1,
+            15488,
+            56,
+            128
+          ],
+          [
+            1,
+            15488,
+            56,
+            128
+          ]
+        ],
+        "dtype": "mlx.core.bfloat16",
+        "identical_bits": true,
+        "baseline_ms": [
+          35.2998748421669,
+          27.728999964892864,
+          27.306792326271534,
+          27.351458556950092,
+          26.700999587774277,
+          26.948667131364346,
+          26.65912453085184,
+          27.167958207428455,
+          27.311000041663647,
+          27.730166912078857
+        ],
+        "candidate_ms": [
+          21.21187560260296,
+          21.198750473558903,
+          20.824416540563107,
+          20.422167144715786,
+          21.078833378851414,
+          20.728375762701035,
+          20.948542281985283,
+          20.575624890625477,
+          20.950958132743835,
+          20.440584048628807
+        ],
+        "baseline_median_ms": 27.30889618396759,
+        "candidate_median_ms": 20.886479411274195
+      },
+      "swiglu": {
+        "shape": [
+          1,
+          15442,
+          14336
+        ],
+        "dtype": "mlx.core.bfloat16",
+        "identical_bits": true,
+        "baseline_ms": [
+          44.58016715943813,
+          43.737499974668026,
+          31.49691689759493,
+          43.087332509458065,
+          32.09325019270182,
+          42.50337462872267,
+          31.687124632298946,
+          43.85995864868164,
+          31.6809993237257,
+          43.01041644066572
+        ],
+        "candidate_ms": [
+          27.4040000513196,
+          12.10295781493187,
+          21.604416891932487,
+          12.141084298491478,
+          21.47149946540594,
+          12.033208273351192,
+          21.94762509316206,
+          12.34512496739626,
+          22.02220819890499,
+          12.099250219762325
+        ],
+        "baseline_median_ms": 42.756895534694195,
+        "candidate_median_ms": 16.9083122164011
+      }
+    },
+    "qwen_with_test_adapter": [
+      {
+        "hidden": 896,
+        "rank": 64,
+        "swiglu": {
+          "shape": [
+            1,
+            4096,
+            4864
+          ],
+          "dtype": "mlx.core.bfloat16",
+          "identical_bits": true,
+          "baseline_ms": [
+            3.3236248418688774,
+            2.600000239908695,
+            2.631708048284054,
+            2.648167312145233,
+            2.6396671310067177,
+            2.6227496564388275,
+            2.6555005460977554,
+            2.6563331484794617,
+            2.7182092890143394,
+            2.646457403898239
+          ],
+          "candidate_ms": [
+            1.6072923317551613,
+            1.348334364593029,
+            1.3270005583763123,
+            1.2280000373721123,
+            1.2954585254192352,
+            1.2648338451981544,
+            1.3885833323001862,
+            1.2459168210625648,
+            1.3442086055874825,
+            1.23541709035635
+          ],
+          "baseline_median_ms": 2.647312358021736,
+          "candidate_median_ms": 1.3112295418977737
+        }
+      },
+      {
+        "hidden": 896,
+        "rank": 128,
+        "swiglu": {
+          "shape": [
+            1,
+            4096,
+            4864
+          ],
+          "dtype": "mlx.core.bfloat16",
+          "identical_bits": true,
+          "baseline_ms": [
+            3.2493341714143753,
+            3.111000172793865,
+            3.0510835349559784,
+            2.9974589124321938,
+            3.0399588868021965,
+            2.99166701734066,
+            2.986334264278412,
+            2.990749664604664,
+            3.072875551879406,
+            2.9916251078248024
+          ],
+          "candidate_ms": [
+            1.503082923591137,
+            1.4862911775708199,
+            1.6615409404039383,
+            1.4471253380179405,
+            1.5536248683929443,
+            1.4580413699150085,
+            1.620749942958355,
+            1.4644153416156769,
+            1.6324156895279884,
+            1.5056245028972626
+          ],
+          "baseline_median_ms": 3.018708899617195,
+          "candidate_median_ms": 1.5043537132441998
+        }
+      },
+      {
+        "hidden": 1024,
+        "rank": 64,
+        "swiglu": {
+          "shape": [
+            1,
+            4096,
+            3072
+          ],
+          "dtype": "mlx.core.bfloat16",
+          "identical_bits": true,
+          "baseline_ms": [
+            2.272750250995159,
+            1.7734169960021973,
+            1.7437078058719635,
+            1.7868336290121078,
+            1.7450004816055298,
+            1.7247078940272331,
+            1.7152922227978706,
+            1.7355838790535927,
+            1.8377918750047684,
+            1.7495416104793549
+          ],
+          "candidate_ms": [
+            0.8808327838778496,
+            0.8877497166395187,
+            0.8654575794935226,
+            0.9622080251574516,
+            0.8922507986426353,
+            0.8782073855400085,
+            0.8681248873472214,
+            0.9949579834938049,
+            0.9155403822660446,
+            0.8554169908165932
+          ],
+          "baseline_median_ms": 1.7472710460424423,
+          "candidate_median_ms": 0.8842912502586842
+        }
+      },
+      {
+        "hidden": 1024,
+        "rank": 128,
+        "swiglu": {
+          "shape": [
+            1,
+            4096,
+            3072
+          ],
+          "dtype": "mlx.core.bfloat16",
+          "identical_bits": true,
+          "baseline_ms": [
+            1.9959993660449982,
+            2.0746663212776184,
+            1.9906247034668922,
+            1.995166763663292,
+            1.9950838759541512,
+            1.9959993660449982,
+            1.9726669415831566,
+            1.9865408539772034,
+            1.9709588959813118,
+            1.9799163565039635
+          ],
+          "candidate_ms": [
+            1.148458570241928,
+            1.0109171271324158,
+            1.0143741965293884,
+            1.0095834732055664,
+            1.0276250541210175,
+            1.0842084884643555,
+            1.0200832039117813,
+            1.0181255638599396,
+            1.022624783217907,
+            0.997709110379219
+          ],
+          "baseline_median_ms": 1.9928542897105217,
+          "candidate_median_ms": 1.0191043838858604
+        }
+      }
+    ]
+  },
+  "attention_tests": {
+    "device": "Apple M5",
+    "mlx": "0.32.5",
+    "seed": 42,
+    "rows": 15442,
+    "repeats": 10,
+    "h3_prepare_and_attention": {
+      "shape": [
+        1,
+        15442,
+        56,
+        128
+      ],
+      "dtype": "mlx.core.bfloat16",
+      "identical_bits": true,
+      "baseline_ms": [
+        545.2124588191509,
+        555.6281665340066,
+        572.171707637608,
+        568.5974154621363,
+        566.1847917363048,
+        579.9684152007103,
+        579.1321657598019,
+        563.3182497695088,
+        573.5576674342155,
+        567.370125092566
+      ],
+      "candidate_ms": [
+        492.4689596518874,
+        488.6661656200886,
+        502.7493331581354,
+        500.0185826793313,
+        516.6021250188351,
+        513.2282506674528,
+        512.1741248294711,
+        500.08666701614857,
+        502.7843751013279,
+        496.75958417356014
+      ],
+      "baseline_median_ms": 567.9837702773511,
+      "candidate_median_ms": 501.418000087142
+    },
+    "decoder_tile": {
+      "shape": [
+        1,
+        28,
+        256,
+        256,
+        3
+      ],
+      "dtype": "mlx.core.float16",
+      "identical_bits": true,
+      "baseline_ms": [
+        765.1160005480051,
+        765.0952078402042,
+        763.4239159524441,
+        763.216333463788,
+        764.629790559411,
+        770.661374554038,
+        764.0247093513608,
+        763.4613327682018,
+        762.6239154487848,
+        763.2011249661446
+      ],
+      "candidate_ms": [
+        749.6141670271754,
+        749.0086248144507,
+        748.4869174659252,
+        748.3755415305495,
+        749.7708750888705,
+        750.2326667308807,
+        747.466292232275,
+        747.3417920991778,
+        749.8758342117071,
+        746.1543753743172
+      ],
+      "baseline_median_ms": 763.7430210597813,
+      "candidate_median_ms": 748.747771140188
+    },
+    "fastwan_attention": {
+      "shape": [
+        1,
+        15442,
+        12,
+        128
+      ],
+      "dtype": "mlx.core.float16",
+      "identical_bits": true,
+      "baseline_ms": [
+        113.7805413454771,
+        114.89533260464668,
+        114.19420875608921,
+        114.30883407592773,
+        115.02149980515242,
+        115.05283415317535,
+        114.57183305174112,
+        115.09320884943008,
+        114.94250036776066,
+        115.37162493914366
+      ],
+      "candidate_ms": [
+        104.06845808029175,
+        103.43883372843266,
+        104.21320796012878,
+        103.80629077553749,
+        104.92954216897488,
+        103.79245784133673,
+        104.38408236950636,
+        104.10062503069639,
+        104.56033330410719,
+        103.96091639995575
+      ],
+      "baseline_median_ms": 114.91891648620367,
+      "candidate_median_ms": 104.08454155549407
+    }
+  },
+  "additional_trials": [
+    {
+      "case": "full",
+      "media_match": true,
+      "queue_blocks": false,
+      "separate_adapters": true,
+      "fusions": {
+        "residual": 0,
+        "swiglu": 0,
+        "modulation": 0,
+        "qkv": 0
+      },
+      "sampling_s": 274.1559546655044,
+      "video_s": 80.09370975010097,
+      "request_s": 359.21158124972135,
+      "peak_mlx_bytes": 16506043330
+    },
+    {
+      "case": "full",
+      "media_match": true,
+      "queue_blocks": true,
+      "separate_adapters": false,
+      "fusions": {
+        "residual": 400,
+        "swiglu": 200,
+        "modulation": 400,
+        "qkv": 200
+      },
+      "sampling_s": 264.52820766624063,
+      "video_s": 80.17709237523377,
+      "request_s": 349.6654944997281,
+      "peak_mlx_bytes": 16122587504
+    },
+    {
+      "case": "full",
+      "media_match": true,
+      "queue_blocks": true,
+      "separate_adapters": false,
+      "fusions": {
+        "residual": 400,
+        "swiglu": 200,
+        "modulation": 400,
+        "qkv": 200
+      },
+      "sampling_s": 263.17480449937284,
+      "video_s": 80.0450158752501,
+      "request_s": 348.15893758367747,
+      "peak_mlx_bytes": 16122587504
+    },
+    {
+      "case": "bird",
+      "media_match": true,
+      "queue_blocks": true,
+      "separate_adapters": false,
+      "fusions": {
+        "residual": 400,
+        "swiglu": 200,
+        "modulation": 400,
+        "qkv": 200
+      },
+      "sampling_s": 28.268109584227204,
+      "video_s": 7.126317333430052,
+      "request_s": 38.98678262531757,
+      "peak_mlx_bytes": 13155183932
+    },
+    {
+      "case": "bird",
+      "media_match": true,
+      "queue_blocks": false,
+      "separate_adapters": false,
+      "fusions": {
+        "residual": 400,
+        "swiglu": 200,
+        "modulation": 400,
+        "qkv": 200
+      },
+      "sampling_s": 28.859812250360847,
+      "video_s": 7.1036080829799175,
+      "request_s": 39.53260087501258,
+      "peak_mlx_bytes": 12716441004
+    },
+    {
+      "case": "bird",
+      "media_match": true,
+      "queue_blocks": false,
+      "separate_adapters": true,
+      "fusions": {
+        "residual": 0,
+        "swiglu": 0,
+        "modulation": 0,
+        "qkv": 0
+      },
+      "sampling_s": 30.325344958342612,
+      "video_s": 7.367198582738638,
+      "request_s": 41.296220666728914,
+      "peak_mlx_bytes": 12991597588
+    }
+  ]
+}

@@ -6,6 +6,27 @@ Powered by MiniMax H3. Review the [MiniMax H3 Community License Agreement](https
 
 ## Apple M5 results
 
+**355.00 seconds for 124 frames at 864×480 with stereo audio** on the 32 GiB M5. The median of four paired runs improved by 15.42 seconds (4.2%). Every pair produced identical RGB, stereo PCM and MP4 files. This is a renderer measurement, including loading and decoding but excluding MP4 packaging.
+
+### Repeated comparisons
+
+Each pair used fresh processes on the same Mac. The starting version alternated between pairs. The control was [398527b](https://github.com/Reasonic/MetalPort/commit/398527bc8a040296a249e344e7ca3d6206a81a4f). The new version changes how dense attention is scheduled and combines adapter projections with the operations that consume them. Both versions use the same pack, four steps and full attention.
+
+| Scene | Frames | Pairs | Control median | Updated median | Time saved |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Sailboat 864×480 | 124 | 4 | 370.42 s | 355.00 s | 4.2% |
+| Train 704×384 | 124 | 2 | 214.18 s | 205.38 s | 4.1% |
+| Kites 832×480 | 107 | 1 | 283.05 s | 270.78 s | 4.3% |
+| Kingfisher 480×256 | 56 | 2 | 41.11 s | 40.09 s | 2.5% |
+
+[All nine pairs, prompts, seeds and SHA-256 hashes](m5-fusion.json) cover four distinct requests. The full-size results ranged from 353.98 to 356.06 seconds on the new build. Peak MLX allocation fell from 15.37 to 15.02 GiB. Small samples limit the precision of these estimates. These checks do not establish equivalence on other prompts, hardware or weights.
+
+### Optional block queue
+
+Add `--queue-blocks` to the MetalPort command to submit up to four dependent transformer blocks before waiting on the CPU. Two additional 864×480 runs took **349.67 s and 348.16 s** with the same peak allocation and identical media. This option has fewer measurements and remains off by default. One run with the updated attention schedule but with `--separate-adapters` took 359.21 s. These additional trials are excluded from the paired medians.
+
+### Previous single runs
+
 The 32 GiB M5 rendered 124 frames at 864×480 with stereo audio in **376.04 seconds**. Tiled attention and a new decoder weight layout saved **7.56 seconds (2.0%)** over the previous version. Total time fell **23.8%** from the original. The RGB frames, PCM samples and MP4 were byte-identical across all five versions. Each ran once with the same prompt and seed on macOS 26.6.2. Timings can vary.
 
 | Stage at 864×480 | Original | [First pass](m5-optimized.json) | [Head batching](m5-transfer.json) | [4-bit schedule](m5-q4.json) | [Tiled attention and decoder](m5-dense.json) |
@@ -17,7 +38,7 @@ The 32 GiB M5 rendered 124 frames at 864×480 with stereo audio in **376.04 seco
 | **Pipeline total** | **493.39 s** | **434.89 s** | **409.38 s** | **383.60 s** | **376.04 s** |
 | Peak MLX allocation | 15.37 GiB | 14.96 GiB | 15.16 GiB | 15.16 GiB | 15.37 GiB |
 
-All **800 large 4-bit projections** and **200 joint attention evaluations** used the optimized paths. Every query still attends to every real key. The latest version used an extra 0.21 GiB of peak MLX memory versus the previous run.
+All **800 large 4-bit projections** and **200 joint attention evaluations** used the optimized paths. Every query still attends to every real key. The tiled version used an extra 0.21 GiB of peak MLX memory versus the previous run.
 
 A second prompt showed a kingfisher at 480×256 with 56 frames and seed 314. It took **41.67 s** versus 41.64 s previously, with identical video and audio. At 2,257 tokens it used the new decoder layout and kept the earlier short-sequence attention. The 0.03 s difference is too small to draw a speed conclusion.
 
@@ -89,6 +110,33 @@ For two optimized revisions, keep the previous run's raw files and JSON together
 ```sh
 python benchmarks/h3/compare.py outputs/h3-new --previous outputs/h3-optimized
 ```
+
+### Isolate adapter fusion
+
+The new kernels compute the last low-rank projection inside QKV preparation, gated residual addition or SwiGLU. A separate kernel combines RMS normalization and modulation. They keep the original BF16 rounding points and avoid writing large intermediate arrays. The helpers check shapes, MLX and hardware versions and run a numerical probe before dispatch. Unsupported inputs retain the separate operations.
+
+To turn off all four fusions while keeping the new attention schedule, use the following commands. For the entire previous version including the previous attention schedule, run the control commit separately.
+
+```sh
+python benchmarks/h3/run.py metalport --separate-adapters --out outputs/h3-separate
+python benchmarks/h3/run.py metalport --out outputs/h3-fused
+python benchmarks/h3/compare.py outputs/h3-fused --previous outputs/h3-separate
+python benchmarks/h3/fusion.py --h3 .cache/h3/serve --repeats 10 \
+  --qwen .cache/ports/qwen/model.safetensors .cache/ports/qwen3/model.safetensors
+```
+
+The last command checks each output bit before timing. The optional Qwen test uses the first 4,096 embedding rows and first-layer gate and up projections with synthetic rank-64 and rank-128 adapters. It measures the final adapter projection and activation only. Those operations took 1.31–1.50 ms versus 2.65–3.02 ms for Qwen2.5 and 0.88–1.02 ms versus 1.75–1.99 ms for Qwen3. This does not measure language generation.
+
+| H3 block zero at 15,442 rows | Separate median | Fused median |
+| --- | ---: | ---: |
+| RMS normalization and modulation | 5.25 ms | 2.81 ms |
+| Adapter and residual | 9.25 ms | 4.31 ms |
+| Adapter and QKV preparation | 27.31 ms | 20.89 ms |
+| Adapter and SwiGLU | 42.76 ms | 16.91 ms |
+
+The updated dense attention schedule also passed the [FastWan operator check](dense.py) at 15,442 rows. It took 104.08 ms with explicit padding versus 114.92 ms with head batching, using ten repetitions. This measures one attention operation.
+
+These operator timings use synthetic activations and real weights. The base projection and first low-rank projection are precomputed. Times alternate between separate and fused execution over ten repetitions.
 
 ### Isolate attention and video decoding
 
@@ -211,7 +259,7 @@ The Qwen tests use the first 4,096 embedding rows and real normalization and fee
 
 ### What would it take to reach two minutes?
 
-The measured 376.04 s pipeline needs another **3.13×** speedup to finish in 120 seconds. Sampling alone took 290.49 s.
+The measured 355.00 s median needs another **2.96×** speedup to finish in 120 seconds. Median sampling alone took 269.57 s and video decoding took 80.43 s.
 
 At 15,442 tokens, the four main projections account for about 2.38 quadrillion arithmetic operations over 200 blocks. The two dense attention products add another 1.37 quadrillion. This counts a multiply and an addition separately, using `2 × rows × input width × output width` per projection and `4 × rows² × 56 × 128` for attention per block. The weights stay packed at four bits.
 

@@ -24,6 +24,7 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     os.environ["MLX_ENABLE_TF32"] = "0"
     from metalport.h3 import _Transformer, _text, _sample, _video, _audio, attention, mx
+    from metalport.mlx_packed import packed_residual
     from mflux.models.minimax_h3.latent_creator.h3_layout import audio_latent_num_frames, video_latent_num_frames
 
     width, height, count = 480, 256, 56
@@ -68,13 +69,14 @@ def main():
             self.step += 1
             return super().predict(*args)
 
-        def attend(self, name, x, rope=None):
+        def attend(self, name, x, rope=None, residual=None):
             if self.step == 3 and name in self.cache:
-                return self.cache.pop(name)
-            out = super().attend(name, x, rope)
+                out = self.cache.pop(name)
+            else:
+                out = super().attend(name, x, rope)
             if self.step == 2 and rope is not None and 21 <= int(name.split(".")[1]) < 29:
                 self.cache[name] = out
-            return out
+            return out if residual is None else packed_residual(*residual, out)
 
     results = dict(width=width, height=height, frames=count, seed=args.seed, prompt=prompt, variants={})
     baseline = None

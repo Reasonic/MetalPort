@@ -24,7 +24,7 @@ for (int j = 0; j < length; j += BLOCK) {
     scores.clear();
     STEEL_PRAGMA_UNROLL
     for (short pair = 0; pair < BLOCK/16; pair += 2) {
-        #pragma clang loop unroll_count(4)
+        #pragma clang loop unroll_count(2)
         for (short d = 0; d < D/16; ++d) {
             NAXTile<T, 1, 1> query;
             NAXTile<T, 2, 1> keys;
@@ -55,7 +55,7 @@ for (int j = 0; j < length; j += BLOCK) {
     simdgroup_barrier(mem_flags::mem_none);
     STEEL_PRAGMA_UNROLL
     for (short d = 0; d < D/16; d += 2) {
-        if (d == 4) threadgroup_barrier(mem_flags::mem_none);
+        if (d == 6) threadgroup_barrier(mem_flags::mem_none);
         STEEL_PRAGMA_UNROLL
         for (short p = 0; p < BLOCK/16; ++p) {
             NAXTile<T, 1, 2> values;
