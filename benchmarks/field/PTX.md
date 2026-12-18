@@ -45,7 +45,7 @@ The [PTX reader](../../metalport/compiler/ptx.py) tracks buffer origins across p
 
 The loader accepts regular ASCII files up to 128 KiB with 64-bit addresses. A module can contain up to 64 independent entries sharing version, target and address directives. Multiple entries cannot share global declarations. The loader validates the entire module before exposing functions. See the [multi-entry and packed integer results](EXTENDED.md). It recognizes selected targets from sm_70 through sm_90 and version headers 7.0–7.8 or 8.0–8.5. Use a path alone, without build options or name expressions. Unsupported instructions and storage layouts can still reject a module. Binary64 arithmetic uses checked emulation with restricted ranges. Device pointers require verified buffer ownership. Some pointer tables require an explicit MetalPort offset table.
 
-U17 remains open for wider PTX coverage, NVIDIA device comparison and compiled CUDA binaries. No NVIDIA GPU executed this test. The original [CuPy source panel](../cupy/RESTORED.md) still has 199 of 200 builds with caller context. This PTX benchmark uses different files.
+See [CUDA binary results](BINARY.md) for embedded PTX and standalone machine code. Wider PTX coverage and NVIDIA device comparison remain open. No NVIDIA GPU executed this test. The original [CuPy source panel](../cupy/RESTORED.md) still has 199 of 200 builds with caller context. This PTX benchmark uses different files.
 
 ## Reproduce
 

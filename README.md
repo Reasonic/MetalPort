@@ -112,7 +112,7 @@ metalport run --root . scripts/infer.py --seed 108
 - **Graph replay** · An [opt-in replay mode](benchmarks/field/ORDERED.md) matched native MPS exactly on **8,192 FP32 decoding steps** across eight models and two PyTorch builds, including logits and KV caches.
 - **Dynamic shapes** · [Ten pretrained models](benchmarks/field/DYNAMIC.md) handled changing input sizes without recapture. All **100 replays** matched native MPS exactly. The optional Metal attention compiler also passed all 100 comparisons within tolerance.
 - **Attention** · [Eight more pretrained models](benchmarks/field/ORDERED.md#eight-new-checkpoints) passed output and gradient checks across text, vision and speech. Four used attention dropout during training. See the [first eight models](benchmarks/field/TRANSFER.md#attention) for earlier results.
-- **Still in progress** · Arbitrary custom kernels, general training and distributed inference. NVIDIA binaries, TensorRT engines and NCCL require capabilities MetalPort does not provide.
+- **Still in progress** · Arbitrary custom kernels, general training and distributed inference. [CUDA binary support](benchmarks/field/BINARY.md) is early. All 400 test kernels ran with embedded PTX. Only 21 ran from machine code alone. TensorRT engines and NCCL remain unsupported.
 
 [What works and what’s in progress](CHECKLIST.md#partial-items) · [Extended compatibility tests](benchmarks/frontier/NEXT.md) · [Tested models and kernels](validation/round134/README.md) · [Feature matrix](GUIDE.md#feature-support) · [Open work](CHECKLIST.md) · [API coverage](COMPATIBILITY.md) · [400 compiler checks](benchmarks/compatibility/README.md)
 

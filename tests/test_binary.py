@@ -1,0 +1,248 @@
+"""Binary module import without a CUDA toolkit, driver or cached field data."""
+
+import importlib.util
+from pathlib import Path
+import struct
+import tempfile
+import unittest
+
+import torch
+import metalport
+from metalport import cupy_ops as cp
+from metalport.compiler import fatbin, sass, use_compiler
+from metalport.runtime import Unsupported
+
+PTX = b""".version 8.5
+.target sm_89
+.address_size 64
+.visible .entry store(.param .u64 out)
+{
+.reg .b64 %rd<3>;
+ld.param.u64 %rd1, [out];
+cvta.to.global.u64 %rd2, %rd1;
+st.global.u32 [%rd2], 42;
+ret;
+}
+"""
+
+
+def envelope(*images):
+    body = b"".join(images)
+    return struct.pack("<IHHQ", 0xBA55ED50, 1, 16, len(body)) + body
+
+
+def image(text=PTX, compress=False):
+    raw = text + b"\0"
+    block = bytes([0xF0, len(raw) - 15]) + raw if compress else raw
+    size = (len(block) + 7) & ~7
+    return struct.pack(
+        "<HHIQIIHHIIIQQQQQ",
+        1,
+        257,
+        80,
+        size,
+        len(block) if compress else 0,
+        64,
+        5,
+        8,
+        89,
+        0,
+        0,
+        0x2011 if compress else 17,
+        0,
+        len(raw) if compress else 0,
+        72,
+        0,
+    ) + block.ljust(size, b"\0")
+
+
+def cubin(immediate=42):
+    """Minimal ELF fixture. SASS stores an immediate at each in-bounds index."""
+    words = [
+        (0x0A0000017A02, 0xF00),  # stack setup
+        (0x27919, 0x2500),
+        (0x37919, 0x2100),  # S2R
+        (0x02027A24, 0x078E0203),  # IMAD
+        (0x5A0002007A0C, 0x03F06070),  # ISETP
+        (0x094D, 0x03800000),  # @P0 EXIT
+        (0x400037802, 0xF00),  # MOV stride
+        (0x460000047AB9, 0xA00),  # ULDC
+        (immediate << 32 | 0x57802, 0xF00),
+        (0x580002027625, 0x078E0203),  # IMAD.WIDE
+        (0x0502007986, 0xC101904),  # STG
+        (0x794D, 0x03800000),
+        (0xFFFFFFF000007947, 0x0383FFFF),
+    ] + [(0x7918, 0)] * 3
+    code = b"".join(struct.pack("<QQ", *pair) for pair in words)
+    sym = (
+        bytes(24)
+        + struct.pack("<IBBHQQ", 1, 18, 16, 11, 0, len(code))
+        + struct.pack("<IBBHQQ", 0, 3, 0, 10, 0, 0)
+        + bytes(96)
+    )
+    info = bytes.fromhex(
+        "043704007e000000040a08000200000060010c0003190c00"
+        "04170c00000000000100080000f0110004170c00000000000000000000f02100"
+        "031bff00041c080050000000b0000000"
+    )
+    names = b"\0.shstrtab\0.strtab\0.symtab\0.debug_frame\0.nv.info\0.nv.info.put\0.nv.callgraph\0.nv.rel.action\0.rel.debug_frame\0.nv.constant0.put\0.text.put\0"
+    blob = bytearray(64)
+    headers = bytearray(64)
+    for name, (kind, flags, ref, payload) in zip(
+        names.split(b"\0")[1:-1],
+        [
+            (3, 0, 0, names),
+            (3, 0, 0, b"\0put\0"),
+            (2, 0, 0, sym),
+            (1, 0, 0, b""),
+            (0x70000000, 0, 0, b""),
+            (0x70000000, 64, 11, info),
+            (0x70000001, 0, 0, b""),
+            (0x7000000B, 0, 0, b""),
+            (9, 64, 4, b""),
+            (1, 66, 11, bytes(364)),
+            (1, 6, 0x8000001, code),
+        ],
+        strict=True,
+    ):
+        if flags == 66:
+            start = len(blob)
+        headers.extend(
+            struct.pack(
+                "<IIQQQQIIQQ",
+                names.index(name + b"\0"),
+                kind,
+                flags,
+                0,
+                len(blob),
+                len(payload),
+                0,
+                ref,
+                1,
+                0,
+            )
+        )
+        blob.extend(payload)
+    ph = len(blob) + len(headers)
+    blob[:64] = struct.pack(
+        "<16sHHIQQQIHHHHHH",
+        b"\x7fELF\x02\x01\x013\x07",
+        2,
+        190,
+        126,
+        0,
+        ph,
+        len(blob),
+        0x590559,
+        64,
+        56,
+        3,
+        64,
+        12,
+        1,
+    )
+    programs = b"".join(
+        struct.pack("<IIQQQQQQ", kind, 5, pos, 0, 0, size, size, 8)
+        for kind, pos, size in [
+            (6, ph, 168),
+            (1, start, len(blob) - start),
+            (1, ph, 168),
+        ]
+    )
+    return bytes(blob + headers + programs)
+
+
+class Binary(unittest.TestCase):
+    def test_ptx_and_raw_blocks(self):
+        for flag in (True, False):
+            self.assertEqual(
+                fatbin.unpack(envelope(image(compress=flag)), 4096), ("ptx", PTX)
+            )
+        self.assertEqual(fatbin._inflate(b"\x13a\x01\0\x10b", 9), b"aaaaaaaab")
+        for block in (
+            b"\xff",
+            b"\x0f\x01\0",
+            b"\x10a\0\0",
+            b"\x10a\x03\0",
+            b"\x50x",
+            b"\x10a\x01",
+        ):
+            with self.assertRaises(Unsupported):
+                fatbin._inflate(block, 10)
+
+    def test_reject_bad_images(self):
+        for raw in (
+            envelope(),
+            envelope(image(), image()),
+            envelope(image())[:-1],
+            envelope(image() + b"x"),
+            envelope(image(PTX.replace(b"89", b"80"))),
+            envelope(image(PTX + b"\0trailing")),
+            envelope(image(compress=True))[:-1] + b"x",
+        ):
+            with self.assertRaises(Unsupported):
+                fatbin.unpack(raw, 4096)
+        with self.assertRaises(Unsupported):
+            fatbin.unpack(envelope(image(compress=True)), 20)
+
+    def test_machine_code(self):
+        self.assertIn("], 42;", sass.translate(cubin()))
+        self.assertIn("], 43;", sass.translate(cubin(43)))
+        data = cubin()
+        for pos in [
+            0,
+            18,
+            40,
+            48,
+            58,
+            data.index(b"put\0", data.index(b".text.put") + 10),
+            data.index(bytes.fromhex("04170c00")),
+            data.index(bytes.fromhex("8679")),
+            len(data) - 1,
+        ]:
+            with self.subTest(pos=pos), self.assertRaises(Unsupported):
+                sass.translate(data[:pos] + b"\xff" + data[pos + 1 :])
+
+    @unittest.skipUnless(
+        importlib.util.find_spec("llvmlite"), "requires optional compiler"
+    )
+    def test_path_and_compiler(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "test.fatbin"
+            path.write_bytes(envelope(image()))
+            with self.assertRaises(Unsupported):
+                cp.RawModule(path=str(path))
+            with use_compiler():
+                mod = cp.RawModule(path=str(path))
+                self.assertIn("store", mod._kernels)
+                for data in (cubin(), PTX, envelope(image(), image())):
+                    path.write_bytes(data)
+                    with self.assertRaises(Unsupported):
+                        cp.RawModule(path=str(path))
+                link = path.with_suffix(".cubin")
+                link.symlink_to(path)
+                path.write_bytes(cubin())
+                with self.assertRaises(Unsupported):
+                    cp.RawModule(path=str(link))
+
+    @unittest.skipUnless(
+        importlib.util.find_spec("llvmlite") and torch.backends.mps.is_available(),
+        "requires MPS compiler",
+    )
+    def test_mps(self):
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            use_compiler(),
+            metalport.enable("mps") as state,
+        ):
+            path = Path(folder) / "test.cubin"
+            path.write_bytes(cubin())
+            op = cp.RawModule(path=str(path)).get_function("put")
+            out = torch.full((41,), -1, dtype=torch.int32, device="mps")
+            with self.assertRaises(Unsupported):
+                op((2,), (32,), (cp.asarray(out[:32]), 37))
+            self.assertEqual(out.cpu().tolist(), [-1] * 41)
+            op((2,), (32,), (cp.asarray(out), 37))
+            self.assertEqual(out.cpu().tolist(), [42] * 37 + [-1] * 4)
+            self.assertEqual(state.counts["cupy/sass"], 1)
+            self.assertEqual(state.counts["compiler/llvm_metal"], 1)

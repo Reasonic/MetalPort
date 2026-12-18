@@ -187,7 +187,7 @@ def audit(root):
         name = path.relative_to(root) if root.is_dir() else Path(path.name)
         if IGNORE.intersection(name.parts) or path.is_symlink() or not path.is_file():
             continue
-        if path.suffix.lower() in {".cu", ".cuh", ".ptx", ".cubin"}:
+        if path.suffix.lower() in {".cu", ".cuh", ".ptx", ".cubin", ".fatbin"}:
             findings.append(dict(file=str(name), line=1, kind="native", action="Inspect CUDA source or binary"))
             checked += 1
             continue

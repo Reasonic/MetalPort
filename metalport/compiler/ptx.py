@@ -40,37 +40,56 @@ _REG = r"%[A-Za-z]{1,8}[0-9]{1,4}"
 
 
 def _read(path):
+    from . import fatbin
+
     require(
-        type(path) is str and path.endswith(".ptx") and "\0" not in path,
-        "Expected a path to a textual .ptx file",
+        type(path) is str and path.endswith((".ptx", ".fatbin", ".cubin")) and "\0" not in path,
+        "Expected a .ptx, .fatbin or .cubin path",
     )
+    limit = _LIMIT if path.endswith(".ptx") else fatbin.LIMIT
     try:
         fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW)
         with os.fdopen(fd, "rb") as f:
             info = os.fstat(fd)
             require(
-                stat.S_ISREG(info.st_mode) and 0 < info.st_size <= _LIMIT,
-                "Expected a small regular PTX file",
+                stat.S_ISREG(info.st_mode) and 0 < info.st_size <= limit,
+                "Expected a bounded regular module file",
             )
-            data = f.read(_LIMIT + 1)
-            require(len(data) == info.st_size, "PTX file changed during import")
-        return data.decode("ascii")
+            data = f.read(limit + 1)
+            require(len(data) == info.st_size, "Module file changed during import")
+        kind = "ptx"
+        if path.endswith(".fatbin"):
+            kind, data = fatbin.unpack(data, _LIMIT)
+        elif path.endswith(".cubin"):
+            kind = "cubin"
+        if kind == "cubin":
+            from .sass import translate
+            return "sass", translate(data)
+        return ("fatbin_ptx" if path.endswith(".fatbin") else "ptx"), data.decode("ascii")
     except (OSError, UnicodeError) as exc:
-        raise Unsupported("Cannot read textual PTX file") from exc
+        raise Unsupported("Cannot read module file") from exc
 
 
 def load(path):
-    return compile_module(_read(path))
+    return compile_module(_read(path)[1])
 
 
 def load_entries(path):
+    return load_image(path)[1]
+
+
+def load_image(path):
+    kind, raw = _read(path)
+    return kind, _entries(raw)
+
+
+def _entries(raw):
     """Compile independent entries transactionally under one PTX header.
 
     Only a common version/target/address header may precede multiple
     entries. Local labels and registers belong to the containing kernel.
     The single-entry verifier checks every byte between entry boundaries.
     """
-    raw = _read(path)
     require("\0" not in raw, "Invalid PTX text")
     text = re.sub(r"//[^\n]*", "", raw)
     starts = list(re.finditer(r"(?m)^[ \t]*(?:\.(?:weak|visible)\s+)?\.entry\s+", text))

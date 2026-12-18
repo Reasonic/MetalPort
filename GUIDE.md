@@ -4,7 +4,7 @@
 
 ## Feature support
 
-The [eight partially supported areas](CHECKLIST.md#partial-items) now separate working features, larger tests on one Mac and remaining limits. The [CuPy follow-up](benchmarks/cupy/RESTORED.md) covers 199 builds with caller inputs. The [extended results](benchmarks/frontier/NEXT.md) distinguish building a kernel from running a model and checking its output.
+The [nine partially supported areas](CHECKLIST.md#partial-items) now separate working features, larger tests on one Mac and remaining limits. The [CuPy follow-up](benchmarks/cupy/RESTORED.md) covers 199 builds with caller inputs. The [extended results](benchmarks/frontier/NEXT.md) distinguish building a kernel from running a model and checking its output.
 
 **All five [compiler benchmark targets](benchmarks/compatibility/README.md) passed on M5.** MetalPort v0.22 passed 400 of 400 cases with implicit CPU fallback disabled. The same cases passed from a built wheel with different input values. These scores cover selected programs and configurations. They do not predict whether an arbitrary model will run.
 
@@ -14,10 +14,10 @@ The [eight partially supported areas](CHECKLIST.md#partial-items) now separate w
 | CUDA C++ · **100/100** | Source compilation, tiled shared memory, checked in-place updates, barriers and selected atomics | General divergent scheduling, general device libraries and full FP64 |
 | Triton · **100/100** | Pointwise kernels from 100 KernelBook repositories via pinned upstream exports | General JIT, asynchronous copies and unrestricted layouts |
 | PyTorch extensions · **50/50** | Selected inline CUDA wrappers, [JIT extensions and typed setters](validation/round204/README.md), allocation and views | Arbitrary C++ host code, external libraries and custom build systems |
-| CuPy · **50/50** | Sparse and image kernels, [generated spiking neurons](validation/round204/README.md) and their argument packers | Driver pointers, foreign streams and binary modules |
+| CuPy · **50/50** | Sparse and image kernels, [generated spiking neurons](validation/round204/README.md) and their argument packers | Driver pointers, foreign streams and general binary modules |
 | Attention · **100/100** | Dense and grouped heads, custom masks and biases, FP32, FP16 and BF16 | Arbitrary fused layouts, gradients and fully fused cache writes |
 | Quantized inference | Selected NF4, FP4, INT8, GPTQ, AWQ, Marlin and FP8 paths | Full pretrained DeepSeek-V3 and R1 generation |
-| NVIDIA runtime | Single-device inference on MPS, [selected PTX files](benchmarks/field/PTX.md) and selected [native queue operations](COMPATIBILITY.md#native-queues-and-allocator) | TensorRT engines, arbitrary PTX or CUDA binaries, multi-GPU NCCL |
+| NVIDIA runtime | Single-device inference on MPS, [selected PTX files](benchmarks/field/PTX.md), [CUDA binaries](benchmarks/field/BINARY.md) and selected [native queue operations](COMPATIBILITY.md#native-queues-and-allocator) | TensorRT engines, arbitrary PTX or CUDA binaries, multi-GPU NCCL |
 
 The five scored rows use the [opt-in compiler](#experimental-compiler). CUDA and extension fixtures come from generated KernelBench submissions. The CuPy and Triton tests exercise individual kernels. See [all case results](evidence/conformance/after.json) and the [compatibility guide](COMPATIBILITY.md) for exact limits.
 

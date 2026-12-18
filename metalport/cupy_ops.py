@@ -695,6 +695,10 @@ class RawKernel:
             values=[self._argument(i,v) if isinstance(v,ndarray) else v for i,v in enumerate(args)]
             if getattr(self, "_ptx", False):
                 for index,(param,v) in enumerate(zip(self.compiled.parameters,values)):
+                    # SASS carries the word width but no source-level float type.
+                    if (getattr(self, "_sass", False) and param == ("scalar", "i32")
+                            and type(v) in (float, float32)):
+                        values[index] = np.float32(v).view(np.int32)
                     if param==('scalar','i8') and type(v) is bool:
                         values[index]=np.uint8(v)
                     if param[0]=='unused' and type(v) is int and -(1<<63)<=v<1<<64:
@@ -743,26 +747,28 @@ class RawKernel:
 
 
 class RawModule:
-    """CUDA source or a checked textual PTX module, without driver handles."""
+    """CUDA source or a checked kernel module, without driver handles."""
     def __init__(self, *, code=None, path=None, options=(), name_expressions=None):
         from .cupy_plan import module_sources
         if path is not None:
             if (not enabled() or code is not None or name_expressions is not None
                     or type(options) is not tuple or options):
-                raise Unsupported("PTX requires the compiler and a path alone")
-            from .compiler.ptx import load_entries
+                raise Unsupported("Module loading requires the compiler and a path alone")
+            from .compiler.ptx import load_image
             self.module = None
             self._kernels = {}
-            for name, kernel, records in load_entries(path):
+            kind, entries = load_image(path)
+            for name, kernel, records in entries:
                 op = RawKernel.__new__(RawKernel)
                 op._ptx = True
+                op._sass = kind == "sass"
                 op._ptx_records = records
                 op.compiled = kernel
                 self._kernels[name] = op
-            record("cupy/ptx")
+            record("cupy/" + kind)
             return
         if code is None:
-            raise Unsupported("Expected CUDA source or a PTX path")
+            raise Unsupported("Expected CUDA source or a module path")
         if name_expressions is not None and (not enabled() or type(name_expressions) not in (tuple,list)
                 or not 1<=len(name_expressions)<=16 or any(type(n) is not str for n in name_expressions)
                 or len(set(name_expressions))!=len(name_expressions)):

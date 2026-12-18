@@ -1,0 +1,241 @@
+"""Fifty non-overlapping SM89 file batches, with independent CPU oracles."""
+
+import argparse
+import json
+import os
+import re
+import tempfile
+from collections import defaultdict, Counter
+from pathlib import Path
+
+import torch
+import metalport
+from metalport import cupy_ops as cp
+from metalport.compiler import use_compiler, fatbin
+from metalport.runtime import Unsupported
+from metalport.benchmark import runtime_info
+from benchmarks.compatibility.fetch import digest
+from benchmarks.field import guards, held, numerical, oracles, reserve_checks
+from benchmarks.field.ptx import fused_yuv
+from benchmarks.field.build_fatbins import literal
+from benchmarks.field.verify import read
+
+PANELS = {
+    "primary": (
+        numerical.probes,
+        numerical.layouts,
+        numerical.voxels,
+        oracles.operators,
+    ),
+    "reserve": (held.probes, reserve_checks.probes),
+}
+FORMATS = ("plain.fatbin", "mixed.fatbin", "packed.fatbin", "cubin", "native.fatbin")
+
+
+def snapshot(value):
+    # Several generators reuse and overwrite storage after yielding.
+    if torch.is_tensor(value):
+        return value.clone()
+    if type(value) is dict:
+        return {k: snapshot(v) for k, v in value.items()}
+    if type(value) in (tuple, list):
+        return type(value)(map(snapshot, value))
+    return value
+
+
+def cases(panel, seed):
+    tests = defaultdict(list)
+    for j in range(2):
+        torch.manual_seed(seed + j)
+        for group in PANELS[panel]:
+            for i, *args in group(j):
+                if panel == "primary" and i == 71:
+                    args[1] = {1: fused_yuv(args[0])}
+                tests[i].append(snapshot(args))
+    assert set(tests) == set(range(200)) and sum(map(len, tests.values())) == (
+        402 if panel == "primary" else 404
+    )
+    return tests
+
+
+def prepare(path, kind, state):
+    before = state.counts["cupy/" + kind]
+    mod = cp.RawModule(path=str(path))
+    mod.compile()
+    assert state.counts["cupy/" + kind] == before + 1
+    (name,) = mod._kernels
+    return mod.get_function(name)
+
+
+def launch(op, state, panel, i, tests):
+    checks = 0
+    error = 0
+    for args in tests:
+        before = state.counts["compiler/llvm_metal"]
+        error = max(error, numerical.check_launch(op.compiled, op, *args))
+        assert state.counts["compiler/llvm_metal"] == before + 1
+        inputs, outputs, grid, block, *extra = args
+        for slot, member, cut in guards.cuts(inputs, outputs):
+            guards.probe(
+                i,
+                inputs,
+                grid,
+                block,
+                extra[0] if extra else 0,
+                panel == "reserve",
+                True,
+                slot,
+                member,
+                cut,
+                8,
+                prepared=op,
+            )
+            checks += 1
+    assert checks
+    return dict(launches=len(tests), guards=checks, max_abs=error)
+
+
+def tokens(data):
+    return re.sub(rb"//[^\n]*", b"", data).split()
+
+
+def field(root, ptx, state, panel, i, tests, ref):
+    base = root / panel / str(i)
+    asm = (ptx / panel / f"{i}.ptx").read_bytes()
+    assert digest(asm) == ref["ptx"] and ref["id"] == i and ref["arch"] == 89
+    elf = base.with_suffix(".cubin").read_bytes()
+    row = dict(panel=panel, id=i, entry=ref["entry"], sha256={}, results={})
+    for index, suffix in enumerate(FORMATS):
+        path = base.with_suffix("." + suffix)
+        payload = path.read_bytes()
+        row["sha256"][suffix] = digest(payload)
+        if suffix != "cubin":
+            tag, raw = fatbin.unpack(payload, 131072)
+            if index < 3:
+                assert tag == "ptx" and tokens(raw) == tokens(asm)
+            else:
+                assert tag == "cubin" and raw == elf
+        try:
+            op = prepare(path, "fatbin_ptx" if index < 3 else "sass", state)
+        except Unsupported as exc:
+            if index < 3:
+                raise
+            row["results"][suffix] = dict(rejected=str(exc).splitlines()[0][:120])
+            continue
+        row["results"][suffix] = launch(op, state, panel, i, tests)
+    assert row["results"]["cubin"] == row["results"]["native.fatbin"]
+    return row
+
+
+def probe(root, state, i, tmp):
+    path = root / "probes" / f"{i}.cubin"
+    block = 16 * (1 + i % 8)
+    n = 17 + i * 13
+    grid = (n // block + 1,)
+    tests = []
+    for count in (n, n // 2):
+        x = torch.full((n + 7,), -17, dtype=torch.int32)
+        ref = x.clone()
+        ref[:count] = literal(i)
+        args = [count, x] if i % 2 else [x, count]
+        tests.append((args, {i % 2: ref}, grid, (block,)))
+    result = launch(prepare(path, "sass", state), state, "probe", i, tests)
+    data = path.read_bytes()
+    result["sha256"] = digest(data)
+    # Keep the symbol, layout and launch unchanged, patch only MOV's
+    # immediate field in a second file. The result must follow the bytes.
+    old = literal(i).to_bytes(4, "little")
+    new = literal(i) ^ 0x13579
+    positions = [
+        k
+        for k in range(4, len(data) - 4, 16)
+        if data[k - 4 : k - 2] == b"\x02\x78" and data[k : k + 4] == old
+    ]
+    (pos,) = positions
+    changed = tmp / "changed.cubin"
+    changed.write_bytes(data[:pos] + new.to_bytes(4, "little") + data[pos + 4 :])
+    for _, outputs, *_ in tests:
+        target = outputs[i % 2]
+        target[target == literal(i)] = new
+    result["changed"] = launch(
+        prepare(changed, "sass", state), state, "probe", i, tests
+    )
+    # Exercise the actual instruction and parameter descriptors in every batch.
+    for marker in (bytes.fromhex("8679"), bytes.fromhex("04170c00")):
+        pos = data.rindex(marker)
+        bad = tmp / "bad.cubin"
+        bad.write_bytes(data[:pos] + b"\xff" + data[pos + 1 :])
+        try:
+            cp.RawModule(path=str(bad))
+        except Unsupported:
+            continue
+        raise AssertionError("Accepted corrupted instruction or ABI")
+    result["corrupt_rejected"] = 2
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("dest", type=Path)
+    parser.add_argument("--root", type=Path, default=Path(".cache/binary"))
+    parser.add_argument("--ptx", type=Path, default=Path(".cache/ptx"))
+    parser.add_argument("--seed", type=int, default=931250)
+    a = parser.parse_args()
+    if (
+        not __debug__
+        or not torch.backends.mps.is_available()
+        or os.environ.get("PYTORCH_ENABLE_MPS_FALLBACK") != "0"
+    ):
+        parser.error("Requires MPS, assertions and disabled implicit fallback")
+    torch.set_num_threads(1)
+    refs = {p: read("nvrtc" + ("-reserve" if p == "reserve" else "")) for p in PANELS}
+    tests = {p: cases(p, a.seed) for p in PANELS}
+    report = dict(
+        software=runtime_info(torch),
+        seed=a.seed,
+        implicit_fallback=False,
+        manifests=[r["manifest"] for r in refs.values()],
+        rounds=[],
+    )
+    totals = Counter()
+    with (
+        tempfile.TemporaryDirectory() as tmp,
+        torch.inference_mode(),
+        use_compiler(),
+        metalport.enable("mps") as state,
+    ):
+        for j in range(50):
+            status = probe(a.root, state, j, Path(tmp))
+            rows = []
+            for panel in PANELS:
+                for i in range(4 * j, 4 * j + 4):
+                    try:
+                        row = field(
+                            a.root,
+                            a.ptx,
+                            state,
+                            panel,
+                            i,
+                            tests[panel][i],
+                            refs[panel]["rows"][i],
+                        )
+                    except Exception:
+                        print("failed", j + 1, panel, i, flush=True)
+                        raise
+                    rows.append(row)
+                    for suffix, value in row["results"].items():
+                        if "rejected" not in value:
+                            totals[suffix] += 1
+                            totals["launches"] += value["launches"]
+                            totals["guards"] += value["guards"]
+            report["rounds"].append(dict(number=j + 1, probe=status, rows=rows))
+            print(j + 1, dict(totals), flush=True)
+    assert all(totals[k] == 400 for k in FORMATS[:3]) and totals["cubin"] >= 21
+    assert runtime_info(torch) == report["software"]
+    report["field_totals"] = dict(totals)
+    a.dest.parent.mkdir(parents=True, exist_ok=True)
+    a.dest.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
+
+
+if __name__ == "__main__":
+    main()
