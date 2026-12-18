@@ -66,6 +66,19 @@ MP_VEC(int)
 MP_VEC(uchar)
 MP_VEC(char)
 #undef MP_VEC
+// Carry packed bits unchanged to the same Metal operation used by PTX.
+extern "C" __device__ uint mp_prmt(uint,uint,uint);
+__device__ __forceinline__ uint __byte_perm(uint a,uint b,uint s){return mp_prmt(a,b,s&0x7777u);}
+extern "C" __device__ int mp_dp4a_ss(int,int,int);
+extern "C" __device__ uint mp_dp4a_uu(uint,uint,uint);
+__device__ __forceinline__ int __dp4a(int a,int b,int c){return mp_dp4a_ss(a,b,c);}
+__device__ __forceinline__ uint __dp4a(uint a,uint b,uint c){return mp_dp4a_uu(a,b,c);}
+__device__ __forceinline__ int __dp4a(char4 a,char4 b,int c){
+    return mp_dp4a_ss(__builtin_bit_cast(int,a),__builtin_bit_cast(int,b),c);
+}
+__device__ __forceinline__ uint __dp4a(uchar4 a,uchar4 b,uint c){
+    return mp_dp4a_uu(__builtin_bit_cast(uint,a),__builtin_bit_cast(uint,b),c);
+}
 __device__ __forceinline__ uint atomicMin(uint* p,uint v){return __atomic_fetch_min(p,v,__ATOMIC_RELAXED);}
 __device__ __forceinline__ uint atomicMax(uint* p,uint v){return __atomic_fetch_max(p,v,__ATOMIC_RELAXED);}
 __device__ __forceinline__ unsigned long long atomicMax(unsigned long long *p,unsigned long long v){return __atomic_fetch_max(p,v,__ATOMIC_RELAXED);}

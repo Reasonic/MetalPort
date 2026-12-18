@@ -89,7 +89,9 @@ def _head_tile(group_size,d,dv,n,dtype):
 
 def _cache_view(x):
     """Expose a read-only storage span and element strides, including holes."""
-    if x.is_neg() or x.is_conj() or x.stride(3)!=1:
+    # A singleton feature has only offset zero. contiguous() can preserve
+    # non-unit singleton strides on slices, including a one-element cache.
+    if x.is_neg() or x.is_conj() or (x.size(3) != 1 and x.stride(3) != 1):
         return None
     strides=x.stride()[:3]
     if x.is_contiguous() and max(strides)<2**31:

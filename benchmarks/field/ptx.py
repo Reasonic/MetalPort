@@ -3,6 +3,8 @@
 import argparse
 import json
 import os
+import re
+import tempfile
 from collections import Counter
 from pathlib import Path
 
@@ -51,13 +53,53 @@ def fused_yuv(inputs):
     return torch.tensor(out, dtype=torch.float64).clamp(0, 255).byte().view(h, w, 4)
 
 
+def load_groups(paths, rows, ops, size):
+    """Pack independent NVRTC bodies. Keep module-scope declarations isolated."""
+    groups = []
+    pending = []
+    for i, path in enumerate(paths):
+        data = path.read_bytes()
+        assert digest(data) == rows[i]["ptx"]
+        text = re.sub(r"//[^\n]*", "", data.decode("ascii"))
+        header, sep, body = text.partition(".address_size 64")
+        assert sep and header.split() == [".version", "8.5", ".target", "sm_89"]
+        entry = re.search(r"\.entry\s+([^\s(]+)", body)
+        assert entry
+        item = (i, entry[1], body)
+        if not re.match(r"\s*(?:\.(?:weak|visible)\s+)?\.entry\s+", body):
+            groups.append([item])
+            continue
+        if (len(pending) >= size or sum(len(x[2]) for x in pending) + len(body) > 130000):
+            groups.append(pending)
+            pending = []
+        pending.append(item)
+    if pending:
+        groups.append(pending)
+    with tempfile.TemporaryDirectory() as tmp:
+        for j, group in enumerate(groups):
+            path = Path(tmp) / f"{j}.ptx"
+            data = (".version 8.5\n.target sm_89\n.address_size 64\n" +
+                    "\n".join(body for _, _, body in group)).encode()
+            path.write_bytes(data)
+            module = cp.RawModule(path=str(path))
+            module.compile()
+            assert len(module._kernels) == len(group)
+            for i, name, _ in group:
+                ops[i] = module.get_function(name)
+                rows[i].update(group=digest(data), entries=len(group))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("dest", type=Path)
     parser.add_argument("--cache", type=Path, default=Path(".cache/ptx"))
     parser.add_argument("--count", type=int, default=2)
     parser.add_argument("--seed", type=int, default=850100)
+    parser.add_argument("--bundle", type=int, default=1,
+                        help="Load independent functions under one header, up to 64 per module")
     a = parser.parse_args()
+    if not 1 <= a.bundle <= 64:
+        parser.error("Expected a bundle size from 1 to 64")
     if not __debug__:
         parser.error("PTX checks require Python assertions")
     assert (
@@ -100,6 +142,8 @@ def main():
                     id=i, panel=panel, ptx=item["ptx"], passed=0, failed=0, guards={}
                 )
                 rows.append(row)
+                if a.bundle > 1:
+                    continue
                 try:
                     mod = cp.RawModule(path=str(path))
                     mod.compile()
@@ -108,6 +152,8 @@ def main():
                 except Unsupported as exc:
                     row["rejected"] = str(exc).splitlines()[0][:128]
             assert len(rows) == 200
+            if a.bundle > 1:
+                load_groups([a.cache / panel / f"{i}.ptx" for i in range(200)], rows, ops, a.bundle)
             print(panel, len(ops), "built", flush=True)
             for j in range(a.count):
                 torch.manual_seed(a.seed + j)
@@ -204,6 +250,7 @@ def main():
                 implicit_fallback=False,
                 seed=a.seed,
                 count=a.count,
+                bundle=a.bundle,
                 manifests=[LOCK, RESERVE],
                 passed=clean,
                 rows=results,

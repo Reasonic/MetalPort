@@ -1,6 +1,7 @@
 """Multi-rank validation of reduced upstream DeepSeek-V3 on one physical Mac."""
 
 import argparse
+from contextlib import nullcontext
 import hashlib
 import json
 import os
@@ -18,6 +19,7 @@ from benchmarks.frontier.distributed import prior, sequence
 from benchmarks.frontier.fetch import deepseek
 from metalport.benchmark import runtime_info
 from metalport.collectives import rank_reader, staged_gloo
+from benchmarks.field.compensated import CompensatedRMS
 from metalport.runtime import Unsupported
 
 
@@ -224,6 +226,7 @@ def worker(rank, path, a):
             dim=a.dim,
             layers=a.layers,
             router=a.router,
+            compensated=a.compensated,
             parameters=sum(p.numel() for p in base.parameters()),
         )
         controls = []
@@ -250,7 +253,7 @@ def worker(rank, path, a):
                 timeout=timedelta(seconds=150),
             )
         try:
-            with staged_gloo():
+            with staged_gloo(), (CompensatedRMS() if a.compensated else nullcontext()):
                 report["collectives"] = exercise(rank, world, a.collectives, a.seed)
                 net = m.Transformer(cfg).eval().float()
                 read = rank_reader(net, base.state_dict().__getitem__, rank, world)
@@ -340,6 +343,7 @@ def main():
     p.add_argument("--layers", type=int, default=4, choices=range(2, 9))
     p.add_argument("--count", type=int, default=7)
     p.add_argument("--trace", action="store_true")
+    p.add_argument("--compensated", action="store_true")
     p.add_argument("--offset", type=int, default=0)
     p.add_argument("--collectives", type=int, default=20)
     a = p.parse_args()

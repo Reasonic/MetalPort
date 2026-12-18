@@ -29,7 +29,7 @@ class RankState(unittest.TestCase):
             rank_reader(net,lambda k:None,2,2)
 
     def test_restoration(self):
-        names=('all_reduce','all_gather','all_gather_into_tensor','reduce_scatter_tensor',
+        names=('all_reduce','all_gather','all_gather_into_tensor','reduce_scatter_tensor','reduce_scatter',
                'all_to_all','all_to_all_single','broadcast')
         original={n:getattr(dist,n) for n in names}
         with patch('metalport.collectives._group',return_value=(0,2,lambda:None)):

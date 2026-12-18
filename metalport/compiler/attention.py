@@ -39,7 +39,8 @@ def _value(arg,env):
 
 _METHODS={fn.__name__:fn for fn in (
     torch.sigmoid, torch.square, torch.relu, torch.log, torch.log2, torch.sqrt,
-    torch.rsqrt, torch.tanh, torch.exp, torch.exp2, torch.abs, torch.sin, torch.cos)}
+    torch.rsqrt, torch.tanh, torch.exp, torch.exp2, torch.abs, torch.sin, torch.cos,
+    torch.log1p, torch.minimum, torch.maximum)}
 
 
 def _clipping(node,env):
@@ -64,12 +65,32 @@ def _clipping(node,env):
     return expr,' && '.join(predicates)
 
 
+def _log1p(x):
+    # Correct the cancellation in log(1+x) for small representable x.
+    u = f"(1.f+({x}))"
+    return (f"({u}==1.f ? ({x}) : (abs({x})<0.5f ? "
+            f"precise::log({u})*(({x})/({u}-1.f)) : precise::log({u})))")
+
+
 def _expression(node,args,fn=None):
     f=fn or node.target
     (a,ta),*rest=args
     if ta=='int' and not rest and f in (op.neg,op.abs,torch.abs):
         return (f'int(0u-uint({a}))' if f==op.neg else f'int(abs({a}))'),'int'
     if not rest and ta=='float':
+        functional = torch.nn.functional
+        if f is torch.log1p:
+            return _log1p(a), 'float'
+        if f is functional.silu:
+            return f"({a})/(1.f+precise::exp(-({a})))", 'float'
+        if f in (functional.softplus, functional.mish, functional.logsigmoid):
+            tail = _log1p(f"precise::exp(-abs({a}))")
+            if f is functional.logsigmoid:
+                return f"min(0.f,{a})-{tail}", 'float'
+            softplus = f"max(0.f,{a})+{tail}"
+            if f is functional.mish:
+                return f"({a})*precise::tanh({softplus})", 'float'
+            return f"({a}>20.f ? {a} : {softplus})", 'float'
         if f==torch.sigmoid:return f'(1.f/(1.f+precise::exp(-({a}))))','float'
         if f==torch.square:return f'({a})*({a})','float'
         if f==torch.relu:return f'max(0.f,{a})','float'
@@ -83,6 +104,10 @@ def _expression(node,args,fn=None):
         return f'{a} ? float({b}) : float({c})','float'
     require(len(rest)==1,'Unsupported score opcode '+str(f))
     (b,tb),=rest
+    if f in (torch.maximum, torch.minimum):
+        require(ta == tb == 'float')
+        fn = "max" if f is torch.maximum else "min"
+        return f"{fn}({a},{b})", 'float'
     if f in (op.and_,op.or_):
         require(ta==tb=='bool')
         return f'{a} {_BINARY[f]} {b}','bool'
@@ -135,7 +160,11 @@ def _emit(fn,mask,code,bindings,dual=None,boundaries=None):
                     dual.append(f'    float d{temp} = ({predicate}) ? {slopes[node.args[0]]} : 0.f;')
                     slopes[node]='d'+temp
             continue
-        require(not node.kwargs,'Unsupported score graph')
+        if node.kwargs:
+            require(node.op == 'call_function' and node.target in (
+                torch.nn.functional.silu, torch.nn.functional.mish)
+                and set(node.kwargs) == {'inplace'} and node.kwargs['inplace'] is False,
+                'Unsupported score graph')
         if mask and node.op=='call_function' and node.target is getattr:
             require(len(node.args)==2 and node.args[1]=='device' and _value(node.args[0],env)[1]=='bool')
             env[node]=('','device')
@@ -171,7 +200,7 @@ def _emit(fn,mask,code,bindings,dual=None,boundaries=None):
             require(node.args,'Empty modifier call')
             args=[_value(arg,env) for arg in node.args]
             text,dtype=_expression(node,args,target)
-            if boundaries is not None and (target is torch.relu or
+            if boundaries is not None and (target in (torch.relu, torch.minimum, torch.maximum) or
                     (dtype=='bool' and any(arg in slopes for arg in node.args))):
                 boundaries.add(node)
             temp='v'+str(len(code))

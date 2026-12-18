@@ -584,6 +584,11 @@ class RawKernel:
             # PTX addresses are byte offsets. NVRTC can legally pack bytes
             # or read a single word from a wider integer allocation.
             role,kind=self.compiled.parameters[index]
+            if role=='read' and kind=='i8' and t.dtype in (
+                    torch.int16,torch.uint16,torch.int32,torch.uint32,torch.int64,torch.uint64):
+                if t.requires_grad or not t.is_contiguous() or t.numel()*t.element_size()>2**26:
+                    raise Unsupported("Expected contiguous packed PTX bytes")
+                return t.view(-1).view(torch.uint8)
             if role in ('read','write','inout','atomic') and kind=='i32' and t.dtype in (
                     torch.int8,torch.uint8,torch.int16,torch.int64,torch.uint64,torch.uint16,torch.float32):
                 if t.requires_grad or not t.is_contiguous() or t.numel()*t.element_size()%4 or t.storage_offset()*t.element_size()%4:
@@ -745,14 +750,15 @@ class RawModule:
             if (not enabled() or code is not None or name_expressions is not None
                     or type(options) is not tuple or options):
                 raise Unsupported("PTX requires the compiler and a path alone")
-            from .compiler.ptx import load
-            name, kernel, records = load(path)
-            op = RawKernel.__new__(RawKernel)
-            op._ptx = True
-            op._ptx_records = records
-            op.compiled = kernel
+            from .compiler.ptx import load_entries
             self.module = None
-            self._kernels = {name: op}
+            self._kernels = {}
+            for name, kernel, records in load_entries(path):
+                op = RawKernel.__new__(RawKernel)
+                op._ptx = True
+                op._ptx_records = records
+                op.compiled = kernel
+                self._kernels[name] = op
             record("cupy/ptx")
             return
         if code is None:

@@ -21,6 +21,21 @@ class AttentionGrad(unittest.TestCase):
     def setUp(self):
         torch.manual_seed(133)
 
+    def test_activation_programs(self):
+        from benchmarks.field.gradients import ACTIVATIONS, check, config
+        for i, mode in enumerate(ACTIVATIONS):
+            cfg = config(47 + i)
+            cfg.update(mode=mode, b=1, h=4, g=2, m=9, n=35, d=31, dv=11,
+                       dtype="float32", bias="matrix", aux=True, strided=True)
+            check(cfg, 47 + i, precise_scores=True)
+
+    def test_nonunit_singleton_stride(self):
+        from benchmarks.field.gradients import check, config
+        cfg = config(8951005)
+        cfg["mode"] = "lower"
+        self.assertEqual((cfg["dv"], cfg["n"], cfg["strided"]), (1, 1, True))
+        check(cfg, 8951005, precise_scores=True)
+
     def test_grouped_bias(self):
         for dtype in (torch.float32, torch.float16, torch.bfloat16):
             case(dtype, 17, 129, 32, 13, "bias")

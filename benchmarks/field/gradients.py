@@ -25,9 +25,21 @@ EXTRA = (
 )
 
 
+ACTIVATIONS = ("silu", "mish", "softplus", "logsigmoid", "log1psq", "lower", "upper", "equal")
+
+
 def score(mode):
     return {
         "dense": None,
+        "silu": lambda s, b, h, i, j: torch.nn.functional.silu(s),
+        "mish": lambda s, b, h, i, j: torch.nn.functional.mish(s),
+        "softplus": lambda s, b, h, i, j: torch.nn.functional.softplus(s),
+        "logsigmoid": lambda s, b, h, i, j: torch.nn.functional.logsigmoid(s),
+        "log1psq": lambda s, b, h, i, j: s.square().log1p(),
+        "lower": lambda s, b, h, i, j: torch.maximum(s, -0.3*s - 0.15),
+        "upper": lambda s, b, h, i, j: s.minimum(0.2*s + 0.25),
+        "equal": lambda s, b, h, i, j: torch.minimum(s, s),
+
         "swish": lambda s, b, h, i, j: s * s.sigmoid(),
         "saturate": lambda s, b, h, i, j: torch.clamp(s, min=-1.25, max=1.75),
         "lv": lambda s, b, h, i, j: (s.square() + 1.0).log(),
@@ -190,7 +202,9 @@ def main():
     p.add_argument("--count", type=int, default=200)
     p.add_argument("--large", action="store_true")
     p.add_argument("--decode", action="store_true")
-    p.add_argument("--extended", action="store_true")
+    modes = p.add_mutually_exclusive_group()
+    modes.add_argument("--extended", action="store_true")
+    modes.add_argument("--activations", action="store_true")
     p.add_argument("--wide", action="store_true")
     p.add_argument("--precise-scores", action="store_true")
     p.add_argument("--seconds", type=float)
@@ -211,6 +225,8 @@ def main():
             cfg = config(seed, a.large, a.decode)
             if a.extended:
                 cfg["mode"] = EXTRA[seed % len(EXTRA)]
+            if a.activations:
+                cfg["mode"] = ACTIVATIONS[seed % len(ACTIVATIONS)]
             if a.wide:
                 cfg["d"] = (257, 320, 384, 511, 512, 768, 1023, 1024)[(seed // 8) % 8]
                 cfg["dv"] = (257, 512, 769, 1024)[seed % 4]
@@ -250,6 +266,7 @@ def main():
                 large=a.large,
                 decode=a.decode,
                 extended=a.extended,
+                activations=a.activations,
                 wide=a.wide,
                 precise_scores=a.precise_scores,
                 elapsed_s=time.monotonic() - start,

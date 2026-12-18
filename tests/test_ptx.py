@@ -108,6 +108,35 @@ class PTX(unittest.TestCase):
                 with self.assertRaises(Unsupported):
                     cp.RawModule(path=str(self.file))
 
+    def test_module_boundaries(self):
+        second = VECTOR[VECTOR.index(".visible"):].replace("scale(", "next(")
+        for data in (
+            VECTOR + second.replace("next(", "scale("),
+            VECTOR + second.replace("mul.f32", "unknown.f32"),
+            VECTOR + ".shared .align 4 .b8 data[4];\n" + second,
+            VECTOR + second + "extra;",
+            VECTOR + second.replace("bra done;", "bra outer;"),
+        ):
+            self.file.write_text(data)
+            with use_compiler(), self.assertRaises(Unsupported):
+                cp.RawModule(path=str(self.file))
+
+    @unittest.skipUnless(torch.backends.mps.is_available(), "MPS required")
+    @torch.inference_mode()
+    def test_multiple_entries(self):
+        second = VECTOR[VECTOR.index(".visible"):].replace("scale(", "plus(").replace("mul.f32", "add.f32")
+        self.file.write_text(VECTOR + "// .entry ignored\n" + second)
+        with use_compiler(), metalport.enable("mps") as state:
+            mod = cp.RawModule(path=str(self.file))
+            mod.compile()
+            self.file.unlink()
+            src = torch.arange(99, device="mps", dtype=torch.float32)
+            for name, expected in (("plus", src + 1.5), ("scale", src * 1.5)):
+                dst = torch.full_like(src, -1)
+                mod.get_function(name)((4,), (32,), (cp.asarray(src), cp.asarray(dst), 99, 1.5))
+                self.assertTrue(torch.equal(dst, expected))
+            self.assertEqual(state.counts["compiler/llvm_metal"], 2)
+
     def test_verifier(self):
         for before, after in [
             ("@%p1 bra done;", "@%p1 bra missing;"),

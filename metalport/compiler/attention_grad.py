@@ -21,6 +21,9 @@ def tangent(fn, args, derivatives, result):
     if len(args) == 2:
         b = args[1][0]
         e = derivatives[1]
+        if fn in (torch.maximum, torch.minimum):
+            cmp = ">" if fn is torch.maximum else "<"
+            return f"({a} == {b} ? 0.5f*({d}+{e}) : ({a} {cmp} {b} ? {d} : {e}))"
         if fn is op.add:
             return f"{d} + {e}"
         if fn is op.sub:
@@ -29,6 +32,21 @@ def tangent(fn, args, derivatives, result):
             return f"{d} * float({b}) + {e} * float({a})"
         if fn is op.truediv:
             return f"({d} - {result} * {e}) / float({b})"
+    if fn is torch.log1p:
+        return f"{d} / (1.f+({a}))"
+    functional = torch.nn.functional
+    sig = f"(1.f/(1.f+precise::exp(-({a}))))"
+    if fn is functional.silu:
+        return f"{d}*({sig}+{result}*(1.f-{sig}))"
+    if fn is functional.logsigmoid:
+        return f"{d}/(1.f+precise::exp({a}))"
+    if fn is functional.softplus:
+        return f"{d}*({a}>20.f ? 1.f : {sig})"
+    if fn is functional.mish:
+        from .attention import _log1p
+        tail = _log1p(f"precise::exp(-abs({a}))")
+        t = f"precise::tanh(max(0.f,{a})+{tail})"
+        return f"{d}*({t}+({a})*{sig}*(1.f-{t}*{t}))"
     if fn is torch.sigmoid:
         return f"{d} * {result} * (1.f - {result})"
     if fn is torch.square:

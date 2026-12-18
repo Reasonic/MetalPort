@@ -83,6 +83,10 @@ struct Tensor {
     Tensor var(std::initializer_list<long long>,bool,bool) const;
     Tensor sqrt() const; Tensor& fill_(float); Tensor flatten(int,int) const;
     Tensor view(MPShape) const; Tensor reshape(std::vector<int64_t>) const;
+    Tensor transpose(int,int) const; Tensor t() const;
+    Tensor permute(std::initializer_list<long long>) const;
+    Tensor narrow(int,int,int) const; Tensor unsqueeze(int) const;
+    Tensor squeeze(int) const; Tensor squeeze() const;
     Tensor cuda() const; Tensor to(Device) const; TensorOptions dtype(ScalarType) const;
     Tensor operator[](int) const; Tensor& operator[](Tensor); Tensor& operator=(int);
     Tensor cumsum(int) const; Tensor& cumsum_(int); Tensor sum() const;
@@ -456,8 +460,13 @@ def expr(n):
             return ('optional_has_value',expr(children(member)[0]))
         if name=='vec' and typ(n)=='std::vector<long long>':
             return expr(children(member)[0])
-        if name=='reshape' and len(args)==1:
-            return ('view',expr(children(member)[0]),expr(args[0]))
+        if name=='permute' and len(args)==1:
+            axes=expr(args[0])
+            require(axes[0]=='shape','Expected an explicit axis list')
+            return ('permute',expr(children(member)[0]),*axes[1:])
+        if name in ('transpose','t','narrow','unsqueeze','squeeze','reshape'):
+            require(member['kind']=='MemberExpr' and typ(n)=='torch::Tensor')
+            return (name,expr(children(member)[0]),*map(expr,args))
         if name=='item' and not args and typ(n)=='float':
             return ('item_float',expr(children(member)[0]))
         if name=='cuda' and not args and typ(n)=='torch::Tensor':
@@ -1175,6 +1184,29 @@ def make_host(fn, devices, ir, nodes):
                     owned.add(dest)
                     ready.add(dest)
                 return dest
+            if tag in ('transpose','t','permute','unsqueeze','squeeze','narrow'):
+                require(type(t) is torch.Tensor and t in ready,'Views require initialized storage')
+                args=tuple(map(value,xs[1:]))
+                rank=t.ndim + (tag=='unsqueeze')
+                require(all(type(i) is int for i in args) and rank<=32,'Invalid view arguments')
+                axes=args[:1] if tag=='narrow' else args
+                require(all(-rank<=d<rank for d in axes),'Axis outside tensor rank')
+                if tag=='permute':
+                    require(len(args)==rank and len({d%rank for d in args})==rank,
+                            'Expected a permutation of all axes')
+                if tag=='t':
+                    require(rank<=2,'Expected a matrix')
+                if tag=='narrow':
+                    dim,start,length=args
+                    size=t.size(dim)
+                    require(-size<=start<size and 0<length<=size-(start%size),
+                            'Invalid narrow range')
+                alias=getattr(t,tag)(*args)
+                ready.add(alias)
+                if t in owned and alias is not t:
+                    owned.add(alias)
+                    aliases.add(alias)
+                return alias
             if tag in ('select','offset'):
                 require(t in ready and t.is_contiguous(),'Expected initialized contiguous slice')
                 if tag=='select':
@@ -1191,12 +1223,23 @@ def make_host(fn, devices, ir, nodes):
                     owned.add(alias)
                     aliases.add(alias)
                 return alias
-            if tag=='view':
+            if tag in ('view','reshape'):
                 shape=value(xs[1])
-                require((t in ready or t in owned and t not in temporary)
-                        and type(shape) is tuple and t.is_contiguous())
-                require(t.numel()%abs(math.prod(shape))==0 if -1 in shape else t.numel()==math.prod(shape))
-                alias=t.view(shape)
+                require(type(t) is torch.Tensor and type(shape) is tuple and len(shape)<=32
+                        and all(type(d) is int and (0<d<=2**26 or d==-1) for d in shape)
+                        and shape.count(-1)<=1,'Invalid view dimensions')
+                extent=abs(math.prod(shape))
+                require(t.numel()%extent==0 if -1 in shape else t.numel()==extent)
+                if not t.is_contiguous():
+                    require(tag=='reshape' and t in ready and room(),'Cannot view strided storage')
+                    alias=t.reshape(shape)
+                    if alias.untyped_storage().data_ptr()!=t.untyped_storage().data_ptr():
+                        owned.add(alias)
+                        ready.add(alias)
+                        return alias
+                else:
+                    require(t in ready or t in owned and t not in temporary)
+                    alias=t.view(shape)
                 if t in ready:
                     ready.add(alias)
                 else:

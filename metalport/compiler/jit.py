@@ -4,6 +4,8 @@ from functools import lru_cache
 import hashlib
 import inspect
 import json
+import math
+import operator
 from pathlib import Path
 import subprocess
 import textwrap
@@ -43,6 +45,38 @@ def _specialize(command,request,location=None):
         return compiled
     except (OSError,subprocess.TimeoutExpired,ValueError,KeyError) as exc:
         raise Unsupported('Triton compiler unavailable or invalid result') from exc
+
+
+_ARITHMETIC = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
+               ast.FloorDiv: operator.floordiv, ast.Div: operator.truediv, ast.Mod: operator.mod,
+               ast.LShift: operator.lshift, ast.RShift: operator.rshift,
+               ast.BitAnd: operator.and_, ast.BitOr: operator.or_, ast.BitXor: operator.xor,
+               ast.Pow: operator.pow}
+
+
+def _constant(node, depth=0):
+    """Fold bounded scalar arithmetic without evaluating names or calls."""
+    require(depth < 12, "Triton constant expression is too deep")
+    if isinstance(node, ast.Constant):
+        value = node.value
+    elif isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
+        arg = _constant(node.operand, depth+1)
+        require(type(arg) in (int, float))
+        value = -arg if isinstance(node.op, ast.USub) else arg
+    elif isinstance(node, ast.BinOp) and type(node.op) in _ARITHMETIC:
+        a, b = _constant(node.left, depth+1), _constant(node.right, depth+1)
+        require(type(a) in (int, float) and type(b) in (int, float))
+        if isinstance(node.op, (ast.LShift, ast.RShift, ast.Pow)):
+            require(type(b) is int and 0 <= b <= 63, "Invalid exponent or shift")
+        try:
+            value = _ARITHMETIC[type(node.op)](a, b)
+        except (ArithmeticError, TypeError) as exc:
+            raise Unsupported("Invalid Triton constant arithmetic") from exc
+    else:
+        raise Unsupported("Expected scalar constexpr arithmetic")
+    require(type(value) is bool or type(value) is int and -(1<<63) <= value < (1<<64)
+            or type(value) is float and math.isfinite(value), "Invalid scalar constexpr")
+    return value
 
 
 def _definitions(text):
@@ -110,9 +144,8 @@ def compile_triton(path,name,*,command,tuning_globals=None):
     constexpr={arg.arg for arg in fn.args.args if arg.annotation and ast.unparse(arg.annotation)=='tl.constexpr'}
     defaults={}
     for param,node in zip(reversed(fn.args.args),reversed(fn.args.defaults)):
-        require(param.arg in constexpr and isinstance(node,ast.Constant) and type(node.value) in (bool,int,float),
-                'Expected a literal constexpr default')
-        defaults[param.arg]=node.value
+        require(param.arg in constexpr, 'Expected a constexpr default')
+        defaults[param.arg]=_constant(node)
     sig=inspect.Signature(inspect.Parameter(arg.arg,inspect.Parameter.POSITIONAL_OR_KEYWORD,
                           default=defaults.get(arg.arg,inspect.Parameter.empty)) for arg in fn.args.args)
     def bind(args,kwargs):
@@ -134,7 +167,7 @@ def compile_triton(path,name,*,command,tuning_globals=None):
            and any(a.name=='tanh' and a.asname is None for a in n.names)
            for n in ast.walk(ast.parse(text))):
         prefix+='from triton.language.extra.libdevice import tanh\n'
-    # Carry only literal tl.constexpr definitions used by kernel bodies.
+    # Carry only checked tl.constexpr definitions used by kernel bodies.
     # No package initializer or arbitrary global expression runs in the worker.
     reads={n.id for f in defs.values() for n in ast.walk(f)
            if isinstance(n,ast.Name) and isinstance(n.ctx,ast.Load)}
@@ -152,10 +185,10 @@ def compile_triton(path,name,*,command,tuning_globals=None):
         if not (isinstance(value,ast.Call) and ast.unparse(value.func)=='tl.constexpr'):
             continue
         require(target.id not in constants and len(constants)<64 and not value.keywords and
-                len(value.args)==1 and isinstance(value.args[0],ast.Constant)
-                and type(value.args[0].value) in (int,float,bool),'Expected unique literal global constexpr')
+                len(value.args)==1,'Expected unique scalar global constexpr')
+        folded=_constant(value.args[0])
         constants.add(target.id)
-        prefix+=target.id+' = '+ast.unparse(value)+'\n'
+        prefix+=target.id+' = tl.constexpr('+repr(folded)+')\n'
     source=prefix+'\n'.join(textwrap.dedent(''.join(lines[n.decorator_list[-1].lineno-1:n.end_lineno])) for n in defs.values())
     tile=_inplace_tile(fn)
     command=tuple(command)

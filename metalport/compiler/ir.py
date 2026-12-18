@@ -1237,6 +1237,30 @@ class _Emitter:
             if fn=='llvm.ctlz.i64':
                 return f'ulong({hi} ? clz({hi}) : 32u+clz({lo}))'
             return f'((ulong(reverse_bits({lo}))<<32ul)|ulong(reverse_bits({hi})))'
+        if fn=='mp_prmt':
+            require(len(args)==3 and _type(i)=='i32' and all(_type(a)=='i32' for a in args))
+            a,b,selector=map(self.value,args)
+            # PTX uses bit 3 of each selector to replicate the sign bit.
+            # CUDA __byte_perm clears those bits before reaching this op.
+            parts=[]
+            for j in range(4):
+                sel=f'(uint({selector})>>{4*j}u)'
+                word=f'(({sel}&4u) ? uint({b}) : uint({a}))'
+                byte=f'(({word}>>(({sel}&3u)*8u))&255u)'
+                parts.append(f'((({sel}&8u) ? 255u*({byte}>>7u) : {byte})<<{8*j}u)')
+            return '('+'|'.join(parts)+')'
+        dot = re.fullmatch(r'mp_dp4a_([su])([su])', fn)
+        if dot:
+            require(len(args)==3 and _type(i)=='i32' and all(_type(a)=='i32' for a in args))
+            a,b,c = map(self.value,args)
+            def lanes(value, sign):
+                kind = 'char4' if sign == 's' else 'uchar4'
+                return f'as_type<{kind}>(uint({value}))'
+            left,right = lanes(a,dot[1]),lanes(b,dot[2])
+            # All four products fit in a signed int. Accumulate the last
+            # add modulo 2^32, including overflowing signed accumulators.
+            parts = '+'.join(f'int({left}.{k})*int({right}.{k})' for k in 'xyzw')
+            return f'(uint({c})+uint({parts}))'
         if fn in ('llvm.ctpop.i32','llvm.cttz.i32','llvm.ctlz.i32','llvm.bitreverse.i32'):
             op={'ctpop':'popcount','cttz':'ctz','ctlz':'clz','bitreverse':'reverse_bits'}[fn.split('.')[1]]
             return f'{op}({self.value(args[0])})'

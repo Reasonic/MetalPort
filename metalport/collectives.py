@@ -60,10 +60,10 @@ def _exchange_lists(parts, outputs, size):
 def staged_gloo():
     """Bridge synchronous inference collectives on the default Gloo group.
 
-    Supports sum, equal-sized list and tensor gathers, broadcast and
-    sum reduce-scatter, and variable-size all-to-all token exchange
+    Supports sum/min/max reductions, variable-row list gathers, equal-sized
+    tensor gathers, broadcast, list and tensor reduce-scatter, and all-to-all
     in list or concatenated form. Gather, broadcast and exchange
-    also accept int32 and int64 token buffers.
+    and reductions also accept int32 and int64 token buffers.
     Gather and reduce-scatter accept stacked or concatenated
     rank slices. Reduce-scatter stages the full sum on each CPU rank.
 
@@ -87,7 +87,9 @@ def staged_gloo():
                 raise Unsupported("Rebuild the Gloo group and staging scope")
             listed = name=='exchange_list'
             exchange = listed or name=='all_to_all'
-            tokens = name in ('gather','gather_into','broadcast')
+            scatter = name.startswith("scatter_")
+            reduce = scatter or name in ("sum", "min", "max")
+            tokens = reduce or name in ("gather", "gather_into", "broadcast")
             valid = valid and not torch.is_grad_enabled()
             if listed:
                 valid = valid and _exchange_lists(x, targets, size)
@@ -97,7 +99,7 @@ def staged_gloo():
                     outgoing=[len(t) for t in parts]
                     incoming=[len(t) for t in targets]
             else:
-                valid = valid and _eligible(x,exchange=exchange,tokens=tokens)
+                valid = valid and _eligible(x, exchange=exchange or name == "gather", tokens=tokens)
             if valid and exchange and not listed:
                 target, = targets
                 valid = (_eligible(target,exchange=True) and x.device==target.device and
@@ -110,10 +112,14 @@ def staged_gloo():
                     valid=outgoing is not None and incoming is not None
             if valid and name == 'gather':
                 valid = (type(targets) is list and len(targets) == size
-                         and all(_eligible(t,tokens=True) and t.device == x.device and t.shape == x.shape
+                         and all(_eligible(t, exchange=True) and t.device == x.device
+                                 and t.ndim == x.ndim and t.shape[1:] == x.shape[1:]
                                  and t.dtype == x.dtype for t in targets)
-                         and len({_storage(t) for t in [x, *targets]}) == size + 1)
-            if valid and name in ('gather_into', 'scatter_sum'):
+                         and targets[rank].shape == x.shape
+                         and len({_storage(t) for t in [x, *targets] if t.numel()})
+                         == sum(1 for t in [x, *targets] if t.numel())
+                         and size * max(t.numel() for t in targets) < 2**30)
+            if valid and (name == "gather_into" or scatter):
                 target, = targets
                 valid = (_eligible(target,tokens=tokens) and x.device == target.device
                          and x.dtype == target.dtype and _storage(x) != _storage(target))
@@ -132,17 +138,24 @@ def staged_gloo():
                             cpu = torch.cat([t.detach().cpu() for t in parts])
                         else:
                             cpu = x.detach().to('cpu', copy=True)
-                        if name == 'gather':
-                            dest = [torch.empty_like(cpu) for _ in range(size)]
                         if name == 'gather_into':
                             result = torch.empty(target.shape, dtype=x.dtype, device='cpu')
                             dest = list(result.view(size, *x.shape).unbind())
-                        layout = tuple(target.shape) if name in ('gather_into', 'scatter_sum') else ()
+                        layout = tuple(target.shape) if name == "gather_into" or scatter else ()
+                        if name == "gather":
+                            # Agree on *every* rank shape before the data
+                            # collective. Gloo receives equal-size packets.
+                            layout = tuple(tuple(t.shape) for t in targets)
+                            packet = torch.zeros(max(1, max(t.numel() for t in targets)),
+                                                 dtype=x.dtype, device="cpu")
+                            packet[:cpu.numel()].copy_(cpu.reshape(-1))
+                            cpu = packet
+                            dest = [torch.empty_like(cpu) for _ in range(size)]
                         if exchange:
                             result=torch.empty((sum(incoming), *x.shape[1:]),dtype=x.dtype,device='cpu')
                             counts=torch.tensor(outgoing+incoming,dtype=torch.int64,device='cpu')
                             peers=[torch.empty_like(counts) for _ in range(size)]
-                        shape=tuple(x.shape[1:] if exchange else x.shape)
+                        shape=tuple(x.shape[1:] if exchange or name == "gather" else x.shape)
                         token = sha256(str((name, shape, x.dtype, layout, root)).encode()).digest()
                     except Exception as exc:
                         error = exc
@@ -162,9 +175,11 @@ def staged_gloo():
                         if matrix.count_nonzero():
                             exchange_fn(result,cpu,output_split_sizes=incoming,input_split_sizes=outgoing)
                         dest=result.split(incoming) if listed else [result]
-                    elif name in ('sum', 'scatter_sum'):
-                        reduce_fn(cpu, op=dist.ReduceOp.SUM)
-                        dest = [cpu.view(size, *target.shape)[rank] if name == 'scatter_sum' else cpu]
+                    elif reduce:
+                        op = {"sum": dist.ReduceOp.SUM, "min": dist.ReduceOp.MIN,
+                              "max": dist.ReduceOp.MAX}[name.rsplit("_", 1)[-1]]
+                        reduce_fn(cpu, op=op)
+                        dest = [cpu.view(size, *target.shape)[rank] if scatter else cpu]
                     elif name == 'broadcast':
                         broadcast_fn(cpu, src=root)
                         dest = [cpu]
@@ -172,6 +187,9 @@ def staged_gloo():
                         gather_fn(dest, cpu)
                         if name == 'gather_into':
                             dest = [result]
+                        elif name == 'gather':
+                            dest = [buf[:t.numel()].view(t.shape)
+                                    for buf, t in zip(dest, targets, strict=True)]
                 except Unsupported:
                     raise
                 except Exception as exc:
@@ -181,8 +199,16 @@ def staged_gloo():
                 target.copy_(value)
             record('gloo/staged_' + name)
 
+        def operation(op):
+            for candidate, name in ((dist.ReduceOp.SUM, "sum"), (dist.ReduceOp.MAX, "max"),
+                                    (dist.ReduceOp.MIN, "min")):
+                if type(op) is type(candidate) and op == candidate:
+                    return name
+            return ""
+
         def all_reduce(tensor, op=dist.ReduceOp.SUM, group=None, async_op=False):
-            execute('sum', tensor, [tensor], group is None and async_op is False and op == dist.ReduceOp.SUM)
+            kind = operation(op)
+            execute(kind, tensor, [tensor], group is None and async_op is False and bool(kind))
 
         def all_gather(tensor_list, tensor, group=None, async_op=False):
             execute('gather', tensor, tensor_list, group is None and async_op is False)
@@ -191,8 +217,23 @@ def staged_gloo():
             execute('gather_into', input_tensor, [output_tensor], group is None and async_op is False)
 
         def reduce_scatter_tensor(output, input, op=dist.ReduceOp.SUM, group=None, async_op=False):
-            execute('scatter_sum', input, [output],
-                    group is None and async_op is False and op == dist.ReduceOp.SUM)
+            kind = operation(op)
+            execute("scatter_" + kind, input, [output],
+                    group is None and async_op is False and bool(kind))
+
+        def reduce_scatter(output, input_list, op=dist.ReduceOp.SUM, group=None, async_op=False):
+            kind = operation(op)
+            valid = (group is None and async_op is False and bool(kind)
+                     and type(input_list) is list and len(input_list) == size
+                     and _eligible(output, tokens=True) and output.numel() * size < 2**30
+                     and all(_eligible(t, tokens=True) and t.dtype == output.dtype
+                             and t.shape == output.shape and t.device == output.device
+                             and _storage(t) != _storage(output) for t in input_list))
+            try:
+                stacked = torch.stack(input_list) if valid else None
+            except RuntimeError:
+                valid, stacked = False, None
+            execute("scatter_list_" + kind, stacked, [output], valid)
 
         def broadcast(tensor, src=None, group=None, async_op=False, group_src=None):
             execute('broadcast', tensor, [tensor],
@@ -211,7 +252,7 @@ def staged_gloo():
         with patch.multiple(dist, all_to_all=all_to_all, all_reduce=all_reduce, all_gather=all_gather,
                             all_to_all_single=all_to_all_single,
                             all_gather_into_tensor=all_gather_into_tensor,
-                            reduce_scatter_tensor=reduce_scatter_tensor, broadcast=broadcast):
+                            reduce_scatter_tensor=reduce_scatter_tensor, reduce_scatter=reduce_scatter, broadcast=broadcast):
             yield
     finally:
         _lock.release()

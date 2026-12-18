@@ -119,9 +119,11 @@ def run():
     from validation.round123.nvrtc import IMAGE, WHEEL
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--reserve", action="store_true")
+    source_group = parser.add_mutually_exclusive_group()
+    source_group.add_argument("--reserve", action="store_true")
+    source_group.add_argument("--packed-dot", action="store_true")
     parser.add_argument("output", type=Path)
-    parser.add_argument("--discovery", type=Path)
+    source_group.add_argument("--discovery", type=Path)
     parser.add_argument("--ptx-dir", type=Path, help="Keep compiler output for the PTX replay")
     args = parser.parse_args()
     path = args.output
@@ -129,17 +131,21 @@ def run():
     data = wheel.read_bytes()
     if not __debug__ or hashlib.sha256(data).hexdigest() != WHEEL:
         raise ValueError("Expected verified NVRTC 12.6.77 and assertions")
-    programs = []
-    pool = (
-        json.loads(args.discovery.read_text())
-        if args.discovery
-        else cases(args.reserve)
-    )
-    for i, entry in enumerate(pool):
-        name = entry["name"]
-        if entry["types"]:
-            name += "<" + ",".join(entry["types"]) + ">"
-        programs.append((i, name, source(entry)))
+    if args.packed_dot:
+        from benchmarks.field.packed_dot import program
+        programs = [(i, "packed", program(bool(i & 1), i >= 2)) for i in range(4)]
+    else:
+        programs = []
+        pool = (
+            json.loads(args.discovery.read_text())
+            if args.discovery
+            else cases(args.reserve)
+        )
+        for i, entry in enumerate(pool):
+            name = entry["name"]
+            if entry["types"]:
+                name += "<" + ",".join(entry["types"]) + ">"
+            programs.append((i, name, source(entry)))
     archive = io.BytesIO()
     with tarfile.open(fileobj=archive, mode="w") as bundle:
         for name, content in (
@@ -189,7 +195,7 @@ def run():
         json.dumps(
             dict(
                 manifest=None
-                if args.discovery
+                if args.discovery or args.packed_dot
                 else (RESERVE if args.reserve else LOCK),
                 image=IMAGE,
                 wheel=WHEEL,

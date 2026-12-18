@@ -15,6 +15,10 @@ from .frontend import from_llvm
 from .ir import require
 
 _LIMIT = 131072
+_HEADER = (
+    r"\s*\.version\s+(?:7\.[0-8]|8\.[0-5])\s+\.target\s+sm_(?:70|72|75|80|86|87|89|90)"
+    r"\s+\.address_size\s+64\s+"
+)
 _TYPES = {
     "u8": "i8",
     "s8": "i8",
@@ -35,7 +39,7 @@ _IDENT = r"[a-zA-Z_$][a-zA-Z0-9_$]{0,511}"
 _REG = r"%[A-Za-z]{1,8}[0-9]{1,4}"
 
 
-def load(path):
+def _read(path):
     require(
         type(path) is str and path.endswith(".ptx") and "\0" not in path,
         "Expected a path to a textual .ptx file",
@@ -50,9 +54,50 @@ def load(path):
             )
             data = f.read(_LIMIT + 1)
             require(len(data) == info.st_size, "PTX file changed during import")
-        return compile_module(data.decode("ascii"))
+        return data.decode("ascii")
     except (OSError, UnicodeError) as exc:
         raise Unsupported("Cannot read textual PTX file") from exc
+
+
+def load(path):
+    return compile_module(_read(path))
+
+
+def load_entries(path):
+    """Compile independent entries transactionally under one PTX header.
+
+    Only a common version/target/address header may precede multiple
+    entries. Local labels and registers belong to the containing kernel.
+    The single-entry verifier checks every byte between entry boundaries.
+    """
+    raw = _read(path)
+    require("\0" not in raw, "Invalid PTX text")
+    text = re.sub(r"//[^\n]*", "", raw)
+    starts = list(re.finditer(r"(?m)^[ \t]*(?:\.(?:weak|visible)\s+)?\.entry\s+", text))
+    if len(starts) < 2:
+        return (compile_module(raw),)
+    require(len(starts) <= 64, "Too many PTX entry points")
+    header = text[:starts[0].start()]
+    require(re.fullmatch(_HEADER, header), "Multiple PTX entries require a shared header only")
+    entries = []
+    names = set()
+    offsets = [m.start() for m in starts] + [len(text)]
+    for start, stop in zip(offsets, offsets[1:]):
+        body = text[start:stop].rstrip()
+        depth = 0
+        for i, ch in enumerate(body):
+            if ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+                require(depth > 0 or (depth == 0 and i == len(body) - 1),
+                        "Unexpected text between PTX entries")
+        require(depth == 0, "Unbalanced PTX entry")
+        entry = compile_module(header + body)
+        require(entry[0] not in names, "Duplicate PTX entry")
+        entries.append(entry)
+        names.add(entry[0])
+    return tuple(entries)
 
 
 def _vectors(text):
@@ -245,8 +290,7 @@ def parse(text):
         text,
     )
     header = re.fullmatch(
-        rf"\s*\.version\s+(?:7\.[0-8]|8\.[0-5])\s+\.target\s+sm_(?:70|72|75|80|86|87|89|90)"
-        rf"\s+\.address_size\s+64\s+(?:\.(?:weak|visible)\s+)?\.entry\s+({_IDENT})\s*"
+        _HEADER + rf"(?:\.(?:weak|visible)\s+)?\.entry\s+({_IDENT})\s*"
         r"\(([^()]*)\)\s*\{([^{}]*)\}\s*",
         text,
     )
@@ -666,6 +710,15 @@ class Translator:
             if axis and k == "i32":
                 return k, self.call("llvm.nvvm.read.ptx.sreg." + v[0][1:], k, [], [])
             return k, self.read(v[0], k)
+        dot = re.fullmatch(r"dp4a\.([su])32\.([su])32", op)
+        if dot and len(v) == 3:
+            return "i32", self.call(f"mp_dp4a_{dot[1]}{dot[2]}", "i32", ["i32"] * 3, v)
+        if op == "prmt.b32" and len(v) == 3:
+            return "i32", self.call("mp_prmt", "i32", ["i32"] * 3, v)
+        if op in ("mul.wide.s16", "mul.wide.u16") and len(v) == 2:
+            cast = "sext" if op.endswith(".s16") else "zext"
+            a, b = [self.emit(f"{cast} i16 {self.read(x, 'i16')} to i32") for x in v]
+            return "i32", self.emit(f"mul i32 {a}, {b}")
         if op in ("mul.wide.s32", "mul.wide.u32") and len(v) == 2:
             cast = "sext" if op.endswith(".s32") else "zext"
             a, b = [self.emit(f"{cast} i32 {self.read(x, 'i32')} to i64") for x in v]
