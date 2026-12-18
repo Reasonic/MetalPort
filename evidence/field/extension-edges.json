@@ -1,0 +1,36 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "7d6752137b6e834461530b3103b4930fea20704423127d22027b7d14544d773a",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "manifest": "bd5f6cc46a480a279a875a20baac7f0b3773d53e993aae20726d57117ce2dfee",
+  "implicit_fallback": false,
+  "rows": [
+    {
+      "id": 29,
+      "profile": "float4 tail",
+      "rejected": true,
+      "reason": "Metal launch rejected: out of bounds"
+    },
+    {
+      "id": 59,
+      "profile": "odd spatial dimensions with stride two",
+      "rejected": true,
+      "reason": "Metal launch rejected: overlapping writes"
+    },
+    {
+      "id": 42,
+      "source_max_abs": 2.384185791015625e-07,
+      "operator_max_abs": 0.7797658443450928
+    },
+    {
+      "id": 80,
+      "source_max_abs": 0.0,
+      "operator_max_abs": 2.0
+    }
+  ]
+}

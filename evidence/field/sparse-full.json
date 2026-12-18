@@ -1,0 +1,247 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "7d6752137b6e834461530b3103b4930fea20704423127d22027b7d14544d773a",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "implicit_fallback": false,
+  "common_matrix": "46903414685f1f7d252992c95cd91aa5333f269750a09abd51b957da712a9633",
+  "tensor_ops": "4efd0b402a1ae2c777b9d4703a1bebe8d2673608cf64b4882461fbd9cc896c96",
+  "rows": [
+    {
+      "id": 748,
+      "entry": "_tensorShuffleScaleAndAddRowSparse<float>",
+      "program": "8ada3abd7f7cd49639e18d41c4a8f59069caf15f67100426435679404eb19adc",
+      "compiled": true,
+      "blocks": 10,
+      "instructions": 99
+    },
+    {
+      "id": 753,
+      "entry": "_adagrad4BlockSparse<float>",
+      "program": "a278ed1cce5b3d339a38ae8a72ca86eb5d9a0773985e5545cb17d567d834ab20",
+      "compiled": true,
+      "blocks": 10,
+      "instructions": 54
+    },
+    {
+      "id": 755,
+      "entry": "_fsadagrad4BlockSparseCol<float>",
+      "program": "72dae5f553087ac01880d50540d207dff25a3ef4e7d0fa3b2aa9a4fa890487f3",
+      "compiled": true,
+      "blocks": 10,
+      "instructions": 69
+    },
+    {
+      "id": 757,
+      "entry": "_rmsprop_init4BlockSparseCol<float>",
+      "program": "f2e226c3867a7989416bd99b884f487c86af2f13149382628f571f3a67a0cf01",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 35
+    },
+    {
+      "id": 759,
+      "entry": "_rmsprop4BlockSparseCol<float>",
+      "program": "87950d43f3afb2ea822e995cc6f8fc71c32177d30f2c42b6ed1d6c8196870775",
+      "compiled": true,
+      "blocks": 8,
+      "instructions": 76
+    },
+    {
+      "id": 781,
+      "entry": "_innerProduct4SparseCSC<float>",
+      "program": "b4867065dc1c63202f7f98d847b4b081958037bab7e6a41a47b6d075efbdcb80",
+      "compiled": true,
+      "blocks": 15,
+      "instructions": 83
+    },
+    {
+      "id": 796,
+      "entry": "_isValid<float>",
+      "program": "3997ec79f4b27bd36b4b7175d3eec74d66a6747d91d356d65a14e54e5d863eac",
+      "compiled": true,
+      "blocks": 16,
+      "instructions": 68
+    },
+    {
+      "id": 797,
+      "entry": "_shiftColCSCIndexFromSliceViewToAbsolute<float>",
+      "program": "72acb8ad1010e80844e040ad4b29eacb30cfeb8c6c8c07eba15a88d1d3c10abd",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 21
+    },
+    {
+      "id": 798,
+      "entry": "_dense1DConvMultSparseCSCAndWeightedAddToDense<float>",
+      "program": "40846fd9310d46017901b10c3e0f849dbc8064ffe2247194c2e26c7a9e5229d9",
+      "compiled": true,
+      "blocks": 16,
+      "instructions": 89
+    },
+    {
+      "id": 799,
+      "entry": "_dense1DConvMultSparseCSCTransposeAndAddToDense<float>",
+      "program": "adf430bed702b52558479f56d2bea98c8c40651937e95396090f7620d364c435",
+      "compiled": true,
+      "blocks": 8,
+      "instructions": 61
+    },
+    {
+      "id": 801,
+      "entry": "_columnwiseScaleAndWeightedAdd4CSC<float>",
+      "program": "114c435fc8b720685e79932296e05ed1e70dc0f980f764996b2770ae89c8ddd9",
+      "compiled": true,
+      "blocks": 7,
+      "instructions": 42
+    },
+    {
+      "id": 802,
+      "entry": "_adjustCol2BlockId<float>",
+      "program": "b8d6c7155b06267635cb3ec523f5fb731eae310f4749c97dea965366ce456f7e",
+      "compiled": true,
+      "blocks": 10,
+      "instructions": 51
+    },
+    {
+      "id": 803,
+      "entry": "_reshape<float>",
+      "program": "80fc31ee91f5a3bd3461c9d069af54805b7f5d020775292acc1c505db0664b82",
+      "compiled": true,
+      "blocks": 12,
+      "instructions": 73
+    },
+    {
+      "id": 804,
+      "entry": "_findColsWithValues<float>",
+      "program": "0c60739cb3fe52c8a02813e5ca15d97df338eda145b9651fe160d13932ff6081",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 18
+    },
+    {
+      "id": 805,
+      "entry": "_determineBlockIds<float>",
+      "program": "952f3bb3b695167ac918e36e5e6a52618a69b565c1ac65237fe74312317765a6",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 19
+    },
+    {
+      "id": 806,
+      "entry": "_denseMulSparseCSCTransposeToSparseBlockCol2<float>",
+      "program": "7d94f4dbe21a94ba4dff78486a6925ad0e250e03ca99944ad93b6d424b2096c9",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 48
+    },
+    {
+      "id": 807,
+      "entry": "_denseMulSparseCSCTransposeToSparseBlockCol<float>",
+      "program": "897ce66fa22888fb5abd58add31bb0735790cf9d6b5c9ba2b060b994adc155d6",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 49
+    },
+    {
+      "id": 808,
+      "entry": "_scaleSparseBlockAndAddToDense<float>",
+      "program": "7b6107ba24a4326c6fae5868d9714af6137437b849776eda2409e87cd3b2bffd",
+      "compiled": true,
+      "blocks": 9,
+      "instructions": 51
+    },
+    {
+      "id": 809,
+      "entry": "_computePrediction<float>",
+      "program": "76bd5f36b9dbe4b90a29a373e388e104f3aa2139778722c1e3cdc9e3cd06e365",
+      "compiled": true,
+      "blocks": 17,
+      "instructions": 115
+    },
+    {
+      "id": 810,
+      "entry": "_normalizePrediction<float>",
+      "program": "9782fb14ec75271475d3b7c2dab7fbd00b958894878b06b249ee5f01e9fa6beb",
+      "compiled": true,
+      "blocks": 15,
+      "instructions": 89
+    },
+    {
+      "id": 812,
+      "entry": "_computeGradientOfInput<float>",
+      "program": "e8b84b6dbf4286e8119f9c967d6da8d2210d05df74c42ce6e8f67f8bf683a5eb",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 52
+    },
+    {
+      "id": 819,
+      "entry": "_computeGradientOfWeight<float>",
+      "program": "467f06d42c03bf54124932959f9f63208c34af62f55aac98c79935b370c4c3be",
+      "compiled": true,
+      "blocks": 11,
+      "instructions": 86
+    },
+    {
+      "id": 821,
+      "entry": "_normalGradForSparseBlock<float>",
+      "program": "d441f2ac5a173db1aebf3a923c8eaed369a2aafec4cc26d79898c5b8bfdd268f",
+      "compiled": true,
+      "blocks": 9,
+      "instructions": 53
+    },
+    {
+      "id": 845,
+      "entry": "_adam4BlockSparseCol<float>",
+      "program": "e90e34c2e3e19ba64b606b624da26a395f247c8721deec41391d4e6eafdd784e",
+      "compiled": true,
+      "blocks": 9,
+      "instructions": 69
+    },
+    {
+      "id": 847,
+      "entry": "_adadelta4BlockSparseCol<float,float>",
+      "program": "1fe4ff1f84ca5910eb4dde04e421b8b5267f3c9a6f84020f502f0a4a1bc8d2b3",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 56
+    },
+    {
+      "id": 856,
+      "entry": "_assignOneHotAsSparse<float>",
+      "program": "575f7acf536b350ec8c92434a91a75cd2757a5670ae097a8dba4f6de3b9712ae",
+      "compiled": true,
+      "blocks": 9,
+      "instructions": 43
+    },
+    {
+      "id": 857,
+      "entry": "_setSparseDiagonalValue<float>",
+      "program": "9e324175b42488960c8aff03c5e12ff3c5aa8221e2fc7dd773d1ac2c80f30826",
+      "compiled": true,
+      "blocks": 6,
+      "instructions": 22
+    },
+    {
+      "id": 858,
+      "entry": "_setSparseDiagonalValue<float>",
+      "program": "52cfb393f761285e1bdd707346b2271d8bea5c57d647e0ec3068c86d418fd262",
+      "compiled": true,
+      "blocks": 6,
+      "instructions": 24
+    },
+    {
+      "id": 859,
+      "entry": "_updateTimestamps",
+      "program": "3f7083ac62efc6a8ff4168c7751fe68480d6a1a7e10be956f05faddc07c27e2a",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 15
+    }
+  ]
+}

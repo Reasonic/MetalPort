@@ -1,0 +1,4237 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "9282e3ff57d8e3946697f1023b923e61fd86a052b4b31764663b88d17683ae63",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "implicit_fallback": false,
+  "panels": [
+    "f8fdf44928de0566996aa9d1fd12216c0e1a1cdfbdc4578ed929f3f7658e5aab",
+    "b792b3a374eec4d753fcbbba0f87b0ab18fa2122a69315b8dda53b10897e7bda"
+  ],
+  "candidates": 548,
+  "nvrtc": 518,
+  "rows": [
+    {
+      "reserve": false,
+      "id": 1,
+      "entry": "ELUForward<double>",
+      "binding": "double",
+      "ptx": "582ce352308a32aaf2302478d4170ec9ef4d6215ebd86de1f72208e6c6c7a173",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": false,
+      "id": 5,
+      "entry": "_take_upper<double>",
+      "binding": "double",
+      "ptx": "11dbadb7c0741affc1ff3c0013ae42758a38f490f0c743b81460bb7b2468d9f8",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 5,
+      "entry": "_take_upper<int>",
+      "binding": "int",
+      "ptx": "84bc78776c559e90563b2914349768c33005148b6668fc979224a6da80065959",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 7,
+      "entry": "_assignRepeatOf<double>",
+      "binding": "double",
+      "ptx": "2b143e1a76e0247a4c164c2a3db87b49dcefe429b1d878f59018dbc17aa98013",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 7,
+      "entry": "_assignRepeatOf<int>",
+      "binding": "int",
+      "ptx": "1a508f301a3b68ad497df29485dbba0e0560fabdc1b4451003b65ded452552b6",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 8,
+      "entry": "ExtractDiagonalKernel<double>",
+      "binding": "double",
+      "ptx": "2cecba40750a8051fe233c8b5c52d7c3c1e9b5f3cd099d79283bff63cd117b02",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 8,
+      "entry": "ExtractDiagonalKernel<int>",
+      "binding": "int",
+      "ptx": "a8a21bcb9702a02644e3111831fcb96bef4b719139de5268f817398431de4b5d",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 9,
+      "entry": "outputAddBiasKernel<double>",
+      "binding": "double",
+      "ptx": "66acfd3d93a75f1734201a95fdaccb8d32e1b5f77c06999ea217bf1ed5a7aa5b",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 9,
+      "entry": "outputAddBiasKernel<int>",
+      "binding": "int",
+      "ptx": "1796c7b6da5072505d4bf2e0eecfe5f80a40a88543dd1b854a303b022d62d83c",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 12,
+      "entry": "subgradinput<double>",
+      "binding": "double",
+      "ptx": "cc6d5e8681c5b947fc8630c121ace6b04c6df645d6928323d087e0c1a59cf828",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 12,
+      "entry": "subgradinput<int>",
+      "binding": "int",
+      "ptx": "7e3f6e61ca852a401772548770d73c10beebe2e52754f9701a905f69ada82e27",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 16,
+      "entry": "StoPoolForwardTrain<double>",
+      "binding": "double",
+      "ptx": "a31aa4e4a4595670cbef2df5bbc3d4c4b2b39fea8a07004227ea620530f6b181",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": false,
+      "id": 16,
+      "entry": "StoPoolForwardTrain<int>",
+      "binding": "int",
+      "ptx": "2bcc6561d4c82367650405ecb912bd55859dde14ecf721015ee8bc1132a73868",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 18,
+      "entry": "memtile_value_kernel<double>",
+      "binding": "double",
+      "ptx": "9f4380138a108f4a899168791a747d540faf90eeae93f7a60271eec66b1089f9",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 18,
+      "entry": "memtile_value_kernel<int>",
+      "binding": "int",
+      "ptx": "da5d7279dd6a8624169bcc74bfbdccf4dd1f81b263b369aefc579414e354579a",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 19,
+      "entry": "_heaviside<double>",
+      "binding": "double",
+      "ptx": "5d97b18089af32b2bc44fc32561202ae352a653970466515e5620e4c36f6a8ec",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 19,
+      "entry": "_heaviside<int>",
+      "binding": "int",
+      "ptx": "c84c7e2cf87bb39c2c9cc99971b75afc4dd99ed0182f6b8136c04ac301578651",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 20,
+      "entry": "add_bias_add_posembed<double>",
+      "binding": "double",
+      "ptx": "b94cb25b1aa8e3009761dd3a7b7837c58311e8dbea8f3140c08f9b3b8aeb2c77",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 20,
+      "entry": "add_bias_add_posembed<int>",
+      "binding": "int",
+      "ptx": "79f49b930a9db9816c1f664576b7c93314945dfee441fe25d76371b3c97aa92b",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 22,
+      "entry": "kMaxPoolingForward<double>",
+      "binding": "double",
+      "ptx": "f849962f42ebd89bb104eb89979d306f7d977071fbb3481fda8729deed963038",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": false,
+      "id": 22,
+      "entry": "kMaxPoolingForward<int>",
+      "binding": "int",
+      "ptx": "a14298ba26d7878cfa9fdd4a89703997b196606a65057cd4ed118322f6ab9db1",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 25,
+      "entry": "gather_kernel<double>",
+      "binding": "double",
+      "ptx": "9c3abdcf684085da6118ac53fb1977f98e73d7bcdc008b4249a6ca37ee9f9484",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 25,
+      "entry": "gather_kernel<int>",
+      "binding": "int",
+      "ptx": "fecbc05a6bd2b2680c8dee8402da358de992ee9d49c442d48170911e935bc558",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 27,
+      "entry": "MaskedScatterCUDAKernel<double>",
+      "binding": "double",
+      "ptx": "c04b5bfaa647c5729fdd1eea74f158bede1cc26abe3e6ed34883617a2fabe9b3",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 27,
+      "entry": "MaskedScatterCUDAKernel<int>",
+      "binding": "int",
+      "ptx": "717827f84f2ce846129f9e41870f818c0f628cd39e83867cf623bf8227145c83",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 30,
+      "entry": "updateWeight<double>",
+      "binding": "double",
+      "ptx": "97e0c113d85d0e313decb314f99d8bf9818c0051d4eb9c7873545321f8d0306c",
+      "compiled": false,
+      "reason": "no matching function for call to 'atomicAdd'"
+    },
+    {
+      "reserve": false,
+      "id": 30,
+      "entry": "updateWeight<int>",
+      "binding": "int",
+      "ptx": "e4333b15688fa101313a5076c3f696da9165a70e6138cf6e8cab748e21dd8efc",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 32,
+      "entry": "mul_kernel<double>",
+      "binding": "double",
+      "ptx": "d1e0434500e072e9f915e01e1ca10e3b90baaf221069fa042cb1118a2e983f16",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 32,
+      "entry": "mul_kernel<int>",
+      "binding": "int",
+      "ptx": "97934bb378434a1b0ac879e9bf7edabdf1a40a9c3faad58ac0b423594e87fba9",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 34,
+      "entry": "_add_diag_vec_mat<double>",
+      "binding": "double",
+      "ptx": "10487105589bfa31c525d35a217ca2f46504b948384a4d1d7b27bc34a92dbd30",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 34,
+      "entry": "_add_diag_vec_mat<int>",
+      "binding": "int",
+      "ptx": "e0d95b0005ea42a7de9a6c7b765f1c7eb97bd9d19ca06b19f976a142166e24ab",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 36,
+      "entry": "transpose_4d<double>",
+      "binding": "double",
+      "ptx": "ea4353f11ad6e1d31a9409afe5087b2d2db8eba24dca211302321be40415caef",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 36,
+      "entry": "transpose_4d<int>",
+      "binding": "int",
+      "ptx": "2bfc35274441ff404241dcdb091b6e38105b0767b131409ffacbdba2ac6a511e",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 37,
+      "entry": "_vectorMin<double>",
+      "binding": "double",
+      "ptx": "4b642fcec8f873dfb61e4cc37876eda40b6fdd4ab0cd088cf66f612f33762a39",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 37,
+      "entry": "_vectorMin<int>",
+      "binding": "int",
+      "ptx": "4a9a3bd50c249a25d21e6e31a611da6e2b31b30d4b21139dcbc9e69efec9a02d",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 40,
+      "entry": "CheckZeroDivisorKernel<double>",
+      "binding": "double",
+      "ptx": "77c9e3be415ee856f41ebe37ce0f6dd9e76120e4b2a54146d0aaf08368f4406e",
+      "compiled": false,
+      "reason": "Conversion-only double buffers are unsupported"
+    },
+    {
+      "reserve": false,
+      "id": 40,
+      "entry": "CheckZeroDivisorKernel<int>",
+      "binding": "int",
+      "ptx": "302e338290c4b31b728c762b7ba29f4437259e42550b466595ade9dd916016a4",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 43,
+      "entry": "MatrixRowReverse<double>",
+      "binding": "double",
+      "ptx": "26c802487fe55dc1d8f0526453ba34069b0d798806b12cd5f0dcd3659b5486ec",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 43,
+      "entry": "MatrixRowReverse<int>",
+      "binding": "int",
+      "ptx": "7731cc73686cb4a025a0f6ce8152652e9bcf69ff56f690d21e4cdccea9acab02",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 45,
+      "entry": "accUpdateWeight<double>",
+      "binding": "double",
+      "ptx": "512fc11813331f80dfe84f18323531e6e384dbaf6fe0e2d3cbe85628e3cdfb05",
+      "compiled": false,
+      "reason": "no matching function for call to 'atomicAdd'"
+    },
+    {
+      "reserve": false,
+      "id": 45,
+      "entry": "accUpdateWeight<int>",
+      "binding": "int",
+      "ptx": "7f6e55df259f0818ff32ab77a5133adbf21588f7f7d0f06927abe0b05626b0e1",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 46,
+      "entry": "ShufflePrefixSumGlobalAddBase<double>",
+      "binding": "double",
+      "ptx": "ee57e3f4234a3a70f9bf569ba4c0199fb8db9898c82b0272d3d02703127dfee1",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 46,
+      "entry": "ShufflePrefixSumGlobalAddBase<int>",
+      "binding": "int",
+      "ptx": "74311f2362f2733fbdbd01f3b13b8b128d8d3d0070b1ebb6874bf15397bbe852",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 47,
+      "entry": "BRForward<double>",
+      "binding": "double",
+      "ptx": "708df18b1f7ec68be96da26d83ea31a14390e88e558a9de1fcb47f3ccefd1d82",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 47,
+      "entry": "BRForward<int>",
+      "binding": "int",
+      "ptx": "ae33e440b91bcc001739c69f5bfe13bac2c16991d15f708b7c4f582dac235433",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 48,
+      "entry": "_select_rows<double>",
+      "binding": "double",
+      "ptx": "1611959fc6f1170f70cb1e51af875f29fb7d0362f727d8eb037eeaedf3f6b252",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 48,
+      "entry": "_select_rows<int>",
+      "binding": "int",
+      "ptx": "24f0c33df17752c535ded661fd51c1ee87049bafc404e2fc29b8a9b91fcdd115",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 51,
+      "entry": "kMaxUnpooling<double>",
+      "binding": "double",
+      "ptx": "9881e0cf3029209811210396d9ad74f566b69811763c7b3a0688cf072c10110f",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": false,
+      "id": 51,
+      "entry": "kMaxUnpooling<int>",
+      "binding": "int",
+      "ptx": "8dad75030874b15b3aa04f0719ef1479ff28c1b5491345dfa6ffb12e050f7326",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 52,
+      "entry": "resetMemValue_kernel<double>",
+      "binding": "double",
+      "ptx": "f7786d6e996929eab5e105166746d951d2e4ea106168b45f407beef97801dc89",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 52,
+      "entry": "resetMemValue_kernel<int>",
+      "binding": "int",
+      "ptx": "4d1319631a93d756d16e68e68babe83d875122ad329594fc93723857225e3998",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 56,
+      "entry": "correlation_backward_input1<double>",
+      "binding": "double",
+      "ptx": "92f766bf2a66280f7de7a01ac8412f1508c4cb74b0816b42d9a2d1c10eefc007",
+      "compiled": false,
+      "reason": "Unsupported binary64 storage operation"
+    },
+    {
+      "reserve": false,
+      "id": 56,
+      "entry": "correlation_backward_input1<int>",
+      "binding": "int",
+      "ptx": "f3f627ee42f6ef43da36736b91266d6e6db39ffeac5bb8c77a3cc49f6a0cd417",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 59,
+      "entry": "subgradinputAtomic<double>",
+      "binding": "double",
+      "ptx": "e9e5f4fd3e43fdb874622dff4bb8a977594ac3943240281a7c2f804874952387",
+      "compiled": false,
+      "reason": "no matching function for call to 'atomicAdd'"
+    },
+    {
+      "reserve": false,
+      "id": 59,
+      "entry": "subgradinputAtomic<int>",
+      "binding": "int",
+      "ptx": "02473d54ef9d7ebe6fd05e685cb2f0fd31cba5a1ee40b3956ff67dc1f3f52a3b",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 60,
+      "entry": "PReLUParamBackward<double>",
+      "binding": "double",
+      "ptx": "c258d8bb2150991efdbe59a9fd966a746e44942bd72f10d1cff0773302852aa0",
+      "compiled": false,
+      "reason": "Unsupported binary64 storage operation"
+    },
+    {
+      "reserve": false,
+      "id": 60,
+      "entry": "PReLUParamBackward<int>",
+      "binding": "int",
+      "ptx": "a06538371676369386b218fd52a19d9daa4c5e6a448d6f188445a0c42650bd78",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 61,
+      "entry": "_set_diag<double>",
+      "binding": "double",
+      "ptx": "f8ebc39b7c1010b266c5d2c9b21641f0edc8470d746da8930081ecc824080c17",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 61,
+      "entry": "_set_diag<int>",
+      "binding": "int",
+      "ptx": "f1be4c3c56a73623cbc09350624c9b774ebbf51582e62a84a6e4b3c779ef3d93",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 63,
+      "entry": "buildEncoderAttentionMaskKernel<double>",
+      "binding": "double",
+      "ptx": "0be98619957933a6421ce0598e5f5f465cf2ec14ac6e520ff0d6a00975de782f",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 63,
+      "entry": "buildEncoderAttentionMaskKernel<int>",
+      "binding": "int",
+      "ptx": "0297e4f5e17884f3790ce4b6017eccb8a85e530ff2b9fb5c46454b8239ba2905",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 64,
+      "entry": "_assignToRowSliceValuesOf<double>",
+      "binding": "double",
+      "ptx": "afec7f6563d123fd6f8098d8a5cc909eee3e551ff05dacb6dc325c26b0c14f5d",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 64,
+      "entry": "_assignToRowSliceValuesOf<int>",
+      "binding": "int",
+      "ptx": "157f68077e2762440bd410bdc770ca68b048dcdf3c45fff9c073f1b39cfcb9de",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 66,
+      "entry": "RangeKernel<double>",
+      "binding": "double",
+      "ptx": "42ad79ec7af5b33571f53904e4317e27f125273ea44d28febca4e5b600fe32c1",
+      "compiled": false,
+      "reason": "Unsupported binary64 storage operation"
+    },
+    {
+      "reserve": false,
+      "id": 66,
+      "entry": "RangeKernel<int>",
+      "binding": "int",
+      "ptx": "126cc13f96f06e572277437e7052d17fd141a49cf35af9b38927455ccc298c70",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 69,
+      "entry": "CalcMedianMeanKernel<double>",
+      "binding": "double",
+      "ptx": "ccc5c51ff8c0761c49fdbff07851346a8c5885f6c5952ebe43327202dd36e971",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 69,
+      "entry": "CalcMedianMeanKernel<int>",
+      "binding": "int",
+      "ptx": "cb62dc66fd32dbfb972f2929253e574c9750f020392880f54334199126103a3d",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 72,
+      "entry": "AdaGradUpdate<double>",
+      "binding": "double",
+      "ptx": "7530550f2e278bb06c2d7f38801877af541c257b0ef00f97afabfd034d0064f8",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": false,
+      "id": 72,
+      "entry": "AdaGradUpdate<int>",
+      "binding": "int",
+      "ptx": "af81725f9f0314730123818421539bb324f0aabbc2d1a01501f2c7ab4c0ae71d",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 73,
+      "entry": "_diff_xent<double>",
+      "binding": "double",
+      "ptx": "500153d180842dd0a14a724c5691d18a484a3c9f8d4355fe62d11e10bc97146c",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": false,
+      "id": 76,
+      "entry": "_vectorMax<double>",
+      "binding": "double",
+      "ptx": "3fd1aecd8614301885f5e74b388c1223d3cd15bb0f59d53a18214e4777419d88",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 76,
+      "entry": "_vectorMax<int>",
+      "binding": "int",
+      "ptx": "94a600a9a29c90fcdf9639f324cbf8c17ca462997414d01fc1b0ef72f03a3637",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 78,
+      "entry": "TransposeBSNHtoBNSHWithZeroMaskKernel<double>",
+      "binding": "double",
+      "ptx": "0bb7764436a87f4980525fa0bba398978307711aaa43b763757b28013948d753",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 78,
+      "entry": "TransposeBSNHtoBNSHWithZeroMaskKernel<int>",
+      "binding": "int",
+      "ptx": "749576ca66494c2d3494c57b6150cf058278b977c8de6635dd312ed3f6ba2f94",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 81,
+      "entry": "CalcMedianMinKernel<double>",
+      "binding": "double",
+      "ptx": "f07ac4b2e03a4ae1de8e9c65b8f0ca405bc42a19e59667e1031ceec03a1c13fb",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 81,
+      "entry": "CalcMedianMinKernel<int>",
+      "binding": "int",
+      "ptx": "bfab7f4fdddaa801268d04040e82c3e74b6a8fb827f6eb113951351f597127f6",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 83,
+      "entry": "nvfp4_expand_scale_to_fp8_kernel<double>",
+      "binding": "double",
+      "ptx": "d5b500e964ffac8836a4c23dc2e62e710591ecac37d915030c96ab279d7948b1",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 83,
+      "entry": "nvfp4_expand_scale_to_fp8_kernel<int>",
+      "binding": "int",
+      "ptx": "960e0b4ff46f4ff6a70513ea7b61d0a240102b3c6638c7c4621060ee9f1576ae",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 84,
+      "entry": "_copy_from_mat<double,double>",
+      "binding": "double",
+      "ptx": "44cd7899670d970319b9b22ee2ea619814a0cfc70bece4d1ecf2b041fe892f87",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 84,
+      "entry": "_copy_from_mat<int,int>",
+      "binding": "int",
+      "ptx": "917299b4c63eb2875292d68397eaf1232746eacfa6d7c8b58737b532455b2430",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 85,
+      "entry": "NesterovUpdate<double>",
+      "binding": "double",
+      "ptx": "024979bc7dbfbd96a64a84f086214d7e9c6554ace0ea5244193ea61e050668d4",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": false,
+      "id": 85,
+      "entry": "NesterovUpdate<int>",
+      "binding": "int",
+      "ptx": "6dcbff69302fe0aea362233b8f10a95e28280bad853f02a15a9bf27435b6866b",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 87,
+      "entry": "uncompact_caches<double>",
+      "binding": "double",
+      "ptx": "aeadd78cb5af91205d5b062fa687b0c9f90527992cb3736a322fea40a0b5285d",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 87,
+      "entry": "uncompact_caches<int>",
+      "binding": "int",
+      "ptx": "735ce9abb3818e4f586ba1c73d68c040c691e125740be98c4f83cf7ae77968c5",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 88,
+      "entry": "_copyTopKResults<double>",
+      "binding": "double",
+      "ptx": "3e62f78a7df3e574169b2a1acd008aea45bc1425f23490af487e9cd82d13cfae",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 88,
+      "entry": "_copyTopKResults<int>",
+      "binding": "int",
+      "ptx": "327a76dcb03f53cbfe8fc1586ca49ecdfc7f267ee3426f6d2c43da8c96bcf075",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 90,
+      "entry": "ConvertBoolMaskToAttentionBiasKernel<double>",
+      "binding": "double",
+      "ptx": "a3efbb7a8b6aca30703109e9f7037c7c4794a384f867c7410e1637f50cb637c5",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 90,
+      "entry": "ConvertBoolMaskToAttentionBiasKernel<int>",
+      "binding": "int",
+      "ptx": "86b83a4eaa95bdd74e2d409044d11e8f1899a5e21dcd2e99f03345ed5fb3dbe8",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 91,
+      "entry": "cwise_mult_kernel<double>",
+      "binding": "double",
+      "ptx": "264e04ad14220a5d4946a8f18250ec655bb58b27cdcd8a4ec4a277bd9c3ebf1f",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 91,
+      "entry": "cwise_mult_kernel<int>",
+      "binding": "int",
+      "ptx": "7aca1435a58c4f9c9f0d64cb9c9c22f4427b20da2393c3ec37a429999821ab1b",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 92,
+      "entry": "CalcNanmedianMinKernel<double>",
+      "binding": "double",
+      "ptx": "f6ec6d7b1d245c90a7abf0a1530a6ed71295530a10dbc77094fcb5b7f754d05b",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 92,
+      "entry": "CalcNanmedianMinKernel<int>",
+      "binding": "int",
+      "ptx": "50ce2f6b71c19f0ac6a971f79ace5b8eabef4a2a5b298d1b8c1b0d60f4a1a3d8",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 96,
+      "entry": "_equal_element_mask<double>",
+      "binding": "double",
+      "ptx": "0e55bcf0edbd8d1e80f7a13284ec5b630dc32154f4c054c1008fdff72a801d85",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 96,
+      "entry": "_equal_element_mask<int>",
+      "binding": "int",
+      "ptx": "6eddab44029e81e0940b0b76881333224e9716efa8dbf0d53bafcf051694da8f",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 97,
+      "entry": "LRNComputeDiff<double>",
+      "binding": "double",
+      "ptx": "f06f0a5c26f0669c24e03363191ada8c0a4222ebbaf047f2486ac509ed39043e",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": false,
+      "id": 99,
+      "entry": "transposeAxis01<double>",
+      "binding": "double",
+      "ptx": "4e2346dacc87e539f617cd3c6bf6b89ebe129715e0225523e5a9f96077d74604",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 99,
+      "entry": "transposeAxis01<int>",
+      "binding": "int",
+      "ptx": "f172caa6b81ec15ef0d83e8bc8cdb567b1a05f4c054678adf539f475d8af5228",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 100,
+      "entry": "_matrixVectorColumnWiseAddBlockPerRow<double>",
+      "binding": "double",
+      "ptx": "4b0f1333c97bce08cebc55d73faf43c75aa8062c856e4008127ffb0dd5ef0783",
+      "compiled": false,
+      "reason": "Unsupported LLVM operation"
+    },
+    {
+      "reserve": false,
+      "id": 100,
+      "entry": "_matrixVectorColumnWiseAddBlockPerRow<int>",
+      "binding": "int",
+      "ptx": "29f0caebefb6cf2697949b88c4b41f22a90557ece6229e2f3101c53330d7bd06",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 102,
+      "entry": "ZeroFullyMaskedRowsKernel<double>",
+      "binding": "double",
+      "ptx": "1f090dc32835aa86cecab5cc76261f5f5c9ae1ffb910460f93e3abe79d05bded",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 102,
+      "entry": "ZeroFullyMaskedRowsKernel<int>",
+      "binding": "int",
+      "ptx": "d188f59592c6ae9ca01067d0d160292add423e6433fd03705ebfaa95862953a0",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 104,
+      "entry": "SoftmaxWithCrossEntropyGradHardLabelWarp<double,double,double>",
+      "binding": "double",
+      "ptx": "319c23226baf6a6dfc8bf0ae73f724bf2b51ff49f22030559b70feaf28495cd9",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": false,
+      "id": 104,
+      "entry": "SoftmaxWithCrossEntropyGradHardLabelWarp<int,int,int>",
+      "binding": "int",
+      "ptx": "01f6e3a88aed125b1ee4ea3c563c895d95b2b66c1931a95e3299407839209eae",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 105,
+      "entry": "_sigmoid<double>",
+      "binding": "double",
+      "ptx": "7d7b25276d45675d648de8f277fdb10c807c727e32b3cd6bd598c407ea8c1720",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": false,
+      "id": 106,
+      "entry": "col2im_gpu_kernel<double>",
+      "binding": "double",
+      "ptx": "63c638fe77c1b89fa432c1b39d87db1f1e4b0a6b3fb155f3f4d1f46387ce58a3",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 106,
+      "entry": "col2im_gpu_kernel<int>",
+      "binding": "int",
+      "ptx": "b4ae95e15d812e5c37e40d66aad6eba73a9dd5a5c82744b90d4ec3be9ad91c2e",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 108,
+      "entry": "shift_partition<double>",
+      "binding": "double",
+      "ptx": "23bec9774baa8197dbe54c67d93767053163bd62e369bdcbca8aa9b11d27fe9e",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 108,
+      "entry": "shift_partition<int>",
+      "binding": "int",
+      "ptx": "b1dae873f73e9b1a30b7abf278e915d1ce77a8a3ec010fef35edb01d3c7164cb",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 109,
+      "entry": "_scatterToIndices<double>",
+      "binding": "double",
+      "ptx": "482a246e951117471206232e8100e60197be462e4eccee8e8d8171973c91f957",
+      "compiled": false,
+      "reason": "no matching function for call to 'atomicAdd'"
+    },
+    {
+      "reserve": false,
+      "id": 109,
+      "entry": "_scatterToIndices<int>",
+      "binding": "int",
+      "ptx": "d7a46fd586f71ce5bb82a44afd08b16f065140c1c3daff0553d549ea9dac773d",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 114,
+      "entry": "_pow<double>",
+      "binding": "double",
+      "ptx": "2773640ac55b9315c899619c12aef2e88edc250f08071d81acf3db523ca92fd9",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": false,
+      "id": 115,
+      "entry": "div_kernel<double>",
+      "binding": "double",
+      "ptx": "fe3d37a65fcc448bee3c17a4f1bca91d7569fd6fd2e39ae129d19df99799bedb",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 115,
+      "entry": "div_kernel<int>",
+      "binding": "int",
+      "ptx": "a4d77f74c27564ef4eb75e88a9c1bed57aeb034498037e02957c37be68a66202",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 117,
+      "entry": "initialize_moe_routing_kernel<double>",
+      "binding": "double",
+      "ptx": "354bf709a7ff7181665d15798900a1fccc3f9ecebf37a078af62f6332261f0d8",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 117,
+      "entry": "initialize_moe_routing_kernel<int>",
+      "binding": "int",
+      "ptx": "9e4aa0b4a984cf9fe09c493946ac77ab629bc2efe1e88ea95252c665198642ce",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 118,
+      "entry": "kAveragePoolingBackward<double>",
+      "binding": "double",
+      "ptx": "493fca04dcb3fe84c7b9cea19533c5d4fed8f746d2760f2fe30232847de14c0a",
+      "compiled": false,
+      "reason": "no matching function for call to 'atomicAdd'"
+    },
+    {
+      "reserve": false,
+      "id": 118,
+      "entry": "kAveragePoolingBackward<int>",
+      "binding": "int",
+      "ptx": "49bbddeb49d3feffaad213b456a31449a0c49b5634756e403b3f92546fb5303e",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 119,
+      "entry": "Iota<double>",
+      "binding": "double",
+      "ptx": "663c63301d059028b4eee108a6a306a48527bf1e9ef81f3577c9edf17b64cd29",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 119,
+      "entry": "Iota<int>",
+      "binding": "int",
+      "ptx": "83f1b5af32c7ec919826b9ea8b4b3fe100618981eec4830026ee85d57bbec996",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 122,
+      "entry": "correlation_backward_input2<double>",
+      "binding": "double",
+      "ptx": "58ba10921214ee8baebf92d15f4d34280bbfbbf27c538b175a9f0007d01211c3",
+      "compiled": false,
+      "reason": "Unsupported binary64 storage operation"
+    },
+    {
+      "reserve": false,
+      "id": 122,
+      "entry": "correlation_backward_input2<int>",
+      "binding": "int",
+      "ptx": "50ed7bda7d7db7caff30bd7e6b39d44ca557d71b73e7c74730d575b77d64ab91",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 123,
+      "entry": "_div_elements<double>",
+      "binding": "double",
+      "ptx": "c576f6e93a9e285ec8de97ac788d386e9e764e7802b6dfbe38487fe54e242ac2",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 123,
+      "entry": "_div_elements<int>",
+      "binding": "int",
+      "ptx": "5d80a8f1fb5d93c77e443eba4bb038c1b5a6d6bd0c829b52c041f5fd5d14f71b",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 124,
+      "entry": "DropoutForward<double>",
+      "binding": "double",
+      "ptx": "cc3b8276a41f010b891c137bce96321ea88ba7976d4ffe333cc0d8e735117ffa",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": false,
+      "id": 124,
+      "entry": "DropoutForward<int>",
+      "binding": "int",
+      "ptx": "77ad22c038bfa79d4bfc32e68c6c2aea5be78e2d5d7d80cb5511934b494518e2",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 126,
+      "entry": "add_bias_slice<double>",
+      "binding": "double",
+      "ptx": "db98e761297777b4cf06170f96209fb6606bed635375e2c275ad08c0404525a1",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 126,
+      "entry": "add_bias_slice<int>",
+      "binding": "int",
+      "ptx": "d577415211d85c6881aa3b8521280c98e3cfd7d57be8cf5894a996ebfdc0fe7b",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 127,
+      "entry": "_addFoldedPositiveAndShiftedNegSample<double>",
+      "binding": "double",
+      "ptx": "45c3cc1bb9f9de1cfb852f4210d8a58520d34f4fea9ab7b3db290b0a29523735",
+      "compiled": false,
+      "reason": "no matching function for call to 'atomicAdd'"
+    },
+    {
+      "reserve": false,
+      "id": 127,
+      "entry": "_addFoldedPositiveAndShiftedNegSample<int>",
+      "binding": "int",
+      "ptx": "89624ec7b2ee092b5dab2bb66391b1aa9aea57d22eda32fc492b7db116844518",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 128,
+      "entry": "cropAndResizeKernel<double>",
+      "binding": "double",
+      "ptx": "9a6307e5f6e3a5a4f017f342999de877f46f0f2a583a327ccb7d07a4dd62825b",
+      "compiled": false,
+      "reason": "Conversion-only double buffers are unsupported"
+    },
+    {
+      "reserve": false,
+      "id": 128,
+      "entry": "cropAndResizeKernel<int>",
+      "binding": "int",
+      "ptx": "495c457c7b15423ef45ba4d19ec21c44085fc320a12ee88e713ffb61f3acef0a",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 129,
+      "entry": "ZeroOutputForFullyMaskedBatchesKernel<double>",
+      "binding": "double",
+      "ptx": "607900297642cb8afc091a674b2f10dc486468de9b458cf7e78d02f06cf4d733",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 129,
+      "entry": "ZeroOutputForFullyMaskedBatchesKernel<int>",
+      "binding": "int",
+      "ptx": "70795c8889dc9c9ea49046ba945571ab1caa444e84883f1649c1ed36bb372fa4",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 130,
+      "entry": "PasteDiagonalKernel<double>",
+      "binding": "double",
+      "ptx": "7b15c4def4d7dee01777efc7da357543f96ee76ab905983391af5028d5aeab97",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 130,
+      "entry": "PasteDiagonalKernel<int>",
+      "binding": "int",
+      "ptx": "2025d2e96dd8d9df591b664fd1eee3cd57f9705e8d261db35eaa2f64c23b491d",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 132,
+      "entry": "_ensure_nonzero<double>",
+      "binding": "double",
+      "ptx": "44e85b879640e475ce4854b33ae56241db949a47a7eb3d341b8067552724e1d5",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 132,
+      "entry": "_ensure_nonzero<int>",
+      "binding": "int",
+      "ptx": "89db65e2e0242e8248eb02f64c72f7a64b9a5889ff8f64d7a4e97d9f121e0f1b",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 133,
+      "entry": "TanHBackward<double>",
+      "binding": "double",
+      "ptx": "7caad2f7f03d1cc03633cf88d8d13a78f0e7560f44133da5c5e120be74fe43a0",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 133,
+      "entry": "TanHBackward<int>",
+      "binding": "int",
+      "ptx": "c9b2af5487969183c1d724b6a51ced2e56406ac9a3a9aface182d3bd79034035",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 135,
+      "entry": "plusScalar<double>",
+      "binding": "double",
+      "ptx": "0a510a75a95a4e0d7cdb2e5f9590b09c7a0e3ecb702d091d77a8660f61a47bd4",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 135,
+      "entry": "plusScalar<int>",
+      "binding": "int",
+      "ptx": "e7806ecd85232963108083516dc20add09c13753b89a9909063718d17f73aa5e",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 136,
+      "entry": "_setDiagonalValue<double>",
+      "binding": "double",
+      "ptx": "abbdf0537abbb3f0b0e1c9cfef9a6da651e9d3505d80008de29406e0c8262463",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 136,
+      "entry": "_setDiagonalValue<int>",
+      "binding": "int",
+      "ptx": "9ca6e3badc8a3ce11ea8ae8208c879558baf39a9cfc6cc83c43599cc73ab8ceb",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 139,
+      "entry": "CalcNanmedianMeanKernel<double>",
+      "binding": "double",
+      "ptx": "5fb0b1d905ecb0bf7a51f1764876a20e9a6caa55cf1c392240ddf5758d3cc420",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 139,
+      "entry": "CalcNanmedianMeanKernel<int>",
+      "binding": "int",
+      "ptx": "9b1df8e58572f2cd6ce549292ea7da0d24c32a0bddc726150956b7c91e64d006",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 140,
+      "entry": "_soft_hinge<double>",
+      "binding": "double",
+      "ptx": "feaa22f78e3ae745441108e8456dae5c994d21c9d203d316482baa51776a084f",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": false,
+      "id": 141,
+      "entry": "TanHForward<double>",
+      "binding": "double",
+      "ptx": "2d68ec10ce3f14e62e508bf0a613dbf416b19bbf1c4398845c58ab952d330d09",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": false,
+      "id": 144,
+      "entry": "kMaxPoolingBackward<double>",
+      "binding": "double",
+      "ptx": "ba9ef56faea00a0a71b12bd9b1e8d5b489e19211056f3768822f1058c773f6c7",
+      "compiled": false,
+      "reason": "no matching function for call to 'atomicAdd'"
+    },
+    {
+      "reserve": false,
+      "id": 144,
+      "entry": "kMaxPoolingBackward<int>",
+      "binding": "int",
+      "ptx": "7e113a60223ca7c071b2d712fd8048783ba2d4c812c40ba46f817990b261d8c5",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 145,
+      "entry": "batchedTranspose2DKernel<double>",
+      "binding": "double",
+      "ptx": "1cbc23d5c2062506fa99e43fed791edf85666c3ce63024d04762bf22f191f3be",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 145,
+      "entry": "batchedTranspose2DKernel<int>",
+      "binding": "int",
+      "ptx": "08d059e107ea33c0b31c93ab97426ace81936b6bb8cea3fa7086b5e594bf407b",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 147,
+      "entry": "_max<double>",
+      "binding": "double",
+      "ptx": "2305336249d5f9b3b35f1971ddd5287cd1640728a9d36f113d42d6631946fa4a",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 148,
+      "entry": "powx_kernel<double>",
+      "binding": "double",
+      "ptx": "034931933825de011fc1e67f6311b82cbe43ac61286371acceeba426f843b99f",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": false,
+      "id": 149,
+      "entry": "slice_copy<double>",
+      "binding": "double",
+      "ptx": "93580ac4d600463a512ecc396568c8e57f40bd8a8169c914d06e2d0616945570",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 149,
+      "entry": "slice_copy<int>",
+      "binding": "int",
+      "ptx": "332e0cf6763d0c6504928889d60efce4b88c3e29012937c7d75d5e569f8477f4",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 154,
+      "entry": "_parametric_relu<double>",
+      "binding": "double",
+      "ptx": "8c2b6c6d83818e1e985c80052e953f7e5965fd4691bebe9a892a4ec914ed3d96",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 154,
+      "entry": "_parametric_relu<int>",
+      "binding": "int",
+      "ptx": "3702e95bc9008487805fa8933a72477e91c869d20ae0e8548eb4328b80f7e9fc",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 155,
+      "entry": "SGDUpdate<double>",
+      "binding": "double",
+      "ptx": "b5cb66a9792d3bd64867088406585d82223062808bf63f4be4c249b348161ad5",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 155,
+      "entry": "SGDUpdate<int>",
+      "binding": "int",
+      "ptx": "e97a58e697a2b12e3ece0edf2515e18773a6c6d836461ab8243be612d5213b56",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 156,
+      "entry": "add_bias_concat_clstoken_add_posembed<double>",
+      "binding": "double",
+      "ptx": "2ed3ad08887ec464ad73fec84ccbcf75af93bc3613b2c7d8cd3a64fe036d63de",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 156,
+      "entry": "add_bias_concat_clstoken_add_posembed<int>",
+      "binding": "int",
+      "ptx": "a200d6a97ae83645e4ec8104291e9023cf79f58d2f1fafd35dc439493015d941",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 158,
+      "entry": "_matrixVectorColumnWiseAddWithThreadPerRow<double>",
+      "binding": "double",
+      "ptx": "0e18c9991d592533ec8275279c9f9a711df34e27142258850fa4fd51b613147f",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 158,
+      "entry": "_matrixVectorColumnWiseAddWithThreadPerRow<int>",
+      "binding": "int",
+      "ptx": "a3da895c54c511d504deb0f07641f216ffad443e4282d2675f7a008633721fb2",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 160,
+      "entry": "SetZero<double>",
+      "binding": "double",
+      "ptx": "8b393c32d8fdf5c0ccfa79d84c5700eb8e07593a9b5a3b12155a41ebf4ffac8b",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 160,
+      "entry": "SetZero<int>",
+      "binding": "int",
+      "ptx": "0c0665015784f1e681da45dd86071aafbf6893803d59a988b41ee0199f38ca55",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 161,
+      "entry": "_add<double>",
+      "binding": "double",
+      "ptx": "9cecbf537cf49a5fe7638082f05de7af36b0519adf5a8d70c176713db5c1eb14",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 161,
+      "entry": "_add<int>",
+      "binding": "int",
+      "ptx": "b60e63dbc9e980b3171f47c49e90b22402a9a078c48b49a030d2fd42b503425d",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 162,
+      "entry": "LRNFillScale<double>",
+      "binding": "double",
+      "ptx": "a2c69c3351fd167832d623777cc2a4bb066199426e615ecb8aee59c52cf919df",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 162,
+      "entry": "LRNFillScale<int>",
+      "binding": "int",
+      "ptx": "a85c1f6a851d589f8ff318b46d3b9885692816399dd162e6e82b689bfc7c1822",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 165,
+      "entry": "_addMaxPoolingGradientLoopOut<double>",
+      "binding": "double",
+      "ptx": "a96d74673de754ad326ef49cf7f7f4005920e7a29e9f35e9641998c9209b4f53",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 165,
+      "entry": "_addMaxPoolingGradientLoopOut<int>",
+      "binding": "int",
+      "ptx": "c950890675ec163ef67d310d029afb4c0b7a701285598877281c18eb46398893",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 166,
+      "entry": "argMaxReset_kernel<double>",
+      "binding": "double",
+      "ptx": "db20af84f5ddb38aaed768cbccfc3c399efba61d9d7ac8f818404478b091b61d",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 166,
+      "entry": "argMaxReset_kernel<int>",
+      "binding": "int",
+      "ptx": "4ebf392854bf5b4f4ce534d8a95aafc072a819650c063e8f542d82919d111feb",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 167,
+      "entry": "_vec_mul_elements<double>",
+      "binding": "double",
+      "ptx": "bffb171caebf85ecd6b0630f2475d319a59da68f7fdbdd67f599fdf402970b7f",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 167,
+      "entry": "_vec_mul_elements<int>",
+      "binding": "int",
+      "ptx": "868efaaa18baf37ced55b4b5566ae47f75f63bebbe2d8f1b1be76ce44fdfec06",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 168,
+      "entry": "sqrt_kernel<double>",
+      "binding": "double",
+      "ptx": "7e6d41fcd618f7a71996d5946d1d93ce6f90f01a5f5c2a8abbc69058d68dcf17",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": false,
+      "id": 169,
+      "entry": "embeddingLookupPosEncoding<double>",
+      "binding": "double",
+      "ptx": "de27f37e54598b7b8a7e3bb50e7a9e03c69111b170277e2517414c7ce54a82fe",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 169,
+      "entry": "embeddingLookupPosEncoding<int>",
+      "binding": "int",
+      "ptx": "1ee059668ecb6e9f09fc7b96e87b4ad9f5c4e21cee06c8d9d67563d4d67b04de",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 171,
+      "entry": "_convertInd2ValsAdjustInd<double>",
+      "binding": "double",
+      "ptx": "d394878eb06c2baf715c7c5be8e30867148cabaefe3eeb35727c36640bc82859",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 171,
+      "entry": "_convertInd2ValsAdjustInd<int>",
+      "binding": "int",
+      "ptx": "6069abb67005b61c8cd4dc290553ea6a2efb2ab0d1f1316bafabffae7db7c3e3",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 174,
+      "entry": "EmbedForward<double>",
+      "binding": "double",
+      "ptx": "245771264b86ce07504d1685e4372ba6fcbd13e7ec027b7bd2f35983424c4c39",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 174,
+      "entry": "EmbedForward<int>",
+      "binding": "int",
+      "ptx": "1e38e68a338769ee718b64db0a53df41a6243dfd66eb576791bcbd385aadeb55",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 177,
+      "entry": "_castValue<double,double>",
+      "binding": "double",
+      "ptx": "da2ed02c8313be2dde22612fa7bb4aa83d46d7bc5f4ca17b0fdaa3c23642d065",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 177,
+      "entry": "_castValue<int,int>",
+      "binding": "int",
+      "ptx": "4ea0222b7a530f16137cfb4a2fcd123fad0665bb64d793122d1d5561e9904bdb",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 179,
+      "entry": "_scale<double>",
+      "binding": "double",
+      "ptx": "bd141f4944dd477fdbd08806f6b744f65be66c816d1b832af14b21c4e228332d",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 179,
+      "entry": "_scale<int>",
+      "binding": "int",
+      "ptx": "1e31b74ecde27f41a08c76faa86dac24d22f0ea8c05389b63b91820536a10c3e",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 180,
+      "entry": "AvePoolForward<double>",
+      "binding": "double",
+      "ptx": "7264bedb7de68c7e854ecf94a9a26d88e1c1bf57f89ff77d224520c57c303d32",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 180,
+      "entry": "AvePoolForward<int>",
+      "binding": "int",
+      "ptx": "b44630a52631ef50456d67afc44c31f3062e41afec3ac38377bfca7fc551e6c0",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 181,
+      "entry": "transpose_4d_batch_major_k_cache<double,double>",
+      "binding": "double",
+      "ptx": "aaf3bba4e5105952a5f33115e0a8398ec31f63f0270b89005699b8a6ce9a3b25",
+      "compiled": false,
+      "reason": "Expected a scalar pointer stride"
+    },
+    {
+      "reserve": false,
+      "id": 181,
+      "entry": "transpose_4d_batch_major_k_cache<int,int>",
+      "binding": "int",
+      "ptx": "c45e83206f2565b24c95c3fff7daee8759d07b7f0738af667ba94b554873a209",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 183,
+      "entry": "_assignOneHot<double>",
+      "binding": "double",
+      "ptx": "191c682630da4928c731966c6176912dcd2798bdec19c55ae2ee922f56dbe728",
+      "compiled": false,
+      "reason": "Unsupported binary64 storage operation"
+    },
+    {
+      "reserve": false,
+      "id": 183,
+      "entry": "_assignOneHot<int>",
+      "binding": "int",
+      "ptx": "752517c9385ab481d78ee05f989d151e0e63c0c9e1445be15944ffbeecdc6411",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 184,
+      "entry": "_mul_rows<double>",
+      "binding": "double",
+      "ptx": "39f97c535effe18cafe1e3d206db9e617cee9e07b667ac670d9105f6ec706844",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 184,
+      "entry": "_mul_rows<int>",
+      "binding": "int",
+      "ptx": "62ef97d56467b55004e13d0e4607bd3e3c16ae05ba970effbab1512405bc7909",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 185,
+      "entry": "RMSPropUpdate<double>",
+      "binding": "double",
+      "ptx": "a008d775d13523b98d1791b8b5d3d0838c826881cdd2e0e4a1502b1064e9af47",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": false,
+      "id": 185,
+      "entry": "RMSPropUpdate<int>",
+      "binding": "int",
+      "ptx": "d6f060f3bf8adf194e401a8ba649e64c87040c181638e90ab251437be92bf66a",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 186,
+      "entry": "transpose_attentions<double>",
+      "binding": "double",
+      "ptx": "4ddf88efd6798134ded853a716567f98ee69575676ee4afe18b2b3fc010ea0d2",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 186,
+      "entry": "transpose_attentions<int>",
+      "binding": "int",
+      "ptx": "a14abdf5492c5467a27426362a0d2358e5ca33569faf74e525efc0766a838e71",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 188,
+      "entry": "_setValue<double>",
+      "binding": "double",
+      "ptx": "897d00364350e34c3eccb022f7310fba6a9550a12cd3df38fbdbda2d6b63dd2b",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 188,
+      "entry": "_setValue<int>",
+      "binding": "int",
+      "ptx": "69b5c55e02aee7654f75f1c428d0b75d70172ab5402a5f0183e41e89c2aa7337",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 189,
+      "entry": "_splice<double>",
+      "binding": "double",
+      "ptx": "d49f1338cc8aaccc4228affe195a86989ffecbfbd7e6cc13461de30f004c5fa0",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 189,
+      "entry": "_splice<int>",
+      "binding": "int",
+      "ptx": "d3f025d16fd83a8a66421f314f0cf68ec5f42014c65883837a906f7d271c14ee",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 190,
+      "entry": "SwishBackward<double>",
+      "binding": "double",
+      "ptx": "8500be92fd7b921e75ce95eaab90716477fc1e12de76d0fddd0b93d6dec916fe",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 190,
+      "entry": "SwishBackward<int>",
+      "binding": "int",
+      "ptx": "3a11c2a0767ba6881de508c496b338a90998d6f8af153957ff14333b23c7985f",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 191,
+      "entry": "localAttnMaskShiftKernel<double>",
+      "binding": "double",
+      "ptx": "9fa087558da648d1ab9e1dfd0511081053f2011c8140caaacad2b7ad5146f503",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 193,
+      "entry": "_minusOneAt<double>",
+      "binding": "double",
+      "ptx": "03540d49aee51b9501440ab730d7b21818bba12c0dfa7a4325c5c519ef47ae40",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 193,
+      "entry": "_minusOneAt<int>",
+      "binding": "int",
+      "ptx": "9756104badb344297d0ddffdde6656f4a57e8b4eb642e91bae2b21e6ac6ffcb1",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 194,
+      "entry": "_copy<double>",
+      "binding": "double",
+      "ptx": "288b61cff216f2923cee945abe0387cf41207184f9c121873ee3927271451e93",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 194,
+      "entry": "_copy<int>",
+      "binding": "int",
+      "ptx": "06e108dfa93690be3939888ab7f56640ee9ddf1857b0d8b42684e3f1f856b8f7",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 195,
+      "entry": "add_kernel<double>",
+      "binding": "double",
+      "ptx": "dc41645f90e055f52d8c3a6856f2868ed265cef95d3420ee25b00f38a19937e5",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 195,
+      "entry": "add_kernel<int>",
+      "binding": "int",
+      "ptx": "8e744af7a8ab950d9427a1cdc32ea8327f4aa03b8fb271a6229abc5969cd91bc",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 198,
+      "entry": "_getSparseVectorRepresntationForCSCMatrix<double>",
+      "binding": "double",
+      "ptx": "be4fa0f87e04500e851b7409eada7fe48d088e15e5abd523ac460ece7a8a5e6a",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 198,
+      "entry": "_getSparseVectorRepresntationForCSCMatrix<int>",
+      "binding": "int",
+      "ptx": "003d96779f56db19c4691f334b33a28902f8488432623ae5cbd1e057e6143a88",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 199,
+      "entry": "_add_cols<double>",
+      "binding": "double",
+      "ptx": "9a6a9d6a47ffab549dbcf3215c6d0237458ee2ca08602275dedaced1457604fa",
+      "compiled": true
+    },
+    {
+      "reserve": false,
+      "id": 199,
+      "entry": "_add_cols<int>",
+      "binding": "int",
+      "ptx": "fbd649a5a20d6cb3184a5798b2e1dea3137772b5d7ed80edc08fa454131ee674",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 0,
+      "entry": "Tile<double>",
+      "binding": "double",
+      "ptx": "d64f3cad944955a6b95e2a347d4e8c8d360f77797329968c3850cfe307b78c78",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 0,
+      "entry": "Tile<int>",
+      "binding": "int",
+      "ptx": "d33f5f89cf986a28918847547ddc60cbd7401ca2a487585a14de6912825d80a0",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 3,
+      "entry": "_setValue<double>",
+      "binding": "double",
+      "ptx": "8bb883f269f290069b2c4e7ef6577aebe57b357cb121084a10002ab9b9a401df",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 3,
+      "entry": "_setValue<int>",
+      "binding": "int",
+      "ptx": "a950e68294935afd87aa768ca5998adf5f29763d3749efebda493dc4f3652026",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 4,
+      "entry": "_copy_cols<double>",
+      "binding": "double",
+      "ptx": "d8de0bc84120c42ddfb6e55e1b94976ef936aaafa6a32d24c03b7a1e971a3609",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 4,
+      "entry": "_copy_cols<int>",
+      "binding": "int",
+      "ptx": "849ae1b1b102ce3358b745c741c4c0cf62b1e914bc190080652c5081d7d872ff",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 5,
+      "entry": "CLLBackward<double>",
+      "binding": "double",
+      "ptx": "797de14a08dfbe9c05bc0317a0333fe43ba3c58a02c17e8daa0b55dd2a61b7f3",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": true,
+      "id": 6,
+      "entry": "compact_inputs<double>",
+      "binding": "double",
+      "ptx": "9c2e87689e9acd412fe28d14e61f71b42cdb06995cb005ca1ab19634b4ccd84b",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 6,
+      "entry": "compact_inputs<int>",
+      "binding": "int",
+      "ptx": "9da24344089cd6b216c6c41c2310c6e4b134050512f231e54e58c261b89fd330",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 8,
+      "entry": "_scaleArray<double>",
+      "binding": "double",
+      "ptx": "2869f8d4ce066a30c59a8816c990d8095d2a04b4bc3c17bba2924f49c009aa85",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 8,
+      "entry": "_scaleArray<int>",
+      "binding": "int",
+      "ptx": "b57fc42e6913562eb6947e0dabf58de6165925c0ebb9321099aeb35c5aa73227",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 9,
+      "entry": "_cuda_vector_copy_elements<double>",
+      "binding": "double",
+      "ptx": "99b7271f8aa531d41a8fe1f90ddd7210343d134642960e9a2f1eba9107c9f6db",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 9,
+      "entry": "_cuda_vector_copy_elements<int>",
+      "binding": "int",
+      "ptx": "0b1468abbbfbf58311abe3b1316036437767aabb5f9087849f85ce4724676690",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 10,
+      "entry": "BNLLForward<double>",
+      "binding": "double",
+      "ptx": "605d8824f7f5ec6bcff16e84a30541a6862882c85344a0fd6a8679e0d8680a5c",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": true,
+      "id": 13,
+      "entry": "_getARowByIndex<double>",
+      "binding": "double",
+      "ptx": "d2384f93b179eace44300a6f9c3ef7c64cacfc8194fb07b5e4c6f789362af4c6",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 13,
+      "entry": "_getARowByIndex<int>",
+      "binding": "int",
+      "ptx": "cb252575967ffe868e9d1535a01790774c0b47d229796492df62a4e86bac7c6a",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 14,
+      "entry": "_add_rows<double>",
+      "binding": "double",
+      "ptx": "94da816f3029efd0e61da33bfbb147219ccea79af28346afa8d88537a2ea3dca",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 14,
+      "entry": "_add_rows<int>",
+      "binding": "int",
+      "ptx": "8dd4d15c43e8564937019f4a86c4c6d281dd815c9ea84071e10afdb9f8dfc35c",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 15,
+      "entry": "DropoutBackward<double>",
+      "binding": "double",
+      "ptx": "6615556f9d42c2cc7caeeb2a9ac03fbcfcaf7fcd45bb46a8d20cb0b8ada0302a",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": true,
+      "id": 15,
+      "entry": "DropoutBackward<int>",
+      "binding": "int",
+      "ptx": "07509069182c6d363d6f1bb6309c4579e10cc745ea2ba3e4c662e4d75c85ccbe",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 18,
+      "entry": "_assignSignOf<double>",
+      "binding": "double",
+      "ptx": "4fbca3a87eb61b74fab290826cad6572a38571ff7ad5ecb087cde5f6623f7b17",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 18,
+      "entry": "_assignSignOf<int>",
+      "binding": "int",
+      "ptx": "56392022c1f8dd7586bf22437bda77a69a0e7cceefa4649ef6b54c64fa1b4c57",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 19,
+      "entry": "_copy_rows<double>",
+      "binding": "double",
+      "ptx": "e97a4544db489b0a2dc134ba9a499db013a41a17154a3bc7cdc56924b0ed9f07",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 19,
+      "entry": "_copy_rows<int>",
+      "binding": "int",
+      "ptx": "cfe2b2dd4acbeadcd0cc7b0fb5e66026c349ad4f1901f46443f13d34373bf659",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 20,
+      "entry": "BiasForward<double>",
+      "binding": "double",
+      "ptx": "c274be65d3575a009b6ebe12ae6c4d477978398fd855eeca065d4ab0d390d5c8",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 20,
+      "entry": "BiasForward<int>",
+      "binding": "int",
+      "ptx": "27e6c62b9a6c7e4ec3685a4cea95cfd0f4782a95ecd21435b419813f7a5f274a",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 22,
+      "entry": "transpose_4d_batch_major_k_cache<double>",
+      "binding": "double",
+      "ptx": "f1d42be36cdadca2c1c631e08a81838c3677709e6f32c8e4f2c265aaa79e707e",
+      "compiled": false,
+      "reason": "Expected a scalar pointer stride"
+    },
+    {
+      "reserve": true,
+      "id": 22,
+      "entry": "transpose_4d_batch_major_k_cache<int>",
+      "binding": "int",
+      "ptx": "fbc8bb3c1ad48b2add4227f0d9fb7466455920c5c321af079fefed065ce6291c",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 23,
+      "entry": "_assignColumnwiseHardmaxOf512Threads<double>",
+      "binding": "double",
+      "ptx": "ab8c3b4e95f0f97e632a3036f55945e48dc51e3413710cc1b4da8a7953872e84",
+      "compiled": false,
+      "reason": "Unsupported binary64 storage operation"
+    },
+    {
+      "reserve": true,
+      "id": 23,
+      "entry": "_assignColumnwiseHardmaxOf512Threads<int>",
+      "binding": "int",
+      "ptx": "5bce94c8213b70f844ff5ec225538848ced8e06a7a7335c37e9a3946edc1f51c",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 25,
+      "entry": "SigmoidForward<double>",
+      "binding": "double",
+      "ptx": "d76fa63b87901aab4c936188237c4d850fe31c7903bb21bbac0bd47835a3b551",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": true,
+      "id": 25,
+      "entry": "SigmoidForward<int>",
+      "binding": "int",
+      "ptx": "8c80eeac548f9eaac6427deb953359ccdf90f8135f3f9ba5c98ea3bc1e328b82",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 28,
+      "entry": "_maskColumnsValue<double>",
+      "binding": "double",
+      "ptx": "3478e1f4c4a23009c3b8b1831910d64da368d03527a90d8aec3fadd6d292d0cf",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 28,
+      "entry": "_maskColumnsValue<int>",
+      "binding": "int",
+      "ptx": "581dc6f70c3932223332a4d920536f6f22701e1c460e96909bc07659dca3e7da",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 29,
+      "entry": "_calc_group_max_deriv<double>",
+      "binding": "double",
+      "ptx": "b01daac17780f0a0d0aaf6ba9c76c9d3f8793ffb4da6be271d25a01b627c6550",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 29,
+      "entry": "_calc_group_max_deriv<int>",
+      "binding": "int",
+      "ptx": "32a569c7c4dcb5a607d0b5b259f4198fc9781e641e2acf3a9a4a06078f730090",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 30,
+      "entry": "ReLUBackward<double>",
+      "binding": "double",
+      "ptx": "1506d05807b28488b6c653d5b03b6f8480190798cfb8245916a1181f5df540cb",
+      "compiled": false,
+      "reason": "Unsupported binary64 storage operation"
+    },
+    {
+      "reserve": true,
+      "id": 30,
+      "entry": "ReLUBackward<int>",
+      "binding": "int",
+      "ptx": "9033075ef90a982e36ca2e8c5d321b885f242e953174ac66882907dfec12b72a",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 32,
+      "entry": "_setMaskAndScale<double>",
+      "binding": "double",
+      "ptx": "bc942ed054bd2c22377cd9cc0a207bc9b94f0df9f32f964dc180a2ea5300a1d9",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 32,
+      "entry": "_setMaskAndScale<int>",
+      "binding": "int",
+      "ptx": "3b763b97c2ae5a7a77b6c162711795ea3d1dd502af8b7a0df620118b08df93b8",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 33,
+      "entry": "reverse_roll<double>",
+      "binding": "double",
+      "ptx": "13799a51c9feecca6148c1883e35c277190ade024b32e174a4cbf2efb9e322f0",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 33,
+      "entry": "reverse_roll<int>",
+      "binding": "int",
+      "ptx": "223757f9967a84fc566c001ff7e21cc597219173018f997c44746e0f3dee51bb",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 34,
+      "entry": "_div_rows_vec<double>",
+      "binding": "double",
+      "ptx": "b2c568e61f2ab2afc5a9c6894a31e9901383a1e9e4ee06aad0916d3d34e69ccd",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 34,
+      "entry": "_div_rows_vec<int>",
+      "binding": "int",
+      "ptx": "f2fc183ed3e352325e53bafc972f62fd6b1aea45c99a30f3d4eb7fe19726adb7",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 35,
+      "entry": "MaxBackward<double>",
+      "binding": "double",
+      "ptx": "3159eded949c0e234d2ddf0f903e529c56627ad9cc70605506f3948577e82b29",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 35,
+      "entry": "MaxBackward<int>",
+      "binding": "int",
+      "ptx": "5325896a2f73ea7cfde5b88fb3d25bf0f8f03cdf097a4458b941882c3caa135a",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 37,
+      "entry": "paddingEmbedding<double>",
+      "binding": "double",
+      "ptx": "633387a2f29988c1d66f27559e9f7bdb48b57a0de9a21d0998e728d3cb36e914",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 37,
+      "entry": "paddingEmbedding<int>",
+      "binding": "int",
+      "ptx": "a6a3b6b4345689ed19a761d81d2f353a1cff64548815d092bc6d777c7375bc82",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 38,
+      "entry": "_hasElement<double>",
+      "binding": "double",
+      "ptx": "bffd1ca33dac53f6731ceeca32e99a8b54772b5839a53beadf1426457f70e5c2",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 38,
+      "entry": "_hasElement<int>",
+      "binding": "int",
+      "ptx": "32e437cbdba45a15ac16b413cfd91b8f1e385d66b7736e3b652f48a6dccf936e",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 39,
+      "entry": "_set_diag_packed<double>",
+      "binding": "double",
+      "ptx": "4c8f74a0ced3f4ff643e479798f997b82be5177c22ea4e0a429c839a90d7f387",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 39,
+      "entry": "_set_diag_packed<int>",
+      "binding": "int",
+      "ptx": "b2af3b98a2d9dec04157fd92f78687cb31e03bf325f278538d2a97191add9452",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 40,
+      "entry": "kernel_channel_div<double>",
+      "binding": "double",
+      "ptx": "9fa3314efd7071efb4ae9c1c5075ad2898efd060ae8192c54f7c98dffcf627a6",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 40,
+      "entry": "kernel_channel_div<int>",
+      "binding": "int",
+      "ptx": "9638e8e66447744c9fb617239b2f4a436c8806441316c279d9890a317f80f3f2",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 42,
+      "entry": "buildRelativeAttentionBias<double>",
+      "binding": "double",
+      "ptx": "2108bd020168c121333172e09ca93ca1974ab343720624a0d34bb7288fd034b7",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 42,
+      "entry": "buildRelativeAttentionBias<int>",
+      "binding": "int",
+      "ptx": "8b49cc1b9b0fba19e0ca1a88a71185b443f76558d653e95460aad2dd4a44df7c",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 43,
+      "entry": "_sparseCSRPlusDense<double>",
+      "binding": "double",
+      "ptx": "9fab0751d23719183012cae91b08ddc7500085607704ddb9296ef4f20a9b26e4",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 43,
+      "entry": "_sparseCSRPlusDense<int>",
+      "binding": "int",
+      "ptx": "4af556299269e7e99cf2c1ce97bff9bbbabed3f7ffebce3da858f06d7c1df088",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 44,
+      "entry": "_mul_elements<double>",
+      "binding": "double",
+      "ptx": "812a16bad1d6079755e7312fd5f953f54feb74d1140f9ce7b9d7ee23808e2801",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 44,
+      "entry": "_mul_elements<int>",
+      "binding": "int",
+      "ptx": "7edc17daf6b7cedadf91faa9c1f5f39d5765d63c2eff7462f90f6e33c554aaa0",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 45,
+      "entry": "SigmoidBackward<double>",
+      "binding": "double",
+      "ptx": "f87ed0c49e82726efaebf5782a61ab4b2c3520d416fc99625e8dd97f2b9c7ff4",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 45,
+      "entry": "SigmoidBackward<int>",
+      "binding": "int",
+      "ptx": "87e11138c8a26f0ee5fac1b6a60b080e57d1e14e8dda583577b07ee6364a9176",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 48,
+      "entry": "_assignPositiveAndShiftedNegSample<double>",
+      "binding": "double",
+      "ptx": "345ed06a01008b6ca300cc6e8fc15c56582271595f9bf1311d3e7c24168e747a",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 48,
+      "entry": "_assignPositiveAndShiftedNegSample<int>",
+      "binding": "int",
+      "ptx": "d39f2c56d64195c8a3f3ef44ec92f3febc07199c11d57929134be2b742cfead5",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 49,
+      "entry": "_trace_mat_smat<double>",
+      "binding": "double",
+      "ptx": "c58c45aee3391a55d59248f3aba3f315f3c337ff09faf032bff38357dde414f1",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 49,
+      "entry": "_trace_mat_smat<int>",
+      "binding": "int",
+      "ptx": "071e404027d54c3599df2d8d083ed6cc7041ecfb5a796dbfcede49152bdd7f51",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 50,
+      "entry": "ScaleBiasForward<double>",
+      "binding": "double",
+      "ptx": "391d15ed6b5009475740ad623106f7661b786a536edfd045fd58144c10d27858",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 50,
+      "entry": "ScaleBiasForward<int>",
+      "binding": "int",
+      "ptx": "bb41f7fc3bf8eb9293cb0cb9693eb4754d30ea1e3b401fd53b05cdaef4e1cdd5",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 52,
+      "entry": "add_bias_input_COL32_int8I_DataTypeO<double>",
+      "binding": "double",
+      "ptx": "88db873c132748b54f07771a02067309220028653e38585e4607c0b45f34fbd0",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": true,
+      "id": 52,
+      "entry": "add_bias_input_COL32_int8I_DataTypeO<int>",
+      "binding": "int",
+      "ptx": "6693a6eecb26bb5f57f7a206b4de87f71efa295e4906e6fbb5022d4f78a46b0f",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 53,
+      "entry": "_copyColumnsStrided<double>",
+      "binding": "double",
+      "ptx": "ad35edf659aa85117276691be0f877a04bfb294bb29b151e71248929ac87d7a7",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 53,
+      "entry": "_copyColumnsStrided<int>",
+      "binding": "int",
+      "ptx": "a4275903999c989690388f4b27789a3dd4706f0d29fa367f6444bc06307ac642",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 54,
+      "entry": "_copy_from_smat<double,double>",
+      "binding": "double",
+      "ptx": "a570de5d8bbbbeeb107c570e368c64a297140f9a0f2bae8d3d64e439e06cb0e4",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 54,
+      "entry": "_copy_from_smat<int,int>",
+      "binding": "int",
+      "ptx": "c6d8bce3bfa2bf13395e0a7e0500752dea2a730c098a18f3d62bc4f7335f1bc0",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 55,
+      "entry": "kernel_channel_sum<double>",
+      "binding": "double",
+      "ptx": "8541ee6fc1dc1d4637de51fb5e0a68b2c5ce1484b849c948cf83049d85b0ed40",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 55,
+      "entry": "kernel_channel_sum<int>",
+      "binding": "int",
+      "ptx": "5c87960e3867ba1182c06a2220cc2b5cd6f462f940e5c9b05b1788c2bd83142b",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 57,
+      "entry": "transpose_4d_batch_major_v_cache<double>",
+      "binding": "double",
+      "ptx": "7b35360cc0738b759e891a0aa118a0289737847a979aa23143d7dce14bfe0482",
+      "compiled": false,
+      "reason": "Expected a scalar pointer stride"
+    },
+    {
+      "reserve": true,
+      "id": 57,
+      "entry": "transpose_4d_batch_major_v_cache<int>",
+      "binding": "int",
+      "ptx": "1b468b3ce7f31586d04f17f10f03d0a0299c0f961feeb75cfab3952f2bcc6944",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 58,
+      "entry": "_assignNceDerivative<double>",
+      "binding": "double",
+      "ptx": "0d1bcc4f38d6ffc6e9db518f54ea49f777a2ff7133952f2b71f36f767b1f4c4d",
+      "compiled": false,
+      "reason": "no matching function for call to 'atomicAdd'"
+    },
+    {
+      "reserve": true,
+      "id": 58,
+      "entry": "_assignNceDerivative<int>",
+      "binding": "int",
+      "ptx": "b436bdf07d3aadf2ff694855c68769f310cbea9c955b126ef5d00cf27bf5a995",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 59,
+      "entry": "_copy_low_upp<double>",
+      "binding": "double",
+      "ptx": "32cb35ffdec2194e4d549052fe9ae3cb69f73494860a463dd834c7e9b1e6655c",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 59,
+      "entry": "_copy_low_upp<int>",
+      "binding": "int",
+      "ptx": "c60f0f9b83f3955595695f254a66bc611cf1f1be4405234414c00c474f663bbf",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 60,
+      "entry": "set_kernel<double>",
+      "binding": "double",
+      "ptx": "69d9332c09977516f7c260f547f9db3bb90a46188a339ff3b1c3eb1ae5d4c52e",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 60,
+      "entry": "set_kernel<int>",
+      "binding": "int",
+      "ptx": "dbe07ba99e0b3e03f1f7775f8f87b90c40c28883a505def79ebc7b75c425fed5",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 62,
+      "entry": "transposeAxis01<double>",
+      "binding": "double",
+      "ptx": "8455ec53dd9b5f7693572f8625df209977f505d75a7896ec4caaeae79a7c079c",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 62,
+      "entry": "transposeAxis01<int>",
+      "binding": "int",
+      "ptx": "5111245c02033aba4129ee10a21adf66f09f1c0744710ab3e7934da998ca593b",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 63,
+      "entry": "_assignRowStackValuesOf<double>",
+      "binding": "double",
+      "ptx": "5976bdf167c8a67890b9983bdcad2e50b5a71dd2f4c8fa894b5dc96e8dc6231c",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 63,
+      "entry": "_assignRowStackValuesOf<int>",
+      "binding": "int",
+      "ptx": "e4d8c466c933b724584bc7489ba98e7cf93a313c41bfc32de9b24a3e626805a2",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 64,
+      "entry": "_set_zero_above_diag<double>",
+      "binding": "double",
+      "ptx": "f933faa30e8dbff562cb2ac558f9d3b340652d68a6f23ed1f9615e0a1781f590",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 64,
+      "entry": "_set_zero_above_diag<int>",
+      "binding": "int",
+      "ptx": "01584b6132af775122942a4be2981852938aa26dcd511d7b55b5f7a41f165ec0",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 65,
+      "entry": "ELUBackward<double>",
+      "binding": "double",
+      "ptx": "6eb248fc273c052902c1776d10be548e639317bb9958e746f46def161e388677",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 65,
+      "entry": "ELUBackward<int>",
+      "binding": "int",
+      "ptx": "822466786b47d2e8d8ed6424520c4c26f9e99b0a731f47bd412c8f75566ad617",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 68,
+      "entry": "computeNCEForwardProp512Threads<double>",
+      "binding": "double",
+      "ptx": "47297127b064e7e41f321e23d33167c83750b4eaf9d3a96447761e78363a81a4",
+      "compiled": false,
+      "reason": "Unresolved pointer origin"
+    },
+    {
+      "reserve": true,
+      "id": 68,
+      "entry": "computeNCEForwardProp512Threads<int>",
+      "binding": "int",
+      "ptx": "c3c1cc0ba7757b9b8c84286485ccf6bcf4c1007bdab8ee0069901d57ce93b06c",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 69,
+      "entry": "_take_lower<double>",
+      "binding": "double",
+      "ptx": "9541b212f5132039188b0449e0d4ec1acc428406f25709d87056e34656ed50da",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 69,
+      "entry": "_take_lower<int>",
+      "binding": "int",
+      "ptx": "5753d65599b10dfc70d77126b600d4c00164d9306a0a993ed0e559f7d9743604",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 70,
+      "entry": "log_kernel<double>",
+      "binding": "double",
+      "ptx": "2c84f2dbd13cb8b9df68c9b2615e04cf2264d1782c0b5cd9c3bf4441e92490af",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": true,
+      "id": 72,
+      "entry": "paddingEmbeddingKernel<double>",
+      "binding": "double",
+      "ptx": "b38a67e3c504a7d43f59201cca8985e501a0d8396a4ae00d7a31059a5a1eb9c7",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 72,
+      "entry": "paddingEmbeddingKernel<int>",
+      "binding": "int",
+      "ptx": "e7733147976ede7574d1e0947f36b3294296c41625b13d438670968c9557d60e",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 73,
+      "entry": "_assignRowSliceValuesOf<double>",
+      "binding": "double",
+      "ptx": "41ae5a61e0ad71e9951d6009a3bc438bef3fcb8930d6650427887c23d110bab9",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 73,
+      "entry": "_assignRowSliceValuesOf<int>",
+      "binding": "int",
+      "ptx": "9920da5718c3f4582e76decb612679f399d38dc2741cbcec5e4def076b491fd7",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 74,
+      "entry": "_set_const<double>",
+      "binding": "double",
+      "ptx": "f40911c40c0b184c0224666f6b2f07c934240939bb23205b17edcfce43e961dd",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 74,
+      "entry": "_set_const<int>",
+      "binding": "int",
+      "ptx": "a3813e7523475d48b8261d2e95d22a09927c63c1f2bada14f8ab683f90382199",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 75,
+      "entry": "kernel_channel_subtract<double>",
+      "binding": "double",
+      "ptx": "d9f6877c42a86b2fc601a0cdccf7391a70f6414699d487c2a90848f54e622188",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 75,
+      "entry": "kernel_channel_subtract<int>",
+      "binding": "int",
+      "ptx": "f7b8cd3459492283801dcfd8fc672c728c63ee00c5706b054e26b51217de6c81",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 77,
+      "entry": "sum_length_dimension<double>",
+      "binding": "double",
+      "ptx": "e900dbb09bba4433501c6c4aaa959d9f19bb657c550f9bd698645d892cedf490",
+      "compiled": false,
+      "reason": "Conversion-only double buffers are unsupported"
+    },
+    {
+      "reserve": true,
+      "id": 77,
+      "entry": "sum_length_dimension<int>",
+      "binding": "int",
+      "ptx": "f813bb6a77a7623df7c39fe864cff14cf177af32f12d49b25126d02a2087a503",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 78,
+      "entry": "_assignToDiagonalValuesOf<double>",
+      "binding": "double",
+      "ptx": "ce5e932bcc9341a1864c4a6be288f34cfd4930c0a7b04b1b2f9e3a6765e6ce29",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 78,
+      "entry": "_assignToDiagonalValuesOf<int>",
+      "binding": "int",
+      "ptx": "6682debc3adc499898fa60a2b6e95f743b30cc64840799877498509714f36362",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 79,
+      "entry": "_trace_mat_smat_trans<double>",
+      "binding": "double",
+      "ptx": "ca3dca2a6038878ec3ab0cde2e7cced2f292b314d807aabe7a74016419e8760f",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 79,
+      "entry": "_trace_mat_smat_trans<int>",
+      "binding": "int",
+      "ptx": "5a8c2243a216eee250ae5ddf97a75971a3e1bb059abdf2c13f4ce7022d37fa79",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 80,
+      "entry": "AccuracyForwardWithPerClassGPU<double>",
+      "binding": "double",
+      "ptx": "24ce58428a145b5cf611f27ba6fc39fa9175773a11f2c126a139c56d932732cd",
+      "compiled": false,
+      "reason": "Unsupported binary64 storage operation"
+    },
+    {
+      "reserve": true,
+      "id": 80,
+      "entry": "AccuracyForwardWithPerClassGPU<int>",
+      "binding": "int",
+      "ptx": "afb9d4264b625e9e230160fea6b384589568f5e52e4e82c82db59c09318a5cdf",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 82,
+      "entry": "matrix_transpose<double>",
+      "binding": "double",
+      "ptx": "c164f461d8d7ad9ab39e9d7b3b20b833950d025bcf7ff77f4916388948eeabb9",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 82,
+      "entry": "matrix_transpose<int>",
+      "binding": "int",
+      "ptx": "d1483d61760d8d04485c3b5263d2bab3f2a7042b70d23f4ec5dabe34eabe1bcf",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 83,
+      "entry": "_setDiagonalValueFromVector<double>",
+      "binding": "double",
+      "ptx": "c93aefab28475e08398bdc8c6cd3e9c4ed84444a0541c04ed93339b0b88f5f08",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 83,
+      "entry": "_setDiagonalValueFromVector<int>",
+      "binding": "int",
+      "ptx": "76160bc41276c521fb481d22bdbd9dedb157659e69925a037b134be610f237bd",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 84,
+      "entry": "_copy_from_smat_trans<double,double>",
+      "binding": "double",
+      "ptx": "2da3e6940df6c016df51aaefe9ad48800a18005a299c1a89318dfa8018ff3aff",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 84,
+      "entry": "_copy_from_smat_trans<int,int>",
+      "binding": "int",
+      "ptx": "d65554b59137e67a8354728a62d8a9e5264130d1a8ee4f0bf8fbdac9c7b1dd20",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 85,
+      "entry": "abs_kernel<double>",
+      "binding": "double",
+      "ptx": "76e689a1f5559e5007206b10c42b5e74f4abbc3eea00ebf844cd37c07327228b",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": true,
+      "id": 85,
+      "entry": "abs_kernel<int>",
+      "binding": "int",
+      "ptx": "0cdb5b9e4a4c5b1c40dad293ceca29104fb43661d3eb3d68ead07d822484d3fa",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 87,
+      "entry": "add_bias_input_COL32_int32I_DataTypeO<double>",
+      "binding": "double",
+      "ptx": "14b7246e8ce261d6bdee21da27ae41e6a07e097b62e666bc1db85baffab27c76",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": true,
+      "id": 87,
+      "entry": "add_bias_input_COL32_int32I_DataTypeO<int>",
+      "binding": "int",
+      "ptx": "8aace8c6f1ca2fbbe6eb94e160720123b3acadac78ffb7c73af8d1420fecef43",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 88,
+      "entry": "_computePredictionError<double>",
+      "binding": "double",
+      "ptx": "21ca3941d9a94efc58816c8fd9fbbf1c6e4adb3f7f6bb98619079886ff06e605",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": true,
+      "id": 89,
+      "entry": "_floor<double>",
+      "binding": "double",
+      "ptx": "97d056ecf4df8fca4afa328330af711d7e9799f46ac870a5709f17c5a393308d",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": true,
+      "id": 89,
+      "entry": "_floor<int>",
+      "binding": "int",
+      "ptx": "5afa0934f20f1a62652dc04ca8740c6983ff470d56675077a13d331857c43a0f",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 93,
+      "entry": "_assignPackedConvolutionInput<double>",
+      "binding": "double",
+      "ptx": "2d982efcd14cd0af671631614a3450405fc16085f03059c684fa84d9a72cbda9",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 94,
+      "entry": "_add_diag_packed<double>",
+      "binding": "double",
+      "ptx": "e26b7526d926d976b4d050af7279a68a70e882166cd4d4b69d453de529576203",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 94,
+      "entry": "_add_diag_packed<int>",
+      "binding": "int",
+      "ptx": "70fe30b82e1f9fbb0dcc89f5eaafa70da0512582c551bc8c871272c09f884fb2",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 95,
+      "entry": "SigmoidCrossEntropyLossIgnoreDiffGPU<double>",
+      "binding": "double",
+      "ptx": "61bdae8862721642f70ada277adc34c269ede2b10c666e3012d80faa19bd67e3",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 95,
+      "entry": "SigmoidCrossEntropyLossIgnoreDiffGPU<int>",
+      "binding": "int",
+      "ptx": "64392c4812e77fae06f51b8562901e1c2556a8911465faa59c1319b1fadfe589",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 98,
+      "entry": "_gatherFromTarget<double>",
+      "binding": "double",
+      "ptx": "678b0eca45b51ca9719b0214cc81e94760cc45552156b0b108df611d5bcbd61a",
+      "compiled": false,
+      "reason": "Unsupported binary64 storage operation"
+    },
+    {
+      "reserve": true,
+      "id": 98,
+      "entry": "_gatherFromTarget<int>",
+      "binding": "int",
+      "ptx": "2f3f64637796be60dc9a88c36d6e5c32f09ebc4b7fec45c26bb69fe9723bb77d",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 99,
+      "entry": "_vec_apply_floor<double>",
+      "binding": "double",
+      "ptx": "abcafc76f03df93cfdd372df77743e2ba387fc54dc1dbe1204cbcdf9b60bdbda",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 99,
+      "entry": "_vec_apply_floor<int>",
+      "binding": "int",
+      "ptx": "a647f3eb443a5c028fe5c0080d19271220663afb1b4a7ab4237d289864cee773",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 100,
+      "entry": "AccuracyForwardGPU<double>",
+      "binding": "double",
+      "ptx": "ed3c47f5c94e1c5f221bc1b9362a7c869f912a79d23290b8e779001a6859c51f",
+      "compiled": false,
+      "reason": "Unsupported binary64 storage operation"
+    },
+    {
+      "reserve": true,
+      "id": 100,
+      "entry": "AccuracyForwardGPU<int>",
+      "binding": "int",
+      "ptx": "197651a10eb57c5f6c83da5dda6e89d9d3c68d5df3080f4d2c07e2febc89b296",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 101,
+      "entry": "remove_padding<double>",
+      "binding": "double",
+      "ptx": "73ecc8671dfc1416f2e4688407acfe3c7f184a2adac1d143d184a9baa879c0c9",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 101,
+      "entry": "remove_padding<int>",
+      "binding": "int",
+      "ptx": "ac6df59519805cc9bae62c9bb82049695815fc98ea097bd667f4934f3a14ec74",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 103,
+      "entry": "_sparseCSRElemMulDense<double>",
+      "binding": "double",
+      "ptx": "fd5d0a31d382fb8a93c8ac208bdfdb023ef9fa18b096911a47a65b9cb392f7c5",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 103,
+      "entry": "_sparseCSRElemMulDense<int>",
+      "binding": "int",
+      "ptx": "4130c38facac7b6cf6b341aa3561377b44d20325431cbee5e58236fa55c930e4",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 104,
+      "entry": "_add_to_rows<double>",
+      "binding": "double",
+      "ptx": "ca473e1f368506ee1b1343cb801c23516c9b96fd7f063f0497b5ac35adef7cf1",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 104,
+      "entry": "_add_to_rows<int>",
+      "binding": "int",
+      "ptx": "a85f6a8a7e280fecf5782f48921146be68d127107ba9e6398e03f0754c14edcc",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 105,
+      "entry": "exp_kernel<double>",
+      "binding": "double",
+      "ptx": "191ca6e79b7c067b2a72623f50132038785a1ada6eb55c602d5a5bbff21d2297",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": true,
+      "id": 107,
+      "entry": "rebuild_sequence_length_padding<double>",
+      "binding": "double",
+      "ptx": "3b51628be5e0ae4a6ba273549882d98298289ab72e8cc029d24a04b1f3af520a",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 107,
+      "entry": "rebuild_sequence_length_padding<int>",
+      "binding": "int",
+      "ptx": "78873cb3d4e44bec7600b868f2baa9fc798dddb3ee7432a1e4439fe27567c49e",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 108,
+      "entry": "_add_vec_vec<double>",
+      "binding": "double",
+      "ptx": "ab8ecd0b3b5043a7c3677a1a742091ba4eeea032e8ab3051d75f38a1b27b7e5c",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 108,
+      "entry": "_add_vec_vec<int>",
+      "binding": "int",
+      "ptx": "9ec1fd731f21465cec96cbba24c00979ea45d69dda583bc59121fae6dec65b22",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 109,
+      "entry": "ReLUForward<double>",
+      "binding": "double",
+      "ptx": "833efeb280dd70eba46a2a588cb2f2523d653b0fe87553d90b438a77dba84079",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 109,
+      "entry": "ReLUForward<int>",
+      "binding": "int",
+      "ptx": "896bc606db484f0dc975b237a5f833f855355dac837e14a75fb881de5e816a50",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 112,
+      "entry": "_copy_rows<double>",
+      "binding": "double",
+      "ptx": "a6242f2b63b89c1b4ddac2c2b9636f3bd15bca3c8bd36ebbecedde10207a8f40",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 112,
+      "entry": "_copy_rows<int>",
+      "binding": "int",
+      "ptx": "cd3c3e9dc923e5579f260e6bfb8aac4239f58675dc243c56bc0716831440d5c4",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 113,
+      "entry": "add_scalar_kernel<double>",
+      "binding": "double",
+      "ptx": "6946d0d32274de48bbb5073d10815bdc5e215d65fc58af74c331596e767be875",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 113,
+      "entry": "add_scalar_kernel<int>",
+      "binding": "int",
+      "ptx": "cb92499c1b29f0680e66df78ee11c9835ff38dc1ee243c6b5cac02c32ce3a78a",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 115,
+      "entry": "uncompact_outputs<double>",
+      "binding": "double",
+      "ptx": "85bb1177443213447da93a809728ed53e264c14fefd7e955c5db458d747adcdb",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 115,
+      "entry": "uncompact_outputs<int>",
+      "binding": "int",
+      "ptx": "9b3a9a4d30ba2bee0baf6f676d4aa90196656fa548cc4baf829e5800182ca3a3",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 116,
+      "entry": "_mul_cols_vec<double>",
+      "binding": "double",
+      "ptx": "fd3cbc66732727cf22c2f454cb5f60c0b2e0fc6f832cf5a22a7167a1e3a6da2e",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 116,
+      "entry": "_mul_cols_vec<int>",
+      "binding": "int",
+      "ptx": "16586fe5a4d0eb40b68e38c162c188dacf723e618c89e67ad8e68f0875753705",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 117,
+      "entry": "PReLUForward<double>",
+      "binding": "double",
+      "ptx": "4308a66409aa46bec96f51d8a216e4735a22700ac7d013dcacdd82f80ab734cc",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 117,
+      "entry": "PReLUForward<int>",
+      "binding": "int",
+      "ptx": "e7713748a161130803f22a04ec385dc628b1439a00b369db76981385396ca41c",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 119,
+      "entry": "_add_mat_blocks_trans<double>",
+      "binding": "double",
+      "ptx": "0a8170e34bf6c50cd1f69f824b294ea4ac8cc036a1a85888349cea37e35001f1",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 119,
+      "entry": "_add_mat_blocks_trans<int>",
+      "binding": "int",
+      "ptx": "3ad134f6804e89a77c87cd32911def3ecd5e864e44ad933e470e60b8295b2643",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 120,
+      "entry": "sub_kernel<double>",
+      "binding": "double",
+      "ptx": "fd0d078c00d7b8b3cec6f239c687992ecea20a74c7cced0673244cb872ded428",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 120,
+      "entry": "sub_kernel<int>",
+      "binding": "int",
+      "ptx": "1d4fccc98be5463e0eedafe476de87076a68f18e17d888b4b1e6087bd781d172",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 122,
+      "entry": "_copy_rows_from_vec<double>",
+      "binding": "double",
+      "ptx": "f92858442d985f1694510617072ea8b44d19080df164a53fe1f51918ab312c00",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 122,
+      "entry": "_copy_rows_from_vec<int>",
+      "binding": "int",
+      "ptx": "088f475a9511f4780625086ea43d60120d9c25a375898c9cc07622a59b550259",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 123,
+      "entry": "LSTMActsBackward<double>",
+      "binding": "double",
+      "ptx": "89b39966e73ece4afc3a35150e2c034623b32e69af267d3d93138ea81779d53b",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 123,
+      "entry": "LSTMActsBackward<int>",
+      "binding": "int",
+      "ptx": "24eb2533c6907c487bcd3ccc69b09dda9cc3a4053177f04a0ea7413f29ec0c18",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 124,
+      "entry": "_add_mat_mat_elements<double>",
+      "binding": "double",
+      "ptx": "4e63eb96be1d4d353df648c0911fb405bc3151d5a76bd809d663be9dc87b82ec",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 124,
+      "entry": "_add_mat_mat_elements<int>",
+      "binding": "int",
+      "ptx": "a188f676b607ec396daf796f6fbefb582eeedb717f7bfbae522dfb72e574ac55",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 125,
+      "entry": "LRNComputeOutput<double>",
+      "binding": "double",
+      "ptx": "f75673f2817699976a67369c9d30b694d2dbc5a9df52c8906a0c882528227d74",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": true,
+      "id": 126,
+      "entry": "_add_row_ranges<double>",
+      "binding": "double",
+      "ptx": "9bead550738fd95bf97bf75cfa175b0be0cd3f3c1013f92f0d338fc0caba32e0",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 126,
+      "entry": "_add_row_ranges<int>",
+      "binding": "int",
+      "ptx": "0161a0755ade2908760c14975b24aea147294336adebdf47543ed0e4c4b7e666",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 127,
+      "entry": "im2col_gpu_kernel<double>",
+      "binding": "double",
+      "ptx": "f6dad546b38e58a24aa7dad9c694ee9b849e7a7466b0751a31fbb0c4da0b04c0",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 127,
+      "entry": "im2col_gpu_kernel<int>",
+      "binding": "int",
+      "ptx": "7a0817c531b69fe3876a49b63efc28e468326c18a994036b99ee26711f5b779f",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 128,
+      "entry": "_add_mat_trans<double>",
+      "binding": "double",
+      "ptx": "dc83580986957252c67a260188dd7eb36e619c7202303986dc7b905c0a11cd47",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 128,
+      "entry": "_add_mat_trans<int>",
+      "binding": "int",
+      "ptx": "081b67665d9a6605c18a4b639725c01949d48bbf58194bae4562287d33157041",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 129,
+      "entry": "ScaleForward<double>",
+      "binding": "double",
+      "ptx": "06264a965c777588b5ac2d3bbe1491e5f504bccdd402826bc972e5af1236224e",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 129,
+      "entry": "ScaleForward<int>",
+      "binding": "int",
+      "ptx": "40ddfdbe44c87aae9a072532e6b4041c243df7a71addbee12c2fe7417122ecdd",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 130,
+      "entry": "_add_mat_repeated<double>",
+      "binding": "double",
+      "ptx": "f165c6cd41cb2afb118aba88235b4bffe27f37d89b875fef3de47e98ff552df9",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 130,
+      "entry": "_add_mat_repeated<int>",
+      "binding": "int",
+      "ptx": "6630e3972371663999d2c56440ab88c9c26996e3812e9f283801d2f2e36f5e77",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 131,
+      "entry": "Slice<double>",
+      "binding": "double",
+      "ptx": "ff7088424829f560bce7193feb54d04a09cbd74efb231317d70a7ecb125973a3",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 131,
+      "entry": "Slice<int>",
+      "binding": "int",
+      "ptx": "b0a2a7b96d588f24ddbe86b663ffee6ba62695227c867bdb4df3627824a67287",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 132,
+      "entry": "_copy_to_rows<double>",
+      "binding": "double",
+      "ptx": "8e52dd2b648222d2513614a8d3714a2703a4cd519ce6175db6fd09ed86ea19b6",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 132,
+      "entry": "_copy_to_rows<int>",
+      "binding": "int",
+      "ptx": "9af2547c5ee9d040a5d5dbb6da9d4bf642d2f25c9529f16cd734f86251638190",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 133,
+      "entry": "TileBackward<double>",
+      "binding": "double",
+      "ptx": "5103c21ccce72307cf0e92a9cf071d997ab1c8d6c2623df5210960f81cb1a2f2",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 133,
+      "entry": "TileBackward<int>",
+      "binding": "int",
+      "ptx": "c433b33a88c582827a5b1f55e73dcfe3a72c4edf071a1dcd7bc6bb859e9828e1",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 134,
+      "entry": "_vec_apply_exp<double>",
+      "binding": "double",
+      "ptx": "40b3d8636dbc8897493bf261b3c2bf93be1828fc9ef13751fa91786091a7aa0d",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": true,
+      "id": 135,
+      "entry": "kernel_exp<double>",
+      "binding": "double",
+      "ptx": "8b3cf162a1c31e712143c82177527908ba17a82956462bcdadf7eb9624b3c9fc",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": true,
+      "id": 136,
+      "entry": "_cuda_mat_copy_range_clamped<double>",
+      "binding": "double",
+      "ptx": "b3241a866afa411049a1dbe8fad0fd4b6cc576584b846f1301bde17ff5a68189",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 136,
+      "entry": "_cuda_mat_copy_range_clamped<int>",
+      "binding": "int",
+      "ptx": "5cc9d8a2437415ea554bd6a5527a8aaf9dafd67068133f30d0b73bad9566f698",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 137,
+      "entry": "AdaDeltaUpdate<double>",
+      "binding": "double",
+      "ptx": "24dbfa5cf0bc3e43c8261e06724da82ddb9676682f4146063dac3bcc7d225e0e",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": true,
+      "id": 137,
+      "entry": "AdaDeltaUpdate<int>",
+      "binding": "int",
+      "ptx": "d7938105fb050a5b944bae0558496e5fd0ada495e5457aa52a5e25a1b220c482",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 138,
+      "entry": "_scale_diag_packed<double>",
+      "binding": "double",
+      "ptx": "9349f3c4547ccf442e7f36f68993cea0f3b1bcf39113209f2e379342053c4416",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 138,
+      "entry": "_scale_diag_packed<int>",
+      "binding": "int",
+      "ptx": "5e2fee1fdb9aec4048fbbd41aa377af784145c6ca4419187dcbc7b178a079ce1",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 139,
+      "entry": "LSTMUnitForward<double>",
+      "binding": "double",
+      "ptx": "34b9e2c3f916ddd5a670bcbc1b8bccad6df6e8f6f63f09a4b73a0c836f1d7fd4",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": true,
+      "id": 140,
+      "entry": "_take_mean<double>",
+      "binding": "double",
+      "ptx": "e8aa74fe91196c4cad63cd12b9e82a62237828c452fc508078f48ccfb7e951b3",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 140,
+      "entry": "_take_mean<int>",
+      "binding": "int",
+      "ptx": "b899cda412e851c9094c0aa1016a8d744d9f68f1a1e7a3e7557489ada5f362b6",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 141,
+      "entry": "Concat<double>",
+      "binding": "double",
+      "ptx": "0c9a35abeea09b080abf1c545cf2b7271e360b4b0a4e0defcba1370097c76349",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 141,
+      "entry": "Concat<int>",
+      "binding": "int",
+      "ptx": "c26fe1329fa6ac4b65a39428b6dc7ca439871e0891859bb8c3d39a668fe532d1",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 142,
+      "entry": "_min<double>",
+      "binding": "double",
+      "ptx": "0b72d655142bac3e350f2fd20aac757c48d50b2137be06ecdcc7d5fcb2408c56",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 143,
+      "entry": "AdamUpdate<double>",
+      "binding": "double",
+      "ptx": "bb8c094a0f98fb4607669109e4eb9c329ad64f0a6c589d459ab2f3d3e5f47964",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": true,
+      "id": 143,
+      "entry": "AdamUpdate<int>",
+      "binding": "int",
+      "ptx": "83b1228a9ed3adc9d7208ae2e1f2c9cdae073860b75fba5c4fa82a357f2857a2",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 144,
+      "entry": "_copy_cols_from_vec<double>",
+      "binding": "double",
+      "ptx": "00fe589dd12c49cda609851c5ef42d246d1c0540c76b61c335ab3d45c2fb90eb",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 144,
+      "entry": "_copy_cols_from_vec<int>",
+      "binding": "int",
+      "ptx": "dcb8fc8a1ac92d6a97c326cbab283fcea1bae35d3a6a82193f7bf3b399ffa00f",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 146,
+      "entry": "_add_mat_diag_vec<double>",
+      "binding": "double",
+      "ptx": "4239a457baedeb26214bbc6abf98054635b9b845eb3b422391b78d6ea4c4a749",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 146,
+      "entry": "_add_mat_diag_vec<int>",
+      "binding": "int",
+      "ptx": "c5b424e6c0181b85dec70fa3d20dbfd9a768755652d958d53661082f15e8955d",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 147,
+      "entry": "SigmoidCrossEntropyLossForwardGPU<double>",
+      "binding": "double",
+      "ptx": "cef5f889bea8f348de68ebb10fb8cd080527a9d3232fa8a8c299cf95e087ed5f",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": true,
+      "id": 148,
+      "entry": "_add_vec_to_rows<double>",
+      "binding": "double",
+      "ptx": "a39046332043d9b74658e1e7921c8f6497f2c9d8da2f82d4994851796cfdc137",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 148,
+      "entry": "_add_vec_to_rows<int>",
+      "binding": "int",
+      "ptx": "6b1a7efdd03c8d4a87c9e04af9f328b32dd860131ebd81f480fd0776a4a2a071",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 149,
+      "entry": "AvePoolBackward<double>",
+      "binding": "double",
+      "ptx": "e046c4918dc2fbe70fb46e034146e55b9e3377baaa252a8802c7829dcb3259cb",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 149,
+      "entry": "AvePoolBackward<int>",
+      "binding": "int",
+      "ptx": "c4c51c35856d172836a67841a9545878440aa14eb71e2e11c0126eab95f55b01",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 150,
+      "entry": "_copy_from_tp_trans<double,double>",
+      "binding": "double",
+      "ptx": "aabf3156e1bb347db00a4cb190916ff334f53d96ed62c591e3ee8a1303271dd3",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 150,
+      "entry": "_copy_from_tp_trans<int,int>",
+      "binding": "int",
+      "ptx": "a66407ce3950a4c38e5b64218318c2db696d0186d18553717533afee1f5b3c31",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 151,
+      "entry": "SoftmaxLossBackwardGPU<double>",
+      "binding": "double",
+      "ptx": "9793d615c5bce3ab39b9599f9c2fc8e8d6808a69a380684d1339e02a4e62099a",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 151,
+      "entry": "SoftmaxLossBackwardGPU<int>",
+      "binding": "int",
+      "ptx": "abed9e373ea291016bcf895607f26be5a71cb004d41ae7bc9834fffe259d75a6",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 152,
+      "entry": "_copy_from_tp<double,double>",
+      "binding": "double",
+      "ptx": "dbd5f4b1a8d3685048cc07b3838e5f8d6eafbffa502630879d5f28c75a198802",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 152,
+      "entry": "_copy_from_tp<int,int>",
+      "binding": "int",
+      "ptx": "112f0c9a64f096e7fb509a0bdbcbb6bcfbaa9c8fd13e1e3e1995ba8cfa078157",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 153,
+      "entry": "PReLUBackward<double>",
+      "binding": "double",
+      "ptx": "f1858bc84d470a5a467e1f972b851f2ed66cab8b306d28c3b4f0fe7cfe7fd47d",
+      "compiled": false,
+      "reason": "Unsupported binary64 storage operation"
+    },
+    {
+      "reserve": true,
+      "id": 153,
+      "entry": "PReLUBackward<int>",
+      "binding": "int",
+      "ptx": "9391d38e868f67fd4808beadea6323877ce1945492e847277f28978ce79f62aa",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 154,
+      "entry": "_replace_value<double>",
+      "binding": "double",
+      "ptx": "92415f095ac85e76dc8b607b78dd3eca0d710457e6bcdbb45d39e636eb03796b",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 154,
+      "entry": "_replace_value<int>",
+      "binding": "int",
+      "ptx": "b723a364e208a493fd0bb04be2efce63b4dcec9b073cada1757bac11cc0b57d7",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 155,
+      "entry": "ThresholdForward<double>",
+      "binding": "double",
+      "ptx": "dbb44210c60480691be9cfb609d98e93c84929d7c3fb6bb5a664b76029e554f6",
+      "compiled": false,
+      "reason": "Unsupported binary64 storage operation"
+    },
+    {
+      "reserve": true,
+      "id": 155,
+      "entry": "ThresholdForward<int>",
+      "binding": "int",
+      "ptx": "b36c932dce7016a09dfbdb0e96f98da182394ca8c03abd9a64d1da135a0932cd",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 156,
+      "entry": "_exp_limited<double>",
+      "binding": "double",
+      "ptx": "358d3fbea60366ee2d2354aa236b9796cf55d8d60b0ee8549910d73c70987a2e",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": true,
+      "id": 157,
+      "entry": "ClipBackward<double>",
+      "binding": "double",
+      "ptx": "e3ab3b8a7d71c53f7f57b5705a1654dc1fe45b2637c1198ef9b1f4dc627f5655",
+      "compiled": false,
+      "reason": "Unsupported binary64 storage operation"
+    },
+    {
+      "reserve": true,
+      "id": 157,
+      "entry": "ClipBackward<int>",
+      "binding": "int",
+      "ptx": "b8d7876f753359c6c6fe5c6d63e39db5b7266f4b79ff2c053b4aeae00fc14479",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 158,
+      "entry": "_mul_rows_vec<double>",
+      "binding": "double",
+      "ptx": "b37da402fbfd9d63125d2e1e250b12b8ccd19347d8069435a6afa78829d23e59",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 158,
+      "entry": "_mul_rows_vec<int>",
+      "binding": "int",
+      "ptx": "a2685a659e26f28ec1ee8dd1ebdc937dd13b3d49b00b56e70305919c7698d82f",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 159,
+      "entry": "StoPoolForwardTest<double>",
+      "binding": "double",
+      "ptx": "48a291188e1ad77f12f3add04065057888a410c0ca7d8a9de5bf64e9ce677438",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 159,
+      "entry": "StoPoolForwardTest<int>",
+      "binding": "int",
+      "ptx": "13a57d1e549515bd54e4e95289c195174dc6004c3ed4506a9762517bbc7ce51f",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 160,
+      "entry": "_add_to_rows<double>",
+      "binding": "double",
+      "ptx": "3abe4fa5d9555e9214d4b1d5f37c1245d34cca7d982a48b4f7279d1839a6489d",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 160,
+      "entry": "_add_to_rows<int>",
+      "binding": "int",
+      "ptx": "818b1e5fc3ce1d7007c98ba82dd02735944c6eccafc8bc261f1bcc0f1461f3f7",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 161,
+      "entry": "MaxPoolBackward<double>",
+      "binding": "double",
+      "ptx": "611747652990de0541e75ecdb7e41e53f603a8659755038fff864fb47d2e2b2e",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 161,
+      "entry": "MaxPoolBackward<int>",
+      "binding": "int",
+      "ptx": "3231b11629df1bd1c47643f16b06c0a2d28f7e74093996b018c08f246fb7a9d0",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 162,
+      "entry": "_mul_rows_group_mat<double>",
+      "binding": "double",
+      "ptx": "48bab2c62cabb94ae184c5a2312b46a4bedbb1a1c3537d32b78a895067054f99",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 162,
+      "entry": "_mul_rows_group_mat<int>",
+      "binding": "int",
+      "ptx": "8d677b1dd071d96f127d5402d238074a348c3ff2b62a332fe2c7e0749346cb35",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 163,
+      "entry": "StoPoolBackward<double>",
+      "binding": "double",
+      "ptx": "1ac21d0615519e66c15e9fce2b1a69c9ff1e96d24f76f9d8634ba2ad775843ac",
+      "compiled": false,
+      "reason": "Unsupported binary64 storage operation"
+    },
+    {
+      "reserve": true,
+      "id": 163,
+      "entry": "StoPoolBackward<int>",
+      "binding": "int",
+      "ptx": "73d7a4b5113c317332f2ebde5ceba2148a93ce1f4498a461cbef22aeefcff336",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 164,
+      "entry": "_add_rows<double>",
+      "binding": "double",
+      "ptx": "b23ea6e5ce62dcfbab9ab67507dceb2bb114788aaa7dfc7fa51fa7e6f27ef809",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 164,
+      "entry": "_add_rows<int>",
+      "binding": "int",
+      "ptx": "dcf74d209a3475e4a42c2c87128b75d8bd7eeb1272fcc4fcfd73062df15e7924",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 165,
+      "entry": "kernel_channel_dot<double>",
+      "binding": "double",
+      "ptx": "1847476220928a5d235a55cd9f610e738b65c9fd6102f08f24b81d1a85ecfa49",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 165,
+      "entry": "kernel_channel_dot<int>",
+      "binding": "int",
+      "ptx": "da43bc60433378206363014afe450900d7c85ddedb10038224fd212b7d925da1",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 166,
+      "entry": "_log<double>",
+      "binding": "double",
+      "ptx": "32c9c47e7229385cff6ed6445549245468d04bb5f39c12ae28e318964b28f89d",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": true,
+      "id": 167,
+      "entry": "BRBackward<double>",
+      "binding": "double",
+      "ptx": "ce318e85c12ee1f4cf3331d814bf9b9cc859bf8aa242301f7e4496f5a3c4d49f",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 167,
+      "entry": "BRBackward<int>",
+      "binding": "int",
+      "ptx": "42812abafd17b4b309fb01cf7b005ce43f848747374ed053996d253b6845aeae",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 168,
+      "entry": "_diff_tanh<double>",
+      "binding": "double",
+      "ptx": "205bc5b53b83bb66f49735033ff4b00d3d3880abde1c859528671b7028f9dff5",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 168,
+      "entry": "_diff_tanh<int>",
+      "binding": "int",
+      "ptx": "a11a5f9bd082ae8bfe4d2f1218b48982d2b98c9837b06d2acced05a590e853d6",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 169,
+      "entry": "LSTMUnitBackward<double>",
+      "binding": "double",
+      "ptx": "1568a934e36a9cd8b18b7e9ae652d1681fa1b802a6a1d9a3f1a942cae8ce4880",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": true,
+      "id": 170,
+      "entry": "_copy_col_from_mat_fd<double>",
+      "binding": "double",
+      "ptx": "0e7619a310b0385bf64a4e0458ce20d786f3463f8f6f9063ba1c088df272c36e",
+      "compiled": false,
+      "reason": "Conversion-only double buffers are unsupported"
+    },
+    {
+      "reserve": true,
+      "id": 170,
+      "entry": "_copy_col_from_mat_fd<int>",
+      "binding": "int",
+      "ptx": "a5c00086a6cc525ac8fef825ecd7265f6c0b72ff4bd99add4dbae277d5f8cf01",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 171,
+      "entry": "_diff_sigmoid<double>",
+      "binding": "double",
+      "ptx": "bc09d65faaf0ac1010507aa992cdf6d52937df93b095473b8f7bbbe32655cc5e",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 171,
+      "entry": "_diff_sigmoid<int>",
+      "binding": "int",
+      "ptx": "d77f3ff4f2a028e851fb03a6d39a6842d06be0edc5483b8b42b3618402dc1110",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 172,
+      "entry": "_exp<double>",
+      "binding": "double",
+      "ptx": "9c60c4fa0ad9d877bc4d131b6c4b523b615114e4f0e0a490afbc761b925bd793",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": true,
+      "id": 173,
+      "entry": "_copy_col_from_mat_df<double>",
+      "binding": "double",
+      "ptx": "14dc14c5ab89de8a2c792376485216032009f3410b0ec6d0b55c103075fa4dd4",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 173,
+      "entry": "_copy_col_from_mat_df<int>",
+      "binding": "int",
+      "ptx": "05f775ff7f1058afa2e44f055edebefc3feb997d923f7b4d2784f3185c5da2db",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 174,
+      "entry": "_one<double>",
+      "binding": "double",
+      "ptx": "f8f97beec2ba57a9fe19b28ac84897e2571ccbde14dfb7c9a6aa000cc6b4ed20",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 174,
+      "entry": "_one<int>",
+      "binding": "int",
+      "ptx": "645e27a131e578c919ddbb26b238522519fc83fbd960da99e2a4155d8f2a40cb",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 175,
+      "entry": "_randomize<double>",
+      "binding": "double",
+      "ptx": "e254145fe2f387df4c8b5a07010b61c1319c7ee654814020b5f7fae8766e968a",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 175,
+      "entry": "_randomize<int>",
+      "binding": "int",
+      "ptx": "21bb6bb835144ef88682c2c87d09cfa39598789c6ba73a6c317a0244eecc90ac",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 176,
+      "entry": "_sum_column_ranges<double>",
+      "binding": "double",
+      "ptx": "aaa1cd75166f89eabde8675984b1e2e521c457e871ee27d22b30da89679ddf3f",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 176,
+      "entry": "_sum_column_ranges<int>",
+      "binding": "int",
+      "ptx": "ed83bb2189e4760aa6f1275eb84f79caab69bbc6828f70150b35ee09ffbd8060",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 177,
+      "entry": "_sequence<double>",
+      "binding": "double",
+      "ptx": "0e3bcc7c573f5bc14656328516f180da7e6ba3db6d514f7bf67f9ef3125c1916",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 177,
+      "entry": "_sequence<int>",
+      "binding": "int",
+      "ptx": "2125651fbfb5f2049054e279e8443477f8ab8f1daca0eb57f8e08c6a60ffbf3d",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 178,
+      "entry": "_copy_upp_low<double>",
+      "binding": "double",
+      "ptx": "8719c11de975cb9511b790f0f3f4ab70e2d427510deed47c2411f587cc64b294",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 178,
+      "entry": "_copy_upp_low<int>",
+      "binding": "int",
+      "ptx": "e6155ac40cbde2dfc6ff4a7b5447fe2fffe1288ae6b04c584ae28001c1fcb1f5",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 179,
+      "entry": "_diff_parametric_relu<double>",
+      "binding": "double",
+      "ptx": "598fc20e3db6d60170370ac5d241feb2200ad159c767eaaf96754e7d709875e6",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 179,
+      "entry": "_diff_parametric_relu<int>",
+      "binding": "int",
+      "ptx": "9a9c7a7daaf931eb70c6d8b82603f5bcf48826756b1473e01d415fc3fbdbbbef",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 180,
+      "entry": "_exp_special<double>",
+      "binding": "double",
+      "ptx": "e8ce9bd3f458e6659aa1ca46d6692363492eebeb8823effc94692f8e1dbe0222",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": true,
+      "id": 182,
+      "entry": "_cuda_matrix_add_indexed_values<double>",
+      "binding": "double",
+      "ptx": "3d5c6480306ce838ddd0bda60a1b520be5738ae1646e50df48a9297bea97d3e6",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 182,
+      "entry": "_cuda_matrix_add_indexed_values<int>",
+      "binding": "int",
+      "ptx": "2399e832bfde4b58595f532229dbe59f3a114c81210ce0e4d4bb092b3765a844",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 183,
+      "entry": "_add_smat_trans<double>",
+      "binding": "double",
+      "ptx": "632b29a9c60264347937cf0fcb1decfe6c048ad22f3d7ac0c310b497bd316c94",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 183,
+      "entry": "_add_smat_trans<int>",
+      "binding": "int",
+      "ptx": "805ef3e6f8cae26845183210077a7cc13cb505a66cc625b8e37aedee1f55073e",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 184,
+      "entry": "_sy_add_tr2<double>",
+      "binding": "double",
+      "ptx": "d499e1fc81d3065d480106a70f3439f96ad189682281c006f2a49c53b916329f",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 184,
+      "entry": "_sy_add_tr2<int>",
+      "binding": "int",
+      "ptx": "a5440f460dbbd198f912d4c14dc68bd2696dbca0d061476b5af8dce43194a371",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 185,
+      "entry": "_regularize_l1<double>",
+      "binding": "double",
+      "ptx": "0b835959d3c8cadb00135bf10d94341a84f40111877973f6dd950089f93e8cc5",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 185,
+      "entry": "_regularize_l1<int>",
+      "binding": "int",
+      "ptx": "594bbddf725a35dc4a94b1e9e4d720e83cfcb2e241528c794e2bdfc17ae72f3f",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 186,
+      "entry": "_ceiling<double>",
+      "binding": "double",
+      "ptx": "d5eb13a0695963dab02e9ce4131ce8592fb0dd8fe06233d5e637f409e742f2d3",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": true,
+      "id": 186,
+      "entry": "_ceiling<int>",
+      "binding": "int",
+      "ptx": "8d73eecc6eb6430688289d0238ddb70b63fa880c0c61102f50d941b1ebab70e5",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 187,
+      "entry": "_copy_from_sp<double>",
+      "binding": "double",
+      "ptx": "a0ddffdd85b4aa19ffa14ba69d5b8cbe7d470979c0a25cbe1c118fc18bda61ca",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 187,
+      "entry": "_copy_from_sp<int>",
+      "binding": "int",
+      "ptx": "00c592ad22ab096b7b2773c5a143879122b1dd1cd52bad7759dac8047b0b15cb",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 188,
+      "entry": "_add_mat<double>",
+      "binding": "double",
+      "ptx": "cf838936649015c7ee16f083785282ede399846bf967ce597f9f0c66ad926e3a",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 188,
+      "entry": "_add_mat<int>",
+      "binding": "int",
+      "ptx": "8728686c01647d796c4b8a6ceb736bb21c265d4c2307fba26c1668e250987ebe",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 189,
+      "entry": "_set_bias_params<double>",
+      "binding": "double",
+      "ptx": "9d2f0146fea361333e2586aa9686f170f8392ff99a521e01f3b3ce4aea03fcc0",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 189,
+      "entry": "_set_bias_params<int>",
+      "binding": "int",
+      "ptx": "ad1d494408eb668f4385582add95a28118a2bd8e5a83f3cfc7ef970741869986",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 190,
+      "entry": "_apply_mask<double>",
+      "binding": "double",
+      "ptx": "12da3b91980930e1d66265b56729c9f559511244bf72cdd698fac51a0750b9ff",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 190,
+      "entry": "_apply_mask<int>",
+      "binding": "int",
+      "ptx": "d881d7a09aae17f0f07c0a0a2583b6976d49513f2afa468724a19fe247264337",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 191,
+      "entry": "_vec_copy_diag_from_packed<double>",
+      "binding": "double",
+      "ptx": "f4a37d178fc2b4c02f9e721866951a68751b52771f8ee95df5380ef7e8632204",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 191,
+      "entry": "_vec_copy_diag_from_packed<int>",
+      "binding": "int",
+      "ptx": "56d6740fa3f968f095b929d8d211e27d431df72bef6a48290a99c3141a52ea45",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 192,
+      "entry": "_vec_apply_log<double>",
+      "binding": "double",
+      "ptx": "e31fe9ea2a4de6b43ca78030ae4a8c8eb168f81902b5eb803c7cd997f3a92411",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": true,
+      "id": 193,
+      "entry": "_cuda_matrix_add_to_elements<double>",
+      "binding": "double",
+      "ptx": "2fe2cb0b90afe2a72032a7ceedab2c179e87c084121657e36cbe672de6440c91",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 193,
+      "entry": "_cuda_matrix_add_to_elements<int>",
+      "binding": "int",
+      "ptx": "04d2e15d5cc7014299b78eacccf7fc39af0e2f5bdb514b842bd2104e1c93db09",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 194,
+      "entry": "_invert_elements<double>",
+      "binding": "double",
+      "ptx": "620bbf95e2a2dbf275444791fa82014208604d57d94bb51381295d22f923d6f7",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 194,
+      "entry": "_invert_elements<int>",
+      "binding": "int",
+      "ptx": "f7d45c99341165f4ebfc9222393f2b80dc278bbeb7256d879c5a12d325910f88",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 195,
+      "entry": "_set_mat_mat_div_mat<double>",
+      "binding": "double",
+      "ptx": "8570d2b4b5be0bb626d76cdd925c0ee11855ce9dae5a82895bc0260578a8f19f",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 195,
+      "entry": "_set_mat_mat_div_mat<int>",
+      "binding": "int",
+      "ptx": "93432be320d27467b4753e96993273840e87f71ca61ff6e460b8ae35f4b9f21e",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 196,
+      "entry": "_add_mat_blocks<double>",
+      "binding": "double",
+      "ptx": "e1a25eccf6a87ee04c1af6a4249bf1a8ee91b89a3cc3073c6cf952f716bc924e",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 196,
+      "entry": "_add_mat_blocks<int>",
+      "binding": "int",
+      "ptx": "dea9e42831f08efbfd60cefd56ff6919f73513725bf47cc720862a8dd564af67",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 197,
+      "entry": "_tanh<double>",
+      "binding": "double",
+      "ptx": "1805ab67eeebef91747407e844015f095098d264b9b44eb1b197efceec64c5f9",
+      "compiled": false,
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "reserve": true,
+      "id": 198,
+      "entry": "_add_smat<double>",
+      "binding": "double",
+      "ptx": "cdb5c5842e478f790425b05b556893a591615d8834632bfcfea12d620f1c9aae",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 198,
+      "entry": "_add_smat<int>",
+      "binding": "int",
+      "ptx": "49afb443f2a5e084ad3dbc63ecd0a4a3d1d261ccae45fcc82ac94e0cffa1e806",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 199,
+      "entry": "_vec_apply_ceiling<double>",
+      "binding": "double",
+      "ptx": "2c6521dccd4274ed3aa43884a1e40d12928c1db60f87d2150483a882bd3fef24",
+      "compiled": true
+    },
+    {
+      "reserve": true,
+      "id": 199,
+      "entry": "_vec_apply_ceiling<int>",
+      "binding": "int",
+      "ptx": "8c1ce4c9b9da5efa6263529c27e7c45ddbe8f6e4a0c977d72ad6cf2d9cf6375e",
+      "compiled": true
+    }
+  ]
+}

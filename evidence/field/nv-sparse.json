@@ -1,0 +1,291 @@
+{
+  "manifest": null,
+  "image": "python@sha256:ef56ae98435cc40d8a27020b0b32a9941515acd5840f0fba34858bb34dd362d1",
+  "wheel": "35b0cc6ee3a9636d5409133e79273ce1f3fd087abb0532d2d2e8fff1fe9efc53",
+  "nvrtc": "12.6.77",
+  "executed": false,
+  "rows": [
+    {
+      "id": 0,
+      "arch": 89,
+      "entry": "_tensorShuffleScaleAndAddRowSparse<float>",
+      "program": "79085fc9f81a37c85d8005e285aef307dcecfc03fcaf4b8da30f09baf2b0f404",
+      "source": "bf4a020554cfa8b8b98c1e69f09aaad5bfec3d4440f1de9aa092c69d387957ba",
+      "compiled": true,
+      "ptx": "726e089575b09d8726c365fb29ff31f35c3c69db2e82b99ffe7a9ae1c6ad53ce"
+    },
+    {
+      "id": 1,
+      "arch": 89,
+      "entry": "_adagrad4BlockSparse<float>",
+      "program": "6ea21f11396b8782ba666c6ea566c9a70c221d2a3ea88345f4c3d2f4d2294256",
+      "source": "418099723db648df08e8ee53055ba6d44fbc07feeefd8f30bd62c18abf3cb009",
+      "compiled": false,
+      "errors": [
+        "kernel.cu(36): error: identifier \"sqrt_\" is undefined"
+      ]
+    },
+    {
+      "id": 2,
+      "arch": 89,
+      "entry": "_fsadagrad4BlockSparseCol<float>",
+      "program": "43db12856af82872d7617dcafe4f30491ac5c6ecd7f8db4b31785fc15df8a123",
+      "source": "b35da03f38d8bd25cadfde9d83e93d94dfda4963db114fe1cb67ebd8bd365bbc",
+      "compiled": false,
+      "errors": [
+        "kernel.cu(24): error: identifier \"_getvalue4BlockSparseCol\" is undefined",
+        "kernel.cu(30): error: identifier \"rsqrt_\" is undefined"
+      ]
+    },
+    {
+      "id": 3,
+      "arch": 89,
+      "entry": "_rmsprop_init4BlockSparseCol<float>",
+      "program": "e1f8875088ef1243c9ece360e5540dfbe287b3bbd2c267963b7a693ff9bf1633",
+      "source": "f6f1296b838fcd1eb8c35d253209e9d62d1a157516f19e9a1623fd25b2db6736",
+      "compiled": false,
+      "errors": [
+        "kernel.cu(24): error: identifier \"_getvalue4BlockSparseCol\" is undefined"
+      ]
+    },
+    {
+      "id": 4,
+      "arch": 89,
+      "entry": "_rmsprop4BlockSparseCol<float>",
+      "program": "f1bd56a8ab372f96c0cc03da139c360f6bfc0c8c98d6d42906583d43638e583e",
+      "source": "b1dff3e577744783e4306888a28b9b176bb3c823a630a9126bd97bd9ec587a60",
+      "compiled": false,
+      "errors": [
+        "kernel.cu(28): error: identifier \"_getvalue4BlockSparseCol\" is undefined",
+        "kernel.cu(61): error: identifier \"sqrt_\" is undefined",
+        "kernel.cu(62): error: identifier \"_scalevalue4BlockSparseCol\" is undefined"
+      ]
+    },
+    {
+      "id": 5,
+      "arch": 89,
+      "entry": "_innerProduct4SparseCSC<float>",
+      "program": "8fd9c4b03ce25afb0f49380016091a4257f1ef395defc64512563c1abc000224",
+      "source": "4f36e2024a24c1d7d7087f70c2d288a4cedf0d474527160ee4b4c957dbaa560b",
+      "compiled": true,
+      "ptx": "20fb20be438f575c8842cfa5e9daed7f32a4a307f98d1e724071049e5415ec86"
+    },
+    {
+      "id": 6,
+      "arch": 89,
+      "entry": "_isValid<float>",
+      "program": "f469a6bd8b96afa19b0523f5ddd6e383e6009e3f5bcb9ca04f5956d7a938f4e9",
+      "source": "11c0bda7afd692a5b64dc733e142c5c64e5f6bd72c211e95c93168863b214f9e",
+      "compiled": true,
+      "ptx": "b88add11e5ac4b84b87d53a3699acef7115b321acff156b29242c5a7aea93482"
+    },
+    {
+      "id": 7,
+      "arch": 89,
+      "entry": "_shiftColCSCIndexFromSliceViewToAbsolute<float>",
+      "program": "98274e7aa35f70a1901d6d458b910f9d629218dc052a40cf71075533560d09d9",
+      "source": "707abfa517ccfd2ee3914315d434bb705880499157887c2568fac061ae5cbc8d",
+      "compiled": true,
+      "ptx": "71fb467786c9a9b09d84498ab2c370283bd0fa4560d9203332dc1fc8ece8ccac"
+    },
+    {
+      "id": 8,
+      "arch": 89,
+      "entry": "_dense1DConvMultSparseCSCAndWeightedAddToDense<float>",
+      "program": "7e10976516c7866375c21fb7039adfda8615c7cbe6779025842babffdd49ea79",
+      "source": "228af907fc6a312a02b5236e86eb3677ae638b9045a59e1cdae05560590e2fea",
+      "compiled": true,
+      "ptx": "f5746e56235a1818233d0201347dcba3c70db1eb140b719c27363af7c897c3d5"
+    },
+    {
+      "id": 9,
+      "arch": 89,
+      "entry": "_dense1DConvMultSparseCSCTransposeAndAddToDense<float>",
+      "program": "834057b3f14df7ab4ee31c583ad0b68de3de7a989ef9ed73b6929ef6a158f1af",
+      "source": "c49b2ad7123de9e248eecb906baa8dcd094f9d095e6a6b8db2b12457dec32269",
+      "compiled": true,
+      "ptx": "3725df3bbe9dc41f370c91638b602f6c46644ffd0abb2b5f8408609e34e39ac0"
+    },
+    {
+      "id": 10,
+      "arch": 89,
+      "entry": "_columnwiseScaleAndWeightedAdd4CSC<float>",
+      "program": "6832dd37b8466eb4dcb65ef974b89b0a4a72131e9a70ed862cd60c0f5d03fdfb",
+      "source": "40f0e1cae450aae581b3aec731d48ca3c324f5e9fb34ea9a8e4118007158512c",
+      "compiled": true,
+      "ptx": "b061fc9df0f709c34ebdc772726e264dacdcb56abf760c9644620c98fba93a67"
+    },
+    {
+      "id": 11,
+      "arch": 89,
+      "entry": "_adjustCol2BlockId<float>",
+      "program": "0f72ceeb570d73e0745c7c7591ec3508d2322759e1bc2431befdc70452fc0140",
+      "source": "205778d6db8eb1628912dd40c0aeb1b272b26a81e53f6691b0283f488131134b",
+      "compiled": true,
+      "ptx": "e4d8dc2d66bbfe63f39f10826d9716142700c2ee39bebe87bbe8cb7fa0972194"
+    },
+    {
+      "id": 12,
+      "arch": 89,
+      "entry": "_reshape<float>",
+      "program": "93bdc56bbe8eb506cfe02f787b197151426d63ae3a3d8f4298462cacb474ef9c",
+      "source": "e60238eb537a3372fbe66e061700863569fb331015adc17a155de80641925d37",
+      "compiled": true,
+      "ptx": "afc4334b07b0c1ede6d83c739f2ce1f773887a1a2b7c3916bca99f22d38032ca"
+    },
+    {
+      "id": 13,
+      "arch": 89,
+      "entry": "_findColsWithValues<float>",
+      "program": "6eea665042e9354a0479526948305e6e76f70442ec1294245acbc0b6d1beb536",
+      "source": "00e6676b4f66082832e7bd5653387fce121696d9899508d2f80814c335ecfe20",
+      "compiled": true,
+      "ptx": "580c3646422342a76058dfb9932fb04ab608b7209ec7d87cd5a62eebb08db453"
+    },
+    {
+      "id": 14,
+      "arch": 89,
+      "entry": "_determineBlockIds<float>",
+      "program": "77aa1ee872eabb68812fa8ba39de30001132044b4b818b6ed4d23f6d22fb702b",
+      "source": "8b7637d54f2eda4fea218fbc33eb65166c0938657cc0db8f3cfc32ddb1799a7e",
+      "compiled": true,
+      "ptx": "65d5d15eb28d4b37dd01785af29096614e4345df7dcc74f39f263bb35e9d7576"
+    },
+    {
+      "id": 15,
+      "arch": 89,
+      "entry": "_denseMulSparseCSCTransposeToSparseBlockCol2<float>",
+      "program": "ba228f9c9d97ba5e0a47c3b02e25f96e8e174f7074c83779f7b3879f18c8d962",
+      "source": "ec8e38b58c5ceec04d4727c9d32bc85ddac729eadea42ff281dce9bf3112b1a1",
+      "compiled": true,
+      "ptx": "e2fbb56981fa7f7e0908341600ae82ff06a8a9f4126a32635e861a030affc939"
+    },
+    {
+      "id": 16,
+      "arch": 89,
+      "entry": "_denseMulSparseCSCTransposeToSparseBlockCol<float>",
+      "program": "b89b6ab2ff12f04a5582dee1e78d874e303ae9402c662a6f31e9f5c4d9ec0f57",
+      "source": "7babddeb68c96b3707d129e43bd263266a39b3d68b55623d187559d0d96871dc",
+      "compiled": true,
+      "ptx": "b150c0341af8e8440de4dc89cb92e3feeadc2111b5205e0c3b0bf469fd0fc351"
+    },
+    {
+      "id": 17,
+      "arch": 89,
+      "entry": "_scaleSparseBlockAndAddToDense<float>",
+      "program": "5ebf7eed5564bd6f3cd2b4fc20a9b441adfc17dedf450c6b4e318840683b9ca8",
+      "source": "8b5192134650bad2e18d90006e5feea6a3ec0a2aca721598b22a17074d842dad",
+      "compiled": true,
+      "ptx": "432d4dd92a08b377a342901d778b8bbc209dcf4000525438d7418b93ed499248"
+    },
+    {
+      "id": 18,
+      "arch": 89,
+      "entry": "_computePrediction<float>",
+      "program": "890d22252e8f1bd38727a52a87be769d2a6d8e4b7dc28ea0df3f6867901c0911",
+      "source": "c202ef729d94fe36f641b969893c1605428fb074a7fecd3861043e0c3d67e4ae",
+      "compiled": true,
+      "ptx": "9e0df7b92305bb469ce01432ba19bb0071b3fcc44e6fecb53fd663634dd510f3"
+    },
+    {
+      "id": 19,
+      "arch": 89,
+      "entry": "_normalizePrediction<float>",
+      "program": "8d6daf48dff618ab70248fbbb32a2461f24cac3df11b7f7e2e6d68f240df1ab0",
+      "source": "3069984d1e74caba8e605d209b193e5a4e839f9d0df74df046668fffddee3bd7",
+      "compiled": true,
+      "ptx": "216609a0b5a6c1481f04bab789a4a91e7d0ba5976dfaf1ccaab7f71b7f9da5c3"
+    },
+    {
+      "id": 20,
+      "arch": 89,
+      "entry": "_computeGradientOfInput<float>",
+      "program": "1c52c4517f51b6f87b6468fe93737ff32484bdcd51ecf676309f2c71668a73c6",
+      "source": "4ff562bde371f85f88d53d2b59527f587c07011818f3d412d78d305a343610cb",
+      "compiled": true,
+      "ptx": "682ead0b13c4f95ab7c4f1caf263e7063840ab2c7fd94cc6c2fa58ed95e2dbb6"
+    },
+    {
+      "id": 21,
+      "arch": 89,
+      "entry": "_computeGradientOfWeight<float>",
+      "program": "d0f8ec670735c4d17a515d39f01b6799edba1372d03f68ba721b048e08eb981a",
+      "source": "b958a1174ec66aa0a2abd2c6e2facec36ee1c712f51d831cc75bd8b3a5431c7f",
+      "compiled": true,
+      "ptx": "dffb3dad06d95c542524da52960b03648323f82850a20ab89f957c8155804bbe"
+    },
+    {
+      "id": 22,
+      "arch": 89,
+      "entry": "_normalGradForSparseBlock<float>",
+      "program": "cbd4eb78d9ccc17a66c88390beef36e79de073f968f02c4926e00c2914dd3846",
+      "source": "bf56e604c268a234543a053a1bf41b8bbd4c50089e0f6350e6211058aa1c7007",
+      "compiled": true,
+      "ptx": "9c68df3be0eaac5c6e132169093900a9f948d0ce923651c0130cf893e6f342eb"
+    },
+    {
+      "id": 23,
+      "arch": 89,
+      "entry": "_adam4BlockSparseCol<float>",
+      "program": "bad0405b7bfddb703ec91cfa036f15b15aa410b5f1f5daed7a889118e08bd197",
+      "source": "4ce9827867d6c6047047b46e682850bedbcd5a1705486dfa8016533068433b50",
+      "compiled": false,
+      "errors": [
+        "kernel.cu(24): error: identifier \"_getvalue4BlockSparseCol\" is undefined",
+        "kernel.cu(31): error: identifier \"sqrt_\" is undefined",
+        "kernel.cu(36): error: identifier \"fabs_\" is undefined"
+      ]
+    },
+    {
+      "id": 24,
+      "arch": 89,
+      "entry": "_adadelta4BlockSparseCol<float,float>",
+      "program": "58c3c7ae2ae34e79ec22a29063f0ddea1e714a3d6ea3099af7829935f111790c",
+      "source": "dda5649fcb7fce49018a53995a6df23f21df4aebeaffc5f9bb9a6e6793207a07",
+      "compiled": false,
+      "errors": [
+        "kernel.cu(26): error: identifier \"pow_\" is undefined",
+        "kernel.cu(35): error: identifier \"sqrt_\" is undefined",
+        "kernel.cu(35): error: identifier \"rsqrt_\" is undefined",
+        "kernel.cu(39): error: identifier \"sqrt_\" is undefined",
+        "kernel.cu(39): error: identifier \"rsqrt_\" is undefined"
+      ]
+    },
+    {
+      "id": 25,
+      "arch": 89,
+      "entry": "_assignOneHotAsSparse<float>",
+      "program": "dfdeb1ac6f715f1c0ff330317e131fbbbeff96fa5a7be8a04d762a4858cf2a62",
+      "source": "1aaeae9381c6661621b2d85d915e336776145630a35fda757db449ad9191480e",
+      "compiled": true,
+      "ptx": "e6242121069b5206a923af0bfbb27218bd771b238c9f683ae633b8d326d66bff"
+    },
+    {
+      "id": 26,
+      "arch": 89,
+      "entry": "_setSparseDiagonalValue<float>",
+      "program": "ef93ae6bf74833d2976abf0308286bc2fc4713fa6e50c04e745b3424c6a20f1e",
+      "source": "08e2b040d489f3bced34636d7a1be06e93ab2c81ed768fd5ecce1bfe45d24931",
+      "compiled": true,
+      "ptx": "df2d693c9465780aaecaa8741a01aa3bc461360a6c030cb2aae1c05eff2b7b0f"
+    },
+    {
+      "id": 27,
+      "arch": 89,
+      "entry": "_setSparseDiagonalValue<float>",
+      "program": "87aa921ad0be76028d621351b0db6a1744e456b0584eb24e2e4976129ddcf1b8",
+      "source": "d5f1f793415217edb4e67d9325db2473d5451fa595dbe8fd15b56f96e3ad1dd1",
+      "compiled": true,
+      "ptx": "6dee9c60f3845498af71021dd2b76c4a255579690e254747407a67edf2ba620d"
+    },
+    {
+      "id": 28,
+      "arch": 89,
+      "entry": "_updateTimestamps",
+      "program": "ac742db606942e6cb2a26bf9b38513a489e74ad647c2c949ef43693c637a22f3",
+      "source": "8ab2c76eb204acfced391c1cb0acd2651ef09ab178b8a393c8ae8c37a9c961fa",
+      "compiled": true,
+      "ptx": "dc7bcd93433a43f96347dfae9df0534a8e342010f9b5be5f2badcd71185edd11"
+    }
+  ]
+}

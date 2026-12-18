@@ -1,0 +1,1809 @@
+{
+  "manifest": "b792b3a374eec4d753fcbbba0f87b0ab18fa2122a69315b8dda53b10897e7bda",
+  "image": "python@sha256:ef56ae98435cc40d8a27020b0b32a9941515acd5840f0fba34858bb34dd362d1",
+  "wheel": "35b0cc6ee3a9636d5409133e79273ce1f3fd087abb0532d2d2e8fff1fe9efc53",
+  "nvrtc": "12.6.77",
+  "executed": false,
+  "rows": [
+    {
+      "id": 0,
+      "arch": 89,
+      "entry": "Tile<float>",
+      "program": "8adadab5e18a2e3a4e092db241ffa49b402928bee3dd72cc2239127b6457e499",
+      "source": "f28cd32c2731acbecd6dfdaca0dd213cf14dcc45acd72bd128d8d92d73d2c5fe",
+      "compiled": true,
+      "ptx": "6093893b61d90a19c627196d4e9fbe1dcd04bf0450d7457feabf62818ee1558e"
+    },
+    {
+      "id": 1,
+      "arch": 89,
+      "entry": "plusUnfinishedSeqlen",
+      "program": "066aa436b8aec875b348401c9df784d7320855cf8adf44b699b4c95a5800ada0",
+      "source": "b300a5f36cba1ee9fb6984d5c03e9a29bbe93147e7f4bd779b5a6b1fcd08f448",
+      "compiled": true,
+      "ptx": "f5bfe86922cd2f783aa3a03abf84aa85b9cec0c96c098f2964d131325d7fb5c2"
+    },
+    {
+      "id": 2,
+      "arch": 89,
+      "entry": "const_kernel",
+      "program": "a6713c92cb2f6ca7c65b2b1d554100ec50cd5323c91ef99bfe8548cee7be612d",
+      "source": "1f2571be8ced54d0dbc3e998dcb17d022f66059f7041c273bb0d61ec75c0a39d",
+      "compiled": true,
+      "ptx": "19460f399e0c53754533063008a58add2b319b755c9e96f0136d8ea7608145e8"
+    },
+    {
+      "id": 3,
+      "arch": 89,
+      "entry": "_setValue<float>",
+      "program": "f72a2b08f606161e62f27ce3aec66e419bcc1b28d06d31dd7b7dd4fd634c2301",
+      "source": "d32a696cc5579c82b17d450657835ece245b21d70782ee9aae308bf7f25d9d3b",
+      "compiled": true,
+      "ptx": "c5194b27f2142273db21e777229bcc3e575037717ed452e07c79f4db1551edb5"
+    },
+    {
+      "id": 4,
+      "arch": 89,
+      "entry": "_copy_cols<float>",
+      "program": "cb079a44160b4238526e123c3f54db129a7074fd10ac632c7eb82a607906534c",
+      "source": "e31792c30de9ff222094aae59a73b8232238445ebeec0d0280e0b1a266e167d5",
+      "compiled": true,
+      "ptx": "ad72bea9ba808b600a6934d7b82a89597baa3ba5ef8f76e2741ae5a5a0d7833d"
+    },
+    {
+      "id": 5,
+      "arch": 89,
+      "entry": "CLLBackward<float>",
+      "program": "4169111a728607589c3d9d325efd91df07a0be85ddd65c47ead1ff30ce6e521f",
+      "source": "b2ab2a213918b7433448bb8fe12e738401fd45c1bec05a325bdc5ab62c9201e0",
+      "compiled": true,
+      "ptx": "9965b3b00056dc430acecbe302d1e477cce54737ec95452613b20a32af58881b"
+    },
+    {
+      "id": 6,
+      "arch": 89,
+      "entry": "compact_inputs<float>",
+      "program": "a358691e9dedfd2702da64a73e47b5e0925c5d147bcfa1ba6c5493a0f18258ef",
+      "source": "c662f93a1c726e93f8470c198d310acba802f2458118ddcc497f56005070945a",
+      "compiled": true,
+      "ptx": "c846fafb6ea485673b50f33d8ae84037311d316f896d2c1888596e3a20f2dfa1"
+    },
+    {
+      "id": 7,
+      "arch": 89,
+      "entry": "adam_kernel",
+      "program": "b92c35a252c9a794fde45631e87b718f029e435271eca1d32abddaeabbe1acac",
+      "source": "327060172a0ff5fedb0ef0a9ed5fd8cb67b52cfa2c5c2470f3c4c9ff85a2966b",
+      "compiled": true,
+      "ptx": "2fc188dcae509fe2a28080e5b8dc098b392f0aff0774b892a82fb854fed2ff79"
+    },
+    {
+      "id": 8,
+      "arch": 89,
+      "entry": "_scaleArray<float>",
+      "program": "fdec9df15e27e78bf86949a19fb4fcc79ccb91cf77b0482506547a15828feda4",
+      "source": "524835a03e435646101ffaa6b7ea040713183541dad2f110bd2742d1cef391ec",
+      "compiled": true,
+      "ptx": "53e77707c5c29ed897b2e604b60e2f903ad54335ab9cb6436f6ee39166b4efc7"
+    },
+    {
+      "id": 9,
+      "arch": 89,
+      "entry": "_cuda_vector_copy_elements<float>",
+      "program": "abda56f74bafacf27a76e6d84ba826dfc9361d517d605d8d7a199d365e5a9807",
+      "source": "831eaf3223cb1d2fc527e678b8c5bc873c476793345209cbb685e8fdd5814b69",
+      "compiled": true,
+      "ptx": "e8c719dbe80ebe82b4e747e1235c336b66c1e5945a3e71b8944493757d76c744"
+    },
+    {
+      "id": 10,
+      "arch": 89,
+      "entry": "BNLLForward<float>",
+      "program": "84eee691da9d635def70a8bc1b42330a7058c498b567bd882dda76a0d1c4fd5b",
+      "source": "9ba598b8828504a5d85a0a60bac70878ac226d9b3d0647181116624dc53187b1",
+      "compiled": true,
+      "ptx": "54dcb4e71b83480fc6a1656f74dd9468b9d7029609bc09e0227577ddcb8ce589"
+    },
+    {
+      "id": 11,
+      "arch": 89,
+      "entry": "stop_words_criterion",
+      "program": "8ffda7dad997590c462372e73ba2d9fba03c00b8ffa3b95218c35e9538d8c56f",
+      "source": "79acd6ecbf953c066b4008419d1b67b27a0e0c9e837da3f28e66639737a1b619",
+      "compiled": true,
+      "ptx": "9cff72219f6b6fae85db10869564767afa4ae3e39671d382784e74c32ad0177d"
+    },
+    {
+      "id": 12,
+      "arch": 89,
+      "entry": "mean_kernel",
+      "program": "3464164b65f2a3a64351d605f41cd6baf2b8781a7c2e5fa229d3535f753000f8",
+      "source": "ef4a94ce76b24eec065c53958862e16b58b3a536e98ed2b7fc5a561a2bb03e98",
+      "compiled": true,
+      "ptx": "835aba83a8022abbf44338bb640f5bf72e780f3b7af5b858e317f25937a9be46"
+    },
+    {
+      "id": 13,
+      "arch": 89,
+      "entry": "_getARowByIndex<float>",
+      "program": "85453f99fcb3ba804a69a548c46320693ecf4296a40090f27bedc215e29399de",
+      "source": "d6840c1bfddaef12a6b63a99796cad8b0899f080df65cf73566e02673eab4f43",
+      "compiled": true,
+      "ptx": "2f2070a71721a581d804786fc1ee135be1848cdb7b424030d4170e52291af025"
+    },
+    {
+      "id": 14,
+      "arch": 89,
+      "entry": "_add_rows<float>",
+      "program": "25a220bb8b7f0c294313b1d8ddeeb2598d95fd0eaf3c65619845a1cfde10a636",
+      "source": "2c32f388b8165cb712e730ea8af1f44d396c6470e9896fefffdc0733d619d355",
+      "compiled": true,
+      "ptx": "bcfa7ce88e17904679b38276e49526bfac631118d34004b428b6a128b944e4de"
+    },
+    {
+      "id": 15,
+      "arch": 89,
+      "entry": "DropoutBackward<float>",
+      "program": "5e98401ab26f65493dff30e7ca3f693cd8466611c1e28c1016f7232cf8198c92",
+      "source": "f92c24c3422563bcd51ef9db69319e9d9dd5d0d799b9f445388c66be0f50b7fc",
+      "compiled": true,
+      "ptx": "aad28b2a2a311253ca143818b24cdf497171c815f4428f36da291dd9d640538d"
+    },
+    {
+      "id": 16,
+      "arch": 89,
+      "entry": "initSeqIdxKernel",
+      "program": "4e7569027b6c82689fde90be59b4c66eb33ede2123b1fbd37dfee79057609cb7",
+      "source": "5116d5eb186a7f3d0b35993409fdb395ddb571ef10f09ce478acd487aa51cd63",
+      "compiled": true,
+      "ptx": "c47123192497b127dfcd08b110e29f21c1228d04e56ff888f45e5f05c3c665b5"
+    },
+    {
+      "id": 17,
+      "arch": 89,
+      "entry": "l1_kernel",
+      "program": "9e701f40150439b46cd101268585cfadb8cdc2bb337584172e9160a78f2da9c1",
+      "source": "ddd609a2cd801f35711b033862cef19f5e78f2d5895496c22b21dcd36fe87828",
+      "compiled": true,
+      "ptx": "68b0491a3af547c3047eff4023e67a931f5eb5b139e1c4dee1e794b9c4920830"
+    },
+    {
+      "id": 18,
+      "arch": 89,
+      "entry": "_assignSignOf<float>",
+      "program": "4717459de7b10f312c18161e1028d9fe7480d491cd6e9e623e3e1eed39403dbe",
+      "source": "1988185b8629969c9064e49ec6c6603068d7db85ec7d21416d53d52b5ae58352",
+      "compiled": true,
+      "ptx": "271eb187f169040154bd5a8a9a1e34dc2e9c50bca46121bd9e18461211bb6a92"
+    },
+    {
+      "id": 19,
+      "arch": 89,
+      "entry": "_copy_rows<float>",
+      "program": "9b363a03f3d644466d1025598f2da61c643e809cbd4cb4912c39dbd52f72a711",
+      "source": "b5c8dd52bd03ceaecaec16f0a46d289e400c4815d6d53e7a19b5578d31c0bbb2",
+      "compiled": true,
+      "ptx": "a47d66b2f42df36e15271fe05fc0bab1ef13aff5bc4a0300a9a5f0e611cc695e"
+    },
+    {
+      "id": 20,
+      "arch": 89,
+      "entry": "BiasForward<float>",
+      "program": "c960bcc03b4e34901191d600ea481fa9a76d995a707e5a6c8f51974a36e42c8b",
+      "source": "116f038d929d42d098a9ff3ed66c289f07b29a279ed73c7c0951422f6e7103c1",
+      "compiled": true,
+      "ptx": "2ca3ecb5ef7b2fe8c8144ae3fe1470af569e287672f8bcb5d76fb4a4f105f825"
+    },
+    {
+      "id": 21,
+      "arch": 89,
+      "entry": "binarize_weights_kernel",
+      "program": "6fdf2b245ab557f88cde9a6676fa432dd705c1eccefe3c50d2a7e0c53a2b95b5",
+      "source": "685296471dbad45b7c37da54558f22decabbcfef72309ea8ebfdfe2609214211",
+      "compiled": true,
+      "ptx": "eb5932d09505982e1585d96f5396b566df76282ad39e9573ed6dc20bd4aa0cc4"
+    },
+    {
+      "id": 22,
+      "arch": 89,
+      "entry": "transpose_4d_batch_major_k_cache<float>",
+      "program": "3b2041ba3991bb40ddf89537fdffb672b3e955c0c37ee5c63f6a0ce9aa047922",
+      "source": "f711b0683114bdd4497ac2747692355ae4a10e2121dfcc8930f9436095c1e201",
+      "compiled": true,
+      "ptx": "239834df2f556d4c0eaf79320dfa39fe2d9b811e4b4d0193c51a51f277b1d8d4"
+    },
+    {
+      "id": 23,
+      "arch": 89,
+      "entry": "_assignColumnwiseHardmaxOf512Threads<float>",
+      "program": "b327a5e9bb3dbe0959b94918a10a7596db47c6a8e73757ea31888bbf3ce27ebf",
+      "source": "79f1aecf1dfeea7f922802af532a5159bab6f69124c6e8936905ecc25d075a65",
+      "compiled": true,
+      "ptx": "a5499fc7066a19895fea0d3147796027ac764163b82026a1c78a03eb50c8e60b"
+    },
+    {
+      "id": 24,
+      "arch": 89,
+      "entry": "update_linear_and_quadratic_terms_kernel",
+      "program": "66873b8f91d5c68f3080d2f8ce2c20ec815ca7cdbc179a8b956aecc88772e224",
+      "source": "14b829dda2083eeb15298e44c093a77fd5c85669cc4eb7911ec561be7b2ec7e7",
+      "compiled": true,
+      "ptx": "248a8bf610d2ce1a4aad2da6a51c533d0c9f3a102169a2bcd41b0e1b91ac3c38"
+    },
+    {
+      "id": 25,
+      "arch": 89,
+      "entry": "SigmoidForward<float>",
+      "program": "237e458439ebebfdd23577e90e9106daf7d28685631f34a51ef4ab87fa8156ac",
+      "source": "e57a9cfbadf49690a56b8f325facfb924e84c00205fc9bc9e002b995207425a5",
+      "compiled": true,
+      "ptx": "5c19895512b896a49561103efa9696d4ac39a0155a091a125d123f5f801d773c"
+    },
+    {
+      "id": 26,
+      "arch": 89,
+      "entry": "constrain_kernel",
+      "program": "274a6723f1be38527e9b057ff19857dc5a20402da25707b4aee673f5e6634a3f",
+      "source": "566f76916d0f1ff293a690c9130dbfca3c0a41d4dd63a3ac30574fc511ce007b",
+      "compiled": true,
+      "ptx": "d5ba7d51628e6e7a87007ca9fa536fc57e665900f65340865607f41cf9fdf739"
+    },
+    {
+      "id": 27,
+      "arch": 89,
+      "entry": "getTrtPaddingOffsetKernel",
+      "program": "6fb056c7b1febd14f866afbbbed697c5c7bc85614e242697a2eee5483d4cb9f4",
+      "source": "98cf8c35599ac55180da8d4db9b2803caefaeab2f11d4ef39e63dea16c19c4c7",
+      "compiled": true,
+      "ptx": "9dff61cac04f3fd219593a8493f40525a4fff39fa80451794b80361194030414"
+    },
+    {
+      "id": 28,
+      "arch": 89,
+      "entry": "_maskColumnsValue<float>",
+      "program": "24d266ff79aeeb046203ac803495d66e78396c8a4df4c971c5166a7fb23ac711",
+      "source": "bcb5fe3728ff85287e0688613a0ef33446d7553ff65f03c1813bda70bdf1fe47",
+      "compiled": true,
+      "ptx": "9d57cbb33ebc532ac2d68a6c3ba09601721530c59bd70a3a373f9c3939d9f626"
+    },
+    {
+      "id": 29,
+      "arch": 89,
+      "entry": "_calc_group_max_deriv<float>",
+      "program": "23d6d02b939efb177ca2b8917301dd2c1304fb0abd7158ff28fa4af7ef97d010",
+      "source": "9b4981342877deede7065c4f6631a584c288e861b8a7e632e34340fd3eb891ff",
+      "compiled": true,
+      "ptx": "3ed3c96e25a7f4b944d54a22a76971fc6e185433b0118ef78237ab86b5f57b0a"
+    },
+    {
+      "id": 30,
+      "arch": 89,
+      "entry": "ReLUBackward<float>",
+      "program": "79983723ef4f316acd3cc7fb9da3aa07bf7e70fa54be542d4367467b59a60641",
+      "source": "b9e1974e4a98536f2fb60ef128106f06617a6b7ff07db3e378b48d32534027ac",
+      "compiled": true,
+      "ptx": "362bbb02b2527769a2100eda453e17252da5f83979d3491b161b3cbb323e8fe1"
+    },
+    {
+      "id": 31,
+      "arch": 89,
+      "entry": "smooth_kernel",
+      "program": "0af1816767adab08c533f8e8b1418a6fe217a45858354bb04405dd2c985925a6",
+      "source": "304f48d2dc006652280dfecdb4d556b662dd68ecf24f565f6768670445cfd9bc",
+      "compiled": true,
+      "ptx": "9668cd7b07ef87e363c7465ae76dc946af7a5fb173b2c7c80d3ce9d4f8331a84"
+    },
+    {
+      "id": 32,
+      "arch": 89,
+      "entry": "_setMaskAndScale<float>",
+      "program": "31fc28ec52740db636cf553bf38e655ea7f2ee6834bb49dde70b643f88e0bb1b",
+      "source": "ae952e727f77025f17cbcbb4ee08bbb86eb53e2ad0479c94ebcd3041906f0880",
+      "compiled": true,
+      "ptx": "d3f63331a2d4da6f1581e905eb974cedf1d99c1e753566c9be41676329ce97bf"
+    },
+    {
+      "id": 33,
+      "arch": 89,
+      "entry": "reverse_roll<float>",
+      "program": "896abe86d3bf457077c5577fa081d527b525f0f32014c2b5993b69ef358932b8",
+      "source": "3afeb912cf1fd37a14d517c99ce5c5b062d362b2ae4acd9444e5e2985ba56474",
+      "compiled": true,
+      "ptx": "4ba575ee4b139134bc9be2b5326eadd1b43439b2b43bd121e38e9d1768282927"
+    },
+    {
+      "id": 34,
+      "arch": 89,
+      "entry": "_div_rows_vec<float>",
+      "program": "f05c2aab0b74cc2a312dba627f7d2a6c44d51426f3134bfcf399e63fcdd42978",
+      "source": "69742c31b98149adc53f37e30a5407d81f7d0cb7ac89996548a5fa99908952bb",
+      "compiled": true,
+      "ptx": "ae8124282810ed226c3477c26cab0d57c604a31141a7e1bed02837419dd4e97e"
+    },
+    {
+      "id": 35,
+      "arch": 89,
+      "entry": "MaxBackward<float>",
+      "program": "a057bbb29b59d8a7b3ec442f6ce1122c5e9297e2dc4abadf6b1b7428b05295f7",
+      "source": "53ba0be86fcd4562bb7b6dc1ac799c6392c1e0ae668b4160fd8c3aa464bc3039",
+      "compiled": true,
+      "ptx": "a53f13688723466dea987333a916c4a0be5d1c999957b785901404795d0e9bf1"
+    },
+    {
+      "id": 36,
+      "arch": 89,
+      "entry": "pow_kernel",
+      "program": "0f53d38985203c3bccaf22ebf0526f3f496424b0d4bb571c484794829fa47662",
+      "source": "929369335f31b8b8fd9ec41c6fedb9cd6d355d9820c3255118f4a2cb798daf58",
+      "compiled": true,
+      "ptx": "dfbd4642fde92d25ed81916c05d5e7ff6b9ada95373a147fdf555a576fe2b48e"
+    },
+    {
+      "id": 37,
+      "arch": 89,
+      "entry": "paddingEmbedding<float>",
+      "program": "5ab6843b202211779cf17e585f1f0e7578347cd281777df5fffce36d0e67b823",
+      "source": "f22d605ea3ee0e37b0bf7902da5ce2af893f712e733415c3402e9dc5a241f591",
+      "compiled": true,
+      "ptx": "212716115f1a542dbee51fa069a1922dafb2d07d9ca3eacb9880c220e3b60ac3"
+    },
+    {
+      "id": 38,
+      "arch": 89,
+      "entry": "_hasElement<float>",
+      "program": "525aa5d14d1ce4e373fb9ccde40c422a80813eab546f7d01e310f2022655a94a",
+      "source": "4eae85c6620570658400dc53b314aa71d45660ce7f27462dc39e7aa99b6c01c5",
+      "compiled": true,
+      "ptx": "4e5778dd435ce99d54bed0c2058ff86060b93154f9e27c4e597fc9a6f80e7631"
+    },
+    {
+      "id": 39,
+      "arch": 89,
+      "entry": "_set_diag_packed<float>",
+      "program": "049df8abe7ec62db3343d64f5d3139ede7aafaefd2e48fac504b787baedc4ccd",
+      "source": "1cd36b7087fe76e84d515a9a464abdf896deb5beea0e39746ee491aa5493adf9",
+      "compiled": true,
+      "ptx": "4d4c099da4fb6240419e5e2026671edf676785610b16de1419fb4a78f35f2509"
+    },
+    {
+      "id": 40,
+      "arch": 89,
+      "entry": "kernel_channel_div<float>",
+      "program": "88ee21426d04086d9a1f56d0678b998125abb3efdeb333393029d681dd3c2334",
+      "source": "47a6a2f3f31669250ce8e0a4d258faa81ee090f1d22a093790481526f112b39b",
+      "compiled": true,
+      "ptx": "7088bcc8461202673ee653b6f1ad25bf29ccfd7c4afbfa206657d835e4766e09"
+    },
+    {
+      "id": 41,
+      "arch": 89,
+      "entry": "add_bias_kernel",
+      "program": "7d31fc93abc5e5b93036b72b91df8bb955a86227ec9eb1039b5e5fa7db298e9a",
+      "source": "413237acbcef4ddb15354648d8e19b5b5469a10c1bee5e127ac465b86d017b28",
+      "compiled": true,
+      "ptx": "d8ade3278b1704e4b6ba2fc7efa90053f4e0c3d89c18cdc16ee9d0b3fac42a12"
+    },
+    {
+      "id": 42,
+      "arch": 89,
+      "entry": "buildRelativeAttentionBias<float>",
+      "program": "e3023bdf96f900df13bf0c80a8f7be009ae6182a576387caa3009d22f9fcce61",
+      "source": "be49d51586ea7f26d208cfed7856421ce4df6de1cb759afa74fd097766b378bd",
+      "compiled": true,
+      "ptx": "a5ec6f1d259c471e8eb4ede1ee250592704692ba366cbef88e8c23be0df27c52"
+    },
+    {
+      "id": 43,
+      "arch": 89,
+      "entry": "_sparseCSRPlusDense<float>",
+      "program": "85bab3fcfbea5bad313e3764ab7f26fedb74ff3d8e9cf35158f50115aa157ed4",
+      "source": "d93dc8df49d0ee5dbcc09704d415d1ca46c1de060dceef4cb37b2b1bebecf7d3",
+      "compiled": true,
+      "ptx": "0c6f5eabc54e696181f30df991ab93ac2323780eb277cb215f83de45b6757c8b"
+    },
+    {
+      "id": 44,
+      "arch": 89,
+      "entry": "_mul_elements<float>",
+      "program": "63d1ed71a35991468e2df1362c7ed1cbb81c112d14b8943690ce477425f90b74",
+      "source": "616c0f770156ccba8e7c02e9067a93b014bd9bb7738d8c3578c783bd3ca8d34f",
+      "compiled": true,
+      "ptx": "e134447b46ae9f060bf3f7fe7707219c9e45a0e086c43149412c78626e0d8f1f"
+    },
+    {
+      "id": 45,
+      "arch": 89,
+      "entry": "SigmoidBackward<float>",
+      "program": "26558a7be4543b189fa704b92ab08fa7d6c7287fd0482ec466f1859290b2f5cf",
+      "source": "2b34437558456292919758ed4e60dc4577a0d7b075b775ab12108c4c8878bea1",
+      "compiled": true,
+      "ptx": "565804cafaee7e8e3de7643d91b5fdb817fef4639c76c8aaf60bbaed337f1630"
+    },
+    {
+      "id": 46,
+      "arch": 89,
+      "entry": "shortcut_kernel",
+      "program": "de3573ae8ebfe7e1d3da7a839f840b9d16926eeebadcb3beb209fd9019cfee43",
+      "source": "c9cb76c08a8bc7f8bf6d46d05d53e5f19648bb270aa245f055d61cc21ac93056",
+      "compiled": true,
+      "ptx": "2bf6e5500bd9229e10969536d0e94b610a92a6fd3d05c9733200d8c99655f6d6"
+    },
+    {
+      "id": 47,
+      "arch": 89,
+      "entry": "transpose_COL32_ROW_kernel",
+      "program": "f100958c77855f86945f5d402412c41b2a1c504604f0431dd823626da81b5cf0",
+      "source": "35f78505a0b0568cb69b1570718ce39d15a684bb3a46439eeed32dee0f1ed7d2",
+      "compiled": true,
+      "ptx": "85e3016e912f9813c4059be1b0cb0b31023ad7b5d44c33e3877dea8dccda8d1e"
+    },
+    {
+      "id": 48,
+      "arch": 89,
+      "entry": "_assignPositiveAndShiftedNegSample<float>",
+      "program": "67c8102bfb0e9ebc90fdc40ca97a16572e27ad04eefd8b7da97b179312b52b00",
+      "source": "28df8b8b0922f683fac85dec2dbdb1b727a6df1bddefbe99f8dc7b2e674924a3",
+      "compiled": true,
+      "ptx": "e2b62209a34025cf01262dcb23ee87775a1099df8f22ad678edc6944a0b0322c"
+    },
+    {
+      "id": 49,
+      "arch": 89,
+      "entry": "_trace_mat_smat<float>",
+      "program": "7847d4cde69dc22f01d51e3989badb7021150f102206a5cbe1ddf783671b1cf9",
+      "source": "80340be0d9560b757de4f4cf069f0e674a166209e13b5a217b740dbe035f53d0",
+      "compiled": true,
+      "ptx": "8d6a5fe7f77e2ac2679807aaf4b87d9b8d029c91b3a948319f1de3a6028e256f"
+    },
+    {
+      "id": 50,
+      "arch": 89,
+      "entry": "ScaleBiasForward<float>",
+      "program": "3f65efd7fb563bfea11a36072ccb75944c2a38495a473417285045486622372f",
+      "source": "84b676299dd5533a309bb61d97e06a4e33d86b66f48658dfacf34f20fb1e0ba6",
+      "compiled": true,
+      "ptx": "8999e72532a5bbcbbdc446640882c0df97ec606c8f61c50c9a4f3e49f37df641"
+    },
+    {
+      "id": 51,
+      "arch": 89,
+      "entry": "accumulate_kernel",
+      "program": "626b002fccb915ea5bd0bf5bbf35f97e962de56c0230ef2bda07e0abcb49f4e0",
+      "source": "68e0d12fcd1241a655fedf44760df88eac7aec01bd272ad67e09e0d24306ec4f",
+      "compiled": true,
+      "ptx": "a2ddbda4e355048416d7443a02563f5967ae6641e7ccd420eff3c542a241841d"
+    },
+    {
+      "id": 52,
+      "arch": 89,
+      "entry": "add_bias_input_COL32_int8I_DataTypeO<float>",
+      "program": "f8d02ee4b3a9da67954b57d00f30fb8b46db0f4580834e1a7ece8fd701f0ed9b",
+      "source": "4a3f0bdcf5dba441e45c8814199ae3e5121ac483b9f5b4cd3afbe595149196df",
+      "compiled": true,
+      "ptx": "7c96b7ac78f9c7da4cc999ac078edb5f6c14e8d763dd27b82538bc1000bfc455"
+    },
+    {
+      "id": 53,
+      "arch": 89,
+      "entry": "_copyColumnsStrided<float>",
+      "program": "a5a5f328d740e116a1f0e3e0d0f2df9c74ffd4b6aa56b8ac1efae1d982b3775f",
+      "source": "f36e78f17cdfbc30cc76438077b638b5a028a1e62aeee7ba5c0a132ecb808578",
+      "compiled": true,
+      "ptx": "7e64aa58df8b0a213936fbc7706ac4854455d4b74a21826fa3ab2f9b0911ef43"
+    },
+    {
+      "id": 54,
+      "arch": 89,
+      "entry": "_copy_from_smat<float,float>",
+      "program": "78fa8a49f2ad47f16972e56b1c4dc7d8caa6ebc7814bb51aea879bc701096d46",
+      "source": "9166a9e7c01bc573310baa08f7bef278e5bb514ed6b34519338d91ece8426cc8",
+      "compiled": true,
+      "ptx": "f96e72b7c2ad4b60ca19e7e7eb55f5aadbe13191a4ff7a56cde1155d3218ce9a"
+    },
+    {
+      "id": 55,
+      "arch": 89,
+      "entry": "kernel_channel_sum<float>",
+      "program": "7a5b53c8c292336590448f53410395e9c1fa955707b4ce6047a35c5486d95191",
+      "source": "dd67511f2a843e16d8f2d1cc3279270c2e63450945ed5aee85a9da96e9c32b4d",
+      "compiled": true,
+      "ptx": "0926a2972458d72466aa5da220a8f22ed963ebafa2daafae4194aefb47ba768f"
+    },
+    {
+      "id": 56,
+      "arch": 89,
+      "entry": "backward_bias_conn_kernel",
+      "program": "e0f0bbb0d5e3dcab5d4f5f37863b56fa69bce71d4ebdada512854b32b4ba21a7",
+      "source": "64533fea59dd63fa47a362f87dd7cf33fe410fb3e13ee66e96b0b77ad7747768",
+      "compiled": true,
+      "ptx": "54dc0a1fbc547a8a37388ac7dd3678f9839ec42c39c489672ddfa6d04a8822ac"
+    },
+    {
+      "id": 57,
+      "arch": 89,
+      "entry": "transpose_4d_batch_major_v_cache<float>",
+      "program": "1c2d2d17bb0ef536a10ef378e72ac8a9fc51ffd9baa2da8f0ff2bd68be1c7cce",
+      "source": "b0d4830c5be0c52866bdc08f1dde2897b1bb9d8d6b2e2533553312822fba1909",
+      "compiled": true,
+      "ptx": "72a4ccbef51acfbfdd965d5eb26923e64ef4b59a8771957a596f389f9003a9e7"
+    },
+    {
+      "id": 58,
+      "arch": 89,
+      "entry": "_assignNceDerivative<float>",
+      "program": "98b25d80485ea3e0b50102aeaf84678b268d082584ff4abcf6ac73bc4f0f210a",
+      "source": "831ba7e3f43b674bccad798028317bbc97214609dad0d7942b004bd6bfe47cf1",
+      "compiled": true,
+      "ptx": "0239bda7ceecb5014bdb7f7e5350e7ee80a86118d32c3ea527f3a49d7d5264e1"
+    },
+    {
+      "id": 59,
+      "arch": 89,
+      "entry": "_copy_low_upp<float>",
+      "program": "12fed35150e07a983a3d3a086fcc4d865a69465c28cecea1faf252d597ae510a",
+      "source": "87121ddd757adbe5e7688c962c9cf6ef5e94423c958a7691d7c7b8c3b307cabe",
+      "compiled": true,
+      "ptx": "dac3d1e6ffda5a29f9b0d7e24161a7c36d5cc6c7cb9db6d31a4ab6bf41586dff"
+    },
+    {
+      "id": 60,
+      "arch": 89,
+      "entry": "set_kernel<float>",
+      "program": "744c74b2a0cbf213f4a8dba8e77fd506febd822f2d89f6b2819bc212fc0dee86",
+      "source": "22a78e050c46eabdedcac96759da73da0aa7b7a81775c6a4ccc06c9cb9fd2f2b",
+      "compiled": true,
+      "ptx": "e0173eaa849b654c49d4396d4e8d9433f67cd41cd2cca72943e5d727d5fba195"
+    },
+    {
+      "id": 61,
+      "arch": 89,
+      "entry": "weighted_delta_kernel",
+      "program": "a245f9113ce11e53b2b956252cef259e03b29d17d6b621a7e4b4442cd4bf05d1",
+      "source": "a0bafb134aecd9fb015a8f6db8aa22e910af75ca995c2dae2b49bf3a2a102de2",
+      "compiled": true,
+      "ptx": "9f3c7ca5b198a4c8fe56790e49c7807ab7004b19879919b6a7a81ba86ec31be1"
+    },
+    {
+      "id": 62,
+      "arch": 89,
+      "entry": "transposeAxis01<float>",
+      "program": "cef3c92e933793d08ef5c33d70570a4f61f173f9f0ad0bc3503164ad0f215bd3",
+      "source": "15e980b9cab4a3545eed0b2a6e2d2d3d1f33f34fab5221c0ec5d041f3b80127a",
+      "compiled": true,
+      "ptx": "ec70ac5ec726cf7feb5661c0a7c6bc875dab45744c92d360d07e40b2a1d76b75"
+    },
+    {
+      "id": 63,
+      "arch": 89,
+      "entry": "_assignRowStackValuesOf<float>",
+      "program": "28935ae946ebcf7222a9faeb4fafaea8d2976056e2d586dffaa8a38f8a10600c",
+      "source": "dc5def0d8cd76b04a92a9e6baa1088abb79f048801e57f57d266d2b88c88fc5e",
+      "compiled": true,
+      "ptx": "387255bc3861ec97718b22bcc30a25e95754657bd008c725f37f291e9b6591ab"
+    },
+    {
+      "id": 64,
+      "arch": 89,
+      "entry": "_set_zero_above_diag<float>",
+      "program": "08ee96fc8ca45fee1890bfbb9038f8e69e10e7bef65db2d4e2e73afa5f8099cc",
+      "source": "42857a595ecb9be7f90f3b8a3c3a732d406b6f9e69af48c3a396774751cca107",
+      "compiled": true,
+      "ptx": "33f5bf6b9eb4416cb52b481e42416652b187b2a7761bbc8cffdb162315a8dec5"
+    },
+    {
+      "id": 65,
+      "arch": 89,
+      "entry": "ELUBackward<float>",
+      "program": "97ef58a427ffa04e1b0e83bc5dcad71361eeea80f9fec55e64a3705cb13886b3",
+      "source": "c059b41f94520222ad726eea765f0b1852e0f4325825516c5b3e6081b2684c18",
+      "compiled": true,
+      "ptx": "9bc10fe56552af114c35b92f1151f7a6c3396468498bba3c44c6cff707c9f1d1"
+    },
+    {
+      "id": 66,
+      "arch": 89,
+      "entry": "deinter_kernel",
+      "program": "52d7b26dacdb25636f0e7987c988d296bb12aa2fa70c7983e70b71744407d0f9",
+      "source": "6e6b5ba024212898f297f252f7c9d185d407cb65b3737789c1f737e94cfc46f3",
+      "compiled": true,
+      "ptx": "bea2783cb5e319f268feb1d0efa0294a80ee7a798693baae3f12de4548d57b2e"
+    },
+    {
+      "id": 67,
+      "arch": 89,
+      "entry": "computeToppDecay",
+      "program": "5d8d7b10b87153cdf7017673cc351a6c5e8a5085bf70ad94af2e4791b19e2a45",
+      "source": "06085f3e22a2f03ecbf7af86230b9409514a5449256eff04cc158d5ae0029098",
+      "compiled": true,
+      "ptx": "fc7f861a918adf2da9d0ec3d1fe57c40a8d57fde17571cb61580861fe7be63fc"
+    },
+    {
+      "id": 68,
+      "arch": 89,
+      "entry": "computeNCEForwardProp512Threads<float>",
+      "program": "468f6f8f5ce1e988c48644c1cde22da89c5a77ef4d2aa2ec57465da26245e044",
+      "source": "3be334640090e25a5819df386834407ba2af85f63f2424b76a2fb537c7c1bfcd",
+      "compiled": true,
+      "ptx": "fbd46301d21cf966648449ead1801bf1164ae3431f89d49642b5a87915f451b9"
+    },
+    {
+      "id": 69,
+      "arch": 89,
+      "entry": "_take_lower<float>",
+      "program": "e427dc39dbe3f69c116174aec0e4c828189f27fab5622e2e788b204c68aae34d",
+      "source": "3c0db9d6dcd06883e0a661b1373238821e25f2234b3c83497afcfe50a5f5b96b",
+      "compiled": true,
+      "ptx": "df20c1a2e7f6a09dbd23c6b9b2cc69159fe920248a4a3a47dc5e85bf2f6536c8"
+    },
+    {
+      "id": 70,
+      "arch": 89,
+      "entry": "log_kernel<float>",
+      "program": "685f35b9bf57b7b08f277506f92e9ace7296c8ea619bd71336e689e09cbe18e5",
+      "source": "cbc0fd7b0f3cc01f08e7d7f99e98126fdcc0d95a8b82d5b03ee34a8f740b36f7",
+      "compiled": true,
+      "ptx": "ccf400feb2fc3efe9d007307c91b6d742ba27b2f0208fd5df3112ad958a0e4ac"
+    },
+    {
+      "id": 71,
+      "arch": 89,
+      "entry": "l2norm_kernel",
+      "program": "da8b03a85828a33c03d3dd8aeaac3970381a2b32402488e09a95e9ec243051be",
+      "source": "a8a30781f1064ba6532fc5677fa9673ab3aa94dd9ea8e7757b1471ab4c8e43bd",
+      "compiled": true,
+      "ptx": "c6281c3b9fb8f6050e82a4c511d2d270fd0a339c2eedbf386c3b0a9d4a00b5eb"
+    },
+    {
+      "id": 72,
+      "arch": 89,
+      "entry": "paddingEmbeddingKernel<float>",
+      "program": "e7e4a1377a2054c48794f2d6733a5c87521f9b979042107dadc3fd5a148132ce",
+      "source": "14d49b5580fedbc2ac03fd97b0fda562b210827112ddc1307f5f18d7397f5280",
+      "compiled": true,
+      "ptx": "e2ba515654cab33b8b94e4335ac4aab74df50bebb07ba05adcb9c84bf800c220"
+    },
+    {
+      "id": 73,
+      "arch": 89,
+      "entry": "_assignRowSliceValuesOf<float>",
+      "program": "6fd4edb06b193db06ec1424d295d2e6fe1a5f82735e8bed85d50f06e6a8d7b55",
+      "source": "05659f68a3316813b47f776fa02efcdf9c8bc8264a5f58a86d60f25bbaff6956",
+      "compiled": true,
+      "ptx": "d27a10aac4d19ed9f936d6dae62cb2b306333e6256c76b061612576d9b424365"
+    },
+    {
+      "id": 74,
+      "arch": 89,
+      "entry": "_set_const<float>",
+      "program": "deaae5849e9e155259357e77e208acc31f7845a1118085e363c0c0fe0c77c81c",
+      "source": "cb735288044f617bc3ccee9147b8d254647015f6eb66165cd9f802f2ce071b2f",
+      "compiled": true,
+      "ptx": "a1e36d0e3e1890bd6bec491e71af8a73f02587e4e3a415924e6e0cb95356e147"
+    },
+    {
+      "id": 75,
+      "arch": 89,
+      "entry": "kernel_channel_subtract<float>",
+      "program": "157aa71fe933442017bbb9653eab55c6e31d67449c6f08327d9ae2e3e639f6b9",
+      "source": "0312c01158ff9443d4a42803ef03b73a7360fb941b32a8b70d070fafb7b39056",
+      "compiled": true,
+      "ptx": "57c8a5d830d171429206c060573bd95e1103a14dbb1c11653b59657064941090"
+    },
+    {
+      "id": 76,
+      "arch": 89,
+      "entry": "wgan_kernel",
+      "program": "11ebe03ba3a4d19fdb352616d2767e838ff234b966b1305a9b9536929e6828d8",
+      "source": "e4f1a3fe8980388c8635a31340bee0b1d9830434c8175f85ef8a27855da0417e",
+      "compiled": true,
+      "ptx": "d650bbebd177b1bb74d7c8f4e766b8b7e13fc4d8a7c322504022eb5bf0b3cce3"
+    },
+    {
+      "id": 77,
+      "arch": 89,
+      "entry": "sum_length_dimension<float>",
+      "program": "6494b21521e9fef32bae4f7741b8eee07da649882e1d8d456d6d8925f92d5a48",
+      "source": "cd0abf34ea7d4e4700cb66963b6fd931203d3ebd8de011748c0be98316bdd4ee",
+      "compiled": true,
+      "ptx": "cf23c74a9b5ed234721e38076b1aae9aa3a25c6f301b0f841fc48e119f978ae9"
+    },
+    {
+      "id": 78,
+      "arch": 89,
+      "entry": "_assignToDiagonalValuesOf<float>",
+      "program": "6c326920c157316cf294f4c9ed00d3c3f39deee0e7df5f982346fbbc9611c5e1",
+      "source": "9de63e18d9a0312f14156994985cc1054a1f1b255e092d160df54080e9089e71",
+      "compiled": true,
+      "ptx": "0723439982279ce987ad1a23513ed34f04defbfd5163440a2c295da5ae44504c"
+    },
+    {
+      "id": 79,
+      "arch": 89,
+      "entry": "_trace_mat_smat_trans<float>",
+      "program": "b76ea84b870657bad5560d47770f585b7c842aa18ecc1af0e6a693fcbea40d62",
+      "source": "24e76af113b52e47a00ef273b3c2033847588d98a91bd5c00f7b3c903dbe99e4",
+      "compiled": true,
+      "ptx": "6f62cabb566308aad3625c8d1fec4f6f034b0bd3300a4ecfe2abc39327850b07"
+    },
+    {
+      "id": 80,
+      "arch": 89,
+      "entry": "AccuracyForwardWithPerClassGPU<float>",
+      "program": "c53c05e6cefb8ff06aefc3b0ece4ee9c909e140b93fe77d6bf6549d07f46bddd",
+      "source": "1f7f8cc2560d27a8f4816cddefeaf3a3b64c555b9675280e77de649e0f6bd661",
+      "compiled": true,
+      "ptx": "dfec41530ec255cbcbe07b87a5b2280c5f2f5135fc066871cd7f880b202ea0b3"
+    },
+    {
+      "id": 81,
+      "arch": 89,
+      "entry": "col2im_gpu_kernel",
+      "program": "846aba7610a37c79043a9d6d5e8f81cd4437b9ff2efe05baf7f17b26ce83c494",
+      "source": "2d2d400ddf0aab4e4ca147a25d1983991592d6a623493105ec018ab0600cdda2",
+      "compiled": true,
+      "ptx": "dce92cf9d799074b0190024127409c7c20f1de87008bf619bab8b35d3b4010b5"
+    },
+    {
+      "id": 82,
+      "arch": 89,
+      "entry": "matrix_transpose<float>",
+      "program": "fe583562c7617e4b05c296059f9f57202b5edbac45a4d88a7dc065daa7dba2e0",
+      "source": "aab870f831676d34e6bda064fe83310c10203661413ab17df7b0bc0f386b0dbd",
+      "compiled": true,
+      "ptx": "c014b59c8266c5a061ade86f647da8338be5a619476d4fd2e9c964d4d14b54b1"
+    },
+    {
+      "id": 83,
+      "arch": 89,
+      "entry": "_setDiagonalValueFromVector<float>",
+      "program": "1d3af8c9994bbd7e2a97a2b60a905d75760b1093a0068ff8c3f1674c5e0e80db",
+      "source": "c1c05fc34ed0975a184190c9c014d7669d9541680195a7f7b50c19e2990c977d",
+      "compiled": true,
+      "ptx": "93289088de6f095a072b72e1f9682fafca08c3ab85bba22530cc79aa6cef5ab8"
+    },
+    {
+      "id": 84,
+      "arch": 89,
+      "entry": "_copy_from_smat_trans<float,float>",
+      "program": "500f3fedcfa6b80c55d4619e15d28c1f2587679c5354e5c35ae32df9d7c64ae4",
+      "source": "b1e0b13d7fd2179b33227b3851ffb1b340ca40ec0e0e7d9d4d8c871f398aeb1a",
+      "compiled": true,
+      "ptx": "e1dc482b7b4de78c84dad6fdf1bf23208a4415d3554c7d10dcd7fbf34b61a939"
+    },
+    {
+      "id": 85,
+      "arch": 89,
+      "entry": "abs_kernel<float>",
+      "program": "08a93e3ffa57bd184f8cadf437983f88debe3ccc54cceccbc0a2871be7b7642a",
+      "source": "67a2528f7cbe0d20a78e1bfbf6768b483ddcaeae07cddf1f2f9675851073d5ca",
+      "compiled": true,
+      "ptx": "fd39a0cf355a384d9cd6a07ea4b9babb513e78ea1abc1540960e35412d6cbc3a"
+    },
+    {
+      "id": 86,
+      "arch": 89,
+      "entry": "mask_kernel",
+      "program": "3e5a894843cc9c890146d3dd2ab5d01e5aa05c45949ac37564ea3539d334f8e7",
+      "source": "ac43ea790a30add5e46b57131571c7a245d1bc1ab5bbe74133f4ad14b9333ef5",
+      "compiled": true,
+      "ptx": "7a311875b6302213034bf84d510f2e1590e09ba475c24105b0a7ae12425fb4a0"
+    },
+    {
+      "id": 87,
+      "arch": 89,
+      "entry": "add_bias_input_COL32_int32I_DataTypeO<float>",
+      "program": "b57efcaeef9676d5af5e8f80b713d0aa637bd49bb1a408914ca9aa7a7201a863",
+      "source": "0af082169f033f23548578138a60b90ead5ad99713c51a1bb2eefa6f21e63190",
+      "compiled": true,
+      "ptx": "4127cb49658c431d120249206f494419216645828d28fb15bfa02bee341ce1cd"
+    },
+    {
+      "id": 88,
+      "arch": 89,
+      "entry": "_computePredictionError<float>",
+      "program": "978b27e37ed400fe118687fb70e987ca53739c4b915e0ffb72128c620e8a0a16",
+      "source": "2f7e7ac640692faf91608aa9a7c540b6c5d5a7030b3ed420f1b61349c91c81ee",
+      "compiled": true,
+      "ptx": "df04fb5f2d69cb2a745b7764855d381ca5c52c1ff8d3d2a7b694e2decafc85c8"
+    },
+    {
+      "id": 89,
+      "arch": 89,
+      "entry": "_floor<float>",
+      "program": "b43d5ae89390f9ac6501d9fc143212fe0a6b505c1ed0a490adc2c4d6243a2894",
+      "source": "02ef8747919a3d1ef9c6ded797b6e629359c5dd3b88131770ec4077a88bf5e60",
+      "compiled": true,
+      "ptx": "4158ad334374bf5e0470798574b53d9ddefaa50e3ce165f63e1d7b6a482ada60"
+    },
+    {
+      "id": 90,
+      "arch": 89,
+      "entry": "ClipForward",
+      "program": "c46fb13da10171627744d03be796fe6fbeca05bdbf62376765c4b7ecbecd90aa",
+      "source": "32e82ab7e0da52d0114be296a727ab0662ef4a4b22df2e6c93938b04d877dcb1",
+      "compiled": true,
+      "ptx": "207be62d134926d1d04d5a3cf7568fa1eb8d961f5c37e1b79a57eb7d8062001e"
+    },
+    {
+      "id": 91,
+      "arch": 89,
+      "entry": "im2col_gpu_kernel",
+      "program": "df9e95150370de483c09f9361745321b4ea3ed784a0a01bbfce6f5eb7801896f",
+      "source": "d27c2fd7a609943d51b004916941898aef7c1840186f02b9904bf191776f69ce",
+      "compiled": true,
+      "ptx": "d9d3a86b8e5631b6f778bcd86c32baac362e6f9b45c174453cf6ff92f35a8435"
+    },
+    {
+      "id": 92,
+      "arch": 89,
+      "entry": "minusUnfinishedSeqlen",
+      "program": "40e27a3fda2c551b1da29d8c96247d37c20b8915e7603baba3df85817ffa6137",
+      "source": "e20b69771e289900a11488a3d090828dac9d708b96a9f229927289a7e42ba9db",
+      "compiled": true,
+      "ptx": "c5ff06c042b6573c4fc65ad9da4287632a7fb1c58120b5c8179639168f379e77"
+    },
+    {
+      "id": 93,
+      "arch": 89,
+      "entry": "_assignPackedConvolutionInput<float>",
+      "program": "694e05bdbda45c3121d124341ca0e1fb2a25bda59568212e01aa76042a1d9c79",
+      "source": "f60d28751c6147297683dd789d057ccdef9c29af51a4f07dc0f42034a97ccaca",
+      "compiled": true,
+      "ptx": "e263a62dd91d0211a08586b1ad349d62eef0a4b7323df2ac24d259cd909ea361"
+    },
+    {
+      "id": 94,
+      "arch": 89,
+      "entry": "_add_diag_packed<float>",
+      "program": "18738fb6111b56dd97b0ad53e18aa34f69fed9613cd41120d9d4a61d94682665",
+      "source": "861a95848baafabcf093f8e8e5599ca65cd065b9f0c104bd0bbe1521dfe44749",
+      "compiled": true,
+      "ptx": "a492d0efd3db6774bab6435ed895800f776c0d56e4b5e706e64126b28c8ab92c"
+    },
+    {
+      "id": 95,
+      "arch": 89,
+      "entry": "SigmoidCrossEntropyLossIgnoreDiffGPU<float>",
+      "program": "7a0c117ec1a310dd4e69060e44beed71c3e516d50b0cf361256900fc5eb3f0af",
+      "source": "04c2b2df169f0a2156c0bb94da4f80ba459fdbc7aaa822b45db11d31237cd71f",
+      "compiled": true,
+      "ptx": "b67da9dbd9f287fd3614e1f7729aad98fb1fcd88791b4f0a447fa04fb5330b75"
+    },
+    {
+      "id": 96,
+      "arch": 89,
+      "entry": "softmax_x_ent_kernel",
+      "program": "73da34a6fe16db1152246613270efbbbab6692a11c5fc21606823e79e5641328",
+      "source": "c13fad462a3a09c155323d3ab86e63628266f199e90f4d2a8c0769a5dc69ccfe",
+      "compiled": true,
+      "ptx": "92d391512844cac34d1978b11968c0972b9dcdc60d95acd5c3f36684806468f8"
+    },
+    {
+      "id": 97,
+      "arch": 89,
+      "entry": "reverse_roll_col32",
+      "program": "e6b097e3bab12725aad1e2ce22f9e2b10ea31deeec0f784dbaaa199ecc8b3db8",
+      "source": "88b988a59b16bfb34e2feefe3033e4bb143611614b3f1f09bbaa96b1c05c74ab",
+      "compiled": true,
+      "ptx": "2c30ac9baa2ef573f6e431ad11de7f7812635c51de4043827880894a06031958"
+    },
+    {
+      "id": 98,
+      "arch": 89,
+      "entry": "_gatherFromTarget<float>",
+      "program": "fb7f7aef19a6f3551efadfbb54bf9a131cfe4b70cdc602d109f4bc99ad2a1594",
+      "source": "118079b16ea47513fd1bf7d1d8485305670b5a2e7796b4de498080e247e30b44",
+      "compiled": true,
+      "ptx": "bee573a111b4959eef5cdb1f89d5b2e750566180093b0edbe26199fdcd2c96db"
+    },
+    {
+      "id": 99,
+      "arch": 89,
+      "entry": "_vec_apply_floor<float>",
+      "program": "ad3e2c26d158733c4a5c42fb34e2fc85a68cb3f60f625c91b11681ceb4aebdb8",
+      "source": "1fdbbca87ab78a195ef8fa9a8b0f88e4ee15932fe9a54a3134dab1123ab0bc21",
+      "compiled": true,
+      "ptx": "e513f8e016bff4d2bd1107d99ffff6932965684c82f4dd7d3caabf66f6584fbb"
+    },
+    {
+      "id": 100,
+      "arch": 89,
+      "entry": "AccuracyForwardGPU<float>",
+      "program": "25a8d4596eb4d8a078a91385ef3273c9ca0a89b3aed320d73893fb6d7a35f3f9",
+      "source": "3722e3df50193ecbd8844bc05173e70d16d3d7b7da6be2cd845f8eafe92a90d7",
+      "compiled": true,
+      "ptx": "bfb10b297c08fdd2f9c41aa510e2434cdc67d54800d4755e8915f9f99501b414"
+    },
+    {
+      "id": 101,
+      "arch": 89,
+      "entry": "remove_padding<float>",
+      "program": "6e287fda7e57773efbedcd09177080bb33544c280202a222c84a6e9a3e1403c0",
+      "source": "f9451cd00b0c80f6faf3467fbd4e37f6d7ca0d97e9f6ef2e217bec98ff071172",
+      "compiled": true,
+      "ptx": "575292ab4115b1cf1299abbd3fc47b1380d24966b999e4ee3884e39158fc9492"
+    },
+    {
+      "id": 102,
+      "arch": 89,
+      "entry": "normalize_delta_kernel",
+      "program": "558c718ae0c9573f69f1764d19cc633d10b4751d0b5347fc267d34ef9201e95d",
+      "source": "829afcc0c604a8e07552d46c6e28e6f217803120dbce1548502039d358647222",
+      "compiled": true,
+      "ptx": "55dc43bb0273bca510a8196a682b18b07770281f443cb48a43cc2aef7b46c013"
+    },
+    {
+      "id": 103,
+      "arch": 89,
+      "entry": "_sparseCSRElemMulDense<float>",
+      "program": "027d4ab50f7a0088959483088943968b66a76fb0a676ee9e2deb9811dc21c11a",
+      "source": "ab507b95770b36e1e7c1384c4a8b8190684051dbc2f38d3b465cd121e06bb976",
+      "compiled": true,
+      "ptx": "cf6b47ac2733caabf7757cf4cf34ee4b19ed4f92d9672c7d81626983250c5d32"
+    },
+    {
+      "id": 104,
+      "arch": 89,
+      "entry": "_add_to_rows<float>",
+      "program": "c54dfbeacf748fc1ce3ca1e0987d68451ab112c67d1ce6ba2f3b198f5d680011",
+      "source": "15d86fb1460f64e0397c80242ce1cf8316f8902ad642ba00614136b5346b3dea",
+      "compiled": true,
+      "ptx": "10f7bb16f3ed91bce32fe2bb5a457e8967f76ac45ba3eabc17dadd6bdcd038b7"
+    },
+    {
+      "id": 105,
+      "arch": 89,
+      "entry": "exp_kernel<float>",
+      "program": "4dad68e61b46b65aa10bea31240cb02af8540fcdb5d8acf604507a144a45caee",
+      "source": "c83a96f9ab353e89900746e0f23aa99b5be179e265da7c2cae8b9c136423e7cc",
+      "compiled": true,
+      "ptx": "6f134021a7addc3c2e189a7e314ea8b335e306f0d67e20867ab518b0db316876"
+    },
+    {
+      "id": 106,
+      "arch": 89,
+      "entry": "copy_kernel",
+      "program": "e9227f00254cd53f1e3065bad5506607d9addc0a2ccd5b5ddfea16a551ad315f",
+      "source": "51d6cb6957fae2fc306f3d1aaa13c79a7578e4a09991833a0b86b271bd668ad6",
+      "compiled": true,
+      "ptx": "318fa39799d20685b26fe6eeedf9bb30d8977ec22b5bc60d06a8ce9ef1240745"
+    },
+    {
+      "id": 107,
+      "arch": 89,
+      "entry": "rebuild_sequence_length_padding<float>",
+      "program": "4fd5fa0dd49b0dbdbe31fa02e993cf625d7235686a6bb22c1756ff8e05542c68",
+      "source": "9eb3ea7e825df9cc24c4909e78e5baaf9be534c4882ff75410b1717551350f17",
+      "compiled": true,
+      "ptx": "f74d4cc06e8987b84286ecd0d8cef074a007e5b38188995a39977c682b5e68ac"
+    },
+    {
+      "id": 108,
+      "arch": 89,
+      "entry": "_add_vec_vec<float>",
+      "program": "e92b9f6826ebeddab1838a228dae2de033ac5b25fafdaa0be31dad86b6014114",
+      "source": "ce631846dc5304c5c8fc283aa8635db920280f4a4d984105602ddae2edbabc6c",
+      "compiled": true,
+      "ptx": "f188d2de55bb23ed6906cbcb63100c97ec7b252f3348ac166c69069f23bc8e34"
+    },
+    {
+      "id": 109,
+      "arch": 89,
+      "entry": "ReLUForward<float>",
+      "program": "1f34ab7abf1f430b49b60c4ccc4c7a3e415ba792bacf6bad895ef714b554e032",
+      "source": "c885b632192d7f2284b2d0290a0a25feaf5db722c80e743d87ad8fcac2c78308",
+      "compiled": true,
+      "ptx": "d24c4ef963d38c68d431dd705c0c0e19c2b6bdb733be573ceb37ad97e3f3826a"
+    },
+    {
+      "id": 110,
+      "arch": 89,
+      "entry": "topPInitialize",
+      "program": "c3980ccca58fc13dbc3df08baa0f58783e52b7106808f6dcd5449824c3d4d94d",
+      "source": "0a49164362f65896b7dd2500db0548c6c391e6292ae28f9d521af4cec8ded4e8",
+      "compiled": true,
+      "ptx": "5c8cd05e74f2961a6ac193a67abd7b129e34a7ffcb05e2d87cf2a6fc4c071786"
+    },
+    {
+      "id": 111,
+      "arch": 89,
+      "entry": "axpy_kernel",
+      "program": "ef18bb6979ffe417bafc16254c69eabee9c49e33a6dfbbbd9918cd01725942ef",
+      "source": "740ff01ee2a940394f20a76ec1ad1ad67a62544d2ff7c87640cc82e02af2b4df",
+      "compiled": true,
+      "ptx": "8d0d696ac562d579a80b1c619bc9be4e7a39965b1b3fd434a7f9c355c4b03d69"
+    },
+    {
+      "id": 112,
+      "arch": 89,
+      "entry": "_copy_rows<float>",
+      "program": "f960674f199b5213e978b6f50a564ef127a13be74682fe3cde8087f8c24b16ef",
+      "source": "1a33f93e71fb2de5ad7d7753dc3e3951054674d0887ac2c66a62a6e8f948a1a7",
+      "compiled": true,
+      "ptx": "a64f42c11f916385e2b2139585434dcee9dc6796627f959ead47e2a5451f4134"
+    },
+    {
+      "id": 113,
+      "arch": 89,
+      "entry": "add_scalar_kernel<float>",
+      "program": "f20f32a795bd49f973bc1919cfc608a84837ad2721e7f66ea91b047469be72f0",
+      "source": "e86adf85d213dc81eca4c4f50ee27e8c4af7f1bae7890f37a0c840bcfa9ce364",
+      "compiled": true,
+      "ptx": "ea89799942191891e97217b4591152b7e99da0d6bf5952fdec73a7ce63d00ab4"
+    },
+    {
+      "id": 114,
+      "arch": 89,
+      "entry": "supp_kernel",
+      "program": "f4ac7077837b4fc731945cd27a607dcc7959147dd5dd923654bf7195d40c752b",
+      "source": "9dee6c12c81446f20187bf14572c0660106315b9916603e2b633e41f8abe4fe1",
+      "compiled": true,
+      "ptx": "898ad6fb621a43e51e115abdee063bdd2856f992d468748d57a0691e79d02d1f"
+    },
+    {
+      "id": 115,
+      "arch": 89,
+      "entry": "uncompact_outputs<float>",
+      "program": "ee7f6d31fcbf09e6865a25965169ef35ff88b8bc49ae1a48ce511f9eeea294e1",
+      "source": "894ba5de6e24d6313197253138651d286c1a770c1f86a62e75c405792c948e6e",
+      "compiled": true,
+      "ptx": "044004ba5d14a9bafa85a919a6de24c510b1ad6b835e5a7361b75e9ae43c16a5"
+    },
+    {
+      "id": 116,
+      "arch": 89,
+      "entry": "_mul_cols_vec<float>",
+      "program": "4c6c68f9d087fdf8973e317d4e8a4fb4c895c4da06d640d02e28ca390aef8122",
+      "source": "2b242c9d1f60fa6f9e49e42970cd1b994d2387e034f1a029701884205bd6de96",
+      "compiled": true,
+      "ptx": "d6f11297cc40eebe3ae0f28d2f42e94f06e0f921b04e1d39ea2e87ece94c7b2f"
+    },
+    {
+      "id": 117,
+      "arch": 89,
+      "entry": "PReLUForward<float>",
+      "program": "be77b14dc187216ca99c88312d5f91d261d7cb3bebdbdfcc51dd3eb69d4e27f8",
+      "source": "f670b78f21a32d738f763b3d859dca8a291f73848f09ff7c3881a4abe0ed1ec9",
+      "compiled": true,
+      "ptx": "0a6709d1001ce48174e84b909ef5182aa8fdef1c37617fc20c9077e781305694"
+    },
+    {
+      "id": 118,
+      "arch": 89,
+      "entry": "inter_kernel",
+      "program": "95627520d004f110e09e2a4822ffa40abbf4744704fe212418e9eca37de9ce4d",
+      "source": "147b536474d7d8694edab1f63cb374b616e062bdb1adb6060f672fe7d5282fb3",
+      "compiled": true,
+      "ptx": "3a84dd31975ca156fb657c63f48caba5d976d5918ec2a96425b47012416cccae"
+    },
+    {
+      "id": 119,
+      "arch": 89,
+      "entry": "_add_mat_blocks_trans<float>",
+      "program": "85179115949996303f05049d2f2445f8b371c183f719459e275bd020fb3a5f1c",
+      "source": "b808a407fd2721aa937572bec67a84b80ed6d33ffff82b2f9e896fca4e1eb530",
+      "compiled": true,
+      "ptx": "a7f5fa2982b5fbca17f616a039081b1c7a89f81719705a960a2a7ab0bae7137d"
+    },
+    {
+      "id": 120,
+      "arch": 89,
+      "entry": "sub_kernel<float>",
+      "program": "6cb33d0ab14858e2b9e90506576804f5b3057ffbcbac7b4a267f085e30ff6544",
+      "source": "67450cd396b2fe7a30b371825da132472e5f9a8d142e5f9ef07cd1da894597e9",
+      "compiled": true,
+      "ptx": "76fc413d7290f6d14b5a71e104ae42dff1db2a7977860e9c22e7b43ef4619417"
+    },
+    {
+      "id": 121,
+      "arch": 89,
+      "entry": "binarize_kernel",
+      "program": "a6484f66ccc2de0e5904c3c862dccf1d23311a4877d2b33f1aae58664e9207b2",
+      "source": "9ef15db9e3320d85f25d7d9ad8c52027fa286e7b5d206778c008e5d63b19d1de",
+      "compiled": true,
+      "ptx": "5866470a80f529da92a5ead2dce32295c181ada21bbcb00a07d86e065b923b45"
+    },
+    {
+      "id": 122,
+      "arch": 89,
+      "entry": "_copy_rows_from_vec<float>",
+      "program": "37bdee73d7d8e1366c4dd016d83937742d7dc3e72b2a7bdf964da019004a5300",
+      "source": "bcddb13484c5ced2f36843c5df9fa8885297a043a35c317deb847986a5e672de",
+      "compiled": true,
+      "ptx": "68789a0e9c3252d3c9946229523c18a981b9d5dc830b9ad593789ce6f2d12594"
+    },
+    {
+      "id": 123,
+      "arch": 89,
+      "entry": "LSTMActsBackward<float>",
+      "program": "196c343761d979173471007b2e88f22df6758f2fd7ddd6c4ba7282886855df46",
+      "source": "809ae141ab06ec8fb56e8860868ebb49d289dcc6cf0bf6accbca3750e043739b",
+      "compiled": true,
+      "ptx": "1aa9c3617abd2ab5bb782658ff7a878785c50683e4e9ebcac81febccb4e32db8"
+    },
+    {
+      "id": 124,
+      "arch": 89,
+      "entry": "_add_mat_mat_elements<float>",
+      "program": "ba501d24f8c060b9f690795e2bb5d7fa048f2fe1c2433b5ac92e77f4de2a6456",
+      "source": "a38f6996a5740309559deca712896aafca031972b3888c58a870158dc62bb4a0",
+      "compiled": true,
+      "ptx": "c5b125cc9695b37240c45d259a267d42ff161868fed2c0e90f6ed116aae837b5"
+    },
+    {
+      "id": 125,
+      "arch": 89,
+      "entry": "LRNComputeOutput<float>",
+      "program": "d146b2519eba799919468c8bf9afb750dc75e954c8ef28b665c07f1df79174ee",
+      "source": "10399e29204e31092efdd34ea2d1ea91871a4d3df63ea21157e32e495388fa27",
+      "compiled": true,
+      "ptx": "5d56f4d51645c2c48e8f4cb789452c478179d83d5fa1b5941502bf0022ca9d4a"
+    },
+    {
+      "id": 126,
+      "arch": 89,
+      "entry": "_add_row_ranges<float>",
+      "program": "f64bb2bd7ab950b93f8f5005e46f8da625699da015c9540c86d5c6d6ebe4566e",
+      "source": "524b39551d3bd68cf816603d303717452a32b72b2fb687038dccda5a4a91aafb",
+      "compiled": true,
+      "ptx": "e32da71e2f674a4966b17f902e76e5bc7810183b993a441d8a775a447cac90a1"
+    },
+    {
+      "id": 127,
+      "arch": 89,
+      "entry": "im2col_gpu_kernel<float>",
+      "program": "b6096a5425b0d0e35dbf627f3ed4b4901173b5ee606434d9281f92342782dc1e",
+      "source": "ad5c83193fe36afa4a29882790350b1732a67f52550ebd5cf4e15df02f29d39e",
+      "compiled": true,
+      "ptx": "ca5fa5f78ebd15c29e870f73fc7d16e2fed3a92fe08e0e7b74e6314823a2931c"
+    },
+    {
+      "id": 128,
+      "arch": 89,
+      "entry": "_add_mat_trans<float>",
+      "program": "60891944cc5c575fd4477fefec359bdc4ef2069e68462b3d7e59092ea722cb48",
+      "source": "dfcb370c160f1a6de0e0db78ac1741e61e4eb9581ede960dfae10182d23c3744",
+      "compiled": true,
+      "ptx": "6c25d2d77687a704666b09ec079d33260eced0e894d34f47f1db68886f9d2460"
+    },
+    {
+      "id": 129,
+      "arch": 89,
+      "entry": "ScaleForward<float>",
+      "program": "b605a1386cbc28710adc62754a9e541e26fa3606672d3ed5b6fce19465199f73",
+      "source": "bba2796d5bd5c38492259e134ecfa7f5bc7f817a02ea299a63a96bbf55243563",
+      "compiled": true,
+      "ptx": "31871d1329adbe34aee22758f6f00eb657f422e37df20511ed51764e2404c543"
+    },
+    {
+      "id": 130,
+      "arch": 89,
+      "entry": "_add_mat_repeated<float>",
+      "program": "d5c61c327d9fbb65be66e1d85550e8bba7eb5754469ea836c27880034e935195",
+      "source": "1c1e024f0400dc4b4ab37fd0a0e8ceb294c835e631cefbd8e2e3686c6b4bc6db",
+      "compiled": true,
+      "ptx": "8922956ab6a36d4729984bc6a20b161e03fe880897c9b1b76b860c96a9937b24"
+    },
+    {
+      "id": 131,
+      "arch": 89,
+      "entry": "Slice<float>",
+      "program": "4b705bcff91b1ccdea6547c570626ca566080f62be2d768fd60139480652b217",
+      "source": "8131e2c1378df5977a6d249a544303ae22b0a12f065bf3dfddb58ea26d190ecc",
+      "compiled": true,
+      "ptx": "4f5f26a274759fddfdd507cef89402150829db47e8f9051b4848636c35049371"
+    },
+    {
+      "id": 132,
+      "arch": 89,
+      "entry": "_copy_to_rows<float>",
+      "program": "73387399f438d3be83805e12c34bf44c0fd4521af1a34f8d86b386e2d114495d",
+      "source": "962aed8cd78ae509667b7d11f321d0f157b44f2f003164eea790bbead485ae3a",
+      "compiled": true,
+      "ptx": "6f9d4cad97f1ae1e110e43eeba07a6924a6666562d114619ec4492d22616dab1"
+    },
+    {
+      "id": 133,
+      "arch": 89,
+      "entry": "TileBackward<float>",
+      "program": "982be88983dd235cf9fc2e5d9f5b69f3b3e22910757fd8c059b3d4456ee6ca62",
+      "source": "dd44a285a1775c57c99e9101996d63caacfdbde736660700c4cb3244c2028a1a",
+      "compiled": true,
+      "ptx": "923c1e1bca06a59eec5cf63e7cca8c3b2832fc05790ecf972e1d10fdefeae77a"
+    },
+    {
+      "id": 134,
+      "arch": 89,
+      "entry": "_vec_apply_exp<float>",
+      "program": "149a3db170e39129ef265c37b26aa04e44ab01ff36a8b3e064770dcc9de538b1",
+      "source": "9b1d949633367c6f82df7395e2e22eed11b6b540c8c53c426b9dab710342b340",
+      "compiled": true,
+      "ptx": "ae9e02f0dc7863fe7ac8ef2970aa4d60885d14064d54b7e7789ce87954b2c0bd"
+    },
+    {
+      "id": 135,
+      "arch": 89,
+      "entry": "kernel_exp<float>",
+      "program": "d096c47a4e3836b6c23e3839c379feb832a27fff73eac5356ca19e86befaf03c",
+      "source": "c1eca5f8cd592621661394a25e215760899f2117c269ea1cac8b8ca525bfab85",
+      "compiled": true,
+      "ptx": "b3ebf2af9caa098f03af3ccbee61e9ec9256948d775234237f20aa02f3c658c3"
+    },
+    {
+      "id": 136,
+      "arch": 89,
+      "entry": "_cuda_mat_copy_range_clamped<float>",
+      "program": "845469aab93b892fe5b42398167cf9ffcdb92ff29652f6c67f30ce1c158975b6",
+      "source": "6aeb4d1ea77b106ea916763af9388c89612caac2076abdae30b5642b97571809",
+      "compiled": true,
+      "ptx": "b23eb3814ecce62d11c366b2c92191d6d9b0ff1951a8bc7271db7cf510364868"
+    },
+    {
+      "id": 137,
+      "arch": 89,
+      "entry": "AdaDeltaUpdate<float>",
+      "program": "06c2b3c6b4bac80eb722f5ec8d2708da13a50f78f068abdbb5ee8ba2ace51340",
+      "source": "db42bf556339829e65aa319a51ea2a2b12ad9729085a84c958931ee92ede8f96",
+      "compiled": true,
+      "ptx": "dac39dac533c3cd56445e30095aeaa6a1f520221e3512fe620135d57cf7a47b6"
+    },
+    {
+      "id": 138,
+      "arch": 89,
+      "entry": "_scale_diag_packed<float>",
+      "program": "cc1fd4fd59304387b382dd115091f4831c2bc31d0355a5e93f5fce6dd472a887",
+      "source": "41c76c731b71720dc0b8ca9ba7c79b9db54354b02e2d06bf2cebc0cd33a4ce68",
+      "compiled": true,
+      "ptx": "bf2ecd31c75ff1fcbe4ac212df2468929f83d419e95d966dfa67e8e208a80b03"
+    },
+    {
+      "id": 139,
+      "arch": 89,
+      "entry": "LSTMUnitForward<float>",
+      "program": "d19636a45becac091557892d23c7ec4c54840354b73355d76ce0539f47712969",
+      "source": "16ecba38a5d6e226ec3c8c57cd85de911f792046cf73468ad5487783272caaf9",
+      "compiled": true,
+      "ptx": "00b0cff3704d158179015255ce0721269689c60dedf0d41cb53af2ac4ea1bb7d"
+    },
+    {
+      "id": 140,
+      "arch": 89,
+      "entry": "_take_mean<float>",
+      "program": "b5e209c5a8215555ed55b52a7118209c7b65fe4da48db80f62a12600da4d604f",
+      "source": "6e8ce29a9a0bf8655313179db816fb0e017c85dbb97d4e640914dae405fbcd03",
+      "compiled": true,
+      "ptx": "f5747eaee04b4b697b5637c86e3ff78abd40c562a6c2056e54e3ffc007f5e324"
+    },
+    {
+      "id": 141,
+      "arch": 89,
+      "entry": "Concat<float>",
+      "program": "a54ea612d7f0499c6d310c452d4ee19a13a5f86e4357bd9370bcb5b10893af3e",
+      "source": "da048dab09954649baa2192866e808585fbd7089426fa11493098789a7c81ce0",
+      "compiled": true,
+      "ptx": "a721f1443c477d18ef4a39da56646d786361fa0835ed78ec26e2275f57b3f7a6"
+    },
+    {
+      "id": 142,
+      "arch": 89,
+      "entry": "_min<float>",
+      "program": "d07322ca591241354de6d7cdf9a6d36903a132d5d430988c00827064bd8a382f",
+      "source": "bfa027aeb2e5cfaecc3b3ae059c7acbd67fb3afbed46869e0cb551bb9d2db24a",
+      "compiled": true,
+      "ptx": "02ef60282823180c5f4ce8e988401e758901e57d967f5222aa25171c8bd04c17"
+    },
+    {
+      "id": 143,
+      "arch": 89,
+      "entry": "AdamUpdate<float>",
+      "program": "5d79039220d527ad0ac77af09e032397f0a5616a54f4e20f37df2c99d8188e49",
+      "source": "7128074aa5cf984a03066553cdaae781c4ee3bac0641d6bf579340fd123e5178",
+      "compiled": true,
+      "ptx": "eea0ebaf40757812f09f8b87ce269b1152c612e7e09c54faa7f990d3461d12b2"
+    },
+    {
+      "id": 144,
+      "arch": 89,
+      "entry": "_copy_cols_from_vec<float>",
+      "program": "48d1a6509d8c38c5f8bb03dfb7415629e5e97aedfc683973cc6556fef241a79f",
+      "source": "88aac5983cc361451fbe2ff4e2939080189ef824ed885615381c6555a8b2a0ff",
+      "compiled": true,
+      "ptx": "d70b4abb2e020e46b53a8a1bac599994f8ef0003dc5d1621c3180e58afd1e212"
+    },
+    {
+      "id": 145,
+      "arch": 89,
+      "entry": "ClipForward",
+      "program": "533fbed4480113e79c21d150c91e0ff0a62628545b657d53c7634378b6499819",
+      "source": "dcdbd0cf0bf093d732eb96643a29a858131a090a4e3b5109563926509f4a90a8",
+      "compiled": true,
+      "ptx": "77e3924605b034d76c14f0f1ece6adc615e129428b8070ace4d250c6004b8ec5"
+    },
+    {
+      "id": 146,
+      "arch": 89,
+      "entry": "_add_mat_diag_vec<float>",
+      "program": "4ffbd583721e3c51c050974fcdf502483fc5132a9557b372ac8993399a84313c",
+      "source": "0c478a8bd96995bae19c462d0566888b86ee3e3ee35be6cc934a1e944ecb87b3",
+      "compiled": true,
+      "ptx": "96d709294b19f52ebd6913c3c4879b65ef6d35fae9f89eb7e8402182faf5808b"
+    },
+    {
+      "id": 147,
+      "arch": 89,
+      "entry": "SigmoidCrossEntropyLossForwardGPU<float>",
+      "program": "1139f442f1139d2d0ad5cbebd2697d93498ac76d3c899c9b7eb75cf37e1c059c",
+      "source": "7aa2d660ea38271dcad682a9fe7cdce10ac6e0b5ac637b5c5e4f39fa85935e11",
+      "compiled": true,
+      "ptx": "271a13098279c757cfe245780901ca6c8b29a5879e923b7a1fa628ef9567db5a"
+    },
+    {
+      "id": 148,
+      "arch": 89,
+      "entry": "_add_vec_to_rows<float>",
+      "program": "866831413e9e8e0edc9459b3452a676d50f4f528bb14a3f425476b06b45c8c9e",
+      "source": "b0f6bff5b5ee0b9b7296e80b77951d23bd435751836c8d8d83bfbfee421ab34c",
+      "compiled": true,
+      "ptx": "d45c6c9d3ed3cc2303b1c8637dafbdf7418bb453ee481f695090bd1e73e7ee36"
+    },
+    {
+      "id": 149,
+      "arch": 89,
+      "entry": "AvePoolBackward<float>",
+      "program": "44e658dd282f2932a4d9fbba240f1d5c47aee5e130e393809da67732b872bb13",
+      "source": "f78c9ac70accc265561fcbf4128aeff4c55eb93212d6ff649265ebf6e5fa1fa5",
+      "compiled": true,
+      "ptx": "4091684ac2d91413313616cd13e6ef0cfe17b12fa704c199117eebe9c961f5fe"
+    },
+    {
+      "id": 150,
+      "arch": 89,
+      "entry": "_copy_from_tp_trans<float,float>",
+      "program": "b493b9a0316829ea974d22a4384ccb48c18a2e017240be097e1d47fb01419f3f",
+      "source": "11c685fc1db98c0d300398e7035382bc5e6896e90f4cb8d8ea1ffe4ac0140f2e",
+      "compiled": true,
+      "ptx": "86c8879b1d05a418018afdbafe02b2233434e1a2890f1fe61a11969a5cbcec9e"
+    },
+    {
+      "id": 151,
+      "arch": 89,
+      "entry": "SoftmaxLossBackwardGPU<float>",
+      "program": "a4381ef46dbc7ba42cd9af532c05ece5f124db2613ca5250db6c642b8b0fa752",
+      "source": "6ecb4bb1d3e64275d49cd4bb58c690bb37f45e737a665c822d4b1ea0270fec83",
+      "compiled": true,
+      "ptx": "cccf89e0ca602c80e15d468b6acf04b01f9641ff94327ad919661e34e99de1ab"
+    },
+    {
+      "id": 152,
+      "arch": 89,
+      "entry": "_copy_from_tp<float,float>",
+      "program": "754338babaa303c889ab6b27d64c5e70dc10aaaebb405ce4d45ff933a37e2895",
+      "source": "fda4f63ff2b84ef9e79292a9092a0c99259851bc00626f1d639e4d53df59a8a8",
+      "compiled": true,
+      "ptx": "f3787404c1db0297216e824568f5a6542b9e96f516137b18d098ea115650816e"
+    },
+    {
+      "id": 153,
+      "arch": 89,
+      "entry": "PReLUBackward<float>",
+      "program": "dc128adc34f3e16717fdc7aae88a642e697b67b42ed8964502c321df1419f597",
+      "source": "fc7cc182c317e23a013366d5055bef43a88db0bbffbb13bce3ceffa42cad0215",
+      "compiled": true,
+      "ptx": "1849d3843ba15513045068f8b25d315bef56e47b1c5b90164a8e9af3629408ad"
+    },
+    {
+      "id": 154,
+      "arch": 89,
+      "entry": "_replace_value<float>",
+      "program": "7b9ba765add767a051f21d3cea552e30abcd273907f42c136855994db98230dd",
+      "source": "efbc4036546c3fef3ef9de8353a61d8e1e27806737be72b9dd04aeb79b783c27",
+      "compiled": true,
+      "ptx": "f38e09e6d81de3408558f3e4b167e3030e363f6ac5f766fe96cab1f315440db9"
+    },
+    {
+      "id": 155,
+      "arch": 89,
+      "entry": "ThresholdForward<float>",
+      "program": "d1ee8211ba73c961fe3c3d575653649fdc34ef08f5d4916e820c70b0fcb4220b",
+      "source": "0c39ab5a43c4bfed1c6b5110f0a460ddb6f1232cb0bf9503a0798e8fc9616f46",
+      "compiled": true,
+      "ptx": "2c482424f2a61b5a2f4d9f599fae8b7a89639416bdaaa4c73a7354903f35610b"
+    },
+    {
+      "id": 156,
+      "arch": 89,
+      "entry": "_exp_limited<float>",
+      "program": "f3dd81b545c133cc1dfab0a3f65c9f16818195c368ff2ed5bd20ce73edc30bdf",
+      "source": "b285c914bf5776506e1f79aced9860260eec70370fa384ff6b1468d2c44ccfc4",
+      "compiled": true,
+      "ptx": "b1682ca224e09a5e041c4f95097e648367f8268c818458e414f40b1348e44987"
+    },
+    {
+      "id": 157,
+      "arch": 89,
+      "entry": "ClipBackward<float>",
+      "program": "c1e6620ca00a9c914e526f792fe70a7629aa3b18d345aebe6afd425775a2edb2",
+      "source": "5da9da8642d9421d36f39bf292099a144770665ad78b5ad9cc907358789268a0",
+      "compiled": true,
+      "ptx": "e6015b04faa93bdb2a472c09a9541a52d09d16e56d63d7f847230c6de2164451"
+    },
+    {
+      "id": 158,
+      "arch": 89,
+      "entry": "_mul_rows_vec<float>",
+      "program": "1e0f5adf5e9a35b1d86df067e3138b372ec6840f89a1f6af711b5f8f736afd8c",
+      "source": "383c804d874c8da86df31c200a209aba4fc9e6b20b4a1527621cd2e90e1f0d29",
+      "compiled": true,
+      "ptx": "c60b4586b100b83ef1552020fe6042ee3cf299fbcf72ac83a16ce78bf8798a2b"
+    },
+    {
+      "id": 159,
+      "arch": 89,
+      "entry": "StoPoolForwardTest<float>",
+      "program": "0a7c7c387a0373ef4822360954e7bced688f4eb158f338e3d0a47c3c965e5c13",
+      "source": "1b2103c2eb33a17e6573e13b2a0d1ba3ad33b9164c0462448fc89e83b0942619",
+      "compiled": true,
+      "ptx": "fe4526057b24aa543a2a382f9b9fdda650baa51d8e13d0588d9ed409bad9785b"
+    },
+    {
+      "id": 160,
+      "arch": 89,
+      "entry": "_add_to_rows<float>",
+      "program": "c8f73c37b083ac93422b20c925a3fdcf0aeb104a3afb9dbbea4a958723c15bf2",
+      "source": "6828c5b57d5fd20e3ec10c47fab059125f12e0c5b54228f97f914c919aef70b8",
+      "compiled": true,
+      "ptx": "3c6dfa4eae1aa1a8aa4a3f50699ccd20d9f9efca159144ce7f4f099b764e4615"
+    },
+    {
+      "id": 161,
+      "arch": 89,
+      "entry": "MaxPoolBackward<float>",
+      "program": "75555b79a961287d37a5473ce9bd3c26a9209849fbb170cf0e0fd003e80f7fbd",
+      "source": "415b6101ea49252de858f17c3ec8ef7d510bdf1a4bb21dc0683c5faee78b31a9",
+      "compiled": true,
+      "ptx": "0ca0bb579128e7e69ebf1973dc469409b5e80dddc0bea4f602954968e826093f"
+    },
+    {
+      "id": 162,
+      "arch": 89,
+      "entry": "_mul_rows_group_mat<float>",
+      "program": "2959f3801296b1407d83dfc7a66cbb1e0a45e1951c0962c8ea3c4660b9c6edf0",
+      "source": "6ea327374df429daad7915734aea93c7e01f67e10c3a9b91fe17cf1fb6a3a846",
+      "compiled": true,
+      "ptx": "72599d3e38eb30ee3de54ce9cf074a900c870fc36b864c0d951ebb826a99e2bb"
+    },
+    {
+      "id": 163,
+      "arch": 89,
+      "entry": "StoPoolBackward<float>",
+      "program": "4d18773bc6a4fc8d0a1fe37002f0ea7b2b6f2938141e96a8a36152ce4ea2af30",
+      "source": "0b44345f6e9ad006a51e35362629abeda2cf323b07d68744af786c3ba085b9dd",
+      "compiled": true,
+      "ptx": "2338cc4fa5fe1302b8e9d2c3069094224ac934230ddc4a5178057b61180f8132"
+    },
+    {
+      "id": 164,
+      "arch": 89,
+      "entry": "_add_rows<float>",
+      "program": "6da6ea747ffafa8f22cfa1fe633bea9b5ee1897048ec0e9a0c63ef5de0b171b3",
+      "source": "d9c3696e475d841c45346531f5bd4b3012edc51b6ed4d26fed4e777dd339f156",
+      "compiled": true,
+      "ptx": "78a40a6c732d107984b8fd0fd359a29059337af7809a20a920f2e27d205ea705"
+    },
+    {
+      "id": 165,
+      "arch": 89,
+      "entry": "kernel_channel_dot<float>",
+      "program": "fadfde82bdb841cf4293f0165a5520059406bf3580568417f2e25e4acafebaa0",
+      "source": "b0966f48b0e8dc1a72e00d5418d65f39359f739732beac4dad83f8721f8c70ea",
+      "compiled": true,
+      "ptx": "b0895bc1f93d1de1131333aba0b44106ec0a82b7c7c2694a2f88d89778f5dda8"
+    },
+    {
+      "id": 166,
+      "arch": 89,
+      "entry": "_log<float>",
+      "program": "83d3ad835cba4083c464ef23ffd6055b6113ec0ac283b52207bd261dc8e1d992",
+      "source": "35ab29cbd038226c8f1e4a66c28abdba16edec89cec5ea39f5ef2c465c6c1ebb",
+      "compiled": true,
+      "ptx": "c4e38ccf450616fa4d7d42c90ec52bdc0bc9ac67c6787243a6d917b4d3adb1fc"
+    },
+    {
+      "id": 167,
+      "arch": 89,
+      "entry": "BRBackward<float>",
+      "program": "e7615d629607af410937abae249a012ca0b634a4a0e3a8509abc88ae05736803",
+      "source": "62e1c8cca6a2c3c822c76d834eadec3f61071775a01435982cf21525af9fa3fb",
+      "compiled": true,
+      "ptx": "d1f4c95d993a64a8d6c31739b7b9f21068f07ed3ac0a47cf2fbf3ba0831b331d"
+    },
+    {
+      "id": 168,
+      "arch": 89,
+      "entry": "_diff_tanh<float>",
+      "program": "27cbb3b6b7099b323ea5fbcb7348260b895a47cee7df1e2004f97ee88113ebb9",
+      "source": "d7f24edab602d5814e419e766e35e49a0d6f7178870700d09498604a6a5b27ee",
+      "compiled": true,
+      "ptx": "261031f084e065d783d0c39b44e09d2a8f65febdd057a4ad4d49c27ac0fc5a6b"
+    },
+    {
+      "id": 169,
+      "arch": 89,
+      "entry": "LSTMUnitBackward<float>",
+      "program": "44f4ff377fa87b1930c1eee7bde8b0e50c8b592844783236be67c681b2e8b581",
+      "source": "e1011fb95b4ddaf8ffd476b0339a56cdc2a3cc62471d6fae9b8453e5a01e6ccf",
+      "compiled": true,
+      "ptx": "371c1a4278de566441b539ac6c903957835c1878da320d7a17f15c0a9cb77a74"
+    },
+    {
+      "id": 170,
+      "arch": 89,
+      "entry": "_copy_col_from_mat_fd<float>",
+      "program": "3d494ca320df9fa0a9bdf46994e5e31e60e5ee356e90561d95535b57537839c6",
+      "source": "a33f8304ed2421524fcd1925108794f938ae48624946d28aedcbb25bac4db713",
+      "compiled": true,
+      "ptx": "7500c55d9693dc49b0b5ae1fd5659ed26aaab84c56dcd8539f911478eabe44b8"
+    },
+    {
+      "id": 171,
+      "arch": 89,
+      "entry": "_diff_sigmoid<float>",
+      "program": "9191f1ea48bcdbda13daed619d1601585f5c395c40fd4a8f356df05dc02b3e5d",
+      "source": "dd64affa1181789766f668696de9e8c8dc8742fb269fbd2dab50bec32e24ded0",
+      "compiled": true,
+      "ptx": "9db0caf07f2964728ab64dc36d801fb2ba7c7c67ec86a75fad662459629e92c5"
+    },
+    {
+      "id": 172,
+      "arch": 89,
+      "entry": "_exp<float>",
+      "program": "72786aa0ec87b5d8a8541a1ccee75e3f7091e36f24f79e63267d6c0c07d21541",
+      "source": "075492cab95af7092c792865731ca2ef7519ff82d324af6f3c764efdce4baa3c",
+      "compiled": true,
+      "ptx": "71b8126617ce84b72026cde4a53166caffb91907b914d5c53f5cb28725c122b4"
+    },
+    {
+      "id": 173,
+      "arch": 89,
+      "entry": "_copy_col_from_mat_df<float>",
+      "program": "aa82a65c538d34bd79923543b8f610fef9ff3121d34e8bcb3874a3672d33f87a",
+      "source": "ecc73a4a53113b8fece59a5a46396be0468bcb68ee7c25b78c41802d81be970d",
+      "compiled": true,
+      "ptx": "0d4ae71edfd03aff5facdbdaefdf239ccf8c79374349b73353dcb3ec997fc390"
+    },
+    {
+      "id": 174,
+      "arch": 89,
+      "entry": "_one<float>",
+      "program": "a6e1432a72389b5c2485134ddeb6dfbecc0b68ebd45e1b7b310026b52f5f03f1",
+      "source": "df7c1892118644dc90f216a27aece55f3f0ff3c90138c131ca43e91cd1ed7e04",
+      "compiled": true,
+      "ptx": "d8ed790b039ef18c2eee333d73b97de3997e13586d994314fe0f34296036c75a"
+    },
+    {
+      "id": 175,
+      "arch": 89,
+      "entry": "_randomize<float>",
+      "program": "c128b68e4859708e88345e4f01675fd83c686d365731cc29f6f3865e08e9da0e",
+      "source": "8fc97b497185a426e37a89ce84df2fbccb949977139db36d2a33269a228cbef2",
+      "compiled": true,
+      "ptx": "49190d349fbc52ecb4bdf6281923ae2018a90b41f68665d25b7d5ed7176f14c9"
+    },
+    {
+      "id": 176,
+      "arch": 89,
+      "entry": "_sum_column_ranges<float>",
+      "program": "c77a0e6ad555e86f4cb739a57f457a53256be35ced1f1da05a5909073f727ba7",
+      "source": "f870506ded9e4582443e25b0e9c6762360983b675819bbd7ef0f46b852e65b3d",
+      "compiled": true,
+      "ptx": "2f9e7bf8c3f4f073cc338b46018dff9f6ec2212808376f1d88d8ae54ee04cb5c"
+    },
+    {
+      "id": 177,
+      "arch": 89,
+      "entry": "_sequence<float>",
+      "program": "786f7879d113c9d1113e04bcae43623b67dc0d5b5ef80996ee0bb7842ba0aebb",
+      "source": "45090d96e040a6375c85fe57f3f8b8212af0d3d2eaa3f396ae02f9b5b78fc5bd",
+      "compiled": true,
+      "ptx": "a55ed44b7cef7abe87cde1bae6b75eea45026319e40923b5c42216410907f4ae"
+    },
+    {
+      "id": 178,
+      "arch": 89,
+      "entry": "_copy_upp_low<float>",
+      "program": "1174de8da393801bf818fe3752334566138c1059cc10dcb6bcf3c67acf72d5f5",
+      "source": "a3ef300ead358c6e7a697a780f27b9b2ac87f2cfc809287177b447ac066eb06b",
+      "compiled": true,
+      "ptx": "8eddce0db63ff74a410c4191f72c931c50b40430fce53bf1b0d94c9571beca53"
+    },
+    {
+      "id": 179,
+      "arch": 89,
+      "entry": "_diff_parametric_relu<float>",
+      "program": "c44572e48f526640c593eb687bdbb29a6abec575e6537a7b87e83c903f51d21e",
+      "source": "80617b8fa12acf70f8ba45e9131b2a88ddc406e2734f6dac520932357b1050fe",
+      "compiled": true,
+      "ptx": "6d7068d6232697c3b85b415f9f354cb9a6fac4104acd941c32be78d00f587601"
+    },
+    {
+      "id": 180,
+      "arch": 89,
+      "entry": "_exp_special<float>",
+      "program": "c3a460b0fa85245125ced5c783badf73127bda02d9cb7289f008e4af9baeb9a3",
+      "source": "f354d89bffe983c58b8c2bb5485bece9bfd36ce353ddc50aa477dbec042038ed",
+      "compiled": true,
+      "ptx": "a7487508465522aed1e800da46f89dc8fef449870acb03e2f759f6059d0c54f9"
+    },
+    {
+      "id": 181,
+      "arch": 89,
+      "entry": "splice_features_kernel",
+      "program": "855f690e89fa9a0001edffdf7418f2d6acc9e0af7e77a40bc33b945c285ed0a1",
+      "source": "d67794fb5b08406b99e3479569fedb3defeb878cd2150d86ee12ace32e130ea8",
+      "compiled": true,
+      "ptx": "d12544a8bd3b584914d3b5706c02ec63e1fee62e28555802ebf6c7b479418efb"
+    },
+    {
+      "id": 182,
+      "arch": 89,
+      "entry": "_cuda_matrix_add_indexed_values<float>",
+      "program": "39a20db1699d468846fbd4ed500e0e7e5c0cb9ea6a3ad7b53306d977759751b4",
+      "source": "864a746224841757ce615c395d531e8b2c03bccbf8214a22cfb0d9af460bb4dd",
+      "compiled": true,
+      "ptx": "e5f9e7f242b420c251f00a9cc39da3996c8bf4c65eff6a0870819de0b225b69d"
+    },
+    {
+      "id": 183,
+      "arch": 89,
+      "entry": "_add_smat_trans<float>",
+      "program": "602bfee82f403e9e68e22017bd263c19bab70d328a412cbb6a59bb9f8c8b5909",
+      "source": "863ed825311475e46bd6b4898aea71eb00e7ca42b7415b201ae38a805071c4db",
+      "compiled": true,
+      "ptx": "02d2eab850d10c3b08424ecdf92751a2d4062607996aee0e78a92ce241e09ec9"
+    },
+    {
+      "id": 184,
+      "arch": 89,
+      "entry": "_sy_add_tr2<float>",
+      "program": "2b5e3e72f7ed097cf24164024264f220ee067235a0340d2a8be0a1409d4f2b0c",
+      "source": "6dec44507d466544b6eee5725b8637a443d6dff7a125701c6cf9585d24c2ff8f",
+      "compiled": true,
+      "ptx": "bcb611fe7dffb3c40036cdc799902f3bca0e2dff74e4ea38d01d8a92e83bbd49"
+    },
+    {
+      "id": 185,
+      "arch": 89,
+      "entry": "_regularize_l1<float>",
+      "program": "30b029627749d3651ff873e4d30a6cef2c5d4878bfac5545f72d171ecca4bc7c",
+      "source": "a0bb8b41ee5be8fa5f9f13385626022a5313daa18bf4492677c280402a3e8833",
+      "compiled": true,
+      "ptx": "b54abc2676f033e6e620b208d610247fa8eafd31f1a83ccc85ffd9cbc6ff07a5"
+    },
+    {
+      "id": 186,
+      "arch": 89,
+      "entry": "_ceiling<float>",
+      "program": "bfca27d0272e7999fdfae69845882a719fffffa650121020feee0d093116cf07",
+      "source": "86ea0fbcf15098a56d53015823e62d4bed781298ca4d9947563208a94c3b535e",
+      "compiled": true,
+      "ptx": "5373cec00da33e56a2ad4ab25fe03599cfe528e4d71ddee6cdfd731a9f735b3d"
+    },
+    {
+      "id": 187,
+      "arch": 89,
+      "entry": "_copy_from_sp<float>",
+      "program": "6568cb6b7b322dc499691b0be0fc55761028b6d35291c582cf5267caad4d8fc9",
+      "source": "e439210b595e44a138c6e4e5df3da6536891ebb3e6502b73355cf0e12c92782a",
+      "compiled": true,
+      "ptx": "0764175c18f76498f009663ae463041092981ff1b7ada7c7c67a799bb9ff9925"
+    },
+    {
+      "id": 188,
+      "arch": 89,
+      "entry": "_add_mat<float>",
+      "program": "6538b21272d1f2836a183e687e4ea008fa54d0278bf49e769f8ff6674855efcb",
+      "source": "22ca2d8ac84cbde195ef8b315be7d9f98f2e9aeff8de396ef4d0cdf010a2c84c",
+      "compiled": true,
+      "ptx": "bbe60b5f68b9f2af4d53e0961260e0bc8cf90ecf5e4675079f5127661b1b7771"
+    },
+    {
+      "id": 189,
+      "arch": 89,
+      "entry": "_set_bias_params<float>",
+      "program": "06802f519385b55490a1334b5367b01dca617622471796e14ee883331e2fc6ec",
+      "source": "e80c13953ac4c8b4330b5840488055936b92c5653a75cf9334dec8ef6bf157e1",
+      "compiled": true,
+      "ptx": "09fb67789f6dbc295d99eea7e65551217109cccfd13c9e2db5dd82b419e175c1"
+    },
+    {
+      "id": 190,
+      "arch": 89,
+      "entry": "_apply_mask<float>",
+      "program": "e9d0223a353cdf525b695068f2ef6e0b4dd3c5a348d8d6b6c10f4cec7a40eea2",
+      "source": "18b4b9851725f43d63585eaac60fda41609ee2d54803e1f5c7dd41f246b0142c",
+      "compiled": true,
+      "ptx": "0452e76c8f6e1f45932090a84c6b9808ef3bb061a7b4991b90343cec8b15ed63"
+    },
+    {
+      "id": 191,
+      "arch": 89,
+      "entry": "_vec_copy_diag_from_packed<float>",
+      "program": "194f9fb4cd6eb3cf3d5df2cdc23adf5b49f31d285d84539a51ad163eae65f301",
+      "source": "76998ace93a24c813b37c989a913948da5fdb78b2546fb650bc60c077cae5115",
+      "compiled": true,
+      "ptx": "0437d66ad515a74b5ad169de9fa50552a82b4ad420ce39f5874031722d340bb5"
+    },
+    {
+      "id": 192,
+      "arch": 89,
+      "entry": "_vec_apply_log<float>",
+      "program": "49dcb8689034e3626ce1d380f3dbeb0c45e483fe0a331923a35f77dc3862298e",
+      "source": "d5d5c11403e4f92f78b6d148b36b86239037326c1cce28095a9749c38e343fc9",
+      "compiled": true,
+      "ptx": "1e69a03feb602e9c46f5a27021dd76331f3d32fc4e1307eb1762ec5e8912de61"
+    },
+    {
+      "id": 193,
+      "arch": 89,
+      "entry": "_cuda_matrix_add_to_elements<float>",
+      "program": "6221426e8723f60e725b58c5062a096d4e0ba4cc1ee8e4239d6ec3b91065d5c6",
+      "source": "b3f08ee283a604a648a07092d79a97f52a0c0d88367c326a3e0d51f5df27c0ea",
+      "compiled": true,
+      "ptx": "975dc460d4711b4436f581839ff4d44cfeccf8f042fb7626953764faffac39fd"
+    },
+    {
+      "id": 194,
+      "arch": 89,
+      "entry": "_invert_elements<float>",
+      "program": "5cc5e6f1175a2a450bbedb193875d1c6c87028f32ff039816fd8bd0daa7498f4",
+      "source": "d58c56555ef7632c8c690ae99a88fe96704cb43ae559beafb00788aaaf3229e8",
+      "compiled": true,
+      "ptx": "a60e0b71616e3353091fd61afaa96769abe9a51adb6d7f1d8bbe584c0bc906a9"
+    },
+    {
+      "id": 195,
+      "arch": 89,
+      "entry": "_set_mat_mat_div_mat<float>",
+      "program": "067ebf7786405e6a145b24656a23d5f2b9bd7bbf8ca834aa1cd987731602fbfe",
+      "source": "091d3db0874c8b040f4640430b046c920f0df614602d2286d90b4883b8cfb8c5",
+      "compiled": true,
+      "ptx": "6b1031338c049e9feb37d4292955a9f56ae2de1a107f26df1de11fd2ede8a2c3"
+    },
+    {
+      "id": 196,
+      "arch": 89,
+      "entry": "_add_mat_blocks<float>",
+      "program": "ae9dbc9e4d8bfe2aae57f9c53ac522d1d73180e73e8177070fc1ef9a18a8dc49",
+      "source": "75fc041c2e6b21590e40992717f7b6ad3013ee42293b9823e7cc40eed8ca948c",
+      "compiled": true,
+      "ptx": "e7d499faba2ca1946cc5f611e683512aa80fbf00a5a60120193ffbb8bfebb159"
+    },
+    {
+      "id": 197,
+      "arch": 89,
+      "entry": "_tanh<float>",
+      "program": "149a1244f6a0e77405da5d880cf21216fa69c0a01ed017271adf890cc4d0ab01",
+      "source": "5f9040fe4fc364eb68da9158e693b3c02add368cd92ae9b998feae069b7ad88e",
+      "compiled": true,
+      "ptx": "d13b06aefacab130dc44760bdc036a0a0bb8c9600aeb604119b03cb4b719a300"
+    },
+    {
+      "id": 198,
+      "arch": 89,
+      "entry": "_add_smat<float>",
+      "program": "2903c011f05c2b963b7c52af2f72a19d7f4b5b0e0b5f4e12ed1fcbdeeba06929",
+      "source": "6af0164d3afddda5776052880e88f308bb6dcd5a065de0f9a8642a90a4f2144a",
+      "compiled": true,
+      "ptx": "fb67d221a72e0667ae8434a8cf3df1b815df2ef13740aa581f942fe30db69796"
+    },
+    {
+      "id": 199,
+      "arch": 89,
+      "entry": "_vec_apply_ceiling<float>",
+      "program": "23ada83ad95891c28b483f8ad4498fae950c308597fa3911eab8522514519b82",
+      "source": "012b0f001ce2ec8560a73578dd237ec3143ca0f90147ca5454c87674c9e2134d",
+      "compiled": true,
+      "ptx": "1b309a32f8d33378d01c856b1db358a44556cb026c2cca241545ee184e9e9540"
+    }
+  ]
+}

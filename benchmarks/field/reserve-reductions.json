@@ -1,0 +1,572 @@
+[
+  {
+    "repo": "Challyfilio/NAIC2021",
+    "uuid": 225,
+    "commit": "11b38a920dcc902f9b798dc43ae360062862e6e4",
+    "name": "triton_per_fused_adaptive_max_pool2d_add_mean_0",
+    "body": "1542a63dfbaf10e05c8364f717fe88316c5c80863299e6518863e66bc721a5b2",
+    "digest": "ed02579bba6cd2ea0c1a01f3a2a69b8262b19e4e33afe8622e1e4405a5719045",
+    "x": 16,
+    "width": 16
+  },
+  {
+    "repo": "Challyfilio/NAIC2021",
+    "uuid": 232,
+    "commit": "11b38a920dcc902f9b798dc43ae360062862e6e4",
+    "name": "triton_per_fused_clamp_mean_pow_0",
+    "body": "d5aaf4e54c8ed606f6211189a5cb3840e76fa0c4c3c56df6bbf1ac4f994dcd47",
+    "digest": "8e56a8ddb3c395b83af2335640f321d23af102fb448406bef708883d7828fed4",
+    "x": 16,
+    "width": 16
+  },
+  {
+    "repo": "Crazy-Jack/BigGAN-PyTorch",
+    "uuid": 380,
+    "commit": "1a5644e9c87cc399580c96cfeb180052076888da",
+    "name": "triton_per_fused_mul_sum_6",
+    "body": "a2151961562aec5cb0f438ac28857a3cfeac7e9c06ab788a3c5352dd6b5a97f1",
+    "digest": "0946a6f1e9ae5201ec30c1d066690cc3d90cb3af723e7d3dfbc8ddd0bc16e1b8",
+    "x": 256,
+    "width": 8
+  },
+  {
+    "repo": "EldritchJS/inference_results_v0.5",
+    "uuid": 409,
+    "commit": "5552490e184d9fc342d871fcc410ac423ea49053",
+    "name": "triton_per_fused_clamp_pow_rsqrt_sum_1",
+    "body": "727f805b238e73fba80ffacfef337dcfb69cb4a5ec84ebe41f06c37d4401806f",
+    "digest": "99971af472c4ce2184f96ec3575af87b6b641f8d11ed66f3d0ed37dcd2b04776",
+    "x": 64,
+    "width": 4
+  },
+  {
+    "repo": "Fanzhongjie/ARFE",
+    "uuid": 431,
+    "commit": "4b96b8c5bc0895d3d30acec2a490f81a860fe860",
+    "name": "triton_per_fused_mean_1",
+    "body": "92519bba58dc6b69908ac82ca339ae8d470657405e0682340a165cee868adcf0",
+    "digest": "8457c827256e44d8b418aded8534a118d1dbb8a650a436b896f0c9ebbf5c89ab",
+    "x": 16,
+    "width": 16
+  },
+  {
+    "repo": "Europium248/captum",
+    "uuid": 441,
+    "commit": "ac02fae2651b8d68a44bcb9d03b91cbb3959f2fc",
+    "name": "triton_per_fused__softmax_3",
+    "body": "46cf91a08a0104fafd0c01dc518bbb70f1b57ecc1155784a06692e92bdbf804a",
+    "digest": "870a45565e6aa44af16320de3978667d483ce41e4514191304a2319cf2837bff",
+    "x": 10976,
+    "width": 16
+  },
+  {
+    "repo": "Europium248/captum",
+    "uuid": 455,
+    "commit": "ac02fae2651b8d68a44bcb9d03b91cbb3959f2fc",
+    "name": "triton_per_fused__softmax_5",
+    "body": "488157edbe5403d0c05b1c4e557e6faae080d21d5139e428cc49a18efda1f0c8",
+    "digest": "fbb9d781ac3c2aba149d86e797e51f9fa341e45843d5497f732eb2111e727dea",
+    "x": 784,
+    "width": 16
+  },
+  {
+    "repo": "Fanzhongjie/ARFE",
+    "uuid": 459,
+    "commit": "4b96b8c5bc0895d3d30acec2a490f81a860fe860",
+    "name": "triton_per_fused_mean_0",
+    "body": "392e341ac8c34dd4345382f990585c23107cfaed704c731956e0a4cb77e4f435",
+    "digest": "516f7f5c5e37544446da25987ba8994f594aae582671f1f0edba836c679820e6",
+    "x": 16,
+    "width": 16
+  },
+  {
+    "repo": "RobinMaas95/GTSRB_Visualization",
+    "uuid": 1008,
+    "commit": "fa837ff94e089a936ef4f4418970d262b35f70b6",
+    "name": "triton_per_fused_convolution_mean_relu_7",
+    "body": "59ebf79a55ac95261d7625627ca9415f1bee39087aad7ff9762da593166a7a70",
+    "digest": "dd1f88951e13823f937e93b3d6c717fa969d9b8bcb9c8a2acdedcdd5c61a8969",
+    "x": 512,
+    "width": 2
+  },
+  {
+    "repo": "Sunmyunghan/Final_Project",
+    "uuid": 1183,
+    "commit": "28cde293dc6d07521b2e1c5613b20444aea91d21",
+    "name": "triton_per_fused__softmax_2",
+    "body": "2c02251fffc6ad25f7ff6be4d486ab700248d45d14accce7f8f53ddb852d4eec",
+    "digest": "e660fa91eef12dc4a2d5744c6a77a3b427288d7080b9a653b1486eaa1a5f7b11",
+    "x": 4,
+    "width": 32
+  },
+  {
+    "repo": "charlesCXK/PixelSSL",
+    "uuid": 1658,
+    "commit": "2e85e12c1db5b24206bfbbf2d7f6348ae82b2105",
+    "name": "triton_per_fused_mean_mse_loss_0",
+    "body": "8da24185dc43c2604d329e9c490a02aaa817f09eecc281526163b07086b1dc25",
+    "digest": "c27a479ff58b64398a7717b9371c3f0b3458b566e88114a855309faf5ef87bf8",
+    "x": 4,
+    "width": 64
+  },
+  {
+    "repo": "ALISCIFP/mmpose",
+    "uuid": 2054,
+    "commit": "2433e3dbcc44baa2253e2a7c748ba0216937933e",
+    "name": "triton_per_fused_abs_add_div_log_lt_mul_sub_sum_where_0",
+    "body": "551fe3a72937597b028fc555fe751f46436fbfb9f09d89880babdc60fa594a8b",
+    "digest": "ff24e92c24e05eeb79082986005874f6cd255e9b65651977c94c62651af6de16",
+    "x": 16,
+    "width": 16
+  },
+  {
+    "repo": "LaudateCorpus1/torchgeo",
+    "uuid": 2498,
+    "commit": "747a9352b9663e7d0e0c90a8b53533f0bb06c9b3",
+    "name": "triton_per_fused_mean_0",
+    "body": "7ad5520eece3fae62ad501289e354ad6b409614b0dec5a68a21ce52c00838559",
+    "digest": "2a30d975014781bd7b8e615990e8ee32946bceba0337687437e0f1f1e62aa3a6",
+    "x": 4,
+    "width": 64
+  },
+  {
+    "repo": "Sheroa/Video_Colorization",
+    "uuid": 2853,
+    "commit": "5c772ac0ec944814cd8be0a94b0746116b11ac01",
+    "name": "triton_per_fused_div_mv_2",
+    "body": "f175df05babbbf53f72e19e6b4e9cab1b42c65e2dcc31b10794b10a6fed13e90",
+    "digest": "7323c578b814c05a661cf267c1f2e6c8f1e09120beb853beabbdb30f6f256018",
+    "x": 4,
+    "width": 64
+  },
+  {
+    "repo": "StefOe/selection-masks",
+    "uuid": 2860,
+    "commit": "e59487bffe3c30bdab7a6425bed01f6adeda4f67",
+    "name": "triton_per_fused_add_mean_0",
+    "body": "b34fcdbd209c38070e11e04f97b9eba714c35bf399d2e77c2357feeb836423d0",
+    "digest": "96542ce767536a4fe39756a1fd806ba105dda3c6464210880bd289d118b226bc",
+    "x": 16,
+    "width": 16
+  },
+  {
+    "repo": "QLSong/cv-classify",
+    "uuid": 2872,
+    "commit": "02f53d03868f299a08b5c97a266b50a7fdcd3f2b",
+    "name": "triton_per_fused__softmax_mul_2",
+    "body": "b7f017da04ba513f34715ebfbe55577231fe5117a683e2232737c044b71efd46",
+    "digest": "9f02ed4ae24e0e84a2c9e6af90b7a8350a7304715f24f7ca89781abe8696b52a",
+    "x": 2304,
+    "width": 16
+  },
+  {
+    "repo": "ankmathur96/torchsupport",
+    "uuid": 3162,
+    "commit": "77bf4a90b8770a408665e2604428808c3ed2f979",
+    "name": "triton_per_fused_add_div_mean_mul_std_sub_0",
+    "body": "c21ee4486af2cf1ff7ea4c40118862a48dc83e2f2f6d76a315be327c02a543ba",
+    "digest": "560f04c5053e684fc8807331a4073c7763e908bcfca18a0a9af0c6faf1e09786",
+    "x": 16,
+    "width": 16
+  },
+  {
+    "repo": "ankmathur96/torchsupport",
+    "uuid": 3165,
+    "commit": "77bf4a90b8770a408665e2604428808c3ed2f979",
+    "name": "triton_per_fused_mean_1",
+    "body": "7f22d470b78c112ee160626d2ac7d1a3993e2fe664a2f928ceb02dbac67547ad",
+    "digest": "2bf4b9b388c531d6391f5b1df3aa9f1264e746c3ec5f87b37758515e0023f6fe",
+    "x": 4,
+    "width": 64
+  },
+  {
+    "repo": "ankmathur96/torchsupport",
+    "uuid": 3181,
+    "commit": "77bf4a90b8770a408665e2604428808c3ed2f979",
+    "name": "triton_per_fused_linalg_vector_norm_sub_0",
+    "body": "180c7befe72486e8db38d00ea9765fe1bfa5c6b7ef74ecb8f7022db8e96f5cab",
+    "digest": "66b6f4bba8eb86a3268f43748f259a33a3f6ec7423ba07b32c3bed5edceb6705",
+    "x": 16,
+    "width": 64
+  },
+  {
+    "repo": "catcodee/cluster-contrast-reid",
+    "uuid": 3279,
+    "commit": "f6359990a4326375f23c3fd654df3fc6dcc9c579",
+    "name": "triton_per_fused_clamp_mean_pow_0",
+    "body": "ce7cfdbdfd77b4bd162b236a22539ea01c41abd4d945a417ee6b4a4037c7601a",
+    "digest": "a81ea8bb2b8a22cf4a97ed52127159d0496c4b48689bc9bb128b5a6cdfc71afe",
+    "x": 4,
+    "width": 16
+  },
+  {
+    "repo": "catcodee/cluster-contrast-reid",
+    "uuid": 3279,
+    "commit": "f6359990a4326375f23c3fd654df3fc6dcc9c579",
+    "name": "triton_per_fused_clamp_mean_pow_1",
+    "body": "0598afbcde0d0f84825a87fbf3d82bab7def39219bcddc1c9b352ff1cc11eaa5",
+    "digest": "8ad0cb624eca5a2c18b450b59f9c7d034ef00a6bcb8a0734feadb2f1b0969943",
+    "x": 4,
+    "width": 16
+  },
+  {
+    "repo": "catcodee/cluster-contrast-reid",
+    "uuid": 3279,
+    "commit": "f6359990a4326375f23c3fd654df3fc6dcc9c579",
+    "name": "triton_per_fused_clamp_mean_pow_3",
+    "body": "54c161447e68897f0040d219e13fffe33bd6771fb1248821595ac0e56e2eb700",
+    "digest": "a0e92f0a2583bdd53c4d50b06a0492ee4fcbcf945f64e751fbfdb1152f0f9dce",
+    "x": 4,
+    "width": 16
+  },
+  {
+    "repo": "catcodee/cluster-contrast-reid",
+    "uuid": 3297,
+    "commit": "f6359990a4326375f23c3fd654df3fc6dcc9c579",
+    "name": "triton_per_fused_clamp_mean_stack_0",
+    "body": "f63511072d54893deb8ade6f72ae0c6da328c7d760e1a2f368b53fbec9f61f7d",
+    "digest": "8a28e4e4c612971016289992fb1d3462e4cc9e5a2905439f6ce91a19a5f65225",
+    "x": 4,
+    "width": 16
+  },
+  {
+    "repo": "catcodee/cluster-contrast-reid",
+    "uuid": 3297,
+    "commit": "f6359990a4326375f23c3fd654df3fc6dcc9c579",
+    "name": "triton_per_fused_clamp_mean_stack_1",
+    "body": "d84bc20ce1f56854a60dcb3db81e8cd200b70b95f209dbf6c81fb274f838a5b0",
+    "digest": "24d37b3c58a6f64876a7fb145e0e4a0a0dd57cfb8d8d5891e19c5785f766b95d",
+    "x": 4,
+    "width": 16
+  },
+  {
+    "repo": "catcodee/cluster-contrast-reid",
+    "uuid": 3297,
+    "commit": "f6359990a4326375f23c3fd654df3fc6dcc9c579",
+    "name": "triton_per_fused_clamp_mean_stack_2",
+    "body": "09e196e6beb9a9046ffb6d289bece28e0369c8b13f4e1ea8160a96455b97ff59",
+    "digest": "09ca8c14fb1147b0b88095e8de4308c3f8211b949456750f151a8939bb9d3517",
+    "x": 4,
+    "width": 16
+  },
+  {
+    "repo": "catcodee/cluster-contrast-reid",
+    "uuid": 3297,
+    "commit": "f6359990a4326375f23c3fd654df3fc6dcc9c579",
+    "name": "triton_per_fused_clamp_mean_stack_3",
+    "body": "ab1b580fc27fa6745fba797e1b2014ecf1ae00d3d6567940bf6b620acc9c8583",
+    "digest": "8157a5a83e2b297d29cff02e32fea0baabbfe9e31724b31375397d3d6c62add1",
+    "x": 4,
+    "width": 16
+  },
+  {
+    "repo": "iampartho/EEE426",
+    "uuid": 3636,
+    "commit": "a706660c0efcd4adea44d54c57a34bcaa4439ec1",
+    "name": "triton_per_fused_add_div_mul_sum_0",
+    "body": "853f3bddd61119f235c3f677c69f15fbf5c84dcd9ffe2650362e547a8f3f3a79",
+    "digest": "404ce7e13b1a2f8411ea339d88378764fc6cb1dc0a6792616e1de6cb9381ada1",
+    "x": 16,
+    "width": 16
+  },
+  {
+    "repo": "iampartho/EEE426",
+    "uuid": 3647,
+    "commit": "a706660c0efcd4adea44d54c57a34bcaa4439ec1",
+    "name": "triton_per_fused_add_exp_log_max_mul_sub_sum_0",
+    "body": "2e9f4fb65e2e9d0e91af8b138196d6e647880d1540c767ed380b0cac03601fa7",
+    "digest": "1e2e56775f0d872a65a9f89eedbba3e66c9e09e18c4bf6fd650d16d4f6d7b7e9",
+    "x": 16,
+    "width": 16
+  },
+  {
+    "repo": "rushirajsherlocked/External-Attention-pytorch",
+    "uuid": 4230,
+    "commit": "7d6814b2d90909adf81c62f3f8a89e30a59d6481",
+    "name": "triton_per_fused__softmax_2",
+    "body": "4519b582085a9c143f4132c350d75e196a01b054e24f2215574c8540eb75989c",
+    "digest": "e7787e9a8b7b51ffce2a8c05788220f351ec82d6a95492a923c8d19094e22c10",
+    "x": 576,
+    "width": 16
+  },
+  {
+    "repo": "rushirajsherlocked/External-Attention-pytorch",
+    "uuid": 4303,
+    "commit": "7d6814b2d90909adf81c62f3f8a89e30a59d6481",
+    "name": "triton_per_fused_add_max_mean_mul_2",
+    "body": "96ceb8bfd94d4170cb3f2a7d3dd0c59cc660cbc586c8b688df45a279ab59d0eb",
+    "digest": "8d8f56ca9e6165b663c0169a1cc23ad0989426952abfd8ba4fe40ec6b97337a8",
+    "x": 4000,
+    "width": 32
+  },
+  {
+    "repo": "Capetian/FaceX-Zoo",
+    "uuid": 4961,
+    "commit": "029786c40d8aba15d891d33973de25fcd7e5399a",
+    "name": "triton_per_fused_linalg_vector_norm_0",
+    "body": "d41d69cd45bb6bf91734c5ee1ad6bde9fa240448b189bb674cf0b22adba2cea9",
+    "digest": "7b685ca5a5373f6ddb58d1e5b0fab4329917ae1789df50059c495b46ff6ef50e",
+    "x": 4,
+    "width": 64
+  },
+  {
+    "repo": "Capetian/FaceX-Zoo",
+    "uuid": 4970,
+    "commit": "029786c40d8aba15d891d33973de25fcd7e5399a",
+    "name": "triton_per_fused_linalg_vector_norm_0",
+    "body": "c9ae09b689de1e63dfdeda65153ed9e1c50d5aa669f74cbd9e3d40d3240b6e24",
+    "digest": "614ad7f6cf5bcb45ef41466899ca35c2704b236f9fe7a321f5ae68057b38f4c4",
+    "x": 16,
+    "width": 16
+  },
+  {
+    "repo": "TimandXiyu/SANet-style-transfer-",
+    "uuid": 5911,
+    "commit": "91c3dd1344d1dded61aa2e79618240a49345b40e",
+    "name": "triton_per_fused_div_mean_sub_var_0",
+    "body": "05787c1997e16974aebc53d312aaebe5e9343f84c78218350fda4ecf970d2900",
+    "digest": "5bbdafcbd8530730bb69ad03a955019dee37bf43a6638d2237314e1f1111f94c",
+    "x": 16,
+    "width": 64
+  },
+  {
+    "repo": "hehaoming/RSI-ChangeDetection",
+    "uuid": 6796,
+    "commit": "f24a1d79c03fb9fefc49bc91bc94b3c120992496",
+    "name": "triton_per_fused_binary_cross_entropy_mean_0",
+    "body": "220ccc07b66929bfe9d53b53ec6a05d52069437c905ccb0bc097cdbf2cb02c51",
+    "digest": "fb5f9ab44c40205f56d3670709c2b3d0c9aac18a415b59b25a501071b9e30dc6",
+    "x": 4,
+    "width": 64
+  },
+  {
+    "repo": "qwopqwop200/Fast-Invertible-Rescaling-Net",
+    "uuid": 7538,
+    "commit": "871733f2eee7929d6b37c4d1d6a27347b39b67a9",
+    "name": "triton_per_fused_mean_5",
+    "body": "4815afd782daf7d034a7c33f714a05f0d2cc3886e77ac7160be9598c55157a8f",
+    "digest": "19913f4c5f0a16af58158808f3ed82c683549e63d670cfaf997da8f66c00c8d6",
+    "x": 4,
+    "width": 16
+  },
+  {
+    "repo": "Molly6/segmentation_shengteng2021",
+    "uuid": 8597,
+    "commit": "33dfefa80193586f504069793d9e141944549e99",
+    "name": "triton_per_fused_mul_sum_2",
+    "body": "746e911688b6e14f05420dead9a89d141ff2fad0d119303a5d4cb06f9449ab1b",
+    "digest": "b8f71922fb1ca9af426d2c3b429ce7f3f1d83c4951349faa6fff44632a9ef73f",
+    "x": 1024,
+    "width": 8
+  },
+  {
+    "repo": "Molly6/segmentation_shengteng2021",
+    "uuid": 8597,
+    "commit": "33dfefa80193586f504069793d9e141944549e99",
+    "name": "triton_per_fused_div_exp_mul_neg_pow_sub_sum_3",
+    "body": "661bb9257cc099164efd07953c1836cef597421015aab5d1a32c31431734a1d2",
+    "digest": "0acbf5c1aea05693df8a6a60236f0ed344abdc0a3ba2bebe6e7d178db63c7731",
+    "x": 256,
+    "width": 8
+  },
+  {
+    "repo": "Molly6/segmentation_shengteng2021",
+    "uuid": 8617,
+    "commit": "33dfefa80193586f504069793d9e141944549e99",
+    "name": "triton_per_fused_mul_sum_3",
+    "body": "dce09ead2014277885dc59cf4e503bf1daeca389d9f0f5fc83d77f37c9d1f316",
+    "digest": "ed7e92815b6c70a948e63fd585bece498d295c62e964aaf565489a35dcee9a4e",
+    "x": 256,
+    "width": 8
+  },
+  {
+    "repo": "Molly6/segmentation_shengteng2021",
+    "uuid": 8617,
+    "commit": "33dfefa80193586f504069793d9e141944549e99",
+    "name": "triton_per_fused_mul_sum_9",
+    "body": "cfc7e9796112eb83dec14302b0f4340b94c364d586a1f9c0c06aa182a16078c9",
+    "digest": "9fa89a3d54c67d87a817ec097f3aa494e799137a3a177d117e432f2af6738e97",
+    "x": 256,
+    "width": 16
+  },
+  {
+    "repo": "hecoding/piq",
+    "uuid": 10188,
+    "commit": "c72143ce9deb30fefaca434a39e4dfc557673e97",
+    "name": "triton_per_fused_pow_sub_sum_1",
+    "body": "9f040b6f20c322f61099e04239a92469959f91b97b3e0c49e5e884974a5e2520",
+    "digest": "84ccdfd9cfc0f65278790c0cde296123f5009d54f081b10a07ba1711d61e723a",
+    "x": 4,
+    "width": 64
+  },
+  {
+    "repo": "mrernst/rl_robotics_research",
+    "uuid": 10611,
+    "commit": "0bc446cfb69591cb4ee3ce8d39815c463090a5f6",
+    "name": "triton_per_fused_add_pow_sum_0",
+    "body": "f19b3ca975da9f2e999ecb678c6f84a2d28a3134bba0c54ea74e9790f341649d",
+    "digest": "078fc7fea39d7c6fd0bdc5e11a2f0a91b774e713405534b456ac04f42bd107cd",
+    "x": 4,
+    "width": 64
+  },
+  {
+    "repo": "puzzledsky/mmsegmentation-lesion",
+    "uuid": 10656,
+    "commit": "522efceab6735dfec13acf6f45dc6bfdb35cfd60",
+    "name": "triton_per_fused_binary_cross_entropy_mean_0",
+    "body": "bc86132a003fbc06519e5ff95da052fb9ddc5a70632c945de6059f0cd7196dde",
+    "digest": "e67d4c4d47789f36ccb5652fbbd01c4583bd2abe02460c0f6d1704a18a5e25c3",
+    "x": 4,
+    "width": 16
+  },
+  {
+    "repo": "puzzledsky/mmsegmentation-lesion",
+    "uuid": 10656,
+    "commit": "522efceab6735dfec13acf6f45dc6bfdb35cfd60",
+    "name": "triton_per_fused_binary_cross_entropy_mean_2",
+    "body": "13044d6fa71627002a3a24f59b7274ea54c7b421e1cc371bda4c76fc5058ae94",
+    "digest": "a6150fbe34e65f6c73e78cd7c04dbec645965c50be47f1b85b9ae4e3c575904c",
+    "x": 4,
+    "width": 16
+  },
+  {
+    "repo": "puzzledsky/mmsegmentation-lesion",
+    "uuid": 10656,
+    "commit": "522efceab6735dfec13acf6f45dc6bfdb35cfd60",
+    "name": "triton_per_fused_binary_cross_entropy_mean_3",
+    "body": "75dab112524b40b09c5f6c3ceaa9450a368cc9a5cd9dbf53d7520bd4446dbd6a",
+    "digest": "44ea7f659cfd9cbc0f3ea57687746d1dcf1de1d4f79ea0b227efc7f5faa2e5d6",
+    "x": 4,
+    "width": 16
+  },
+  {
+    "repo": "dattientran/attorch",
+    "uuid": 12399,
+    "commit": "469b225846c6d8a7d833ebac19d040c7a407a0ff",
+    "name": "triton_per_fused_add_mul_sum_4",
+    "body": "6ecf888c4e36ad087fac8c72272b5dbf0e3bbe71b550763f9f6ade758763cc23",
+    "digest": "af691c10407a7cc81d325b338b06bdd28aa826fc8de701fe16bab2104f5d6bc1",
+    "x": 64,
+    "width": 8
+  },
+  {
+    "repo": "dattientran/attorch",
+    "uuid": 12402,
+    "commit": "469b225846c6d8a7d833ebac19d040c7a407a0ff",
+    "name": "triton_per_fused_add_mul_sum_3",
+    "body": "a2adfcb9f8cf39df1e231c079bb9aba1269cec9836e7541a2c3039da176e96e7",
+    "digest": "9370ce294ff16fde361d9c9d1792d9c06b5efe77bd685a6ae71b06feeacf2947",
+    "x": 16,
+    "width": 8
+  },
+  {
+    "repo": "sdw95927/deconvGAN",
+    "uuid": 12959,
+    "commit": "49dbbfe4827ed8366242870877165482d4ec1e75",
+    "name": "triton_per_fused_add_div_mul_sum_0",
+    "body": "e3997974376b44b4a835e76b2d015095dcd522d7bd38bffb1d32d9f2985974a5",
+    "digest": "c528d45ae62f4ca023f68fb826e53dac77cc6909e4c8e6e848e86547cf17a966",
+    "x": 16,
+    "width": 16
+  },
+  {
+    "repo": "HIT-cwh/mmrazor",
+    "uuid": 13742,
+    "commit": "2dad24044d7f1dad88f20221f8fc071dd40fdd4f",
+    "name": "triton_per_fused_div_linalg_vector_norm_0",
+    "body": "4f52721e354b59bb8b3c37d0e3d574862d8c2e976c6d8aa7ba05d8e9eedf6624",
+    "digest": "b60c20e46c845c37e71f4406271ca20da598e3855c77128556c67f7fd095cda2",
+    "x": 4,
+    "width": 64
+  },
+  {
+    "repo": "SSusantAchary/OctaveConv_pytorch",
+    "uuid": 14376,
+    "commit": "079f7da29d55c2eeed8985d33f0b2f765d7a469e",
+    "name": "triton_per_fused_mean_1",
+    "body": "743d9e91ccb065bb0fee055ca09b8bfee4da8dbf9a3f646adfb54ce2bdbd28c0",
+    "digest": "61265c67d1e1b199fb531d04cb521e451292b8b98824a95807d9326664076077",
+    "x": 16,
+    "width": 8
+  },
+  {
+    "repo": "WestCityInstitute/InvDN",
+    "uuid": 14593,
+    "commit": "3846cf3548ccf6690e58be3aafe1f6d98c56b90d",
+    "name": "triton_per_fused_abs_mean_sub_2",
+    "body": "92e46ce66247220134f2e3327425bb6676db2bbb23791ba24234ad2fae4f6f70",
+    "digest": "912195e79b4ab0f1fb81ebeae8c0571616411e20148fcc9b5ec2502489aa6f37",
+    "x": 6,
+    "width": 64
+  },
+  {
+    "repo": "aliyun/dro-sfm",
+    "uuid": 14817,
+    "commit": "8707e2e0ef799d7d47418a018060f503ef449fe3",
+    "name": "triton_per_fused_convolution_mean_2",
+    "body": "4d7bb392510019dba0ca73a930a13ea0c24d9b9fa701e90fbbab4cac67c37b57",
+    "digest": "03370fc49aa52ee4f585f7b941c98c740277fa90dfedf9684299f981b572cc6a",
+    "x": 24,
+    "width": 64
+  },
+  {
+    "repo": "amyami187/nngeometry",
+    "uuid": 14842,
+    "commit": "cb516da3f7a019e148f48ff3ef3bed0cdae0d184",
+    "name": "triton_per_fused_convolution_stack_sum_1",
+    "body": "c0242b81d5c39e34350e6455f05b9f57d97f8e3cfac841567f8e9c96a3df4044",
+    "digest": "2204abd4b73b17133a52f651017b265272d6f6679396042621c625004b621105",
+    "x": 4,
+    "width": 4
+  },
+  {
+    "repo": "amyami187/nngeometry",
+    "uuid": 14842,
+    "commit": "cb516da3f7a019e148f48ff3ef3bed0cdae0d184",
+    "name": "triton_per_fused_stack_sum_3",
+    "body": "fa84d68d28ce2d2b2486ed63e8ffcd8eeae9e8ef9793a61adbb98260c64fd89b",
+    "digest": "a08d9fea0e1f473a2fcb7677c66c5805fc9b960910813dd1dc10d76d03b58341",
+    "x": 4,
+    "width": 2
+  },
+  {
+    "repo": "brightvioletlight/MaskFlownet-Pytorch",
+    "uuid": 14981,
+    "commit": "4158bac3b2fe50bfdf4216b4890ce24a8011227a",
+    "name": "triton_per_fused_div_sum_1",
+    "body": "f828a2d269c7510914c3ad46731bc44295c7d5db707054ea3c9443d8d5c75004",
+    "digest": "3ae3515d5210ba0150d6a6d07b0f0f07a48a68dc90fa8c82efd6b07afe2c5baf",
+    "x": 4,
+    "width": 64
+  },
+  {
+    "repo": "junyuchen245/TransMorph_Transformer_for_Medical_Image_Registration",
+    "uuid": 15758,
+    "commit": "dfa24a47a564a000aa9b4eea95a6e83a24568359",
+    "name": "triton_per_fused_abs_mean_sub_1",
+    "body": "4b979a0d8ff740eb0c20328b731156163a031ca92f29398b0e0fc15566a77c22",
+    "digest": "3807dbbe4d74444a9f025f92ceea07988c02a5af9d5f4f60c1b05de9b4e5e160",
+    "x": 4,
+    "width": 64
+  },
+  {
+    "repo": "ldlasso2/hologan-pytorch",
+    "uuid": 15880,
+    "commit": "baec67d3673cc68e51434516d19465f3d6dd0a1b",
+    "name": "triton_per_fused__native_batch_norm_legit_leaky_relu_0",
+    "body": "422eb014575d104916237cd5b984d2daa2a8666b82070b26fcc8a8c4cf303c46",
+    "digest": "3a5de8636d98b87688d59a019e43d9dffaa5c930d1d7c6a1f5205bcdfcba042b",
+    "x": 4,
+    "width": 64
+  },
+  {
+    "repo": "mit-han-lab/pytorch-quantum",
+    "uuid": 16107,
+    "commit": "05cf000d689307f6b1fe02d12744ad455685935b",
+    "name": "triton_per_fused_mean_squeeze_4",
+    "body": "9682cc6f1e4bdcf9b5beef936e64fbb7f1382d4ab69ed64cca1d507188266042",
+    "digest": "074438ee994b92490991bacc914fa06fa28a3c6b71d40af7b88c0f00ab025c97",
+    "x": 256,
+    "width": 64
+  }
+]

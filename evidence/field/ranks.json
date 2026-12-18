@@ -1,0 +1,422 @@
+{
+  "tie2": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7d6752137b6e834461530b3103b4930fea20704423127d22027b7d14544d773a",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "model_source": "fdb7995bc234badbf0011b5af8cf391be94343abc51305428cb9a04452116f02",
+    "world": 2,
+    "rank": 0,
+    "physical_gpus": 1,
+    "seed": 316000,
+    "placement": "source",
+    "implicit_fallback": false,
+    "random_weights": true,
+    "attention": "absorb",
+    "dim": 384,
+    "layers": 8,
+    "router": "sigmoid",
+    "parameters": 30885248,
+    "offset": 81,
+    "collectives": {
+      "valid": 129,
+      "rejected": 20
+    },
+    "local_parameters": 15689088,
+    "elapsed": 1.6723466655239463,
+    "batches": 1,
+    "token_batch_matches": 1,
+    "max_relative": 0.0005486075533553958,
+    "failures": [
+      {
+        "index": 81,
+        "shape": [
+          1,
+          64
+        ],
+        "reference": [
+          [
+            315,
+            341,
+            385,
+            194,
+            102
+          ]
+        ],
+        "predicted": [
+          [
+            315,
+            341,
+            385,
+            194,
+            102
+          ]
+        ],
+        "relative": 0.0005486075533553958,
+        "match": true,
+        "route_changes": [
+          {
+            "index": 5,
+            "layer": "layers.6.ffn.gate",
+            "row": 0,
+            "ref": [
+              6,
+              4,
+              2,
+              5
+            ],
+            "actual": [
+              12,
+              11,
+              10,
+              9
+            ],
+            "cpu_group_margin": -3.3986139680308725e-08,
+            "local_group_margin": -1.1055817168426074e-06,
+            "activation_error": 2.9802322387695312e-06
+          }
+        ],
+        "per_step": [
+          0.0005510764895007014,
+          0.0005402825190685689,
+          0.000519956520292908,
+          0.0005968711921013892,
+          0.0005302006611600518
+        ]
+      }
+    ]
+  },
+  "tie4": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7d6752137b6e834461530b3103b4930fea20704423127d22027b7d14544d773a",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "model_source": "fdb7995bc234badbf0011b5af8cf391be94343abc51305428cb9a04452116f02",
+    "world": 4,
+    "rank": 0,
+    "physical_gpus": 1,
+    "seed": 316000,
+    "placement": "dynamic",
+    "implicit_fallback": false,
+    "random_weights": true,
+    "attention": "absorb",
+    "dim": 384,
+    "layers": 8,
+    "router": "sigmoid",
+    "parameters": 30885248,
+    "offset": 81,
+    "collectives": {
+      "valid": 129,
+      "rejected": 20
+    },
+    "local_parameters": 8091008,
+    "elapsed": 3.1683343332260847,
+    "batches": 1,
+    "token_batch_matches": 1,
+    "max_relative": 0.0005486190784722567,
+    "failures": [
+      {
+        "index": 81,
+        "shape": [
+          1,
+          64
+        ],
+        "reference": [
+          [
+            315,
+            341,
+            385,
+            194,
+            102
+          ]
+        ],
+        "predicted": [
+          [
+            315,
+            341,
+            385,
+            194,
+            102
+          ]
+        ],
+        "relative": 0.0005486190784722567,
+        "match": true,
+        "route_changes": [
+          {
+            "index": 5,
+            "layer": "layers.6.ffn.gate",
+            "row": 0,
+            "ref": [
+              6,
+              4,
+              2,
+              5
+            ],
+            "actual": [
+              12,
+              11,
+              10,
+              9
+            ],
+            "cpu_group_margin": -3.3986139680308725e-08,
+            "local_group_margin": -1.8237559107348034e-07,
+            "activation_error": 2.5331974029541016e-06
+          }
+        ],
+        "per_step": [
+          0.000551183067727834,
+          0.0005402188980951905,
+          0.0005199845763854682,
+          0.0005968501791357994,
+          0.0005302093923091888
+        ]
+      }
+    ]
+  },
+  "soft2": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7d6752137b6e834461530b3103b4930fea20704423127d22027b7d14544d773a",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "model_source": "fdb7995bc234badbf0011b5af8cf391be94343abc51305428cb9a04452116f02",
+    "world": 2,
+    "rank": 0,
+    "physical_gpus": 1,
+    "seed": 415000,
+    "placement": "dynamic",
+    "implicit_fallback": false,
+    "random_weights": true,
+    "attention": "naive",
+    "dim": 512,
+    "layers": 8,
+    "router": "softmax",
+    "parameters": 53806592,
+    "offset": 0,
+    "collectives": {
+      "valid": 24001,
+      "rejected": 20
+    },
+    "local_parameters": 27231744,
+    "elapsed": 224.53238429222256,
+    "batches": 420,
+    "token_batch_matches": 420,
+    "max_relative": 2.115611323461053e-06,
+    "failures": []
+  },
+  "soft4": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7d6752137b6e834461530b3103b4930fea20704423127d22027b7d14544d773a",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "model_source": "fdb7995bc234badbf0011b5af8cf391be94343abc51305428cb9a04452116f02",
+    "world": 4,
+    "rank": 0,
+    "physical_gpus": 1,
+    "seed": 415000,
+    "placement": "source",
+    "implicit_fallback": false,
+    "random_weights": true,
+    "attention": "naive",
+    "dim": 512,
+    "layers": 8,
+    "router": "softmax",
+    "parameters": 53806592,
+    "offset": 0,
+    "collectives": {
+      "valid": 24001,
+      "rejected": 20
+    },
+    "local_parameters": 13944320,
+    "elapsed": 276.60574595816433,
+    "batches": 420,
+    "token_batch_matches": 420,
+    "max_relative": 2.0952427348674973e-06,
+    "failures": []
+  },
+  "direct2": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7d6752137b6e834461530b3103b4930fea20704423127d22027b7d14544d773a",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "model_source": "fdb7995bc234badbf0011b5af8cf391be94343abc51305428cb9a04452116f02",
+    "world": 2,
+    "rank": 0,
+    "physical_gpus": 1,
+    "seed": 419000,
+    "placement": "source",
+    "implicit_fallback": false,
+    "random_weights": true,
+    "attention": "absorb",
+    "dim": 512,
+    "layers": 8,
+    "router": "sigmoid",
+    "parameters": 53806592,
+    "offset": 0,
+    "collectives": {
+      "valid": 32001,
+      "rejected": 20
+    },
+    "local_parameters": 27231744,
+    "elapsed": 241.52366224955767,
+    "batches": 420,
+    "token_batch_matches": 420,
+    "max_relative": 2.1033531538705574e-06,
+    "failures": []
+  },
+  "direct4": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7d6752137b6e834461530b3103b4930fea20704423127d22027b7d14544d773a",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "model_source": "fdb7995bc234badbf0011b5af8cf391be94343abc51305428cb9a04452116f02",
+    "world": 4,
+    "rank": 0,
+    "physical_gpus": 1,
+    "seed": 419000,
+    "placement": "dynamic",
+    "implicit_fallback": false,
+    "random_weights": true,
+    "attention": "absorb",
+    "dim": 512,
+    "layers": 8,
+    "router": "sigmoid",
+    "parameters": 53806592,
+    "offset": 0,
+    "collectives": {
+      "valid": 32001,
+      "rejected": 20
+    },
+    "local_parameters": 13944320,
+    "elapsed": 331.82033612485975,
+    "batches": 420,
+    "token_batch_matches": 420,
+    "max_relative": 2.0791760562133277e-06,
+    "failures": []
+  },
+  "deep4": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7cdc7f41d30b2904cd570cd9af874be62f268bb6c5205e586da204cfc39e9a71",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "model_source": "fdb7995bc234badbf0011b5af8cf391be94343abc51305428cb9a04452116f02",
+    "world": 4,
+    "rank": 0,
+    "physical_gpus": 1,
+    "seed": 378000,
+    "placement": "dynamic",
+    "implicit_fallback": false,
+    "random_weights": true,
+    "attention": "absorb",
+    "dim": 512,
+    "layers": 8,
+    "router": "sigmoid",
+    "parameters": 53806592,
+    "offset": 0,
+    "collectives": {
+      "valid": 16001,
+      "rejected": 20
+    },
+    "local_parameters": 13944320,
+    "elapsed": 452.8636104166508,
+    "batches": 420,
+    "token_batch_matches": 420,
+    "max_relative": 2.1842795376869617e-06,
+    "failures": []
+  },
+  "deep2": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7cdc7f41d30b2904cd570cd9af874be62f268bb6c5205e586da204cfc39e9a71",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "model_source": "fdb7995bc234badbf0011b5af8cf391be94343abc51305428cb9a04452116f02",
+    "world": 2,
+    "rank": 0,
+    "physical_gpus": 1,
+    "seed": 378000,
+    "placement": "source",
+    "implicit_fallback": false,
+    "random_weights": true,
+    "attention": "absorb",
+    "dim": 512,
+    "layers": 8,
+    "router": "sigmoid",
+    "parameters": 53806592,
+    "offset": 0,
+    "collectives": {
+      "valid": 16001,
+      "rejected": 20
+    },
+    "local_parameters": 27231744,
+    "elapsed": 337.05524808261544,
+    "batches": 420,
+    "token_batch_matches": 420,
+    "max_relative": 2.1385330910561606e-06,
+    "failures": []
+  },
+  "route4": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7cdc7f41d30b2904cd570cd9af874be62f268bb6c5205e586da204cfc39e9a71",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "model_source": "fdb7995bc234badbf0011b5af8cf391be94343abc51305428cb9a04452116f02",
+    "world": 4,
+    "rank": 0,
+    "physical_gpus": 1,
+    "seed": 378900,
+    "placement": "source",
+    "implicit_fallback": false,
+    "random_weights": true,
+    "attention": "naive",
+    "dim": 384,
+    "layers": 6,
+    "router": "softmax",
+    "parameters": 22486656,
+    "offset": 0,
+    "collectives": {
+      "valid": 12001,
+      "rejected": 20
+    },
+    "local_parameters": 5897856,
+    "elapsed": 187.77334129158407,
+    "batches": 280,
+    "token_batch_matches": 280,
+    "max_relative": 1.38878999678127e-06,
+    "failures": []
+  }
+}

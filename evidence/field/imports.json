@@ -1,0 +1,2498 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "7d6752137b6e834461530b3103b4930fea20704423127d22027b7d14544d773a",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "manifest": "a0ecdc01b2ad978ec184268c9dbdfbf8a345fa3af78de2eff82cec91a6b9c293",
+  "executed": false,
+  "rows": [
+    {
+      "file": "c63784bbc2e25b1f91d0d59aa7cc0999e0ba52997272e8004f6efa9e379583b2",
+      "repo": "recastsystems/woof",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "cuda",
+        "empty",
+        "float32",
+        "int32",
+        "ndarray",
+        "uint8",
+        "zeros"
+      ]
+    },
+    {
+      "file": "9f20c821aea64cc4bc2451ec40830e243fbffde105d3bf809bb213ef61476b67",
+      "repo": "chominit/gitrm",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "asnumpy",
+        "clip",
+        "cuda",
+        "float32",
+        "get_default_memory_pool",
+        "int32",
+        "int64",
+        "linspace",
+        "searchsorted",
+        "uint32",
+        "where",
+        "zeros"
+      ]
+    },
+    {
+      "file": "78554ee35bc8b9162da56c8df8948658a498725e245ca126d2653024340edcce",
+      "repo": "tyohei/chainerkfac",
+      "adapted": true,
+      "uses": [
+        "RawKernel",
+        "asarray"
+      ]
+    },
+    {
+      "file": "0a685a37949e0fbfb35007e98f5a0a0b69984fa54a503f7154f8d0eb40e511c1",
+      "repo": "qbittensor-labs/breaking-rsa-solutions",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "argsort",
+        "asarray",
+        "asnumpy",
+        "bincount",
+        "cumsum",
+        "diff",
+        "empty",
+        "int32",
+        "uint64",
+        "zeros"
+      ]
+    },
+    {
+      "file": "1751cb00b31ac51ee0731e4c1175f2a0165cd7103300fcf6b5cb9fd7c3928d3d",
+      "repo": "PyTomography/PyTomography",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "cuda"
+      ]
+    },
+    {
+      "file": "1c2648757ac54208c6c53fa6a0160a812a88127064fd25473c3af1fdf34bafeb",
+      "repo": "aladinibz/AladinEquationVinfinity",
+      "adapted": true,
+      "uses": [
+        "RawKernel"
+      ]
+    },
+    {
+      "file": "0c197f7053800101b3f7a9a0d107430bd27c467d5885573dd5cfbe86fac7b4d2",
+      "repo": "SAMresearchproject/SLC-GEN3-R3",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "cuda",
+        "empty",
+        "uint32",
+        "uint64"
+      ]
+    },
+    {
+      "file": "d0ca54d8126532cee3c48f5c2566ec1bacb27193683bc694f610c2f18edcffa2",
+      "repo": "willgbryan/SIESTA-REMAG",
+      "adapted": false,
+      "uses": []
+    },
+    {
+      "file": "2aab1c4758cb899c7b3e194eb7f9e553bf230d171a6ac0b0e9e35803a5ab4c05",
+      "repo": "leggage/gaussian-model",
+      "adapted": true,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "empty",
+        "float32",
+        "from_dlpack",
+        "int32",
+        "zeros"
+      ]
+    },
+    {
+      "file": "764ffbb7fc8713f04ad11d736966b66fed0d7926294454ed80d4410ef0dd8c75",
+      "repo": "jaeunda/drone-doa-gpu",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "__version__",
+        "argmax",
+        "asarray",
+        "asnumpy",
+        "complex64",
+        "cuda",
+        "empty",
+        "fft",
+        "float32",
+        "get_default_memory_pool",
+        "get_default_pinned_memory_pool",
+        "random"
+      ]
+    },
+    {
+      "file": "2a79d7df0ed4ce6299f66fc8c33be438ab26956f9a12be7a94e4359a86dc62c6",
+      "repo": "s0ck3t/VideoIntoBlenderModel",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "__version__",
+        "abs",
+        "add",
+        "any",
+        "arange",
+        "arccos",
+        "argpartition",
+        "argsort",
+        "array",
+        "asarray",
+        "asnumpy",
+        "clip",
+        "column_stack",
+        "concatenate",
+        "cross",
+        "cuda",
+        "degrees",
+        "einsum",
+        "empty",
+        "empty_like",
+        "float32",
+        "float64",
+        "full",
+        "int32",
+        "int64",
+        "linalg",
+        "matmul",
+        "max",
+        "maximum",
+        "minimum",
+        "ndarray",
+        "ones",
+        "rint",
+        "stack",
+        "sum",
+        "take_along_axis",
+        "uint16",
+        "uint8",
+        "where",
+        "zeros",
+        "zeros_like"
+      ]
+    },
+    {
+      "file": "62ddfa787da29fc4cd33c03c70bae19c03b0e2c5bb4379bd6551f508c98aac58",
+      "repo": "SDUciphermind/CiphermindCryptanalysis",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "asnumpy",
+        "cuda",
+        "empty",
+        "uint16",
+        "uint32",
+        "uint64",
+        "uint8",
+        "zeros"
+      ]
+    },
+    {
+      "file": "d8b630a3facc01327d960c3692cfaf00137e6c17bad5b464896768976ec99401",
+      "repo": "shroglck/Diff",
+      "adapted": true,
+      "uses": [
+        "RawKernel"
+      ]
+    },
+    {
+      "file": "2af802d1072b917f4d65997ebcf9738c9d40add80309b7b18b2f2c5c6c55500b",
+      "repo": "yiran529/autoresearch-validation",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "cuda",
+        "from_dlpack"
+      ]
+    },
+    {
+      "file": "43fec8f4ce906fe9a606ab639a58d207076cafed28b1b8c4116839cd8f55cfe9",
+      "repo": "Nicodelcampo/EdgeLab",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "asnumpy",
+        "empty",
+        "float32"
+      ]
+    },
+    {
+      "file": "1df4da09ed1a014b3d2bb74faf6817385bb1f12de650a126e001cb3252e5c1a3",
+      "repo": "LeeHyunWon999/TP_encoding_SNN",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray"
+      ]
+    },
+    {
+      "file": "8aaa5fa7ee86b938a228bc3f5cd5f638169af01ed44888791068cc7b6253d55e",
+      "repo": "AlainPaillou/JETSONSKY",
+      "adapted": true,
+      "uses": [
+        "RawKernel"
+      ]
+    },
+    {
+      "file": "ca1d888ccc644f9db14c9d82af95ebf4aadfa6b12c60056df5184366adc467bb",
+      "repo": "Staatsgeheim/MathKernel",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "full",
+        "int64",
+        "uint64",
+        "zeros"
+      ]
+    },
+    {
+      "file": "3f3e4346c94100023c11d9144af352fd0029af461e56b8c8bbdd46fd9eccb1cb",
+      "repo": "mwatson2/prismatron",
+      "adapted": true,
+      "uses": [
+        "RawKernel",
+        "float32",
+        "ndarray",
+        "zeros"
+      ]
+    },
+    {
+      "file": "08d262142908ef663ce119ffdb0bd3b99be3c646b9e5d037c39087cdcc006352",
+      "repo": "Ayaan577/gpu-nds",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "arange",
+        "argsort",
+        "array",
+        "asarray",
+        "asnumpy",
+        "cuda",
+        "float32",
+        "full",
+        "int32",
+        "sort",
+        "zeros"
+      ]
+    },
+    {
+      "file": "06e965d443ba79269a5502508fb754d9b8c20ec75654cdd82dbbf1edaa472450",
+      "repo": "haotianzh/ScisTreeCNA",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "abs",
+        "allclose",
+        "array",
+        "exp",
+        "eye",
+        "float32",
+        "log",
+        "matmul",
+        "random",
+        "zeros"
+      ]
+    },
+    {
+      "file": "1626e64daa4cab56402baa09c4a9a54246ee6ff0757c38ca63b7d270aa38640d",
+      "repo": "mikemol/substrate",
+      "adapted": false,
+      "uses": []
+    },
+    {
+      "file": "1021a42aace728cd3355e6f6f842c41c074b6b7ee783aea92e248b77ccc9c22b",
+      "repo": "CodeReclaimers/neat-python",
+      "adapted": false,
+      "uses": []
+    },
+    {
+      "file": "e432704953cd6d4df07e5f1a01866e3be339a4143ebe96a78e92ddd688a547b8",
+      "repo": "ShngJZ/SSfM",
+      "adapted": true,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "float32",
+        "int32"
+      ]
+    },
+    {
+      "file": "0f559f5164ecee877726e00f14e82f4eb038298f9b838e96f7aa272d38223aa8",
+      "repo": "iantw89/data_engine",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "cuda",
+        "empty",
+        "ndarray"
+      ]
+    },
+    {
+      "file": "97fe45fd69d6db0e9b1e86b1da2fa415e5c30e5e141244691f96e47d78d1421f",
+      "repo": "0mega24/canny",
+      "adapted": true,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "asnumpy",
+        "cuda",
+        "float32",
+        "uint8",
+        "zeros",
+        "zeros_like"
+      ]
+    },
+    {
+      "file": "ac0d610c68bc18a07aae94dbf87de750442b19a274d54cfa5b8d5cd081aab40d",
+      "repo": "Ad-Deen/AGV-Project_Automama-Software_stack",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "abs",
+        "arange",
+        "arctan",
+        "argsort",
+        "argwhere",
+        "array",
+        "asnumpy",
+        "clip",
+        "degrees",
+        "empty",
+        "float32",
+        "full",
+        "full_like",
+        "int32",
+        "max",
+        "maximum",
+        "mean",
+        "min",
+        "minimum",
+        "ndarray",
+        "nonzero",
+        "pad",
+        "polyfit",
+        "polyval",
+        "rint",
+        "uint8",
+        "where",
+        "zeros",
+        "zeros_like"
+      ]
+    },
+    {
+      "file": "a2e2785fc096fdf7918f8b1654fccefcbed7f36033a2da27beff4d45c443413d",
+      "repo": "jeehun98/AI_framework-dev",
+      "adapted": false,
+      "uses": [
+        "ElementwiseKernel",
+        "RawKernel",
+        "add",
+        "exp",
+        "float16",
+        "float32",
+        "log",
+        "multiply",
+        "ndarray",
+        "negative",
+        "reciprocal",
+        "tanh"
+      ]
+    },
+    {
+      "file": "c88b74856531ccf8ed4cd6b69d96404cf1a7bfe93ee4e0f78351246d3365a09a",
+      "repo": "Estevaobonatto/Spectra",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "all",
+        "array",
+        "asarray",
+        "asnumpy",
+        "cos",
+        "cuda",
+        "eye",
+        "float32",
+        "int32",
+        "linalg",
+        "random",
+        "sin",
+        "sum",
+        "uint32",
+        "uint8",
+        "where",
+        "zeros"
+      ]
+    },
+    {
+      "file": "96bd60bfcb56525683d175f8d5ba1f19990cc4c2113bf3202c18a7501b1e7f0b",
+      "repo": "mcyrus10/cy_im_utils",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "any",
+        "arctan2",
+        "asarray",
+        "ascontiguousarray",
+        "clip",
+        "empty_like",
+        "float32",
+        "hypot",
+        "log1p",
+        "mean",
+        "pad",
+        "sum",
+        "zeros_like"
+      ]
+    },
+    {
+      "file": "37c5b84eed09a3e20b18b713f6f9fa5b2c5dc21122a6df5c042b43cd797a45be",
+      "repo": "JoonhoLee-Group/ipie",
+      "adapted": false,
+      "uses": [
+        "ElementwiseKernel",
+        "RawKernel",
+        "asarray",
+        "ascontiguousarray",
+        "full",
+        "linalg",
+        "zeros",
+        "zeros_like"
+      ]
+    },
+    {
+      "file": "6aea83d6e1265dd1860c3f0ee75dca6b9408db84462658dda85751469f34fae1",
+      "repo": "KishantLab/TriangleCount",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "_default_memory_pool",
+        "asarray",
+        "cumsum",
+        "empty",
+        "empty_like"
+      ]
+    },
+    {
+      "file": "dea5020270ef6ac8798d1d134347ac7a79bb41976eed705c733acdbf6c617b61",
+      "repo": "jacobmorrier/fast-er",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "arange",
+        "argsort",
+        "argwhere",
+        "array",
+        "bitwise_and",
+        "concatenate",
+        "cumsum",
+        "float32",
+        "get_default_memory_pool",
+        "int32",
+        "ravel",
+        "repeat",
+        "sort",
+        "zeros"
+      ]
+    },
+    {
+      "file": "db63e863bea09f91ab11a942a4bf0a44ebc6f110ffb02ce3b09bf81a49da662b",
+      "repo": "TheCommonAI/common-network-dev",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "cuda",
+        "ndarray",
+        "uint8"
+      ]
+    },
+    {
+      "file": "2d0580ac8578ea092889e37460ea5a7b9b8b671b8e111d6b37e6a63c6f8ecd46",
+      "repo": "hageldave/PyGlimmerMDS",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "arange",
+        "argsort",
+        "asarray",
+        "asnumpy",
+        "broadcast_arrays",
+        "concatenate",
+        "empty",
+        "expand_dims",
+        "float32",
+        "full",
+        "int32",
+        "ndarray",
+        "sqrt",
+        "take_along_axis",
+        "zeros",
+        "zeros_like"
+      ]
+    },
+    {
+      "file": "96073a9ecc007441f7f6a6b68abf80aa2cd4d8644c4c64c427d1893ce529a91c",
+      "repo": "cjge-ustc/DF-SNN-official",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "cuda",
+        "from_dlpack"
+      ]
+    },
+    {
+      "file": "17522b8814a9d3e47c5856794317ddb39d5f761618545d61597ac18cdd85ce1b",
+      "repo": "LouChao98/neural_based_dmv",
+      "adapted": false,
+      "uses": []
+    },
+    {
+      "file": "9e9df78e7686d18a08872758b4f8bb722054c74566c59211b69be10e7fc6dc36",
+      "repo": "cupy/cupy",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "cumsum",
+        "fft",
+        "float32",
+        "linalg",
+        "ndarray",
+        "result_type",
+        "zeros"
+      ]
+    },
+    {
+      "file": "26cfc05c2b5966f3615cc0aec6562fb56e97bbf8ce4e04eb8ca03d698c3a2cdf",
+      "repo": "SeSam-MUL/Orienta",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "cuda",
+        "empty",
+        "float32",
+        "int64"
+      ]
+    },
+    {
+      "file": "1c717bb915c210f4e49b3d54902713c95a8239b4461eb7a9940668f8e6013e7e",
+      "repo": "cn0xroot/IFDA",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "asnumpy",
+        "cuda",
+        "float32",
+        "int32",
+        "uint8",
+        "zeros"
+      ]
+    },
+    {
+      "file": "02b3e10b18aa607fceddf074838ff14f7f5bb8f59a4fc2ed350ba78e89efa51d",
+      "repo": "adelsaleh/hybridge",
+      "adapted": false,
+      "uses": []
+    },
+    {
+      "file": "5a513957a517417dfd204ce9fc76cdec1098757458b368a6a572644fd408b7bb",
+      "repo": "yuj1r0/cugen",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "RawModule",
+        "abs",
+        "arange",
+        "asarray",
+        "asnumpy",
+        "broadcast_to",
+        "clip",
+        "concatenate",
+        "cuda",
+        "empty",
+        "float32",
+        "full",
+        "get_default_memory_pool",
+        "int32",
+        "int64",
+        "isfinite",
+        "nan",
+        "nonzero",
+        "sqrt",
+        "stack",
+        "uint64",
+        "uint8",
+        "where",
+        "zeros"
+      ]
+    },
+    {
+      "file": "130de8610c2bf7ea3874b6ff36e44daaca8ac3bf64275833933a8168f9ce7113",
+      "repo": "kell79643/ZKX_dev",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "cumsum",
+        "fft",
+        "float32",
+        "linalg",
+        "ndarray",
+        "result_type",
+        "zeros"
+      ]
+    },
+    {
+      "file": "73014034f71eaed9c682cd9ff12f1631558472e93465f9c3081f9e62062aa882",
+      "repo": "sb-ai-lab/Py-Boost",
+      "adapted": false,
+      "uses": [
+        "ElementwiseKernel",
+        "RawKernel",
+        "arange",
+        "asarray",
+        "bool_",
+        "concatenate",
+        "cuda",
+        "float32",
+        "int32",
+        "newaxis",
+        "ones",
+        "uint32",
+        "uint64",
+        "zeros"
+      ]
+    },
+    {
+      "file": "73b7043eff0304a023c6396d40ce657a4d20fcd21512b3f76fb959b678d93121",
+      "repo": "mengxh20/PPFTracker",
+      "adapted": true,
+      "uses": [
+        "RawKernel"
+      ]
+    },
+    {
+      "file": "4044fd7eebc0a43ee3f7eb2b1e7b0c3ba71ec45e2bdd3839b1f8c31f5033b757",
+      "repo": "rainlove1101/paraORA",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "arange",
+        "asarray",
+        "asnumpy",
+        "cuda",
+        "empty",
+        "float64",
+        "get_default_memory_pool",
+        "int32"
+      ]
+    },
+    {
+      "file": "05114bb735b9bb108dcf941d80113f1311c3a1236ddc95e92f92fa5a07c930d3",
+      "repo": "Ununvailable/CT-Image-Reconstruction-Project",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "abs",
+        "arange",
+        "asarray",
+        "asnumpy",
+        "complex64",
+        "concatenate",
+        "cos",
+        "fft",
+        "flipud",
+        "float32",
+        "linspace",
+        "nan_to_num",
+        "ones",
+        "pi",
+        "real",
+        "sin",
+        "zeros"
+      ]
+    },
+    {
+      "file": "1072f2a4eae2bcede2f48e0ae1ee452413dfe50b2664018dcd535f24d62be2fd",
+      "repo": "dsa110/dsa110-rt",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "cuda"
+      ]
+    },
+    {
+      "file": "8e75ff1e66b39f15d1032a453564e0bcd274415f9a6c30864fad77e25cf5aaa1",
+      "repo": "deprekate/MERMAKE",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "array",
+        "copyto",
+        "int64",
+        "ndarray"
+      ]
+    },
+    {
+      "file": "20c5f7f40a3047ff8151687651e10781edf91832f8208e86860a29e5839541a7",
+      "repo": "aitofound/ScienceIDE_Env",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "empty",
+        "int8",
+        "transpose",
+        "zeros",
+        "zeros_like"
+      ]
+    },
+    {
+      "file": "b2732e93b3fb418dd87260285a3a6f1120991d38832dd16c33d914f366d3b405",
+      "repo": "BEAM-Labs/denovo",
+      "adapted": true,
+      "uses": [
+        "RawKernel",
+        "array",
+        "float32",
+        "int32",
+        "zeros"
+      ]
+    },
+    {
+      "file": "927f8ae589b9a2dc51fcf66f3b9e660971eaa9230ea5e8b968e04c7bb66ed49f",
+      "repo": "weiliao001211/US_project",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asfortranarray",
+        "complex64",
+        "float32",
+        "ndarray",
+        "zeros",
+        "zeros_like"
+      ]
+    },
+    {
+      "file": "dc3efedfc185c35043340f6e59e6dd654100f08bb54a13a80440e27b87aceca1",
+      "repo": "3DTopia/MaterialAnything",
+      "adapted": false,
+      "uses": [
+        "ElementwiseKernel",
+        "RawKernel",
+        "asarray",
+        "copy",
+        "full"
+      ]
+    },
+    {
+      "file": "911d432f55ead4b2c651d3c58744308cff13ce8571700cbfd131eb609700817f",
+      "repo": "ec175/spectrometry_public",
+      "adapted": false,
+      "uses": []
+    },
+    {
+      "file": "7b829b11b8f52345868f0ffacf08d6b9baafbfa3a0eb665947441b77fc8bfaec",
+      "repo": "yangma93/RSLaA",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "ascontiguousarray",
+        "cuda",
+        "empty",
+        "float32",
+        "full",
+        "int32",
+        "isfinite",
+        "ndarray",
+        "where"
+      ]
+    },
+    {
+      "file": "5be63c7dfbb40cd70463c82603080753aa3c58e9913f9bb2d0196a46b9522d58",
+      "repo": "rubaolee/rtdl",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "all",
+        "arange",
+        "argsort",
+        "asarray",
+        "asnumpy",
+        "concatenate",
+        "cuda",
+        "cumsum",
+        "float32",
+        "float64",
+        "floor",
+        "full",
+        "inf",
+        "int32",
+        "int64",
+        "max",
+        "maximum",
+        "min",
+        "minimum",
+        "searchsorted",
+        "sort",
+        "sum",
+        "uint32",
+        "uint64",
+        "unique",
+        "where",
+        "zeros"
+      ]
+    },
+    {
+      "file": "54a1c7ef27ff640ca69db39d1867bc6e4c86ccc2d0768c552657f5e9d130a4a2",
+      "repo": "royerlab/dexp",
+      "adapted": true,
+      "uses": [
+        "RawKernel",
+        "pad"
+      ]
+    },
+    {
+      "file": "8f1e2268f43301b4250ffd260024b144d0cb092aabebbc89875f1d2b799afb96",
+      "repo": "muunkky/dotmatrix",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "asnumpy",
+        "float32",
+        "int32",
+        "sum",
+        "zeros"
+      ]
+    },
+    {
+      "file": "1725ad47516b2bea9c88dcfbda5fd501ceecc14f0f41dae3c929af10fe90752c",
+      "repo": "silverling/ome",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "asnumpy",
+        "log1p",
+        "uint16",
+        "uint32",
+        "uint8",
+        "zeros"
+      ]
+    },
+    {
+      "file": "bf6adcd50d38b99306c359e5060ecf5910d5011226f1c159cb0fcff41eb2ed76",
+      "repo": "HeMu32/ColorMatch_LUTGen",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "array",
+        "ascontiguousarray",
+        "float32",
+        "int32",
+        "mean",
+        "sqrt",
+        "stack",
+        "sum",
+        "uint32",
+        "zeros"
+      ]
+    },
+    {
+      "file": "8d0dcbd5450e095eb9ea6f5a51bbe520e35e6ba574322bcf9bc25ce303ace8d8",
+      "repo": "fwilliams/neural-splines",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "cuda",
+        "float32",
+        "float64",
+        "fromDlpack",
+        "zeros"
+      ]
+    },
+    {
+      "file": "f95eb6174e1a5e4fdf7fb7c3c66f066eb29bc9ff83002d87b61cdbabfca45222",
+      "repo": "us4useu/arrus",
+      "adapted": true,
+      "uses": [
+        "RawKernel"
+      ]
+    },
+    {
+      "file": "87f92d267e065a5ebe573b9ab017ac4014893363d8cab94abed4be930e6a92e0",
+      "repo": "interactivereport/ScaleSC",
+      "adapted": false,
+      "uses": [
+        "ElementwiseKernel",
+        "RawKernel",
+        "ReductionKernel"
+      ]
+    },
+    {
+      "file": "4540c45c386ff85e1dfd8ecc2f554c40e32ac305b5962733eb442d0871303fc1",
+      "repo": "Dubnium-105/wt-ground-atlas",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "empty_like",
+        "float32"
+      ]
+    },
+    {
+      "file": "9b395ea8cbb0fb9ad81afddd9d8831ed6ff979f4de617cea1c58428b4600971d",
+      "repo": "Benzoin96485/Electrolites",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "arange",
+        "asarray",
+        "concatenate",
+        "cuda",
+        "empty",
+        "eye",
+        "full",
+        "get_default_memory_pool",
+        "int32",
+        "matmul",
+        "zeros"
+      ]
+    },
+    {
+      "file": "1e7a2bbc20a173df1d651bdaaeb8eef57ad762dc22ed5f64fd86d8bc61c744c2",
+      "repo": "scorpionawaz/phagusynth-backend",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "from_dlpack"
+      ]
+    },
+    {
+      "file": "a2eb117b8a58bfc8d6ab4e547417a065d0b65c5fddbb2681fb0881a4871169bd",
+      "repo": "OrbisLumen/Project-One-In-UESTC",
+      "adapted": false,
+      "uses": []
+    },
+    {
+      "file": "ab832137ac87902328a5d97d7b1eb65519fb3a1d7539064f02e4ad7512d6040b",
+      "repo": "qq456cvb/CPPF",
+      "adapted": true,
+      "uses": [
+        "RawKernel"
+      ]
+    },
+    {
+      "file": "84d3605ef3c94ef4fe377b3fdaaa6898cdc5c5ca925de5ea74e0059cb41ab079",
+      "repo": "alihaydaroglu/suite3d",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "abs",
+        "arange",
+        "argmax",
+        "asarray",
+        "asnumpy",
+        "clip",
+        "complex64",
+        "empty_like",
+        "exp",
+        "fft",
+        "float32",
+        "float64",
+        "get_default_memory_pool",
+        "interp",
+        "maximum",
+        "meshgrid",
+        "moveaxis",
+        "ndarray",
+        "newaxis",
+        "pi",
+        "roll",
+        "stack",
+        "tensordot",
+        "uint32",
+        "unravel_index",
+        "zeros",
+        "zeros_like"
+      ]
+    },
+    {
+      "file": "842cb114386554d94f691480f2a1cb0c10eb4849cf8c7f1115694dbc5fb03be0",
+      "repo": "mxhulab/cryotrans",
+      "adapted": true,
+      "uses": [
+        "RawKernel",
+        "empty_like",
+        "float32",
+        "zeros"
+      ]
+    },
+    {
+      "file": "b92fcfb23096598238cefb8c8a3e8204f52fb1bbb088b0e924a3c61afd272bb8",
+      "repo": "zohimchandani/sc26_quantum_tutorial",
+      "adapted": false,
+      "uses": [
+        "ElementwiseKernel",
+        "RawKernel",
+        "argsort",
+        "array",
+        "asarray",
+        "ascontiguousarray",
+        "asnumpy",
+        "complex128",
+        "cuda",
+        "empty",
+        "float64",
+        "full",
+        "get_default_memory_pool",
+        "int32",
+        "int64",
+        "linalg",
+        "random",
+        "sort",
+        "sqrt",
+        "sum",
+        "vdot",
+        "zeros"
+      ]
+    },
+    {
+      "file": "e2b3595abff8a91d5a9b383c5b67b5725a5c1ce7710f3e2665ff65a25b57100e",
+      "repo": "stormliucong/agent_optimized_pgs_calculation",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "argsort",
+        "asarray",
+        "asnumpy",
+        "cuda",
+        "cumsum",
+        "empty",
+        "flatnonzero",
+        "get_default_memory_pool",
+        "get_default_pinned_memory_pool",
+        "int32",
+        "int64",
+        "int8",
+        "ndarray",
+        "uint8",
+        "where",
+        "zeros"
+      ]
+    },
+    {
+      "file": "8f8a58becb54ad4d589b779edbb23b30b4801e557f9b4e4138272254033288ea",
+      "repo": "alinowshad/NVIDIA-HybridSearch",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "asnumpy",
+        "cuda",
+        "empty",
+        "uint32"
+      ]
+    },
+    {
+      "file": "b287b55ad4599ba2f5385509c7f048a6f48f968bbb8de281b785881bdef68239",
+      "repo": "slac-lcls/glint",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "cuda",
+        "empty",
+        "get_array_module"
+      ]
+    },
+    {
+      "file": "46b283b881fc5271bc8575e77cc031479cf3be067404b4709dd4099853855c66",
+      "repo": "964612858j5/Fusion_analysis",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "ascontiguousarray",
+        "asnumpy",
+        "clip",
+        "empty_like",
+        "float32"
+      ]
+    },
+    {
+      "file": "55d9fb86876d750784d3b63c4eb955554f5d923658387c71e6da720a1531910a",
+      "repo": "Lemonterminator/Mie_Postprocessing_Py",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "arange",
+        "asarray",
+        "asnumpy",
+        "cuda",
+        "empty",
+        "exp",
+        "float32",
+        "meshgrid",
+        "pad"
+      ]
+    },
+    {
+      "file": "0467ce81859ed78e344cbb3cd1f3e023664b92018618d6855ed621d2ca95303c",
+      "repo": "etiiiR/fhnw_hpc",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "cuda",
+        "float32",
+        "zeros"
+      ]
+    },
+    {
+      "file": "8513e8aef282473a4acbc6d39c4246f4c8e5a52da86481f005a7f7ac539ac3d5",
+      "repo": "murbina05/Hyper-Spec-I",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "array",
+        "asnumpy",
+        "cuda",
+        "float32",
+        "int32",
+        "load",
+        "savez",
+        "uint32",
+        "zeros"
+      ]
+    },
+    {
+      "file": "cf99d68a8ecb83c68e549a9867f7f8c4b88292866f81d4eae917d9c1436020dc",
+      "repo": "C-TC/master_thesis",
+      "adapted": true,
+      "uses": [
+        "RawKernel",
+        "ceil",
+        "exp",
+        "int32"
+      ]
+    },
+    {
+      "file": "1b0b9c29adf05a7a09996a22e1265ec16846208b01dd3d2ca895a856afbac8f3",
+      "repo": "insight-platform/Savant",
+      "adapted": true,
+      "uses": [
+        "RawKernel",
+        "ascontiguousarray",
+        "float32",
+        "int32",
+        "ndarray",
+        "uint64",
+        "zeros",
+        "zeros_like"
+      ]
+    },
+    {
+      "file": "e5dd651a809dc483c1d09c399c556e650ea7578350bde67484ee6a98424540fc",
+      "repo": "dimad285/PIC",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "float64",
+        "int32",
+        "linspace",
+        "meshgrid",
+        "ones_like",
+        "pi",
+        "sin",
+        "sqrt",
+        "zeros",
+        "zeros_like"
+      ]
+    },
+    {
+      "file": "8ebfcaf909c5d5c5d4f1bb60e3621d7adf4f676c72f8398f96c6109fbafbaa4e",
+      "repo": "dluccioni/MOSAIC",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "any",
+        "arange",
+        "argmax",
+        "array",
+        "asarray",
+        "asnumpy",
+        "bool_",
+        "concatenate",
+        "count_nonzero",
+        "cuda",
+        "empty",
+        "empty_like",
+        "float32",
+        "floor",
+        "get_default_memory_pool",
+        "int32",
+        "int64",
+        "isfinite",
+        "linalg",
+        "max",
+        "maximum",
+        "min",
+        "ndarray",
+        "nonzero",
+        "power",
+        "sqrt",
+        "take",
+        "where",
+        "zeros"
+      ]
+    },
+    {
+      "file": "3c5b3949cd9c23f273b4bb65a993ca6c1bb5533d322b03e002483388042ce20e",
+      "repo": "mahmoudelshahapy97/yolo-platform",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "cuda",
+        "float32",
+        "int32",
+        "int64",
+        "ndarray",
+        "uint64"
+      ]
+    },
+    {
+      "file": "cba55677fb5d82e4a88470de9942b1b9a0eb244b2b1aab5ac4cbc1d43d3e892d",
+      "repo": "icyveins7/pydsproutines",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "abs",
+        "add",
+        "arange",
+        "argmax",
+        "array",
+        "asarray",
+        "asnumpy",
+        "complex64",
+        "cuda",
+        "empty",
+        "exp",
+        "fft",
+        "float32",
+        "float64",
+        "hstack",
+        "int32",
+        "linalg",
+        "max",
+        "multiply",
+        "ndarray",
+        "pad",
+        "pi",
+        "sum",
+        "take_along_axis",
+        "uint32",
+        "zeros",
+        "zeros_like"
+      ]
+    },
+    {
+      "file": "ed285e45081204d8ffba4164ccf110f16c217c892cf1de6bedb198f6f3544cf2",
+      "repo": "eXpensia/wraplorenzmie",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "conj",
+        "empty",
+        "real",
+        "sum"
+      ]
+    },
+    {
+      "file": "ce112c329ec802edfb192d552486cc23f479193e8e423d573fb108dbe77bc6b2",
+      "repo": "Darani-karthik/GPU-Accelerated-Financial-Sentiment-Analysis",
+      "adapted": true,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "empty",
+        "empty_like",
+        "exp",
+        "float32",
+        "zeros",
+        "zeros_like"
+      ]
+    },
+    {
+      "file": "633d284a9428e9a99cdb72c2dc64a32e6970170985433cbb1eaf57643b7071b4",
+      "repo": "halbritt/agent-ee",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "__version__",
+        "asarray",
+        "cuda",
+        "empty",
+        "int64"
+      ]
+    },
+    {
+      "file": "d65bc2bd96258e452a767d5b7cc00c50ac00597b9a123a5b6ba225bc60af3b1e",
+      "repo": "sarahkaylor/stellar-forge",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "arange",
+        "argsort",
+        "asarray",
+        "asnumpy",
+        "clip",
+        "cumsum",
+        "empty",
+        "empty_like",
+        "float32",
+        "float64",
+        "int32",
+        "maximum",
+        "searchsorted",
+        "uint64",
+        "where",
+        "zeros"
+      ]
+    },
+    {
+      "file": "d7e2d2c329e9bb8414f1ea5e7f19b64a5b7ea5ac5b48e2148ed14569af3551ef",
+      "repo": "ashish1866/comparison-of-sorting-algorithms",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "array",
+        "cuda",
+        "cumsum",
+        "empty_like",
+        "int32",
+        "linspace",
+        "random",
+        "sort",
+        "sum",
+        "zeros"
+      ]
+    },
+    {
+      "file": "e8514f5f6b6bc809d5dc036366e39737b3bf5a1f0925bff3dbe80ee5730bdd07",
+      "repo": "luvClorinde/CEC2026-Evolutionary-Edge-Bundling-as-a-Large-Scale-Multi-Objective-Optimization-Problem",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "array",
+        "asarray",
+        "copyto",
+        "count_nonzero",
+        "float32",
+        "int32",
+        "mean",
+        "ndarray",
+        "square",
+        "sum",
+        "zeros",
+        "zeros_like"
+      ]
+    },
+    {
+      "file": "c650f083d5761914ab17f8d637b459b99768456bcc72be52d88b9f96901f1a92",
+      "repo": "rose-omer/ml-yol-haritasi",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "__version__",
+        "cuda"
+      ]
+    },
+    {
+      "file": "565a1ea782a363ace4d581f655773e5130bf382fb2c1871d9d0756f869a5cbc3",
+      "repo": "tristanmanchester/tomojax",
+      "adapted": true,
+      "uses": [
+        "RawKernel"
+      ]
+    },
+    {
+      "file": "eff9b2dfb520619b02a2139dabfa286ecf779d7210cf7d4604df0e61b99aab08",
+      "repo": "Patto1155/rule30-foundry",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asnumpy",
+        "cuda",
+        "uint64",
+        "uint8",
+        "zeros"
+      ]
+    },
+    {
+      "file": "fb0fe944502a3b4300c0335607aee5dbe9e5b4ec5cb5b590111908b18fc9adb7",
+      "repo": "Pirate-Emperor/gpu-nvidia-old",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "asnumpy",
+        "cuda",
+        "empty_like",
+        "float16"
+      ]
+    },
+    {
+      "file": "906cbe379d8a7e98fa18c03eb3a7f90fbedb3761f74d08e15ce156521f5d9aba",
+      "repo": "lucasgaldinos/gpu_accelerated",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "array",
+        "asarray",
+        "cuda",
+        "float32",
+        "int32",
+        "ndarray"
+      ]
+    },
+    {
+      "file": "2e03ddbc8f27a0e00fef2ee603571c6fdd50a4a42e9785806c61f2237e082019",
+      "repo": "luckyseoul/quadratic-minmax-limit",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "asnumpy",
+        "cuda",
+        "int16",
+        "uint64",
+        "zeros"
+      ]
+    },
+    {
+      "file": "0bc3b8f022117f9f6a88fb8c5653ca44d88706fffc6e5668df77ab0ba795375a",
+      "repo": "ewannthomas/forest_fragmentation",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "asnumpy",
+        "cuda",
+        "float32",
+        "int16",
+        "ndarray",
+        "pad",
+        "uint8",
+        "zeros"
+      ]
+    },
+    {
+      "file": "e519c79aac4e6fff812ee3d89366fa70c17e9429b6344cfa7a86d38f61324c2f",
+      "repo": "JSchoreels/anki-rwkv",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "cuda",
+        "from_dlpack",
+        "int32"
+      ]
+    },
+    {
+      "file": "8d1830a1386d77d702d206160ab5f19ea121c76286924fbe2e001a501f0b0a0b",
+      "repo": "stavoltafunzia/nngpr",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "_core",
+        "array",
+        "asfortranarray",
+        "broadcast_shapes",
+        "cuda",
+        "empty",
+        "get_default_memory_pool",
+        "int32",
+        "linalg",
+        "promote_types",
+        "random",
+        "sqrt",
+        "swapaxes"
+      ]
+    },
+    {
+      "file": "42585c7a1159db41c3a6e6f13b0ae06a185f57993d9f2ee289945605f285ccd3",
+      "repo": "youliangzhu/pygamd-v1",
+      "adapted": false,
+      "uses": []
+    },
+    {
+      "file": "b0f466c18b551cbeccf28f84da7f1444b4ff2ef33d23ce7768e6366c12031848",
+      "repo": "Aminjahanimajd/cuda-digital-twin",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "argmax",
+        "argmin",
+        "array",
+        "asnumpy",
+        "cuda",
+        "exp",
+        "fill_diagonal",
+        "float32",
+        "full",
+        "int16",
+        "int8",
+        "linspace",
+        "random",
+        "sum",
+        "where"
+      ]
+    },
+    {
+      "file": "1208edf7cf00051194f170a6b83497467f9147a41c4d50def3e031956c7ea2e3",
+      "repo": "ayakacxy/TIS_envelope",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "ascontiguousarray",
+        "complexfloating",
+        "cuda",
+        "empty",
+        "float32",
+        "issubdtype",
+        "ndarray"
+      ]
+    },
+    {
+      "file": "f76879017623a1951d32f1ce42197abec7bfc9d1dfa334f29c6705c4448112a9",
+      "repo": "nvidia-holoscan/holoscan-camera",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "cuda",
+        "from_dlpack",
+        "ndarray",
+        "uint16",
+        "uint32",
+        "uint64",
+        "uint8"
+      ]
+    },
+    {
+      "file": "3ad3d8804c24442269cc9c0553d3d799f27a48c1714e1497a6863cf3df312319",
+      "repo": "RinoPaw/yuan",
+      "adapted": true,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "asnumpy",
+        "cuda",
+        "empty",
+        "empty_like"
+      ]
+    },
+    {
+      "file": "ee522729b46adcfe0be622c4592302a66b94b03ae6cf04b6fb1252cc0a3506fd",
+      "repo": "NVIDIA-TAO/tao-deploy",
+      "adapted": true,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "asnumpy",
+        "float32",
+        "zeros"
+      ]
+    },
+    {
+      "file": "fd7e9aa560f8d99498b361ce0dfc5446b3b557d5db89370841c6a15171f9c60b",
+      "repo": "sujalsin/gpu_graph_analytics",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "array",
+        "dot",
+        "exp",
+        "float32",
+        "int32",
+        "ndarray",
+        "ones",
+        "random",
+        "zeros"
+      ]
+    },
+    {
+      "file": "2921caf66027c2b2e7fba8db9978577b353b76877052eb1d3c83b6fad7eacce9",
+      "repo": "BenjaminMD/basodino",
+      "adapted": false,
+      "uses": []
+    },
+    {
+      "file": "598d6e3e0a87f82185e70e982e3fdc35e1bc4345fbb91f296838d746bc32ec23",
+      "repo": "Qianyv-Li8262/Black-Hole-Render",
+      "adapted": true,
+      "uses": [
+        "RawKernel",
+        "empty",
+        "float32",
+        "int32"
+      ]
+    },
+    {
+      "file": "4726580339d5d9e40bcb3bb71281069603e79094758901bb8be0a42628bfdab6",
+      "repo": "SuselMan/FlyMonster",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "cuda",
+        "from_dlpack",
+        "int32",
+        "int64"
+      ]
+    },
+    {
+      "file": "549d8e93ac11a6e402b272bd3caac9e60066f049a044a787ef58b40ea34d1ced",
+      "repo": "harrisonford/organic-learning",
+      "adapted": false,
+      "uses": [
+        "RawKernel"
+      ]
+    },
+    {
+      "file": "506ba7b9494e03cd25df81adf9e5b9296b5d5308ca234673a3ef78f793b7f9ae",
+      "repo": "baho-cb/anisotropic-ML",
+      "adapted": true,
+      "uses": [
+        "RawKernel"
+      ]
+    },
+    {
+      "file": "3b3452da6d05edb8b9b3d7ad23efd4f18d210ac34ebd0849ebf5099cabdf4415",
+      "repo": "slac-lcls/psana-performance",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "empty",
+        "float32",
+        "get_default_memory_pool",
+        "int32",
+        "uint32",
+        "uint64",
+        "uint8"
+      ]
+    },
+    {
+      "file": "bc5fda0dfb379d0d0eac8aef8d834ec6778b20304b63fd92151481c97644ae7e",
+      "repo": "scorpionawaz/PharmaGuard-Synth",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "empty",
+        "float32",
+        "from_dlpack"
+      ]
+    },
+    {
+      "file": "70c85b48b3f99b8597dad327da1be41390fc870b9790cd028ca9fe1d272297a8",
+      "repo": "kr-colab/pg_gpu",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "ascontiguousarray",
+        "bincount",
+        "copyto",
+        "cumsum",
+        "divide",
+        "empty",
+        "float64",
+        "full",
+        "int32",
+        "int8",
+        "log",
+        "maximum",
+        "minimum",
+        "nan",
+        "triu_indices",
+        "where",
+        "zeros"
+      ]
+    },
+    {
+      "file": "f8a07c66c0e5bf333d313366362cb1f5739f5271ffb6d4a158de69054fde0426",
+      "repo": "MYaelMendez/SOVEREIGN",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "asnumpy",
+        "cuda",
+        "float32",
+        "uint64",
+        "uint8",
+        "zeros"
+      ]
+    },
+    {
+      "file": "8733a829b32d162f44e8a92b2848a1f83c1a4ab135e7b2c002a144c3cd0f864b",
+      "repo": "aphid91/Fluoddity3D",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "cuda",
+        "float32",
+        "zeros"
+      ]
+    },
+    {
+      "file": "818c30c8c1781c682c133d0f72bf3c0cc5a7ce22ece3f6f37cf839157b811392",
+      "repo": "aviad12g/ARC-AGI",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "arange",
+        "array",
+        "array_equal",
+        "asarray",
+        "bool_",
+        "int32",
+        "ones",
+        "unique",
+        "where",
+        "zeros",
+        "zeros_like"
+      ]
+    },
+    {
+      "file": "8ebcbfe464c78a5864f080171481aec79ebeb4ac180fe5097bd767bb7e98f912",
+      "repo": "Vgueca/SpecAnn",
+      "adapted": false,
+      "uses": [
+        "ElementwiseKernel",
+        "RawKernel",
+        "abs",
+        "any",
+        "arange",
+        "asnumpy",
+        "bool_",
+        "dot",
+        "float32",
+        "float64",
+        "int32",
+        "int8",
+        "isfinite",
+        "linalg",
+        "max",
+        "maximum",
+        "ndarray",
+        "ones",
+        "power",
+        "random",
+        "stack",
+        "where",
+        "zeros"
+      ]
+    },
+    {
+      "file": "646fe8d3ac333d954bf670c8011bdf9a3d45df7f57b7727fd213c3bddef02d50",
+      "repo": "programmermdemonmiah/passport_photo_ai",
+      "adapted": true,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "asnumpy",
+        "float32",
+        "ndarray",
+        "zeros"
+      ]
+    },
+    {
+      "file": "7a4de38d5c19e060ce9c19a5c11665490051e79feb61271c5ea88c49f52e8540",
+      "repo": "ahnobari/pyFANTOM",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "float64",
+        "int32",
+        "linspace",
+        "meshgrid",
+        "stack",
+        "zeros"
+      ]
+    },
+    {
+      "file": "476f763f9164583224e9e629372ec89f921947bf4dce2c62a8832993837f5e22",
+      "repo": "252728student/AOWPD",
+      "adapted": true,
+      "uses": [
+        "RawKernel"
+      ]
+    },
+    {
+      "file": "b39e84323c254c0c8219227464576a1ac7e2d07b51d5429775ddada06fb6ce18",
+      "repo": "mukulpatnaik/magic-square-of-squares",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "__version__",
+        "asarray",
+        "asnumpy",
+        "cuda",
+        "empty",
+        "uint32",
+        "uint64",
+        "zeros"
+      ]
+    },
+    {
+      "file": "7fd8fc9a197ea66be306b7425a9dcf3ac1ce0f23a729e1b81afa4367d5345ec2",
+      "repo": "YAEemf/deca_auto_gui",
+      "adapted": false,
+      "uses": []
+    },
+    {
+      "file": "cf54a37a9170bbf8edd4e307e04c793f4a3a47af1b2dcb09a571170b0ae54458",
+      "repo": "umouyoumou-del/DeepInfer-SM86",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "float32"
+      ]
+    },
+    {
+      "file": "3f8bfb1c39d428753e79ce06030e1bfafad11c61f23526ba83b7071b33204966",
+      "repo": "YaroslavFetisov/celluar-automaton-image-processing",
+      "adapted": true,
+      "uses": [
+        "RawKernel",
+        "array",
+        "asnumpy",
+        "pad",
+        "uint8",
+        "zeros"
+      ]
+    },
+    {
+      "file": "dd6b1b300c68a4c3ee80d21080ef556c5b3456c7f6fa62325f4f2b475b45208c",
+      "repo": "GCrequer/robot_mask_simulation",
+      "adapted": true,
+      "uses": [
+        "RawKernel",
+        "asnumpy",
+        "empty",
+        "uint8"
+      ]
+    },
+    {
+      "file": "75b56c743c8b33de342988a7e7fa881b1b285e3f5107972abe3c4865d137e8b8",
+      "repo": "nobodyiam/shiokaze-bayside",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "cuda",
+        "empty_like",
+        "float32",
+        "zeros",
+        "zeros_like"
+      ]
+    },
+    {
+      "file": "9a340da8fad8751607f35d16337f89a25b9ce6cf887f0b89322b83855418439a",
+      "repo": "xingyun-24/causal-writability",
+      "adapted": true,
+      "uses": [
+        "RawKernel"
+      ]
+    },
+    {
+      "file": "8dd0428e6691ac3abf24b293e44ba53eaa77dec56c3382a18f2a1b689577128c",
+      "repo": "toropippi/CIPhassan",
+      "adapted": false,
+      "uses": [
+        "RawKernel"
+      ]
+    },
+    {
+      "file": "c5ab083a92e278de8be354a1dd16d4b980b4f08849f9ec3a5262f9a45fc2ec65",
+      "repo": "SukiYume/DRAFTS",
+      "adapted": true,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "float32",
+        "ndarray",
+        "zeros"
+      ]
+    },
+    {
+      "file": "71657288c9c8ccd716931bd311b1f8efc7a3250f7d70d8584f8e4220dd84ec88",
+      "repo": "desboisGIT/ARES",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "empty",
+        "empty_like",
+        "float32",
+        "int8"
+      ]
+    },
+    {
+      "file": "b731ca6defc08c566350e76b07c57679b9fec498f2fdb4e69784b555fc7a94ff",
+      "repo": "StephanChan/SSOCT_HE",
+      "adapted": false,
+      "uses": [
+        "ElementwiseKernel",
+        "RawKernel",
+        "absolute",
+        "array",
+        "asnumpy",
+        "fft",
+        "float32",
+        "reshape",
+        "zeros"
+      ]
+    },
+    {
+      "file": "4f12494e9ee8ef0c9b7010810404bda52acfc5a44312ac1faefa8729a4c11f6b",
+      "repo": "zeidsolh/cs267finalproject",
+      "adapted": true,
+      "uses": [
+        "RawKernel",
+        "asarray"
+      ]
+    },
+    {
+      "file": "0eb4fbe7460bb057309433c6a77c442e3caf47b5e2b5b1d0190e37a0f0bbaa1f",
+      "repo": "lfepy/lfepy-gpu",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "append",
+        "arange",
+        "array",
+        "cuda",
+        "float32",
+        "histogram",
+        "inf",
+        "sqrt",
+        "sum",
+        "uint8",
+        "zeros"
+      ]
+    },
+    {
+      "file": "5acb3eac5f1515488501be778dc4351f9ab7be79068454abd97146332b370acb",
+      "repo": "geoign/FujiShaderGPU",
+      "adapted": true,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "ascontiguousarray",
+        "empty",
+        "float32",
+        "ndarray"
+      ]
+    },
+    {
+      "file": "5aa677c97ea2e8a702a432f41870c038d5486edacf548e97daf084a7d399eed7",
+      "repo": "py4dstem/py4DSTEM",
+      "adapted": true,
+      "uses": [
+        "RawKernel"
+      ]
+    },
+    {
+      "file": "833c0511270fd88673ee8c7a551f6a2e847ffd34753a702624ef5012f943b810",
+      "repo": "moieric11/AirPlay-Windows",
+      "adapted": false,
+      "uses": []
+    },
+    {
+      "file": "6ef5ad5aa625e9017ccf39beb643e36d245381799fc44a9c281c2f07461bc834",
+      "repo": "vcubiomag/cunibs",
+      "adapted": false,
+      "uses": [
+        "ElementwiseKernel",
+        "RawKernel",
+        "arange",
+        "argsort",
+        "asarray",
+        "ascontiguousarray",
+        "asnumpy",
+        "concatenate",
+        "cross",
+        "cuda",
+        "cumsum",
+        "empty",
+        "empty_like",
+        "float32",
+        "float64",
+        "floor",
+        "int32",
+        "int64",
+        "linalg",
+        "maximum",
+        "ndarray",
+        "negative",
+        "repeat",
+        "searchsorted",
+        "sqrt",
+        "tile",
+        "uint32",
+        "uint8",
+        "zeros"
+      ]
+    },
+    {
+      "file": "80a0451e590ba4fb9e987250435f8b515d58be3f79959db8ed2458213ccee4f4",
+      "repo": "cgonpa/PhotonLog",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "clip",
+        "cuda",
+        "float32",
+        "uint8"
+      ]
+    },
+    {
+      "file": "c7b454f7a50b36336fdbdb661099fea495708bb2ac173f4f6001b6409a6ed395",
+      "repo": "nikopetr/one-dimensional-convolution",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "complex64",
+        "fft",
+        "zeros"
+      ]
+    },
+    {
+      "file": "736421924097eb588b43a0265da6a7d3bfabe82a47c11d12e120979fb76c0f83",
+      "repo": "zerochocobo/VR-Video-Toolbox-CE",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "arange",
+        "cuda",
+        "float32",
+        "get_default_memory_pool",
+        "get_default_pinned_memory_pool",
+        "ones",
+        "uint8"
+      ]
+    },
+    {
+      "file": "727c380f925fed48f6932f903e295975365e81e58836e1c79781abc2488eb865",
+      "repo": "alecjacobson/fast-stochastic-psr",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "ascontiguousarray",
+        "asnumpy",
+        "einsum",
+        "empty",
+        "empty_like",
+        "int64",
+        "zeros",
+        "zeros_like"
+      ]
+    },
+    {
+      "file": "e532039c233fab631618ee84b55b5018deee6f7bbb15be96959033db89709773",
+      "repo": "jglaser/tetramer-mc",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "ascontiguousarray",
+        "conj",
+        "cuda",
+        "einsum",
+        "eye",
+        "fft",
+        "float32",
+        "inf",
+        "nonzero",
+        "stack",
+        "where",
+        "zeros"
+      ]
+    },
+    {
+      "file": "bf75c0749134b2b0eb4da49e4700fbcd939fb6907d8baef0d5b5ecc08b4c5abd",
+      "repo": "tiagoantao/python-performance",
+      "adapted": true,
+      "uses": [
+        "RawKernel",
+        "array",
+        "asnumpy",
+        "empty",
+        "uint8"
+      ]
+    },
+    {
+      "file": "6c4fef292d3b9ea35fd5d53ccc7826ada0d9a2b14506276d4d74f15da4c36c14",
+      "repo": "xAlg-ai/HashAttention-1.0",
+      "adapted": true,
+      "uses": [
+        "RawKernel",
+        "from_dlpack"
+      ]
+    },
+    {
+      "file": "e863e8879230318723119d0d2e6ea20f9431326bad088ebc235fc752e0487745",
+      "repo": "matt-black/pyspim",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "clip",
+        "cuda",
+        "empty",
+        "flipud",
+        "float32",
+        "ndarray",
+        "rint",
+        "uint16"
+      ]
+    },
+    {
+      "file": "d246ab04aeb1fee07e313974df2647875a214393c83e07d7c8842e1cfabbfec9",
+      "repo": "abhay1914/VisionEdge",
+      "adapted": true,
+      "uses": [
+        "RawKernel",
+        "cuda",
+        "expand_dims",
+        "float32",
+        "ndarray"
+      ]
+    },
+    {
+      "file": "844c7b581824f63cc59356ae0f7549c4125ce9d1716f5c9deed72fdb13f252e4",
+      "repo": "danionella/warpfield",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "ascontiguousarray",
+        "dtype",
+        "float32",
+        "r_",
+        "zeros"
+      ]
+    },
+    {
+      "file": "60ebe049b10d566b272df35e25a75aa8cae689597a0506dbde36fcc1daff885c",
+      "repo": "Zeffar/2048",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "int32",
+        "int64",
+        "mean",
+        "random",
+        "zeros"
+      ]
+    },
+    {
+      "file": "b7610b255a69e424632225123eaef4a07b19b295880b9993e300f10a06d680e8",
+      "repo": "lwa-project/eLWA",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "RawModule",
+        "asarray",
+        "asnumpy",
+        "cuda",
+        "empty",
+        "get_default_memory_pool",
+        "int32"
+      ]
+    },
+    {
+      "file": "9ae24fd3c45d05ae07af98a20ca4890996fa9a09213367515bda2c783df0df27",
+      "repo": "moonmath-ai/Sable",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "empty",
+        "uint32"
+      ]
+    },
+    {
+      "file": "4c1a334143ccca7012252a827b9b39ad8276fb45700c2a837fee0457f39c437d",
+      "repo": "recastsystems/woof-nam",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "__version__",
+        "arange",
+        "cuda",
+        "float32"
+      ]
+    },
+    {
+      "file": "862f310becb0f587d0a7f11c42acb5e78a215d23e3bb0243b4485df883402d48",
+      "repo": "Mikoto-19909/greedy-failure-structures",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "asnumpy",
+        "cuda",
+        "uint32",
+        "uint64",
+        "zeros"
+      ]
+    },
+    {
+      "file": "f7ca40a10edca3f78ab73ae9b155920542af4d2e5188ed0cc5a71751bb27b711",
+      "repo": "hpdic/stalk_public",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "abs",
+        "any",
+        "argsort",
+        "asarray",
+        "ascontiguousarray",
+        "cuda",
+        "empty",
+        "empty_like",
+        "float32",
+        "int64",
+        "max",
+        "sum",
+        "take_along_axis"
+      ]
+    },
+    {
+      "file": "6fd5647ac36e9721efa111e8998f3765502501ba30d5cd6119b7200570b7c777",
+      "repo": "QuangMacHUST/QuangTPS",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "arange",
+        "array",
+        "asnumpy",
+        "cuda",
+        "exp",
+        "int32",
+        "meshgrid",
+        "ones_like",
+        "sqrt",
+        "zeros_like"
+      ]
+    },
+    {
+      "file": "d82c6a35ad3651c3a4b31333114de79d905c5dc5148ef5bf4b7c8bdf3422b288",
+      "repo": "5AKTH1/360imageAnalysis-Sakthi",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "asnumpy",
+        "cuda",
+        "empty",
+        "uint8"
+      ]
+    },
+    {
+      "file": "9da86350f7c08a00172feb65450b92d9091c1a62ab1a6c86486c283f45b3a54f",
+      "repo": "PyaeLinn01/BEV_Label_Generating_Using_2D_Segmentation",
+      "adapted": false,
+      "uses": []
+    },
+    {
+      "file": "5588fb0f85d6198eeab20209f5f60e7d4c6dee99e041144bd0637fa6f44559f9",
+      "repo": "Triwalt/srsran-cupy",
+      "adapted": false,
+      "uses": []
+    },
+    {
+      "file": "594a9a40d4be9b8117e91ac4d6a1c5954493150ed006e407a9266f28442784c6",
+      "repo": "KishantLab/Metis_based_sampling",
+      "adapted": true,
+      "uses": [
+        "RawKernel",
+        "argsort",
+        "asarray",
+        "asnumpy",
+        "empty_like",
+        "int32"
+      ]
+    },
+    {
+      "file": "082108712c9b5e38fa5163ab2764bdd3b912579478534b6fbfae41c3244ce4bd",
+      "repo": "MYaelMendez/MYaelMendez.github.io",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "asnumpy",
+        "cuda",
+        "float32",
+        "uint64",
+        "uint8",
+        "zeros"
+      ]
+    },
+    {
+      "file": "ef05e5da909fa865f74c811006fd7ee52f972e573e6e78c703589be2df15ca06",
+      "repo": "dalia-project/DALIA",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "bool_",
+        "int32",
+        "ndindex",
+        "nonzero",
+        "sum",
+        "zeros"
+      ]
+    },
+    {
+      "file": "0d3a48e874e35cf741cb52b713862c386306dd8c28456b1eaf6e1bfb51294dd1",
+      "repo": "aladinibz/AladinEquationVinfinity",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "arctan2",
+        "asarray",
+        "cos",
+        "cuda",
+        "float32",
+        "get_default_memory_pool",
+        "linspace",
+        "max",
+        "maximum",
+        "mean",
+        "meshgrid",
+        "ones",
+        "sin",
+        "sqrt",
+        "sum",
+        "zeros",
+        "zeros_like"
+      ]
+    },
+    {
+      "file": "b070d8e53c642a3d53cf9e9461afd3229b5b747ca75f67761a17849cdeae596d",
+      "repo": "yiran529/autoresearch-validation",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "cuda",
+        "from_dlpack"
+      ]
+    },
+    {
+      "file": "f17ff475679e8076cf6ddbaae520a20ea04d7e68ef5a9aa08707c375e98ebea2",
+      "repo": "recastsystems/woof",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "cuda",
+        "empty",
+        "float32",
+        "get_default_memory_pool",
+        "zeros",
+        "zeros_like"
+      ]
+    },
+    {
+      "file": "484f85502129e0f00c2b50fde9b9e0473a3ea5a18bad75760e4b388bdd1c12a6",
+      "repo": "royerlab/dexp",
+      "adapted": true,
+      "uses": [
+        "RawKernel"
+      ]
+    },
+    {
+      "file": "9084a9f182580364af1a799b20bf9143a12da1d6cf0e71a40dd5f87af6e87b06",
+      "repo": "BEAM-Labs/denovo",
+      "adapted": true,
+      "uses": [
+        "RawKernel",
+        "array",
+        "float32",
+        "int32",
+        "zeros"
+      ]
+    },
+    {
+      "file": "2a1cc0b54e693a78b97011d77b47f79d1725f280828e85489bfcc55efb47bb50",
+      "repo": "PyTomography/PyTomography",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "cuda"
+      ]
+    },
+    {
+      "file": "f748005d9be3286094cf7693941544d762f8bef3ae30a27c19b32fb781e7d951",
+      "repo": "luckyseoul/quadratic-minmax-limit",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "asnumpy",
+        "cuda",
+        "int16",
+        "uint64",
+        "zeros"
+      ]
+    },
+    {
+      "file": "2f0ce6d859b3dd8208aab836b3a18cc153fe98be59e89329b26ce8e771f2be76",
+      "repo": "Darani-karthik/GPU-Accelerated-Financial-Sentiment-Analysis",
+      "adapted": false,
+      "uses": [
+        "RawKernel",
+        "asarray",
+        "asnumpy",
+        "float32",
+        "vdot",
+        "zeros",
+        "zeros_like"
+      ]
+    }
+  ]
+}

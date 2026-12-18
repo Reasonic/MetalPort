@@ -1,0 +1,36 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "7d6752137b6e834461530b3103b4930fea20704423127d22027b7d14544d773a",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "manifest": "a0ecdc01b2ad978ec184268c9dbdfbf8a345fa3af78de2eff82cec91a6b9c293",
+  "seed": 960000,
+  "count": 120,
+  "implicit_fallback": false,
+  "rows": {
+    "nms": {
+      "count": 120,
+      "max_abs": 0.0
+    },
+    "filter": {
+      "count": 120,
+      "max_abs": 0.0
+    },
+    "video": {
+      "count": 120,
+      "max_abs": 0.0
+    },
+    "classes": {
+      "count": 120,
+      "max_abs": 1.4901161193847656e-08
+    },
+    "features": {
+      "count": 120,
+      "max_abs": 1.4901161193847656e-08
+    }
+  }
+}

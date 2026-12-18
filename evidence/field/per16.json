@@ -1,0 +1,1620 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "7d6752137b6e834461530b3103b4930fea20704423127d22027b7d14544d773a",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "manifest": "e3287661455d543841b75b6c5df0f03fed383a429b3659189dedad1f63886460",
+  "rblock": null,
+  "implicit_fallback": false,
+  "seed": 511000,
+  "block": 16,
+  "warps": 4,
+  "count": 3,
+  "rows": [
+    {
+      "id": 0,
+      "name": "triton_per_fused_clamp_mean_pow_0",
+      "digest": "14ce7b0ec21d46fd02bf583901c3c2572d7d9ec4ed688c854cfffc3f0ab773bf",
+      "llvm": "2935c5f68f7d408710e44b85e2c86205e067c8b4686c8c771577620d74776c24",
+      "passed": 3,
+      "max_abs": 5.960464477539063e-08
+    },
+    {
+      "id": 1,
+      "name": "triton_per_fused_div_mul_sum_4",
+      "digest": "01873ea085fdc4af76a4c2bec1d57145e566be17f97154f43f2c2f2c747e2d64",
+      "llvm": "8dcb3d570c64a2941f3daca85ee92d0418b3ab5d9a805c7e72afad65831fdb6d",
+      "passed": 3,
+      "max_abs": 9.5367431640625e-07
+    },
+    {
+      "id": 2,
+      "name": "triton_per_fused_div_mv_1",
+      "digest": "27f1ca0d9b96619b012d351f5002c733825ce44849759f0bb869afe889de3958",
+      "llvm": "d9c02722545dc3db9fab93d561d41cb989de6a7cb6274a084f09a848042fd303",
+      "passed": 3,
+      "max_abs": 3.814697265625e-06
+    },
+    {
+      "id": 3,
+      "name": "triton_per_fused_linalg_vector_norm_0",
+      "digest": "7220964f890126e0c36c666893ecd6ab44f2e8279d1b330dc5d5fffaf9c02ae7",
+      "llvm": "5f7575258db14d39100fdb07ee71d0faf552f8ed703b7c50c5cba5927e8e5fd4",
+      "passed": 3,
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 4,
+      "name": "triton_per_fused_div_exp_mul_sigmoid_sum_1",
+      "digest": "86872bc67263a9b0260d3b6b99a05c2074c1c4066f3ee00894e36d1527e62b67",
+      "llvm": "41c1e8d48cc5fd608e25aaa1f9213bdaa0971986318009c58db7e8f49d8a08ff",
+      "passed": 3,
+      "max_abs": 3.814697265625e-06
+    },
+    {
+      "id": 5,
+      "name": "triton_per_fused__native_batch_norm_legit_relu_0",
+      "digest": "d5451b3496e9ff92c5adc0635bca57d3828e5f26b18443758da591f8e21ddd43",
+      "llvm": "c7fffd1c09fad84719afaa31333b716188057b098e3d03bfb8b7037b0a5cfc99",
+      "passed": 3,
+      "max_abs": 7.152557373046875e-07
+    },
+    {
+      "id": 6,
+      "name": "triton_per_fused_mean_1",
+      "digest": "78a1041e628cff2dabb4f1fe02ee9c6e856c2ecf614c9857bcc0379debe93b60",
+      "llvm": "e36a097c14f3dc51d40522876dc04169e86563ab09f32bb7c422ecd5c2711df7",
+      "passed": 3,
+      "max_abs": 5.960464477539063e-08
+    },
+    {
+      "id": 7,
+      "name": "triton_per_fused_add_pow_rsqrt_sum_0",
+      "digest": "ce86f8c92493a13b664fe5e1bb1b350e21ec46169d21f5dc5c2657208acad7c8",
+      "llvm": "e62ebb98506223b9c012b5fd9ab3b2e72cbd71011667ba5f68dbfc7810802fe8",
+      "passed": 3,
+      "max_abs": 2.9802322387695312e-08
+    },
+    {
+      "id": 8,
+      "name": "triton_per_fused__softmax_3",
+      "digest": "4a6ddab672747ff5d5053cc5ff84131cc37d615c292119158f43f846315767c1",
+      "llvm": "7038c5475b625259830e3a3ce8b76f08432ba156fd0d8e2e1164317f731a02c9",
+      "passed": 3,
+      "max_abs": 1.4901161193847656e-08
+    },
+    {
+      "id": 9,
+      "name": "triton_per_fused_clone_native_layer_norm_0",
+      "digest": "96d9803721ece914036fe6a92549e0661215c771c1598db183c8e0118a8a852a",
+      "llvm": "31d0e062e56c96220aeb54677e7324e2fc2174effff159ee3b171e41cce6e04f",
+      "passed": 3,
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 10,
+      "name": "triton_per_fused__softmax_5",
+      "digest": "77b486bd8120008c9af6e115317056dd716c99cbf2bbe1d79b0eef2e57ccf322",
+      "llvm": "4d13ac1faa27df49735d3312ab72b129e306879175bf2d773f792ad44b99fe91",
+      "passed": 3,
+      "max_abs": 2.2351741790771484e-08
+    },
+    {
+      "id": 11,
+      "name": "triton_per_fused__log_softmax_5",
+      "digest": "33802ec841b38f3255217f44c3f52680d129d36a3b1d71de6ea3ee67e825fc9a",
+      "llvm": "d8b2b4c23a93520729266fcb00d5d6a714ab17217d6869142fa3cbf5772fb767",
+      "passed": 3,
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "id": 12,
+      "name": "triton_per_fused_leaky_relu_mul_sum_2",
+      "digest": "fc21a1b97b82cc3feb41685386ebb0474e90177fb5a48c2e4b830ebfd8372325",
+      "llvm": "cce507b28ba0e843e48a30169911128f4cde800c39d8df871bea8e55934ab1dd",
+      "passed": 3,
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "id": 13,
+      "name": "triton_per_fused_div_linalg_vector_norm_0",
+      "digest": "64f42cdc6a522d27711f620d7578bb37f5b3a264a70830a78c5ce1fef7d091aa",
+      "llvm": "5c64c91192bef0a9aa8f34cf0690feeb0693eedc4d655464ed1993717b3cc81d",
+      "passed": 3,
+      "max_abs": 2.9802322387695312e-08
+    },
+    {
+      "id": 14,
+      "name": "triton_per_fused_add_native_layer_norm_sigmoid_0",
+      "digest": "34cea063d96544483850d581bb89e9474895413d438ceb9b8b8a736fdf4f886a",
+      "llvm": "b46a1f49b0913bce5b198ef13ab76dfe072bc4c54b5c4cc653d08dc036f31d19",
+      "passed": 3,
+      "max_abs": 2.682209014892578e-07
+    },
+    {
+      "id": 15,
+      "name": "triton_per_fused__softmax_convolution_5",
+      "digest": "dbeab64e2db2234200014e41a210e4b6562e30bc2f93a5c916f50945da45b751",
+      "llvm": "1c802501824c84978b86b1ede48b9a5f38b5c1e65fe1534c9a7af7a135202610",
+      "passed": 3,
+      "max_abs": 1.1175870895385742e-08
+    },
+    {
+      "id": 16,
+      "name": "triton_per_fused__softmax_0",
+      "digest": "f50ce9e367bb11e8579e1cf00aef04bfa56d383887f1f474712276bca0fc387f",
+      "llvm": "1d128d1a11ea2acf382ebdfd313de85764367cf35da5371f0b9309a14e4e5040",
+      "passed": 3,
+      "max_abs": 1.4901161193847656e-08
+    },
+    {
+      "id": 17,
+      "name": "triton_per_fused_abs_sub_sum_0",
+      "digest": "e2262b83f29fcd95d90002b3c3e6357f1dc3ee9289fab0f282eb1a97d12910b9",
+      "llvm": "edf473ba507c13a52bce175b88b88c709b4ba592e0c40d08cc08a2007eac4495",
+      "passed": 3,
+      "max_abs": 1.1920928955078125e-07
+    },
+    {
+      "id": 18,
+      "name": "triton_per_fused_add_div_exp_max_mul_sub_sum_0",
+      "digest": "715d12e97ed11ad02d8c48d85170986701bfaebe7507f851cff378b0ff21557d",
+      "llvm": "ba08ee3be6e159d1a487bd0af22e4b782ca1b9a843729b411a739d90d43b9089",
+      "passed": 3,
+      "max_abs": 1.1920928955078125e-07
+    },
+    {
+      "id": 19,
+      "name": "triton_per_fused_abs_mean_sub_0",
+      "digest": "d0416166498fad6f8a43baa13e0b108c96b63df251da6c8f897342904b8661a0",
+      "llvm": "f43c51eb70404fb24601d2b78d3d43c02312e1f26b56e0e36f05bfa46fb2623a",
+      "passed": 3,
+      "max_abs": 9.5367431640625e-07
+    },
+    {
+      "id": 20,
+      "name": "triton_per_fused__softmax_3",
+      "digest": "f4662941a5078693f5e58fb0a1e9ac04652c072fd1e74c869ac41e6612628474",
+      "llvm": "5b5192b7dbb771fcb5aa5b7470a395be05960bdaf1f3f01c3d7a38c3a5096fd3",
+      "passed": 3,
+      "max_abs": 5.960464477539063e-08
+    },
+    {
+      "id": 21,
+      "name": "triton_per_fused__softmax_div_mean_mul_neg_pow_relu_2",
+      "digest": "6434d36f06181c63869d3c946ce4d7922f62751ddd173d413e51f7c55fc42e6d",
+      "llvm": "026d50c1143e681340400b977887a87a78d600caae016905ab78580faab018ba",
+      "passed": 3,
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "id": 22,
+      "name": "triton_per_fused__log_softmax_4",
+      "digest": "01d043a903fb5580108cf3d39b5366a848b5e57413020b0505527c0ae712f6af",
+      "llvm": "ab48e1cc33cda030e5daa043b9e202fee851c6bf719023fbe9da97af4a4e116f",
+      "passed": 3,
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 23,
+      "name": "triton_per_fused_linalg_vector_norm_4",
+      "digest": "e0af12297c0b7b9ff6098253d97283ad136cb90f91638cde18273f7fb58417dc",
+      "llvm": "98fb68067a21931cb5b96143b118f58da7a74dc7d75f0d424077b7c71f54a4d7",
+      "passed": 3,
+      "max_abs": 9.5367431640625e-07
+    },
+    {
+      "id": 24,
+      "name": "triton_per_fused_div_linalg_vector_norm_sub_0",
+      "digest": "5e3f4f0169058bd2d0541d2e6ea1625b421584ce4faa5298118bfcec1dedde9b",
+      "llvm": "b8fa9a1ff7bdabf16de2171f8edd9df3774f0f333d900407bfaf7171b3afe9b3",
+      "passed": 3,
+      "max_abs": 2.9802322387695312e-08
+    },
+    {
+      "id": 25,
+      "name": "triton_per_fused_abs_add_div_log_lt_mul_sub_sum_where_0",
+      "digest": "74383f84408d246c7983c332b33676404cf5fb855df7ccb512d233fa05133b79",
+      "llvm": "bdbe949bcb3fc3fc8f05c269f8a99dabbab1201e12af74cd37cb59fe95b2cd56",
+      "passed": 3,
+      "max_abs": 1.9073486328125e-06
+    },
+    {
+      "id": 26,
+      "name": "triton_per_fused_binary_cross_entropy_mean_1",
+      "digest": "14d2e715d21195e5b002afbf512057a384612f35149bfe26755cb0cf00493aad",
+      "llvm": "71ae085c0845062883d2954f6df682652b2f53ac99ecd1f898437c5d77a8e220",
+      "passed": 3,
+      "max_abs": 9.5367431640625e-07
+    },
+    {
+      "id": 27,
+      "name": "triton_per_fused__log_softmax_9",
+      "digest": "c796708b6a0c60324e6c73d0190713b377ec3355aff2cf0b2a27658ba961e098",
+      "llvm": "c58e6b5b0d7a118beae1178c8aa1ca877f35c68f5df4c11a1d6011097a0ea006",
+      "passed": 3,
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 28,
+      "name": "triton_per_fused_add_div_mean_sqrt_sub_var_0",
+      "digest": "8eac8a720debcb7ad50557cc2b5d2a34bbbf34969509f8886e085bea51456c98",
+      "llvm": "20b6675c36dc75aeacf119085fc4a7636286ff298b7a131718aaeb4690058328",
+      "passed": 3,
+      "max_abs": 7.152557373046875e-07
+    },
+    {
+      "id": 29,
+      "name": "triton_per_fused__log_softmax_3",
+      "digest": "f5f08b7f099698a3af43850661d0af7031445a5c991f98a3f1c20bb3d428feb8",
+      "llvm": "28577ce81a77e8df584ad73468dd2a452e0e1db3e5fe4f6fe63f6840c59200b9",
+      "passed": 3,
+      "max_abs": 3.814697265625e-06
+    },
+    {
+      "id": 30,
+      "name": "triton_per_fused__softmax_4",
+      "digest": "889c991a0539105cddc44b97d7a1b187910f5fa0b5673e44a57d5f3b0f8a0152",
+      "llvm": "34f49519f39a2505b3af96b4465c19b78f5ed201796330296561acd8fee1e00f",
+      "passed": 3,
+      "max_abs": 1.4901161193847656e-08
+    },
+    {
+      "id": 31,
+      "name": "triton_per_fused_mean_0",
+      "digest": "b01d84560dabe11d1a429d48e20bb9a87c42249048c42a43db9d037634f6013a",
+      "llvm": "ee6a4731d5e7b0720933bd52851c331daf989ca6ef16be1385ea8ab223db31d6",
+      "passed": 3,
+      "max_abs": 1.1920928955078125e-07
+    },
+    {
+      "id": 32,
+      "name": "triton_per_fused_mean_0",
+      "digest": "e2ff830102166fe9e4fac48e200be4fd72735aecbc540c039f48dc912bbf6ed4",
+      "llvm": "72d89c6a4b1a6bffe104b923bb983b42091dd62068da80c5b1615f94186eb0a4",
+      "passed": 3,
+      "max_abs": 5.960464477539063e-08
+    },
+    {
+      "id": 33,
+      "name": "triton_per_fused_mean_6",
+      "digest": "cfe45adee8ec7d89e5129a1afcacd5cac96e9d1f06f1036290df3372a886fcd8",
+      "llvm": "f6c3cd1dedae3d6ec493696b261f20fbf21b8f5700f4075a447b3ecd113a9aa1",
+      "passed": 3,
+      "max_abs": 7.275957614183426e-12
+    },
+    {
+      "id": 34,
+      "name": "triton_per_fused_log_mul_sum_0",
+      "digest": "5ad9590ef1f6b21be83117925cec7499830b0695b96dbca9faf990008c718271",
+      "llvm": "7754b9b3fa4d5eb8a291a6921d8db16e4715c45a1d41654510c5c4b4721ee769",
+      "passed": 3,
+      "max_abs": 9.5367431640625e-07
+    },
+    {
+      "id": 35,
+      "name": "triton_per_fused_add_div_mean_std_sub_0",
+      "digest": "75dc76a95fbca4a5ec30540dd689db6a5abe19ee6e9fc6489e99dcd7396cc261",
+      "llvm": "df8ada521b52f45a72e398de50b871fba6572e186761b473220612726d3ee41c",
+      "passed": 3,
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 36,
+      "name": "triton_per_fused__log_softmax_3",
+      "digest": "deed60278627284e8cc6c37914371ac2d716fbd4f58c9dcb7bcb49bcda0f37c1",
+      "llvm": "24b2b86de797f9b350d829d6e73d8dfd41221c8ba11d747046d9daaca1abb896",
+      "passed": 3,
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 37,
+      "name": "triton_per_fused__softmax_1",
+      "digest": "81c4584e875c9637e8ed4b7f036d5ff51fba82945be2964446092c7a801c650c",
+      "llvm": "c5ee3b15cfc7c32c8a9fd9f160324932696935fe5d197261eb3a726ed2aa4f20",
+      "passed": 3,
+      "max_abs": 1.4901161193847656e-08
+    },
+    {
+      "id": 38,
+      "name": "triton_per_fused_mean_0",
+      "digest": "63d46ec3ffa4396813ea0405408084508c7a1918a462c5c6c9c3f17c4fb1cd92",
+      "llvm": "f0b2501397277e516525c9fd598c7aedc3577a47dd5d61fc6eb32c3dfe760e36",
+      "passed": 3,
+      "max_abs": 5.960464477539063e-08
+    },
+    {
+      "id": 39,
+      "name": "triton_per_fused_mul_sum_1",
+      "digest": "fcf38ebf19840ce6cb0c08a39303600f3c1c5bfe0b1e4ce464be95bf6ec65a77",
+      "llvm": "fbabd72d60377251412e270c2ab2cea66783a741b56de705e9b473857e8c4e9a",
+      "passed": 3,
+      "max_abs": 9.5367431640625e-07
+    },
+    {
+      "id": 40,
+      "name": "triton_per_fused_add_mean_mul_rsqrt_sub_0",
+      "digest": "29160a12fd44254d80fdd6722e09fc78bdcc080ffc2a098efbbda881f7643a14",
+      "llvm": "697aee635ddc4125e9bc1b8f8675260567d278eb0ee457475cf8ab9e4b5ebc76",
+      "passed": 3,
+      "max_abs": 9.5367431640625e-07
+    },
+    {
+      "id": 41,
+      "name": "triton_per_fused_abs_clone_mul_sub_sum_0",
+      "digest": "6cfa86d1d85f54f0e8cb1a2b07ff69550948d4afbd92b9d3ffd18cba37b17d6f",
+      "llvm": "e61ffa861d8fd51d09d3c4ce42f1198542b641618395b53d9d06dea067acfa5b",
+      "passed": 3,
+      "max_abs": 1.1920928955078125e-07
+    },
+    {
+      "id": 42,
+      "name": "triton_per_fused_convolution_mean_relu_22",
+      "digest": "701b6dda53f16b6804d04abef697e7f953902b2bf969768c6efb0d0d13e33680",
+      "llvm": "65f91f70c3bf0ab3e6be17b6e52d838d53b34f2dd7e9d172dd31abdf5d4f8b0a",
+      "passed": 3,
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "id": 43,
+      "name": "triton_per_fused_convolution_mean_1",
+      "digest": "0eba6d47c79b1c22f8093ce96e4dfde5a1e6543bb0884491a678b4879531fff0",
+      "llvm": "c2e6e5df535f1aef6e8395f8c0415628b9b07997b176804e50b7aaf4ed97a5c1",
+      "passed": 3,
+      "max_abs": 9.313225746154785e-10
+    },
+    {
+      "id": 44,
+      "name": "triton_per_fused_abs_add_div_linalg_vector_norm_mse_loss_pow_sum_0",
+      "digest": "c6888cd1b9b795a1864da07076bd42de3a0d0aedeb285b997e4783f62d02267d",
+      "llvm": "dd661604547221dbcc2985b35809765827f4264556903d5ef92236dfd73967e6",
+      "passed": 3,
+      "max_abs": 5.960464477539063e-08
+    },
+    {
+      "id": 45,
+      "name": "triton_per_fused_sum_2",
+      "digest": "14795f6955033ac1ca115d1af3518a696d0eff9f82febd36516c87003a6c18c6",
+      "llvm": "b212ba5312e6e8ae70b822ad72cc73be723075d101ae68207ac7ea75b66f516e",
+      "passed": 3,
+      "max_abs": 1.9073486328125e-06
+    },
+    {
+      "id": 46,
+      "name": "triton_per_fused_abs_sub_sum_1",
+      "digest": "d1a5ebcc06786f077cc9e26146b071ad1c65c5a107b4f32329a8ae46ec40a211",
+      "llvm": "8f8f041061053fb8afc40992aaad7652e5ed0b0c8dfd6cbe7481978b644b7a0f",
+      "passed": 3,
+      "max_abs": 9.5367431640625e-07
+    },
+    {
+      "id": 47,
+      "name": "triton_per_fused_mul_sum_2",
+      "digest": "1c35a823aa7b241bec0296e05cdfa55457ba0f1b285e2ca4d7d2edcc2f58fe34",
+      "llvm": "86c8accdedccb1a377d15e13b3f159d7ee911fdf6d68238b880468dba86f9547",
+      "passed": 3,
+      "max_abs": 3.814697265625e-06
+    },
+    {
+      "id": 48,
+      "name": "triton_per_fused_mean_mul_1",
+      "digest": "ade83c667f235f23625fb34e62d368283e6ea34606dbf1776fe9b3c4333bf195",
+      "llvm": "519fa4f42178bb207ad3203fd699a07d6204b7afd8f7bba983cc46e3ce5bfe74",
+      "passed": 3,
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "id": 49,
+      "name": "triton_per_fused_div_mean_sub_var_0",
+      "digest": "8845db1ccbe79979ab366541df9a000523a8d0f705b1b953765b1a9bfd56ca76",
+      "llvm": "31da49f6bbd7760ae8addcaebbee327c43973fdefd31f99e8c7827f22ae76283",
+      "passed": 3,
+      "max_abs": 5.960464477539062e-07
+    },
+    {
+      "id": 50,
+      "name": "triton_per_fused_add_mul_sqrt_sub_sum_0",
+      "digest": "584d53d6042b1b158b2a69365a8396e0cb504d8c899a564082de0983908246c5",
+      "llvm": "eba89b4288529874a2ee633d2902fa8eb459c96a503642017f6ced10bee87be0",
+      "passed": 3,
+      "max_abs": 1.9073486328125e-06
+    },
+    {
+      "id": 51,
+      "name": "triton_per_fused__softmax_0",
+      "digest": "75d9337e02d2644ede53561cbf35c854ff70ec80d7f1aa111ad98cc66b31e006",
+      "llvm": "46fe0940a70189950591543c7434aa84b3c84191a789b760a151e297fe66e230",
+      "passed": 3,
+      "max_abs": 3.725290298461914e-09
+    },
+    {
+      "id": 52,
+      "name": "triton_per_fused_convolution_mean_relu_7",
+      "digest": "24543a67b5f4cac8a28162cba16a2af7b45df6069282b81ce689441b6eeebf7f",
+      "llvm": "f9fdd9f3e587e2802457aa7b92dff05a6047325b8c3e58bbc7fcb4086de142da",
+      "passed": 3,
+      "max_abs": 0.0
+    },
+    {
+      "id": 53,
+      "name": "triton_per_fused_add_log_mean_mul_neg_pow_rsub_0",
+      "digest": "0fb996958aa930bc80bdefc028beb945cabb6d3a18b37ebcc0a3b88735481644",
+      "llvm": "35eadf245dad134c304088bc604a5ca74e7c9081c3db40afdd1afa33fc3494f3",
+      "passed": 3,
+      "max_abs": 9.5367431640625e-07
+    },
+    {
+      "id": 54,
+      "name": "triton_per_fused_mean_2",
+      "digest": "b592e264df6d574ccd6c137b00aebe5847592680ef5a18945f138bceb8a0e99b",
+      "llvm": "1b1fc868c2c3da8eb20b3aa7409502670094e260330ee536c914aeba9dc563a4",
+      "passed": 3,
+      "max_abs": 1.1920928955078125e-07
+    },
+    {
+      "id": 55,
+      "name": "triton_per_fused__softmax_2",
+      "digest": "03325def968593c666975757addd3d29790a78201537050c649697d2aba3423f",
+      "llvm": "41d7138929aea05460d620b9e01a3695f97668f94c78e688c6b48c3b4c163755",
+      "passed": 3,
+      "max_abs": 2.2351741790771484e-08
+    },
+    {
+      "id": 56,
+      "name": "triton_per_fused_leaky_relu_native_layer_norm_3",
+      "digest": "850590ab456dccf5c29700e2fa8282bdfbb4756a243d05235c54b2445b6ab84c",
+      "llvm": "82b87e506b730ef5b3be752586778d600b51fbc1ed0606ffcd4088700d6d17c1",
+      "passed": 3,
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "id": 57,
+      "name": "triton_per_fused_mul_sum_7",
+      "digest": "e64a9d956369c08bad591f515752cddfed206906e9bb4ac88f82c7264a955f4b",
+      "llvm": "f9f6c883886ce4fe8bc8bccadce6dd0296c68fd59dd355a6dc313a88047dfca1",
+      "passed": 3,
+      "max_abs": 3.814697265625e-06
+    },
+    {
+      "id": 58,
+      "name": "triton_per_fused_linalg_vector_norm_0",
+      "digest": "19ee0a8d81ca46233bd86d3a8dc45c968551d43d70b2159d9a1d94e15f007e1f",
+      "llvm": "7daddda3fca900ae800064f601f057a2283203b612a105eec04bc8e7e8342c12",
+      "passed": 3,
+      "max_abs": 9.5367431640625e-07
+    },
+    {
+      "id": 59,
+      "name": "triton_per_fused_abs_exp_neg_sub_sum_0",
+      "digest": "ea3c2fcf23e422c22e571d2647e507f623f0d3fa73363322bd6ac43cbac92071",
+      "llvm": "9fbfcc0b8656deb72f3a9025e9806837cc8da3c1689299ddafae54641b444af2",
+      "passed": 3,
+      "max_abs": 4.470348358154297e-08
+    },
+    {
+      "id": 60,
+      "name": "triton_per_fused_max_pool2d_with_indices_mean_10",
+      "digest": "264a0d03db6af7fd43cf31263f48699ccc7bb744246b6c457fac9faef20aa43e",
+      "llvm": "4852887c9726e33021e626294e6d6dbb2521c2c693c77ed9bde92f732250eea4",
+      "passed": 3,
+      "max_abs": 0.0
+    },
+    {
+      "id": 61,
+      "name": "triton_per_fused__softmax_5",
+      "digest": "a1a627b7753d2dfc8bbd8f6c12deef5e8964434547b3e32aaed49a4502dae392",
+      "llvm": "0c1fd9632ae6607d3db2ab6fbd1e9eef7a5f80d528e6e580f163873831c43fa9",
+      "passed": 3,
+      "max_abs": 2.9802322387695312e-08
+    },
+    {
+      "id": 62,
+      "name": "triton_per_fused_linalg_vector_norm_mul_0",
+      "digest": "4e0b900eac8e98fa3776f39fa0a9ac7977dcf4476ba376091183a1e46f48a7cf",
+      "llvm": "a5854e911030dbac9383e1ebfcf1ebc616c2cb629086ae5359342b92180ef385",
+      "passed": 3,
+      "max_abs": 1.1920928955078125e-07
+    },
+    {
+      "id": 63,
+      "name": "triton_per_fused__softmax_1",
+      "digest": "ddf8ff4e812dfc5c1f366f548ef6bfc3c34bce9d1a9ccdc97d130aa99930f6b9",
+      "llvm": "c01e224016dccfd46b7562714e4f06c2460e5c37306b26038f217212893e2b59",
+      "passed": 3,
+      "max_abs": 1.4901161193847656e-08
+    },
+    {
+      "id": 64,
+      "name": "triton_per_fused_clamp_mean_pow_2",
+      "digest": "311a6ffb6715bacf668de24045bbea1bac4d0b6db1e65efc8c608cdece8f63c4",
+      "llvm": "e2bf700fc37cda566d7dd0afc4c6e8fdb86d925294bbe3a1d9a1ed48d06e6e02",
+      "passed": 3,
+      "max_abs": 5.960464477539063e-08
+    },
+    {
+      "id": 65,
+      "name": "triton_per_fused_add_div_mean_mul_sub_var_0",
+      "digest": "9857beccc0e1bacc5a2483dfbae270085aea3b4faf24fce991de09a43793b1a6",
+      "llvm": "0d5539303e09b2b816e04bb67b7a540ff870e3dcef5602bb1a4842a479c522b5",
+      "passed": 3,
+      "max_abs": 1.7881393432617188e-07
+    },
+    {
+      "id": 66,
+      "name": "triton_per_fused_mean_sigmoid_1",
+      "digest": "3055af507289f0f975c2336d94c38fb59f3be3a415e79ce329991728875175ab",
+      "llvm": "b46c934578fde80771e784f4fce749b44bd4dece87a906cb195b26b01431b964",
+      "passed": 3,
+      "max_abs": 7.62939453125e-06
+    },
+    {
+      "id": 67,
+      "name": "triton_per_fused_add_pow_sub_sum_2",
+      "digest": "56dafda7a1ab7d2701ebac3d8b04330c2daea86e3c91d101bd65afd20e4c5f2c",
+      "llvm": "61055edaa1c2eb5ffbdc5efa72bb91bb0ffb29513c3eeaf0b7a598e7655fd17c",
+      "passed": 3,
+      "max_abs": 1.1920928955078125e-07
+    },
+    {
+      "id": 68,
+      "name": "triton_per_fused__softmax_0",
+      "digest": "9b8254de0d4335a5ada1c63be840ca6e8829cc423edaaeadd29caa9bd688e9a6",
+      "llvm": "fb0f5eb5c2cd674d0a06fc64de9409614049f1a45a06493c4e23a401b8d113aa",
+      "passed": 3,
+      "max_abs": 2.9802322387695312e-08
+    },
+    {
+      "id": 69,
+      "name": "triton_per_fused_add_div_mean_pow_sub_sum_0",
+      "digest": "644b6b8c1a6fba92e2e3b57b1acb6c0b3108ab89f720d318e9cdc2812570e2f9",
+      "llvm": "bcf7ebb6957d5708c323c8dd54a8e0973ef121472bc8087a99cc60f67eea9eeb",
+      "passed": 3,
+      "max_abs": 5.960464477539063e-08
+    },
+    {
+      "id": 70,
+      "name": "triton_per_fused_mean_pow_sub_0",
+      "digest": "cc6e29b860ca450a2b87a0c38ef1fd27721741bf27d254b4e477ec854e5954ff",
+      "llvm": "c0df3e77bdf9cff29db491d942097e48c00880ee6a989118cb06512cbd7cbd48",
+      "passed": 3,
+      "max_abs": 1.1920928955078125e-07
+    },
+    {
+      "id": 71,
+      "name": "triton_per_fused__softmax_1",
+      "digest": "23bb9c651dca6826556e1c4f0fb63fcd4c7038a36f41efdc5af608a917701e35",
+      "llvm": "a823b3764af019615f461a7baebbe04aa00a709d2f91c9e4a7be08fb25868dda",
+      "passed": 3,
+      "max_abs": 1.4901161193847656e-08
+    },
+    {
+      "id": 72,
+      "name": "triton_per_fused__softmax_add_2",
+      "digest": "cd11ed92018eeaf9a1f1ceac2faf643d0da807678bea8394111ed6142f4985d3",
+      "llvm": "a5a3bd13f0b846abb6e5b37d73e2b66e61b9e89f4dae246c4f6ce169d5a0bb8e",
+      "passed": 3,
+      "max_abs": 2.2351741790771484e-08
+    },
+    {
+      "id": 73,
+      "name": "triton_per_fused__softmax_0",
+      "digest": "a83e54ec191a551bc98d1c289c372da75789f78cfd03a48bd3071393f7476fa2",
+      "llvm": "0648e77fc778557f6e951fc0b83761daaeb96ed11bc7c9cb0bff2ac5723c0f0c",
+      "passed": 3,
+      "max_abs": 1.4901161193847656e-08
+    },
+    {
+      "id": 74,
+      "name": "triton_per_fused__log_softmax_3",
+      "digest": "64206213af89a711ac3b06f21c8088e9ca3137f0f9962811140af89a52d83783",
+      "llvm": "3f45c69f4fb860f1c0a9a90aa0718b66fd0f2ca95aa6472000f4b971d3e6a292",
+      "passed": 3,
+      "max_abs": 0.0
+    },
+    {
+      "id": 75,
+      "name": "triton_per_fused_binary_cross_entropy_with_logits_mean_0",
+      "digest": "6a68acf681058977041793dfe3a1ba03468ec5b1e5f36a08c653b44d09981ccd",
+      "llvm": "93bd661ca9e929907b592e724f75f36f1214461a80b7047cc1e274a201e137e0",
+      "passed": 3,
+      "max_abs": 5.960464477539063e-08
+    },
+    {
+      "id": 76,
+      "name": "triton_per_fused_div_exp_max_mul_relu_sum_3",
+      "digest": "81beaa150130cae77770e3191e9a632b4d34eefd960a4862694962490d8e15d9",
+      "llvm": "fe18cd96318877479ca85a698e0200c31a96fdc7ce56f6bd67c38e50962ccaf5",
+      "passed": 3,
+      "max_abs": 2.9802322387695312e-08
+    },
+    {
+      "id": 77,
+      "name": "triton_per_fused_mean_0",
+      "digest": "4eb684788b6a176208f93ea9eb4c3fcab2d5e0bcdc49ba1e330f0727f2242b54",
+      "llvm": "73e24b3530d18c5585e27a95dbf5d0aca2daacaa9a0457e762f886e0beea12b3",
+      "passed": 3,
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "id": 78,
+      "name": "triton_per_fused_std_0",
+      "digest": "83dfff550d5312b245e94591e7b2a738e6d07e725a0828ef05d0d8e2100b775d",
+      "llvm": "9a85df8c34ec2e898a9c130ab1a9a55ed7c12ff3b22e5ba450509798bbac628f",
+      "passed": 3,
+      "max_abs": 1.1920928955078125e-07
+    },
+    {
+      "id": 79,
+      "name": "triton_per_fused_add_mean_mul_rsqrt_sub_0",
+      "digest": "b4d3b0a5b2f5cab54da445ab98ee78b7a5dad707f09389d1b82a42c3c48f3915",
+      "llvm": "24e987c4f06d901d3a058df3cd7b8fd41ded0f83f4ddc1da05b78ea72d57032c",
+      "passed": 3,
+      "max_abs": 5.960464477539062e-07
+    },
+    {
+      "id": 80,
+      "name": "triton_per_fused__log_softmax_5",
+      "digest": "ecfcbb61e3e055829519550d11083dc6781674e721fc14cde15889666608de06",
+      "llvm": "b04b9a9c5622d9c149844a78cfea6f9e5f45d3e78bc9e33766b6181e07186bfd",
+      "passed": 3,
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 81,
+      "name": "triton_per_fused_abs_add_div_log_lt_mul_sub_sum_where_0",
+      "digest": "71589773f8213435980d97779926acecfee7e89785e2dbd2e19746d6ea320be0",
+      "llvm": "2506af596fd1f8dca3c799b41171502d4ccbc05406b5e556e9ccfdd4d8d697b6",
+      "passed": 3,
+      "max_abs": 1.52587890625e-05
+    },
+    {
+      "id": 82,
+      "name": "triton_per_fused_renorm_0",
+      "digest": "3c688caec34545cace5c1ac2f54c60d2c9bb43c17bd23ecd1abdea84a1dbd3b3",
+      "llvm": "abe3d53304cdbc42613a9c1ef2baef08ff6abbf757bd506901420fd3f4e0a862",
+      "passed": 3,
+      "max_abs": 2.9802322387695312e-08
+    },
+    {
+      "id": 83,
+      "name": "triton_per_fused_mean_squeeze_4",
+      "digest": "ed8dd15af8d4e122faf9fda633f62b016328772bb8a2642e291022a2f224e42b",
+      "llvm": "d3d27ad268e7606047f36faf99334972cc24da904a366f67f138bc4f04092153",
+      "passed": 3,
+      "max_abs": 4.656612873077393e-10
+    },
+    {
+      "id": 84,
+      "name": "triton_per_fused_mul_sum_0",
+      "digest": "a1c04fc16c12c9746ff669fadbfa91ad6b3b0620e48c99e1279fe6e74ff7d339",
+      "llvm": "a0b299cd5ddd81cd7f2ab021c2349a38742f47a21d8362d63c897655d07a7461",
+      "passed": 3,
+      "max_abs": 5.960464477539063e-08
+    },
+    {
+      "id": 85,
+      "name": "triton_per_fused_mean_0",
+      "digest": "8ea9b33127370927b7929bd237eaf90748c11c4f6302738e53339835b43b5854",
+      "llvm": "465e9baf1a44e88c6bd62a48b2d98f5873163ca68125493ea2aa14db2649b87d",
+      "passed": 3,
+      "max_abs": 2.9802322387695312e-08
+    },
+    {
+      "id": 86,
+      "name": "triton_per_fused__softmax_0",
+      "digest": "bac7673f333ce2eadecf04c422c3730830f890632a4fe1068701e0d0f3bfeedf",
+      "llvm": "d9d25000178dd22f14d0d389bcb5cf791b610a60d57c9ba517f1082117a1129c",
+      "passed": 3,
+      "max_abs": 1.4901161193847656e-08
+    },
+    {
+      "id": 87,
+      "name": "triton_per_fused_abs_div_mean_sub_0",
+      "digest": "5e74e4171d5113d135d74d7b36c258d95d7fc52d6fb459897f2646d349c7ed78",
+      "llvm": "33b14e0c26a5fb6c391f974d15469d6be4ab07f0666c72aee912c5e920ac63e3",
+      "passed": 3,
+      "max_abs": 1.1920928955078125e-07
+    },
+    {
+      "id": 88,
+      "name": "triton_per_fused_convolution_mean_5",
+      "digest": "9fbbd0c07bbeea3a825405da1c1e6ebea4b1d5eb7693d1fe4ace6f3bdbc19a1f",
+      "llvm": "0c979f9d1f0ffa50ad45634a62a753f67b0726e0652968af759521402c2c8627",
+      "passed": 3,
+      "max_abs": 3.814697265625e-06
+    },
+    {
+      "id": 89,
+      "name": "triton_per_fused_mv_1",
+      "digest": "fe21a454fec988f26df87c13bcbfa3b7cf35dfcac666d14c8a7b2180cdc36798",
+      "llvm": "b1e2d3aeac9770d620515da8298289a40777e2e93bafd7b7b1de54cf02f59c91",
+      "passed": 3,
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "id": 90,
+      "name": "triton_per_fused_convolution_mean_1",
+      "digest": "8262045ba16d2d7bd20c93eadef23d7da24086f8817f81a678eaf285fdd13f6b",
+      "llvm": "05e017695751051f3f179e28d370e2b9cd53a12eb0293ed44bc8ed43aade12d9",
+      "passed": 3,
+      "max_abs": 1.52587890625e-05
+    },
+    {
+      "id": 91,
+      "name": "triton_per_fused_adaptive_max_pool2d_add_mean_0",
+      "digest": "abac4df59b6ff057f42129e13e9e8ba510229d6b6db614849f33aa50c5237898",
+      "llvm": "5ec2de14fd2362a1ab847869e43903e9d3365c93da46064305c7d83afc551d00",
+      "passed": 3,
+      "max_abs": 1.1920928955078125e-07
+    },
+    {
+      "id": 92,
+      "name": "triton_per_fused__native_batch_norm_legit_add_mul_0",
+      "digest": "c045b92436e272ce5b47a785c4768e917b5eb6b06e9efec4e492d569f9bcbb95",
+      "llvm": "85cf8eb3c339311b319935233fe5d477f14d3f49a3b9fbaa67b99e02961294b6",
+      "passed": 3,
+      "max_abs": 5.960464477539062e-07
+    },
+    {
+      "id": 93,
+      "name": "triton_per_fused_add_mean_mul_sigmoid_0",
+      "digest": "33c6305d81495cab3a61db346c85edb2c8f0db929f0281e79e200074c4c6ff06",
+      "llvm": "34b91919a766bd301bfea1e6e45611fac07a98a6b7b428dd6a043b8ced31658b",
+      "passed": 3,
+      "max_abs": 1.1920928955078125e-07
+    },
+    {
+      "id": 94,
+      "name": "triton_per_fused_mean_0",
+      "digest": "026762a84168c9c4af737b178a95cfbe1dd8654a66f79c15cfa1fc915757b3f0",
+      "llvm": "6cdc6bafa92cfd2b4df8c6bbd599daaa629daa20f4cdf26d3c99e36024c217ac",
+      "passed": 3,
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 95,
+      "name": "triton_per_fused__softmax_2",
+      "digest": "a7d97ae6a048e12f523d595bd1572ce82650c2d4b026e7a247d5b222042614e5",
+      "llvm": "5334833aa765c413a1d7223894ed83d494e843432a5ee5b65e137b445a0665d7",
+      "passed": 3,
+      "max_abs": 2.2351741790771484e-08
+    },
+    {
+      "id": 96,
+      "name": "triton_per_fused__native_batch_norm_legit_leaky_relu_0",
+      "digest": "6e6466079bab72914aa6f9b9dde80df273d16e88aee70f5fcfc7bb06572995e3",
+      "llvm": "0b3ec2456b1bf713ad97685db0f1d70e2dcab5a05fa4f2e56deffa5f965e5f44",
+      "passed": 3,
+      "max_abs": 5.960464477539062e-07
+    },
+    {
+      "id": 97,
+      "name": "triton_per_fused__native_batch_norm_legit_leaky_relu_0",
+      "digest": "ac8c19ba5ca7d35472491a1c0e1793cc60ff1ffb2169945a95c1654a002b089d",
+      "llvm": "5f6a2a837d1f99b38dc625860fb01813cae6346adae9afb71da5859c99fd4274",
+      "passed": 3,
+      "max_abs": 9.5367431640625e-07
+    },
+    {
+      "id": 98,
+      "name": "triton_per_fused_linalg_vector_norm_sub_0",
+      "digest": "3ecc3f7823a8bf4a692b4697698fcad11144bd8e0690a4040e9fa3790294d22b",
+      "llvm": "7875572aaa3a6920c5a6c2a3987ebc68e7f9bbf4ce2fae7c43f828da03ad5f0f",
+      "passed": 3,
+      "max_abs": 1.9073486328125e-06
+    },
+    {
+      "id": 99,
+      "name": "triton_per_fused_mean_0",
+      "digest": "1c5fe57ebf47cc65d0c130b670ffe687ecdfb9e1cbcccf4f973491446719c780",
+      "llvm": "92b42bb4188c6faa55ec01417794af419afbd5b788751f78bc5954b90afa8696",
+      "passed": 3,
+      "max_abs": 5.960464477539063e-08
+    },
+    {
+      "id": 100,
+      "name": "triton_per_fused__log_softmax_6",
+      "digest": "eecbe04de9609aec13546ab33fd8ebab080fb04fd648e5c14ad889506d37e791",
+      "llvm": "7ac2e10c637cf970c13d24595507db4b287de0e396584ad52cc31ebb92a818b8",
+      "passed": 3,
+      "max_abs": 0.0
+    },
+    {
+      "id": 101,
+      "name": "triton_per_fused_sum_0",
+      "digest": "75e7338fa3282003161a7a84e51baf25a52c8d6e17bda96dd9e384dfa9745d69",
+      "llvm": "d71681dda6aed1a010d4c7cfe14f928f409f66388a92fc3bf5742651f4200ea8",
+      "passed": 3,
+      "max_abs": 1.9073486328125e-06
+    },
+    {
+      "id": 102,
+      "name": "triton_per_fused__log_softmax_6",
+      "digest": "902231dff08f090ec174995e62786b44bb5804e4cd1699eb7d519a31e7076ec7",
+      "llvm": "4e6151712dcaec19b030029ccd89757ae11566f23dd07f5cbb36736151fdb1e3",
+      "passed": 3,
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 103,
+      "name": "triton_per_fused_convolution_mean_0",
+      "digest": "4b4f12714160ce670ff6c702bf72c5ccc4ff303e7f75175a2a620a5bb0e9c0b7",
+      "llvm": "a23b92618282226954b0e89cb9ee1e716d5611eb276f168dc2a7c90660816f2f",
+      "passed": 3,
+      "max_abs": 1.1920928955078125e-07
+    },
+    {
+      "id": 104,
+      "name": "triton_per_fused_linalg_vector_norm_0",
+      "digest": "ae999b945970ba8aa0fa1b67741b481b85ae12700403faa0fd6cbca1b5ce8959",
+      "llvm": "92d2035678e44ee98007f8c5fda0a50df3ba661034f0c59389ac4124ba4eb52b",
+      "passed": 3,
+      "max_abs": 1.1920928955078125e-07
+    },
+    {
+      "id": 105,
+      "name": "triton_per_fused_div_pow_relu_sum_1",
+      "digest": "9dd6c3785357b37db1f838d06afb374424941c6c0be8735bde660df66b99956d",
+      "llvm": "e490f2c4b9bf59bc75fe421a6d670ee44ee6dff55aee5f29f89bb40a42377062",
+      "passed": 3,
+      "max_abs": 5.960464477539063e-08
+    },
+    {
+      "id": 106,
+      "name": "triton_per_fused__log_softmax_7",
+      "digest": "d6b9d5196253fd267260f52517051d6fbcce9f00c89dda788090b64fd08543f1",
+      "llvm": "f35ddfb987fff88eb6d3f362f2b76c187060d4f325b64c7fc08ee8d8a38fd363",
+      "passed": 3,
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 107,
+      "name": "triton_per_fused_mul_sum_1",
+      "digest": "129465baed2724a8ae4366355ee8abfb2bb1d080e704f15eb65de8b52c1ec849",
+      "llvm": "8fa3bdbc3cf47d8bc10af5ea6bda26ca1e1469bb7e8635e941c6f5609bee8c62",
+      "passed": 3,
+      "max_abs": 1.9073486328125e-06
+    },
+    {
+      "id": 108,
+      "name": "triton_per_fused_add_div_mean_std_sub_0",
+      "digest": "13d197dfae778e70a25e44c6773257c2259cd8333dfa76b8e3055b8b1f983220",
+      "llvm": "0d35d7bad27cb7d6f7c812bf3ac74267419f7b18b0a9b9576853ffbcc281679e",
+      "passed": 3,
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 109,
+      "name": "triton_per_fused_mean_0",
+      "digest": "3e458f385fdc2c74e75fdb4f173ad2b2e49195c5687d751bb1e0190179a8f30f",
+      "llvm": "557a470d463e7d7abb6a7bda371315a179c7cc071c9d7bd29c8c70eab47087b6",
+      "passed": 3,
+      "max_abs": 5.960464477539063e-08
+    },
+    {
+      "id": 110,
+      "name": "triton_per_fused_linalg_vector_norm_0",
+      "digest": "bc3c35051ef1e4a5ab2616c14f0227e52b3a586d14041f7ece6c5e7200872e20",
+      "llvm": "6ca389e130924f23497b67461d7186d28849d0ca7f8546878e99c544a71a77cc",
+      "passed": 3,
+      "max_abs": 1.9073486328125e-06
+    },
+    {
+      "id": 111,
+      "name": "triton_per_fused_add_div_mul_sum_0",
+      "digest": "14d1a4b29d6218390489966b1cdd435b18ef0de1be039eea53c4ad2e6af159c9",
+      "llvm": "de69cccf1862d15ac4a8794d0b6242cf57bd02cc44d8355bb2bcbc72384a901a",
+      "passed": 3,
+      "max_abs": 1.1920928955078125e-07
+    },
+    {
+      "id": 112,
+      "name": "triton_per_fused_abs_mean_sub_1",
+      "digest": "528ee26bd44b5ea74e79835d542a05672cb2c4d37dbfca136014c66098190794",
+      "llvm": "1fb2127528cedb2990fcbe90cebc985a83a5c8c6b1f7d9264b85c859d096c6b4",
+      "passed": 3,
+      "max_abs": 3.814697265625e-06
+    },
+    {
+      "id": 113,
+      "name": "triton_per_fused__softmax_0",
+      "digest": "617dde4f4dd0f8062698feb21e5145a4df8a4e8df9bbbddf57163cd501934b95",
+      "llvm": "1c87aa0f7e2cf63129c5fe200242503271551315bcc8226cd5008ace62c5a802",
+      "passed": 3,
+      "max_abs": 2.2351741790771484e-08
+    },
+    {
+      "id": 114,
+      "name": "triton_per_fused_sum_0",
+      "digest": "b12d44a38676efd621b41146358e8f8ca65236c696420fd7d3e6325cb15fe719",
+      "llvm": "911ce51a189e4e34e7665ec3e9bcc5702ae1dc2b7f6a74be74e5f3fa221672d5",
+      "passed": 3,
+      "max_abs": 9.5367431640625e-07
+    },
+    {
+      "id": 115,
+      "name": "triton_per_fused__softmax_3",
+      "digest": "3e3fc2e0ab37ee1e8615cd92cc00c8eb98c62f4f911d14fa6a0a25cfb39ee900",
+      "llvm": "35468be57d8a75821aabf05c5d436704ae4b99d3da439ebed3e2ecf44c811881",
+      "passed": 3,
+      "max_abs": 1.4901161193847656e-08
+    },
+    {
+      "id": 116,
+      "name": "triton_per_fused_div_linalg_vector_norm_sub_1",
+      "digest": "2ec5fbd95db55e9eacb964c9d62871cd24ff880c4e4ce06a4807ee995b48e1d8",
+      "llvm": "78b64ddbaaab8d151b9115ec2082e6dd6459e09076cd2d398ee04272d20f0b22",
+      "passed": 3,
+      "max_abs": 2.9802322387695312e-08
+    },
+    {
+      "id": 117,
+      "name": "triton_per_fused_linalg_vector_norm_6",
+      "digest": "a85af73d71e64c60e0c426d8a22b876072a11c8a6c91e43d0e6683dd22f378f9",
+      "llvm": "3b8121b0db850595612003405c3711b499c2992696625e6c1dd7bffaf8acb88a",
+      "passed": 3,
+      "max_abs": 1.1920928955078125e-07
+    },
+    {
+      "id": 118,
+      "name": "triton_per_fused__log_softmax_8",
+      "digest": "f690ca62af89469947ecd65fcdccccbeb46a06142fc74d4ddfa5fe025c14d21b",
+      "llvm": "81012275338095b3986bb577c16afa7110c8332fad0814af5ab87400cd364a17",
+      "passed": 3,
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "id": 119,
+      "name": "triton_per_fused_add_div_maximum_mul_ne_rsub_sigmoid_sum_0",
+      "digest": "83ac01ca5a011c1cd9504dea3254b1d6a7814b66f48cd3284e7a3b7284675637",
+      "llvm": "51f3d1210182e4206e9cd9013d403f7da98e55c43995f47c2358c1617612cbf9",
+      "passed": 3,
+      "max_abs": 1.1920928955078125e-07
+    },
+    {
+      "id": 120,
+      "name": "triton_per_fused_mul_sqrt_sum_15",
+      "digest": "ef8fbfa828f0bdb36fc5b6dde8992126428329f99bc41a37dd16b2f3ef0e019d",
+      "llvm": "428aab7892f6c4c872c05f50c4a744e90aa6d45468fc163133ab6b0bb7c3593e",
+      "passed": 3,
+      "max_abs": 1.1920928955078125e-07
+    },
+    {
+      "id": 121,
+      "name": "triton_per_fused_add_clamp_div_mean_mul_sqrt_sub_var_0",
+      "digest": "3f2771e44d47e2696b4f0838ff61750023afc369f9d760e62491b8649b30dfc4",
+      "llvm": "cd19096883f090ef03f2ac2d3cb4f04390f48c6f69ea856dcbe3e3acce19c1c6",
+      "passed": 3,
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 122,
+      "name": "triton_per_fused_add_div_linalg_vector_norm_mean_sub_0",
+      "digest": "802edf06cec4db2cc72b6b4fda65d3409e95e3d13afd236f45db793293202576",
+      "llvm": "9630e3561092515f4015835a8b863b7c2ce5227acfb2b4b1aa8e1233dcb5d5d8",
+      "passed": 3,
+      "max_abs": 2.9802322387695312e-08
+    },
+    {
+      "id": 123,
+      "name": "triton_per_fused_sum_1",
+      "digest": "3a0a603dffbe5839bdc1c934e54bad4e7f7d774b28d8e36a56297d0b70e01155",
+      "llvm": "f52f89b25ca75f58b43df4a28f7706848d17772c09b41af3c3324f391f0480f9",
+      "passed": 3,
+      "max_abs": 1.9073486328125e-06
+    },
+    {
+      "id": 124,
+      "name": "triton_per_fused_add_div_exp_max_mul_relu_sum_3",
+      "digest": "724e884fb2083ee53a7578ca194f4c5d474c2ce0b08c7f504bfd102c870d97c3",
+      "llvm": "09fcbc4145fddceafbd6155f835087a3dcca357839c47924b428c9a52e8be467",
+      "passed": 3,
+      "max_abs": 1.4901161193847656e-08
+    },
+    {
+      "id": 125,
+      "name": "triton_per_fused_adaptive_max_pool2d_add_mean_mul_0",
+      "digest": "9183740cddb4db2ecd606afe923bf5a7d0c60a6869d64cba16ccf8d9050cb66a",
+      "llvm": "74ddffc7ce0fb38ad3253ef41583f98012fd36ad757ddd5cc016ef25a38bb2fb",
+      "passed": 3,
+      "max_abs": 5.960464477539063e-08
+    },
+    {
+      "id": 126,
+      "name": "triton_per_fused_add_div_mul_rsub_sum_0",
+      "digest": "fbb7242d3a9483562b620c4aa80f0945852aa3135b0f434e7a7fd205843a0f07",
+      "llvm": "7213e6b172b6c5bbe000451b9d266cd2afe97e4672c395336e82b2ad475dd8e1",
+      "passed": 3,
+      "max_abs": 1.1920928955078125e-07
+    },
+    {
+      "id": 127,
+      "name": "triton_per_fused__log_softmax_6",
+      "digest": "fdcb420de2ee23866197b2094d5efb6dedccf79da9a8bf06e5b9a91e7034f833",
+      "llvm": "d7fd9daa180f2f883dd15a241a6b48058b16b534e21ff5a33c564112ff79df29",
+      "passed": 3,
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 128,
+      "name": "triton_per_fused_div_mul_sum_21",
+      "digest": "6eb8260e0ff5e6bb7e4ea87ca52b146df63e372446dd0eeb5ebbaf91eaf30cf2",
+      "llvm": "5883e7f40fa4bff2b8f1509ad5773954958e19e3cc6547f695be3b9f81b3b81f",
+      "passed": 3,
+      "max_abs": 9.5367431640625e-07
+    },
+    {
+      "id": 129,
+      "name": "triton_per_fused_add_div_mean_sqrt_sub_var_0",
+      "digest": "361a0575efcf9216eb96117dcfe9e9c28511cf81599d23ff41e8d2903741fa95",
+      "llvm": "aa369c6909a6f39c2e35b6473359eee82e37af138aca7d04f8eb7bbb1a3236c0",
+      "passed": 3,
+      "max_abs": 7.152557373046875e-07
+    },
+    {
+      "id": 130,
+      "name": "triton_per_fused_mean_native_group_norm_13",
+      "digest": "9aef01bb540b894f94f7b7ed2f0360c075915ccc6e985a64d6a4623746d81efa",
+      "llvm": "d4298db01a5ee4fd449c3be153fe5318a75ec4524846b30ff851172fb95b66d7",
+      "passed": 3,
+      "max_abs": 9.313225746154785e-10
+    },
+    {
+      "id": 131,
+      "name": "triton_per_fused_clamp_mean_0",
+      "digest": "4ba0e797830c058e159b378cce0f5465687fff3fa3ed89ae524fae84fc346197",
+      "llvm": "e30af98e3f2ec9715284866e42a528d13f699ed818f4685f8f9708fdc7c28fdd",
+      "passed": 3,
+      "max_abs": 5.960464477539063e-08
+    },
+    {
+      "id": 132,
+      "name": "triton_per_fused_mean_5",
+      "digest": "46694a6b42857ce32576bc4668b2de5f8cdfe4477542a0261ffc07088a70d085",
+      "llvm": "25877957e46891f14ed4ac2630a3d3e2d2197fc000472f67b6deb83be3fdeba3",
+      "passed": 3,
+      "max_abs": 3.814697265625e-06
+    },
+    {
+      "id": 133,
+      "name": "triton_per_fused_mean_sub_0",
+      "digest": "6bf6cf0d2b630b35a2a39deeec0d8e992c8d93646142a5787b41addd5341d9cb",
+      "llvm": "dd8f0ce9f9e6c959a1438fae14a5f746a6c98a148b238d0ae17c18bc2b851000",
+      "passed": 3,
+      "max_abs": 5.960464477539063e-08
+    },
+    {
+      "id": 134,
+      "name": "triton_per_fused_max_mean_13",
+      "digest": "f334bbb9db6f6aca132ee0a99e83f0e72d20fb9d6fdfb7daebf24ab663a8433b",
+      "llvm": "d60ca15cb69ca07d0b64f8d5fab45b70a4658e80e345f6a462eae54c80b86daf",
+      "passed": 3,
+      "max_abs": 9.5367431640625e-07
+    },
+    {
+      "id": 135,
+      "name": "triton_per_fused_add_div_sum_0",
+      "digest": "51fe1cff34dd55328a0d8c6c9c23998980fb1354507496b36b8e213b3fe626b7",
+      "llvm": "88a108735e8391de90c7612228531d4d9b15fa5e22b4664fa51a8c3a6a08df71",
+      "passed": 3,
+      "max_abs": 1.1920928955078125e-07
+    },
+    {
+      "id": 136,
+      "name": "triton_per_fused_add_binary_cross_entropy_with_logits_div_mean_mul_1",
+      "digest": "7631c345b8fc5fdc8584ec5291193b64dd2e0884f9bca5adf735b4057ba23a8a",
+      "llvm": "1b15ffeff2a0def137962700b4b7289837fbf843f046b63a6edba9bd5c94fb5d",
+      "passed": 3,
+      "max_abs": 3.814697265625e-06
+    },
+    {
+      "id": 137,
+      "name": "triton_per_fused_add_div_mul_pow_repeat_sqrt_sum_view_0",
+      "digest": "aef814995578e87d63dbd34d9fd700fd2948034926ae199453701f1b9f3ef2b8",
+      "llvm": "6069353040d92c15f87e3e3b8d8bd80fbcd5f3e7e7ebdcd8f6b67e1f2e697ffe",
+      "passed": 3,
+      "max_abs": 1.1920928955078125e-07
+    },
+    {
+      "id": 138,
+      "name": "triton_per_fused_pow_sub_sum_0",
+      "digest": "51082ccfb99961caad7e8124513ecea06d6964f5c78bc89203155a87a1093062",
+      "llvm": "7cbb8e6c4a306b43ec14da34d098ffd834b786c468d2fc385e59ec4d7e3b6774",
+      "passed": 3,
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "id": 139,
+      "name": "triton_per_fused_mean_0",
+      "digest": "672772f92ccd15566ed43b23a231875d2bb9976efdcc27656e8081d67f21a656",
+      "llvm": "0289e9500bf48bb56c8da5ff66ecb289a4251bd975caaa08b14698d93cb6de85",
+      "passed": 3,
+      "max_abs": 5.960464477539063e-08
+    },
+    {
+      "id": 140,
+      "name": "triton_per_fused_add_mean_mul_rsqrt_0",
+      "digest": "2e2f7f8a9762c0da2d3eae30432b1f706a1f6581a3b172f8bd46308749a0f453",
+      "llvm": "000776921315ee960dd238d9e7d41c7ee8a3404bd13067c79b6c040aae316328",
+      "passed": 3,
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "id": 141,
+      "name": "triton_per_fused_sum_2",
+      "digest": "bd2ad09a4792c676b92867480103c69835a7b4a37b79fea749c391b3f85ee430",
+      "llvm": "f67ad3addde638177c265228b51d10820475ca9ee488f6f0cc973a41f7886a05",
+      "passed": 3,
+      "max_abs": 1.9073486328125e-06
+    },
+    {
+      "id": 142,
+      "name": "triton_per_fused_mul_sum_2",
+      "digest": "06d87482bb16f8c0250c5b445c5a97a2061575e4c4273ca10e61a0705dda46c7",
+      "llvm": "0243a518f9d886e4b139a0ae2a6b4c9e7418e6b4044be0ac15c70a60be1aeb50",
+      "passed": 3,
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 143,
+      "name": "triton_per_fused__to_copy_add_div_mul_sum_1",
+      "digest": "9d81802eabd98b4d1d2d61b0473851c7c8d408278d8c7f26f0bccdb3a24ea038",
+      "llvm": "c3bd7c027debfc24a228182313678015c45dec3682bcaa39ad20ee0192d8422a",
+      "passed": 3,
+      "max_abs": 1.1920928955078125e-07
+    },
+    {
+      "id": 144,
+      "name": "triton_per_fused_div_repeat_sum_0",
+      "digest": "d0b32ccf71a03d49887fdf53517210f3b4275f3e8e186f098c47a9ae02f2eebb",
+      "llvm": "7952aab2ebb1b5c8d9052e192d34002f30b36c9181c55005e19ff442854466cf",
+      "passed": 3,
+      "max_abs": 1.4901161193847656e-08
+    },
+    {
+      "id": 145,
+      "name": "triton_per_fused_add_div_mean_mul_repeat_std_sub_0",
+      "digest": "af3eea723857d07120ab1eaf3d72de7d6e95378cc50f8fa14c5bb9714b2f71a1",
+      "llvm": "92f4f31d3cf7d112907e2bc96eed4232b7b515793c0ef12fc8262dcdd7b5d9b9",
+      "passed": 3,
+      "max_abs": 5.960464477539062e-07
+    },
+    {
+      "id": 146,
+      "name": "triton_per_fused_sum_2",
+      "digest": "ab7fb517985eebabd7f7639b9736937e4b077a96fa73c531de0b70e0078e9659",
+      "llvm": "93418dec167d9d4637f9486208c040038df788e95d9248c3cd11087ae392a9a2",
+      "passed": 3,
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 147,
+      "name": "triton_per_fused_div_index_put_lift_fresh_relu_sum_0",
+      "digest": "ae1eaee9b420b624321a61561d35b590f9dc6ae9c1572a8035f630db1b17654f",
+      "llvm": "a154eef1181db452d80b73b55bf30f91ed23776283f4d08e45c95dedda38326a",
+      "passed": 3,
+      "max_abs": 2.9802322387695312e-08
+    },
+    {
+      "id": 148,
+      "name": "triton_per_fused_mul_sub_sum_3",
+      "digest": "aae324156175ca7c03b7f1d8face9e22fb76a29ef851da241bf448e2496fad3b",
+      "llvm": "2756e9b64559f5ca0dda7c5830d811f0de9a3ca217a138b7aa2afc8cc34d46b7",
+      "passed": 3,
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "id": 149,
+      "name": "triton_per_fused_add_pow_sum_0",
+      "digest": "d6d996b9cb74c7e0ce56be03ca66540d2e7660338a45a06323f99f0946c055e0",
+      "llvm": "59844bad8c79a34caaee516759f269461cd8c7eb330379814862ea52d24a62c6",
+      "passed": 3,
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "id": 150,
+      "name": "triton_per_fused_add_div_erf_mean_mul_sqrt_std_sub_0",
+      "digest": "098a02322f53e0b0be167d7e9dacac229a56d6b5c3d551200901b8b0651924ab",
+      "llvm": "fa029e98c675c4ccf12fe0c46941612a08d65d8a611572c6ca22c3677e5c2507",
+      "passed": 3,
+      "max_abs": 1.7881393432617188e-07
+    },
+    {
+      "id": 151,
+      "name": "triton_per_fused__softmax_1",
+      "digest": "622df79ca01faf9f11b88640aa8fcceb6336684af51b9a80a3131891389f4036",
+      "llvm": "83689a691bbe830fb87e6364dc8b6e3bf4b2cd5525df1895bf5cb8f1c5f93630",
+      "passed": 3,
+      "max_abs": 1.4901161193847656e-08
+    },
+    {
+      "id": 152,
+      "name": "triton_per_fused_convolution_mean_3",
+      "digest": "1c2afdd9971b8fe712b1d41ee6e95d1a7e30aa9f4fe2a9b36b196ff64eac7c3d",
+      "llvm": "d98e8cce9278767d5a5489c61c7a78e8d962211a65bd01b6eb8a263765258ca1",
+      "passed": 3,
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "id": 153,
+      "name": "triton_per_fused_mul_sub_sum_3",
+      "digest": "edc27f3d3250c7b4693fd51c0fb48d2ab9c8640dae07f31b5eecd47db0d63c55",
+      "llvm": "d6cf2430313c8914ff1510fcb04ab0c99af66e2c01bb3c1ebc8bac1ee64ca9ad",
+      "passed": 3,
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "id": 154,
+      "name": "triton_per_fused_mul_sum_3",
+      "digest": "cbf6abfaf703886a7d755ff7f818ee7b7ee46505b4810066492f3be2134578d0",
+      "llvm": "b9deeef0812abdb8e622ed6b4210f6b8f69c870c540a89be3a6a8e65bc1fd452",
+      "passed": 3,
+      "max_abs": 9.5367431640625e-07
+    },
+    {
+      "id": 155,
+      "name": "triton_per_fused__softmax_sqrt_2",
+      "digest": "2e67e2c15861f029e3a5d998b4416ebbb65228e69d73172ee25fc8c293d8ee0a",
+      "llvm": "4843fa393f36b121d45375ffa9332dee25bc32aa9c134a2f2a37ee5b0b4630db",
+      "passed": 3,
+      "max_abs": 1.4901161193847656e-08
+    },
+    {
+      "id": 156,
+      "name": "triton_per_fused__softmax_abs_sub_sum_2",
+      "digest": "a89ca399a5fe5aac8a98adb7e7535943721ad882623e956f3cf153f173dca6b7",
+      "llvm": "4c3064c53bd9d84210daad5f9526d6f58be63e1a5604f8663d61d2ace8984b40",
+      "passed": 3,
+      "max_abs": 7.62939453125e-06
+    },
+    {
+      "id": 157,
+      "name": "triton_per_fused_div_exp_sum_0",
+      "digest": "5768671c762fb8b1d00d173c6f7adea0ae8c07bb51e5e91fc1412a45eb4238fa",
+      "llvm": "5d35f31d7f1fc681dc51ac417339d4eacaa867196256839689b799d2afa1a447",
+      "passed": 3,
+      "max_abs": 1.4901161193847656e-08
+    },
+    {
+      "id": 158,
+      "name": "triton_per_fused__softmax_mul_0",
+      "digest": "70760f81d0ef31808e45c9f1f7e51ee1c122d43f60b639bd1d5c6dd0b0a07f91",
+      "llvm": "66bca617a2087d00fbf5436c767b86a32274869d97b36630b8c14faeee23d779",
+      "passed": 3,
+      "max_abs": 1.4901161193847656e-08
+    },
+    {
+      "id": 159,
+      "name": "triton_per_fused_add_exp_log_max_mean_sub_0",
+      "digest": "a07c2b90c98130a0915d4446e9363047c4de1642b427f62a32b6a690e8c571d8",
+      "llvm": "3e9d9bc7951f4f04ff01dc148b0043fdb226546baea45056777e5e6b2a476c49",
+      "passed": 3,
+      "max_abs": 1.1920928955078125e-07
+    },
+    {
+      "id": 160,
+      "name": "triton_per_fused_add_sum_1",
+      "digest": "70f7675bff453dcdf62973a35db5a55eb6ecb9f99edef94fcf0b7929650c5c07",
+      "llvm": "3c930668eaaac8cb69385edff4842ff6005ae8183fef4fa40c7890f8ace89f5c",
+      "passed": 3,
+      "max_abs": 9.5367431640625e-07
+    },
+    {
+      "id": 161,
+      "name": "triton_per_fused_add_div_mean_mul_sqrt_0",
+      "digest": "0f177293719be4f23b86da519a30241f047bcebdfc0822740fddf86eaf002990",
+      "llvm": "04fc7388408075f25955bfb65e56ebe1c90437d1ab68fc997677289aa081436c",
+      "passed": 3,
+      "max_abs": 0.0
+    },
+    {
+      "id": 162,
+      "name": "triton_per_fused__softmax_1",
+      "digest": "4af9e9eb9195e55911caa5f8910e535dfa9f80081004e3bc499abc57a0299d9e",
+      "llvm": "a4fa8a64efa04931e8f065d9c248c837117396f507052ba38110e62c85b6d25b",
+      "passed": 3,
+      "max_abs": 2.2351741790771484e-08
+    },
+    {
+      "id": 163,
+      "name": "triton_per_fused__softmax_0",
+      "digest": "1ddd37b4d3485cdc80f0b4ba7370369e2cf19fd717079b99b7ed2228c7ff2386",
+      "llvm": "55b2cecbadee484703142e361335e7b9343161df1e91e0e10b98e5eee23d53e5",
+      "passed": 3,
+      "max_abs": 2.2351741790771484e-08
+    },
+    {
+      "id": 164,
+      "name": "triton_per_fused__softmax_4",
+      "digest": "7e0e9967e5688d017b30dba13de2a52cab64ea02c1ffde7b77272978dbdcb3f0",
+      "llvm": "67bc33ddc7cc1004b47971b02a1de4475a83076a8afb5277ef2b30b7c743c35c",
+      "passed": 3,
+      "max_abs": 1.4901161193847656e-08
+    },
+    {
+      "id": 165,
+      "name": "triton_per_fused__log_softmax_mul_neg_sum_1",
+      "digest": "b9a9a329e7fec1276bd0fc08d6de49a8ad410fffea7f5085529a36ec2a0e9832",
+      "llvm": "1af268e60b68cf5229dfbe081e41645b0ea7fb4e2ba33b4b270b831383ffd8ef",
+      "passed": 3,
+      "max_abs": 7.62939453125e-06
+    },
+    {
+      "id": 166,
+      "name": "triton_per_fused__log_softmax_5",
+      "digest": "534a2937b9f26b015a39721bebda2dce6c5e232401c75efa6bc040e9e78315c3",
+      "llvm": "9092d749aa1f35c60383081b7ced3c3cdf63b1c54e009dfc26ac2a812ed7c622",
+      "passed": 3,
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 167,
+      "name": "triton_per_fused_add_div_mul_rsub_sum_2",
+      "digest": "895c74a67a7d81fdd067e49076605e9961f1561735960de5502900cbf2945fa2",
+      "llvm": "f6d5725ba0e655863c6ca0ce83511548c4203a512ca68d5f7d4a7a2e7e713864",
+      "passed": 3,
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "id": 168,
+      "name": "triton_per_fused_add_mul_sub_sum_2",
+      "digest": "4f9cc7cddac004518cf4cb7d4636618b00e97cc29f3e47fc04300ac88065a7cb",
+      "llvm": "c2c09f38c882866ca2d1119eb570a029318877ed228c27a2dd0c43fa7682ade9",
+      "passed": 3,
+      "max_abs": 1.430511474609375e-06
+    },
+    {
+      "id": 169,
+      "name": "triton_per_fused__softmax_1",
+      "digest": "508db4f8d4045165124be7b2f179b66c1a4c40441f925e4d0b02d47d0081a47b",
+      "llvm": "6c23c050787657a46802012aed7ea9b80b4364fb5442680612d1b8196364a2e5",
+      "passed": 3,
+      "max_abs": 2.9802322387695312e-08
+    },
+    {
+      "id": 170,
+      "name": "triton_per_fused__log_softmax_6",
+      "digest": "ac7e4787e3b1e87bd7ba839696cd29e7fe0ec69d06c83cf79db9bf302eb2844b",
+      "llvm": "91f12cfb394c408870a1b86dae1ae95ed9e019bdf4f8825e6ae5986a9413b0d8",
+      "passed": 3,
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 171,
+      "name": "triton_per_fused__softmax_add_mul_1",
+      "digest": "cfa7c8ab8b8cbf8b1c19ad8370e32ae843be8a8d60245eca8c2b1e2fa759fa14",
+      "llvm": "cb6e67d5733fcc9bcb092dc54216f7cb50909bf92aceedb98d5178c37b4faaac",
+      "passed": 3,
+      "max_abs": 0.0
+    },
+    {
+      "id": 172,
+      "name": "triton_per_fused_div_mean_std_sub_0",
+      "digest": "4b107b9c3d5f6464e34f3b4f85e353c49cf77f276105218b4799ce2704953ae9",
+      "llvm": "2cebd664c8fb4016d8f1ad7c1faf86c4023246d727048a3504744440fdad8d51",
+      "passed": 3,
+      "max_abs": 5.066394805908203e-07
+    },
+    {
+      "id": 173,
+      "name": "triton_per_fused_add_div_linalg_vector_norm_0",
+      "digest": "f92ce3a07d4ab6b823ccf6f5caf265f3037c0cd4c3f61aecb6594a18ae5d95da",
+      "llvm": "fc20ab8302a2407eec58ea87776710ade0efaf5bafb73e9d6b308b45886f2fe5",
+      "passed": 3,
+      "max_abs": 5.960464477539063e-08
+    },
+    {
+      "id": 174,
+      "name": "triton_per_fused__softmax_1",
+      "digest": "cb9c68af3b15520ed587f18b3dc1390516d1dc47e51e6283e193da9cf0451078",
+      "llvm": "e0f393fe5b3ce662c4adc25c134bab14cd4ebf7dcdfb83a11183867918f840e7",
+      "passed": 3,
+      "max_abs": 1.4901161193847656e-08
+    },
+    {
+      "id": 175,
+      "name": "triton_per_fused_div_sqrt_sum_0",
+      "digest": "28a526080bdbf40f7c87c0f2c0eac8ae228517b4343c03ef3236a73a5b15b6a3",
+      "llvm": "2079e3f3c29aa3ae537666019d52ad739e09feaa60ece231405b9dc0bbc82c80",
+      "passed": 3,
+      "max_abs": 1.4901161193847656e-08
+    },
+    {
+      "id": 176,
+      "name": "triton_per_fused__softmax_index_1",
+      "digest": "19472d311d61acfa60b7ea4ce0f77eafcde034c72de559c7e683c4d8877c6c1f",
+      "llvm": "7ea823602f2d57ad26aa45cb6eddafe6e97ace599013958b1b35f892eac3391a",
+      "passed": 3,
+      "max_abs": 2.9802322387695312e-08
+    },
+    {
+      "id": 177,
+      "name": "triton_per_fused_clamp_mean_sub_0",
+      "digest": "6031e52a41d5474641814cf074a7a61436ebeb1de9f2b6dd1a904b25ae79f575",
+      "llvm": "7950b0e17c2c89cdd2d9bde9294d81dff13169dbb14f9ee4570ee74602c46f23",
+      "passed": 3,
+      "max_abs": 5.960464477539063e-08
+    },
+    {
+      "id": 178,
+      "name": "triton_per_fused__softmax_0",
+      "digest": "a6210a29278ce37a0997074554eba3fc0a9929effa9432a4888cea51e02ea8fd",
+      "llvm": "e5319ead50a2839a49b7f0ab17e07665cb972ac9b1e9b50e212b76ef3d45059a",
+      "passed": 3,
+      "max_abs": 1.4901161193847656e-08
+    },
+    {
+      "id": 179,
+      "name": "triton_per_fused_convolution_mean_relu_7",
+      "digest": "3de7ab8237d39e5b56bdecd63924f3886b0b00539da652e7a501236782b0823f",
+      "llvm": "eaa6e0f3c52617c009963d2f711923c25cd675a30a89c7a1e737c3b2a0cab789",
+      "passed": 3,
+      "max_abs": 9.313225746154785e-10
+    },
+    {
+      "id": 180,
+      "name": "triton_per_fused_add_div_mean_mul_std_sub_0",
+      "digest": "2d179b6455abc5a746bf75d49bee0493a16d8c8b7df3d17deca2a8791f8df2cb",
+      "llvm": "7b40e1c637f84069dad263f09db6b05d70f2361e34a689092168b14c7dd663f0",
+      "passed": 3,
+      "max_abs": 3.5762786865234375e-07
+    },
+    {
+      "id": 181,
+      "name": "triton_per_fused__softmax_3",
+      "digest": "5cb94be4dcdbbd264ad850698eee7441dfa420e96fb7de8d0ea5034c3672aa9c",
+      "llvm": "7ba7bff801ebbbcedfb60463f44ced4c79891ca40061f023e48fc2080133da93",
+      "passed": 3,
+      "max_abs": 1.4901161193847656e-08
+    },
+    {
+      "id": 182,
+      "name": "triton_per_fused_max_pool2d_with_indices_mean_5",
+      "digest": "623e337b0f77f250492db67db20f1743afad2dd272b749128a1c6fdeecb12316",
+      "llvm": "90e7b7e02a670e2f50a16256bc617c54f5fc853d89d45d534787271445b6e493",
+      "passed": 3,
+      "max_abs": 0.0
+    },
+    {
+      "id": 183,
+      "name": "triton_per_fused_abs_add_sub_sum_0",
+      "digest": "ae20405486083bdc0131e91b518ca0ec6dab27ed10dde4cc12a67add523a5879",
+      "llvm": "e0f4aa656aeb7ed526a09f472422e027f894c347469223c445ae56da2361ab77",
+      "passed": 3,
+      "max_abs": 1.9073486328125e-06
+    },
+    {
+      "id": 184,
+      "name": "triton_per_fused__weight_norm_interface_5",
+      "digest": "4aeb5799f6f18ce9b2e7146150ee88b0f446b19ed16a9d297316bcaca776c73c",
+      "llvm": "c65e376abd52b2836224c33e06a8a90c46f81f36f9c17e3099b1e8e0f854576e",
+      "passed": 3,
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 185,
+      "name": "triton_per_fused_mean_0",
+      "digest": "29d34991f4a5f01b8c5a157f0e4adfd752c4a8be19510f7edeab5058c6166fda",
+      "llvm": "acbccbd8a0cd2f0d96ca084ee8e1644a0d218f171afa59d1c3c5595ae93ce845",
+      "passed": 3,
+      "max_abs": 5.960464477539063e-08
+    },
+    {
+      "id": 186,
+      "name": "triton_per_fused__native_batch_norm_legit_elu_0",
+      "digest": "d3f5edad3dd9eaad105a89f58b5bb2380675b67742f1a2b8e0d85e3821f2e47f",
+      "llvm": "cebbe683d71436700cb3f6043748de0549699cf71d2c95cb451645ea1c6fc9f7",
+      "passed": 3,
+      "max_abs": 5.960464477539062e-07
+    },
+    {
+      "id": 187,
+      "name": "triton_per_fused_div_mean_std_sub_0",
+      "digest": "86d20dcead951f356f1d202cbd1dde1136b75b9aa3ad2b59370c9962e766f6c2",
+      "llvm": "07ed9fee1faccb3de1ccda174857969102e321f546eb17a9d23f745e76a4e575",
+      "passed": 3,
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 188,
+      "name": "triton_per_fused__softmax_1",
+      "digest": "126ec36f58a6b6c23d995df06ad38e753661610d6c1bc01e5fd8867c9b5e6bdf",
+      "llvm": "cb68cae476788ea4da1ab79841f2ef58eb597886184c293dc237c6ad63dffd4d",
+      "passed": 3,
+      "max_abs": 1.4901161193847656e-08
+    },
+    {
+      "id": 189,
+      "name": "triton_per_fused__to_copy_abs_gt_mean_mul_sub_0",
+      "digest": "e24f6e605a66b422709b13c1d9a38d67b044f7617fe3ec7e7a707a3cab1031ef",
+      "llvm": "1b2efafe845523b303d28fd2c87b2cb34bd55c2e4970aff5f462a5bda0dc182e",
+      "passed": 3,
+      "max_abs": 5.960464477539063e-08
+    },
+    {
+      "id": 190,
+      "name": "triton_per_fused__log_softmax_7",
+      "digest": "3e05d82eb6d52291f580eb7ff6d86ec7c83e91b5229674c3f0398cc82b44b4c6",
+      "llvm": "75727949af2e8ab3fac0ddb410fa8f44e5869f86e6199707fc7aa822b666208a",
+      "passed": 3,
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 191,
+      "name": "triton_per_fused_abs_pow_sub_sum_0",
+      "digest": "f7e4c34a395e67794e3bfcdd481e907a9c13392f6f07610e466f13d1000ac702",
+      "llvm": "026e72981af673527eebc016a4d45d7799afe74515a6912ffbfcafe2f8d2c90b",
+      "passed": 3,
+      "max_abs": 5.960464477539063e-08
+    },
+    {
+      "id": 192,
+      "name": "triton_per_fused_convolution_mean_relu_4",
+      "digest": "47aadefb2d66f409d02e526cdf94847155efb52062cdd87f64c59578a17fc3ec",
+      "llvm": "5f2fb9a9a60bdd043086a3f373e2e32523231d925ecb0b86e2949f848ebd97d6",
+      "passed": 3,
+      "max_abs": 0.0
+    },
+    {
+      "id": 193,
+      "name": "triton_per_fused_add_div_mean_pow_sqrt_sub_0",
+      "digest": "0c7055592145c60a3eb837cf2485dd5f675b41d5e9a3d7a523da375d1de5c4f8",
+      "llvm": "c3336dfe94543779520762614e091e1de527fc4f0d738cb52dcac6bd5dd3b7e2",
+      "passed": 3,
+      "max_abs": 7.152557373046875e-07
+    },
+    {
+      "id": 194,
+      "name": "triton_per_fused_max_pool2d_with_indices_mean_relu_12",
+      "digest": "df83d7a8a2518e66808f2eae14dc5e931183591c8e061774e590674d93d1cf73",
+      "llvm": "e21fa80a46fcb7fd0eeb90f90f05407bb5a62355ac213ec782caa6b43561e456",
+      "passed": 3,
+      "max_abs": 1.1920928955078125e-07
+    },
+    {
+      "id": 195,
+      "name": "triton_per_fused_add_div_linalg_vector_norm_0",
+      "digest": "2987a6c72cc63592d4da0687da13aa6ae41c915b756e5914a7f249d61ed6447d",
+      "llvm": "c4fca4f7733fcaa487f195e7f7091ab1f5d7bc8f92904f76fa07ab0746fb29bf",
+      "passed": 3,
+      "max_abs": 2.9802322387695312e-08
+    },
+    {
+      "id": 196,
+      "name": "triton_per_fused_sum_0",
+      "digest": "473efab36dcd47780d04f09ab40f530009551aaae630a455e9978664b253b6e7",
+      "llvm": "fec1785a9c8c432948f8bd304215f9cbaa3ff1f10bfd37c41d74244c7d9cdd3a",
+      "passed": 3,
+      "max_abs": 9.5367431640625e-07
+    },
+    {
+      "id": 197,
+      "name": "triton_per_fused_native_layer_norm_0",
+      "digest": "aa0ed70a119defd15565d498fb66973e7ac951abd4a0a3416c647317e6f7c4ea",
+      "llvm": "a8aaacd15020310f1bbbc01a2bf3e63256d88dd08ddf59228c6451995cac02ce",
+      "passed": 3,
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "id": 198,
+      "name": "triton_per_fused_cat_mean_0",
+      "digest": "7d85d90fd16cb5ab4066293b3cb812a63793903ac3204b3b9f0c0fe9879ec531",
+      "llvm": "3c80fe503d1f78d88750c91ea8a779a260da13f7d1dbb58ee922420d3de1fa57",
+      "passed": 3,
+      "max_abs": 5.960464477539063e-08
+    },
+    {
+      "id": 199,
+      "name": "triton_per_fused_linalg_vector_norm_0",
+      "digest": "3ad8ab2833907ce047db0c826c9abea50f5a69ceac27ba79b61237f07a68e71e",
+      "llvm": "57dce963a718c02475dbbed6078d307cef7c3b82dcec4930768b830abeb4bfe3",
+      "passed": 3,
+      "max_abs": 2.384185791015625e-07
+    }
+  ],
+  "seconds": 28.889729166403413
+}

@@ -1,0 +1,240 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "7d6752137b6e834461530b3103b4930fea20704423127d22027b7d14544d773a",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "implicit_fallback": false,
+  "common_matrix": "46903414685f1f7d252992c95cd91aa5333f269750a09abd51b957da712a9633",
+  "rows": [
+    {
+      "id": 748,
+      "entry": "_tensorShuffleScaleAndAddRowSparse<float>",
+      "program": "79085fc9f81a37c85d8005e285aef307dcecfc03fcaf4b8da30f09baf2b0f404",
+      "compiled": true,
+      "blocks": 10,
+      "instructions": 99
+    },
+    {
+      "id": 753,
+      "entry": "_adagrad4BlockSparse<float>",
+      "program": "6ea21f11396b8782ba666c6ea566c9a70c221d2a3ea88345f4c3d2f4d2294256",
+      "compiled": false,
+      "reason": "Clang CUDA frontend: <stdin>:345:21: error: use of undeclared identifier 'sqrt_'\n  345 |     ElemType temp = sqrt_(a[indexInA] + floor);\n      |      "
+    },
+    {
+      "id": 755,
+      "entry": "_fsadagrad4BlockSparseCol<float>",
+      "program": "43db12856af82872d7617dcafe4f30491ac5c6ecd7f8db4b31785fc15df8a123",
+      "compiled": false,
+      "reason": "Clang CUDA frontend: <stdin>:333:22: error: use of undeclared identifier '_getvalue4BlockSparseCol'\n  333 |         ElemType g = _getvalue4BlockSparse"
+    },
+    {
+      "id": 757,
+      "entry": "_rmsprop_init4BlockSparseCol<float>",
+      "program": "e1f8875088ef1243c9ece360e5540dfbe287b3bbd2c267963b7a693ff9bf1633",
+      "compiled": false,
+      "reason": "Clang CUDA frontend: <stdin>:333:20: error: use of undeclared identifier '_getvalue4BlockSparseCol'\n  333 |     ElemType tmp = _getvalue4BlockSparseCo"
+    },
+    {
+      "id": 759,
+      "entry": "_rmsprop4BlockSparseCol<float>",
+      "program": "f1bd56a8ab372f96c0cc03da139c360f6bfc0c8c98d6d42906583d43638e583e",
+      "compiled": false,
+      "reason": "Clang CUDA frontend: <stdin>:337:18: error: use of undeclared identifier '_getvalue4BlockSparseCol'\n  337 |     ElemType g = _getvalue4BlockSparseCol("
+    },
+    {
+      "id": 781,
+      "entry": "_innerProduct4SparseCSC<float>",
+      "program": "8fd9c4b03ce25afb0f49380016091a4257f1ef395defc64512563c1abc000224",
+      "compiled": true,
+      "blocks": 15,
+      "instructions": 83
+    },
+    {
+      "id": 796,
+      "entry": "_isValid<float>",
+      "program": "f469a6bd8b96afa19b0523f5ddd6e383e6009e3f5bcb9ca04f5956d7a938f4e9",
+      "compiled": true,
+      "blocks": 16,
+      "instructions": 68
+    },
+    {
+      "id": 797,
+      "entry": "_shiftColCSCIndexFromSliceViewToAbsolute<float>",
+      "program": "98274e7aa35f70a1901d6d458b910f9d629218dc052a40cf71075533560d09d9",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 21
+    },
+    {
+      "id": 798,
+      "entry": "_dense1DConvMultSparseCSCAndWeightedAddToDense<float>",
+      "program": "7e10976516c7866375c21fb7039adfda8615c7cbe6779025842babffdd49ea79",
+      "compiled": true,
+      "blocks": 16,
+      "instructions": 89
+    },
+    {
+      "id": 799,
+      "entry": "_dense1DConvMultSparseCSCTransposeAndAddToDense<float>",
+      "program": "834057b3f14df7ab4ee31c583ad0b68de3de7a989ef9ed73b6929ef6a158f1af",
+      "compiled": true,
+      "blocks": 8,
+      "instructions": 61
+    },
+    {
+      "id": 801,
+      "entry": "_columnwiseScaleAndWeightedAdd4CSC<float>",
+      "program": "6832dd37b8466eb4dcb65ef974b89b0a4a72131e9a70ed862cd60c0f5d03fdfb",
+      "compiled": true,
+      "blocks": 7,
+      "instructions": 42
+    },
+    {
+      "id": 802,
+      "entry": "_adjustCol2BlockId<float>",
+      "program": "0f72ceeb570d73e0745c7c7591ec3508d2322759e1bc2431befdc70452fc0140",
+      "compiled": true,
+      "blocks": 10,
+      "instructions": 51
+    },
+    {
+      "id": 803,
+      "entry": "_reshape<float>",
+      "program": "93bdc56bbe8eb506cfe02f787b197151426d63ae3a3d8f4298462cacb474ef9c",
+      "compiled": true,
+      "blocks": 12,
+      "instructions": 73
+    },
+    {
+      "id": 804,
+      "entry": "_findColsWithValues<float>",
+      "program": "6eea665042e9354a0479526948305e6e76f70442ec1294245acbc0b6d1beb536",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 18
+    },
+    {
+      "id": 805,
+      "entry": "_determineBlockIds<float>",
+      "program": "77aa1ee872eabb68812fa8ba39de30001132044b4b818b6ed4d23f6d22fb702b",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 19
+    },
+    {
+      "id": 806,
+      "entry": "_denseMulSparseCSCTransposeToSparseBlockCol2<float>",
+      "program": "ba228f9c9d97ba5e0a47c3b02e25f96e8e174f7074c83779f7b3879f18c8d962",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 48
+    },
+    {
+      "id": 807,
+      "entry": "_denseMulSparseCSCTransposeToSparseBlockCol<float>",
+      "program": "b89b6ab2ff12f04a5582dee1e78d874e303ae9402c662a6f31e9f5c4d9ec0f57",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 49
+    },
+    {
+      "id": 808,
+      "entry": "_scaleSparseBlockAndAddToDense<float>",
+      "program": "5ebf7eed5564bd6f3cd2b4fc20a9b441adfc17dedf450c6b4e318840683b9ca8",
+      "compiled": true,
+      "blocks": 9,
+      "instructions": 51
+    },
+    {
+      "id": 809,
+      "entry": "_computePrediction<float>",
+      "program": "890d22252e8f1bd38727a52a87be769d2a6d8e4b7dc28ea0df3f6867901c0911",
+      "compiled": true,
+      "blocks": 17,
+      "instructions": 115
+    },
+    {
+      "id": 810,
+      "entry": "_normalizePrediction<float>",
+      "program": "8d6daf48dff618ab70248fbbb32a2461f24cac3df11b7f7e2e6d68f240df1ab0",
+      "compiled": true,
+      "blocks": 15,
+      "instructions": 89
+    },
+    {
+      "id": 812,
+      "entry": "_computeGradientOfInput<float>",
+      "program": "1c52c4517f51b6f87b6468fe93737ff32484bdcd51ecf676309f2c71668a73c6",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 52
+    },
+    {
+      "id": 819,
+      "entry": "_computeGradientOfWeight<float>",
+      "program": "d0f8ec670735c4d17a515d39f01b6799edba1372d03f68ba721b048e08eb981a",
+      "compiled": true,
+      "blocks": 11,
+      "instructions": 86
+    },
+    {
+      "id": 821,
+      "entry": "_normalGradForSparseBlock<float>",
+      "program": "cbd4eb78d9ccc17a66c88390beef36e79de073f968f02c4926e00c2914dd3846",
+      "compiled": true,
+      "blocks": 9,
+      "instructions": 53
+    },
+    {
+      "id": 845,
+      "entry": "_adam4BlockSparseCol<float>",
+      "program": "bad0405b7bfddb703ec91cfa036f15b15aa410b5f1f5daed7a889118e08bd197",
+      "compiled": false,
+      "reason": "Clang CUDA frontend: <stdin>:333:22: error: use of undeclared identifier '_getvalue4BlockSparseCol'\n  333 |         ElemType g = _getvalue4BlockSparse"
+    },
+    {
+      "id": 847,
+      "entry": "_adadelta4BlockSparseCol<float,float>",
+      "program": "58c3c7ae2ae34e79ec22a29063f0ddea1e714a3d6ea3099af7829935f111790c",
+      "compiled": false,
+      "reason": "Clang CUDA frontend: <stdin>:335:18: error: use of undeclared identifier 'pow_'\n  335 |     auto decay = pow_(rho, (AccumType)(currentTimestamp - 1 - "
+    },
+    {
+      "id": 856,
+      "entry": "_assignOneHotAsSparse<float>",
+      "program": "dfdeb1ac6f715f1c0ff330317e131fbbbeff96fa5a7be8a04d762a4858cf2a62",
+      "compiled": true,
+      "blocks": 9,
+      "instructions": 43
+    },
+    {
+      "id": 857,
+      "entry": "_setSparseDiagonalValue<float>",
+      "program": "ef93ae6bf74833d2976abf0308286bc2fc4713fa6e50c04e745b3424c6a20f1e",
+      "compiled": true,
+      "blocks": 6,
+      "instructions": 22
+    },
+    {
+      "id": 858,
+      "entry": "_setSparseDiagonalValue<float>",
+      "program": "87aa921ad0be76028d621351b0db6a1744e456b0584eb24e2e4976129ddcf1b8",
+      "compiled": true,
+      "blocks": 6,
+      "instructions": 24
+    },
+    {
+      "id": 859,
+      "entry": "_updateTimestamps",
+      "program": "ac742db606942e6cb2a26bf9b38513a489e74ad647c2c949ef43693c637a22f3",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 15
+    }
+  ]
+}

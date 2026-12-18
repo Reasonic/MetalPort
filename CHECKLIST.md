@@ -14,17 +14,23 @@ Each row has three milestones. **A** covers the working core. **B** is a larger,
 
 | Item | A · Core | B · Extended test | C · Still open |
 | --- | --- | --- | --- |
-| P15 · DeepSeek-V3 | ✓ Reduced model and real layer | ✓ 20 prompt batches on two local ranks | Full pretrained model |
-| U01 · CUDA C++ | ✓ Reviewed kernels | ✓ 200/200 Metal builds | General CUDA toolchain |
-| U02 · Triton | ✓ Reference suite | ✓ 200/200 pointwise exports | General JIT and target-specific code |
-| U03 · Extensions | ✓ Reviewed bindings | ✓ 200/200 wrappers resolved | Arbitrary C++ builds and libraries |
+| P15 · DeepSeek-V3 | ✓ Reduced model and real layer | ✓ 20 prompt batches on two local ranks plus [larger runs](benchmarks/field/README.md#local-ranks) | Full pretrained model |
+| U01 · CUDA C++ | ✓ Reviewed kernels | ✓ 200/200 Metal builds plus [200 new numerical passes](benchmarks/field/README.md#cuda-panels) | General CUDA toolchain |
+| U02 · Triton | ✓ Reference suite | ✓ 200/200 pointwise exports plus [324 reductions](benchmarks/field/README.md#triton-reductions) | General JIT and target-specific code |
+| U03 · Extensions | ✓ Reviewed bindings | ✓ [200/200 wrappers executed](benchmarks/field/README.md#extensions) | Arbitrary C++ builds and libraries |
 | U04 · CuPy | ✓ Inference kernels | [**199/200** with caller inputs](benchmarks/cupy/RESTORED.md) · 192/200 literal builds · 20/20 classifiers per placement | NVIDIA runtime and binaries |
-| U07 · Attention | ✓ Reviewed layouts | ✓ 200/200 numerical cases | Arbitrary fused kernels |
-| U16 · Sharding | ✓ Local partitions | ✓ 200 collectives and peer recovery | Independent accelerators |
+| U07 · Attention | ✓ Reviewed layouts | ✓ 200/200 numerical cases plus [gradient checks](benchmarks/field/README.md#attention) | Arbitrary fused kernels |
+| U16 · Sharding | ✓ Local partitions | ✓ 200 collectives and peer recovery plus [token exchange](benchmarks/field/README.md#local-ranks) | Independent accelerators |
 
 [CuPy caller profiles and remaining failures](benchmarks/cupy/RESTORED.md) · [Previous extended benchmark](benchmarks/frontier/NEXT.md) · [CuPy selection and failures](benchmarks/cupy/README.md)
 
-U01 and U03 share 20 executable extension fixtures. The [additional tests](benchmarks/frontier/NEXT.md#execution-and-limits) cover 24 more wrappers and document two limits on input shapes. All 20 original fixtures and 21 separate CuPy kernels passed at two sizes each. The larger source counts measure compilation or binding only. The classifiers use seeded weights from two projects. Both distributed workers use one physical M5. The four blocked parent rows still require separate evidence.
+### Fresh CUDA tests on M5
+
+The [field report](benchmarks/field/README.md) tracks the original targets separately from new tests. The published build compiled **177 of 200** previously unseen CUDA kernels. The updated compiler built all 200 and matched CPU references for each kernel through both direct launches and the CuPy adapter. On a separate 200-kernel reserve panel, 192 built before reserve-specific debugging and all 200 passed after fixes. These are controlled kernel tests on one physical M5.
+
+The [single-column regression](benchmarks/field/README.md#single-column-regression) appeared only in a larger CuPy run. The [longer replay](benchmarks/field/README.md#longer-runs) cleared all 34 rejections and passed 967,200 launches through CuPy. The updated compiler passed 20,145 exact output checks and 6,644 guard checks for that kernel. The final [source and wheel checks](evidence/field/fix.json) passed 768 unit tests each. These are repeated inputs and tests of software behavior. They do not increase the number of models.
+
+U03 now has output checks across every wrapper in its fixed 200-entry panel. Some kernels differ from the corresponding PyTorch operations on particular shapes. The [limits and negative tests](benchmarks/field/README.md#extensions) explain where source behavior matters. U04-B still uses its original 200 entries. Number 5 contains incomplete device code and also fails in NVIDIA’s compiler. The two experimental source edits are scored separately.
 
 ### Rounds 204–233 on M5
 
@@ -301,7 +307,7 @@ Work in numerical order. Record the old failure, implement a shared route, test 
   - [x] [Feature flags with loop limits](PERFORMANCE.md#triton-loops-with-feature-flags) with invalid variants rejected at launch.
 - [ ] **U03 Unknown CUDA extension translation** — Automatically resolve bindings, build flags, multiple sources, layouts and dispatch without hand-authored project rules.
   - [x] **U03-A** · Run the reviewed extension bindings and original loaders.
-  - [x] **U03-B** · Resolve every export in 200 wrappers and verify 40 reviewed executions.
+  - [x] **U03-B** · Resolve every export in 200 wrappers and verify 40 reviewed executions. [Output checks now cover all 200 wrappers](benchmarks/field/README.md#extensions).
   - [ ] **U03-C** · Reproduce arbitrary build systems, native dependencies, lifetimes and ABI behavior.
   - [x] [DirectVoxGO extension tests](validation/round204/README.md) and [typed field replacement](tests/test_round204.py)
   - [x] [Swin window operations on square grids](validation/round174/README.md#swin-window-merge)

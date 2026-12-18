@@ -1,0 +1,270 @@
+{
+  "manifest": null,
+  "image": "python@sha256:ef56ae98435cc40d8a27020b0b32a9941515acd5840f0fba34858bb34dd362d1",
+  "wheel": "35b0cc6ee3a9636d5409133e79273ce1f3fd087abb0532d2d2e8fff1fe9efc53",
+  "nvrtc": "12.6.77",
+  "executed": false,
+  "rows": [
+    {
+      "id": 0,
+      "arch": 89,
+      "entry": "_tensorShuffleScaleAndAddRowSparse<float>",
+      "program": "8ada3abd7f7cd49639e18d41c4a8f59069caf15f67100426435679404eb19adc",
+      "source": "62aa25d5cd65ad941184ce44541a95ca79a5c933a8b7cf857ebdb672bb1b5f02",
+      "compiled": true,
+      "ptx": "726e089575b09d8726c365fb29ff31f35c3c69db2e82b99ffe7a9ae1c6ad53ce"
+    },
+    {
+      "id": 1,
+      "arch": 89,
+      "entry": "_adagrad4BlockSparse<float>",
+      "program": "a278ed1cce5b3d339a38ae8a72ca86eb5d9a0773985e5545cb17d567d834ab20",
+      "source": "896ebe14bad26833c9a7ea348b5e40f248975ebe08c57d6d2618843a540a826d",
+      "compiled": true,
+      "ptx": "13ee3cbc6b0c2a2db379bb6d63ca1b3fd0d4bdebd18ec1e2ec898dfe64308104"
+    },
+    {
+      "id": 2,
+      "arch": 89,
+      "entry": "_fsadagrad4BlockSparseCol<float>",
+      "program": "72dae5f553087ac01880d50540d207dff25a3ef4e7d0fa3b2aa9a4fa890487f3",
+      "source": "8e9500594b1516fa06cffbf2f683d223983f2f4b566d2e15cbd565128c657b71",
+      "compiled": true,
+      "ptx": "63f3f801d64db429da5072864612ff20911195824d8a70dd7787b0d8cf3af1dd"
+    },
+    {
+      "id": 3,
+      "arch": 89,
+      "entry": "_rmsprop_init4BlockSparseCol<float>",
+      "program": "f2e226c3867a7989416bd99b884f487c86af2f13149382628f571f3a67a0cf01",
+      "source": "3353e82ed4f18ad79c1c3aff31f72811dcec4bb7d0523121119e6732ef32f7b8",
+      "compiled": true,
+      "ptx": "b7ee5aa9b76027d2cb9cc574cc7e398acb266b04eb65db77f78fe39a3747fa2c"
+    },
+    {
+      "id": 4,
+      "arch": 89,
+      "entry": "_rmsprop4BlockSparseCol<float>",
+      "program": "87950d43f3afb2ea822e995cc6f8fc71c32177d30f2c42b6ed1d6c8196870775",
+      "source": "e7dd79d50768086f54702c38c3a8874b1b1c7ec563db3080cdd7d2a7aeb26021",
+      "compiled": true,
+      "ptx": "db8cc246d767e59fc132c54055c69c342e16d6d4ca93c5c8c95188f4bb952a49"
+    },
+    {
+      "id": 5,
+      "arch": 89,
+      "entry": "_innerProduct4SparseCSC<float>",
+      "program": "b4867065dc1c63202f7f98d847b4b081958037bab7e6a41a47b6d075efbdcb80",
+      "source": "1edcd00cb252949b102b7c5f3e63afd4c2bed707219c1d71bd8ef403a718e750",
+      "compiled": true,
+      "ptx": "20fb20be438f575c8842cfa5e9daed7f32a4a307f98d1e724071049e5415ec86"
+    },
+    {
+      "id": 6,
+      "arch": 89,
+      "entry": "_isValid<float>",
+      "program": "3997ec79f4b27bd36b4b7175d3eec74d66a6747d91d356d65a14e54e5d863eac",
+      "source": "406687004044570558c2f5c10c684094b1a25e55d8fc12af61fee5943b4653b0",
+      "compiled": true,
+      "ptx": "b88add11e5ac4b84b87d53a3699acef7115b321acff156b29242c5a7aea93482"
+    },
+    {
+      "id": 7,
+      "arch": 89,
+      "entry": "_shiftColCSCIndexFromSliceViewToAbsolute<float>",
+      "program": "72acb8ad1010e80844e040ad4b29eacb30cfeb8c6c8c07eba15a88d1d3c10abd",
+      "source": "db21ebd1ceef211b24d1531f078ba2fb18c6325bb28b79f5e5cc78eceb95d171",
+      "compiled": true,
+      "ptx": "71fb467786c9a9b09d84498ab2c370283bd0fa4560d9203332dc1fc8ece8ccac"
+    },
+    {
+      "id": 8,
+      "arch": 89,
+      "entry": "_dense1DConvMultSparseCSCAndWeightedAddToDense<float>",
+      "program": "40846fd9310d46017901b10c3e0f849dbc8064ffe2247194c2e26c7a9e5229d9",
+      "source": "6ae4c411da3401b5f7c2b625bb0c91f73cfc7b221ab6ff442caa49792e04cf00",
+      "compiled": true,
+      "ptx": "f5746e56235a1818233d0201347dcba3c70db1eb140b719c27363af7c897c3d5"
+    },
+    {
+      "id": 9,
+      "arch": 89,
+      "entry": "_dense1DConvMultSparseCSCTransposeAndAddToDense<float>",
+      "program": "adf430bed702b52558479f56d2bea98c8c40651937e95396090f7620d364c435",
+      "source": "48762cd2d86d3ede6b472740d3f6c408442f4d569bdbb74b482581593c47cc6e",
+      "compiled": true,
+      "ptx": "3725df3bbe9dc41f370c91638b602f6c46644ffd0abb2b5f8408609e34e39ac0"
+    },
+    {
+      "id": 10,
+      "arch": 89,
+      "entry": "_columnwiseScaleAndWeightedAdd4CSC<float>",
+      "program": "114c435fc8b720685e79932296e05ed1e70dc0f980f764996b2770ae89c8ddd9",
+      "source": "39939bdd88bd75b1e51cc1b56edf65250f0ac013ee7bd03a2f57fe7366b8662c",
+      "compiled": true,
+      "ptx": "b061fc9df0f709c34ebdc772726e264dacdcb56abf760c9644620c98fba93a67"
+    },
+    {
+      "id": 11,
+      "arch": 89,
+      "entry": "_adjustCol2BlockId<float>",
+      "program": "b8d6c7155b06267635cb3ec523f5fb731eae310f4749c97dea965366ce456f7e",
+      "source": "39c10e568a1af560a3233154c6a6fe79e67715cfa367926be06091a5dd65a8ea",
+      "compiled": true,
+      "ptx": "e4d8dc2d66bbfe63f39f10826d9716142700c2ee39bebe87bbe8cb7fa0972194"
+    },
+    {
+      "id": 12,
+      "arch": 89,
+      "entry": "_reshape<float>",
+      "program": "80fc31ee91f5a3bd3461c9d069af54805b7f5d020775292acc1c505db0664b82",
+      "source": "6905fa94a7abb7e3ed1054b2984674beec675f8f2ad376df2dde47e19ec7b7c3",
+      "compiled": true,
+      "ptx": "afc4334b07b0c1ede6d83c739f2ce1f773887a1a2b7c3916bca99f22d38032ca"
+    },
+    {
+      "id": 13,
+      "arch": 89,
+      "entry": "_findColsWithValues<float>",
+      "program": "0c60739cb3fe52c8a02813e5ca15d97df338eda145b9651fe160d13932ff6081",
+      "source": "c1bb8b3539b3e67aad7156a52d3122f4fc592da753b5ebb59873ee02d1ff18d2",
+      "compiled": true,
+      "ptx": "580c3646422342a76058dfb9932fb04ab608b7209ec7d87cd5a62eebb08db453"
+    },
+    {
+      "id": 14,
+      "arch": 89,
+      "entry": "_determineBlockIds<float>",
+      "program": "952f3bb3b695167ac918e36e5e6a52618a69b565c1ac65237fe74312317765a6",
+      "source": "6edf3d9c7c29b55de00551c14fb45bc4222ae0af19d5bd5bbcbcbba1b5b6fa74",
+      "compiled": true,
+      "ptx": "65d5d15eb28d4b37dd01785af29096614e4345df7dcc74f39f263bb35e9d7576"
+    },
+    {
+      "id": 15,
+      "arch": 89,
+      "entry": "_denseMulSparseCSCTransposeToSparseBlockCol2<float>",
+      "program": "7d94f4dbe21a94ba4dff78486a6925ad0e250e03ca99944ad93b6d424b2096c9",
+      "source": "b2d43f7a676525f066d521f260f5ceee15b36f4eeb06a6ca3dbfd44933be83f6",
+      "compiled": true,
+      "ptx": "e2fbb56981fa7f7e0908341600ae82ff06a8a9f4126a32635e861a030affc939"
+    },
+    {
+      "id": 16,
+      "arch": 89,
+      "entry": "_denseMulSparseCSCTransposeToSparseBlockCol<float>",
+      "program": "897ce66fa22888fb5abd58add31bb0735790cf9d6b5c9ba2b060b994adc155d6",
+      "source": "bdc9dcfc96abe7e735c3119ec6abe5e87d2e0537cae31f2e36b734863853a338",
+      "compiled": true,
+      "ptx": "b150c0341af8e8440de4dc89cb92e3feeadc2111b5205e0c3b0bf469fd0fc351"
+    },
+    {
+      "id": 17,
+      "arch": 89,
+      "entry": "_scaleSparseBlockAndAddToDense<float>",
+      "program": "7b6107ba24a4326c6fae5868d9714af6137437b849776eda2409e87cd3b2bffd",
+      "source": "66fc4b14007f66983df86ba1500e4f089dd03cb19d0dceb265bc266c9b563503",
+      "compiled": true,
+      "ptx": "432d4dd92a08b377a342901d778b8bbc209dcf4000525438d7418b93ed499248"
+    },
+    {
+      "id": 18,
+      "arch": 89,
+      "entry": "_computePrediction<float>",
+      "program": "76bd5f36b9dbe4b90a29a373e388e104f3aa2139778722c1e3cdc9e3cd06e365",
+      "source": "bfcbf05ab66af3379a7b4652a2558fbc68e5f5adc9db5cf7a3c73f2728ed33e5",
+      "compiled": true,
+      "ptx": "9e0df7b92305bb469ce01432ba19bb0071b3fcc44e6fecb53fd663634dd510f3"
+    },
+    {
+      "id": 19,
+      "arch": 89,
+      "entry": "_normalizePrediction<float>",
+      "program": "9782fb14ec75271475d3b7c2dab7fbd00b958894878b06b249ee5f01e9fa6beb",
+      "source": "a119ec1c68c4d5fa670c610238bfa485bbeb2ea219ddd976c0008ff9b5c8fd6f",
+      "compiled": true,
+      "ptx": "216609a0b5a6c1481f04bab789a4a91e7d0ba5976dfaf1ccaab7f71b7f9da5c3"
+    },
+    {
+      "id": 20,
+      "arch": 89,
+      "entry": "_computeGradientOfInput<float>",
+      "program": "e8b84b6dbf4286e8119f9c967d6da8d2210d05df74c42ce6e8f67f8bf683a5eb",
+      "source": "f18baf2bc890cfd40c2d33f05a2ac79abc35493e959d82c5c5a5d1ff824024a5",
+      "compiled": true,
+      "ptx": "682ead0b13c4f95ab7c4f1caf263e7063840ab2c7fd94cc6c2fa58ed95e2dbb6"
+    },
+    {
+      "id": 21,
+      "arch": 89,
+      "entry": "_computeGradientOfWeight<float>",
+      "program": "467f06d42c03bf54124932959f9f63208c34af62f55aac98c79935b370c4c3be",
+      "source": "bbff901ce27394a8fed420cb3b6b8dc689f31755affd1c8249b3fc89de6a4003",
+      "compiled": true,
+      "ptx": "dffb3dad06d95c542524da52960b03648323f82850a20ab89f957c8155804bbe"
+    },
+    {
+      "id": 22,
+      "arch": 89,
+      "entry": "_normalGradForSparseBlock<float>",
+      "program": "d441f2ac5a173db1aebf3a923c8eaed369a2aafec4cc26d79898c5b8bfdd268f",
+      "source": "3dd79a68f0b9e431f2f1c8d26e31857fdca2242f133610ab866d7e0596bd03c0",
+      "compiled": true,
+      "ptx": "9c68df3be0eaac5c6e132169093900a9f948d0ce923651c0130cf893e6f342eb"
+    },
+    {
+      "id": 23,
+      "arch": 89,
+      "entry": "_adam4BlockSparseCol<float>",
+      "program": "e90e34c2e3e19ba64b606b624da26a395f247c8721deec41391d4e6eafdd784e",
+      "source": "dbaf55ea275e6ee776a317543f6333c397ce8c6a4531c3d05ad38ab95dd275f8",
+      "compiled": true,
+      "ptx": "0b89375972a1da51bad7052cac5996c0ced76ba489e603e7ca942d860a2783db"
+    },
+    {
+      "id": 24,
+      "arch": 89,
+      "entry": "_adadelta4BlockSparseCol<float,float>",
+      "program": "1fe4ff1f84ca5910eb4dde04e421b8b5267f3c9a6f84020f502f0a4a1bc8d2b3",
+      "source": "b445c3ec09089fdfcc585689a3018d80a070ef546a7b3cb417ed2a89e8d7896d",
+      "compiled": true,
+      "ptx": "a19db4bab3abe94abb37835630689442fbf6a253953a8f3565d24d9316a5446e"
+    },
+    {
+      "id": 25,
+      "arch": 89,
+      "entry": "_assignOneHotAsSparse<float>",
+      "program": "575f7acf536b350ec8c92434a91a75cd2757a5670ae097a8dba4f6de3b9712ae",
+      "source": "637672361db31e4f008c18f0c548536ae17eb725ee007c68fd53795d5469ce9d",
+      "compiled": true,
+      "ptx": "e6242121069b5206a923af0bfbb27218bd771b238c9f683ae633b8d326d66bff"
+    },
+    {
+      "id": 26,
+      "arch": 89,
+      "entry": "_setSparseDiagonalValue<float>",
+      "program": "9e324175b42488960c8aff03c5e12ff3c5aa8221e2fc7dd773d1ac2c80f30826",
+      "source": "cc4f3227f707901564d5f2bcfe0b5332c3838ee04df7120007e9c3abe6046a34",
+      "compiled": true,
+      "ptx": "df2d693c9465780aaecaa8741a01aa3bc461360a6c030cb2aae1c05eff2b7b0f"
+    },
+    {
+      "id": 27,
+      "arch": 89,
+      "entry": "_setSparseDiagonalValue<float>",
+      "program": "52cfb393f761285e1bdd707346b2271d8bea5c57d647e0ec3068c86d418fd262",
+      "source": "2e45b8eb5ea7aed45d895cea614a9e8a569f8454de6ba542c998bc876038c418",
+      "compiled": true,
+      "ptx": "6dee9c60f3845498af71021dd2b76c4a255579690e254747407a67edf2ba620d"
+    },
+    {
+      "id": 28,
+      "arch": 89,
+      "entry": "_updateTimestamps",
+      "program": "3f7083ac62efc6a8ff4168c7751fe68480d6a1a7e10be956f05faddc07c27e2a",
+      "source": "5dd7077aca446322098568758fb0cfea89cfaee522c8b07b29552797cd2915c9",
+      "compiled": true,
+      "ptx": "dc7bcd93433a43f96347dfae9df0534a8e342010f9b5be5f2badcd71185edd11"
+    }
+  ]
+}

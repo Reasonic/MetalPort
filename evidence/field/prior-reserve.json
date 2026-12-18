@@ -1,0 +1,1815 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "ce2a0f1daa3f440f2211695e13181e7ca95dca0eb27435e4e3a0b51a1dd4a425",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "manifest": "b792b3a374eec4d753fcbbba0f87b0ab18fa2122a69315b8dda53b10897e7bda",
+  "implicit_fallback": false,
+  "compiled": 187,
+  "rows": [
+    {
+      "id": 0,
+      "repo": "BVLC/caffe",
+      "name": "Tile",
+      "program": "8adadab5e18a2e3a4e092db241ffa49b402928bee3dd72cc2239127b6457e499",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 28
+    },
+    {
+      "id": 1,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "plusUnfinishedSeqlen",
+      "program": "066aa436b8aec875b348401c9df784d7320855cf8adf44b699b4c95a5800ada0",
+      "compiled": true,
+      "blocks": 6,
+      "instructions": 25
+    },
+    {
+      "id": 2,
+      "repo": "pjreddie/darknet",
+      "name": "const_kernel",
+      "program": "a6713c92cb2f6ca7c65b2b1d554100ec50cd5323c91ef99bfe8548cee7be612d",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 17
+    },
+    {
+      "id": 3,
+      "repo": "microsoft/CNTK",
+      "name": "_setValue",
+      "program": "f72a2b08f606161e62f27ce3aec66e419bcc1b28d06d31dd7b7dd4fd634c2301",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 13
+    },
+    {
+      "id": 4,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_copy_cols",
+      "program": "cb079a44160b4238526e123c3f54db129a7074fd10ac632c7eb82a607906534c",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 38
+    },
+    {
+      "id": 5,
+      "repo": "BVLC/caffe",
+      "name": "CLLBackward",
+      "program": "4169111a728607589c3d9d325efd91df07a0be85ddd65c47ead1ff30ce6e521f",
+      "compiled": true,
+      "blocks": 12,
+      "instructions": 55
+    },
+    {
+      "id": 6,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "compact_inputs",
+      "program": "a358691e9dedfd2702da64a73e47b5e0925c5d147bcfa1ba6c5493a0f18258ef",
+      "compiled": true,
+      "blocks": 7,
+      "instructions": 72
+    },
+    {
+      "id": 7,
+      "repo": "pjreddie/darknet",
+      "name": "adam_kernel",
+      "program": "b92c35a252c9a794fde45631e87b718f029e435271eca1d32abddaeabbe1acac",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 33
+    },
+    {
+      "id": 8,
+      "repo": "microsoft/CNTK",
+      "name": "_scaleArray",
+      "program": "fdec9df15e27e78bf86949a19fb4fcc79ccb91cf77b0482506547a15828feda4",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 14
+    },
+    {
+      "id": 9,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_cuda_vector_copy_elements",
+      "program": "abda56f74bafacf27a76e6d84ba826dfc9361d517d605d8d7a199d365e5a9807",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 22
+    },
+    {
+      "id": 10,
+      "repo": "BVLC/caffe",
+      "name": "BNLLForward",
+      "program": "84eee691da9d635def70a8bc1b42330a7058c498b567bd882dda76a0d1c4fd5b",
+      "compiled": true,
+      "blocks": 7,
+      "instructions": 33
+    },
+    {
+      "id": 11,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "stop_words_criterion",
+      "program": "8ffda7dad997590c462372e73ba2d9fba03c00b8ffa3b95218c35e9538d8c56f",
+      "compiled": true,
+      "blocks": 13,
+      "instructions": 88
+    },
+    {
+      "id": 12,
+      "repo": "pjreddie/darknet",
+      "name": "mean_kernel",
+      "program": "3464164b65f2a3a64351d605f41cd6baf2b8781a7c2e5fa229d3535f753000f8",
+      "compiled": true,
+      "blocks": 9,
+      "instructions": 50
+    },
+    {
+      "id": 13,
+      "repo": "microsoft/CNTK",
+      "name": "_getARowByIndex",
+      "program": "85453f99fcb3ba804a69a548c46320693ecf4296a40090f27bedc215e29399de",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 17
+    },
+    {
+      "id": 14,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_add_rows",
+      "program": "25a220bb8b7f0c294313b1d8ddeeb2598d95fd0eaf3c65619845a1cfde10a636",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 39
+    },
+    {
+      "id": 15,
+      "repo": "BVLC/caffe",
+      "name": "DropoutBackward",
+      "program": "5e98401ab26f65493dff30e7ca3f693cd8466611c1e28c1016f7232cf8198c92",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 26
+    },
+    {
+      "id": 16,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "initSeqIdxKernel",
+      "program": "4e7569027b6c82689fde90be59b4c66eb33ede2123b1fbd37dfee79057609cb7",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 15
+    },
+    {
+      "id": 17,
+      "repo": "pjreddie/darknet",
+      "name": "l1_kernel",
+      "program": "9e701f40150439b46cd101268585cfadb8cdc2bb337584172e9160a78f2da9c1",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 26
+    },
+    {
+      "id": 18,
+      "repo": "microsoft/CNTK",
+      "name": "_assignSignOf",
+      "program": "4717459de7b10f312c18161e1028d9fe7480d491cd6e9e623e3e1eed39403dbe",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 18
+    },
+    {
+      "id": 19,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_copy_rows",
+      "program": "9b363a03f3d644466d1025598f2da61c643e809cbd4cb4912c39dbd52f72a711",
+      "compiled": false,
+      "stage": "lower",
+      "reason": "use of undeclared identifier 'NULL'"
+    },
+    {
+      "id": 20,
+      "repo": "BVLC/caffe",
+      "name": "BiasForward",
+      "program": "c960bcc03b4e34901191d600ea481fa9a76d995a707e5a6c8f51974a36e42c8b",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 26
+    },
+    {
+      "id": 21,
+      "repo": "pjreddie/darknet",
+      "name": "binarize_weights_kernel",
+      "program": "6fdf2b245ab557f88cde9a6676fa432dd705c1eccefe3c50d2a7e0c53a2b95b5",
+      "compiled": true,
+      "blocks": 8,
+      "instructions": 48
+    },
+    {
+      "id": 22,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "transpose_4d_batch_major_k_cache",
+      "program": "3b2041ba3991bb40ddf89537fdffb672b3e955c0c37ee5c63f6a0ce9aa047922",
+      "compiled": false,
+      "stage": "lower",
+      "reason": "Expected private array initialization"
+    },
+    {
+      "id": 23,
+      "repo": "microsoft/CNTK",
+      "name": "_assignColumnwiseHardmaxOf512Threads",
+      "program": "b327a5e9bb3dbe0959b94918a10a7596db47c6a8e73757ea31888bbf3ce27ebf",
+      "compiled": true,
+      "blocks": 49,
+      "instructions": 201
+    },
+    {
+      "id": 24,
+      "repo": "kaldi-asr/kaldi",
+      "name": "update_linear_and_quadratic_terms_kernel",
+      "program": "66873b8f91d5c68f3080d2f8ce2c20ec815ca7cdbc179a8b956aecc88772e224",
+      "compiled": true,
+      "blocks": 8,
+      "instructions": 46
+    },
+    {
+      "id": 25,
+      "repo": "BVLC/caffe",
+      "name": "SigmoidForward",
+      "program": "237e458439ebebfdd23577e90e9106daf7d28685631f34a51ef4ab87fa8156ac",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 26
+    },
+    {
+      "id": 26,
+      "repo": "pjreddie/darknet",
+      "name": "constrain_kernel",
+      "program": "274a6723f1be38527e9b057ff19857dc5a20402da25707b4aee673f5e6634a3f",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 21
+    },
+    {
+      "id": 27,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "getTrtPaddingOffsetKernel",
+      "program": "6fb056c7b1febd14f866afbbbed697c5c7bc85614e242697a2eee5483d4cb9f4",
+      "compiled": true,
+      "blocks": 8,
+      "instructions": 34
+    },
+    {
+      "id": 28,
+      "repo": "microsoft/CNTK",
+      "name": "_maskColumnsValue",
+      "program": "24d266ff79aeeb046203ac803495d66e78396c8a4df4c971c5166a7fb23ac711",
+      "compiled": true,
+      "blocks": 9,
+      "instructions": 32
+    },
+    {
+      "id": 29,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_calc_group_max_deriv",
+      "program": "23d6d02b939efb177ca2b8917301dd2c1304fb0abd7158ff28fa4af7ef97d010",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 39
+    },
+    {
+      "id": 30,
+      "repo": "BVLC/caffe",
+      "name": "ReLUBackward",
+      "program": "79983723ef4f316acd3cc7fb9da3aa07bf7e70fa54be542d4367467b59a60641",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 29
+    },
+    {
+      "id": 31,
+      "repo": "pjreddie/darknet",
+      "name": "smooth_kernel",
+      "program": "0af1816767adab08c533f8e8b1418a6fe217a45858354bb04405dd2c985925a6",
+      "compiled": true,
+      "blocks": 10,
+      "instructions": 69
+    },
+    {
+      "id": 32,
+      "repo": "microsoft/CNTK",
+      "name": "_setMaskAndScale",
+      "program": "31fc28ec52740db636cf553bf38e655ea7f2ee6834bb49dde70b643f88e0bb1b",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 15
+    },
+    {
+      "id": 33,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "reverse_roll",
+      "program": "896abe86d3bf457077c5577fa081d527b525f0f32014c2b5993b69ef358932b8",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 46
+    },
+    {
+      "id": 34,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_div_rows_vec",
+      "program": "f05c2aab0b74cc2a312dba627f7d2a6c44d51426f3134bfcf399e63fcdd42978",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 41
+    },
+    {
+      "id": 35,
+      "repo": "BVLC/caffe",
+      "name": "MaxBackward",
+      "program": "a057bbb29b59d8a7b3ec442f6ce1122c5e9297e2dc4abadf6b1b7428b05295f7",
+      "compiled": true,
+      "blocks": 6,
+      "instructions": 27
+    },
+    {
+      "id": 36,
+      "repo": "pjreddie/darknet",
+      "name": "pow_kernel",
+      "program": "0f53d38985203c3bccaf22ebf0526f3f496424b0d4bb571c484794829fa47662",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 22
+    },
+    {
+      "id": 37,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "paddingEmbedding",
+      "program": "5ab6843b202211779cf17e585f1f0e7578347cd281777df5fffce36d0e67b823",
+      "compiled": true,
+      "blocks": 11,
+      "instructions": 56
+    },
+    {
+      "id": 38,
+      "repo": "microsoft/CNTK",
+      "name": "_hasElement",
+      "program": "525aa5d14d1ce4e373fb9ccde40c422a80813eab546f7d01e310f2022655a94a",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 17
+    },
+    {
+      "id": 39,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_set_diag_packed",
+      "program": "049df8abe7ec62db3343d64f5d3139ede7aafaefd2e48fac504b787baedc4ccd",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 17
+    },
+    {
+      "id": 40,
+      "repo": "BVLC/caffe",
+      "name": "kernel_channel_div",
+      "program": "88ee21426d04086d9a1f56d0678b998125abb3efdeb333393029d681dd3c2334",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 28
+    },
+    {
+      "id": 41,
+      "repo": "pjreddie/darknet",
+      "name": "add_bias_kernel",
+      "program": "7d31fc93abc5e5b93036b72b91df8bb955a86227ec9eb1039b5e5fa7db298e9a",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 29
+    },
+    {
+      "id": 42,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "buildRelativeAttentionBias",
+      "program": "e3023bdf96f900df13bf0c80a8f7be009ae6182a576387caa3009d22f9fcce61",
+      "compiled": true,
+      "blocks": 7,
+      "instructions": 60
+    },
+    {
+      "id": 43,
+      "repo": "microsoft/CNTK",
+      "name": "_sparseCSRPlusDense",
+      "program": "85bab3fcfbea5bad313e3764ab7f26fedb74ff3d8e9cf35158f50115aa157ed4",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 34
+    },
+    {
+      "id": 44,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_mul_elements",
+      "program": "63d1ed71a35991468e2df1362c7ed1cbb81c112d14b8943690ce477425f90b74",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 33
+    },
+    {
+      "id": 45,
+      "repo": "BVLC/caffe",
+      "name": "SigmoidBackward",
+      "program": "26558a7be4543b189fa704b92ab08fa7d6c7287fd0482ec466f1859290b2f5cf",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 25
+    },
+    {
+      "id": 46,
+      "repo": "pjreddie/darknet",
+      "name": "shortcut_kernel",
+      "program": "de3573ae8ebfe7e1d3da7a839f840b9d16926eeebadcb3beb209fd9019cfee43",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 50
+    },
+    {
+      "id": 47,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "transpose_COL32_ROW_kernel",
+      "program": "f100958c77855f86945f5d402412c41b2a1c504604f0431dd823626da81b5cf0",
+      "compiled": false,
+      "stage": "lower",
+      "reason": "unknown type name 'char4'"
+    },
+    {
+      "id": 48,
+      "repo": "microsoft/CNTK",
+      "name": "_assignPositiveAndShiftedNegSample",
+      "program": "67c8102bfb0e9ebc90fdc40ca97a16572e27ad04eefd8b7da97b179312b52b00",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 30
+    },
+    {
+      "id": 49,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_trace_mat_smat",
+      "program": "7847d4cde69dc22f01d51e3989badb7021150f102206a5cbe1ddf783671b1cf9",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 40
+    },
+    {
+      "id": 50,
+      "repo": "BVLC/caffe",
+      "name": "ScaleBiasForward",
+      "program": "3f65efd7fb563bfea11a36072ccb75944c2a38495a473417285045486622372f",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 29
+    },
+    {
+      "id": 51,
+      "repo": "pjreddie/darknet",
+      "name": "accumulate_kernel",
+      "program": "626b002fccb915ea5bd0bf5bbf35f97e962de56c0230ef2bda07e0abcb49f4e0",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 31
+    },
+    {
+      "id": 52,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "add_bias_input_COL32_int8I_DataTypeO",
+      "program": "f8d02ee4b3a9da67954b57d00f30fb8b46db0f4580834e1a7ece8fd701f0ed9b",
+      "compiled": false,
+      "stage": "lower",
+      "reason": "use of undeclared identifier 'char4'; did you mean 'char'?"
+    },
+    {
+      "id": 53,
+      "repo": "microsoft/CNTK",
+      "name": "_copyColumnsStrided",
+      "program": "a5a5f328d740e116a1f0e3e0d0f2df9c74ffd4b6aa56b8ac1efae1d982b3775f",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 24
+    },
+    {
+      "id": 54,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_copy_from_smat",
+      "program": "78fa8a49f2ad47f16972e56b1c4dc7d8caa6ebc7814bb51aea879bc701096d46",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 36
+    },
+    {
+      "id": 55,
+      "repo": "BVLC/caffe",
+      "name": "kernel_channel_sum",
+      "program": "7a5b53c8c292336590448f53410395e9c1fa955707b4ce6047a35c5486d95191",
+      "compiled": true,
+      "blocks": 7,
+      "instructions": 43
+    },
+    {
+      "id": 56,
+      "repo": "pjreddie/darknet",
+      "name": "backward_bias_conn_kernel",
+      "program": "e0f0bbb0d5e3dcab5d4f5f37863b56fa69bce71d4ebdada512854b32b4ba21a7",
+      "compiled": true,
+      "blocks": 6,
+      "instructions": 35
+    },
+    {
+      "id": 57,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "transpose_4d_batch_major_v_cache",
+      "program": "1c2d2d17bb0ef536a10ef378e72ac8a9fc51ffd9baa2da8f0ff2bd68be1c7cce",
+      "compiled": false,
+      "stage": "lower",
+      "reason": "Expected private array initialization"
+    },
+    {
+      "id": 58,
+      "repo": "microsoft/CNTK",
+      "name": "_assignNceDerivative",
+      "program": "98b25d80485ea3e0b50102aeaf84678b268d082584ff4abcf6ac73bc4f0f210a",
+      "compiled": false,
+      "stage": "lower",
+      "reason": "Unsupported LLVM operation"
+    },
+    {
+      "id": 59,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_copy_low_upp",
+      "program": "12fed35150e07a983a3d3a086fcc4d865a69465c28cecea1faf252d597ae510a",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 29
+    },
+    {
+      "id": 60,
+      "repo": "BVLC/caffe",
+      "name": "set_kernel",
+      "program": "744c74b2a0cbf213f4a8dba8e77fd506febd822f2d89f6b2819bc212fc0dee86",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 18
+    },
+    {
+      "id": 61,
+      "repo": "pjreddie/darknet",
+      "name": "weighted_delta_kernel",
+      "program": "a245f9113ce11e53b2b956252cef259e03b29d17d6b621a7e4b4442cd4bf05d1",
+      "compiled": true,
+      "blocks": 7,
+      "instructions": 53
+    },
+    {
+      "id": 62,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "transposeAxis01",
+      "program": "cef3c92e933793d08ef5c33d70570a4f61f173f9f0ad0bc3503164ad0f215bd3",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 32
+    },
+    {
+      "id": 63,
+      "repo": "microsoft/CNTK",
+      "name": "_assignRowStackValuesOf",
+      "program": "28935ae946ebcf7222a9faeb4fafaea8d2976056e2d586dffaa8a38f8a10600c",
+      "compiled": true,
+      "blocks": 7,
+      "instructions": 44
+    },
+    {
+      "id": 64,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_set_zero_above_diag",
+      "program": "08ee96fc8ca45fee1890bfbb9038f8e69e10e7bef65db2d4e2e73afa5f8099cc",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 25
+    },
+    {
+      "id": 65,
+      "repo": "BVLC/caffe",
+      "name": "ELUBackward",
+      "program": "97ef58a427ffa04e1b0e83bc5dcad71361eeea80f9fec55e64a3705cb13886b3",
+      "compiled": true,
+      "blocks": 6,
+      "instructions": 30
+    },
+    {
+      "id": 66,
+      "repo": "pjreddie/darknet",
+      "name": "deinter_kernel",
+      "program": "52d7b26dacdb25636f0e7987c988d296bb12aa2fa70c7983e70b71744407d0f9",
+      "compiled": false,
+      "stage": "lower",
+      "reason": "Pointer can cross allocations"
+    },
+    {
+      "id": 67,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "computeToppDecay",
+      "program": "5d8d7b10b87153cdf7017673cc351a6c5e8a5085bf70ad94af2e4791b19e2a45",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 28
+    },
+    {
+      "id": 68,
+      "repo": "microsoft/CNTK",
+      "name": "computeNCEForwardProp512Threads",
+      "program": "468f6f8f5ce1e988c48644c1cde22da89c5a77ef4d2aa2ec57465da26245e044",
+      "compiled": true,
+      "blocks": 13,
+      "instructions": 82
+    },
+    {
+      "id": 69,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_take_lower",
+      "program": "e427dc39dbe3f69c116174aec0e4c828189f27fab5622e2e788b204c68aae34d",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 31
+    },
+    {
+      "id": 70,
+      "repo": "BVLC/caffe",
+      "name": "log_kernel",
+      "program": "685f35b9bf57b7b08f277506f92e9ace7296c8ea619bd71336e689e09cbe18e5",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 21
+    },
+    {
+      "id": 71,
+      "repo": "pjreddie/darknet",
+      "name": "l2norm_kernel",
+      "program": "da8b03a85828a33c03d3dd8aeaac3970381a2b32402488e09a95e9ec243051be",
+      "compiled": true,
+      "blocks": 8,
+      "instructions": 59
+    },
+    {
+      "id": 72,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "paddingEmbeddingKernel",
+      "program": "e7e4a1377a2054c48794f2d6733a5c87521f9b979042107dadc3fd5a148132ce",
+      "compiled": true,
+      "blocks": 6,
+      "instructions": 32
+    },
+    {
+      "id": 73,
+      "repo": "microsoft/CNTK",
+      "name": "_assignRowSliceValuesOf",
+      "program": "6fd4edb06b193db06ec1424d295d2e6fe1a5f82735e8bed85d50f06e6a8d7b55",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 20
+    },
+    {
+      "id": 74,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_set_const",
+      "program": "deaae5849e9e155259357e77e208acc31f7845a1118085e363c0c0fe0c77c81c",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 26
+    },
+    {
+      "id": 75,
+      "repo": "BVLC/caffe",
+      "name": "kernel_channel_subtract",
+      "program": "157aa71fe933442017bbb9653eab55c6e31d67449c6f08327d9ae2e3e639f6b9",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 28
+    },
+    {
+      "id": 76,
+      "repo": "pjreddie/darknet",
+      "name": "wgan_kernel",
+      "program": "11ebe03ba3a4d19fdb352616d2767e838ff234b966b1305a9b9536929e6828d8",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 28
+    },
+    {
+      "id": 77,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "sum_length_dimension",
+      "program": "6494b21521e9fef32bae4f7741b8eee07da649882e1d8d456d6d8925f92d5a48",
+      "compiled": true,
+      "blocks": 6,
+      "instructions": 34
+    },
+    {
+      "id": 78,
+      "repo": "microsoft/CNTK",
+      "name": "_assignToDiagonalValuesOf",
+      "program": "6c326920c157316cf294f4c9ed00d3c3f39deee0e7df5f982346fbbc9611c5e1",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 20
+    },
+    {
+      "id": 79,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_trace_mat_smat_trans",
+      "program": "b76ea84b870657bad5560d47770f585b7c842aa18ecc1af0e6a693fcbea40d62",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 39
+    },
+    {
+      "id": 80,
+      "repo": "BVLC/caffe",
+      "name": "AccuracyForwardWithPerClassGPU",
+      "program": "c53c05e6cefb8ff06aefc3b0ece4ee9c909e140b93fe77d6bf6549d07f46bddd",
+      "compiled": true,
+      "blocks": 8,
+      "instructions": 68
+    },
+    {
+      "id": 81,
+      "repo": "pjreddie/darknet",
+      "name": "col2im_gpu_kernel",
+      "program": "846aba7610a37c79043a9d6d5e8f81cd4437b9ff2efe05baf7f17b26ce83c494",
+      "compiled": true,
+      "blocks": 14,
+      "instructions": 90
+    },
+    {
+      "id": 82,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "matrix_transpose",
+      "program": "fe583562c7617e4b05c296059f9f57202b5edbac45a4d88a7dc065daa7dba2e0",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 40
+    },
+    {
+      "id": 83,
+      "repo": "microsoft/CNTK",
+      "name": "_setDiagonalValueFromVector",
+      "program": "1d3af8c9994bbd7e2a97a2b60a905d75760b1093a0068ff8c3f1674c5e0e80db",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 17
+    },
+    {
+      "id": 84,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_copy_from_smat_trans",
+      "program": "500f3fedcfa6b80c55d4619e15d28c1f2587679c5354e5c35ae32df9d7c64ae4",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 37
+    },
+    {
+      "id": 85,
+      "repo": "BVLC/caffe",
+      "name": "abs_kernel",
+      "program": "08a93e3ffa57bd184f8cadf437983f88debe3ccc54cceccbc0a2871be7b7642a",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 21
+    },
+    {
+      "id": 86,
+      "repo": "pjreddie/darknet",
+      "name": "mask_kernel",
+      "program": "3e5a894843cc9c890146d3dd2ab5d01e5aa05c45949ac37564ea3539d334f8e7",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 20
+    },
+    {
+      "id": 87,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "add_bias_input_COL32_int32I_DataTypeO",
+      "program": "b57efcaeef9676d5af5e8f80b713d0aa637bd49bb1a408914ca9aa7a7201a863",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 94
+    },
+    {
+      "id": 88,
+      "repo": "microsoft/CNTK",
+      "name": "_computePredictionError",
+      "program": "978b27e37ed400fe118687fb70e987ca53739c4b915e0ffb72128c620e8a0a16",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 19
+    },
+    {
+      "id": 89,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_floor",
+      "program": "b43d5ae89390f9ac6501d9fc143212fe0a6b505c1ed0a490adc2c4d6243a2894",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 32
+    },
+    {
+      "id": 90,
+      "repo": "BVLC/caffe",
+      "name": "ClipForward",
+      "program": "c46fb13da10171627744d03be796fe6fbeca05bdbf62376765c4b7ecbecd90aa",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 22
+    },
+    {
+      "id": 91,
+      "repo": "pjreddie/darknet",
+      "name": "im2col_gpu_kernel",
+      "program": "df9e95150370de483c09f9361745321b4ea3ed784a0a01bbfce6f5eb7801896f",
+      "compiled": true,
+      "blocks": 11,
+      "instructions": 80
+    },
+    {
+      "id": 92,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "minusUnfinishedSeqlen",
+      "program": "40e27a3fda2c551b1da29d8c96247d37c20b8915e7603baba3df85817ffa6137",
+      "compiled": true,
+      "blocks": 6,
+      "instructions": 25
+    },
+    {
+      "id": 93,
+      "repo": "microsoft/CNTK",
+      "name": "_assignPackedConvolutionInput",
+      "program": "694e05bdbda45c3121d124341ca0e1fb2a25bda59568212e01aa76042a1d9c79",
+      "compiled": true,
+      "blocks": 10,
+      "instructions": 134
+    },
+    {
+      "id": 94,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_add_diag_packed",
+      "program": "18738fb6111b56dd97b0ad53e18aa34f69fed9613cd41120d9d4a61d94682665",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 19
+    },
+    {
+      "id": 95,
+      "repo": "BVLC/caffe",
+      "name": "SigmoidCrossEntropyLossIgnoreDiffGPU",
+      "program": "7a0c117ec1a310dd4e69060e44beed71c3e516d50b0cf361256900fc5eb3f0af",
+      "compiled": true,
+      "blocks": 6,
+      "instructions": 24
+    },
+    {
+      "id": 96,
+      "repo": "pjreddie/darknet",
+      "name": "softmax_x_ent_kernel",
+      "program": "73da34a6fe16db1152246613270efbbbab6692a11c5fc21606823e79e5641328",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 27
+    },
+    {
+      "id": 97,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "reverse_roll_col32",
+      "program": "e6b097e3bab12725aad1e2ce22f9e2b10ea31deeec0f784dbaaa199ecc8b3db8",
+      "compiled": false,
+      "stage": "lower",
+      "reason": "use of undeclared identifier 'char4'; did you mean 'char'?"
+    },
+    {
+      "id": 98,
+      "repo": "microsoft/CNTK",
+      "name": "_gatherFromTarget",
+      "program": "fb7f7aef19a6f3551efadfbb54bf9a131cfe4b70cdc602d109f4bc99ad2a1594",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 22
+    },
+    {
+      "id": 99,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_vec_apply_floor",
+      "program": "ad3e2c26d158733c4a5c42fb34e2fc85a68cb3f60f625c91b11681ceb4aebdb8",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 19
+    },
+    {
+      "id": 100,
+      "repo": "BVLC/caffe",
+      "name": "AccuracyForwardGPU",
+      "program": "25a8d4596eb4d8a078a91385ef3273c9ca0a89b3aed320d73893fb6d7a35f3f9",
+      "compiled": true,
+      "blocks": 8,
+      "instructions": 66
+    },
+    {
+      "id": 101,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "remove_padding",
+      "program": "6e287fda7e57773efbedcd09177080bb33544c280202a222c84a6e9a3e1403c0",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 25
+    },
+    {
+      "id": 102,
+      "repo": "pjreddie/darknet",
+      "name": "normalize_delta_kernel",
+      "program": "558c718ae0c9573f69f1764d19cc633d10b4751d0b5347fc267d34ef9201e95d",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 42
+    },
+    {
+      "id": 103,
+      "repo": "microsoft/CNTK",
+      "name": "_sparseCSRElemMulDense",
+      "program": "027d4ab50f7a0088959483088943968b66a76fb0a676ee9e2deb9811dc21c11a",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 34
+    },
+    {
+      "id": 104,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_add_to_rows",
+      "program": "c54dfbeacf748fc1ce3ca1e0987d68451ab112c67d1ce6ba2f3b198f5d680011",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 39
+    },
+    {
+      "id": 105,
+      "repo": "BVLC/caffe",
+      "name": "exp_kernel",
+      "program": "4dad68e61b46b65aa10bea31240cb02af8540fcdb5d8acf604507a144a45caee",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 21
+    },
+    {
+      "id": 106,
+      "repo": "pjreddie/darknet",
+      "name": "copy_kernel",
+      "program": "e9227f00254cd53f1e3065bad5506607d9addc0a2ccd5b5ddfea16a551ad315f",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 23
+    },
+    {
+      "id": 107,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "rebuild_sequence_length_padding",
+      "program": "4fd5fa0dd49b0dbdbe31fa02e993cf625d7235686a6bb22c1756ff8e05542c68",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 25
+    },
+    {
+      "id": 108,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_add_vec_vec",
+      "program": "e92b9f6826ebeddab1838a228dae2de033ac5b25fafdaa0be31dad86b6014114",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 21
+    },
+    {
+      "id": 109,
+      "repo": "BVLC/caffe",
+      "name": "ReLUForward",
+      "program": "1f34ab7abf1f430b49b60c4ccc4c7a3e415ba792bacf6bad895ef714b554e032",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 23
+    },
+    {
+      "id": 110,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "topPInitialize",
+      "program": "c3980ccca58fc13dbc3df08baa0f58783e52b7106808f6dcd5449824c3d4d94d",
+      "compiled": true,
+      "blocks": 7,
+      "instructions": 36
+    },
+    {
+      "id": 111,
+      "repo": "pjreddie/darknet",
+      "name": "axpy_kernel",
+      "program": "ef18bb6979ffe417bafc16254c69eabee9c49e33a6dfbbbd9918cd01725942ef",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 26
+    },
+    {
+      "id": 112,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_copy_rows",
+      "program": "f960674f199b5213e978b6f50a564ef127a13be74682fe3cde8087f8c24b16ef",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 38
+    },
+    {
+      "id": 113,
+      "repo": "BVLC/caffe",
+      "name": "add_scalar_kernel",
+      "program": "f20f32a795bd49f973bc1919cfc608a84837ad2721e7f66ea91b047469be72f0",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 20
+    },
+    {
+      "id": 114,
+      "repo": "pjreddie/darknet",
+      "name": "supp_kernel",
+      "program": "f4ac7077837b4fc731945cd27a607dcc7959147dd5dd923654bf7195d40c752b",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 22
+    },
+    {
+      "id": 115,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "uncompact_outputs",
+      "program": "ee7f6d31fcbf09e6865a25965169ef35ff88b8bc49ae1a48ce511f9eeea294e1",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 27
+    },
+    {
+      "id": 116,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_mul_cols_vec",
+      "program": "4c6c68f9d087fdf8973e317d4e8a4fb4c895c4da06d640d02e28ca390aef8122",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 31
+    },
+    {
+      "id": 117,
+      "repo": "BVLC/caffe",
+      "name": "PReLUForward",
+      "program": "be77b14dc187216ca99c88312d5f91d261d7cb3bebdbdfcc51dd3eb69d4e27f8",
+      "compiled": true,
+      "blocks": 6,
+      "instructions": 31
+    },
+    {
+      "id": 118,
+      "repo": "pjreddie/darknet",
+      "name": "inter_kernel",
+      "program": "95627520d004f110e09e2a4822ffa40abbf4744704fe212418e9eca37de9ce4d",
+      "compiled": false,
+      "stage": "lower",
+      "reason": "Pointer can cross allocations"
+    },
+    {
+      "id": 119,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_add_mat_blocks_trans",
+      "program": "85179115949996303f05049d2f2445f8b371c183f719459e275bd020fb3a5f1c",
+      "compiled": true,
+      "blocks": 7,
+      "instructions": 54
+    },
+    {
+      "id": 120,
+      "repo": "BVLC/caffe",
+      "name": "sub_kernel",
+      "program": "6cb33d0ab14858e2b9e90506576804f5b3057ffbcbac7b4a267f085e30ff6544",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 23
+    },
+    {
+      "id": 121,
+      "repo": "pjreddie/darknet",
+      "name": "binarize_kernel",
+      "program": "a6484f66ccc2de0e5904c3c862dccf1d23311a4877d2b33f1aae58664e9207b2",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 20
+    },
+    {
+      "id": 122,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_copy_rows_from_vec",
+      "program": "37bdee73d7d8e1366c4dd016d83937742d7dc3e72b2a7bdf964da019004a5300",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 29
+    },
+    {
+      "id": 123,
+      "repo": "BVLC/caffe",
+      "name": "LSTMActsBackward",
+      "program": "196c343761d979173471007b2e88f22df6758f2fd7ddd6c4ba7282886855df46",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 32
+    },
+    {
+      "id": 124,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_add_mat_mat_elements",
+      "program": "ba501d24f8c060b9f690795e2bb5d7fa048f2fe1c2433b5ac92e77f4de2a6456",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 41
+    },
+    {
+      "id": 125,
+      "repo": "BVLC/caffe",
+      "name": "LRNComputeOutput",
+      "program": "d146b2519eba799919468c8bf9afb750dc75e954c8ef28b665c07f1df79174ee",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 24
+    },
+    {
+      "id": 126,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_add_row_ranges",
+      "program": "f64bb2bd7ab950b93f8f5005e46f8da625699da015c9540c86d5c6d6ebe4566e",
+      "compiled": true,
+      "blocks": 6,
+      "instructions": 50
+    },
+    {
+      "id": 127,
+      "repo": "BVLC/caffe",
+      "name": "im2col_gpu_kernel",
+      "program": "b6096a5425b0d0e35dbf627f3ed4b4901173b5ee606434d9281f92342782dc1e",
+      "compiled": true,
+      "blocks": 12,
+      "instructions": 91
+    },
+    {
+      "id": 128,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_add_mat_trans",
+      "program": "60891944cc5c575fd4477fefec359bdc4ef2069e68462b3d7e59092ea722cb48",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 34
+    },
+    {
+      "id": 129,
+      "repo": "BVLC/caffe",
+      "name": "ScaleForward",
+      "program": "b605a1386cbc28710adc62754a9e541e26fa3606672d3ed5b6fce19465199f73",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 26
+    },
+    {
+      "id": 130,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_add_mat_repeated",
+      "program": "d5c61c327d9fbb65be66e1d85550e8bba7eb5754469ea836c27880034e935195",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 41
+    },
+    {
+      "id": 131,
+      "repo": "BVLC/caffe",
+      "name": "Slice",
+      "program": "4b705bcff91b1ccdea6547c570626ca566080f62be2d768fd60139480652b217",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 32
+    },
+    {
+      "id": 132,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_copy_to_rows",
+      "program": "73387399f438d3be83805e12c34bf44c0fd4521af1a34f8d86b386e2d114495d",
+      "compiled": false,
+      "stage": "lower",
+      "reason": "use of undeclared identifier 'NULL'"
+    },
+    {
+      "id": 133,
+      "repo": "BVLC/caffe",
+      "name": "TileBackward",
+      "program": "982be88983dd235cf9fc2e5d9f5b69f3b3e22910757fd8c059b3d4456ee6ca62",
+      "compiled": true,
+      "blocks": 7,
+      "instructions": 48
+    },
+    {
+      "id": 134,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_vec_apply_exp",
+      "program": "149a3db170e39129ef265c37b26aa04e44ab01ff36a8b3e064770dcc9de538b1",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 14
+    },
+    {
+      "id": 135,
+      "repo": "BVLC/caffe",
+      "name": "kernel_exp",
+      "program": "d096c47a4e3836b6c23e3839c379feb832a27fff73eac5356ca19e86befaf03c",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 21
+    },
+    {
+      "id": 136,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_cuda_mat_copy_range_clamped",
+      "program": "845469aab93b892fe5b42398167cf9ffcdb92ff29652f6c67f30ce1c158975b6",
+      "compiled": true,
+      "blocks": 7,
+      "instructions": 43
+    },
+    {
+      "id": 137,
+      "repo": "BVLC/caffe",
+      "name": "AdaDeltaUpdate",
+      "program": "06c2b3c6b4bac80eb722f5ec8d2708da13a50f78f068abdbb5ee8ba2ace51340",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 40
+    },
+    {
+      "id": 138,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_scale_diag_packed",
+      "program": "cc1fd4fd59304387b382dd115091f4831c2bc31d0355a5e93f5fce6dd472a887",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 19
+    },
+    {
+      "id": 139,
+      "repo": "BVLC/caffe",
+      "name": "LSTMUnitForward",
+      "program": "d19636a45becac091557892d23c7ec4c54840354b73355d76ce0539f47712969",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 56
+    },
+    {
+      "id": 140,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_take_mean",
+      "program": "b5e209c5a8215555ed55b52a7118209c7b65fe4da48db80f62a12600da4d604f",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 38
+    },
+    {
+      "id": 141,
+      "repo": "BVLC/caffe",
+      "name": "Concat",
+      "program": "a54ea612d7f0499c6d310c452d4ee19a13a5f86e4357bd9370bcb5b10893af3e",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 32
+    },
+    {
+      "id": 142,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_min",
+      "program": "d07322ca591241354de6d7cdf9a6d36903a132d5d430988c00827064bd8a382f",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 33
+    },
+    {
+      "id": 143,
+      "repo": "BVLC/caffe",
+      "name": "AdamUpdate",
+      "program": "5d79039220d527ad0ac77af09e032397f0a5616a54f4e20f37df2c99d8188e49",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 38
+    },
+    {
+      "id": 144,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_copy_cols_from_vec",
+      "program": "48d1a6509d8c38c5f8bb03dfb7415629e5e97aedfc683973cc6556fef241a79f",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 29
+    },
+    {
+      "id": 145,
+      "repo": "BVLC/caffe",
+      "name": "ClipForward",
+      "program": "533fbed4480113e79c21d150c91e0ff0a62628545b657d53c7634378b6499819",
+      "compiled": false,
+      "stage": "lower",
+      "reason": "Cannot promote float math back into binary64 storage"
+    },
+    {
+      "id": 146,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_add_mat_diag_vec",
+      "program": "4ffbd583721e3c51c050974fcdf502483fc5132a9557b372ac8993399a84313c",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 40
+    },
+    {
+      "id": 147,
+      "repo": "BVLC/caffe",
+      "name": "SigmoidCrossEntropyLossForwardGPU",
+      "program": "1139f442f1139d2d0ad5cbebd2697d93498ac76d3c899c9b7eb75cf37e1c059c",
+      "compiled": true,
+      "blocks": 7,
+      "instructions": 43
+    },
+    {
+      "id": 148,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_add_vec_to_rows",
+      "program": "866831413e9e8e0edc9459b3452a676d50f4f528bb14a3f425476b06b45c8c9e",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 33
+    },
+    {
+      "id": 149,
+      "repo": "BVLC/caffe",
+      "name": "AvePoolBackward",
+      "program": "44e658dd282f2932a4d9fbba240f1d5c47aee5e130e393809da67732b872bb13",
+      "compiled": true,
+      "blocks": 14,
+      "instructions": 96
+    },
+    {
+      "id": 150,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_copy_from_tp_trans",
+      "program": "b493b9a0316829ea974d22a4384ccb48c18a2e017240be097e1d47fb01419f3f",
+      "compiled": true,
+      "blocks": 6,
+      "instructions": 37
+    },
+    {
+      "id": 151,
+      "repo": "BVLC/caffe",
+      "name": "SoftmaxLossBackwardGPU",
+      "program": "a4381ef46dbc7ba42cd9af532c05ece5f124db2613ca5250db6c642b8b0fa752",
+      "compiled": true,
+      "blocks": 9,
+      "instructions": 59
+    },
+    {
+      "id": 152,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_copy_from_tp",
+      "program": "754338babaa303c889ab6b27d64c5e70dc10aaaebb405ce4d45ff933a37e2895",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 37
+    },
+    {
+      "id": 153,
+      "repo": "BVLC/caffe",
+      "name": "PReLUBackward",
+      "program": "dc128adc34f3e16717fdc7aae88a642e697b67b42ed8964502c321df1419f597",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 35
+    },
+    {
+      "id": 154,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_replace_value",
+      "program": "7b9ba765add767a051f21d3cea552e30abcd273907f42c136855994db98230dd",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 15
+    },
+    {
+      "id": 155,
+      "repo": "BVLC/caffe",
+      "name": "ThresholdForward",
+      "program": "d1ee8211ba73c961fe3c3d575653649fdc34ef08f5d4916e820c70b0fcb4220b",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 22
+    },
+    {
+      "id": 156,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_exp_limited",
+      "program": "f3dd81b545c133cc1dfab0a3f65c9f16818195c368ff2ed5bd20ce73edc30bdf",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 36
+    },
+    {
+      "id": 157,
+      "repo": "BVLC/caffe",
+      "name": "ClipBackward",
+      "program": "c1e6620ca00a9c914e526f792fe70a7629aa3b18d345aebe6afd425775a2edb2",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 27
+    },
+    {
+      "id": 158,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_mul_rows_vec",
+      "program": "1e0f5adf5e9a35b1d86df067e3138b372ec6840f89a1f6af711b5f8f736afd8c",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 31
+    },
+    {
+      "id": 159,
+      "repo": "BVLC/caffe",
+      "name": "StoPoolForwardTest",
+      "program": "0a7c7c387a0373ef4822360954e7bced688f4eb158f338e3d0a47c3c965e5c13",
+      "compiled": true,
+      "blocks": 10,
+      "instructions": 72
+    },
+    {
+      "id": 160,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_add_to_rows",
+      "program": "c8f73c37b083ac93422b20c925a3fdcf0aeb104a3afb9dbbea4a958723c15bf2",
+      "compiled": false,
+      "stage": "lower",
+      "reason": "use of undeclared identifier 'NULL'"
+    },
+    {
+      "id": 161,
+      "repo": "BVLC/caffe",
+      "name": "MaxPoolBackward",
+      "program": "75555b79a961287d37a5473ce9bd3c26a9209849fbb170cf0e0fd003e80f7fbd",
+      "compiled": true,
+      "blocks": 25,
+      "instructions": 125
+    },
+    {
+      "id": 162,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_mul_rows_group_mat",
+      "program": "2959f3801296b1407d83dfc7a66cbb1e0a45e1951c0962c8ea3c4660b9c6edf0",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 34
+    },
+    {
+      "id": 163,
+      "repo": "BVLC/caffe",
+      "name": "StoPoolBackward",
+      "program": "4d18773bc6a4fc8d0a1fe37002f0ea7b2b6f2938141e96a8a36152ce4ea2af30",
+      "compiled": true,
+      "blocks": 14,
+      "instructions": 84
+    },
+    {
+      "id": 164,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_add_rows",
+      "program": "6da6ea747ffafa8f22cfa1fe633bea9b5ee1897048ec0e9a0c63ef5de0b171b3",
+      "compiled": false,
+      "stage": "lower",
+      "reason": "use of undeclared identifier 'NULL'"
+    },
+    {
+      "id": 165,
+      "repo": "BVLC/caffe",
+      "name": "kernel_channel_dot",
+      "program": "fadfde82bdb841cf4293f0165a5520059406bf3580568417f2e25e4acafebaa0",
+      "compiled": true,
+      "blocks": 7,
+      "instructions": 46
+    },
+    {
+      "id": 166,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_log",
+      "program": "83d3ad835cba4083c464ef23ffd6055b6113ec0ac283b52207bd261dc8e1d992",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 32
+    },
+    {
+      "id": 167,
+      "repo": "BVLC/caffe",
+      "name": "BRBackward",
+      "program": "e7615d629607af410937abae249a012ca0b634a4a0e3a8509abc88ae05736803",
+      "compiled": true,
+      "blocks": 7,
+      "instructions": 50
+    },
+    {
+      "id": 168,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_diff_tanh",
+      "program": "27cbb3b6b7099b323ea5fbcb7348260b895a47cee7df1e2004f97ee88113ebb9",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 42
+    },
+    {
+      "id": 169,
+      "repo": "BVLC/caffe",
+      "name": "LSTMUnitBackward",
+      "program": "44f4ff377fa87b1930c1eee7bde8b0e50c8b592844783236be67c681b2e8b581",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 82
+    },
+    {
+      "id": 170,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_copy_col_from_mat_fd",
+      "program": "3d494ca320df9fa0a9bdf46994e5e31e60e5ee356e90561d95535b57537839c6",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 19
+    },
+    {
+      "id": 171,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_diff_sigmoid",
+      "program": "9191f1ea48bcdbda13daed619d1601585f5c395c40fd4a8f356df05dc02b3e5d",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 42
+    },
+    {
+      "id": 172,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_exp",
+      "program": "72786aa0ec87b5d8a8541a1ccee75e3f7091e36f24f79e63267d6c0c07d21541",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 32
+    },
+    {
+      "id": 173,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_copy_col_from_mat_df",
+      "program": "aa82a65c538d34bd79923543b8f610fef9ff3121d34e8bcb3874a3672d33f87a",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 20
+    },
+    {
+      "id": 174,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_one",
+      "program": "a6e1432a72389b5c2485134ddeb6dfbecc0b68ebd45e1b7b310026b52f5f03f1",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 12
+    },
+    {
+      "id": 175,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_randomize",
+      "program": "c128b68e4859708e88345e4f01675fd83c686d365731cc29f6f3865e08e9da0e",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 36
+    },
+    {
+      "id": 176,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_sum_column_ranges",
+      "program": "c77a0e6ad555e86f4cb739a57f457a53256be35ced1f1da05a5909073f727ba7",
+      "compiled": true,
+      "blocks": 7,
+      "instructions": 50
+    },
+    {
+      "id": 177,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_sequence",
+      "program": "786f7879d113c9d1113e04bcae43623b67dc0d5b5ef80996ee0bb7842ba0aebb",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 14
+    },
+    {
+      "id": 178,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_copy_upp_low",
+      "program": "1174de8da393801bf818fe3752334566138c1059cc10dcb6bcf3c67acf72d5f5",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 29
+    },
+    {
+      "id": 179,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_diff_parametric_relu",
+      "program": "c44572e48f526640c593eb687bdbb29a6abec575e6537a7b87e83c903f51d21e",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 42
+    },
+    {
+      "id": 180,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_exp_special",
+      "program": "c3a460b0fa85245125ced5c783badf73127bda02d9cb7289f008e4af9baeb9a3",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 35
+    },
+    {
+      "id": 181,
+      "repo": "kaldi-asr/kaldi",
+      "name": "splice_features_kernel",
+      "program": "855f690e89fa9a0001edffdf7418f2d6acc9e0af7e77a40bc33b945c285ed0a1",
+      "compiled": true,
+      "blocks": 7,
+      "instructions": 36
+    },
+    {
+      "id": 182,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_cuda_matrix_add_indexed_values",
+      "program": "39a20db1699d468846fbd4ed500e0e7e5c0cb9ea6a3ad7b53306d977759751b4",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 26
+    },
+    {
+      "id": 183,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_add_smat_trans",
+      "program": "602bfee82f403e9e68e22017bd263c19bab70d328a412cbb6a59bb9f8c8b5909",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 40
+    },
+    {
+      "id": 184,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_sy_add_tr2",
+      "program": "2b5e3e72f7ed097cf24164024264f220ee067235a0340d2a8be0a1409d4f2b0c",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 56
+    },
+    {
+      "id": 185,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_regularize_l1",
+      "program": "30b029627749d3651ff873e4d30a6cef2c5d4878bfac5545f72d171ecca4bc7c",
+      "compiled": true,
+      "blocks": 6,
+      "instructions": 47
+    },
+    {
+      "id": 186,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_ceiling",
+      "program": "bfca27d0272e7999fdfae69845882a719fffffa650121020feee0d093116cf07",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 32
+    },
+    {
+      "id": 187,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_copy_from_sp",
+      "program": "6568cb6b7b322dc499691b0be0fc55761028b6d35291c582cf5267caad4d8fc9",
+      "compiled": true,
+      "blocks": 6,
+      "instructions": 42
+    },
+    {
+      "id": 188,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_add_mat",
+      "program": "6538b21272d1f2836a183e687e4ea008fa54d0278bf49e769f8ff6674855efcb",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 34
+    },
+    {
+      "id": 189,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_set_bias_params",
+      "program": "06802f519385b55490a1334b5367b01dca617622471796e14ee883331e2fc6ec",
+      "compiled": true,
+      "blocks": 8,
+      "instructions": 39
+    },
+    {
+      "id": 190,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_apply_mask",
+      "program": "e9d0223a353cdf525b695068f2ef6e0b4dd3c5a348d8d6b6c10f4cec7a40eea2",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 35
+    },
+    {
+      "id": 191,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_vec_copy_diag_from_packed",
+      "program": "194f9fb4cd6eb3cf3d5df2cdc23adf5b49f31d285d84539a51ad163eae65f301",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 20
+    },
+    {
+      "id": 192,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_vec_apply_log",
+      "program": "49dcb8689034e3626ce1d380f3dbeb0c45e483fe0a331923a35f77dc3862298e",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 18
+    },
+    {
+      "id": 193,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_cuda_matrix_add_to_elements",
+      "program": "6221426e8723f60e725b58c5062a096d4e0ba4cc1ee8e4239d6ec3b91065d5c6",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 24
+    },
+    {
+      "id": 194,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_invert_elements",
+      "program": "5cc5e6f1175a2a450bbedb193875d1c6c87028f32ff039816fd8bd0daa7498f4",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 28
+    },
+    {
+      "id": 195,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_set_mat_mat_div_mat",
+      "program": "067ebf7786405e6a145b24656a23d5f2b9bd7bbf8ca834aa1cd987731602fbfe",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 47
+    },
+    {
+      "id": 196,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_add_mat_blocks",
+      "program": "ae9dbc9e4d8bfe2aae57f9c53ac522d1d73180e73e8177070fc1ef9a18a8dc49",
+      "compiled": true,
+      "blocks": 7,
+      "instructions": 54
+    },
+    {
+      "id": 197,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_tanh",
+      "program": "149a1244f6a0e77405da5d880cf21216fa69c0a01ed017271adf890cc4d0ab01",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 43
+    },
+    {
+      "id": 198,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_add_smat",
+      "program": "2903c011f05c2b963b7c52af2f72a19d7f4b5b0e0b5f4e12ed1fcbdeeba06929",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 39
+    },
+    {
+      "id": 199,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_vec_apply_ceiling",
+      "program": "23ada83ad95891c28b483f8ad4498fae950c308597fa3911eab8522514519b82",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 19
+    }
+  ]
+}

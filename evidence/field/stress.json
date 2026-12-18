@@ -1,0 +1,544 @@
+{
+  "direct": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7d6752137b6e834461530b3103b4930fea20704423127d22027b7d14544d773a",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "both": true,
+    "cupy": false,
+    "panels": [
+      "f8fdf44928de0566996aa9d1fd12216c0e1a1cdfbdc4578ed929f3f7658e5aab",
+      "b792b3a374eec4d753fcbbba0f87b0ab18fa2122a69315b8dda53b10897e7bda"
+    ],
+    "implicit_fallback": false,
+    "seed": 2340000,
+    "count": 2400,
+    "elapsed_s": 1639.3355362080038,
+    "failed": {},
+    "launches": 967200,
+    "max_abs": 3.814697265625e-05
+  },
+  "prior": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7d6752137b6e834461530b3103b4930fea20704423127d22027b7d14544d773a",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "both": true,
+    "cupy": true,
+    "panels": [
+      "f8fdf44928de0566996aa9d1fd12216c0e1a1cdfbdc4578ed929f3f7658e5aab",
+      "b792b3a374eec4d753fcbbba0f87b0ab18fa2122a69315b8dda53b10897e7bda"
+    ],
+    "implicit_fallback": false,
+    "seed": 2340000,
+    "count": 2283,
+    "elapsed_s": 1900.5850101253018,
+    "failed": {
+      "reserve/66": 34
+    },
+    "max_abs": 3.814697265625e-05,
+    "launches": 920049,
+    "failures": [
+      {
+        "seed": 2340393,
+        "key": "reserve/66",
+        "shape": [
+          23,
+          1,
+          34
+        ],
+        "error": "Failed device specialization: Pointer can cross allocations"
+      },
+      {
+        "seed": 2340424,
+        "key": "reserve/66",
+        "shape": [
+          12,
+          1,
+          4
+        ],
+        "error": "Failed device specialization: Pointer can cross allocations"
+      },
+      {
+        "seed": 2340676,
+        "key": "reserve/66",
+        "shape": [
+          21,
+          1,
+          35
+        ],
+        "error": "Failed device specialization: Pointer can cross allocations"
+      },
+      {
+        "seed": 2340691,
+        "key": "reserve/66",
+        "shape": [
+          21,
+          1,
+          44
+        ],
+        "error": "Failed device specialization: Pointer can cross allocations"
+      },
+      {
+        "seed": 2340752,
+        "key": "reserve/66",
+        "shape": [
+          14,
+          1,
+          16
+        ],
+        "error": "Failed device specialization: Pointer can cross allocations"
+      },
+      {
+        "seed": 2340805,
+        "key": "reserve/66",
+        "shape": [
+          4,
+          1,
+          36
+        ],
+        "error": "Failed device specialization: Pointer can cross allocations"
+      },
+      {
+        "seed": 2340858,
+        "key": "reserve/66",
+        "shape": [
+          8,
+          1,
+          38
+        ],
+        "error": "Failed device specialization: Pointer can cross allocations"
+      },
+      {
+        "seed": 2340869,
+        "key": "reserve/66",
+        "shape": [
+          6,
+          1,
+          26
+        ],
+        "error": "Failed device specialization: Pointer can cross allocations"
+      },
+      {
+        "seed": 2340924,
+        "key": "reserve/66",
+        "shape": [
+          11,
+          1,
+          25
+        ],
+        "error": "Failed device specialization: Pointer can cross allocations"
+      },
+      {
+        "seed": 2340959,
+        "key": "reserve/66",
+        "shape": [
+          17,
+          1,
+          18
+        ],
+        "error": "Failed device specialization: Pointer can cross allocations"
+      },
+      {
+        "seed": 2341020,
+        "key": "reserve/66",
+        "shape": [
+          15,
+          1,
+          7
+        ],
+        "error": "Failed device specialization: Pointer can cross allocations"
+      },
+      {
+        "seed": 2341021,
+        "key": "reserve/66",
+        "shape": [
+          25,
+          1,
+          21
+        ],
+        "error": "Failed device specialization: Pointer can cross allocations"
+      },
+      {
+        "seed": 2341216,
+        "key": "reserve/66",
+        "shape": [
+          4,
+          1,
+          45
+        ],
+        "error": "Failed device specialization: Pointer can cross allocations"
+      },
+      {
+        "seed": 2341260,
+        "key": "reserve/66",
+        "shape": [
+          4,
+          1,
+          6
+        ],
+        "error": "Failed device specialization: Pointer can cross allocations"
+      },
+      {
+        "seed": 2341396,
+        "key": "reserve/66",
+        "shape": [
+          16,
+          1,
+          30
+        ],
+        "error": "Failed device specialization: Pointer can cross allocations"
+      },
+      {
+        "seed": 2341428,
+        "key": "reserve/66",
+        "shape": [
+          24,
+          1,
+          49
+        ],
+        "error": "Failed device specialization: Pointer can cross allocations"
+      },
+      {
+        "seed": 2341438,
+        "key": "reserve/66",
+        "shape": [
+          5,
+          1,
+          19
+        ],
+        "error": "Failed device specialization: Pointer can cross allocations"
+      },
+      {
+        "seed": 2341448,
+        "key": "reserve/66",
+        "shape": [
+          8,
+          1,
+          20
+        ],
+        "error": "Failed device specialization: Pointer can cross allocations"
+      },
+      {
+        "seed": 2341471,
+        "key": "reserve/66",
+        "shape": [
+          25,
+          1,
+          37
+        ],
+        "error": "Failed device specialization: Pointer can cross allocations"
+      },
+      {
+        "seed": 2341578,
+        "key": "reserve/66",
+        "shape": [
+          19,
+          1,
+          50
+        ],
+        "error": "Failed device specialization: Pointer can cross allocations"
+      },
+      {
+        "seed": 2341593,
+        "key": "reserve/66",
+        "shape": [
+          7,
+          1,
+          45
+        ],
+        "error": "Failed device specialization: Pointer can cross allocations"
+      },
+      {
+        "seed": 2341604,
+        "key": "reserve/66",
+        "shape": [
+          16,
+          1,
+          5
+        ],
+        "error": "Failed device specialization: Pointer can cross allocations"
+      },
+      {
+        "seed": 2341625,
+        "key": "reserve/66",
+        "shape": [
+          18,
+          1,
+          40
+        ],
+        "error": "Failed device specialization: Pointer can cross allocations"
+      },
+      {
+        "seed": 2341947,
+        "key": "reserve/66",
+        "shape": [
+          7,
+          1,
+          15
+        ],
+        "error": "Failed device specialization: Pointer can cross allocations"
+      },
+      {
+        "seed": 2341979,
+        "key": "reserve/66",
+        "shape": [
+          18,
+          1,
+          44
+        ],
+        "error": "Failed device specialization: Pointer can cross allocations"
+      },
+      {
+        "seed": 2342014,
+        "key": "reserve/66",
+        "shape": [
+          14,
+          1,
+          38
+        ],
+        "error": "Failed device specialization: Pointer can cross allocations"
+      },
+      {
+        "seed": 2342065,
+        "key": "reserve/66",
+        "shape": [
+          21,
+          1,
+          26
+        ],
+        "error": "Failed device specialization: Pointer can cross allocations"
+      },
+      {
+        "seed": 2342099,
+        "key": "reserve/66",
+        "shape": [
+          14,
+          1,
+          32
+        ],
+        "error": "Failed device specialization: Pointer can cross allocations"
+      },
+      {
+        "seed": 2342112,
+        "key": "reserve/66",
+        "shape": [
+          15,
+          1,
+          47
+        ],
+        "error": "Failed device specialization: Pointer can cross allocations"
+      },
+      {
+        "seed": 2342165,
+        "key": "reserve/66",
+        "shape": [
+          16,
+          1,
+          13
+        ],
+        "error": "Failed device specialization: Pointer can cross allocations"
+      },
+      {
+        "seed": 2342186,
+        "key": "reserve/66",
+        "shape": [
+          24,
+          1,
+          7
+        ],
+        "error": "Failed device specialization: Pointer can cross allocations"
+      },
+      {
+        "seed": 2342206,
+        "key": "reserve/66",
+        "shape": [
+          20,
+          1,
+          12
+        ],
+        "error": "Failed device specialization: Pointer can cross allocations"
+      },
+      {
+        "seed": 2342226,
+        "key": "reserve/66",
+        "shape": [
+          20,
+          1,
+          43
+        ],
+        "error": "Failed device specialization: Pointer can cross allocations"
+      },
+      {
+        "seed": 2342228,
+        "key": "reserve/66",
+        "shape": [
+          22,
+          1,
+          37
+        ],
+        "error": "Failed device specialization: Pointer can cross allocations"
+      }
+    ]
+  },
+  "cupy": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "e5853082ea9a471cfd2390e8ed085429434c53606b5b4cd13d32b06cf7eb732d",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "both": true,
+    "cupy": true,
+    "panels": [
+      "f8fdf44928de0566996aa9d1fd12216c0e1a1cdfbdc4578ed929f3f7658e5aab",
+      "b792b3a374eec4d753fcbbba0f87b0ab18fa2122a69315b8dda53b10897e7bda"
+    ],
+    "implicit_fallback": false,
+    "seed": 2340000,
+    "count": 2400,
+    "elapsed_s": 1950.72590962518,
+    "failed": {},
+    "launches": 967200,
+    "max_abs": 3.814697265625e-05
+  },
+  "loop64": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7d6752137b6e834461530b3103b4930fea20704423127d22027b7d14544d773a",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "manifest": "98c5dea8168a6a0187726ef36061905119eef72a93e9af4ba5466bee8ce410ad",
+    "rblock": 64,
+    "implicit_fallback": false,
+    "seed": 3000000,
+    "block": 1,
+    "warps": 2,
+    "count": 320,
+    "seconds": 619.3398664155975,
+    "launches": 21440,
+    "max_abs": 0.00390625
+  },
+  "wrappers": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7d6752137b6e834461530b3103b4930fea20704423127d22027b7d14544d773a",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "suite": "U03",
+    "extended": true,
+    "only": null,
+    "rectangular": true,
+    "secondary": {
+      "36": 3200
+    },
+    "manifest": "bd5f6cc46a480a279a875a20baac7f0b3773d53e993aae20726d57117ce2dfee",
+    "seed": 980000,
+    "samples": 3200,
+    "elapsed_s": 1705.6043460415676,
+    "implicit_fallback": false,
+    "failures": {},
+    "max_abs": 1.52587890625e-05,
+    "examples": [],
+    "nonfinite_references": 0,
+    "launches": 643200,
+    "entries": 200
+  },
+  "pointwise": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7d6752137b6e834461530b3103b4930fea20704423127d22027b7d14544d773a",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "suite": "U02",
+    "extended": false,
+    "only": null,
+    "rectangular": false,
+    "secondary": {},
+    "manifest": "1d695a51e86dda3620997d5bc201126d676b5c2303226715de7847991d6fbd70",
+    "seed": 990000,
+    "samples": 2400,
+    "elapsed_s": 1369.7179061667994,
+    "implicit_fallback": false,
+    "failures": {},
+    "max_abs": 1.52587890625e-05,
+    "examples": [],
+    "nonfinite_references": 24220,
+    "launches": 480000,
+    "entries": 200
+  },
+  "attention": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7d6752137b6e834461530b3103b4930fea20704423127d22027b7d14544d773a",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "implicit_fallback": false,
+    "seed": 2750000,
+    "samples": 27925,
+    "large": true,
+    "decode": true,
+    "extended": true,
+    "wide": false,
+    "precise_scores": true,
+    "elapsed_s": 3930.307025708258,
+    "failed": 0,
+    "lengths": {
+      "32767": 7008,
+      "16384": 6852,
+      "4096": 7034,
+      "8193": 7031
+    },
+    "failures": [],
+    "hash": "639566db99aac8bdf2a99746c80d6d3c386d474ee5779cdb1e0fd76129f94910"
+  },
+  "wide": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "e5853082ea9a471cfd2390e8ed085429434c53606b5b4cd13d32b06cf7eb732d",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "implicit_fallback": false,
+    "seed": 4700000,
+    "samples": 10000,
+    "large": true,
+    "decode": false,
+    "extended": true,
+    "wide": true,
+    "precise_scores": true,
+    "elapsed_s": 660.0617032079026,
+    "failed": 0,
+    "lengths": {
+      "1024": 6692,
+      "511": 1650,
+      "1023": 1658
+    },
+    "failures": [],
+    "hash": "3812e5c754a2e07cbd425425b4fcac74acfebb24541d2fb565c974dd6f0f2d8e"
+  }
+}

@@ -1,0 +1,237 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "7d6752137b6e834461530b3103b4930fea20704423127d22027b7d14544d773a",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "implicit_fallback": false,
+  "results": {
+    "U01": {
+      "samples": 200,
+      "passed": 200,
+      "rejected": []
+    },
+    "U02": {
+      "samples": 200,
+      "passed": 200,
+      "rejected": []
+    },
+    "U03": {
+      "samples": 200,
+      "passed": 200,
+      "rejected": []
+    },
+    "U07": {
+      "samples": 200,
+      "passed": 200,
+      "rejected": []
+    },
+    "kernels": {
+      "samples": 200,
+      "passed": 192,
+      "rejected": [
+        {
+          "id": 5,
+          "repo": "aladinibz/AladinEquationVinfinity",
+          "name": "ct_entropy_solver_14momentSOTA",
+          "compiled": false,
+          "reason": "CUDA device code does not support variadic functions"
+        },
+        {
+          "id": 13,
+          "repo": "yiran529/autoresearch-validation",
+          "name": "decode",
+          "compiled": false,
+          "reason": "use of undeclared identifier 'SUPPORT_MASK_VALUES'"
+        },
+        {
+          "id": 33,
+          "repo": "TheCommonAI/common-network-dev",
+          "name": "affine2",
+          "compiled": false,
+          "reason": "expected unqualified-id"
+        },
+        {
+          "id": 60,
+          "repo": "fwilliams/neural-splines",
+          "name": "stable_kernel",
+          "compiled": false,
+          "reason": "Preprocessor directives require a reviewed translation unit"
+        },
+        {
+          "id": 72,
+          "repo": "alinowshad/NVIDIA-HybridSearch",
+          "name": "replay_rows",
+          "compiled": false,
+          "reason": "Preprocessor directives require a reviewed translation unit"
+        },
+        {
+          "id": 98,
+          "repo": "stavoltafunzia/nngpr",
+          "name": "cdist",
+          "compiled": false,
+          "reason": "unknown type name 'DATA_TYPE'"
+        },
+        {
+          "id": 168,
+          "repo": "yiran529/autoresearch-validation",
+          "name": "decode",
+          "compiled": false,
+          "reason": "use of undeclared identifier 'SUPPORT_MASK_VALUES'"
+        },
+        {
+          "id": 183,
+          "repo": "PyTomography/PyTomography",
+          "name": "tof_weighted_emission",
+          "compiled": false,
+          "reason": "use of undeclared identifier 'T_BINS'"
+        }
+      ]
+    },
+    "restored": {
+      "samples": 200,
+      "passed": 199,
+      "rejected": [
+        {
+          "id": 5,
+          "repo": "aladinibz/AladinEquationVinfinity",
+          "name": "ct_entropy_solver_14momentSOTA",
+          "compiled": false,
+          "reason": "CUDA device code does not support variadic functions"
+        }
+      ]
+    },
+    "repaired": {
+      "samples": 200,
+      "passed": 200,
+      "rejected": []
+    },
+    "caller": {
+      "samples": 76,
+      "passed": 74,
+      "rejected": [
+        {
+          "id": 104,
+          "variant": 0,
+          "config": {},
+          "grid": [
+            1,
+            1
+          ],
+          "block": [
+            64
+          ],
+          "shared_bytes": 0,
+          "passed": false,
+          "reason": "Metal launch rejected: out of bounds",
+          "expected_rejection": true
+        },
+        {
+          "id": 104,
+          "variant": 1,
+          "config": {},
+          "grid": [
+            1,
+            1
+          ],
+          "block": [
+            64
+          ],
+          "shared_bytes": 0,
+          "passed": false,
+          "reason": "Metal launch rejected: out of bounds",
+          "expected_rejection": true
+        }
+      ]
+    },
+    "numerical": {
+      "samples": 42,
+      "passed": 42,
+      "rejected": []
+    },
+    "extra": {
+      "samples": 12,
+      "passed": 12,
+      "rejected": []
+    },
+    "hosts": {
+      "samples": 48,
+      "passed": 48,
+      "rejected": []
+    },
+    "context": {
+      "samples": 4,
+      "passed": 4,
+      "rejected": []
+    },
+    "wrappers": {
+      "samples": 40,
+      "passed": 40,
+      "rejected": []
+    },
+    "models-source": {
+      "samples": 20,
+      "passed": 20,
+      "rejected": []
+    },
+    "models-dynamic": {
+      "samples": 20,
+      "passed": 20,
+      "rejected": []
+    },
+    "decoders-source": {
+      "samples": 20,
+      "passed": 20,
+      "rejected": []
+    },
+    "decoders-dynamic": {
+      "samples": 20,
+      "passed": 20,
+      "rejected": []
+    },
+    "source": {
+      "prompts": 20,
+      "collectives": 200,
+      "peer_loss": {
+        "mode": "source",
+        "rank": 0,
+        "device": "mps",
+        "fallback": "0",
+        "rejected": 6,
+        "recovered": true,
+        "latency": 8.007462583482265,
+        "no_reuse": true,
+        "restored": true,
+        "untouched": true
+      }
+    },
+    "dynamic": {
+      "prompts": 20,
+      "collectives": 200,
+      "peer_loss": {
+        "mode": "dynamic",
+        "rank": 0,
+        "device": "mps",
+        "fallback": "0",
+        "rejected": 6,
+        "recovered": true,
+        "latency": 8.010482124984264,
+        "no_reuse": true,
+        "restored": true,
+        "untouched": true
+      }
+    }
+  },
+  "source_wheel_match": [
+    "primary-native",
+    "primary-cupy",
+    "reserve-native",
+    "reserve-cupy",
+    "callers",
+    "extensions",
+    "extension-edges"
+  ]
+}

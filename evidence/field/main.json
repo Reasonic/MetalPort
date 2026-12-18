@@ -1,0 +1,1815 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "7d6752137b6e834461530b3103b4930fea20704423127d22027b7d14544d773a",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "manifest": "f8fdf44928de0566996aa9d1fd12216c0e1a1cdfbdc4578ed929f3f7658e5aab",
+  "implicit_fallback": false,
+  "compiled": 200,
+  "rows": [
+    {
+      "id": 0,
+      "repo": "ggml-org/llama.cpp",
+      "name": "conv2d_reduce_split_k",
+      "program": "64b001ca25c6ebe936ccd520a0ea1d762b809a55d81c4d95e4c0c53d59f028ba",
+      "compiled": true,
+      "blocks": 6,
+      "instructions": 35
+    },
+    {
+      "id": 1,
+      "repo": "BVLC/caffe",
+      "name": "ELUForward",
+      "program": "909ae8e17a2579ac83815f25c1b30d1104398834a3c47e5c9789108f4a54d8e1",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 25
+    },
+    {
+      "id": 2,
+      "repo": "microsoft/onnxruntime",
+      "name": "NormalizeOutput",
+      "program": "714f5aa4a5dc817db70fdac795d61297726f218ab0661f8af902929177695eac",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 27
+    },
+    {
+      "id": 3,
+      "repo": "pjreddie/darknet",
+      "name": "add_kernel",
+      "program": "5220c20444b9d671e1683541ad3e130b43f9bff159837ef4cea33fda20aa753e",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 19
+    },
+    {
+      "id": 4,
+      "repo": "NVIDIA/warp",
+      "name": "array_copy_1d_kernel",
+      "program": "4b4b645b99d3cbcd4f1d6bac05222c684493d52fb970164a45c225727cf9abe6",
+      "compiled": true,
+      "blocks": 7,
+      "instructions": 31
+    },
+    {
+      "id": 5,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_take_upper",
+      "program": "00dec78498df309ee44ef3198129aa532d7e9e8dd77b577a28039adda1a35325",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 31
+    },
+    {
+      "id": 6,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "transpose_int8_tensor",
+      "program": "6175f913543b075fe00633eca417f51c9f926917ed0046be06c7515466f3e3a1",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 44
+    },
+    {
+      "id": 7,
+      "repo": "microsoft/CNTK",
+      "name": "_assignRepeatOf",
+      "program": "cfcb02e01e078096aa35e9276ce07775001fe1d9f3551f89b58b8a993983e5a5",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 22
+    },
+    {
+      "id": 8,
+      "repo": "PaddlePaddle/Paddle",
+      "name": "ExtractDiagonalKernel",
+      "program": "679e571f74c030acc84373e7878471124f0917ee7e3904451d6b10dd4b271aed",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 26
+    },
+    {
+      "id": 9,
+      "repo": "NVIDIA/TensorRT",
+      "name": "outputAddBiasKernel",
+      "program": "785c728f9a2d169003de80401b96a059bfded17eff08e24ef02e41fd7cfd2cc7",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 25
+    },
+    {
+      "id": 10,
+      "repo": "microsoft/LightGBM",
+      "name": "ShrinkageKernel",
+      "program": "28d7904224abfae36207af03bc408d47db1172a1d77e0bb841dbc235b74a8c3e",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 14
+    },
+    {
+      "id": 11,
+      "repo": "facebookresearch/faiss",
+      "name": "runNormAddition",
+      "program": "244259dbbda69f481b30bffcf32f9874a82ef8f7b499bf378f0abdf3272cf36f",
+      "compiled": true,
+      "blocks": 1,
+      "instructions": 13
+    },
+    {
+      "id": 12,
+      "repo": "torch/cunn",
+      "name": "subgradinput",
+      "program": "2881523f669305d6ab69825292a69097930fc8371e8e430f90ac7b901b18f2df",
+      "compiled": true,
+      "blocks": 12,
+      "instructions": 84
+    },
+    {
+      "id": 13,
+      "repo": "Tencent/TNN",
+      "name": "crop_rgb_kernel",
+      "program": "337ee5dba293ba019f397cb89074448b07bfbe1c47fba4a56284c97796a62c97",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 38
+    },
+    {
+      "id": 14,
+      "repo": "NVIDIA/TransformerEngine",
+      "name": "cu_seqlens_to_actual_seqlens",
+      "program": "31decc1f9ca1f6389008f335b1dd44ae3d6e2effc9987803657ecd178a86ee04",
+      "compiled": true,
+      "blocks": 6,
+      "instructions": 32
+    },
+    {
+      "id": 15,
+      "repo": "opencv/opencv_contrib",
+      "name": "NormalizeKernel",
+      "program": "ea2ea2aae909ab56f83fcfeab8c1102c50eeb948914f759324f0790fc710fb00",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 28
+    },
+    {
+      "id": 16,
+      "repo": "BVLC/caffe",
+      "name": "StoPoolForwardTrain",
+      "program": "f1ba3c35a3f166529607b3110b0b4bccc481e5b2554480c312e320cad3287000",
+      "compiled": true,
+      "blocks": 19,
+      "instructions": 105
+    },
+    {
+      "id": 17,
+      "repo": "ggml-org/llama.cpp",
+      "name": "saxpy_f32",
+      "program": "02d385668519a977157f1e700a756e17ef7f8dd684f55104da48bb77844cf6ba",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 20
+    },
+    {
+      "id": 18,
+      "repo": "NVIDIA/warp",
+      "name": "memtile_value_kernel",
+      "program": "c81b61d892aaa3f66a99d26ebdfd04fdee5fd1e099af725828516daeb96b24fd",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 14
+    },
+    {
+      "id": 19,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_heaviside",
+      "program": "bbfbaf6e7ce9c1231ddafe19f8c21ceaf4e7771b38ba188b1836e2e3353136bf",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 33
+    },
+    {
+      "id": 20,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "add_bias_add_posembed",
+      "program": "02470c8aa7786e4de25641520e7da057300bf4d1a6bbf83884d00bad58e579a8",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 30
+    },
+    {
+      "id": 21,
+      "repo": "pjreddie/darknet",
+      "name": "mult_add_into_kernel",
+      "program": "814b053802dce9e12248aacf35a8dbf9b34b6b98965afa6b4d18f3a228fe1155",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 23
+    },
+    {
+      "id": 22,
+      "repo": "microsoft/CNTK",
+      "name": "kMaxPoolingForward",
+      "program": "983accd8e506f8f906f6aa08bb0b006c72e5df6de7effc6eb3d1de535c14beeb",
+      "compiled": true,
+      "blocks": 8,
+      "instructions": 78
+    },
+    {
+      "id": 23,
+      "repo": "microsoft/onnxruntime",
+      "name": "ComputeOffsetOfMatrixAB",
+      "program": "4e06ca1fb762ce249db2aa02c268f9b93f9a65edb31abcd49dc0243d82359f43",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 24
+    },
+    {
+      "id": 24,
+      "repo": "NVIDIA/TensorRT",
+      "name": "set_offset_kernel",
+      "program": "c5206f24e72ba3ec850d7e09cafdf7781460c316e490b70f3b39b1f94a20cf46",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 14
+    },
+    {
+      "id": 25,
+      "repo": "Tencent/TNN",
+      "name": "gather_kernel",
+      "program": "1c50f827d6a2774c64e4be91681cbbeff8356f0ce96dfa50f135930e5436ea08",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 38
+    },
+    {
+      "id": 26,
+      "repo": "microsoft/LightGBM",
+      "name": "AddBiasKernel",
+      "program": "131eb163c1f68270610d221b2d360e82679373929fe7188a79562f4beb97ea74",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 14
+    },
+    {
+      "id": 27,
+      "repo": "PaddlePaddle/Paddle",
+      "name": "MaskedScatterCUDAKernel",
+      "program": "00a172594c681f97a238658d12528c40a79b15d25286d53b88c507f3acd1e6db",
+      "compiled": true,
+      "blocks": 6,
+      "instructions": 26
+    },
+    {
+      "id": 28,
+      "repo": "NVIDIA/TransformerEngine",
+      "name": "populate_rng_state_kernel",
+      "program": "593ee4c1452a566abe9b10ff6551882da7b5ab12a988572e688b44f2699ca2d7",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 13
+    },
+    {
+      "id": 29,
+      "repo": "facebookresearch/faiss",
+      "name": "runCodesSelection",
+      "program": "f6055b804bcd9cebfb85786d3a0ea8ae17ab84798055156a5c8921edca6e51ef",
+      "compiled": true,
+      "blocks": 6,
+      "instructions": 32
+    },
+    {
+      "id": 30,
+      "repo": "torch/cunn",
+      "name": "updateWeight",
+      "program": "a18c2519ed0703b9cc5ee0c3cd5e382786525c0854eb1e91c8cd7b5fe21fb5b7",
+      "compiled": true,
+      "blocks": 9,
+      "instructions": 75
+    },
+    {
+      "id": 31,
+      "repo": "opencv/opencv_contrib",
+      "name": "MemsetKernel",
+      "program": "d37e2141fd70c00a54d852c102bf1f5ee84ff9db236aeacfb3abd66aa9ab9318",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 21
+    },
+    {
+      "id": 32,
+      "repo": "BVLC/caffe",
+      "name": "mul_kernel",
+      "program": "6bfe9d27e8b007ec154f004b33d7365666e57949e005916da9b940cab6e9835e",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 23
+    },
+    {
+      "id": 33,
+      "repo": "NVIDIA/warp",
+      "name": "compute_key_deltas",
+      "program": "d1186d3b62b24627e4359b985a943598d229f83d2bf0886044d4151a811a1d3d",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 19
+    },
+    {
+      "id": 34,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_add_diag_vec_mat",
+      "program": "17dc80bcb7a2893e1a9fd361f6ab45ef8ee7686d3711a039b11a666cb5d15f21",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 40
+    },
+    {
+      "id": 35,
+      "repo": "pjreddie/darknet",
+      "name": "forward_avgpool_layer_kernel",
+      "program": "de4f60b4f6e0fc7deccd7fa4b1bb14f49e9f170e828fa096d630bfc0f375b07b",
+      "compiled": true,
+      "blocks": 6,
+      "instructions": 37
+    },
+    {
+      "id": 36,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "transpose_4d",
+      "program": "4b4bfe2c48e89625f7e92dfa9ce9f54808a6a4f9cb494673fb34592ce1562013",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 43
+    },
+    {
+      "id": 37,
+      "repo": "microsoft/CNTK",
+      "name": "_vectorMin",
+      "program": "0cfe3963a79d1b866dab62dc8cb399972333df64f80165d7cd1037ec4a91b17e",
+      "compiled": true,
+      "blocks": 17,
+      "instructions": 74
+    },
+    {
+      "id": 38,
+      "repo": "NVIDIA/TensorRT",
+      "name": "squareKernel",
+      "program": "5027ca44a236a4b000fa9d9849cf62424c6361e5427953a7176afc621e699a1c",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 21
+    },
+    {
+      "id": 39,
+      "repo": "ggml-org/llama.cpp",
+      "name": "upscale_f32_bilinear_antialias",
+      "program": "bbaf05c48db13970ea3f07e633a015188a5d95bdc091e59739541be320e558d0",
+      "compiled": true,
+      "blocks": 11,
+      "instructions": 129
+    },
+    {
+      "id": 40,
+      "repo": "microsoft/onnxruntime",
+      "name": "CheckZeroDivisorKernel",
+      "program": "a6ccc3840dbbeb217c93f74960513f39be6d2c320c9b754b5a0a81f58502d68b",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 17
+    },
+    {
+      "id": 41,
+      "repo": "Tencent/TNN",
+      "name": "bgra_to_gray_kernel",
+      "program": "9dde616c63a5fa6106b5458231e021091bc91c186f772143734efaf9eb709938",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 47
+    },
+    {
+      "id": 42,
+      "repo": "NVIDIA/TransformerEngine",
+      "name": "convert_int32_to_int64_with_multiplier_kernel",
+      "program": "ad68e326463855f83858689e629a1ac2eba60053813c7178340df6c1d2c71e04",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 16
+    },
+    {
+      "id": 43,
+      "repo": "PaddlePaddle/Paddle",
+      "name": "MatrixRowReverse",
+      "program": "3591d2a8be8f994f407d07f37ca5c86364ede783013ae10720d03ad5404872a1",
+      "compiled": true,
+      "blocks": 9,
+      "instructions": 34
+    },
+    {
+      "id": 44,
+      "repo": "facebookresearch/faiss",
+      "name": "kern_narrow_indices",
+      "program": "6bf1bde9a7d62c7452c09d48d3d3474a5226160a1ac8c033f8dd5341e1bbe71e",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 23
+    },
+    {
+      "id": 45,
+      "repo": "torch/cunn",
+      "name": "accUpdateWeight",
+      "program": "bfb7d90a6ede7d3ac15e7eb1a0b948b75cfa5de0af41f713e73a9018987b17ea",
+      "compiled": true,
+      "blocks": 9,
+      "instructions": 73
+    },
+    {
+      "id": 46,
+      "repo": "microsoft/LightGBM",
+      "name": "ShufflePrefixSumGlobalAddBase",
+      "program": "152fce897df7bd959937f81f4c9594873f1e80301a66c82a06a39038330941fb",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 22
+    },
+    {
+      "id": 47,
+      "repo": "BVLC/caffe",
+      "name": "BRForward",
+      "program": "71786ff5304d3e6c65ba168c3bb7b1eb7a30542925c0ea234b47e1ad6fdc2936",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 31
+    },
+    {
+      "id": 48,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_select_rows",
+      "program": "9c48396e8b8a6b338b3ab6cf00c4fabbbd2a7ab663b4cab61e89330c5d48625e",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 41
+    },
+    {
+      "id": 49,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "init_shared_contexts",
+      "program": "d29f77ed73a9bef901b2bd80cea5956458a61495759fda5ecd9154a2999a77a3",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 12
+    },
+    {
+      "id": 50,
+      "repo": "pjreddie/darknet",
+      "name": "binarize_input_kernel",
+      "program": "6739b88051b206fffcecb4f57293502ba304f1111660d6ec250d700eff8d17f1",
+      "compiled": true,
+      "blocks": 8,
+      "instructions": 50
+    },
+    {
+      "id": 51,
+      "repo": "microsoft/CNTK",
+      "name": "kMaxUnpooling",
+      "program": "73f690b3916b4dc46650e6e133e5a53652759abfef99cfc81c6faa4c4ef808b0",
+      "compiled": true,
+      "blocks": 8,
+      "instructions": 92
+    },
+    {
+      "id": 52,
+      "repo": "NVIDIA/TensorRT",
+      "name": "resetMemValue_kernel",
+      "program": "6b1eecafdbae464489cee63917d2938fb6d656384efea0fd5587e004583b740a",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 20
+    },
+    {
+      "id": 53,
+      "repo": "NVIDIA/warp",
+      "name": "array_fill_1d_kernel",
+      "program": "ef323b01aa684b3a67a8bbacbcb8a780b3298eebbb63d6c37ecad810bb3bb33e",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 22
+    },
+    {
+      "id": 54,
+      "repo": "microsoft/onnxruntime",
+      "name": "FillInt32Kernel",
+      "program": "ff03377e1a2dcec460ab914834c76dabfb952b8a3b5e97e543fe41c88945858a",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 12
+    },
+    {
+      "id": 55,
+      "repo": "ggml-org/llama.cpp",
+      "name": "timestep_embedding_f32",
+      "program": "564ad7a4b7c0c56d6e7ca931bee9132f81569790f5514aca396b86b80f8370d7",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 45
+    },
+    {
+      "id": 56,
+      "repo": "PaddlePaddle/Paddle",
+      "name": "correlation_backward_input1",
+      "program": "e161893a411cfb635be9cfdac18025aaa57a901f8aaa7fe974daefe09e5f33ef",
+      "compiled": true,
+      "blocks": 14,
+      "instructions": 144
+    },
+    {
+      "id": 57,
+      "repo": "Tencent/TNN",
+      "name": "scatter_elements_kernel",
+      "program": "2cb71d8bf82a536fceb8d9f9606db13d96195746cb3bc167af87c492d4305577",
+      "compiled": true,
+      "blocks": 14,
+      "instructions": 75
+    },
+    {
+      "id": 58,
+      "repo": "NVIDIA/TransformerEngine",
+      "name": "moe_permute_row_map",
+      "program": "7d9f9c09a83368ed6ec53585aefe8562298df682f5262c2b3f1a7ebff5dab650",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 27
+    },
+    {
+      "id": 59,
+      "repo": "torch/cunn",
+      "name": "subgradinputAtomic",
+      "program": "172559c3b0f1855ba96c485dba9840b31ad318c75e49b58f9f4c3174d40a78d4",
+      "compiled": true,
+      "blocks": 12,
+      "instructions": 82
+    },
+    {
+      "id": 60,
+      "repo": "BVLC/caffe",
+      "name": "PReLUParamBackward",
+      "program": "128946b9bf5552e60cc948647972ab512379e7ba1456f6442ba159b5d77f0e73",
+      "compiled": true,
+      "blocks": 6,
+      "instructions": 47
+    },
+    {
+      "id": 61,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_set_diag",
+      "program": "c01ed1fd048385c15983dc355acab846688c5555eb4290dbc31ac0c692cb3745",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 21
+    },
+    {
+      "id": 62,
+      "repo": "pjreddie/darknet",
+      "name": "backward_avgpool_layer_kernel",
+      "program": "5c7c0487f2bd8d57234ff83b69e1fb3525dab4a91fd35e3123a4c0c88bb754ad",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 33
+    },
+    {
+      "id": 63,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "buildEncoderAttentionMaskKernel",
+      "program": "3c1d26dbc0461410f33f832a41ae8f3188e4f6f5f53ec86872621612ebf0d64e",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 24
+    },
+    {
+      "id": 64,
+      "repo": "microsoft/CNTK",
+      "name": "_assignToRowSliceValuesOf",
+      "program": "07f0df6508cd37251f3fa200f4f0174cf28204222bbe94821c593cfe0039b69c",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 20
+    },
+    {
+      "id": 65,
+      "repo": "NVIDIA/TensorRT",
+      "name": "generateFeatures_kernel_4x",
+      "program": "e42020f022089219985205791d8c0097e8aedfd2a382a300fbfd80188fd70070",
+      "compiled": true,
+      "blocks": 15,
+      "instructions": 163
+    },
+    {
+      "id": 66,
+      "repo": "microsoft/onnxruntime",
+      "name": "RangeKernel",
+      "program": "8c3bcdbd036b7ae09400f1b6704935f2ae9fa5679130bdb9dbcd7190a54ffb97",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 23
+    },
+    {
+      "id": 67,
+      "repo": "NVIDIA/warp",
+      "name": "bsr_count_active_blocks",
+      "program": "85645cfb0833475a380bf94149df25c0916378a78c8922f0ad6485febad7d9c0",
+      "compiled": true,
+      "blocks": 9,
+      "instructions": 29
+    },
+    {
+      "id": 68,
+      "repo": "ggml-org/llama.cpp",
+      "name": "upscale_f32_bilinear",
+      "program": "32b8c6c52e09188c22bcc389d7e6abf20ebe791261b836ac328323062af9b824",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 117
+    },
+    {
+      "id": 69,
+      "repo": "PaddlePaddle/Paddle",
+      "name": "CalcMedianMeanKernel",
+      "program": "de0bef01ed8a3d7df4565edbc5edf45785efb547916e5fb6a3341279239a92ba",
+      "compiled": true,
+      "blocks": 8,
+      "instructions": 69
+    },
+    {
+      "id": 70,
+      "repo": "NVIDIA/TransformerEngine",
+      "name": "convert_int32_to_int64_kernel",
+      "program": "32cb67b509328b7ba59c5c36adfcc3e83765037694815ebc263e5bbb46560aae",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 15
+    },
+    {
+      "id": 71,
+      "repo": "Tencent/TNN",
+      "name": "yuv_to_rgba_kernel",
+      "program": "f3290cfb365849da5b3a7b4a26a1ad7eae901488823bf539736d85a78a42b434",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 86
+    },
+    {
+      "id": 72,
+      "repo": "BVLC/caffe",
+      "name": "AdaGradUpdate",
+      "program": "5f5a7c90677b9e8265af0da4d44247cf9001ade25722a6ba4a45ccba6889aee1",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 28
+    },
+    {
+      "id": 73,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_diff_xent",
+      "program": "f323b1eb2e35c3bf781ad796498c48cc82a717ec903a256728ca7207500c4bcb",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 36
+    },
+    {
+      "id": 74,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "getTrtPaddingOffsetKernel",
+      "program": "e27f4041e346270b8c66da23152d095b1d8454de7c0663315a0f0441e356a291",
+      "compiled": true,
+      "blocks": 8,
+      "instructions": 42
+    },
+    {
+      "id": 75,
+      "repo": "pjreddie/darknet",
+      "name": "yoloswag420blazeit360noscope",
+      "program": "bff0004edaacd875f84720e7e9db0830d63e2c021e5bd52f29f5fc6f9325a403",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 25
+    },
+    {
+      "id": 76,
+      "repo": "microsoft/CNTK",
+      "name": "_vectorMax",
+      "program": "1ab1a65bd334f7e096863440f34d3b880889a59db64d377339cab04a9063cb9d",
+      "compiled": true,
+      "blocks": 17,
+      "instructions": 74
+    },
+    {
+      "id": 77,
+      "repo": "NVIDIA/TensorRT",
+      "name": "scatterKernel",
+      "program": "97b99c9f9cbcaf92ceebc5d0f4f7ddc12a20aec31d1f09aa566ba07cadc1378e",
+      "compiled": true,
+      "blocks": 1,
+      "instructions": 13
+    },
+    {
+      "id": 78,
+      "repo": "microsoft/onnxruntime",
+      "name": "TransposeBSNHtoBNSHWithZeroMaskKernel",
+      "program": "9fb4ffa09af269f4770d85eb12ab49ed8218100377f0eea302566cab31dd0573",
+      "compiled": true,
+      "blocks": 6,
+      "instructions": 57
+    },
+    {
+      "id": 79,
+      "repo": "NVIDIA/warp",
+      "name": "memtile_kernel",
+      "program": "322965edff57e9911a94f934bdead07f2a6fec634fb60248e3da2fb024e9042f",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 15
+    },
+    {
+      "id": 80,
+      "repo": "ggml-org/llama.cpp",
+      "name": "get_batch_pointers",
+      "program": "9f3b516a07238fdb950b778852246a4a9f78d442ec1fb4b4900ed371b1f0a8a1",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 25
+    },
+    {
+      "id": 81,
+      "repo": "PaddlePaddle/Paddle",
+      "name": "CalcMedianMinKernel",
+      "program": "ab8766a42743edc862e0e627703031076aafb0435fa8e72b61d12cb47706c97b",
+      "compiled": true,
+      "blocks": 8,
+      "instructions": 58
+    },
+    {
+      "id": 82,
+      "repo": "Tencent/TNN",
+      "name": "crop_yuv_kernel",
+      "program": "ebd49d4e6baebaefa7780d3fa2471ea5f0c7899085795b22c1bac79360ef2422",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 57
+    },
+    {
+      "id": 83,
+      "repo": "NVIDIA/TransformerEngine",
+      "name": "nvfp4_expand_scale_to_fp8_kernel",
+      "program": "938dce358fa33d9883c5e88c09b1568489450b18564b870a589083b8f9003b05",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 31
+    },
+    {
+      "id": 84,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_copy_from_mat",
+      "program": "ddadfc294a73a61837e22f2f275a11cf85fa939a25d042312f2add8399c81f47",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 33
+    },
+    {
+      "id": 85,
+      "repo": "BVLC/caffe",
+      "name": "NesterovUpdate",
+      "program": "a3652974aeb74f95b7d9c040fa51cd622def70b6e28593dde78ef35f92a443db",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 28
+    },
+    {
+      "id": 86,
+      "repo": "pjreddie/darknet",
+      "name": "weighted_sum_kernel",
+      "program": "d2ae53d0cede3b41231bcbe049641b1feaab4319975c512bfc9a54c6eb67a146",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 30
+    },
+    {
+      "id": 87,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "uncompact_caches",
+      "program": "70a2522a637f4b911394aa25d895221f0d6b072cf93b316d5fd8a0ec96a8ca79",
+      "compiled": true,
+      "blocks": 6,
+      "instructions": 73
+    },
+    {
+      "id": 88,
+      "repo": "microsoft/CNTK",
+      "name": "_copyTopKResults",
+      "program": "cb1544ccf4f9213b0578abaaf8651086ddd6ae0a3c4d95e093f9f5938bc85ee9",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 28
+    },
+    {
+      "id": 89,
+      "repo": "NVIDIA/TensorRT",
+      "name": "_inverse_transform_gpu",
+      "program": "788639a29a6c31f731fc11098914fb7b5a4c11640ab2567d253b648621a24659",
+      "compiled": true,
+      "blocks": 6,
+      "instructions": 135
+    },
+    {
+      "id": 90,
+      "repo": "microsoft/onnxruntime",
+      "name": "ConvertBoolMaskToAttentionBiasKernel",
+      "program": "8e459bf11c597fb8c5619f28da2287af4a0ed3ba106ec498b7292fadb193c195",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 25
+    },
+    {
+      "id": 91,
+      "repo": "NVIDIA/warp",
+      "name": "cwise_mult_kernel",
+      "program": "92d38a894e8160e1e423cda932b7431e5fc02d1a3cbd7e853ad03e670fa32ff9",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 21
+    },
+    {
+      "id": 92,
+      "repo": "PaddlePaddle/Paddle",
+      "name": "CalcNanmedianMinKernel",
+      "program": "318096d8e7a31b712c423138816e9fe4f706b73cc978ae16f94b3a0188d439bf",
+      "compiled": true,
+      "blocks": 8,
+      "instructions": 56
+    },
+    {
+      "id": 93,
+      "repo": "ggml-org/llama.cpp",
+      "name": "upscale_f32",
+      "program": "4ec9d2cbe201a4ebd82862bd2fd5cc8394d55899c986f5b2d5c0da7bef505c7f",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 48
+    },
+    {
+      "id": 94,
+      "repo": "Tencent/TNN",
+      "name": "copy_make_border_kernel",
+      "program": "d3914f8be71203162181d0f7f399ddba0f642f0b8b213b430f1ceda3bc98df62",
+      "compiled": true,
+      "blocks": 41,
+      "instructions": 201
+    },
+    {
+      "id": 95,
+      "repo": "NVIDIA/TransformerEngine",
+      "name": "get_runtime_num_segments_kernel",
+      "program": "6da17d30d0436011a0e9b5d66c36c9fa595b0c3db4e7cac1b15432ee465354a1",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 15
+    },
+    {
+      "id": 96,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_equal_element_mask",
+      "program": "46a3edf3840f957705283ad770ad189f3771d3f22d70b709ec043354a639ecc4",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 38
+    },
+    {
+      "id": 97,
+      "repo": "BVLC/caffe",
+      "name": "LRNComputeDiff",
+      "program": "e113f9f166151c36ac8d7df89e5db44044c37d48c7acb037410c7dfc2d7f2e41",
+      "compiled": true,
+      "blocks": 16,
+      "instructions": 156
+    },
+    {
+      "id": 98,
+      "repo": "pjreddie/darknet",
+      "name": "l2_kernel",
+      "program": "c91e61f9c559ada0c8f55b00717982640cc017fc7d75c61a8426eb280c55cc25",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 24
+    },
+    {
+      "id": 99,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "transposeAxis01",
+      "program": "e54258fd8485447699a558300e7f7284a038380df76a22d461a7b3dea52e09a2",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 33
+    },
+    {
+      "id": 100,
+      "repo": "microsoft/CNTK",
+      "name": "_matrixVectorColumnWiseAddBlockPerRow",
+      "program": "6feed3c57ae4bb03a448dd30a6c4ee191c17265348f28012edb6739e7ed4efb4",
+      "compiled": true,
+      "blocks": 6,
+      "instructions": 38
+    },
+    {
+      "id": 101,
+      "repo": "NVIDIA/TensorRT",
+      "name": "generateVoxels_kernel",
+      "program": "0e11628e500b2505bff16e5dcef0368eb0d760e803c8b4f42dd67c884f993fe6",
+      "compiled": true,
+      "blocks": 8,
+      "instructions": 75
+    },
+    {
+      "id": 102,
+      "repo": "microsoft/onnxruntime",
+      "name": "ZeroFullyMaskedRowsKernel",
+      "program": "9a1dcbbd7c9f516ef8bc6cf747dec48556d46bbf6d354ae4ac84ebe0113ab143",
+      "compiled": true,
+      "blocks": 16,
+      "instructions": 96
+    },
+    {
+      "id": 103,
+      "repo": "NVIDIA/warp",
+      "name": "memset_kernel",
+      "program": "bb48cbea18e52e85ec98020c3dc3bca4c3e5c1a6c89dff587eaea5460095b45b",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 14
+    },
+    {
+      "id": 104,
+      "repo": "PaddlePaddle/Paddle",
+      "name": "SoftmaxWithCrossEntropyGradHardLabelWarp",
+      "program": "158d1eaad1de1f70e2f8be2a64570a2f0bd37c2aadab96ac93280d3130891c77",
+      "compiled": true,
+      "blocks": 7,
+      "instructions": 52
+    },
+    {
+      "id": 105,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_sigmoid",
+      "program": "19ae713bd3ef5bdd3a571369d8fe372fb4b455a038c515f61d19863b96750fd1",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 37
+    },
+    {
+      "id": 106,
+      "repo": "BVLC/caffe",
+      "name": "col2im_gpu_kernel",
+      "program": "f371d0917fb0879274acc17fc78db2d67b5da71df4588c96c91d225a84f34f96",
+      "compiled": true,
+      "blocks": 17,
+      "instructions": 101
+    },
+    {
+      "id": 107,
+      "repo": "pjreddie/darknet",
+      "name": "logistic_x_ent_kernel",
+      "program": "eb4ab3a5cce8252fb1e579da2c2f8d006148fa3f87c94a7f86542c77cfa24d12",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 38
+    },
+    {
+      "id": 108,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "shift_partition",
+      "program": "80d452ea1fdb60f96fbe2df8eded8b4ac592d70f504901ac22d8fda3e7818f96",
+      "compiled": true,
+      "blocks": 7,
+      "instructions": 52
+    },
+    {
+      "id": 109,
+      "repo": "microsoft/CNTK",
+      "name": "_scatterToIndices",
+      "program": "faafceb5291e67860099690c33e28f1ac56c4217e674c095e7d6430a48117a2b",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 33
+    },
+    {
+      "id": 110,
+      "repo": "NVIDIA/TensorRT",
+      "name": "resize_nearest_kernel_2d",
+      "program": "8f1d672d9369b0be0b0cbe0cf854a6ee5d100afcc0fa9028f5bde10aca3b3ead",
+      "compiled": true,
+      "blocks": 10,
+      "instructions": 61
+    },
+    {
+      "id": 111,
+      "repo": "microsoft/onnxruntime",
+      "name": "ComputeOffsetOfMatrixA",
+      "program": "667723f9786193c92168c39a37bc41e8e46a8bcbf16ae1bafdc4d6fe264c4eff",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 20
+    },
+    {
+      "id": 112,
+      "repo": "NVIDIA/warp",
+      "name": "extract_cells_from_keys",
+      "program": "59df31168f499c884d148aed147e167567f5fd6777562a3d0fe2a92a6d46f3f7",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 16
+    },
+    {
+      "id": 113,
+      "repo": "PaddlePaddle/Paddle",
+      "name": "BoolToInt64Kernel",
+      "program": "6c3548826a339aa88d98a4011920d891cb879332d18fcbfab048cc3410fac410",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 17
+    },
+    {
+      "id": 114,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_pow",
+      "program": "aec2d41c79c593bd82870f9813c9c28ba043963adacf41af95cadde3f079ddc5",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 32
+    },
+    {
+      "id": 115,
+      "repo": "BVLC/caffe",
+      "name": "div_kernel",
+      "program": "20da809c1cee42f6dc5a1cdb083b8e1c75486038518efa97d7d607ac78100139",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 23
+    },
+    {
+      "id": 116,
+      "repo": "pjreddie/darknet",
+      "name": "scal_kernel",
+      "program": "c5774ec1721b231b7b5672672d08c95440c28407746f3429f9dc9deb650f8582",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 19
+    },
+    {
+      "id": 117,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "initialize_moe_routing_kernel",
+      "program": "6979abac721b0879c6cf4c000803b80f3e7e2587aeaf6c34217db1e04debcdae",
+      "compiled": true,
+      "blocks": 7,
+      "instructions": 34
+    },
+    {
+      "id": 118,
+      "repo": "microsoft/CNTK",
+      "name": "kAveragePoolingBackward",
+      "program": "714d744f4110bb33ecb14fba57daa6584e86e8354ca565696d5ee1d12b780cee",
+      "compiled": true,
+      "blocks": 8,
+      "instructions": 72
+    },
+    {
+      "id": 119,
+      "repo": "microsoft/onnxruntime",
+      "name": "Iota",
+      "program": "f75014517c24bb7dccd80968875cc6684497ac4d39ec704b118fcb2b903343f0",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 20
+    },
+    {
+      "id": 120,
+      "repo": "NVIDIA/TensorRT",
+      "name": "fillSBSMaskKernel",
+      "program": "9d6b404b4b11841d575ce8f9c8b4e4a91bde5d8dffda42d7d9ffb72dfd42ca9f",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 98
+    },
+    {
+      "id": 121,
+      "repo": "NVIDIA/warp",
+      "name": "compute_cell_offsets",
+      "program": "ef19a1d059d79af896479c8906e7fc32ad280bc5a985fa1f11b293a24149e57a",
+      "compiled": true,
+      "blocks": 8,
+      "instructions": 36
+    },
+    {
+      "id": 122,
+      "repo": "PaddlePaddle/Paddle",
+      "name": "correlation_backward_input2",
+      "program": "4d56a6419dc02f97724859fb2d5a0e909c3a5838c4a2b4ed454d7383a3363488",
+      "compiled": true,
+      "blocks": 14,
+      "instructions": 149
+    },
+    {
+      "id": 123,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_div_elements",
+      "program": "de171c70e84eb06356444aad3fb72fe13a144f6c64d39219669c58c486b04e25",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 33
+    },
+    {
+      "id": 124,
+      "repo": "BVLC/caffe",
+      "name": "DropoutForward",
+      "program": "5e4446fcab2306fe8e697394c3b8a985364050c8413610477dac04bcc91b7470",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 26
+    },
+    {
+      "id": 125,
+      "repo": "pjreddie/darknet",
+      "name": "scale_mask_kernel",
+      "program": "b904ee36a170fcc06302399871d4a38022be0f518a5fcf2a6377dcd323c11290",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 22
+    },
+    {
+      "id": 126,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "add_bias_slice",
+      "program": "9d5d8f56d822e6be34724787183075126bb63599ae5c06fab2ca5d74421b40c7",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 33
+    },
+    {
+      "id": 127,
+      "repo": "microsoft/CNTK",
+      "name": "_addFoldedPositiveAndShiftedNegSample",
+      "program": "b94a7486dee505f5f559b3dfc53c3b05fb130ad6012a72ab8c9f4dcbcfc31772",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 30
+    },
+    {
+      "id": 128,
+      "repo": "NVIDIA/TensorRT",
+      "name": "cropAndResizeKernel",
+      "program": "600a0632eb30868dd5125001ae49d8443c858bfaf394bacef68e83ed3da61907",
+      "compiled": true,
+      "blocks": 19,
+      "instructions": 148
+    },
+    {
+      "id": 129,
+      "repo": "microsoft/onnxruntime",
+      "name": "ZeroOutputForFullyMaskedBatchesKernel",
+      "program": "66d856fe19cc478db88b1f501c3aa895a63714c398558e81cce9f3d206582455",
+      "compiled": true,
+      "blocks": 6,
+      "instructions": 31
+    },
+    {
+      "id": 130,
+      "repo": "PaddlePaddle/Paddle",
+      "name": "PasteDiagonalKernel",
+      "program": "7374d4cbba0137ffc66a502cb9c65326de86996d21c7cb097c9e2cb17f4530bb",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 26
+    },
+    {
+      "id": 131,
+      "repo": "NVIDIA/warp",
+      "name": "bsr_compress_inplace_compact_counts_kernel",
+      "program": "209afbfff21df60b4d10efe8d8b48a5fe681ccacd914722f392a909acbc92078",
+      "compiled": true,
+      "blocks": 9,
+      "instructions": 54
+    },
+    {
+      "id": 132,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_ensure_nonzero",
+      "program": "10fb2e7cc08b59abeadc09cd7a41a21390b4f7f2fb10e300a05ea12b951575b2",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 39
+    },
+    {
+      "id": 133,
+      "repo": "BVLC/caffe",
+      "name": "TanHBackward",
+      "program": "98f4d57a3f126f5111130d6dc4f5cfe04af3772aa669ea0d05446abe2c71e023",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 25
+    },
+    {
+      "id": 134,
+      "repo": "pjreddie/darknet",
+      "name": "mean_delta_kernel",
+      "program": "3986138a03968c19d8320250f4bf4d9a76c43c826611d658e195cf408eea294a",
+      "compiled": true,
+      "blocks": 9,
+      "instructions": 52
+    },
+    {
+      "id": 135,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "plusScalar",
+      "program": "dac6c2d935aefcf219ebe53178cda17b5df90f1f395f8a9708e30e5749939765",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 20
+    },
+    {
+      "id": 136,
+      "repo": "microsoft/CNTK",
+      "name": "_setDiagonalValue",
+      "program": "cfa1c2957563932d1a85ff7cbc9a24891d0614a2e0b3eb65a396586952b0c61e",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 14
+    },
+    {
+      "id": 137,
+      "repo": "NVIDIA/TensorRT",
+      "name": "scalChannelKernel",
+      "program": "cbfa1cbff7fdc49ee8047b8a6bae96695ed1f2939d6df7a9d320634914fb7b68",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 25
+    },
+    {
+      "id": 138,
+      "repo": "microsoft/onnxruntime",
+      "name": "L2ReadKernel",
+      "program": "2fab28188723a20aabc9b4f58701f44644c5c9b8bcdf045bb8caf076975bd36f",
+      "compiled": true,
+      "blocks": 7,
+      "instructions": 40
+    },
+    {
+      "id": 139,
+      "repo": "PaddlePaddle/Paddle",
+      "name": "CalcNanmedianMeanKernel",
+      "program": "ffad4bff16c2feacaa9ee90e77d2847d894048e3329bf28de235f730bf77c5ba",
+      "compiled": true,
+      "blocks": 8,
+      "instructions": 71
+    },
+    {
+      "id": 140,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_soft_hinge",
+      "program": "8a3a1862912a63638d3f6230ddb8fb021bd57fc7b34fe69b572fb85f2fc55454",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 37
+    },
+    {
+      "id": 141,
+      "repo": "BVLC/caffe",
+      "name": "TanHForward",
+      "program": "f84d8098ea5ccf49b6d6af0f8a6b26c551556f1bdb9cbe6b70d4917af4dda636",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 21
+    },
+    {
+      "id": 142,
+      "repo": "pjreddie/darknet",
+      "name": "variance_kernel",
+      "program": "912e0621ab14ff41fb753d1f9758029d8baa65c9b269bd49a3d73b5c456ae103",
+      "compiled": true,
+      "blocks": 9,
+      "instructions": 54
+    },
+    {
+      "id": 143,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "mappingRemovePaddingData",
+      "program": "a9f02897e89722f3c988cad16643783123971defedfbd1febe0c4f959c078d96",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 16
+    },
+    {
+      "id": 144,
+      "repo": "microsoft/CNTK",
+      "name": "kMaxPoolingBackward",
+      "program": "bc33f4dbd99cc0f1b3a37899dad81b6de2f41b04c1c2c2e58f8194d105cd34b3",
+      "compiled": true,
+      "blocks": 10,
+      "instructions": 83
+    },
+    {
+      "id": 145,
+      "repo": "NVIDIA/TensorRT",
+      "name": "batchedTranspose2DKernel",
+      "program": "fd5b3a39b655cf36deb5655c674b4f29535058b29f89428114ede995edd68717",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 37
+    },
+    {
+      "id": 146,
+      "repo": "microsoft/onnxruntime",
+      "name": "ComputeOffsetOfMatrixB",
+      "program": "acfb8fa7804948019e920043bc4980e61ea70b2cf39947b7981b0380995c2d62",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 21
+    },
+    {
+      "id": 147,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_max",
+      "program": "56acc6c1a2d4b1054882ff8c8584a80855481b42113bf0af5b6ffb6a42a21d91",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 33
+    },
+    {
+      "id": 148,
+      "repo": "BVLC/caffe",
+      "name": "powx_kernel",
+      "program": "e4ff5c25c39e1c29f5cdecfcaf027214b2de427718a9c6897dc3738d980a9d00",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 21
+    },
+    {
+      "id": 149,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "slice_copy",
+      "program": "344cf5d0aa9ef900ad2d619a0ffe21111ecacb1dcb04903ad898c19b67368435",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 23
+    },
+    {
+      "id": 150,
+      "repo": "pjreddie/darknet",
+      "name": "upsample_kernel",
+      "program": "f5e6179564faccd48a1cbd0999b53fd00c72167e985b8567d0eaf73ab96074a6",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 60
+    },
+    {
+      "id": 151,
+      "repo": "microsoft/CNTK",
+      "name": "_initIndicesForSort",
+      "program": "111fb08927fca3cd916887902837bd763df21d756937bac237755aec516f548a",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 20
+    },
+    {
+      "id": 152,
+      "repo": "NVIDIA/TensorRT",
+      "name": "_normalize_rois_kernel",
+      "program": "48a27d1e4ce296c2972dc28495210b8f7cc8c911e100e94597dbd05204ed2419",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 37
+    },
+    {
+      "id": 153,
+      "repo": "microsoft/onnxruntime",
+      "name": "ZeroCountersKernel",
+      "program": "7610c66458fa0392f8561cfee44476a7558744426740ba858e218edcb311f730",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 15
+    },
+    {
+      "id": 154,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_parametric_relu",
+      "program": "e55dd1661d7b05824cc9b8fdb8a2aedd7a885c4df22c21411c7cc2a22e66b159",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 37
+    },
+    {
+      "id": 155,
+      "repo": "BVLC/caffe",
+      "name": "SGDUpdate",
+      "program": "50153f3e717c49717ddffac9236901d2608255f018ca463b55553c36f360d06c",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 25
+    },
+    {
+      "id": 156,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "add_bias_concat_clstoken_add_posembed",
+      "program": "de1ef7ca7079e87871134a538594178b4f21e62fa02add6d3edae08ab5b47795",
+      "compiled": true,
+      "blocks": 7,
+      "instructions": 55
+    },
+    {
+      "id": 157,
+      "repo": "pjreddie/darknet",
+      "name": "flatten_kernel",
+      "program": "f3f55ef443a8f61b47eba8d2d0bc82c5d984e010a59827c675f3e5c92c2a1915",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 33
+    },
+    {
+      "id": 158,
+      "repo": "microsoft/CNTK",
+      "name": "_matrixVectorColumnWiseAddWithThreadPerRow",
+      "program": "89238c1b9cd82b2085258e1c1e3edfadd3d01b8555078e33f271bf184e766208",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 27
+    },
+    {
+      "id": 159,
+      "repo": "NVIDIA/TensorRT",
+      "name": "generateFeatures_kernel",
+      "program": "a4f0acd6fd4eb71f1ac5a6824b9350c7696c859e1abdf16a3ad33db6d9ccc9db",
+      "compiled": true,
+      "blocks": 21,
+      "instructions": 183
+    },
+    {
+      "id": 160,
+      "repo": "microsoft/onnxruntime",
+      "name": "SetZero",
+      "program": "71563c044dea24ba1a0d5147b6a616e09639ffc03e9c1d07353dc9dfe29ed015",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 30
+    },
+    {
+      "id": 161,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_add",
+      "program": "80f7435ef6dd7a8dabc0d1dfd061cfb048d77138da0b83d5fef656827238891c",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 28
+    },
+    {
+      "id": 162,
+      "repo": "BVLC/caffe",
+      "name": "LRNFillScale",
+      "program": "5a9e58a172dd6697c4ecbd1b1984262f6794db73e28cdc3f89d31a22880e9c9e",
+      "compiled": true,
+      "blocks": 16,
+      "instructions": 115
+    },
+    {
+      "id": 163,
+      "repo": "pjreddie/darknet",
+      "name": "backward_maxpool_layer_kernel",
+      "program": "719922a14e154fc07145fdc98f1e60bc4c95f82758e88e534f6e3b5b2839d156",
+      "compiled": true,
+      "blocks": 11,
+      "instructions": 84
+    },
+    {
+      "id": 164,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "transpose_COL32_rebuild_padding_kernel",
+      "program": "d24ef440a96327a5015fd7431b79837bb6570e9e661eecc9045b1707683737cf",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 53
+    },
+    {
+      "id": 165,
+      "repo": "microsoft/CNTK",
+      "name": "_addMaxPoolingGradientLoopOut",
+      "program": "a3e9951efc2df01a4c589a32437a9d3b0d733b7fbb443a4991d6f4139c03792f",
+      "compiled": true,
+      "blocks": 9,
+      "instructions": 67
+    },
+    {
+      "id": 166,
+      "repo": "NVIDIA/TensorRT",
+      "name": "argMaxReset_kernel",
+      "program": "c23548311b7ccfe43ad4ddfc23007a815ebd243eedadc986b73044134f1b9117",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 25
+    },
+    {
+      "id": 167,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_vec_mul_elements",
+      "program": "4ee845f0021ba913e996060eef5331f76aaaa75c5c23b30f076c7a3f39af6d59",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 16
+    },
+    {
+      "id": 168,
+      "repo": "BVLC/caffe",
+      "name": "sqrt_kernel",
+      "program": "6fd0032a0de61aa2fa69d4d6a589e45e360e96949a42e4d61c9a1549f9eed414",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 21
+    },
+    {
+      "id": 169,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "embeddingLookupPosEncoding",
+      "program": "38e7525480f4db2090885c35cfc2382d5c321d154815d760c0e96302331fe966",
+      "compiled": true,
+      "blocks": 8,
+      "instructions": 67
+    },
+    {
+      "id": 170,
+      "repo": "pjreddie/darknet",
+      "name": "scale_bias_kernel",
+      "program": "4c9afd6725ea789e63217ca41a0a046946f7018179000417bf388d58fafe7999",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 23
+    },
+    {
+      "id": 171,
+      "repo": "microsoft/CNTK",
+      "name": "_convertInd2ValsAdjustInd",
+      "program": "998faf0af1523348045a970e99b226ca29ac629ae960e535985916830efe6ffc",
+      "compiled": true,
+      "blocks": 6,
+      "instructions": 34
+    },
+    {
+      "id": 172,
+      "repo": "NVIDIA/TensorRT",
+      "name": "generateBaseFeatures_kernel",
+      "program": "b0733d9170f83da7214a60f954f193136d2ade915f37170792ba37f01e25b691",
+      "compiled": true,
+      "blocks": 10,
+      "instructions": 74
+    },
+    {
+      "id": 173,
+      "repo": "kaldi-asr/kaldi",
+      "name": "square_matrix_kernel",
+      "program": "0b681687cabc1af46b21335e2d5b140e992445c42348e9c8264020db5253cda6",
+      "compiled": true,
+      "blocks": 7,
+      "instructions": 40
+    },
+    {
+      "id": 174,
+      "repo": "BVLC/caffe",
+      "name": "EmbedForward",
+      "program": "a56ed1391ac3990da2a264f588adaf2cb24cb1f14a02fb29b1af52776a65669f",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 31
+    },
+    {
+      "id": 175,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "transpose_COL32_ROW_rebuild_padding_kernel",
+      "program": "6c32790393ae164475456e33e904fc7faa3de7f215b7d9cbdd7b2f164255acd8",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 49
+    },
+    {
+      "id": 176,
+      "repo": "pjreddie/darknet",
+      "name": "variance_delta_kernel",
+      "program": "e3ad8b7fc62ebe058338efd8e2b032d036dc70e17983d32b89e9bc6dc45b1e3e",
+      "compiled": true,
+      "blocks": 9,
+      "instructions": 57
+    },
+    {
+      "id": 177,
+      "repo": "microsoft/CNTK",
+      "name": "_castValue",
+      "program": "4e4cfa8ccad8b7b055ed15e0715e2c9e4fb6b94e7045b3d37d27c9acd73da30f",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 14
+    },
+    {
+      "id": 178,
+      "repo": "NVIDIA/TensorRT",
+      "name": "transformIdxKernel",
+      "program": "addaed1de3a1bb46441d0f4b71021aae5d9a22f113d3101a1348ef2375baa885",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 24
+    },
+    {
+      "id": 179,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_scale",
+      "program": "77a725f979c67f14abd5134dcfa8663f97b19e0ebf394ad1c6bd8c44b43b8ce7",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 28
+    },
+    {
+      "id": 180,
+      "repo": "BVLC/caffe",
+      "name": "AvePoolForward",
+      "program": "998ae7f053445c14ae1c5f281e4455923a6ec8de8876a957b3d007d9bac89d46",
+      "compiled": true,
+      "blocks": 10,
+      "instructions": 76
+    },
+    {
+      "id": 181,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "transpose_4d_batch_major_k_cache",
+      "program": "8455be30f7cdf7cc676bd74aa56146e3297710c6d8feacacb980120c024b639f",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 41
+    },
+    {
+      "id": 182,
+      "repo": "pjreddie/darknet",
+      "name": "reorg_kernel",
+      "program": "f095277cb44efcc1fb8d170d2048221ff59aa772f4f4e72cabc3be5975b4809b",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 51
+    },
+    {
+      "id": 183,
+      "repo": "microsoft/CNTK",
+      "name": "_assignOneHot",
+      "program": "bfe7c614a0a4a9d49c40fa27d6e266ea20a25351614d7ab049fa316c530528ae",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 28
+    },
+    {
+      "id": 184,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_mul_rows",
+      "program": "da79ba4ebed6dfbbd9f4fcc11b52d7f357574340325160f19d5cb7959447d08f",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 38
+    },
+    {
+      "id": 185,
+      "repo": "BVLC/caffe",
+      "name": "RMSPropUpdate",
+      "program": "73aed98d459bf7a7d9607a956ced2223660868c0f025f5443c7dfe0449b73709",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 32
+    },
+    {
+      "id": 186,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "transpose_attentions",
+      "program": "572dfd0fe450bfd1911fe250a9ab432cb6067eed06230fbba64cdd53647bde7e",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 30
+    },
+    {
+      "id": 187,
+      "repo": "pjreddie/darknet",
+      "name": "smooth_l1_kernel",
+      "program": "021c69b4ea8a5230ff62f9e14ff6a81eac7bc3e904395ca1fce143248234075f",
+      "compiled": true,
+      "blocks": 6,
+      "instructions": 36
+    },
+    {
+      "id": 188,
+      "repo": "microsoft/CNTK",
+      "name": "_setValue",
+      "program": "4c3a06607c73b509d1cd02cd2330509ca4721d591c09ca1c8c2cd09f3552e5f6",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 12
+    },
+    {
+      "id": 189,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_splice",
+      "program": "d373a4707ce85d6daf1d34b6d39cb11be0cadfddae6efcd540372de7c1f72d32",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 47
+    },
+    {
+      "id": 190,
+      "repo": "BVLC/caffe",
+      "name": "SwishBackward",
+      "program": "9724f71f58db27834ae9dec2d5dd4639c6275108fbb237d74d8153c35b5cd33d",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 29
+    },
+    {
+      "id": 191,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "localAttnMaskShiftKernel",
+      "program": "96c2713576783256d50dc760f7e275a07ecde972559af190583477547bf5e5e7",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 21
+    },
+    {
+      "id": 192,
+      "repo": "pjreddie/darknet",
+      "name": "mul_kernel",
+      "program": "4a302cd2a3fc4026d1b8d719f1f2dd554ca8d4922df8b24730a7d8089a7e16fe",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 23
+    },
+    {
+      "id": 193,
+      "repo": "microsoft/CNTK",
+      "name": "_minusOneAt",
+      "program": "eb4e6702d772f59d32514edd67c0de5000faa1c497e52e98aa123191053cac87",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 16
+    },
+    {
+      "id": 194,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_copy",
+      "program": "7b9b0b048a79446170c7d09dabd0a897844467ab5a19e7eff8bce442afc550d7",
+      "compiled": true,
+      "blocks": 6,
+      "instructions": 44
+    },
+    {
+      "id": 195,
+      "repo": "BVLC/caffe",
+      "name": "add_kernel",
+      "program": "2fe5d845965b8fc90a6c9fec30dd3d84a344ca76a1162a40c5c7e465b1f4e5f7",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 23
+    },
+    {
+      "id": 196,
+      "repo": "NVIDIA/FasterTransformer",
+      "name": "transpose_COL32_kernel",
+      "program": "05e8407de2b1314f24e541ff359f9a656e2982857fba2258ba49b79d1c2a0758",
+      "compiled": true,
+      "blocks": 1,
+      "instructions": 46
+    },
+    {
+      "id": 197,
+      "repo": "pjreddie/darknet",
+      "name": "normalize_kernel",
+      "program": "1ff41fe24b50ff67743c7ab3873fd07d9660f7cfeb2b2c912f40fa73f87674b8",
+      "compiled": true,
+      "blocks": 3,
+      "instructions": 28
+    },
+    {
+      "id": 198,
+      "repo": "microsoft/CNTK",
+      "name": "_getSparseVectorRepresntationForCSCMatrix",
+      "program": "64fffa1b2cf27a4a8bdb662a5e13e3f3c83e33b8f69d9c5087cf46de1d6758f8",
+      "compiled": true,
+      "blocks": 5,
+      "instructions": 28
+    },
+    {
+      "id": 199,
+      "repo": "kaldi-asr/kaldi",
+      "name": "_add_cols",
+      "program": "5f104ee096c4caa4c40d568b867f4c6695d93e98ef7d5b5d3f9d7fc61a4c5de7",
+      "compiled": true,
+      "blocks": 4,
+      "instructions": 38
+    }
+  ]
+}

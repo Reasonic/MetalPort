@@ -1,0 +1,34 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "7d6752137b6e834461530b3103b4930fea20704423127d22027b7d14544d773a",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "implicit_fallback": false,
+  "programs": [
+    "aa9de6d3ffdb2caca1341e5c90e29c9d0888254c4dce8c8d91debfd3895d8e5a",
+    "80ced680233a2673d53df8e969169a75078af97469866310d223550beaebd312",
+    "6249b1eb6201186db972980092d77e23343489d8895f400dd55e9120107e62fd"
+  ],
+  "count": 8100,
+  "seed": 866000,
+  "passed": {
+    "direct/_add_vec_to_cols": 8100,
+    "cupy/_add_vec_to_cols": 8100,
+    "direct/_cublas_copy_kaldi": 8100,
+    "cupy/_cublas_copy_kaldi": 8100,
+    "direct/_matrix_lookup": 8100,
+    "cupy/_matrix_lookup": 8100
+  },
+  "guards": {
+    "direct/_add_vec_to_cols": 1800,
+    "cupy/_add_vec_to_cols": 1800,
+    "direct/_cublas_copy_kaldi": 1800,
+    "cupy/_cublas_copy_kaldi": 1800,
+    "direct/_matrix_lookup": 1800,
+    "cupy/_matrix_lookup": 1800
+  }
+}

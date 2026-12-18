@@ -150,10 +150,15 @@ class Device(unittest.TestCase):
         }"""
         with use_compiler(), metalport.enable("mps"):
             op = cp.RawModule(code=code).get_function("split")
-            for n, l, r in [(12, 1, 4), (23, 1, 34), (9, 7, 1), (1, 1, 1)]:
-                x = torch.randn(n, l + r, device="mps")
-                a = torch.zeros(n, l, device="mps")
-                b = torch.zeros(n, r, device="mps")
+            for n, left_width, right_width in [
+                (12, 1, 4),
+                (23, 1, 34),
+                (9, 7, 1),
+                (1, 1, 1),
+            ]:
+                x = torch.randn(n, left_width + right_width, device="mps")
+                a = torch.zeros(n, left_width, device="mps")
+                b = torch.zeros(n, right_width, device="mps")
                 grid = ((x.numel() + 31) // 32,)
 
                 def run(u, v):
@@ -161,9 +166,9 @@ class Device(unittest.TestCase):
                         grid,
                         (32,),
                         (
-                            l,
+                            left_width,
                             cp.asarray(u) if u is not None else None,
-                            r,
+                            right_width,
                             cp.asarray(v) if v is not None else None,
                             n,
                             cp.asarray(x),

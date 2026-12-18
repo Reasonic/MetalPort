@@ -1,0 +1,623 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "ce2a0f1daa3f440f2211695e13181e7ca95dca0eb27435e4e3a0b51a1dd4a425",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "manifest": "98c5dea8168a6a0187726ef36061905119eef72a93e9af4ba5466bee8ce410ad",
+  "rblock": 32,
+  "implicit_fallback": false,
+  "seed": 517000,
+  "block": 1,
+  "warps": 1,
+  "count": 1,
+  "rows": [
+    {
+      "id": 0,
+      "name": "triton_red_fused_mean_0",
+      "digest": "076169b51d1f1952657c118fcdbe54c6be5c01b5fd951c35bf9751c51d8be143",
+      "llvm": "03207eafd0f904649adcb542228d23ac41c5849feeda873cbd53d2ab760d43b4",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 1,
+      "name": "triton_red_fused__to_copy_eq_gt_mean_1",
+      "digest": "c4e800a8af80bbf170053650d179199998af33ff13d801b0ef8544e4c7c88ad9",
+      "llvm": "b351bab2a417b9babeb80491ad155ae87d6ace6371ee8a60c71f1c845aa10539",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 2,
+      "name": "triton_red_fused_mean_pow_1",
+      "digest": "f166151caf84a861228db5620009d30cf45a6a5e0acaea022489549e0efd1bde",
+      "llvm": "aab3e3645d06763cd5ddd90d251f2d4d053146912762d5a617f4f18a27925612",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 3,
+      "name": "triton_red_fused_mul_sum_5",
+      "digest": "06176fda62aa76e60e24c7784a6f294dbaef3aba95e8acb980cbff636f42d90e",
+      "llvm": "26cbc0bf8f4530bee39681102c7b8abe80818fc7bfbb4c8a5bb114366286336c",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 4,
+      "name": "triton_red_fused_pow_sum_0",
+      "digest": "4ca5ad04822aba97eda62dd3d2fb1e5071fd37e5eb1de6e6878ba800ece513b9",
+      "llvm": "eafeadcc94658f36545bf6b03e66a2e49b3d574b582ab33f2a098143f4bb09bb",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 5,
+      "name": "triton_red_fused_linalg_vector_norm_0",
+      "digest": "155480c9cc577a50c30ebba1532d54730cede58104023f5bbf0c6f721fc4d92e",
+      "llvm": "2b691c7ccb056a000667cd4119c06e0bb4c54bd07cf8de94d1c6e67ec9f2b640",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 6,
+      "name": "triton_red_fused_convolution_mean_relu_6",
+      "digest": "71a38908cf04ffd294f013f74468ea9a303cca4d6546bca1ebd62d46aa4337a3",
+      "llvm": "dafcb9fd74379da5ab610fd7bd5634efbf371ff7e0df2d4ab29cc98605b06b77",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 7,
+      "name": "triton_red_fused_convolution_mean_relu_6",
+      "digest": "1e4a01239b8e80a30719742543bf08b5756b2fbd293d100a71dd2052f7fcfbaa",
+      "llvm": "1e7deb2dbbfd2d7cf96871f868fb17d58de66b05f0b566d866463b18c456ded3",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 8,
+      "name": "triton_red_fused_mul_sum_2",
+      "digest": "28c575682ac55245b1537a4c19aa96c9a94e74b43b91fd96790374766c58fdc3",
+      "llvm": "23e7c84a0f9346ccbf0918790e4845e083ebb83138de0efbf4ecfc87cd47c86c",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 9,
+      "name": "triton_red_fused__softmax_div_mul_sub_sum_xlogy_2",
+      "digest": "2403ccfbcff8c20b65530dafa616f35dcfbd3424db8b0b904f5f901312e9f1c5",
+      "llvm": "e608f945b8bfcef34481f3054b57845b9bd23a775e7a21d38acfb2abc0af2105",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 10,
+      "name": "triton_red_fused_max_pool2d_with_indices_mean_9",
+      "digest": "0623b05a27deb3f0b9f8cc0fac4758ffe8d598b33680c46c6cabd2fd962e7f50",
+      "llvm": "fe0bb01a7527b935e2ac31799cc0de83b55de7dd775eb0aa68fe3429f9052966",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 11,
+      "name": "triton_red_fused_pow_sum_3",
+      "digest": "58925591d15d61a9f6afde9bb703039c584c086fe06c81d9549b07906fe9ee0a",
+      "llvm": "c5acbc174729d307d0c812d9bd828ec8344884b27f5c5df114b1c4bc39f14d61",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 12,
+      "name": "triton_red_fused_pow_sum_4",
+      "digest": "7c38667560823a057abec5ae1a17930de35a6fa1e0e2387dc4e96aa73cd35469",
+      "llvm": "8ecbc9db86c0f16e3b54a1b7f9fe35e6ad1325d624537a9b5c3ba09917e4f45a",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 13,
+      "name": "triton_red_fused_pow_sqrt_sum_11",
+      "digest": "70f41176bb73826e76cc6f4e9c1470c1ac967df949a5aa63d20fcefb217c8885",
+      "llvm": "0698d2a06c053a7d8567ae9f5dd9f8fa1be6c85c097ee1b7ca0aa40cfa8eb221",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 14,
+      "name": "triton_red_fused_div_exp_log_mean_mul_neg_pow_sqrt_sub_sum_0",
+      "digest": "4789c224fc03efb568b9edec765746c817bfd40e802535cd802145d4bbe82845",
+      "llvm": "5ab20628ee165add798a0c5f84ffccbfbc70def9015f00fe4817a3a8ffea2490",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 15,
+      "name": "triton_red_fused_convolution_mean_0",
+      "digest": "0decb8def7ae275ed7ee7a77fcdc22a2f40ced46de7a00ad6353a6d3cc94edf5",
+      "llvm": "5a2798abcc1d3203e8e4f15f2417585ef2e82ad04fe1b63c06ba536da3f1cd80",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 16,
+      "name": "triton_red_fused_add_div_mean_mul_pow_reciprocal_sqrt_std_sub_sum_0",
+      "digest": "0209f486eb17c86bcaf97ef6a0b887d3d03af8b269077e489a307103b86a7f21",
+      "llvm": "bb9b4feadacbc138e02bbec6661ce488ad00c25c97b91c2410d80b772734f7f2",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 17,
+      "name": "triton_red_fused__softmax_add_div_log_mean_mul_reciprocal_rsub_sum_1",
+      "digest": "ec4091e8fde7c25c4d802ecd57e2e1787b8147d58d4ce6446358f259581d087d",
+      "llvm": "53cf363127eb53d01e52782b70615054d514a48a70f6a41e8bfaed6447f1a8ee",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 18,
+      "name": "triton_red_fused__softmax_add_div_log_maximum_mean_mul_reciprocal_rsub_sub_sum_zeros_like_1",
+      "digest": "f4c40c8add135bc50a92f77c4aa37be926c8f10ad803e80e56d90750b56f26a0",
+      "llvm": "ae830074f54862359d2d147e26fdf44cbcf886e44e87ca6cbfb46ffd3472b389",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 19,
+      "name": "triton_red_fused__log_softmax__softmax_div_mul_neg_sum_1",
+      "digest": "103227ced7ae371d75b693a5e97ab4d9e1357729e3e2968805f5079f0218b6cf",
+      "llvm": "23367d7d8921d725161496cbb702da4d3ebc6d24a91a0a783100362e2f93fc58",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 20,
+      "name": "triton_red_fused__softmax_mse_loss_mul_sqrt_1",
+      "digest": "33165419a080b00da26ccc29cb735d0c19cd426ec0a8e8da58a14ccb533d9817",
+      "llvm": "d71331bfdd5e0ee4f43758519966255efe896fb3c515bdfca31c05c67391407d",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 21,
+      "name": "triton_red_fused__log_softmax_add_div_exp_log_mul_neg_reciprocal_sub_sum_1",
+      "digest": "a465e3b25d4a8f9acb0161eb95871a68b04a8f8b5127bf4143fbf05d961b0b58",
+      "llvm": "c30ba12a3e16d18cec538f88c239bc3ecafa13ab382a067a3108d65bec4e3401",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 22,
+      "name": "triton_red_fused__log_softmax__softmax_div_mul_sub_sum_xlogy_2",
+      "digest": "8a5effeb176c8322f25731787bcacc2840c03089f7b1e05c51269e814c9d1d44",
+      "llvm": "0995f58510930cfb624084c1a4a0a965fc070410baf4f49cf3996849f051a757",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 23,
+      "name": "triton_red_fused__softmax_div_mul_sub_sum_xlogy_1",
+      "digest": "c8551b2a8ecb085d526a65eb73964c6d13745cd61d8bbc441cf291c4ab3af54b",
+      "llvm": "7d059cb8e77f039049ba538ff80d4e1f522326505b7afb6b77ff38fa00627b9f",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 24,
+      "name": "triton_red_fused__softmax_1",
+      "digest": "fa38bedbc499bcca1901139d1c626b7c902e02c3ca4ec75b1fb45460296ff550",
+      "llvm": "66b502b8967af3235262762199a051047b925a04ab0a45874d7988ea451ac5bf",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 25,
+      "name": "triton_red_fused_convolution_mean_4",
+      "digest": "355f93408900f7b5c339fe90e7124b530f60ac43eab88c44a62c472ce15bed8e",
+      "llvm": "2a22836f22a4bf73045c62177a7961159afe9f77e514685e9e43093be546079d",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 26,
+      "name": "triton_red_fused_mean_5",
+      "digest": "7619fcde7f302481a4a86806b27eb30fe7c67b50fec2fdc64aa83f75d0c4c070",
+      "llvm": "9460d4c52c85be0bd1c9608463704aa42ede5ed6b96ae7258e79ea7ff5bac540",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 27,
+      "name": "triton_red_fused__unsafe_index_avg_pool3d_mean_5",
+      "digest": "0d5ac29dfda171ca9012dfe5223bab31ba5e4b8fa7ee4df5e41494860f9d8964",
+      "llvm": "5f0de6dfbb8fdef0371b267d589be0e3a8b6d36bad676ecf6d2200c306f3dd63",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported LLVM operation"
+    },
+    {
+      "id": 28,
+      "name": "triton_red_fused_add_div_mul_pow_sum_1",
+      "digest": "a808a88e0af57e22dd06e86f610a210789b48583645a9b77bd86d48574dc37e2",
+      "llvm": "386476ff8ca78ebdb3008627c5d1f255f67921e5d6bb5d9020c7c779ee4c43bd",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 29,
+      "name": "triton_red_fused_mean_mul_1",
+      "digest": "30b186e898e3ff2b1ce880bead9ee703e96edf9fc0a66dc8099e6eef319116bf",
+      "llvm": "80df60becb8c879693fc5cb384f67e2ddf522bae95bda76ba4ef93012bf0c87f",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 30,
+      "name": "triton_red_fused_mse_loss_1",
+      "digest": "d79aaa8ac829934a32c0b42e8f44740e86e7a4d96b7475ded7f961c3431fa0a4",
+      "llvm": "73920215f911c0285704aed5eb2fcdb99397f8362f853dd24ebe062997bbb68b",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 31,
+      "name": "triton_red_fused__log_softmax__softmax_div_mul_sub_sum_xlogy_2",
+      "digest": "f8e718520b07f7b4b7cdabf3c2b5f7d22ca339a82e2290137102b986b8a11d40",
+      "llvm": "a8722b9745f7bf523c0761556d4c619087a2f9466c039b9925bc22b298751b0e",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 32,
+      "name": "triton_red_fused__to_copy_add_log_mean_mul_pow_rsub_scatter_sum_2",
+      "digest": "f87b15ee45f2a1776163010955da695ceb29817548b38286fc3a74a5d4110e57",
+      "llvm": "5b9c132ae613e0716ccf43aba21836cc87800f05d414f890fd92323274ee50b8",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 33,
+      "name": "triton_red_fused__log_softmax_add_div_exp_log_mul_neg_reciprocal_sub_sum_1",
+      "digest": "75f59a83a9a1e5d125e6b27ce5d8b5a1532ebe3c2283d12eaf14a0aa86bfcbfb",
+      "llvm": "b004f386ca32ef8c514a2baf40263943fa528340724ae6103e769d8525ab0626",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 34,
+      "name": "triton_red_fused_linalg_vector_norm_0",
+      "digest": "7b2cbd11085f81a66bda757474b81ded9a2456552033e5691e79f999ba3e25ef",
+      "llvm": "621b1bb57aaf74bed30a1815b820a63e847f4fc1dda5c349cd164e38fbd8cfe8",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 35,
+      "name": "triton_red_fused_pow_sub_sum_1",
+      "digest": "340a9a2f493a040b8e3386fcae3d317c73ab6da9cfaab68e6bdabaad93543fa2",
+      "llvm": "678c5e02492d3b8d21c8ab3b3d581eb2f4bd2b9ba86ae824cf07dd997e77d998",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 36,
+      "name": "triton_red_fused_pow_sub_sum_0",
+      "digest": "0b4e1da32a8e9a2bffada5b9e961b89cc2045c5678bae99157ab727fb9fbcdf4",
+      "llvm": "8dffe64966406758fbabe8bb62c088f43b8eeade8dfa5b16abba4e29f1ed16c3",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 37,
+      "name": "triton_red_fused__softmax_2",
+      "digest": "130212673bf2d77e1f2a00c08c555018131dfbbb00b428433a8ad760342da236",
+      "llvm": "43f2a5d1cd65d1d6953871accd915330ee1fc60782c905f5d43644b6ef670ffa",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 38,
+      "name": "triton_red_fused_convolution_mean_relu_6",
+      "digest": "98ee42137bc38e984b75fb13f6490bb2a9fa14530766c91066ded943ce31b0d9",
+      "llvm": "da80b5fca347f1e6a809c2c82c0beeb3e6815fa03a55d03d38199c81bb4b25f3",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 39,
+      "name": "triton_red_fused__weight_norm_interface_14",
+      "digest": "212122ee925368c0fa937d9b9672e908e50c2b0ddf0ebee570955102545818e7",
+      "llvm": "dfd86a8b2d1d305213f51c800f02fc186146e6cdca17ebc6a0cf75269f94ea1d",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 40,
+      "name": "triton_red_fused__to_copy_add_bitwise_and_bitwise_not_div_gt_mul_relu_sum_1",
+      "digest": "b276642e7a29760e319b5a7575607312ff4f6ac070024ff8df647e63e9b8ba38",
+      "llvm": "7ab0691dfb7f0363d5259632503f86fcf2f9ba649436013117f58005c57c04f8",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 41,
+      "name": "triton_red_fused_mul_sub_sum_3",
+      "digest": "ca233c244d88cf3edb7f86776fc7cf70bc26b39a710b91abc30aa7e0fc879a58",
+      "llvm": "28bd0ad41309c233d1b24ffdb8b074167108dd0f3630b665eafdd39a9d540e8e",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 42,
+      "name": "triton_red_fused_max_pool2d_with_indices_mean_4",
+      "digest": "1b877a8d3659001d731816a756b8152ec0e4ae9366a336e4005079d50d6fc751",
+      "llvm": "799a4a152e6f2b7d341bb13d87d2ed9d4a5fcf5539e6e738e56ee9c996d13188",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 43,
+      "name": "triton_red_fused_convolution_mean_1",
+      "digest": "36a1e0c2df5c987a4789b5695a876d56915d15bcc8b88d8457e86e098ccc7168",
+      "llvm": "e9dd57e1251dff2989253dc6c8cc278fd0aa5da7d592c76e5939ed6448ff55cc",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 44,
+      "name": "triton_red_fused__log_softmax__softmax_mean_mul_sub_xlogy_2",
+      "digest": "8acc0c225b3f41bcbb1c47db4da3c415c1f98a565f1a61f22da0f15a5c428432",
+      "llvm": "4b33da15fc91dfb4ba39add3ec3d957e2bb6174e502a4acceab0b7ad004fcab5",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 45,
+      "name": "triton_red_fused_linalg_vector_norm_0",
+      "digest": "3b1bf9f2ef3f78ba864b7edf61dd03992ab1ee76328b46b8521e69fe9c80ff53",
+      "llvm": "0dccdac4ab8f7310e89018fe420420f24d844111b84888302e6387cd2884090d",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 46,
+      "name": "triton_red_fused_mul_sub_sum_3",
+      "digest": "5b19947be3451ca37fa47f2394497752c779fa2264e4fb0785c950647365db1b",
+      "llvm": "06c3b088ddae59b0ab439dfe723af0b066658796670bcbebcd02846140283a75",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 47,
+      "name": "triton_red_fused_linalg_vector_norm_4",
+      "digest": "3b1a7c134ce421b5da3a2c5a2ffa7fa5ab996a1026b5ed0ca11eec6015ec8711",
+      "llvm": "3caa0a9b6d327e583168d122a8949b7536c4fda8c0702afde6d69ee9360044dc",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 48,
+      "name": "triton_red_fused_linalg_vector_norm_5",
+      "digest": "94be526bcb632ad36ed8acd5d1c67efa9299895092ad09319a014f38b3097136",
+      "llvm": "370abede145101fb73920c65fe49a6ef66fbb546c43b9cc23e10a43144d1a9a1",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 49,
+      "name": "triton_red_fused_mean_pow_sub_2",
+      "digest": "c6f2af7f0cdf86df50ab376d66cdc2a4f91e9acae1c8337aa630704f1c6d49e8",
+      "llvm": "78984042ae58b6059c31dbdaa4a996fa1106d24bb20e004ef80215819b8c7d6e",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 50,
+      "name": "triton_red_fused__log_softmax__softmax_div_mul_sub_sum_xlogy_2",
+      "digest": "330a933ba5d69726feaee6b561fb8a63dda13639b9780ccbaa7308207bed02a7",
+      "llvm": "1ad6f7aca50797216e2e898cf22ee56038765e8f4f3b88a33bd626655e5e1a35",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 51,
+      "name": "triton_red_fused__softmax_div_mul_sub_sum_xlogy_1",
+      "digest": "dcb98058984cb63e71d9a3ca4a9446afaff886d9f82e79dee3edb72a85d426ee",
+      "llvm": "d83eed1998df358377dd3f3e0e7df3baa869b5453649a66ba356752940bd48e4",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 52,
+      "name": "triton_red_fused_mean_0",
+      "digest": "28c0a9bafd821ad79c2c2e5d79033c74aa4b01cde54326dbe936d4d44119736e",
+      "llvm": "2b8c6c383520ab07813441be1f3231de1aa59761b2ee271e12de45a550dd40a3",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 53,
+      "name": "triton_red_fused_convolution_sum_0",
+      "digest": "5fc1fcfbaad5e2ab5c9594d394704443a3a813b26b320eee77678beaddf6faca",
+      "llvm": "086f062049cadef8694bbb4da63f224202058f0eae853cf10224f00fc06d91a2",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 54,
+      "name": "triton_red_fused_sum_2",
+      "digest": "59df9595dd03968cec21df62621cd824c70dcc13d35de3c4e08c07f6d0a704b7",
+      "llvm": "9d221a7f9117a2fe4a11babb57712ac9411d9a3bf0d5b5dce9d553b79837773d",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 55,
+      "name": "triton_red_fused_div_mse_loss_0",
+      "digest": "3695e227cc9c83f6620f20e44c8b9453a043830bc7c933ddb9ed94b14057eb1b",
+      "llvm": "39d99f94dcfe3ff1fac4491a0b1522e2f0869829e75ccae4caa5d3ffd06eff63",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 56,
+      "name": "triton_red_fused_abs_mean_sub_0",
+      "digest": "84031c54c684fd86395e366c9e9ec7162dab5ddb60c4c10ede925dc690ba8825",
+      "llvm": "db2d6d0ad198e4821c32e7a445b2ee13802d734a741cc2f36ba91eb890b1cbcc",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 57,
+      "name": "triton_red_fused__log_softmax__to_copy_arange_eq_mean_mul_neg_sum_2",
+      "digest": "e4e8d3d27c02e192736af8fa7ce5496ad47dc8533ad9a34e2d2776eb075c5600",
+      "llvm": "6a6ced57bd8d9ba7de2c520447a012cee3c50953cd96767f807e11089d56b2f9",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 58,
+      "name": "triton_red_fused_mean_3",
+      "digest": "f2cfedcd80e8edb3eaf99911e634db830c6a67576aaef610c681d400efd975f2",
+      "llvm": "1533085f29bdc5f618a00762566cbcdf055c86101cbc76eaed8a7829321928a5",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 59,
+      "name": "triton_red_fused_mean_1",
+      "digest": "da0033dd1d10b39311f2746806c1dd1f90dc3dbdbc7531093ed29ba8a1207471",
+      "llvm": "762321d06b839c96c7470b17028a151f643f70988a490a56f74f0721c1494660",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 60,
+      "name": "triton_red_fused__softmax_div_log2_mul_neg_sum_1",
+      "digest": "08d54db4a36b401a8cf4eb337ef3c4225b1ff5c64def489f4b688a3d779c2039",
+      "llvm": "8247ea4f1bd6da619f01d19a799534f26a8ed8a39e3d4a258c87afa1ef90ccde",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 61,
+      "name": "triton_red_fused_convolution_mean_relu_3",
+      "digest": "dbf7af8afeb7b5dc6e038c8b585f3d29af08b859fe1c4e6ed7c29ff174fde046",
+      "llvm": "2c54d64b59450fd62d78b9aeb329fb96b9a975efcb6c3ba9a5206855d52e7654",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 62,
+      "name": "triton_red_fused_mul_sum_14",
+      "digest": "d3c25ad2164dddc1d617a4d643b3a693fe50381f5250263224bf6c4e4162596d",
+      "llvm": "a3361b5bb17a52601fb118f238e4399faf137d953eb5753347dcb82eec701ad7",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 63,
+      "name": "triton_red_fused_mul_sub_sum_3",
+      "digest": "9fb021195d6aa3c8553b977b55195cc5b7c0d0d2a35daf7956f031729d209099",
+      "llvm": "7394ce52ed224d4f304bb109851278d5f53d84f6ffae49bc3fcaec89f00f8982",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 64,
+      "name": "triton_red_fused__softmax_log_mean_mul_sub_xlogy_1",
+      "digest": "8d1816893946db5347a3a18a2f8f27ec659f19f3d71b9f04c7505a3b603010ee",
+      "llvm": "bc04567362fefa65af0040e370d797de491099c4e34c27c99aefab996aed6d8a",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 65,
+      "name": "triton_red_fused_abs_add_exp_log_mean_mul_neg_rsub_tanh_0",
+      "digest": "fc61fe706c8e17bbb1537dbcd132c3aa7c7cddc6aaa736833a94478605cfae6c",
+      "llvm": "28f08f0525517a3c0313994e676c70f9e50c04e16344e91dfd4eaf096bf08a4c",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    },
+    {
+      "id": 66,
+      "name": "triton_red_fused_mean_native_group_norm_12",
+      "digest": "f6d4fefacca1ea49fcd33b3f6c5d1d8074cf0b7d3c1ab605f9cca2dbfd6609a1",
+      "llvm": "0db14420aad31f355cdc2bed40fdc6b5ba20b7b35ca899bff32f0bb50c8e3eb2",
+      "passed": 0,
+      "max_abs": 0.0,
+      "failure": "Unsupported assembly"
+    }
+  ],
+  "seconds": 2.6413820423185825
+}

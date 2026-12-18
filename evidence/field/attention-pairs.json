@@ -1,0 +1,2046 @@
+{
+  "paired": 41142,
+  "configs_hash": "4b9ceab9c1be57e0aee7089becb087399002097efe3d853b5aacb7a57e3f2350",
+  "modes": {
+    "swish": 5143,
+    "saturate": 5143,
+    "lv": 5143,
+    "softsign": 5143,
+    "inverse": 5143,
+    "rectify": 5143,
+    "logdecay": 5142,
+    "exponential": 5142
+  },
+  "runs": [
+    {
+      "run": {
+        "software": {
+          "metalport": "0.33.0",
+          "runtime_sha256": "22f03dcab404607ce3949869f16d7ab960c66a742b7e498edf32d87c00e6d3db",
+          "os": "macOS",
+          "os_version": "26.6.2",
+          "python": "3.13.9",
+          "torch": "2.9.1"
+        },
+        "implicit_fallback": false,
+        "seed": 1351000,
+        "samples": 41142,
+        "large": true,
+        "decode": false,
+        "extended": true,
+        "wide": true,
+        "elapsed_s": 2450.0066078742966,
+        "failed": 69
+      },
+      "hash": "c44cd5690ba45a0185586373670186bbb5ac077f2581f19cdc73c0ccf10293e1",
+      "failures": [
+        {
+          "seed": 1352319,
+          "mode": "exponential",
+          "error": "AssertionError: ('db', 0.0029397134203463793, 0.007540734950453043)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            36,
+            22
+          ],
+          "eager": 1.9999996423721313,
+          "precise": 2.000000238418579
+        },
+        {
+          "seed": 1352785,
+          "mode": "saturate",
+          "error": "AssertionError: ('db', 8.366845577256754e-05, 0.0008016536594368517)",
+          "changed": 1,
+          "index": [
+            0,
+            1,
+            58,
+            472
+          ],
+          "eager": -1.25,
+          "precise": -1.2500008344650269
+        },
+        {
+          "seed": 1353881,
+          "mode": "saturate",
+          "error": "AssertionError: ('db', 0.00046042734174989164, 0.004425942897796631)",
+          "changed": 1,
+          "index": [
+            0,
+            2,
+            15,
+            962
+          ],
+          "eager": -1.2500011920928955,
+          "precise": -1.2499991655349731
+        },
+        {
+          "seed": 1354429,
+          "mode": "rectify",
+          "error": "AssertionError: ('dq', 0.004343667533248663, 0.035888671875)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            12,
+            27
+          ],
+          "eager": 7.152557373046875e-07,
+          "precise": -6.163063517306e-07
+        },
+        {
+          "seed": 1354457,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 0.008663938380777836, 0.018712230026721954)",
+          "changed": 1,
+          "index": [
+            0,
+            1,
+            15,
+            460
+          ],
+          "eager": 1.749999761581421,
+          "precise": 1.7500001192092896
+        },
+        {
+          "seed": 1354561,
+          "mode": "saturate",
+          "error": "AssertionError: ('db', 0.0002612378739286214, 0.0024619363248348236)",
+          "changed": 1,
+          "index": [
+            0,
+            1,
+            14,
+            682
+          ],
+          "eager": -1.25,
+          "precise": -1.250000238418579
+        },
+        {
+          "seed": 1354865,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 0.0033149251248687506, 0.00500832125544548)",
+          "changed": 1,
+          "index": [
+            0,
+            2,
+            59,
+            259
+          ],
+          "eager": 1.7500004768371582,
+          "precise": 1.7499992847442627
+        },
+        {
+          "seed": 1354937,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 0.005188415292650461, 0.004230625927448273)",
+          "changed": 1,
+          "index": [
+            0,
+            2,
+            16,
+            483
+          ],
+          "eager": 1.75,
+          "precise": 1.7500001192092896
+        },
+        {
+          "seed": 1355335,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.00894586555659771, 0.00815582275390625)",
+          "changed": 1,
+          "index": [
+            0,
+            3,
+            2,
+            667
+          ],
+          "eager": 2.000000238418579,
+          "precise": 1.9999998807907104
+        },
+        {
+          "seed": 1355663,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.01757705584168434, 0.0207977294921875)",
+          "changed": 1,
+          "index": [
+            0,
+            3,
+            4,
+            713
+          ],
+          "eager": 2.000000476837158,
+          "precise": 1.9999996423721313
+        },
+        {
+          "seed": 1355743,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.0053833345882594585, 0.003941095434129238)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            38,
+            659
+          ],
+          "eager": 1.9999996423721313,
+          "precise": 2.000000238418579
+        },
+        {
+          "seed": 1356481,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 0.00015752001490909606, 0.00013946648687124252)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            17,
+            377
+          ],
+          "eager": -1.250000238418579,
+          "precise": -1.249999761581421
+        },
+        {
+          "seed": 1357241,
+          "mode": "saturate",
+          "error": "AssertionError: ('db', 0.00018823011487256736, 0.002038366626948118)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            3,
+            699
+          ],
+          "eager": -1.25,
+          "precise": -1.2500001192092896
+        },
+        {
+          "seed": 1358367,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.006474026944488287, 0.004458712413907051)",
+          "changed": 0
+        },
+        {
+          "seed": 1358505,
+          "mode": "saturate",
+          "error": "AssertionError: ('db', 0.000256787781836465, 0.0028671002946794033)",
+          "changed": 0
+        },
+        {
+          "seed": 1358881,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 0.005373360589146614, 0.015899658203125)",
+          "changed": 1,
+          "index": [
+            0,
+            1,
+            5,
+            196
+          ],
+          "eager": 1.7500004768371582,
+          "precise": 1.749999761581421
+        },
+        {
+          "seed": 1359071,
+          "mode": "exponential",
+          "error": "AssertionError: ('db', 0.00034529532422311604, 0.0014989804476499557)",
+          "changed": 1,
+          "index": [
+            0,
+            2,
+            36,
+            970
+          ],
+          "eager": -2.0,
+          "precise": -2.000000238418579
+        },
+        {
+          "seed": 1360061,
+          "mode": "rectify",
+          "error": "AssertionError: ('dq', 7.858102617319673e-05, 0.0005923807621002197)",
+          "changed": 1,
+          "index": [
+            0,
+            1,
+            60,
+            134
+          ],
+          "eager": -2.384185791015625e-07,
+          "precise": 1.7530411469124374e-06
+        },
+        {
+          "seed": 1360583,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.0036058956757187843, 0.003143310546875)",
+          "changed": 1,
+          "index": [
+            0,
+            3,
+            37,
+            226
+          ],
+          "eager": 2.0,
+          "precise": 2.000000238418579
+        },
+        {
+          "seed": 1361817,
+          "mode": "saturate",
+          "error": "AssertionError: ('db', 0.000186212855624035, 0.002065557986497879)",
+          "changed": 1,
+          "index": [
+            0,
+            1,
+            6,
+            448
+          ],
+          "eager": -1.2500003576278687,
+          "precise": -1.2499996423721313
+        },
+        {
+          "seed": 1362753,
+          "mode": "saturate",
+          "error": "AssertionError: ('db', 0.0038195077795535326, 0.022300750017166138)",
+          "changed": 1,
+          "index": [
+            0,
+            1,
+            10,
+            306
+          ],
+          "eager": 1.75,
+          "precise": 1.7500001192092896
+        },
+        {
+          "seed": 1363759,
+          "mode": "exponential",
+          "error": "AssertionError: ('db', 6.373969517881051e-05, 0.00016131659504026175)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            13,
+            707
+          ],
+          "eager": -2.0000007152557373,
+          "precise": -2.0
+        },
+        {
+          "seed": 1363983,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.00439407117664814, 0.003450977150350809)",
+          "changed": 1,
+          "index": [
+            0,
+            3,
+            16,
+            533
+          ],
+          "eager": 1.9999995231628418,
+          "precise": 2.000000476837158
+        },
+        {
+          "seed": 1364767,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.0006843367591500282, 0.0007877079769968987)",
+          "changed": 1,
+          "index": [
+            0,
+            3,
+            14,
+            403
+          ],
+          "eager": -1.9999998807907104,
+          "precise": -2.000000476837158
+        },
+        {
+          "seed": 1367105,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 0.0151910912245512, 0.0205078125)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            51,
+            95
+          ],
+          "eager": 1.75,
+          "precise": 1.7500008344650269
+        },
+        {
+          "seed": 1367401,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 7.655355875613168e-05, 0.000200699083507061)",
+          "changed": 0
+        },
+        {
+          "seed": 1367671,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.01198610384017229, 0.00551605224609375)",
+          "changed": 1,
+          "index": [
+            0,
+            1,
+            17,
+            785
+          ],
+          "eager": 2.0000007152557373,
+          "precise": 1.9999992847442627
+        },
+        {
+          "seed": 1368111,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.009143115021288395, 0.005078486166894436)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            6,
+            425
+          ],
+          "eager": 2.000000238418579,
+          "precise": 2.0
+        },
+        {
+          "seed": 1370453,
+          "mode": "rectify",
+          "error": "AssertionError: ('db', 0.0002107785694533959, 0.006927460432052612)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            49,
+            74
+          ],
+          "eager": -1.1175870895385742e-08,
+          "precise": 8.977060161896588e-08
+        },
+        {
+          "seed": 1372151,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.008423412218689919, 0.0056516858749091625)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            24,
+            66
+          ],
+          "eager": 1.999999761581421,
+          "precise": 2.000000238418579
+        },
+        {
+          "seed": 1372255,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.0004145468701608479, 0.00027676322497427464)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            21,
+            53
+          ],
+          "eager": 1.9999996423721313,
+          "precise": 2.0000009536743164
+        },
+        {
+          "seed": 1373369,
+          "mode": "saturate",
+          "error": "AssertionError: ('db', 8.056368824327365e-05, 0.0012401416897773743)",
+          "changed": 1,
+          "index": [
+            0,
+            1,
+            49,
+            268
+          ],
+          "eager": -1.2499994039535522,
+          "precise": -1.2500008344650269
+        },
+        {
+          "seed": 1373399,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.0013245760928839445, 0.0006226040422916412)",
+          "changed": 0
+        },
+        {
+          "seed": 1373537,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 0.0002642654872033745, 0.00030014291405677795)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            5,
+            260
+          ],
+          "eager": -1.2500004768371582,
+          "precise": -1.25
+        },
+        {
+          "seed": 1374073,
+          "mode": "saturate",
+          "error": "AssertionError: ('db', 6.0113525250926614e-05, 0.0006825029850006104)",
+          "changed": 1,
+          "index": [
+            0,
+            3,
+            16,
+            310
+          ],
+          "eager": -1.2500001192092896,
+          "precise": -1.2499994039535522
+        },
+        {
+          "seed": 1374487,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.008731900714337826, 0.0066471099853515625)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            52,
+            969
+          ],
+          "eager": 2.000000476837158,
+          "precise": 1.999999761581421
+        },
+        {
+          "seed": 1375015,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.0001645191659918055, 0.00010703504085540771)",
+          "changed": 1,
+          "index": [
+            0,
+            2,
+            55,
+            409
+          ],
+          "eager": -2.0,
+          "precise": -2.000000476837158
+        },
+        {
+          "seed": 1375345,
+          "mode": "saturate",
+          "error": "AssertionError: ('db', 0.005556819029152393, 0.04407285153865814)",
+          "changed": 1,
+          "index": [
+            0,
+            1,
+            57,
+            361
+          ],
+          "eager": 1.7500011920928955,
+          "precise": 1.75
+        },
+        {
+          "seed": 1375903,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.0002874392957892269, 0.00021814554929733276)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            61,
+            1007
+          ],
+          "eager": 1.9999994039535522,
+          "precise": 2.000000476837158
+        },
+        {
+          "seed": 1376617,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 0.00014150008792057633, 0.00017294101417064667)",
+          "changed": 0
+        },
+        {
+          "seed": 1376657,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 9.90062762866728e-05, 0.0001503913663327694)",
+          "changed": 1,
+          "index": [
+            0,
+            3,
+            43,
+            397
+          ],
+          "eager": -1.25,
+          "precise": -1.250000238418579
+        },
+        {
+          "seed": 1376729,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 0.014148002490401268, 0.031494140625)",
+          "changed": 1,
+          "index": [
+            0,
+            1,
+            17,
+            133
+          ],
+          "eager": 1.7500001192092896,
+          "precise": 1.7499998807907104
+        },
+        {
+          "seed": 1377487,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.00034064098144881427, 0.00025806156918406487)",
+          "changed": 1,
+          "index": [
+            0,
+            3,
+            25,
+            475
+          ],
+          "eager": -2.0,
+          "precise": -2.0000009536743164
+        },
+        {
+          "seed": 1377513,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 0.006005279254168272, 0.00911770947277546)",
+          "changed": 1,
+          "index": [
+            0,
+            1,
+            50,
+            4
+          ],
+          "eager": 1.7500003576278687,
+          "precise": 1.7499998807907104
+        },
+        {
+          "seed": 1378167,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.00041909280116669834, 0.00030579790472984314)",
+          "changed": 1,
+          "index": [
+            0,
+            1,
+            18,
+            784
+          ],
+          "eager": -2.0000009536743164,
+          "precise": -2.0
+        },
+        {
+          "seed": 1378319,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.0004341581661719829, 0.0003839423879981041)",
+          "changed": 1,
+          "index": [
+            0,
+            2,
+            15,
+            196
+          ],
+          "eager": -2.0000007152557373,
+          "precise": -2.0
+        },
+        {
+          "seed": 1379625,
+          "mode": "saturate",
+          "error": "AssertionError: ('db', 0.0002235889551229775, 0.0012437382247298956)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            28,
+            693
+          ],
+          "eager": -1.25,
+          "precise": -1.2500001192092896
+        },
+        {
+          "seed": 1380095,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.006276616360992193, 0.0031280517578125)",
+          "changed": 1,
+          "index": [
+            0,
+            2,
+            21,
+            422
+          ],
+          "eager": 2.0000009536743164,
+          "precise": 2.0
+        },
+        {
+          "seed": 1380257,
+          "mode": "saturate",
+          "error": "AssertionError: ('db', 6.335531361401081e-05, 0.0005906224250793457)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            20,
+            960
+          ],
+          "eager": -1.25,
+          "precise": -1.2500001192092896
+        },
+        {
+          "seed": 1380841,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 0.004296793602406979, 0.006718428805470467)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            32,
+            432
+          ],
+          "eager": 1.7500004768371582,
+          "precise": 1.7499996423721313
+        },
+        {
+          "seed": 1381255,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.007907887920737267, 0.0068416595458984375)",
+          "changed": 1,
+          "index": [
+            0,
+            2,
+            63,
+            304
+          ],
+          "eager": 2.0,
+          "precise": 2.000000238418579
+        },
+        {
+          "seed": 1382407,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.0008333803270943463, 0.00036525167524814606)",
+          "changed": 1,
+          "index": [
+            0,
+            3,
+            4,
+            779
+          ],
+          "eager": 1.999999761581421,
+          "precise": 2.000000476837158
+        },
+        {
+          "seed": 1382457,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 0.0007145869894884527, 0.0010422766208648682)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            30,
+            597
+          ],
+          "eager": -1.2500001192092896,
+          "precise": -1.25
+        },
+        {
+          "seed": 1382855,
+          "mode": "exponential",
+          "error": "AssertionError: ('db', 0.007322235032916069, 0.03837871551513672)",
+          "changed": 1,
+          "index": [
+            0,
+            1,
+            30,
+            944
+          ],
+          "eager": 2.0,
+          "precise": 2.000000238418579
+        },
+        {
+          "seed": 1382991,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.0005728559917770326, 0.000398293137550354)",
+          "changed": 1,
+          "index": [
+            0,
+            1,
+            3,
+            334
+          ],
+          "eager": -2.0000009536743164,
+          "precise": -1.9999996423721313
+        },
+        {
+          "seed": 1383657,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 0.003911070059984922, 0.005526542663574219)",
+          "changed": 1,
+          "index": [
+            0,
+            2,
+            10,
+            335
+          ],
+          "eager": 1.7499998807907104,
+          "precise": 1.750000238418579
+        },
+        {
+          "seed": 1384289,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 0.011024996638298035, 0.0154571533203125)",
+          "changed": 0
+        },
+        {
+          "seed": 1385025,
+          "mode": "saturate",
+          "error": "AssertionError: ('db', 0.0003937641449738294, 0.0037690699100494385)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            22,
+            568
+          ],
+          "eager": -1.2500001192092896,
+          "precise": -1.2499998807907104
+        },
+        {
+          "seed": 1385193,
+          "mode": "saturate",
+          "error": "AssertionError: ('db', 0.000263967172941193, 0.0028383061289787292)",
+          "changed": 1,
+          "index": [
+            0,
+            2,
+            57,
+            556
+          ],
+          "eager": -1.2500005960464478,
+          "precise": -1.2499996423721313
+        },
+        {
+          "seed": 1385719,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.00026094718487001956, 0.0001329239457845688)",
+          "changed": 1,
+          "index": [
+            0,
+            3,
+            9,
+            305
+          ],
+          "eager": -1.9999988079071045,
+          "precise": -2.000000476837158
+        },
+        {
+          "seed": 1385913,
+          "mode": "saturate",
+          "error": "AssertionError: ('db', 0.002326465444639325, 0.02525242231786251)",
+          "changed": 1,
+          "index": [
+            0,
+            2,
+            18,
+            379
+          ],
+          "eager": 1.75,
+          "precise": 1.7500001192092896
+        },
+        {
+          "seed": 1386015,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.0003665919357445091, 0.00017051585018634796)",
+          "changed": 0
+        },
+        {
+          "seed": 1386945,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 0.00010820847819559276, 0.00023864209651947021)",
+          "changed": 1,
+          "index": [
+            0,
+            2,
+            23,
+            190
+          ],
+          "eager": -1.2499998807907104,
+          "precise": -1.2500003576278687
+        },
+        {
+          "seed": 1387391,
+          "mode": "exponential",
+          "error": "AssertionError: ('db', 0.005535050295293331, 0.02811107411980629)",
+          "changed": 1,
+          "index": [
+            0,
+            1,
+            37,
+            174
+          ],
+          "eager": 2.000000238418579,
+          "precise": 2.0
+        },
+        {
+          "seed": 1388343,
+          "mode": "exponential",
+          "error": "AssertionError: ('db', 0.0008504795259796083, 0.0037556025199592113)",
+          "changed": 1,
+          "index": [
+            0,
+            1,
+            53,
+            222
+          ],
+          "eager": 2.0,
+          "precise": 2.000000476837158
+        },
+        {
+          "seed": 1389401,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 0.00044985031126998365, 0.0006642751395702362)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            33,
+            412
+          ],
+          "eager": -1.2500007152557373,
+          "precise": -1.25
+        },
+        {
+          "seed": 1390073,
+          "mode": "saturate",
+          "error": "AssertionError: ('db', 0.0015362289268523455, 0.01598706841468811)",
+          "changed": 1,
+          "index": [
+            0,
+            2,
+            8,
+            302
+          ],
+          "eager": 1.7500001192092896,
+          "precise": 1.7499988079071045
+        },
+        {
+          "seed": 1390441,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 0.006353266537189484, 0.008722573518753052)",
+          "changed": 1,
+          "index": [
+            0,
+            3,
+            60,
+            498
+          ],
+          "eager": 1.7499996423721313,
+          "precise": 1.7500001192092896
+        },
+        {
+          "seed": 1391385,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 0.0001879794872365892, 0.0002822279930114746)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            40,
+            472
+          ],
+          "eager": -1.2500003576278687,
+          "precise": -1.2499994039535522
+        }
+      ]
+    },
+    {
+      "run": {
+        "software": {
+          "metalport": "0.33.0",
+          "runtime_sha256": "65552c06dad51707264f2fd5e4e3f49e45648ec02d980fa6c4e0e5429b7f0881",
+          "os": "macOS",
+          "os_version": "26.6.2",
+          "python": "3.13.9",
+          "torch": "2.9.1"
+        },
+        "implicit_fallback": false,
+        "seed": 1351000,
+        "samples": 41142,
+        "large": true,
+        "decode": false,
+        "extended": true,
+        "wide": true,
+        "precise_scores": false,
+        "elapsed_s": 3133.384068165906,
+        "failed": 68
+      },
+      "hash": "55a82b012629dbbf100a3eab639ad84b520fed5058b6820548ba9df7e520d149",
+      "failures": [
+        {
+          "seed": 1352319,
+          "mode": "exponential",
+          "error": "AssertionError: ('db', 0.0029397134203463793, 0.007540734950453043)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            36,
+            22
+          ],
+          "eager": 1.9999996423721313,
+          "precise": 2.000000238418579
+        },
+        {
+          "seed": 1352785,
+          "mode": "saturate",
+          "error": "AssertionError: ('db', 8.36684339446947e-05, 0.0008016536594368517)",
+          "changed": 1,
+          "index": [
+            0,
+            1,
+            58,
+            472
+          ],
+          "eager": -1.25,
+          "precise": -1.2500008344650269
+        },
+        {
+          "seed": 1353881,
+          "mode": "saturate",
+          "error": "AssertionError: ('db', 0.00021516147535294294, 0.0023394227027893066)",
+          "changed": 1,
+          "index": [
+            0,
+            2,
+            15,
+            962
+          ],
+          "eager": -1.2500011920928955,
+          "precise": -1.2499991655349731
+        },
+        {
+          "seed": 1354429,
+          "mode": "rectify",
+          "error": "AssertionError: ('dq', 0.00434366287663579, 0.035888671875)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            12,
+            27
+          ],
+          "eager": 7.152557373046875e-07,
+          "precise": -6.163063517306e-07
+        },
+        {
+          "seed": 1354457,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 0.00866393931210041, 0.018712230026721954)",
+          "changed": 1,
+          "index": [
+            0,
+            1,
+            15,
+            460
+          ],
+          "eager": 1.749999761581421,
+          "precise": 1.7500001192092896
+        },
+        {
+          "seed": 1354561,
+          "mode": "saturate",
+          "error": "AssertionError: ('db', 0.0002612378739286214, 0.0024619363248348236)",
+          "changed": 1,
+          "index": [
+            0,
+            1,
+            14,
+            682
+          ],
+          "eager": -1.25,
+          "precise": -1.250000238418579
+        },
+        {
+          "seed": 1354865,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 0.0033149251248687506, 0.00500832125544548)",
+          "changed": 1,
+          "index": [
+            0,
+            2,
+            59,
+            259
+          ],
+          "eager": 1.7500004768371582,
+          "precise": 1.7499992847442627
+        },
+        {
+          "seed": 1354937,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 0.005188413895666599, 0.004230627790093422)",
+          "changed": 1,
+          "index": [
+            0,
+            2,
+            16,
+            483
+          ],
+          "eager": 1.75,
+          "precise": 1.7500001192092896
+        },
+        {
+          "seed": 1355335,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.008945864625275135, 0.00815582275390625)",
+          "changed": 1,
+          "index": [
+            0,
+            3,
+            2,
+            667
+          ],
+          "eager": 2.000000238418579,
+          "precise": 1.9999998807907104
+        },
+        {
+          "seed": 1355663,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.017577053979039192, 0.0207977294921875)",
+          "changed": 1,
+          "index": [
+            0,
+            3,
+            4,
+            713
+          ],
+          "eager": 2.000000476837158,
+          "precise": 1.9999996423721313
+        },
+        {
+          "seed": 1355743,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.005383333656936884, 0.0039410945028066635)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            38,
+            659
+          ],
+          "eager": 1.9999996423721313,
+          "precise": 2.000000238418579
+        },
+        {
+          "seed": 1356481,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 0.00015752227045595646, 0.00013945996761322021)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            17,
+            377
+          ],
+          "eager": -1.250000238418579,
+          "precise": -1.249999761581421
+        },
+        {
+          "seed": 1357241,
+          "mode": "saturate",
+          "error": "AssertionError: ('db', 0.00018823011487256736, 0.002038366626948118)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            3,
+            699
+          ],
+          "eager": -1.25,
+          "precise": -1.2500001192092896
+        },
+        {
+          "seed": 1358881,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 0.005373360589146614, 0.015899658203125)",
+          "changed": 1,
+          "index": [
+            0,
+            1,
+            5,
+            196
+          ],
+          "eager": 1.7500004768371582,
+          "precise": 1.749999761581421
+        },
+        {
+          "seed": 1359071,
+          "mode": "exponential",
+          "error": "AssertionError: ('db', 0.0003453012614045292, 0.001499006524682045)",
+          "changed": 1,
+          "index": [
+            0,
+            2,
+            36,
+            970
+          ],
+          "eager": -2.0,
+          "precise": -2.000000238418579
+        },
+        {
+          "seed": 1360061,
+          "mode": "rectify",
+          "error": "AssertionError: ('dq', 7.858134631533176e-05, 0.0005923956632614136)",
+          "changed": 1,
+          "index": [
+            0,
+            1,
+            60,
+            134
+          ],
+          "eager": -2.384185791015625e-07,
+          "precise": 1.7530411469124374e-06
+        },
+        {
+          "seed": 1360583,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.0036058949772268534, 0.003143310546875)",
+          "changed": 1,
+          "index": [
+            0,
+            3,
+            37,
+            226
+          ],
+          "eager": 2.0,
+          "precise": 2.000000238418579
+        },
+        {
+          "seed": 1361817,
+          "mode": "saturate",
+          "error": "AssertionError: ('db', 0.00018621483468450606, 0.00206558033823967)",
+          "changed": 1,
+          "index": [
+            0,
+            1,
+            6,
+            448
+          ],
+          "eager": -1.2500003576278687,
+          "precise": -1.2499996423721313
+        },
+        {
+          "seed": 1362753,
+          "mode": "saturate",
+          "error": "AssertionError: ('db', 0.0038194924127310514, 0.022300660610198975)",
+          "changed": 1,
+          "index": [
+            0,
+            1,
+            10,
+            306
+          ],
+          "eager": 1.75,
+          "precise": 1.7500001192092896
+        },
+        {
+          "seed": 1363759,
+          "mode": "exponential",
+          "error": "AssertionError: ('db', 6.373957876348868e-05, 0.00016131659504026175)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            13,
+            707
+          ],
+          "eager": -2.0000007152557373,
+          "precise": -2.0
+        },
+        {
+          "seed": 1363983,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.004394072107970715, 0.00345097528770566)",
+          "changed": 1,
+          "index": [
+            0,
+            3,
+            16,
+            533
+          ],
+          "eager": 1.9999995231628418,
+          "precise": 2.000000476837158
+        },
+        {
+          "seed": 1364767,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.0006843354203738272, 0.0007877058815211058)",
+          "changed": 1,
+          "index": [
+            0,
+            3,
+            14,
+            403
+          ],
+          "eager": -1.9999998807907104,
+          "precise": -2.000000476837158
+        },
+        {
+          "seed": 1367105,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 0.015191090293228626, 0.0205078125)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            51,
+            95
+          ],
+          "eager": 1.75,
+          "precise": 1.7500008344650269
+        },
+        {
+          "seed": 1367671,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.011986115016043186, 0.00551605224609375)",
+          "changed": 1,
+          "index": [
+            0,
+            1,
+            17,
+            785
+          ],
+          "eager": 2.0000007152557373,
+          "precise": 1.9999992847442627
+        },
+        {
+          "seed": 1368111,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.00914311595261097, 0.005078483372926712)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            6,
+            425
+          ],
+          "eager": 2.000000238418579,
+          "precise": 2.0
+        },
+        {
+          "seed": 1370453,
+          "mode": "rectify",
+          "error": "AssertionError: ('db', 0.00021078414283692837, 0.0069276392459869385)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            49,
+            74
+          ],
+          "eager": -1.1175870895385742e-08,
+          "precise": 8.977060161896588e-08
+        },
+        {
+          "seed": 1372151,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.008423412218689919, 0.005651685409247875)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            24,
+            66
+          ],
+          "eager": 1.999999761581421,
+          "precise": 2.000000238418579
+        },
+        {
+          "seed": 1372255,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.0004145471903029829, 0.00027675856836140156)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            21,
+            53
+          ],
+          "eager": 1.9999996423721313,
+          "precise": 2.0000009536743164
+        },
+        {
+          "seed": 1373369,
+          "mode": "saturate",
+          "error": "AssertionError: ('db', 8.056408114498481e-05, 0.0012401491403579712)",
+          "changed": 1,
+          "index": [
+            0,
+            1,
+            49,
+            268
+          ],
+          "eager": -1.2499994039535522,
+          "precise": -1.2500008344650269
+        },
+        {
+          "seed": 1373537,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 0.000264264817815274, 0.00030014291405677795)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            5,
+            260
+          ],
+          "eager": -1.2500004768371582,
+          "precise": -1.25
+        },
+        {
+          "seed": 1374073,
+          "mode": "saturate",
+          "error": "AssertionError: ('db', 6.011347795720212e-05, 0.0006825029850006104)",
+          "changed": 1,
+          "index": [
+            0,
+            3,
+            16,
+            310
+          ],
+          "eager": -1.2500001192092896,
+          "precise": -1.2499994039535522
+        },
+        {
+          "seed": 1374487,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.008731897920370102, 0.0066471099853515625)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            52,
+            969
+          ],
+          "eager": 2.000000476837158,
+          "precise": 1.999999761581421
+        },
+        {
+          "seed": 1375015,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.0001645200391067192, 0.00010704435408115387)",
+          "changed": 1,
+          "index": [
+            0,
+            2,
+            55,
+            409
+          ],
+          "eager": -2.0,
+          "precise": -2.000000476837158
+        },
+        {
+          "seed": 1375345,
+          "mode": "saturate",
+          "error": "AssertionError: ('db', 0.005556819029152393, 0.04407285153865814)",
+          "changed": 1,
+          "index": [
+            0,
+            1,
+            57,
+            361
+          ],
+          "eager": 1.7500011920928955,
+          "precise": 1.75
+        },
+        {
+          "seed": 1375505,
+          "mode": "saturate",
+          "error": "AssertionError: ('db', 0.002329576760530472, 0.02653910219669342)",
+          "changed": 1,
+          "index": [
+            0,
+            2,
+            46,
+            160
+          ],
+          "eager": 1.75,
+          "precise": 1.7500001192092896
+        },
+        {
+          "seed": 1375681,
+          "mode": "saturate",
+          "error": "AssertionError: ('db', 0.0022065609227865934, 0.023960448801517487)",
+          "changed": 1,
+          "index": [
+            0,
+            1,
+            48,
+            251
+          ],
+          "eager": 1.75,
+          "precise": 1.7500001192092896
+        },
+        {
+          "seed": 1375903,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.0002874394413083792, 0.00021814554929733276)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            61,
+            1007
+          ],
+          "eager": 1.9999994039535522,
+          "precise": 2.000000476837158
+        },
+        {
+          "seed": 1376657,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 9.90061744232662e-05, 0.00015038764104247093)",
+          "changed": 1,
+          "index": [
+            0,
+            3,
+            43,
+            397
+          ],
+          "eager": -1.25,
+          "precise": -1.250000238418579
+        },
+        {
+          "seed": 1376729,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 0.014148003421723843, 0.031494140625)",
+          "changed": 1,
+          "index": [
+            0,
+            1,
+            17,
+            133
+          ],
+          "eager": 1.7500001192092896,
+          "precise": 1.7499998807907104
+        },
+        {
+          "seed": 1376911,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.0009605707018636167, 0.0015287939459085464)",
+          "changed": 1,
+          "index": [
+            0,
+            2,
+            3,
+            225
+          ],
+          "eager": 2.000000476837158,
+          "precise": 2.0
+        },
+        {
+          "seed": 1377487,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.0003406395553611219, 0.00025806063786149025)",
+          "changed": 1,
+          "index": [
+            0,
+            3,
+            25,
+            475
+          ],
+          "eager": -2.0,
+          "precise": -2.0000009536743164
+        },
+        {
+          "seed": 1377513,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 0.006005280651152134, 0.00911770947277546)",
+          "changed": 1,
+          "index": [
+            0,
+            1,
+            50,
+            4
+          ],
+          "eager": 1.7500003576278687,
+          "precise": 1.7499998807907104
+        },
+        {
+          "seed": 1378105,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 0.010078932158648968, 0.01134490966796875)",
+          "changed": 1,
+          "index": [
+            0,
+            3,
+            59,
+            876
+          ],
+          "eager": 1.749999761581421,
+          "precise": 1.7500001192092896
+        },
+        {
+          "seed": 1378167,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.0004190923646092415, 0.00030579976737499237)",
+          "changed": 1,
+          "index": [
+            0,
+            1,
+            18,
+            784
+          ],
+          "eager": -2.0000009536743164,
+          "precise": -2.0
+        },
+        {
+          "seed": 1378319,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.00043415831169113517, 0.0003839489072561264)",
+          "changed": 1,
+          "index": [
+            0,
+            2,
+            15,
+            196
+          ],
+          "eager": -2.0000007152557373,
+          "precise": -2.0
+        },
+        {
+          "seed": 1379081,
+          "mode": "saturate",
+          "error": "AssertionError: ('db', 0.003357183886691928, 0.03791255131363869)",
+          "changed": 1,
+          "index": [
+            0,
+            1,
+            22,
+            355
+          ],
+          "eager": 1.75,
+          "precise": 1.7500001192092896
+        },
+        {
+          "seed": 1379625,
+          "mode": "saturate",
+          "error": "AssertionError: ('db', 0.0002235889551229775, 0.0012437382247298956)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            28,
+            693
+          ],
+          "eager": -1.25,
+          "precise": -1.2500001192092896
+        },
+        {
+          "seed": 1380095,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.0062766168266534805, 0.0031280517578125)",
+          "changed": 1,
+          "index": [
+            0,
+            2,
+            21,
+            422
+          ],
+          "eager": 2.0000009536743164,
+          "precise": 2.0
+        },
+        {
+          "seed": 1380257,
+          "mode": "saturate",
+          "error": "AssertionError: ('db', 6.335691432468593e-05, 0.0005906373262405396)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            20,
+            960
+          ],
+          "eager": -1.25,
+          "precise": -1.2500001192092896
+        },
+        {
+          "seed": 1380841,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 0.004296793602406979, 0.006718425080180168)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            32,
+            432
+          ],
+          "eager": 1.7500004768371582,
+          "precise": 1.7499996423721313
+        },
+        {
+          "seed": 1381255,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.00790788047015667, 0.0068416595458984375)",
+          "changed": 1,
+          "index": [
+            0,
+            2,
+            63,
+            304
+          ],
+          "eager": 2.0,
+          "precise": 2.000000238418579
+        },
+        {
+          "seed": 1382407,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.0008333807345479727, 0.0003652535378932953)",
+          "changed": 1,
+          "index": [
+            0,
+            3,
+            4,
+            779
+          ],
+          "eager": 1.999999761581421,
+          "precise": 2.000000476837158
+        },
+        {
+          "seed": 1382457,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 0.0007145869312807918, 0.0010422756895422935)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            30,
+            597
+          ],
+          "eager": -1.2500001192092896,
+          "precise": -1.25
+        },
+        {
+          "seed": 1382855,
+          "mode": "exponential",
+          "error": "AssertionError: ('db', 0.007322229444980621, 0.03837868571281433)",
+          "changed": 1,
+          "index": [
+            0,
+            1,
+            30,
+            944
+          ],
+          "eager": 2.0,
+          "precise": 2.000000238418579
+        },
+        {
+          "seed": 1382991,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.0005728559917770326, 0.00039829686284065247)",
+          "changed": 1,
+          "index": [
+            0,
+            1,
+            3,
+            334
+          ],
+          "eager": -2.0000009536743164,
+          "precise": -1.9999996423721313
+        },
+        {
+          "seed": 1383657,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 0.003911076579242945, 0.005526542663574219)",
+          "changed": 1,
+          "index": [
+            0,
+            2,
+            10,
+            335
+          ],
+          "eager": 1.7499998807907104,
+          "precise": 1.750000238418579
+        },
+        {
+          "seed": 1384081,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 7.278677367139608e-05, 0.00011646747589111328)",
+          "changed": 1,
+          "index": [
+            0,
+            1,
+            60,
+            820
+          ],
+          "eager": -1.2500001192092896,
+          "precise": -1.25
+        },
+        {
+          "seed": 1385025,
+          "mode": "saturate",
+          "error": "AssertionError: ('db', 0.0003937641449738294, 0.0037690699100494385)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            22,
+            568
+          ],
+          "eager": -1.2500001192092896,
+          "precise": -1.2499998807907104
+        },
+        {
+          "seed": 1385193,
+          "mode": "saturate",
+          "error": "AssertionError: ('db', 0.000263968511717394, 0.002838321030139923)",
+          "changed": 1,
+          "index": [
+            0,
+            2,
+            57,
+            556
+          ],
+          "eager": -1.2500005960464478,
+          "precise": -1.2499996423721313
+        },
+        {
+          "seed": 1385719,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.0002609470102470368, 0.00013292208313941956)",
+          "changed": 1,
+          "index": [
+            0,
+            3,
+            9,
+            305
+          ],
+          "eager": -1.9999988079071045,
+          "precise": -2.000000476837158
+        },
+        {
+          "seed": 1385913,
+          "mode": "saturate",
+          "error": "AssertionError: ('db', 0.002326465444639325, 0.02525242231786251)",
+          "changed": 1,
+          "index": [
+            0,
+            2,
+            18,
+            379
+          ],
+          "eager": 1.75,
+          "precise": 1.7500001192092896
+        },
+        {
+          "seed": 1386945,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 0.0001082086528185755, 0.00023861974477767944)",
+          "changed": 1,
+          "index": [
+            0,
+            2,
+            23,
+            190
+          ],
+          "eager": -1.2499998807907104,
+          "precise": -1.2500003576278687
+        },
+        {
+          "seed": 1387391,
+          "mode": "exponential",
+          "error": "AssertionError: ('db', 0.005535045173019171, 0.0281110480427742)",
+          "changed": 1,
+          "index": [
+            0,
+            1,
+            37,
+            174
+          ],
+          "eager": 2.000000238418579,
+          "precise": 2.0
+        },
+        {
+          "seed": 1388343,
+          "mode": "exponential",
+          "error": "AssertionError: ('db', 0.0008504795259796083, 0.0037556025199592113)",
+          "changed": 1,
+          "index": [
+            0,
+            1,
+            53,
+            222
+          ],
+          "eager": 2.0,
+          "precise": 2.000000476837158
+        },
+        {
+          "seed": 1389401,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 0.00044984897249378264, 0.0006642676889896393)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            33,
+            412
+          ],
+          "eager": -1.2500007152557373,
+          "precise": -1.25
+        },
+        {
+          "seed": 1390073,
+          "mode": "saturate",
+          "error": "AssertionError: ('db', 0.0015362262492999434, 0.015987038612365723)",
+          "changed": 1,
+          "index": [
+            0,
+            2,
+            8,
+            302
+          ],
+          "eager": 1.7500001192092896,
+          "precise": 1.7499988079071045
+        },
+        {
+          "seed": 1390441,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 0.006353266071528196, 0.00872257724404335)",
+          "changed": 1,
+          "index": [
+            0,
+            3,
+            60,
+            498
+          ],
+          "eager": 1.7499996423721313,
+          "precise": 1.7500001192092896
+        },
+        {
+          "seed": 1391385,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 0.00018797915254253894, 0.00028221309185028076)",
+          "changed": 1,
+          "index": [
+            0,
+            0,
+            40,
+            472
+          ],
+          "eager": -1.2500003576278687,
+          "precise": -1.2499994039535522
+        }
+      ]
+    },
+    {
+      "run": {
+        "software": {
+          "metalport": "0.33.0",
+          "runtime_sha256": "22f03dcab404607ce3949869f16d7ab960c66a742b7e498edf32d87c00e6d3db",
+          "os": "macOS",
+          "os_version": "26.6.2",
+          "python": "3.13.9",
+          "torch": "2.9.1"
+        },
+        "implicit_fallback": false,
+        "seed": 1351000,
+        "samples": 41142,
+        "large": true,
+        "decode": false,
+        "extended": true,
+        "wide": true,
+        "precise_scores": true,
+        "elapsed_s": 3256.8695458332077,
+        "failed": 14
+      },
+      "hash": "2ab7550b3ad807a8d92f92cce12ca12555b37b998b33da0cec6a2ecf4f8f0a96",
+      "failures": [
+        {
+          "seed": 1353881,
+          "mode": "saturate",
+          "error": "AssertionError: ('db', 0.00040705196443013847, 0.004425793886184692)"
+        },
+        {
+          "seed": 1358367,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.006474032998085022, 0.004458712879568338)"
+        },
+        {
+          "seed": 1358505,
+          "mode": "saturate",
+          "error": "AssertionError: ('db', 0.00025678734527900815, 0.0028670993633568287)"
+        },
+        {
+          "seed": 1367401,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 7.655267836526036e-05, 0.00020070839673280716)"
+        },
+        {
+          "seed": 1373399,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.0013245738809928298, 0.0006225965917110443)"
+        },
+        {
+          "seed": 1375505,
+          "mode": "saturate",
+          "error": "AssertionError: ('db', 0.0023295499850064516, 0.02653886191546917)"
+        },
+        {
+          "seed": 1375681,
+          "mode": "saturate",
+          "error": "AssertionError: ('db', 0.002206518081948161, 0.023960493505001068)"
+        },
+        {
+          "seed": 1376617,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 0.00014150244533084333, 0.00017294101417064667)"
+        },
+        {
+          "seed": 1376911,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.0009605728555470705, 0.0015288079157471657)"
+        },
+        {
+          "seed": 1378105,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 0.010079257190227509, 0.01134490966796875)"
+        },
+        {
+          "seed": 1379081,
+          "mode": "saturate",
+          "error": "AssertionError: ('db', 0.003357146866619587, 0.03791264817118645)"
+        },
+        {
+          "seed": 1384081,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 7.277890108525753e-05, 0.0001163966953754425)"
+        },
+        {
+          "seed": 1384289,
+          "mode": "saturate",
+          "error": "AssertionError: ('dq', 0.011025006882846355, 0.0154571533203125)"
+        },
+        {
+          "seed": 1386015,
+          "mode": "exponential",
+          "error": "AssertionError: ('dq', 0.0003665913827717304, 0.0001705216709524393)"
+        }
+      ]
+    },
+    {
+      "run": {
+        "software": {
+          "metalport": "0.33.0",
+          "runtime_sha256": "2e4647c679e7c58b1e4d6bf399a45bb281911a724832e23dc0d989d9dffd043c",
+          "os": "macOS",
+          "os_version": "26.6.2",
+          "python": "3.13.9",
+          "torch": "2.9.1"
+        },
+        "implicit_fallback": false,
+        "seed": 1351000,
+        "samples": 50000,
+        "large": true,
+        "decode": false,
+        "extended": true,
+        "wide": true,
+        "precise_scores": true,
+        "elapsed_s": 3447.1387364994735,
+        "failed": 0
+      },
+      "hash": "825654cdd691c724a762622a1397af618d3b80c0c7542a18f51b629a5456bc74",
+      "failures": []
+    }
+  ]
+}

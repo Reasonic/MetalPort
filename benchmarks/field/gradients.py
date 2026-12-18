@@ -1,0 +1,267 @@
+"""Differential tests of Metal attention and first derivatives against eager CPU."""
+
+import argparse
+import json
+import os
+import random
+import time
+from collections import Counter
+from pathlib import Path
+
+import torch
+
+from metalport.benchmark import runtime_info
+from metalport.compiler import compile_attention
+
+EXTRA = (
+    "swish",
+    "saturate",
+    "lv",
+    "softsign",
+    "inverse",
+    "rectify",
+    "logdecay",
+    "exponential",
+)
+
+
+def score(mode):
+    return {
+        "dense": None,
+        "swish": lambda s, b, h, i, j: s * s.sigmoid(),
+        "saturate": lambda s, b, h, i, j: torch.clamp(s, min=-1.25, max=1.75),
+        "lv": lambda s, b, h, i, j: (s.square() + 1.0).log(),
+        "softsign": lambda s, b, h, i, j: s / torch.sqrt(1.0 + s * s),
+        "inverse": lambda s, b, h, i, j: s * torch.rsqrt(1.0 + s * s),
+        "rectify": lambda s, b, h, i, j: s.relu() - 0.05 * abs(i - j),
+        "logdecay": lambda s, b, h, i, j: s - 0.03 * torch.log2(1.0 + abs(i - j)),
+        "exponential": lambda s, b, h, i, j: torch.exp2(s.clamp(-2.0, 2.0)) * 0.25,
+        "softcap": lambda s, b, h, i, j: 4.0 * torch.tanh(s / 4.0),
+        "alibi": lambda s, b, h, i, j: s + (j - i) * (h + 1) * 0.002,
+        "gated": lambda s, b, h, i, j: torch.where(i >= j, torch.sin(s), torch.cos(s)),
+        "quadratic": lambda s, b, h, i, j: s * (1.0 - 0.01 * s),
+        "distance": lambda s, b, h, i, j: s - 0.01 * abs(i - j),
+    }[mode]
+
+
+def config(seed, large=False, decode=False):
+    rng = random.Random(seed)
+    pick = rng.choice
+    b, h = pick([1, 1, 2]), pick([1, 2, 3, 4, 6, 8])
+    g = pick([j for j in range(1, h + 1) if h % j == 0])
+    m = pick([1, 2, 7, 16, 31, 64, 127, 131] if not large else [7, 17, 64, 129, 257])
+    n = pick(
+        [1, 2, 31, 64, 127, 128, 129, 251, 257]
+        if not large
+        else [511, 1023, 1024, 1025, 2047, 4099]
+    )
+    if decode:
+        b = 1
+        m = pick([1, 2, 4, 8, 16])
+        n = pick([4096, 8193, 16384, 32767])
+        g = pick([1, 1, min(h, 2)]) if h % 2 == 0 else 1
+    while b * h * m * n > 3000000:
+        m = max(m // 2, 1)
+    d = pick(
+        [1, 8, 13, 32, 64, 80, 127, 128, 192, 256, 320]
+        if not large
+        else [64, 80, 128, 256]
+    )
+    return dict(
+        b=b,
+        h=h,
+        g=g,
+        m=m,
+        n=n,
+        d=d,
+        dv=pick([1, 7, 32, 64, 96, 129, 256, d]),
+        dtype=pick(["float32", "float16", "bfloat16"]),
+        mode=pick(["dense", "softcap", "alibi", "gated", "quadratic", "distance"]),
+        bias=pick(["none", "bool", "matrix", "padding", "head"]),
+        causal=pick([False, True]),
+        strided=pick([False, True]),
+        aux=pick([False, True]),
+    )
+
+
+def check(cfg, seed, precise_scores=False):
+    b, h, g, m, n, d, v = [cfg[k] for k in ("b", "h", "g", "m", "n", "d", "dv")]
+    typ = getattr(torch, cfg["dtype"])
+    gen = torch.Generator().manual_seed(seed)
+
+    def noise(*sizes):
+        return torch.randn(*sizes, generator=gen)
+
+    inputs = [
+        noise(*shape).to(typ) for shape in ((b, h, m, d), (b, g, n, d), (b, g, n, v))
+    ]
+
+    def on_device(t):
+        if cfg["strided"]:
+            z = torch.empty(
+                (*t.shape[:-1], t.size(-1) * 2 + 1), device="mps", dtype=t.dtype
+            )[..., 1::2]
+            z.copy_(t)
+        else:
+            z = t.to("mps")
+        return z.requires_grad_()
+
+    metal = [on_device(x) for x in inputs]
+    host = [x.float().requires_grad_() for x in inputs]
+    q, k, val = host
+
+    def repeat(a):
+        return a.repeat_interleave(h // g, 1)
+
+    if precise_scores:
+        # Independent oracle for sharp cutoffs. The device receives a
+        # float32 scale and the score program consumes a float32 value.
+        # Round the dot product only after the affine transform.
+        scale = torch.tensor(d**-0.5, dtype=torch.float32).item()
+        s = (q.double() @ repeat(k).double().transpose(-2, -1)) * scale
+    else:
+        s = (q @ repeat(k).transpose(-2, -1)) * (d**-0.5)
+    ih = torch.arange(h).view(1, -1, 1, 1)
+    i = torch.arange(m).view(-1, 1)
+    j = torch.arange(n)
+    bias = cfg["bias"]
+    ok = torch.ones((m, n), dtype=torch.bool)
+    mask = None
+    if bias == "bool":
+        ok = noise(m, n) > 0.2
+        mask = ok.to("mps")
+    elif bias != "none":
+        add = noise(
+            *{"matrix": (m, n), "padding": (b, 1, 1, n), "head": (1, h, 1, n)}[bias]
+        ).requires_grad_()
+        mask = add.detach().to("mps").requires_grad_()
+        host.append(add)
+        s = s + add
+    s = s.float()
+    transform = score(cfg["mode"])
+    if transform:
+        s = transform(s, 0, ih, i, j)
+    visible = None
+    if cfg["causal"]:
+
+        def visible(b, h, i, j):
+            return j <= i + (n - m)
+
+        ok = ok & (j <= i + n - m)
+    s = s.masked_fill(~ok, -torch.inf)
+    valid = ok.any(-1)
+    safe = s.masked_fill(~valid[:, None], 0.0)
+    out = (safe.softmax(-1) * valid[:, None]) @ repeat(val)
+    lse = safe.logsumexp(-1)
+    dy = noise(*out.shape).to(typ)
+    ds = noise(*lse.shape) * valid if cfg["aux"] else torch.zeros_like(lse)
+    cpu = torch.autograd.grad((out, lse), host, (dy.float(), ds))
+    actual, stats = compile_attention(transform, visible)(*metal, mask=mask, aux=True)
+    params = metal + ([mask] if mask is not None and mask.requires_grad else [])
+    grads = torch.autograd.grad(
+        (actual, stats[..., 0]), params, (dy.to("mps"), ds.to("mps"))
+    )
+    assert actual.is_mps and stats.is_mps and all(t.is_mps for t in grads)
+    refstats = torch.stack((lse.masked_fill(~valid, -torch.inf), s.amax(-1)), -1)
+    torch.testing.assert_close(stats.detach().cpu(), refstats, atol=4e-5, rtol=4e-5)
+    errors = {}
+    for label, z, a in zip(
+        ("out", "dq", "dk", "dv", "db"), (actual, *grads), (out, *cpu)
+    ):
+        t = a.detach().to(z.dtype).float()
+        diff = z.detach().float().cpu() - t
+        error = float(diff.norm() / max(float(t.norm()), 1e-3))
+        tol = {torch.float32: 5e-5, torch.float16: 0.002, torch.bfloat16: 0.012}[
+            z.dtype
+        ]
+        assert torch.isfinite(diff).all() and (error < tol or diff.abs().max() < tol), (
+            label,
+            error,
+            float(diff.abs().max()),
+        )
+        errors[label] = error
+    return errors
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("out", type=Path)
+    p.add_argument("--seed", type=int, default=701000)
+    p.add_argument("--count", type=int, default=200)
+    p.add_argument("--large", action="store_true")
+    p.add_argument("--decode", action="store_true")
+    p.add_argument("--extended", action="store_true")
+    p.add_argument("--wide", action="store_true")
+    p.add_argument("--precise-scores", action="store_true")
+    p.add_argument("--seconds", type=float)
+    a = p.parse_args()
+    assert (
+        __debug__
+        and os.environ.get("PYTORCH_ENABLE_MPS_FALLBACK") == "0"
+        and torch.backends.mps.is_available()
+    )
+    torch.set_num_threads(1)
+    software = runtime_info(torch)
+    start = time.monotonic()
+    a.out.parent.mkdir(parents=True, exist_ok=True)
+    failures = Counter()
+    with a.out.open("x") as f:
+        for ix in range(a.count):
+            seed = a.seed + ix
+            cfg = config(seed, a.large, a.decode)
+            if a.extended:
+                cfg["mode"] = EXTRA[seed % len(EXTRA)]
+            if a.wide:
+                cfg["d"] = (257, 320, 384, 511, 512, 768, 1023, 1024)[(seed // 8) % 8]
+                cfg["dv"] = (257, 512, 769, 1024)[seed % 4]
+                cfg["h"] = min(cfg["h"], 4)
+                if cfg["h"] % cfg["g"]:
+                    cfg["g"] = 1
+                cfg["b"] = 1
+                cfg["n"] = min(1024, cfg["n"])
+                cfg["m"] = min(64, cfg["m"])
+            row = dict(seed=seed, config=cfg)
+            try:
+                row["errors"] = check(cfg, seed, a.precise_scores)
+            except Exception as exc:
+                msg = f"{type(exc).__name__}: {str(exc)[:400]}"
+                failures[msg.splitlines()[0][:85]] += 1
+                row["failure"] = msg
+            f.write(json.dumps(row, allow_nan=False) + "\n")
+            if (ix + 1) % 25 == 0:
+                f.flush()
+            if (ix + 1) % 200 == 0:
+                print(
+                    ix + 1,
+                    round(time.monotonic() - start, 1),
+                    sum(failures.values()),
+                    flush=True,
+                )
+            if a.seconds and time.monotonic() - start >= a.seconds:
+                break
+    print(ix + 1, round(time.monotonic() - start, 2), failures.most_common(4))
+    a.out.with_suffix(".meta.json").write_text(
+        json.dumps(
+            dict(
+                software=software,
+                implicit_fallback=False,
+                seed=a.seed,
+                samples=ix + 1,
+                large=a.large,
+                decode=a.decode,
+                extended=a.extended,
+                wide=a.wide,
+                precise_scores=a.precise_scores,
+                elapsed_s=time.monotonic() - start,
+                failed=sum(failures.values()),
+            ),
+            indent=2,
+        )
+        + "\n"
+    )
+    if failures:
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()

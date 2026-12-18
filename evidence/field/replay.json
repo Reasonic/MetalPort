@@ -1,0 +1,30 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "e5853082ea9a471cfd2390e8ed085429434c53606b5b4cd13d32b06cf7eb732d",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "implicit_fallback": false,
+  "panels": {
+    "primary": {
+      "manifest": "f8fdf44928de0566996aa9d1fd12216c0e1a1cdfbdc4578ed929f3f7658e5aab",
+      "counts": {
+        "build": 200,
+        "direct": 200,
+        "cupy": 200
+      }
+    },
+    "reserve": {
+      "manifest": "b792b3a374eec4d753fcbbba0f87b0ab18fa2122a69315b8dda53b10897e7bda",
+      "counts": {
+        "build": 200,
+        "direct": 200,
+        "cupy": 200
+      }
+    }
+  },
+  "passed": true
+}

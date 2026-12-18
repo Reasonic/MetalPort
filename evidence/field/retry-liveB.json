@@ -1,0 +1,149 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "e5853082ea9a471cfd2390e8ed085429434c53606b5b4cd13d32b06cf7eb732d",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "source_only": false,
+  "seed": 2340393,
+  "panel_size": 400,
+  "rows": [
+    {
+      "iteration": 0,
+      "seconds": 12.53900062572211,
+      "shader_misses": 399,
+      "driver_bytes": 33226752
+    },
+    {
+      "iteration": 1,
+      "seconds": 0.6129330424591899,
+      "shader_misses": 0,
+      "driver_bytes": 33226752
+    },
+    {
+      "iteration": 2,
+      "seconds": 0.5952870836481452,
+      "shader_misses": 0,
+      "driver_bytes": 33226752
+    },
+    {
+      "iteration": 3,
+      "seconds": 0.605401124805212,
+      "shader_misses": 0,
+      "driver_bytes": 33226752
+    },
+    {
+      "iteration": 4,
+      "seconds": 0.601283791474998,
+      "shader_misses": 0,
+      "driver_bytes": 33226752
+    },
+    {
+      "iteration": 5,
+      "seconds": 0.5986379999667406,
+      "shader_misses": 0,
+      "driver_bytes": 33226752
+    },
+    {
+      "iteration": 6,
+      "seconds": 0.6087968330830336,
+      "shader_misses": 0,
+      "driver_bytes": 33226752
+    },
+    {
+      "iteration": 7,
+      "seconds": 0.6013045003637671,
+      "shader_misses": 0,
+      "driver_bytes": 33226752
+    },
+    {
+      "iteration": 8,
+      "seconds": 0.5983694586902857,
+      "shader_misses": 0,
+      "driver_bytes": 33226752
+    },
+    {
+      "iteration": 9,
+      "seconds": 0.6158828334882855,
+      "shader_misses": 0,
+      "driver_bytes": 33226752
+    },
+    {
+      "iteration": 10,
+      "seconds": 0.6086194580420852,
+      "shader_misses": 0,
+      "driver_bytes": 33226752
+    },
+    {
+      "iteration": 11,
+      "seconds": 0.6167996246367693,
+      "shader_misses": 0,
+      "driver_bytes": 33226752
+    },
+    {
+      "iteration": 12,
+      "seconds": 0.6003478746861219,
+      "shader_misses": 0,
+      "driver_bytes": 33226752
+    },
+    {
+      "iteration": 13,
+      "seconds": 0.6037232084199786,
+      "shader_misses": 0,
+      "driver_bytes": 33226752
+    },
+    {
+      "iteration": 14,
+      "seconds": 0.6152029577642679,
+      "shader_misses": 0,
+      "driver_bytes": 33226752
+    },
+    {
+      "iteration": 15,
+      "seconds": 0.597134375013411,
+      "shader_misses": 0,
+      "driver_bytes": 33226752
+    },
+    {
+      "iteration": 16,
+      "seconds": 0.6039057075977325,
+      "shader_misses": 0,
+      "driver_bytes": 33226752
+    },
+    {
+      "iteration": 17,
+      "seconds": 0.5985032496973872,
+      "shader_misses": 0,
+      "driver_bytes": 33226752
+    },
+    {
+      "iteration": 18,
+      "seconds": 0.6024136254563928,
+      "shader_misses": 0,
+      "driver_bytes": 33226752
+    },
+    {
+      "iteration": 19,
+      "seconds": 0.6013675825670362,
+      "shader_misses": 0,
+      "driver_bytes": 33226752
+    },
+    {
+      "iteration": 20,
+      "seconds": 0.598922916688025,
+      "shader_misses": 0,
+      "driver_bytes": 33226752
+    },
+    {
+      "iteration": 21,
+      "seconds": 0.605634250678122,
+      "shader_misses": 0,
+      "driver_bytes": 33226752
+    }
+  ],
+  "implicit_fallback": false,
+  "median_warm_seconds": 0.6024136254563928
+}

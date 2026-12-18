@@ -1,0 +1,25 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "e5853082ea9a471cfd2390e8ed085429434c53606b5b4cd13d32b06cf7eb732d",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "seed": 4310000,
+  "batches": 20000,
+  "values_per_op": 1310720000,
+  "elapsed": 234.0686054583639,
+  "worst_relative": {
+    "sqrt": 0.0,
+    "exp": 2.220422447927549e-16,
+    "log": 4.788760738549333e-16,
+    "log1p": 6.66129929140554e-16,
+    "tanh": 6.661155271699265e-16,
+    "fabs": 0.0,
+    "pow": 1.0360704622547196e-14
+  },
+  "rejected": 6,
+  "implicit_fallback": false
+}

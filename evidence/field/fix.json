@@ -1,0 +1,1747 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "e5853082ea9a471cfd2390e8ed085429434c53606b5b4cd13d32b06cf7eb732d",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "implicit_fallback": false,
+  "unit": {
+    "fixed": "Ran 768 tests in 29.992s",
+    "fixed-source": "Ran 768 tests in 38.138s"
+  },
+  "comparison": {
+    "main": {
+      "elements": 200,
+      "error_changes": []
+    },
+    "held": {
+      "elements": 200,
+      "error_changes": []
+    },
+    "callers": {
+      "elements": 5,
+      "error_changes": []
+    },
+    "kernels": {
+      "elements": 200,
+      "error_changes": []
+    },
+    "guard-native": {
+      "elements": 926,
+      "error_changes": []
+    },
+    "extension-edges": {
+      "elements": 4,
+      "error_changes": []
+    },
+    "primary-native": {
+      "elements": 404,
+      "error_changes": []
+    },
+    "primary-cupy": {
+      "elements": 404,
+      "error_changes": []
+    },
+    "reserve-native": {
+      "elements": 404,
+      "error_changes": [
+        {
+          "id": 58,
+          "before": 1.1920928955078125e-07,
+          "after": 5.960464477539063e-08
+        },
+        {
+          "id": 58,
+          "before": 5.960464477539063e-08,
+          "after": 1.1920928955078125e-07
+        }
+      ]
+    },
+    "reserve-cupy": {
+      "elements": 404,
+      "error_changes": [
+        {
+          "id": 58,
+          "before": 5.960464477539063e-08,
+          "after": 1.1920928955078125e-07
+        },
+        {
+          "id": 58,
+          "before": 5.960464477539063e-08,
+          "after": 1.1920928955078125e-07
+        }
+      ]
+    },
+    "extensions": {
+      "elements": 200,
+      "error_changes": []
+    },
+    "guard-cupy": {
+      "elements": 926,
+      "error_changes": []
+    },
+    "restored": {
+      "elements": 200,
+      "error_changes": []
+    },
+    "repaired": {
+      "elements": 200,
+      "error_changes": []
+    },
+    "caller": {
+      "elements": 76,
+      "error_changes": []
+    },
+    "numerical": {
+      "elements": 42,
+      "error_changes": []
+    },
+    "extra": {
+      "elements": 12,
+      "error_changes": []
+    },
+    "context": {
+      "elements": 4,
+      "error_changes": []
+    },
+    "hosts": {
+      "elements": 48,
+      "error_changes": [
+        {
+          "id": 49,
+          "before": 2.2351741790771484e-08,
+          "after": 1.4901161193847656e-08
+        }
+      ]
+    },
+    "wrappers": {
+      "elements": 40,
+      "error_changes": []
+    },
+    "U01": {
+      "elements": 200,
+      "error_changes": []
+    },
+    "U02": {
+      "elements": 200,
+      "error_changes": []
+    },
+    "U03": {
+      "elements": 200,
+      "error_changes": []
+    },
+    "U07": {
+      "elements": 200,
+      "error_changes": []
+    },
+    "types": {
+      "elements": 518,
+      "error_changes": []
+    }
+  },
+  "supplemental": {
+    "integer": {
+      "seed": 4210000,
+      "count": 64,
+      "entries": 81,
+      "launches": 5184
+    },
+    "double": {
+      "seed": 4200000,
+      "count": 20,
+      "entries": 274,
+      "launches": 5520
+    },
+    "sparse": {
+      "seed": 3230000,
+      "count": 40,
+      "entries": 58,
+      "launches": 2960
+    }
+  },
+  "applications": {
+    "source": {
+      "models": [
+        {
+          "id": 0,
+          "model": [
+            "spiking_resnet18",
+            "ParametricLIF"
+          ],
+          "calls": 17,
+          "params": 11689529,
+          "error": 1.0728836059570312e-06,
+          "state_error": 1.9073486328125e-06,
+          "classes": [
+            977,
+            259
+          ],
+          "passed": true
+        },
+        {
+          "id": 1,
+          "model": [
+            "spiking_resnet34",
+            "ParametricLIF"
+          ],
+          "calls": 33,
+          "params": 21797705,
+          "error": 1.1324882507324219e-06,
+          "state_error": 1.7881393432617188e-06,
+          "classes": [
+            994,
+            994
+          ],
+          "passed": true
+        },
+        {
+          "id": 2,
+          "model": [
+            "spiking_resnet50",
+            "ParametricLIF"
+          ],
+          "calls": 49,
+          "params": 25557081,
+          "error": 1.430511474609375e-06,
+          "state_error": 3.337860107421875e-06,
+          "classes": [
+            591,
+            308
+          ],
+          "passed": true
+        },
+        {
+          "id": 3,
+          "model": [
+            "spiking_resnet101",
+            "ParametricLIF"
+          ],
+          "calls": 100,
+          "params": 44549260,
+          "error": 1.6689300537109375e-06,
+          "state_error": 3.814697265625e-06,
+          "classes": [
+            557,
+            631
+          ],
+          "passed": true
+        },
+        {
+          "id": 4,
+          "model": [
+            "spiking_resnext50_32x4d",
+            "ParametricLIF"
+          ],
+          "calls": 49,
+          "params": 25028953,
+          "error": 2.3245811462402344e-06,
+          "state_error": 2.8014183044433594e-06,
+          "classes": [
+            530,
+            21
+          ],
+          "passed": true
+        },
+        {
+          "id": 5,
+          "model": [
+            "spiking_wide_resnet50_2",
+            "ParametricLIF"
+          ],
+          "calls": 49,
+          "params": 68883289,
+          "error": 1.6093254089355469e-06,
+          "state_error": 2.384185791015625e-06,
+          "classes": [
+            504,
+            572
+          ],
+          "passed": true
+        },
+        {
+          "id": 6,
+          "model": [
+            "sew_resnet18",
+            "QIF"
+          ],
+          "calls": 20,
+          "params": 11689512,
+          "error": 2.6226043701171875e-06,
+          "state_error": 2.5033950805664062e-06,
+          "classes": [
+            481,
+            693
+          ],
+          "passed": true
+        },
+        {
+          "id": 7,
+          "model": [
+            "sew_resnet34",
+            "QIF"
+          ],
+          "calls": 36,
+          "params": 21797672,
+          "error": 2.86102294921875e-06,
+          "state_error": 6.67572021484375e-06,
+          "classes": [
+            448,
+            510
+          ],
+          "passed": true
+        },
+        {
+          "id": 8,
+          "model": [
+            "sew_resnet50",
+            "QIF"
+          ],
+          "calls": 53,
+          "params": 25557032,
+          "error": 7.152557373046875e-06,
+          "state_error": 2.002716064453125e-05,
+          "classes": [
+            812,
+            744
+          ],
+          "passed": true
+        },
+        {
+          "id": 9,
+          "model": [
+            "sew_resnet101",
+            "QIF"
+          ],
+          "calls": 104,
+          "params": 44549160,
+          "error": 6.556510925292969e-06,
+          "state_error": 8.7738037109375e-05,
+          "classes": [
+            447,
+            447
+          ],
+          "passed": true
+        },
+        {
+          "id": 10,
+          "model": [
+            "sew_resnext50_32x4d",
+            "QIF"
+          ],
+          "calls": 53,
+          "params": 25028904,
+          "error": 5.7220458984375e-06,
+          "state_error": 1.1444091796875e-05,
+          "classes": [
+            609,
+            642
+          ],
+          "passed": true
+        },
+        {
+          "id": 11,
+          "model": [
+            "sew_wide_resnet50_2",
+            "QIF"
+          ],
+          "calls": 53,
+          "params": 68883240,
+          "error": 5.245208740234375e-06,
+          "state_error": 1.0013580322265625e-05,
+          "classes": [
+            165,
+            883
+          ],
+          "passed": true
+        },
+        {
+          "id": 12,
+          "model": [
+            "spiking_vgg11_bn",
+            "EIF"
+          ],
+          "calls": 10,
+          "params": 132868840,
+          "error": 2.7418136596679688e-06,
+          "state_error": 1.1533498764038086e-05,
+          "classes": [
+            678,
+            87
+          ],
+          "passed": true
+        },
+        {
+          "id": 13,
+          "model": [
+            "spiking_vgg13_bn",
+            "EIF"
+          ],
+          "calls": 12,
+          "params": 133053736,
+          "error": 3.337860107421875e-06,
+          "state_error": 1.4901161193847656e-05,
+          "classes": [
+            371,
+            270
+          ],
+          "passed": true
+        },
+        {
+          "id": 14,
+          "model": [
+            "spiking_vgg16_bn",
+            "EIF"
+          ],
+          "calls": 15,
+          "params": 138365992,
+          "error": 2.9802322387695312e-06,
+          "state_error": 1.3709068298339844e-05,
+          "classes": [
+            93,
+            185
+          ],
+          "passed": true
+        },
+        {
+          "id": 15,
+          "model": [
+            "spiking_vgg19_bn",
+            "EIF"
+          ],
+          "calls": 18,
+          "params": 143678248,
+          "error": 2.86102294921875e-06,
+          "state_error": 1.3649463653564453e-05,
+          "classes": [
+            771,
+            166
+          ],
+          "passed": true
+        },
+        {
+          "id": 16,
+          "model": [
+            0,
+            [
+              3,
+              4,
+              6,
+              8,
+              3
+            ]
+          ],
+          "calls": 72,
+          "params": 19305558,
+          "error": 2.514570951461792e-08,
+          "state_error": null,
+          "classes": [
+            786
+          ],
+          "passed": true
+        },
+        {
+          "id": 17,
+          "model": [
+            0,
+            [
+              2,
+              2,
+              2,
+              2,
+              2
+            ]
+          ],
+          "calls": 30,
+          "params": 11897296,
+          "error": 1.862645149230957e-08,
+          "state_error": null,
+          "classes": [
+            825
+          ],
+          "passed": true
+        },
+        {
+          "id": 18,
+          "model": [
+            1,
+            [
+              3,
+              4,
+              6,
+              8,
+              3
+            ]
+          ],
+          "calls": 24,
+          "params": 22627806,
+          "error": 2.9802322387695312e-08,
+          "state_error": null,
+          "classes": [
+            800
+          ],
+          "passed": true
+        },
+        {
+          "id": 19,
+          "model": [
+            1,
+            [
+              2,
+              2,
+              2,
+              2,
+              2
+            ]
+          ],
+          "calls": 10,
+          "params": 13510492,
+          "error": 1.862645149230957e-08,
+          "state_error": null,
+          "classes": [
+            766
+          ],
+          "passed": true
+        }
+      ],
+      "decoders": [
+        {
+          "name": "Llama",
+          "passed": true,
+          "backend": "flex_attention",
+          "native_calls": 0,
+          "softcaps": 0,
+          "windows": 0,
+          "params": 557696,
+          "fused": 6,
+          "fp32_mps": 0,
+          "calls": 6,
+          "max_logit_errors": [
+            4.470348358154297e-07,
+            2.980232238769531e-07,
+            1.6391277313232422e-07
+          ],
+          "top1": 118
+        },
+        {
+          "name": "Qwen2",
+          "passed": true,
+          "backend": "flex_attention",
+          "native_calls": 0,
+          "softcaps": 0,
+          "windows": 0,
+          "params": 558208,
+          "fused": 6,
+          "fp32_mps": 0,
+          "calls": 6,
+          "max_logit_errors": [
+            4.172325134277344e-07,
+            3.5762786865234375e-07,
+            1.9371509552001953e-07
+          ],
+          "top1": 118
+        },
+        {
+          "name": "Qwen3",
+          "passed": true,
+          "backend": "flex_attention",
+          "native_calls": 0,
+          "softcaps": 0,
+          "windows": 0,
+          "params": 557824,
+          "fused": 6,
+          "fp32_mps": 0,
+          "calls": 6,
+          "max_logit_errors": [
+            5.364418029785156e-07,
+            3.8743019104003906e-07,
+            3.2782554626464844e-07
+          ],
+          "top1": 118
+        },
+        {
+          "name": "Qwen3Moe",
+          "passed": true,
+          "backend": "flex_attention",
+          "native_calls": 0,
+          "softcaps": 0,
+          "windows": 0,
+          "params": 558848,
+          "fused": 6,
+          "fp32_mps": 0,
+          "calls": 6,
+          "max_logit_errors": [
+            4.76837158203125e-07,
+            3.5762786865234375e-07,
+            2.086162567138672e-07
+          ],
+          "top1": 118
+        },
+        {
+          "name": "Mistral",
+          "passed": true,
+          "backend": "flex_attention",
+          "native_calls": 0,
+          "softcaps": 0,
+          "windows": 6,
+          "params": 557696,
+          "fused": 6,
+          "fp32_mps": 0,
+          "calls": 6,
+          "max_logit_errors": [
+            4.76837158203125e-07,
+            3.5762786865234375e-07,
+            1.4901161193847656e-07
+          ],
+          "top1": 118
+        },
+        {
+          "name": "Gemma",
+          "passed": true,
+          "backend": "flex_attention",
+          "native_calls": 0,
+          "softcaps": 0,
+          "windows": 0,
+          "params": 426624,
+          "fused": 6,
+          "fp32_mps": 0,
+          "calls": 6,
+          "max_logit_errors": [
+            4.76837158203125e-07,
+            2.384185791015625e-07,
+            8.940696716308594e-08
+          ],
+          "top1": 118
+        },
+        {
+          "name": "Gemma2",
+          "passed": true,
+          "backend": "flex_attention",
+          "native_calls": 0,
+          "softcaps": 6,
+          "windows": 3,
+          "params": 427136,
+          "fused": 6,
+          "fp32_mps": 0,
+          "calls": 6,
+          "max_logit_errors": [
+            6.556510925292969e-07,
+            4.470348358154297e-07,
+            2.384185791015625e-07
+          ],
+          "top1": 118
+        },
+        {
+          "name": "Gemma3",
+          "passed": true,
+          "backend": "flex_attention",
+          "native_calls": 0,
+          "softcaps": 0,
+          "windows": 6,
+          "params": 427264,
+          "fused": 6,
+          "fp32_mps": 0,
+          "calls": 6,
+          "max_logit_errors": [
+            7.748603820800781e-07,
+            4.76837158203125e-07,
+            2.4586915969848633e-07
+          ],
+          "top1": 118
+        },
+        {
+          "name": "Cohere",
+          "passed": true,
+          "backend": "flex_attention",
+          "native_calls": 0,
+          "softcaps": 0,
+          "windows": 0,
+          "params": 426368,
+          "fused": 6,
+          "fp32_mps": 0,
+          "calls": 6,
+          "max_logit_errors": [
+            2.60770320892334e-08,
+            2.9802322387695312e-08,
+            7.450580596923828e-09
+          ],
+          "top1": 118
+        },
+        {
+          "name": "Cohere2",
+          "passed": true,
+          "backend": "flex_attention",
+          "native_calls": 0,
+          "softcaps": 0,
+          "windows": 3,
+          "params": 426368,
+          "fused": 6,
+          "fp32_mps": 0,
+          "calls": 6,
+          "max_logit_errors": [
+            2.9802322387695312e-08,
+            2.2351741790771484e-08,
+            1.4901161193847656e-08
+          ],
+          "top1": 118
+        },
+        {
+          "name": "SmolLM3",
+          "passed": true,
+          "backend": "flex_attention",
+          "native_calls": 0,
+          "softcaps": 0,
+          "windows": 0,
+          "params": 426624,
+          "fused": 6,
+          "fp32_mps": 0,
+          "calls": 6,
+          "max_logit_errors": [
+            5.364418029785156e-07,
+            4.76837158203125e-07,
+            2.086162567138672e-07
+          ],
+          "top1": 118
+        },
+        {
+          "name": "Olmo",
+          "passed": true,
+          "backend": "flex_attention",
+          "native_calls": 0,
+          "softcaps": 0,
+          "windows": 0,
+          "params": 557056,
+          "fused": 6,
+          "fp32_mps": 0,
+          "calls": 6,
+          "max_logit_errors": [
+            4.76837158203125e-07,
+            3.5762786865234375e-07,
+            1.7881393432617188e-07
+          ],
+          "top1": 118
+        },
+        {
+          "name": "Olmo2",
+          "passed": true,
+          "backend": "flex_attention",
+          "native_calls": 0,
+          "softcaps": 0,
+          "windows": 0,
+          "params": 558080,
+          "fused": 6,
+          "fp32_mps": 0,
+          "calls": 6,
+          "max_logit_errors": [
+            8.940696716308594e-07,
+            5.21540641784668e-07,
+            3.5762786865234375e-07
+          ],
+          "top1": 118
+        },
+        {
+          "name": "Granite",
+          "passed": true,
+          "backend": "flex_attention",
+          "native_calls": 0,
+          "softcaps": 0,
+          "windows": 0,
+          "params": 557696,
+          "fused": 6,
+          "fp32_mps": 0,
+          "calls": 6,
+          "max_logit_errors": [
+            4.76837158203125e-07,
+            3.5762786865234375e-07,
+            1.9371509552001953e-07
+          ],
+          "top1": 118
+        },
+        {
+          "name": "Phi3",
+          "passed": true,
+          "backend": "flex_attention",
+          "native_calls": 0,
+          "softcaps": 0,
+          "windows": 6,
+          "params": 557696,
+          "fused": 6,
+          "fp32_mps": 0,
+          "calls": 6,
+          "max_logit_errors": [
+            4.76837158203125e-07,
+            3.5762786865234375e-07,
+            1.4901161193847656e-07
+          ],
+          "top1": 118
+        },
+        {
+          "name": "Exaone4",
+          "passed": true,
+          "backend": "flex_attention",
+          "native_calls": 0,
+          "softcaps": 0,
+          "windows": 3,
+          "params": 557824,
+          "fused": 6,
+          "fp32_mps": 0,
+          "calls": 6,
+          "max_logit_errors": [
+            7.152557373046875e-07,
+            5.066394805908203e-07,
+            3.5762786865234375e-07
+          ],
+          "top1": 118
+        },
+        {
+          "name": "Starcoder2",
+          "passed": true,
+          "backend": "flex_attention",
+          "native_calls": 0,
+          "softcaps": 0,
+          "windows": 0,
+          "params": 363264,
+          "fused": 6,
+          "fp32_mps": 0,
+          "calls": 6,
+          "max_logit_errors": [
+            5.960464477539062e-07,
+            3.5762786865234375e-07,
+            1.7881393432617188e-07
+          ],
+          "top1": 118
+        },
+        {
+          "name": "Helium",
+          "passed": true,
+          "backend": "flex_attention",
+          "native_calls": 0,
+          "softcaps": 0,
+          "windows": 0,
+          "params": 557696,
+          "fused": 6,
+          "fp32_mps": 0,
+          "calls": 6,
+          "max_logit_errors": [
+            4.76837158203125e-07,
+            2.682209014892578e-07,
+            1.9371509552001953e-07
+          ],
+          "top1": 118
+        },
+        {
+          "name": "StableLm",
+          "passed": true,
+          "backend": "sdpa",
+          "native_calls": 6,
+          "softcaps": 0,
+          "windows": 0,
+          "params": 558336,
+          "fused": 0,
+          "fp32_mps": 0,
+          "calls": 0,
+          "max_logit_errors": [
+            4.76837158203125e-07,
+            2.384185791015625e-07,
+            1.4901161193847656e-07
+          ],
+          "top1": 118
+        },
+        {
+          "name": "Persimmon",
+          "passed": true,
+          "backend": "sdpa",
+          "native_calls": 6,
+          "softcaps": 0,
+          "windows": 0,
+          "params": 527616,
+          "fused": 0,
+          "fp32_mps": 0,
+          "calls": 0,
+          "max_logit_errors": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "top1": 118
+        }
+      ],
+      "distributed": {
+        "prompts": 20,
+        "collectives": 200,
+        "max_relative": 1.0569311825747718e-06,
+        "peer_loss": [
+          {
+            "mode": "source",
+            "rank": 0,
+            "device": "mps",
+            "fallback": "0",
+            "rejected": 6,
+            "recovered": true,
+            "latency": 8.008281082846224,
+            "no_reuse": true,
+            "restored": true,
+            "untouched": true
+          },
+          {
+            "mode": "source",
+            "rank": 2,
+            "device": "mps",
+            "fallback": "0",
+            "rejected": 6,
+            "recovered": true,
+            "latency": 8.01051945798099,
+            "no_reuse": true,
+            "restored": true,
+            "untouched": true
+          }
+        ]
+      }
+    },
+    "dynamic": {
+      "models": [
+        {
+          "id": 0,
+          "model": [
+            "spiking_resnet18",
+            "ParametricLIF"
+          ],
+          "calls": 17,
+          "params": 11689529,
+          "error": 1.0728836059570312e-06,
+          "state_error": 1.9073486328125e-06,
+          "classes": [
+            977,
+            259
+          ],
+          "passed": true
+        },
+        {
+          "id": 1,
+          "model": [
+            "spiking_resnet34",
+            "ParametricLIF"
+          ],
+          "calls": 33,
+          "params": 21797705,
+          "error": 1.1324882507324219e-06,
+          "state_error": 1.7881393432617188e-06,
+          "classes": [
+            994,
+            994
+          ],
+          "passed": true
+        },
+        {
+          "id": 2,
+          "model": [
+            "spiking_resnet50",
+            "ParametricLIF"
+          ],
+          "calls": 49,
+          "params": 25557081,
+          "error": 1.430511474609375e-06,
+          "state_error": 3.337860107421875e-06,
+          "classes": [
+            591,
+            308
+          ],
+          "passed": true
+        },
+        {
+          "id": 3,
+          "model": [
+            "spiking_resnet101",
+            "ParametricLIF"
+          ],
+          "calls": 100,
+          "params": 44549260,
+          "error": 1.6689300537109375e-06,
+          "state_error": 3.814697265625e-06,
+          "classes": [
+            557,
+            631
+          ],
+          "passed": true
+        },
+        {
+          "id": 4,
+          "model": [
+            "spiking_resnext50_32x4d",
+            "ParametricLIF"
+          ],
+          "calls": 49,
+          "params": 25028953,
+          "error": 2.3245811462402344e-06,
+          "state_error": 2.8014183044433594e-06,
+          "classes": [
+            530,
+            21
+          ],
+          "passed": true
+        },
+        {
+          "id": 5,
+          "model": [
+            "spiking_wide_resnet50_2",
+            "ParametricLIF"
+          ],
+          "calls": 49,
+          "params": 68883289,
+          "error": 1.6093254089355469e-06,
+          "state_error": 2.384185791015625e-06,
+          "classes": [
+            504,
+            572
+          ],
+          "passed": true
+        },
+        {
+          "id": 6,
+          "model": [
+            "sew_resnet18",
+            "QIF"
+          ],
+          "calls": 20,
+          "params": 11689512,
+          "error": 2.6226043701171875e-06,
+          "state_error": 2.5033950805664062e-06,
+          "classes": [
+            481,
+            693
+          ],
+          "passed": true
+        },
+        {
+          "id": 7,
+          "model": [
+            "sew_resnet34",
+            "QIF"
+          ],
+          "calls": 36,
+          "params": 21797672,
+          "error": 2.86102294921875e-06,
+          "state_error": 6.67572021484375e-06,
+          "classes": [
+            448,
+            510
+          ],
+          "passed": true
+        },
+        {
+          "id": 8,
+          "model": [
+            "sew_resnet50",
+            "QIF"
+          ],
+          "calls": 53,
+          "params": 25557032,
+          "error": 7.152557373046875e-06,
+          "state_error": 2.002716064453125e-05,
+          "classes": [
+            812,
+            744
+          ],
+          "passed": true
+        },
+        {
+          "id": 9,
+          "model": [
+            "sew_resnet101",
+            "QIF"
+          ],
+          "calls": 104,
+          "params": 44549160,
+          "error": 6.556510925292969e-06,
+          "state_error": 8.7738037109375e-05,
+          "classes": [
+            447,
+            447
+          ],
+          "passed": true
+        },
+        {
+          "id": 10,
+          "model": [
+            "sew_resnext50_32x4d",
+            "QIF"
+          ],
+          "calls": 53,
+          "params": 25028904,
+          "error": 5.7220458984375e-06,
+          "state_error": 1.1444091796875e-05,
+          "classes": [
+            609,
+            642
+          ],
+          "passed": true
+        },
+        {
+          "id": 11,
+          "model": [
+            "sew_wide_resnet50_2",
+            "QIF"
+          ],
+          "calls": 53,
+          "params": 68883240,
+          "error": 5.245208740234375e-06,
+          "state_error": 1.0013580322265625e-05,
+          "classes": [
+            165,
+            883
+          ],
+          "passed": true
+        },
+        {
+          "id": 12,
+          "model": [
+            "spiking_vgg11_bn",
+            "EIF"
+          ],
+          "calls": 10,
+          "params": 132868840,
+          "error": 2.7418136596679688e-06,
+          "state_error": 1.1533498764038086e-05,
+          "classes": [
+            678,
+            87
+          ],
+          "passed": true
+        },
+        {
+          "id": 13,
+          "model": [
+            "spiking_vgg13_bn",
+            "EIF"
+          ],
+          "calls": 12,
+          "params": 133053736,
+          "error": 3.337860107421875e-06,
+          "state_error": 1.4901161193847656e-05,
+          "classes": [
+            371,
+            270
+          ],
+          "passed": true
+        },
+        {
+          "id": 14,
+          "model": [
+            "spiking_vgg16_bn",
+            "EIF"
+          ],
+          "calls": 15,
+          "params": 138365992,
+          "error": 2.9802322387695312e-06,
+          "state_error": 1.3709068298339844e-05,
+          "classes": [
+            93,
+            185
+          ],
+          "passed": true
+        },
+        {
+          "id": 15,
+          "model": [
+            "spiking_vgg19_bn",
+            "EIF"
+          ],
+          "calls": 18,
+          "params": 143678248,
+          "error": 2.86102294921875e-06,
+          "state_error": 1.3649463653564453e-05,
+          "classes": [
+            771,
+            166
+          ],
+          "passed": true
+        },
+        {
+          "id": 16,
+          "model": [
+            0,
+            [
+              3,
+              4,
+              6,
+              8,
+              3
+            ]
+          ],
+          "calls": 72,
+          "params": 19305558,
+          "error": 2.514570951461792e-08,
+          "state_error": null,
+          "classes": [
+            786
+          ],
+          "passed": true
+        },
+        {
+          "id": 17,
+          "model": [
+            0,
+            [
+              2,
+              2,
+              2,
+              2,
+              2
+            ]
+          ],
+          "calls": 30,
+          "params": 11897296,
+          "error": 1.862645149230957e-08,
+          "state_error": null,
+          "classes": [
+            825
+          ],
+          "passed": true
+        },
+        {
+          "id": 18,
+          "model": [
+            1,
+            [
+              3,
+              4,
+              6,
+              8,
+              3
+            ]
+          ],
+          "calls": 24,
+          "params": 22627806,
+          "error": 2.9802322387695312e-08,
+          "state_error": null,
+          "classes": [
+            800
+          ],
+          "passed": true
+        },
+        {
+          "id": 19,
+          "model": [
+            1,
+            [
+              2,
+              2,
+              2,
+              2,
+              2
+            ]
+          ],
+          "calls": 10,
+          "params": 13510492,
+          "error": 1.862645149230957e-08,
+          "state_error": null,
+          "classes": [
+            766
+          ],
+          "passed": true
+        }
+      ],
+      "decoders": [
+        {
+          "name": "Llama",
+          "passed": true,
+          "backend": "flex_attention",
+          "native_calls": 0,
+          "softcaps": 0,
+          "windows": 0,
+          "params": 557696,
+          "fused": 6,
+          "fp32_mps": 0,
+          "calls": 6,
+          "max_logit_errors": [
+            4.470348358154297e-07,
+            2.980232238769531e-07,
+            1.6391277313232422e-07
+          ],
+          "top1": 118
+        },
+        {
+          "name": "Qwen2",
+          "passed": true,
+          "backend": "flex_attention",
+          "native_calls": 0,
+          "softcaps": 0,
+          "windows": 0,
+          "params": 558208,
+          "fused": 6,
+          "fp32_mps": 0,
+          "calls": 6,
+          "max_logit_errors": [
+            4.172325134277344e-07,
+            3.5762786865234375e-07,
+            1.9371509552001953e-07
+          ],
+          "top1": 118
+        },
+        {
+          "name": "Qwen3",
+          "passed": true,
+          "backend": "flex_attention",
+          "native_calls": 0,
+          "softcaps": 0,
+          "windows": 0,
+          "params": 557824,
+          "fused": 6,
+          "fp32_mps": 0,
+          "calls": 6,
+          "max_logit_errors": [
+            5.364418029785156e-07,
+            3.8743019104003906e-07,
+            3.2782554626464844e-07
+          ],
+          "top1": 118
+        },
+        {
+          "name": "Qwen3Moe",
+          "passed": true,
+          "backend": "flex_attention",
+          "native_calls": 0,
+          "softcaps": 0,
+          "windows": 0,
+          "params": 558848,
+          "fused": 6,
+          "fp32_mps": 0,
+          "calls": 6,
+          "max_logit_errors": [
+            4.76837158203125e-07,
+            3.5762786865234375e-07,
+            2.086162567138672e-07
+          ],
+          "top1": 118
+        },
+        {
+          "name": "Mistral",
+          "passed": true,
+          "backend": "flex_attention",
+          "native_calls": 0,
+          "softcaps": 0,
+          "windows": 6,
+          "params": 557696,
+          "fused": 6,
+          "fp32_mps": 0,
+          "calls": 6,
+          "max_logit_errors": [
+            4.76837158203125e-07,
+            3.5762786865234375e-07,
+            1.4901161193847656e-07
+          ],
+          "top1": 118
+        },
+        {
+          "name": "Gemma",
+          "passed": true,
+          "backend": "flex_attention",
+          "native_calls": 0,
+          "softcaps": 0,
+          "windows": 0,
+          "params": 426624,
+          "fused": 6,
+          "fp32_mps": 0,
+          "calls": 6,
+          "max_logit_errors": [
+            4.76837158203125e-07,
+            2.384185791015625e-07,
+            8.940696716308594e-08
+          ],
+          "top1": 118
+        },
+        {
+          "name": "Gemma2",
+          "passed": true,
+          "backend": "flex_attention",
+          "native_calls": 0,
+          "softcaps": 6,
+          "windows": 3,
+          "params": 427136,
+          "fused": 6,
+          "fp32_mps": 0,
+          "calls": 6,
+          "max_logit_errors": [
+            6.556510925292969e-07,
+            4.470348358154297e-07,
+            2.384185791015625e-07
+          ],
+          "top1": 118
+        },
+        {
+          "name": "Gemma3",
+          "passed": true,
+          "backend": "flex_attention",
+          "native_calls": 0,
+          "softcaps": 0,
+          "windows": 6,
+          "params": 427264,
+          "fused": 6,
+          "fp32_mps": 0,
+          "calls": 6,
+          "max_logit_errors": [
+            7.748603820800781e-07,
+            4.76837158203125e-07,
+            2.4586915969848633e-07
+          ],
+          "top1": 118
+        },
+        {
+          "name": "Cohere",
+          "passed": true,
+          "backend": "flex_attention",
+          "native_calls": 0,
+          "softcaps": 0,
+          "windows": 0,
+          "params": 426368,
+          "fused": 6,
+          "fp32_mps": 0,
+          "calls": 6,
+          "max_logit_errors": [
+            2.60770320892334e-08,
+            2.9802322387695312e-08,
+            7.450580596923828e-09
+          ],
+          "top1": 118
+        },
+        {
+          "name": "Cohere2",
+          "passed": true,
+          "backend": "flex_attention",
+          "native_calls": 0,
+          "softcaps": 0,
+          "windows": 3,
+          "params": 426368,
+          "fused": 6,
+          "fp32_mps": 0,
+          "calls": 6,
+          "max_logit_errors": [
+            2.9802322387695312e-08,
+            2.2351741790771484e-08,
+            1.4901161193847656e-08
+          ],
+          "top1": 118
+        },
+        {
+          "name": "SmolLM3",
+          "passed": true,
+          "backend": "flex_attention",
+          "native_calls": 0,
+          "softcaps": 0,
+          "windows": 0,
+          "params": 426624,
+          "fused": 6,
+          "fp32_mps": 0,
+          "calls": 6,
+          "max_logit_errors": [
+            5.364418029785156e-07,
+            4.76837158203125e-07,
+            2.086162567138672e-07
+          ],
+          "top1": 118
+        },
+        {
+          "name": "Olmo",
+          "passed": true,
+          "backend": "flex_attention",
+          "native_calls": 0,
+          "softcaps": 0,
+          "windows": 0,
+          "params": 557056,
+          "fused": 6,
+          "fp32_mps": 0,
+          "calls": 6,
+          "max_logit_errors": [
+            4.76837158203125e-07,
+            3.5762786865234375e-07,
+            1.7881393432617188e-07
+          ],
+          "top1": 118
+        },
+        {
+          "name": "Olmo2",
+          "passed": true,
+          "backend": "flex_attention",
+          "native_calls": 0,
+          "softcaps": 0,
+          "windows": 0,
+          "params": 558080,
+          "fused": 6,
+          "fp32_mps": 0,
+          "calls": 6,
+          "max_logit_errors": [
+            8.940696716308594e-07,
+            5.21540641784668e-07,
+            3.5762786865234375e-07
+          ],
+          "top1": 118
+        },
+        {
+          "name": "Granite",
+          "passed": true,
+          "backend": "flex_attention",
+          "native_calls": 0,
+          "softcaps": 0,
+          "windows": 0,
+          "params": 557696,
+          "fused": 6,
+          "fp32_mps": 0,
+          "calls": 6,
+          "max_logit_errors": [
+            4.76837158203125e-07,
+            3.5762786865234375e-07,
+            1.9371509552001953e-07
+          ],
+          "top1": 118
+        },
+        {
+          "name": "Phi3",
+          "passed": true,
+          "backend": "flex_attention",
+          "native_calls": 0,
+          "softcaps": 0,
+          "windows": 6,
+          "params": 557696,
+          "fused": 6,
+          "fp32_mps": 0,
+          "calls": 6,
+          "max_logit_errors": [
+            4.76837158203125e-07,
+            3.5762786865234375e-07,
+            1.4901161193847656e-07
+          ],
+          "top1": 118
+        },
+        {
+          "name": "Exaone4",
+          "passed": true,
+          "backend": "flex_attention",
+          "native_calls": 0,
+          "softcaps": 0,
+          "windows": 3,
+          "params": 557824,
+          "fused": 6,
+          "fp32_mps": 0,
+          "calls": 6,
+          "max_logit_errors": [
+            7.152557373046875e-07,
+            5.066394805908203e-07,
+            3.5762786865234375e-07
+          ],
+          "top1": 118
+        },
+        {
+          "name": "Starcoder2",
+          "passed": true,
+          "backend": "flex_attention",
+          "native_calls": 0,
+          "softcaps": 0,
+          "windows": 0,
+          "params": 363264,
+          "fused": 6,
+          "fp32_mps": 0,
+          "calls": 6,
+          "max_logit_errors": [
+            5.960464477539062e-07,
+            3.5762786865234375e-07,
+            1.7881393432617188e-07
+          ],
+          "top1": 118
+        },
+        {
+          "name": "Helium",
+          "passed": true,
+          "backend": "flex_attention",
+          "native_calls": 0,
+          "softcaps": 0,
+          "windows": 0,
+          "params": 557696,
+          "fused": 6,
+          "fp32_mps": 0,
+          "calls": 6,
+          "max_logit_errors": [
+            4.76837158203125e-07,
+            2.682209014892578e-07,
+            1.9371509552001953e-07
+          ],
+          "top1": 118
+        },
+        {
+          "name": "StableLm",
+          "passed": true,
+          "backend": "sdpa",
+          "native_calls": 6,
+          "softcaps": 0,
+          "windows": 0,
+          "params": 558336,
+          "fused": 0,
+          "fp32_mps": 0,
+          "calls": 0,
+          "max_logit_errors": [
+            4.76837158203125e-07,
+            2.384185791015625e-07,
+            1.4901161193847656e-07
+          ],
+          "top1": 118
+        },
+        {
+          "name": "Persimmon",
+          "passed": true,
+          "backend": "sdpa",
+          "native_calls": 6,
+          "softcaps": 0,
+          "windows": 0,
+          "params": 527616,
+          "fused": 0,
+          "fp32_mps": 0,
+          "calls": 0,
+          "max_logit_errors": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "top1": 118
+        }
+      ],
+      "distributed": {
+        "prompts": 20,
+        "collectives": 200,
+        "max_relative": 1.0569311825747718e-06,
+        "peer_loss": [
+          {
+            "mode": "dynamic",
+            "rank": 0,
+            "device": "mps",
+            "fallback": "0",
+            "rejected": 6,
+            "recovered": true,
+            "latency": 8.010722832754254,
+            "no_reuse": true,
+            "restored": true,
+            "untouched": true
+          },
+          {
+            "mode": "dynamic",
+            "rank": 2,
+            "device": "mps",
+            "fallback": "0",
+            "rejected": 6,
+            "recovered": true,
+            "latency": 8.010840125381947,
+            "no_reuse": true,
+            "restored": true,
+            "untouched": true
+          }
+        ]
+      }
+    },
+    "qwen-reserve": {
+      "logits_sha256": "ab730533fe0cfab036cbb2403c1ebfebbd3a7dffb85c03b9a6892ff6747b276f",
+      "generated": [
+        576,
+        4226,
+        374,
+        330,
+        785,
+        5426,
+        27031,
+        279,
+        3886,
+        1573,
+        92885,
+        1189,
+        1096,
+        646,
+        387,
+        67595,
+        504,
+        279,
+        2097,
+        429,
+        678,
+        27688,
+        5312,
+        279,
+        3886,
+        1573,
+        38393,
+        11,
+        323,
+        432,
+        73045,
+        11017
+      ],
+      "calls": {
+        "tensor.cuda": 292,
+        "device_kwarg": 1,
+        "attention/tiled": 24,
+        "compiler/tiled_prefill": 24,
+        "compiler/hf_attention": 768,
+        "compiler/kv_reserve": 24,
+        "attention/strided_cache": 744,
+        "attention/dense_gqa_metal": 744,
+        "compiler/fx_attention": 744,
+        "compiler/kv_reuse": 720
+      }
+    },
+    "qwen-packed": {
+      "logits_sha256": "ab730533fe0cfab036cbb2403c1ebfebbd3a7dffb85c03b9a6892ff6747b276f",
+      "generated": [
+        576,
+        4226,
+        374,
+        330,
+        785,
+        5426,
+        27031,
+        279,
+        3886,
+        1573,
+        92885,
+        1189,
+        1096,
+        646,
+        387,
+        67595,
+        504,
+        279,
+        2097,
+        429,
+        678,
+        27688,
+        5312,
+        279,
+        3886,
+        1573,
+        38393,
+        11,
+        323,
+        432,
+        73045,
+        11017
+      ],
+      "calls": {
+        "tensor.cuda": 292,
+        "device_kwarg": 1,
+        "attention/tiled": 24,
+        "compiler/tiled_prefill": 24,
+        "compiler/hf_attention": 768,
+        "compiler/decode_norm": 1519,
+        "compiler/decode_rotary": 744,
+        "compiler/kv_reserve": 24,
+        "attention/strided_cache": 744,
+        "attention/dense_gqa_metal": 744,
+        "compiler/fx_attention": 744,
+        "linear/check_batch": 2,
+        "linear/prepared": 169,
+        "linear/wide_retry": 2,
+        "linear/packed": 5069,
+        "compiler/kv_reuse": 720
+      }
+    }
+  },
+  "compatibility_runtime": "d5cc47ff9bdf8f72d5094ce1900c36a888927eb2f80ae148b3af10486289a7fa",
+  "compatibility_seed": 240033
+}

@@ -1,0 +1,3033 @@
+[
+  {
+    "repo": "ggml-org/llama.cpp",
+    "name": "conv2d_reduce_split_k",
+    "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/80ca635e13fe0baadbb82861e5937b0400ce7ba2/ggml/src/ggml-cuda/conv2d.cu",
+    "blob": "23c20b99545e96adbf3b3cff1a1cdf33be95e5d5",
+    "file": "9aa014026a46a11225a45033119b039ce0c3065826a11ff0a9c4160936c60d59",
+    "line": 300,
+    "start": 12605,
+    "end": 13314,
+    "types": [],
+    "body": "aecf9b5e1313bcaf1211aaf44210a07fca5992264e1c4e502f7f00f2f6088aa9",
+    "digest": "64b001ca25c6ebe936ccd520a0ea1d762b809a55d81c4d95e4c0c53d59f028ba",
+    "program": "64b001ca25c6ebe936ccd520a0ea1d762b809a55d81c4d95e4c0c53d59f028ba"
+  },
+  {
+    "repo": "BVLC/caffe",
+    "name": "ELUForward",
+    "url": "https://raw.githubusercontent.com/BVLC/caffe/9b891540183ddc834a02b2bd81b31afae71b2153/src/caffe/layers/elu_layer.cu",
+    "blob": "12545aa8253d0e371c94b5e5f91493d09700704f",
+    "file": "17af7241fb4191936e30eb30a93977e0e5158ec71962960f03cc00685577f91d",
+    "line": 8,
+    "start": 98,
+    "end": 331,
+    "types": [
+      "float"
+    ],
+    "body": "eabb57c20f7e6115ca748a5f2007ec339a826a01fd1e10d92565a6cb350a410c",
+    "digest": "1aeac6252ad4dadab91ec8a1aaa6c6e134e9014166d5518adb5a90b1c9c296f5",
+    "program": "909ae8e17a2579ac83815f25c1b30d1104398834a3c47e5c9789108f4a54d8e1"
+  },
+  {
+    "repo": "microsoft/onnxruntime",
+    "name": "NormalizeOutput",
+    "url": "https://raw.githubusercontent.com/microsoft/onnxruntime/c342f146b57954fefd571337cbfcd3d9e895d8bb/onnxruntime/core/providers/cuda/object_detection/non_max_suppression_impl.cu",
+    "blob": "946d24f6b7d5889dc0bf0f9c439c8d3e257a7705",
+    "file": "de36de3f0508ba6b954055a4c01cea940452d126425129df20e81cafd9ad28a3",
+    "line": 225,
+    "start": 8821,
+    "end": 9234,
+    "types": [],
+    "body": "9ae756bb4b83658037af1c51944781e0a54412153ca48ba3c6f6029269ceed27",
+    "digest": "714f5aa4a5dc817db70fdac795d61297726f218ab0661f8af902929177695eac",
+    "program": "714f5aa4a5dc817db70fdac795d61297726f218ab0661f8af902929177695eac"
+  },
+  {
+    "repo": "pjreddie/darknet",
+    "name": "add_kernel",
+    "url": "https://raw.githubusercontent.com/pjreddie/darknet/f6afaabcdf85f77e7aff2ec55c020c0e297c77f9/src/blas_kernels.cu",
+    "blob": "47e82179170c4af39f5cbae49b9a19293db965ea",
+    "file": "1bd85aaac9492ff0a3d9112ca5ad8a4d0bea075aade93b21170469a13a9e3970",
+    "line": 434,
+    "start": 13860,
+    "end": 14040,
+    "types": [],
+    "body": "101998254103a56693d57e39885f90ab6dffdcc4e91006245038a78ad917c00d",
+    "digest": "5220c20444b9d671e1683541ad3e130b43f9bff159837ef4cea33fda20aa753e",
+    "program": "5220c20444b9d671e1683541ad3e130b43f9bff159837ef4cea33fda20aa753e"
+  },
+  {
+    "repo": "NVIDIA/warp",
+    "name": "array_copy_1d_kernel",
+    "url": "https://raw.githubusercontent.com/NVIDIA/warp/8e87520e45f9468ce1ea68530abecb6cfeb37b0e/warp/native/warp.cu",
+    "blob": "181151dd6370357acbbe3493ab299b9ef0bb2c17",
+    "file": "6b055f73b6e53d61047bfb768669836a5232d7187ebbaa066a18d00bd81c3dec",
+    "line": 1561,
+    "start": 63419,
+    "end": 64012,
+    "types": [],
+    "body": "e40317df029a84dae166a4c6e9f7c9dbc9515107bcbbf182109ea1d975fb12af",
+    "digest": "4b4b645b99d3cbcd4f1d6bac05222c684493d52fb970164a45c225727cf9abe6",
+    "program": "4b4b645b99d3cbcd4f1d6bac05222c684493d52fb970164a45c225727cf9abe6"
+  },
+  {
+    "repo": "kaldi-asr/kaldi",
+    "name": "_take_upper",
+    "url": "https://raw.githubusercontent.com/kaldi-asr/kaldi/e02e35f0254bb033fab73d1df99fc34123e31d56/src/cudamatrix/cu-kernels.cu",
+    "blob": "b3c3165bd969d7cfcf43c1acc75f884da9cde915",
+    "file": "2eed8a3ea88bebea1ff239f1f1a88f6fa1932f82f6ccddeb0e7a15fb4efa794d",
+    "line": 3131,
+    "start": 103695,
+    "end": 104093,
+    "types": [
+      "float"
+    ],
+    "body": "85e7e11924809c90600ea60a12f8439718d9ed1f2d853237424a7bf2c92d1cf7",
+    "digest": "e331d3316a79c09ee2c2fe09627e15a976c16312b505db7ce72c9b3f2fbaa5dc",
+    "program": "00dec78498df309ee44ef3198129aa532d7e9e8dd77b577a28039adda1a35325"
+  },
+  {
+    "repo": "NVIDIA/FasterTransformer",
+    "name": "transpose_int8_tensor",
+    "url": "https://raw.githubusercontent.com/NVIDIA/FasterTransformer/df4a7534860137e060e18d2ebf019906120ea204/src/fastertransformer/kernels/transpose_int8_kernels.cu",
+    "blob": "95846838f34f5efb464c70b8734d5a759ff6d3d0",
+    "file": "de7ee0550c7cd67aa9a441a58d8379140eaf167f3cfa85c0933b844d5422880c",
+    "line": 477,
+    "start": 22762,
+    "end": 23485,
+    "types": [],
+    "body": "e23e244c446f338c81a435e3a7382f836a76fab36a07033c687754fc6d420e44",
+    "digest": "6175f913543b075fe00633eca417f51c9f926917ed0046be06c7515466f3e3a1",
+    "program": "6175f913543b075fe00633eca417f51c9f926917ed0046be06c7515466f3e3a1"
+  },
+  {
+    "repo": "microsoft/CNTK",
+    "name": "_assignRepeatOf",
+    "url": "https://raw.githubusercontent.com/microsoft/CNTK/10a8ffcf50d7b9225f3236ffcfdc422b2014fb92/Source/Math/GPUMatrixCUDAKernels.cuh",
+    "blob": "59edf814b59c0cd72ec77df891c2157dae3176c9",
+    "file": "c2b5a945fa61ad65dbe594e11f7b0f2e77c5774de33a854c4364e1cfb2155c07",
+    "line": 596,
+    "start": 17577,
+    "end": 18084,
+    "types": [
+      "float"
+    ],
+    "body": "6fdea902e9b95d34bf8255814bc050ad04e3e4a9929a240b1771c9ec53208a69",
+    "digest": "d8f24eb475250d62f376dbbd332dd9dcc97f93a78289dce6c03cabd6fad90fe5",
+    "program": "cfcb02e01e078096aa35e9276ce07775001fe1d9f3551f89b58b8a993983e5a5"
+  },
+  {
+    "repo": "PaddlePaddle/Paddle",
+    "name": "ExtractDiagonalKernel",
+    "url": "https://raw.githubusercontent.com/PaddlePaddle/Paddle/c3ad77ab747869a7d8f3201dc202dd944ce281aa/paddle/phi/kernels/gpu/diag_kernel.cu",
+    "blob": "d2ac01a01c63bbce1c7b7e7c98afe2cc244e1915",
+    "file": "a17a66badec3e152533e58135e3b5c8cb7a2fef23d65dd5ca93f1bf2c6f5f94a",
+    "line": 29,
+    "start": 1017,
+    "end": 1672,
+    "types": [
+      "float"
+    ],
+    "body": "c873e28df7b9eb684988e5c943b7dcbfc179d27102faaf4743528a8abfaa284a",
+    "digest": "679e571f74c030acc84373e7878471124f0917ee7e3904451d6b10dd4b271aed",
+    "program": "679e571f74c030acc84373e7878471124f0917ee7e3904451d6b10dd4b271aed"
+  },
+  {
+    "repo": "NVIDIA/TensorRT",
+    "name": "outputAddBiasKernel",
+    "url": "https://raw.githubusercontent.com/NVIDIA/TensorRT/4d8a7256ca5efd65fbfa7a7677c4add0daa69697/plugin/modulatedDeformConvPlugin/modulatedDeformConvPluginKernel.cu",
+    "blob": "5fd92a3e6e6a666f32919bb5111093fe5e5d0441",
+    "file": "e32d469c86c281ac2bcf02bdb23a9a80c5ed7062526dd7a94768be93267a918e",
+    "line": 201,
+    "start": 7569,
+    "end": 7918,
+    "types": [
+      "float"
+    ],
+    "body": "24c62953ae95944f1ad3fd23c3aeb8b5992fef411676feaf0702d482081d09d1",
+    "digest": "785c728f9a2d169003de80401b96a059bfded17eff08e24ef02e41fd7cfd2cc7",
+    "program": "785c728f9a2d169003de80401b96a059bfded17eff08e24ef02e41fd7cfd2cc7"
+  },
+  {
+    "repo": "microsoft/LightGBM",
+    "name": "ShrinkageKernel",
+    "url": "https://raw.githubusercontent.com/microsoft/LightGBM/8e767b1fb4ac5d698aec6efa256d1eea2122b4da/src/io/cuda/cuda_tree.cu",
+    "blob": "8b8c5ee3221034675656ce24b159cb708444fc3c",
+    "file": "24f3cc17e9af5eb9f1713b51348ceb07d669fd8ca42b44dc86e7c3fb30b334ca",
+    "line": 291,
+    "start": 11032,
+    "end": 11293,
+    "types": [],
+    "body": "fcee85f7e318a29e4c2437a57ca8e2fc7d17bf110e13d0b31008f633bd5cb880",
+    "digest": "28d7904224abfae36207af03bc408d47db1172a1d77e0bb841dbc235b74a8c3e",
+    "program": "28d7904224abfae36207af03bc408d47db1172a1d77e0bb841dbc235b74a8c3e"
+  },
+  {
+    "repo": "facebookresearch/faiss",
+    "name": "runNormAddition",
+    "url": "https://raw.githubusercontent.com/facebookresearch/faiss/c9e5114b8b28a80fee1422f6c9ce9eafe7d039bf/faiss/gpu/impl/IcmEncoder.cu",
+    "blob": "b86e390f8522d53394731140404c17a972ca18e8",
+    "file": "25061aef76d3dea1d5860cf7cc6b3967aab2c765da4f4f6ac73851a3361a5eb6",
+    "line": 197,
+    "start": 5563,
+    "end": 5734,
+    "types": [],
+    "body": "5ecbec63990a46eece47a0d1b6e245bd93bba06ac4de9dbbd5a5527fa4a73f1c",
+    "digest": "244259dbbda69f481b30bffcf32f9874a82ef8f7b499bf378f0abdf3272cf36f",
+    "program": "244259dbbda69f481b30bffcf32f9874a82ef8f7b499bf378f0abdf3272cf36f"
+  },
+  {
+    "repo": "torch/cunn",
+    "name": "subgradinput",
+    "url": "https://raw.githubusercontent.com/torch/cunn/1ae6aa08bd062bb609d126ca7a2d8f5411797b8c/lib/THCUNN/SpatialSubSampling.cu",
+    "blob": "a38661b4d0fe04c5c0dfae465b9c69ef0130bc7a",
+    "file": "8928c11b71dac5d9084bab222432e177f1395ef4abd656678ff1d8596de6c81a",
+    "line": 156,
+    "start": 4352,
+    "end": 5756,
+    "types": [
+      "float"
+    ],
+    "body": "4750bf84a69c47c8d858f56e18b6a97fa60953f535e4807cb4d888eda1912526",
+    "digest": "2881523f669305d6ab69825292a69097930fc8371e8e430f90ac7b901b18f2df",
+    "program": "2881523f669305d6ab69825292a69097930fc8371e8e430f90ac7b901b18f2df"
+  },
+  {
+    "repo": "Tencent/TNN",
+    "name": "crop_rgb_kernel",
+    "url": "https://raw.githubusercontent.com/Tencent/TNN/f0cb08129a05c5b60f08e4ef66042a54a883a56a/source/tnn/device/cuda/cuda_mat_util.cu",
+    "blob": "47b9668359f312d95945b59e8652c29c04172683",
+    "file": "c4fb3df32a0ec4b7f14ae118cf074c40b7d9ead2cd619aee4d551c4ff334c58d",
+    "line": 145,
+    "start": 5578,
+    "end": 6254,
+    "types": [],
+    "body": "69e6308a9467b9ac4e9df32cd0e3a45dfa2c0859fa6500281de6c089b7c1a593",
+    "digest": "337ee5dba293ba019f397cb89074448b07bfbe1c47fba4a56284c97796a62c97",
+    "program": "337ee5dba293ba019f397cb89074448b07bfbe1c47fba4a56284c97796a62c97"
+  },
+  {
+    "repo": "NVIDIA/TransformerEngine",
+    "name": "cu_seqlens_to_actual_seqlens",
+    "url": "https://raw.githubusercontent.com/NVIDIA/TransformerEngine/5e2fd80ff00bd6deaa8c5921a62328bce815dca6/transformer_engine/common/fused_attn/utils.cu",
+    "blob": "2deb0416af21d7ed71b3e83be3e5a58aa718c6ef",
+    "file": "d997f79b6e285d26d7516fbc6cacf22388dd36d6e1734e71225bbac493913dfb",
+    "line": 329,
+    "start": 14211,
+    "end": 14829,
+    "types": [],
+    "body": "be27d6621c26d28c600de0335a76bc44150901840f95af2335d012aa158e352f",
+    "digest": "31decc1f9ca1f6389008f335b1dd44ae3d6e2effc9987803657ecd178a86ee04",
+    "program": "31decc1f9ca1f6389008f335b1dd44ae3d6e2effc9987803657ecd178a86ee04"
+  },
+  {
+    "repo": "opencv/opencv_contrib",
+    "name": "NormalizeKernel",
+    "url": "https://raw.githubusercontent.com/opencv/opencv_contrib/0a2b6ca6e8a1f8a40a6a6af0387635bb8e03c4e5/modules/cudalegacy/src/cuda/NPP_staging.cu",
+    "blob": "36df5645a62b74c6f09f44a49219ef0f33bf674d",
+    "file": "51ed92c01838cf988f0c94f60500b33e255f8c17f261863ff10dc49b453fdbbf",
+    "line": 1946,
+    "start": 70237,
+    "end": 70649,
+    "types": [],
+    "body": "0e4b35ba32b71e039a137301a7d8ba99645711478c8d3f2673346c9ccbf21d85",
+    "digest": "ea2ea2aae909ab56f83fcfeab8c1102c50eeb948914f759324f0790fc710fb00",
+    "program": "ea2ea2aae909ab56f83fcfeab8c1102c50eeb948914f759324f0790fc710fb00"
+  },
+  {
+    "repo": "BVLC/caffe",
+    "name": "StoPoolForwardTrain",
+    "url": "https://raw.githubusercontent.com/BVLC/caffe/9b891540183ddc834a02b2bd81b31afae71b2153/src/caffe/layers/pooling_layer.cu",
+    "blob": "46eddb9492404347f18131f48772b173d446adbe",
+    "file": "a8972dec551371ea59b577154c6fe2f7f41c2620f9e480529c31bd821d7b1642",
+    "line": 82,
+    "start": 2952,
+    "end": 4537,
+    "types": [
+      "float"
+    ],
+    "body": "8f947b41e218d17491a32d98d869503a2f60c1e5724db8238f85de0203fcc329",
+    "digest": "02f06f4cef7ed0cba6606845a5e5fd9cb054b21a73bc10301214953b3ed3e815",
+    "program": "f1ba3c35a3f166529607b3110b0b4bccc481e5b2554480c312e320cad3287000"
+  },
+  {
+    "repo": "ggml-org/llama.cpp",
+    "name": "saxpy_f32",
+    "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/80ca635e13fe0baadbb82861e5937b0400ce7ba2/ggml/src/ggml-cuda/internal-ops.cu",
+    "blob": "62ac0ce14e6d622dbc5ea816027dbe1f172b2fa2",
+    "file": "6249ae1e9b2e8e8b71110e3f2d20b4acb01b9e0e95ff430dcfef7b7263bb02b5",
+    "line": 19,
+    "start": 342,
+    "end": 594,
+    "types": [],
+    "body": "a03e4dbfdf8c0ce6ba7845e04c89df41c705104eedbb1febd7c04156e05f19ed",
+    "digest": "02d385668519a977157f1e700a756e17ef7f8dd684f55104da48bb77844cf6ba",
+    "program": "02d385668519a977157f1e700a756e17ef7f8dd684f55104da48bb77844cf6ba"
+  },
+  {
+    "repo": "NVIDIA/warp",
+    "name": "memtile_value_kernel",
+    "url": "https://raw.githubusercontent.com/NVIDIA/warp/8e87520e45f9468ce1ea68530abecb6cfeb37b0e/warp/native/warp.cu",
+    "blob": "181151dd6370357acbbe3493ab299b9ef0bb2c17",
+    "file": "6b055f73b6e53d61047bfb768669836a5232d7187ebbaa066a18d00bd81c3dec",
+    "line": 1489,
+    "start": 59745,
+    "end": 60004,
+    "types": [
+      "float"
+    ],
+    "body": "ee9fa2d85e5ed255e402c3788fb5f41fff48a6fbe2242890ac6c61589f9a5385",
+    "digest": "c81b61d892aaa3f66a99d26ebdfd04fdee5fd1e099af725828516daeb96b24fd",
+    "program": "c81b61d892aaa3f66a99d26ebdfd04fdee5fd1e099af725828516daeb96b24fd"
+  },
+  {
+    "repo": "kaldi-asr/kaldi",
+    "name": "_heaviside",
+    "url": "https://raw.githubusercontent.com/kaldi-asr/kaldi/e02e35f0254bb033fab73d1df99fc34123e31d56/src/cudamatrix/cu-kernels.cu",
+    "blob": "b3c3165bd969d7cfcf43c1acc75f884da9cde915",
+    "file": "2eed8a3ea88bebea1ff239f1f1a88f6fa1932f82f6ccddeb0e7a15fb4efa794d",
+    "line": 2721,
+    "start": 90645,
+    "end": 91036,
+    "types": [
+      "float"
+    ],
+    "body": "9ad67f27910d9f27c6bfd1dc7c7588170c5708f9bcaf63cdd73ab629f6382dba",
+    "digest": "2e2fb7bf27a0e05f76fdb688bc92ecf1dad2cb65e7448b68df008a953b0c24ac",
+    "program": "bbfbaf6e7ce9c1231ddafe19f8c21ceaf4e7771b38ba188b1836e2e3353136bf"
+  },
+  {
+    "repo": "NVIDIA/FasterTransformer",
+    "name": "add_bias_add_posembed",
+    "url": "https://raw.githubusercontent.com/NVIDIA/FasterTransformer/df4a7534860137e060e18d2ebf019906120ea204/src/fastertransformer/kernels/vit_kernels.cu",
+    "blob": "0d67c5c0e53c63652d1020b209f83b8e92034b06",
+    "file": "ce011ff1e5f345b20c77d8bc7a3b71cf4508de1233ea901d2525a7a95ce1e4c0",
+    "line": 243,
+    "start": 10318,
+    "end": 11008,
+    "types": [
+      "float"
+    ],
+    "body": "7653d30c6e9b0ee5521fdc3366f4b1432c1b1b22f328f326795e902849de2d0d",
+    "digest": "02470c8aa7786e4de25641520e7da057300bf4d1a6bbf83884d00bad58e579a8",
+    "program": "02470c8aa7786e4de25641520e7da057300bf4d1a6bbf83884d00bad58e579a8"
+  },
+  {
+    "repo": "pjreddie/darknet",
+    "name": "mult_add_into_kernel",
+    "url": "https://raw.githubusercontent.com/pjreddie/darknet/f6afaabcdf85f77e7aff2ec55c020c0e297c77f9/src/blas_kernels.cu",
+    "blob": "47e82179170c4af39f5cbae49b9a19293db965ea",
+    "file": "1bd85aaac9492ff0a3d9112ca5ad8a4d0bea075aade93b21170469a13a9e3970",
+    "line": 924,
+    "start": 29356,
+    "end": 29557,
+    "types": [],
+    "body": "facc543f6061cd59e695f1d7b43db931887b2a77483b02aa5645ffe20b0b7994",
+    "digest": "814b053802dce9e12248aacf35a8dbf9b34b6b98965afa6b4d18f3a228fe1155",
+    "program": "814b053802dce9e12248aacf35a8dbf9b34b6b98965afa6b4d18f3a228fe1155"
+  },
+  {
+    "repo": "microsoft/CNTK",
+    "name": "kMaxPoolingForward",
+    "url": "https://raw.githubusercontent.com/microsoft/CNTK/10a8ffcf50d7b9225f3236ffcfdc422b2014fb92/Source/Math/Convolution.cuh",
+    "blob": "4ba0c5cacf661315855480a4be8b1bbaa5d65cb3",
+    "file": "8b5f88e1ccc3e8fca23b62751803bdb07f3fd6c014506a06ac15e20371fc551f",
+    "line": 148,
+    "start": 5552,
+    "end": 6646,
+    "types": [
+      "float"
+    ],
+    "body": "4595e32b042e478c5410f7be1b48afae7b5c0b70ed132a21ebc6fd36ba723712",
+    "digest": "49fd46d0ba0981de6c68dc2922580421aa4910ef89bd3992078505efc980c46b",
+    "program": "983accd8e506f8f906f6aa08bb0b006c72e5df6de7effc6eb3d1de535c14beeb"
+  },
+  {
+    "repo": "microsoft/onnxruntime",
+    "name": "ComputeOffsetOfMatrixAB",
+    "url": "https://raw.githubusercontent.com/microsoft/onnxruntime/c342f146b57954fefd571337cbfcd3d9e895d8bb/onnxruntime/core/providers/cuda/math/matmul_integer.cu",
+    "blob": "a9ab953bcb6b0f11156728cef1b9c8bd7381a107",
+    "file": "f99204e057938f6316267536b0c64c1cd7cb11681c491db799e679a3c312056f",
+    "line": 68,
+    "start": 3513,
+    "end": 3948,
+    "types": [],
+    "body": "2d94418d0b54bcd14db04f2c8caee72191563f539ec8f7cec4cfff104b4d562c",
+    "digest": "4e06ca1fb762ce249db2aa02c268f9b93f9a65edb31abcd49dc0243d82359f43",
+    "program": "4e06ca1fb762ce249db2aa02c268f9b93f9a65edb31abcd49dc0243d82359f43"
+  },
+  {
+    "repo": "NVIDIA/TensorRT",
+    "name": "set_offset_kernel",
+    "url": "https://raw.githubusercontent.com/NVIDIA/TensorRT/4d8a7256ca5efd65fbfa7a7677c4add0daa69697/plugin/common/kernels/maskRCNNKernels.cu",
+    "blob": "0a9d8083e35c56bb0bacaf262919386524209548",
+    "file": "00fc3db28bccd6c5349851d13f7ae652bc6f73bce2faa9fc416338248ae94226",
+    "line": 1815,
+    "start": 69860,
+    "end": 70094,
+    "types": [],
+    "body": "b6b4ed517a9d6a2c057c98ca626c28853b9de8674219777c14bad12e536113fa",
+    "digest": "c5206f24e72ba3ec850d7e09cafdf7781460c316e490b70f3b39b1f94a20cf46",
+    "program": "c5206f24e72ba3ec850d7e09cafdf7781460c316e490b70f3b39b1f94a20cf46"
+  },
+  {
+    "repo": "Tencent/TNN",
+    "name": "gather_kernel",
+    "url": "https://raw.githubusercontent.com/Tencent/TNN/f0cb08129a05c5b60f08e4ef66042a54a883a56a/source/tnn/device/cuda/acc/cuda_gather_layer_acc_kernel.cu",
+    "blob": "6d04fde12a4ca20595d64e7ae78a2d1993e9c18c",
+    "file": "3984ef178d53ddc47a2948dbccaaf3f88a197a5819d019bd4c644aac2f8bcad6",
+    "line": 19,
+    "start": 795,
+    "end": 1852,
+    "types": [
+      "float"
+    ],
+    "body": "138912abf6a51cff7103c13de7dd37430d00406de126cae34cf5fec3cf1a8785",
+    "digest": "1c50f827d6a2774c64e4be91681cbbeff8356f0ce96dfa50f135930e5436ea08",
+    "program": "1c50f827d6a2774c64e4be91681cbbeff8356f0ce96dfa50f135930e5436ea08"
+  },
+  {
+    "repo": "microsoft/LightGBM",
+    "name": "AddBiasKernel",
+    "url": "https://raw.githubusercontent.com/microsoft/LightGBM/8e767b1fb4ac5d698aec6efa256d1eea2122b4da/src/io/cuda/cuda_tree.cu",
+    "blob": "8b8c5ee3221034675656ce24b159cb708444fc3c",
+    "file": "24f3cc17e9af5eb9f1713b51348ceb07d669fd8ca42b44dc86e7c3fb30b334ca",
+    "line": 304,
+    "start": 11595,
+    "end": 11852,
+    "types": [],
+    "body": "25b5b55b68c7457d0cff8d3f13179adba673181bd75773fc3ef268b3f27ea004",
+    "digest": "131eb163c1f68270610d221b2d360e82679373929fe7188a79562f4beb97ea74",
+    "program": "131eb163c1f68270610d221b2d360e82679373929fe7188a79562f4beb97ea74"
+  },
+  {
+    "repo": "PaddlePaddle/Paddle",
+    "name": "MaskedScatterCUDAKernel",
+    "url": "https://raw.githubusercontent.com/PaddlePaddle/Paddle/c3ad77ab747869a7d8f3201dc202dd944ce281aa/paddle/phi/kernels/gpu/masked_scatter_kernel.cu",
+    "blob": "23b25213a0ac217244623f2b1111523bda30f6e7",
+    "file": "883209732412f0227174804adfe304c59867adcdd0db637206e63ddd3ea22bc0",
+    "line": 86,
+    "start": 3677,
+    "end": 4301,
+    "types": [
+      "float"
+    ],
+    "body": "f95ec60ccd5782f9b0948b02461c549ebbf66d3657978f4d1fc8717edde6c71f",
+    "digest": "00a172594c681f97a238658d12528c40a79b15d25286d53b88c507f3acd1e6db",
+    "program": "00a172594c681f97a238658d12528c40a79b15d25286d53b88c507f3acd1e6db"
+  },
+  {
+    "repo": "NVIDIA/TransformerEngine",
+    "name": "populate_rng_state_kernel",
+    "url": "https://raw.githubusercontent.com/NVIDIA/TransformerEngine/5e2fd80ff00bd6deaa8c5921a62328bce815dca6/transformer_engine/common/fused_attn/utils.cu",
+    "blob": "2deb0416af21d7ed71b3e83be3e5a58aa718c6ef",
+    "file": "d997f79b6e285d26d7516fbc6cacf22388dd36d6e1734e71225bbac493913dfb",
+    "line": 462,
+    "start": 19866,
+    "end": 20153,
+    "types": [],
+    "body": "d024a217adc280dca5967496368b21586898945e744245fcf79435d3e6921ae8",
+    "digest": "593ee4c1452a566abe9b10ff6551882da7b5ab12a988572e688b44f2699ca2d7",
+    "program": "593ee4c1452a566abe9b10ff6551882da7b5ab12a988572e688b44f2699ca2d7"
+  },
+  {
+    "repo": "facebookresearch/faiss",
+    "name": "runCodesSelection",
+    "url": "https://raw.githubusercontent.com/facebookresearch/faiss/c9e5114b8b28a80fee1422f6c9ce9eafe7d039bf/faiss/gpu/impl/IcmEncoder.cu",
+    "blob": "b86e390f8522d53394731140404c17a972ca18e8",
+    "file": "25061aef76d3dea1d5860cf7cc6b3967aab2c765da4f4f6ac73851a3361a5eb6",
+    "line": 168,
+    "start": 4827,
+    "end": 5308,
+    "types": [],
+    "body": "b96dd4f1d673151faea1337fa3f81db1ff91623c772b1748eeaffa6c608d7f75",
+    "digest": "f6055b804bcd9cebfb85786d3a0ea8ae17ab84798055156a5c8921edca6e51ef",
+    "program": "f6055b804bcd9cebfb85786d3a0ea8ae17ab84798055156a5c8921edca6e51ef"
+  },
+  {
+    "repo": "torch/cunn",
+    "name": "updateWeight",
+    "url": "https://raw.githubusercontent.com/torch/cunn/1ae6aa08bd062bb609d126ca7a2d8f5411797b8c/lib/THCUNN/IndexLinear.cu",
+    "blob": "7d97b5161dd931a70e407c9a00b3c09929e002f5",
+    "file": "837fdbeaa12d5310cc00100e24d49c80573e62816603f0f4a25ade356a51e54e",
+    "line": 269,
+    "start": 9364,
+    "end": 12036,
+    "types": [
+      "float"
+    ],
+    "body": "9ac09765c75b56277fde2232f1bf661177e3b32a4e39287cbd673e0e3a56b373",
+    "digest": "a18c2519ed0703b9cc5ee0c3cd5e382786525c0854eb1e91c8cd7b5fe21fb5b7",
+    "program": "a18c2519ed0703b9cc5ee0c3cd5e382786525c0854eb1e91c8cd7b5fe21fb5b7"
+  },
+  {
+    "repo": "opencv/opencv_contrib",
+    "name": "MemsetKernel",
+    "url": "https://raw.githubusercontent.com/opencv/opencv_contrib/0a2b6ca6e8a1f8a40a6a6af0387635bb8e03c4e5/modules/cudalegacy/src/cuda/NPP_staging.cu",
+    "blob": "36df5645a62b74c6f09f44a49219ef0f33bf674d",
+    "file": "51ed92c01838cf988f0c94f60500b33e255f8c17f261863ff10dc49b453fdbbf",
+    "line": 1963,
+    "start": 70652,
+    "end": 70925,
+    "types": [],
+    "body": "cf9acefe758b6218327358e0f7e724c8b5aa8c29018a521dc865c343d3c9140c",
+    "digest": "d37e2141fd70c00a54d852c102bf1f5ee84ff9db236aeacfb3abd66aa9ab9318",
+    "program": "d37e2141fd70c00a54d852c102bf1f5ee84ff9db236aeacfb3abd66aa9ab9318"
+  },
+  {
+    "repo": "BVLC/caffe",
+    "name": "mul_kernel",
+    "url": "https://raw.githubusercontent.com/BVLC/caffe/9b891540183ddc834a02b2bd81b31afae71b2153/src/caffe/util/math_functions.cu",
+    "blob": "314e6ba0f639a87c575000095b57f644f20488f8",
+    "file": "d86a39dc1533e23a64826b19ebafe7ff47daa0895451e998e4571bfbac55fc4a",
+    "line": 254,
+    "start": 8452,
+    "end": 8638,
+    "types": [
+      "float"
+    ],
+    "body": "566387ae6c3a9734d1e1cc505934b2e450ffd30a264cc3b7c10674371f6d15ac",
+    "digest": "2d269c6b64e80ceb644149bb36412885385ce68adaac3404be5000aae91714f2",
+    "program": "6bfe9d27e8b007ec154f004b33d7365666e57949e005916da9b940cab6e9835e"
+  },
+  {
+    "repo": "NVIDIA/warp",
+    "name": "compute_key_deltas",
+    "url": "https://raw.githubusercontent.com/NVIDIA/warp/8e87520e45f9468ce1ea68530abecb6cfeb37b0e/warp/native/bvh.cu",
+    "blob": "2d6c22630bda2d6557a931e74937bd17da195052",
+    "file": "10398153b9c27013cb81f168639927315418c66c78781d439327046ce514d7ae",
+    "line": 221,
+    "start": 7865,
+    "end": 8179,
+    "types": [],
+    "body": "1abe9e631b0e6e2604e280c7063db1cf1c3a4b91b72008ebb6230062fdf72cac",
+    "digest": "d1186d3b62b24627e4359b985a943598d229f83d2bf0886044d4151a811a1d3d",
+    "program": "d1186d3b62b24627e4359b985a943598d229f83d2bf0886044d4151a811a1d3d"
+  },
+  {
+    "repo": "kaldi-asr/kaldi",
+    "name": "_add_diag_vec_mat",
+    "url": "https://raw.githubusercontent.com/kaldi-asr/kaldi/e02e35f0254bb033fab73d1df99fc34123e31d56/src/cudamatrix/cu-kernels.cu",
+    "blob": "b3c3165bd969d7cfcf43c1acc75f884da9cde915",
+    "file": "2eed8a3ea88bebea1ff239f1f1a88f6fa1932f82f6ccddeb0e7a15fb4efa794d",
+    "line": 110,
+    "start": 3398,
+    "end": 4029,
+    "types": [
+      "float"
+    ],
+    "body": "cb972af9bd87d203db1beb59232065e36ca7e9a15a762179994986826dc9a8eb",
+    "digest": "2850a090f879c83cb6aae2c8e6f857cb08d908ea1d736af1163c9c839d0c45ef",
+    "program": "17dc80bcb7a2893e1a9fd361f6ab45ef8ee7686d3711a039b11a666cb5d15f21"
+  },
+  {
+    "repo": "pjreddie/darknet",
+    "name": "forward_avgpool_layer_kernel",
+    "url": "https://raw.githubusercontent.com/pjreddie/darknet/f6afaabcdf85f77e7aff2ec55c020c0e297c77f9/src/avgpool_layer_kernels.cu",
+    "blob": "a7eca3aeae93d9342e2f1e225a55235859b1310f",
+    "file": "5aca39b5084a677e51a6368358114813345e05f6b244842fd512b5d437668594",
+    "line": 10,
+    "start": 131,
+    "end": 611,
+    "types": [],
+    "body": "c0f485dd143105b4a16306de3182439da280bd0845ced830b2ca3dd5fbf58d7d",
+    "digest": "de4f60b4f6e0fc7deccd7fa4b1bb14f49e9f170e828fa096d630bfc0f375b07b",
+    "program": "de4f60b4f6e0fc7deccd7fa4b1bb14f49e9f170e828fa096d630bfc0f375b07b"
+  },
+  {
+    "repo": "NVIDIA/FasterTransformer",
+    "name": "transpose_4d",
+    "url": "https://raw.githubusercontent.com/NVIDIA/FasterTransformer/df4a7534860137e060e18d2ebf019906120ea204/src/fastertransformer/kernels/unfused_attention_kernels.cu",
+    "blob": "d0fb0a19707f16d1cf2bfb12fb43bcd6da4a5459",
+    "file": "e86aa37f31b57e36d1f55939ea7fda7a5376086cdc29af3f2295b8082e264e25",
+    "line": 1584,
+    "start": 82944,
+    "end": 84098,
+    "types": [
+      "float"
+    ],
+    "body": "16357f7bd19bab060b7f5580700fbde99fb55aa4d87937f8c362345a775f3720",
+    "digest": "4b4bfe2c48e89625f7e92dfa9ce9f54808a6a4f9cb494673fb34592ce1562013",
+    "program": "4b4bfe2c48e89625f7e92dfa9ce9f54808a6a4f9cb494673fb34592ce1562013"
+  },
+  {
+    "repo": "microsoft/CNTK",
+    "name": "_vectorMin",
+    "url": "https://raw.githubusercontent.com/microsoft/CNTK/10a8ffcf50d7b9225f3236ffcfdc422b2014fb92/Source/Math/GPUMatrixCUDAKernels.cuh",
+    "blob": "59edf814b59c0cd72ec77df891c2157dae3176c9",
+    "file": "c2b5a945fa61ad65dbe594e11f7b0f2e77c5774de33a854c4364e1cfb2155c07",
+    "line": 2676,
+    "start": 88765,
+    "end": 89769,
+    "types": [
+      "float"
+    ],
+    "body": "d67a6b070c57ba9abdd5af42689245a1dc1c7b8d5c5cad777c1213a6b716d780",
+    "digest": "4da5dcc6a30feacee62ce04b0a3121b34186fda8d2d63ed1daebff0d3a059bd3",
+    "program": "0cfe3963a79d1b866dab62dc8cb399972333df64f80165d7cd1037ec4a91b17e"
+  },
+  {
+    "repo": "NVIDIA/TensorRT",
+    "name": "squareKernel",
+    "url": "https://raw.githubusercontent.com/NVIDIA/TensorRT/4d8a7256ca5efd65fbfa7a7677c4add0daa69697/plugin/common/kernels/normalizeLayer.cu",
+    "blob": "85611ed08bdcb649b1aa4997a6ab7eec69c32db3",
+    "file": "e70068e29fe9b2f31347c6939f20f931ce9e8eb63ac3714414da0cc04590e0a8",
+    "line": 139,
+    "start": 5019,
+    "end": 5244,
+    "types": [],
+    "body": "96ed0f4d4e859b61d8bf2480cc3342dc78245b6d2d39c672c6d8fa3494b3cf0a",
+    "digest": "5027ca44a236a4b000fa9d9849cf62424c6361e5427953a7176afc621e699a1c",
+    "program": "5027ca44a236a4b000fa9d9849cf62424c6361e5427953a7176afc621e699a1c"
+  },
+  {
+    "repo": "ggml-org/llama.cpp",
+    "name": "upscale_f32_bilinear_antialias",
+    "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/80ca635e13fe0baadbb82861e5937b0400ce7ba2/ggml/src/ggml-cuda/upscale.cu",
+    "blob": "69af16e8ac41013a21cd7a8a29e08ab62a211096",
+    "file": "f9b95d7fb441955f7444123d0b66afd17e6d61ec7224d30cb9c78cf2b96be29f",
+    "line": 87,
+    "start": 3629,
+    "end": 6244,
+    "types": [],
+    "body": "7cf3bb68fcbab3a3924d753abf14c9e06d98445d272f0b705d6abeb3ea9a122d",
+    "digest": "bbaf05c48db13970ea3f07e633a015188a5d95bdc091e59739541be320e558d0",
+    "program": "bbaf05c48db13970ea3f07e633a015188a5d95bdc091e59739541be320e558d0"
+  },
+  {
+    "repo": "microsoft/onnxruntime",
+    "name": "CheckZeroDivisorKernel",
+    "url": "https://raw.githubusercontent.com/microsoft/onnxruntime/c342f146b57954fefd571337cbfcd3d9e895d8bb/onnxruntime/core/providers/cuda/math/binary_elementwise_ops_impl.cu",
+    "blob": "4295fa115240d885ffb666c17fb7f75a9a451173",
+    "file": "2beebd53afed87b183881e517fdc434242b5ab70dd5439d7a6fb53d721935fcd",
+    "line": 13,
+    "start": 424,
+    "end": 704,
+    "types": [
+      "float"
+    ],
+    "body": "ec93a1e8209807d347a5f368a9482257b9c53c8b9c621cbb79e3be125737f34a",
+    "digest": "a6ccc3840dbbeb217c93f74960513f39be6d2c320c9b754b5a0a81f58502d68b",
+    "program": "a6ccc3840dbbeb217c93f74960513f39be6d2c320c9b754b5a0a81f58502d68b"
+  },
+  {
+    "repo": "Tencent/TNN",
+    "name": "bgra_to_gray_kernel",
+    "url": "https://raw.githubusercontent.com/Tencent/TNN/f0cb08129a05c5b60f08e4ef66042a54a883a56a/source/tnn/device/cuda/cuda_mat_util.cu",
+    "blob": "47b9668359f312d95945b59e8652c29c04172683",
+    "file": "c4fb3df32a0ec4b7f14ae118cf074c40b7d9ead2cd619aee4d551c4ff334c58d",
+    "line": 216,
+    "start": 8574,
+    "end": 9186,
+    "types": [],
+    "body": "7a6489f17624c7661e1b3211a6977153ceb2a9994447b1fd59f13bc40ec91fe7",
+    "digest": "9dde616c63a5fa6106b5458231e021091bc91c186f772143734efaf9eb709938",
+    "program": "9dde616c63a5fa6106b5458231e021091bc91c186f772143734efaf9eb709938"
+  },
+  {
+    "repo": "NVIDIA/TransformerEngine",
+    "name": "convert_int32_to_int64_with_multiplier_kernel",
+    "url": "https://raw.githubusercontent.com/NVIDIA/TransformerEngine/5e2fd80ff00bd6deaa8c5921a62328bce815dca6/transformer_engine/common/gemm/cublaslt_grouped_gemm.cu",
+    "blob": "4a2b278adae9edb8709ced2e854ddedcc9f27f4e",
+    "file": "795fcf1db52cab66fd6318ccc7fa6a22fbdabcf66102fe9b942f88fe5fcc810d",
+    "line": 2270,
+    "start": 114917,
+    "end": 115233,
+    "types": [],
+    "body": "cfcde8802ca6561bb17d07d08a9eeb2fb89f8d0fb0d18cfd33d6374a03db31db",
+    "digest": "ad68e326463855f83858689e629a1ac2eba60053813c7178340df6c1d2c71e04",
+    "program": "ad68e326463855f83858689e629a1ac2eba60053813c7178340df6c1d2c71e04"
+  },
+  {
+    "repo": "PaddlePaddle/Paddle",
+    "name": "MatrixRowReverse",
+    "url": "https://raw.githubusercontent.com/PaddlePaddle/Paddle/c3ad77ab747869a7d8f3201dc202dd944ce281aa/paddle/phi/kernels/gpu/cum_kernel.cu",
+    "blob": "4def9d6b0d303352784204a76b62331d89d395aa",
+    "file": "a202ac4cb72860cd8a014ac1e7e4add8349b012ead6db34da54ec5b5a9ceef23",
+    "line": 38,
+    "start": 1369,
+    "end": 2168,
+    "types": [
+      "float"
+    ],
+    "body": "6b1a5614d2ed808986ae3e48c45453805ca2c949415f5edcdbfc25d716bd2efe",
+    "digest": "3591d2a8be8f994f407d07f37ca5c86364ede783013ae10720d03ad5404872a1",
+    "program": "3591d2a8be8f994f407d07f37ca5c86364ede783013ae10720d03ad5404872a1"
+  },
+  {
+    "repo": "facebookresearch/faiss",
+    "name": "kern_narrow_indices",
+    "url": "https://raw.githubusercontent.com/facebookresearch/faiss/c9e5114b8b28a80fee1422f6c9ce9eafe7d039bf/faiss/gpu/GpuIndexCagra.cu",
+    "blob": "0289edf8780a7e50cdbf172f8872a770c2a75bdd",
+    "file": "d9de229cbfc8fd91b61619454b05674d9ef14f7400efdc5127fec2d54a1e0214",
+    "line": 61,
+    "start": 2121,
+    "end": 2468,
+    "types": [],
+    "body": "dd4847e5e2e0347c16f744563d68f952967a4728a7cf59ba2b11cbddd938bcc1",
+    "digest": "6bf1bde9a7d62c7452c09d48d3d3474a5226160a1ac8c033f8dd5341e1bbe71e",
+    "program": "6bf1bde9a7d62c7452c09d48d3d3474a5226160a1ac8c033f8dd5341e1bbe71e"
+  },
+  {
+    "repo": "torch/cunn",
+    "name": "accUpdateWeight",
+    "url": "https://raw.githubusercontent.com/torch/cunn/1ae6aa08bd062bb609d126ca7a2d8f5411797b8c/lib/THCUNN/IndexLinear.cu",
+    "blob": "7d97b5161dd931a70e407c9a00b3c09929e002f5",
+    "file": "837fdbeaa12d5310cc00100e24d49c80573e62816603f0f4a25ade356a51e54e",
+    "line": 338,
+    "start": 12179,
+    "end": 14555,
+    "types": [
+      "float"
+    ],
+    "body": "bf5cc4d8dba8b822858abc951711d09a44feb7288c35a4451918013c57d456ea",
+    "digest": "bfb7d90a6ede7d3ac15e7eb1a0b948b75cfa5de0af41f713e73a9018987b17ea",
+    "program": "bfb7d90a6ede7d3ac15e7eb1a0b948b75cfa5de0af41f713e73a9018987b17ea"
+  },
+  {
+    "repo": "microsoft/LightGBM",
+    "name": "ShufflePrefixSumGlobalAddBase",
+    "url": "https://raw.githubusercontent.com/microsoft/LightGBM/8e767b1fb4ac5d698aec6efa256d1eea2122b4da/src/cuda/cuda_algorithms.cu",
+    "blob": "e33e1f88856d766525a6097e200493e95841006e",
+    "file": "3eed737b68e00f6d2576bc0727cb1df6b1c8db1ccc094b707237fdec252f8ff1",
+    "line": 53,
+    "start": 2281,
+    "end": 2624,
+    "types": [
+      "float"
+    ],
+    "body": "e0bcd583de8d640935dfee48b62b9357de616d98ec17a71bb5fc8cd34c471219",
+    "digest": "152fce897df7bd959937f81f4c9594873f1e80301a66c82a06a39038330941fb",
+    "program": "152fce897df7bd959937f81f4c9594873f1e80301a66c82a06a39038330941fb"
+  },
+  {
+    "repo": "BVLC/caffe",
+    "name": "BRForward",
+    "url": "https://raw.githubusercontent.com/BVLC/caffe/9b891540183ddc834a02b2bd81b31afae71b2153/src/caffe/layers/batch_reindex_layer.cu",
+    "blob": "83054d36d335f9823def4ce802b4578a2be49dd2",
+    "file": "6ae118d2516446a1c941b851d5250a1a7b53f76716d10f95f1774f43d2adbc69",
+    "line": 10,
+    "start": 168,
+    "end": 515,
+    "types": [
+      "float"
+    ],
+    "body": "d759519ec714b7c8d5395aeabd412a63aa9931ead71be513f65f7143476d9584",
+    "digest": "9f6f1249db1ca49809053dcb6573e3b7b5ff119c74c39177d989295c9d4140bb",
+    "program": "71786ff5304d3e6c65ba168c3bb7b1eb7a30542925c0ea234b47e1ad6fdc2936"
+  },
+  {
+    "repo": "kaldi-asr/kaldi",
+    "name": "_select_rows",
+    "url": "https://raw.githubusercontent.com/kaldi-asr/kaldi/e02e35f0254bb033fab73d1df99fc34123e31d56/src/cudamatrix/cu-kernels.cu",
+    "blob": "b3c3165bd969d7cfcf43c1acc75f884da9cde915",
+    "file": "2eed8a3ea88bebea1ff239f1f1a88f6fa1932f82f6ccddeb0e7a15fb4efa794d",
+    "line": 247,
+    "start": 8641,
+    "end": 9505,
+    "types": [
+      "float"
+    ],
+    "body": "09896606f9f62bb56e3cc7b31393c63eeff52f22fc246fa03d884672739f546a",
+    "digest": "0c11128f0b1ed4740a44aab48da65d01b6560b0c021e6180be5a4f5df7c1833a",
+    "program": "9c48396e8b8a6b338b3ab6cf00c4fabbbd2a7ab663b4cab61e89330c5d48625e"
+  },
+  {
+    "repo": "NVIDIA/FasterTransformer",
+    "name": "init_shared_contexts",
+    "url": "https://raw.githubusercontent.com/NVIDIA/FasterTransformer/df4a7534860137e060e18d2ebf019906120ea204/src/fastertransformer/kernels/gpt_kernels.cu",
+    "blob": "7dc9af62027e3add762b6a2e133a8805755c2708",
+    "file": "bda6c5d32547f6bdb9825d56f18f9513dd274239d36d93e9d5256f53265aaaf8",
+    "line": 695,
+    "start": 36688,
+    "end": 36945,
+    "types": [],
+    "body": "f0fc75ba4bc5ff80c79f98a1a9c8124266ab0d4694ae9c13622dd09120fa1615",
+    "digest": "d29f77ed73a9bef901b2bd80cea5956458a61495759fda5ecd9154a2999a77a3",
+    "program": "d29f77ed73a9bef901b2bd80cea5956458a61495759fda5ecd9154a2999a77a3"
+  },
+  {
+    "repo": "pjreddie/darknet",
+    "name": "binarize_input_kernel",
+    "url": "https://raw.githubusercontent.com/pjreddie/darknet/f6afaabcdf85f77e7aff2ec55c020c0e297c77f9/src/convolutional_kernels.cu",
+    "blob": "4a1047b874345451f775cf938f7fd5236b15284e",
+    "file": "438b705fd94565439eb115c9020e3cfd02549da57ac2fcdf61b5ba099d3dda1d",
+    "line": 29,
+    "start": 627,
+    "end": 1052,
+    "types": [],
+    "body": "6984eb2a8a2252efedc8c9ca399b32804d3d1b720296ed471aa4d06b1161a06e",
+    "digest": "6739b88051b206fffcecb4f57293502ba304f1111660d6ec250d700eff8d17f1",
+    "program": "6739b88051b206fffcecb4f57293502ba304f1111660d6ec250d700eff8d17f1"
+  },
+  {
+    "repo": "microsoft/CNTK",
+    "name": "kMaxUnpooling",
+    "url": "https://raw.githubusercontent.com/microsoft/CNTK/10a8ffcf50d7b9225f3236ffcfdc422b2014fb92/Source/Math/Convolution.cuh",
+    "blob": "4ba0c5cacf661315855480a4be8b1bbaa5d65cb3",
+    "file": "8b5f88e1ccc3e8fca23b62751803bdb07f3fd6c014506a06ac15e20371fc551f",
+    "line": 401,
+    "start": 15800,
+    "end": 17317,
+    "types": [
+      "float"
+    ],
+    "body": "ec23b30bb5f52c4b5266c77e7900681b4bae0ee278c88bd66474292be83b12bd",
+    "digest": "ffb3f5bdae37aa86f69d64e7813363ffac89d27d979ef33da00e06e4f5e17e8f",
+    "program": "73f690b3916b4dc46650e6e133e5a53652759abfef99cfc81c6faa4c4ef808b0"
+  },
+  {
+    "repo": "NVIDIA/TensorRT",
+    "name": "resetMemValue_kernel",
+    "url": "https://raw.githubusercontent.com/NVIDIA/TensorRT/4d8a7256ca5efd65fbfa7a7677c4add0daa69697/plugin/common/kernels/maskRCNNKernels.cu",
+    "blob": "0a9d8083e35c56bb0bacaf262919386524209548",
+    "file": "00fc3db28bccd6c5349851d13f7ae652bc6f73bce2faa9fc416338248ae94226",
+    "line": 98,
+    "start": 2529,
+    "end": 2848,
+    "types": [
+      "float"
+    ],
+    "body": "ab7ae2da27f392037ada9a8af7ae953708ae75304faa8cd746396dc39eb0242d",
+    "digest": "6b1eecafdbae464489cee63917d2938fb6d656384efea0fd5587e004583b740a",
+    "program": "6b1eecafdbae464489cee63917d2938fb6d656384efea0fd5587e004583b740a"
+  },
+  {
+    "repo": "NVIDIA/warp",
+    "name": "array_fill_1d_kernel",
+    "url": "https://raw.githubusercontent.com/NVIDIA/warp/8e87520e45f9468ce1ea68530abecb6cfeb37b0e/warp/native/warp.cu",
+    "blob": "181151dd6370357acbbe3493ab299b9ef0bb2c17",
+    "file": "6b055f73b6e53d61047bfb768669836a5232d7187ebbaa066a18d00bd81c3dec",
+    "line": 2270,
+    "start": 90193,
+    "end": 90567,
+    "types": [],
+    "body": "87a262b5831baf63464bd678b6c398978f9169eefc18fa2db06b0dfebac7db13",
+    "digest": "ef323b01aa684b3a67a8bbacbcb8a780b3298eebbb63d6c37ecad810bb3bb33e",
+    "program": "ef323b01aa684b3a67a8bbacbcb8a780b3298eebbb63d6c37ecad810bb3bb33e"
+  },
+  {
+    "repo": "microsoft/onnxruntime",
+    "name": "FillInt32Kernel",
+    "url": "https://raw.githubusercontent.com/microsoft/onnxruntime/c342f146b57954fefd571337cbfcd3d9e895d8bb/onnxruntime/core/providers/cuda/llm/attention_mask_impl.cu",
+    "blob": "4c075dc383d8cffcce8e3476577735f656b44c5f",
+    "file": "7342fa986558abf8596fb708cf9dc635c4b2c49f9379a29af488ec4ecc4096b4",
+    "line": 346,
+    "start": 14202,
+    "end": 14398,
+    "types": [],
+    "body": "e83c4dc02a4e6d071df39df90aad279321f16c881941e7c5e9f023df25f41865",
+    "digest": "ff03377e1a2dcec460ab914834c76dabfb952b8a3b5e97e543fe41c88945858a",
+    "program": "ff03377e1a2dcec460ab914834c76dabfb952b8a3b5e97e543fe41c88945858a"
+  },
+  {
+    "repo": "ggml-org/llama.cpp",
+    "name": "timestep_embedding_f32",
+    "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/80ca635e13fe0baadbb82861e5937b0400ce7ba2/ggml/src/ggml-cuda/tsembd.cu",
+    "blob": "7557bc67fbcda32ff632f9a253ca79f44c4598c8",
+    "file": "3b2d92ffa6aea91a3627993126c8bdaa6aba99629e6b9b13142280714b5a04b4",
+    "line": 4,
+    "start": 53,
+    "end": 769,
+    "types": [],
+    "body": "7dac52b5b42c6d2cfec7b8eab7b5498c9168d76dfa2fd693458e3b73d4d23c13",
+    "digest": "564ad7a4b7c0c56d6e7ca931bee9132f81569790f5514aca396b86b80f8370d7",
+    "program": "564ad7a4b7c0c56d6e7ca931bee9132f81569790f5514aca396b86b80f8370d7"
+  },
+  {
+    "repo": "PaddlePaddle/Paddle",
+    "name": "correlation_backward_input1",
+    "url": "https://raw.githubusercontent.com/PaddlePaddle/Paddle/c3ad77ab747869a7d8f3201dc202dd944ce281aa/paddle/phi/kernels/gpu/correlation_grad_kernel.cu",
+    "blob": "61ca25f6bbe2fe4625ff58703fa965d69ff66ddd",
+    "file": "6d565313f471e1329e64a878140d1c1186390c6690b7015a69e6d4a6349bcf07",
+    "line": 23,
+    "start": 894,
+    "end": 4414,
+    "types": [
+      "float"
+    ],
+    "body": "5dd0ff1ac0c10246059c43d68ec3ffcc0309b36d3fe74416f6af53e85a208a93",
+    "digest": "e161893a411cfb635be9cfdac18025aaa57a901f8aaa7fe974daefe09e5f33ef",
+    "program": "e161893a411cfb635be9cfdac18025aaa57a901f8aaa7fe974daefe09e5f33ef"
+  },
+  {
+    "repo": "Tencent/TNN",
+    "name": "scatter_elements_kernel",
+    "url": "https://raw.githubusercontent.com/Tencent/TNN/f0cb08129a05c5b60f08e4ef66042a54a883a56a/source/tnn/device/cuda/acc/cuda_scatter_elements_layer_acc.cu",
+    "blob": "a36f7f59a63edca1f2dcf1fccd00035893ff38e7",
+    "file": "c9c1e864811823520df46ea278553b8ae0c09def75e57ce02fdf2bb6207c9555",
+    "line": 22,
+    "start": 885,
+    "end": 1984,
+    "types": [],
+    "body": "090ae0eda651949c39341e234c7e9c06ff488613c14277fafe97478271cdf573",
+    "digest": "2cb71d8bf82a536fceb8d9f9606db13d96195746cb3bc167af87c492d4305577",
+    "program": "2cb71d8bf82a536fceb8d9f9606db13d96195746cb3bc167af87c492d4305577"
+  },
+  {
+    "repo": "NVIDIA/TransformerEngine",
+    "name": "moe_permute_row_map",
+    "url": "https://raw.githubusercontent.com/NVIDIA/TransformerEngine/5e2fd80ff00bd6deaa8c5921a62328bce815dca6/transformer_engine/common/permutation/permutation.cu",
+    "blob": "aa7cb50e8b229e3b6324374dde50418463cd8c8f",
+    "file": "80dab038728638e8463a119689b0394143f6b999f132192cd66dd87d7ebaaca1",
+    "line": 13,
+    "start": 369,
+    "end": 1308,
+    "types": [],
+    "body": "1671aa9be0b97492e7d9b4e766add26830959cc44d7d15be7d652c2a6ee39e35",
+    "digest": "7d9f9c09a83368ed6ec53585aefe8562298df682f5262c2b3f1a7ebff5dab650",
+    "program": "7d9f9c09a83368ed6ec53585aefe8562298df682f5262c2b3f1a7ebff5dab650"
+  },
+  {
+    "repo": "torch/cunn",
+    "name": "subgradinputAtomic",
+    "url": "https://raw.githubusercontent.com/torch/cunn/1ae6aa08bd062bb609d126ca7a2d8f5411797b8c/lib/THCUNN/SpatialSubSampling.cu",
+    "blob": "a38661b4d0fe04c5c0dfae465b9c69ef0130bc7a",
+    "file": "8928c11b71dac5d9084bab222432e177f1395ef4abd656678ff1d8596de6c81a",
+    "line": 210,
+    "start": 5852,
+    "end": 7286,
+    "types": [
+      "float"
+    ],
+    "body": "0043ad108d044a03a779c44a64a97b4c37b33280c79bd27af0176371e3641b49",
+    "digest": "172559c3b0f1855ba96c485dba9840b31ad318c75e49b58f9f4c3174d40a78d4",
+    "program": "172559c3b0f1855ba96c485dba9840b31ad318c75e49b58f9f4c3174d40a78d4"
+  },
+  {
+    "repo": "BVLC/caffe",
+    "name": "PReLUParamBackward",
+    "url": "https://raw.githubusercontent.com/BVLC/caffe/9b891540183ddc834a02b2bd81b31afae71b2153/src/caffe/layers/prelu_layer.cu",
+    "blob": "aeb80eacd0301da7b12ffc359c3bd31194b2891a",
+    "file": "4921a59b894cf05cb3a31df703f1665592957af12f2137cae8f108bd7f764dc0",
+    "line": 33,
+    "start": 1027,
+    "end": 1502,
+    "types": [
+      "float"
+    ],
+    "body": "ce8187b9ff1c87ddc8a3ee2115070bbcf84de5326b3132ecb1c3b6f2bb45333f",
+    "digest": "d1c872431cd6f0afae47caa007d3b229d9bdd730862ab3d5ccbaf1777a82a3b0",
+    "program": "128946b9bf5552e60cc948647972ab512379e7ba1456f6442ba159b5d77f0e73"
+  },
+  {
+    "repo": "kaldi-asr/kaldi",
+    "name": "_set_diag",
+    "url": "https://raw.githubusercontent.com/kaldi-asr/kaldi/e02e35f0254bb033fab73d1df99fc34123e31d56/src/cudamatrix/cu-kernels.cu",
+    "blob": "b3c3165bd969d7cfcf43c1acc75f884da9cde915",
+    "file": "2eed8a3ea88bebea1ff239f1f1a88f6fa1932f82f6ccddeb0e7a15fb4efa794d",
+    "line": 397,
+    "start": 14387,
+    "end": 14640,
+    "types": [
+      "float"
+    ],
+    "body": "f56c79793d3d06b50e2e30c82c0440bbdc74c1581217ccb34d66996af22c5dab",
+    "digest": "828ea5768c9ec8da38e52a4f073291f550b09a55e599ed7e6d3360e646425844",
+    "program": "c01ed1fd048385c15983dc355acab846688c5555eb4290dbc31ac0c692cb3745"
+  },
+  {
+    "repo": "pjreddie/darknet",
+    "name": "backward_avgpool_layer_kernel",
+    "url": "https://raw.githubusercontent.com/pjreddie/darknet/f6afaabcdf85f77e7aff2ec55c020c0e297c77f9/src/avgpool_layer_kernels.cu",
+    "blob": "a7eca3aeae93d9342e2f1e225a55235859b1310f",
+    "file": "5aca39b5084a677e51a6368358114813345e05f6b244842fd512b5d437668594",
+    "line": 29,
+    "start": 613,
+    "end": 1057,
+    "types": [],
+    "body": "804f5c2e3d5fc98572773dcbba78ba1338d2d0d000bb0cf1bdfff7486c4b472a",
+    "digest": "5c7c0487f2bd8d57234ff83b69e1fb3525dab4a91fd35e3123a4c0c88bb754ad",
+    "program": "5c7c0487f2bd8d57234ff83b69e1fb3525dab4a91fd35e3123a4c0c88bb754ad"
+  },
+  {
+    "repo": "NVIDIA/FasterTransformer",
+    "name": "buildEncoderAttentionMaskKernel",
+    "url": "https://raw.githubusercontent.com/NVIDIA/FasterTransformer/df4a7534860137e060e18d2ebf019906120ea204/src/fastertransformer/kernels/bert_preprocess_kernels.cu",
+    "blob": "a57161c8596659298631d2c054ae60e731912d7d",
+    "file": "8518879eac29356e49e99ed551c211fbe94edc20dd63171e43c0ede12d679fee",
+    "line": 71,
+    "start": 2952,
+    "end": 3761,
+    "types": [
+      "float"
+    ],
+    "body": "db7836af05e4e728b4e7af2f58fdeb70ae73adfb434986eb7a7cb47d9f97b5bb",
+    "digest": "3c1d26dbc0461410f33f832a41ae8f3188e4f6f5f53ec86872621612ebf0d64e",
+    "program": "3c1d26dbc0461410f33f832a41ae8f3188e4f6f5f53ec86872621612ebf0d64e"
+  },
+  {
+    "repo": "microsoft/CNTK",
+    "name": "_assignToRowSliceValuesOf",
+    "url": "https://raw.githubusercontent.com/microsoft/CNTK/10a8ffcf50d7b9225f3236ffcfdc422b2014fb92/Source/Math/GPUMatrixCUDAKernels.cuh",
+    "blob": "59edf814b59c0cd72ec77df891c2157dae3176c9",
+    "file": "c2b5a945fa61ad65dbe594e11f7b0f2e77c5774de33a854c4364e1cfb2155c07",
+    "line": 505,
+    "start": 14282,
+    "end": 14706,
+    "types": [
+      "float"
+    ],
+    "body": "4f0cc414556fd3bff7eb2bf7298e2532b4cae8e6f696a9f71c624f23407c274e",
+    "digest": "84c644cf10a8fde3335adf8390fd64737733008e987207e5616218aabafe8e6b",
+    "program": "07f0df6508cd37251f3fa200f4f0174cf28204222bbe94821c593cfe0039b69c"
+  },
+  {
+    "repo": "NVIDIA/TensorRT",
+    "name": "generateFeatures_kernel_4x",
+    "url": "https://raw.githubusercontent.com/NVIDIA/TensorRT/4d8a7256ca5efd65fbfa7a7677c4add0daa69697/plugin/common/kernels/voxelGeneratorKernels.cu",
+    "blob": "57b7179852299f83c822a101254d1a33c0dc47f4",
+    "file": "815afdee2ece5c1b078877d60dfd0418b39741f207b12e068fab09abe06fdea3",
+    "line": 256,
+    "start": 10407,
+    "end": 15356,
+    "types": [],
+    "body": "0cd7351aef1fd72b983a6a819926a68f40b465a5a06d890650b621bf5f3f2165",
+    "digest": "e42020f022089219985205791d8c0097e8aedfd2a382a300fbfd80188fd70070",
+    "program": "e42020f022089219985205791d8c0097e8aedfd2a382a300fbfd80188fd70070"
+  },
+  {
+    "repo": "microsoft/onnxruntime",
+    "name": "RangeKernel",
+    "url": "https://raw.githubusercontent.com/microsoft/onnxruntime/c342f146b57954fefd571337cbfcd3d9e895d8bb/onnxruntime/core/providers/cuda/generator/range_impl.cu",
+    "blob": "a278b40ea8f60011564bcc2159a692949d0f7c37",
+    "file": "e07f0b2519545a28ce48e43ca5aee05e9144d65b4194b92a9bf17129caa65465",
+    "line": 15,
+    "start": 340,
+    "end": 885,
+    "types": [
+      "float"
+    ],
+    "body": "6ae73ed93f25c171847b016a745129c5f37112dd77ebce5aa87e11cf43f7671c",
+    "digest": "8c3bcdbd036b7ae09400f1b6704935f2ae9fa5679130bdb9dbcd7190a54ffb97",
+    "program": "8c3bcdbd036b7ae09400f1b6704935f2ae9fa5679130bdb9dbcd7190a54ffb97"
+  },
+  {
+    "repo": "NVIDIA/warp",
+    "name": "bsr_count_active_blocks",
+    "url": "https://raw.githubusercontent.com/NVIDIA/warp/8e87520e45f9468ce1ea68530abecb6cfeb37b0e/warp/native/sparse.cu",
+    "blob": "9b6331e3975184b5bf1a9292397da899c93efa15",
+    "file": "54b731b16746531e0e7577349e19b631ef502a4bcfd3c73a5f8babb4f1804e68",
+    "line": 520,
+    "start": 14275,
+    "end": 14880,
+    "types": [],
+    "body": "a7c36559188cd27798e17ac62bd8f3522e32cc604561a04a859e590ad50c595b",
+    "digest": "85645cfb0833475a380bf94149df25c0916378a78c8922f0ad6485febad7d9c0",
+    "program": "85645cfb0833475a380bf94149df25c0916378a78c8922f0ad6485febad7d9c0"
+  },
+  {
+    "repo": "ggml-org/llama.cpp",
+    "name": "upscale_f32_bilinear",
+    "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/80ca635e13fe0baadbb82861e5937b0400ce7ba2/ggml/src/ggml-cuda/upscale.cu",
+    "blob": "69af16e8ac41013a21cd7a8a29e08ab62a211096",
+    "file": "f9b95d7fb441955f7444123d0b66afd17e6d61ec7224d30cb9c78cf2b96be29f",
+    "line": 26,
+    "start": 842,
+    "end": 3412,
+    "types": [],
+    "body": "71622d0ecde102252723cc3aef7360078fbddd5998f08f798c2474c750c62339",
+    "digest": "32b8c6c52e09188c22bcc389d7e6abf20ebe791261b836ac328323062af9b824",
+    "program": "32b8c6c52e09188c22bcc389d7e6abf20ebe791261b836ac328323062af9b824"
+  },
+  {
+    "repo": "PaddlePaddle/Paddle",
+    "name": "CalcMedianMeanKernel",
+    "url": "https://raw.githubusercontent.com/PaddlePaddle/Paddle/c3ad77ab747869a7d8f3201dc202dd944ce281aa/paddle/phi/kernels/gpu/median_kernel.cu",
+    "blob": "3cbe19a30c10a3bf66e4a6f9cc42ef05d6e16f53",
+    "file": "751ad010816efeaec0bc9ad047da1306f87722312794e037a83af3bcd5b6fe86",
+    "line": 75,
+    "start": 2446,
+    "end": 4049,
+    "types": [
+      "float"
+    ],
+    "body": "744c76d82186756551d3920fd4f2e05bb4df6c3faf25a840eabcbe6d778fc7ae",
+    "digest": "de0bef01ed8a3d7df4565edbc5edf45785efb547916e5fb6a3341279239a92ba",
+    "program": "de0bef01ed8a3d7df4565edbc5edf45785efb547916e5fb6a3341279239a92ba"
+  },
+  {
+    "repo": "NVIDIA/TransformerEngine",
+    "name": "convert_int32_to_int64_kernel",
+    "url": "https://raw.githubusercontent.com/NVIDIA/TransformerEngine/5e2fd80ff00bd6deaa8c5921a62328bce815dca6/transformer_engine/common/gemm/cublaslt_grouped_gemm.cu",
+    "blob": "4a2b278adae9edb8709ced2e854ddedcc9f27f4e",
+    "file": "795fcf1db52cab66fd6318ccc7fa6a22fbdabcf66102fe9b942f88fe5fcc810d",
+    "line": 2263,
+    "start": 114542,
+    "end": 114747,
+    "types": [],
+    "body": "47e4514d406a998b4394534174b8d7aaee0de37a70a110bab2efd93460443151",
+    "digest": "32cb67b509328b7ba59c5c36adfcc3e83765037694815ebc263e5bbb46560aae",
+    "program": "32cb67b509328b7ba59c5c36adfcc3e83765037694815ebc263e5bbb46560aae"
+  },
+  {
+    "repo": "Tencent/TNN",
+    "name": "yuv_to_rgba_kernel",
+    "url": "https://raw.githubusercontent.com/Tencent/TNN/f0cb08129a05c5b60f08e4ef66042a54a883a56a/source/tnn/device/cuda/cuda_mat_util.cu",
+    "blob": "47b9668359f312d95945b59e8652c29c04172683",
+    "file": "c4fb3df32a0ec4b7f14ae118cf074c40b7d9ead2cd619aee4d551c4ff334c58d",
+    "line": 179,
+    "start": 7266,
+    "end": 8572,
+    "types": [],
+    "body": "1eb2065aa970a0b131040b8e52647ca27addf8e3f22d5613706710f2d14dfe57",
+    "digest": "f3290cfb365849da5b3a7b4a26a1ad7eae901488823bf539736d85a78a42b434",
+    "program": "f3290cfb365849da5b3a7b4a26a1ad7eae901488823bf539736d85a78a42b434"
+  },
+  {
+    "repo": "BVLC/caffe",
+    "name": "AdaGradUpdate",
+    "url": "https://raw.githubusercontent.com/BVLC/caffe/9b891540183ddc834a02b2bd81b31afae71b2153/src/caffe/solvers/adagrad_solver.cu",
+    "blob": "adefd554bbd52d2203521ee39ccc1384cb0da5fa",
+    "file": "1f01576d58395d780450cfde2d66cc9567eca52d9d9431ae329ec9f2b3d917c2",
+    "line": 6,
+    "start": 62,
+    "end": 320,
+    "types": [
+      "float"
+    ],
+    "body": "3844ae9220fef09d3c2b217e3145f6fa498708f75ffb7e1123df15ac6491de5a",
+    "digest": "6e5edb94ac19b4940380434f78baea87a470d0c820239ddd8d97e8e40251e662",
+    "program": "5f5a7c90677b9e8265af0da4d44247cf9001ade25722a6ba4a45ccba6889aee1"
+  },
+  {
+    "repo": "kaldi-asr/kaldi",
+    "name": "_diff_xent",
+    "url": "https://raw.githubusercontent.com/kaldi-asr/kaldi/e02e35f0254bb033fab73d1df99fc34123e31d56/src/cudamatrix/cu-kernels.cu",
+    "blob": "b3c3165bd969d7cfcf43c1acc75f884da9cde915",
+    "file": "2eed8a3ea88bebea1ff239f1f1a88f6fa1932f82f6ccddeb0e7a15fb4efa794d",
+    "line": 3296,
+    "start": 108470,
+    "end": 108991,
+    "types": [
+      "float"
+    ],
+    "body": "9f6a1b13a9cd6f762417be826e3f15b7682266f45cb312f24db695569545540a",
+    "digest": "18a65aec6336767043d55998c6ceecb3b9c79f72ef53e0f6f1c5613e6c229d4b",
+    "program": "f323b1eb2e35c3bf781ad796498c48cc82a717ec903a256728ca7207500c4bcb"
+  },
+  {
+    "repo": "NVIDIA/FasterTransformer",
+    "name": "getTrtPaddingOffsetKernel",
+    "url": "https://raw.githubusercontent.com/NVIDIA/FasterTransformer/df4a7534860137e060e18d2ebf019906120ea204/src/fastertransformer/kernels/bert_preprocess_kernels.cu",
+    "blob": "a57161c8596659298631d2c054ae60e731912d7d",
+    "file": "8518879eac29356e49e99ed551c211fbe94edc20dd63171e43c0ede12d679fee",
+    "line": 152,
+    "start": 6575,
+    "end": 7419,
+    "types": [],
+    "body": "7f4d204409b85075a1528a7b53a6ab8435a7c84295316cad223d0aa67951d3e4",
+    "digest": "e27f4041e346270b8c66da23152d095b1d8454de7c0663315a0f0441e356a291",
+    "program": "e27f4041e346270b8c66da23152d095b1d8454de7c0663315a0f0441e356a291"
+  },
+  {
+    "repo": "pjreddie/darknet",
+    "name": "yoloswag420blazeit360noscope",
+    "url": "https://raw.githubusercontent.com/pjreddie/darknet/f6afaabcdf85f77e7aff2ec55c020c0e297c77f9/src/dropout_layer_kernels.cu",
+    "blob": "bd12b678758a3427f41066b59c5578019de2d241",
+    "file": "174da58b3c58853a6c0890363b27722ed29bc3c1f78c2a1925d5c8ecccec13ef",
+    "line": 11,
+    "start": 150,
+    "end": 408,
+    "types": [],
+    "body": "a85415ac6fedebecce11a7229859330dcc54406ba90872d6042be1d73f83b1f6",
+    "digest": "bff0004edaacd875f84720e7e9db0830d63e2c021e5bd52f29f5fc6f9325a403",
+    "program": "bff0004edaacd875f84720e7e9db0830d63e2c021e5bd52f29f5fc6f9325a403"
+  },
+  {
+    "repo": "microsoft/CNTK",
+    "name": "_vectorMax",
+    "url": "https://raw.githubusercontent.com/microsoft/CNTK/10a8ffcf50d7b9225f3236ffcfdc422b2014fb92/Source/Math/GPUMatrixCUDAKernels.cuh",
+    "blob": "59edf814b59c0cd72ec77df891c2157dae3176c9",
+    "file": "c2b5a945fa61ad65dbe594e11f7b0f2e77c5774de33a854c4364e1cfb2155c07",
+    "line": 2631,
+    "start": 87759,
+    "end": 88763,
+    "types": [
+      "float"
+    ],
+    "body": "7e4379dfbc15bc9efe1aea7b3b6371e14dfe397ba81a5e430672b64106996a9a",
+    "digest": "55d6830f34e7f0cd675724e22f09e5c2790e96adeebe4ab78ba00935aed91d42",
+    "program": "1ab1a65bd334f7e096863440f34d3b880889a59db64d377339cab04a9063cb9d"
+  },
+  {
+    "repo": "NVIDIA/TensorRT",
+    "name": "scatterKernel",
+    "url": "https://raw.githubusercontent.com/NVIDIA/TensorRT/4d8a7256ca5efd65fbfa7a7677c4add0daa69697/plugin/scatterPlugin/scatterLayer.cu",
+    "blob": "55fdef1fad146ffcc1c0424b6ab41925a438dffd",
+    "file": "05ba63310fd370d052d488e8f8511285920da03dfcd7b0f039c920c2834e44a3",
+    "line": 37,
+    "start": 1923,
+    "end": 2225,
+    "types": [],
+    "body": "db7b39dd2bb83c36184cd1837de5c24bd2049d720bc10dbfecb192cb66d16062",
+    "digest": "97b99c9f9cbcaf92ceebc5d0f4f7ddc12a20aec31d1f09aa566ba07cadc1378e",
+    "program": "97b99c9f9cbcaf92ceebc5d0f4f7ddc12a20aec31d1f09aa566ba07cadc1378e"
+  },
+  {
+    "repo": "microsoft/onnxruntime",
+    "name": "TransposeBSNHtoBNSHWithZeroMaskKernel",
+    "url": "https://raw.githubusercontent.com/microsoft/onnxruntime/c342f146b57954fefd571337cbfcd3d9e895d8bb/onnxruntime/core/providers/cuda/llm/attention_mask_impl.cu",
+    "blob": "4c075dc383d8cffcce8e3476577735f656b44c5f",
+    "file": "7342fa986558abf8596fb708cf9dc635c4b2c49f9379a29af488ec4ecc4096b4",
+    "line": 150,
+    "start": 5954,
+    "end": 7339,
+    "types": [
+      "float"
+    ],
+    "body": "269444c99485de9c90113732fe535683e0e8d407d6bc9b9896531dd211a434ed",
+    "digest": "9fb4ffa09af269f4770d85eb12ab49ed8218100377f0eea302566cab31dd0573",
+    "program": "9fb4ffa09af269f4770d85eb12ab49ed8218100377f0eea302566cab31dd0573"
+  },
+  {
+    "repo": "NVIDIA/warp",
+    "name": "memtile_kernel",
+    "url": "https://raw.githubusercontent.com/NVIDIA/warp/8e87520e45f9468ce1ea68530abecb6cfeb37b0e/warp/native/warp.cu",
+    "blob": "181151dd6370357acbbe3493ab299b9ef0bb2c17",
+    "file": "6b055f73b6e53d61047bfb768669836a5232d7187ebbaa066a18d00bd81c3dec",
+    "line": 1449,
+    "start": 58122,
+    "end": 58414,
+    "types": [],
+    "body": "4c87d433f67ebba0d9fcbf0a0e163226164a2affa94682d1f15f4d80f55f6746",
+    "digest": "322965edff57e9911a94f934bdead07f2a6fec634fb60248e3da2fb024e9042f",
+    "program": "322965edff57e9911a94f934bdead07f2a6fec634fb60248e3da2fb024e9042f"
+  },
+  {
+    "repo": "ggml-org/llama.cpp",
+    "name": "get_batch_pointers",
+    "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/80ca635e13fe0baadbb82861e5937b0400ce7ba2/ggml/src/ggml-cuda/solve_tri.cu",
+    "blob": "f3ad2978994ac20fdaaaa74328b05b936608db09",
+    "file": "ec372b9dc80ee58cf64889db540bc95ffed40f816f0b3e44c2a833e29780603f",
+    "line": 10,
+    "start": 178,
+    "end": 1081,
+    "types": [],
+    "body": "c142361490e0eb7bbfc5018faefb431c5b1105a276e196f8636234773cce55bc",
+    "digest": "9f3b516a07238fdb950b778852246a4a9f78d442ec1fb4b4900ed371b1f0a8a1",
+    "program": "9f3b516a07238fdb950b778852246a4a9f78d442ec1fb4b4900ed371b1f0a8a1"
+  },
+  {
+    "repo": "PaddlePaddle/Paddle",
+    "name": "CalcMedianMinKernel",
+    "url": "https://raw.githubusercontent.com/PaddlePaddle/Paddle/c3ad77ab747869a7d8f3201dc202dd944ce281aa/paddle/phi/kernels/gpu/median_kernel.cu",
+    "blob": "3cbe19a30c10a3bf66e4a6f9cc42ef05d6e16f53",
+    "file": "751ad010816efeaec0bc9ad047da1306f87722312794e037a83af3bcd5b6fe86",
+    "line": 112,
+    "start": 4051,
+    "end": 5441,
+    "types": [
+      "float"
+    ],
+    "body": "75435e3b0a0aaad1918d59ffb163714080aba0a8c4c9223317f1d27ad1380b4f",
+    "digest": "ab8766a42743edc862e0e627703031076aafb0435fa8e72b61d12cb47706c97b",
+    "program": "ab8766a42743edc862e0e627703031076aafb0435fa8e72b61d12cb47706c97b"
+  },
+  {
+    "repo": "Tencent/TNN",
+    "name": "crop_yuv_kernel",
+    "url": "https://raw.githubusercontent.com/Tencent/TNN/f0cb08129a05c5b60f08e4ef66042a54a883a56a/source/tnn/device/cuda/cuda_mat_util.cu",
+    "blob": "47b9668359f312d95945b59e8652c29c04172683",
+    "file": "c4fb3df32a0ec4b7f14ae118cf074c40b7d9ead2cd619aee4d551c4ff334c58d",
+    "line": 159,
+    "start": 6256,
+    "end": 7264,
+    "types": [],
+    "body": "da03c58887d17e0df09ad0e584cde5cd9e5196b8cc95f4c2231a3c38a9e86344",
+    "digest": "ebd49d4e6baebaefa7780d3fa2471ea5f0c7899085795b22c1bac79360ef2422",
+    "program": "ebd49d4e6baebaefa7780d3fa2471ea5f0c7899085795b22c1bac79360ef2422"
+  },
+  {
+    "repo": "NVIDIA/TransformerEngine",
+    "name": "nvfp4_expand_scale_to_fp8_kernel",
+    "url": "https://raw.githubusercontent.com/NVIDIA/TransformerEngine/5e2fd80ff00bd6deaa8c5921a62328bce815dca6/transformer_engine/common/recipe/nvfp4.cu",
+    "blob": "6a2cdccfa148c3ad5004413194a9baf056a095d0",
+    "file": "9934a2c25a3798ff49c44839804d4bdebc500e513a0fd9cd7cbb102731ae41ce",
+    "line": 590,
+    "start": 23986,
+    "end": 24795,
+    "types": [
+      "float"
+    ],
+    "body": "3673d84d4c9d8dbd21263e0557a6eb8703604c56c8ac814a29276b87846d3cc3",
+    "digest": "938dce358fa33d9883c5e88c09b1568489450b18564b870a589083b8f9003b05",
+    "program": "938dce358fa33d9883c5e88c09b1568489450b18564b870a589083b8f9003b05"
+  },
+  {
+    "repo": "kaldi-asr/kaldi",
+    "name": "_copy_from_mat",
+    "url": "https://raw.githubusercontent.com/kaldi-asr/kaldi/e02e35f0254bb033fab73d1df99fc34123e31d56/src/cudamatrix/cu-kernels.cu",
+    "blob": "b3c3165bd969d7cfcf43c1acc75f884da9cde915",
+    "file": "2eed8a3ea88bebea1ff239f1f1a88f6fa1932f82f6ccddeb0e7a15fb4efa794d",
+    "line": 162,
+    "start": 5192,
+    "end": 5712,
+    "types": [
+      "float",
+      "float"
+    ],
+    "body": "d9d7ac265e3f074abef7ea8e271e6151940aeac4699ea2c3b679d8fc3da94487",
+    "digest": "10d3c52cbef3356d06edcae31a4b56fddbab32026280ffc55679766275b38257",
+    "program": "ddadfc294a73a61837e22f2f275a11cf85fa939a25d042312f2add8399c81f47"
+  },
+  {
+    "repo": "BVLC/caffe",
+    "name": "NesterovUpdate",
+    "url": "https://raw.githubusercontent.com/BVLC/caffe/9b891540183ddc834a02b2bd81b31afae71b2153/src/caffe/solvers/nesterov_solver.cu",
+    "blob": "57a456b825220fabded42306a3c1d490f5b59ebd",
+    "file": "bb52e1aebb189dd26e2b8bdb5df61c06b19a398d4df26af32667cdc0a0e9dc31",
+    "line": 6,
+    "start": 62,
+    "end": 350,
+    "types": [
+      "float"
+    ],
+    "body": "b3ea43538544d6105a5b222ad3da81d1f40df011d5850cb08583a9209fb7f61a",
+    "digest": "fc709eb3df304b4f14ade9e535a6f0ae5011ec56f77fe8caf0a253225c68b46d",
+    "program": "a3652974aeb74f95b7d9c040fa51cd622def70b6e28593dde78ef35f92a443db"
+  },
+  {
+    "repo": "pjreddie/darknet",
+    "name": "weighted_sum_kernel",
+    "url": "https://raw.githubusercontent.com/pjreddie/darknet/f6afaabcdf85f77e7aff2ec55c020c0e297c77f9/src/blas_kernels.cu",
+    "blob": "47e82179170c4af39f5cbae49b9a19293db965ea",
+    "file": "1bd85aaac9492ff0a3d9112ca5ad8a4d0bea075aade93b21170469a13a9e3970",
+    "line": 854,
+    "start": 27155,
+    "end": 27390,
+    "types": [],
+    "body": "5f249ea4f423c525c8e401f69959bd0ff76c9234707564d363dfb2ce6743084d",
+    "digest": "d2ae53d0cede3b41231bcbe049641b1feaab4319975c512bfc9a54c6eb67a146",
+    "program": "d2ae53d0cede3b41231bcbe049641b1feaab4319975c512bfc9a54c6eb67a146"
+  },
+  {
+    "repo": "NVIDIA/FasterTransformer",
+    "name": "uncompact_caches",
+    "url": "https://raw.githubusercontent.com/NVIDIA/FasterTransformer/df4a7534860137e060e18d2ebf019906120ea204/src/fastertransformer/kernels/gpt_kernels.cu",
+    "blob": "7dc9af62027e3add762b6a2e133a8805755c2708",
+    "file": "bda6c5d32547f6bdb9825d56f18f9513dd274239d36d93e9d5256f53265aaaf8",
+    "line": 877,
+    "start": 46038,
+    "end": 48432,
+    "types": [
+      "float"
+    ],
+    "body": "958c04f94c7d2abf5ee1ee25a5d27966300ba6ea7946955809e77d115af11ae6",
+    "digest": "70a2522a637f4b911394aa25d895221f0d6b072cf93b316d5fd8a0ec96a8ca79",
+    "program": "70a2522a637f4b911394aa25d895221f0d6b072cf93b316d5fd8a0ec96a8ca79"
+  },
+  {
+    "repo": "microsoft/CNTK",
+    "name": "_copyTopKResults",
+    "url": "https://raw.githubusercontent.com/microsoft/CNTK/10a8ffcf50d7b9225f3236ffcfdc422b2014fb92/Source/Math/GPUMatrixCUDAKernels.cuh",
+    "blob": "59edf814b59c0cd72ec77df891c2157dae3176c9",
+    "file": "c2b5a945fa61ad65dbe594e11f7b0f2e77c5774de33a854c4364e1cfb2155c07",
+    "line": 5289,
+    "start": 164262,
+    "end": 164784,
+    "types": [
+      "float"
+    ],
+    "body": "91aa86ddc4b551470084b2b6a6c61813f5d6bfa53815494ca2b7ed95db35a9b2",
+    "digest": "0597ccf892ea779751356adfdd31731311e2881aa3edf94a6330594f4b1dbb79",
+    "program": "cb1544ccf4f9213b0578abaaf8651086ddd6ae0a3c4d95e093f9f5938bc85ee9"
+  },
+  {
+    "repo": "NVIDIA/TensorRT",
+    "name": "_inverse_transform_gpu",
+    "url": "https://raw.githubusercontent.com/NVIDIA/TensorRT/4d8a7256ca5efd65fbfa7a7677c4add0daa69697/plugin/common/kernels/proposalKernel.cu",
+    "blob": "52d97ea50e714892480d8579715824ee84c63dca",
+    "file": "a3507a92b7755ad14889485ec8815c4c92c520918d9340855b636e2c37690d20",
+    "line": 434,
+    "start": 15512,
+    "end": 18616,
+    "types": [],
+    "body": "80084959c5c75ed0dab50cb20e3fe522ccfaeb2c1ee03324a56ecd44806b9461",
+    "digest": "788639a29a6c31f731fc11098914fb7b5a4c11640ab2567d253b648621a24659",
+    "program": "788639a29a6c31f731fc11098914fb7b5a4c11640ab2567d253b648621a24659"
+  },
+  {
+    "repo": "microsoft/onnxruntime",
+    "name": "ConvertBoolMaskToAttentionBiasKernel",
+    "url": "https://raw.githubusercontent.com/microsoft/onnxruntime/c342f146b57954fefd571337cbfcd3d9e895d8bb/onnxruntime/core/providers/cuda/llm/attention_mask_impl.cu",
+    "blob": "4c075dc383d8cffcce8e3476577735f656b44c5f",
+    "file": "7342fa986558abf8596fb708cf9dc635c4b2c49f9379a29af488ec4ecc4096b4",
+    "line": 10,
+    "start": 246,
+    "end": 718,
+    "types": [
+      "float"
+    ],
+    "body": "cc90b9a792e4cc0180f7f9947968e5cfd8c47caa6c2e0e0cd4a3300cba59235f",
+    "digest": "8e459bf11c597fb8c5619f28da2287af4a0ed3ba106ec498b7292fadb193c195",
+    "program": "8e459bf11c597fb8c5619f28da2287af4a0ed3ba106ec498b7292fadb193c195"
+  },
+  {
+    "repo": "NVIDIA/warp",
+    "name": "cwise_mult_kernel",
+    "url": "https://raw.githubusercontent.com/NVIDIA/warp/8e87520e45f9468ce1ea68530abecb6cfeb37b0e/warp/native/reduce.cu",
+    "blob": "4dabd5fb42a97905f3a625fdcda312e1122ba3a4",
+    "file": "4f1b11b8bb2c83c7224b00ee315ec6334fa4d75a88fbd496b3ad985c994bf5e9",
+    "line": 15,
+    "start": 322,
+    "end": 583,
+    "types": [
+      "float"
+    ],
+    "body": "57eef0a6c96c5050a68006577c4c4757198481b43337088f8840bf3f8b6a24c9",
+    "digest": "92d38a894e8160e1e423cda932b7431e5fc02d1a3cbd7e853ad03e670fa32ff9",
+    "program": "92d38a894e8160e1e423cda932b7431e5fc02d1a3cbd7e853ad03e670fa32ff9"
+  },
+  {
+    "repo": "PaddlePaddle/Paddle",
+    "name": "CalcNanmedianMinKernel",
+    "url": "https://raw.githubusercontent.com/PaddlePaddle/Paddle/c3ad77ab747869a7d8f3201dc202dd944ce281aa/paddle/phi/kernels/gpu/median_kernel.cu",
+    "blob": "3cbe19a30c10a3bf66e4a6f9cc42ef05d6e16f53",
+    "file": "751ad010816efeaec0bc9ad047da1306f87722312794e037a83af3bcd5b6fe86",
+    "line": 190,
+    "start": 7369,
+    "end": 9032,
+    "types": [
+      "float"
+    ],
+    "body": "b477eb43f237d9743ffcafff2119437080292046fd046f4f359d3f19af2b3cd5",
+    "digest": "318096d8e7a31b712c423138816e9fe4f706b73cc978ae16f94b3a0188d439bf",
+    "program": "318096d8e7a31b712c423138816e9fe4f706b73cc978ae16f94b3a0188d439bf"
+  },
+  {
+    "repo": "ggml-org/llama.cpp",
+    "name": "upscale_f32",
+    "url": "https://raw.githubusercontent.com/ggml-org/llama.cpp/80ca635e13fe0baadbb82861e5937b0400ce7ba2/ggml/src/ggml-cuda/upscale.cu",
+    "blob": "69af16e8ac41013a21cd7a8a29e08ab62a211096",
+    "file": "f9b95d7fb441955f7444123d0b66afd17e6d61ec7224d30cb9c78cf2b96be29f",
+    "line": 4,
+    "start": 54,
+    "end": 840,
+    "types": [],
+    "body": "7c38329752d985eb75bc7da8fb5c3e5e87543abe1e0457122b80ee1d84af8373",
+    "digest": "4ec9d2cbe201a4ebd82862bd2fd5cc8394d55899c986f5b2d5c0da7bef505c7f",
+    "program": "4ec9d2cbe201a4ebd82862bd2fd5cc8394d55899c986f5b2d5c0da7bef505c7f"
+  },
+  {
+    "repo": "Tencent/TNN",
+    "name": "copy_make_border_kernel",
+    "url": "https://raw.githubusercontent.com/Tencent/TNN/f0cb08129a05c5b60f08e4ef66042a54a883a56a/source/tnn/device/cuda/cuda_mat_util.cu",
+    "blob": "47b9668359f312d95945b59e8652c29c04172683",
+    "file": "c4fb3df32a0ec4b7f14ae118cf074c40b7d9ead2cd619aee4d551c4ff334c58d",
+    "line": 232,
+    "start": 9188,
+    "end": 11469,
+    "types": [],
+    "body": "d80e01c19f9f7c3a064e60431f8966ca8dc10f55e85c1a83fa38db3c03c60d2d",
+    "digest": "d3914f8be71203162181d0f7f399ddba0f642f0b8b213b430f1ceda3bc98df62",
+    "program": "d3914f8be71203162181d0f7f399ddba0f642f0b8b213b430f1ceda3bc98df62"
+  },
+  {
+    "repo": "NVIDIA/TransformerEngine",
+    "name": "get_runtime_num_segments_kernel",
+    "url": "https://raw.githubusercontent.com/NVIDIA/TransformerEngine/5e2fd80ff00bd6deaa8c5921a62328bce815dca6/transformer_engine/common/fused_attn/utils.cu",
+    "blob": "2deb0416af21d7ed71b3e83be3e5a58aa718c6ef",
+    "file": "d997f79b6e285d26d7516fbc6cacf22388dd36d6e1734e71225bbac493913dfb",
+    "line": 470,
+    "start": 20155,
+    "end": 20430,
+    "types": [],
+    "body": "5bfda41099c1f9f6fa28247f47b0e2168d141d4e781515ffb14541a6eb548565",
+    "digest": "6da17d30d0436011a0e9b5d66c36c9fa595b0c3db4e7cac1b15432ee465354a1",
+    "program": "6da17d30d0436011a0e9b5d66c36c9fa595b0c3db4e7cac1b15432ee465354a1"
+  },
+  {
+    "repo": "kaldi-asr/kaldi",
+    "name": "_equal_element_mask",
+    "url": "https://raw.githubusercontent.com/kaldi-asr/kaldi/e02e35f0254bb033fab73d1df99fc34123e31d56/src/cudamatrix/cu-kernels.cu",
+    "blob": "b3c3165bd969d7cfcf43c1acc75f884da9cde915",
+    "file": "2eed8a3ea88bebea1ff239f1f1a88f6fa1932f82f6ccddeb0e7a15fb4efa794d",
+    "line": 1547,
+    "start": 52622,
+    "end": 53250,
+    "types": [
+      "float"
+    ],
+    "body": "59ec157e38d9f825f1e7ea2d8687a69b2f8bfff4536acfbc87d85ac8b4a58976",
+    "digest": "38e1e76ebbd8817f22a90e88849a76297ece58bb5d2c49f0bb67e9e49ef8ff26",
+    "program": "46a3edf3840f957705283ad770ad189f3771d3f22d70b709ec043354a639ecc4"
+  },
+  {
+    "repo": "BVLC/caffe",
+    "name": "LRNComputeDiff",
+    "url": "https://raw.githubusercontent.com/BVLC/caffe/9b891540183ddc834a02b2bd81b31afae71b2153/src/caffe/layers/lrn_layer.cu",
+    "blob": "26e619c7569dd0246e0e6c6127aeb5a46beab81b",
+    "file": "adcd2c44cdbc7687be76a6ce3203d60579f7ac2faa6dd36a6e816a25dadad7f0",
+    "line": 121,
+    "start": 4362,
+    "end": 6760,
+    "types": [
+      "float"
+    ],
+    "body": "a37585c8381cbe6ab00c2f7e24198e95e2b8321999bd5006012c06f526940aa6",
+    "digest": "6a241fd39fc8a9e87423e349c2cfa7f2973d090ac15ab9a9973e202fd7d0405d",
+    "program": "e113f9f166151c36ac8d7df89e5db44044c37d48c7acb037410c7dfc2d7f2e41"
+  },
+  {
+    "repo": "pjreddie/darknet",
+    "name": "l2_kernel",
+    "url": "https://raw.githubusercontent.com/pjreddie/darknet/f6afaabcdf85f77e7aff2ec55c020c0e297c77f9/src/blas_kernels.cu",
+    "blob": "47e82179170c4af39f5cbae49b9a19293db965ea",
+    "file": "1bd85aaac9492ff0a3d9112ca5ad8a4d0bea075aade93b21170469a13a9e3970",
+    "line": 804,
+    "start": 25611,
+    "end": 25947,
+    "types": [],
+    "body": "2027fc39c3e75f35a6f03cb7069f3814f33cd6289cb0f777f69f7cd2d3a17ea7",
+    "digest": "c91e61f9c559ada0c8f55b00717982640cc017fc7d75c61a8426eb280c55cc25",
+    "program": "c91e61f9c559ada0c8f55b00717982640cc017fc7d75c61a8426eb280c55cc25"
+  },
+  {
+    "repo": "NVIDIA/FasterTransformer",
+    "name": "transposeAxis01",
+    "url": "https://raw.githubusercontent.com/NVIDIA/FasterTransformer/df4a7534860137e060e18d2ebf019906120ea204/src/fastertransformer/kernels/gpt_kernels.cu",
+    "blob": "7dc9af62027e3add762b6a2e133a8805755c2708",
+    "file": "bda6c5d32547f6bdb9825d56f18f9513dd274239d36d93e9d5256f53265aaaf8",
+    "line": 329,
+    "start": 18789,
+    "end": 19502,
+    "types": [
+      "float"
+    ],
+    "body": "ee71402caede95b09dfd9679d630ba3f8eb92d9d8211b1b2d41821558ab95e21",
+    "digest": "e54258fd8485447699a558300e7f7284a038380df76a22d461a7b3dea52e09a2",
+    "program": "e54258fd8485447699a558300e7f7284a038380df76a22d461a7b3dea52e09a2"
+  },
+  {
+    "repo": "microsoft/CNTK",
+    "name": "_matrixVectorColumnWiseAddBlockPerRow",
+    "url": "https://raw.githubusercontent.com/microsoft/CNTK/10a8ffcf50d7b9225f3236ffcfdc422b2014fb92/Source/Math/GPUMatrixCUDAKernels.cuh",
+    "blob": "59edf814b59c0cd72ec77df891c2157dae3176c9",
+    "file": "c2b5a945fa61ad65dbe594e11f7b0f2e77c5774de33a854c4364e1cfb2155c07",
+    "line": 2802,
+    "start": 92109,
+    "end": 92672,
+    "types": [
+      "float"
+    ],
+    "body": "30cdf754f5f7da4ddd8658b3a86a5c09f4f62a350dc9df83f71336d8a80d2404",
+    "digest": "63a53cf9d89e016e83b2c3dd4f98a0ae1c39db99979f36a8b1ac396d6d0d3584",
+    "program": "6feed3c57ae4bb03a448dd30a6c4ee191c17265348f28012edb6739e7ed4efb4"
+  },
+  {
+    "repo": "NVIDIA/TensorRT",
+    "name": "generateVoxels_kernel",
+    "url": "https://raw.githubusercontent.com/NVIDIA/TensorRT/4d8a7256ca5efd65fbfa7a7677c4add0daa69697/plugin/common/kernels/voxelGeneratorKernels.cu",
+    "blob": "57b7179852299f83c822a101254d1a33c0dc47f4",
+    "file": "815afdee2ece5c1b078877d60dfd0418b39741f207b12e068fab09abe06fdea3",
+    "line": 24,
+    "start": 796,
+    "end": 2518,
+    "types": [],
+    "body": "72fdf2f6cbffed0a2833854f1dfe31aa9adcfac08f03933e152d73cced73f8f1",
+    "digest": "0e11628e500b2505bff16e5dcef0368eb0d760e803c8b4f42dd67c884f993fe6",
+    "program": "0e11628e500b2505bff16e5dcef0368eb0d760e803c8b4f42dd67c884f993fe6"
+  },
+  {
+    "repo": "microsoft/onnxruntime",
+    "name": "ZeroFullyMaskedRowsKernel",
+    "url": "https://raw.githubusercontent.com/microsoft/onnxruntime/c342f146b57954fefd571337cbfcd3d9e895d8bb/onnxruntime/core/providers/cuda/llm/attention_mask_impl.cu",
+    "blob": "4c075dc383d8cffcce8e3476577735f656b44c5f",
+    "file": "7342fa986558abf8596fb708cf9dc635c4b2c49f9379a29af488ec4ecc4096b4",
+    "line": 225,
+    "start": 9271,
+    "end": 12016,
+    "types": [
+      "float"
+    ],
+    "body": "abc07c52fbfa92ca09408e9168d1c3fc287601f0224a5986338a6d422deb496a",
+    "digest": "9a1dcbbd7c9f516ef8bc6cf747dec48556d46bbf6d354ae4ac84ebe0113ab143",
+    "program": "9a1dcbbd7c9f516ef8bc6cf747dec48556d46bbf6d354ae4ac84ebe0113ab143"
+  },
+  {
+    "repo": "NVIDIA/warp",
+    "name": "memset_kernel",
+    "url": "https://raw.githubusercontent.com/NVIDIA/warp/8e87520e45f9468ce1ea68530abecb6cfeb37b0e/warp/native/bvh.cu",
+    "blob": "2d6c22630bda2d6557a931e74937bd17da195052",
+    "file": "10398153b9c27013cb81f168639927315418c66c78781d439327046ce514d7ae",
+    "line": 28,
+    "start": 619,
+    "end": 870,
+    "types": [],
+    "body": "ec0bed7fdf9e7c6a0e944cd3169aad08ea03ef6e283a7f697c414827e4f9f05a",
+    "digest": "bb48cbea18e52e85ec98020c3dc3bca4c3e5c1a6c89dff587eaea5460095b45b",
+    "program": "bb48cbea18e52e85ec98020c3dc3bca4c3e5c1a6c89dff587eaea5460095b45b"
+  },
+  {
+    "repo": "PaddlePaddle/Paddle",
+    "name": "SoftmaxWithCrossEntropyGradHardLabelWarp",
+    "url": "https://raw.githubusercontent.com/PaddlePaddle/Paddle/c3ad77ab747869a7d8f3201dc202dd944ce281aa/paddle/phi/kernels/gpu/cross_entropy_bwd_w_downcast.cu",
+    "blob": "75be1ad05d3931e945ebfb4cac2e623bb2ce04f8",
+    "file": "06cba2adbeba767a5f8956a691d07e4b40b9c42dc6a7454f4caf523fcb6c14c9",
+    "line": 119,
+    "start": 4000,
+    "end": 5783,
+    "types": [
+      "float",
+      "float",
+      "float"
+    ],
+    "body": "af835e9508ec2c4677f2ff86a21c52ff5f3acb8bde0b759694dcc7a8f62fd3df",
+    "digest": "158d1eaad1de1f70e2f8be2a64570a2f0bd37c2aadab96ac93280d3130891c77",
+    "program": "158d1eaad1de1f70e2f8be2a64570a2f0bd37c2aadab96ac93280d3130891c77"
+  },
+  {
+    "repo": "kaldi-asr/kaldi",
+    "name": "_sigmoid",
+    "url": "https://raw.githubusercontent.com/kaldi-asr/kaldi/e02e35f0254bb033fab73d1df99fc34123e31d56/src/cudamatrix/cu-kernels.cu",
+    "blob": "b3c3165bd969d7cfcf43c1acc75f884da9cde915",
+    "file": "2eed8a3ea88bebea1ff239f1f1a88f6fa1932f82f6ccddeb0e7a15fb4efa794d",
+    "line": 2601,
+    "start": 86624,
+    "end": 87011,
+    "types": [
+      "float"
+    ],
+    "body": "d3019356d3e736ae39667fff1d1fbb377c9bc8798d9dd7abde7203edc3c29a83",
+    "digest": "fcaf0a0443e08040230ddded2ad2a5774d1d7a2300a7ef36f7bfdb975c41fb12",
+    "program": "19ae713bd3ef5bdd3a571369d8fe372fb4b455a038c515f61d19863b96750fd1"
+  },
+  {
+    "repo": "BVLC/caffe",
+    "name": "col2im_gpu_kernel",
+    "url": "https://raw.githubusercontent.com/BVLC/caffe/9b891540183ddc834a02b2bd81b31afae71b2153/src/caffe/util/im2col.cu",
+    "blob": "a8f30a024848c277c388b08d76f5ff922c41ddfa",
+    "file": "aadb3192aa86cf6b1427bca78706c95172e18062b2dc0cb4942623f9894fe623",
+    "line": 246,
+    "start": 10109,
+    "end": 11876,
+    "types": [
+      "float"
+    ],
+    "body": "8e6ff6fcd3412a78586e75eeeaff4fa5402b519f6bfdfeda49231719439cb256",
+    "digest": "bf814b1ee67ca789be145c9ea60d159e5d3f35e8040b0cb32a9be8fcea4ea6ea",
+    "program": "f371d0917fb0879274acc17fc78db2d67b5da71df4588c96c91d225a84f34f96"
+  },
+  {
+    "repo": "pjreddie/darknet",
+    "name": "logistic_x_ent_kernel",
+    "url": "https://raw.githubusercontent.com/pjreddie/darknet/f6afaabcdf85f77e7aff2ec55c020c0e297c77f9/src/blas_kernels.cu",
+    "blob": "47e82179170c4af39f5cbae49b9a19293db965ea",
+    "file": "1bd85aaac9492ff0a3d9112ca5ad8a4d0bea075aade93b21170469a13a9e3970",
+    "line": 787,
+    "start": 25037,
+    "end": 25381,
+    "types": [],
+    "body": "46d3c7c8ea509af2f20b78f4c456fdae7c763ae784c3810fafabb414baf0777c",
+    "digest": "eb4ab3a5cce8252fb1e579da2c2f8d006148fa3f87c94a7f86542c77cfa24d12",
+    "program": "eb4ab3a5cce8252fb1e579da2c2f8d006148fa3f87c94a7f86542c77cfa24d12"
+  },
+  {
+    "repo": "NVIDIA/FasterTransformer",
+    "name": "shift_partition",
+    "url": "https://raw.githubusercontent.com/NVIDIA/FasterTransformer/df4a7534860137e060e18d2ebf019906120ea204/src/fastertransformer/kernels/image_shift_partition_kernels.cu",
+    "blob": "71a307c4182f512e4e1ba53a9e781f43d42f95c4",
+    "file": "419c43dbbb58ca524467e4a920b20ee1cca05d168eb5e5989ca0723f196d7011",
+    "line": 25,
+    "start": 904,
+    "end": 2100,
+    "types": [
+      "float"
+    ],
+    "body": "9013c3c04daff48f416756ca78baec986ec626704225dddb67fe3e0c455c7ebc",
+    "digest": "80d452ea1fdb60f96fbe2df8eded8b4ac592d70f504901ac22d8fda3e7818f96",
+    "program": "80d452ea1fdb60f96fbe2df8eded8b4ac592d70f504901ac22d8fda3e7818f96"
+  },
+  {
+    "repo": "microsoft/CNTK",
+    "name": "_scatterToIndices",
+    "url": "https://raw.githubusercontent.com/microsoft/CNTK/10a8ffcf50d7b9225f3236ffcfdc422b2014fb92/Source/Math/GPUMatrixCUDAKernels.cuh",
+    "blob": "59edf814b59c0cd72ec77df891c2157dae3176c9",
+    "file": "c2b5a945fa61ad65dbe594e11f7b0f2e77c5774de33a854c4364e1cfb2155c07",
+    "line": 5820,
+    "start": 183855,
+    "end": 185059,
+    "types": [
+      "float"
+    ],
+    "body": "95c0a6034759364baf7218255f3eb397a2ad2850977a1694a6e5e6537e4db9b4",
+    "digest": "e4c0a919ae2ebc740e91604b148a7a7d170e0164244ccb4d48d276e2e056679c",
+    "program": "faafceb5291e67860099690c33e28f1ac56c4217e674c095e7d6430a48117a2b"
+  },
+  {
+    "repo": "NVIDIA/TensorRT",
+    "name": "resize_nearest_kernel_2d",
+    "url": "https://raw.githubusercontent.com/NVIDIA/TensorRT/4d8a7256ca5efd65fbfa7a7677c4add0daa69697/plugin/common/kernels/maskRCNNKernels.cu",
+    "blob": "0a9d8083e35c56bb0bacaf262919386524209548",
+    "file": "00fc3db28bccd6c5349851d13f7ae652bc6f73bce2faa9fc416338248ae94226",
+    "line": 2911,
+    "start": 111828,
+    "end": 112603,
+    "types": [],
+    "body": "986410549de5b5a02f8073bc13bfd5a72016a55b0a257e239b94a24237b539f2",
+    "digest": "8f1d672d9369b0be0b0cbe0cf854a6ee5d100afcc0fa9028f5bde10aca3b3ead",
+    "program": "8f1d672d9369b0be0b0cbe0cf854a6ee5d100afcc0fa9028f5bde10aca3b3ead"
+  },
+  {
+    "repo": "microsoft/onnxruntime",
+    "name": "ComputeOffsetOfMatrixA",
+    "url": "https://raw.githubusercontent.com/microsoft/onnxruntime/c342f146b57954fefd571337cbfcd3d9e895d8bb/onnxruntime/core/providers/cuda/math/matmul_integer.cu",
+    "blob": "a9ab953bcb6b0f11156728cef1b9c8bd7381a107",
+    "file": "f99204e057938f6316267536b0c64c1cd7cb11681c491db799e679a3c312056f",
+    "line": 78,
+    "start": 3950,
+    "end": 4234,
+    "types": [],
+    "body": "27a55c0cdb17abdcf02742add64269f63417dc78a80e83510a6caa5386d31d99",
+    "digest": "667723f9786193c92168c39a37bc41e8e46a8bcbf16ae1bafdc4d6fe264c4eff",
+    "program": "667723f9786193c92168c39a37bc41e8e46a8bcbf16ae1bafdc4d6fe264c4eff"
+  },
+  {
+    "repo": "NVIDIA/warp",
+    "name": "extract_cells_from_keys",
+    "url": "https://raw.githubusercontent.com/NVIDIA/warp/8e87520e45f9468ce1ea68530abecb6cfeb37b0e/warp/native/hashgrid.cu",
+    "blob": "b256f51b40fa38d55bd9cd4a15993ea218d61a6c",
+    "file": "cfe59a8a5bc6c318052cc9f51c8b37aae77b6dfd0b09229c7f02893dc98f858e",
+    "line": 49,
+    "start": 1738,
+    "end": 1986,
+    "types": [],
+    "body": "7c49d4f37064d7c71405002fbdbe605cebd5d5df7240a33d9e3d7cc25e6e1731",
+    "digest": "59df31168f499c884d148aed147e167567f5fd6777562a3d0fe2a92a6d46f3f7",
+    "program": "59df31168f499c884d148aed147e167567f5fd6777562a3d0fe2a92a6d46f3f7"
+  },
+  {
+    "repo": "PaddlePaddle/Paddle",
+    "name": "BoolToInt64Kernel",
+    "url": "https://raw.githubusercontent.com/PaddlePaddle/Paddle/c3ad77ab747869a7d8f3201dc202dd944ce281aa/paddle/phi/kernels/gpu/masked_scatter_kernel.cu",
+    "blob": "23b25213a0ac217244623f2b1111523bda30f6e7",
+    "file": "883209732412f0227174804adfe304c59867adcdd0db637206e63ddd3ea22bc0",
+    "line": 27,
+    "start": 1045,
+    "end": 1267,
+    "types": [],
+    "body": "da1b6e75e54a06cec2a6c38417187b95e579f150fc253d47132211bd9aec9bc9",
+    "digest": "6c3548826a339aa88d98a4011920d891cb879332d18fcbfab048cc3410fac410",
+    "program": "6c3548826a339aa88d98a4011920d891cb879332d18fcbfab048cc3410fac410"
+  },
+  {
+    "repo": "kaldi-asr/kaldi",
+    "name": "_pow",
+    "url": "https://raw.githubusercontent.com/kaldi-asr/kaldi/e02e35f0254bb033fab73d1df99fc34123e31d56/src/cudamatrix/cu-kernels.cu",
+    "blob": "b3c3165bd969d7cfcf43c1acc75f884da9cde915",
+    "file": "2eed8a3ea88bebea1ff239f1f1a88f6fa1932f82f6ccddeb0e7a15fb4efa794d",
+    "line": 2745,
+    "start": 91410,
+    "end": 91779,
+    "types": [
+      "float"
+    ],
+    "body": "cbee582ff923eecf682c732a1547366358d18df2e2ed13c61806c3c5b81b1b4a",
+    "digest": "ea2075d98efdb35bb045910874680b3eb4d58feca1b27bb16654eabc585fbfe4",
+    "program": "aec2d41c79c593bd82870f9813c9c28ba043963adacf41af95cadde3f079ddc5"
+  },
+  {
+    "repo": "BVLC/caffe",
+    "name": "div_kernel",
+    "url": "https://raw.githubusercontent.com/BVLC/caffe/9b891540183ddc834a02b2bd81b31afae71b2153/src/caffe/util/math_functions.cu",
+    "blob": "314e6ba0f639a87c575000095b57f644f20488f8",
+    "file": "d86a39dc1533e23a64826b19ebafe7ff47daa0895451e998e4571bfbac55fc4a",
+    "line": 278,
+    "start": 9115,
+    "end": 9301,
+    "types": [
+      "float"
+    ],
+    "body": "9c05f034894ead9c7aa57be10e21a87dc286f44f4e05525b22309a7f0685d2f0",
+    "digest": "86508aeae7a435c8e6a1d8ebb04fe1e94909d5f03d83d7f2373f5226681312fb",
+    "program": "20da809c1cee42f6dc5a1cdb083b8e1c75486038518efa97d7d607ac78100139"
+  },
+  {
+    "repo": "pjreddie/darknet",
+    "name": "scal_kernel",
+    "url": "https://raw.githubusercontent.com/pjreddie/darknet/f6afaabcdf85f77e7aff2ec55c020c0e297c77f9/src/blas_kernels.cu",
+    "blob": "47e82179170c4af39f5cbae49b9a19293db965ea",
+    "file": "1bd85aaac9492ff0a3d9112ca5ad8a4d0bea075aade93b21170469a13a9e3970",
+    "line": 440,
+    "start": 14042,
+    "end": 14223,
+    "types": [],
+    "body": "2225500807a509467abfa05243940a98858a050685150c4a3966b08dad3eb562",
+    "digest": "c5774ec1721b231b7b5672672d08c95440c28407746f3429f9dc9deb650f8582",
+    "program": "c5774ec1721b231b7b5672672d08c95440c28407746f3429f9dc9deb650f8582"
+  },
+  {
+    "repo": "NVIDIA/FasterTransformer",
+    "name": "initialize_moe_routing_kernel",
+    "url": "https://raw.githubusercontent.com/NVIDIA/FasterTransformer/df4a7534860137e060e18d2ebf019906120ea204/src/fastertransformer/kernels/moe_kernels.cu",
+    "blob": "104f8d14cea10f87aa0fe051e7abaa0e495e8a64",
+    "file": "3fbbdfee8ce2b20980a84b61da738e4d30aec8bdd5763305271f41506d916fa9",
+    "line": 834,
+    "start": 38383,
+    "end": 39984,
+    "types": [
+      "float"
+    ],
+    "body": "a1e59903f071a5a22bf7d75fcdd2d516190ec5156bfeb5538beb39ca68fff0d2",
+    "digest": "6979abac721b0879c6cf4c000803b80f3e7e2587aeaf6c34217db1e04debcdae",
+    "program": "6979abac721b0879c6cf4c000803b80f3e7e2587aeaf6c34217db1e04debcdae"
+  },
+  {
+    "repo": "microsoft/CNTK",
+    "name": "kAveragePoolingBackward",
+    "url": "https://raw.githubusercontent.com/microsoft/CNTK/10a8ffcf50d7b9225f3236ffcfdc422b2014fb92/Source/Math/Convolution.cuh",
+    "blob": "4ba0c5cacf661315855480a4be8b1bbaa5d65cb3",
+    "file": "8b5f88e1ccc3e8fca23b62751803bdb07f3fd6c014506a06ac15e20371fc551f",
+    "line": 482,
+    "start": 18474,
+    "end": 19591,
+    "types": [
+      "float"
+    ],
+    "body": "0813a1a2309a97a94beb8246a93589e78c7b42636781ec63c09acb09ff22a49e",
+    "digest": "cbb19bdb2a71243ff382ecaffb014163b32735792b2757bf8454c1f1bdc45168",
+    "program": "714d744f4110bb33ecb14fba57daa6584e86e8354ca565696d5ee1d12b780cee"
+  },
+  {
+    "repo": "microsoft/onnxruntime",
+    "name": "Iota",
+    "url": "https://raw.githubusercontent.com/microsoft/onnxruntime/c342f146b57954fefd571337cbfcd3d9e895d8bb/onnxruntime/core/providers/cuda/object_detection/non_max_suppression_impl.cu",
+    "blob": "946d24f6b7d5889dc0bf0f9c439c8d3e257a7705",
+    "file": "de36de3f0508ba6b954055a4c01cea940452d126425129df20e81cafd9ad28a3",
+    "line": 218,
+    "start": 8559,
+    "end": 8819,
+    "types": [
+      "float"
+    ],
+    "body": "81bcaf633206438b632f328b4b86102ac2bf691e880e8a89c7959b380c427b19",
+    "digest": "f75014517c24bb7dccd80968875cc6684497ac4d39ec704b118fcb2b903343f0",
+    "program": "f75014517c24bb7dccd80968875cc6684497ac4d39ec704b118fcb2b903343f0"
+  },
+  {
+    "repo": "NVIDIA/TensorRT",
+    "name": "fillSBSMaskKernel",
+    "url": "https://raw.githubusercontent.com/NVIDIA/TensorRT/4d8a7256ca5efd65fbfa7a7677c4add0daa69697/plugin/embLayerNormPlugin/embLayerNormKernel.cu",
+    "blob": "d85a2db4563c0ab6fe792e1e39553b148930406f",
+    "file": "0675a46ee046a20c718a14e933adb84e255fdaab6d98b8802b50092720d21105",
+    "line": 41,
+    "start": 1073,
+    "end": 2819,
+    "types": [],
+    "body": "2b7aadc8e122b5aaaa5ae810d3862f788fb9e157b797dd9a48c7dfcecf837287",
+    "digest": "9d6b404b4b11841d575ce8f9c8b4e4a91bde5d8dffda42d7d9ffb72dfd42ca9f",
+    "program": "9d6b404b4b11841d575ce8f9c8b4e4a91bde5d8dffda42d7d9ffb72dfd42ca9f"
+  },
+  {
+    "repo": "NVIDIA/warp",
+    "name": "compute_cell_offsets",
+    "url": "https://raw.githubusercontent.com/NVIDIA/warp/8e87520e45f9468ce1ea68530abecb6cfeb37b0e/warp/native/hashgrid.cu",
+    "blob": "b256f51b40fa38d55bd9cd4a15993ea218d61a6c",
+    "file": "cfe59a8a5bc6c318052cc9f51c8b37aae77b6dfd0b09229c7f02893dc98f858e",
+    "line": 57,
+    "start": 1988,
+    "end": 2661,
+    "types": [],
+    "body": "e826d0126cf307a53eb0e710843c12ada0565fcfb71838af15d5a075b384f9f2",
+    "digest": "ef19a1d059d79af896479c8906e7fc32ad280bc5a985fa1f11b293a24149e57a",
+    "program": "ef19a1d059d79af896479c8906e7fc32ad280bc5a985fa1f11b293a24149e57a"
+  },
+  {
+    "repo": "PaddlePaddle/Paddle",
+    "name": "correlation_backward_input2",
+    "url": "https://raw.githubusercontent.com/PaddlePaddle/Paddle/c3ad77ab747869a7d8f3201dc202dd944ce281aa/paddle/phi/kernels/gpu/correlation_grad_kernel.cu",
+    "blob": "61ca25f6bbe2fe4625ff58703fa965d69ff66ddd",
+    "file": "6d565313f471e1329e64a878140d1c1186390c6690b7015a69e6d4a6349bcf07",
+    "line": 106,
+    "start": 4416,
+    "end": 7982,
+    "types": [
+      "float"
+    ],
+    "body": "af69402156e2161fcabfeb30b921825c05f9c90a0b7ef3587299524a87dc3c59",
+    "digest": "4d56a6419dc02f97724859fb2d5a0e909c3a5838c4a2b4ed454d7383a3363488",
+    "program": "4d56a6419dc02f97724859fb2d5a0e909c3a5838c4a2b4ed454d7383a3363488"
+  },
+  {
+    "repo": "kaldi-asr/kaldi",
+    "name": "_div_elements",
+    "url": "https://raw.githubusercontent.com/kaldi-asr/kaldi/e02e35f0254bb033fab73d1df99fc34123e31d56/src/cudamatrix/cu-kernels.cu",
+    "blob": "b3c3165bd969d7cfcf43c1acc75f884da9cde915",
+    "file": "2eed8a3ea88bebea1ff239f1f1a88f6fa1932f82f6ccddeb0e7a15fb4efa794d",
+    "line": 478,
+    "start": 16843,
+    "end": 17275,
+    "types": [
+      "float"
+    ],
+    "body": "89303a51fe35fa87bbe7e8de2ab47195525edfdaba948d484b7d1a31ff191292",
+    "digest": "774b49964c0f0d3571f78256e885770c5ce58797cd192759c550d82e3a50319c",
+    "program": "de171c70e84eb06356444aad3fb72fe13a144f6c64d39219669c58c486b04e25"
+  },
+  {
+    "repo": "BVLC/caffe",
+    "name": "DropoutForward",
+    "url": "https://raw.githubusercontent.com/BVLC/caffe/9b891540183ddc834a02b2bd81b31afae71b2153/src/caffe/layers/dropout_layer.cu",
+    "blob": "186c10ca489220743af2de1bd537f2be11082387",
+    "file": "c90a1a18c6ea5001275f76a9efd1ca36bd4823b681dee919927d1a529bb9c51b",
+    "line": 8,
+    "start": 122,
+    "end": 406,
+    "types": [
+      "float"
+    ],
+    "body": "4c15436bab813f55df8c3eb88da208adbdbd1fadcd182879f485a4c56bdd3654",
+    "digest": "0a277612fbcd1d55b85266e903f140b7140cd750fedf29ab85712f5dc669a314",
+    "program": "5e4446fcab2306fe8e697394c3b8a985364050c8413610477dac04bcc91b7470"
+  },
+  {
+    "repo": "pjreddie/darknet",
+    "name": "scale_mask_kernel",
+    "url": "https://raw.githubusercontent.com/pjreddie/darknet/f6afaabcdf85f77e7aff2ec55c020c0e297c77f9/src/blas_kernels.cu",
+    "blob": "47e82179170c4af39f5cbae49b9a19293db965ea",
+    "file": "1bd85aaac9492ff0a3d9112ca5ad8a4d0bea075aade93b21170469a13a9e3970",
+    "line": 662,
+    "start": 20965,
+    "end": 21190,
+    "types": [],
+    "body": "e27de588d8184d05d1ce767b8ebba4d49399e2dd18666f27a6eacaf7fdcd9c31",
+    "digest": "b904ee36a170fcc06302399871d4a38022be0f518a5fcf2a6377dcd323c11290",
+    "program": "b904ee36a170fcc06302399871d4a38022be0f518a5fcf2a6377dcd323c11290"
+  },
+  {
+    "repo": "NVIDIA/FasterTransformer",
+    "name": "add_bias_slice",
+    "url": "https://raw.githubusercontent.com/NVIDIA/FasterTransformer/df4a7534860137e060e18d2ebf019906120ea204/src/fastertransformer/kernels/vit_kernels.cu",
+    "blob": "0d67c5c0e53c63652d1020b209f83b8e92034b06",
+    "file": "ce011ff1e5f345b20c77d8bc7a3b71cf4508de1233ea901d2525a7a95ce1e4c0",
+    "line": 21,
+    "start": 774,
+    "end": 1423,
+    "types": [
+      "float"
+    ],
+    "body": "8f58a5cf6969542f462068f4ed5ff81a68cb17ab18e23f93a418195690ab1159",
+    "digest": "9d5d8f56d822e6be34724787183075126bb63599ae5c06fab2ca5d74421b40c7",
+    "program": "9d5d8f56d822e6be34724787183075126bb63599ae5c06fab2ca5d74421b40c7"
+  },
+  {
+    "repo": "microsoft/CNTK",
+    "name": "_addFoldedPositiveAndShiftedNegSample",
+    "url": "https://raw.githubusercontent.com/microsoft/CNTK/10a8ffcf50d7b9225f3236ffcfdc422b2014fb92/Source/Math/GPUMatrixCUDAKernels.cuh",
+    "blob": "59edf814b59c0cd72ec77df891c2157dae3176c9",
+    "file": "c2b5a945fa61ad65dbe594e11f7b0f2e77c5774de33a854c4364e1cfb2155c07",
+    "line": 644,
+    "start": 19424,
+    "end": 20301,
+    "types": [
+      "float"
+    ],
+    "body": "83ba9e2881d5045465599730d8362e33ecb08d54aa980af5f4541264565fd0c6",
+    "digest": "1c50da5bfb87a35a4263fa7d16d117dbbd7cceb9752796001786106ddfe9f2bf",
+    "program": "b94a7486dee505f5f559b3dfc53c3b05fb130ad6012a72ab8c9f4dcbcfc31772"
+  },
+  {
+    "repo": "NVIDIA/TensorRT",
+    "name": "cropAndResizeKernel",
+    "url": "https://raw.githubusercontent.com/NVIDIA/TensorRT/4d8a7256ca5efd65fbfa7a7677c4add0daa69697/plugin/common/kernels/cropAndResizeKernel.cu",
+    "blob": "fdae167b751fd175ef535d4fe9b626678c7da1d3",
+    "file": "d3b26d82232084f00f83bf7702e0d8ba5214b115bd9b0ca5276daa04bf5d4473",
+    "line": 25,
+    "start": 791,
+    "end": 4655,
+    "types": [
+      "float"
+    ],
+    "body": "02411d1bbaa5b18dbc2fa2a98d2c3f280525c875ef638d978a370998d548f29c",
+    "digest": "600a0632eb30868dd5125001ae49d8443c858bfaf394bacef68e83ed3da61907",
+    "program": "600a0632eb30868dd5125001ae49d8443c858bfaf394bacef68e83ed3da61907"
+  },
+  {
+    "repo": "microsoft/onnxruntime",
+    "name": "ZeroOutputForFullyMaskedBatchesKernel",
+    "url": "https://raw.githubusercontent.com/microsoft/onnxruntime/c342f146b57954fefd571337cbfcd3d9e895d8bb/onnxruntime/core/providers/cuda/llm/attention_mask_impl.cu",
+    "blob": "4c075dc383d8cffcce8e3476577735f656b44c5f",
+    "file": "7342fa986558abf8596fb708cf9dc635c4b2c49f9379a29af488ec4ecc4096b4",
+    "line": 97,
+    "start": 3753,
+    "end": 4315,
+    "types": [
+      "float"
+    ],
+    "body": "bd845467cf6421c6e1e7127d13fbf2076b272ff38083d992ac1bd9a2778ceb09",
+    "digest": "66d856fe19cc478db88b1f501c3aa895a63714c398558e81cce9f3d206582455",
+    "program": "66d856fe19cc478db88b1f501c3aa895a63714c398558e81cce9f3d206582455"
+  },
+  {
+    "repo": "PaddlePaddle/Paddle",
+    "name": "PasteDiagonalKernel",
+    "url": "https://raw.githubusercontent.com/PaddlePaddle/Paddle/c3ad77ab747869a7d8f3201dc202dd944ce281aa/paddle/phi/kernels/gpu/diag_kernel.cu",
+    "blob": "d2ac01a01c63bbce1c7b7e7c98afe2cc244e1915",
+    "file": "a17a66badec3e152533e58135e3b5c8cb7a2fef23d65dd5ca93f1bf2c6f5f94a",
+    "line": 47,
+    "start": 1730,
+    "end": 2381,
+    "types": [
+      "float"
+    ],
+    "body": "b02da3a3a04fc7c5bfa095dbcb3b871841eadf099bbd54e92b6964a56a986050",
+    "digest": "7374d4cbba0137ffc66a502cb9c65326de86996d21c7cb097c9e2cb17f4530bb",
+    "program": "7374d4cbba0137ffc66a502cb9c65326de86996d21c7cb097c9e2cb17f4530bb"
+  },
+  {
+    "repo": "NVIDIA/warp",
+    "name": "bsr_compress_inplace_compact_counts_kernel",
+    "url": "https://raw.githubusercontent.com/NVIDIA/warp/8e87520e45f9468ce1ea68530abecb6cfeb37b0e/warp/native/sparse.cu",
+    "blob": "9b6331e3975184b5bf1a9292397da899c93efa15",
+    "file": "54b731b16746531e0e7577349e19b631ef502a4bcfd3c73a5f8babb4f1804e68",
+    "line": 1171,
+    "start": 37510,
+    "end": 38715,
+    "types": [],
+    "body": "3198a5b639aac715ba1c37d13d66f8c33ac22dfe8fb06a360f8ba289a10b3a16",
+    "digest": "209afbfff21df60b4d10efe8d8b48a5fe681ccacd914722f392a909acbc92078",
+    "program": "209afbfff21df60b4d10efe8d8b48a5fe681ccacd914722f392a909acbc92078"
+  },
+  {
+    "repo": "kaldi-asr/kaldi",
+    "name": "_ensure_nonzero",
+    "url": "https://raw.githubusercontent.com/kaldi-asr/kaldi/e02e35f0254bb033fab73d1df99fc34123e31d56/src/cudamatrix/cu-kernels.cu",
+    "blob": "b3c3165bd969d7cfcf43c1acc75f884da9cde915",
+    "file": "2eed8a3ea88bebea1ff239f1f1a88f6fa1932f82f6ccddeb0e7a15fb4efa794d",
+    "line": 2671,
+    "start": 88893,
+    "end": 89570,
+    "types": [
+      "float"
+    ],
+    "body": "1a02ea6e7c1e339605595875040cd84b6bea1d647ca52f30cf17124ccfffd88c",
+    "digest": "4abd2ca7a0cf59f4d3df4191b31ce720efd461aa0262a6f39bf496ff2ee4a744",
+    "program": "10fb2e7cc08b59abeadc09cd7a41a21390b4f7f2fb10e300a05ea12b951575b2"
+  },
+  {
+    "repo": "BVLC/caffe",
+    "name": "TanHBackward",
+    "url": "https://raw.githubusercontent.com/BVLC/caffe/9b891540183ddc834a02b2bd81b31afae71b2153/src/caffe/layers/tanh_layer.cu",
+    "blob": "cbfc178e6dbde5ccdbe5070e58fce14fe8327e11",
+    "file": "7d18c953f6acbd23ffafd0a3c44584e3816ba381426a9433d242d686f548652e",
+    "line": 29,
+    "start": 808,
+    "end": 1075,
+    "types": [
+      "float"
+    ],
+    "body": "3ed4fcdfa8faea2bbaff5b22990ab65d7b7e7d4055d2de13de21286f93c9e959",
+    "digest": "c18411d6b137acaf59ea63e543fb76a1c9001a8727bc40ee194a223692158a48",
+    "program": "98f4d57a3f126f5111130d6dc4f5cfe04af3772aa669ea0d05446abe2c71e023"
+  },
+  {
+    "repo": "pjreddie/darknet",
+    "name": "mean_delta_kernel",
+    "url": "https://raw.githubusercontent.com/pjreddie/darknet/f6afaabcdf85f77e7aff2ec55c020c0e297c77f9/src/blas_kernels.cu",
+    "blob": "47e82179170c4af39f5cbae49b9a19293db965ea",
+    "file": "1bd85aaac9492ff0a3d9112ca5ad8a4d0bea075aade93b21170469a13a9e3970",
+    "line": 305,
+    "start": 9436,
+    "end": 9952,
+    "types": [],
+    "body": "d006c2ce9fe072154c0e7185eb41c90ef0aaf16696d2b236268c7857dad4f7a5",
+    "digest": "3986138a03968c19d8320250f4bf4d9a76c43c826611d658e195cf408eea294a",
+    "program": "3986138a03968c19d8320250f4bf4d9a76c43c826611d658e195cf408eea294a"
+  },
+  {
+    "repo": "NVIDIA/FasterTransformer",
+    "name": "plusScalar",
+    "url": "https://raw.githubusercontent.com/NVIDIA/FasterTransformer/df4a7534860137e060e18d2ebf019906120ea204/src/fastertransformer/kernels/decoding_kernels.cu",
+    "blob": "89f0d50116f748cbca44fbc1fc7f06d93e210e96",
+    "file": "c3703f900faec9192e49f9068c1752467fdc893d0a1f28a416a9f6646beaf172",
+    "line": 680,
+    "start": 35053,
+    "end": 35267,
+    "types": [
+      "float"
+    ],
+    "body": "b59fa6ba24d5c279b158de8827a85eb3342bca44397be4730c01340afdc4850d",
+    "digest": "dac6c2d935aefcf219ebe53178cda17b5df90f1f395f8a9708e30e5749939765",
+    "program": "dac6c2d935aefcf219ebe53178cda17b5df90f1f395f8a9708e30e5749939765"
+  },
+  {
+    "repo": "microsoft/CNTK",
+    "name": "_setDiagonalValue",
+    "url": "https://raw.githubusercontent.com/microsoft/CNTK/10a8ffcf50d7b9225f3236ffcfdc422b2014fb92/Source/Math/GPUMatrixCUDAKernels.cuh",
+    "blob": "59edf814b59c0cd72ec77df891c2157dae3176c9",
+    "file": "c2b5a945fa61ad65dbe594e11f7b0f2e77c5774de33a854c4364e1cfb2155c07",
+    "line": 1430,
+    "start": 41301,
+    "end": 41566,
+    "types": [
+      "float"
+    ],
+    "body": "a474e3bdc05cefb190c71720275bb7c6f7dce7977ab884a4a856514066792118",
+    "digest": "77a19aff9a9fa540c86f4797f58997ae5ce092a738c0db7ae41b182f2cc47a94",
+    "program": "cfa1c2957563932d1a85ff7cbc9a24891d0614a2e0b3eb65a396586952b0c61e"
+  },
+  {
+    "repo": "NVIDIA/TensorRT",
+    "name": "scalChannelKernel",
+    "url": "https://raw.githubusercontent.com/NVIDIA/TensorRT/4d8a7256ca5efd65fbfa7a7677c4add0daa69697/plugin/common/kernels/normalizeLayer.cu",
+    "blob": "85611ed08bdcb649b1aa4997a6ab7eec69c32db3",
+    "file": "e70068e29fe9b2f31347c6939f20f931ce9e8eb63ac3714414da0cc04590e0a8",
+    "line": 151,
+    "start": 5246,
+    "end": 5727,
+    "types": [],
+    "body": "06c4bcc94fc5a616315b66b3f9469141dc8d9d48852f613e39589d5b79a1c713",
+    "digest": "cbfa1cbff7fdc49ee8047b8a6bae96695ed1f2939d6df7a9d320634914fb7b68",
+    "program": "cbfa1cbff7fdc49ee8047b8a6bae96695ed1f2939d6df7a9d320634914fb7b68"
+  },
+  {
+    "repo": "microsoft/onnxruntime",
+    "name": "L2ReadKernel",
+    "url": "https://raw.githubusercontent.com/microsoft/onnxruntime/c342f146b57954fefd571337cbfcd3d9e895d8bb/onnxruntime/core/providers/cuda/math/gemm_auto_tuner_impl.cu",
+    "blob": "9dc2244a13e3021a201b3e0f7b5df875b0c2f6fa",
+    "file": "f4fcb1d72319bcf5ce67a4924b6b91a507d5967e16bba14440e4d53b56b05beb",
+    "line": 25,
+    "start": 615,
+    "end": 1115,
+    "types": [],
+    "body": "9d0c6c6096d71497a01916a13f3919682a17b7308f0dafa7664a5f8782a1a3c7",
+    "digest": "2fab28188723a20aabc9b4f58701f44644c5c9b8bcdf045bb8caf076975bd36f",
+    "program": "2fab28188723a20aabc9b4f58701f44644c5c9b8bcdf045bb8caf076975bd36f"
+  },
+  {
+    "repo": "PaddlePaddle/Paddle",
+    "name": "CalcNanmedianMeanKernel",
+    "url": "https://raw.githubusercontent.com/PaddlePaddle/Paddle/c3ad77ab747869a7d8f3201dc202dd944ce281aa/paddle/phi/kernels/gpu/median_kernel.cu",
+    "blob": "3cbe19a30c10a3bf66e4a6f9cc42ef05d6e16f53",
+    "file": "751ad010816efeaec0bc9ad047da1306f87722312794e037a83af3bcd5b6fe86",
+    "line": 146,
+    "start": 5443,
+    "end": 7367,
+    "types": [
+      "float"
+    ],
+    "body": "81c7d78b39ac353f5c0cb446a78a0d627f51eb820e9a021f4723f84a998fefaf",
+    "digest": "ffad4bff16c2feacaa9ee90e77d2847d894048e3329bf28de235f730bf77c5ba",
+    "program": "ffad4bff16c2feacaa9ee90e77d2847d894048e3329bf28de235f730bf77c5ba"
+  },
+  {
+    "repo": "kaldi-asr/kaldi",
+    "name": "_soft_hinge",
+    "url": "https://raw.githubusercontent.com/kaldi-asr/kaldi/e02e35f0254bb033fab73d1df99fc34123e31d56/src/cudamatrix/cu-kernels.cu",
+    "blob": "b3c3165bd969d7cfcf43c1acc75f884da9cde915",
+    "file": "2eed8a3ea88bebea1ff239f1f1a88f6fa1932f82f6ccddeb0e7a15fb4efa794d",
+    "line": 2537,
+    "start": 84473,
+    "end": 85039,
+    "types": [
+      "float"
+    ],
+    "body": "0a9082dcc16b67b204df1f2a03b652c31bdaa2b901617cc80aff566da204988a",
+    "digest": "bfdf40017b71a8839fd737bd74f5b44ea0ec743d2e8e9d81c8cbf2db475ea401",
+    "program": "8a3a1862912a63638d3f6230ddb8fb021bd57fc7b34fe69b572fb85f2fc55454"
+  },
+  {
+    "repo": "BVLC/caffe",
+    "name": "TanHForward",
+    "url": "https://raw.githubusercontent.com/BVLC/caffe/9b891540183ddc834a02b2bd81b31afae71b2153/src/caffe/layers/tanh_layer.cu",
+    "blob": "cbfc178e6dbde5ccdbe5070e58fce14fe8327e11",
+    "file": "7d18c953f6acbd23ffafd0a3c44584e3816ba381426a9433d242d686f548652e",
+    "line": 10,
+    "start": 177,
+    "end": 345,
+    "types": [
+      "float"
+    ],
+    "body": "f2537ea6e8c5f8049c7058e0ba1e91402804bf357f396c7bd115b8853fde2fd5",
+    "digest": "91589bac7d6d7adcba4066d888ecad846d2cd37f40abf41e41a993f32ebcb780",
+    "program": "f84d8098ea5ccf49b6d6af0f8a6b26c551556f1bdb9cbe6b70d4917af4dda636"
+  },
+  {
+    "repo": "pjreddie/darknet",
+    "name": "variance_kernel",
+    "url": "https://raw.githubusercontent.com/pjreddie/darknet/f6afaabcdf85f77e7aff2ec55c020c0e297c77f9/src/blas_kernels.cu",
+    "blob": "47e82179170c4af39f5cbae49b9a19293db965ea",
+    "file": "1bd85aaac9492ff0a3d9112ca5ad8a4d0bea075aade93b21170469a13a9e3970",
+    "line": 354,
+    "start": 11288,
+    "end": 11814,
+    "types": [],
+    "body": "84cd28b676da2e71baa8d18de90bde15d8f557440baf425a1de2d49b5adb39e1",
+    "digest": "912e0621ab14ff41fb753d1f9758029d8baa65c9b269bd49a3d73b5c456ae103",
+    "program": "912e0621ab14ff41fb753d1f9758029d8baa65c9b269bd49a3d73b5c456ae103"
+  },
+  {
+    "repo": "NVIDIA/FasterTransformer",
+    "name": "mappingRemovePaddingData",
+    "url": "https://raw.githubusercontent.com/NVIDIA/FasterTransformer/df4a7534860137e060e18d2ebf019906120ea204/src/fastertransformer/kernels/unfused_attention_int8_kernels.cu",
+    "blob": "c9470ae27a7c9a0ad26ad78193de8d4f754e6e22",
+    "file": "6c261241ed8deacfe5e67638817e1f054969004d38b2aca95287f3cc279c5896",
+    "line": 31,
+    "start": 1201,
+    "end": 1475,
+    "types": [],
+    "body": "580ea5a8d7c4b5cd2b43437e4bfd05e624ec19356dac60382f4fc12aa028a05e",
+    "digest": "a9f02897e89722f3c988cad16643783123971defedfbd1febe0c4f959c078d96",
+    "program": "a9f02897e89722f3c988cad16643783123971defedfbd1febe0c4f959c078d96"
+  },
+  {
+    "repo": "microsoft/CNTK",
+    "name": "kMaxPoolingBackward",
+    "url": "https://raw.githubusercontent.com/microsoft/CNTK/10a8ffcf50d7b9225f3236ffcfdc422b2014fb92/Source/Math/Convolution.cuh",
+    "blob": "4ba0c5cacf661315855480a4be8b1bbaa5d65cb3",
+    "file": "8b5f88e1ccc3e8fca23b62751803bdb07f3fd6c014506a06ac15e20371fc551f",
+    "line": 181,
+    "start": 6648,
+    "end": 8100,
+    "types": [
+      "float"
+    ],
+    "body": "6da9aeb6c495dbed7305b30fc31f4f2e9045fe363a1bd4577da7f36288cb0a9a",
+    "digest": "31cf72f040b78eb26fc0d973f614cca5e6327154e110bbd16636fefb3ab54108",
+    "program": "bc33f4dbd99cc0f1b3a37899dad81b6de2f41b04c1c2c2e58f8194d105cd34b3"
+  },
+  {
+    "repo": "NVIDIA/TensorRT",
+    "name": "batchedTranspose2DKernel",
+    "url": "https://raw.githubusercontent.com/NVIDIA/TensorRT/4d8a7256ca5efd65fbfa7a7677c4add0daa69697/plugin/topkLastDimPlugin/transpose.cu",
+    "blob": "449a0abb60815dad5be1aaa99154d92a5907e560",
+    "file": "935ea153884a8269a05eb85d3d4ae12398172e3e6e41161b421122cc9998cba3",
+    "line": 28,
+    "start": 965,
+    "end": 1712,
+    "types": [
+      "float"
+    ],
+    "body": "94e2d803b67c61097b049e7d205c941b8627603ddbc8d606ff77b18d6d3efcf7",
+    "digest": "fd5b3a39b655cf36deb5655c674b4f29535058b29f89428114ede995edd68717",
+    "program": "fd5b3a39b655cf36deb5655c674b4f29535058b29f89428114ede995edd68717"
+  },
+  {
+    "repo": "microsoft/onnxruntime",
+    "name": "ComputeOffsetOfMatrixB",
+    "url": "https://raw.githubusercontent.com/microsoft/onnxruntime/c342f146b57954fefd571337cbfcd3d9e895d8bb/onnxruntime/core/providers/cuda/math/matmul_integer.cu",
+    "blob": "a9ab953bcb6b0f11156728cef1b9c8bd7381a107",
+    "file": "f99204e057938f6316267536b0c64c1cd7cb11681c491db799e679a3c312056f",
+    "line": 86,
+    "start": 4236,
+    "end": 4529,
+    "types": [],
+    "body": "c937cbc50fc8f927d3e2575da60fdec18be57dc247b75a9bb93a3e2e64234bc8",
+    "digest": "acfb8fa7804948019e920043bc4980e61ea70b2cf39947b7981b0380995c2d62",
+    "program": "acfb8fa7804948019e920043bc4980e61ea70b2cf39947b7981b0380995c2d62"
+  },
+  {
+    "repo": "kaldi-asr/kaldi",
+    "name": "_max",
+    "url": "https://raw.githubusercontent.com/kaldi-asr/kaldi/e02e35f0254bb033fab73d1df99fc34123e31d56/src/cudamatrix/cu-kernels.cu",
+    "blob": "b3c3165bd969d7cfcf43c1acc75f884da9cde915",
+    "file": "2eed8a3ea88bebea1ff239f1f1a88f6fa1932f82f6ccddeb0e7a15fb4efa794d",
+    "line": 489,
+    "start": 17277,
+    "end": 17708,
+    "types": [
+      "float"
+    ],
+    "body": "a0bddaa56cedff8eba93b22f3b5dd3c26b871d39a00cb7485defb592ed5c9516",
+    "digest": "2ab8e75c9dd084d2d294b5c5ed1b0baf78fccf720adf4190e962d28a26073ca1",
+    "program": "56acc6c1a2d4b1054882ff8c8584a80855481b42113bf0af5b6ffb6a42a21d91"
+  },
+  {
+    "repo": "BVLC/caffe",
+    "name": "powx_kernel",
+    "url": "https://raw.githubusercontent.com/BVLC/caffe/9b891540183ddc834a02b2bd81b31afae71b2153/src/caffe/util/math_functions.cu",
+    "blob": "314e6ba0f639a87c575000095b57f644f20488f8",
+    "file": "d86a39dc1533e23a64826b19ebafe7ff47daa0895451e998e4571bfbac55fc4a",
+    "line": 366,
+    "start": 11549,
+    "end": 11740,
+    "types": [
+      "float"
+    ],
+    "body": "f65c4eb0f77c3a0335f1b61d2b5519df711df8460a317bb595a2e1cec595351f",
+    "digest": "492876ea00f915cf6040fc91ea13a39e6b5c5e3af5cac391407123221d6ad841",
+    "program": "e4ff5c25c39e1c29f5cdecfcaf027214b2de427718a9c6897dc3738d980a9d00"
+  },
+  {
+    "repo": "NVIDIA/FasterTransformer",
+    "name": "slice_copy",
+    "url": "https://raw.githubusercontent.com/NVIDIA/FasterTransformer/df4a7534860137e060e18d2ebf019906120ea204/src/fastertransformer/kernels/vit_kernels.cu",
+    "blob": "0d67c5c0e53c63652d1020b209f83b8e92034b06",
+    "file": "ce011ff1e5f345b20c77d8bc7a3b71cf4508de1233ea901d2525a7a95ce1e4c0",
+    "line": 186,
+    "start": 8624,
+    "end": 9015,
+    "types": [
+      "float"
+    ],
+    "body": "1cc639e59e925dec9f6b462194bb0c667a85a3451ddc5c560634b21b3b54107b",
+    "digest": "344cf5d0aa9ef900ad2d619a0ffe21111ecacb1dcb04903ad898c19b67368435",
+    "program": "344cf5d0aa9ef900ad2d619a0ffe21111ecacb1dcb04903ad898c19b67368435"
+  },
+  {
+    "repo": "pjreddie/darknet",
+    "name": "upsample_kernel",
+    "url": "https://raw.githubusercontent.com/pjreddie/darknet/f6afaabcdf85f77e7aff2ec55c020c0e297c77f9/src/blas_kernels.cu",
+    "blob": "47e82179170c4af39f5cbae49b9a19293db965ea",
+    "file": "1bd85aaac9492ff0a3d9112ca5ad8a4d0bea075aade93b21170469a13a9e3970",
+    "line": 1007,
+    "start": 32452,
+    "end": 33127,
+    "types": [],
+    "body": "a2a590589bcb6ec1b08dea7732eaac254c55995f6faab9fca977e830810a70fd",
+    "digest": "f5e6179564faccd48a1cbd0999b53fd00c72167e985b8567d0eaf73ab96074a6",
+    "program": "f5e6179564faccd48a1cbd0999b53fd00c72167e985b8567d0eaf73ab96074a6"
+  },
+  {
+    "repo": "microsoft/CNTK",
+    "name": "_initIndicesForSort",
+    "url": "https://raw.githubusercontent.com/microsoft/CNTK/10a8ffcf50d7b9225f3236ffcfdc422b2014fb92/Source/Math/GPUMatrix.cu",
+    "blob": "0e7ada4d51f45ff98a6cf6738d19a111aded69c5",
+    "file": "e3c131b960d56c0658689df6d31a650fdd4f3cb7d64c9526f1482750e806d577",
+    "line": 2929,
+    "start": 109536,
+    "end": 109851,
+    "types": [],
+    "body": "3fa23caa6f65b3cfa0af9792f05a2826c38b2abe8de4c542b8fc0fd88f40695e",
+    "digest": "3a7b4d4219575244294c86bb8457692ef60351ad83f516b3bf272027737b3f4d",
+    "program": "111fb08927fca3cd916887902837bd763df21d756937bac237755aec516f548a"
+  },
+  {
+    "repo": "NVIDIA/TensorRT",
+    "name": "_normalize_rois_kernel",
+    "url": "https://raw.githubusercontent.com/NVIDIA/TensorRT/4d8a7256ca5efd65fbfa7a7677c4add0daa69697/plugin/common/kernels/proposalKernel.cu",
+    "blob": "52d97ea50e714892480d8579715824ee84c63dca",
+    "file": "a3507a92b7755ad14889485ec8815c4c92c520918d9340855b636e2c37690d20",
+    "line": 604,
+    "start": 22216,
+    "end": 22825,
+    "types": [],
+    "body": "a2fa79b8fa39acb2f92414d661e534dcc1073ec73e06bedcc22f4e2f1478b77b",
+    "digest": "48a27d1e4ce296c2972dc28495210b8f7cc8c911e100e94597dbd05204ed2419",
+    "program": "48a27d1e4ce296c2972dc28495210b8f7cc8c911e100e94597dbd05204ed2419"
+  },
+  {
+    "repo": "microsoft/onnxruntime",
+    "name": "ZeroCountersKernel",
+    "url": "https://raw.githubusercontent.com/microsoft/onnxruntime/c342f146b57954fefd571337cbfcd3d9e895d8bb/onnxruntime/core/providers/cuda/math/matmul_small_n_gemv.cu",
+    "blob": "33853e1058c3682f584a7305e3c37a451aa55f0f",
+    "file": "680742821d36b8fcc0fdf171143e7f8ab255d06266b7c49b02937013b56bb124",
+    "line": 234,
+    "start": 9049,
+    "end": 9243,
+    "types": [],
+    "body": "e13827b6b2d926558161913448628d79462f34eb7bcc1f4485ea3609c7d9ddf0",
+    "digest": "7610c66458fa0392f8561cfee44476a7558744426740ba858e218edcb311f730",
+    "program": "7610c66458fa0392f8561cfee44476a7558744426740ba858e218edcb311f730"
+  },
+  {
+    "repo": "kaldi-asr/kaldi",
+    "name": "_parametric_relu",
+    "url": "https://raw.githubusercontent.com/kaldi-asr/kaldi/e02e35f0254bb033fab73d1df99fc34123e31d56/src/cudamatrix/cu-kernels.cu",
+    "blob": "b3c3165bd969d7cfcf43c1acc75f884da9cde915",
+    "file": "2eed8a3ea88bebea1ff239f1f1a88f6fa1932f82f6ccddeb0e7a15fb4efa794d",
+    "line": 2693,
+    "start": 89572,
+    "end": 90066,
+    "types": [
+      "float"
+    ],
+    "body": "12019299e678b5fd4a97d3b70c59c825c9266d7bd3b962bd02f32830ed73a3d4",
+    "digest": "73e1e87b29a7019cb1e01d9eab15ffb1d91d62815f7684d5545505d2beb66ea7",
+    "program": "e55dd1661d7b05824cc9b8fdb8a2aedd7a885c4df22c21411c7cc2a22e66b159"
+  },
+  {
+    "repo": "BVLC/caffe",
+    "name": "SGDUpdate",
+    "url": "https://raw.githubusercontent.com/BVLC/caffe/9b891540183ddc834a02b2bd81b31afae71b2153/src/caffe/solvers/sgd_solver.cu",
+    "blob": "e5410352140aa127a5f5e1c14887f5953955dfa1",
+    "file": "6ecdcffccc7b3881114c77ff13a2e1afef4440e93c07c62f6ca96464d910d17f",
+    "line": 6,
+    "start": 62,
+    "end": 264,
+    "types": [
+      "float"
+    ],
+    "body": "c165c3769bd006242d3fa975aa9b6cab87fc6b6918e95ddb05595c82d3348e21",
+    "digest": "d39db6037cdcf2cfc5af7f3592eb009b19d0bc9aa382097ffc04c115d52215f4",
+    "program": "50153f3e717c49717ddffac9236901d2608255f018ca463b55553c36f360d06c"
+  },
+  {
+    "repo": "NVIDIA/FasterTransformer",
+    "name": "add_bias_concat_clstoken_add_posembed",
+    "url": "https://raw.githubusercontent.com/NVIDIA/FasterTransformer/df4a7534860137e060e18d2ebf019906120ea204/src/fastertransformer/kernels/vit_kernels.cu",
+    "blob": "0d67c5c0e53c63652d1020b209f83b8e92034b06",
+    "file": "ce011ff1e5f345b20c77d8bc7a3b71cf4508de1233ea901d2525a7a95ce1e4c0",
+    "line": 69,
+    "start": 2663,
+    "end": 4251,
+    "types": [
+      "float"
+    ],
+    "body": "71ea3f20b353289011e851640f30872d46bef9014a34cc87e0ed8efde75e2b80",
+    "digest": "de1ef7ca7079e87871134a538594178b4f21e62fa02add6d3edae08ab5b47795",
+    "program": "de1ef7ca7079e87871134a538594178b4f21e62fa02add6d3edae08ab5b47795"
+  },
+  {
+    "repo": "pjreddie/darknet",
+    "name": "flatten_kernel",
+    "url": "https://raw.githubusercontent.com/pjreddie/darknet/f6afaabcdf85f77e7aff2ec55c020c0e297c77f9/src/blas_kernels.cu",
+    "blob": "47e82179170c4af39f5cbae49b9a19293db965ea",
+    "file": "1bd85aaac9492ff0a3d9112ca5ad8a4d0bea075aade93b21170469a13a9e3970",
+    "line": 619,
+    "start": 19508,
+    "end": 19990,
+    "types": [],
+    "body": "64cab671d87042b81e413e93369bdf0c569d5cca43cf82753b6d23f560c76d4c",
+    "digest": "f3f55ef443a8f61b47eba8d2d0bc82c5d984e010a59827c675f3e5c92c2a1915",
+    "program": "f3f55ef443a8f61b47eba8d2d0bc82c5d984e010a59827c675f3e5c92c2a1915"
+  },
+  {
+    "repo": "microsoft/CNTK",
+    "name": "_matrixVectorColumnWiseAddWithThreadPerRow",
+    "url": "https://raw.githubusercontent.com/microsoft/CNTK/10a8ffcf50d7b9225f3236ffcfdc422b2014fb92/Source/Math/GPUMatrixCUDAKernels.cuh",
+    "blob": "59edf814b59c0cd72ec77df891c2157dae3176c9",
+    "file": "c2b5a945fa61ad65dbe594e11f7b0f2e77c5774de33a854c4364e1cfb2155c07",
+    "line": 2772,
+    "start": 91302,
+    "end": 92107,
+    "types": [
+      "float"
+    ],
+    "body": "384b6acb1bda5bd6c2956f347332a66d7fc371b2d6f846d0d2c8bfd25f4acf29",
+    "digest": "b58eee607f366532100d1e26b335e2f00a327f941237943b4b46e619a1eb3641",
+    "program": "89238c1b9cd82b2085258e1c1e3edfadd3d01b8555078e33f271bf184e766208"
+  },
+  {
+    "repo": "NVIDIA/TensorRT",
+    "name": "generateFeatures_kernel",
+    "url": "https://raw.githubusercontent.com/NVIDIA/TensorRT/4d8a7256ca5efd65fbfa7a7677c4add0daa69697/plugin/common/kernels/voxelGeneratorKernels.cu",
+    "blob": "57b7179852299f83c822a101254d1a33c0dc47f4",
+    "file": "815afdee2ece5c1b078877d60dfd0418b39741f207b12e068fab09abe06fdea3",
+    "line": 160,
+    "start": 5871,
+    "end": 10405,
+    "types": [],
+    "body": "c7d039d32b8c3ab204f2ea8d9a04e542619db69378710bdfbdb2eb0e81e9b283",
+    "digest": "a4f0acd6fd4eb71f1ac5a6824b9350c7696c859e1abdf16a3ad33db6d9ccc9db",
+    "program": "a4f0acd6fd4eb71f1ac5a6824b9350c7696c859e1abdf16a3ad33db6d9ccc9db"
+  },
+  {
+    "repo": "microsoft/onnxruntime",
+    "name": "SetZero",
+    "url": "https://raw.githubusercontent.com/microsoft/onnxruntime/c342f146b57954fefd571337cbfcd3d9e895d8bb/onnxruntime/core/providers/cuda/object_detection/non_max_suppression_impl.cu",
+    "blob": "946d24f6b7d5889dc0bf0f9c439c8d3e257a7705",
+    "file": "de36de3f0508ba6b954055a4c01cea940452d126425129df20e81cafd9ad28a3",
+    "line": 207,
+    "start": 8165,
+    "end": 8557,
+    "types": [
+      "float"
+    ],
+    "body": "8c06452e57f411f5adcb8d6bedb1ee6f7ca0eb8e06ecc482026882d8a7a10064",
+    "digest": "71563c044dea24ba1a0d5147b6a616e09639ffc03e9c1d07353dc9dfe29ed015",
+    "program": "71563c044dea24ba1a0d5147b6a616e09639ffc03e9c1d07353dc9dfe29ed015"
+  },
+  {
+    "repo": "kaldi-asr/kaldi",
+    "name": "_add",
+    "url": "https://raw.githubusercontent.com/kaldi-asr/kaldi/e02e35f0254bb033fab73d1df99fc34123e31d56/src/cudamatrix/cu-kernels.cu",
+    "blob": "b3c3165bd969d7cfcf43c1acc75f884da9cde915",
+    "file": "2eed8a3ea88bebea1ff239f1f1a88f6fa1932f82f6ccddeb0e7a15fb4efa794d",
+    "line": 447,
+    "start": 15781,
+    "end": 16092,
+    "types": [
+      "float"
+    ],
+    "body": "37a8aa8be80277ba185f7fb2459fb63cbc7e7e29da2e5f25fff7f55426a6c6bd",
+    "digest": "a2837e6d7ac89a3ecb18c7861e6caedcb8ba700a50eef56fbe2b4ec1194ae892",
+    "program": "80f7435ef6dd7a8dabc0d1dfd061cfb048d77138da0b83d5fef656827238891c"
+  },
+  {
+    "repo": "BVLC/caffe",
+    "name": "LRNFillScale",
+    "url": "https://raw.githubusercontent.com/BVLC/caffe/9b891540183ddc834a02b2bd81b31afae71b2153/src/caffe/layers/lrn_layer.cu",
+    "blob": "26e619c7569dd0246e0e6c6127aeb5a46beab81b",
+    "file": "adcd2c44cdbc7687be76a6ce3203d60579f7ac2faa6dd36a6e816a25dadad7f0",
+    "line": 8,
+    "start": 118,
+    "end": 1765,
+    "types": [
+      "float"
+    ],
+    "body": "7381f1f1192482f45766d576d9eba18e26c59394e27c94d332b168cbeb43aa09",
+    "digest": "3a82925dcfd76ad676ffac0b623056be519facff771426568ae7f883304c6496",
+    "program": "5a9e58a172dd6697c4ecbd1b1984262f6794db73e28cdc3f89d31a22880e9c9e"
+  },
+  {
+    "repo": "pjreddie/darknet",
+    "name": "backward_maxpool_layer_kernel",
+    "url": "https://raw.githubusercontent.com/pjreddie/darknet/f6afaabcdf85f77e7aff2ec55c020c0e297c77f9/src/maxpool_layer_kernels.cu",
+    "blob": "869ef466af5c811554a53ac2785c95ff1e219aaa",
+    "file": "846301619d0eea8a332f597f51d7de7628451a3ccbd292527c650171461a0e36",
+    "line": 50,
+    "start": 1350,
+    "end": 2455,
+    "types": [],
+    "body": "e9e33761762a5f8a18910d89bd3f828de0304a79ba09d1f0ac20f87fa6261e88",
+    "digest": "719922a14e154fc07145fdc98f1e60bc4c95f82758e88e534f6e3b5b2839d156",
+    "program": "719922a14e154fc07145fdc98f1e60bc4c95f82758e88e534f6e3b5b2839d156"
+  },
+  {
+    "repo": "NVIDIA/FasterTransformer",
+    "name": "transpose_COL32_rebuild_padding_kernel",
+    "url": "https://raw.githubusercontent.com/NVIDIA/FasterTransformer/df4a7534860137e060e18d2ebf019906120ea204/src/fastertransformer/kernels/transpose_int8_kernels.cu",
+    "blob": "95846838f34f5efb464c70b8734d5a759ff6d3d0",
+    "file": "de7ee0550c7cd67aa9a441a58d8379140eaf167f3cfa85c0933b844d5422880c",
+    "line": 258,
+    "start": 11988,
+    "end": 14222,
+    "types": [],
+    "body": "faf0e301bd78ccda819baae48b3b951851b2dd0546fdc957982925babbc3ac09",
+    "digest": "d24ef440a96327a5015fd7431b79837bb6570e9e661eecc9045b1707683737cf",
+    "program": "d24ef440a96327a5015fd7431b79837bb6570e9e661eecc9045b1707683737cf"
+  },
+  {
+    "repo": "microsoft/CNTK",
+    "name": "_addMaxPoolingGradientLoopOut",
+    "url": "https://raw.githubusercontent.com/microsoft/CNTK/10a8ffcf50d7b9225f3236ffcfdc422b2014fb92/Source/Math/GPUMatrixCUDAKernels.cuh",
+    "blob": "59edf814b59c0cd72ec77df891c2157dae3176c9",
+    "file": "c2b5a945fa61ad65dbe594e11f7b0f2e77c5774de33a854c4364e1cfb2155c07",
+    "line": 2248,
+    "start": 75334,
+    "end": 77641,
+    "types": [
+      "float"
+    ],
+    "body": "b95b5616af766a7cbe7c2b9a0a60cb16058c5c4c26ca93b49047da06a0bbb924",
+    "digest": "cb9dd96f0f92fe8da9c54c0e9744bee817e14df8df15831c82c0c134c17dae85",
+    "program": "a3e9951efc2df01a4c589a32437a9d3b0d733b7fbb443a4991d6f4139c03792f"
+  },
+  {
+    "repo": "NVIDIA/TensorRT",
+    "name": "argMaxReset_kernel",
+    "url": "https://raw.githubusercontent.com/NVIDIA/TensorRT/4d8a7256ca5efd65fbfa7a7677c4add0daa69697/plugin/common/kernels/maskRCNNKernels.cu",
+    "blob": "0a9d8083e35c56bb0bacaf262919386524209548",
+    "file": "00fc3db28bccd6c5349851d13f7ae652bc6f73bce2faa9fc416338248ae94226",
+    "line": 64,
+    "start": 1739,
+    "end": 2211,
+    "types": [
+      "float"
+    ],
+    "body": "c4d9c246fb805f4203c2e32a811e9fbc6e1cf4a7ab980708616b11ac16fc30cf",
+    "digest": "c23548311b7ccfe43ad4ddfc23007a815ebd243eedadc986b73044134f1b9117",
+    "program": "c23548311b7ccfe43ad4ddfc23007a815ebd243eedadc986b73044134f1b9117"
+  },
+  {
+    "repo": "kaldi-asr/kaldi",
+    "name": "_vec_mul_elements",
+    "url": "https://raw.githubusercontent.com/kaldi-asr/kaldi/e02e35f0254bb033fab73d1df99fc34123e31d56/src/cudamatrix/cu-kernels.cu",
+    "blob": "b3c3165bd969d7cfcf43c1acc75f884da9cde915",
+    "file": "2eed8a3ea88bebea1ff239f1f1a88f6fa1932f82f6ccddeb0e7a15fb4efa794d",
+    "line": 515,
+    "start": 18189,
+    "end": 18385,
+    "types": [
+      "float"
+    ],
+    "body": "fb89cb9c4c4f85ea791e9d32c5957b1702d8d5f9dbb4806fbdec549b22fc5754",
+    "digest": "aa1b720a5f7eb931ed1c084b51c43c6c738e0bf4d9f3095047d0dc242d5666fb",
+    "program": "4ee845f0021ba913e996060eef5331f76aaaa75c5c23b30f076c7a3f39af6d59"
+  },
+  {
+    "repo": "BVLC/caffe",
+    "name": "sqrt_kernel",
+    "url": "https://raw.githubusercontent.com/BVLC/caffe/9b891540183ddc834a02b2bd81b31afae71b2153/src/caffe/util/math_functions.cu",
+    "blob": "314e6ba0f639a87c575000095b57f644f20488f8",
+    "file": "d86a39dc1533e23a64826b19ebafe7ff47daa0895451e998e4571bfbac55fc4a",
+    "line": 390,
+    "start": 12235,
+    "end": 12397,
+    "types": [
+      "float"
+    ],
+    "body": "b2f125abf3a937b359b7f716d24218b2a8331cfc9ab1e67573293c06a542b564",
+    "digest": "07fd03307fd8fd6ffc53dab7766783b8c01f3c0faee9b72d1366990d19de11f7",
+    "program": "6fd0032a0de61aa2fa69d4d6a589e45e360e96949a42e4d61c9a1549f9eed414"
+  },
+  {
+    "repo": "NVIDIA/FasterTransformer",
+    "name": "embeddingLookupPosEncoding",
+    "url": "https://raw.githubusercontent.com/NVIDIA/FasterTransformer/df4a7534860137e060e18d2ebf019906120ea204/src/fastertransformer/kernels/decoding_kernels.cu",
+    "blob": "89f0d50116f748cbca44fbc1fc7f06d93e210e96",
+    "file": "c3703f900faec9192e49f9068c1752467fdc893d0a1f28a416a9f6646beaf172",
+    "line": 100,
+    "start": 4725,
+    "end": 6711,
+    "types": [
+      "float"
+    ],
+    "body": "29d3916311d911920077e0830e4b711a89a8709eec2f5e0995a0591d999cb050",
+    "digest": "38e7525480f4db2090885c35cfc2382d5c321d154815d760c0e96302331fe966",
+    "program": "38e7525480f4db2090885c35cfc2382d5c321d154815d760c0e96302331fe966"
+  },
+  {
+    "repo": "pjreddie/darknet",
+    "name": "scale_bias_kernel",
+    "url": "https://raw.githubusercontent.com/pjreddie/darknet/f6afaabcdf85f77e7aff2ec55c020c0e297c77f9/src/blas_kernels.cu",
+    "blob": "47e82179170c4af39f5cbae49b9a19293db965ea",
+    "file": "1bd85aaac9492ff0a3d9112ca5ad8a4d0bea075aade93b21170469a13a9e3970",
+    "line": 12,
+    "start": 161,
+    "end": 439,
+    "types": [],
+    "body": "4e0ef98c99939c92fa4a53ebfdc1b752b68f572bd546bb15e94be3590bdac960",
+    "digest": "4c9afd6725ea789e63217ca41a0a046946f7018179000417bf388d58fafe7999",
+    "program": "4c9afd6725ea789e63217ca41a0a046946f7018179000417bf388d58fafe7999"
+  },
+  {
+    "repo": "microsoft/CNTK",
+    "name": "_convertInd2ValsAdjustInd",
+    "url": "https://raw.githubusercontent.com/microsoft/CNTK/10a8ffcf50d7b9225f3236ffcfdc422b2014fb92/Source/Math/GPUMatrixCUDAKernels.cuh",
+    "blob": "59edf814b59c0cd72ec77df891c2157dae3176c9",
+    "file": "c2b5a945fa61ad65dbe594e11f7b0f2e77c5774de33a854c4364e1cfb2155c07",
+    "line": 1908,
+    "start": 55345,
+    "end": 55887,
+    "types": [
+      "float"
+    ],
+    "body": "874b7c4ebc3a706e3adad70be4af9a070c22951f7a4c4c0c5930e95f2c338b4f",
+    "digest": "88ba877ee13732c5c10048b633ead498579e4beba808779127cb0f572f6d8d18",
+    "program": "998faf0af1523348045a970e99b226ca29ac629ae960e535985916830efe6ffc"
+  },
+  {
+    "repo": "NVIDIA/TensorRT",
+    "name": "generateBaseFeatures_kernel",
+    "url": "https://raw.githubusercontent.com/NVIDIA/TensorRT/4d8a7256ca5efd65fbfa7a7677c4add0daa69697/plugin/common/kernels/voxelGeneratorKernels.cu",
+    "blob": "57b7179852299f83c822a101254d1a33c0dc47f4",
+    "file": "815afdee2ece5c1b078877d60dfd0418b39741f207b12e068fab09abe06fdea3",
+    "line": 65,
+    "start": 2520,
+    "end": 4019,
+    "types": [],
+    "body": "c07bb72cdbcb07df6e13e2bee831a949584c7de99eddcc205e3d56fae050c43d",
+    "digest": "b0733d9170f83da7214a60f954f193136d2ade915f37170792ba37f01e25b691",
+    "program": "b0733d9170f83da7214a60f954f193136d2ade915f37170792ba37f01e25b691"
+  },
+  {
+    "repo": "kaldi-asr/kaldi",
+    "name": "square_matrix_kernel",
+    "url": "https://raw.githubusercontent.com/kaldi-asr/kaldi/e02e35f0254bb033fab73d1df99fc34123e31d56/src/cudafeat/online-ivector-feature-cuda-kernels.cu",
+    "blob": "b7128dec7e6d846a25539ea5baf2a519ac2f550b",
+    "file": "51f2d04db52b4f09f6b8e23400e861e33eeaf08660587a3597cfa60d82d32c0f",
+    "line": 93,
+    "start": 3103,
+    "end": 3615,
+    "types": [],
+    "body": "51642ed528acd1b5cef80d4e653bcb4895f04c08832e1ec3c233aaa71e70e85a",
+    "digest": "ee09d560935cfb8fab9c92be3596e6cf7fd5bd02854ee7e475262ed229e8808e",
+    "program": "0b681687cabc1af46b21335e2d5b140e992445c42348e9c8264020db5253cda6"
+  },
+  {
+    "repo": "BVLC/caffe",
+    "name": "EmbedForward",
+    "url": "https://raw.githubusercontent.com/BVLC/caffe/9b891540183ddc834a02b2bd81b31afae71b2153/src/caffe/layers/embed_layer.cu",
+    "blob": "3cf39fd9983ec763d44f3f86c4b4b395f2746c1c",
+    "file": "b34799bd1223e942e44d574299cf3c10311f91de73fbc698b5870338f1fe946b",
+    "line": 10,
+    "start": 183,
+    "end": 776,
+    "types": [
+      "float"
+    ],
+    "body": "45879d7e36407d96ff39d674743e2b639942c59ed2c980fcf6952c9458a0700f",
+    "digest": "dfce8a23daad58196d1f6323a83d6374c0fffccc6828ac9fc95f268c6163c300",
+    "program": "a56ed1391ac3990da2a264f588adaf2cb24cb1f14a02fb29b1af52776a65669f"
+  },
+  {
+    "repo": "NVIDIA/FasterTransformer",
+    "name": "transpose_COL32_ROW_rebuild_padding_kernel",
+    "url": "https://raw.githubusercontent.com/NVIDIA/FasterTransformer/df4a7534860137e060e18d2ebf019906120ea204/src/fastertransformer/kernels/transpose_int8_kernels.cu",
+    "blob": "95846838f34f5efb464c70b8734d5a759ff6d3d0",
+    "file": "de7ee0550c7cd67aa9a441a58d8379140eaf167f3cfa85c0933b844d5422880c",
+    "line": 403,
+    "start": 18624,
+    "end": 20817,
+    "types": [],
+    "body": "af3adde0191dfd12f689393d6d911cffb3958ab8f425d103c44371aaf0361f87",
+    "digest": "6c32790393ae164475456e33e904fc7faa3de7f215b7d9cbdd7b2f164255acd8",
+    "program": "6c32790393ae164475456e33e904fc7faa3de7f215b7d9cbdd7b2f164255acd8"
+  },
+  {
+    "repo": "pjreddie/darknet",
+    "name": "variance_delta_kernel",
+    "url": "https://raw.githubusercontent.com/pjreddie/darknet/f6afaabcdf85f77e7aff2ec55c020c0e297c77f9/src/blas_kernels.cu",
+    "blob": "47e82179170c4af39f5cbae49b9a19293db965ea",
+    "file": "1bd85aaac9492ff0a3d9112ca5ad8a4d0bea075aade93b21170469a13a9e3970",
+    "line": 219,
+    "start": 6952,
+    "end": 7547,
+    "types": [],
+    "body": "2246f8e5b065a814904ce73215733669ecfe4588d45bf30155b336ae59dc95ac",
+    "digest": "e3ad8b7fc62ebe058338efd8e2b032d036dc70e17983d32b89e9bc6dc45b1e3e",
+    "program": "e3ad8b7fc62ebe058338efd8e2b032d036dc70e17983d32b89e9bc6dc45b1e3e"
+  },
+  {
+    "repo": "microsoft/CNTK",
+    "name": "_castValue",
+    "url": "https://raw.githubusercontent.com/microsoft/CNTK/10a8ffcf50d7b9225f3236ffcfdc422b2014fb92/Source/Math/GPUMatrixCUDAKernels.cuh",
+    "blob": "59edf814b59c0cd72ec77df891c2157dae3176c9",
+    "file": "c2b5a945fa61ad65dbe594e11f7b0f2e77c5774de33a854c4364e1cfb2155c07",
+    "line": 480,
+    "start": 13523,
+    "end": 13781,
+    "types": [
+      "float",
+      "float"
+    ],
+    "body": "2b1cdf0723a45154605f40808954c931f6630b6d279405c2887881435f77cf4c",
+    "digest": "a57164ed5b86cb9bcbdc911774ffeadef1adb106b1013505df7130dd8467439e",
+    "program": "4e4cfa8ccad8b7b055ed15e0715e2c9e4fb6b94e7045b3d37d27c9acd73da30f"
+  },
+  {
+    "repo": "NVIDIA/TensorRT",
+    "name": "transformIdxKernel",
+    "url": "https://raw.githubusercontent.com/NVIDIA/TensorRT/4d8a7256ca5efd65fbfa7a7677c4add0daa69697/plugin/scatterPlugin/scatterLayer.cu",
+    "blob": "55fdef1fad146ffcc1c0424b6ab41925a438dffd",
+    "file": "05ba63310fd370d052d488e8f8511285920da03dfcd7b0f039c920c2834e44a3",
+    "line": 51,
+    "start": 2264,
+    "end": 2694,
+    "types": [],
+    "body": "526af91009880208ec6bbd14eb27454d4e07f6ae86655761b77d59f6820a5422",
+    "digest": "addaed1de3a1bb46441d0f4b71021aae5d9a22f113d3101a1348ef2375baa885",
+    "program": "addaed1de3a1bb46441d0f4b71021aae5d9a22f113d3101a1348ef2375baa885"
+  },
+  {
+    "repo": "kaldi-asr/kaldi",
+    "name": "_scale",
+    "url": "https://raw.githubusercontent.com/kaldi-asr/kaldi/e02e35f0254bb033fab73d1df99fc34123e31d56/src/cudamatrix/cu-kernels.cu",
+    "blob": "b3c3165bd969d7cfcf43c1acc75f884da9cde915",
+    "file": "2eed8a3ea88bebea1ff239f1f1a88f6fa1932f82f6ccddeb0e7a15fb4efa794d",
+    "line": 457,
+    "start": 16094,
+    "end": 16407,
+    "types": [
+      "float"
+    ],
+    "body": "9aff07810403547be80834a07dd4e9ddde901cc61658fe2faefe0d5a6e3ec498",
+    "digest": "3c11ee2e605a5ee1e551dc149f087c95885cfe4724c327e7400024113132ae83",
+    "program": "77a725f979c67f14abd5134dcfa8663f97b19e0ebf394ad1c6bd8c44b43b8ce7"
+  },
+  {
+    "repo": "BVLC/caffe",
+    "name": "AvePoolForward",
+    "url": "https://raw.githubusercontent.com/BVLC/caffe/9b891540183ddc834a02b2bd81b31afae71b2153/src/caffe/layers/pooling_layer.cu",
+    "blob": "46eddb9492404347f18131f48772b173d446adbe",
+    "file": "a8972dec551371ea59b577154c6fe2f7f41c2620f9e480529c31bd821d7b1642",
+    "line": 49,
+    "start": 1609,
+    "end": 2950,
+    "types": [
+      "float"
+    ],
+    "body": "5f2c5340f0b566fb6838e406c887e15a84c026a347ecb796055619a1c2983c75",
+    "digest": "e54e6b9d9064926f260de8b43f717c842869a104749f1fc1ff09e8e03f7a2322",
+    "program": "998ae7f053445c14ae1c5f281e4455923a6ec8de8876a957b3d007d9bac89d46"
+  },
+  {
+    "repo": "NVIDIA/FasterTransformer",
+    "name": "transpose_4d_batch_major_k_cache",
+    "url": "https://raw.githubusercontent.com/NVIDIA/FasterTransformer/df4a7534860137e060e18d2ebf019906120ea204/src/fastertransformer/kernels/unfused_attention_fp8_kernels.cu",
+    "blob": "7d7c2fd0894e671f8cb111fee5dd5ff6adaf6082",
+    "file": "0c591576f4c6681fe21c7a8ad94e1e7dc761290582dcc670666997def685c845",
+    "line": 484,
+    "start": 22297,
+    "end": 24019,
+    "types": [
+      "float",
+      "float"
+    ],
+    "body": "e15b0717f4353c9a859008f1e1e7ed6b53caf942c8fd2917e60caf5e2c3bf891",
+    "digest": "8455be30f7cdf7cc676bd74aa56146e3297710c6d8feacacb980120c024b639f",
+    "program": "8455be30f7cdf7cc676bd74aa56146e3297710c6d8feacacb980120c024b639f"
+  },
+  {
+    "repo": "pjreddie/darknet",
+    "name": "reorg_kernel",
+    "url": "https://raw.githubusercontent.com/pjreddie/darknet/f6afaabcdf85f77e7aff2ec55c020c0e297c77f9/src/blas_kernels.cu",
+    "blob": "47e82179170c4af39f5cbae49b9a19293db965ea",
+    "file": "1bd85aaac9492ff0a3d9112ca5ad8a4d0bea075aade93b21170469a13a9e3970",
+    "line": 370,
+    "start": 11816,
+    "end": 12754,
+    "types": [],
+    "body": "1c7abbba503f45ba8cd5fff01df50f32bb0ab7f60c5d1c0cd42c547b0fa0939f",
+    "digest": "f095277cb44efcc1fb8d170d2048221ff59aa772f4f4e72cabc3be5975b4809b",
+    "program": "f095277cb44efcc1fb8d170d2048221ff59aa772f4f4e72cabc3be5975b4809b"
+  },
+  {
+    "repo": "microsoft/CNTK",
+    "name": "_assignOneHot",
+    "url": "https://raw.githubusercontent.com/microsoft/CNTK/10a8ffcf50d7b9225f3236ffcfdc422b2014fb92/Source/Math/GPUMatrixCUDAKernels.cuh",
+    "blob": "59edf814b59c0cd72ec77df891c2157dae3176c9",
+    "file": "c2b5a945fa61ad65dbe594e11f7b0f2e77c5774de33a854c4364e1cfb2155c07",
+    "line": 5784,
+    "start": 182452,
+    "end": 183163,
+    "types": [
+      "float"
+    ],
+    "body": "9af0c6099632080741c22fdf1f6b5a7e1a36dfc77d9d85695b5e919153a87e01",
+    "digest": "39375c7af23aa1be6f587dc760b4f0bdab1a77c18b6884027234e3bf6db1678f",
+    "program": "bfe7c614a0a4a9d49c40fa27d6e266ea20a25351614d7ab049fa316c530528ae"
+  },
+  {
+    "repo": "kaldi-asr/kaldi",
+    "name": "_mul_rows",
+    "url": "https://raw.githubusercontent.com/kaldi-asr/kaldi/e02e35f0254bb033fab73d1df99fc34123e31d56/src/cudamatrix/cu-kernels.cu",
+    "blob": "b3c3165bd969d7cfcf43c1acc75f884da9cde915",
+    "file": "2eed8a3ea88bebea1ff239f1f1a88f6fa1932f82f6ccddeb0e7a15fb4efa794d",
+    "line": 2276,
+    "start": 73916,
+    "end": 74461,
+    "types": [
+      "float"
+    ],
+    "body": "df5d2263b9c43df5ccf07e6a11fffc05d6e7dc9401e95ffbff1e1d255c4c160e",
+    "digest": "f8afc8dd877cb1b46cad83e8ab81c058914f22e9aae28f65dc7986dcc3911b88",
+    "program": "da79ba4ebed6dfbbd9f4fcc11b52d7f357574340325160f19d5cb7959447d08f"
+  },
+  {
+    "repo": "BVLC/caffe",
+    "name": "RMSPropUpdate",
+    "url": "https://raw.githubusercontent.com/BVLC/caffe/9b891540183ddc834a02b2bd81b31afae71b2153/src/caffe/solvers/rmsprop_solver.cu",
+    "blob": "c5ffd329d77307bf7732d977f0f31952d6f5677b",
+    "file": "dbae2402665341f1963c516cd7b53e320653ff09d7a802393e7e4b118fd632ae",
+    "line": 6,
+    "start": 62,
+    "end": 363,
+    "types": [
+      "float"
+    ],
+    "body": "175a1e680eff7eb88251fb418f62a0111f2cdccc0ef8bb7dcaff5214dabc8fe7",
+    "digest": "33d6603921d1ab5d1ae5d12e6a946bed74e945c4c8f3f48903a305416d718960",
+    "program": "73aed98d459bf7a7d9607a956ced2223660868c0f025f5443c7dfe0449b73709"
+  },
+  {
+    "repo": "NVIDIA/FasterTransformer",
+    "name": "transpose_attentions",
+    "url": "https://raw.githubusercontent.com/NVIDIA/FasterTransformer/df4a7534860137e060e18d2ebf019906120ea204/src/fastertransformer/kernels/unfused_attention_kernels.cu",
+    "blob": "d0fb0a19707f16d1cf2bfb12fb43bcd6da4a5459",
+    "file": "e86aa37f31b57e36d1f55939ea7fda7a5376086cdc29af3f2295b8082e264e25",
+    "line": 2467,
+    "start": 127668,
+    "end": 128499,
+    "types": [
+      "float"
+    ],
+    "body": "3de094d1000e16bc55419dff2d568042e99070684433c7571106611102002dd2",
+    "digest": "572dfd0fe450bfd1911fe250a9ab432cb6067eed06230fbba64cdd53647bde7e",
+    "program": "572dfd0fe450bfd1911fe250a9ab432cb6067eed06230fbba64cdd53647bde7e"
+  },
+  {
+    "repo": "pjreddie/darknet",
+    "name": "smooth_l1_kernel",
+    "url": "https://raw.githubusercontent.com/pjreddie/darknet/f6afaabcdf85f77e7aff2ec55c020c0e297c77f9/src/blas_kernels.cu",
+    "blob": "47e82179170c4af39f5cbae49b9a19293db965ea",
+    "file": "1bd85aaac9492ff0a3d9112ca5ad8a4d0bea075aade93b21170469a13a9e3970",
+    "line": 747,
+    "start": 23792,
+    "end": 24273,
+    "types": [],
+    "body": "bdc338e0d3b8101a1908c332a70b0e6b4d40ed0ed01e6338a057d11b99875c7d",
+    "digest": "021c69b4ea8a5230ff62f9e14ff6a81eac7bc3e904395ca1fce143248234075f",
+    "program": "021c69b4ea8a5230ff62f9e14ff6a81eac7bc3e904395ca1fce143248234075f"
+  },
+  {
+    "repo": "microsoft/CNTK",
+    "name": "_setValue",
+    "url": "https://raw.githubusercontent.com/microsoft/CNTK/10a8ffcf50d7b9225f3236ffcfdc422b2014fb92/Source/Math/GPUMatrixCUDAKernels.cuh",
+    "blob": "59edf814b59c0cd72ec77df891c2157dae3176c9",
+    "file": "c2b5a945fa61ad65dbe594e11f7b0f2e77c5774de33a854c4364e1cfb2155c07",
+    "line": 456,
+    "start": 13061,
+    "end": 13285,
+    "types": [
+      "float"
+    ],
+    "body": "82a08b32523f5ac655f2aef79313b207405f937c12c3bd16af672701ed7a96c9",
+    "digest": "f38f6d9df3daeab646750065bfbdf16de711d4e092654c084da78c81b3b7e79b",
+    "program": "4c3a06607c73b509d1cd02cd2330509ca4721d591c09ca1c8c2cd09f3552e5f6"
+  },
+  {
+    "repo": "kaldi-asr/kaldi",
+    "name": "_splice",
+    "url": "https://raw.githubusercontent.com/kaldi-asr/kaldi/e02e35f0254bb033fab73d1df99fc34123e31d56/src/cudamatrix/cu-kernels.cu",
+    "blob": "b3c3165bd969d7cfcf43c1acc75f884da9cde915",
+    "file": "2eed8a3ea88bebea1ff239f1f1a88f6fa1932f82f6ccddeb0e7a15fb4efa794d",
+    "line": 3087,
+    "start": 102267,
+    "end": 102867,
+    "types": [
+      "float"
+    ],
+    "body": "0b44f2bb04afa5c0519e460c4b663a0c29d8719cd3fa16ef1f26af19f5bb40d5",
+    "digest": "eba892540e96ddcc60d768e1ceca16562ede2675d4fb7c75d7195738c9244895",
+    "program": "d373a4707ce85d6daf1d34b6d39cb11be0cadfddae6efcd540372de7c1f72d32"
+  },
+  {
+    "repo": "BVLC/caffe",
+    "name": "SwishBackward",
+    "url": "https://raw.githubusercontent.com/BVLC/caffe/9b891540183ddc834a02b2bd81b31afae71b2153/src/caffe/layers/swish_layer.cu",
+    "blob": "c4fef53bf3a67aaa2758dfba8eb33509bb8bdfe3",
+    "file": "7aa77521f1a7132cd3d9935bb527b5e613dcb98b124dd5f732c79a4d6fb5dae4",
+    "line": 23,
+    "start": 786,
+    "end": 1175,
+    "types": [
+      "float"
+    ],
+    "body": "845115aaf9c943cfd8177fbd7f7c812756dbe29d023265e2b5a75c3bfc50093d",
+    "digest": "a3cdeb35c39177ada7a33a911a5654e05f38f79cd966c0f65f08fb013fd90b63",
+    "program": "9724f71f58db27834ae9dec2d5dd4639c6275108fbb237d74d8153c35b5cd33d"
+  },
+  {
+    "repo": "NVIDIA/FasterTransformer",
+    "name": "localAttnMaskShiftKernel",
+    "url": "https://raw.githubusercontent.com/NVIDIA/FasterTransformer/df4a7534860137e060e18d2ebf019906120ea204/src/fastertransformer/kernels/longformer_kernels.cu",
+    "blob": "21d88f3c9199a85f97c2aa833c97129c409a791d",
+    "file": "6b0cab56d3a16187d69fe41bd19a0c6a56ef6647a647518323f1dc4ae2350c91",
+    "line": 79,
+    "start": 2252,
+    "end": 2643,
+    "types": [
+      "float"
+    ],
+    "body": "f3d231d40123881b99fa0328cfa922c53f8957649f44e73e1db5f238590fa4d4",
+    "digest": "96c2713576783256d50dc760f7e275a07ecde972559af190583477547bf5e5e7",
+    "program": "96c2713576783256d50dc760f7e275a07ecde972559af190583477547bf5e5e7"
+  },
+  {
+    "repo": "pjreddie/darknet",
+    "name": "mul_kernel",
+    "url": "https://raw.githubusercontent.com/pjreddie/darknet/f6afaabcdf85f77e7aff2ec55c020c0e297c77f9/src/blas_kernels.cu",
+    "blob": "47e82179170c4af39f5cbae49b9a19293db965ea",
+    "file": "1bd85aaac9492ff0a3d9112ca5ad8a4d0bea075aade93b21170469a13a9e3970",
+    "line": 458,
+    "start": 14635,
+    "end": 14826,
+    "types": [],
+    "body": "8e727c711406b0ddd8d14a9bd877852d339549a36ff0bec69b98feacaaaf8b95",
+    "digest": "4a302cd2a3fc4026d1b8d719f1f2dd554ca8d4922df8b24730a7d8089a7e16fe",
+    "program": "4a302cd2a3fc4026d1b8d719f1f2dd554ca8d4922df8b24730a7d8089a7e16fe"
+  },
+  {
+    "repo": "microsoft/CNTK",
+    "name": "_minusOneAt",
+    "url": "https://raw.githubusercontent.com/microsoft/CNTK/10a8ffcf50d7b9225f3236ffcfdc422b2014fb92/Source/Math/GPUMatrixCUDAKernels.cuh",
+    "blob": "59edf814b59c0cd72ec77df891c2157dae3176c9",
+    "file": "c2b5a945fa61ad65dbe594e11f7b0f2e77c5774de33a854c4364e1cfb2155c07",
+    "line": 4962,
+    "start": 154214,
+    "end": 154474,
+    "types": [
+      "float"
+    ],
+    "body": "3a4d2b2695b4910d0dd818d23c29e9c8dc89da2bc6da6b6c8ac79443d740127f",
+    "digest": "79f575bc0fbe32bd590b6303be5f3642fac39218765b7d5cd7edf57132672b2d",
+    "program": "eb4e6702d772f59d32514edd67c0de5000faa1c497e52e98aa123191053cac87"
+  },
+  {
+    "repo": "kaldi-asr/kaldi",
+    "name": "_copy",
+    "url": "https://raw.githubusercontent.com/kaldi-asr/kaldi/e02e35f0254bb033fab73d1df99fc34123e31d56/src/cudamatrix/cu-kernels.cu",
+    "blob": "b3c3165bd969d7cfcf43c1acc75f884da9cde915",
+    "file": "2eed8a3ea88bebea1ff239f1f1a88f6fa1932f82f6ccddeb0e7a15fb4efa794d",
+    "line": 3169,
+    "start": 104855,
+    "end": 105396,
+    "types": [
+      "float"
+    ],
+    "body": "f98f74b53d739f9d755f10c14ec768aa9dabcb1eecdc03476108f84b317b9ba5",
+    "digest": "d1bd5d181e86a06456729faeed904a9ac245c85a46693856567cd5e08756789e",
+    "program": "7b9b0b048a79446170c7d09dabd0a897844467ab5a19e7eff8bce442afc550d7"
+  },
+  {
+    "repo": "BVLC/caffe",
+    "name": "add_kernel",
+    "url": "https://raw.githubusercontent.com/BVLC/caffe/9b891540183ddc834a02b2bd81b31afae71b2153/src/caffe/util/math_functions.cu",
+    "blob": "314e6ba0f639a87c575000095b57f644f20488f8",
+    "file": "d86a39dc1533e23a64826b19ebafe7ff47daa0895451e998e4571bfbac55fc4a",
+    "line": 206,
+    "start": 7126,
+    "end": 7312,
+    "types": [
+      "float"
+    ],
+    "body": "e9ee6229fbb80aa3658c96b820c23543964d112b8b52c5c46d161174df900703",
+    "digest": "6a7e29efc41ef34fe3320d2ec1dcc4bfecac51f6bad807368d598261646b5fe2",
+    "program": "2fe5d845965b8fc90a6c9fec30dd3d84a344ca76a1162a40c5c7e465b1f4e5f7"
+  },
+  {
+    "repo": "NVIDIA/FasterTransformer",
+    "name": "transpose_COL32_kernel",
+    "url": "https://raw.githubusercontent.com/NVIDIA/FasterTransformer/df4a7534860137e060e18d2ebf019906120ea204/src/fastertransformer/kernels/transpose_int8_kernels.cu",
+    "blob": "95846838f34f5efb464c70b8734d5a759ff6d3d0",
+    "file": "de7ee0550c7cd67aa9a441a58d8379140eaf167f3cfa85c0933b844d5422880c",
+    "line": 105,
+    "start": 4642,
+    "end": 6527,
+    "types": [],
+    "body": "3b48392df66ba572c70ec4250eb4eace6dcf14142355aea7f13e432d972dfe97",
+    "digest": "05e8407de2b1314f24e541ff359f9a656e2982857fba2258ba49b79d1c2a0758",
+    "program": "05e8407de2b1314f24e541ff359f9a656e2982857fba2258ba49b79d1c2a0758"
+  },
+  {
+    "repo": "pjreddie/darknet",
+    "name": "normalize_kernel",
+    "url": "https://raw.githubusercontent.com/pjreddie/darknet/f6afaabcdf85f77e7aff2ec55c020c0e297c77f9/src/blas_kernels.cu",
+    "blob": "47e82179170c4af39f5cbae49b9a19293db965ea",
+    "file": "1bd85aaac9492ff0a3d9112ca5ad8a4d0bea075aade93b21170469a13a9e3970",
+    "line": 194,
+    "start": 5716,
+    "end": 6054,
+    "types": [],
+    "body": "aa79af4bd79b234410e48ff353e710206f52ea477cb3a6e73b94304794a8a2a4",
+    "digest": "1ff41fe24b50ff67743c7ab3873fd07d9660f7cfeb2b2c912f40fa73f87674b8",
+    "program": "1ff41fe24b50ff67743c7ab3873fd07d9660f7cfeb2b2c912f40fa73f87674b8"
+  },
+  {
+    "repo": "microsoft/CNTK",
+    "name": "_getSparseVectorRepresntationForCSCMatrix",
+    "url": "https://raw.githubusercontent.com/microsoft/CNTK/10a8ffcf50d7b9225f3236ffcfdc422b2014fb92/Source/Math/GPUMatrixCUDAKernels.cuh",
+    "blob": "59edf814b59c0cd72ec77df891c2157dae3176c9",
+    "file": "c2b5a945fa61ad65dbe594e11f7b0f2e77c5774de33a854c4364e1cfb2155c07",
+    "line": 4697,
+    "start": 147032,
+    "end": 147523,
+    "types": [
+      "float"
+    ],
+    "body": "edbaea67b245d55d67425b61525ab26bfc30a3b520223c5cdbe5a88b5687d6b2",
+    "digest": "97b4e487ce7ed90f73d02c0375dc7567338b7a18ead5758e3bc2feaf5de578bc",
+    "program": "64fffa1b2cf27a4a8bdb662a5e13e3f3c83e33b8f69d9c5087cf46de1d6758f8"
+  },
+  {
+    "repo": "kaldi-asr/kaldi",
+    "name": "_add_cols",
+    "url": "https://raw.githubusercontent.com/kaldi-asr/kaldi/e02e35f0254bb033fab73d1df99fc34123e31d56/src/cudamatrix/cu-kernels.cu",
+    "blob": "b3c3165bd969d7cfcf43c1acc75f884da9cde915",
+    "file": "2eed8a3ea88bebea1ff239f1f1a88f6fa1932f82f6ccddeb0e7a15fb4efa794d",
+    "line": 2194,
+    "start": 71234,
+    "end": 71811,
+    "types": [
+      "float"
+    ],
+    "body": "4a443733d851d5861b0bf54820352aa1db892a2c0a4558377d2577cf555e4932",
+    "digest": "f7fa62ec6303cdfd0ea7fa054594813aaa6ffad4a2716452fac6138dfb45d163",
+    "program": "5f104ee096c4caa4c40d568b867f4c6695d93e98ef7d5b5d3f9d7fc61a4c5de7"
+  }
+]
