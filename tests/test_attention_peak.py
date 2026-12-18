@@ -115,3 +115,23 @@ class PeakGradient(unittest.TestCase):
         expected = torch.autograd.grad(loss, vars_)
         for a, e in zip(got, expected, strict=True):
             torch.testing.assert_close(a.cpu().double(), e, rtol=3e-5, atol=2e-5)
+
+    def test_trig_near_extrema(self):
+        # Neighboring logits can round to the same FP32 extremum. Use a
+        # double trigonometric reference at the actual input precision.
+        x = torch.tensor([0, 0.00012, -0.00019, 0.00028, -0.00037], dtype=torch.float32)
+        for fn, center in ((torch.sin, torch.pi / 2), (torch.cos, 0.0)):
+            values = (x + center).reshape(1, 1, -1, 1)
+            keys = values.to("mps").requires_grad_()
+            q = torch.ones(1, 1, 2, 1, device="mps")
+
+            def score(s, b, h, i, j):
+                return fn(s)
+
+            _, aux = compile_attention(score)(q, keys, keys.detach(), aux=True)
+            (got,) = torch.autograd.grad(aux[..., 1].sum(), keys)
+            ref = values.double().requires_grad_()
+            (expected,) = torch.autograd.grad(2 * fn(ref).float().amax(), ref)
+            torch.testing.assert_close(
+                got.cpu().double(), expected, rtol=2e-5, atol=2e-7
+            )

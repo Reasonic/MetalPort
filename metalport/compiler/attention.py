@@ -370,6 +370,9 @@ def _run(modifier,bindings,plain,dual,q,k,v,*,scale=None,mask=None,block_data=No
         if trainable:
             require(q.size(0)*q.size(1)*q.size(2)*k.size(2)<=2**24,
                     'Trainable score table exceeds scratch limit')
+        if aux and ("precise::sin(" in modifier or "precise::cos(" in modifier):
+            from .stable_score import stable_trig
+            modifier,dual=stable_trig(modifier,dual)
         plan=(modifier,bindings,plain,dual,scale,aux)
         return Attention.apply(q,k,v,mask,block_data,plan,*(b.tensor for b in bindings))
     if torch.is_grad_enabled():

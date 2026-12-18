@@ -152,7 +152,12 @@ def check(cfg, seed, precise_scores=False, *, peak_control=None):
     s = s.float()
     transform = score(cfg["mode"])
     if transform:
-        s = transform(s, 0, ih, i, j)
+        if cfg.get("precise_trig") and cfg["mode"] == "gated":
+            # Separate from the CPU FP32 test. Round sin/cos once from a
+            # double evaluation at the same FP32 argument.
+            s = transform(s.double(), 0, ih, i, j).float()
+        else:
+            s = transform(s, 0, ih, i, j)
     visible = None
     if cfg["causal"]:
 
@@ -215,6 +220,7 @@ def main():
     modes.add_argument("--activations", action="store_true")
     p.add_argument("--peak", action="store_true", help="Include the maximum-score derivative")
     p.add_argument("--wide", action="store_true")
+    p.add_argument("--precise-trig", action="store_true")
     p.add_argument("--precise-scores", action="store_true")
     p.add_argument("--seconds", type=float)
     a = p.parse_args()
@@ -232,6 +238,8 @@ def main():
         for ix in range(a.count):
             seed = a.seed + ix
             cfg = config(seed, a.large, a.decode)
+            if a.precise_trig:
+                cfg["precise_trig"] = True
             if a.peak:
                 cfg["peak"] = True
             if a.extended:
@@ -281,6 +289,7 @@ def main():
                 wide=a.wide,
                 precise_scores=a.precise_scores,
                 peak=a.peak,
+                precise_trig=a.precise_trig,
                 elapsed_s=time.monotonic() - start,
                 failed=sum(failures.values()),
             ),

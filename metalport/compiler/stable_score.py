@@ -29,3 +29,41 @@ inline float mp_dot_score(device const X *q, device const X *k, uint width,
     return result.x+result.y;
 }
 """
+
+
+_TRIG = """
+// Improve rounding near extrema, where a single ulp can change which
+// keys share the gradient of a row maximum. Reduce x by the nearest
+// multiple of pi/2. Use an FMA for the final rounding of cos(residual).
+inline float mp_trig(float x, bool sine) {
+    if (abs(x) <= 8192.f) {
+        float q=rint(x * 0.63661977236758134f);
+        int quadrant=int(q) & 3;
+        if ((quadrant & 1) == int(sine)) {
+            float r=fma(q, -1.5707963705062866f, x);
+            r=fma(q, 4.371138828673793e-8f, r);
+            if (abs(r) <= 0.125f) {
+                float z=r*r;
+                float t=fma(z, -1.f/720.f, 1.f/24.f);
+                float v=fma(z, fma(z,t,-0.5f), 1.f);
+                return (quadrant & 2) ? -v : v;
+            }
+        }
+    }
+    return sine ? precise::sin(x) : precise::cos(x);
+}
+inline float mp_sin(float x){ return mp_trig(x,true); }
+inline float mp_cos(float x){ return mp_trig(x,false); }
+"""
+
+
+def stable_trig(modifier, dual):
+    """Keep the same score and reduction order in forward and backward."""
+
+    def lower(program):
+        return program.replace("precise::sin(", "mp_sin(").replace(
+            "precise::cos(", "mp_cos("
+        )
+
+    prefix = "" if "#define MP_STABLE_EDGE" in modifier else SOURCE
+    return prefix + _TRIG + lower(modifier), lower(dual)
