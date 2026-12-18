@@ -61,6 +61,7 @@ class Plan(ast.NodeTransformer):
 
         from ._compiler_state import enabled
         self.compiler=enabled()
+        self.native_graph = self.compiler and os.getenv("METALPORT_MPS_GRAPH") == "1"
         self.cupy=False
         self.registrations={n.value for n in ast.walk(tree) if isinstance(n,ast.Expr)
                             and isinstance(n.value,ast.Call)
@@ -220,6 +221,12 @@ class Plan(ast.NodeTransformer):
 
     def visit_Call(self, node):
         name = self.qualified(node.func)
+        if self.native_graph and name in ("torch.cuda.CUDAGraph", "torch.cuda.graph"):
+            self.generic_visit(node)
+            node.func = self.helper_call(node.func, "graph_constructor",
+                                         [node.func, ast.Constant(name.rsplit(".", 1)[1])])
+            self.note(node, "adapter", name + " via native MPSGraph")
+            return node
         if self.compiler and re.fullmatch(r'torch\.cuda\.(?:Float|Half|BFloat16|Long|Int|Short|Byte|Char|Bool)Tensor',name):
             self.generic_visit(node)
             node.func=self.helper_call(node.func,'typed_constructor',[node.func,ast.Constant(name.split('.')[-1])])
@@ -406,7 +413,7 @@ def transform(path, project=None, *, placement="dynamic", package_root=None):
             from .compiler import session as compiler_session
         if not enabled() or not compiler_session.route(tree, plan, path):
             vector_plan.route(tree, plan)
-    if 'CUDAGraph' in source:
+    if 'CUDAGraph' in source and not plan.native_graph:
         from . import eager
         eager.route(tree, plan)
     # This reviewed graph dispatcher has a complete eager branch. Its two

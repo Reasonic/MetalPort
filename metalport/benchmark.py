@@ -75,7 +75,7 @@ def runtime_info(torch):
     root = Path(__file__).resolve().parent
     digest = hashlib.sha256()
     for p in sorted(root.rglob("*")):
-        if p.suffix in (".py", ".metal", ".cu"):
+        if p.suffix in (".py", ".metal", ".cu", ".mm"):
             digest.update(p.relative_to(root).as_posix().encode())
             digest.update(hashlib.sha256(p.read_bytes()).digest())
     return dict(

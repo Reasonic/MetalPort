@@ -777,6 +777,17 @@ def stable_topk(fn):
     return select
 
 
+def graph_constructor(original, kind):
+    active = _active.get()
+    if active is None or active.device == "cuda" or original is not getattr(torch.cuda, kind):
+        return original
+    if active.device != "mps":
+        raise Unsupported("Native graph replay requires MPS")
+    from . import graph
+    active.counts["cuda_graph/" + kind] += 1
+    return getattr(graph, kind)
+
+
 def single_replay_option(requested):
     active = _active.get()
     if active is None or active.device == "cuda":
