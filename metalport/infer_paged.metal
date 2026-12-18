@@ -154,12 +154,14 @@ kernel void batch_read(device const T *query, device const T *keys, device const
         uint old_count=uint(mapping[0]),page_size=uint(mapping[1]);
         bool fresh=pos>=old_count;
 #if MP_STRIDED_CACHE
+        uint physical=pos+uint(mapping[10]);
         uint base=fresh ? ((pos-old_count)*groups+group)*key_width :
-            ko+uint(mapping[10+pos/page_size])*uint(mapping[2])+
-            (pos%page_size)*uint(mapping[3])+group*uint(mapping[4]);
+            ko+uint(mapping[11+physical/page_size])*uint(mapping[2])+
+            (physical%page_size)*uint(mapping[3])+group*uint(mapping[4]);
         uint key_step=fresh ? 1u : uint(mapping[5]);
 #else
-        uint token=fresh ? pos-old_count : uint(mapping[2+pos/page_size])*page_size+pos%page_size;
+        uint physical=pos+uint(mapping[2]);
+        uint token=fresh ? pos-old_count : uint(mapping[3+physical/page_size])*page_size+physical%page_size;
         uint base=(fresh ? 0u : ko)+(token*groups+group)*key_width;
 #endif
         device const T *key_source=fresh ? new_keys : keys;
@@ -313,14 +315,19 @@ kernel void batch_read(device const T *query, device const T *keys, device const
 #if MP_CACHE
             uint old_count=uint(mapping[0]),page_size=uint(mapping[1]);
             bool fresh=pos>=old_count;
-            uint stop=fresh ? count-t : min(min(count-t,page_size-pos%page_size),old_count-pos);
+#if MP_STRIDED_CACHE
+            uint physical=pos+uint(mapping[10]);
+#else
+            uint physical=pos+uint(mapping[2]);
+#endif
+            uint stop=fresh ? count-t : min(min(count-t,page_size-physical%page_size),old_count-pos);
             device const T *value_source=fresh ? new_vals : values;
 #if MP_STRIDED_CACHE
             uint base=fresh ? ((pos-old_count)*groups+group)*width+j :
-                vo+uint(mapping[10+pos/page_size])*uint(mapping[6])+
-                (pos%page_size)*uint(mapping[7])+group*uint(mapping[8])+j*uint(mapping[9]);
+                vo+uint(mapping[11+physical/page_size])*uint(mapping[6])+
+                (physical%page_size)*uint(mapping[7])+group*uint(mapping[8])+j*uint(mapping[9]);
 #else
-            uint token=fresh ? pos-old_count : uint(mapping[2+pos/page_size])*page_size+pos%page_size;
+            uint token=fresh ? pos-old_count : uint(mapping[3+physical/page_size])*page_size+physical%page_size;
             uint base=(fresh ? 0u : vo)+(token*groups+group)*width+j;
 #endif
 #else

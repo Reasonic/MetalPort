@@ -43,10 +43,21 @@ inline float dot_row(device const float *x, device const float *y, uint d, uint 
 #define BIAS 0.f
 #endif
 
-#if MP_STABLE_EDGE
-#define MP_RAW_SCORE mp_dot_score(q+r*width,k+t*width,width,1u,lane,scale,BIAS)
+#if MP_POST_BIAS
+// Softcapping applies to QK. The additive bias bypasses its derivative.
+#define MP_PRE 0.f
+#define MP_POST BIAS
+#define MP_DB dlogit
 #else
-#define MP_RAW_SCORE (dot_row(q+r*width,k+t*width,width,lane)*scale + BIAS)
+#define MP_PRE BIAS
+#define MP_POST 0.f
+#define MP_DB ds
+#endif
+
+#if MP_STABLE_EDGE
+#define MP_RAW_SCORE mp_dot_score(q+r*width,k+t*width,width,1u,lane,scale,MP_PRE)
+#else
+#define MP_RAW_SCORE (dot_row(q+r*width,k+t*width,width,lane)*scale + MP_PRE)
 #endif
 #define EDGE \
     if (stats[r*3+2]==0.f || !mp_visible(b,h,i,j MP_PASS)) continue; \
@@ -54,9 +65,10 @@ inline float dot_row(device const float *x, device const float *y, uint d, uint 
     float score=MP_RAW_SCORE; \
     float2 pair=mp_dual(score,b,h,i,j MP_PASS); \
     if (pair.x==-INFINITY) continue; \
-    float prob=precise::exp(pair.x-stats[r*3+1])*stats[r*3+2]; \
+    float prob=precise::exp((pair.x+MP_POST)-stats[r*3+1])*stats[r*3+2]; \
     float dp=dot_row(dy+r*values,v+t*values,values,lane); \
-    float ds=prob*(dp-delta[r])*pair.y;
+    float dlogit=prob*(dp-delta[r]); \
+    float ds=dlogit*pair.y;
 
 kernel void query_grad(ARGUMENTS) {
     uint r=row, b=r/(m*heads), h=(r/m)%heads, i=r%m;
@@ -69,7 +81,7 @@ kernel void query_grad(ARGUMENTS) {
 #endif
         EDGE
 #if BIAS_GRAD
-        if(!lane) db[r*n+j]=ds;
+        if(!lane) db[r*n+j]=MP_DB;
 #endif
         for(uint l=lane;l<width;l+=32)
             acc[l/32]=fma(ds*scale,k[t*width+l],acc[l/32]);

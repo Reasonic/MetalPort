@@ -1,6 +1,6 @@
 # Native graph replay on Apple silicon
 
-MetalPort can capture a small inference graph from a CUDA-style Python script and replay it with Apple's MPSGraph runtime. It binds the original Metal buffers, compiles one executable and runs that executable again when inputs change. Output addresses stay fixed. Replay waits for PyTorch to finish pending work and uses a separate Metal command queue. This is a correctness experiment. We have no evidence of a speedup over eager PyTorch.
+MetalPort can capture a fixed-shape inference graph from a CUDA-style Python script and replay it with Apple's MPSGraph runtime. It binds the original Metal buffers, compiles one executable and runs that executable again when inputs change. Output addresses stay fixed. Replay waits for PyTorch to finish pending work and uses a separate Metal command queue. This is a correctness experiment. We have no evidence of a speedup over eager PyTorch.
 
 ## Try it
 
@@ -35,11 +35,29 @@ The output values should be 1, 6 and 18. The report should include `cuda_graph/g
 
 ## What works
 
-- Use one thread, one MPS device and fixed contiguous FP32, FP16 or BF16 tensors. Keep the allocations alive and update inputs in place. Rebinding a Python name leaves the graph connected to the original tensor.
-- Supported operations include matrix multiplication, linear projections, ReLU, sigmoid, SiLU, both GELU variants, same-shape addition, subtraction, multiplication and selected in-place updates. Transposed matrix weights have a dedicated read-only path. Parameter updates belong outside capture.
-- Final-axis RMSNorm requires a matching weight vector and an explicit epsilon between 1e-12 and 1. Scaled dot product attention on macOS 15 or newer accepts dense and causal four-dimensional inputs, equal head counts and widths of 32, 64 or 128. Query and key lengths may differ. Each is limited to 4,096. A separate limit of 2²⁶ score elements applies across the batch. The operation uses default scaling and zero dropout. Additional masks and grouped heads are unsupported. Causal attention starts at the upper left.
-- Capture records supported PyTorch operations. Python side effects run once. The [tests](../../tests/test_native_graph.py) check that capture leaves state untouched and that later replays observe new input values. The runtime stages updates to buffers also used as inputs until all graph reads have finished.
-- Resized buffers, conflicting aliases, nested capture, training, random draws, unsupported operations and cross-thread replay are outside this scope. Use independent allocations and the default PyTorch queue. Avoid simultaneous access from other threads or streams. No graph pools, CUDA driver handles or capture of arbitrary third-party GPU work are provided.
+The CLI selects the extended inference recorder when you enable both compiler mode and the graph flag. See the [full decoder and attention results](TRANSFER.md). Direct callers can use the same recorder with `graph(g, extended=True)` or `capture`. The original `graph(g)` API still has its narrower operation list.
+
+```python
+import torch
+from metalport.graph import capture
+
+with torch.inference_mode():
+    x = torch.ones((2, 8), device="mps")
+    w = torch.randn((8, 8), device="mps")
+    g, y = capture(lambda: torch.nn.functional.layer_norm(x @ w, (8,)))
+    x.normal_()
+    g.replay()
+    print(y[0])
+    g.reset()
+```
+
+Read the result **only after replay**. Each replay overwrites the same output buffers. Clone a result before the next call to keep it. The callable runs once and must return a computed tensor or a flat list or tuple of computed tensors. Use ordinary local temporaries. Only returned results and writes to external buffers survive intermediate elimination. Use the context manager when a script needs access to all intermediate results.
+
+- Keep input and parameter allocations alive with fixed shape, dtype and storage on a single thread. Change values in place. External bindings require full, contiguous MPS storage. The recorder handles selected internal views, broadcasts and slices. Unsupported aliases, storage changes and out-of-bounds token or cache positions fail closed.
+- Extended capture handles token embeddings, selected rotary calculations, linear and convolution layers, gated activations, LayerNorm, RMSNorm and bounded 4D SDPA with GQA, additive or Boolean masks and single-slot static KV updates. Range-derived constants are fixed at capture. Selected all-equal mask branches are checked before replay. A branch change requires recapture. Arbitrary Python decisions, side effects and changes to Python variables do not replay.
+- `torch.cuda.graph_pool_handle()` and `g.pool()` share a serial Metal queue and scratch buffers for staged state updates. Manual `capture_begin()` and `capture_end()` are supported. Pair them even on failure. Prefer a context manager. The native PyTorch 2.14 stream test covers event ordering into and out of replay. Execution is synchronous. It does not establish asynchronous overlap or CUDA allocator equivalence.
+- FP32 `rand`, `rand_like`, `randn` and `randn_like` use MPSGraph Philox state. Unseeded replay takes a seed from the MPS generator. With `g.manual_seed(123)` each replay advances a private sequence, and reseeding restarts it. This does not promise identical CUDA random numbers or support arbitrary generator objects.
+- Use FP32 for the tested full decoders. The [mixed precision probes](TRANSFER.md#numerical-limits) found drift, including different greedy choices. The narrower layer-only results below do not establish whole-model parity. Training capture, arbitrary device commands and unrestricted dynamic graphs remain open.
 
 ## What we measured
 

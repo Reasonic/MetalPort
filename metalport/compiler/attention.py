@@ -382,6 +382,21 @@ def _cache_modifier(shift,causal,window,cap,slopes):
     return compile_attention(score,visible)
 
 
+def training_attention(q, k, v, scale, causal, window, cap, slopes):
+    """Differentiate dense or segmented BTHD attention in the checked FX subset."""
+    require(type(causal) is bool and not torch.is_autocast_enabled("mps")
+            and (slopes is None or not slopes.requires_grad),
+            "Expected fixed slopes and explicit attention dtypes")
+    if slopes is not None and slopes.ndim == 2:
+        return torch.cat([training_attention(q[i:i+1], k[i:i+1], v[i:i+1], scale,
+                                             causal, window, cap, slope)
+                          for i, slope in enumerate(slopes)])
+    op = _cache_modifier(k.size(1)-q.size(1), causal, window, cap, slopes)
+    out = op(q.transpose(1,2), k.transpose(1,2), v.transpose(1,2), scale=scale)
+    record("compiler/flash_training")
+    return out.transpose(1,2).contiguous()
+
+
 def cache_attention(q,k,v,scale,causal,window,cap,slopes):
     """Compile suffix-aligned visibility and bias after staging a logical KV row."""
     op=_cache_modifier(k.size(1)-q.size(1),causal,window,cap,slopes)
@@ -397,7 +412,7 @@ def _physical_plan(causal,window,cap,heads):
     return _cache_modifier(0,causal,window,cap,template).args[:2]
 
 
-def physical_cache(q,kc,vc,row,old,k,v,scale,causal,window,cap,slopes):
+def physical_cache(q,kc,vc,row,old,k,v,scale,causal,window,cap,slopes,*,leftpad=0):
     """Read one validated logical sequence from physical pages plus a pending append."""
     from ..infer_paged import _contig,_library,_split
     from ..spatial import _base
@@ -413,14 +428,15 @@ def physical_cache(q,kc,vc,row,old,k,v,scale,causal,window,cap,slopes):
     _,m,h,d=q.shape
     groups=kc.size(2)
     width=kc.size(1)
-    n=old+(len(k) if k is not None else 0)
+    require(type(leftpad) is int and 0 <= leftpad <= old < 2**31)
+    n=old-leftpad+(len(k) if k is not None else 0)
     require(1<=m<=32768 and 1<=n<=32768 and 1<=d<=1024 and m*h*max(128,d)<2**31)
     require(width>0 and old>=0 and q.size(0)==1 and q.is_mps and h>0 and groups>0 and h%groups==0 and kc.shape==vc.shape
             and kc.size(3)==d and q.dtype==kc.dtype==vc.dtype and q.device==kc.device==vc.device)
     pages=([row] if type(row) is int else row)[:(old+width-1)//width]
     require(len(pages)==(old+width-1)//width and all(type(p) is int and 0<=p<len(kc) for p in pages))
     if k is not None and len(k):
-        require(k.shape==v.shape==(n-old,groups,d) and not k.requires_grad and not v.requires_grad
+        require(k.shape==v.shape==(n-old+leftpad,groups,d) and not k.requires_grad and not v.requires_grad
                 and k.device==v.device==q.device and k.dtype==v.dtype==q.dtype
                 and not k.is_neg() and not v.is_neg() and k.numel()<2**31)
         pending=(_base(k),_base(v))
@@ -438,7 +454,7 @@ def physical_cache(q,kc,vc,row,old,k,v,scale,causal,window,cap,slopes):
         strides=[stride if dim>1 else 0 for t in (kc,vc)
                  for dim,stride in zip(t.shape,t.stride())]
         modifier='#define MP_STRIDED_CACHE 1\n'+modifier
-    mapping=torch.tensor([old,width,*strides,*pages],device=q.device,dtype=torch.int32)
+    mapping=torch.tensor([old-leftpad,width,*strides,leftpad,*pages],device=q.device,dtype=torch.int32)
     lib=_library(q.dtype,0,True,True,parts>32,None,'#define MP_CACHE 1\n'+modifier,True)
     out=torch.empty_like(query)
     stats=torch.empty((1,h,m,2),device=q.device,dtype=torch.float32)

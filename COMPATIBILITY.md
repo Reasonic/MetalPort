@@ -182,9 +182,11 @@ A checked RawKernel accepts two contiguous FP32 inputs and a separate contiguous
 
 ## FlashAttention inference
 
+The [pretrained transfer tests](benchmarks/field/TRANSFER.md) cover separate packed rotary QKV dispatch, full four-dimensional attention masks, and signed 64-bit mask captures checked before conversion to 32-bit indices. The Transformers integration is scoped to 4.57.x. The native graph tests on 5.25.1 use that version’s own SDPA path.
+
 The [local adapter](metalport/attention.py) supports dense Q/K/V, packed KV and packed QKV plus the corresponding three variable-length functions. Use BTHD or packed token-major data with matching FP32, FP16 or BF16 type and head width. The query head count must be a multiple of the KV head count. Causal masks align at the bottom right. Local windows, softcap and FP32 ALiBi slopes use tiled FP32 scores. Uniform sequences use one batch. Ragged segments run separately, including empty segments, without a globally padded tensor. Reading int32 offsets on the host synchronizes execution.
 
-`flash_attn_with_kvcache` reads or appends to a contiguous or paged cache with per-query lengths and optional cache batch indices. Supply a valid prefix length to append. Repeated update indices, left padding, manual split counts, log-sum-exp output, dropout and attention probability output remain unsupported. The [transfer probes](PERFORMANCE.md#attention-and-multi-output-kernels) cover only the listed inference calls.
+`flash_attn_with_kvcache` reads or appends to a contiguous or paged cache with per-query lengths and optional cache batch indices. Supply a valid prefix length to append. For left-padded requests, pass one int32 `cache_leftpad` per request on the query device. Prefix lengths include padding. Reads skip it and appends and rotary positions still use the original physical length. See the upstream [cache indexing](https://github.com/Dao-AILab/flash-attention/blob/main/csrc/flash_attn/src/block_info.h) and [rotary offsets](https://github.com/Dao-AILab/flash-attention/blob/main/csrc/flash_attn/src/flash_fwd_kernel.h). Compiler mode supports `return_softmax_lse=True` for reviewed MPS layouts. Repeated writes to one row, manual split counts, dropout and attention probability outputs remain unsupported. The [transfer probes](PERFORMANCE.md#attention-and-multi-output-kernels) cover only the listed inference calls.
 
 ## Dense xFormers attention
 
@@ -210,7 +212,7 @@ The [CUDA and Triton adapters](PERFORMANCE.md#custom-cuda-and-triton-kernels) ad
 | Gated selective scan and Triton state update | Metal recurrence with FP32 accumulation, FP16 or FP32 inputs, up to 32 state elements, shared input-dependent B/C, softplus, bias, skip and gate. The single-step route updates the caller's state in place |
 | Triton residual RMSNorm and LayerNorm | PyTorch operations on the selected device with FP32 normalization and optional residual output. Inference only |
 
-With `--compiler` and `METALPORT_MPS_GRAPH=1`, calls to `torch.cuda.CUDAGraph()` and `torch.cuda.graph(g)` can use a synchronous MPSGraph executable. Use fixed, disjoint MPS allocations on one thread with gradients disabled. The [example and limits](benchmarks/field/REPLAY.md) list supported operations and PyTorch builds. The [extended tests](benchmarks/field/EXTENDED.md) cover the compiler and communication changes.
+With `--compiler` and `METALPORT_MPS_GRAPH=1`, calls to `torch.cuda.CUDAGraph()` and `torch.cuda.graph(g)` can use a synchronous MPSGraph executable. Use fixed, disjoint MPS allocations on one thread with gradients disabled. The [example and limits](benchmarks/field/REPLAY.md) list supported operations and PyTorch builds. The [new replay tests](benchmarks/field/TRANSFER.md) cover complete decoder steps, guarded mask branches, RNG state, pool reuse and stream ordering.
 
 By default, MetalPort selects upstream eager decoding for the reviewed graph-enabled decoder and reports `cuda_graph/eager`. The adapter rejects CUDA event timing. Unknown graph dispatchers and arbitrary CUDA or Triton source still need review. A simple if/else that only selects a Torch device, optionally seeding CUDA, now follows the requested accelerator. Standalone capability checks keep their native behavior.
 
@@ -395,6 +397,8 @@ The checked `torch.cuda.memory_allocated()` calls read live MPS tensor bytes. Pe
 Under the project root, explicit `torch._scaled_mm` calls accept a contiguous FP8 matrix and the transpose of contiguous FP8 weights. Choose E4M3FN or E5M2 for each operand. Supply scalar FP32 scales or one column of scales for input rows and one row of scales for output columns. Choose FP32, FP16 or BF16 output explicitly. A one-dimensional bias must match that output dtype. Disable autocast. Fast accumulation and output scaling are unsupported. This [implementation](metalport/fp8.py) decodes into FP32, multiplies and applies scales. Existing dense models keep their precision. See [speed and storage](PERFORMANCE.md#fp8-arithmetic-versus-dense-projections).
 
 ## Experimental training
+
+With `use_compiler()` and `metalport.training.enable("mps", root=...)`, supported FlashAttention imports can run first-order backward on Q/K/V, including packed and variable-length calls. [Tests](tests/test_attention_transfer.py) cover grouped heads, windows, fixed batch-specific ALiBi, softcapping, post-cap bias gradients and dropout refusal. Use zero attention dropout and explicit dtypes. Mutable KV caches remain inference-only. See the [pretrained gradient comparisons](benchmarks/field/TRANSFER.md#attention).
 
 The ordinary entry point keeps inference mode. For reviewed, single-device training code, use a fresh process and import the caller inside a separate [training session](metalport/training.py).
 

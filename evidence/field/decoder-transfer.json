@@ -1,0 +1,1857 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "363eb08d0ca6ee1acbe0f4c250114d261c7eabe0e4c3ba01f81c6566a033db05",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "implicit_cpu_fallback": false,
+  "token_hash": "SHA256 of the compact JSON token array",
+  "runs": [
+    {
+      "key": "neo",
+      "model": "gpt_neox",
+      "nodes": 796,
+      "torch": "2.9.1",
+      "transformers": "4.57.3",
+      "layers": 12,
+      "dtype": "torch.float32",
+      "limit": 5e-05,
+      "cache_buffers": 24,
+      "capacity": 128,
+      "tokens": 64,
+      "stable_addresses": true,
+      "rejected_token": true,
+      "trials": [
+        {
+          "prompt": 0,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 1.1002586006725323e-06,
+          "kv_error": 5.5550981414853595e-06,
+          "passed": true,
+          "expected_sha256": "8e50d1123d22984f4e3044a45ef2c219faad3651d269ecac8d19571c4877f62b",
+          "actual_sha256": "8e50d1123d22984f4e3044a45ef2c219faad3651d269ecac8d19571c4877f62b"
+        },
+        {
+          "prompt": 1,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 2.2218555386643857e-06,
+          "kv_error": 4.697384611063171e-06,
+          "passed": true,
+          "expected_sha256": "44fae644a93707f062f25c4e7326216c8d7c274487ba9893d004131b005a1207",
+          "actual_sha256": "44fae644a93707f062f25c4e7326216c8d7c274487ba9893d004131b005a1207"
+        },
+        {
+          "prompt": 2,
+          "prefill": 14,
+          "matches": 64,
+          "logit_error": 8.489046763315855e-07,
+          "kv_error": 5.939092716289451e-06,
+          "passed": true,
+          "expected_sha256": "0e328d0665f3d6854201137c6e26a5ee5207e186a4906202f0227da91d32926b",
+          "actual_sha256": "0e328d0665f3d6854201137c6e26a5ee5207e186a4906202f0227da91d32926b"
+        },
+        {
+          "prompt": 3,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 1.816901544771099e-06,
+          "kv_error": 3.754381850740174e-06,
+          "passed": true,
+          "expected_sha256": "ece7772914596ac489064f9c7995c0756bfbe1181bb50f5831ba7f998fec7377",
+          "actual_sha256": "ece7772914596ac489064f9c7995c0756bfbe1181bb50f5831ba7f998fec7377"
+        },
+        {
+          "prompt": 4,
+          "prefill": 20,
+          "matches": 64,
+          "logit_error": 2.9296170396264642e-06,
+          "kv_error": 3.3655053357506404e-06,
+          "passed": true,
+          "expected_sha256": "f556b46e3aa9657e21d66614fbde31705934198eea496a989af1cc050d60ae27",
+          "actual_sha256": "f556b46e3aa9657e21d66614fbde31705934198eea496a989af1cc050d60ae27"
+        },
+        {
+          "prompt": 5,
+          "prefill": 10,
+          "matches": 64,
+          "logit_error": 1.5073439953994239e-06,
+          "kv_error": 4.963783339917427e-06,
+          "passed": true,
+          "expected_sha256": "7288d6a779458d6162aafecb87f23c2c7d423a1734e570695b2721e045d701b5",
+          "actual_sha256": "7288d6a779458d6162aafecb87f23c2c7d423a1734e570695b2721e045d701b5"
+        },
+        {
+          "prompt": 6,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 1.8416733382764505e-06,
+          "kv_error": 4.770217401528498e-06,
+          "passed": true,
+          "expected_sha256": "63e0460406bab63869d13e7298bdc5006105909e4658b8a2bcf73e4e1654d608",
+          "actual_sha256": "63e0460406bab63869d13e7298bdc5006105909e4658b8a2bcf73e4e1654d608"
+        },
+        {
+          "prompt": 7,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 1.0208981393589056e-06,
+          "kv_error": 5.148653144715354e-06,
+          "passed": true,
+          "expected_sha256": "2f03511f80058f5e4132e75875aac37c9c2debd28c3caa5195e002d5b1cf36a6",
+          "actual_sha256": "2f03511f80058f5e4132e75875aac37c9c2debd28c3caa5195e002d5b1cf36a6"
+        }
+      ]
+    },
+    {
+      "key": "neo",
+      "model": "gpt_neox",
+      "nodes": 851,
+      "torch": "2.14.0",
+      "transformers": "5.25.1",
+      "layers": 12,
+      "dtype": "torch.float32",
+      "limit": 5e-05,
+      "cache_buffers": 24,
+      "capacity": 128,
+      "tokens": 64,
+      "stable_addresses": true,
+      "rejected_token": true,
+      "trials": [
+        {
+          "prompt": 0,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 9.156178748526145e-07,
+          "kv_error": 5.909906121814856e-06,
+          "passed": true,
+          "expected_sha256": "8e50d1123d22984f4e3044a45ef2c219faad3651d269ecac8d19571c4877f62b",
+          "actual_sha256": "8e50d1123d22984f4e3044a45ef2c219faad3651d269ecac8d19571c4877f62b"
+        },
+        {
+          "prompt": 1,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 1.863467218754522e-06,
+          "kv_error": 5.288543889037101e-06,
+          "passed": true,
+          "expected_sha256": "44fae644a93707f062f25c4e7326216c8d7c274487ba9893d004131b005a1207",
+          "actual_sha256": "44fae644a93707f062f25c4e7326216c8d7c274487ba9893d004131b005a1207"
+        },
+        {
+          "prompt": 2,
+          "prefill": 14,
+          "matches": 64,
+          "logit_error": 3.500427283142926e-06,
+          "kv_error": 5.969133326289011e-06,
+          "passed": true,
+          "expected_sha256": "0e328d0665f3d6854201137c6e26a5ee5207e186a4906202f0227da91d32926b",
+          "actual_sha256": "0e328d0665f3d6854201137c6e26a5ee5207e186a4906202f0227da91d32926b"
+        },
+        {
+          "prompt": 3,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 1.5734210592199815e-06,
+          "kv_error": 4.404693299875362e-06,
+          "passed": true,
+          "expected_sha256": "ece7772914596ac489064f9c7995c0756bfbe1181bb50f5831ba7f998fec7377",
+          "actual_sha256": "ece7772914596ac489064f9c7995c0756bfbe1181bb50f5831ba7f998fec7377"
+        },
+        {
+          "prompt": 4,
+          "prefill": 20,
+          "matches": 64,
+          "logit_error": 4.98621784572606e-06,
+          "kv_error": 3.5635944186651614e-06,
+          "passed": true,
+          "expected_sha256": "f556b46e3aa9657e21d66614fbde31705934198eea496a989af1cc050d60ae27",
+          "actual_sha256": "f556b46e3aa9657e21d66614fbde31705934198eea496a989af1cc050d60ae27"
+        },
+        {
+          "prompt": 5,
+          "prefill": 10,
+          "matches": 64,
+          "logit_error": 1.270015559384774e-06,
+          "kv_error": 4.455320322449552e-06,
+          "passed": true,
+          "expected_sha256": "7288d6a779458d6162aafecb87f23c2c7d423a1734e570695b2721e045d701b5",
+          "actual_sha256": "7288d6a779458d6162aafecb87f23c2c7d423a1734e570695b2721e045d701b5"
+        },
+        {
+          "prompt": 6,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 9.764776223164517e-07,
+          "kv_error": 4.545706815406447e-06,
+          "passed": true,
+          "expected_sha256": "63e0460406bab63869d13e7298bdc5006105909e4658b8a2bcf73e4e1654d608",
+          "actual_sha256": "63e0460406bab63869d13e7298bdc5006105909e4658b8a2bcf73e4e1654d608"
+        },
+        {
+          "prompt": 7,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 1.2185327022962156e-06,
+          "kv_error": 6.035589649400208e-06,
+          "passed": true,
+          "expected_sha256": "2f03511f80058f5e4132e75875aac37c9c2debd28c3caa5195e002d5b1cf36a6",
+          "actual_sha256": "2f03511f80058f5e4132e75875aac37c9c2debd28c3caa5195e002d5b1cf36a6"
+        }
+      ]
+    },
+    {
+      "key": "smol",
+      "model": "llama",
+      "nodes": 2496,
+      "torch": "2.9.1",
+      "transformers": "4.57.3",
+      "layers": 32,
+      "dtype": "torch.float32",
+      "limit": 5e-05,
+      "cache_buffers": 64,
+      "capacity": 128,
+      "tokens": 64,
+      "stable_addresses": true,
+      "rejected_token": true,
+      "trials": [
+        {
+          "prompt": 0,
+          "prefill": 11,
+          "matches": 64,
+          "logit_error": 9.02190095075639e-07,
+          "kv_error": 2.6661905394576024e-07,
+          "passed": true,
+          "expected_sha256": "d4e38742d4436d8a76de65a242b8696123e25418098bef33a57b8bc69f508396",
+          "actual_sha256": "d4e38742d4436d8a76de65a242b8696123e25418098bef33a57b8bc69f508396"
+        },
+        {
+          "prompt": 1,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 1.9391752630326664e-06,
+          "kv_error": 3.363257405908371e-07,
+          "passed": true,
+          "expected_sha256": "5d12a8318479cd985305afe4d0f96324abc491b88f430cbc37ff5e0dd8d527e7",
+          "actual_sha256": "5d12a8318479cd985305afe4d0f96324abc491b88f430cbc37ff5e0dd8d527e7"
+        },
+        {
+          "prompt": 2,
+          "prefill": 17,
+          "matches": 64,
+          "logit_error": 1.195115146401804e-06,
+          "kv_error": 2.6206319603261363e-07,
+          "passed": true,
+          "expected_sha256": "70f838d39a559c879370d52c2380b3efb1a3cf6273ceb6f493d8ac06fc6758a0",
+          "actual_sha256": "70f838d39a559c879370d52c2380b3efb1a3cf6273ceb6f493d8ac06fc6758a0"
+        },
+        {
+          "prompt": 3,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 1.1125338232886861e-06,
+          "kv_error": 2.83132862932689e-07,
+          "passed": true,
+          "expected_sha256": "966487d26bfc77d95d26412b13a0ec3b9b20acc4bd808cca6d5ef5690922dd4e",
+          "actual_sha256": "966487d26bfc77d95d26412b13a0ec3b9b20acc4bd808cca6d5ef5690922dd4e"
+        },
+        {
+          "prompt": 4,
+          "prefill": 26,
+          "matches": 64,
+          "logit_error": 1.1107551927125314e-06,
+          "kv_error": 3.118214522146445e-07,
+          "passed": true,
+          "expected_sha256": "a9891f9710e9f6b5e9d43b8504abeb896bf9fcc658deef56561c2ef73b5a88ab",
+          "actual_sha256": "a9891f9710e9f6b5e9d43b8504abeb896bf9fcc658deef56561c2ef73b5a88ab"
+        },
+        {
+          "prompt": 5,
+          "prefill": 10,
+          "matches": 64,
+          "logit_error": 8.427745683547982e-07,
+          "kv_error": 2.506776581867598e-07,
+          "passed": true,
+          "expected_sha256": "38ee4b03d4383e0f6f8c38b7c982e612066b3e3d62a1a462783fe169ef328274",
+          "actual_sha256": "38ee4b03d4383e0f6f8c38b7c982e612066b3e3d62a1a462783fe169ef328274"
+        },
+        {
+          "prompt": 6,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 9.286886211157253e-07,
+          "kv_error": 2.7385107159716426e-07,
+          "passed": true,
+          "expected_sha256": "cdbf5e064cda0f54347decb5c9efd48453a91d5cb96a8e4e4af53e0441dce09c",
+          "actual_sha256": "cdbf5e064cda0f54347decb5c9efd48453a91d5cb96a8e4e4af53e0441dce09c"
+        },
+        {
+          "prompt": 7,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 9.64855757956684e-07,
+          "kv_error": 2.639730780629179e-07,
+          "passed": true,
+          "expected_sha256": "ca533565a0721953031f6e1e1e8233f7aca473d9ad31b863e5870a57c044bb53",
+          "actual_sha256": "ca533565a0721953031f6e1e1e8233f7aca473d9ad31b863e5870a57c044bb53"
+        }
+      ]
+    },
+    {
+      "key": "smol",
+      "model": "llama",
+      "nodes": 2459,
+      "torch": "2.14.0",
+      "transformers": "5.25.1",
+      "layers": 32,
+      "dtype": "torch.float32",
+      "limit": 5e-05,
+      "cache_buffers": 64,
+      "capacity": 128,
+      "tokens": 64,
+      "stable_addresses": true,
+      "rejected_token": true,
+      "trials": [
+        {
+          "prompt": 0,
+          "prefill": 11,
+          "matches": 64,
+          "logit_error": 7.955113119351154e-07,
+          "kv_error": 2.703508243939723e-07,
+          "passed": true,
+          "expected_sha256": "d4e38742d4436d8a76de65a242b8696123e25418098bef33a57b8bc69f508396",
+          "actual_sha256": "d4e38742d4436d8a76de65a242b8696123e25418098bef33a57b8bc69f508396"
+        },
+        {
+          "prompt": 1,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 1.2878944062322262e-06,
+          "kv_error": 3.195571025571553e-07,
+          "passed": true,
+          "expected_sha256": "5d12a8318479cd985305afe4d0f96324abc491b88f430cbc37ff5e0dd8d527e7",
+          "actual_sha256": "5d12a8318479cd985305afe4d0f96324abc491b88f430cbc37ff5e0dd8d527e7"
+        },
+        {
+          "prompt": 2,
+          "prefill": 17,
+          "matches": 64,
+          "logit_error": 1.2221171346027404e-06,
+          "kv_error": 2.5625362809478247e-07,
+          "passed": true,
+          "expected_sha256": "70f838d39a559c879370d52c2380b3efb1a3cf6273ceb6f493d8ac06fc6758a0",
+          "actual_sha256": "70f838d39a559c879370d52c2380b3efb1a3cf6273ceb6f493d8ac06fc6758a0"
+        },
+        {
+          "prompt": 3,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 1.1860687436637818e-06,
+          "kv_error": 2.7890777687389345e-07,
+          "passed": true,
+          "expected_sha256": "966487d26bfc77d95d26412b13a0ec3b9b20acc4bd808cca6d5ef5690922dd4e",
+          "actual_sha256": "966487d26bfc77d95d26412b13a0ec3b9b20acc4bd808cca6d5ef5690922dd4e"
+        },
+        {
+          "prompt": 4,
+          "prefill": 26,
+          "matches": 64,
+          "logit_error": 1.0922892670350848e-06,
+          "kv_error": 3.15983470500214e-07,
+          "passed": true,
+          "expected_sha256": "a9891f9710e9f6b5e9d43b8504abeb896bf9fcc658deef56561c2ef73b5a88ab",
+          "actual_sha256": "a9891f9710e9f6b5e9d43b8504abeb896bf9fcc658deef56561c2ef73b5a88ab"
+        },
+        {
+          "prompt": 5,
+          "prefill": 10,
+          "matches": 64,
+          "logit_error": 1.2819799621865968e-06,
+          "kv_error": 2.5641588763392065e-07,
+          "passed": true,
+          "expected_sha256": "38ee4b03d4383e0f6f8c38b7c982e612066b3e3d62a1a462783fe169ef328274",
+          "actual_sha256": "38ee4b03d4383e0f6f8c38b7c982e612066b3e3d62a1a462783fe169ef328274"
+        },
+        {
+          "prompt": 6,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 9.011839097183838e-07,
+          "kv_error": 2.6552282861302956e-07,
+          "passed": true,
+          "expected_sha256": "cdbf5e064cda0f54347decb5c9efd48453a91d5cb96a8e4e4af53e0441dce09c",
+          "actual_sha256": "cdbf5e064cda0f54347decb5c9efd48453a91d5cb96a8e4e4af53e0441dce09c"
+        },
+        {
+          "prompt": 7,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 1.358064992018626e-06,
+          "kv_error": 2.7079462938672805e-07,
+          "passed": true,
+          "expected_sha256": "ca533565a0721953031f6e1e1e8233f7aca473d9ad31b863e5870a57c044bb53",
+          "actual_sha256": "ca533565a0721953031f6e1e1e8233f7aca473d9ad31b863e5870a57c044bb53"
+        }
+      ]
+    },
+    {
+      "key": "coder",
+      "model": "qwen2",
+      "nodes": 2024,
+      "torch": "2.9.1",
+      "transformers": "4.57.3",
+      "layers": 24,
+      "dtype": "torch.float32",
+      "limit": 5e-05,
+      "cache_buffers": 48,
+      "capacity": 128,
+      "tokens": 64,
+      "stable_addresses": true,
+      "rejected_token": true,
+      "trials": [
+        {
+          "prompt": 0,
+          "prefill": 11,
+          "matches": 64,
+          "logit_error": 2.9455131880240515e-06,
+          "kv_error": 7.162402226867925e-08,
+          "passed": true,
+          "expected_sha256": "4c1bff7fd2f3ea1954afe4e227c1e77c93790597dd2e0bda9cf8225b8d79d77c",
+          "actual_sha256": "4c1bff7fd2f3ea1954afe4e227c1e77c93790597dd2e0bda9cf8225b8d79d77c"
+        },
+        {
+          "prompt": 1,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 6.214573886609287e-07,
+          "kv_error": 6.246657591191251e-08,
+          "passed": true,
+          "expected_sha256": "31a40fbc5f49902fc6cb0c990ed5897198bc119b5d46db17d0065085a580b49a",
+          "actual_sha256": "31a40fbc5f49902fc6cb0c990ed5897198bc119b5d46db17d0065085a580b49a"
+        },
+        {
+          "prompt": 2,
+          "prefill": 17,
+          "matches": 64,
+          "logit_error": 6.005724912938604e-07,
+          "kv_error": 6.711339750609113e-08,
+          "passed": true,
+          "expected_sha256": "69037f1dba6bfc1274591d0e2513c8e334fec5efc4f9a49cfbfc46757baa6504",
+          "actual_sha256": "69037f1dba6bfc1274591d0e2513c8e334fec5efc4f9a49cfbfc46757baa6504"
+        },
+        {
+          "prompt": 3,
+          "prefill": 11,
+          "matches": 64,
+          "logit_error": 4.987963961866626e-07,
+          "kv_error": 7.365061094333214e-08,
+          "passed": true,
+          "expected_sha256": "4c5d49e3cbef538215e57b0ac5e1c813a2254f5709140a101a876351fedd59a0",
+          "actual_sha256": "4c5d49e3cbef538215e57b0ac5e1c813a2254f5709140a101a876351fedd59a0"
+        },
+        {
+          "prompt": 4,
+          "prefill": 26,
+          "matches": 64,
+          "logit_error": 7.021641295068548e-07,
+          "kv_error": 7.537305179994291e-08,
+          "passed": true,
+          "expected_sha256": "1ca9e9a3750c329d88613a69a266df687dc8700b6668ea106fd68bf12d126705",
+          "actual_sha256": "1ca9e9a3750c329d88613a69a266df687dc8700b6668ea106fd68bf12d126705"
+        },
+        {
+          "prompt": 5,
+          "prefill": 11,
+          "matches": 64,
+          "logit_error": 1.7870949022835703e-06,
+          "kv_error": 9.350308971534105e-08,
+          "passed": true,
+          "expected_sha256": "7206d902ed3282d4d13734b7615583966a6c68c3adadcfcb686e531a70c1e5cc",
+          "actual_sha256": "7206d902ed3282d4d13734b7615583966a6c68c3adadcfcb686e531a70c1e5cc"
+        },
+        {
+          "prompt": 6,
+          "prefill": 11,
+          "matches": 64,
+          "logit_error": 4.779096229867719e-07,
+          "kv_error": 6.272639296867055e-08,
+          "passed": true,
+          "expected_sha256": "c370fec572ee66220cf01a713166dae58d105b913903160e9d1bb2254bbccaf0",
+          "actual_sha256": "c370fec572ee66220cf01a713166dae58d105b913903160e9d1bb2254bbccaf0"
+        },
+        {
+          "prompt": 7,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 4.7455972662646673e-07,
+          "kv_error": 6.644489758400596e-08,
+          "passed": true,
+          "expected_sha256": "0a659a88a2b007dc73bde139adbe05f5c1667dffbfade5ee506a09022eb00201",
+          "actual_sha256": "0a659a88a2b007dc73bde139adbe05f5c1667dffbfade5ee506a09022eb00201"
+        }
+      ]
+    },
+    {
+      "key": "coder",
+      "model": "qwen2",
+      "nodes": 1995,
+      "torch": "2.14.0",
+      "transformers": "5.25.1",
+      "layers": 24,
+      "dtype": "torch.float32",
+      "limit": 5e-05,
+      "cache_buffers": 48,
+      "capacity": 128,
+      "tokens": 64,
+      "stable_addresses": true,
+      "rejected_token": true,
+      "trials": [
+        {
+          "prompt": 0,
+          "prefill": 11,
+          "matches": 64,
+          "logit_error": 4.330789579398697e-06,
+          "kv_error": 8.614448177013401e-08,
+          "passed": true,
+          "expected_sha256": "4c1bff7fd2f3ea1954afe4e227c1e77c93790597dd2e0bda9cf8225b8d79d77c",
+          "actual_sha256": "4c1bff7fd2f3ea1954afe4e227c1e77c93790597dd2e0bda9cf8225b8d79d77c"
+        },
+        {
+          "prompt": 1,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 5.56470297397027e-07,
+          "kv_error": 8.214198743417e-08,
+          "passed": true,
+          "expected_sha256": "31a40fbc5f49902fc6cb0c990ed5897198bc119b5d46db17d0065085a580b49a",
+          "actual_sha256": "31a40fbc5f49902fc6cb0c990ed5897198bc119b5d46db17d0065085a580b49a"
+        },
+        {
+          "prompt": 2,
+          "prefill": 17,
+          "matches": 64,
+          "logit_error": 4.968143230144051e-07,
+          "kv_error": 7.495722087469403e-08,
+          "passed": true,
+          "expected_sha256": "69037f1dba6bfc1274591d0e2513c8e334fec5efc4f9a49cfbfc46757baa6504",
+          "actual_sha256": "69037f1dba6bfc1274591d0e2513c8e334fec5efc4f9a49cfbfc46757baa6504"
+        },
+        {
+          "prompt": 3,
+          "prefill": 11,
+          "matches": 64,
+          "logit_error": 5.447065518637828e-07,
+          "kv_error": 8.315075206155598e-08,
+          "passed": true,
+          "expected_sha256": "4c5d49e3cbef538215e57b0ac5e1c813a2254f5709140a101a876351fedd59a0",
+          "actual_sha256": "4c5d49e3cbef538215e57b0ac5e1c813a2254f5709140a101a876351fedd59a0"
+        },
+        {
+          "prompt": 4,
+          "prefill": 26,
+          "matches": 64,
+          "logit_error": 7.164746875787387e-07,
+          "kv_error": 9.122083355350696e-08,
+          "passed": true,
+          "expected_sha256": "1ca9e9a3750c329d88613a69a266df687dc8700b6668ea106fd68bf12d126705",
+          "actual_sha256": "1ca9e9a3750c329d88613a69a266df687dc8700b6668ea106fd68bf12d126705"
+        },
+        {
+          "prompt": 5,
+          "prefill": 11,
+          "matches": 64,
+          "logit_error": 1.2371797311061528e-06,
+          "kv_error": 9.11002331349664e-08,
+          "passed": true,
+          "expected_sha256": "7206d902ed3282d4d13734b7615583966a6c68c3adadcfcb686e531a70c1e5cc",
+          "actual_sha256": "7206d902ed3282d4d13734b7615583966a6c68c3adadcfcb686e531a70c1e5cc"
+        },
+        {
+          "prompt": 6,
+          "prefill": 11,
+          "matches": 64,
+          "logit_error": 4.0878842355596134e-07,
+          "kv_error": 8.030905007672118e-08,
+          "passed": true,
+          "expected_sha256": "c370fec572ee66220cf01a713166dae58d105b913903160e9d1bb2254bbccaf0",
+          "actual_sha256": "c370fec572ee66220cf01a713166dae58d105b913903160e9d1bb2254bbccaf0"
+        },
+        {
+          "prompt": 7,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 5.757249823545862e-07,
+          "kv_error": 8.531921480425808e-08,
+          "passed": true,
+          "expected_sha256": "0a659a88a2b007dc73bde139adbe05f5c1667dffbfade5ee506a09022eb00201",
+          "actual_sha256": "0a659a88a2b007dc73bde139adbe05f5c1667dffbfade5ee506a09022eb00201"
+        }
+      ]
+    },
+    {
+      "key": "qwen3",
+      "model": "qwen3",
+      "nodes": 2636,
+      "torch": "2.9.1",
+      "transformers": "4.57.3",
+      "layers": 28,
+      "dtype": "torch.float32",
+      "limit": 5e-05,
+      "cache_buffers": 56,
+      "capacity": 128,
+      "tokens": 64,
+      "stable_addresses": true,
+      "rejected_token": true,
+      "trials": [
+        {
+          "prompt": 0,
+          "prefill": 11,
+          "matches": 64,
+          "logit_error": 8.250524388131453e-07,
+          "kv_error": 3.0485074375974364e-07,
+          "passed": true,
+          "expected_sha256": "ce9240fb4356c3ee76db07ee6b5754e0c8cf166520313d15bc199ce99e40e56b",
+          "actual_sha256": "ce9240fb4356c3ee76db07ee6b5754e0c8cf166520313d15bc199ce99e40e56b"
+        },
+        {
+          "prompt": 1,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 8.949602374741517e-07,
+          "kv_error": 3.5914095519729017e-07,
+          "passed": true,
+          "expected_sha256": "d0d3bfa53620a704921f54b5341169577239543257add1d23e6bf38306326085",
+          "actual_sha256": "d0d3bfa53620a704921f54b5341169577239543257add1d23e6bf38306326085"
+        },
+        {
+          "prompt": 2,
+          "prefill": 17,
+          "matches": 64,
+          "logit_error": 8.615572255621373e-07,
+          "kv_error": 2.936861847047112e-07,
+          "passed": true,
+          "expected_sha256": "ba84e4bcfa6d762dade8bc17c271076b132475e8d0ec47975bfb1a275868ad9b",
+          "actual_sha256": "ba84e4bcfa6d762dade8bc17c271076b132475e8d0ec47975bfb1a275868ad9b"
+        },
+        {
+          "prompt": 3,
+          "prefill": 11,
+          "matches": 64,
+          "logit_error": 3.062039695578278e-06,
+          "kv_error": 6.49405649255641e-07,
+          "passed": true,
+          "expected_sha256": "593586051360d3138a6f2e365568adec8d72129e7698373fa18692ef7d68ebaf",
+          "actual_sha256": "593586051360d3138a6f2e365568adec8d72129e7698373fa18692ef7d68ebaf"
+        },
+        {
+          "prompt": 4,
+          "prefill": 26,
+          "matches": 64,
+          "logit_error": 1.2667645705732866e-06,
+          "kv_error": 3.806048880505841e-07,
+          "passed": true,
+          "expected_sha256": "fd61e1908914202314165919f606c0279d3fd1e4e366da80479f16164d2d951f",
+          "actual_sha256": "fd61e1908914202314165919f606c0279d3fd1e4e366da80479f16164d2d951f"
+        },
+        {
+          "prompt": 5,
+          "prefill": 11,
+          "matches": 64,
+          "logit_error": 3.956624823331367e-06,
+          "kv_error": 7.020781254141184e-07,
+          "passed": true,
+          "expected_sha256": "d922a0103f5f0fef29a07c1827fc9f1a1267cba96ac9bca2647e4a1bae4b8b73",
+          "actual_sha256": "d922a0103f5f0fef29a07c1827fc9f1a1267cba96ac9bca2647e4a1bae4b8b73"
+        },
+        {
+          "prompt": 6,
+          "prefill": 11,
+          "matches": 64,
+          "logit_error": 9.069722750609799e-07,
+          "kv_error": 3.1161533797785523e-07,
+          "passed": true,
+          "expected_sha256": "328127e9772ece49ba402df852bbd130e0dc26303bf076b913c9232b4cf42547",
+          "actual_sha256": "328127e9772ece49ba402df852bbd130e0dc26303bf076b913c9232b4cf42547"
+        },
+        {
+          "prompt": 7,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 9.113417718253913e-07,
+          "kv_error": 3.0506669190799585e-07,
+          "passed": true,
+          "expected_sha256": "7816a360c88f5bc5e440a9fa5a76bc538594dfce008d51bc6407dd05edf8f4ba",
+          "actual_sha256": "7816a360c88f5bc5e440a9fa5a76bc538594dfce008d51bc6407dd05edf8f4ba"
+        }
+      ]
+    },
+    {
+      "key": "qwen3",
+      "model": "qwen3",
+      "nodes": 2603,
+      "torch": "2.14.0",
+      "transformers": "5.25.1",
+      "layers": 28,
+      "dtype": "torch.float32",
+      "limit": 5e-05,
+      "cache_buffers": 56,
+      "capacity": 128,
+      "tokens": 64,
+      "stable_addresses": true,
+      "rejected_token": true,
+      "trials": [
+        {
+          "prompt": 0,
+          "prefill": 11,
+          "matches": 64,
+          "logit_error": 8.769989108259324e-07,
+          "kv_error": 3.105239443357277e-07,
+          "passed": true,
+          "expected_sha256": "ce9240fb4356c3ee76db07ee6b5754e0c8cf166520313d15bc199ce99e40e56b",
+          "actual_sha256": "ce9240fb4356c3ee76db07ee6b5754e0c8cf166520313d15bc199ce99e40e56b"
+        },
+        {
+          "prompt": 1,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 1.321670083598292e-06,
+          "kv_error": 5.335728019417729e-07,
+          "passed": true,
+          "expected_sha256": "d0d3bfa53620a704921f54b5341169577239543257add1d23e6bf38306326085",
+          "actual_sha256": "d0d3bfa53620a704921f54b5341169577239543257add1d23e6bf38306326085"
+        },
+        {
+          "prompt": 2,
+          "prefill": 17,
+          "matches": 64,
+          "logit_error": 1.1465343732197653e-06,
+          "kv_error": 2.9986114213897963e-07,
+          "passed": true,
+          "expected_sha256": "ba84e4bcfa6d762dade8bc17c271076b132475e8d0ec47975bfb1a275868ad9b",
+          "actual_sha256": "ba84e4bcfa6d762dade8bc17c271076b132475e8d0ec47975bfb1a275868ad9b"
+        },
+        {
+          "prompt": 3,
+          "prefill": 11,
+          "matches": 64,
+          "logit_error": 3.6560077205649577e-06,
+          "kv_error": 8.761205663176952e-07,
+          "passed": true,
+          "expected_sha256": "593586051360d3138a6f2e365568adec8d72129e7698373fa18692ef7d68ebaf",
+          "actual_sha256": "593586051360d3138a6f2e365568adec8d72129e7698373fa18692ef7d68ebaf"
+        },
+        {
+          "prompt": 4,
+          "prefill": 26,
+          "matches": 64,
+          "logit_error": 9.810393066800316e-07,
+          "kv_error": 3.801155230576114e-07,
+          "passed": true,
+          "expected_sha256": "fd61e1908914202314165919f606c0279d3fd1e4e366da80479f16164d2d951f",
+          "actual_sha256": "fd61e1908914202314165919f606c0279d3fd1e4e366da80479f16164d2d951f"
+        },
+        {
+          "prompt": 5,
+          "prefill": 11,
+          "matches": 64,
+          "logit_error": 2.0947620669176104e-06,
+          "kv_error": 4.647177149763593e-07,
+          "passed": true,
+          "expected_sha256": "d922a0103f5f0fef29a07c1827fc9f1a1267cba96ac9bca2647e4a1bae4b8b73",
+          "actual_sha256": "d922a0103f5f0fef29a07c1827fc9f1a1267cba96ac9bca2647e4a1bae4b8b73"
+        },
+        {
+          "prompt": 6,
+          "prefill": 11,
+          "matches": 64,
+          "logit_error": 1.2637672170967562e-06,
+          "kv_error": 3.680841302866611e-07,
+          "passed": true,
+          "expected_sha256": "328127e9772ece49ba402df852bbd130e0dc26303bf076b913c9232b4cf42547",
+          "actual_sha256": "328127e9772ece49ba402df852bbd130e0dc26303bf076b913c9232b4cf42547"
+        },
+        {
+          "prompt": 7,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 2.4145201678038575e-06,
+          "kv_error": 1.2173311461083358e-06,
+          "passed": true,
+          "expected_sha256": "7816a360c88f5bc5e440a9fa5a76bc538594dfce008d51bc6407dd05edf8f4ba",
+          "actual_sha256": "7816a360c88f5bc5e440a9fa5a76bc538594dfce008d51bc6407dd05edf8f4ba"
+        }
+      ]
+    },
+    {
+      "key": "pythia",
+      "model": "gpt_neox",
+      "nodes": 1564,
+      "torch": "2.9.1",
+      "transformers": "4.57.3",
+      "layers": 24,
+      "dtype": "torch.float32",
+      "limit": 5e-05,
+      "cache_buffers": 48,
+      "capacity": 128,
+      "tokens": 64,
+      "stable_addresses": true,
+      "rejected_token": true,
+      "trials": [
+        {
+          "prompt": 0,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 4.0135211747838184e-05,
+          "kv_error": 2.8697138532152167e-06,
+          "passed": true,
+          "expected_sha256": "ccccfc74cd867148c357c36c58cdb6d2ce6a97b4ef999ef90037aadf8eb12a13",
+          "actual_sha256": "ccccfc74cd867148c357c36c58cdb6d2ce6a97b4ef999ef90037aadf8eb12a13"
+        },
+        {
+          "prompt": 1,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 4.3112719140481204e-05,
+          "kv_error": 2.7964433684246615e-06,
+          "passed": true,
+          "expected_sha256": "ee003d286bc056ecdb2ae6c9acace4459374e68f0b12dd149dde2b854e578663",
+          "actual_sha256": "ee003d286bc056ecdb2ae6c9acace4459374e68f0b12dd149dde2b854e578663"
+        },
+        {
+          "prompt": 2,
+          "prefill": 14,
+          "matches": 64,
+          "logit_error": 4.993945185560733e-05,
+          "kv_error": 4.6655891310365405e-06,
+          "passed": true,
+          "expected_sha256": "f77c265fd6c9b3d545dee4c843a5b686401a0fd360f61af65b2a0b25a82cb232",
+          "actual_sha256": "f77c265fd6c9b3d545dee4c843a5b686401a0fd360f61af65b2a0b25a82cb232"
+        },
+        {
+          "prompt": 3,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 5.4261985496850684e-05,
+          "kv_error": 3.138035026495345e-06,
+          "passed": false,
+          "expected_sha256": "cabd6168f1eccfa8b0e8af33c52d861bf0b60636f600a6b8a2d4ace19771853f",
+          "actual_sha256": "cabd6168f1eccfa8b0e8af33c52d861bf0b60636f600a6b8a2d4ace19771853f"
+        },
+        {
+          "prompt": 4,
+          "prefill": 20,
+          "matches": 64,
+          "logit_error": 4.2294192098779604e-05,
+          "kv_error": 2.8860104066552594e-06,
+          "passed": true,
+          "expected_sha256": "2ce4241c0c91d7445f1411c2247715f44fc1e99d5722ec846168dc3e61eb4f29",
+          "actual_sha256": "2ce4241c0c91d7445f1411c2247715f44fc1e99d5722ec846168dc3e61eb4f29"
+        },
+        {
+          "prompt": 5,
+          "prefill": 10,
+          "matches": 64,
+          "logit_error": 3.5816574381897226e-05,
+          "kv_error": 3.2220796128967777e-06,
+          "passed": true,
+          "expected_sha256": "01419f5a855fdd42bb2d796b58dc5a74ae126d8cdd4e3bec48e57588cdec04de",
+          "actual_sha256": "01419f5a855fdd42bb2d796b58dc5a74ae126d8cdd4e3bec48e57588cdec04de"
+        },
+        {
+          "prompt": 6,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 3.7337544199544936e-05,
+          "kv_error": 2.528317509131739e-06,
+          "passed": true,
+          "expected_sha256": "1b3a8be95f45e1359fac88585b60e17de08ae51b4e08ffbca183527f116b73a2",
+          "actual_sha256": "1b3a8be95f45e1359fac88585b60e17de08ae51b4e08ffbca183527f116b73a2"
+        },
+        {
+          "prompt": 7,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 5.630659870803356e-05,
+          "kv_error": 3.2344082683266606e-06,
+          "passed": false,
+          "expected_sha256": "e3cd77f018e6f33019a565145bb3f9b52f93265dc44c1314fa3db5ad660c2ca4",
+          "actual_sha256": "e3cd77f018e6f33019a565145bb3f9b52f93265dc44c1314fa3db5ad660c2ca4"
+        }
+      ]
+    },
+    {
+      "key": "pythia",
+      "model": "gpt_neox",
+      "nodes": 1679,
+      "torch": "2.14.0",
+      "transformers": "5.25.1",
+      "layers": 24,
+      "dtype": "torch.float32",
+      "limit": 5e-05,
+      "cache_buffers": 48,
+      "capacity": 128,
+      "tokens": 64,
+      "stable_addresses": true,
+      "rejected_token": true,
+      "trials": [
+        {
+          "prompt": 0,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 2.8057096642442048e-05,
+          "kv_error": 2.9409382023004582e-06,
+          "passed": true,
+          "expected_sha256": "ccccfc74cd867148c357c36c58cdb6d2ce6a97b4ef999ef90037aadf8eb12a13",
+          "actual_sha256": "ccccfc74cd867148c357c36c58cdb6d2ce6a97b4ef999ef90037aadf8eb12a13"
+        },
+        {
+          "prompt": 1,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 5.298982068779878e-05,
+          "kv_error": 3.0222097393561853e-06,
+          "passed": false,
+          "expected_sha256": "ee003d286bc056ecdb2ae6c9acace4459374e68f0b12dd149dde2b854e578663",
+          "actual_sha256": "ee003d286bc056ecdb2ae6c9acace4459374e68f0b12dd149dde2b854e578663"
+        },
+        {
+          "prompt": 2,
+          "prefill": 14,
+          "matches": 64,
+          "logit_error": 4.916718535241671e-05,
+          "kv_error": 3.2464922696817666e-06,
+          "passed": true,
+          "expected_sha256": "f77c265fd6c9b3d545dee4c843a5b686401a0fd360f61af65b2a0b25a82cb232",
+          "actual_sha256": "f77c265fd6c9b3d545dee4c843a5b686401a0fd360f61af65b2a0b25a82cb232"
+        },
+        {
+          "prompt": 3,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 4.0791634091874585e-05,
+          "kv_error": 2.92756294584251e-06,
+          "passed": true,
+          "expected_sha256": "cabd6168f1eccfa8b0e8af33c52d861bf0b60636f600a6b8a2d4ace19771853f",
+          "actual_sha256": "cabd6168f1eccfa8b0e8af33c52d861bf0b60636f600a6b8a2d4ace19771853f"
+        },
+        {
+          "prompt": 4,
+          "prefill": 20,
+          "matches": 64,
+          "logit_error": 3.481404564809054e-05,
+          "kv_error": 2.9832324344170047e-06,
+          "passed": true,
+          "expected_sha256": "2ce4241c0c91d7445f1411c2247715f44fc1e99d5722ec846168dc3e61eb4f29",
+          "actual_sha256": "2ce4241c0c91d7445f1411c2247715f44fc1e99d5722ec846168dc3e61eb4f29"
+        },
+        {
+          "prompt": 5,
+          "prefill": 10,
+          "matches": 64,
+          "logit_error": 5.1451461331453174e-05,
+          "kv_error": 2.7378039249015274e-06,
+          "passed": false,
+          "expected_sha256": "01419f5a855fdd42bb2d796b58dc5a74ae126d8cdd4e3bec48e57588cdec04de",
+          "actual_sha256": "01419f5a855fdd42bb2d796b58dc5a74ae126d8cdd4e3bec48e57588cdec04de"
+        },
+        {
+          "prompt": 6,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 3.298677256680094e-05,
+          "kv_error": 2.918196287282626e-06,
+          "passed": true,
+          "expected_sha256": "1b3a8be95f45e1359fac88585b60e17de08ae51b4e08ffbca183527f116b73a2",
+          "actual_sha256": "1b3a8be95f45e1359fac88585b60e17de08ae51b4e08ffbca183527f116b73a2"
+        },
+        {
+          "prompt": 7,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 4.538847861113027e-05,
+          "kv_error": 2.9561490464402596e-06,
+          "passed": true,
+          "expected_sha256": "e3cd77f018e6f33019a565145bb3f9b52f93265dc44c1314fa3db5ad660c2ca4",
+          "actual_sha256": "e3cd77f018e6f33019a565145bb3f9b52f93265dc44c1314fa3db5ad660c2ca4"
+        }
+      ]
+    },
+    {
+      "key": "small",
+      "model": "llama",
+      "nodes": 2342,
+      "torch": "2.9.1",
+      "transformers": "4.57.3",
+      "layers": 30,
+      "dtype": "torch.float32",
+      "limit": 5e-05,
+      "cache_buffers": 60,
+      "capacity": 128,
+      "tokens": 64,
+      "stable_addresses": true,
+      "rejected_token": true,
+      "trials": [
+        {
+          "prompt": 0,
+          "prefill": 11,
+          "matches": 64,
+          "logit_error": 2.2534156869369326e-06,
+          "kv_error": 2.870260118470469e-07,
+          "passed": true,
+          "expected_sha256": "52ee33ab1c92256065cccaabb89abf788c7590c3b692d76a29fa1a75cd9277b3",
+          "actual_sha256": "52ee33ab1c92256065cccaabb89abf788c7590c3b692d76a29fa1a75cd9277b3"
+        },
+        {
+          "prompt": 1,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 3.075601171076414e-06,
+          "kv_error": 2.8779538752132794e-07,
+          "passed": true,
+          "expected_sha256": "bf79b298496d32313394ec101c3b587134b447c9e5b3cee097bec9f74c32de12",
+          "actual_sha256": "bf79b298496d32313394ec101c3b587134b447c9e5b3cee097bec9f74c32de12"
+        },
+        {
+          "prompt": 2,
+          "prefill": 17,
+          "matches": 64,
+          "logit_error": 1.6339116655217367e-06,
+          "kv_error": 2.98962561373628e-07,
+          "passed": true,
+          "expected_sha256": "c62d2b68b74d6ec6d4ec058e26f8151fc350153239445d13057ae6ead73b3796",
+          "actual_sha256": "c62d2b68b74d6ec6d4ec058e26f8151fc350153239445d13057ae6ead73b3796"
+        },
+        {
+          "prompt": 3,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 2.321266038052272e-06,
+          "kv_error": 2.945057246961369e-07,
+          "passed": true,
+          "expected_sha256": "2da8175bfb3ba6d845e79bc0b304333670a92b62832f87ab4478b3f05ab3f455",
+          "actual_sha256": "2da8175bfb3ba6d845e79bc0b304333670a92b62832f87ab4478b3f05ab3f455"
+        },
+        {
+          "prompt": 4,
+          "prefill": 26,
+          "matches": 64,
+          "logit_error": 2.4797598143777577e-06,
+          "kv_error": 4.097095427368913e-07,
+          "passed": true,
+          "expected_sha256": "3b4e7cdbc5d7cdd924d97942db873c607da8801b10d867e36c614df716dd53f7",
+          "actual_sha256": "3b4e7cdbc5d7cdd924d97942db873c607da8801b10d867e36c614df716dd53f7"
+        },
+        {
+          "prompt": 5,
+          "prefill": 10,
+          "matches": 64,
+          "logit_error": 1.2420141501934268e-06,
+          "kv_error": 2.7525570089892426e-07,
+          "passed": true,
+          "expected_sha256": "bf15cfded5591ffa096554d9218f84bdbdd37fc5aa4f0592a6e36ab8768affd6",
+          "actual_sha256": "bf15cfded5591ffa096554d9218f84bdbdd37fc5aa4f0592a6e36ab8768affd6"
+        },
+        {
+          "prompt": 6,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 1.517570240139321e-06,
+          "kv_error": 2.765094109236088e-07,
+          "passed": true,
+          "expected_sha256": "3eb3b172c8f1aee53ea7ebd79ce3cae1d52732534bda543497889df409177cd5",
+          "actual_sha256": "3eb3b172c8f1aee53ea7ebd79ce3cae1d52732534bda543497889df409177cd5"
+        },
+        {
+          "prompt": 7,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 2.008572892009397e-06,
+          "kv_error": 3.2115781323227566e-07,
+          "passed": true,
+          "expected_sha256": "140100b6ff5280d5631b5c9f32b71fa1ce02240bb156225d75c6cadfd97b5b95",
+          "actual_sha256": "140100b6ff5280d5631b5c9f32b71fa1ce02240bb156225d75c6cadfd97b5b95"
+        }
+      ]
+    },
+    {
+      "key": "small",
+      "model": "llama",
+      "nodes": 2307,
+      "torch": "2.14.0",
+      "transformers": "5.25.1",
+      "layers": 30,
+      "dtype": "torch.float32",
+      "limit": 5e-05,
+      "cache_buffers": 60,
+      "capacity": 128,
+      "tokens": 64,
+      "stable_addresses": true,
+      "rejected_token": true,
+      "trials": [
+        {
+          "prompt": 0,
+          "prefill": 11,
+          "matches": 64,
+          "logit_error": 1.4475047009909758e-06,
+          "kv_error": 2.94633707653702e-07,
+          "passed": true,
+          "expected_sha256": "52ee33ab1c92256065cccaabb89abf788c7590c3b692d76a29fa1a75cd9277b3",
+          "actual_sha256": "52ee33ab1c92256065cccaabb89abf788c7590c3b692d76a29fa1a75cd9277b3"
+        },
+        {
+          "prompt": 1,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 1.4776560419704765e-06,
+          "kv_error": 2.988994651786925e-07,
+          "passed": true,
+          "expected_sha256": "bf79b298496d32313394ec101c3b587134b447c9e5b3cee097bec9f74c32de12",
+          "actual_sha256": "bf79b298496d32313394ec101c3b587134b447c9e5b3cee097bec9f74c32de12"
+        },
+        {
+          "prompt": 2,
+          "prefill": 17,
+          "matches": 64,
+          "logit_error": 1.803813347578398e-06,
+          "kv_error": 2.9949441682219913e-07,
+          "passed": true,
+          "expected_sha256": "c62d2b68b74d6ec6d4ec058e26f8151fc350153239445d13057ae6ead73b3796",
+          "actual_sha256": "c62d2b68b74d6ec6d4ec058e26f8151fc350153239445d13057ae6ead73b3796"
+        },
+        {
+          "prompt": 3,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 3.00877945846878e-06,
+          "kv_error": 3.109395265710191e-07,
+          "passed": true,
+          "expected_sha256": "2da8175bfb3ba6d845e79bc0b304333670a92b62832f87ab4478b3f05ab3f455",
+          "actual_sha256": "2da8175bfb3ba6d845e79bc0b304333670a92b62832f87ab4478b3f05ab3f455"
+        },
+        {
+          "prompt": 4,
+          "prefill": 26,
+          "matches": 64,
+          "logit_error": 2.6048235213238513e-06,
+          "kv_error": 4.076388790963392e-07,
+          "passed": true,
+          "expected_sha256": "3b4e7cdbc5d7cdd924d97942db873c607da8801b10d867e36c614df716dd53f7",
+          "actual_sha256": "3b4e7cdbc5d7cdd924d97942db873c607da8801b10d867e36c614df716dd53f7"
+        },
+        {
+          "prompt": 5,
+          "prefill": 10,
+          "matches": 64,
+          "logit_error": 1.298631218560331e-06,
+          "kv_error": 2.7904806643164193e-07,
+          "passed": true,
+          "expected_sha256": "bf15cfded5591ffa096554d9218f84bdbdd37fc5aa4f0592a6e36ab8768affd6",
+          "actual_sha256": "bf15cfded5591ffa096554d9218f84bdbdd37fc5aa4f0592a6e36ab8768affd6"
+        },
+        {
+          "prompt": 6,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 1.3089442063574097e-06,
+          "kv_error": 2.9978741622471716e-07,
+          "passed": true,
+          "expected_sha256": "3eb3b172c8f1aee53ea7ebd79ce3cae1d52732534bda543497889df409177cd5",
+          "actual_sha256": "3eb3b172c8f1aee53ea7ebd79ce3cae1d52732534bda543497889df409177cd5"
+        },
+        {
+          "prompt": 7,
+          "prefill": 12,
+          "matches": 64,
+          "logit_error": 2.126503659383161e-06,
+          "kv_error": 3.227452225473826e-07,
+          "passed": true,
+          "expected_sha256": "140100b6ff5280d5631b5c9f32b71fa1ce02240bb156225d75c6cadfd97b5b95",
+          "actual_sha256": "140100b6ff5280d5631b5c9f32b71fa1ce02240bb156225d75c6cadfd97b5b95"
+        }
+      ]
+    },
+    {
+      "key": "neo",
+      "model": "gpt_neox",
+      "nodes": 798,
+      "torch": "2.9.1",
+      "transformers": "4.57.3",
+      "layers": 12,
+      "dtype": "torch.float16",
+      "limit": 0.002,
+      "cache_buffers": 24,
+      "capacity": 128,
+      "tokens": 16,
+      "stable_addresses": true,
+      "rejected_token": true,
+      "trials": [
+        {
+          "prompt": 0,
+          "prefill": 12,
+          "failed_step": 7,
+          "passed": false,
+          "replay_nonfinite": 50304,
+          "eager_nonfinite": 50304
+        },
+        {
+          "prompt": 1,
+          "prefill": 12,
+          "matches": 14,
+          "logit_error": 0.0008106736931949854,
+          "kv_error": 0.007407055236399174,
+          "passed": false,
+          "expected_sha256": "a5f9a65a9e03e15abe5be37a5bd3716d90f94e6df01ff820493a6e6c8786acb2",
+          "actual_sha256": "294f55f7c07d6f642b4b020f55d1084dcbb0692284cbc4c0e55ff08e3093f66f"
+        }
+      ]
+    },
+    {
+      "key": "neo",
+      "model": "gpt_neox",
+      "nodes": 853,
+      "torch": "2.14.0",
+      "transformers": "5.25.1",
+      "layers": 12,
+      "dtype": "torch.float16",
+      "limit": 0.002,
+      "cache_buffers": 24,
+      "capacity": 128,
+      "tokens": 16,
+      "stable_addresses": true,
+      "rejected_token": true,
+      "trials": [
+        {
+          "prompt": 0,
+          "prefill": 12,
+          "matches": 16,
+          "logit_error": 0.0004601521941367537,
+          "kv_error": 0.0011696863221004605,
+          "passed": true,
+          "expected_sha256": "7666c75cb36aa843ffffe9b10c3a691cedd6ec6d8922b40a7ecca8c37a6b3350",
+          "actual_sha256": "7666c75cb36aa843ffffe9b10c3a691cedd6ec6d8922b40a7ecca8c37a6b3350"
+        },
+        {
+          "prompt": 1,
+          "prefill": 12,
+          "matches": 15,
+          "logit_error": 0.0009664508397690952,
+          "kv_error": 0.00125760561786592,
+          "passed": false,
+          "expected_sha256": "df8b7b256e3af757a0fbad4771722d12d74f4ec45546e395f620cfa1abaf777b",
+          "actual_sha256": "e4e66043b64482e358c790269e78561023bf4332b929186340538f5fdf876b82"
+        }
+      ]
+    },
+    {
+      "key": "smol",
+      "model": "llama",
+      "nodes": 2628,
+      "torch": "2.9.1",
+      "transformers": "4.57.3",
+      "layers": 32,
+      "dtype": "torch.float16",
+      "limit": 0.002,
+      "cache_buffers": 64,
+      "capacity": 128,
+      "tokens": 16,
+      "stable_addresses": true,
+      "rejected_token": true,
+      "trials": [
+        {
+          "prompt": 0,
+          "prefill": 11,
+          "matches": 16,
+          "logit_error": 0.005610138177871704,
+          "kv_error": 0.0009250332368537784,
+          "passed": false,
+          "expected_sha256": "16834142ac7b9ddf772af9ad28449fd646f255b59b4e4283a8b565cae9641904",
+          "actual_sha256": "16834142ac7b9ddf772af9ad28449fd646f255b59b4e4283a8b565cae9641904"
+        },
+        {
+          "prompt": 1,
+          "prefill": 12,
+          "matches": 16,
+          "logit_error": 0.004047781229019165,
+          "kv_error": 0.0010534721659496427,
+          "passed": false,
+          "expected_sha256": "aa20808889a74e9e7a4753484c78bb0f91e18b95c3a7567aa07560af62bcd9d3",
+          "actual_sha256": "aa20808889a74e9e7a4753484c78bb0f91e18b95c3a7567aa07560af62bcd9d3"
+        }
+      ]
+    },
+    {
+      "key": "smol",
+      "model": "llama",
+      "nodes": 2591,
+      "torch": "2.14.0",
+      "transformers": "5.25.1",
+      "layers": 32,
+      "dtype": "torch.float16",
+      "limit": 0.002,
+      "cache_buffers": 64,
+      "capacity": 128,
+      "tokens": 16,
+      "stable_addresses": true,
+      "rejected_token": true,
+      "trials": [
+        {
+          "prompt": 0,
+          "prefill": 11,
+          "matches": 16,
+          "logit_error": 0.004477804992347956,
+          "kv_error": 0.0009005749598145485,
+          "passed": false,
+          "expected_sha256": "16834142ac7b9ddf772af9ad28449fd646f255b59b4e4283a8b565cae9641904",
+          "actual_sha256": "16834142ac7b9ddf772af9ad28449fd646f255b59b4e4283a8b565cae9641904"
+        },
+        {
+          "prompt": 1,
+          "prefill": 12,
+          "matches": 16,
+          "logit_error": 0.0035725170746445656,
+          "kv_error": 0.0010679466649889946,
+          "passed": false,
+          "expected_sha256": "aa20808889a74e9e7a4753484c78bb0f91e18b95c3a7567aa07560af62bcd9d3",
+          "actual_sha256": "aa20808889a74e9e7a4753484c78bb0f91e18b95c3a7567aa07560af62bcd9d3"
+        }
+      ]
+    },
+    {
+      "key": "coder",
+      "model": "qwen2",
+      "nodes": 2124,
+      "torch": "2.9.1",
+      "transformers": "4.57.3",
+      "layers": 24,
+      "dtype": "torch.float16",
+      "limit": 0.002,
+      "cache_buffers": 48,
+      "capacity": 128,
+      "tokens": 16,
+      "stable_addresses": true,
+      "rejected_token": true,
+      "trials": [
+        {
+          "prompt": 0,
+          "prefill": 11,
+          "matches": 16,
+          "logit_error": 0.003918238915503025,
+          "kv_error": 0.00037799731944687665,
+          "passed": false,
+          "expected_sha256": "965ccc163dd96b1b7fc7dc29dc1596f31357e7c50031e0a01808905cdf8714fe",
+          "actual_sha256": "965ccc163dd96b1b7fc7dc29dc1596f31357e7c50031e0a01808905cdf8714fe"
+        },
+        {
+          "prompt": 1,
+          "prefill": 12,
+          "matches": 16,
+          "logit_error": 0.0012583717470988631,
+          "kv_error": 0.00026565068401396275,
+          "passed": true,
+          "expected_sha256": "3896270228c4b47ce145f3293f505b236a4b2ef9ea1dbcb965edef94bcd81754",
+          "actual_sha256": "3896270228c4b47ce145f3293f505b236a4b2ef9ea1dbcb965edef94bcd81754"
+        }
+      ]
+    },
+    {
+      "key": "coder",
+      "model": "qwen2",
+      "nodes": 2095,
+      "torch": "2.14.0",
+      "transformers": "5.25.1",
+      "layers": 24,
+      "dtype": "torch.float16",
+      "limit": 0.002,
+      "cache_buffers": 48,
+      "capacity": 128,
+      "tokens": 16,
+      "stable_addresses": true,
+      "rejected_token": true,
+      "trials": [
+        {
+          "prompt": 0,
+          "prefill": 11,
+          "matches": 16,
+          "logit_error": 0.003986645489931107,
+          "kv_error": 0.00017120297707151622,
+          "passed": false,
+          "expected_sha256": "965ccc163dd96b1b7fc7dc29dc1596f31357e7c50031e0a01808905cdf8714fe",
+          "actual_sha256": "965ccc163dd96b1b7fc7dc29dc1596f31357e7c50031e0a01808905cdf8714fe"
+        },
+        {
+          "prompt": 1,
+          "prefill": 12,
+          "matches": 16,
+          "logit_error": 0.0018870991189032793,
+          "kv_error": 0.0001530363952042535,
+          "passed": true,
+          "expected_sha256": "3896270228c4b47ce145f3293f505b236a4b2ef9ea1dbcb965edef94bcd81754",
+          "actual_sha256": "3896270228c4b47ce145f3293f505b236a4b2ef9ea1dbcb965edef94bcd81754"
+        }
+      ]
+    },
+    {
+      "key": "qwen3",
+      "model": "qwen3",
+      "nodes": 2864,
+      "torch": "2.9.1",
+      "transformers": "4.57.3",
+      "layers": 28,
+      "dtype": "torch.float16",
+      "limit": 0.002,
+      "cache_buffers": 56,
+      "capacity": 128,
+      "tokens": 16,
+      "stable_addresses": true,
+      "rejected_token": true,
+      "trials": [
+        {
+          "prompt": 0,
+          "prefill": 11,
+          "matches": 16,
+          "logit_error": 0.003132588928565383,
+          "kv_error": 0.0009545912616886199,
+          "passed": false,
+          "expected_sha256": "ed48e1c9d6e99418d438fef6ee9bf5a2c965ab9c93890dcf3f3618f3cefbffcc",
+          "actual_sha256": "ed48e1c9d6e99418d438fef6ee9bf5a2c965ab9c93890dcf3f3618f3cefbffcc"
+        },
+        {
+          "prompt": 1,
+          "prefill": 12,
+          "matches": 16,
+          "logit_error": 0.0029438133351504803,
+          "kv_error": 0.0011341637000441551,
+          "passed": false,
+          "expected_sha256": "433f23e5cfc51e067f4cb6c1d326feb77359099f7805e1f673360af02eb3d597",
+          "actual_sha256": "433f23e5cfc51e067f4cb6c1d326feb77359099f7805e1f673360af02eb3d597"
+        }
+      ]
+    },
+    {
+      "key": "qwen3",
+      "model": "qwen3",
+      "nodes": 2831,
+      "torch": "2.14.0",
+      "transformers": "5.25.1",
+      "layers": 28,
+      "dtype": "torch.float16",
+      "limit": 0.002,
+      "cache_buffers": 56,
+      "capacity": 128,
+      "tokens": 16,
+      "stable_addresses": true,
+      "rejected_token": true,
+      "trials": [
+        {
+          "prompt": 0,
+          "prefill": 11,
+          "matches": 16,
+          "logit_error": 0.003953450359404087,
+          "kv_error": 0.0007642243872396648,
+          "passed": false,
+          "expected_sha256": "ed48e1c9d6e99418d438fef6ee9bf5a2c965ab9c93890dcf3f3618f3cefbffcc",
+          "actual_sha256": "ed48e1c9d6e99418d438fef6ee9bf5a2c965ab9c93890dcf3f3618f3cefbffcc"
+        },
+        {
+          "prompt": 1,
+          "prefill": 12,
+          "matches": 16,
+          "logit_error": 0.0031625214032828808,
+          "kv_error": 0.0015163719654083252,
+          "passed": false,
+          "expected_sha256": "433f23e5cfc51e067f4cb6c1d326feb77359099f7805e1f673360af02eb3d597",
+          "actual_sha256": "433f23e5cfc51e067f4cb6c1d326feb77359099f7805e1f673360af02eb3d597"
+        }
+      ]
+    },
+    {
+      "key": "neo",
+      "model": "gpt_neox",
+      "nodes": 798,
+      "torch": "2.9.1",
+      "transformers": "4.57.3",
+      "layers": 12,
+      "dtype": "torch.bfloat16",
+      "limit": 0.012,
+      "cache_buffers": 24,
+      "capacity": 128,
+      "tokens": 16,
+      "stable_addresses": true,
+      "rejected_token": true,
+      "trials": [
+        {
+          "prompt": 0,
+          "prefill": 12,
+          "matches": 12,
+          "logit_error": 0.0036066612228751183,
+          "kv_error": 0.02118602953851223,
+          "passed": false,
+          "expected_sha256": "e653c93250a767bb001362266193db065a048eae3b56e35cff96529924c5eb38",
+          "actual_sha256": "30c879fc8935e7b1681f8396a6fdb2316b9c04d45093362ff71bcfa58077f84f"
+        },
+        {
+          "prompt": 1,
+          "prefill": 12,
+          "matches": 13,
+          "logit_error": 0.003452346660196781,
+          "kv_error": 0.026140782982110977,
+          "passed": false,
+          "expected_sha256": "46143a1105911f3e5d62f4f95a8e2e147e43e9a1c1e8e893c330bc2161350656",
+          "actual_sha256": "ac8238498d0dca389c986def065c0b758bc93bc62912faa1113de2a7d9dbaa16"
+        }
+      ]
+    },
+    {
+      "key": "neo",
+      "model": "gpt_neox",
+      "nodes": 853,
+      "torch": "2.14.0",
+      "transformers": "5.25.1",
+      "layers": 12,
+      "dtype": "torch.bfloat16",
+      "limit": 0.012,
+      "cache_buffers": 24,
+      "capacity": 128,
+      "tokens": 16,
+      "stable_addresses": true,
+      "rejected_token": true,
+      "trials": [
+        {
+          "prompt": 0,
+          "prefill": 12,
+          "matches": 14,
+          "logit_error": 0.002435302594676614,
+          "kv_error": 0.0034425794146955013,
+          "passed": false,
+          "expected_sha256": "a36858f3600373907a8af950c8152c2c73bf04566aea570dd4098a1b5a55e181",
+          "actual_sha256": "7ecdeb69423b41a05c12046c40757427babbd79403b308b4a92a6056628c9020"
+        },
+        {
+          "prompt": 1,
+          "prefill": 12,
+          "matches": 13,
+          "logit_error": 0.002375813666731119,
+          "kv_error": 0.011007294058799744,
+          "passed": false,
+          "expected_sha256": "059936f70e0f09f260b38275db235299180e689d45a9ccaad75080771b1c55ec",
+          "actual_sha256": "c7ab6f4fda885fe7f08d1363c3b8c28c0c05b354db67cc689f338a51e8a5000e"
+        }
+      ]
+    },
+    {
+      "key": "smol",
+      "model": "llama",
+      "nodes": 2628,
+      "torch": "2.9.1",
+      "transformers": "4.57.3",
+      "layers": 32,
+      "dtype": "torch.bfloat16",
+      "limit": 0.012,
+      "cache_buffers": 64,
+      "capacity": 128,
+      "tokens": 16,
+      "stable_addresses": true,
+      "rejected_token": true,
+      "trials": [
+        {
+          "prompt": 0,
+          "prefill": 11,
+          "matches": 16,
+          "logit_error": 0.01769297942519188,
+          "kv_error": 0.002379883546382189,
+          "passed": false,
+          "expected_sha256": "16834142ac7b9ddf772af9ad28449fd646f255b59b4e4283a8b565cae9641904",
+          "actual_sha256": "16834142ac7b9ddf772af9ad28449fd646f255b59b4e4283a8b565cae9641904"
+        },
+        {
+          "prompt": 1,
+          "prefill": 12,
+          "matches": 16,
+          "logit_error": 0.033906783908605576,
+          "kv_error": 0.005776521284133196,
+          "passed": false,
+          "expected_sha256": "aa20808889a74e9e7a4753484c78bb0f91e18b95c3a7567aa07560af62bcd9d3",
+          "actual_sha256": "aa20808889a74e9e7a4753484c78bb0f91e18b95c3a7567aa07560af62bcd9d3"
+        }
+      ]
+    },
+    {
+      "key": "smol",
+      "model": "llama",
+      "nodes": 2591,
+      "torch": "2.14.0",
+      "transformers": "5.25.1",
+      "layers": 32,
+      "dtype": "torch.bfloat16",
+      "limit": 0.012,
+      "cache_buffers": 64,
+      "capacity": 128,
+      "tokens": 16,
+      "stable_addresses": true,
+      "rejected_token": true,
+      "trials": [
+        {
+          "prompt": 0,
+          "prefill": 11,
+          "matches": 16,
+          "logit_error": 0.03332031890749931,
+          "kv_error": 0.003726895898580551,
+          "passed": false,
+          "expected_sha256": "16834142ac7b9ddf772af9ad28449fd646f255b59b4e4283a8b565cae9641904",
+          "actual_sha256": "16834142ac7b9ddf772af9ad28449fd646f255b59b4e4283a8b565cae9641904"
+        },
+        {
+          "prompt": 1,
+          "prefill": 12,
+          "matches": 16,
+          "logit_error": 0.03137541562318802,
+          "kv_error": 0.008258102461695671,
+          "passed": false,
+          "expected_sha256": "aa20808889a74e9e7a4753484c78bb0f91e18b95c3a7567aa07560af62bcd9d3",
+          "actual_sha256": "aa20808889a74e9e7a4753484c78bb0f91e18b95c3a7567aa07560af62bcd9d3"
+        }
+      ]
+    },
+    {
+      "key": "coder",
+      "model": "qwen2",
+      "nodes": 2124,
+      "torch": "2.9.1",
+      "transformers": "4.57.3",
+      "layers": 24,
+      "dtype": "torch.bfloat16",
+      "limit": 0.012,
+      "cache_buffers": 48,
+      "capacity": 128,
+      "tokens": 16,
+      "stable_addresses": true,
+      "rejected_token": true,
+      "trials": [
+        {
+          "prompt": 0,
+          "prefill": 11,
+          "matches": 16,
+          "logit_error": 0.03236314281821251,
+          "kv_error": 0.0025653638876974583,
+          "passed": false,
+          "expected_sha256": "965ccc163dd96b1b7fc7dc29dc1596f31357e7c50031e0a01808905cdf8714fe",
+          "actual_sha256": "965ccc163dd96b1b7fc7dc29dc1596f31357e7c50031e0a01808905cdf8714fe"
+        },
+        {
+          "prompt": 1,
+          "prefill": 12,
+          "matches": 15,
+          "logit_error": 0.013821530155837536,
+          "kv_error": 0.0021912534721195698,
+          "passed": false,
+          "expected_sha256": "3896270228c4b47ce145f3293f505b236a4b2ef9ea1dbcb965edef94bcd81754",
+          "actual_sha256": "7521e16a7ad3759196a980f87ac047652ad72740b32745cece26ef3ce2788afc"
+        }
+      ]
+    },
+    {
+      "key": "coder",
+      "model": "qwen2",
+      "nodes": 2095,
+      "torch": "2.14.0",
+      "transformers": "5.25.1",
+      "layers": 24,
+      "dtype": "torch.bfloat16",
+      "limit": 0.012,
+      "cache_buffers": 48,
+      "capacity": 128,
+      "tokens": 16,
+      "stable_addresses": true,
+      "rejected_token": true,
+      "trials": [
+        {
+          "prompt": 0,
+          "prefill": 11,
+          "matches": 16,
+          "logit_error": 0.017187921330332756,
+          "kv_error": 0.0012781594414263964,
+          "passed": false,
+          "expected_sha256": "965ccc163dd96b1b7fc7dc29dc1596f31357e7c50031e0a01808905cdf8714fe",
+          "actual_sha256": "965ccc163dd96b1b7fc7dc29dc1596f31357e7c50031e0a01808905cdf8714fe"
+        },
+        {
+          "prompt": 1,
+          "prefill": 12,
+          "matches": 16,
+          "logit_error": 0.0177166648209095,
+          "kv_error": 0.001204609521664679,
+          "passed": false,
+          "expected_sha256": "3896270228c4b47ce145f3293f505b236a4b2ef9ea1dbcb965edef94bcd81754",
+          "actual_sha256": "3896270228c4b47ce145f3293f505b236a4b2ef9ea1dbcb965edef94bcd81754"
+        }
+      ]
+    },
+    {
+      "key": "qwen3",
+      "model": "qwen3",
+      "nodes": 2864,
+      "torch": "2.9.1",
+      "transformers": "4.57.3",
+      "layers": 28,
+      "dtype": "torch.bfloat16",
+      "limit": 0.012,
+      "cache_buffers": 56,
+      "capacity": 128,
+      "tokens": 16,
+      "stable_addresses": true,
+      "rejected_token": true,
+      "trials": [
+        {
+          "prompt": 0,
+          "prefill": 11,
+          "matches": 16,
+          "logit_error": 0.020857932046055794,
+          "kv_error": 0.00733403442427516,
+          "passed": false,
+          "expected_sha256": "ed48e1c9d6e99418d438fef6ee9bf5a2c965ab9c93890dcf3f3618f3cefbffcc",
+          "actual_sha256": "ed48e1c9d6e99418d438fef6ee9bf5a2c965ab9c93890dcf3f3618f3cefbffcc"
+        },
+        {
+          "prompt": 1,
+          "prefill": 12,
+          "matches": 16,
+          "logit_error": 0.024731194600462914,
+          "kv_error": 0.00873394776135683,
+          "passed": false,
+          "expected_sha256": "433f23e5cfc51e067f4cb6c1d326feb77359099f7805e1f673360af02eb3d597",
+          "actual_sha256": "433f23e5cfc51e067f4cb6c1d326feb77359099f7805e1f673360af02eb3d597"
+        }
+      ]
+    },
+    {
+      "key": "qwen3",
+      "model": "qwen3",
+      "nodes": 2831,
+      "torch": "2.14.0",
+      "transformers": "5.25.1",
+      "layers": 28,
+      "dtype": "torch.bfloat16",
+      "limit": 0.012,
+      "cache_buffers": 56,
+      "capacity": 128,
+      "tokens": 16,
+      "stable_addresses": true,
+      "rejected_token": true,
+      "trials": [
+        {
+          "prompt": 0,
+          "prefill": 11,
+          "matches": 16,
+          "logit_error": 0.0152695057913661,
+          "kv_error": 0.005859112832695246,
+          "passed": false,
+          "expected_sha256": "ed48e1c9d6e99418d438fef6ee9bf5a2c965ab9c93890dcf3f3618f3cefbffcc",
+          "actual_sha256": "ed48e1c9d6e99418d438fef6ee9bf5a2c965ab9c93890dcf3f3618f3cefbffcc"
+        },
+        {
+          "prompt": 1,
+          "prefill": 12,
+          "matches": 15,
+          "logit_error": 0.02361166663467884,
+          "kv_error": 0.007127191871404648,
+          "passed": false,
+          "expected_sha256": "433f23e5cfc51e067f4cb6c1d326feb77359099f7805e1f673360af02eb3d597",
+          "actual_sha256": "89fcc3b99388a37a3d479f135ce7cd3ae7f53bdbda9bb7745e807f93f47710a4"
+        }
+      ]
+    }
+  ],
+  "cli": [
+    {
+      "key": "neo",
+      "torch": "2.9.1",
+      "positions": 32,
+      "max_logit_error": 4.3306568841217086e-05
+    },
+    {
+      "key": "smol",
+      "torch": "2.9.1",
+      "positions": 32,
+      "max_logit_error": 1.8047171579382848e-06
+    },
+    {
+      "key": "small",
+      "torch": "2.9.1",
+      "positions": 32,
+      "max_logit_error": 4.216494744468946e-06
+    },
+    {
+      "key": "coder",
+      "torch": "2.9.1",
+      "positions": 32,
+      "max_logit_error": 1.9013203882423113e-06
+    },
+    {
+      "key": "pythia",
+      "torch": "2.9.1",
+      "positions": 32,
+      "max_logit_error": 2.434478847135324e-05
+    },
+    {
+      "key": "neo",
+      "torch": "2.14.0",
+      "positions": 32,
+      "max_logit_error": 1.9247263480792753e-06
+    },
+    {
+      "key": "smol",
+      "torch": "2.14.0",
+      "positions": 32,
+      "max_logit_error": 1.2730223488688353e-06
+    },
+    {
+      "key": "small",
+      "torch": "2.14.0",
+      "positions": 32,
+      "max_logit_error": 4.935815013595857e-06
+    },
+    {
+      "key": "coder",
+      "torch": "2.14.0",
+      "positions": 32,
+      "max_logit_error": 2.5234617169189733e-06
+    },
+    {
+      "key": "pythia",
+      "torch": "2.14.0",
+      "positions": 32,
+      "max_logit_error": 1.6021773262764327e-05
+    }
+  ],
+  "normalization_trials": {
+    "strict": {
+      "passed": 12,
+      "total": 16,
+      "worst_logit_error": 5.630659870803356e-05
+    },
+    "moments": {
+      "passed": 12,
+      "total": 16,
+      "worst_logit_error": 6.19948550593108e-05
+    },
+    "groups": {
+      "passed": 15,
+      "total": 16,
+      "worst_logit_error": 5.433056139736436e-05
+    },
+    "center": {
+      "passed": 11,
+      "total": 16,
+      "worst_logit_error": 5.8673122111940756e-05
+    },
+    "vec": {
+      "passed": 15,
+      "total": 16,
+      "worst_logit_error": 5.433056139736436e-05
+    }
+  }
+}

@@ -95,7 +95,11 @@ class Plan(ast.NodeTransformer):
         if source in ROUTES and node not in self.optional:
             target, supported = ROUTES[source]
             if all(a.name in supported for a in node.names):
-                self.note(node, "adapter", f"{source} -> {target}")
+                if (self.compiler and target == "metalport.attention"
+                        and all(a.name != "flash_attn_with_kvcache" for a in node.names)):
+                    self.note(node, "adapter", "FlashAttention via FX and Metal")
+                else:
+                    self.note(node, "adapter", f"{source} -> {target}")
                 node.module = target
                 return node
         for a in node.names:
@@ -221,7 +225,9 @@ class Plan(ast.NodeTransformer):
 
     def visit_Call(self, node):
         name = self.qualified(node.func)
-        if self.native_graph and name in ("torch.cuda.CUDAGraph", "torch.cuda.graph"):
+        if self.native_graph and name in ("torch.cuda.CUDAGraph", "torch.cuda.graph",
+                                          "torch.cuda.graph_pool_handle",
+                                          "torch.cuda.is_current_stream_capturing"):
             self.generic_visit(node)
             node.func = self.helper_call(node.func, "graph_constructor",
                                          [node.func, ast.Constant(name.rsplit(".", 1)[1])])
@@ -610,7 +616,7 @@ def local_sources(root, active):
     from ._compiler_state import enabled
     from contextlib import ExitStack
     with ExitStack() as stack:
-        if enabled() and active.device=='mps' and not active.training:
+        if enabled() and active.device=='mps':
             from .compiler import hf_backend
             finder.hf=hf_backend
             finder.stack=stack

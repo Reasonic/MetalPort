@@ -1,0 +1,1157 @@
+{
+  "machine": "Apple M5, 10 GPU cores, 32 GiB",
+  "wheel_sha256": "ce330341b3dd36ae1303caaf46fdd5e36f724d7bbda2e36231ea8ac2811afbee",
+  "implicit_cpu_fallback": false,
+  "first_transfer": [
+    "image",
+    "embed",
+    "sound",
+    "small",
+    "pythia"
+  ],
+  "before": {
+    "runtime": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "1208772a30eecbc497a80ee77e8c906d577ffc3fc532c66466458e6ce136f848",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "transformers": "4.57.3",
+    "trials": [
+      {
+        "model": "modern",
+        "placement": null,
+        "passed": true,
+        "cls": "ModernBertModel",
+        "backend": "sdpa",
+        "calls": {},
+        "relative_errors": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "model": "modern",
+        "placement": "source",
+        "passed": false,
+        "error": "KeyError 'metalport_compiled_attention'"
+      },
+      {
+        "model": "gte",
+        "placement": null,
+        "passed": true,
+        "cls": "ModernBertModel",
+        "backend": "sdpa",
+        "calls": {},
+        "relative_errors": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "model": "gte",
+        "placement": "source",
+        "passed": false,
+        "error": "KeyError 'metalport_compiled_attention'"
+      },
+      {
+        "model": "vision",
+        "placement": null,
+        "passed": true,
+        "cls": "ViTModel",
+        "backend": "sdpa",
+        "calls": {},
+        "relative_errors": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "model": "vision",
+        "placement": "source",
+        "passed": true,
+        "cls": "ViTModel",
+        "backend": "metalport_compiled_attention",
+        "calls": {
+          "compiler/fx_attention": 24,
+          "compiler/hf_attention": 24
+        },
+        "relative_errors": [
+          1.6028770914999768e-06,
+          2.889453298848821e-06
+        ]
+      },
+      {
+        "model": "audio",
+        "placement": null,
+        "passed": true,
+        "cls": "WhisperModel",
+        "backend": "sdpa",
+        "calls": {},
+        "relative_errors": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "model": "audio",
+        "placement": "source",
+        "passed": false,
+        "error": "Unsupported Unsupported captured tensor dtype"
+      },
+      {
+        "model": "granite",
+        "placement": null,
+        "passed": true,
+        "cls": "GraniteMoeHybridModel",
+        "backend": "sdpa",
+        "calls": {},
+        "relative_errors": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "model": "granite",
+        "placement": "source",
+        "passed": false,
+        "error": "Unsupported Expected a boolean [batch, keys] padding mask"
+      }
+    ]
+  },
+  "torch_291": {
+    "runtime": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "363eb08d0ca6ee1acbe0f4c250114d261c7eabe0e4c3ba01f81c6566a033db05",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "transformers": "4.57.3",
+    "trials": [
+      {
+        "model": "image",
+        "placement": null,
+        "passed": true,
+        "cls": "ViTModel",
+        "backend": "sdpa",
+        "calls": {},
+        "relative_errors": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "model": "image",
+        "placement": "source",
+        "passed": true,
+        "cls": "ViTModel",
+        "backend": "metalport_compiled_attention",
+        "calls": {
+          "compiler/fx_attention": 24,
+          "compiler/hf_attention": 24
+        },
+        "relative_errors": [
+          1.561535327709862e-06,
+          1.6273854726023274e-06
+        ]
+      },
+      {
+        "model": "image",
+        "placement": "dynamic",
+        "passed": true,
+        "cls": "ViTModel",
+        "backend": "metalport_compiled_attention",
+        "calls": {
+          "compiler/fx_attention": 24,
+          "compiler/hf_attention": 24
+        },
+        "relative_errors": [
+          1.561535327709862e-06,
+          1.6273854726023274e-06
+        ]
+      },
+      {
+        "model": "image",
+        "placement": "graph",
+        "passed": true,
+        "cls": "ViTModel",
+        "nodes": [
+          612,
+          612
+        ],
+        "relative_errors": [
+          1.5797158994246274e-06,
+          1.6304284145007841e-06,
+          1.679232468632108e-06,
+          1.7961972389457515e-06,
+          1.7455644183428376e-06,
+          1.7041548971974407e-06,
+          2.2423134851123905e-06,
+          2.2654735403193627e-06
+        ],
+        "replays": 8
+      },
+      {
+        "model": "sound",
+        "placement": null,
+        "passed": true,
+        "cls": "WhisperModel",
+        "backend": "sdpa",
+        "calls": {},
+        "relative_errors": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "model": "sound",
+        "placement": "source",
+        "passed": true,
+        "cls": "WhisperModel",
+        "backend": "metalport_compiled_attention",
+        "calls": {
+          "compiler/fx_attention": 36,
+          "compiler/hf_attention": 36,
+          "compiler/indexed_attention": 12,
+          "compiler/hf_mask_program": 12
+        },
+        "relative_errors": [
+          1.1525498848641291e-06,
+          1.586165240041737e-06,
+          1.1882652870554011e-06,
+          1.2552322914416436e-06
+        ]
+      },
+      {
+        "model": "sound",
+        "placement": "dynamic",
+        "passed": true,
+        "cls": "WhisperModel",
+        "backend": "metalport_compiled_attention",
+        "calls": {
+          "compiler/fx_attention": 36,
+          "compiler/hf_attention": 36,
+          "compiler/indexed_attention": 12,
+          "compiler/hf_mask_program": 12
+        },
+        "relative_errors": [
+          1.1525498848641291e-06,
+          1.586165240041737e-06,
+          1.1882652870554011e-06,
+          1.2552322914416436e-06
+        ]
+      },
+      {
+        "model": "sound",
+        "placement": "graph",
+        "passed": true,
+        "cls": "WhisperModel",
+        "nodes": [
+          890,
+          890
+        ],
+        "relative_errors": [
+          9.415612112206873e-07,
+          1.4340681673274958e-06,
+          1.1846424285977264e-06,
+          1.2401668527672882e-06,
+          8.434188316641666e-07,
+          1.2901498394057853e-06,
+          1.319142597822065e-06,
+          1.5238966852848534e-06,
+          1.0994491503879544e-06,
+          1.1662160659398069e-06,
+          1.2417958714650013e-06,
+          1.2078404552084976e-06,
+          1.3049743756710086e-06,
+          1.2227252454977133e-06,
+          1.4388291447176016e-06,
+          1.6429227116532275e-06
+        ],
+        "replays": 8
+      },
+      {
+        "model": "embed",
+        "placement": null,
+        "passed": true,
+        "cls": "ModernBertModel",
+        "backend": "sdpa",
+        "calls": {},
+        "relative_errors": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "model": "embed",
+        "placement": "source",
+        "passed": true,
+        "cls": "ModernBertModel",
+        "backend": "metalport_compiled_attention",
+        "calls": {
+          "compiler/fx_attention": 44,
+          "compiler/hf_rotary_global": 16,
+          "compiler/hf_rotary_local": 28
+        },
+        "relative_errors": [
+          1.698389269222389e-06,
+          7.642453965672757e-06
+        ]
+      },
+      {
+        "model": "embed",
+        "placement": "dynamic",
+        "passed": true,
+        "cls": "ModernBertModel",
+        "backend": "metalport_compiled_attention",
+        "calls": {
+          "compiler/fx_attention": 44,
+          "compiler/hf_rotary_global": 16,
+          "compiler/hf_rotary_local": 28
+        },
+        "relative_errors": [
+          1.698389269222389e-06,
+          7.642453965672757e-06
+        ]
+      },
+      {
+        "model": "embed",
+        "placement": "graph",
+        "passed": true,
+        "cls": "ModernBertModel",
+        "nodes": [
+          1424,
+          1424
+        ],
+        "relative_errors": [
+          1.7967108760785777e-06,
+          1.7822933386923978e-06,
+          1.6599477703493903e-06,
+          1.7590622292118496e-06,
+          1.422631430614274e-05,
+          4.1441367102379445e-06,
+          7.538917543570278e-06,
+          5.24398546986049e-06
+        ],
+        "replays": 8
+      },
+      {
+        "model": "modern",
+        "placement": null,
+        "passed": true,
+        "cls": "ModernBertModel",
+        "backend": "sdpa",
+        "calls": {},
+        "relative_errors": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "model": "modern",
+        "placement": "source",
+        "passed": true,
+        "cls": "ModernBertModel",
+        "backend": "metalport_compiled_attention",
+        "calls": {
+          "compiler/fx_attention": 44,
+          "compiler/hf_rotary_global": 16,
+          "compiler/hf_rotary_local": 28
+        },
+        "relative_errors": [
+          1.7602976640773704e-06,
+          1.9357961718924344e-05
+        ]
+      },
+      {
+        "model": "modern",
+        "placement": "dynamic",
+        "passed": true,
+        "cls": "ModernBertModel",
+        "backend": "metalport_compiled_attention",
+        "calls": {
+          "compiler/fx_attention": 44,
+          "compiler/hf_rotary_global": 16,
+          "compiler/hf_rotary_local": 28
+        },
+        "relative_errors": [
+          1.7602976640773704e-06,
+          1.9357961718924344e-05
+        ]
+      },
+      {
+        "model": "modern",
+        "placement": "graph",
+        "passed": true,
+        "cls": "ModernBertModel",
+        "nodes": [
+          1424,
+          1424
+        ],
+        "relative_errors": [
+          1.8872005966841243e-06,
+          1.8076437982017524e-06,
+          2.175555209760205e-06,
+          2.2982083009992493e-06,
+          1.756425990606658e-05,
+          2.1911324438406155e-05,
+          1.5477624401682988e-05,
+          7.188155450421618e-06
+        ],
+        "replays": 8
+      },
+      {
+        "model": "gte",
+        "placement": null,
+        "passed": true,
+        "cls": "ModernBertModel",
+        "backend": "sdpa",
+        "calls": {},
+        "relative_errors": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "model": "gte",
+        "placement": "source",
+        "passed": true,
+        "cls": "ModernBertModel",
+        "backend": "metalport_compiled_attention",
+        "calls": {
+          "compiler/fx_attention": 44,
+          "compiler/hf_rotary_global": 16,
+          "compiler/hf_rotary_local": 28
+        },
+        "relative_errors": [
+          2.285999471496325e-06,
+          6.121936166891828e-06
+        ]
+      },
+      {
+        "model": "gte",
+        "placement": "dynamic",
+        "passed": true,
+        "cls": "ModernBertModel",
+        "backend": "metalport_compiled_attention",
+        "calls": {
+          "compiler/fx_attention": 44,
+          "compiler/hf_rotary_global": 16,
+          "compiler/hf_rotary_local": 28
+        },
+        "relative_errors": [
+          2.285999471496325e-06,
+          6.121936166891828e-06
+        ]
+      },
+      {
+        "model": "gte",
+        "placement": "graph",
+        "passed": true,
+        "cls": "ModernBertModel",
+        "nodes": [
+          1424,
+          1424
+        ],
+        "relative_errors": [
+          2.1767655198345892e-06,
+          2.346435394429136e-06,
+          2.8170702535135206e-06,
+          2.2385138436220586e-06,
+          5.495231107488507e-06,
+          4.541790985967964e-06,
+          7.961267328937538e-06,
+          4.5490223783417605e-06
+        ],
+        "replays": 8
+      },
+      {
+        "model": "vision",
+        "placement": null,
+        "passed": true,
+        "cls": "ViTModel",
+        "backend": "sdpa",
+        "calls": {},
+        "relative_errors": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "model": "vision",
+        "placement": "source",
+        "passed": true,
+        "cls": "ViTModel",
+        "backend": "metalport_compiled_attention",
+        "calls": {
+          "compiler/fx_attention": 24,
+          "compiler/hf_attention": 24
+        },
+        "relative_errors": [
+          1.6028770914999768e-06,
+          2.889453298848821e-06
+        ]
+      },
+      {
+        "model": "vision",
+        "placement": "dynamic",
+        "passed": true,
+        "cls": "ViTModel",
+        "backend": "metalport_compiled_attention",
+        "calls": {
+          "compiler/fx_attention": 24,
+          "compiler/hf_attention": 24
+        },
+        "relative_errors": [
+          1.6028770914999768e-06,
+          2.889453298848821e-06
+        ]
+      },
+      {
+        "model": "vision",
+        "placement": "graph",
+        "passed": true,
+        "cls": "ViTModel",
+        "nodes": [
+          612,
+          612
+        ],
+        "relative_errors": [
+          1.6792024553069496e-06,
+          1.905660383272334e-06,
+          1.626591711101355e-06,
+          1.8394410972177866e-06,
+          4.390259164210875e-06,
+          1.7095508155762218e-06,
+          1.7060234540622332e-06,
+          1.6699176512702252e-06
+        ],
+        "replays": 8
+      },
+      {
+        "model": "audio",
+        "placement": null,
+        "passed": true,
+        "cls": "WhisperModel",
+        "backend": "sdpa",
+        "calls": {},
+        "relative_errors": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "model": "audio",
+        "placement": "source",
+        "passed": true,
+        "cls": "WhisperModel",
+        "backend": "metalport_compiled_attention",
+        "calls": {
+          "compiler/fx_attention": 24,
+          "compiler/hf_attention": 24,
+          "compiler/indexed_attention": 8,
+          "compiler/hf_mask_program": 8
+        },
+        "relative_errors": [
+          1.439657580704079e-06,
+          2.38037432609417e-06,
+          1.7816464605857618e-06,
+          2.174727796955267e-06
+        ]
+      },
+      {
+        "model": "audio",
+        "placement": "dynamic",
+        "passed": true,
+        "cls": "WhisperModel",
+        "backend": "metalport_compiled_attention",
+        "calls": {
+          "compiler/fx_attention": 24,
+          "compiler/hf_attention": 24,
+          "compiler/indexed_attention": 8,
+          "compiler/hf_mask_program": 8
+        },
+        "relative_errors": [
+          1.439657580704079e-06,
+          2.38037432609417e-06,
+          1.7816464605857618e-06,
+          2.174727796955267e-06
+        ]
+      },
+      {
+        "model": "audio",
+        "placement": "graph",
+        "passed": true,
+        "cls": "WhisperModel",
+        "nodes": [
+          606,
+          606
+        ],
+        "relative_errors": [
+          1.3846740785083966e-06,
+          2.118928250638419e-06,
+          8.988014315036708e-07,
+          1.998590505536413e-06,
+          1.1718040013874997e-06,
+          2.142758376066922e-06,
+          1.339660116173036e-06,
+          2.7328690066497074e-06,
+          1.461325496165955e-06,
+          1.878511170616548e-06,
+          1.3479336757882265e-06,
+          1.97482222574763e-06,
+          1.5058487861097092e-06,
+          2.009002173508634e-06,
+          1.5810448985575931e-06,
+          2.156820301024709e-06
+        ],
+        "replays": 8
+      },
+      {
+        "model": "granite",
+        "placement": null,
+        "passed": true,
+        "cls": "GraniteMoeHybridModel",
+        "backend": "sdpa",
+        "calls": {},
+        "relative_errors": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "model": "granite",
+        "placement": "source",
+        "passed": true,
+        "cls": "GraniteMoeHybridModel",
+        "backend": "metalport_compiled_attention",
+        "calls": {
+          "compiler/hf_complete_bias": 56,
+          "compiler/fx_attention": 56,
+          "compiler/hf_flex": 56
+        },
+        "relative_errors": [
+          2.0152363049419364e-06,
+          1.5994743307601311e-06
+        ]
+      },
+      {
+        "model": "granite",
+        "placement": "dynamic",
+        "passed": true,
+        "cls": "GraniteMoeHybridModel",
+        "backend": "metalport_compiled_attention",
+        "calls": {
+          "compiler/hf_complete_bias": 56,
+          "compiler/fx_attention": 56,
+          "compiler/hf_flex": 56
+        },
+        "relative_errors": [
+          2.0152363049419364e-06,
+          1.5994743307601311e-06
+        ]
+      },
+      {
+        "model": "granite",
+        "placement": "graph",
+        "passed": true,
+        "cls": "GraniteMoeHybridModel",
+        "nodes": [
+          2199,
+          2199
+        ],
+        "relative_errors": [
+          2.032891643466428e-06,
+          2.0150623640802223e-06,
+          2.0297620721976273e-06,
+          2.0229670099070063e-06,
+          1.5962430097715696e-06,
+          1.464733827560849e-06,
+          1.4713449445480364e-06,
+          1.4658328382211039e-06
+        ],
+        "replays": 8
+      }
+    ]
+  },
+  "torch_214": {
+    "runtime": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "363eb08d0ca6ee1acbe0f4c250114d261c7eabe0e4c3ba01f81c6566a033db05",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "transformers": "5.25.1",
+    "trials": [
+      {
+        "model": "image",
+        "placement": null,
+        "passed": true,
+        "cls": "ViTModel",
+        "backend": "sdpa",
+        "calls": {},
+        "relative_errors": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "model": "image",
+        "placement": "graph",
+        "passed": true,
+        "cls": "ViTModel",
+        "nodes": [
+          624,
+          624
+        ],
+        "relative_errors": [
+          1.6749953601902234e-06,
+          1.7280541442232789e-06,
+          1.992263833017205e-06,
+          2.222033117504907e-06,
+          1.7696431768854382e-06,
+          1.7590648440091172e-06,
+          2.0479553768382175e-06,
+          1.8872772216127487e-06
+        ],
+        "replays": 8
+      },
+      {
+        "model": "sound",
+        "placement": null,
+        "passed": true,
+        "cls": "WhisperModel",
+        "backend": "sdpa",
+        "calls": {},
+        "relative_errors": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "model": "sound",
+        "placement": "graph",
+        "passed": true,
+        "cls": "WhisperModel",
+        "nodes": [
+          901,
+          901
+        ],
+        "relative_errors": [
+          9.958714599633822e-07,
+          1.1024467312381603e-06,
+          1.376810132569517e-06,
+          1.2579162103065755e-06,
+          9.842894996836549e-07,
+          1.2822672488255193e-06,
+          1.531852944935963e-06,
+          1.5953602314766613e-06,
+          1.317121132160537e-06,
+          1.1335480394336628e-06,
+          1.1994095530099003e-06,
+          1.2620657798834145e-06,
+          1.4313408200905542e-06,
+          1.2867275245298515e-06,
+          1.3461319667840144e-06,
+          1.4394981917575933e-06
+        ],
+        "replays": 8
+      },
+      {
+        "model": "embed",
+        "placement": null,
+        "passed": true,
+        "cls": "ModernBertModel",
+        "backend": "sdpa",
+        "calls": {},
+        "relative_errors": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "model": "embed",
+        "placement": "graph",
+        "passed": true,
+        "cls": "ModernBertModel",
+        "nodes": [
+          1202,
+          1202
+        ],
+        "relative_errors": [
+          1.8034236290986883e-06,
+          1.8062368098981096e-06,
+          1.7495792690169765e-06,
+          1.7462285768488073e-06,
+          3.7074564716021996e-06,
+          4.186591468169354e-06,
+          3.4895531371148536e-06,
+          5.553627033805242e-06
+        ],
+        "replays": 8
+      },
+      {
+        "model": "modern",
+        "placement": null,
+        "passed": true,
+        "cls": "ModernBertModel",
+        "backend": "sdpa",
+        "calls": {},
+        "relative_errors": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "model": "modern",
+        "placement": "graph",
+        "passed": true,
+        "cls": "ModernBertModel",
+        "nodes": [
+          1202,
+          1202
+        ],
+        "relative_errors": [
+          1.9214535313949455e-06,
+          2.8760994155163644e-06,
+          2.8122183266532375e-06,
+          2.3258287455973914e-06,
+          1.4949931937735528e-05,
+          3.394160739844665e-05,
+          7.878269570937846e-06,
+          5.3576359277940355e-06
+        ],
+        "replays": 8
+      },
+      {
+        "model": "gte",
+        "placement": null,
+        "passed": true,
+        "cls": "ModernBertModel",
+        "backend": "sdpa",
+        "calls": {},
+        "relative_errors": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "model": "gte",
+        "placement": "graph",
+        "passed": true,
+        "cls": "ModernBertModel",
+        "nodes": [
+          1202,
+          1202
+        ],
+        "relative_errors": [
+          2.7446637886896497e-06,
+          2.2100093701737933e-06,
+          2.441138576614321e-06,
+          2.2032322704035323e-06,
+          7.58570331527153e-06,
+          4.161420292803086e-06,
+          1.2573172170959879e-05,
+          4.190274921711534e-06
+        ],
+        "replays": 8
+      },
+      {
+        "model": "vision",
+        "placement": null,
+        "passed": true,
+        "cls": "ViTModel",
+        "backend": "sdpa",
+        "calls": {},
+        "relative_errors": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "model": "vision",
+        "placement": "graph",
+        "passed": true,
+        "cls": "ViTModel",
+        "nodes": [
+          624,
+          624
+        ],
+        "relative_errors": [
+          1.7687665376797668e-06,
+          3.0755145417060703e-06,
+          1.702045892670867e-06,
+          2.3274153591046343e-06,
+          6.376736564561725e-06,
+          1.9323622382216854e-06,
+          1.7679661823422066e-06,
+          1.7762645256880205e-06
+        ],
+        "replays": 8
+      },
+      {
+        "model": "audio",
+        "placement": null,
+        "passed": true,
+        "cls": "WhisperModel",
+        "backend": "sdpa",
+        "calls": {},
+        "relative_errors": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "model": "audio",
+        "placement": "graph",
+        "passed": true,
+        "cls": "WhisperModel",
+        "nodes": [
+          613,
+          613
+        ],
+        "relative_errors": [
+          1.2954269550391473e-06,
+          1.934118017743458e-06,
+          7.934015116006776e-07,
+          1.855476057244232e-06,
+          1.1178266277056537e-06,
+          1.9027379494218621e-06,
+          1.4691160004076664e-06,
+          2.7088308343081735e-06,
+          1.4784781114940415e-06,
+          1.9792007606156403e-06,
+          1.395656113345467e-06,
+          2.003023382712854e-06,
+          1.7892789401230402e-06,
+          1.9849883301503723e-06,
+          1.4630328450948582e-06,
+          2.1985806597513147e-06
+        ],
+        "replays": 8
+      },
+      {
+        "model": "granite",
+        "placement": null,
+        "passed": true,
+        "cls": "GraniteMoeHybridModel",
+        "backend": "sdpa",
+        "calls": {},
+        "relative_errors": [
+          0.0,
+          0.0
+        ]
+      },
+      {
+        "model": "granite",
+        "placement": "graph",
+        "passed": true,
+        "cls": "GraniteMoeHybridModel",
+        "nodes": [
+          2024,
+          2024
+        ],
+        "relative_errors": [
+          1.8786444115903578e-06,
+          1.8943654822578537e-06,
+          2.1378912151703844e-06,
+          6.0985516938671935e-06,
+          1.5094396985659841e-06,
+          1.4519097248921753e-06,
+          1.5219408169286908e-06,
+          2.0295856302254833e-06
+        ],
+        "replays": 8
+      }
+    ]
+  },
+  "training": {
+    "runtime": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "363eb08d0ca6ee1acbe0f4c250114d261c7eabe0e4c3ba01f81c6566a033db05",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "transformers": "4.57.3",
+    "trials": [
+      {
+        "model": "image",
+        "placement": "source",
+        "passed": true,
+        "output_error": 1.8717352077146643e-06,
+        "grad_error": 4.7991501202097235e-05,
+        "parameters": 85798656,
+        "gradient_tensors": 198,
+        "backward_calls": 12
+      },
+      {
+        "model": "image",
+        "placement": "dynamic",
+        "passed": true,
+        "output_error": 1.8717352077146643e-06,
+        "grad_error": 4.7991501202097235e-05,
+        "parameters": 85798656,
+        "gradient_tensors": 198,
+        "backward_calls": 12
+      },
+      {
+        "model": "sound",
+        "placement": "source",
+        "passed": true,
+        "output_error": 1.0618443866405869e-06,
+        "grad_error": 1.7676139483300156e-05,
+        "parameters": 71825408,
+        "gradient_tensors": 244,
+        "backward_calls": 18
+      },
+      {
+        "model": "sound",
+        "placement": "dynamic",
+        "passed": true,
+        "output_error": 1.0618443866405869e-06,
+        "grad_error": 1.7676139483300156e-05,
+        "parameters": 71825408,
+        "gradient_tensors": 244,
+        "backward_calls": 18
+      },
+      {
+        "model": "embed",
+        "placement": "source",
+        "passed": true,
+        "output_error": 1.7502870832686312e-06,
+        "grad_error": 3.1081796251737077e-06,
+        "parameters": 149014272,
+        "gradient_tensors": 134,
+        "backward_calls": 22
+      },
+      {
+        "model": "embed",
+        "placement": "dynamic",
+        "passed": true,
+        "output_error": 1.7502870832686312e-06,
+        "grad_error": 3.108038420200098e-06,
+        "parameters": 149014272,
+        "gradient_tensors": 134,
+        "backward_calls": 22
+      },
+      {
+        "model": "modern",
+        "placement": "source",
+        "passed": true,
+        "output_error": 1.5493562841584207e-06,
+        "grad_error": 6.7599776808553025e-06,
+        "parameters": 149014272,
+        "gradient_tensors": 134,
+        "backward_calls": 22
+      },
+      {
+        "model": "modern",
+        "placement": "dynamic",
+        "passed": true,
+        "output_error": 1.5493562841584207e-06,
+        "grad_error": 6.7599705230192255e-06,
+        "parameters": 149014272,
+        "gradient_tensors": 134,
+        "backward_calls": 22
+      },
+      {
+        "model": "gte",
+        "placement": "source",
+        "passed": true,
+        "output_error": 2.564479245847906e-06,
+        "grad_error": 8.026282921888764e-06,
+        "parameters": 149014272,
+        "gradient_tensors": 134,
+        "backward_calls": 22
+      },
+      {
+        "model": "gte",
+        "placement": "dynamic",
+        "passed": true,
+        "output_error": 2.564479245847906e-06,
+        "grad_error": 8.026302422106074e-06,
+        "parameters": 149014272,
+        "gradient_tensors": 134,
+        "backward_calls": 22
+      },
+      {
+        "model": "vision",
+        "placement": "source",
+        "passed": true,
+        "output_error": 1.5741593415441457e-06,
+        "grad_error": 6.114105413849614e-06,
+        "parameters": 85798656,
+        "gradient_tensors": 198,
+        "backward_calls": 12
+      },
+      {
+        "model": "vision",
+        "placement": "dynamic",
+        "passed": true,
+        "output_error": 1.5741593415441457e-06,
+        "grad_error": 6.114105413849614e-06,
+        "parameters": 85798656,
+        "gradient_tensors": 198,
+        "backward_calls": 12
+      },
+      {
+        "model": "audio",
+        "placement": "source",
+        "passed": true,
+        "output_error": 1.4194331470207544e-06,
+        "grad_error": 3.0392950540446318e-06,
+        "parameters": 37184256,
+        "gradient_tensors": 166,
+        "backward_calls": 12
+      },
+      {
+        "model": "audio",
+        "placement": "dynamic",
+        "passed": true,
+        "output_error": 1.4194331470207544e-06,
+        "grad_error": 3.0392950540446318e-06,
+        "parameters": 37184256,
+        "gradient_tensors": 166,
+        "backward_calls": 12
+      },
+      {
+        "model": "granite",
+        "placement": "source",
+        "passed": true,
+        "output_error": 2.0152363049419364e-06,
+        "grad_error": 5.633957924771494e-07,
+        "parameters": 352379904,
+        "gradient_tensors": 226,
+        "backward_calls": 28
+      },
+      {
+        "model": "granite",
+        "placement": "dynamic",
+        "passed": true,
+        "output_error": 2.0152363049419364e-06,
+        "grad_error": 5.693783674172486e-07,
+        "parameters": 352379904,
+        "gradient_tensors": 226,
+        "backward_calls": 28
+      }
+    ]
+  }
+}

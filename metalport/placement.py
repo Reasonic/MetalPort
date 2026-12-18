@@ -785,6 +785,9 @@ def graph_constructor(original, kind):
         raise Unsupported("Native graph replay requires MPS")
     from . import graph
     active.counts["cuda_graph/" + kind] += 1
+    if kind == "graph":
+        from functools import partial
+        return partial(graph.graph, extended=True)
     return getattr(graph, kind)
 
 

@@ -1,9 +1,10 @@
 """Bounded inference capture using an actual MPSGraph executable.
 
 Only fixed, disjoint PyTorch MPS allocations are bound. Replay is synchronous
-and does not invoke the original Python function or dispatch ATen operators.
+and does not invoke the original Python function. Index guards and optional
+seed generation use PyTorch before launching the native executable.
 """
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import ctypes as C
 from functools import lru_cache
 from pathlib import Path
@@ -33,9 +34,14 @@ _OPS = {
 }
 
 
+_KINDS = {torch.float32: 0, torch.bfloat16: 1, torch.int64: 2, torch.int32: 3,
+          torch.float16: 0, torch.bool: 4}
+
+
 class _Node(C.Structure):
-    _fields_ = [(k, C.c_int) for k in ("op", "left", "right", "ndim", "item", "bf16")] + [
-        ("dims", C.c_int * 4), ("ptr", C.c_void_p), ("third", C.c_int), ("scalar", C.c_float)]
+    _fields_ = [(k, C.c_int) for k in ("op", "left", "right", "ndim", "item", "kind")] + [
+        ("dims", C.c_int * 5), ("ptr", C.c_void_p), ("third", C.c_int), ("scalar", C.c_float),
+        ("axis", C.c_int), ("offset", C.c_int), ("mask", C.c_int)]
 
 
 @lru_cache(maxsize=1)
@@ -54,8 +60,16 @@ def _library():
             lib = C.CDLL(str(target))
         except (OSError, subprocess.SubprocessError) as exc:
             raise Unsupported("Cannot build MPSGraph bridge with local Xcode tools") from exc
-    lib.compile_graph.argtypes = [C.POINTER(_Node), C.c_int]
-    lib.compile_graph.restype = C.c_void_p
+    lib.new_pool.argtypes = []
+    lib.new_pool.restype = C.c_void_p
+    lib.free_pool.argtypes = [C.c_void_p]
+    lib.free_pool.restype = None
+    lib.pool_bytes.argtypes = [C.c_void_p]
+    lib.pool_bytes.restype = C.c_size_t
+    lib.seed_graph.argtypes = [C.c_void_p, C.c_uint64]
+    lib.seed_graph.restype = C.c_bool
+    lib.compile_graph_v2.argtypes = [C.POINTER(_Node), C.c_int, C.c_void_p]
+    lib.compile_graph_v2.restype = C.c_void_p
     lib.replay.argtypes = [C.c_void_p]
     lib.replay.restype = C.c_bool
     lib.dispose.argtypes = [C.c_void_p]
@@ -66,10 +80,10 @@ def _library():
 def _metadata(t):
     if (type(t) not in (torch.Tensor, torch.nn.Parameter) or t.device.type != "mps"
             or (t.requires_grad and type(t) is not torch.nn.Parameter) or t.layout != torch.strided or t.is_neg() or t.is_conj()
-            or t.dtype not in (torch.float16, torch.bfloat16, torch.float32) or not 1 <= t.ndim <= 4
+            or t.dtype not in _KINDS or t.ndim > 5
             or not t.is_contiguous() or t.storage_offset() or t._base is not None
             or not 0 < t.numel() < 2**29):
-        raise Unsupported("Graphs require contiguous, non-view MPS float tensors without gradients")
+        raise Unsupported("Graphs require contiguous, non-view MPS tensors without gradients")
     storage = t.untyped_storage()
     if storage.nbytes() != t.numel() * t.element_size() or not storage.data_ptr():
         raise Unsupported("Graph tensors must own complete allocations")
@@ -86,7 +100,12 @@ class _Capture(TorchDispatchMode):
         self.written = set()
         self.failed = False
 
+    extended = False
+    random = False
+
     def register(self, t):
+        if not self.extended and (not isinstance(t, torch.Tensor) or not 1 <= t.ndim <= 4 or not t.is_floating_point()):
+            raise Unsupported("Basic graph tensors must be floating point with rank 1 to 4")
         meta = _metadata(t)
         ptr = meta[0]
         if ptr in self.bindings:
@@ -106,8 +125,8 @@ class _Capture(TorchDispatchMode):
             if prev.op:
                 prev.ptr = None
         self.latest[ptr] = len(self.nodes)
-        self.nodes.append(_Node(op, a, b, t.ndim, t.element_size(),
-                                t.dtype == torch.bfloat16, (C.c_int * 4)(*t.shape), ptr))
+        self.nodes.append(_Node(op, a, b, max(1, t.ndim), t.element_size(),
+                                _KINDS[t.dtype], (C.c_int * 5)(*(tuple(t.shape) or (1,))), ptr))
         if op:
             self.written.add(ptr)
         return self.latest[ptr]
@@ -132,7 +151,7 @@ class _Capture(TorchDispatchMode):
             shape = tuple(reversed(original.shape))
             b = len(self.nodes)
             self.nodes.append(_Node(8, source, -1, 2, original.element_size(),
-                                    original.dtype == torch.bfloat16, (C.c_int * 4)(*shape), None))
+                                    original.dtype == torch.bfloat16, (C.c_int * 5)(*shape), None))
         else:
             b = self.node(weight)
         if (x.ndim < 2 or (not batched and x.ndim != 2) or weight.ndim != 2
@@ -229,7 +248,7 @@ class _Capture(TorchDispatchMode):
         self.node(out, op, a, b)
         return out
 
-    def verify(self):
+    def verify(self, *, replay=False):
         for view, t, shape, stride in self.transposed.values():
             if (tuple(view.shape) != shape or view.stride() != stride or view.storage_offset()
                     or view.data_ptr() != t.data_ptr()):
@@ -239,11 +258,76 @@ class _Capture(TorchDispatchMode):
                 raise Unsupported("Graph storage or metadata changed")
 
 
+class _GraphPool:
+    def __init__(self):
+        lib = _library()
+        self.thread = get_ident()
+        self.handle = lib.new_pool()
+        if not self.handle:
+            raise Unsupported("Unable to create Metal graph pool")
+        self._dispose = weakref.finalize(self, lib.free_pool, self.handle)
+
+    @property
+    def scratch_bytes(self):
+        if self.thread != get_ident():
+            raise Unsupported("Cross-thread graph pool use")
+        return _library().pool_bytes(self.handle)
+
+
+def graph_pool_handle():
+    """Allocate a serial Metal queue and reusable scratch slots for state updates."""
+    return _GraphPool()
+
+
+def is_current_stream_capturing():
+    return getattr(_active, "busy", False)
+
+
+def _queue(stream):
+    from .placement import _active as placement
+    pool = getattr(placement.get(), "_pool", None)
+    if pool is not None:
+        return pool.validate(stream)
+    if stream is not None:
+        raise Unsupported("Explicit graph streams require a native MetalPort stream pool")
+    return None
+
+
 class CUDAGraph:
     def __init__(self):
         self._capture = None
         self._handle = None
         self._thread = get_ident()
+        self._pool = None
+        self._seed = None
+        self._context = None
+
+    def manual_seed(self, seed):
+        self._check()
+        if type(seed) is not int or not 0 <= seed < 2**64:
+            raise Unsupported("Expected an unsigned 64-bit graph seed")
+        if self._handle and self._capture.random and not _library().seed_graph(self._handle, seed):
+            raise Unsupported("Failed to seed graph RNG")
+        self._seed = seed
+        return self
+
+    def pool(self):
+        self._check()
+        if self._pool is None:
+            raise Unsupported("Graph has no captured pool")
+        return self._pool
+
+    def capture_begin(self, pool=None, capture_error_mode="global"):
+        self._check()
+        ctx = graph(self, pool=pool, capture_error_mode=capture_error_mode, extended=True)
+        ctx.__enter__()
+        self._context = ctx
+
+    def capture_end(self):
+        if self._context is None or self._thread != get_ident():
+            raise Unsupported("No manual graph capture on this thread")
+        ctx, self._context = self._context, None
+        ctx.__exit__(None, None, None)
 
     def _check(self):
         if get_ident() != self._thread or getattr(_active, "busy", False):
@@ -253,7 +337,16 @@ class CUDAGraph:
         self._check()
         if self._handle is None or torch.is_grad_enabled():
             raise Unsupported("Replay requires a captured graph and disabled gradients")
-        self._capture.verify()
+        queue = _queue(None)
+        if queue is not None:
+            queue.synchronize()
+        self._capture.verify(replay=True)
+        if self._capture.random and self._seed is None:
+            # Give each unseeded replay its own stream without consuming a
+            # seed during capture or for an invalid replay.
+            seed = int(torch.randint(0, 2**31 - 1, (), device="mps", dtype=torch.int32).item())
+            if not _library().seed_graph(self._handle, seed):
+                raise Unsupported("Failed to initialize graph RNG")
         torch.mps.synchronize()
         if not _library().replay(self._handle):
             raise Unsupported("MPSGraph replay failed")
@@ -266,29 +359,67 @@ class CUDAGraph:
             self._dispose()
             self._handle = None
         self._capture = None
+        self._pool = None
 
 
 @contextmanager
-def graph(g):
+def graph(g, pool=None, stream=None, capture_error_mode="global", *, extended=False):
     """Record supported tensor operations without running them during capture."""
     if type(g) is not CUDAGraph or torch.is_grad_enabled() or g._capture is not None:
         raise Unsupported("Use a fresh graph with gradients disabled")
     g._check()
+    if capture_error_mode != "global":
+        raise Unsupported("Only global capture mode is supported")
+    if pool is None:
+        pool = graph_pool_handle()
+    if type(pool) is not _GraphPool or pool.thread != get_ident():
+        raise Unsupported("Foreign graph pool")
+    queue = _queue(stream)
+    if queue is not None:
+        queue.synchronize()
     lib = _library()
-    cap = _Capture()
+    if extended:
+        from .graph_ops import InferenceCapture
+        cap = InferenceCapture()
+    else:
+        cap = _Capture()
     _active.busy = True
+    _active.capture = cap
     try:
-        with cap:
+        selected = queue.select() if queue is not None and queue.pool.current is not queue else nullcontext()
+        with selected, cap:
             yield
         if cap.failed or not cap.written:
             raise Unsupported("Incomplete or empty graph")
+        if extended:
+            cap.finish()
         cap.verify()
         nodes = (_Node * len(cap.nodes))(*cap.nodes)
-        handle = lib.compile_graph(nodes, len(nodes))
+        handle = lib.compile_graph_v2(nodes, len(nodes), pool.handle)
         if not handle:
             raise Unsupported("MPSGraph rejected capture")
+        if cap.random and g._seed is not None:
+            if not lib.seed_graph(handle, g._seed):
+                lib.dispose(handle)
+                raise Unsupported("MPSGraph rejected RNG state")
+        g._pool = pool
         g._capture = cap
         g._handle = handle
         g._dispose = weakref.finalize(g, lib.dispose, handle)
     finally:
+        _active.capture = None
         _active.busy = False
+
+
+def capture(function, *args, **kwargs):
+    """Capture a tensor-returning inference call. Only its outputs and state escape.
+
+    Use the returned graph for replay. Output tensors have no value until replay.
+    Inputs, parameters and mutable state must keep their allocations.
+    """
+    g = CUDAGraph()
+    with graph(g, extended=True):
+        result = function(*args, **kwargs)
+        # The mode is active only during this synchronous context.
+        _active.capture.retain(result)
+    return g, result

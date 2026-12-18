@@ -4,7 +4,7 @@ This checklist covers the 0.33 development build, including the [attention and g
 
 **22 of 33 scoped milestones verified locally.** All 33 have had a first pass. Eight are partial and three are blocked. U10 and U14 require the [tested opt-in build](COMPATIBILITY.md#native-queues-and-allocator). Eleven of 12 model groups have a scoped end-to-end pass, including two native Apple backends. A checked row covers only the stated behavior and linked inputs. It does not certify the entire library.
 
-- Partial implementations cover P15, U01–U04, U07, U11 and U16. **U11 moved from blocked to partial.** The new [opt-in graph bridge](benchmarks/field/REPLAY.md) captures selected inference operations and replays them with native Metal buffers. The [latest results](benchmarks/field/EXTENDED.md) include numerical limits and failures.
+- Partial implementations cover P15, U01–U04, U07, U11 and U16. [Full decoder replay and pretrained attention](benchmarks/field/TRANSFER.md) passed new checks on Apple M5. The open C milestones include arbitrary GPU commands and arbitrary fused kernels.
 - [MiniMax H3 text-to-video with stereo audio](benchmarks/h3/README.md#apple-m5-results) passed end to end as a specialized runner. The M5 produced 124 frames at 864×480 in a median of 355.00 s versus 370.42 s previously, with identical video and audio in all four pairs. All 800 large 4-bit projections and [200 dense attention calls](benchmarks/h3/README.md#tiled-attention-and-decoder-results) used the optimized paths. [FastWan and Qwen operator checks](benchmarks/h3/README.md#4-bit-projection-results) passed. Compiler milestones are unchanged.
 - U12 needs TensorRT engines and reference outputs, U15 needs independent GPUs and NCCL, and U17 needs NVIDIA binary and driver validation. Text PTX tests cover part of U17. [Model prerequisites](#remaining-model-prerequisites) are tracked separately.
 - The [round 123 validation](validation/round123/README.md) runs 13 inputs that the v0.20 compiler rejected across all five open software items. CUDA execution, independent GPUs and full DeepSeek weights remain unavailable on this host.
@@ -13,7 +13,7 @@ This checklist covers the 0.33 development build, including the [attention and g
 
 ## Partial items
 
-Each row has three milestones. **A** covers the working core. **B** is a larger, reproducible test on one Mac. **C** describes the remaining general capability. **15 of 24 subitems passed** across eight working cores and seven extended tests. The previous seven rows still account for 13 of 21 passes. The two new passes are U11-A and U11-B. The original denominator stays at 33.
+Each row has three milestones. **A** covers the working core. **B** is a larger, reproducible test on one Mac. **C** describes the remaining general capability. **15 of 24 subitems passed** across eight working cores and seven extended tests. The previous seven rows still account for 13 of 21 passes. The two new passes are U11-A and U11-B. The original denominator stays at 33. The U11 and U07 checks listed below are parts of C and add no points to A or B.
 
 | Item | A · Core | B · Extended test | C · Still open |
 | --- | --- | --- | --- |
@@ -22,8 +22,8 @@ Each row has three milestones. **A** covers the working core. **B** is a larger,
 | U02 · Triton | ✓ Reference suite | ✓ 200/200 pointwise exports plus [324 reductions](benchmarks/field/README.md#triton-reductions) | General JIT and target-specific code |
 | U03 · Extensions | ✓ Reviewed bindings | ✓ [200/200 wrappers executed](benchmarks/field/README.md#extensions) | Arbitrary C++ builds and libraries |
 | U04 · CuPy | ✓ Inference kernels | [**199/200** with caller inputs](benchmarks/cupy/RESTORED.md) · 192/200 literal builds · 20/20 classifiers per placement | NVIDIA runtime and binaries |
-| U07 · Attention | ✓ Reviewed layouts | ✓ 200/200 numerical cases plus [gradient checks](benchmarks/field/README.md#attention) | Arbitrary fused kernels |
-| U11 · Graphs | ✓ Fixed buffers and state | ✓ [Native replay with Qwen2.5 and Qwen3 weights](benchmarks/field/REPLAY.md) | General capture, RNG and stream semantics |
+| U07 · Attention | ✓ Reviewed layouts | ✓ 200/200 numerical cases plus [gradient checks](benchmarks/field/README.md#attention) | [Eight pretrained models passed](benchmarks/field/TRANSFER.md#attention) · Arbitrary fused kernels remain open |
+| U11 · Graphs | ✓ Fixed buffers and state | ✓ [Native replay with Qwen2.5 and Qwen3 weights](benchmarks/field/REPLAY.md) | [Full decoder steps and guarded masks](benchmarks/field/TRANSFER.md) · General GPU capture remains open |
 | U16 · Sharding | ✓ Local partitions | ✓ 200 collectives and peer recovery plus [token exchange](benchmarks/field/README.md#local-ranks) | Independent accelerators |
 
 [CuPy caller profiles and remaining failures](benchmarks/cupy/RESTORED.md) · [Previous extended benchmark](benchmarks/frontier/NEXT.md) · [CuPy selection and failures](benchmarks/cupy/README.md)
@@ -360,6 +360,10 @@ Work in numerical order. Record the old failure, implement a shared route, test 
   - [x] **U07-A** · Match the reviewed attention layouts and cache paths.
   - [x] **U07-B** · Match 200 additional attention layouts, including score statistics, against FP32 references.
   - [ ] **U07-C** · Support arbitrary fused attention, mask code, rotary layouts, cache updates and training kernels.
+    - [x] [Eight pretrained checkpoints](benchmarks/field/TRANSFER.md#attention) passed in both placements. Checked packed rotary attention, local and global masks, speech cross-attention, full causal biases and int64 mask values that fit int32.
+    - [x] [Left-padded caches](tests/test_attention_transfer.py) passed append, physical page, strided storage, rotary position and invalid metadata checks.
+    - [x] First derivatives passed on all eight checkpoints with zero attention dropout. Packed and variable-length Q/K/V gradients also passed independent tests.
+    - [ ] Generalize to arbitrary score and mask code, unrecognized rotary and cache layouts, dropout and higher-order backward.
   - [x] [Gemma 2 softcapping with additive bias and cached windows](validation/round138/README.md)
   - [x] [Shared and strided KV appends](validation/round134/README.md#cache-memory-and-latency) · Check identical outputs and log-sum-exp at four lengths through 32,512 tokens, with no separate KV prefix buffers at launch.
   - [x] [Compatibility benchmark](benchmarks/compatibility/README.md) · 100/100 on the M5 from source and wheel.
@@ -392,6 +396,11 @@ Work in numerical order. Record the old failure, implement a shared route, test 
   - [x] **U11-B** · Check 12,288 replays using [first-layer Qwen weights](evidence/field/graph-replay.json) at six lengths in FP16 and FP32 against eager inference.
   - [x] [Qwen generation with replayed feed-forward layers](benchmarks/field/REPLAY.md#token-generation-with-decode-layer-replay) · 96 sequences matched eager MPS. Prompt processing, attention and KV updates stayed in PyTorch. [Gemma 3](benchmarks/field/REPLAY.md#transfer-to-gemma-3) needed a narrower replay path for BF16 on the earlier build. Its eager FP16 control failed.
   - [ ] **U11-C** · Cover full decoder capture, RNG, graph pools, stream ordering and arbitrary device operations.
+    - [x] [Capture the full FP32 decoder step](benchmarks/field/TRANSFER.md#decoder-replay) through the LM head and KV writes. All 6,144 choices matched on six checkpoints. Five passed the complete numerical test on both builds.
+    - [x] [Replay whole backbones](benchmarks/field/TRANSFER.md#backbone-replay) on eight additional checkpoints, with changed inputs, two shapes and two PyTorch builds.
+    - [x] [Check RNG, pools and ordering](tests/test_graph_program.py) for FP32 uniform and normal draws, serial scratch reuse and fenced native streams on the supported 2.14 build.
+    - [ ] Resolve [Pythia-410M logit drift and lower-precision mismatches](benchmarks/field/TRANSFER.md#numerical-limits).
+    - [ ] Capture general device operations, changing shapes, arbitrary generator state and asynchronous multi-stream dependencies.
 - [ ] **U12 TensorRT** — Investigate supported interchange and engine execution. Check against real engine outputs. Importing an exported graph alone does not validate a serialized TensorRT plan.
 - [x] **U13 General FP8 arithmetic acceleration** (emulation measured, no native speedup) — Measure native or explicitly emulated arithmetic across formats and kernels, including speed and memory versus dense control. Conversion alone does not qualify.
 - [x] **U14 CUDA memory APIs** — Validate allocator statistics, pools, pinned memory and asynchronous transfers. Never fabricate device properties or counters.

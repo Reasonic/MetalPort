@@ -29,9 +29,9 @@ def capture(node,env,bindings):
         item=env.get(i)
         require(type(item) is tuple and item[1]=='int','Expected integer capture index')
         names.append(item[0])
-    types={torch.float32:('float','float'),torch.int32:('int','int'),torch.bool:('uchar','bool'),
+    types={torch.float32:('float','float'),torch.int32:('int','int'),torch.int64:('int','int'),torch.bool:('uchar','bool'),
            torch.float16:('half','float'),torch.bfloat16:('bfloat','float')}
-    require(tensor.dtype in types,'Unsupported captured tensor dtype')
+    require(tensor.dtype in types,f'Unsupported captured tensor dtype {tensor.dtype}')
     word,kind=types[tensor.dtype]
     require(tensor.layout==torch.strided and not tensor.requires_grad and 0<tensor.numel()<2**31)
     binding=Binding(tensor,tuple(tensor.shape),tensor.dtype,tuple(names),word)
@@ -69,6 +69,11 @@ def bind(bindings,q,k):
                 and not t.requires_grad and not t.is_neg() and not t.is_conj()
                 and all(limits.get(name,0)<=n for name,n in zip(item.indices,item.dims)),
                 'Captured tensor device, shape or index mismatch')
+        if t.dtype == torch.int64:
+            # Captures may change between calls. Check before narrowing each launch.
+            require(((t >= -(2**31)) & (t < 2**31)).all().item(),
+                    'Captured int64 value outside signed 32-bit range')
+            t=t.to(torch.int32)
         t=t.contiguous()
         buffers.append(t.clone() if t.storage_offset() else t)
     return buffers

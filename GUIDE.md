@@ -202,7 +202,7 @@ out.square().mean().backward()
 print(q.grad.norm().item())
 ```
 
-Keep this outside the inference runner. To load a project that imports PyTorch FlexAttention, combine `use_compiler()` from `metalport.compiler` with `metalport.training.enable("mps", root=...)` before importing its modules. See the [unmodified training example](tests/test_attention_grad.py) and [measured limits](validation/round133/README.md). Use the `mask=` argument for a trainable additive bias. Tensors captured inside a modifier must remain constant during the step.
+Keep this outside the inference runner. To load a project that imports PyTorch FlexAttention or [zero-dropout FlashAttention](benchmarks/field/TRANSFER.md#attention), combine `use_compiler()` from `metalport.compiler` with `metalport.training.enable("mps", root=...)` before importing its modules. See the [unmodified training example](tests/test_attention_grad.py) and [measured limits](validation/round133/README.md). Use the `mask=` argument for a trainable additive bias. Tensors captured inside a modifier must remain constant during the step.
 
 ### Reuse the cache during generation
 

@@ -1,4 +1,4 @@
-"""Scoped Transformers integration for FlashAttention 2 inference."""
+"""Scoped Transformers integration for FlashAttention 2 inference and zero-dropout first derivatives."""
 
 from contextlib import contextmanager, ExitStack
 from functools import lru_cache, wraps
@@ -45,8 +45,7 @@ def attention(
         enabled()
         and state
         and state.device == "mps"
-        and not module.training
-        and not torch.is_grad_enabled()
+        and (state.training or (not module.training and not torch.is_grad_enabled()))
         and dropout == 0
         and not kwargs.get("output_attentions")
         and (
@@ -78,6 +77,21 @@ def attention(
     causal = kwargs.get("is_causal", getattr(module, "is_causal", None))
     require(type(causal) is bool and key.size(-2) >= query.size(-2))
     mask = None
+    if type(attention_mask) is torch.Tensor and attention_mask.ndim == 4:
+        # Some decoder families build the complete causal bias themselves.
+        # Preserve prefix visibility, including any explicit noncausal entries.
+        require(attention_mask.size(-1) in (key.size(-2), key.size(-2) + 1))
+        record("compiler/hf_complete_bias")
+        return flex(
+            module,
+            query,
+            key,
+            value,
+            attention_mask[..., : key.size(-2)],
+            dropout=dropout,
+            scaling=scaling,
+            **kwargs,
+        )
     if attention_mask is not None:
         require(
             type(attention_mask) is torch.Tensor
@@ -115,8 +129,10 @@ def attention(
 
 
 def _run(query, key, value, mask, scaling, causal):
+    import torch
+
     length = query.size(-2)
-    if causal and length >= 128 and mask is None:
+    if causal and length >= 128 and mask is None and not torch.is_grad_enabled():
         from ..tiled import preferred
         from ..runtime import check_inference
 
@@ -137,7 +153,9 @@ def _run(query, key, value, mask, scaling, causal):
     # Preserve that storage. Only pack genuinely strided features.
     key = key if key.stride(-1) == 1 else key.contiguous()
     value = value if value.stride(-1) == 1 else value.contiguous()
-    fused_padding = mask is not None and key.size(-2) <= 128
+    fused_padding = (
+        mask is not None and key.size(-2) <= 128 and not torch.is_grad_enabled()
+    )
     out = op(query, key, value, scale=scaling, mask=mask, suffix_padding=fused_padding)
     if mask is not None:
         if not fused_padding:
@@ -158,9 +176,7 @@ def flex(
         enabled()
         and state
         and state.device == "mps"
-        and not state.training
-        and not module.training
-        and not torch.is_grad_enabled()
+        and (state.training or (not module.training and not torch.is_grad_enabled()))
         and dropout == 0
         and not kwargs.get("output_attentions")
         and all(
@@ -246,7 +262,8 @@ def flex(
         # order affect logits. Preserve ATen FP32 ordering for ordinary MHA
         # with bounded score storage. Never expand grouped key/value heads.
         if (
-            query.dtype == attention_mask.dtype == torch.float32
+            not torch.is_grad_enabled()
+            and query.dtype == attention_mask.dtype == torch.float32
             and query.size(1) == key.size(1)
             and query.size(0) * query.size(1) * query.size(2) * key.size(2) <= 2**20
         ):
@@ -265,6 +282,57 @@ def flex(
     out = placed_call(run)
     record("compiler/hf_flex")
     return out.transpose(1, 2).contiguous(), None
+
+
+def packed_encoder(
+    module,
+    qkv,
+    attention_mask,
+    sliding_window_mask,
+    position_ids,
+    local_attention,
+    bs,
+    dim,
+    **kwargs,
+):
+    """Lower Transformers' packed rotary encoder ABI, retaining its two mask layouts."""
+    import torch
+    from ..placement import _active, placed_call
+
+    state = _active.get()
+    require(
+        enabled()
+        and state
+        and state.device == "mps"
+        and (state.training or (not module.training and not torch.is_grad_enabled()))
+        and (not module.training or module.attention_dropout == 0)
+        and not kwargs.get("output_attentions")
+        and qkv.ndim == 5
+        and qkv.shape[0] == bs
+        and qkv.size(2) == 3
+        and qkv.size(3) * qkv.size(4) == dim
+        and qkv.size(4) % 2 == 0,
+        "Expected packed rotary encoder inference",
+    )
+    mask = attention_mask if local_attention == (-1, -1) else sliding_window_mask
+    require(mask is None or (mask.ndim == 4 and mask.size(-1) == qkv.size(1)))
+    cos, sin = module.rotary_emb(qkv, position_ids=position_ids)
+
+    def rotate(x):
+        a, b = x.chunk(2, dim=-1)
+        return x * cos[:, None] + torch.cat((-b, a), dim=-1) * sin[:, None]
+
+    def run():
+        q, k, v = qkv.transpose(3, 1).unbind(2)
+        return _kernel(False, 0)(rotate(q), rotate(k), v, mask=mask)
+
+    out = placed_call(run)
+    record(
+        "compiler/hf_rotary_global"
+        if local_attention == (-1, -1)
+        else "compiler/hf_rotary_local"
+    )
+    return (out.transpose(1, 2).reshape(bs, -1, dim),)
 
 
 @contextmanager
@@ -344,7 +412,6 @@ def install(module):
             enabled()
             and state
             and state.device == "mps"
-            and not state.training
             and attn_implementation == "flash_attention_2"
             and self._supports_flash_attn
         ):
@@ -352,9 +419,20 @@ def install(module):
                 from .decode import attach as optimize
 
                 optimize(cleanup, type(self).__module__)
+            # Transformers 4.57 uses a separate packed-QKV registry here.
+            owner = sys.modules.get(type(self).__module__)
+            registry = getattr(owner, "MODERNBERT_ATTENTION_FUNCTION", None)
+            if isinstance(registry, dict) and id(registry) not in installed:
+                require(
+                    KEY not in registry, "Packed attention backend name already in use"
+                )
+                registry[KEY] = packed_encoder
+                cleanup.callback(registry.pop, KEY, None)
+                installed.add(id(registry))
             return KEY
         return original(self, attn_implementation, *args, **kwargs)
 
+    installed = set()
     with ExitStack() as cleanup:
         state = _active.get()
         if state and state.mode.linear_cache is not None:
@@ -363,7 +441,7 @@ def install(module):
             for name in tuple(sys.modules):
                 if name.startswith("transformers.models.") and ".modeling_" in name:
                     optimize(cleanup, name)
-        if reserve_kv.get():
+        if reserve_kv.get() and not state.training:
             from .kv_reserve import install as install_reserve
 
             cleanup.enter_context(install_reserve())
@@ -376,7 +454,7 @@ def install(module):
             require(key not in registry, "Attention backend name already in use")
             registry.register(key, fn)
             cleanup.callback(registry._global_mapping.pop, key, None)
-        if transformers_fp32.get():
+        if transformers_fp32.get() and not state.training:
             module._get_dtype = precision
         cls._check_and_adjust_attn_implementation = choose
         try:

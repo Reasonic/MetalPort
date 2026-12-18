@@ -1,4 +1,4 @@
-"""FlashAttention 2 inference with suffix-aligned masks and checked cache updates."""
+"""FlashAttention 2 compatibility with suffix-aligned masks and checked cache updates."""
 import math
 
 import torch
@@ -20,7 +20,7 @@ def _heads(q, k, v):
 
 def _options(q, dropout, scale, window, cap, slopes, probs, batch):
     if dropout != 0 or probs:
-        raise Unsupported("Inference only. Dropout and attention probability outputs are unavailable")
+        raise Unsupported("Dropout and attention probability outputs are unavailable")
     if (not isinstance(window, (list, tuple)) or len(window) != 2 or
             any(type(v) is not int or v < -1 for v in window)):
         raise Unsupported("Expected a pair of nonnegative window sizes or -1 for unbounded")
@@ -167,6 +167,15 @@ def flash_attn_func(q, k, v, dropout_p=0.0, softmax_scale=None, causal=False,
 def _flash(q, k, v, dropout_p, softmax_scale, causal, window_size, softcap, alibi_slopes, return_attn_probs):
     _heads(q, k, v)
     _options(q, dropout_p, softmax_scale, window_size, softcap, alibi_slopes, return_attn_probs, len(q))
+    if torch.is_grad_enabled():
+        from ._compiler_state import enabled
+        from .placement import _active, placed_call
+        state = _active.get()
+        if (enabled() and state and state.training and state.device == "mps" and q.is_mps):
+            from .compiler.attention import training_attention
+            return placed_call(training_attention, q, k, v, softmax_scale, causal,
+                               tuple(window_size), softcap, alibi_slopes)
+        raise Unsupported("Use compiler mode and metalport.training.enable for FlashAttention gradients")
     if tuple(window_size) == (-1, -1) and not softcap and alibi_slopes is None:
         return dispatch("flash_attn_func", _STANDARD, q, k, v, softmax_scale, causal)
     with torch.autocast(q.device.type,enabled=False):
@@ -280,10 +289,12 @@ def flash_attn_with_kvcache(q, k_cache, v_cache, k=None, v=None, rotary_cos=None
                             return_softmax_lse=False):
     from ._compiler_state import enabled
     can_compile=enabled() and q.is_mps
-    compiled=can_compile and return_softmax_lse is True
-    if (cache_leftpad is not None or (block_table is not None and cache_batch_idx is not None)
+    compiled=can_compile and (return_softmax_lse is True or cache_leftpad is not None)
+    if torch.is_grad_enabled():
+        raise Unsupported("KV cache mutation is inference only")
+    if ((block_table is not None and cache_batch_idx is not None)
             or num_splits or (return_softmax_lse and not compiled) or (k is None) != (v is None)):
-        raise Unsupported("Unsupported cache padding, page remapping, split, LSE or incomplete KV pair")
+        raise Unsupported("Unsupported cache page remapping, split, LSE or incomplete KV pair")
     if q.ndim != 4 or k_cache.ndim != 4 or v_cache.shape != k_cache.shape:
         raise Unsupported("Expected BTHD queries and matching caches")
     b, capacity = k_cache.shape[:2]
@@ -314,6 +325,10 @@ def flash_attn_with_kvcache(q, k_cache, v_cache, k=None, v=None, rotary_cos=None
     added = 0 if k is None else k.shape[1]
     if len(sizes)!=len(q):
         raise Unsupported("Expected one length per query batch")
+    pads = [0] * len(q) if cache_leftpad is None else _ints(cache_leftpad)
+    if (len(pads) != len(q) or (cache_leftpad is not None and cache_leftpad.device != q.device)
+            or any(not 0 <= pad <= n for pad, n in zip(pads, sizes))):
+        raise Unsupported("Expected one valid left padding count per cache request")
     if paged:
         rows=cache_pages.pages(block_table,k_cache,sizes,added)
     elif (len(rows) != len(q) or any(not 0 <= r < b for r in rows) or
@@ -321,7 +336,7 @@ def flash_attn_with_kvcache(q, k_cache, v_cache, k=None, v=None, rotary_cos=None
             any(not 0 <= n <= capacity-added for n in sizes)):
         raise Unsupported("Invalid cache indices, lengths or capacity")
     if rotary_cos is not None or rotary_sin is not None:
-        if (q.is_mps and not compiled and not paged and k is not None and rows==[0]
+        if (q.is_mps and not compiled and not paged and not any(pads) and k is not None and rows==[0]
                 and tuple(window_size)==(-1,-1) and not softcap and alibi_slopes is None):
             from .tiled import append_rotary
             cache_pages.validate_rotation(q,k,rotary_cos,rotary_sin,sizes,rotary_interleaved,causal)
@@ -335,16 +350,23 @@ def flash_attn_with_kvcache(q, k_cache, v_cache, k=None, v=None, rotary_cos=None
     outputs = []
     normalizers = []
     for i, (r, n) in enumerate(zip(rows, sizes)):
+        pad = pads[i]
+        if n == pad and not added and cache_leftpad is not None:
+            outputs.append(torch.zeros_like(q[i:i+1]))
+            if compiled:
+                normalizers.append(torch.full((1, q.size(2), q.size(1)), float("-inf"),
+                                              dtype=torch.float32, device=q.device))
+            continue
         if compiled:
             from .compiler.attention import physical_cache
             pending=(k[i],v[i]) if k is not None else (None,None)
             direct=physical_cache(q[i:i+1],k_cache,v_cache,r,n,*pending,softmax_scale,causal,
-                                  window_size,softcap,_slope(alibi_slopes,i))
+                                  window_size,softcap,_slope(alibi_slopes,i),leftpad=pad)
             if direct is not None:
                 outputs.append(direct[0])
                 normalizers.append(direct[1])
                 continue
-        keys, vals = cache_pages.read(k_cache,r,n), cache_pages.read(v_cache,r,n)
+        keys, vals = cache_pages.read(k_cache,r,n)[pad:], cache_pages.read(v_cache,r,n)[pad:]
         if k is not None:
             keys, vals = torch.cat((keys, k[i])), torch.cat((vals, v[i]))
         if compiled:
