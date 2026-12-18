@@ -14,22 +14,34 @@ _checked_spans = ContextVar("metalport_checked_spans", default=None)
 _SLICE_WRITES = torch.__version__.startswith("2.9.")
 
 
-def _commit_plan(graph, writes, sites):
+def _commit_plan(graph, writes, sites, journal):
     """Prove all state writes select rows on a single original input axis.
 
     Only select() may remove an axis. Transposes, arbitrary views and mixed
     mutation types retain the whole-buffer copy. A guard can represent many
-    layers, but each slot has to use the same guard and axis throughout.
+    layers. Staged copies require one guard. Journals can save several
+    ranges on a common axis without backing up a row more than once.
     """
     aten = torch.ops.aten
     inputs = [n for n in graph.nodes if n.op == "placeholder"]
     plan = {}
     for node in writes:
-        if node.target != aten.index_copy_.default or node not in sites:
+        if node not in sites or not (
+            node.target == aten.index_copy_.default
+            or journal
+            and node.target == aten.scatter_.src
+        ):
             return {}
         base, dim = node.args[:2]
+        if not base.meta["val"].ndim:
+            return {}
         axis = dim % base.meta["val"].ndim
-        while base.target == aten.select.int:
+        while base in writes or base.target == aten.select.int:
+            if base in writes:
+                # An in-place operation returns its destination, preserving
+                # both rank and axis numbering for the next write.
+                base = base.args[0]
+                continue
             parent, selected = base.args[:2]
             if selected % parent.meta["val"].ndim <= axis:
                 axis += 1
@@ -37,8 +49,12 @@ def _commit_plan(graph, writes, sites):
         if base not in inputs:
             return {}
         slot = inputs.index(base)
-        step = (axis, sites[node])
-        if plan.setdefault(slot, step) != step:
+        if journal:
+            direction, guards = plan.setdefault(slot, (axis, set()))
+            if direction != axis:
+                return {}
+            guards.add(sites[node])
+        elif plan.setdefault(slot, (axis, sites[node])) != (axis, sites[node]):
             return {}
     return plan
 
@@ -68,6 +84,10 @@ def _checked_index(table, index, dim, source=None, axis=None, site=None):
                     if end - start == len(ids)
                     else False,
                 )
+        elif isinstance(spans, _Journal) and site in spans.pending and index.numel():
+            start, last = torch.stack([index.min(), index.max()]).tolist()
+            require(0 <= start and last < limit, "Dynamic index out of bounds")
+            spans[site] = (start, last + 1 - start, False)
         else:
             require(
                 bool(((index >= 0) & (index < limit)).all()),
@@ -113,23 +133,39 @@ class _Journal(dict):
         self.pending = {}
         self.saved = []
         self.pointers = set()
-        for slot, (axis, site) in commits.items():
+        self.covered = {}
+        for slot, (axis, guards) in commits.items():
             value = args[slot]
             self.pointers.add(value.untyped_storage().data_ptr())
-            self.pending.setdefault(site, []).append((value, axis))
+            for site in guards:
+                self.pending.setdefault(site, []).append((slot, value, axis))
 
     def save(self, site):
-        # A shared guard can cover both K/V and every layer. Save all
-        # affected slots before the first write through any of them.
-        for tensor, axis in self.pending.pop(site, ()):
+        # A guard can serve K/V in every layer. Back up newly touched
+        # intervals only. Later overlapping writes must never replace
+        # the snapshot from before the first write.
+        for slot, tensor, axis in self.pending.pop(site, ()):
+            start, width, _ = self.get(site, (0, tensor.size(axis), False))
+            end = start + width
+            covered = self.covered.setdefault(slot, [])
+            cursor = start
+            for left, right in sorted(covered):
+                if left >= end:
+                    break
+                if cursor < left:
+                    self._copy(tensor.narrow(axis, cursor, left - cursor))
+                cursor = max(cursor, right)
+                if cursor >= end:
+                    break
+            if cursor < end:
+                self._copy(tensor.narrow(axis, cursor, end - cursor))
+            covered.append((start, end))
             if site in self:
-                start, width, _ = self[site]
-                tensor = tensor.narrow(axis, start, width)
                 record("graph/journal_span")
-            self.saved.append(
-                (tensor, tensor.clone(memory_format=torch.contiguous_format))
-            )
-            record("graph/journal_snapshot")
+
+    def _copy(self, view):
+        self.saved.append((view, view.clone(memory_format=torch.contiguous_format)))
+        record("graph/journal_snapshot")
 
     def restore(self):
         for dest, backup in self.saved:
@@ -145,6 +181,13 @@ class _Journal(dict):
         ):
             return result.clone()
         return result
+
+
+def _scatter_rows(dest, dim, index, src, site):
+    spans = _checked_spans.get()
+    if isinstance(spans, _Journal):
+        spans.save(site)
+    return torch.ops.aten.scatter_.src(dest, dim, index, src)
 
 
 def _write_rows(dest, dim, index, src, site):
@@ -191,7 +234,7 @@ def _selector(index):
     return None, None
 
 
-def _index_key(index, frozen, positions, before, depth=0):
+def _index_key(index, frozen, positions, before, depth=0, through=None):
     """Number equivalent integer expressions without merging their storage.
 
     State is staged separately and _check_graph forbids other input writes.
@@ -208,6 +251,9 @@ def _index_key(index, frozen, positions, before, depth=0):
     if kind == aten.slice.Tensor and index.args[0] in frozen:
         return (kind, index.args, tuple(index.kwargs.items()))
     if kind not in (
+        aten.to.dtype_layout,
+        aten.to.device,
+        aten.to.dtype,
         aten.arange.default,
         aten.clone.default,
         aten.add.Tensor,
@@ -221,10 +267,11 @@ def _index_key(index, frozen, positions, before, depth=0):
     ):
         return None
     for use in index.users:
-        if positions[use] >= before:
+        if positions[use] >= before or use is through:
             continue
         if use.target in (
             _checked_index,
+            aten._assert_tensor_metadata.default,
             aten.add.Tensor,
             aten.sub.Tensor,
             aten.clone.default,
@@ -239,6 +286,13 @@ def _index_key(index, frozen, positions, before, depth=0):
         ):
             continue
         return None
+    if kind in (aten.to.dtype_layout, aten.to.device, aten.to.dtype):
+        # to() can return the input. Check the original up to consumption
+        # of the converted tensor. A write through either invalidates reuse.
+        src = index.args[0]
+        if src.meta["val"].dtype != value.dtype:
+            return None
+        return _index_key(src, frozen, positions, before, depth + 1, through=index)
     operands = []
     for arg in index.args:
         if isinstance(arg, torch.fx.Node):
@@ -330,6 +384,38 @@ def _guard_indices(program, mutable_inputs=()):
     return count, sites
 
 
+def _scratch_write(node):
+    """Prove a mask or counter lives on storage freshly allocated by this replay."""
+    aten = torch.ops.aten
+    updates = (
+        aten.add_.Tensor,
+        aten.mul_.Tensor,
+        aten.copy_.default,
+        aten.detach_.default,
+    )
+    if node.target not in updates:
+        return False
+    dest = node.args[0]
+    # Each of these returns either new storage or an alias of its first operand.
+    while isinstance(dest, torch.fx.Node) and dest.target in (
+        *updates,
+        aten.view.default,
+        aten.to.dtype_layout,
+        aten.to.device,
+        aten.to.dtype,
+    ):
+        dest = dest.args[0]
+    return isinstance(dest, torch.fx.Node) and dest.target in (
+        aten.clone.default,
+        aten.lift_fresh_copy.default,
+        aten.triu.default,
+        aten.tril.default,
+        aten.full.default,
+        aten.zeros.default,
+        aten.ones.default,
+    )
+
+
 class ReplayState:
     """Install guards once. Keep values and backups local to each invocation."""
 
@@ -337,25 +423,24 @@ class ReplayState:
         self.mutable_inputs = mutable_inputs
         self.journal = journal
         self.checked_indices, sites = _guard_indices(program, mutable_inputs)
-        self._commits = _commit_plan(program.graph, writes, sites)
+        self._commits = _commit_plan(program.graph, writes, sites, journal)
         if self.journal:
             require(
                 self._commits and set(self._commits) == set(mutable_inputs),
-                "Journal requires isolated index_copy_ writes on a common axis per input",
+                "Journal requires isolated indexed writes on a common axis per input",
             )
             for node in program.graph.nodes:
                 if node not in writes and getattr(
                     getattr(node.target, "_schema", None), "is_mutable", False
                 ):
-                    # Permit only scratch counters with their own allocation.
-                    require(
-                        node.target == torch.ops.aten.add_.Tensor
-                        and node.args[0].target == torch.ops.aten.clone.default,
-                        "Unknown mutation in journal replay",
-                    )
+                    require(_scratch_write(node), "Unknown mutation in journal replay")
         if self._commits and (self.journal or _SLICE_WRITES):
             for node in writes:
-                node.target = _write_rows
+                node.target = (
+                    _scatter_rows
+                    if node.target == torch.ops.aten.scatter_.src
+                    else _write_rows
+                )
                 node.args = (*node.args, sites[node])
             program.recompile()
 

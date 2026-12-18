@@ -390,7 +390,7 @@ class JournalTests(unittest.TestCase):
                     got[0].untyped_storage().data_ptr(), x.untyped_storage().data_ptr()
                 )
             self.assertEqual(counts["graph/journal_snapshot"], 16)
-            self.assertEqual(counts["graph/journal_span"], 12)
+            self.assertEqual(counts["graph/journal_span"], 16)
             self.assertEqual(counts["graph/journal_restore"], 4)
             self.assertEqual(g.replays, 4)
             with self.assertRaisesRegex(Unsupported, "disjoint"):
@@ -405,15 +405,25 @@ class JournalTests(unittest.TestCase):
         d = Dim("patch", min=2, max=7)
         bank = torch.zeros(3, 8, 5, device="mps")
         args = (torch.arange(3, device="mps"), torch.randn(3, 5, device="mps"), bank)
-        for mode in ("smaller", "modified", "next", "alias"):
-            with self.assertRaises(Unsupported):
-                capture_dynamic(
-                    Update(mode).eval(),
-                    args,
-                    ({0: d}, {0: d}, {}),
-                    mutable_inputs=(2,),
-                    state_mode="journal",
-                )
+        for mode in ("modified", "next", "alias"):
+            graph = capture_dynamic(
+                Update(mode).eval(),
+                args,
+                ({0: d}, {0: d}, {}),
+                mutable_inputs=(2,),
+                state_mode="journal",
+            )
+            with self.assertRaisesRegex(Unsupported, "index"):
+                graph.replay(*args)
+            self.assertEqual(bank.count_nonzero(), 0)
+        with self.assertRaises(Unsupported):
+            capture_dynamic(
+                Update("smaller").eval(),
+                args,
+                ({0: d}, {0: d}, {}),
+                mutable_inputs=(2,),
+                state_mode="journal",
+            )
         with self.assertRaises(Unsupported):
             capture_dynamic(
                 Update("direct").eval(),
@@ -423,3 +433,105 @@ class JournalTests(unittest.TestCase):
                 state_mode="unchecked",
             )
         self.assertEqual(bank.count_nonzero(), 0)
+
+    @torch.inference_mode()
+    def test_overlapping_sites(self):
+        class Net(torch.nn.Module):
+            def forward(self, bank, first, second, third, patch, read):
+                bank.index_copy_(1, first, patch)
+                bank.scatter_(1, second, patch + 1)
+                bank.index_copy_(1, third, patch + 2)
+                return bank.index_select(1, read)
+
+        net = Net().eval()
+
+        def idx(ids):
+            return torch.tensor(ids, device="mps")
+
+        state = torch.randn(2, 16, 4, device="mps")
+        before = state.clone()
+
+        def sample(n):
+            patch = torch.randn(2, n, 4, device="mps")
+            start = idx(list(range(4, 4 + n)))
+            # One batch starts before the first update, one after.
+            second = (
+                torch.stack([start - 1, start + 1])[:, :, None]
+                .expand_as(patch)
+                .contiguous()
+            )
+            return start, second, start.flip(0), patch
+
+        d = Dim("length", min=1, max=8)
+        good = idx([3, 4])
+        g = capture_dynamic(
+            net,
+            (state, *sample(3), good),
+            ({}, {0: d}, {1: d}, {0: d}, {1: d}, {}),
+            mutable_inputs=(0,),
+            state_mode="journal",
+        )
+        for n in (1, 4, 8):
+            args = sample(n)
+            with session("mps") as stats:
+                with self.assertRaisesRegex(Unsupported, "index"):
+                    g.replay(state, *args, good + 30)
+                self.assertEqual(stats["graph/journal_snapshot"], 3)
+                self.assertTrue(torch.equal(before, state))
+                args[1][1, 0, 0] = 16
+                with self.assertRaisesRegex(Unsupported, "index"):
+                    g.replay(state, *args, good)
+                self.assertTrue(torch.equal(before, state))
+            args = sample(n)
+            self.assertTrue(
+                torch.equal(g.replay(state, *args, good), net(before, *args, good))
+            )
+            self.assertTrue(torch.equal(before, state))
+
+    @torch.inference_mode()
+    def test_scratch_mask_and_counter_alias(self):
+        class Net(torch.nn.Module):
+            def __init__(self, mode):
+                super().__init__()
+                self.mode = mode
+
+            def forward(self, ids, values, state):
+                mask = torch.ones_like(values).triu(1)
+                mask.mul_(2)
+                tmp = values.clone()
+                tmp.copy_(mask + values)
+                for n in range(3):
+                    original = ids[:1].clone()
+                    counter = original.to(device=values.device, dtype=torch.int64)
+                    if n == 2:
+                        if self.mode == "source":
+                            original.add_(9)
+                        if self.mode == "result":
+                            counter.add_(9)
+                    slots = torch.arange(values.size(0), device=values.device) + counter
+                    state[n].index_copy_(0, slots, tmp)
+                    counter.add_(1)
+                return state.sum(0)
+
+        d = Dim("rows", min=1, max=7)
+        args = torch.arange(3, device="mps"), torch.randn(3, 4, device="mps")
+        state = torch.randn(3, 8, 4, device="mps")
+        before = state.clone()
+        for mode in ("source", "result", "stable"):
+            net = Net(mode).eval()
+            graph = capture_dynamic(
+                net,
+                (*args, state),
+                ({0: d}, {0: d}, {}),
+                mutable_inputs=(2,),
+                state_mode="journal",
+            )
+            if mode == "stable":
+                self.assertEqual(graph.checked_indices, 1)
+                self.assertTrue(
+                    torch.equal(graph.replay(*args, state), net(*args, before))
+                )
+            else:
+                with self.assertRaisesRegex(Unsupported, "index"):
+                    graph.replay(*args, state)
+            self.assertTrue(torch.equal(before, state))
