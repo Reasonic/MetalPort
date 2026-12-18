@@ -57,7 +57,7 @@ The installed package completed 893 tests per build with zero failures. PyTorch 
 
 | Area | Next test or dependency |
 | --- | --- |
-| U11, U07 | Combine variable-length routing, top-k and attention in one exported model. Prove output shapes and index bounds across the advertised shape range. Check unhandled mutations and all visible intermediates against eager execution. Fixed ATen replay and dynamic attention remain separate paths. |
+| U11, U07 | [Follow-up completed](ROUTED.md) for top-k retrieval in seven pretrained backbones with an added head. Broader mutation, visible intermediate results and arbitrary GPU commands remain open. |
 | U01, U02, U03 | Compare complete upstream kernels and wrappers against their original CUDA executions. Prioritize new control flow, indirect calls and external library dependencies using the failure traces. |
 | U04 | Obtain an authoritative caller and valid solver source for [case 5](../cupy/RESTORED.md). NVRTC also rejects the pinned source. The unedited score remains 199/200. |
 | U17 | Group the remaining 379 rejected SM89 binaries by first unsupported instruction and test the decoded operands against disassembly and NVIDIA output. PTX changes do not increase the standalone cubin count. |

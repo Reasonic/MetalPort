@@ -6,6 +6,8 @@ See the [compatibility checklist](CHECKLIST.md) for current coverage, the [valid
 
 ## Attention and compiler changes in the 0.33 development build
 
+[Dynamic routing and attention](benchmarks/field/ROUTED.md) now work together for selected top-k retrieval graphs. The FP32 kernel fuses softmax, value lookup and accumulation for up to 128 selected keys. MPS replay supports additional layouts through rank six and checks derived gather, index-select and embedding indices before reading the table. General GPU capture and arbitrary fused kernels remain open.
+
 A [second panel of 50 cases](benchmarks/field/REVIEW.md) passed on PyTorch 2.9.1 and 2.14.0. Fixed ATen replay now supports paired results such as top-k values and indices. Exported attention fuses ten more score forms. The compiler handles additional Triton constants, CUDA math, PTX bit instructions and extension methods. CuPy masks stay on device. Explicitly staged Gloo supports signed integer bitwise reductions.
 
 The earlier [50 targeted compatibility checks](benchmarks/field/PORTFOLIO.md) now pass on both tested PyTorch versions. They include 14 ATen replay operations, 12 CuPy array operations, eight fused score modifiers with gradients, six CUDA math functions, six PTX instructions and four regression tests. Seven pretrained torchvision models also passed full fixed-shape ATen replay. The report describes the version-specific dense attention route and FP8 rounding behavior.

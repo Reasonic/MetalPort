@@ -29,9 +29,10 @@ def _export(module, args, shapes, fuse):
 
         if fuse:
             from .compiler import flash_export  # noqa: F401
+            from .compiler.attention_layout import ExportRouting
         token = export_attention.set(fuse)
         try:
-            with cache:
+            with cache, ExportRouting() if fuse else nullcontext():
                 return torch.export.export(
                     module, args, dynamic_shapes=shapes, strict=False
                 )
@@ -75,7 +76,8 @@ def _check_graph(graph):
                 continue
             require(
                 schema.name.startswith("aten::")
-                or schema.name == "metalport::flash_inference",
+                or schema.name
+                in ("metalport::flash_inference", "metalport::symbolic_sdpa"),
                 "Expected an ATen inference graph",
             )
             if schema.is_mutable:
@@ -131,6 +133,71 @@ def _check_graph(graph):
                         f"Non-MPS tensor in dynamic graph at {node.name}",
                     )
     return indices
+
+
+def _checked_index(table, index, dim, source=None, axis=None):
+    limit = table.numel() if dim is None else table.size(dim)
+    # A selector can address any row of its source, even for topk(1).
+    # A smaller table needs the same value check as an external route.
+    if source is None or source.size(axis) > limit:
+        require(
+            bool(((index >= 0) & (index < limit)).all()), "Dynamic index out of bounds"
+        )
+    return index
+
+
+def _selector(index):
+    # Only pass through views that preserve integer values.
+    aten = torch.ops.aten
+    while index.target in (
+        aten.unsqueeze.default,
+        aten.expand.default,
+        aten.view.default,
+        aten.reshape.default,
+        aten.transpose.int,
+    ):
+        index = index.args[0]
+    if index.target == operator.getitem and index.args[1] == 1:
+        producer = index.args[0]
+        if producer.target == aten.topk.default:
+            axis = producer.args[2] if len(producer.args) > 2 else -1
+            return producer.args[0], axis
+    return None, None
+
+
+def _guard_indices(program):
+    """Check actual replay indices immediately before the corresponding read."""
+    aten = torch.ops.aten
+    graph = program.graph
+    count = 0
+    mutable = False
+    for node in list(graph.nodes):
+        mutable |= getattr(getattr(node.target, "_schema", None), "is_mutable", False)
+        if node.target in (aten.gather.default, aten.index_select.default):
+            slot, dim = 2, node.args[1]
+        elif node.target == aten.take_along_dim.default:
+            slot, dim = 1, node.args[2] if len(node.args) > 2 else None
+        elif node.target == aten.embedding.default:
+            if node.args[1].op == "placeholder":
+                continue  # Already checked during argument validation.
+            slot, dim = 1, 0
+        else:
+            continue
+        args = list(node.args)
+        index = args[slot]
+        source, axis = (None, None) if mutable else _selector(index)
+        with graph.inserting_before(node):
+            checked = graph.call_function(
+                _checked_index, (args[0], index, dim, source, axis)
+            )
+            checked.meta.update(index.meta)
+        args[slot] = checked
+        node.args = tuple(args)
+        count += 1
+    if count:
+        graph.lint()
+        program.recompile()
+    return count
 
 
 def _positional(module, count):
@@ -206,6 +273,7 @@ class DynamicGraph:
 
             self.fusions = lower(program)
             require(self.fusions > 0, "No supported attention region found")
+        self.checked_indices = _guard_indices(program)
         self.program = program
 
     def validate(self, args):

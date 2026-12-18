@@ -8,6 +8,7 @@ from torch.fx import Node
 from .attention import _expression, _value
 from .float_math import expm1
 from .ir import require
+from .attention_layout import normalize, operand
 from ..infer_paged import dense_decode
 from ..runtime import Unsupported, check_inference, record
 
@@ -39,6 +40,7 @@ _UNARY.update(
     softplus=torch.nn.functional.softplus,
     mish=torch.nn.functional.mish,
     logical_not=operator.invert,
+    log_sigmoid=torch.nn.functional.logsigmoid,
 )
 
 
@@ -59,15 +61,16 @@ def _flat(node):
 def _dot(node):
     if _flat(node):
         return True
-    if not _is(node, aten.matmul.default) or len(node.args) != 2:
+    if not _is(node, aten.matmul.default, aten.bmm.default) or len(node.args) != 2:
         return False
     q, kt = node.args
+    rank = q.meta["val"].ndim
     return (
         _is(kt, aten.transpose.int)
         and len(kt.args) == 3
-        and set(kt.args[1:]) <= {-1, -2, 2, 3}
-        and {i % 4 for i in kt.args[1:]} == {2, 3}
-        and all(t.meta["val"].ndim == 4 for t in (q, kt))
+        and 2 <= rank <= 6
+        and kt.meta["val"].ndim == rank
+        and {i % rank for i in kt.args[1:]} == {rank - 2, rank - 1}
     )
 
 
@@ -87,6 +90,37 @@ def _depends(node, memo):
             and any(_depends(n, memo) for n in node.all_input_nodes)
         )
     return memo[node]
+
+
+def _activation(node, x):
+    op = node.target
+    params = node.args[1:]
+    if op == aten.gelu.default:
+        require(not params and node.kwargs == {"approximate": "tanh"})
+        return (
+            f"(0.5f*{x}*(1.f+precise::tanh(0.7978845608f*({x}+0.044715f*{x}*{x}*{x}))))"
+        )
+    if op in (aten.hardsigmoid.default, aten.hardswish.default):
+        require(not params)
+        gate = f"(clamp({x}+3.f,0.f,6.f)/6.f)"
+        return gate if op == aten.hardsigmoid.default else f"{x}*{gate}"
+    if op == aten.hardtanh.default:
+        require(len(params) <= 2)
+        lo, hi = params + (-1.0, 1.0)[len(params) :]
+        a, b = _scalar(lo), _scalar(hi)
+        require(lo <= hi)
+        return f"clamp({x},{a},{b})"
+    require(len(params) <= 1)
+    if op == aten.leaky_relu.default:
+        slope = _scalar(params[0] if params else 0.01)
+        return f"({x}>0.f ? {x} : {x}*{slope})"
+    threshold = params[0] if params else 0.5
+    bound = _scalar(threshold)
+    require(threshold >= 0)
+    if op == aten.hardshrink.default:
+        return f"(abs({x})<={bound} ? 0.f : {x})"
+    require(op == aten.softshrink.default)
+    return f"({x}>{bound} ? {x}-{bound} : ({x}<-{bound} ? {x}+{bound} : 0.f))"
 
 
 def _scalar(value):
@@ -116,7 +150,7 @@ class Score:
         require(
             isinstance(val, torch.Tensor)
             and val.dtype in (torch.float32, torch.bool)
-            and val.ndim <= 4,
+            and val.ndim <= 6,
             "Expected FP32 or boolean score tensors",
         )
         if _dot(node):
@@ -180,6 +214,14 @@ class Score:
                 and (
                     not node.kwargs
                     or (
+                        _is(node, aten.gelu.default)
+                        and node.kwargs == {"approximate": "tanh"}
+                    )
+                    or (
+                        _is(node, aten.addcmul.default)
+                        and set(node.kwargs) == {"value"}
+                    )
+                    or (
                         _is(node, aten.add.Tensor, aten.sub.Tensor)
                         and set(node.kwargs) == {"alpha"}
                     )
@@ -197,10 +239,29 @@ class Score:
                 node, aten.clamp.default, aten.clamp_min.default, aten.clamp_max.default
             )
             elu = _is(node, aten.elu.default)
+            activation = _is(
+                node,
+                aten.gelu.default,
+                aten.hardtanh.default,
+                aten.hardsigmoid.default,
+                aten.hardswish.default,
+                aten.hardshrink.default,
+                aten.softshrink.default,
+                aten.leaky_relu.default,
+            )
             args = [
-                self.operand(a) for a in (node.args[:1] if clamp or elu else node.args)
+                self.operand(a)
+                for a in (node.args[:1] if clamp or elu or activation else node.args)
             ]
-            if clamp:
+            if activation:
+                require(args[0][1] == "float")
+                code, dtype = _activation(node, args[0][0]), "float"
+            elif _is(node, aten.addcmul.default):
+                require(len(args) == 3 and all(t == "float" for _, t in args))
+                a, b, c = (s for s, _ in args)
+                factor = _scalar(node.kwargs.get("value", 1))
+                code, dtype = f"({a}+{factor}*{b}*{c})", "float"
+            elif clamp:
                 require(args[0][1] == "float" and len(node.args) in (2, 3))
                 bounds = node.args[1:]
                 if name == "clamp_max":
@@ -278,6 +339,7 @@ def _run(q, k, v, source, heads, flat_bias, types, *operands):
     if heads:
         require(all(t.ndim == 3 and t.size(0) % heads == 0 for t in (q, k, v)))
         q, k, v = (t.unflatten(0, (-1, heads)) for t in (q, k, v))
+    (q, k, v), output = normalize(q, k, v)
     require(
         all(
             type(t) is torch.Tensor
@@ -299,6 +361,7 @@ def _run(q, k, v, source, heads, flat_bias, types, *operands):
         if i == flat_bias and x.ndim == 3 and x.size(0) != 1:
             require(x.size(0) == q.size(0) * heads)
             x = x.unflatten(0, (-1, heads))
+        x = operand(x, (*output[:-1], k.size(2)))
         require(
             x.is_mps
             and x.dtype in (torch.float32, torch.bool)
@@ -328,7 +391,7 @@ def _run(q, k, v, source, heads, flat_bias, types, *operands):
     result = dense_decode(q, k, v, None, 1.0, modifier=source, buffers=tuple(buffers))
     require(result is not None, "Unsupported fused attention geometry")
     record("compiler/fused_region")
-    return result.flatten(0, 1) if heads else result
+    return result.flatten(0, 1) if heads else result.reshape(output)
 
 
 def _sdpa(
@@ -338,7 +401,6 @@ def _sdpa(
     attn_mask=None,
     dropout_p=0.0,
     is_causal=False,
-    *,
     scale=None,
     enable_gqa=False,
 ):
@@ -347,24 +409,32 @@ def _sdpa(
     require(
         dropout_p == 0
         and type(is_causal) is bool
-        and not (is_causal and attn_mask is not None)
-        and (enable_gqa or query.size(1) == key.size(1)),
+        and not (is_causal and attn_mask is not None),
         "Unsupported SDPA options",
     )
+    (query, key, value), output = normalize(query, key, value, gqa=enable_gqa)
+    if attn_mask is not None:
+        attn_mask = operand(attn_mask, (*output[:-1], key.size(2)))
     out = _kernel(is_causal, 0)(query, key, value, mask=attn_mask, scale=scale)
     record("compiler/fused_region")
-    return out
+    return out.reshape(output)
 
 
 def lower(program):
     """Find the score subgraph between two matmuls, retaining live broadcast inputs."""
+    from .selected_attention import lower_selected
+
     graph = program.graph
-    count = 0
+    count = lower_selected(graph)
     for product in list(graph.nodes):
         if _is(product, torch.ops.metalport.flash_inference.default):
             count += 1
             continue
-        if _is(product, aten.scaled_dot_product_attention.default):
+        if _is(
+            product,
+            aten.scaled_dot_product_attention.default,
+            torch.ops.metalport.symbolic_sdpa.default,
+        ):
             require(
                 len(product.args) < 5 or product.args[4] == 0,
                 "Training dropout is not supported",
@@ -376,10 +446,10 @@ def lower(program):
             continue
         p, v = product.args
         passthrough = []
-        flat = _is(product, aten.bmm.default)
+        flat = _is(product, aten.bmm.default) and _is(
+            p, aten.view.default, aten.reshape.default
+        )
         if flat:
-            if not _is(p, aten.view.default, aten.reshape.default):
-                continue
             passthrough.append(p)
             p = p.args[0]
         while _is(
@@ -400,8 +470,8 @@ def lower(program):
         if not _is(p, aten.softmax.int):
             continue
         require(
-            p.args[1] in (-1, 3)
-            and p.meta["val"].ndim == 4
+            p.args[1] in (-1, p.meta["val"].ndim - 1)
+            and 2 <= p.meta["val"].ndim <= 6
             and p.meta["val"].dtype == torch.float32,
             "Expected FP32 softmax over keys",
         )
@@ -422,7 +492,7 @@ def lower(program):
         require(
             all(
                 n.meta["val"].dtype == torch.float32
-                and n.meta["val"].ndim == (3 if flat else 4)
+                and n.meta["val"].ndim == (3 if flat else p.meta["val"].ndim)
                 for n in (q, k, v)
             )
         )

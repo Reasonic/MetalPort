@@ -1,0 +1,2722 @@
+{
+  "base_commit": "f228d5cff2347aad8e59d6647ed8c44ce057f445",
+  "results": {
+    "baseline": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "1649c44f8c548334cf1cc36cab8b0b68a5b9e83b89e33270bb0ba88e25621130",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "implicit_fallback": false,
+      "rows": [
+        {
+          "group": "layout",
+          "name": "matrix",
+          "passed": false,
+          "expected": 1,
+          "error": "Unsupported",
+          "detail": "Expected FP32 softmax over keys"
+        },
+        {
+          "group": "layout",
+          "name": "batched",
+          "passed": false,
+          "expected": 1,
+          "error": "Unsupported",
+          "detail": "Expected FP32 softmax over keys"
+        },
+        {
+          "group": "layout",
+          "name": "bmm",
+          "passed": false,
+          "expected": 1,
+          "error": "Unsupported",
+          "detail": "No supported attention region found"
+        },
+        {
+          "group": "layout",
+          "name": "windows",
+          "passed": false,
+          "expected": 1,
+          "error": "Unsupported",
+          "detail": "Expected FP32 softmax over keys"
+        },
+        {
+          "group": "layout",
+          "name": "blocks",
+          "passed": false,
+          "expected": 1,
+          "error": "Unsupported",
+          "detail": "Expected FP32 softmax over keys"
+        },
+        {
+          "group": "layout",
+          "name": "window_bias",
+          "passed": false,
+          "expected": 1,
+          "error": "Unsupported",
+          "detail": "Expected FP32 softmax over keys"
+        },
+        {
+          "group": "layout",
+          "name": "window_mask",
+          "passed": false,
+          "expected": 1,
+          "error": "Unsupported",
+          "detail": "Expected FP32 softmax over keys"
+        },
+        {
+          "group": "layout",
+          "name": "shared_keys",
+          "passed": false,
+          "expected": 1,
+          "sites": 1,
+          "error": "Unsupported",
+          "detail": "Expected matching FP32 MPS heads"
+        },
+        {
+          "group": "layout",
+          "name": "shared_batch",
+          "passed": false,
+          "expected": 1,
+          "sites": 1,
+          "error": "Unsupported",
+          "detail": "Expected matching FP32 MPS heads"
+        },
+        {
+          "group": "layout",
+          "name": "shared_queries",
+          "passed": false,
+          "expected": 1,
+          "sites": 1,
+          "error": "Unsupported",
+          "detail": "Expected matching FP32 MPS heads"
+        },
+        {
+          "group": "sdpa",
+          "name": "sdpa_batched",
+          "passed": false,
+          "expected": 1,
+          "sites": 1,
+          "error": "Unsupported",
+          "detail": "Unsupported SDPA options"
+        },
+        {
+          "group": "sdpa",
+          "name": "sdpa_windows",
+          "passed": false,
+          "expected": 1,
+          "error": "Unsupported",
+          "detail": "Cannot export dynamic inference graph: can only concatenate list (not \"torch.Size\") to list"
+        },
+        {
+          "group": "sdpa",
+          "name": "sdpa_blocks",
+          "passed": false,
+          "expected": 1,
+          "error": "Unsupported",
+          "detail": "Cannot export dynamic inference graph: can only concatenate list (not \"torch.Size\") to list"
+        },
+        {
+          "group": "sdpa",
+          "name": "sdpa_causal",
+          "passed": false,
+          "expected": 1,
+          "error": "Unsupported",
+          "detail": "Cannot export dynamic inference graph: can only concatenate list (not \"torch.Size\") to list"
+        },
+        {
+          "group": "sdpa",
+          "name": "sdpa_mask",
+          "passed": false,
+          "expected": 1,
+          "error": "Unsupported",
+          "detail": "Cannot export dynamic inference graph: can only concatenate list (not \"torch.Size\") to list"
+        },
+        {
+          "group": "sdpa",
+          "name": "sdpa_bias",
+          "passed": false,
+          "expected": 1,
+          "error": "Unsupported",
+          "detail": "Cannot export dynamic inference graph: can only concatenate list (not \"torch.Size\") to list"
+        },
+        {
+          "group": "sdpa",
+          "name": "sdpa_shared_batch",
+          "passed": false,
+          "expected": 1,
+          "error": "Unsupported",
+          "detail": "Cannot export dynamic inference graph: Constraints violated (queries)! For more information, run with TORCH_LOGS=\"+dynamic\"."
+        },
+        {
+          "group": "sdpa",
+          "name": "sdpa_scaled",
+          "passed": false,
+          "eager_vs_fp64": [
+            0.2084311544895172,
+            0.18712660670280457,
+            0.22884881496429443,
+            0.2196328192949295,
+            0.24080435931682587
+          ],
+          "expected": 1,
+          "error": "Unsupported",
+          "detail": "Cannot export dynamic inference graph: can only concatenate list (not \"torch.Size\") to list"
+        },
+        {
+          "group": "scores",
+          "name": "leaky",
+          "passed": false,
+          "expected": 1,
+          "error": "Unsupported",
+          "detail": "Cannot fuse score operation aten.leaky_relu.default"
+        },
+        {
+          "group": "scores",
+          "name": "hard_tanh",
+          "passed": false,
+          "expected": 1,
+          "error": "Unsupported",
+          "detail": "Cannot fuse score operation aten.hardtanh.default"
+        },
+        {
+          "group": "scores",
+          "name": "hard_sigmoid",
+          "passed": false,
+          "expected": 1,
+          "error": "Unsupported",
+          "detail": "Cannot fuse score operation aten.hardsigmoid.default"
+        },
+        {
+          "group": "scores",
+          "name": "hard_swish",
+          "passed": false,
+          "expected": 1,
+          "error": "Unsupported",
+          "detail": "Cannot fuse score operation aten.hardswish.default"
+        },
+        {
+          "group": "scores",
+          "name": "log_sigmoid",
+          "passed": false,
+          "expected": 1,
+          "error": "Unsupported",
+          "detail": "Cannot fuse score operation aten.log_sigmoid.default"
+        },
+        {
+          "group": "scores",
+          "name": "hard_shrink",
+          "passed": false,
+          "expected": 1,
+          "error": "Unsupported",
+          "detail": "Cannot fuse score operation aten.hardshrink.default"
+        },
+        {
+          "group": "scores",
+          "name": "soft_shrink",
+          "passed": false,
+          "expected": 1,
+          "error": "Unsupported",
+          "detail": "Cannot fuse score operation aten.softshrink.default"
+        },
+        {
+          "group": "scores",
+          "name": "gelu_tanh",
+          "passed": false,
+          "expected": 1,
+          "error": "Unsupported",
+          "detail": "Unsupported score program"
+        },
+        {
+          "group": "scores",
+          "name": "addcmul",
+          "passed": false,
+          "expected": 1,
+          "error": "Unsupported",
+          "detail": "Unsupported score program"
+        },
+        {
+          "group": "sparse",
+          "name": "weighted",
+          "passed": false,
+          "expected": 1,
+          "error": "Unsupported",
+          "detail": "No supported attention region found"
+        },
+        {
+          "group": "sparse",
+          "name": "reverse",
+          "passed": false,
+          "expected": 1,
+          "error": "Unsupported",
+          "detail": "No supported attention region found"
+        },
+        {
+          "group": "sparse",
+          "name": "keepdim",
+          "passed": false,
+          "expected": 1,
+          "error": "Unsupported",
+          "detail": "No supported attention region found"
+        },
+        {
+          "group": "sparse",
+          "name": "row",
+          "passed": false,
+          "expected": 1,
+          "error": "Unsupported",
+          "detail": "No supported attention region found"
+        },
+        {
+          "group": "sparse",
+          "name": "column",
+          "passed": false,
+          "expected": 1,
+          "error": "Unsupported",
+          "detail": "No supported attention region found"
+        },
+        {
+          "group": "sparse",
+          "name": "vecdot",
+          "passed": false,
+          "expected": 1,
+          "error": "Unsupported",
+          "detail": "No supported attention region found"
+        },
+        {
+          "group": "sparse",
+          "name": "inner",
+          "passed": false,
+          "expected": 1,
+          "error": "Unsupported",
+          "detail": "No supported attention region found"
+        },
+        {
+          "group": "sparse",
+          "name": "einsum",
+          "passed": false,
+          "expected": 1,
+          "error": "Unsupported",
+          "detail": "No supported attention region found"
+        },
+        {
+          "group": "guards",
+          "name": "gather",
+          "passed": false,
+          "expected": 1,
+          "sites": 1,
+          "error": "AssertionError",
+          "detail": "Unchecked route reached aten.gather.default"
+        },
+        {
+          "group": "guards",
+          "name": "gather_view",
+          "passed": false,
+          "expected": 1,
+          "sites": 1,
+          "error": "AssertionError",
+          "detail": "Unchecked route reached aten.gather.default"
+        },
+        {
+          "group": "guards",
+          "name": "gather_derived",
+          "passed": false,
+          "expected": 1,
+          "sites": 1,
+          "error": "AssertionError",
+          "detail": "Unchecked route reached aten.gather.default"
+        },
+        {
+          "group": "guards",
+          "name": "select",
+          "passed": false,
+          "expected": 1,
+          "sites": 1,
+          "error": "AssertionError",
+          "detail": "Unchecked route reached aten.index_select.default"
+        },
+        {
+          "group": "guards",
+          "name": "select_slice",
+          "passed": false,
+          "expected": 1,
+          "sites": 1,
+          "error": "AssertionError",
+          "detail": "Unchecked route reached aten.index_select.default"
+        },
+        {
+          "group": "guards",
+          "name": "take",
+          "passed": false,
+          "expected": 1,
+          "sites": 1,
+          "error": "AssertionError",
+          "detail": "Unchecked route reached aten.take_along_dim.default"
+        },
+        {
+          "group": "guards",
+          "name": "embedding_view",
+          "passed": false,
+          "expected": 1,
+          "sites": 1,
+          "error": "AssertionError",
+          "detail": "Unchecked route reached aten.embedding.default"
+        },
+        {
+          "group": "guards",
+          "name": "embedding_offset",
+          "passed": false,
+          "expected": 1,
+          "sites": 1,
+          "error": "AssertionError",
+          "detail": "Unchecked route reached aten.embedding.default"
+        },
+        {
+          "group": "models",
+          "name": "arctic",
+          "passed": false,
+          "expected": 7,
+          "sites": 6,
+          "error": "AssertionError",
+          "detail": "Expected 7 fused sites, found 6"
+        },
+        {
+          "group": "models",
+          "name": "e5",
+          "passed": false,
+          "expected": 13,
+          "sites": 12,
+          "error": "AssertionError",
+          "detail": "Expected 13 fused sites, found 12"
+        },
+        {
+          "group": "models",
+          "name": "gte",
+          "passed": false,
+          "expected": 13,
+          "sites": 12,
+          "error": "AssertionError",
+          "detail": "Expected 13 fused sites, found 12"
+        },
+        {
+          "group": "models",
+          "name": "minilm",
+          "passed": false,
+          "expected": 4,
+          "sites": 3,
+          "error": "AssertionError",
+          "detail": "Expected 4 fused sites, found 3"
+        },
+        {
+          "group": "models",
+          "name": "multilingual",
+          "passed": false,
+          "expected": 13,
+          "sites": 12,
+          "error": "AssertionError",
+          "detail": "Expected 13 fused sites, found 12"
+        },
+        {
+          "group": "models",
+          "name": "tiny",
+          "passed": false,
+          "expected": 3,
+          "sites": 2,
+          "error": "AssertionError",
+          "detail": "Expected 3 fused sites, found 2"
+        },
+        {
+          "group": "models",
+          "name": "vit",
+          "passed": false,
+          "expected": 13,
+          "sites": 12,
+          "error": "AssertionError",
+          "detail": "Expected 13 fused sites, found 12"
+        }
+      ]
+    },
+    "primary": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "1952fd2022dd0eb3f92fad158318107ca2655dc5f31118f638ca10bab769a327",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "implicit_fallback": false,
+      "rows": [
+        {
+          "group": "layout",
+          "name": "matrix",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.1957712331422954e-07,
+            1.3962218758933886e-07,
+            1.0238458258982064e-07,
+            1.0861015198315727e-07,
+            1.1296251045678218e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "layout",
+          "name": "batched",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.290504627604605e-07,
+            1.8530462853050267e-07,
+            1.0637521086209745e-07,
+            1.1894323392880324e-07,
+            1.1729161997209303e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "layout",
+          "name": "bmm",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.2525921988526534e-07,
+            9.367016673422768e-08,
+            1.208995428214621e-07,
+            1.1596295479421315e-07,
+            1.2215360811751452e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "layout",
+          "name": "windows",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.2277286032258417e-07,
+            1.1251558618141644e-07,
+            1.203548407602284e-07,
+            1.146078218994262e-07,
+            1.3270584986457834e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "layout",
+          "name": "blocks",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.250661370022499e-07,
+            1.2258973924872407e-07,
+            1.1876893069029393e-07,
+            1.1960347023887152e-07,
+            1.1491292895016159e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "layout",
+          "name": "window_bias",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.0690877871866178e-07,
+            1.2384411718358024e-07,
+            1.1460873849955533e-07,
+            1.1297118618358581e-07,
+            1.0827891827602798e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "layout",
+          "name": "window_mask",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            9.202379658290738e-08,
+            9.315953519717368e-08,
+            9.382967647297846e-08,
+            9.322781124865287e-08,
+            8.855770516902339e-08
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "layout",
+          "name": "shared_keys",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.1816206324510858e-07,
+            1.6528052526609827e-07,
+            1.1332506488770377e-07,
+            1.1756996798339969e-07,
+            1.2376953861803486e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "layout",
+          "name": "shared_batch",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.0827731244944516e-07,
+            1.5902806183021312e-07,
+            1.2347169331405894e-07,
+            1.136379239596863e-07,
+            1.1052445358927798e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "layout",
+          "name": "shared_queries",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.187017346637731e-07,
+            7.002596902339064e-08,
+            1.1734097427051893e-07,
+            1.1184476278458533e-07,
+            1.0736724220805627e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "sdpa",
+          "name": "sdpa_batched",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.266482883011122e-07,
+            9.386511123921082e-08,
+            1.1861373394594921e-07,
+            1.1369886721013245e-07,
+            1.215764342532566e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "sdpa",
+          "name": "sdpa_windows",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.0752224000043498e-07,
+            1.3588483227522374e-07,
+            1.1538939759248024e-07,
+            1.1432700119939909e-07,
+            1.0768902569679994e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "sdpa",
+          "name": "sdpa_blocks",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.2146158212544833e-07,
+            1.2664584403410117e-07,
+            1.1821258283362113e-07,
+            1.1842507063875019e-07,
+            1.1915953734842333e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "sdpa",
+          "name": "sdpa_causal",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            8.38203675357363e-08,
+            3.911954138402507e-08,
+            9.766897335339308e-08,
+            1.1163341895326084e-07,
+            8.35340472349344e-08
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "sdpa",
+          "name": "sdpa_mask",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            9.156533309351289e-08,
+            7.651133415720324e-08,
+            9.520219634850946e-08,
+            9.096248021478459e-08,
+            8.936714124274658e-08
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "sdpa",
+          "name": "sdpa_bias",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.232745034940308e-07,
+            1.1260450349936946e-07,
+            1.1852145576085604e-07,
+            1.1283105294523921e-07,
+            1.1275425748635826e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "sdpa",
+          "name": "sdpa_shared_batch",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.0453630494566823e-07,
+            1.2278442795832234e-07,
+            1.0358665036847015e-07,
+            1.1606616823200966e-07,
+            1.2399416959851806e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "sdpa",
+          "name": "sdpa_scaled",
+          "passed": true,
+          "eager_vs_fp64": [
+            0.2084311544895172,
+            0.18712660670280457,
+            0.22884881496429443,
+            0.2196328192949295,
+            0.24080435931682587
+          ],
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            9.608970685803797e-08,
+            1.0033734554326657e-07,
+            9.16396558636734e-08,
+            9.162178571386903e-08,
+            8.746905422185591e-08
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "scores",
+          "name": "leaky",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.2929540105233173e-07,
+            1.23005193586323e-07,
+            1.2265844873127207e-07,
+            1.1769122920668451e-07,
+            1.1643486885759557e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "scores",
+          "name": "hard_tanh",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            9.842473502885696e-08,
+            1.1571195557280589e-07,
+            9.570549508453041e-08,
+            9.743422424435266e-08,
+            9.90216477703143e-08
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "scores",
+          "name": "hard_sigmoid",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.0050952425899595e-07,
+            1.4129125247563934e-07,
+            1.0293893382140595e-07,
+            1.09073468479437e-07,
+            1.1108640052270857e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "scores",
+          "name": "hard_swish",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.1344099704047039e-07,
+            9.24216720932236e-08,
+            1.3000186527278856e-07,
+            1.282813144598549e-07,
+            1.285046380417043e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "scores",
+          "name": "log_sigmoid",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.1710499592254564e-07,
+            1.109461109649601e-07,
+            1.126886743918476e-07,
+            1.1444602421306627e-07,
+            1.0985959875142726e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "scores",
+          "name": "hard_shrink",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.115761278924765e-07,
+            1.3272457977109298e-07,
+            1.1823559020740504e-07,
+            1.1138704536506339e-07,
+            1.1604913652263349e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "scores",
+          "name": "soft_shrink",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.1331879079534701e-07,
+            1.412812196122104e-07,
+            1.0836701846983487e-07,
+            1.2104868574169814e-07,
+            1.0365716462956698e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "scores",
+          "name": "gelu_tanh",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.259925284102792e-07,
+            6.912768668598801e-08,
+            1.1807792077433987e-07,
+            1.2175327412933257e-07,
+            1.1560630497342572e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "scores",
+          "name": "addcmul",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.1711580327755655e-07,
+            8.899635162151753e-08,
+            1.116426275871163e-07,
+            1.1697022017642666e-07,
+            1.109298040091744e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "sparse",
+          "name": "weighted",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            7.34785245981584e-08,
+            8.436940390765812e-08,
+            8.603863932421518e-08,
+            9.055565897142515e-08,
+            7.603352969454136e-08
+          ],
+          "rejected": 0,
+          "selected": 5
+        },
+        {
+          "group": "sparse",
+          "name": "reverse",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.06638495367406e-07,
+            7.740560192814883e-08,
+            7.694224990473231e-08,
+            8.295796760648955e-08,
+            9.792206867587083e-08
+          ],
+          "rejected": 0,
+          "selected": 5
+        },
+        {
+          "group": "sparse",
+          "name": "keepdim",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            8.424731845479982e-08,
+            1.3887179761695734e-07,
+            8.497192283130062e-08,
+            9.151035129661977e-08,
+            8.865330158869256e-08
+          ],
+          "rejected": 0,
+          "selected": 5
+        },
+        {
+          "group": "sparse",
+          "name": "row",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            8.18620051745711e-08,
+            7.630001164216083e-08,
+            9.043181137258216e-08,
+            8.792154204684266e-08,
+            7.950058034111862e-08
+          ],
+          "rejected": 0,
+          "selected": 5
+        },
+        {
+          "group": "sparse",
+          "name": "column",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            8.016714048153517e-08,
+            5.743659059476158e-08,
+            8.132504092372983e-08,
+            8.471959489497749e-08,
+            8.001496354381743e-08
+          ],
+          "rejected": 0,
+          "selected": 5
+        },
+        {
+          "group": "sparse",
+          "name": "vecdot",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            9.789139454596807e-08,
+            6.455371703850687e-08,
+            9.358178232332648e-08,
+            8.916683214010845e-08,
+            9.080687135565313e-08
+          ],
+          "rejected": 0,
+          "selected": 5
+        },
+        {
+          "group": "sparse",
+          "name": "inner",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            7.900244014535929e-08,
+            9.316261895264688e-08,
+            8.208827040334654e-08,
+            8.562352604712942e-08,
+            8.564056486193294e-08
+          ],
+          "rejected": 0,
+          "selected": 5
+        },
+        {
+          "group": "sparse",
+          "name": "einsum",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            9.797273747835789e-08,
+            6.616679115722945e-08,
+            8.44330401150728e-08,
+            8.345103452711555e-08,
+            8.963756670254952e-08
+          ],
+          "rejected": 0,
+          "selected": 5
+        },
+        {
+          "group": "guards",
+          "name": "gather",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.039174861716674e-07,
+            6.587896450582775e-08,
+            1.0582699161432174e-07,
+            1.5539819742116379e-07,
+            1.2662444248690008e-07
+          ],
+          "rejected": 5,
+          "selected": 0
+        },
+        {
+          "group": "guards",
+          "name": "gather_view",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.1276593880893415e-07,
+            8.688056141181733e-08,
+            1.5490329019485216e-07,
+            1.623451026944167e-07,
+            1.1756988982369876e-07
+          ],
+          "rejected": 5,
+          "selected": 0
+        },
+        {
+          "group": "guards",
+          "name": "gather_derived",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.3287041156218038e-07,
+            6.736804181173284e-08,
+            1.1740313254904322e-07,
+            1.2009456895611947e-07,
+            1.1300814861670005e-07
+          ],
+          "rejected": 5,
+          "selected": 0
+        },
+        {
+          "group": "guards",
+          "name": "select",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            9.435324699325065e-08,
+            5.9243003391884486e-08,
+            1.0513677750623174e-07,
+            9.720662319523399e-08,
+            9.824350399867399e-08
+          ],
+          "rejected": 5,
+          "selected": 0
+        },
+        {
+          "group": "guards",
+          "name": "select_slice",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.4112850976744085e-07,
+            0.0,
+            9.494253561115329e-08,
+            1.7439420219034218e-07,
+            1.229803245905714e-07
+          ],
+          "rejected": 5,
+          "selected": 0
+        },
+        {
+          "group": "guards",
+          "name": "take",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            7.984257166526731e-08,
+            7.90861633959139e-08,
+            1.2954841110968118e-07,
+            1.7239798921764304e-07,
+            7.686415415264491e-08
+          ],
+          "rejected": 5,
+          "selected": 0
+        },
+        {
+          "group": "guards",
+          "name": "embedding_view",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            8.737068668551728e-08,
+            6.090359505606102e-08,
+            1.8424471193156933e-07,
+            1.6771083721778268e-07,
+            1.1969999036409718e-07
+          ],
+          "rejected": 5,
+          "selected": 0
+        },
+        {
+          "group": "guards",
+          "name": "embedding_offset",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.1671633615151222e-07,
+            0.0,
+            1.1386614318098509e-07,
+            1.7887633418922633e-07,
+            9.586680960183003e-08
+          ],
+          "rejected": 5,
+          "selected": 0
+        },
+        {
+          "group": "models",
+          "name": "arctic",
+          "passed": true,
+          "expected": 7,
+          "sites": 7,
+          "replays": 5,
+          "calls": 35,
+          "errors": [
+            4.148851644458773e-07,
+            5.321065827956772e-07,
+            2.664240241756488e-07,
+            2.985588594128785e-07,
+            4.0832955505720747e-07,
+            5.414041197582264e-07,
+            4.330582328293531e-07,
+            5.797110134153627e-07,
+            3.8452873241112684e-07,
+            4.920512992612203e-07
+          ],
+          "rejected": 0,
+          "selected": 5
+        },
+        {
+          "group": "models",
+          "name": "e5",
+          "passed": true,
+          "expected": 13,
+          "sites": 13,
+          "replays": 5,
+          "calls": 65,
+          "errors": [
+            1.256908149116498e-06,
+            2.080915692204144e-06,
+            7.638703323209484e-07,
+            1.110060338760377e-06,
+            1.6286163599943393e-06,
+            2.6452862584847026e-06,
+            1.7539747432238073e-06,
+            2.8187564566906076e-06,
+            1.5638105423931847e-06,
+            2.313608547410695e-06
+          ],
+          "rejected": 0,
+          "selected": 5
+        },
+        {
+          "group": "models",
+          "name": "gte",
+          "passed": true,
+          "expected": 13,
+          "sites": 13,
+          "replays": 5,
+          "calls": 65,
+          "errors": [
+            4.995045514988306e-07,
+            6.47627985017607e-07,
+            2.653191017998324e-07,
+            3.263380676798988e-07,
+            5.028913960813952e-07,
+            7.056431172713928e-07,
+            6.093445676924603e-07,
+            8.766426162765129e-07,
+            4.96288350859686e-07,
+            6.309863920250791e-07
+          ],
+          "rejected": 0,
+          "selected": 5
+        },
+        {
+          "group": "models",
+          "name": "minilm",
+          "passed": true,
+          "expected": 4,
+          "sites": 4,
+          "replays": 5,
+          "calls": 20,
+          "errors": [
+            4.828736450690485e-07,
+            5.166152732272167e-07,
+            2.2242774377900787e-07,
+            2.5331419806207123e-07,
+            5.769930453425332e-07,
+            5.858655072188412e-07,
+            6.12720782555698e-07,
+            6.211813570189406e-07,
+            5.063403136773559e-07,
+            5.253830295259831e-07
+          ],
+          "rejected": 0,
+          "selected": 5
+        },
+        {
+          "group": "models",
+          "name": "multilingual",
+          "passed": true,
+          "expected": 13,
+          "sites": 13,
+          "replays": 5,
+          "calls": 65,
+          "errors": [
+            8.880629707164189e-07,
+            1.063628928932303e-06,
+            3.3151522416119406e-07,
+            3.7254037010825414e-07,
+            8.236784196924418e-07,
+            1.0827899359355797e-06,
+            1.0251264939142857e-06,
+            1.2935861377627589e-06,
+            8.278975656139664e-07,
+            9.868841743809753e-07
+          ],
+          "rejected": 0,
+          "selected": 5
+        },
+        {
+          "group": "models",
+          "name": "tiny",
+          "passed": true,
+          "expected": 3,
+          "sites": 3,
+          "replays": 5,
+          "calls": 15,
+          "errors": [
+            3.404002484330704e-07,
+            5.091595767225954e-07,
+            2.2577424374503607e-07,
+            3.0888892865732487e-07,
+            4.2796830257429974e-07,
+            5.842849191139976e-07,
+            4.7173170969472267e-07,
+            6.061008548385871e-07,
+            3.288298842107906e-07,
+            4.80023345517111e-07
+          ],
+          "rejected": 0,
+          "selected": 5
+        },
+        {
+          "group": "models",
+          "name": "vit",
+          "passed": true,
+          "expected": 13,
+          "sites": 13,
+          "replays": 5,
+          "calls": 65,
+          "errors": [
+            4.95956282975385e-06,
+            3.3443338907090947e-06,
+            3.3416451969969785e-06,
+            3.1994345590646844e-06,
+            4.5947749640617985e-06,
+            3.3706280646583764e-06,
+            5.3039207159599755e-06,
+            3.470361434665392e-06,
+            5.524686457647476e-06,
+            3.4368449632893316e-06
+          ],
+          "rejected": 0,
+          "selected": 5
+        }
+      ],
+      "regression": [
+        {
+          "name": "albert",
+          "calls": 60,
+          "replays": 5,
+          "max_relative": 2.198934271291364e-05
+        },
+        {
+          "name": "registers",
+          "calls": 60,
+          "replays": 5,
+          "max_relative": 2.2783556232752744e-06
+        },
+        {
+          "name": "t5",
+          "calls": 90,
+          "replays": 5,
+          "max_relative": 2.626062723720679e-06
+        },
+        {
+          "name": "bge",
+          "calls": 60,
+          "replays": 5,
+          "max_relative": 8.800634532235563e-07
+        },
+        {
+          "name": "gptneo",
+          "calls": 60,
+          "replays": 5,
+          "max_relative": 1.8220687252323842e-06
+        },
+        {
+          "name": "bloom",
+          "calls": 120,
+          "replays": 5,
+          "max_relative": 4.149331118696864e-07
+        },
+        {
+          "name": "distilro",
+          "calls": 30,
+          "replays": 5,
+          "max_relative": 6.917798600625247e-07
+        },
+        {
+          "name": "vit384",
+          "calls": 60,
+          "replays": 5,
+          "max_relative": 1.8540069959271932e-06
+        },
+        {
+          "name": "whsmall",
+          "calls": 180,
+          "replays": 5,
+          "max_relative": 5.989040801068768e-06
+        },
+        {
+          "name": "xlm",
+          "calls": 60,
+          "replays": 5,
+          "max_relative": 2.3574475562782027e-05
+        }
+      ]
+    },
+    "alternate": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "1952fd2022dd0eb3f92fad158318107ca2655dc5f31118f638ca10bab769a327",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "implicit_fallback": false,
+      "rows": [
+        {
+          "group": "layout",
+          "name": "matrix",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.1957712331422954e-07,
+            1.3962218758933886e-07,
+            1.0238458258982064e-07,
+            1.0861015908858462e-07,
+            1.1296251045678218e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "layout",
+          "name": "batched",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.290504627604605e-07,
+            1.8530462853050267e-07,
+            1.0637521086209745e-07,
+            1.1894323392880324e-07,
+            1.1729161997209303e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "layout",
+          "name": "bmm",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.2525921988526534e-07,
+            9.367016673422768e-08,
+            1.208995428214621e-07,
+            1.1596295479421315e-07,
+            1.2215360811751452e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "layout",
+          "name": "windows",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.2277286032258417e-07,
+            1.1251558618141644e-07,
+            1.203548407602284e-07,
+            1.146078218994262e-07,
+            1.3270584986457834e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "layout",
+          "name": "blocks",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.250661370022499e-07,
+            1.2258973924872407e-07,
+            1.1876893069029393e-07,
+            1.1960347023887152e-07,
+            1.1491292895016159e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "layout",
+          "name": "window_bias",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.0690878582408914e-07,
+            1.2384411718358024e-07,
+            1.1460873849955533e-07,
+            1.1297118618358581e-07,
+            1.0827891827602798e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "layout",
+          "name": "window_mask",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            9.20238107937621e-08,
+            9.315953519717368e-08,
+            9.382967647297846e-08,
+            9.322779703779815e-08,
+            8.855770516902339e-08
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "layout",
+          "name": "shared_keys",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.1816206324510858e-07,
+            1.6528052526609827e-07,
+            1.1332506488770377e-07,
+            1.1756996798339969e-07,
+            1.2376953861803486e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "layout",
+          "name": "shared_batch",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.0827731244944516e-07,
+            1.5902806183021312e-07,
+            1.2347170752491365e-07,
+            1.136379239596863e-07,
+            1.1052445358927798e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "layout",
+          "name": "shared_queries",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.187017346637731e-07,
+            7.002596902339064e-08,
+            1.1734097427051893e-07,
+            1.1184474857373061e-07,
+            1.0736724220805627e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "sdpa",
+          "name": "sdpa_batched",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.266482883011122e-07,
+            9.386511123921082e-08,
+            1.1861373394594921e-07,
+            1.1369886721013245e-07,
+            1.215764342532566e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "sdpa",
+          "name": "sdpa_windows",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.0752224000043498e-07,
+            1.3588483227522374e-07,
+            1.1538939759248024e-07,
+            1.1432700119939909e-07,
+            1.0768902569679994e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "sdpa",
+          "name": "sdpa_blocks",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.2146158212544833e-07,
+            1.2664584403410117e-07,
+            1.1821258283362113e-07,
+            1.1842505642789547e-07,
+            1.1915953734842333e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "sdpa",
+          "name": "sdpa_causal",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            8.38203675357363e-08,
+            3.911954138402507e-08,
+            9.766897335339308e-08,
+            1.1163341184783349e-07,
+            8.35340472349344e-08
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "sdpa",
+          "name": "sdpa_mask",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            9.156533309351289e-08,
+            7.651133415720324e-08,
+            9.520219634850946e-08,
+            9.096247310935723e-08,
+            8.936714124274658e-08
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "sdpa",
+          "name": "sdpa_bias",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.232745034940308e-07,
+            1.1260450349936946e-07,
+            1.1852145576085604e-07,
+            1.1283105294523921e-07,
+            1.1275425748635826e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "sdpa",
+          "name": "sdpa_shared_batch",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.0453630494566823e-07,
+            1.2278442795832234e-07,
+            1.0358665036847015e-07,
+            1.1606616823200966e-07,
+            1.2399416959851806e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "sdpa",
+          "name": "sdpa_scaled",
+          "passed": true,
+          "eager_vs_fp64": [
+            9.167190029302219e-08,
+            8.608214585592577e-08,
+            9.158944180853723e-08,
+            9.360071118180713e-08,
+            9.670009148976533e-08
+          ],
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            9.608971396346533e-08,
+            1.0033734554326657e-07,
+            9.16396558636734e-08,
+            9.162178571386903e-08,
+            8.746906132728327e-08
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "scores",
+          "name": "leaky",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.2929540105233173e-07,
+            1.2300520779717772e-07,
+            1.2265844873127207e-07,
+            1.1769124341753923e-07,
+            1.1643488306845029e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "scores",
+          "name": "hard_tanh",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            9.842473502885696e-08,
+            1.1571196267823325e-07,
+            9.570550218995777e-08,
+            9.743422424435266e-08,
+            9.902166198116902e-08
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "scores",
+          "name": "hard_sigmoid",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.0050952425899595e-07,
+            1.4129125247563934e-07,
+            1.0293893382140595e-07,
+            1.0907346137400964e-07,
+            1.1108640052270857e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "scores",
+          "name": "hard_swish",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.1344099704047039e-07,
+            9.24216720932236e-08,
+            1.3000186527278856e-07,
+            1.282813144598549e-07,
+            1.285046380417043e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "scores",
+          "name": "log_sigmoid",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.1858767123840153e-07,
+            1.1226407536923944e-07,
+            1.0842396847010605e-07,
+            1.057276719507172e-07,
+            1.0067429201399136e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "scores",
+          "name": "hard_shrink",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.115761278924765e-07,
+            1.3272457977109298e-07,
+            1.1823559020740504e-07,
+            1.1138704536506339e-07,
+            1.1604913652263349e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "scores",
+          "name": "soft_shrink",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.1331878368991966e-07,
+            1.412812054013557e-07,
+            1.0836702557526223e-07,
+            1.2104868574169814e-07,
+            1.0365716462956698e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "scores",
+          "name": "gelu_tanh",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.2593694975748804e-07,
+            7.840630900091128e-08,
+            1.155372473249372e-07,
+            1.1772303309953713e-07,
+            1.1045691650224398e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "scores",
+          "name": "addcmul",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.1711578906670184e-07,
+            8.899635162151753e-08,
+            1.116426275871163e-07,
+            1.1697023438728138e-07,
+            1.1092979690374705e-07
+          ],
+          "rejected": 0,
+          "selected": 0
+        },
+        {
+          "group": "sparse",
+          "name": "weighted",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            7.34785245981584e-08,
+            8.436939680223077e-08,
+            7.702982429691474e-08,
+            8.379830518379094e-08,
+            7.603352969454136e-08
+          ],
+          "rejected": 0,
+          "selected": 5
+        },
+        {
+          "group": "sparse",
+          "name": "reverse",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.0663850247283335e-07,
+            7.740559482272147e-08,
+            7.039777472073183e-08,
+            7.623769704423466e-08,
+            9.792206157044347e-08
+          ],
+          "rejected": 0,
+          "selected": 5
+        },
+        {
+          "group": "sparse",
+          "name": "keepdim",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            8.424731845479982e-08,
+            1.3887179761695734e-07,
+            7.777836685818329e-08,
+            8.641902837780435e-08,
+            8.865330158869256e-08
+          ],
+          "rejected": 0,
+          "selected": 5
+        },
+        {
+          "group": "sparse",
+          "name": "row",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            8.18620051745711e-08,
+            7.630001164216083e-08,
+            9.04318042671548e-08,
+            8.792154915227002e-08,
+            7.950058034111862e-08
+          ],
+          "rejected": 0,
+          "selected": 5
+        },
+        {
+          "group": "sparse",
+          "name": "column",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            8.016714048153517e-08,
+            5.743659059476158e-08,
+            8.132504092372983e-08,
+            8.471959489497749e-08,
+            8.001496354381743e-08
+          ],
+          "rejected": 0,
+          "selected": 5
+        },
+        {
+          "group": "sparse",
+          "name": "vecdot",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            9.789140165139543e-08,
+            6.455371703850687e-08,
+            8.640359538958364e-08,
+            8.424793662697994e-08,
+            9.080687846108049e-08
+          ],
+          "rejected": 0,
+          "selected": 5
+        },
+        {
+          "group": "sparse",
+          "name": "inner",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            7.900244014535929e-08,
+            9.316261895264688e-08,
+            7.589108008687617e-08,
+            8.203063828204904e-08,
+            8.564056486193294e-08
+          ],
+          "rejected": 0,
+          "selected": 5
+        },
+        {
+          "group": "sparse",
+          "name": "einsum",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            9.797273747835789e-08,
+            6.616679115722945e-08,
+            8.44330401150728e-08,
+            8.34510274216882e-08,
+            8.963756670254952e-08
+          ],
+          "rejected": 0,
+          "selected": 5
+        },
+        {
+          "group": "guards",
+          "name": "gather",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.2578381358707702e-07,
+            6.579453781796474e-08,
+            1.1629384744082927e-07,
+            1.4244136536945007e-07,
+            1.0711831777143743e-07
+          ],
+          "rejected": 5,
+          "selected": 0
+        },
+        {
+          "group": "guards",
+          "name": "gather_view",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            6.945605690589218e-08,
+            0.0,
+            1.0025234331578758e-07,
+            1.2947845107191824e-07,
+            8.289953257190064e-08
+          ],
+          "rejected": 5,
+          "selected": 0
+        },
+        {
+          "group": "guards",
+          "name": "gather_derived",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.1172279101856475e-07,
+            5.933574698246957e-08,
+            1.0876058098574504e-07,
+            1.3611851557016053e-07,
+            9.482982221697966e-08
+          ],
+          "rejected": 5,
+          "selected": 0
+        },
+        {
+          "group": "guards",
+          "name": "select",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            7.90061918110041e-08,
+            8.336618861903844e-08,
+            1.40632565148735e-07,
+            1.6942875902259402e-07,
+            1.5759981408791646e-07
+          ],
+          "rejected": 5,
+          "selected": 0
+        },
+        {
+          "group": "guards",
+          "name": "select_slice",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.8448888283728593e-07,
+            8.215763358521144e-08,
+            1.2161493145868008e-07,
+            1.6507445366187312e-07,
+            9.29035977037529e-08
+          ],
+          "rejected": 5,
+          "selected": 0
+        },
+        {
+          "group": "guards",
+          "name": "take",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.0165403097062153e-07,
+            6.887054837534379e-08,
+            1.8556923464529973e-07,
+            1.446963153739489e-07,
+            1.0669947414498893e-07
+          ],
+          "rejected": 5,
+          "selected": 0
+        },
+        {
+          "group": "guards",
+          "name": "embedding_view",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.5182074264430412e-07,
+            7.977330085395806e-08,
+            1.8216627495348803e-07,
+            1.7488011394561909e-07,
+            1.609357838106007e-07
+          ],
+          "rejected": 5,
+          "selected": 0
+        },
+        {
+          "group": "guards",
+          "name": "embedding_offset",
+          "passed": true,
+          "expected": 1,
+          "sites": 1,
+          "replays": 5,
+          "calls": 5,
+          "errors": [
+            1.0053544485799648e-07,
+            7.748050734335266e-08,
+            1.3976658408410003e-07,
+            1.0783216453091882e-07,
+            1.4152755056784372e-07
+          ],
+          "rejected": 5,
+          "selected": 0
+        },
+        {
+          "group": "models",
+          "name": "arctic",
+          "passed": true,
+          "expected": 7,
+          "sites": 7,
+          "replays": 5,
+          "calls": 35,
+          "errors": [
+            4.0788492583487823e-07,
+            5.072259909866261e-07,
+            2.5775722178877913e-07,
+            2.9278581337166543e-07,
+            3.9633414417039603e-07,
+            5.204306035011541e-07,
+            4.074933031006367e-07,
+            5.494570132213994e-07,
+            3.8499857168972085e-07,
+            4.925283292323002e-07
+          ],
+          "rejected": 0,
+          "selected": 5
+        },
+        {
+          "group": "models",
+          "name": "e5",
+          "passed": true,
+          "expected": 13,
+          "sites": 13,
+          "replays": 5,
+          "calls": 65,
+          "errors": [
+            1.4146721696306486e-06,
+            2.188179905715515e-06,
+            6.05905711381638e-07,
+            9.412143526787986e-07,
+            1.6434065628345707e-06,
+            2.6213192541035824e-06,
+            1.724127059787861e-06,
+            2.7615626549959416e-06,
+            1.368440393889614e-06,
+            2.341976369280019e-06
+          ],
+          "rejected": 0,
+          "selected": 5
+        },
+        {
+          "group": "models",
+          "name": "gte",
+          "passed": true,
+          "expected": 13,
+          "sites": 13,
+          "replays": 5,
+          "calls": 65,
+          "errors": [
+            4.528176305029774e-07,
+            5.931996724939381e-07,
+            2.4623000172141474e-07,
+            3.048251073778374e-07,
+            4.855606903220178e-07,
+            6.856842560409859e-07,
+            5.219304171077965e-07,
+            8.083388252089208e-07,
+            5.228999384598865e-07,
+            6.64422657337127e-07
+          ],
+          "rejected": 0,
+          "selected": 5
+        },
+        {
+          "group": "models",
+          "name": "minilm",
+          "passed": true,
+          "expected": 4,
+          "sites": 4,
+          "replays": 5,
+          "calls": 20,
+          "errors": [
+            4.6009901666366204e-07,
+            5.008586754229327e-07,
+            2.3215267219711677e-07,
+            2.415552273760113e-07,
+            5.607598154711013e-07,
+            5.743422661907971e-07,
+            6.257230324990815e-07,
+            6.122937747932156e-07,
+            4.7349399778795487e-07,
+            4.989284434486763e-07
+          ],
+          "rejected": 0,
+          "selected": 5
+        },
+        {
+          "group": "models",
+          "name": "multilingual",
+          "passed": true,
+          "expected": 13,
+          "sites": 13,
+          "replays": 5,
+          "calls": 65,
+          "errors": [
+            8.216434821406438e-07,
+            9.943607892637374e-07,
+            3.8903607446627575e-07,
+            3.6986571672059654e-07,
+            6.999891297709837e-07,
+            9.611850373403286e-07,
+            9.81909806796466e-07,
+            1.2982725365873193e-06,
+            5.922556738369167e-07,
+            8.569190868001897e-07
+          ],
+          "rejected": 0,
+          "selected": 5
+        },
+        {
+          "group": "models",
+          "name": "tiny",
+          "passed": true,
+          "expected": 3,
+          "sites": 3,
+          "replays": 5,
+          "calls": 15,
+          "errors": [
+            3.3393430953765346e-07,
+            4.854067583437427e-07,
+            2.0637391173750075e-07,
+            2.899601554418041e-07,
+            4.4218111838745244e-07,
+            5.562387173085881e-07,
+            4.2961534063579165e-07,
+            5.79877109885274e-07,
+            3.332796154609241e-07,
+            4.969544988853158e-07
+          ],
+          "rejected": 0,
+          "selected": 5
+        },
+        {
+          "group": "models",
+          "name": "vit",
+          "passed": true,
+          "expected": 13,
+          "sites": 13,
+          "replays": 5,
+          "calls": 65,
+          "errors": [
+            6.141340236354154e-06,
+            3.360357823112281e-06,
+            3.468565864750417e-06,
+            3.3257167615374783e-06,
+            4.730636646854691e-06,
+            3.1825068163016113e-06,
+            4.95111908094259e-06,
+            3.3909354897332378e-06,
+            5.582503035839181e-06,
+            3.3743529002094874e-06
+          ],
+          "rejected": 0,
+          "selected": 5
+        }
+      ],
+      "regression": [
+        {
+          "name": "albert",
+          "calls": 60,
+          "replays": 5,
+          "max_relative": 1.4251601896830834e-05
+        },
+        {
+          "name": "registers",
+          "calls": 60,
+          "replays": 5,
+          "max_relative": 2.190095983678475e-06
+        },
+        {
+          "name": "t5",
+          "calls": 90,
+          "replays": 5,
+          "max_relative": 9.5911968855944e-07
+        },
+        {
+          "name": "bge",
+          "calls": 60,
+          "replays": 5,
+          "max_relative": 9.19015803901857e-07
+        },
+        {
+          "name": "gptneo",
+          "calls": 60,
+          "replays": 5,
+          "max_relative": 1.2636629662665655e-06
+        },
+        {
+          "name": "bloom",
+          "calls": 120,
+          "replays": 5,
+          "max_relative": 4.0055238059721887e-07
+        },
+        {
+          "name": "distilro",
+          "calls": 30,
+          "replays": 5,
+          "max_relative": 6.561880923072749e-07
+        },
+        {
+          "name": "vit384",
+          "calls": 60,
+          "replays": 5,
+          "max_relative": 4.361590526968939e-06
+        },
+        {
+          "name": "whsmall",
+          "calls": 180,
+          "replays": 5,
+          "max_relative": 4.035464826301904e-06
+        },
+        {
+          "name": "xlm",
+          "calls": 60,
+          "replays": 5,
+          "max_relative": 3.0740752663405146e-06
+        }
+      ]
+    }
+  },
+  "timing": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "1952fd2022dd0eb3f92fad158318107ca2655dc5f31118f638ca10bab769a327",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "implicit_fallback": false,
+    "rows": [
+      {
+        "batch": 2,
+        "rows": 16,
+        "keys": 128,
+        "k": 4,
+        "width": 384,
+        "max_abs": 4.76837158203125e-07,
+        "unfused_ms": [
+          0.8380409999999999,
+          0.8935,
+          0.874,
+          0.8168329999999999,
+          1.013708,
+          0.522459,
+          0.501208,
+          0.49670899999999996,
+          0.47804199999999997,
+          0.501625,
+          0.47125,
+          0.417583,
+          0.504875,
+          0.48,
+          0.42374999999999996,
+          0.434625,
+          0.583791,
+          0.430209,
+          0.447042,
+          0.451916
+        ],
+        "fused_ms": [
+          0.8162499999999999,
+          0.738833,
+          0.9578329999999999,
+          0.816375,
+          0.7375419999999999,
+          0.418917,
+          0.422542,
+          0.37545799999999996,
+          0.415375,
+          0.370542,
+          0.364292,
+          0.35362499999999997,
+          0.414833,
+          0.37266699999999997,
+          0.42483299999999996,
+          0.356541,
+          0.47125,
+          0.35262499999999997,
+          0.353958,
+          0.365166
+        ],
+        "median_ms": [
+          0.49895849999999997,
+          0.41510400000000003
+        ],
+        "ratio": 1.2020084123496761
+      },
+      {
+        "batch": 4,
+        "rows": 128,
+        "keys": 512,
+        "k": 16,
+        "width": 128,
+        "max_abs": 4.76837158203125e-07,
+        "unfused_ms": [
+          1.916208,
+          1.875125,
+          1.8534579999999998,
+          1.88025,
+          1.913417,
+          1.928208,
+          1.926292,
+          2.017708,
+          2.063167,
+          1.884417,
+          1.945792,
+          1.9430839999999998,
+          1.9159169999999999,
+          1.96875,
+          1.9931249999999998,
+          1.9249999999999998,
+          2.0712919999999997,
+          1.959709,
+          1.9335,
+          1.9937909999999999
+        ],
+        "fused_ms": [
+          1.500416,
+          1.560625,
+          1.505666,
+          1.629208,
+          1.7016669999999998,
+          1.545417,
+          1.649,
+          1.562875,
+          1.563208,
+          1.629416,
+          1.604125,
+          1.6239999999999999,
+          1.554625,
+          1.603708,
+          1.56725,
+          1.5179159999999998,
+          1.589875,
+          2.035125,
+          1.6995,
+          1.5639159999999999
+        ],
+        "median_ms": [
+          1.930854,
+          1.5785624999999999
+        ],
+        "ratio": 1.2231723482598884
+      },
+      {
+        "batch": 4,
+        "rows": 256,
+        "keys": 1024,
+        "k": 32,
+        "width": 128,
+        "max_abs": 4.76837158203125e-07,
+        "unfused_ms": [
+          4.722083,
+          4.635542,
+          4.881208,
+          4.6681669999999995,
+          4.828666999999999,
+          4.758666,
+          4.782166999999999,
+          4.607917,
+          4.647416,
+          4.73175,
+          4.7585,
+          4.747707999999999,
+          4.865082999999999,
+          4.821292,
+          4.752625,
+          4.802917,
+          4.833082999999999,
+          4.9445,
+          4.87575,
+          4.730208
+        ],
+        "fused_ms": [
+          3.356916,
+          3.302167,
+          3.315375,
+          3.333625,
+          3.351375,
+          3.523875,
+          3.436166,
+          3.334291,
+          3.3638339999999998,
+          3.457083,
+          3.350875,
+          3.4049169999999997,
+          3.3322499999999997,
+          3.385375,
+          3.496,
+          3.5422499999999997,
+          3.419791,
+          3.7886249999999997,
+          3.39375,
+          3.464625
+        ],
+        "median_ms": [
+          4.758583,
+          3.3895625
+        ],
+        "ratio": 1.403892980288754
+      },
+      {
+        "batch": 4,
+        "rows": 512,
+        "keys": 1024,
+        "k": 64,
+        "width": 64,
+        "max_abs": 4.172325134277344e-07,
+        "unfused_ms": [
+          9.076416,
+          9.043417,
+          9.246832999999999,
+          9.206584,
+          9.277916,
+          9.371792,
+          9.212875,
+          9.183458,
+          9.134333,
+          9.162583,
+          9.285541,
+          9.096416999999999,
+          9.056917,
+          9.015625,
+          9.19075,
+          9.167125,
+          9.109333,
+          8.976666,
+          9.159374999999999,
+          9.097042
+        ],
+        "fused_ms": [
+          6.437583999999999,
+          6.404833,
+          6.3774999999999995,
+          6.425167,
+          6.3989579999999995,
+          6.58425,
+          6.515625,
+          6.479209,
+          6.411582999999999,
+          6.5813749999999995,
+          6.644540999999999,
+          6.529667,
+          6.362041,
+          6.891166999999999,
+          6.580667,
+          6.438459,
+          6.380790999999999,
+          6.5733749999999995,
+          6.4868749999999995,
+          6.42725
+        ],
+        "median_ms": [
+          9.160979,
+          6.4588339999999995
+        ],
+        "ratio": 1.4183642124878886
+      }
+    ]
+  }
+}
