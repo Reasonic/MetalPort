@@ -92,8 +92,8 @@ def tangent(fn, args, derivatives, result):
 
 
 @lru_cache(maxsize=32)
-def _library(program, kind, bias_grad, slots, capture=-1, scatter=False):
-    header = f"#define MP_SCATTER {int(scatter)}\n#define MP_CAPTURE {capture}\n#define SLOTS {slots}\n#define MASK {kind}\n#define BIAS_GRAD {int(bias_grad)}\n"
+def _library(program, kind, bias_grad, slots, capture=-1, scatter=False, peak=False):
+    header = f"#define MP_PEAK_GRAD {int(peak)}\n#define MP_SCATTER {int(scatter)}\n#define MP_CAPTURE {capture}\n#define SLOTS {slots}\n#define MASK {kind}\n#define BIAS_GRAD {int(bias_grad)}\n"
     shader = Path(__file__).parents[1].joinpath("attention_grad.metal").read_text()
     return torch.mps.compile_shader(header + shader.replace("// MP_PROGRAM", program))
 
@@ -165,11 +165,9 @@ class Attention(torch.autograd.Function):
         _, g, n, _ = k.shape
         dv = v.size(-1)
         needs_bias = ctx.needs_input_grad[3]
-        if grad_stats is not None:
-            require(
-                not grad_stats[..., 1].count_nonzero().item(),
-                "Gradients of maximum scores are unsupported",
-            )
+        peak = grad_stats is not None and bool(
+            grad_stats[..., 1].count_nonzero().item()
+        )
         dy = (
             torch.zeros_like(out) if grad is None else _base(grad.resolve_neg().float())
         )
@@ -205,7 +203,11 @@ class Attention(torch.autograd.Function):
         x, y, z = (_base(t.float()) for t in (q, k, v))
         dx, dk, dv_out = (torch.empty_like(t) for t in (x, y, z))
         lib = _library(
-            modifier + "\n" + dual, kind, needs_bias, max(8, (max(d, dv) + 31) // 32)
+            modifier + "\n" + dual,
+            kind,
+            needs_bias,
+            max(8, (max(d, dv) + 31) // 32),
+            peak=peak,
         )
         delta = dy.new_empty((b, h, m))
         lib.row_dot(dy, _base(out), delta, dv, threads=b * h * m * 32, group_size=32)
@@ -230,7 +232,18 @@ class Attention(torch.autograd.Function):
             float(d**-0.5 if scale is None else scale),
             *strides,
         )
-        args = (*common, *((db,) if needs_bias else ()), *buffers)
+        extras = (*((db,) if needs_bias else ()), *buffers)
+        if peak:
+            # One scalar per row, independent of key count. Fully masked
+            # rows have a constant sentinel maximum and no visible edges.
+            counts = dy.new_empty((b, h, m))
+            lib.peak_count(
+                *common, counts, *extras, threads=b * h * m * 32, group_size=32
+            )
+            require(counts.min().item() > 0, "Attention maximum changed in backward")
+            common = (*common, _base(grad_stats[..., 1] / counts))
+            record("compiler/attention_peak_backward")
+        args = (*common, *extras)
         if ctx.needs_input_grad[0] or needs_bias:
             lib.query_grad(*args, threads=b * h * m * 32, group_size=32)
         if ctx.needs_input_grad[1] or ctx.needs_input_grad[2]:
@@ -250,6 +263,7 @@ class Attention(torch.autograd.Function):
                 max(8, (max(d, dv) + 31) // 32),
                 slot,
                 binding.needs_scatter,
+                peak=peak,
             )
             edges = dy.new_empty((b, h, m, n))
             locations = (

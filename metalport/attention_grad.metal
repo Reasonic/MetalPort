@@ -21,12 +21,19 @@ using namespace metal;
 #else
 #define ADDRESS_DECL
 #endif
+#if MP_PEAK_GRAD
+#define PEAK_DECL , device float *peak
+#define PEAK_TERM + (logit==stats[r*3+1] ? peak[r] : 0.f)
+#else
+#define PEAK_DECL
+#define PEAK_TERM
+#endif
 #define ARGUMENTS device const float *q, device const float *k, device const float *v, \
     device const float *dy, device const float *stats, device const float *delta, \
     device float *dq, device float *dk, device float *dv, \
     constant uint &heads, constant uint &groups, constant uint &m, constant uint &n, \
     constant uint &width, constant uint &values, constant float &scale, \
-    constant uint &mb, constant uint &mh, constant uint &mq B_DECL ADDRESS_DECL M_DECL MP_DECL, \
+    constant uint &mb, constant uint &mh, constant uint &mq PEAK_DECL B_DECL ADDRESS_DECL M_DECL MP_DECL, \
     uint row [[threadgroup_position_in_grid]], uint lane [[thread_index_in_simdgroup]]
 
 inline float dot_row(device const float *x, device const float *y, uint d, uint lane) {
@@ -75,17 +82,42 @@ kernel void row_dot(device const float *dy, device const float *out,
 #else
 #define MP_RAW_SCORE (dot_row(q+r*width,k+t*width,width,lane)*scale + MP_PRE)
 #endif
-#define EDGE \
+#define SCORE \
     if (stats[r*3+2]==0.f || !mp_visible(b,h,i,j MP_PASS)) continue; \
     VALID \
     float score=MP_RAW_SCORE; \
     int address=0; \
     float2 pair=mp_dual(score,b,h,i,j,address MP_PASS); \
     if (pair.x==-INFINITY) continue; \
-    float prob=precise::exp((pair.x+MP_POST)-stats[r*3+1])*stats[r*3+2]; \
+    float logit=pair.x+MP_POST;
+#define EDGE \
+    SCORE \
+    float prob=precise::exp(logit-stats[r*3+1])*stats[r*3+2]; \
     float dp=dot_row(dy+r*values,v+t*values,values,lane); \
-    float dlogit=prob*(dp-delta[r]); \
+    float dlogit=prob*(dp-delta[r]) PEAK_TERM; \
     float ds=dlogit*pair.y;
+
+#if MP_PEAK_GRAD && MP_CAPTURE < 0
+// Share the derivative of amax equally over exact ties. Reuse the same
+// visibility and score program as both gradient kernels. A negative count
+// rejects any nonempty row whose recomputed maximum differs from forward.
+kernel void peak_count(ARGUMENTS) {
+    uint r=row, b=r/(m*heads), h=(r/m)%heads, i=r%m;
+    uint base=(b*groups+h/(heads/groups))*n;
+    float high=-INFINITY;
+    uint ties=0;
+    for(uint j=0;j<n;++j) {
+        uint t=base+j;
+        SCORE
+        if(logit>high) { high=logit; ties=1; }
+        else if(logit==high) ++ties;
+    }
+    if(!lane) {
+        peak[r]=stats[r*3+2]==0.f ? 1.f :
+                (high==stats[r*3+1] && isfinite(high) && ties ? float(ties) : -1.f);
+    }
+}
+#endif
 
 kernel void query_grad(ARGUMENTS) {
     uint r=row, b=r/(m*heads), h=(r/m)%heads, i=r%m;

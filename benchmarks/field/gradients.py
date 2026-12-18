@@ -96,7 +96,7 @@ def config(seed, large=False, decode=False):
     )
 
 
-def check(cfg, seed, precise_scores=False):
+def check(cfg, seed, precise_scores=False, *, peak_control=None):
     b, h, g, m, n, d, v = [cfg[k] for k in ("b", "h", "g", "m", "n", "d", "dv")]
     typ = getattr(torch, cfg["dtype"])
     gen = torch.Generator().manual_seed(seed)
@@ -167,11 +167,19 @@ def check(cfg, seed, precise_scores=False):
     lse = safe.logsumexp(-1)
     dy = noise(*out.shape).to(typ)
     ds = noise(*lse.shape) * valid if cfg["aux"] else torch.zeros_like(lse)
-    cpu = torch.autograd.grad((out, lse), host, (dy.float(), ds))
     actual, stats = compile_attention(transform, visible)(*metal, mask=mask, aux=True)
+    host_outputs, host_grads = [out, lse], [dy.float(), ds]
+    if cfg.get("peak"):
+        peak = safe.amax(-1) if peak_control is None else peak_control(s, safe, stats)
+        host_outputs.append(peak)
+        host_grads.append(noise(*lse.shape) * valid)
+    cpu = torch.autograd.grad(host_outputs, host, host_grads)
     params = metal + ([mask] if mask is not None and mask.requires_grad else [])
+    outputs = [actual, stats[..., 0]]
+    if cfg.get("peak"):
+        outputs.append(stats[..., 1])
     grads = torch.autograd.grad(
-        (actual, stats[..., 0]), params, (dy.to("mps"), ds.to("mps"))
+        outputs, params, [dy.to("mps"), *(x.to("mps") for x in host_grads[1:])]
     )
     assert actual.is_mps and stats.is_mps and all(t.is_mps for t in grads)
     refstats = torch.stack((lse.masked_fill(~valid, -torch.inf), s.amax(-1)), -1)
@@ -205,6 +213,7 @@ def main():
     modes = p.add_mutually_exclusive_group()
     modes.add_argument("--extended", action="store_true")
     modes.add_argument("--activations", action="store_true")
+    p.add_argument("--peak", action="store_true", help="Include the maximum-score derivative")
     p.add_argument("--wide", action="store_true")
     p.add_argument("--precise-scores", action="store_true")
     p.add_argument("--seconds", type=float)
@@ -223,6 +232,8 @@ def main():
         for ix in range(a.count):
             seed = a.seed + ix
             cfg = config(seed, a.large, a.decode)
+            if a.peak:
+                cfg["peak"] = True
             if a.extended:
                 cfg["mode"] = EXTRA[seed % len(EXTRA)]
             if a.activations:
@@ -269,6 +280,7 @@ def main():
                 activations=a.activations,
                 wide=a.wide,
                 precise_scores=a.precise_scores,
+                peak=a.peak,
                 elapsed_s=time.monotonic() - start,
                 failed=sum(failures.values()),
             ),

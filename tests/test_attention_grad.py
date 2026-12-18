@@ -120,8 +120,10 @@ class AttentionGrad(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "modified"):
             out.sum().backward()
         _, stats = compile_attention()(x, x, x, aux=True)
-        with self.assertRaisesRegex(Unsupported, "maximum"):
-            stats[..., 1].sum().backward()
+        stats[..., 1].sum().backward()
+        ref = x.detach().clone().requires_grad_()
+        ((ref @ ref.mT) * (8 ** -0.5)).amax(-1).sum().backward()
+        torch.testing.assert_close(x.grad, ref.grad, atol=2e-6, rtol=2e-6)
         with self.assertRaisesRegex(Unsupported, "scratch"):
             compile_attention()(
                 x.expand(1, 1025, 4, 8),
