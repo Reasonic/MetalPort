@@ -1,0 +1,4239 @@
+[
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "c803dc689faa09cf90cbca75caa5a0bc47430b29137dd8e2047a951687f3e8f9",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "transformers": "4.57.3",
+    "eager_reference": {
+      "comparisons": [
+        "growing vs uncached",
+        "static128 vs uncached",
+        "static128 vs growing",
+        "static64 vs static128",
+        "static256 vs static128"
+      ],
+      "rows": [
+        {
+          "name": "pythia",
+          "matched": 104,
+          "errors": [
+            6.772379128960893e-05,
+            6.615836900891736e-05,
+            5.0911632570205256e-05,
+            3.676845881273039e-05,
+            0.0
+          ]
+        },
+        {
+          "name": "neo",
+          "matched": 104,
+          "errors": [
+            2.4114792722684797e-06,
+            2.3586144379805773e-06,
+            1.7132033462985419e-06,
+            1.7132003904407611e-06,
+            1.0489131909707794e-06
+          ]
+        },
+        {
+          "name": "coder",
+          "matched": 104,
+          "errors": [
+            6.5427138906670734e-06,
+            4.760363481182139e-06,
+            1.9668450477183796e-06,
+            1.966844138223678e-06,
+            0.0
+          ]
+        },
+        {
+          "name": "small",
+          "matched": 104,
+          "errors": [
+            6.47452543489635e-06,
+            6.352338004944613e-06,
+            2.571800223449827e-06,
+            2.5717952212289674e-06,
+            2.8430481506802607e-06
+          ]
+        }
+      ]
+    },
+    "decode": {
+      "fresh": {
+        "mode": "scores",
+        "dtype": "bfloat16",
+        "impl": "eager",
+        "seed": 41564,
+        "steps": 32,
+        "capacity": 128,
+        "weights": true,
+        "prompts": true,
+        "oracle": false,
+        "rows": [
+          {
+            "name": "code",
+            "passed": true,
+            "replays": 264,
+            "matched": 264,
+            "predictions": 264,
+            "exact": 264,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 10560,
+            "rejected": 3,
+            "calls": 5280,
+            "limit": 0.012,
+            "checks": 792,
+            "peak_cache_bytes": 655360
+          },
+          {
+            "name": "bloomz",
+            "passed": true,
+            "replays": 264,
+            "matched": 264,
+            "predictions": 264,
+            "exact": 264,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 12672,
+            "rejected": 3,
+            "calls": 6336,
+            "limit": 0.012,
+            "checks": 264,
+            "peak_cache_bytes": 12582912
+          },
+          {
+            "name": "swallow",
+            "passed": true,
+            "replays": 264,
+            "matched": 264,
+            "predictions": 264,
+            "exact": 264,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 6336,
+            "rejected": 3,
+            "calls": 3168,
+            "limit": 0.012,
+            "checks": 264,
+            "peak_cache_bytes": 3145728
+          },
+          {
+            "name": "q2",
+            "passed": true,
+            "replays": 264,
+            "matched": 264,
+            "predictions": 264,
+            "exact": 264,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 12672,
+            "rejected": 3,
+            "calls": 6336,
+            "limit": 0.012,
+            "checks": 264,
+            "peak_cache_bytes": 1572864
+          },
+          {
+            "name": "q3",
+            "passed": true,
+            "replays": 264,
+            "matched": 264,
+            "predictions": 264,
+            "exact": 264,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 14784,
+            "rejected": 3,
+            "calls": 7392,
+            "limit": 0.012,
+            "checks": 264,
+            "peak_cache_bytes": 14680064
+          },
+          {
+            "name": "med",
+            "passed": true,
+            "replays": 264,
+            "matched": 264,
+            "predictions": 264,
+            "exact": 264,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 12672,
+            "rejected": 3,
+            "calls": 6336,
+            "limit": 0.012,
+            "checks": 792,
+            "peak_cache_bytes": 12582912
+          }
+        ]
+      },
+      "seen": {
+        "mode": "scores",
+        "dtype": "float32",
+        "impl": "eager",
+        "seed": 41564,
+        "steps": 32,
+        "capacity": 128,
+        "weights": true,
+        "prompts": true,
+        "oracle": false,
+        "rows": [
+          {
+            "name": "small",
+            "passed": true,
+            "replays": 264,
+            "matched": 264,
+            "predictions": 264,
+            "exact": 264,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 15840,
+            "rejected": 3,
+            "calls": 7920,
+            "limit": 5e-05,
+            "checks": 264,
+            "peak_cache_bytes": 5898240
+          },
+          {
+            "name": "smol",
+            "passed": true,
+            "replays": 264,
+            "matched": 264,
+            "predictions": 264,
+            "exact": 264,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 16896,
+            "rejected": 3,
+            "calls": 8448,
+            "limit": 5e-05,
+            "checks": 264,
+            "peak_cache_bytes": 10485760
+          },
+          {
+            "name": "coder",
+            "passed": true,
+            "replays": 264,
+            "matched": 264,
+            "predictions": 264,
+            "exact": 264,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 12672,
+            "rejected": 3,
+            "calls": 6336,
+            "limit": 5e-05,
+            "checks": 264,
+            "peak_cache_bytes": 3145728
+          },
+          {
+            "name": "neo",
+            "passed": true,
+            "replays": 264,
+            "matched": 264,
+            "predictions": 264,
+            "exact": 264,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 6336,
+            "rejected": 3,
+            "calls": 3168,
+            "limit": 5e-05,
+            "checks": 264,
+            "peak_cache_bytes": 9437184
+          },
+          {
+            "name": "pythia",
+            "passed": true,
+            "replays": 264,
+            "matched": 264,
+            "predictions": 264,
+            "exact": 264,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 264,
+            "slices": 12672,
+            "rejected": 3,
+            "calls": 6336,
+            "limit": 5e-05,
+            "checks": 264,
+            "peak_cache_bytes": 25165824
+          },
+          {
+            "name": "gpt",
+            "passed": true,
+            "replays": 264,
+            "matched": 264,
+            "predictions": 264,
+            "exact": 264,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 3168,
+            "rejected": 3,
+            "calls": 1584,
+            "limit": 5e-05,
+            "checks": 792,
+            "peak_cache_bytes": 4718592
+          }
+        ]
+      },
+      "large": {
+        "mode": "ordered",
+        "dtype": "float32",
+        "impl": "eager",
+        "seed": 83154,
+        "steps": 16,
+        "capacity": 1024,
+        "weights": true,
+        "prompts": false,
+        "oracle": false,
+        "rows": [
+          {
+            "name": "small",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 102,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 102,
+            "slices": 6120,
+            "rejected": 3,
+            "calls": 0,
+            "limit": 5e-05,
+            "checks": 102,
+            "peak_cache_bytes": 141557760
+          },
+          {
+            "name": "coder",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 102,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 102,
+            "slices": 4896,
+            "rejected": 3,
+            "calls": 0,
+            "limit": 5e-05,
+            "checks": 102,
+            "peak_cache_bytes": 75497472
+          },
+          {
+            "name": "pythia",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 102,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 102,
+            "slices": 4896,
+            "rejected": 3,
+            "calls": 0,
+            "limit": 5e-05,
+            "checks": 102,
+            "peak_cache_bytes": 603979776
+          }
+        ]
+      },
+      "large2": {
+        "mode": "ordered",
+        "dtype": "float32",
+        "impl": "eager",
+        "seed": 82952,
+        "steps": 16,
+        "capacity": 1024,
+        "weights": true,
+        "prompts": false,
+        "oracle": false,
+        "rows": [
+          {
+            "name": "med",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 102,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 102,
+            "slices": 4896,
+            "rejected": 3,
+            "calls": 0,
+            "limit": 5e-05,
+            "checks": 306,
+            "peak_cache_bytes": 603979776
+          },
+          {
+            "name": "q3",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 102,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 102,
+            "slices": 5712,
+            "rejected": 3,
+            "calls": 0,
+            "limit": 5e-05,
+            "checks": 102,
+            "peak_cache_bytes": 704643072
+          },
+          {
+            "name": "swallow",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 102,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 102,
+            "slices": 2448,
+            "rejected": 3,
+            "calls": 0,
+            "limit": 5e-05,
+            "checks": 102,
+            "peak_cache_bytes": 150994944
+          }
+        ]
+      },
+      "mixed": {
+        "mode": "scores",
+        "dtype": "float16",
+        "impl": "eager",
+        "seed": 19854,
+        "steps": 16,
+        "capacity": 128,
+        "weights": true,
+        "prompts": false,
+        "oracle": false,
+        "rows": [
+          {
+            "name": "small",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 102,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 6120,
+            "rejected": 3,
+            "calls": 3060,
+            "limit": 0.002,
+            "checks": 102,
+            "peak_cache_bytes": 8847360
+          },
+          {
+            "name": "smol",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 102,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 6528,
+            "rejected": 3,
+            "calls": 3264,
+            "limit": 0.002,
+            "checks": 102,
+            "peak_cache_bytes": 15728640
+          },
+          {
+            "name": "coder",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 102,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 4896,
+            "rejected": 3,
+            "calls": 2448,
+            "limit": 0.002,
+            "checks": 102,
+            "peak_cache_bytes": 4718592
+          },
+          {
+            "name": "gpt",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 102,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 1224,
+            "rejected": 3,
+            "calls": 612,
+            "limit": 0.002,
+            "checks": 306,
+            "peak_cache_bytes": 7077888
+          }
+        ]
+      },
+      "fresh32": {
+        "mode": "scores",
+        "dtype": "float32",
+        "impl": "eager",
+        "seed": 89523,
+        "steps": 16,
+        "capacity": 128,
+        "weights": true,
+        "prompts": false,
+        "oracle": false,
+        "rows": [
+          {
+            "name": "code",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 102,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 4080,
+            "rejected": 3,
+            "calls": 2040,
+            "limit": 5e-05,
+            "checks": 306,
+            "peak_cache_bytes": 3932160
+          },
+          {
+            "name": "swallow",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 102,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 33,
+            "slices": 2448,
+            "rejected": 3,
+            "calls": 1224,
+            "limit": 5e-05,
+            "checks": 102,
+            "peak_cache_bytes": 18874368
+          },
+          {
+            "name": "q2",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 102,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 4896,
+            "rejected": 3,
+            "calls": 2448,
+            "limit": 5e-05,
+            "checks": 102,
+            "peak_cache_bytes": 9437184
+          },
+          {
+            "name": "q3",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 102,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 99,
+            "slices": 5712,
+            "rejected": 3,
+            "calls": 2856,
+            "limit": 5e-05,
+            "checks": 102,
+            "peak_cache_bytes": 88080384
+          },
+          {
+            "name": "med",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 102,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 99,
+            "slices": 4896,
+            "rejected": 3,
+            "calls": 2448,
+            "limit": 5e-05,
+            "checks": 306,
+            "peak_cache_bytes": 75497472
+          }
+        ]
+      },
+      "sdpa": {
+        "mode": "full",
+        "dtype": "float32",
+        "impl": "sdpa",
+        "seed": 41564,
+        "steps": 24,
+        "capacity": 128,
+        "weights": false,
+        "prompts": false,
+        "oracle": false,
+        "rows": [
+          {
+            "name": "small",
+            "passed": true,
+            "replays": 300,
+            "matched": 600,
+            "predictions": 600,
+            "exact": 0,
+            "max_errors": [
+              4.075786819157656e-06,
+              1.5734602811789955e-06,
+              0.0
+            ],
+            "partial": 98,
+            "slices": 17820,
+            "rejected": 3,
+            "calls": 9000,
+            "limit": 5e-05,
+            "checks": 300,
+            "peak_cache_bytes": 17694720
+          },
+          {
+            "name": "smol",
+            "passed": true,
+            "replays": 300,
+            "matched": 600,
+            "predictions": 600,
+            "exact": 0,
+            "max_errors": [
+              3.7632639759976882e-06,
+              1.5562261523882626e-06,
+              0.0
+            ],
+            "partial": 196,
+            "slices": 19008,
+            "rejected": 3,
+            "calls": 9600,
+            "limit": 5e-05,
+            "checks": 300,
+            "peak_cache_bytes": 31457280
+          },
+          {
+            "name": "coder",
+            "passed": true,
+            "replays": 300,
+            "matched": 600,
+            "predictions": 600,
+            "exact": 0,
+            "max_errors": [
+              1.1444698429841083e-05,
+              1.6304629752994515e-06,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 14256,
+            "rejected": 3,
+            "calls": 7200,
+            "limit": 5e-05,
+            "checks": 300,
+            "peak_cache_bytes": 9437184
+          },
+          {
+            "name": "neo",
+            "passed": false,
+            "replays": 300,
+            "matched": 600,
+            "predictions": 600,
+            "exact": 0,
+            "max_errors": [
+              7.875078881625086e-05,
+              7.5333409768063575e-06,
+              0.0
+            ],
+            "partial": 196,
+            "slices": 7128,
+            "rejected": 3,
+            "calls": 3600,
+            "limit": 5e-05,
+            "checks": 300,
+            "peak_cache_bytes": 28311552,
+            "reason": "Numerical or token mismatch"
+          },
+          {
+            "name": "pythia",
+            "passed": true,
+            "replays": 300,
+            "matched": 600,
+            "predictions": 600,
+            "exact": 0,
+            "max_errors": [
+              3.970710531575605e-05,
+              7.929738785605878e-06,
+              0.0
+            ],
+            "partial": 294,
+            "slices": 14256,
+            "rejected": 3,
+            "calls": 7200,
+            "limit": 5e-05,
+            "checks": 300,
+            "peak_cache_bytes": 75497472
+          },
+          {
+            "name": "gpt",
+            "passed": true,
+            "replays": 300,
+            "matched": 600,
+            "predictions": 600,
+            "exact": 0,
+            "max_errors": [
+              8.708924724487588e-06,
+              7.692788699387165e-07,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 3564,
+            "rejected": 3,
+            "calls": 1800,
+            "limit": 5e-05,
+            "checks": 900,
+            "peak_cache_bytes": 14155776
+          }
+        ]
+      },
+      "native": {
+        "mode": "ordered",
+        "dtype": "float32",
+        "impl": "sdpa",
+        "seed": 41564,
+        "steps": 24,
+        "capacity": 128,
+        "weights": false,
+        "prompts": false,
+        "oracle": false,
+        "rows": [
+          {
+            "name": "small",
+            "passed": true,
+            "replays": 300,
+            "matched": 600,
+            "predictions": 600,
+            "exact": 300,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 98,
+            "slices": 17820,
+            "rejected": 3,
+            "calls": 0,
+            "limit": 5e-05,
+            "checks": 300,
+            "peak_cache_bytes": 17694720
+          },
+          {
+            "name": "smol",
+            "passed": true,
+            "replays": 300,
+            "matched": 600,
+            "predictions": 600,
+            "exact": 300,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 196,
+            "slices": 19008,
+            "rejected": 3,
+            "calls": 0,
+            "limit": 5e-05,
+            "checks": 300,
+            "peak_cache_bytes": 31457280
+          },
+          {
+            "name": "coder",
+            "passed": true,
+            "replays": 300,
+            "matched": 600,
+            "predictions": 600,
+            "exact": 300,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 14256,
+            "rejected": 3,
+            "calls": 0,
+            "limit": 5e-05,
+            "checks": 300,
+            "peak_cache_bytes": 9437184
+          },
+          {
+            "name": "neo",
+            "passed": true,
+            "replays": 300,
+            "matched": 600,
+            "predictions": 600,
+            "exact": 300,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 196,
+            "slices": 7128,
+            "rejected": 3,
+            "calls": 0,
+            "limit": 5e-05,
+            "checks": 300,
+            "peak_cache_bytes": 28311552
+          },
+          {
+            "name": "pythia",
+            "passed": true,
+            "replays": 300,
+            "matched": 600,
+            "predictions": 600,
+            "exact": 300,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 294,
+            "slices": 14256,
+            "rejected": 3,
+            "calls": 0,
+            "limit": 5e-05,
+            "checks": 300,
+            "peak_cache_bytes": 75497472
+          },
+          {
+            "name": "gpt",
+            "passed": true,
+            "replays": 300,
+            "matched": 600,
+            "predictions": 600,
+            "exact": 300,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 3564,
+            "rejected": 3,
+            "calls": 0,
+            "limit": 5e-05,
+            "checks": 900,
+            "peak_cache_bytes": 14155776
+          }
+        ]
+      },
+      "full": {
+        "mode": "full",
+        "dtype": "float32",
+        "impl": "sdpa",
+        "seed": 45349,
+        "steps": 16,
+        "capacity": 128,
+        "weights": false,
+        "prompts": false,
+        "oracle": false,
+        "rows": [
+          {
+            "name": "code",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 0,
+            "max_errors": [
+              1.1547691656232928e-06,
+              5.777425826636318e-07,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 4080,
+            "rejected": 3,
+            "calls": 2040,
+            "limit": 5e-05,
+            "checks": 306,
+            "peak_cache_bytes": 3932160
+          },
+          {
+            "name": "swallow",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 0,
+            "max_errors": [
+              3.2710504456190392e-06,
+              1.1133182624689653e-06,
+              0.0
+            ],
+            "partial": 33,
+            "slices": 2448,
+            "rejected": 3,
+            "calls": 1224,
+            "limit": 5e-05,
+            "checks": 102,
+            "peak_cache_bytes": 18874368
+          },
+          {
+            "name": "q2",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 0,
+            "max_errors": [
+              3.0697831334691728e-06,
+              5.513022642844589e-07,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 4896,
+            "rejected": 3,
+            "calls": 2448,
+            "limit": 5e-05,
+            "checks": 102,
+            "peak_cache_bytes": 9437184
+          },
+          {
+            "name": "q3",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 0,
+            "max_errors": [
+              2.778863063213066e-06,
+              1.416370423612534e-06,
+              0.0
+            ],
+            "partial": 99,
+            "slices": 5712,
+            "rejected": 3,
+            "calls": 2856,
+            "limit": 5e-05,
+            "checks": 102,
+            "peak_cache_bytes": 88080384
+          },
+          {
+            "name": "med",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 0,
+            "max_errors": [
+              6.557478172908304e-06,
+              1.052413153956877e-06,
+              0.0
+            ],
+            "partial": 99,
+            "slices": 4896,
+            "rejected": 3,
+            "calls": 2448,
+            "limit": 5e-05,
+            "checks": 306,
+            "peak_cache_bytes": 75497472
+          }
+        ]
+      },
+      "freshB": {
+        "mode": "full",
+        "dtype": "float32",
+        "impl": "eager",
+        "seed": 74336,
+        "steps": 16,
+        "capacity": 128,
+        "weights": true,
+        "prompts": false,
+        "oracle": false,
+        "rows": [
+          {
+            "name": "bloomz",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 0,
+            "max_errors": [
+              3.982028829341289e-06,
+              6.812495598751411e-07,
+              8.78892114997143e-06
+            ],
+            "partial": 99,
+            "slices": 4896,
+            "rejected": 3,
+            "calls": 2448,
+            "limit": 5e-05,
+            "checks": 102,
+            "peak_cache_bytes": 75497472
+          }
+        ]
+      },
+      "core": {
+        "mode": "scores",
+        "dtype": "float32",
+        "impl": "eager",
+        "seed": 41564,
+        "steps": 12,
+        "capacity": 128,
+        "weights": true,
+        "prompts": true,
+        "oracle": true,
+        "rows": [
+          {
+            "name": "small",
+            "passed": true,
+            "replays": 104,
+            "matched": 104,
+            "predictions": 104,
+            "exact": 104,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 6240,
+            "rejected": 3,
+            "calls": 3120,
+            "limit": 5e-05,
+            "checks": 104,
+            "peak_cache_bytes": 5898240,
+            "oracle_matched": 104,
+            "oracle_error": 6.352338004944613e-06
+          },
+          {
+            "name": "smol",
+            "passed": true,
+            "replays": 104,
+            "matched": 104,
+            "predictions": 104,
+            "exact": 104,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 6656,
+            "rejected": 3,
+            "calls": 3328,
+            "limit": 5e-05,
+            "checks": 104,
+            "peak_cache_bytes": 10485760,
+            "oracle_matched": 104,
+            "oracle_error": 4.6989134716568515e-06
+          },
+          {
+            "name": "coder",
+            "passed": true,
+            "replays": 104,
+            "matched": 104,
+            "predictions": 104,
+            "exact": 104,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 4992,
+            "rejected": 3,
+            "calls": 2496,
+            "limit": 5e-05,
+            "checks": 104,
+            "peak_cache_bytes": 3145728,
+            "oracle_matched": 104,
+            "oracle_error": 4.760363481182139e-06
+          },
+          {
+            "name": "neo",
+            "passed": true,
+            "replays": 104,
+            "matched": 104,
+            "predictions": 104,
+            "exact": 104,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 2496,
+            "rejected": 3,
+            "calls": 1248,
+            "limit": 5e-05,
+            "checks": 104,
+            "peak_cache_bytes": 9437184,
+            "oracle_matched": 104,
+            "oracle_error": 2.3586144379805773e-06
+          },
+          {
+            "name": "pythia",
+            "passed": false,
+            "replays": 104,
+            "matched": 104,
+            "predictions": 104,
+            "exact": 104,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 104,
+            "slices": 4992,
+            "rejected": 3,
+            "calls": 2496,
+            "limit": 5e-05,
+            "checks": 104,
+            "peak_cache_bytes": 25165824,
+            "oracle_matched": 104,
+            "oracle_error": 6.615836900891736e-05,
+            "reason": "Uncached comparison failed"
+          },
+          {
+            "name": "gpt",
+            "passed": true,
+            "replays": 104,
+            "matched": 104,
+            "predictions": 104,
+            "exact": 104,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 1248,
+            "rejected": 3,
+            "calls": 624,
+            "limit": 5e-05,
+            "checks": 312,
+            "peak_cache_bytes": 4718592,
+            "oracle_matched": 104,
+            "oracle_error": 1.1295167496427894e-05
+          }
+        ]
+      },
+      "new": {
+        "mode": "scores",
+        "dtype": "float32",
+        "impl": "eager",
+        "seed": 41564,
+        "steps": 12,
+        "capacity": 128,
+        "weights": true,
+        "prompts": true,
+        "oracle": true,
+        "rows": [
+          {
+            "name": "code",
+            "passed": true,
+            "replays": 104,
+            "matched": 104,
+            "predictions": 104,
+            "exact": 104,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 4160,
+            "rejected": 3,
+            "calls": 2080,
+            "limit": 5e-05,
+            "checks": 312,
+            "peak_cache_bytes": 1310720,
+            "oracle_matched": 104,
+            "oracle_error": 1.4086531336943153e-06
+          },
+          {
+            "name": "swallow",
+            "passed": true,
+            "replays": 104,
+            "matched": 104,
+            "predictions": 104,
+            "exact": 104,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 2496,
+            "rejected": 3,
+            "calls": 1248,
+            "limit": 5e-05,
+            "checks": 104,
+            "peak_cache_bytes": 6291456,
+            "oracle_matched": 104,
+            "oracle_error": 1.3843657143297605e-05
+          },
+          {
+            "name": "q2",
+            "passed": true,
+            "replays": 104,
+            "matched": 104,
+            "predictions": 104,
+            "exact": 104,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 4992,
+            "rejected": 3,
+            "calls": 2496,
+            "limit": 5e-05,
+            "checks": 104,
+            "peak_cache_bytes": 3145728,
+            "oracle_matched": 104,
+            "oracle_error": 2.65059952653246e-06
+          },
+          {
+            "name": "q3",
+            "passed": true,
+            "replays": 104,
+            "matched": 104,
+            "predictions": 104,
+            "exact": 104,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 104,
+            "slices": 5824,
+            "rejected": 3,
+            "calls": 2912,
+            "limit": 5e-05,
+            "checks": 104,
+            "peak_cache_bytes": 29360128,
+            "oracle_matched": 104,
+            "oracle_error": 7.757520506856963e-06
+          },
+          {
+            "name": "med",
+            "passed": true,
+            "replays": 104,
+            "matched": 104,
+            "predictions": 104,
+            "exact": 104,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 104,
+            "slices": 4992,
+            "rejected": 3,
+            "calls": 2496,
+            "limit": 5e-05,
+            "checks": 312,
+            "peak_cache_bytes": 25165824,
+            "oracle_matched": 104,
+            "oracle_error": 2.3305427021114156e-05
+          }
+        ]
+      },
+      "alibi": {
+        "mode": "ordered",
+        "dtype": "float32",
+        "impl": "eager",
+        "seed": 41564,
+        "steps": 12,
+        "capacity": 128,
+        "weights": true,
+        "prompts": true,
+        "oracle": true,
+        "rows": [
+          {
+            "name": "bloomz",
+            "passed": true,
+            "replays": 104,
+            "matched": 104,
+            "predictions": 104,
+            "exact": 104,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 104,
+            "slices": 4992,
+            "rejected": 3,
+            "calls": 0,
+            "limit": 5e-05,
+            "checks": 104,
+            "peak_cache_bytes": 25165824,
+            "oracle_matched": 104,
+            "oracle_error": 1.195883328364289e-06
+          }
+        ]
+      }
+    },
+    "training": {
+      "learn": {
+        "seed": 7313,
+        "repeat": 12,
+        "order": [
+          "output",
+          "input",
+          "table",
+          "query",
+          "key",
+          "value"
+        ],
+        "rows": [
+          {
+            "name": "flanbase",
+            "cases": 60,
+            "layers": 1,
+            "worst_relative": [
+              3.505807399051264e-06,
+              6.518496229546145e-05,
+              5.391462764237076e-05,
+              6.786125595681369e-05,
+              7.646385347470641e-05,
+              3.7438683193613542e-06
+            ],
+            "worst_absolute": [
+              0.01617431640625,
+              2.298828125,
+              0.04486083984375,
+              7.8203125,
+              0.92578125,
+              0.0125732421875
+            ]
+          },
+          {
+            "name": "t5base",
+            "cases": 60,
+            "layers": 1,
+            "worst_relative": [
+              2.1425717022793833e-06,
+              1.9036744561162777e-05,
+              1.743880784488283e-05,
+              1.7622956875129603e-05,
+              1.67769321706146e-05,
+              2.169711251553963e-06
+            ],
+            "worst_absolute": [
+              0.00942230224609375,
+              0.6337890625,
+              0.03433990478515625,
+              2.67138671875,
+              0.4091796875,
+              0.006439208984375
+            ]
+          },
+          {
+            "name": "swinb",
+            "cases": 576,
+            "layers": 24,
+            "worst_relative": [
+              4.693445134762442e-07,
+              1.76353955794184e-06,
+              9.476807463215664e-07,
+              2.179714556405088e-06,
+              1.103984800465696e-06,
+              6.423559284485236e-07
+            ],
+            "worst_absolute": [
+              1.2159347534179688e-05,
+              3.814697265625e-05,
+              2.86102294921875e-05,
+              7.62939453125e-05,
+              0.00010466575622558594,
+              3.62396240234375e-05
+            ]
+          }
+        ]
+      },
+      "hold": {
+        "seed": 20339,
+        "repeat": 16,
+        "order": [
+          "output",
+          "input",
+          "table",
+          "query",
+          "key",
+          "value"
+        ],
+        "rows": [
+          {
+            "name": "flanbase",
+            "cases": 80,
+            "layers": 1,
+            "worst_relative": [
+              4.349674782133661e-06,
+              9.259532816940919e-05,
+              6.42702798359096e-05,
+              7.494726014556363e-05,
+              9.340424003312364e-05,
+              3.434849531913642e-06
+            ],
+            "worst_absolute": [
+              0.0211181640625,
+              1.8173828125,
+              0.070068359375,
+              12.9140625,
+              1.58984375,
+              0.0109710693359375
+            ]
+          },
+          {
+            "name": "t5base",
+            "cases": 80,
+            "layers": 1,
+            "worst_relative": [
+              2.114922835971811e-06,
+              1.745843474054709e-05,
+              3.2350668334402144e-05,
+              3.3409865864086896e-05,
+              3.0690986022818834e-05,
+              2.130551138179726e-06
+            ],
+            "worst_absolute": [
+              0.013671875,
+              0.583984375,
+              0.0267333984375,
+              3.8515625,
+              0.416015625,
+              0.0091552734375
+            ]
+          },
+          {
+            "name": "swinb",
+            "cases": 768,
+            "layers": 24,
+            "worst_relative": [
+              5.241837470748578e-07,
+              2.4118894543789793e-06,
+              9.28108818243345e-07,
+              1.882322180790652e-06,
+              1.660023031035962e-06,
+              7.60711657221691e-07
+            ],
+            "worst_absolute": [
+              1.1444091796875e-05,
+              5.054473876953125e-05,
+              4.673004150390625e-05,
+              8.58306884765625e-05,
+              8.392333984375e-05,
+              5.14984130859375e-05
+            ]
+          }
+        ]
+      }
+    },
+    "regression": {
+      "vis": 50,
+      "route": 50
+    },
+    "baseline_runtime": "f09d5f7fb781fe294bcfe854b86f2eee463e2944a7c45e8fc514792db10fefef",
+    "cache": {
+      "old1": [
+        {
+          "layers": 12,
+          "heads": 4,
+          "width": 64,
+          "capacity": 128,
+          "derived": false,
+          "bytes": 3145728,
+          "checks": 24,
+          "partial": 0,
+          "slices": 0,
+          "median_ms": {
+            "eager": 0.7014585,
+            "replay": 6.016021
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 12,
+          "heads": 4,
+          "width": 64,
+          "capacity": 128,
+          "derived": true,
+          "bytes": 3145728,
+          "checks": 24,
+          "partial": 0,
+          "slices": 0,
+          "median_ms": {
+            "eager": 1.0392085,
+            "replay": 6.4506045
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 24,
+          "heads": 8,
+          "width": 64,
+          "capacity": 512,
+          "derived": false,
+          "bytes": 50331648,
+          "checks": 48,
+          "partial": 0,
+          "slices": 0,
+          "median_ms": {
+            "eager": 7.252853999999999,
+            "replay": 20.6049165
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 24,
+          "heads": 8,
+          "width": 64,
+          "capacity": 512,
+          "derived": true,
+          "bytes": 50331648,
+          "checks": 48,
+          "partial": 0,
+          "slices": 0,
+          "median_ms": {
+            "eager": 7.9359795,
+            "replay": 21.6467705
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 32,
+          "heads": 4,
+          "width": 128,
+          "capacity": 1024,
+          "derived": false,
+          "bytes": 134217728,
+          "checks": 64,
+          "partial": 0,
+          "slices": 0,
+          "median_ms": {
+            "eager": 18.0915625,
+            "replay": 38.834562500000004
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 32,
+          "heads": 4,
+          "width": 128,
+          "capacity": 1024,
+          "derived": true,
+          "bytes": 134217728,
+          "checks": 64,
+          "partial": 0,
+          "slices": 0,
+          "median_ms": {
+            "eager": 18.980957999999998,
+            "replay": 39.8785835
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 24,
+          "heads": 16,
+          "width": 64,
+          "capacity": 1024,
+          "derived": false,
+          "bytes": 201326592,
+          "checks": 48,
+          "partial": 0,
+          "slices": 0,
+          "median_ms": {
+            "eager": 30.5097085,
+            "replay": 52.1108545
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 24,
+          "heads": 16,
+          "width": 64,
+          "capacity": 1024,
+          "derived": true,
+          "bytes": 201326592,
+          "checks": 48,
+          "partial": 0,
+          "slices": 0,
+          "median_ms": {
+            "eager": 31.1652505,
+            "replay": 52.9660625
+          },
+          "replays": 70,
+          "rejected": 2
+        }
+      ],
+      "old2": [
+        {
+          "layers": 12,
+          "heads": 4,
+          "width": 64,
+          "capacity": 128,
+          "derived": false,
+          "bytes": 3145728,
+          "checks": 24,
+          "partial": 0,
+          "slices": 0,
+          "median_ms": {
+            "eager": 0.698938,
+            "replay": 5.998708499999999
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 12,
+          "heads": 4,
+          "width": 64,
+          "capacity": 128,
+          "derived": true,
+          "bytes": 3145728,
+          "checks": 24,
+          "partial": 0,
+          "slices": 0,
+          "median_ms": {
+            "eager": 1.036896,
+            "replay": 6.481916999999999
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 24,
+          "heads": 8,
+          "width": 64,
+          "capacity": 512,
+          "derived": false,
+          "bytes": 50331648,
+          "checks": 48,
+          "partial": 0,
+          "slices": 0,
+          "median_ms": {
+            "eager": 7.247374499999999,
+            "replay": 20.5683955
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 24,
+          "heads": 8,
+          "width": 64,
+          "capacity": 512,
+          "derived": true,
+          "bytes": 50331648,
+          "checks": 48,
+          "partial": 0,
+          "slices": 0,
+          "median_ms": {
+            "eager": 7.9520835,
+            "replay": 21.7183545
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 32,
+          "heads": 4,
+          "width": 128,
+          "capacity": 1024,
+          "derived": false,
+          "bytes": 134217728,
+          "checks": 64,
+          "partial": 0,
+          "slices": 0,
+          "median_ms": {
+            "eager": 18.0779165,
+            "replay": 38.687895999999995
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 32,
+          "heads": 4,
+          "width": 128,
+          "capacity": 1024,
+          "derived": true,
+          "bytes": 134217728,
+          "checks": 64,
+          "partial": 0,
+          "slices": 0,
+          "median_ms": {
+            "eager": 19.015166999999998,
+            "replay": 39.919563
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 24,
+          "heads": 16,
+          "width": 64,
+          "capacity": 1024,
+          "derived": false,
+          "bytes": 201326592,
+          "checks": 48,
+          "partial": 0,
+          "slices": 0,
+          "median_ms": {
+            "eager": 30.502770499999997,
+            "replay": 52.092021
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 24,
+          "heads": 16,
+          "width": 64,
+          "capacity": 1024,
+          "derived": true,
+          "bytes": 201326592,
+          "checks": 48,
+          "partial": 0,
+          "slices": 0,
+          "median_ms": {
+            "eager": 31.151646,
+            "replay": 52.934062499999996
+          },
+          "replays": 70,
+          "rejected": 2
+        }
+      ],
+      "new1": [
+        {
+          "layers": 12,
+          "heads": 4,
+          "width": 64,
+          "capacity": 128,
+          "derived": false,
+          "bytes": 3145728,
+          "checks": 1,
+          "partial": 0,
+          "slices": 1536,
+          "median_ms": {
+            "eager": 0.7555829999999999,
+            "replay": 0.8030214999999999
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 12,
+          "heads": 4,
+          "width": 64,
+          "capacity": 128,
+          "derived": true,
+          "bytes": 3145728,
+          "checks": 1,
+          "partial": 0,
+          "slices": 1536,
+          "median_ms": {
+            "eager": 1.1258124999999999,
+            "replay": 1.2835834999999998
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 24,
+          "heads": 8,
+          "width": 64,
+          "capacity": 512,
+          "derived": false,
+          "bytes": 50331648,
+          "checks": 1,
+          "partial": 64,
+          "slices": 3072,
+          "median_ms": {
+            "eager": 7.2247915,
+            "replay": 1.7615414999999999
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 24,
+          "heads": 8,
+          "width": 64,
+          "capacity": 512,
+          "derived": true,
+          "bytes": 50331648,
+          "checks": 1,
+          "partial": 64,
+          "slices": 3072,
+          "median_ms": {
+            "eager": 7.9410205,
+            "replay": 2.776958
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 32,
+          "heads": 4,
+          "width": 128,
+          "capacity": 1024,
+          "derived": false,
+          "bytes": 134217728,
+          "checks": 1,
+          "partial": 64,
+          "slices": 4096,
+          "median_ms": {
+            "eager": 18.089125,
+            "replay": 3.1590005
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 32,
+          "heads": 4,
+          "width": 128,
+          "capacity": 1024,
+          "derived": true,
+          "bytes": 134217728,
+          "checks": 1,
+          "partial": 64,
+          "slices": 4096,
+          "median_ms": {
+            "eager": 18.9605625,
+            "replay": 4.555937999999999
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 24,
+          "heads": 16,
+          "width": 64,
+          "capacity": 1024,
+          "derived": false,
+          "bytes": 201326592,
+          "checks": 1,
+          "partial": 64,
+          "slices": 3072,
+          "median_ms": {
+            "eager": 30.474978999999998,
+            "replay": 4.134124999999999
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 24,
+          "heads": 16,
+          "width": 64,
+          "capacity": 1024,
+          "derived": true,
+          "bytes": 201326592,
+          "checks": 1,
+          "partial": 64,
+          "slices": 3072,
+          "median_ms": {
+            "eager": 31.1532915,
+            "replay": 5.1738955
+          },
+          "replays": 70,
+          "rejected": 2
+        }
+      ],
+      "new2": [
+        {
+          "layers": 12,
+          "heads": 4,
+          "width": 64,
+          "capacity": 128,
+          "derived": false,
+          "bytes": 3145728,
+          "checks": 1,
+          "partial": 0,
+          "slices": 1536,
+          "median_ms": {
+            "eager": 0.772292,
+            "replay": 0.7981874999999999
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 12,
+          "heads": 4,
+          "width": 64,
+          "capacity": 128,
+          "derived": true,
+          "bytes": 3145728,
+          "checks": 1,
+          "partial": 0,
+          "slices": 1536,
+          "median_ms": {
+            "eager": 1.092104,
+            "replay": 1.288479
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 24,
+          "heads": 8,
+          "width": 64,
+          "capacity": 512,
+          "derived": false,
+          "bytes": 50331648,
+          "checks": 1,
+          "partial": 64,
+          "slices": 3072,
+          "median_ms": {
+            "eager": 7.240458499999999,
+            "replay": 1.7497919999999998
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 24,
+          "heads": 8,
+          "width": 64,
+          "capacity": 512,
+          "derived": true,
+          "bytes": 50331648,
+          "checks": 1,
+          "partial": 64,
+          "slices": 3072,
+          "median_ms": {
+            "eager": 7.9744995,
+            "replay": 2.7595415
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 32,
+          "heads": 4,
+          "width": 128,
+          "capacity": 1024,
+          "derived": false,
+          "bytes": 134217728,
+          "checks": 1,
+          "partial": 64,
+          "slices": 4096,
+          "median_ms": {
+            "eager": 18.1329165,
+            "replay": 3.1486875
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 32,
+          "heads": 4,
+          "width": 128,
+          "capacity": 1024,
+          "derived": true,
+          "bytes": 134217728,
+          "checks": 1,
+          "partial": 64,
+          "slices": 4096,
+          "median_ms": {
+            "eager": 19.043437499999996,
+            "replay": 4.572917
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 24,
+          "heads": 16,
+          "width": 64,
+          "capacity": 1024,
+          "derived": false,
+          "bytes": 201326592,
+          "checks": 1,
+          "partial": 64,
+          "slices": 3072,
+          "median_ms": {
+            "eager": 30.612728999999998,
+            "replay": 4.1409375
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 24,
+          "heads": 16,
+          "width": 64,
+          "capacity": 1024,
+          "derived": true,
+          "bytes": 201326592,
+          "checks": 1,
+          "partial": 64,
+          "slices": 3072,
+          "median_ms": {
+            "eager": 31.5461045,
+            "replay": 5.164
+          },
+          "replays": 70,
+          "rejected": 2
+        }
+      ]
+    }
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "c803dc689faa09cf90cbca75caa5a0bc47430b29137dd8e2047a951687f3e8f9",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "transformers": "5.25.1",
+    "eager_reference": {
+      "comparisons": [
+        "growing vs uncached",
+        "static128 vs uncached",
+        "static128 vs growing",
+        "static64 vs static128",
+        "static256 vs static128"
+      ],
+      "rows": [
+        {
+          "name": "pythia",
+          "matched": 104,
+          "errors": [
+            0.00010505814861971885,
+            0.00010490523709449917,
+            4.3762847781181335e-05,
+            3.0697690817760304e-05,
+            0.0
+          ]
+        },
+        {
+          "name": "neo",
+          "matched": 104,
+          "errors": [
+            2.5249917143810308e-06,
+            2.669085688467021e-06,
+            1.6780544456196367e-06,
+            1.6780572877905797e-06,
+            6.20580067334231e-07
+          ]
+        },
+        {
+          "name": "coder",
+          "matched": 104,
+          "errors": [
+            5.135751052876003e-06,
+            4.847504897043109e-06,
+            1.2355618537185364e-06,
+            1.2355611715975101e-06,
+            0.0
+          ]
+        },
+        {
+          "name": "small",
+          "matched": 104,
+          "errors": [
+            9.705068805487826e-06,
+            1.0495003152755089e-05,
+            2.9979212285979884e-06,
+            2.592357759567676e-06,
+            2.240230514871655e-06
+          ]
+        }
+      ]
+    },
+    "decode": {
+      "fresh": {
+        "mode": "scores",
+        "dtype": "bfloat16",
+        "impl": "eager",
+        "seed": 41564,
+        "steps": 32,
+        "capacity": 128,
+        "weights": true,
+        "prompts": true,
+        "oracle": false,
+        "rows": [
+          {
+            "name": "code",
+            "passed": true,
+            "replays": 264,
+            "matched": 264,
+            "predictions": 264,
+            "exact": 264,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 5280,
+            "limit": 0.012,
+            "checks": 528,
+            "peak_cache_bytes": 655360
+          },
+          {
+            "name": "bloomz",
+            "passed": true,
+            "replays": 264,
+            "matched": 264,
+            "predictions": 264,
+            "exact": 264,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 6336,
+            "limit": 0.012,
+            "checks": 1056,
+            "peak_cache_bytes": 12582912
+          },
+          {
+            "name": "swallow",
+            "passed": true,
+            "replays": 264,
+            "matched": 264,
+            "predictions": 264,
+            "exact": 264,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 3168,
+            "limit": 0.012,
+            "checks": 264,
+            "peak_cache_bytes": 3145728
+          },
+          {
+            "name": "q2",
+            "passed": true,
+            "replays": 264,
+            "matched": 264,
+            "predictions": 264,
+            "exact": 264,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 6336,
+            "limit": 0.012,
+            "checks": 264,
+            "peak_cache_bytes": 1572864
+          },
+          {
+            "name": "q3",
+            "passed": true,
+            "replays": 264,
+            "matched": 264,
+            "predictions": 264,
+            "exact": 264,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 7392,
+            "limit": 0.012,
+            "checks": 264,
+            "peak_cache_bytes": 14680064
+          },
+          {
+            "name": "med",
+            "passed": true,
+            "replays": 264,
+            "matched": 264,
+            "predictions": 264,
+            "exact": 264,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 6336,
+            "limit": 0.012,
+            "checks": 792,
+            "peak_cache_bytes": 12582912
+          }
+        ]
+      },
+      "seen": {
+        "mode": "scores",
+        "dtype": "float32",
+        "impl": "eager",
+        "seed": 41564,
+        "steps": 32,
+        "capacity": 128,
+        "weights": true,
+        "prompts": true,
+        "oracle": false,
+        "rows": [
+          {
+            "name": "small",
+            "passed": true,
+            "replays": 264,
+            "matched": 264,
+            "predictions": 264,
+            "exact": 264,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 7920,
+            "limit": 5e-05,
+            "checks": 264,
+            "peak_cache_bytes": 5898240
+          },
+          {
+            "name": "smol",
+            "passed": true,
+            "replays": 264,
+            "matched": 264,
+            "predictions": 264,
+            "exact": 264,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 8448,
+            "limit": 5e-05,
+            "checks": 264,
+            "peak_cache_bytes": 10485760
+          },
+          {
+            "name": "coder",
+            "passed": true,
+            "replays": 264,
+            "matched": 264,
+            "predictions": 264,
+            "exact": 264,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 6336,
+            "limit": 5e-05,
+            "checks": 264,
+            "peak_cache_bytes": 3145728
+          },
+          {
+            "name": "neo",
+            "passed": true,
+            "replays": 264,
+            "matched": 264,
+            "predictions": 264,
+            "exact": 264,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 3168,
+            "limit": 5e-05,
+            "checks": 264,
+            "peak_cache_bytes": 9437184
+          },
+          {
+            "name": "pythia",
+            "passed": true,
+            "replays": 264,
+            "matched": 264,
+            "predictions": 264,
+            "exact": 264,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 264,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 6336,
+            "limit": 5e-05,
+            "checks": 264,
+            "peak_cache_bytes": 25165824
+          },
+          {
+            "name": "gpt",
+            "passed": true,
+            "replays": 264,
+            "matched": 264,
+            "predictions": 264,
+            "exact": 264,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 1584,
+            "limit": 5e-05,
+            "checks": 792,
+            "peak_cache_bytes": 4718592
+          }
+        ]
+      },
+      "large": {
+        "mode": "ordered",
+        "dtype": "float32",
+        "impl": "eager",
+        "seed": 83154,
+        "steps": 16,
+        "capacity": 1024,
+        "weights": true,
+        "prompts": false,
+        "oracle": false,
+        "rows": [
+          {
+            "name": "small",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 102,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 102,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 0,
+            "limit": 5e-05,
+            "checks": 102,
+            "peak_cache_bytes": 141557760
+          },
+          {
+            "name": "coder",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 102,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 102,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 0,
+            "limit": 5e-05,
+            "checks": 102,
+            "peak_cache_bytes": 75497472
+          },
+          {
+            "name": "pythia",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 102,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 102,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 0,
+            "limit": 5e-05,
+            "checks": 102,
+            "peak_cache_bytes": 603979776
+          }
+        ]
+      },
+      "large2": {
+        "mode": "ordered",
+        "dtype": "float32",
+        "impl": "eager",
+        "seed": 82952,
+        "steps": 16,
+        "capacity": 1024,
+        "weights": true,
+        "prompts": false,
+        "oracle": false,
+        "rows": [
+          {
+            "name": "med",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 102,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 102,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 0,
+            "limit": 5e-05,
+            "checks": 306,
+            "peak_cache_bytes": 603979776
+          },
+          {
+            "name": "q3",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 102,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 102,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 0,
+            "limit": 5e-05,
+            "checks": 102,
+            "peak_cache_bytes": 704643072
+          },
+          {
+            "name": "swallow",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 102,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 102,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 0,
+            "limit": 5e-05,
+            "checks": 102,
+            "peak_cache_bytes": 150994944
+          }
+        ]
+      },
+      "mixed": {
+        "mode": "scores",
+        "dtype": "float16",
+        "impl": "eager",
+        "seed": 19854,
+        "steps": 16,
+        "capacity": 128,
+        "weights": true,
+        "prompts": false,
+        "oracle": false,
+        "rows": [
+          {
+            "name": "small",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 102,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 3060,
+            "limit": 0.002,
+            "checks": 102,
+            "peak_cache_bytes": 8847360
+          },
+          {
+            "name": "smol",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 102,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 3264,
+            "limit": 0.002,
+            "checks": 102,
+            "peak_cache_bytes": 15728640
+          },
+          {
+            "name": "coder",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 102,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 2448,
+            "limit": 0.002,
+            "checks": 102,
+            "peak_cache_bytes": 4718592
+          },
+          {
+            "name": "gpt",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 102,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 612,
+            "limit": 0.002,
+            "checks": 306,
+            "peak_cache_bytes": 7077888
+          }
+        ]
+      },
+      "fresh32": {
+        "mode": "scores",
+        "dtype": "float32",
+        "impl": "eager",
+        "seed": 89523,
+        "steps": 16,
+        "capacity": 128,
+        "weights": true,
+        "prompts": false,
+        "oracle": false,
+        "rows": [
+          {
+            "name": "code",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 102,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 2040,
+            "limit": 5e-05,
+            "checks": 204,
+            "peak_cache_bytes": 3932160
+          },
+          {
+            "name": "swallow",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 102,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 33,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 1224,
+            "limit": 5e-05,
+            "checks": 102,
+            "peak_cache_bytes": 18874368
+          },
+          {
+            "name": "q2",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 102,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 2448,
+            "limit": 5e-05,
+            "checks": 102,
+            "peak_cache_bytes": 9437184
+          },
+          {
+            "name": "q3",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 102,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 99,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 2856,
+            "limit": 5e-05,
+            "checks": 102,
+            "peak_cache_bytes": 88080384
+          },
+          {
+            "name": "med",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 102,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 99,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 2448,
+            "limit": 5e-05,
+            "checks": 306,
+            "peak_cache_bytes": 75497472
+          }
+        ]
+      },
+      "sdpa": {
+        "mode": "full",
+        "dtype": "float32",
+        "impl": "sdpa",
+        "seed": 41564,
+        "steps": 24,
+        "capacity": 128,
+        "weights": false,
+        "prompts": false,
+        "oracle": false,
+        "rows": [
+          {
+            "name": "small",
+            "passed": true,
+            "replays": 300,
+            "matched": 600,
+            "predictions": 600,
+            "exact": 0,
+            "max_errors": [
+              7.001601261436008e-06,
+              3.5640575788420392e-06,
+              0.0
+            ],
+            "partial": 98,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 9000,
+            "limit": 5e-05,
+            "checks": 300,
+            "peak_cache_bytes": 17694720
+          },
+          {
+            "name": "smol",
+            "passed": true,
+            "replays": 300,
+            "matched": 600,
+            "predictions": 600,
+            "exact": 0,
+            "max_errors": [
+              2.7440214580565225e-06,
+              1.4196809843269875e-06,
+              0.0
+            ],
+            "partial": 196,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 9600,
+            "limit": 5e-05,
+            "checks": 300,
+            "peak_cache_bytes": 31457280
+          },
+          {
+            "name": "coder",
+            "passed": false,
+            "replays": 300,
+            "matched": 600,
+            "predictions": 600,
+            "exact": 0,
+            "max_errors": [
+              0.00010019951150752604,
+              7.241275397973368e-06,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 7200,
+            "limit": 5e-05,
+            "checks": 300,
+            "peak_cache_bytes": 9437184,
+            "reason": "Numerical or token mismatch"
+          },
+          {
+            "name": "neo",
+            "passed": false,
+            "replays": 300,
+            "matched": 600,
+            "predictions": 600,
+            "exact": 0,
+            "max_errors": [
+              0.0010888773249462247,
+              1.3206118637754116e-05,
+              0.0
+            ],
+            "partial": 196,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 3600,
+            "limit": 5e-05,
+            "checks": 300,
+            "peak_cache_bytes": 28311552,
+            "reason": "Numerical or token mismatch"
+          },
+          {
+            "name": "pythia",
+            "passed": true,
+            "replays": 300,
+            "matched": 600,
+            "predictions": 600,
+            "exact": 0,
+            "max_errors": [
+              4.30032960139215e-05,
+              6.250816113606561e-06,
+              0.0
+            ],
+            "partial": 294,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 7200,
+            "limit": 5e-05,
+            "checks": 300,
+            "peak_cache_bytes": 75497472
+          },
+          {
+            "name": "gpt",
+            "passed": true,
+            "replays": 300,
+            "matched": 600,
+            "predictions": 600,
+            "exact": 0,
+            "max_errors": [
+              9.211140422848985e-06,
+              7.45066984109144e-07,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 1800,
+            "limit": 5e-05,
+            "checks": 900,
+            "peak_cache_bytes": 14155776
+          }
+        ]
+      },
+      "native": {
+        "mode": "ordered",
+        "dtype": "float32",
+        "impl": "sdpa",
+        "seed": 41564,
+        "steps": 24,
+        "capacity": 128,
+        "weights": false,
+        "prompts": false,
+        "oracle": false,
+        "rows": [
+          {
+            "name": "small",
+            "passed": true,
+            "replays": 300,
+            "matched": 600,
+            "predictions": 600,
+            "exact": 300,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 98,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 0,
+            "limit": 5e-05,
+            "checks": 300,
+            "peak_cache_bytes": 17694720
+          },
+          {
+            "name": "smol",
+            "passed": true,
+            "replays": 300,
+            "matched": 600,
+            "predictions": 600,
+            "exact": 300,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 196,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 0,
+            "limit": 5e-05,
+            "checks": 300,
+            "peak_cache_bytes": 31457280
+          },
+          {
+            "name": "coder",
+            "passed": true,
+            "replays": 300,
+            "matched": 600,
+            "predictions": 600,
+            "exact": 300,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 0,
+            "limit": 5e-05,
+            "checks": 300,
+            "peak_cache_bytes": 9437184
+          },
+          {
+            "name": "neo",
+            "passed": true,
+            "replays": 300,
+            "matched": 600,
+            "predictions": 600,
+            "exact": 300,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 196,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 0,
+            "limit": 5e-05,
+            "checks": 300,
+            "peak_cache_bytes": 28311552
+          },
+          {
+            "name": "pythia",
+            "passed": true,
+            "replays": 300,
+            "matched": 600,
+            "predictions": 600,
+            "exact": 300,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 294,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 0,
+            "limit": 5e-05,
+            "checks": 300,
+            "peak_cache_bytes": 75497472
+          },
+          {
+            "name": "gpt",
+            "passed": true,
+            "replays": 300,
+            "matched": 600,
+            "predictions": 600,
+            "exact": 300,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 0,
+            "limit": 5e-05,
+            "checks": 900,
+            "peak_cache_bytes": 14155776
+          }
+        ]
+      },
+      "full": {
+        "mode": "full",
+        "dtype": "float32",
+        "impl": "sdpa",
+        "seed": 45349,
+        "steps": 16,
+        "capacity": 128,
+        "weights": false,
+        "prompts": false,
+        "oracle": false,
+        "rows": [
+          {
+            "name": "code",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 0,
+            "max_errors": [
+              1.1609043895077775e-06,
+              5.769393283117097e-07,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 2040,
+            "limit": 5e-05,
+            "checks": 204,
+            "peak_cache_bytes": 3932160
+          },
+          {
+            "name": "swallow",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 0,
+            "max_errors": [
+              9.04844364413293e-06,
+              1.2694673614532803e-06,
+              0.0
+            ],
+            "partial": 33,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 1224,
+            "limit": 5e-05,
+            "checks": 102,
+            "peak_cache_bytes": 18874368
+          },
+          {
+            "name": "q2",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 0,
+            "max_errors": [
+              4.804298441740684e-06,
+              6.708022510792944e-07,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 2448,
+            "limit": 5e-05,
+            "checks": 102,
+            "peak_cache_bytes": 9437184
+          },
+          {
+            "name": "q3",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 0,
+            "max_errors": [
+              2.806310931191547e-06,
+              1.3683506949746516e-06,
+              0.0
+            ],
+            "partial": 99,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 2856,
+            "limit": 5e-05,
+            "checks": 102,
+            "peak_cache_bytes": 88080384
+          },
+          {
+            "name": "med",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 0,
+            "max_errors": [
+              5.491861429618439e-06,
+              8.307792427331151e-07,
+              0.0
+            ],
+            "partial": 99,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 2448,
+            "limit": 5e-05,
+            "checks": 306,
+            "peak_cache_bytes": 75497472
+          }
+        ]
+      },
+      "freshB": {
+        "mode": "full",
+        "dtype": "float32",
+        "impl": "eager",
+        "seed": 74336,
+        "steps": 16,
+        "capacity": 128,
+        "weights": true,
+        "prompts": false,
+        "oracle": false,
+        "rows": [
+          {
+            "name": "bloomz",
+            "passed": true,
+            "replays": 102,
+            "matched": 204,
+            "predictions": 204,
+            "exact": 0,
+            "max_errors": [
+              6.9456445999094285e-06,
+              6.2472065565089e-07,
+              7.838096280465834e-06
+            ],
+            "partial": 0,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 2448,
+            "limit": 5e-05,
+            "checks": 408,
+            "peak_cache_bytes": 75497472
+          }
+        ]
+      },
+      "core": {
+        "mode": "scores",
+        "dtype": "float32",
+        "impl": "eager",
+        "seed": 41564,
+        "steps": 12,
+        "capacity": 128,
+        "weights": true,
+        "prompts": true,
+        "oracle": true,
+        "rows": [
+          {
+            "name": "small",
+            "passed": true,
+            "replays": 104,
+            "matched": 104,
+            "predictions": 104,
+            "exact": 104,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 3120,
+            "limit": 5e-05,
+            "checks": 104,
+            "peak_cache_bytes": 5898240,
+            "oracle_matched": 104,
+            "oracle_error": 1.0495003152755089e-05
+          },
+          {
+            "name": "smol",
+            "passed": true,
+            "replays": 104,
+            "matched": 104,
+            "predictions": 104,
+            "exact": 104,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 3328,
+            "limit": 5e-05,
+            "checks": 104,
+            "peak_cache_bytes": 10485760,
+            "oracle_matched": 104,
+            "oracle_error": 4.357124907983234e-06
+          },
+          {
+            "name": "coder",
+            "passed": true,
+            "replays": 104,
+            "matched": 104,
+            "predictions": 104,
+            "exact": 104,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 2496,
+            "limit": 5e-05,
+            "checks": 104,
+            "peak_cache_bytes": 3145728,
+            "oracle_matched": 104,
+            "oracle_error": 4.847504897043109e-06
+          },
+          {
+            "name": "neo",
+            "passed": true,
+            "replays": 104,
+            "matched": 104,
+            "predictions": 104,
+            "exact": 104,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 1248,
+            "limit": 5e-05,
+            "checks": 104,
+            "peak_cache_bytes": 9437184,
+            "oracle_matched": 104,
+            "oracle_error": 2.669085688467021e-06
+          },
+          {
+            "name": "pythia",
+            "passed": false,
+            "replays": 104,
+            "matched": 104,
+            "predictions": 104,
+            "exact": 104,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 104,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 2496,
+            "limit": 5e-05,
+            "checks": 104,
+            "peak_cache_bytes": 25165824,
+            "oracle_matched": 104,
+            "oracle_error": 0.00010490523709449917,
+            "reason": "Uncached comparison failed"
+          },
+          {
+            "name": "gpt",
+            "passed": true,
+            "replays": 104,
+            "matched": 104,
+            "predictions": 104,
+            "exact": 104,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 624,
+            "limit": 5e-05,
+            "checks": 312,
+            "peak_cache_bytes": 4718592,
+            "oracle_matched": 104,
+            "oracle_error": 1.1776043720601592e-05
+          }
+        ]
+      },
+      "new": {
+        "mode": "scores",
+        "dtype": "float32",
+        "impl": "eager",
+        "seed": 41564,
+        "steps": 12,
+        "capacity": 128,
+        "weights": true,
+        "prompts": true,
+        "oracle": true,
+        "rows": [
+          {
+            "name": "code",
+            "passed": true,
+            "replays": 104,
+            "matched": 104,
+            "predictions": 104,
+            "exact": 104,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 2080,
+            "limit": 5e-05,
+            "checks": 208,
+            "peak_cache_bytes": 1310720,
+            "oracle_matched": 104,
+            "oracle_error": 1.426453763997415e-06
+          },
+          {
+            "name": "swallow",
+            "passed": true,
+            "replays": 104,
+            "matched": 104,
+            "predictions": 104,
+            "exact": 104,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 1248,
+            "limit": 5e-05,
+            "checks": 104,
+            "peak_cache_bytes": 6291456,
+            "oracle_matched": 104,
+            "oracle_error": 1.4929303688404616e-05
+          },
+          {
+            "name": "q2",
+            "passed": true,
+            "replays": 104,
+            "matched": 104,
+            "predictions": 104,
+            "exact": 104,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 2496,
+            "limit": 5e-05,
+            "checks": 104,
+            "peak_cache_bytes": 3145728,
+            "oracle_matched": 104,
+            "oracle_error": 2.9508375973819057e-06
+          },
+          {
+            "name": "q3",
+            "passed": true,
+            "replays": 104,
+            "matched": 104,
+            "predictions": 104,
+            "exact": 104,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 104,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 2912,
+            "limit": 5e-05,
+            "checks": 104,
+            "peak_cache_bytes": 29360128,
+            "oracle_matched": 104,
+            "oracle_error": 7.417873803206021e-06
+          },
+          {
+            "name": "med",
+            "passed": true,
+            "replays": 104,
+            "matched": 104,
+            "predictions": 104,
+            "exact": 104,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 104,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 2496,
+            "limit": 5e-05,
+            "checks": 312,
+            "peak_cache_bytes": 25165824,
+            "oracle_matched": 104,
+            "oracle_error": 7.395326520054368e-06
+          }
+        ]
+      },
+      "alibi": {
+        "mode": "ordered",
+        "dtype": "float32",
+        "impl": "eager",
+        "seed": 41564,
+        "steps": 12,
+        "capacity": 128,
+        "weights": true,
+        "prompts": true,
+        "oracle": true,
+        "rows": [
+          {
+            "name": "bloomz",
+            "passed": true,
+            "replays": 104,
+            "matched": 104,
+            "predictions": 104,
+            "exact": 104,
+            "max_errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "partial": 0,
+            "slices": 0,
+            "rejected": 3,
+            "calls": 0,
+            "limit": 5e-05,
+            "checks": 416,
+            "peak_cache_bytes": 25165824,
+            "oracle_matched": 104,
+            "oracle_error": 1.742731683407328e-06
+          }
+        ]
+      }
+    },
+    "training": {
+      "learn": {
+        "seed": 7313,
+        "repeat": 12,
+        "order": [
+          "output",
+          "input",
+          "table",
+          "query",
+          "key",
+          "value"
+        ],
+        "rows": [
+          {
+            "name": "flanbase",
+            "cases": 60,
+            "layers": 1,
+            "worst_relative": [
+              3.7024778976046946e-06,
+              5.4086343880044296e-05,
+              4.0600400097901e-05,
+              4.8144778702408075e-05,
+              4.9293579650111496e-05,
+              3.701397190525313e-06
+            ],
+            "worst_absolute": [
+              0.0295257568359375,
+              1.0625,
+              0.037811279296875,
+              6.1640625,
+              0.939453125,
+              0.010101318359375
+            ]
+          },
+          {
+            "name": "t5base",
+            "cases": 60,
+            "layers": 1,
+            "worst_relative": [
+              1.989705197047442e-06,
+              1.6405334463343024e-05,
+              1.5571931726299226e-05,
+              1.462869840906933e-05,
+              1.4908399862179067e-05,
+              2.0790594135178253e-06
+            ],
+            "worst_absolute": [
+              0.01116943359375,
+              0.25390625,
+              0.035888671875,
+              3.078125,
+              0.2646484375,
+              0.00562286376953125
+            ]
+          },
+          {
+            "name": "swinb",
+            "cases": 576,
+            "layers": 24,
+            "worst_relative": [
+              6.717934866173891e-07,
+              1.418907345396292e-06,
+              1.0167592563448125e-06,
+              3.1320475954998983e-06,
+              1.1325694231345551e-06,
+              5.515759085028549e-07
+            ],
+            "worst_absolute": [
+              4.1961669921875e-05,
+              5.900859832763672e-05,
+              4.57763671875e-05,
+              0.0001220703125,
+              0.00013828277587890625,
+              4.667043685913086e-05
+            ]
+          }
+        ]
+      },
+      "hold": {
+        "seed": 20339,
+        "repeat": 16,
+        "order": [
+          "output",
+          "input",
+          "table",
+          "query",
+          "key",
+          "value"
+        ],
+        "rows": [
+          {
+            "name": "flanbase",
+            "cases": 80,
+            "layers": 1,
+            "worst_relative": [
+              3.7473485008376883e-06,
+              6.766743172192946e-05,
+              5.467642768053338e-05,
+              5.3704407037002966e-05,
+              5.7757490139920264e-05,
+              3.53495852323249e-06
+            ],
+            "worst_absolute": [
+              0.027679443359375,
+              1.7314453125,
+              0.055206298828125,
+              9.50390625,
+              1.0517578125,
+              0.01324462890625
+            ]
+          },
+          {
+            "name": "t5base",
+            "cases": 80,
+            "layers": 1,
+            "worst_relative": [
+              2.214409732914646e-06,
+              1.9151282685925253e-05,
+              1.470143070037011e-05,
+              1.75250770553248e-05,
+              1.7066937289200723e-05,
+              2.2284648366621695e-06
+            ],
+            "worst_absolute": [
+              0.011962890625,
+              0.5048828125,
+              0.041259765625,
+              2.943359375,
+              0.34912109375,
+              0.00737762451171875
+            ]
+          },
+          {
+            "name": "swinb",
+            "cases": 768,
+            "layers": 24,
+            "worst_relative": [
+              6.851852845102258e-07,
+              1.5827738479856635e-06,
+              1.0021415164374048e-06,
+              2.556187382651842e-06,
+              2.036636487900978e-06,
+              7.619472057740495e-07
+            ],
+            "worst_absolute": [
+              4.1961669921875e-05,
+              4.482269287109375e-05,
+              4.1961669921875e-05,
+              0.0001983642578125,
+              0.000156402587890625,
+              5.340576171875e-05
+            ]
+          }
+        ]
+      }
+    },
+    "regression": {
+      "vis": 50,
+      "route": 50
+    },
+    "baseline_runtime": "f09d5f7fb781fe294bcfe854b86f2eee463e2944a7c45e8fc514792db10fefef",
+    "cache": {
+      "old1": [
+        {
+          "layers": 12,
+          "heads": 4,
+          "width": 64,
+          "capacity": 128,
+          "derived": false,
+          "bytes": 3145728,
+          "checks": 24,
+          "partial": 0,
+          "slices": 0,
+          "median_ms": {
+            "eager": 0.212521,
+            "replay": 5.7589999999999995
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 12,
+          "heads": 4,
+          "width": 64,
+          "capacity": 128,
+          "derived": true,
+          "bytes": 3145728,
+          "checks": 24,
+          "partial": 0,
+          "slices": 0,
+          "median_ms": {
+            "eager": 0.295021,
+            "replay": 5.733979
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 24,
+          "heads": 8,
+          "width": 64,
+          "capacity": 512,
+          "derived": false,
+          "bytes": 50331648,
+          "checks": 48,
+          "partial": 0,
+          "slices": 0,
+          "median_ms": {
+            "eager": 0.253729,
+            "replay": 12.4099585
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 24,
+          "heads": 8,
+          "width": 64,
+          "capacity": 512,
+          "derived": true,
+          "bytes": 50331648,
+          "checks": 48,
+          "partial": 0,
+          "slices": 0,
+          "median_ms": {
+            "eager": 0.463271,
+            "replay": 12.4125205
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 32,
+          "heads": 4,
+          "width": 128,
+          "capacity": 1024,
+          "derived": false,
+          "bytes": 134217728,
+          "checks": 64,
+          "partial": 0,
+          "slices": 0,
+          "median_ms": {
+            "eager": 0.3167295,
+            "replay": 18.706353999999997
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 32,
+          "heads": 4,
+          "width": 128,
+          "capacity": 1024,
+          "derived": true,
+          "bytes": 134217728,
+          "checks": 64,
+          "partial": 0,
+          "slices": 0,
+          "median_ms": {
+            "eager": 0.5775625,
+            "replay": 18.643229499999997
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 24,
+          "heads": 16,
+          "width": 64,
+          "capacity": 1024,
+          "derived": false,
+          "bytes": 201326592,
+          "checks": 48,
+          "partial": 0,
+          "slices": 0,
+          "median_ms": {
+            "eager": 0.2971875,
+            "replay": 17.140229499999997
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 24,
+          "heads": 16,
+          "width": 64,
+          "capacity": 1024,
+          "derived": true,
+          "bytes": 201326592,
+          "checks": 48,
+          "partial": 0,
+          "slices": 0,
+          "median_ms": {
+            "eager": 0.49245849999999997,
+            "replay": 17.2344585
+          },
+          "replays": 70,
+          "rejected": 2
+        }
+      ],
+      "old2": [
+        {
+          "layers": 12,
+          "heads": 4,
+          "width": 64,
+          "capacity": 128,
+          "derived": false,
+          "bytes": 3145728,
+          "checks": 24,
+          "partial": 0,
+          "slices": 0,
+          "median_ms": {
+            "eager": 0.2033335,
+            "replay": 5.619707999999999
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 12,
+          "heads": 4,
+          "width": 64,
+          "capacity": 128,
+          "derived": true,
+          "bytes": 3145728,
+          "checks": 24,
+          "partial": 0,
+          "slices": 0,
+          "median_ms": {
+            "eager": 0.29685399999999995,
+            "replay": 5.436
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 24,
+          "heads": 8,
+          "width": 64,
+          "capacity": 512,
+          "derived": false,
+          "bytes": 50331648,
+          "checks": 48,
+          "partial": 0,
+          "slices": 0,
+          "median_ms": {
+            "eager": 0.25885400000000003,
+            "replay": 12.423437499999999
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 24,
+          "heads": 8,
+          "width": 64,
+          "capacity": 512,
+          "derived": true,
+          "bytes": 50331648,
+          "checks": 48,
+          "partial": 0,
+          "slices": 0,
+          "median_ms": {
+            "eager": 0.44995799999999997,
+            "replay": 12.1522085
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 32,
+          "heads": 4,
+          "width": 128,
+          "capacity": 1024,
+          "derived": false,
+          "bytes": 134217728,
+          "checks": 64,
+          "partial": 0,
+          "slices": 0,
+          "median_ms": {
+            "eager": 0.32193700000000003,
+            "replay": 18.607167
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 32,
+          "heads": 4,
+          "width": 128,
+          "capacity": 1024,
+          "derived": true,
+          "bytes": 134217728,
+          "checks": 64,
+          "partial": 0,
+          "slices": 0,
+          "median_ms": {
+            "eager": 0.568271,
+            "replay": 18.602562
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 24,
+          "heads": 16,
+          "width": 64,
+          "capacity": 1024,
+          "derived": false,
+          "bytes": 201326592,
+          "checks": 48,
+          "partial": 0,
+          "slices": 0,
+          "median_ms": {
+            "eager": 0.30124999999999996,
+            "replay": 17.226
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 24,
+          "heads": 16,
+          "width": 64,
+          "capacity": 1024,
+          "derived": true,
+          "bytes": 201326592,
+          "checks": 48,
+          "partial": 0,
+          "slices": 0,
+          "median_ms": {
+            "eager": 0.48502049999999997,
+            "replay": 17.342520999999998
+          },
+          "replays": 70,
+          "rejected": 2
+        }
+      ],
+      "new1": [
+        {
+          "layers": 12,
+          "heads": 4,
+          "width": 64,
+          "capacity": 128,
+          "derived": false,
+          "bytes": 3145728,
+          "checks": 1,
+          "partial": 0,
+          "slices": 0,
+          "median_ms": {
+            "eager": 0.198604,
+            "replay": 0.7075
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 12,
+          "heads": 4,
+          "width": 64,
+          "capacity": 128,
+          "derived": true,
+          "bytes": 3145728,
+          "checks": 1,
+          "partial": 0,
+          "slices": 0,
+          "median_ms": {
+            "eager": 0.304084,
+            "replay": 0.84575
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 24,
+          "heads": 8,
+          "width": 64,
+          "capacity": 512,
+          "derived": false,
+          "bytes": 50331648,
+          "checks": 1,
+          "partial": 64,
+          "slices": 0,
+          "median_ms": {
+            "eager": 0.256604,
+            "replay": 1.570354
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 24,
+          "heads": 8,
+          "width": 64,
+          "capacity": 512,
+          "derived": true,
+          "bytes": 50331648,
+          "checks": 1,
+          "partial": 64,
+          "slices": 0,
+          "median_ms": {
+            "eager": 0.443,
+            "replay": 1.8400835
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 32,
+          "heads": 4,
+          "width": 128,
+          "capacity": 1024,
+          "derived": false,
+          "bytes": 134217728,
+          "checks": 1,
+          "partial": 64,
+          "slices": 0,
+          "median_ms": {
+            "eager": 0.2977915,
+            "replay": 2.9724164999999996
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 32,
+          "heads": 4,
+          "width": 128,
+          "capacity": 1024,
+          "derived": true,
+          "bytes": 134217728,
+          "checks": 1,
+          "partial": 64,
+          "slices": 0,
+          "median_ms": {
+            "eager": 0.5373749999999999,
+            "replay": 3.3039585
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 24,
+          "heads": 16,
+          "width": 64,
+          "capacity": 1024,
+          "derived": false,
+          "bytes": 201326592,
+          "checks": 1,
+          "partial": 64,
+          "slices": 0,
+          "median_ms": {
+            "eager": 0.27520849999999997,
+            "replay": 3.9465835
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 24,
+          "heads": 16,
+          "width": 64,
+          "capacity": 1024,
+          "derived": true,
+          "bytes": 201326592,
+          "checks": 1,
+          "partial": 64,
+          "slices": 0,
+          "median_ms": {
+            "eager": 0.4853955,
+            "replay": 4.265541499999999
+          },
+          "replays": 70,
+          "rejected": 2
+        }
+      ],
+      "new2": [
+        {
+          "layers": 12,
+          "heads": 4,
+          "width": 64,
+          "capacity": 128,
+          "derived": false,
+          "bytes": 3145728,
+          "checks": 1,
+          "partial": 0,
+          "slices": 0,
+          "median_ms": {
+            "eager": 0.200562,
+            "replay": 0.712771
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 12,
+          "heads": 4,
+          "width": 64,
+          "capacity": 128,
+          "derived": true,
+          "bytes": 3145728,
+          "checks": 1,
+          "partial": 0,
+          "slices": 0,
+          "median_ms": {
+            "eager": 0.29466649999999994,
+            "replay": 0.8348129999999999
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 24,
+          "heads": 8,
+          "width": 64,
+          "capacity": 512,
+          "derived": false,
+          "bytes": 50331648,
+          "checks": 1,
+          "partial": 64,
+          "slices": 0,
+          "median_ms": {
+            "eager": 0.2515005,
+            "replay": 1.5748745
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 24,
+          "heads": 8,
+          "width": 64,
+          "capacity": 512,
+          "derived": true,
+          "bytes": 50331648,
+          "checks": 1,
+          "partial": 64,
+          "slices": 0,
+          "median_ms": {
+            "eager": 0.4344375,
+            "replay": 1.8335624999999998
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 32,
+          "heads": 4,
+          "width": 128,
+          "capacity": 1024,
+          "derived": false,
+          "bytes": 134217728,
+          "checks": 1,
+          "partial": 64,
+          "slices": 0,
+          "median_ms": {
+            "eager": 0.299,
+            "replay": 2.9691454999999998
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 32,
+          "heads": 4,
+          "width": 128,
+          "capacity": 1024,
+          "derived": true,
+          "bytes": 134217728,
+          "checks": 1,
+          "partial": 64,
+          "slices": 0,
+          "median_ms": {
+            "eager": 0.5350834999999999,
+            "replay": 3.304646
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 24,
+          "heads": 16,
+          "width": 64,
+          "capacity": 1024,
+          "derived": false,
+          "bytes": 201326592,
+          "checks": 1,
+          "partial": 64,
+          "slices": 0,
+          "median_ms": {
+            "eager": 0.280854,
+            "replay": 4.0
+          },
+          "replays": 70,
+          "rejected": 2
+        },
+        {
+          "layers": 24,
+          "heads": 16,
+          "width": 64,
+          "capacity": 1024,
+          "derived": true,
+          "bytes": 201326592,
+          "checks": 1,
+          "partial": 64,
+          "slices": 0,
+          "median_ms": {
+            "eager": 0.47152099999999997,
+            "replay": 4.240854
+          },
+          "replays": 70,
+          "rejected": 2
+        }
+      ]
+    }
+  }
+]

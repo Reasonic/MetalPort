@@ -202,7 +202,16 @@ out.square().mean().backward()
 print(q.grad.norm().item())
 ```
 
-Keep this outside the inference runner. To load a project that imports PyTorch FlexAttention or [zero-dropout FlashAttention](benchmarks/field/TRANSFER.md#attention), combine `use_compiler()` from `metalport.compiler` with `metalport.training.enable("mps", root=...)` before importing its modules. See the [unmodified training example](tests/test_attention_grad.py) and [measured limits](validation/round133/README.md). Use the `mask=` argument for a trainable additive bias. Tensors captured inside a modifier must remain constant during the step.
+Keep this outside the inference runner. To load a project that imports PyTorch FlexAttention or [zero-dropout FlashAttention](benchmarks/field/TRANSFER.md#attention), combine `use_compiler()` from `metalport.compiler` with `metalport.training.enable("mps", root=...)` before importing its modules. See the [unmodified training example](tests/test_attention_grad.py) and [measured limits](validation/round133/README.md). Use the `mask=` argument for a trainable additive bias. The compiler can also differentiate an indexed FP32, FP16 or BF16 table inside the score function. Keep the table unchanged between forward and backward. To try a learned relative-position bias with the tensors above, run the following in the same Python process.
+
+```python
+bias = torch.nn.Parameter(torch.zeros(255, 4, device="mps"))
+attention = compile_attention(lambda s, b, h, i, j: s + bias[j - i + 127, h])
+attention(q, k, v).square().mean().backward()
+print(bias.grad.norm().item())
+```
+
+Here 128 queries and keys give 255 relative positions. To include the row maximum in the loss, use `out, stats = attention(q, k, v, aux=True)`. The last axis of `stats` holds log-sum-exp followed by the maximum. [Tied maxima](benchmarks/field/DECODE.md#maximum-score-gradients) share their gradient equally. The compiler checks each table lookup before it uses the result. See the [layer tests and memory limits](benchmarks/field/DECODE.md#learned-attention-scores).
 
 ### Reuse the cache during generation
 

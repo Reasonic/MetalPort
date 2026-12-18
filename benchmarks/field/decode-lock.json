@@ -1,0 +1,44 @@
+{
+  "code": {
+    "model": "bigcode/tiny_starcoder_py",
+    "revision": "8547527bef0bc927268c1653cce6948c5c242dd1",
+    "config_sha256": "5961dd4e9a1f649c509cee1a4936cda489b165dc38b33127d39623a8f13490a5",
+    "tokenizer_sha256": "42b5a37ba11199f024f2b8873e1ecba98da33166e16f700bf7cb2304b0a5583f",
+    "weights_sha256": "15fa942f055b618d5ca6283f5c27278a475ff12e53dc704b9658ffd5160d4021"
+  },
+  "bloomz": {
+    "model": "bigscience/bloomz-560m",
+    "revision": "a2845d7e13dd12efae154a9f1c63fcc2e0cc4b05",
+    "config_sha256": "ee4ce2e30325d9b0e2969748bc9945081be52e68a10f2aa66ce9bb33759c70bb",
+    "tokenizer_sha256": "3fa39cd4b1500feb205bcce3b9703a4373414cafe4970e0657b413f7ddd2a9d3",
+    "weights_sha256": "365b2c5e9bd1057eb1e3f1a4fc3f89ae6584d20f24b682d2406bc7e90178ec13"
+  },
+  "swallow": {
+    "model": "llm-jp/llm-jp-3-150m",
+    "revision": "b112feef602fff752e4dac4c30af6a2c2fa41c7a",
+    "config_sha256": "d5eb2e6c59d644bc077e08111359cc15ed21669e7bba8f48f3cfa4450fff7b0c",
+    "tokenizer_sha256": "955dc1fa623fab38cc92a3f4ee172423ae6d73201c4207569bfdf5626bc733f0",
+    "weights_sha256": "257d0c9e56fe2b585cc13a0c9550234b30c00eca021ce23bda37989db95b7fb2"
+  },
+  "q2": {
+    "model": "Qwen/Qwen2-0.5B",
+    "revision": "91d2aff3f957f99e4c74c962f2f408dcc88a18d8",
+    "config_sha256": "b2388df676bbbe4f6aae6b617bdfa6e7c471c7a5b23862baae3dfbf85a5fe9ef",
+    "tokenizer_sha256": "f7c9b2dba4a296b1aa76c16a34b8225c0c118978400d4bb66bff0902d702f5b8",
+    "weights_sha256": "9cd8fc8c85a197b8c551d6b931b5709fe2611889d6b44945876472fecdf77cad"
+  },
+  "q3": {
+    "model": "Qwen/Qwen3-0.6B-Base",
+    "revision": "da87bfb608c14b7cf20ba1ce41287e8de496c0cd",
+    "config_sha256": "504a6b58c4271583724e66584b6b7698aea18450209df6b2f7582df0e89cee59",
+    "tokenizer_sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+    "weights_sha256": "cd2a512003e2f9f3cd3c32a9c3573f820bb28c940f73c57b1ddaa983d9223eba"
+  },
+  "med": {
+    "model": "openai-community/gpt2-medium",
+    "revision": "6dcaa7a952f72f9298047fd5137cd6e4f05f41da",
+    "config_sha256": "ef1a44d889ad1a0acc7731c78134f1b87d2d222f110e97dd10fd4117331caf22",
+    "tokenizer_sha256": "8414cab924d8b9b33013f0d221c5862f365ee9be39c5c2bfae8a5a9e970478a6",
+    "weights_sha256": "fc5a354a19255ad494f3d71549390baca1ccf61d1d822b9408971705c687c9cd"
+  }
+}
