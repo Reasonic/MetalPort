@@ -8,3 +8,6 @@ _active = ContextVar('metalport_compiler', default=None)
 
 def enabled():
     return _active.get() is not None
+
+# Scoped to the dynamic export pass. Never dispatch a Metal shader on fake tensors.
+export_attention = ContextVar("metalport_export_attention", default=False)

@@ -6,11 +6,12 @@ from torch.nn import functional as F
 
 from .runtime import Adapter, Unsupported, dispatch, record, check_inference
 from . import cache_pages
+from ._compiler_state import export_attention
 
 
 def _heads(q, k, v):
     if (q.ndim != 4 or k.ndim != 4 or k.shape != v.shape or
-            min(q.shape[0], *q.shape[2:], *k.shape[2:]) < 1 or
+            any(size < 1 for size in (q.shape[0], *q.shape[2:], *k.shape[2:])) or
             q.shape[0] != k.shape[0] or q.shape[2] % k.shape[2] or q.shape[3] != k.shape[3] or
             q.device.type not in {"cpu", "mps", "cuda"} or
             q.dtype not in (torch.float32, torch.float16, torch.bfloat16) or
@@ -151,6 +152,15 @@ _STANDARD = Adapter("sdpa", _sdpa)
 def flash_attn_func(q, k, v, dropout_p=0.0, softmax_scale=None, causal=False,
                     window_size=(-1, -1), softcap=0.0, alibi_slopes=None,
                     deterministic=False, return_attn_probs=False):
+    if export_attention.get():
+        _heads(q, k, v)
+        _options(q, dropout_p, softmax_scale, window_size, softcap, alibi_slopes,
+                 return_attn_probs, q.size(0))
+        from .compiler.flash_export import flash_inference
+        if alibi_slopes is not None and alibi_slopes.ndim != 1:
+            raise Unsupported("Expected per-head slopes in exported attention")
+        return flash_inference(q, k, v, causal, softmax_scale, *window_size,
+                               float(softcap), alibi_slopes)
     # An ordinary dense call operates entirely on placed tensors. Preserve
     # per-operation interception for tuning, custom adapters and subclasses.
     from .runtime import _active

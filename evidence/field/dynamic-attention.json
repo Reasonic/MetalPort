@@ -1,0 +1,3221 @@
+{
+  "device": "Apple M5",
+  "gpu_cores": 10,
+  "unified_memory_gib": 32,
+  "PYTORCH_ENABLE_MPS_FALLBACK": 0,
+  "seed": 5327,
+  "holdout": [
+    {
+      "runtime": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "4c038172f7a894356a69d1f02f5340d6e1fa8344f0a5c305d00fb6615b3ec1bc",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "trials": [
+        {
+          "key": "distilro",
+          "passed": true,
+          "architecture": "RobertaModel",
+          "shapes": [
+            [
+              [
+                2,
+                17
+              ],
+              [
+                2,
+                17
+              ]
+            ],
+            [
+              [
+                1,
+                4
+              ],
+              [
+                1,
+                4
+              ]
+            ],
+            [
+              [
+                3,
+                131
+              ],
+              [
+                3,
+                131
+              ]
+            ],
+            [
+              [
+                2,
+                160
+              ],
+              [
+                2,
+                160
+              ]
+            ],
+            [
+              [
+                2,
+                17
+              ],
+              [
+                2,
+                17
+              ]
+            ]
+          ],
+          "dynamic": {
+            "replays": 5,
+            "sites": 0,
+            "fused_calls": 0,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ]
+            ]
+          },
+          "fusion": {
+            "replays": 5,
+            "sites": 6,
+            "fused_calls": 30,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                5.966774665466801e-07
+              ],
+              [
+                2.7410047209741606e-07
+              ],
+              [
+                6.839028969807259e-07
+              ],
+              [
+                6.917798600625247e-07
+              ],
+              [
+                5.803445901619853e-07
+              ]
+            ]
+          }
+        },
+        {
+          "key": "vit384",
+          "passed": true,
+          "architecture": "ViTModel",
+          "shapes": [
+            [
+              [
+                2,
+                3,
+                384,
+                384
+              ]
+            ],
+            [
+              [
+                1,
+                3,
+                384,
+                384
+              ]
+            ],
+            [
+              [
+                3,
+                3,
+                384,
+                384
+              ]
+            ],
+            [
+              [
+                2,
+                3,
+                384,
+                384
+              ]
+            ],
+            [
+              [
+                2,
+                3,
+                384,
+                384
+              ]
+            ]
+          ],
+          "dynamic": {
+            "replays": 5,
+            "sites": 0,
+            "fused_calls": 0,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ]
+            ]
+          },
+          "fusion": {
+            "replays": 5,
+            "sites": 12,
+            "fused_calls": 60,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                1.5923976661724737e-06
+              ],
+              [
+                1.655928599575418e-06
+              ],
+              [
+                1.8540069959271932e-06
+              ],
+              [
+                1.7887356307255686e-06
+              ],
+              [
+                1.7220957033714512e-06
+              ]
+            ]
+          }
+        },
+        {
+          "key": "whsmall",
+          "passed": false,
+          "architecture": "WhisperModel",
+          "shapes": [
+            [
+              [
+                2,
+                80,
+                3000
+              ],
+              [
+                2,
+                11
+              ]
+            ],
+            [
+              [
+                1,
+                80,
+                3000
+              ],
+              [
+                1,
+                17
+              ]
+            ],
+            [
+              [
+                3,
+                80,
+                3000
+              ],
+              [
+                3,
+                4
+              ]
+            ],
+            [
+              [
+                2,
+                80,
+                3000
+              ],
+              [
+                2,
+                40
+              ]
+            ],
+            [
+              [
+                2,
+                80,
+                3000
+              ],
+              [
+                2,
+                11
+              ]
+            ]
+          ],
+          "error": "torch.export could not track a symbolic stride during indexed mask construction"
+        },
+        {
+          "key": "xlm",
+          "passed": true,
+          "architecture": "XLMRobertaModel",
+          "shapes": [
+            [
+              [
+                2,
+                17
+              ],
+              [
+                2,
+                17
+              ]
+            ],
+            [
+              [
+                1,
+                4
+              ],
+              [
+                1,
+                4
+              ]
+            ],
+            [
+              [
+                3,
+                131
+              ],
+              [
+                3,
+                131
+              ]
+            ],
+            [
+              [
+                2,
+                160
+              ],
+              [
+                2,
+                160
+              ]
+            ],
+            [
+              [
+                2,
+                17
+              ],
+              [
+                2,
+                17
+              ]
+            ]
+          ],
+          "dynamic": {
+            "replays": 5,
+            "sites": 0,
+            "fused_calls": 0,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ]
+            ]
+          },
+          "fusion": {
+            "replays": 5,
+            "sites": 12,
+            "fused_calls": 60,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                3.586898742469202e-07
+              ],
+              [
+                6.146898385850363e-07
+              ],
+              [
+                6.681408990516502e-07
+              ],
+              [
+                2.3574475562782027e-05
+              ],
+              [
+                5.400384452514118e-06
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "runtime": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "4c038172f7a894356a69d1f02f5340d6e1fa8344f0a5c305d00fb6615b3ec1bc",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "trials": [
+        {
+          "key": "distilro",
+          "passed": true,
+          "architecture": "RobertaModel",
+          "shapes": [
+            [
+              [
+                2,
+                17
+              ],
+              [
+                2,
+                17
+              ]
+            ],
+            [
+              [
+                1,
+                4
+              ],
+              [
+                1,
+                4
+              ]
+            ],
+            [
+              [
+                3,
+                131
+              ],
+              [
+                3,
+                131
+              ]
+            ],
+            [
+              [
+                2,
+                160
+              ],
+              [
+                2,
+                160
+              ]
+            ],
+            [
+              [
+                2,
+                17
+              ],
+              [
+                2,
+                17
+              ]
+            ]
+          ],
+          "dynamic": {
+            "replays": 5,
+            "sites": 0,
+            "fused_calls": 0,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ]
+            ]
+          },
+          "fusion": {
+            "replays": 5,
+            "sites": 6,
+            "fused_calls": 30,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                5.699743610421137e-07
+              ],
+              [
+                2.2394162613181834e-07
+              ],
+              [
+                6.561880923072749e-07
+              ],
+              [
+                6.487891255346767e-07
+              ],
+              [
+                4.87589829845092e-07
+              ]
+            ]
+          }
+        },
+        {
+          "key": "vit384",
+          "passed": true,
+          "architecture": "ViTModel",
+          "shapes": [
+            [
+              [
+                2,
+                3,
+                384,
+                384
+              ]
+            ],
+            [
+              [
+                1,
+                3,
+                384,
+                384
+              ]
+            ],
+            [
+              [
+                3,
+                3,
+                384,
+                384
+              ]
+            ],
+            [
+              [
+                2,
+                3,
+                384,
+                384
+              ]
+            ],
+            [
+              [
+                2,
+                3,
+                384,
+                384
+              ]
+            ]
+          ],
+          "dynamic": {
+            "replays": 5,
+            "sites": 0,
+            "fused_calls": 0,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ]
+            ]
+          },
+          "fusion": {
+            "replays": 5,
+            "sites": 12,
+            "fused_calls": 60,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                4.361590526968939e-06
+              ],
+              [
+                4.089633875992149e-06
+              ],
+              [
+                2.5544361506035784e-06
+              ],
+              [
+                1.8818292346622911e-06
+              ],
+              [
+                3.1606803077011136e-06
+              ]
+            ]
+          }
+        },
+        {
+          "key": "whsmall",
+          "passed": true,
+          "architecture": "WhisperModel",
+          "shapes": [
+            [
+              [
+                2,
+                80,
+                3000
+              ],
+              [
+                2,
+                11
+              ]
+            ],
+            [
+              [
+                1,
+                80,
+                3000
+              ],
+              [
+                1,
+                17
+              ]
+            ],
+            [
+              [
+                3,
+                80,
+                3000
+              ],
+              [
+                3,
+                4
+              ]
+            ],
+            [
+              [
+                2,
+                80,
+                3000
+              ],
+              [
+                2,
+                40
+              ]
+            ],
+            [
+              [
+                2,
+                80,
+                3000
+              ],
+              [
+                2,
+                11
+              ]
+            ]
+          ],
+          "dynamic": {
+            "replays": 5,
+            "sites": 0,
+            "fused_calls": 0,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0
+              ]
+            ]
+          },
+          "fusion": {
+            "replays": 5,
+            "sites": 36,
+            "fused_calls": 180,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                2.2389638161257608e-06,
+                1.1566664852580288e-06
+              ],
+              [
+                2.027325308517902e-06,
+                1.1272752544755349e-06
+              ],
+              [
+                2.347290092075127e-06,
+                1.3221600738688721e-06
+              ],
+              [
+                4.035464826301904e-06,
+                1.242753228325455e-06
+              ],
+              [
+                2.8597858090506634e-06,
+                1.3115705996824545e-06
+              ]
+            ]
+          }
+        },
+        {
+          "key": "xlm",
+          "passed": true,
+          "architecture": "XLMRobertaModel",
+          "shapes": [
+            [
+              [
+                2,
+                17
+              ],
+              [
+                2,
+                17
+              ]
+            ],
+            [
+              [
+                1,
+                4
+              ],
+              [
+                1,
+                4
+              ]
+            ],
+            [
+              [
+                3,
+                131
+              ],
+              [
+                3,
+                131
+              ]
+            ],
+            [
+              [
+                2,
+                160
+              ],
+              [
+                2,
+                160
+              ]
+            ],
+            [
+              [
+                2,
+                17
+              ],
+              [
+                2,
+                17
+              ]
+            ]
+          ],
+          "dynamic": {
+            "replays": 5,
+            "sites": 0,
+            "fused_calls": 0,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ]
+            ]
+          },
+          "fusion": {
+            "replays": 5,
+            "sites": 12,
+            "fused_calls": 60,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                4.501454782257497e-07
+              ],
+              [
+                1.4840573214769393e-07
+              ],
+              [
+                8.619856544100912e-07
+              ],
+              [
+                3.476898484677804e-07
+              ],
+              [
+                3.0740752663405146e-06
+              ]
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "final": [
+    {
+      "runtime": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "c96886c1da9dd1f9c4c750562028d7d50ab6dcd24c47f7a68e8e640dffb18442",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "trials": [
+        {
+          "key": "albert",
+          "passed": true,
+          "architecture": "AlbertModel",
+          "shapes": [
+            [
+              [
+                2,
+                17
+              ],
+              [
+                2,
+                17
+              ]
+            ],
+            [
+              [
+                1,
+                4
+              ],
+              [
+                1,
+                4
+              ]
+            ],
+            [
+              [
+                3,
+                131
+              ],
+              [
+                3,
+                131
+              ]
+            ],
+            [
+              [
+                2,
+                160
+              ],
+              [
+                2,
+                160
+              ]
+            ],
+            [
+              [
+                2,
+                17
+              ],
+              [
+                2,
+                17
+              ]
+            ]
+          ],
+          "dynamic": {
+            "replays": 5,
+            "sites": 0,
+            "fused_calls": 0,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ]
+            ]
+          },
+          "fusion": {
+            "replays": 5,
+            "sites": 12,
+            "fused_calls": 60,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                1.901845826068893e-05
+              ],
+              [
+                2.352823685214389e-06
+              ],
+              [
+                1.5063599676068407e-05
+              ],
+              [
+                9.458482054469641e-06
+              ],
+              [
+                2.198934271291364e-05
+              ]
+            ]
+          }
+        },
+        {
+          "key": "registers",
+          "passed": true,
+          "architecture": "Dinov2WithRegistersModel",
+          "shapes": [
+            [
+              [
+                2,
+                3,
+                224,
+                224
+              ]
+            ],
+            [
+              [
+                1,
+                3,
+                224,
+                224
+              ]
+            ],
+            [
+              [
+                3,
+                3,
+                224,
+                224
+              ]
+            ],
+            [
+              [
+                2,
+                3,
+                224,
+                224
+              ]
+            ],
+            [
+              [
+                2,
+                3,
+                224,
+                224
+              ]
+            ]
+          ],
+          "dynamic": {
+            "replays": 5,
+            "sites": 0,
+            "fused_calls": 0,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ]
+            ]
+          },
+          "fusion": {
+            "replays": 5,
+            "sites": 12,
+            "fused_calls": 60,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                2.0237023363733897e-06
+              ],
+              [
+                2.1993607788317604e-06
+              ],
+              [
+                2.1265229861455737e-06
+              ],
+              [
+                2.226944161520805e-06
+              ],
+              [
+                2.2783556232752744e-06
+              ]
+            ]
+          }
+        },
+        {
+          "key": "t5",
+          "passed": true,
+          "architecture": "T5Model",
+          "shapes": [
+            [
+              [
+                2,
+                17
+              ],
+              [
+                2,
+                11
+              ]
+            ],
+            [
+              [
+                1,
+                4
+              ],
+              [
+                1,
+                17
+              ]
+            ],
+            [
+              [
+                3,
+                131
+              ],
+              [
+                3,
+                4
+              ]
+            ],
+            [
+              [
+                2,
+                160
+              ],
+              [
+                2,
+                40
+              ]
+            ],
+            [
+              [
+                2,
+                17
+              ],
+              [
+                2,
+                11
+              ]
+            ]
+          ],
+          "dynamic": {
+            "replays": 5,
+            "sites": 0,
+            "fused_calls": 0,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0
+              ]
+            ]
+          },
+          "fusion": {
+            "replays": 5,
+            "sites": 18,
+            "fused_calls": 90,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                7.698650392740092e-07,
+                9.254603696717822e-07
+              ],
+              [
+                5.497132065102051e-07,
+                4.195060796519101e-07
+              ],
+              [
+                2.626062723720679e-06,
+                1.0000603651860729e-06
+              ],
+              [
+                6.895255069139239e-07,
+                7.642038895028236e-07
+              ],
+              [
+                6.316260510175198e-07,
+                8.831216860016866e-07
+              ]
+            ]
+          }
+        },
+        {
+          "key": "bge",
+          "passed": true,
+          "architecture": "BertModel",
+          "shapes": [
+            [
+              [
+                2,
+                17
+              ],
+              [
+                2,
+                17
+              ]
+            ],
+            [
+              [
+                1,
+                4
+              ],
+              [
+                1,
+                4
+              ]
+            ],
+            [
+              [
+                3,
+                131
+              ],
+              [
+                3,
+                131
+              ]
+            ],
+            [
+              [
+                2,
+                160
+              ],
+              [
+                2,
+                160
+              ]
+            ],
+            [
+              [
+                2,
+                17
+              ],
+              [
+                2,
+                17
+              ]
+            ]
+          ],
+          "dynamic": {
+            "replays": 5,
+            "sites": 0,
+            "fused_calls": 0,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ]
+            ]
+          },
+          "fusion": {
+            "replays": 5,
+            "sites": 12,
+            "fused_calls": 60,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                7.195025659711973e-07
+              ],
+              [
+                4.027000102269085e-07
+              ],
+              [
+                8.089701850622077e-07
+              ],
+              [
+                8.800634532235563e-07
+              ],
+              [
+                7.362012297562615e-07
+              ]
+            ]
+          }
+        },
+        {
+          "key": "gptneo",
+          "passed": true,
+          "architecture": "GPTNeoModel",
+          "shapes": [
+            [
+              [
+                2,
+                17
+              ],
+              [
+                2,
+                17
+              ]
+            ],
+            [
+              [
+                1,
+                4
+              ],
+              [
+                1,
+                4
+              ]
+            ],
+            [
+              [
+                3,
+                131
+              ],
+              [
+                3,
+                131
+              ]
+            ],
+            [
+              [
+                2,
+                160
+              ],
+              [
+                2,
+                160
+              ]
+            ],
+            [
+              [
+                2,
+                17
+              ],
+              [
+                2,
+                17
+              ]
+            ]
+          ],
+          "dynamic": {
+            "replays": 5,
+            "sites": 0,
+            "fused_calls": 0,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ]
+            ]
+          },
+          "fusion": {
+            "replays": 5,
+            "sites": 12,
+            "fused_calls": 60,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                1.8220687252323842e-06
+              ],
+              [
+                7.283888976417074e-07
+              ],
+              [
+                1.211542667078902e-06
+              ],
+              [
+                1.1595060414038016e-06
+              ],
+              [
+                1.5629802874173038e-06
+              ]
+            ]
+          }
+        },
+        {
+          "key": "bloom",
+          "passed": true,
+          "architecture": "BloomModel",
+          "shapes": [
+            [
+              [
+                2,
+                17
+              ],
+              [
+                2,
+                17
+              ]
+            ],
+            [
+              [
+                1,
+                4
+              ],
+              [
+                1,
+                4
+              ]
+            ],
+            [
+              [
+                3,
+                131
+              ],
+              [
+                3,
+                131
+              ]
+            ],
+            [
+              [
+                2,
+                160
+              ],
+              [
+                2,
+                160
+              ]
+            ],
+            [
+              [
+                2,
+                17
+              ],
+              [
+                2,
+                17
+              ]
+            ]
+          ],
+          "dynamic": {
+            "replays": 5,
+            "sites": 0,
+            "fused_calls": 0,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ]
+            ]
+          },
+          "fusion": {
+            "replays": 5,
+            "sites": 24,
+            "fused_calls": 120,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                4.1268862105425796e-07
+              ],
+              [
+                8.216841962394028e-08
+              ],
+              [
+                3.026086687896168e-07
+              ],
+              [
+                2.705946258174663e-07
+              ],
+              [
+                4.149331118696864e-07
+              ]
+            ]
+          }
+        },
+        {
+          "key": "distilro",
+          "passed": true,
+          "architecture": "RobertaModel",
+          "shapes": [
+            [
+              [
+                2,
+                17
+              ],
+              [
+                2,
+                17
+              ]
+            ],
+            [
+              [
+                1,
+                4
+              ],
+              [
+                1,
+                4
+              ]
+            ],
+            [
+              [
+                3,
+                131
+              ],
+              [
+                3,
+                131
+              ]
+            ],
+            [
+              [
+                2,
+                160
+              ],
+              [
+                2,
+                160
+              ]
+            ],
+            [
+              [
+                2,
+                17
+              ],
+              [
+                2,
+                17
+              ]
+            ]
+          ],
+          "dynamic": {
+            "replays": 5,
+            "sites": 0,
+            "fused_calls": 0,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ]
+            ]
+          },
+          "fusion": {
+            "replays": 5,
+            "sites": 6,
+            "fused_calls": 30,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                5.966774665466801e-07
+              ],
+              [
+                2.7410047209741606e-07
+              ],
+              [
+                6.839028969807259e-07
+              ],
+              [
+                6.917798600625247e-07
+              ],
+              [
+                5.803445901619853e-07
+              ]
+            ]
+          }
+        },
+        {
+          "key": "vit384",
+          "passed": true,
+          "architecture": "ViTModel",
+          "shapes": [
+            [
+              [
+                2,
+                3,
+                384,
+                384
+              ]
+            ],
+            [
+              [
+                1,
+                3,
+                384,
+                384
+              ]
+            ],
+            [
+              [
+                3,
+                3,
+                384,
+                384
+              ]
+            ],
+            [
+              [
+                2,
+                3,
+                384,
+                384
+              ]
+            ],
+            [
+              [
+                2,
+                3,
+                384,
+                384
+              ]
+            ]
+          ],
+          "dynamic": {
+            "replays": 5,
+            "sites": 0,
+            "fused_calls": 0,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ]
+            ]
+          },
+          "fusion": {
+            "replays": 5,
+            "sites": 12,
+            "fused_calls": 60,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                1.5923976661724737e-06
+              ],
+              [
+                1.655928599575418e-06
+              ],
+              [
+                1.8540069959271932e-06
+              ],
+              [
+                1.7887356307255686e-06
+              ],
+              [
+                1.7220957033714512e-06
+              ]
+            ]
+          }
+        },
+        {
+          "key": "whsmall",
+          "passed": true,
+          "architecture": "WhisperModel",
+          "shapes": [
+            [
+              [
+                2,
+                80,
+                3000
+              ],
+              [
+                2,
+                11
+              ]
+            ],
+            [
+              [
+                1,
+                80,
+                3000
+              ],
+              [
+                1,
+                17
+              ]
+            ],
+            [
+              [
+                3,
+                80,
+                3000
+              ],
+              [
+                3,
+                4
+              ]
+            ],
+            [
+              [
+                2,
+                80,
+                3000
+              ],
+              [
+                2,
+                40
+              ]
+            ],
+            [
+              [
+                2,
+                80,
+                3000
+              ],
+              [
+                2,
+                11
+              ]
+            ]
+          ],
+          "dynamic": {
+            "replays": 5,
+            "sites": 0,
+            "fused_calls": 0,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0
+              ]
+            ]
+          },
+          "fusion": {
+            "replays": 5,
+            "sites": 36,
+            "fused_calls": 180,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                5.989040801068768e-06,
+                1.7169043076137314e-06
+              ],
+              [
+                2.20962283492554e-06,
+                1.272164013244037e-06
+              ],
+              [
+                2.2366668872564333e-06,
+                1.4189333796821302e-06
+              ],
+              [
+                2.5999036097346107e-06,
+                1.2861942195740994e-06
+              ],
+              [
+                3.7174911540205358e-06,
+                2.018899976974353e-06
+              ]
+            ]
+          }
+        },
+        {
+          "key": "xlm",
+          "passed": true,
+          "architecture": "XLMRobertaModel",
+          "shapes": [
+            [
+              [
+                2,
+                17
+              ],
+              [
+                2,
+                17
+              ]
+            ],
+            [
+              [
+                1,
+                4
+              ],
+              [
+                1,
+                4
+              ]
+            ],
+            [
+              [
+                3,
+                131
+              ],
+              [
+                3,
+                131
+              ]
+            ],
+            [
+              [
+                2,
+                160
+              ],
+              [
+                2,
+                160
+              ]
+            ],
+            [
+              [
+                2,
+                17
+              ],
+              [
+                2,
+                17
+              ]
+            ]
+          ],
+          "dynamic": {
+            "replays": 5,
+            "sites": 0,
+            "fused_calls": 0,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ]
+            ]
+          },
+          "fusion": {
+            "replays": 5,
+            "sites": 12,
+            "fused_calls": 60,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                3.586898742469202e-07
+              ],
+              [
+                6.146898385850363e-07
+              ],
+              [
+                6.681408990516502e-07
+              ],
+              [
+                2.3574475562782027e-05
+              ],
+              [
+                5.400384452514118e-06
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "runtime": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "c96886c1da9dd1f9c4c750562028d7d50ab6dcd24c47f7a68e8e640dffb18442",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "trials": [
+        {
+          "key": "albert",
+          "passed": true,
+          "architecture": "AlbertModel",
+          "shapes": [
+            [
+              [
+                2,
+                17
+              ],
+              [
+                2,
+                17
+              ]
+            ],
+            [
+              [
+                1,
+                4
+              ],
+              [
+                1,
+                4
+              ]
+            ],
+            [
+              [
+                3,
+                131
+              ],
+              [
+                3,
+                131
+              ]
+            ],
+            [
+              [
+                2,
+                160
+              ],
+              [
+                2,
+                160
+              ]
+            ],
+            [
+              [
+                2,
+                17
+              ],
+              [
+                2,
+                17
+              ]
+            ]
+          ],
+          "dynamic": {
+            "replays": 5,
+            "sites": 0,
+            "fused_calls": 0,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ]
+            ]
+          },
+          "fusion": {
+            "replays": 5,
+            "sites": 12,
+            "fused_calls": 60,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                1.3121139090799261e-05
+              ],
+              [
+                1.4462034414464142e-06
+              ],
+              [
+                9.743306691234466e-06
+              ],
+              [
+                8.989089110400528e-06
+              ],
+              [
+                1.4251601896830834e-05
+              ]
+            ]
+          }
+        },
+        {
+          "key": "registers",
+          "passed": true,
+          "architecture": "Dinov2WithRegistersModel",
+          "shapes": [
+            [
+              [
+                2,
+                3,
+                224,
+                224
+              ]
+            ],
+            [
+              [
+                1,
+                3,
+                224,
+                224
+              ]
+            ],
+            [
+              [
+                3,
+                3,
+                224,
+                224
+              ]
+            ],
+            [
+              [
+                2,
+                3,
+                224,
+                224
+              ]
+            ],
+            [
+              [
+                2,
+                3,
+                224,
+                224
+              ]
+            ]
+          ],
+          "dynamic": {
+            "replays": 5,
+            "sites": 0,
+            "fused_calls": 0,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ]
+            ]
+          },
+          "fusion": {
+            "replays": 5,
+            "sites": 12,
+            "fused_calls": 60,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                2.152505658159498e-06
+              ],
+              [
+                2.127574362020823e-06
+              ],
+              [
+                2.0626489458663855e-06
+              ],
+              [
+                2.190095983678475e-06
+              ],
+              [
+                2.019735575231607e-06
+              ]
+            ]
+          }
+        },
+        {
+          "key": "t5",
+          "passed": true,
+          "architecture": "T5Model",
+          "shapes": [
+            [
+              [
+                2,
+                17
+              ],
+              [
+                2,
+                11
+              ]
+            ],
+            [
+              [
+                1,
+                4
+              ],
+              [
+                1,
+                17
+              ]
+            ],
+            [
+              [
+                3,
+                131
+              ],
+              [
+                3,
+                4
+              ]
+            ],
+            [
+              [
+                2,
+                160
+              ],
+              [
+                2,
+                40
+              ]
+            ],
+            [
+              [
+                2,
+                17
+              ],
+              [
+                2,
+                11
+              ]
+            ]
+          ],
+          "dynamic": {
+            "replays": 5,
+            "sites": 0,
+            "fused_calls": 0,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0
+              ]
+            ]
+          },
+          "fusion": {
+            "replays": 5,
+            "sites": 18,
+            "fused_calls": 90,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                7.772597427901928e-07,
+                7.825576631148579e-07
+              ],
+              [
+                5.718634952245338e-07,
+                4.797949486601283e-07
+              ],
+              [
+                6.068614197829447e-07,
+                7.230908067867858e-07
+              ],
+              [
+                5.122624315845314e-07,
+                7.471486469512456e-07
+              ],
+              [
+                5.385269901125866e-07,
+                9.5911968855944e-07
+              ]
+            ]
+          }
+        },
+        {
+          "key": "bge",
+          "passed": true,
+          "architecture": "BertModel",
+          "shapes": [
+            [
+              [
+                2,
+                17
+              ],
+              [
+                2,
+                17
+              ]
+            ],
+            [
+              [
+                1,
+                4
+              ],
+              [
+                1,
+                4
+              ]
+            ],
+            [
+              [
+                3,
+                131
+              ],
+              [
+                3,
+                131
+              ]
+            ],
+            [
+              [
+                2,
+                160
+              ],
+              [
+                2,
+                160
+              ]
+            ],
+            [
+              [
+                2,
+                17
+              ],
+              [
+                2,
+                17
+              ]
+            ]
+          ],
+          "dynamic": {
+            "replays": 5,
+            "sites": 0,
+            "fused_calls": 0,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ]
+            ]
+          },
+          "fusion": {
+            "replays": 5,
+            "sites": 12,
+            "fused_calls": 60,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                6.611111871279718e-07
+              ],
+              [
+                4.263715140950808e-07
+              ],
+              [
+                9.19015803901857e-07
+              ],
+              [
+                8.144635899043351e-07
+              ],
+              [
+                6.887501626806625e-07
+              ]
+            ]
+          }
+        },
+        {
+          "key": "gptneo",
+          "passed": true,
+          "architecture": "GPTNeoModel",
+          "shapes": [
+            [
+              [
+                2,
+                17
+              ],
+              [
+                2,
+                17
+              ]
+            ],
+            [
+              [
+                1,
+                4
+              ],
+              [
+                1,
+                4
+              ]
+            ],
+            [
+              [
+                3,
+                131
+              ],
+              [
+                3,
+                131
+              ]
+            ],
+            [
+              [
+                2,
+                160
+              ],
+              [
+                2,
+                160
+              ]
+            ],
+            [
+              [
+                2,
+                17
+              ],
+              [
+                2,
+                17
+              ]
+            ]
+          ],
+          "dynamic": {
+            "replays": 5,
+            "sites": 0,
+            "fused_calls": 0,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ]
+            ]
+          },
+          "fusion": {
+            "replays": 5,
+            "sites": 12,
+            "fused_calls": 60,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                1.2636629662665655e-06
+              ],
+              [
+                7.071738536978955e-07
+              ],
+              [
+                1.2112723197788e-06
+              ],
+              [
+                1.1137121873616707e-06
+              ],
+              [
+                1.1030462019334664e-06
+              ]
+            ]
+          }
+        },
+        {
+          "key": "bloom",
+          "passed": true,
+          "architecture": "BloomModel",
+          "shapes": [
+            [
+              [
+                2,
+                17
+              ],
+              [
+                2,
+                17
+              ]
+            ],
+            [
+              [
+                1,
+                4
+              ],
+              [
+                1,
+                4
+              ]
+            ],
+            [
+              [
+                3,
+                131
+              ],
+              [
+                3,
+                131
+              ]
+            ],
+            [
+              [
+                2,
+                160
+              ],
+              [
+                2,
+                160
+              ]
+            ],
+            [
+              [
+                2,
+                17
+              ],
+              [
+                2,
+                17
+              ]
+            ]
+          ],
+          "dynamic": {
+            "replays": 5,
+            "sites": 0,
+            "fused_calls": 0,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ]
+            ]
+          },
+          "fusion": {
+            "replays": 5,
+            "sites": 24,
+            "fused_calls": 120,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                4.0055238059721887e-07
+              ],
+              [
+                9.780519150126565e-08
+              ],
+              [
+                2.792686473185313e-07
+              ],
+              [
+                2.589339374026167e-07
+              ],
+              [
+                3.734727158644091e-07
+              ]
+            ]
+          }
+        },
+        {
+          "key": "distilro",
+          "passed": true,
+          "architecture": "RobertaModel",
+          "shapes": [
+            [
+              [
+                2,
+                17
+              ],
+              [
+                2,
+                17
+              ]
+            ],
+            [
+              [
+                1,
+                4
+              ],
+              [
+                1,
+                4
+              ]
+            ],
+            [
+              [
+                3,
+                131
+              ],
+              [
+                3,
+                131
+              ]
+            ],
+            [
+              [
+                2,
+                160
+              ],
+              [
+                2,
+                160
+              ]
+            ],
+            [
+              [
+                2,
+                17
+              ],
+              [
+                2,
+                17
+              ]
+            ]
+          ],
+          "dynamic": {
+            "replays": 5,
+            "sites": 0,
+            "fused_calls": 0,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ]
+            ]
+          },
+          "fusion": {
+            "replays": 5,
+            "sites": 6,
+            "fused_calls": 30,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                5.699743610421137e-07
+              ],
+              [
+                2.2394162613181834e-07
+              ],
+              [
+                6.561880923072749e-07
+              ],
+              [
+                6.487891255346767e-07
+              ],
+              [
+                4.87589829845092e-07
+              ]
+            ]
+          }
+        },
+        {
+          "key": "vit384",
+          "passed": true,
+          "architecture": "ViTModel",
+          "shapes": [
+            [
+              [
+                2,
+                3,
+                384,
+                384
+              ]
+            ],
+            [
+              [
+                1,
+                3,
+                384,
+                384
+              ]
+            ],
+            [
+              [
+                3,
+                3,
+                384,
+                384
+              ]
+            ],
+            [
+              [
+                2,
+                3,
+                384,
+                384
+              ]
+            ],
+            [
+              [
+                2,
+                3,
+                384,
+                384
+              ]
+            ]
+          ],
+          "dynamic": {
+            "replays": 5,
+            "sites": 0,
+            "fused_calls": 0,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ]
+            ]
+          },
+          "fusion": {
+            "replays": 5,
+            "sites": 12,
+            "fused_calls": 60,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                4.361590526968939e-06
+              ],
+              [
+                4.089633875992149e-06
+              ],
+              [
+                2.5544361506035784e-06
+              ],
+              [
+                1.8818292346622911e-06
+              ],
+              [
+                3.1606803077011136e-06
+              ]
+            ]
+          }
+        },
+        {
+          "key": "whsmall",
+          "passed": true,
+          "architecture": "WhisperModel",
+          "shapes": [
+            [
+              [
+                2,
+                80,
+                3000
+              ],
+              [
+                2,
+                11
+              ]
+            ],
+            [
+              [
+                1,
+                80,
+                3000
+              ],
+              [
+                1,
+                17
+              ]
+            ],
+            [
+              [
+                3,
+                80,
+                3000
+              ],
+              [
+                3,
+                4
+              ]
+            ],
+            [
+              [
+                2,
+                80,
+                3000
+              ],
+              [
+                2,
+                40
+              ]
+            ],
+            [
+              [
+                2,
+                80,
+                3000
+              ],
+              [
+                2,
+                11
+              ]
+            ]
+          ],
+          "dynamic": {
+            "replays": 5,
+            "sites": 0,
+            "fused_calls": 0,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0
+              ]
+            ]
+          },
+          "fusion": {
+            "replays": 5,
+            "sites": 36,
+            "fused_calls": 180,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                2.2389638161257608e-06,
+                1.1566664852580288e-06
+              ],
+              [
+                2.027325308517902e-06,
+                1.1272752544755349e-06
+              ],
+              [
+                2.347290092075127e-06,
+                1.3221600738688721e-06
+              ],
+              [
+                4.035464826301904e-06,
+                1.242753228325455e-06
+              ],
+              [
+                2.8597858090506634e-06,
+                1.3115705996824545e-06
+              ]
+            ]
+          }
+        },
+        {
+          "key": "xlm",
+          "passed": true,
+          "architecture": "XLMRobertaModel",
+          "shapes": [
+            [
+              [
+                2,
+                17
+              ],
+              [
+                2,
+                17
+              ]
+            ],
+            [
+              [
+                1,
+                4
+              ],
+              [
+                1,
+                4
+              ]
+            ],
+            [
+              [
+                3,
+                131
+              ],
+              [
+                3,
+                131
+              ]
+            ],
+            [
+              [
+                2,
+                160
+              ],
+              [
+                2,
+                160
+              ]
+            ],
+            [
+              [
+                2,
+                17
+              ],
+              [
+                2,
+                17
+              ]
+            ]
+          ],
+          "dynamic": {
+            "replays": 5,
+            "sites": 0,
+            "fused_calls": 0,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ],
+              [
+                0.0
+              ]
+            ]
+          },
+          "fusion": {
+            "replays": 5,
+            "sites": 12,
+            "fused_calls": 60,
+            "rejected_invalid_batch": true,
+            "relative_errors": [
+              [
+                4.501454782257497e-07
+              ],
+              [
+                1.4840573214769393e-07
+              ],
+              [
+                8.619856544100912e-07
+              ],
+              [
+                3.476898484677804e-07
+              ],
+              [
+                3.0740752663405146e-06
+              ]
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "upstream": [
+    {
+      "runtime": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "c96886c1da9dd1f9c4c750562028d7d50ab6dcd24c47f7a68e8e640dffb18442",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "sources": {
+        "mha.py": "881de9d2e0d6cb1ac406e2d138eaeb62f7193f42055bbfa5d302b2671b638305",
+        "flash_attn/utils/distributed.py": "aa17326d15edb25b2cb95f4b61a432dfb85a3da3ed925338614303c7d52f9e74"
+      },
+      "trials": [
+        {
+          "placement": "source",
+          "dtype": "torch.float16",
+          "dense": [
+            0.0015924418112263083,
+            0.0013326836051419377,
+            0.001397874322719872,
+            0.0011297663440927863,
+            0.0010169701417908072,
+            0.0010346842464059591
+          ],
+          "ragged": [
+            0.0016086198156699538,
+            0.0010576862841844559,
+            0.0012239465722814202,
+            0.0010293567320331931,
+            0.0009648020495660603,
+            0.0009475321276113391
+          ],
+          "cross": 0.00020562770077958703,
+          "limit": 0.002,
+          "dynamic_errors": [
+            0.0008201429154723883,
+            0.001338055357336998,
+            0.0009820008417591453,
+            0.0009398453985340893,
+            0.000895333185326308,
+            0.0008220323943533003
+          ],
+          "passed": true,
+          "fused_calls": 6
+        },
+        {
+          "placement": "source",
+          "dtype": "torch.bfloat16",
+          "dense": [
+            0.009925257414579391,
+            0.010378805920481682,
+            0.007896351628005505,
+            0.006362888962030411,
+            0.006218417081981897,
+            0.005470657255500555
+          ],
+          "ragged": [
+            0.009776265360414982,
+            0.0054616983979940414,
+            0.007446881849318743,
+            0.006459198892116547,
+            0.006204752717167139,
+            0.005323589779436588
+          ],
+          "cross": 0.0016647718148306012,
+          "limit": 0.012,
+          "dynamic_errors": [
+            0.005445254500955343,
+            0.009962750598788261,
+            0.008550510741770267,
+            0.007371913641691208,
+            0.007225974462926388,
+            0.006756968330591917
+          ],
+          "passed": true,
+          "fused_calls": 6
+        },
+        {
+          "placement": "dynamic",
+          "dtype": "torch.float16",
+          "dense": [
+            0.0015924418112263083,
+            0.0013326836051419377,
+            0.001397874322719872,
+            0.0011297663440927863,
+            0.0010169701417908072,
+            0.0010346842464059591
+          ],
+          "ragged": [
+            0.0016086198156699538,
+            0.0010576862841844559,
+            0.0012239465722814202,
+            0.0010293567320331931,
+            0.0009648020495660603,
+            0.0009475321276113391
+          ],
+          "cross": 0.00020562770077958703,
+          "limit": 0.002,
+          "dynamic_errors": [
+            0.0008201429154723883,
+            0.001338055357336998,
+            0.0009820008417591453,
+            0.0009398453985340893,
+            0.000895333185326308,
+            0.0008220323943533003
+          ],
+          "passed": true,
+          "fused_calls": 6
+        },
+        {
+          "placement": "dynamic",
+          "dtype": "torch.bfloat16",
+          "dense": [
+            0.009925257414579391,
+            0.010378805920481682,
+            0.007896351628005505,
+            0.006362888962030411,
+            0.006218417081981897,
+            0.005470657255500555
+          ],
+          "ragged": [
+            0.009776265360414982,
+            0.0054616983979940414,
+            0.007446881849318743,
+            0.006459198892116547,
+            0.006204752717167139,
+            0.005323589779436588
+          ],
+          "cross": 0.0016647718148306012,
+          "limit": 0.012,
+          "dynamic_errors": [
+            0.005445254500955343,
+            0.009962750598788261,
+            0.008550510741770267,
+            0.007371913641691208,
+            0.007225974462926388,
+            0.006756968330591917
+          ],
+          "passed": true,
+          "fused_calls": 6
+        }
+      ]
+    },
+    {
+      "runtime": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "c96886c1da9dd1f9c4c750562028d7d50ab6dcd24c47f7a68e8e640dffb18442",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "sources": {
+        "mha.py": "881de9d2e0d6cb1ac406e2d138eaeb62f7193f42055bbfa5d302b2671b638305",
+        "flash_attn/utils/distributed.py": "aa17326d15edb25b2cb95f4b61a432dfb85a3da3ed925338614303c7d52f9e74"
+      },
+      "trials": [
+        {
+          "placement": "source",
+          "dtype": "torch.float16",
+          "dense": [
+            0.0010461278725415468,
+            0.0009657299378886819,
+            0.0010011357953771949,
+            0.0007508030394092202,
+            0.0007809742819517851,
+            0.0007816823199391365
+          ],
+          "ragged": [
+            0.0011030238820239902,
+            0.0007851275731809437,
+            0.000960388220846653,
+            0.0006439015851356089,
+            0.0007576753851026297,
+            0.0007079714559949934
+          ],
+          "cross": 0.0002056321536656469,
+          "limit": 0.002,
+          "dynamic_errors": [
+            0.0008201429154723883,
+            0.0013380552409216762,
+            0.000982000958174467,
+            0.0009398454567417502,
+            0.0008953333017416298,
+            0.0008220325107686222
+          ],
+          "passed": true,
+          "fused_calls": 6
+        },
+        {
+          "placement": "source",
+          "dtype": "torch.bfloat16",
+          "dense": [
+            0.009925257414579391,
+            0.010378806851804256,
+            0.007896323688328266,
+            0.0063628568314015865,
+            0.006217739079147577,
+            0.005470663774758577
+          ],
+          "ragged": [
+            0.009776265360414982,
+            0.005461694672703743,
+            0.0074468390084803104,
+            0.006459152791649103,
+            0.006203743163496256,
+            0.005323589779436588
+          ],
+          "cross": 0.001664771232753992,
+          "limit": 0.012,
+          "dynamic_errors": [
+            0.005445254500955343,
+            0.009962750598788261,
+            0.008550510741770267,
+            0.007371913641691208,
+            0.007225974462926388,
+            0.00675696786493063
+          ],
+          "passed": true,
+          "fused_calls": 6
+        },
+        {
+          "placement": "dynamic",
+          "dtype": "torch.float16",
+          "dense": [
+            0.0010461278725415468,
+            0.0009657299378886819,
+            0.0010011357953771949,
+            0.0007508030394092202,
+            0.0007809742819517851,
+            0.0007816823199391365
+          ],
+          "ragged": [
+            0.0011030238820239902,
+            0.0007851275731809437,
+            0.000960388220846653,
+            0.0006439015851356089,
+            0.0007576753851026297,
+            0.0007079714559949934
+          ],
+          "cross": 0.0002056321536656469,
+          "limit": 0.002,
+          "dynamic_errors": [
+            0.0008201429154723883,
+            0.0013380552409216762,
+            0.000982000958174467,
+            0.0009398454567417502,
+            0.0008953333017416298,
+            0.0008220325107686222
+          ],
+          "passed": true,
+          "fused_calls": 6
+        },
+        {
+          "placement": "dynamic",
+          "dtype": "torch.bfloat16",
+          "dense": [
+            0.009925257414579391,
+            0.010378806851804256,
+            0.007896323688328266,
+            0.0063628568314015865,
+            0.006217739079147577,
+            0.005470663774758577
+          ],
+          "ragged": [
+            0.009776265360414982,
+            0.005461694672703743,
+            0.0074468390084803104,
+            0.006459152791649103,
+            0.006203743163496256,
+            0.005323589779436588
+          ],
+          "cross": 0.001664771232753992,
+          "limit": 0.012,
+          "dynamic_errors": [
+            0.005445254500955343,
+            0.009962750598788261,
+            0.008550510741770267,
+            0.007371913641691208,
+            0.007225974462926388,
+            0.00675696786493063
+          ],
+          "passed": true,
+          "fused_calls": 6
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "first_pass": 7,
+    "exact": 100,
+    "fused": 100,
+    "fused_calls": 1560,
+    "upstream_dynamic": 48,
+    "worst_relative_error": {
+      "albert": 2.198934271291364e-05,
+      "registers": 2.2783556232752744e-06,
+      "t5": 2.626062723720679e-06,
+      "bge": 9.19015803901857e-07,
+      "gptneo": 1.8220687252323842e-06,
+      "bloom": 4.149331118696864e-07,
+      "distilro": 6.917798600625247e-07,
+      "vit384": 4.361590526968939e-06,
+      "whsmall": 5.989040801068768e-06,
+      "xlm": 2.3574475562782027e-05
+    }
+  }
+}

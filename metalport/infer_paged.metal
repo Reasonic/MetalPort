@@ -109,7 +109,7 @@ kernel void batch_read(device const T *query, device const T *keys, device const
 #endif
 #if CUSTOM
     int qindex=int(row%queries);
-#if MP_CACHE
+#if MP_CACHE || MP_SUFFIX_QUERY
     qindex+=int(size)-int(queries);
 #endif
 #endif
@@ -257,7 +257,12 @@ kernel void batch_read(device const T *query, device const T *keys, device const
 #if !DENSE
         if(lane==0) lse[row]=-INFINITY;
 #endif
+#if MP_RAW_SOFTMAX
+        // An explicit torch.softmax of all -inf has NaN weights.
+        for(uint j=lane;j<width;j+=128) out[row*width+j]=T(NAN);
+#else
         for(uint j=lane;j<width;j+=128) out[row*width+j]=T(0.f);
+#endif
 #endif
         return;
     }
@@ -408,7 +413,12 @@ kernel void merge_intervals(device const float *partials, device T *out,
 #elif MP_STATS
         if(lane==0){ stats[2*row]=-INFINITY; stats[2*row+1]=-INFINITY; }
 #endif
+#if MP_RAW_SOFTMAX
+        // An explicit torch.softmax of all -inf has NaN weights.
+        for(uint j=lane;j<width;j+=128) out[row*width+j]=T(NAN);
+#else
         for(uint j=lane;j<width;j+=128) out[row*width+j]=T(0.f);
+#endif
         return;
     }
 #endif

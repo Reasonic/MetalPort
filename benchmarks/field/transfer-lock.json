@@ -108,5 +108,55 @@
     "model": "HuggingFaceTB/SmolLM2-135M-Instruct",
     "revision": "12fd25f77366fa6b3b4b768ec3050bf629380bac",
     "weights_sha256": "5af571cbf074e6d21a03528d2330792e532ca608f24ac70a143f6b369968ab8c"
+  },
+  "albert": {
+    "model": "albert/albert-base-v2",
+    "revision": "8e2f239c5f8a2c0f253781ca60135db913e5c80c",
+    "weights_sha256": "d24c30ec641e40087eed68adf958afe2dab0432790ec3ffa88b31ce773ae33eb"
+  },
+  "registers": {
+    "model": "facebook/dinov2-with-registers-small",
+    "revision": "0d9846e56b43a21fa46d7f3f5070f0506a5795a9",
+    "weights_sha256": "78e7f952c5af83cf6da38f08ff52b062bbe00c1adf39c4c7e0361969f27abae7"
+  },
+  "t5": {
+    "model": "google-t5/t5-small",
+    "revision": "df1b051c49625cf57a3d0d8d3863ed4d13564fe4",
+    "weights_sha256": "bd944e5f1b3ad9b70dd9d00010a517059e19265671076b8b0a4a58d9491842bc"
+  },
+  "bge": {
+    "model": "BAAI/bge-small-en-v1.5",
+    "revision": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+    "weights_sha256": "3c9f31665447c8911517620762200d2245a2518d6e7208acc78cd9db317e21ad"
+  },
+  "distilro": {
+    "model": "distilbert/distilroberta-base",
+    "revision": "fb53ab8802853c8e4fbdbcd0529f21fc6f459b2b",
+    "weights_sha256": "2b11ca9cf3d2cbb44cc1a93ad96aedc2894231ae6e33e2d2268c3d7b1ff97663"
+  },
+  "vit384": {
+    "model": "google/vit-base-patch16-384",
+    "revision": "2960116e809e2fca84146dbb240289aee7db4827",
+    "weights_sha256": "e060ccd0918587a3142d40f600df2a9552b4d4b57ba7b141fbc6ebab8757e616"
+  },
+  "whsmall": {
+    "model": "openai/whisper-small.en",
+    "revision": "e8727524f962ee844a7319d92be39ac1bd25655a",
+    "weights_sha256": "6014ac49b506df900f66f4aca6b0801eed7245594ace97bcaf73e0ae5b863066"
+  },
+  "xlm": {
+    "model": "FacebookAI/xlm-roberta-base",
+    "revision": "e73636d4f797dec63c3081bb6ed5c7b0bb3f2089",
+    "weights_sha256": "6fd4797bc397c3b8b55d6bb5740366b57e6a3ce91c04c77f22aafc0c128e6feb"
+  },
+  "gptneo": {
+    "model": "EleutherAI/gpt-neo-125m",
+    "revision": "21def0189f5705e2521767faed922f1f15e7d7db",
+    "weights_sha256": "52738cbfb54e25a232598242f60ef19ee193d36090b98fe649b10c02724b3521"
+  },
+  "bloom": {
+    "model": "bigscience/bloom-560m",
+    "revision": "ac2ae5fab2ce3f9f40dc79b5ca9f637430d24971",
+    "weights_sha256": "a8702498162c95d68d2724e7f333c83d7be08de81cfc091455c38730682116d3"
   }
 }

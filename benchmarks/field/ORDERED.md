@@ -34,7 +34,7 @@ with torch.inference_mode():
     g.reset()
 ```
 
-Each shape requires its own capture. The ATen path uses PyTorch's internal graph executor. We exercised two specific builds below. The [graph tests](../../tests/test_graph_aten.py) cover mutable buffers, split views, changing gather indices, position IDs derived from masks, invalid indices before writes, and FP32 uniform and normal draws. The default generator advances only on a successful preflight. A seeded graph has a private MPS generator. ATen uses PyTorch's allocator and does not use the MPSGraph scratch pool.
+Each shape requires its own fixed capture. For bounded changes in batch or sequence length, see [dynamic replay](DYNAMIC.md). The ATen path uses PyTorch's internal graph executor. We exercised two specific builds below. The [graph tests](../../tests/test_graph_aten.py) cover mutable buffers, split views, changing gather indices, position IDs derived from masks, invalid indices before writes, and FP32 uniform and normal draws. The default generator advances only on a successful preflight. A seeded graph has a private MPS generator. ATen uses PyTorch's allocator and does not use the MPSGraph scratch pool.
 
 ## Decoder checks
 
@@ -119,4 +119,4 @@ python -m benchmarks.field.upstream_mha mha.json "$root"
 
 ## Still open
 
-U11-C still needs general device command capture, asynchronous multi-stream dependencies, dynamic shapes and arbitrary generators. U07-C still needs arbitrary fused code, undocumented rotary and KV layouts, and broader backward coverage. The training tests cover a seeded step per model. They do not establish training convergence, visual quality, CUDA RNG equivalence or a GPU speed comparison.
+U11-C still needs general device command capture, asynchronous multi-stream dependencies, stateful dynamic shapes and arbitrary generators. U07-C still needs arbitrary fused code, undocumented rotary and KV layouts, and broader backward coverage. The training tests cover a seeded step per model. They do not establish training convergence, visual quality, CUDA RNG equivalence or a GPU speed comparison.

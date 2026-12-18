@@ -60,7 +60,7 @@ def projections(weights, layer, dtype):
     return params
 
 
-def evaluate(mod, weights, dtype):
+def evaluate(mod, weights, dtype, dynamic=False):
     def make(flash):
         return mod.MHA(
             768,
@@ -77,10 +77,26 @@ def evaluate(mod, weights, dtype):
     lengths = torch.tensor([0, 11, 42], device="mps", dtype=torch.int32)
     flat = torch.cat([x[0, :11], x[1]])
     errors = []
+    dynamic_errors = []
+    if dynamic:
+        from metalport.graph import capture_dynamic
+        from torch.export import Dim
+
+        dims = ({0: Dim("batch", min=1, max=3), 1: Dim("tokens", min=3, max=160)},)
+        graph = capture_dynamic(trial, (x,), dims, fuse_attention=True)
+        assert graph.fusions == 1
     for i in range(6):
         params = projections(weights, i, dtype)
         for net in (control, trial):
             net.load_state_dict(params)
+        if dynamic:
+            # The same graph must also observe a different projection at each call.
+            shifted = torch.randn(1 + i % 3, (5, 17, 39, 128, 131, 160)[i], 768).to(
+                "mps", dtype
+            )
+            dynamic_errors.append(
+                relative(graph.replay(shifted), control(shifted.float()))
+            )
         ref = control(x.float())
         errors.append(relative(trial(x), ref))
         expected = torch.cat([ref[0, :11], ref[1]])
@@ -106,7 +122,8 @@ def evaluate(mod, weights, dtype):
         ragged=errors[1::2],
         cross=cross,
         limit=limit,
-        passed=all(e <= limit for e in [*errors, cross]),
+        dynamic_errors=dynamic_errors,
+        passed=all(e <= limit for e in [*errors, *dynamic_errors, cross]),
     )
 
 
@@ -114,6 +131,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("dest", type=Path)
     p.add_argument("root", type=Path)
+    p.add_argument("--dynamic", action="store_true")
     a = p.parse_args()
     assert __debug__ and os.environ.get("PYTORCH_ENABLE_MPS_FALLBACK") == "0"
     report = dict(runtime=runtime_info(torch), sources=SOURCES, trials=[])
@@ -124,7 +142,12 @@ def main():
         for mode in ("source", "dynamic"):
             with load((a.root / "upstream").resolve(), mode) as (mod, state):
                 for dtype in (torch.float16, torch.bfloat16):
-                    result = evaluate(mod, weights, dtype)
+                    before = state.counts["compiler/fused_region"]
+                    result = evaluate(mod, weights, dtype, a.dynamic)
+                    if a.dynamic:
+                        calls = state.counts["compiler/fused_region"] - before
+                        assert calls == 6, calls
+                        result["fused_calls"] = calls
                     report["trials"].append(dict(placement=mode, **result))
                     print(mode, dtype, result["passed"], flush=True)
     a.dest.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
