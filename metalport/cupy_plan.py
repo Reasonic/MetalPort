@@ -163,6 +163,8 @@ def route(tree,plan):
     allowed = {'asarray','array','arange','asnumpy','empty','empty_like','zeros','zeros_like',
                'ones','float32','float16','int32','int64','RawKernel','RawModule','ndarray'}
     if enabled():
+        allowed.update(('argmax','argmin','broadcast_to','cumsum','matmul','moveaxis','ravel',
+                        'repeat','squeeze','stack','swapaxes','tile'))
         allowed.update(('argsort','uint32','uint64','full','full_like','ones_like','clip','pad','expand_dims','transpose',
                         'where','min','max','mean','sum','exp','sqrt','ceil','abs'))
         allowed.update(('from_dlpack','ascontiguousarray','memoize','reshape','concatenate','uint8','int8','bool_'))

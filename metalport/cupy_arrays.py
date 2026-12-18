@@ -88,7 +88,7 @@ def binary(a, b, fn):
         owner = a if isinstance(a, ndarray) else b
         other = b if a is owner else a
         x = numeric(owner)
-        if type(other) not in (float, int) and type(other) != owner.dtype.type:
+        if type(other) not in (float, int) and type(other) is not owner.dtype.type:
             raise Unsupported("Mixed scalar promotion is unavailable")
         y = scalar(other, owner.dtype)
         if a is not owner:
@@ -286,3 +286,168 @@ def gather(a, keys):
     if x.dtype in WORDS:
         return ndarray(x.view(WORDS[x.dtype]).index_select(0, ids).view(x.dtype))
     return ndarray(x.index_select(0, ids))
+
+
+def _axis(ndim, value):
+    if type(value) is not int:
+        raise Unsupported("Expected one integer axis")
+    return axes(ndim, value)[0]
+
+
+def stack(arrays, axis=0, out=None, *, dtype=None, casting="same_kind"):
+    from .cupy_ops import _tensor, ndarray
+
+    if (
+        type(arrays) not in (list, tuple)
+        or not arrays
+        or out is not None
+        or dtype is not None
+        or casting != "same_kind"
+    ):
+        raise Unsupported("Expected resident arrays with no output cast")
+    values = [_tensor(x) for x in arrays]
+    first = values[0]
+    if any(x.shape != first.shape or x.dtype != first.dtype for x in values):
+        raise Unsupported("Stack requires equal shapes and dtypes")
+    return ndarray(torch.stack(values, _axis(first.ndim + 1, axis)))
+
+
+def squeeze(a, axis=None):
+    from .cupy_ops import _tensor, ndarray
+
+    x = _tensor(a)
+    if axis is None:
+        return ndarray(x.squeeze())
+    dims = axes(x.ndim, axis)
+    if any(x.size(d) != 1 for d in dims):
+        raise Unsupported("Cannot squeeze a non-singleton dimension")
+    return ndarray(x.squeeze(dims))
+
+
+def swapaxes(a, axis1, axis2):
+    from .cupy_ops import _tensor, ndarray
+
+    x = _tensor(a)
+    return ndarray(x.transpose(_axis(x.ndim, axis1), _axis(x.ndim, axis2)))
+
+
+def moveaxis(a, source, destination):
+    from .cupy_ops import _tensor, ndarray
+
+    x = _tensor(a)
+    if source is None or destination is None:
+        raise Unsupported("Specify the source and destination axes")
+    src, dst = axes(x.ndim, source), axes(x.ndim, destination)
+    if len(src) != len(dst):
+        raise Unsupported("Expected equal axis counts")
+    return ndarray(torch.movedim(x, src, dst))
+
+
+def ravel(a, order="C"):
+    from .cupy_ops import _tensor, ndarray
+
+    if order != "C":
+        raise Unsupported("Only C-order flattening is available")
+    return ndarray(_tensor(a).contiguous().view(-1))
+
+
+def _dims(shape):
+    if type(shape) is int:
+        shape = (shape,)
+    if type(shape) not in (tuple, list) or not all(
+        type(i) is int and 0 <= i < 2**31 for i in shape
+    ):
+        raise Unsupported("Expected nonnegative integer dimensions")
+    return tuple(shape)
+
+
+def broadcast_to(array, shape):
+    from .cupy_ops import _tensor, ndarray
+
+    x = _tensor(array)
+    shape = _dims(shape)
+    if len(shape) < x.ndim or any(
+        i != 1 and i != j for i, j in zip(reversed(x.shape), reversed(shape))
+    ):
+        raise Unsupported("Invalid broadcast shape")
+    return ndarray(x.expand(shape))
+
+
+def repeat(a, repeats, axis=None):
+    from .cupy_ops import _tensor, ndarray
+
+    x = _tensor(a)
+    if (
+        type(repeats) is not int
+        or not 0 <= repeats < 2**31
+        or repeats * x.numel() >= 2**31
+    ):
+        raise Unsupported("Expected a bounded uniform repeat count")
+    dim = None if axis is None else _axis(x.ndim, axis)
+    return ndarray(torch.repeat_interleave(x, repeats, dim=dim))
+
+
+def tile(A, reps):
+    from .cupy_ops import _tensor, ndarray
+    import math
+
+    x = _tensor(A)
+    reps = _dims(reps)
+    if x.numel() * math.prod(reps) >= 2**31:
+        raise Unsupported("Tile output too large")
+    return ndarray(torch.tile(x, reps))
+
+
+def _arg(fn, a, axis, out, keepdims):
+    from .cupy_ops import _tensor, ndarray
+
+    x = _tensor(a)
+    if (
+        out is not None
+        or type(keepdims) is not bool
+        or x.dtype not in (torch.int32, torch.float32, torch.float16)
+    ):
+        raise Unsupported("Expected int32 or floating values and no output buffer")
+    dim = None if axis is None else _axis(x.ndim, axis)
+    return ndarray(fn(x, dim=dim, keepdim=keepdims))
+
+
+def argmax(a, axis=None, out=None, *, keepdims=False):
+    return _arg(torch.argmax, a, axis, out, keepdims)
+
+
+def argmin(a, axis=None, out=None, *, keepdims=False):
+    return _arg(torch.argmin, a, axis, out, keepdims)
+
+
+def cumsum(a, axis=None, dtype=None, out=None):
+    from .cupy_ops import _tensor, _dtype, ndarray
+
+    x = _tensor(a)
+    if out is not None or x.dtype not in (
+        torch.float32,
+        torch.float16,
+        torch.int32,
+        torch.int64,
+    ):
+        raise Unsupported("Expected signed or floating input and no output buffer")
+    target = (
+        _dtype(dtype)
+        if dtype is not None
+        else (x.dtype if x.is_floating_point() else torch.int64)
+    )
+    if target not in (torch.float32, torch.float16, torch.int32, torch.int64):
+        raise Unsupported("Unsupported accumulator dtype")
+    if axis is None:
+        x = x.reshape(-1)
+        axis = 0
+    return ndarray(torch.cumsum(x, _axis(x.ndim, axis), dtype=target))
+
+
+def matmul(x1, x2, out=None):
+    from .cupy_ops import ndarray
+
+    a, b = numeric(x1), numeric(x2)
+    if a.dtype != b.dtype or not a.ndim or not b.ndim or out is not None:
+        raise Unsupported("Expected matching floating inputs and no output buffer")
+    return ndarray(torch.matmul(a, b))

@@ -190,6 +190,17 @@ class OperatorCapture(InferenceCapture):
     def __torch_dispatch__(self, func, types, args=(), kwargs=None):
         try:
             name = str(func)
+            if name in ("aten.dropout.default", "aten.dropout_.default"):
+                # Evaluation dropout is an identity, including storage aliases.
+                require(
+                    len(args) == 3
+                    and not kwargs
+                    and args[2] is False
+                    and type(args[1]) in (float, int)
+                    and 0 <= args[1] <= 1,
+                    "Training dropout cannot be replayed as an identity",
+                )
+                return args[0]
             if func._schema.is_mutable and args:
                 self.ranges.pop(id(args[0]), None)
                 self.gather_sources.pop(id(args[0]), None)
@@ -201,7 +212,26 @@ class OperatorCapture(InferenceCapture):
             ):
                 return self.draw(name, args, kwargs or {})
             known = (
+                # Fixed-output reductions. infer() checks Meta shape, dtype,
+                # aliasing and storage bounds before emitting the ATen call.
+                "aten.sum.dim_IntList",
+                "aten.mean.dim",
+                "aten.prod.dim_int",
+                "aten.linalg_vector_norm.default",
+                "aten.logsumexp.default",
+                "aten.std.correction",
+                "aten.var.correction",
+                "aten._log_softmax.default",
+                "aten.log_softmax.int",
                 "aten.cumsum.default",
+                "aten.flip.default",
+                "aten.roll.default",
+                "aten.pixel_shuffle.default",
+                "aten.pixel_unshuffle.default",
+                "aten.adaptive_avg_pool2d.default",
+                "aten.avg_pool2d.default",
+                "aten.max_pool2d.default",
+                "aten.upsample_nearest2d.vec",
                 "aten.pow.Tensor_Scalar",
                 "aten.upsample_bicubic2d.vec",
                 "aten.upsample_bilinear2d.vec",
@@ -239,6 +269,38 @@ class OperatorCapture(InferenceCapture):
                 )
             ):
                 out = self.infer(func, args, kwargs or {})
+            elif name == "aten.batch_norm.default":
+                # Training mutates running statistics even though the schema
+                # has no writable alias annotations.
+                require(
+                    len(args) == 9
+                    and not kwargs
+                    and args[5] is False
+                    and all(isinstance(t, torch.Tensor) for t in args[3:5]),
+                    "Expected evaluation batch normalization with fixed statistics",
+                )
+                out = self.infer(func, args, {})
+            elif (
+                name
+                in (
+                    "aten.relu_.default",
+                    "aten.silu_.default",
+                    "aten.hardtanh_.default",
+                    "aten.hardswish_.default",
+                )
+                and not kwargs
+            ):
+                # A captured scratch buffer can be updated in place. External
+                # inputs and views must never be written through this route.
+                x = args[0]
+                require(
+                    id(x) in self.values
+                    and id(x) not in self.views
+                    and self.register(x) not in self.external
+                    and x.is_floating_point(),
+                    "Expected a private activation",
+                )
+                out = self.emit(x, 100, self.node(x))
             elif name == "aten.gather.default" and not kwargs:
                 table, dim, ids = args
                 require(ids.dtype == torch.int64)
@@ -271,7 +333,16 @@ class OperatorCapture(InferenceCapture):
                     if i < len(args)
                     else (kwargs or {}).get(arg.name, arg.default_value)
                 )
-                values.append(self.value(obj))
+                if isinstance(obj, (tuple, list)) and not obj:
+                    # TorchScript cannot infer a type for e.g. the default
+                    # pooling stride []. Recover it from the ATen schema.
+                    require(isinstance(arg.type, torch._C.ListType))
+                    empty = self.ir.insertNode(
+                        self.ir.create("prim::ListConstruct", [])
+                    )
+                    values.append(empty.output().setType(arg.type))
+                else:
+                    values.append(self.value(obj))
             node = self.ir.insertNode(self.ir.create(schema.name, values))
             require(node.schema() != "(no schema)", f"Could not bind {name} to ATen")
             if isinstance(out, (tuple, list)):

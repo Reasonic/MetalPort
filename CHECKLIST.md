@@ -29,6 +29,10 @@ Each row has three milestones. **A** covers the working core. **B** is a larger,
 
 [CuPy caller profiles and remaining failures](benchmarks/cupy/RESTORED.md) · [Previous extended benchmark](benchmarks/frontier/NEXT.md) · [CuPy selection and failures](benchmarks/cupy/README.md)
 
+### 50 compatibility fixes across six areas
+
+[All 50 previously failing checks passed on both PyTorch builds](benchmarks/field/PORTFOLIO.md). The fixes cover U11 graph replay, U04 CuPy, U07 attention, U01 CUDA math, U17 PTX and P09 FP8. Seven pretrained vision models went from rejected captures to **42 exact replays** across two builds. The tests use fixed shapes. General graph capture, arbitrary fused kernels and broader NVIDIA machine-code support remain open. The [case ledger](evidence/field/portfolio.json) lists the starting failure and result for each round.
+
 ### CUDA binaries on M5
 
 [50 rounds on 400 kernels](benchmarks/field/BINARY.md) covered eight different kernels per round. Every kernel ran in all three containers with embedded PTX. With PTX removed, **21 of 400** ran from SM89 machine code, both as standalone files and in machine-code-only containers. All 21 matched CPU references exactly. The other 379 were rejected. Fifty separate synthetic probes tested changes to machine instructions and argument layouts.

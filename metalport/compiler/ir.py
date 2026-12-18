@@ -1099,7 +1099,11 @@ class _Emitter:
         if fn=='fmodf':
             require(len(args)==2 and _type(i)=='float' and all(_type(a)=='float' for a in args))
             return f'fmod({self.value(args[0])},{self.value(args[1])})'
-        if fn in ('atan2f','atanf','tanf','asinf','acosf'):
+        if fn=='expm1f':
+            from .float_math import expm1
+            require(len(args)==1 and _type(i)==_type(args[0])=='float')
+            return expm1(self.value(args[0]))
+        if fn in ('atan2f','atanf','tanf','asinf','acosf','sinhf','coshf','asinhf','acoshf','atanhf'):
             require(len(args)==(2 if fn=='atan2f' else 1) and _type(i)=='float' and all(_type(a)=='float' for a in args))
             return 'precise::'+fn[:-1]+'('+','.join(map(self.value,args))+')'
         if fn=='llvm.abs.i64':

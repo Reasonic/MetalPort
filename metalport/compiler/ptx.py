@@ -15,6 +15,17 @@ from .frontend import from_llvm
 from .ir import require
 
 _LIMIT = 131072
+# Keep flush-to-zero spellings separate from the regular float path.
+_APPROX = {
+    "ex2.approx.ftz.f32": "llvm.nvvm.ex2.approx.ftz.f",
+    "ex2.approx.f32": "llvm.exp2.f32",
+    "lg2.approx.f32": "llvm.log2.f32",
+    "sin.approx.f32": "llvm.sin.f32",
+    "cos.approx.f32": "llvm.cos.f32",
+    "tanh.approx.f32": "llvm.tanh.f32",
+    "rsqrt.approx.f32": "llvm.nvvm.rsqrt.approx.f",
+    "rcp.approx.ftz.f32": "llvm.nvvm.rcp.approx.ftz.f",
+}
 _HEADER = (
     r"\s*\.version\s+(?:7\.[0-8]|8\.[0-5])\s+\.target\s+sm_(?:70|72|75|80|86|87|89|90)"
     r"\s+\.address_size\s+64\s+"
@@ -850,16 +861,8 @@ class Translator:
         }
         if op in rounding and len(v) == 1:
             return k, self.call("llvm." + rounding[op] + ".f32", k, [k], v)
-        if (
-            op in ("ex2.approx.ftz.f32", "ex2.approx.f32", "rcp.approx.ftz.f32")
-            and len(v) == 1
-        ):
-            fn = {
-                "ex2.approx.ftz.f32": "llvm.nvvm.ex2.approx.ftz.f",
-                "ex2.approx.f32": "llvm.exp2.f32",
-                "rcp.approx.ftz.f32": "llvm.nvvm.rcp.approx.ftz.f",
-            }[op]
-            return k, self.call(fn, k, [k], v)
+        if op in _APPROX and len(v) == 1:
+            return k, self.call(_APPROX[op], k, [k], v)
         if op in ("add.f64", "sub.f64", "mul.f64") and len(v) == 2:
             a, b = [self.read(x, k) for x in v]
             return k, self.emit(f"f{op[:3]} double {a}, {b}")
@@ -892,7 +895,7 @@ class Translator:
             return k, self.call("llvm.trunc.f32", k, [k], v)
         if op == "fma.rm.f32" and len(v) == 3:
             return k, self.call("llvm.nvvm.fma.rm.f", k, [k, k, k], v)
-        if op == "rcp.rn.f32" and len(v) == 1:
+        if op in ("rcp.rn.f32", "rcp.approx.f32") and len(v) == 1:
             return k, self.emit(f"fdiv float 1.0, {self.read(v[0], k)}")
         if op == "cvt.sat.f32.f32" and len(v) == 1:
             lo = self.call("llvm.maxnum.f32", k, [k, k], [v[0], "0f00000000"])

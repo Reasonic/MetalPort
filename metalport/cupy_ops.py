@@ -8,6 +8,10 @@ import torch
 
 from .cupy_plan import parse
 from . import cupy_arrays as arrays
+from .cupy_arrays import (
+    argmax, argmin, broadcast_to, cumsum, matmul, moveaxis, ravel,
+    repeat, squeeze, stack, swapaxes, tile,
+)
 
 from ._compiler_state import enabled
 from .runtime import Unsupported, _active, record
@@ -216,6 +220,30 @@ class ndarray:
             raise Unsupported('Wide unsigned arrays require identical types')
         fmt=torch.preserve_format if order=='K' else torch.contiguous_format
         return ndarray(x.to(dtype=target,copy=True,memory_format=fmt))
+
+    def squeeze(self,axis=None):
+        return squeeze(self,axis)
+
+    def swapaxes(self,axis1,axis2):
+        return swapaxes(self,axis1,axis2)
+
+    def ravel(self,order="C"):
+        return ravel(self,order)
+
+    def repeat(self,repeats,axis=None):
+        return repeat(self,repeats,axis)
+
+    def argmax(self,axis=None,out=None,*,keepdims=False):
+        return argmax(self,axis,out,keepdims=keepdims)
+
+    def argmin(self,axis=None,out=None,*,keepdims=False):
+        return argmin(self,axis,out,keepdims=keepdims)
+
+    def cumsum(self,axis=None,dtype=None,out=None):
+        return cumsum(self,axis,dtype,out)
+
+    def __matmul__(self,other):
+        return matmul(self,other)
 
     def argsort(self,axis=-1,kind=None):
         return argsort(self,axis,kind)

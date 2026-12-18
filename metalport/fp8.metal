@@ -9,7 +9,7 @@ kernel void pack_e4m3(device uchar *dst, device const float *src,
     uint mag = word & 0x7fffffffu;
     uint code;
     if (mag > as_type<uint>(464.0f)) {
-        code = 127;
+        code = mag > 0x7f800000u ? 127u : MP_E4_OVERFLOW;
     } else if (mag < as_type<uint>(0.015625f)) {
         code = uint(rint(as_type<float>(mag) * 512.0f));
     } else {

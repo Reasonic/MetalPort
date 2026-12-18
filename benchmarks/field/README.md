@@ -6,6 +6,8 @@ The runs used one 10-core Apple M5, 32 GiB of unified memory, macOS 26.6.2, Pyth
 
 [Full decoder and attention transfer](TRANSFER.md) · [Earlier compatibility results](EXTENDED.md) · [Native graph replay](REPLAY.md) · [Run the tests](#reproduce) · [Raw results](../../evidence/field/) · [Checklist](../../CHECKLIST.md#partial-items) · [Community performance results](../../evidence/field/recheck.md)
 
+[50 compatibility fixes](PORTFOLIO.md) include exact replay of seven pretrained vision models on each build.
+
 [PTX replay](PTX.md) measures how many of the same kernels work when only NVIDIA-generated assembly is available. [CUDA binary tests](BINARY.md) score embedded PTX and standalone machine code separately.
 
 ## CUDA panels

@@ -10,6 +10,7 @@ from torch import fx
 from ..infer_paged import dense_decode
 from ..runtime import Unsupported, check_inference, record
 from .ir import require
+from .float_math import expm1
 
 
 _BINARY={op.add:'+',op.sub:'-',op.mul:'*',op.truediv:'/',op.le:'<=',op.lt:'<',
@@ -17,6 +18,7 @@ _BINARY={op.add:'+',op.sub:'-',op.mul:'*',op.truediv:'/',op.le:'<=',op.lt:'<',
 _UNARY={torch.tanh:'precise::tanh', torch.exp:'precise::exp', torch.sin:'precise::sin',
         torch.cos:'precise::cos',torch.sqrt:'precise::sqrt',torch.rsqrt:'precise::rsqrt',
         torch.log:'precise::log',torch.log2:'precise::log2',torch.exp2:'precise::exp2',
+        torch.asinh:'precise::asinh', torch.atan:'precise::atan',torch.log10:'precise::log10',
         torch.abs:'abs',op.abs:'abs',op.neg:'-'}
 
 
@@ -40,11 +42,24 @@ def _value(arg,env):
 _METHODS={fn.__name__:fn for fn in (
     torch.sigmoid, torch.square, torch.relu, torch.log, torch.log2, torch.sqrt,
     torch.rsqrt, torch.tanh, torch.exp, torch.exp2, torch.abs, torch.sin, torch.cos,
+    torch.log10, torch.atan, torch.asinh, torch.reciprocal, torch.expm1,
     torch.log1p, torch.minimum, torch.maximum)}
 
 
+@lru_cache(maxsize=1)
+def _inclusive_clamp():
+    # PyTorch changed the boundary derivative. Probe once on CPU without
+    # changing the application's gradient or inference state.
+    with torch.inference_mode(False), torch.enable_grad():
+        x = torch.tensor([-1.0, 1.0], dtype=torch.float32, device="cpu", requires_grad=True)
+        grad, = torch.autograd.grad(x.clamp(-1.,1.).sum(),x)
+        edges = grad.tolist()
+    require(edges in ([0.,0.],[1.,1.]), "Unknown clamp derivative")
+    return edges[0] == 1.
+
+
 def _clipping(node,env):
-    """Allow constant bounds. Clamp uses the inclusive derivative at both ends."""
+    """Allow constant bounds. Use the installed PyTorch boundary convention."""
     require(1<=len(node.args)<=3 and set(node.kwargs)<={'min','max'})
     val,dtype=_value(node.args[0],env)
     require(dtype=='float')
@@ -60,6 +75,8 @@ def _clipping(node,env):
         require(type(bound) in (int,float) and math.isfinite(bound))
         literal=_value(bound,env)[0]
         expr=f'{fn}({expr},float({literal}))'
+        if not _inclusive_clamp():
+            cmp = cmp[0]
         predicates.append(f'({val}{cmp}float({literal}))')
     require(predicates)
     return expr,' && '.join(predicates)
@@ -79,6 +96,12 @@ def _expression(node,args,fn=None):
         return (f'int(0u-uint({a}))' if f==op.neg else f'int(abs({a}))'),'int'
     if not rest and ta=='float':
         functional = torch.nn.functional
+        if f is torch.expm1:
+            return expm1(a), 'float'
+        if f is torch.reciprocal:
+            return f'1.f/({a})', 'float'
+        if f is functional.softsign:
+            return f'({a})/(1.f+abs({a}))', 'float'
         if f is torch.log1p:
             return _log1p(a), 'float'
         if f is functional.silu:
@@ -143,6 +166,28 @@ def _emit(fn,mask,code,bindings,dual=None,boundaries=None):
         require(len(env)<128,'Unsupported score graph')
         # Scalar boolean constructors and same-device moves in composed masks.
         # Disallow arbitrary Tensor.to casts and device transfers.
+        if node.op=='call_function' and node.target in (torch.nn.functional.leaky_relu, torch.nn.functional.elu):
+            leaky=node.target is torch.nn.functional.leaky_relu
+            key='negative_slope' if leaky else 'alpha'
+            require(len(node.args)==1 and set(node.kwargs)<={key,'inplace'}
+                    and node.kwargs.get('inplace',False) is False,'Expected an out-of-place score modifier')
+            param=node.kwargs.get(key,0.01 if leaky else 1.)
+            require(type(param) in (float,int) and math.isfinite(param))
+            alpha='float('+_value(param,env)[0]+')'
+            x,kind=_value(node.args[0],env)
+            require(kind=='float')
+            if boundaries is not None:boundaries.add(node)
+            temp='v'+str(len(code))
+            negative=x if leaky else expm1(x)
+            code.append(f'    float {temp} = ({x}>0.f ? {x} : {alpha}*({negative}));')
+            env[node]=(temp,'float')
+            if dual is not None:
+                dual.append(code[-1])
+                if node.args[0] in slopes:
+                    deriv=alpha if leaky else f'{alpha}*precise::exp({x})'
+                    dual.append(f'    float d{temp} = ({x}>0.f ? 1.f : {deriv})*{slopes[node.args[0]]};')
+                    slopes[node]='d'+temp
+            continue
         if mask and node.op=='call_method' and node.target in ('new_ones','new_zeros'):
             require(len(node.args)==2 and node.args[1]==() and node.kwargs=={'dtype':torch.bool})
             env[node]=('true' if node.target=='new_ones' else 'false','bool')

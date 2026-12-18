@@ -44,6 +44,8 @@ Of 379 rejected cubins, 135 first failed the parameter table check, 117 the code
 
 ## Regression checks
 
+**Follow-up** · The [next compatibility build](PORTFOLIO.md) resolved the four PyTorch 2.14 failures below. The original results are retained for comparison.
+
 The [five binary tests](../../tests/test_binary.py) passed on both PyTorch builds. On 2.9.1 the source and installed wheel each passed 872 tests and skipped one native stream test. On 2.14.0 the wheel passed that stream test, with 833 total passes, 36 skips and four failures. All four failures also reproduced on the unchanged starting commit `4011cff` under 2.14.0.
 
 | Existing 2.14.0 failure | Check |

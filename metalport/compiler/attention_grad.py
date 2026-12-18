@@ -32,6 +32,18 @@ def tangent(fn, args, derivatives, result):
             return f"{d} * float({b}) + {e} * float({a})"
         if fn is op.truediv:
             return f"({d} - {result} * {e}) / float({b})"
+    if fn is torch.expm1:
+        return f"{d} * precise::exp({a})"
+    if fn is torch.reciprocal:
+        return f"-{d} * {result} * {result}"
+    if fn is torch.asinh:
+        return f"{d} * precise::rsqrt(1.f+({a})*({a}))"
+    if fn is torch.atan:
+        return f"{d} / (1.f+({a})*({a}))"
+    if fn is torch.log10:
+        return f"0.4342944819032518f * {d} / float({a})"
+    if fn is torch.nn.functional.softsign:
+        return f"{d} / (1.f+abs({a})) / (1.f+abs({a}))"
     if fn is torch.log1p:
         return f"{d} / (1.f+({a}))"
     functional = torch.nn.functional

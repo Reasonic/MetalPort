@@ -1,0 +1,441 @@
+{
+  "base_commit": "a9dcd66",
+  "software": {
+    "beforereg": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "4c9a9f6db0a38ed8c72ec7ffe69196764b45c091358debf8d992a0939aa91c64",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "afterreg": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "9283a41c230ce144eb08de28f910d7c699a3fa0b94d8d0d8d83a2275887b2e97",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "before": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "4c9a9f6db0a38ed8c72ec7ffe69196764b45c091358debf8d992a0939aa91c64",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "after": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "9283a41c230ce144eb08de28f910d7c699a3fa0b94d8d0d8d83a2275887b2e97",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    }
+  },
+  "implicit_fallback": false,
+  "rounds": [
+    {
+      "number": 1,
+      "name": "P09/ties",
+      "baseline": "test_tiles.BlockFP8.test_codes_and_ties",
+      "passed_both": true,
+      "checks_per_build": 1
+    },
+    {
+      "number": 2,
+      "name": "U07/clamp",
+      "baseline": "test_attention_grad.AttentionGrad.test_piecewise_score_cancellation",
+      "passed_both": true,
+      "checks_per_build": 1
+    },
+    {
+      "number": 3,
+      "name": "P09/rounding",
+      "baseline": "test_fp8_storage.Storage.test_mps",
+      "passed_both": true,
+      "checks_per_build": 1
+    },
+    {
+      "number": 4,
+      "name": "U07/dense",
+      "baseline": "test_attention_routes.AttentionRoutes.test_unmasked_dense",
+      "passed_both": true,
+      "checks_per_build": 1
+    },
+    {
+      "number": 5,
+      "name": "U11/channel_sum",
+      "baseline": "Unsupported graph operation aten.sum.dim_IntList",
+      "passed_both": true,
+      "checks_per_build": 3
+    },
+    {
+      "number": 6,
+      "name": "U04/stack",
+      "baseline": "module 'metalport.cupy_ops' has no attribute 'stack'",
+      "passed_both": true,
+      "checks_per_build": 3
+    },
+    {
+      "number": 7,
+      "name": "U07/atan",
+      "baseline": "Unsupported score opcode <built-in method atan of type object>",
+      "passed_both": true,
+      "checks_per_build": 2
+    },
+    {
+      "number": 8,
+      "name": "U01/sinhf",
+      "baseline": "Clang CUDA frontend: <stdin>:331:86: error: use of undeclared identifier 'sinhf'; did you mean 'sinf'?",
+      "passed_both": true,
+      "checks_per_build": 3
+    },
+    {
+      "number": 9,
+      "name": "U17/lg2",
+      "baseline": "Unsupported PTX opcode lg2.approx.f32",
+      "passed_both": true,
+      "checks_per_build": 3
+    },
+    {
+      "number": 10,
+      "name": "U11/log_softmax",
+      "baseline": "Unsupported graph operation aten.log_softmax.int",
+      "passed_both": true,
+      "checks_per_build": 3
+    },
+    {
+      "number": 11,
+      "name": "U04/squeeze",
+      "baseline": "module 'metalport.cupy_ops' has no attribute 'squeeze'",
+      "passed_both": true,
+      "checks_per_build": 3
+    },
+    {
+      "number": 12,
+      "name": "U07/asinh",
+      "baseline": "Unsupported score graph node call_method",
+      "passed_both": true,
+      "checks_per_build": 2
+    },
+    {
+      "number": 13,
+      "name": "U01/coshf",
+      "baseline": "Clang CUDA frontend: <stdin>:331:86: error: use of undeclared identifier 'coshf'; did you mean 'cosf'?",
+      "passed_both": true,
+      "checks_per_build": 3
+    },
+    {
+      "number": 14,
+      "name": "U17/tanh",
+      "baseline": "Unsupported PTX opcode tanh.approx.f32",
+      "passed_both": true,
+      "checks_per_build": 3
+    },
+    {
+      "number": 15,
+      "name": "U11/avg_pool",
+      "baseline": "Unsupported graph operation aten.avg_pool2d.default",
+      "passed_both": true,
+      "checks_per_build": 3
+    },
+    {
+      "number": 16,
+      "name": "U04/swapaxes",
+      "baseline": "module 'metalport.cupy_ops' has no attribute 'swapaxes'",
+      "passed_both": true,
+      "checks_per_build": 3
+    },
+    {
+      "number": 17,
+      "name": "U07/log10",
+      "baseline": "Unsupported score opcode <built-in method log10 of type object>",
+      "passed_both": true,
+      "checks_per_build": 2
+    },
+    {
+      "number": 18,
+      "name": "U01/asinhf",
+      "baseline": "Clang CUDA frontend: <stdin>:331:86: error: use of undeclared identifier 'asinhf'; did you mean 'asinf'?",
+      "passed_both": true,
+      "checks_per_build": 3
+    },
+    {
+      "number": 19,
+      "name": "U17/sin",
+      "baseline": "Unsupported PTX opcode sin.approx.f32",
+      "passed_both": true,
+      "checks_per_build": 3
+    },
+    {
+      "number": 20,
+      "name": "U11/flip",
+      "baseline": "Unsupported graph operation aten.flip.default",
+      "passed_both": true,
+      "checks_per_build": 3
+    },
+    {
+      "number": 21,
+      "name": "U04/moveaxis",
+      "baseline": "module 'metalport.cupy_ops' has no attribute 'moveaxis'",
+      "passed_both": true,
+      "checks_per_build": 3
+    },
+    {
+      "number": 22,
+      "name": "U07/reciprocal",
+      "baseline": "Unsupported score graph node call_method",
+      "passed_both": true,
+      "checks_per_build": 2
+    },
+    {
+      "number": 23,
+      "name": "U01/atanhf",
+      "baseline": "Clang CUDA frontend: <stdin>:331:86: error: use of undeclared identifier 'atanhf'",
+      "passed_both": true,
+      "checks_per_build": 3
+    },
+    {
+      "number": 24,
+      "name": "U17/cos",
+      "baseline": "Unsupported PTX opcode cos.approx.f32",
+      "passed_both": true,
+      "checks_per_build": 3
+    },
+    {
+      "number": 25,
+      "name": "U11/pixel_shuffle",
+      "baseline": "Unsupported graph operation aten.pixel_shuffle.default",
+      "passed_both": true,
+      "checks_per_build": 3
+    },
+    {
+      "number": 26,
+      "name": "U04/ravel",
+      "baseline": "module 'metalport.cupy_ops' has no attribute 'ravel'",
+      "passed_both": true,
+      "checks_per_build": 3
+    },
+    {
+      "number": 27,
+      "name": "U07/expm1",
+      "baseline": "Unsupported score opcode <built-in method expm1 of type object>",
+      "passed_both": true,
+      "checks_per_build": 2
+    },
+    {
+      "number": 28,
+      "name": "U01/acoshf",
+      "baseline": "Clang CUDA frontend: <stdin>:331:86: error: use of undeclared identifier 'acoshf'; did you mean 'acosf'?",
+      "passed_both": true,
+      "checks_per_build": 3
+    },
+    {
+      "number": 29,
+      "name": "U17/rsqrt",
+      "baseline": "Unsupported PTX opcode rsqrt.approx.f32",
+      "passed_both": true,
+      "checks_per_build": 3
+    },
+    {
+      "number": 30,
+      "name": "U11/variance",
+      "baseline": "Unsupported graph operation aten.var.correction",
+      "passed_both": true,
+      "checks_per_build": 3
+    },
+    {
+      "number": 31,
+      "name": "U04/repeat",
+      "baseline": "module 'metalport.cupy_ops' has no attribute 'repeat'",
+      "passed_both": true,
+      "checks_per_build": 3
+    },
+    {
+      "number": 32,
+      "name": "U07/leaky_relu",
+      "baseline": "Unsupported score graph",
+      "passed_both": true,
+      "checks_per_build": 2
+    },
+    {
+      "number": 33,
+      "name": "U01/expm1f",
+      "baseline": "Clang CUDA frontend: <stdin>:331:86: error: use of undeclared identifier 'expm1f'",
+      "passed_both": true,
+      "checks_per_build": 3
+    },
+    {
+      "number": 34,
+      "name": "U17/rcp",
+      "baseline": "Unsupported PTX opcode rcp.approx.f32",
+      "passed_both": true,
+      "checks_per_build": 3
+    },
+    {
+      "number": 35,
+      "name": "U11/norm",
+      "baseline": "Unsupported graph operation aten.linalg_vector_norm.default",
+      "passed_both": true,
+      "checks_per_build": 3
+    },
+    {
+      "number": 36,
+      "name": "U04/tile",
+      "baseline": "module 'metalport.cupy_ops' has no attribute 'tile'",
+      "passed_both": true,
+      "checks_per_build": 3
+    },
+    {
+      "number": 37,
+      "name": "U07/elu",
+      "baseline": "Unsupported score graph",
+      "passed_both": true,
+      "checks_per_build": 2
+    },
+    {
+      "number": 38,
+      "name": "U11/roll",
+      "baseline": "Unsupported graph operation aten.roll.default",
+      "passed_both": true,
+      "checks_per_build": 3
+    },
+    {
+      "number": 39,
+      "name": "U04/argmax",
+      "baseline": "module 'metalport.cupy_ops' has no attribute 'argmax'",
+      "passed_both": true,
+      "checks_per_build": 3
+    },
+    {
+      "number": 40,
+      "name": "U07/softsign",
+      "baseline": "Unsupported score opcode <function softsign>",
+      "passed_both": true,
+      "checks_per_build": 2
+    },
+    {
+      "number": 41,
+      "name": "U11/adaptive_pool",
+      "baseline": "Unsupported graph operation aten.adaptive_avg_pool2d.default",
+      "passed_both": true,
+      "checks_per_build": 3
+    },
+    {
+      "number": 42,
+      "name": "U04/argmin",
+      "baseline": "module 'metalport.cupy_ops' has no attribute 'argmin'",
+      "passed_both": true,
+      "checks_per_build": 3
+    },
+    {
+      "number": 43,
+      "name": "U11/product",
+      "baseline": "Unsupported graph operation aten.prod.dim_int",
+      "passed_both": true,
+      "checks_per_build": 3
+    },
+    {
+      "number": 44,
+      "name": "U04/cumsum",
+      "baseline": "module 'metalport.cupy_ops' has no attribute 'cumsum'",
+      "passed_both": true,
+      "checks_per_build": 3
+    },
+    {
+      "number": 45,
+      "name": "U11/logsumexp",
+      "baseline": "Unsupported graph operation aten.logsumexp.default",
+      "passed_both": true,
+      "checks_per_build": 3
+    },
+    {
+      "number": 46,
+      "name": "U04/matmul",
+      "baseline": "module 'metalport.cupy_ops' has no attribute 'matmul'",
+      "passed_both": true,
+      "checks_per_build": 3
+    },
+    {
+      "number": 47,
+      "name": "U11/pixel_unshuffle",
+      "baseline": "Unsupported graph operation aten.pixel_unshuffle.default",
+      "passed_both": true,
+      "checks_per_build": 3
+    },
+    {
+      "number": 48,
+      "name": "U04/broadcast_to",
+      "baseline": "module 'metalport.cupy_ops' has no attribute 'broadcast_to'",
+      "passed_both": true,
+      "checks_per_build": 3
+    },
+    {
+      "number": 49,
+      "name": "U11/nearest",
+      "baseline": "Unsupported graph operation aten.upsample_nearest2d.vec",
+      "passed_both": true,
+      "checks_per_build": 3
+    },
+    {
+      "number": 50,
+      "name": "U11/stdev",
+      "baseline": "Unsupported graph operation aten.std.correction",
+      "passed_both": true,
+      "checks_per_build": 3
+    }
+  ],
+  "models": [
+    {
+      "name": "squeezenet1_1",
+      "sha256": "b8a52dc049b60e4b6ab68ad0df457362afab8b6304b2febdc1650a5dab4d7e7b",
+      "passed": 3,
+      "baseline": "Unsupported graph operation aten.relu_.default",
+      "passed_both": true
+    },
+    {
+      "name": "mobilenet_v2",
+      "sha256": "7ebf99e03e254b273379b23edca7ec0da9f48273b23a332b93c1c99d49e86e8f",
+      "passed": 3,
+      "baseline": "Unsupported graph operation aten.batch_norm.default",
+      "passed_both": true
+    },
+    {
+      "name": "shufflenet_v2_x0_5",
+      "sha256": "f707e7126e8601ea5fa0e272e0f35c52807773d603bcb11e611fa04a0b0880fd",
+      "passed": 3,
+      "baseline": "Unsupported graph operation aten.batch_norm.default",
+      "passed_both": true
+    },
+    {
+      "name": "mnasnet0_5",
+      "sha256": "3ffadce67e7e57e400ce5b251195c49a44a458d026375f73906397a3a7fc4add",
+      "passed": 3,
+      "baseline": "Unsupported graph operation aten.batch_norm.default",
+      "passed_both": true
+    },
+    {
+      "name": "resnet18",
+      "sha256": "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec",
+      "passed": 3,
+      "baseline": "Unsupported graph operation aten.batch_norm.default",
+      "passed_both": true
+    },
+    {
+      "name": "efficientnet_b0",
+      "sha256": "7f5810bc96def8f7552d5b7e68d53c4786f81167d28291b21c0d90e1fca14934",
+      "passed": 3,
+      "baseline": "Unsupported graph operation aten.batch_norm.default",
+      "passed_both": true
+    },
+    {
+      "name": "mobilenet_v3_small",
+      "sha256": "047dcff4addef86ea5bc2eff13c9614dc11f47ab1160d0a71a25e7db994f4e1f",
+      "passed": 3,
+      "baseline": "Unsupported graph operation aten.batch_norm.default",
+      "passed_both": true
+    }
+  ]
+}

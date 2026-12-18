@@ -6,6 +6,8 @@ See the [compatibility checklist](CHECKLIST.md) for current coverage, the [valid
 
 ## Attention and compiler changes in the 0.33 development build
 
+[50 targeted compatibility checks](benchmarks/field/PORTFOLIO.md) now pass on both tested PyTorch versions. They include 14 ATen replay operations, 12 CuPy array operations, eight fused score modifiers with gradients, six CUDA math functions, six PTX instructions and four regression tests. Seven pretrained torchvision models also passed full fixed-shape ATen replay. The report describes the version-specific dense attention route and FP8 rounding behavior.
+
 The [nine partially supported areas](CHECKLIST.md#partial-items) now separate working features, larger tests on one Mac and remaining limits. The [field tests](benchmarks/field/README.md) check two additional 200-kernel panels, Triton reductions, extension wrappers and distributed inference on one M5. The [CuPy follow-up](benchmarks/cupy/RESTORED.md) covers 199 builds with caller inputs. The [extended results](benchmarks/frontier/NEXT.md) distinguish building a kernel from running a model and checking its output.
 
 Use [compiler mode](GUIDE.md#experimental-compiler) on MPS. Automatic CPU fallback was disabled for the [model and kernel tests](validation/round134/README.md).

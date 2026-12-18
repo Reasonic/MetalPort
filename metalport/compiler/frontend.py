@@ -114,6 +114,12 @@ __device__ __forceinline__ float nearbyintf(float x){return __builtin_nearbyintf
 __device__ __forceinline__ float __saturatef(float x){return x>0.f?(x>1.f?1.f:x):0.f;}
 extern "C" __device__ float atan2f(float,float);
 extern "C" __device__ float atanf(float);
+extern "C" __device__ float sinhf(float);
+extern "C" __device__ float coshf(float);
+extern "C" __device__ float asinhf(float);
+extern "C" __device__ float acoshf(float);
+extern "C" __device__ float atanhf(float);
+extern "C" __device__ float expm1f(float);
 extern "C" __device__ float tanf(float);
 __device__ __forceinline__ float tan(float x){return tanf(x);}
 __device__ __forceinline__ float atan(float x){return atanf(x);}

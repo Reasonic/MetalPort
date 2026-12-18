@@ -18,6 +18,13 @@ def _dense_fp32(q, k, v):
     n = k.size(2)
     if not (min(m, n) >= 256 and d in (32, 64, 80, 96, 128) and 2**20 <= b*h*m*n <= 2**25):
         return None
+    # The 2.14 MPS implementation changes reduction order. Preserve
+    # native results on builds outside the validated split-matmul path.
+    if not torch.__version__.startswith("2.9."):
+        out = SDPA(q,k,v)
+        record("attention/dense_fp32")
+        record("attention/dense_fp32_native")
+        return out
     # For width 64, 1/sqrt(d) is an exact binary shift. Otherwise
     # preserve SDPA's ordering by scaling the completed dot products.
     if d == 64:

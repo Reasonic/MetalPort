@@ -14,7 +14,13 @@ _FLOATS = (torch.float32, torch.float16, torch.bfloat16)
 
 @lru_cache(maxsize=1)
 def _library():
-    return torch.mps.compile_shader(Path(__file__).with_suffix(".metal").read_text())
+    # Match the installed Torch cast at overflow. E4M3FN changed from
+    # NaN to finite saturation on newer builds, including for infinity.
+    overflow = torch.tensor([465.0], device="cpu").to(_FP8).view(torch.uint8).item()
+    if overflow not in (126, 127):
+        raise Unsupported("Unknown E4M3FN overflow behavior")
+    source = Path(__file__).with_suffix(".metal").read_text()
+    return torch.mps.compile_shader(f"#define MP_E4_OVERFLOW {overflow}u\n" + source)
 
 
 def _check(*args):
