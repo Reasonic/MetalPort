@@ -77,7 +77,21 @@ def specialize(text, name, values):
         else "other"
         for v in values
     )
-    kernel = _lower(text, name, signature)
+    try:
+        kernel = _lower(text, name, signature)
+    except Unsupported:
+        # Folding a unit stride can make LLVM merge otherwise independent
+        # writable pointers. Keep pointer presence and bool selectors fixed,
+        # but let checked launch parameters supply the integer dimensions.
+        # Re-run the entire verifier before dispatch. Never retry a launch.
+        if not nullable(text, name) or any(
+            type(v) is int and not -(2**31) <= v < 2**31 for v in signature
+        ):
+            raise
+        dynamic = tuple("other" if type(v) is int else v for v in signature)
+        if dynamic == signature:
+            raise
+        kernel = _lower(text, name, dynamic)
     for v, (role, _) in zip(values, kernel.parameters, strict=True):
         require(v is not None or role == "unused", "Nullable argument still accessed")
     return kernel

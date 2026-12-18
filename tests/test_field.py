@@ -131,6 +131,55 @@ class Device(unittest.TestCase):
                 op((1,), (2,), ((cp.asarray(x), 42),))
             self.assertEqual(x.tolist(), [1, 3, 1])
 
+    def test_nullable_split_with_unit_stride(self):
+        import metalport
+        from metalport import cupy_ops as cp
+        from metalport.compiler import use_compiler
+
+        code = """extern "C" __global__ void split(int left, float *a, int right,
+                            float *b, int rows, float *input) {
+            int i = (blockIdx.x + blockIdx.y * gridDim.x) * blockDim.x + threadIdx.x;
+            if (i < (left + right) * rows) {
+                int r = i / (left + right), c = i % (left + right);
+                if (c < left) {
+                    if (a) a[r * left + c] += input[i];
+                } else {
+                    if (b) b[r * right + c - left] += input[i];
+                }
+            }
+        }"""
+        with use_compiler(), metalport.enable("mps"):
+            op = cp.RawModule(code=code).get_function("split")
+            for n, l, r in [(12, 1, 4), (23, 1, 34), (9, 7, 1), (1, 1, 1)]:
+                x = torch.randn(n, l + r, device="mps")
+                a = torch.zeros(n, l, device="mps")
+                b = torch.zeros(n, r, device="mps")
+                grid = ((x.numel() + 31) // 32,)
+
+                def run(u, v):
+                    op(
+                        grid,
+                        (32,),
+                        (
+                            l,
+                            cp.asarray(u) if u is not None else None,
+                            r,
+                            cp.asarray(v) if v is not None else None,
+                            n,
+                            cp.asarray(x),
+                        ),
+                    )
+
+                run(a, b)
+                self.assertTrue(torch.equal(torch.cat([a, b], 1), x))
+                run(a, None)
+                run(None, b)
+                self.assertTrue(torch.equal(torch.cat([a, b], 1), x * 2))
+                if b.numel() > 1:
+                    with self.assertRaises(Unsupported):
+                        run(a, b.flatten()[:-1])
+                    self.assertTrue(torch.equal(torch.cat([a, b], 1), x * 2))
+
     def test_integer_boundary_rounding(self):
         op = kernel(
             "int *x,int *y,int *z",
