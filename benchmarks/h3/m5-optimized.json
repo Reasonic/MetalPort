@@ -1,0 +1,612 @@
+{
+  "host": "Apple M5, 32 GiB, macOS 26.6.2",
+  "reference": "MLX-Serve 26.12.4 (MLX 0.33.0)",
+  "pack_revision": "9c9273578ed5c2daf0b9a42eace823a6a49050ba",
+  "864x480": {
+    "measurement": {
+      "mlx": "0.32.5",
+      "device": "Apple M5",
+      "optimized": true,
+      "prompt_tokens": 43,
+      "text_s": 2.612560834735632,
+      "tokens": 15442,
+      "steps_s": [
+        86.7862192504108,
+        86.09132145904005,
+        85.15014395862818,
+        85.01358004193753
+      ],
+      "joint_attention_calls": 200,
+      "fused_qkv_calls": 200,
+      "sampling_s": 344.70878604147583,
+      "video_s": 85.11788754258305,
+      "audio_s": 2.455449750646949,
+      "peak_mlx_bytes": 16060644286,
+      "request_s": 434.894922000356,
+      "peak_rss_bytes": 3337322496,
+      "backend": "metalport",
+      "request": {
+        "width": 864,
+        "height": 480,
+        "num_frames": 124,
+        "seed": 42,
+        "steps": 4,
+        "prompt": "A small wooden sailboat with a bright orange triangular sail rocks gently on a blue lake in the morning sunshine. The camera stays still. Ripples spread across the water. Soft sounds of water lapping against wood.",
+        "fast": false,
+        "turbo": true
+      },
+      "rgb_sha256": "0bb1712d327b2b3fda8a75e15abeef891736c8856178acf15109b50f1716c2b0",
+      "pcm_sha256": "76dbc29853358181c4cf43a82b025b392f7c07d4df798e1c86c0a3de10c55e53",
+      "samples_per_channel": 165333
+    },
+    "comparison": {
+      "request": {
+        "width": 864,
+        "height": 480,
+        "num_frames": 124,
+        "seed": 42,
+        "steps": 4,
+        "prompt": "A small wooden sailboat with a bright orange triangular sail rocks gently on a blue lake in the morning sunshine. The camera stays still. Ripples spread across the water. Soft sounds of water lapping against wood.",
+        "fast": false,
+        "turbo": true
+      },
+      "rgb_identical": true,
+      "pcm_identical": true,
+      "rgb_psnr_db": null,
+      "audio_overlap_samples_per_channel": 165333,
+      "audio_rmse_full_scale": 0.0,
+      "original": {
+        "steps_s": [
+          98.76986812520772,
+          94.55600537452847,
+          99.0056245001033,
+          95.1120430836454
+        ],
+        "denoise_s": 387.4435410834849,
+        "pipeline_s": 493.39025750011206,
+        "peak_rss_bytes": 2340536320,
+        "samples_per_channel": 165333
+      },
+      "metalport": {
+        "steps_s": [
+          86.7862192504108,
+          86.09132145904005,
+          85.15014395862818,
+          85.01358004193753
+        ],
+        "denoise_s": 343.04126471001655,
+        "pipeline_s": 434.89468416944146,
+        "peak_rss_bytes": 3337322496,
+        "samples_per_channel": 165333
+      },
+      "pipeline_s_ratio_original_over_port": 1.13450514678602,
+      "denoise_s_ratio_original_over_port": 1.129437128827644
+    }
+  },
+  "704x384": {
+    "measurement": {
+      "mlx": "0.32.5",
+      "device": "Apple M5",
+      "optimized": true,
+      "prompt_tokens": 43,
+      "text_s": 2.564352166838944,
+      "tokens": 10225,
+      "steps_s": [
+        48.69625333324075,
+        48.50348537508398,
+        47.71673724986613,
+        47.57455850020051
+      ],
+      "joint_attention_calls": 200,
+      "fused_qkv_calls": 200,
+      "sampling_s": 194.0617398750037,
+      "video_s": 45.757801541127264,
+      "audio_s": 2.4265497494488955,
+      "peak_mlx_bytes": 14704994668,
+      "request_s": 244.81065312493593,
+      "peak_rss_bytes": 4376870912,
+      "backend": "metalport",
+      "request": {
+        "width": 704,
+        "height": 384,
+        "num_frames": 124,
+        "seed": 42,
+        "steps": 4,
+        "prompt": "A small wooden sailboat with a bright orange triangular sail rocks gently on a blue lake in the morning sunshine. The camera stays still. Ripples spread across the water. Soft sounds of water lapping against wood.",
+        "fast": false,
+        "turbo": true
+      },
+      "rgb_sha256": "8bdd4e7483947f2ad84114185e95cf449e6feb4163c374ec0c78b160c5f262fe",
+      "pcm_sha256": "15374f698274d0a3e01958a81ad17bde68716069e5dace5f0751c8e8d52d4dcc",
+      "samples_per_channel": 165333
+    },
+    "comparison": {
+      "request": {
+        "width": 704,
+        "height": 384,
+        "num_frames": 124,
+        "seed": 42,
+        "steps": 4,
+        "prompt": "A small wooden sailboat with a bright orange triangular sail rocks gently on a blue lake in the morning sunshine. The camera stays still. Ripples spread across the water. Soft sounds of water lapping against wood.",
+        "fast": false,
+        "turbo": true
+      },
+      "rgb_identical": true,
+      "pcm_identical": true,
+      "rgb_psnr_db": null,
+      "audio_overlap_samples_per_channel": 165333,
+      "audio_rmse_full_scale": 0.0,
+      "original": {
+        "steps_s": [
+          52.92996562551707,
+          52.37725833337754,
+          52.67973675020039,
+          53.94948608241975
+        ],
+        "denoise_s": 211.93644679151475,
+        "pipeline_s": 271.78008795902133,
+        "peak_rss_bytes": 4883316736,
+        "samples_per_channel": 165333
+      },
+      "metalport": {
+        "steps_s": [
+          48.69625333324075,
+          48.50348537508398,
+          47.71673724986613,
+          47.57455850020051
+        ],
+        "denoise_s": 192.49103445839137,
+        "pipeline_s": 244.8104433324188,
+        "peak_rss_bytes": 4376870912,
+        "samples_per_channel": 165333
+      },
+      "pipeline_s_ratio_original_over_port": 1.1101654172080457,
+      "denoise_s_ratio_original_over_port": 1.101019833925443
+    },
+    "vs_mlx_serve": {
+      "request": {
+        "width": 704,
+        "height": 384,
+        "num_frames": 124,
+        "seed": 42,
+        "steps": 4,
+        "prompt": "A small wooden sailboat with a bright orange triangular sail rocks gently on a blue lake in the morning sunshine. The camera stays still. Ripples spread across the water. Soft sounds of water lapping against wood.",
+        "fast": false,
+        "turbo": true
+      },
+      "rgb_identical": false,
+      "pcm_identical": false,
+      "rgb_psnr_db": 25.18368846928272,
+      "audio_overlap_samples_per_channel": 165333,
+      "audio_rmse_full_scale": 0.011974516613333815,
+      "mlx-serve": {
+        "steps_s": [
+          52.068,
+          53.191,
+          52.548,
+          50.424
+        ],
+        "denoise_s": 208.231,
+        "pipeline_s": 273.585,
+        "peak_rss_bytes": 10715693056,
+        "samples_per_channel": 165600
+      },
+      "metalport": {
+        "steps_s": [
+          48.69625333324075,
+          48.50348537508398,
+          47.71673724986613,
+          47.57455850020051
+        ],
+        "denoise_s": 192.49103445839137,
+        "pipeline_s": 244.8104433324188,
+        "peak_rss_bytes": 4376870912,
+        "samples_per_channel": 165333
+      },
+      "pipeline_s_ratio_serve_over_port": 1.1175381093873895,
+      "denoise_s_ratio_serve_over_port": 1.081769863131007
+    }
+  },
+  "experiments": {
+    "width": 480,
+    "height": 256,
+    "frames": 56,
+    "seed": 314,
+    "prompt": "A turquoise kingfisher dives from a low branch into a clear stream. Water splashes in sunlight. Natural birdsong, one splash, no music.",
+    "variants": {
+      "original": {
+        "optimized": false,
+        "tokens": 2257,
+        "steps_s": [
+          9.92101200018078,
+          9.113060458563268,
+          8.789908125065267,
+          8.660318667069077
+        ],
+        "joint_attention_calls": 200,
+        "fused_qkv_calls": 0,
+        "sampling_s": 38.062675166875124,
+        "decode_s": 8.30696174968034
+      },
+      "optimized": {
+        "optimized": true,
+        "tokens": 2257,
+        "steps_s": [
+          9.87348825018853,
+          8.79356358293444,
+          8.70453583355993,
+          8.745666792616248
+        ],
+        "joint_attention_calls": 200,
+        "fused_qkv_calls": 200,
+        "sampling_s": 37.551624707877636,
+        "decode_s": 7.509701541624963,
+        "rgb": {
+          "identical": true,
+          "rmse": 0.0,
+          "max_abs": 0.0
+        },
+        "audio": {
+          "identical": true,
+          "rmse": 0.0,
+          "max_abs": 0.0
+        }
+      },
+      "narrow_overlap": {
+        "optimized": true,
+        "decode_s": 4.985627458430827,
+        "rgb": {
+          "identical": false,
+          "rmse": 2.6065188038219826,
+          "max_abs": 126.0,
+          "psnr_db": 39.809586361867076
+        },
+        "audio": {
+          "identical": true,
+          "rmse": 0.0,
+          "max_abs": 0.0
+        }
+      },
+      "sparse": {
+        "optimized": true,
+        "tokens": 2257,
+        "steps_s": [
+          9.532817709259689,
+          8.873555291444063,
+          8.561964082531631,
+          8.541994665749371
+        ],
+        "joint_attention_calls": 200,
+        "fused_qkv_calls": 200,
+        "sampling_s": 36.944125125184655,
+        "decode_s": 7.4844504576176405,
+        "rgb": {
+          "identical": false,
+          "rmse": 48.570950752707624,
+          "max_abs": 255.0,
+          "psnr_db": 14.403271515494549
+        },
+        "audio": {
+          "identical": false,
+          "rmse": 0.03060098522641394,
+          "max_abs": 0.7298391163349152
+        }
+      },
+      "reuse": {
+        "optimized": true,
+        "tokens": 2257,
+        "steps_s": [
+          9.647824875079095,
+          8.863504708744586,
+          8.033563875593245,
+          8.598489375784993
+        ],
+        "joint_attention_calls": 192,
+        "fused_qkv_calls": 192,
+        "sampling_s": 36.73960645869374,
+        "decode_s": 7.472185667604208,
+        "rgb": {
+          "identical": false,
+          "rmse": 37.54022525640962,
+          "max_abs": 255.0,
+          "psnr_db": 16.640866123994286
+        },
+        "audio": {
+          "identical": false,
+          "rmse": 0.030142141747028003,
+          "max_abs": 0.9566543738619657
+        }
+      }
+    }
+  },
+  "operators": [
+    {
+      "device": "Apple M5",
+      "mlx": "0.32.5",
+      "nax_available": true,
+      "rows": 15442,
+      "block": 0,
+      "results": {
+        "attn.qkv_proj.q4": {
+          "milliseconds": [
+            235.5392910540104,
+            238.45987487584352,
+            240.728915669024
+          ],
+          "median_ms": 238.45987487584352
+        },
+        "attn.qkv_proj.unpack_gemm": {
+          "milliseconds": [
+            325.30970871448517,
+            341.4859576150775,
+            324.4892507791519
+          ],
+          "median_ms": 325.30970871448517,
+          "equal": true
+        },
+        "attn.qkv_proj.gemm": {
+          "milliseconds": [
+            321.40945829451084,
+            300.6949173286557,
+            306.3901253044605
+          ],
+          "median_ms": 306.3901253044605,
+          "equal": true
+        },
+        "attn.out_proj.q4": {
+          "milliseconds": [
+            109.4307079911232,
+            107.51437488943338,
+            109.74983312189579
+          ],
+          "median_ms": 109.4307079911232
+        },
+        "attn.out_proj.unpack_gemm": {
+          "milliseconds": [
+            95.10120749473572,
+            98.30587543547153,
+            99.1609999909997
+          ],
+          "median_ms": 98.30587543547153,
+          "equal": true
+        },
+        "attn.out_proj.gemm": {
+          "milliseconds": [
+            103.53979095816612,
+            99.16037507355213,
+            103.31295896321535
+          ],
+          "median_ms": 103.31295896321535,
+          "equal": true
+        },
+        "mlp.fc1.q4": {
+          "milliseconds": [
+            321.0859587416053,
+            358.0082496628165,
+            345.62729205936193
+          ],
+          "median_ms": 345.62729205936193
+        },
+        "mlp.fc1.unpack_gemm": {
+          "milliseconds": [
+            460.7316246256232,
+            445.93595899641514,
+            453.17212492227554
+          ],
+          "median_ms": 453.17212492227554,
+          "equal": true
+        },
+        "mlp.fc1.gemm": {
+          "milliseconds": [
+            455.9472920373082,
+            454.7210829332471,
+            453.7567924708128
+          ],
+          "median_ms": 454.7210829332471,
+          "equal": true
+        },
+        "mlp.fc2.q4": {
+          "milliseconds": [
+            248.01029078662395,
+            248.74329194426537,
+            247.68508411943913
+          ],
+          "median_ms": 248.01029078662395
+        },
+        "mlp.fc2.unpack_gemm": {
+          "milliseconds": [
+            312.20254208892584,
+            302.328665740788,
+            302.7128744870424
+          ],
+          "median_ms": 302.7128744870424,
+          "equal": true
+        },
+        "mlp.fc2.gemm": {
+          "milliseconds": [
+            297.9079997166991,
+            302.6752080768347,
+            302.6511250063777
+          ],
+          "median_ms": 302.6511250063777,
+          "equal": true
+        },
+        "norm_rope_attention": {
+          "milliseconds": [
+            691.0863751545548,
+            681.8796247243881,
+            690.2083745226264
+          ],
+          "median_ms": 690.2083745226264
+        },
+        "head_major_attention": {
+          "milliseconds": [
+            650.6419582292438,
+            690.7712500542402,
+            718.4954574331641
+          ],
+          "median_ms": 690.7712500542402,
+          "equal": true
+        }
+      }
+    },
+    {
+      "device": "Apple M5",
+      "mlx": "0.32.5",
+      "nax_available": true,
+      "rows": 15442,
+      "block": 21,
+      "results": {
+        "attn.qkv_proj.q4": {
+          "milliseconds": [
+            237.5267492607236,
+            237.62037511914968,
+            239.88962545990944,
+            249.82037488371134,
+            237.44833283126354
+          ],
+          "median_ms": 237.62037511914968
+        },
+        "attn.qkv_proj.unpack_gemm": {
+          "milliseconds": [
+            341.97345841675997,
+            327.5224585086107,
+            332.2334587574005,
+            341.2449173629284,
+            340.25370888412
+          ],
+          "median_ms": 340.25370888412,
+          "equal": true
+        },
+        "attn.qkv_proj.gemm": {
+          "milliseconds": [
+            317.54441652446985,
+            293.3286251500249,
+            316.68420787900686,
+            305.6242084130645,
+            305.0361657515168
+          ],
+          "median_ms": 305.6242084130645,
+          "equal": true
+        },
+        "attn.out_proj.q4": {
+          "milliseconds": [
+            103.06475032120943,
+            99.74666591733694,
+            95.47604154795408,
+            99.03295803815126,
+            97.49958384782076
+          ],
+          "median_ms": 99.03295803815126
+        },
+        "attn.out_proj.unpack_gemm": {
+          "milliseconds": [
+            86.55670937150717,
+            90.15458356589079,
+            89.19233456254005,
+            86.35791670531034,
+            104.46512512862682
+          ],
+          "median_ms": 89.19233456254005,
+          "equal": true
+        },
+        "attn.out_proj.gemm": {
+          "milliseconds": [
+            107.98187553882599,
+            84.55383311957121,
+            115.51970802247524,
+            94.61966622620821,
+            89.40662536770105
+          ],
+          "median_ms": 94.61966622620821,
+          "equal": true
+        },
+        "mlp.fc1.q4": {
+          "milliseconds": [
+            315.09929057210684,
+            331.74325060099363,
+            317.6947506144643,
+            351.56162455677986,
+            330.1785830408335
+          ],
+          "median_ms": 330.1785830408335
+        },
+        "mlp.fc1.unpack_gemm": {
+          "milliseconds": [
+            444.3838754668832,
+            414.1275845468044,
+            456.8543341010809,
+            444.1467085853219,
+            439.36291709542274
+          ],
+          "median_ms": 444.1467085853219,
+          "equal": true
+        },
+        "mlp.fc1.gemm": {
+          "milliseconds": [
+            453.02675012499094,
+            452.53979228436947,
+            441.3092499598861,
+            442.10641738027334,
+            455.9084167703986
+          ],
+          "median_ms": 452.53979228436947,
+          "equal": true
+        },
+        "mlp.fc2.q4": {
+          "milliseconds": [
+            245.96120789647102,
+            246.35266605764627,
+            249.61716774851084,
+            248.3474174514413,
+            258.4382090717554
+          ],
+          "median_ms": 248.3474174514413
+        },
+        "mlp.fc2.unpack_gemm": {
+          "milliseconds": [
+            308.228999376297,
+            301.7651243135333,
+            299.8229172080755,
+            295.0535826385021,
+            277.3804999887943
+          ],
+          "median_ms": 299.8229172080755,
+          "equal": true
+        },
+        "mlp.fc2.gemm": {
+          "milliseconds": [
+            310.6658747419715,
+            288.8670824468136,
+            287.7930412068963,
+            283.71941577643156,
+            294.1362913697958
+          ],
+          "median_ms": 288.8670824468136,
+          "equal": true
+        },
+        "norm_rope_attention": {
+          "milliseconds": [
+            667.8017918020487,
+            682.662708684802,
+            691.1520846188068,
+            686.3052919507027,
+            681.6792907193303
+          ],
+          "median_ms": 682.662708684802
+        },
+        "head_major_attention": {
+          "milliseconds": [
+            637.9192499443889,
+            640.7559169456363,
+            641.9529179111123,
+            645.2017920091748,
+            637.3285418376327
+          ],
+          "median_ms": 640.7559169456363,
+          "equal": true
+        }
+      }
+    }
+  ]
+}

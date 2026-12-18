@@ -2,6 +2,10 @@
 
 These optional Python programs use model-specific loading and inference code alongside MetalPort operators. They are separate from the automatic `metalport run` path. Start each group in a fresh virtual environment at the repository root. The fetch scripts download third-party files and check their hashes. Review the relevant project and model terms before using them.
 
+## MiniMax H3 video with sound
+
+The [H3 runner and paired benchmark](benchmarks/h3/README.md) use the same MLX-Serve FL2VA 4-bit pack to generate video and 32 kHz stereo audio. The default trial uses 864×480, 124 frames and four Turbo steps. Check the model license and disk requirements in the guide before downloading.
+
 ## FastWan video generation
 
 The [FastWan runner](fastwan_long.py) uses a three-step MLX transformer with dense attention. It processes one head at a time and keeps every key and value. The optional TAEHV decoder trades some reconstruction accuracy for speed.

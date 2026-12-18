@@ -1,0 +1,158 @@
+{
+  "host": "Apple M5, 32 GiB, macOS 26.6.2",
+  "reference": "MLX-Serve 26.12.4 (MLX 0.33.0)",
+  "pack_revision": "9c9273578ed5c2daf0b9a42eace823a6a49050ba",
+  "full_resolution": {
+    "metalport": {
+      "mlx": "0.32.5",
+      "device": "Apple M5",
+      "prompt_tokens": 43,
+      "text_s": 3.3343996247276664,
+      "tokens": 15442,
+      "steps_s": [
+        98.76986812520772,
+        94.55600537452847,
+        99.0056245001033,
+        95.1120430836454
+      ],
+      "joint_attention_calls": 200,
+      "sampling_s": 389.6054997500032,
+      "video_s": 97.88212458323687,
+      "audio_s": 2.5682335421442986,
+      "peak_mlx_bytes": 16503421886,
+      "request_s": 493.3904249165207,
+      "peak_rss_bytes": 2340536320,
+      "backend": "metalport",
+      "request": {
+        "width": 864,
+        "height": 480,
+        "num_frames": 124,
+        "seed": 42,
+        "steps": 4,
+        "prompt": "A small wooden sailboat with a bright orange triangular sail rocks gently on a blue lake in the morning sunshine. The camera stays still. Ripples spread across the water. Soft sounds of water lapping against wood.",
+        "fast": false,
+        "turbo": true
+      },
+      "rgb_sha256": "0bb1712d327b2b3fda8a75e15abeef891736c8856178acf15109b50f1716c2b0",
+      "pcm_sha256": "76dbc29853358181c4cf43a82b025b392f7c07d4df798e1c86c0a3de10c55e53",
+      "samples_per_channel": 165333
+    },
+    "mlx-serve": {
+      "status": "refused at memory preflight",
+      "messages": [
+        "864x480 x 124 frames needs ~18.7 GB (12.0 GB DiT + 6.6 GB for 15399 sequence rows) but 14.3 GB is available: use a smaller canvas or fewer frames",
+        "864x480 x 124 frames needs ~18.7 GB (12.0 GB DiT + 6.6 GB for 15399 sequence rows) but 17.3 GB is available: use a smaller canvas or fewer frames"
+      ]
+    }
+  },
+  "paired": {
+    "mlx-serve": {
+      "request_s": 274.00474920868874,
+      "peak_rss_bytes": 10715693056,
+      "steps_s": [
+        52.068,
+        53.191,
+        52.548,
+        50.424
+      ],
+      "tokenize_s": 0.068,
+      "text_s": 4.037,
+      "sampling_s": 208.522,
+      "video_s": 53.819,
+      "audio_s": 2.934,
+      "backend": "mlx-serve",
+      "request": {
+        "width": 704,
+        "height": 384,
+        "num_frames": 124,
+        "seed": 42,
+        "steps": 4,
+        "prompt": "A small wooden sailboat with a bright orange triangular sail rocks gently on a blue lake in the morning sunshine. The camera stays still. Ripples spread across the water. Soft sounds of water lapping against wood.",
+        "fast": false,
+        "turbo": true
+      },
+      "rgb_sha256": "993e47325f769ac2c795eacdb1bef063fcde2bf79b2bc3d55489028b5c5c8666",
+      "pcm_sha256": "351fc20fa86d92c7cab6ae9722a5cd73aa9772c92293d63b6adf3da33c4212da",
+      "samples_per_channel": 165600,
+      "load_dit_s": 3.887,
+      "refine_s": 0.318
+    },
+    "metalport": {
+      "mlx": "0.32.5",
+      "device": "Apple M5",
+      "prompt_tokens": 43,
+      "text_s": 2.654973750002682,
+      "tokens": 10225,
+      "steps_s": [
+        52.92996562551707,
+        52.37725833337754,
+        52.67973675020039,
+        53.94948608241975
+      ],
+      "joint_attention_calls": 200,
+      "sampling_s": 213.76099962554872,
+      "video_s": 52.79836562555283,
+      "audio_s": 2.5657489579170942,
+      "peak_mlx_bytes": 14998169964,
+      "request_s": 271.78030249942094,
+      "peak_rss_bytes": 4883316736,
+      "backend": "metalport",
+      "request": {
+        "width": 704,
+        "height": 384,
+        "num_frames": 124,
+        "seed": 42,
+        "steps": 4,
+        "prompt": "A small wooden sailboat with a bright orange triangular sail rocks gently on a blue lake in the morning sunshine. The camera stays still. Ripples spread across the water. Soft sounds of water lapping against wood.",
+        "fast": false,
+        "turbo": true
+      },
+      "rgb_sha256": "8bdd4e7483947f2ad84114185e95cf449e6feb4163c374ec0c78b160c5f262fe",
+      "pcm_sha256": "15374f698274d0a3e01958a81ad17bde68716069e5dace5f0751c8e8d52d4dcc",
+      "samples_per_channel": 165333
+    },
+    "compare": {
+      "request": {
+        "width": 704,
+        "height": 384,
+        "num_frames": 124,
+        "seed": 42,
+        "steps": 4,
+        "prompt": "A small wooden sailboat with a bright orange triangular sail rocks gently on a blue lake in the morning sunshine. The camera stays still. Ripples spread across the water. Soft sounds of water lapping against wood.",
+        "fast": false,
+        "turbo": true
+      },
+      "rgb_identical": false,
+      "pcm_identical": false,
+      "rgb_psnr_db": 25.18368846928272,
+      "audio_overlap_samples_per_channel": 165333,
+      "audio_rmse_full_scale": 0.011974516613333815,
+      "mlx-serve": {
+        "steps_s": [
+          52.068,
+          53.191,
+          52.548,
+          50.424
+        ],
+        "denoise_s": 208.231,
+        "pipeline_s": 273.585,
+        "peak_rss_bytes": 10715693056,
+        "samples_per_channel": 165600
+      },
+      "metalport": {
+        "steps_s": [
+          52.92996562551707,
+          52.37725833337754,
+          52.67973675020039,
+          53.94948608241975
+        ],
+        "denoise_s": 211.93644679151475,
+        "pipeline_s": 271.78008795902133,
+        "peak_rss_bytes": 4883316736,
+        "samples_per_channel": 165333
+      },
+      "pipeline_s_ratio_serve_over_port": 1.0066410753434254,
+      "denoise_s_ratio_serve_over_port": 0.9825162361282773
+    }
+  }
+}

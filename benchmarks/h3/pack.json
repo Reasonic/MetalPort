@@ -1,0 +1,16 @@
+{
+  "repo": "ddalcu/MiniMax-H3-FL2VA-MLX-Serve-4bit",
+  "revision": "9c9273578ed5c2daf0b9a42eace823a6a49050ba",
+  "sha256": {
+    "audio_vae.safetensors": "8e505d95dd1561d47abd43d4238fd40d9bb1ae9e147ed0a4cba778d76ae4db48",
+    "config.json": "37550ca664b3456544564464c1846a87afd890dc2e4d1029114956ea9f82d361",
+    "merges.txt": "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3",
+    "text_encoder.safetensors": "00a6817a979848c94a60aa9c0c380b2e6cb7735363aaabfaf1a6678fe4748a7f",
+    "tokenizer.json": "a5d85b6dcc535e6b93115a9ef287e6132fdbf30270da6218194ba742261173c7",
+    "tokenizer_config.json": "a07e942ac874baa13758de8d1fbdb186683cc03416b5589e1b6671c6b3057c68",
+    "transformer.safetensors": "a8e5a447024c373117e964034e33262659426d66b18320a5e36e80c82acd00ae",
+    "turbo_lora.safetensors": "5a6eeba171cf183020a4ad48774bb2968f29f8168afd6ec17a04987f3528b4ea",
+    "video_vae.safetensors": "7c1f131492e7eddacaac9069a61b81bdd39de5cc96561e677c5eab1cdce5e522",
+    "vocab.json": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+  }
+}
