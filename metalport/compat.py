@@ -61,6 +61,10 @@ class Plan(ast.NodeTransformer):
 
         from ._compiler_state import enabled
         self.compiler=enabled()
+        self.flash_checks = {}
+        if self.compiler:
+            from .compiler.flash_guards import checks
+            self.flash_checks = checks(tree, ROUTES)
         self.native_graph = self.compiler and os.getenv("METALPORT_MPS_GRAPH") == "1"
         self.cupy=False
         self.registrations={n.value for n in ast.walk(tree) if isinstance(n,ast.Expr)
@@ -147,6 +151,11 @@ class Plan(ast.NodeTransformer):
         return self.generic_visit(node)
 
     def visit_Attribute(self, node):
+        if node in self.flash_checks:
+            bindings = [ast.Tuple([ast.Name(name, ast.Load()), ast.Constant(symbol)], ast.Load())
+                        for name, symbol in self.flash_checks[node].items()]
+            self.note(node, "adapter", "FlashAttention via FX and Metal")
+            return self.helper_call(node, "flash_device", [self.visit(node.value), *bindings])
         if (self.compiler and node.attr=="version" and isinstance(node.value,ast.Call)
                 and self.qualified(node.value.func)=="pkg_resources.get_distribution"
                 and not node.value.keywords and len(node.value.args)==1):

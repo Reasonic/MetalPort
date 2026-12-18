@@ -19,7 +19,12 @@ def _heads(q, k, v):
 
 
 def _options(q, dropout, scale, window, cap, slopes, probs, batch):
-    if dropout != 0 or probs:
+    if dropout != 0:
+        from .compiler.attention_math import enabled
+        if not (enabled() and torch.is_grad_enabled() and type(dropout) in (int,float)
+                and 0 < dropout < 1):
+            raise Unsupported("Use attention_math for training with dropout")
+    if probs:
         raise Unsupported("Dropout and attention probability outputs are unavailable")
     if (not isinstance(window, (list, tuple)) or len(window) != 2 or
             any(type(v) is not int or v < -1 for v in window)):
@@ -172,6 +177,14 @@ def _flash(q, k, v, dropout_p, softmax_scale, causal, window_size, softcap, alib
         from .placement import _active, placed_call
         state = _active.get()
         if (enabled() and state and state.training and state.device == "mps" and q.is_mps):
+            from .compiler import attention_math
+            if attention_math.enabled():
+                def run():
+                    out = attention_math.attention(q.transpose(1,2),k.transpose(1,2),v.transpose(1,2),
+                        dropout=dropout_p,causal=causal,scale=softmax_scale,suffix=True,
+                        window=tuple(window_size),cap=softcap,slopes=alibi_slopes)
+                    return out.transpose(1,2).contiguous()
+                return placed_call(run)
             from .compiler.attention import training_attention
             return placed_call(training_attention, q, k, v, softmax_scale, causal,
                                tuple(window_size), softcap, alibi_slopes)

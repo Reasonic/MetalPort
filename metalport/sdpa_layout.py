@@ -139,3 +139,37 @@ class ExternalGuard(TorchFunctionMode):
         if func is SDPA:
             return checked(*args,**(kwargs or {}))
         return func(*args,**kwargs) if kwargs else func(*args)
+
+
+class fp32_sdpa(TorchFunctionMode):
+    """Opt in to FP32 attention inside a lower-precision MPS inference model.
+
+    Enter this scope around prefill and capture as well as any eager reference.
+    The casts are part of the graph. Replay needs no Python mode.
+    """
+
+    def __torch_function__(self, func, types, args=(), kwargs=None):
+        if func is SDPA and not torch.is_grad_enabled():
+            return self._attention(*args, **(kwargs or {}))
+        return func(*args, **(kwargs or {}))
+
+    @staticmethod
+    def _attention(query, key, value, attn_mask=None, dropout_p=0.0, is_causal=False,
+                   *, scale=None, enable_gqa=False):
+        dtype = query.dtype
+        promote = (
+            dtype in (torch.float16, torch.bfloat16)
+            and all(type(x) is torch.Tensor and x.is_mps and not x.is_nested
+                    and x.dtype == dtype for x in (query, key, value))
+            and not torch.is_autocast_enabled("mps") and dropout_p == 0
+            and (attn_mask is None or type(attn_mask) is torch.Tensor
+                 and attn_mask.dtype in (dtype, torch.bool, torch.float32))
+        )
+        if promote:
+            query, key, value = query.float(), key.float(), value.float()
+            if attn_mask is not None and attn_mask.dtype == dtype:
+                attn_mask = attn_mask.float()
+            record("attention/fp32_sdpa")
+        result = SDPA(query, key, value, attn_mask=attn_mask, dropout_p=dropout_p,
+                      is_causal=is_causal, scale=scale, enable_gqa=enable_gqa)
+        return result.to(dtype) if promote else result

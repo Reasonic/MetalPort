@@ -13,7 +13,7 @@ from transformers import modeling_utils  # noqa: F401
 
 import metalport
 from metalport.compiler import use_compiler
-from metalport.graph import capture
+from metalport.graph import capture_with_backend
 from metalport.benchmark import runtime_info
 
 
@@ -27,10 +27,13 @@ def attention_count(path):
 
 
 def inputs(path):
-    if path.name in ("vision", "image"):
+    kind = hf.AutoConfig.from_pretrained(
+        path, local_files_only=True, trust_remote_code=False
+    ).model_type
+    if kind in ("vit", "dinov2"):
         for n in (1, 2):
             yield dict(pixel_values=torch.randn(n, 3, 224, 224))
-    elif path.name in ("audio", "sound"):
+    elif kind == "whisper":
         processor = hf.AutoFeatureExtractor.from_pretrained(path, local_files_only=True)
         for length in (5, 13):
             wave = torch.sin(torch.arange(32000) * (length * 0.033))
@@ -53,12 +56,12 @@ def inputs(path):
             args = dict(
                 input_ids=batch.input_ids, attention_mask=batch.attention_mask.bool()
             )
-            if path.name == "granite":
+            if kind in ("granitemoehybrid", "gpt2", "llama", "qwen2"):
                 args["use_cache"] = False
             yield args
 
 
-def replay(net, batch):
+def replay(net, batch, backend):
     def forward():
         result = net(**batch)
         if hasattr(result, "encoder_last_hidden_state"):
@@ -68,7 +71,7 @@ def replay(net, batch):
     # Exercise the same executable with changed image, audio or text tensors.
     # A different static shape gets its own executable.
     gold = forward()
-    g, outputs = capture(forward)
+    g, outputs = capture_with_backend(backend, forward)
     ptrs = [x.data_ptr() for x in outputs]
     results = []
     try:
@@ -87,6 +90,8 @@ def replay(net, batch):
             for x, y in zip(outputs, gold):
                 err = float((x - y).norm() / y.norm().clamp_min(1.0e-12))
                 assert err <= 5.0e-5
+                if backend == "aten":
+                    assert torch.equal(x, y)
                 results.append(err)
         return len(g._capture.nodes), results
     finally:
@@ -148,7 +153,7 @@ def main():
                         }
                         for b in inputs(path)
                     ]
-                if mode == "graph":
+                if mode in ("graph", "aten"):
                     model = (
                         hf.AutoModel.from_pretrained(
                             path,
@@ -168,6 +173,7 @@ def main():
                                 k: v.clone() if isinstance(v, torch.Tensor) else v
                                 for k, v in b.items()
                             },
+                            "mpsgraph" if mode == "graph" else "aten",
                         )
                         for b in batches
                     ]
@@ -194,7 +200,11 @@ def main():
                     ]
                     assert max(item["relative_errors"]) <= 1e-4
                     if mode:
-                        assert backend == "metalport_compiled_attention"
+                        assert backend == "metalport_compiled_attention" or (
+                            backend == "sdpa"
+                            and calls.get("compiler/hf_sdpa")
+                            == attention_count(path) * len(batches)
+                        )
                         expected = attention_count(path) * len(batches)
                         assert calls.get("compiler/fx_attention", 0) == expected
                     item["passed"] = True

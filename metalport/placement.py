@@ -785,6 +785,12 @@ def graph_constructor(original, kind):
         raise Unsupported("Native graph replay requires MPS")
     from . import graph
     active.counts["cuda_graph/" + kind] += 1
+    if kind == "CUDAGraph":
+        from os import getenv
+        from functools import partial
+        backend = getenv("METALPORT_GRAPH_BACKEND", "mpsgraph")
+        if backend != "mpsgraph":
+            return partial(graph.CUDAGraph, backend=backend)
     if kind == "graph":
         from functools import partial
         return partial(graph.graph, extended=True)
@@ -828,6 +834,13 @@ def select_device(probe, accelerator, fallback):
 def compiler_adapter(fn):
     from .compiler.adapters import select
     return select(fn, _active.get())
+
+
+def flash_device(value, *bindings):
+    from . import attention
+    if all(fn is getattr(attention, symbol) for fn, symbol in bindings):
+        return kernel_device(value)
+    return value.is_cuda
 
 
 def kernel_device(value):

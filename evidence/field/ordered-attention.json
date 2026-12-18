@@ -1,0 +1,2186 @@
+{
+  "device": "Apple M5",
+  "gpu_cores": 10,
+  "unified_memory_gib": 32,
+  "PYTORCH_ENABLE_MPS_FALLBACK": 0,
+  "attention": [
+    {
+      "runtime": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "44d3e506e527a524f52893682dedf9eadbe939d5a37a160538c301ceb51a6c87",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "trials": [
+        {
+          "model": "dino2",
+          "placement": null,
+          "passed": true,
+          "cls": "Dinov2Model",
+          "backend": "sdpa",
+          "calls": {},
+          "relative_errors": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "model": "dino2",
+          "placement": "source",
+          "passed": true,
+          "cls": "Dinov2Model",
+          "backend": "sdpa",
+          "calls": {
+            "compiler/fx_attention": 24,
+            "compiler/hf_sdpa": 24
+          },
+          "relative_errors": [
+            1.3053150723862927e-05,
+            3.4665285966184456e-06
+          ]
+        },
+        {
+          "model": "dino2",
+          "placement": "dynamic",
+          "passed": true,
+          "cls": "Dinov2Model",
+          "backend": "sdpa",
+          "calls": {
+            "compiler/fx_attention": 24,
+            "compiler/hf_sdpa": 24
+          },
+          "relative_errors": [
+            1.3053150723862927e-05,
+            3.4665285966184456e-06
+          ]
+        },
+        {
+          "model": "dino2",
+          "placement": "aten",
+          "passed": true,
+          "cls": "Dinov2Model",
+          "nodes": [
+            664,
+            664
+          ],
+          "relative_errors": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "replays": 8
+        },
+        {
+          "model": "distil",
+          "placement": null,
+          "passed": true,
+          "cls": "DistilBertModel",
+          "backend": "sdpa",
+          "calls": {},
+          "relative_errors": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "model": "distil",
+          "placement": "source",
+          "passed": true,
+          "cls": "DistilBertModel",
+          "backend": "sdpa",
+          "calls": {
+            "compiler/fx_attention": 12,
+            "compiler/hf_sdpa": 12
+          },
+          "relative_errors": [
+            8.095240673355875e-07,
+            8.194613201339962e-07
+          ]
+        },
+        {
+          "model": "distil",
+          "placement": "dynamic",
+          "passed": true,
+          "cls": "DistilBertModel",
+          "backend": "sdpa",
+          "calls": {
+            "compiler/fx_attention": 12,
+            "compiler/hf_sdpa": 12
+          },
+          "relative_errors": [
+            8.095240673355875e-07,
+            8.194613201339962e-07
+          ]
+        },
+        {
+          "model": "distil",
+          "placement": "aten",
+          "passed": true,
+          "cls": "DistilBertModel",
+          "nodes": [
+            316,
+            316
+          ],
+          "relative_errors": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "replays": 8
+        },
+        {
+          "model": "gpt",
+          "placement": null,
+          "passed": true,
+          "cls": "GPT2Model",
+          "backend": "sdpa",
+          "calls": {},
+          "relative_errors": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "model": "gpt",
+          "placement": "source",
+          "passed": true,
+          "cls": "GPT2Model",
+          "backend": "sdpa",
+          "calls": {
+            "compiler/fx_attention": 12,
+            "compiler/hf_sdpa": 12
+          },
+          "relative_errors": [
+            2.415044662029686e-07,
+            4.795460881723557e-07
+          ]
+        },
+        {
+          "model": "gpt",
+          "placement": "dynamic",
+          "passed": true,
+          "cls": "GPT2Model",
+          "backend": "sdpa",
+          "calls": {
+            "compiler/fx_attention": 12,
+            "compiler/hf_sdpa": 12
+          },
+          "relative_errors": [
+            2.415044662029686e-07,
+            4.795460881723557e-07
+          ]
+        },
+        {
+          "model": "gpt",
+          "placement": "aten",
+          "passed": true,
+          "cls": "GPT2Model",
+          "nodes": [
+            369,
+            369
+          ],
+          "relative_errors": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "replays": 8
+        },
+        {
+          "model": "bert",
+          "placement": null,
+          "passed": true,
+          "cls": "BertModel",
+          "backend": "sdpa",
+          "calls": {},
+          "relative_errors": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "model": "bert",
+          "placement": "source",
+          "passed": true,
+          "cls": "BertModel",
+          "backend": "sdpa",
+          "calls": {
+            "compiler/fx_attention": 24,
+            "compiler/hf_sdpa": 24
+          },
+          "relative_errors": [
+            1.1815084235422546e-06,
+            1.1188132020834018e-06
+          ]
+        },
+        {
+          "model": "bert",
+          "placement": "dynamic",
+          "passed": true,
+          "cls": "BertModel",
+          "backend": "sdpa",
+          "calls": {
+            "compiler/fx_attention": 24,
+            "compiler/hf_sdpa": 24
+          },
+          "relative_errors": [
+            1.1815084235422546e-06,
+            1.1188132020834018e-06
+          ]
+        },
+        {
+          "model": "bert",
+          "placement": "aten",
+          "passed": true,
+          "cls": "BertModel",
+          "nodes": [
+            612,
+            612
+          ],
+          "relative_errors": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "replays": 8
+        },
+        {
+          "model": "roberta",
+          "placement": null,
+          "passed": true,
+          "cls": "RobertaModel",
+          "backend": "sdpa",
+          "calls": {},
+          "relative_errors": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "model": "roberta",
+          "placement": "source",
+          "passed": true,
+          "cls": "RobertaModel",
+          "backend": "sdpa",
+          "calls": {
+            "compiler/fx_attention": 24,
+            "compiler/hf_sdpa": 24
+          },
+          "relative_errors": [
+            9.591057050784002e-07,
+            2.9756520234514028e-06
+          ]
+        },
+        {
+          "model": "roberta",
+          "placement": "dynamic",
+          "passed": true,
+          "cls": "RobertaModel",
+          "backend": "sdpa",
+          "calls": {
+            "compiler/fx_attention": 24,
+            "compiler/hf_sdpa": 24
+          },
+          "relative_errors": [
+            9.591057050784002e-07,
+            2.9756520234514028e-06
+          ]
+        },
+        {
+          "model": "roberta",
+          "placement": "aten",
+          "passed": true,
+          "cls": "RobertaModel",
+          "nodes": [
+            620,
+            620
+          ],
+          "relative_errors": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "replays": 8
+        },
+        {
+          "model": "dino",
+          "placement": null,
+          "passed": true,
+          "cls": "Dinov2Model",
+          "backend": "sdpa",
+          "calls": {},
+          "relative_errors": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "model": "dino",
+          "placement": "source",
+          "passed": true,
+          "cls": "Dinov2Model",
+          "backend": "sdpa",
+          "calls": {
+            "compiler/fx_attention": 24,
+            "compiler/hf_sdpa": 24
+          },
+          "relative_errors": [
+            2.7175701688975096e-06,
+            2.692643647606019e-06
+          ]
+        },
+        {
+          "model": "dino",
+          "placement": "dynamic",
+          "passed": true,
+          "cls": "Dinov2Model",
+          "backend": "sdpa",
+          "calls": {
+            "compiler/fx_attention": 24,
+            "compiler/hf_sdpa": 24
+          },
+          "relative_errors": [
+            2.7175701688975096e-06,
+            2.692643647606019e-06
+          ]
+        },
+        {
+          "model": "dino",
+          "placement": "aten",
+          "passed": true,
+          "cls": "Dinov2Model",
+          "nodes": [
+            664,
+            664
+          ],
+          "relative_errors": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "replays": 8
+        },
+        {
+          "model": "wi",
+          "placement": null,
+          "passed": true,
+          "cls": "WhisperModel",
+          "backend": "sdpa",
+          "calls": {},
+          "relative_errors": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "model": "wi",
+          "placement": "source",
+          "passed": true,
+          "cls": "WhisperModel",
+          "backend": "sdpa",
+          "calls": {
+            "compiler/fx_attention": 36,
+            "compiler/hf_sdpa": 36
+          },
+          "relative_errors": [
+            2.0969853267160943e-06,
+            3.326945716253249e-06,
+            2.643746483954601e-06,
+            3.5689331525645684e-06
+          ]
+        },
+        {
+          "model": "wi",
+          "placement": "dynamic",
+          "passed": true,
+          "cls": "WhisperModel",
+          "backend": "sdpa",
+          "calls": {
+            "compiler/fx_attention": 36,
+            "compiler/hf_sdpa": 36
+          },
+          "relative_errors": [
+            2.0969853267160943e-06,
+            3.326945716253249e-06,
+            2.643746483954601e-06,
+            3.5689331525645684e-06
+          ]
+        },
+        {
+          "model": "wi",
+          "placement": "aten",
+          "passed": true,
+          "cls": "WhisperModel",
+          "nodes": [
+            890,
+            890
+          ],
+          "relative_errors": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "replays": 8
+        },
+        {
+          "model": "s135",
+          "placement": null,
+          "passed": true,
+          "cls": "LlamaModel",
+          "backend": "sdpa",
+          "calls": {},
+          "relative_errors": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "model": "s135",
+          "placement": "source",
+          "passed": true,
+          "cls": "LlamaModel",
+          "backend": "sdpa",
+          "calls": {
+            "compiler/fx_attention": 60,
+            "compiler/hf_sdpa": 60
+          },
+          "relative_errors": [
+            1.517964733466215e-06,
+            1.4623775541622308e-06
+          ]
+        },
+        {
+          "model": "s135",
+          "placement": "dynamic",
+          "passed": true,
+          "cls": "LlamaModel",
+          "backend": "sdpa",
+          "calls": {
+            "compiler/fx_attention": 60,
+            "compiler/hf_sdpa": 60
+          },
+          "relative_errors": [
+            1.517964733466215e-06,
+            1.4623775541622308e-06
+          ]
+        },
+        {
+          "model": "s135",
+          "placement": "aten",
+          "passed": true,
+          "cls": "LlamaModel",
+          "nodes": [
+            2253,
+            2253
+          ],
+          "relative_errors": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "replays": 8
+        }
+      ]
+    },
+    {
+      "runtime": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "44d3e506e527a524f52893682dedf9eadbe939d5a37a160538c301ceb51a6c87",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "trials": [
+        {
+          "model": "dino2",
+          "placement": null,
+          "passed": true,
+          "cls": "Dinov2Model",
+          "backend": "sdpa",
+          "calls": {},
+          "relative_errors": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "model": "dino2",
+          "placement": "source",
+          "passed": true,
+          "cls": "Dinov2Model",
+          "backend": "sdpa",
+          "calls": {
+            "compiler/fx_attention": 24,
+            "compiler/hf_sdpa": 24
+          },
+          "relative_errors": [
+            1.921936018334236e-05,
+            7.719053428445477e-06
+          ]
+        },
+        {
+          "model": "dino2",
+          "placement": "dynamic",
+          "passed": true,
+          "cls": "Dinov2Model",
+          "backend": "sdpa",
+          "calls": {
+            "compiler/fx_attention": 24,
+            "compiler/hf_sdpa": 24
+          },
+          "relative_errors": [
+            1.921936018334236e-05,
+            7.719053428445477e-06
+          ]
+        },
+        {
+          "model": "dino2",
+          "placement": "aten",
+          "passed": true,
+          "cls": "Dinov2Model",
+          "nodes": [
+            676,
+            676
+          ],
+          "relative_errors": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "replays": 8
+        },
+        {
+          "model": "distil",
+          "placement": null,
+          "passed": true,
+          "cls": "DistilBertModel",
+          "backend": "sdpa",
+          "calls": {},
+          "relative_errors": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "model": "distil",
+          "placement": "source",
+          "passed": true,
+          "cls": "DistilBertModel",
+          "backend": "sdpa",
+          "calls": {
+            "compiler/fx_attention": 12,
+            "compiler/hf_sdpa": 12
+          },
+          "relative_errors": [
+            7.388715062006668e-07,
+            7.969509283611842e-07
+          ]
+        },
+        {
+          "model": "distil",
+          "placement": "dynamic",
+          "passed": true,
+          "cls": "DistilBertModel",
+          "backend": "sdpa",
+          "calls": {
+            "compiler/fx_attention": 12,
+            "compiler/hf_sdpa": 12
+          },
+          "relative_errors": [
+            7.388715062006668e-07,
+            7.969509283611842e-07
+          ]
+        },
+        {
+          "model": "distil",
+          "placement": "aten",
+          "passed": true,
+          "cls": "DistilBertModel",
+          "nodes": [
+            317,
+            317
+          ],
+          "relative_errors": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "replays": 8
+        },
+        {
+          "model": "gpt",
+          "placement": null,
+          "passed": true,
+          "cls": "GPT2Model",
+          "backend": "sdpa",
+          "calls": {},
+          "relative_errors": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "model": "gpt",
+          "placement": "source",
+          "passed": true,
+          "cls": "GPT2Model",
+          "backend": "sdpa",
+          "calls": {
+            "compiler/fx_attention": 12,
+            "compiler/hf_sdpa": 12
+          },
+          "relative_errors": [
+            3.010025011462858e-07,
+            5.307000492393854e-07
+          ]
+        },
+        {
+          "model": "gpt",
+          "placement": "dynamic",
+          "passed": true,
+          "cls": "GPT2Model",
+          "backend": "sdpa",
+          "calls": {
+            "compiler/fx_attention": 12,
+            "compiler/hf_sdpa": 12
+          },
+          "relative_errors": [
+            3.010025011462858e-07,
+            5.307000492393854e-07
+          ]
+        },
+        {
+          "model": "gpt",
+          "placement": "aten",
+          "passed": true,
+          "cls": "GPT2Model",
+          "nodes": [
+            371,
+            371
+          ],
+          "relative_errors": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "replays": 8
+        },
+        {
+          "model": "bert",
+          "placement": null,
+          "passed": true,
+          "cls": "BertModel",
+          "backend": "sdpa",
+          "calls": {},
+          "relative_errors": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "model": "bert",
+          "placement": "source",
+          "passed": true,
+          "cls": "BertModel",
+          "backend": "sdpa",
+          "calls": {
+            "compiler/fx_attention": 24,
+            "compiler/hf_sdpa": 24
+          },
+          "relative_errors": [
+            1.0613014183036285e-06,
+            1.0689642522265785e-06
+          ]
+        },
+        {
+          "model": "bert",
+          "placement": "dynamic",
+          "passed": true,
+          "cls": "BertModel",
+          "backend": "sdpa",
+          "calls": {
+            "compiler/fx_attention": 24,
+            "compiler/hf_sdpa": 24
+          },
+          "relative_errors": [
+            1.0613014183036285e-06,
+            1.0689642522265785e-06
+          ]
+        },
+        {
+          "model": "bert",
+          "placement": "aten",
+          "passed": true,
+          "cls": "BertModel",
+          "nodes": [
+            632,
+            632
+          ],
+          "relative_errors": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "replays": 8
+        },
+        {
+          "model": "roberta",
+          "placement": null,
+          "passed": true,
+          "cls": "RobertaModel",
+          "backend": "sdpa",
+          "calls": {},
+          "relative_errors": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "model": "roberta",
+          "placement": "source",
+          "passed": true,
+          "cls": "RobertaModel",
+          "backend": "sdpa",
+          "calls": {
+            "compiler/fx_attention": 24,
+            "compiler/hf_sdpa": 24
+          },
+          "relative_errors": [
+            8.589234994360595e-07,
+            2.083029812638415e-06
+          ]
+        },
+        {
+          "model": "roberta",
+          "placement": "dynamic",
+          "passed": true,
+          "cls": "RobertaModel",
+          "backend": "sdpa",
+          "calls": {
+            "compiler/fx_attention": 24,
+            "compiler/hf_sdpa": 24
+          },
+          "relative_errors": [
+            8.589234994360595e-07,
+            2.083029812638415e-06
+          ]
+        },
+        {
+          "model": "roberta",
+          "placement": "aten",
+          "passed": true,
+          "cls": "RobertaModel",
+          "nodes": [
+            640,
+            640
+          ],
+          "relative_errors": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "replays": 8
+        },
+        {
+          "model": "dino",
+          "placement": null,
+          "passed": true,
+          "cls": "Dinov2Model",
+          "backend": "sdpa",
+          "calls": {},
+          "relative_errors": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "model": "dino",
+          "placement": "source",
+          "passed": true,
+          "cls": "Dinov2Model",
+          "backend": "sdpa",
+          "calls": {
+            "compiler/fx_attention": 24,
+            "compiler/hf_sdpa": 24
+          },
+          "relative_errors": [
+            3.0952089673519367e-06,
+            2.601178493932821e-06
+          ]
+        },
+        {
+          "model": "dino",
+          "placement": "dynamic",
+          "passed": true,
+          "cls": "Dinov2Model",
+          "backend": "sdpa",
+          "calls": {
+            "compiler/fx_attention": 24,
+            "compiler/hf_sdpa": 24
+          },
+          "relative_errors": [
+            3.0952089673519367e-06,
+            2.601178493932821e-06
+          ]
+        },
+        {
+          "model": "dino",
+          "placement": "aten",
+          "passed": true,
+          "cls": "Dinov2Model",
+          "nodes": [
+            676,
+            676
+          ],
+          "relative_errors": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "replays": 8
+        },
+        {
+          "model": "wi",
+          "placement": null,
+          "passed": true,
+          "cls": "WhisperModel",
+          "backend": "sdpa",
+          "calls": {},
+          "relative_errors": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "model": "wi",
+          "placement": "source",
+          "passed": true,
+          "cls": "WhisperModel",
+          "backend": "sdpa",
+          "calls": {
+            "compiler/fx_attention": 36,
+            "compiler/hf_sdpa": 36
+          },
+          "relative_errors": [
+            1.4604039506593836e-06,
+            3.408760903766961e-06,
+            2.4599701191618806e-06,
+            3.7031668398412876e-06
+          ]
+        },
+        {
+          "model": "wi",
+          "placement": "dynamic",
+          "passed": true,
+          "cls": "WhisperModel",
+          "backend": "sdpa",
+          "calls": {
+            "compiler/fx_attention": 36,
+            "compiler/hf_sdpa": 36
+          },
+          "relative_errors": [
+            1.4604039506593836e-06,
+            3.408760903766961e-06,
+            2.4599701191618806e-06,
+            3.7031668398412876e-06
+          ]
+        },
+        {
+          "model": "wi",
+          "placement": "aten",
+          "passed": true,
+          "cls": "WhisperModel",
+          "nodes": [
+            901,
+            901
+          ],
+          "relative_errors": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "replays": 8
+        },
+        {
+          "model": "s135",
+          "placement": null,
+          "passed": true,
+          "cls": "LlamaModel",
+          "backend": "sdpa",
+          "calls": {},
+          "relative_errors": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "model": "s135",
+          "placement": "source",
+          "passed": true,
+          "cls": "LlamaModel",
+          "backend": "sdpa",
+          "calls": {
+            "compiler/fx_attention": 60,
+            "compiler/hf_sdpa": 60
+          },
+          "relative_errors": [
+            1.614256120774371e-06,
+            1.4804370493948227e-06
+          ]
+        },
+        {
+          "model": "s135",
+          "placement": "dynamic",
+          "passed": true,
+          "cls": "LlamaModel",
+          "backend": "sdpa",
+          "calls": {
+            "compiler/fx_attention": 60,
+            "compiler/hf_sdpa": 60
+          },
+          "relative_errors": [
+            1.614256120774371e-06,
+            1.4804370493948227e-06
+          ]
+        },
+        {
+          "model": "s135",
+          "placement": "aten",
+          "passed": true,
+          "cls": "LlamaModel",
+          "nodes": [
+            2071,
+            2071
+          ],
+          "relative_errors": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "replays": 8
+        }
+      ]
+    }
+  ],
+  "training": [
+    {
+      "runtime": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "44d3e506e527a524f52893682dedf9eadbe939d5a37a160538c301ceb51a6c87",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "trials": [
+        {
+          "model": "dino2",
+          "placement": "source",
+          "passed": true,
+          "attention_math": true,
+          "output_error": 0.0,
+          "grad_error": 6.257538523649744e-11,
+          "parameters": 86579712,
+          "gradient_tensors": 222,
+          "attention_calls": 12,
+          "dropout_calls": 0
+        },
+        {
+          "model": "dino2",
+          "placement": "dynamic",
+          "passed": true,
+          "attention_math": true,
+          "output_error": 0.0,
+          "grad_error": 7.152208449204572e-11,
+          "parameters": 86579712,
+          "gradient_tensors": 222,
+          "attention_calls": 12,
+          "dropout_calls": 0
+        },
+        {
+          "model": "distil",
+          "placement": "source",
+          "passed": true,
+          "attention_math": true,
+          "output_error": 0.0,
+          "grad_error": 8.458735011097961e-09,
+          "parameters": 66362880,
+          "gradient_tensors": 100,
+          "attention_calls": 6,
+          "dropout_calls": 6
+        },
+        {
+          "model": "distil",
+          "placement": "dynamic",
+          "passed": true,
+          "attention_math": true,
+          "output_error": 0.0,
+          "grad_error": 8.9970415547349e-09,
+          "parameters": 66362880,
+          "gradient_tensors": 100,
+          "attention_calls": 6,
+          "dropout_calls": 6
+        },
+        {
+          "model": "gpt",
+          "placement": "source",
+          "passed": true,
+          "attention_math": true,
+          "output_error": 0.0,
+          "grad_error": 1.1637990906188497e-09,
+          "parameters": 81912576,
+          "gradient_tensors": 76,
+          "attention_calls": 6,
+          "dropout_calls": 6
+        },
+        {
+          "model": "gpt",
+          "placement": "dynamic",
+          "passed": true,
+          "attention_math": true,
+          "output_error": 0.0,
+          "grad_error": 9.968553754230158e-10,
+          "parameters": 81912576,
+          "gradient_tensors": 76,
+          "attention_calls": 6,
+          "dropout_calls": 6
+        },
+        {
+          "model": "bert",
+          "placement": "source",
+          "passed": true,
+          "attention_math": true,
+          "output_error": 0.0,
+          "grad_error": 2.412724679719993e-08,
+          "parameters": 108891648,
+          "gradient_tensors": 197,
+          "attention_calls": 12,
+          "dropout_calls": 12
+        },
+        {
+          "model": "bert",
+          "placement": "dynamic",
+          "passed": true,
+          "attention_math": true,
+          "output_error": 0.0,
+          "grad_error": 2.3525877866585226e-08,
+          "parameters": 108891648,
+          "gradient_tensors": 197,
+          "attention_calls": 12,
+          "dropout_calls": 12
+        },
+        {
+          "model": "roberta",
+          "placement": "source",
+          "passed": true,
+          "attention_math": true,
+          "output_error": 0.0,
+          "grad_error": 8.341277327344248e-09,
+          "parameters": 124055040,
+          "gradient_tensors": 197,
+          "attention_calls": 12,
+          "dropout_calls": 12
+        },
+        {
+          "model": "roberta",
+          "placement": "dynamic",
+          "passed": true,
+          "attention_math": true,
+          "output_error": 0.0,
+          "grad_error": 8.209072148157606e-09,
+          "parameters": 124055040,
+          "gradient_tensors": 197,
+          "attention_calls": 12,
+          "dropout_calls": 12
+        },
+        {
+          "model": "dino",
+          "placement": "source",
+          "passed": true,
+          "attention_math": true,
+          "output_error": 0.0,
+          "grad_error": 1.7778688014577967e-10,
+          "parameters": 22056192,
+          "gradient_tensors": 222,
+          "attention_calls": 12,
+          "dropout_calls": 0
+        },
+        {
+          "model": "dino",
+          "placement": "dynamic",
+          "passed": true,
+          "attention_math": true,
+          "output_error": 0.0,
+          "grad_error": 2.0671720603568303e-10,
+          "parameters": 22056192,
+          "gradient_tensors": 222,
+          "attention_calls": 12,
+          "dropout_calls": 0
+        },
+        {
+          "model": "wi",
+          "placement": "source",
+          "passed": true,
+          "attention_math": true,
+          "output_error": 0.0,
+          "grad_error": 9.400471821555441e-08,
+          "parameters": 71825920,
+          "gradient_tensors": 244,
+          "attention_calls": 18,
+          "dropout_calls": 0
+        },
+        {
+          "model": "wi",
+          "placement": "dynamic",
+          "passed": true,
+          "attention_math": true,
+          "output_error": 0.0,
+          "grad_error": 9.400471821555441e-08,
+          "parameters": 71825920,
+          "gradient_tensors": 244,
+          "attention_calls": 18,
+          "dropout_calls": 0
+        },
+        {
+          "model": "s135",
+          "placement": "source",
+          "passed": true,
+          "attention_math": true,
+          "output_error": 0.0,
+          "grad_error": 9.258182856040853e-09,
+          "parameters": 134515008,
+          "gradient_tensors": 272,
+          "attention_calls": 30,
+          "dropout_calls": 0
+        },
+        {
+          "model": "s135",
+          "placement": "dynamic",
+          "passed": true,
+          "attention_math": true,
+          "output_error": 0.0,
+          "grad_error": 9.220153246246894e-09,
+          "parameters": 134515008,
+          "gradient_tensors": 272,
+          "attention_calls": 30,
+          "dropout_calls": 0
+        }
+      ]
+    },
+    {
+      "runtime": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "44d3e506e527a524f52893682dedf9eadbe939d5a37a160538c301ceb51a6c87",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "trials": [
+        {
+          "model": "dino2",
+          "placement": "source",
+          "passed": true,
+          "attention_math": true,
+          "output_error": 0.0,
+          "grad_error": 1.0483735694633392e-10,
+          "parameters": 86579712,
+          "gradient_tensors": 222,
+          "attention_calls": 12,
+          "dropout_calls": 0
+        },
+        {
+          "model": "dino2",
+          "placement": "dynamic",
+          "passed": true,
+          "attention_math": true,
+          "output_error": 0.0,
+          "grad_error": 1.2424634141254386e-10,
+          "parameters": 86579712,
+          "gradient_tensors": 222,
+          "attention_calls": 12,
+          "dropout_calls": 0
+        },
+        {
+          "model": "distil",
+          "placement": "source",
+          "passed": true,
+          "attention_math": true,
+          "output_error": 0.0,
+          "grad_error": 0.0,
+          "parameters": 66362880,
+          "gradient_tensors": 100,
+          "attention_calls": 6,
+          "dropout_calls": 6
+        },
+        {
+          "model": "distil",
+          "placement": "dynamic",
+          "passed": true,
+          "attention_math": true,
+          "output_error": 0.0,
+          "grad_error": 0.0,
+          "parameters": 66362880,
+          "gradient_tensors": 100,
+          "attention_calls": 6,
+          "dropout_calls": 6
+        },
+        {
+          "model": "gpt",
+          "placement": "source",
+          "passed": true,
+          "attention_math": true,
+          "output_error": 0.0,
+          "grad_error": 8.225727122533447e-10,
+          "parameters": 81912576,
+          "gradient_tensors": 76,
+          "attention_calls": 6,
+          "dropout_calls": 6
+        },
+        {
+          "model": "gpt",
+          "placement": "dynamic",
+          "passed": true,
+          "attention_math": true,
+          "output_error": 0.0,
+          "grad_error": 7.711567273187381e-10,
+          "parameters": 81912576,
+          "gradient_tensors": 76,
+          "attention_calls": 6,
+          "dropout_calls": 6
+        },
+        {
+          "model": "bert",
+          "placement": "source",
+          "passed": true,
+          "attention_math": true,
+          "output_error": 0.0,
+          "grad_error": 2.0196162190756323e-08,
+          "parameters": 108891648,
+          "gradient_tensors": 197,
+          "attention_calls": 12,
+          "dropout_calls": 12
+        },
+        {
+          "model": "bert",
+          "placement": "dynamic",
+          "passed": true,
+          "attention_math": true,
+          "output_error": 0.0,
+          "grad_error": 1.6800481582744572e-08,
+          "parameters": 108891648,
+          "gradient_tensors": 197,
+          "attention_calls": 12,
+          "dropout_calls": 12
+        },
+        {
+          "model": "roberta",
+          "placement": "source",
+          "passed": true,
+          "attention_math": true,
+          "output_error": 0.0,
+          "grad_error": 1.2969078710240816e-08,
+          "parameters": 124055040,
+          "gradient_tensors": 197,
+          "attention_calls": 12,
+          "dropout_calls": 12
+        },
+        {
+          "model": "roberta",
+          "placement": "dynamic",
+          "passed": true,
+          "attention_math": true,
+          "output_error": 0.0,
+          "grad_error": 1.2607643178319047e-08,
+          "parameters": 124055040,
+          "gradient_tensors": 197,
+          "attention_calls": 12,
+          "dropout_calls": 12
+        },
+        {
+          "model": "dino",
+          "placement": "source",
+          "passed": true,
+          "attention_math": true,
+          "output_error": 0.0,
+          "grad_error": 1.934197801882752e-10,
+          "parameters": 22056192,
+          "gradient_tensors": 222,
+          "attention_calls": 12,
+          "dropout_calls": 0
+        },
+        {
+          "model": "dino",
+          "placement": "dynamic",
+          "passed": true,
+          "attention_math": true,
+          "output_error": 0.0,
+          "grad_error": 1.9206770156934792e-10,
+          "parameters": 22056192,
+          "gradient_tensors": 222,
+          "attention_calls": 12,
+          "dropout_calls": 0
+        },
+        {
+          "model": "wi",
+          "placement": "source",
+          "passed": true,
+          "attention_math": true,
+          "output_error": 0.0,
+          "grad_error": 1.1228774003849048e-07,
+          "parameters": 72593920,
+          "gradient_tensors": 245,
+          "attention_calls": 18,
+          "dropout_calls": 0
+        },
+        {
+          "model": "wi",
+          "placement": "dynamic",
+          "passed": true,
+          "attention_math": true,
+          "output_error": 0.0,
+          "grad_error": 1.1228774003849048e-07,
+          "parameters": 72593920,
+          "gradient_tensors": 245,
+          "attention_calls": 18,
+          "dropout_calls": 0
+        },
+        {
+          "model": "s135",
+          "placement": "source",
+          "passed": true,
+          "attention_math": true,
+          "output_error": 0.0,
+          "grad_error": 0.0,
+          "parameters": 134515008,
+          "gradient_tensors": 272,
+          "attention_calls": 30,
+          "dropout_calls": 0
+        },
+        {
+          "model": "s135",
+          "placement": "dynamic",
+          "passed": true,
+          "attention_math": true,
+          "output_error": 0.0,
+          "grad_error": 0.0,
+          "parameters": 134515008,
+          "gradient_tensors": 272,
+          "attention_calls": 30,
+          "dropout_calls": 0
+        }
+      ]
+    }
+  ],
+  "backbones": [
+    {
+      "runtime": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "f7f7d948f4ef3c8901d6de9595e9c547418d7a75db11f9519b29b09575230466",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "trials": [
+        {
+          "model": "vision",
+          "placement": null,
+          "passed": true,
+          "cls": "ViTModel",
+          "backend": "sdpa",
+          "calls": {},
+          "relative_errors": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "model": "vision",
+          "placement": "aten",
+          "passed": true,
+          "cls": "ViTModel",
+          "nodes": [
+            612,
+            612
+          ],
+          "relative_errors": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "replays": 8
+        },
+        {
+          "model": "image",
+          "placement": null,
+          "passed": true,
+          "cls": "ViTModel",
+          "backend": "sdpa",
+          "calls": {},
+          "relative_errors": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "model": "image",
+          "placement": "aten",
+          "passed": true,
+          "cls": "ViTModel",
+          "nodes": [
+            612,
+            612
+          ],
+          "relative_errors": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "replays": 8
+        },
+        {
+          "model": "audio",
+          "placement": null,
+          "passed": true,
+          "cls": "WhisperModel",
+          "backend": "sdpa",
+          "calls": {},
+          "relative_errors": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "model": "audio",
+          "placement": "aten",
+          "passed": true,
+          "cls": "WhisperModel",
+          "nodes": [
+            606,
+            606
+          ],
+          "relative_errors": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "replays": 8
+        },
+        {
+          "model": "sound",
+          "placement": null,
+          "passed": true,
+          "cls": "WhisperModel",
+          "backend": "sdpa",
+          "calls": {},
+          "relative_errors": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "model": "sound",
+          "placement": "aten",
+          "passed": true,
+          "cls": "WhisperModel",
+          "nodes": [
+            890,
+            890
+          ],
+          "relative_errors": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "replays": 8
+        },
+        {
+          "model": "granite",
+          "placement": null,
+          "passed": true,
+          "cls": "GraniteMoeHybridModel",
+          "backend": "sdpa",
+          "calls": {},
+          "relative_errors": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "model": "granite",
+          "placement": "aten",
+          "passed": true,
+          "cls": "GraniteMoeHybridModel",
+          "nodes": [
+            2198,
+            2198
+          ],
+          "relative_errors": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "replays": 8
+        },
+        {
+          "model": "modern",
+          "placement": null,
+          "passed": true,
+          "cls": "ModernBertModel",
+          "backend": "sdpa",
+          "calls": {},
+          "relative_errors": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "model": "modern",
+          "placement": "aten",
+          "passed": true,
+          "cls": "ModernBertModel",
+          "nodes": [
+            1424,
+            1424
+          ],
+          "relative_errors": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "replays": 8
+        },
+        {
+          "model": "gte",
+          "placement": null,
+          "passed": true,
+          "cls": "ModernBertModel",
+          "backend": "sdpa",
+          "calls": {},
+          "relative_errors": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "model": "gte",
+          "placement": "aten",
+          "passed": true,
+          "cls": "ModernBertModel",
+          "nodes": [
+            1424,
+            1424
+          ],
+          "relative_errors": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "replays": 8
+        },
+        {
+          "model": "embed",
+          "placement": null,
+          "passed": true,
+          "cls": "ModernBertModel",
+          "backend": "sdpa",
+          "calls": {},
+          "relative_errors": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "model": "embed",
+          "placement": "aten",
+          "passed": true,
+          "cls": "ModernBertModel",
+          "nodes": [
+            1424,
+            1424
+          ],
+          "relative_errors": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "replays": 8
+        }
+      ]
+    },
+    {
+      "runtime": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "f7f7d948f4ef3c8901d6de9595e9c547418d7a75db11f9519b29b09575230466",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "trials": [
+        {
+          "model": "vision",
+          "placement": null,
+          "passed": true,
+          "cls": "ViTModel",
+          "backend": "sdpa",
+          "calls": {},
+          "relative_errors": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "model": "vision",
+          "placement": "aten",
+          "passed": true,
+          "cls": "ViTModel",
+          "nodes": [
+            624,
+            624
+          ],
+          "relative_errors": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "replays": 8
+        },
+        {
+          "model": "image",
+          "placement": null,
+          "passed": true,
+          "cls": "ViTModel",
+          "backend": "sdpa",
+          "calls": {},
+          "relative_errors": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "model": "image",
+          "placement": "aten",
+          "passed": true,
+          "cls": "ViTModel",
+          "nodes": [
+            624,
+            624
+          ],
+          "relative_errors": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "replays": 8
+        },
+        {
+          "model": "audio",
+          "placement": null,
+          "passed": true,
+          "cls": "WhisperModel",
+          "backend": "sdpa",
+          "calls": {},
+          "relative_errors": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "model": "audio",
+          "placement": "aten",
+          "passed": true,
+          "cls": "WhisperModel",
+          "nodes": [
+            613,
+            613
+          ],
+          "relative_errors": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "replays": 8
+        },
+        {
+          "model": "sound",
+          "placement": null,
+          "passed": true,
+          "cls": "WhisperModel",
+          "backend": "sdpa",
+          "calls": {},
+          "relative_errors": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "model": "sound",
+          "placement": "aten",
+          "passed": true,
+          "cls": "WhisperModel",
+          "nodes": [
+            901,
+            901
+          ],
+          "relative_errors": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "replays": 8
+        },
+        {
+          "model": "granite",
+          "placement": null,
+          "passed": true,
+          "cls": "GraniteMoeHybridModel",
+          "backend": "sdpa",
+          "calls": {},
+          "relative_errors": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "model": "granite",
+          "placement": "aten",
+          "passed": true,
+          "cls": "GraniteMoeHybridModel",
+          "nodes": [
+            2024,
+            2024
+          ],
+          "relative_errors": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "replays": 8
+        },
+        {
+          "model": "modern",
+          "placement": null,
+          "passed": true,
+          "cls": "ModernBertModel",
+          "backend": "sdpa",
+          "calls": {},
+          "relative_errors": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "model": "modern",
+          "placement": "aten",
+          "passed": true,
+          "cls": "ModernBertModel",
+          "nodes": [
+            1202,
+            1202
+          ],
+          "relative_errors": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "replays": 8
+        },
+        {
+          "model": "gte",
+          "placement": null,
+          "passed": true,
+          "cls": "ModernBertModel",
+          "backend": "sdpa",
+          "calls": {},
+          "relative_errors": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "model": "gte",
+          "placement": "aten",
+          "passed": true,
+          "cls": "ModernBertModel",
+          "nodes": [
+            1202,
+            1202
+          ],
+          "relative_errors": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "replays": 8
+        },
+        {
+          "model": "embed",
+          "placement": null,
+          "passed": true,
+          "cls": "ModernBertModel",
+          "backend": "sdpa",
+          "calls": {},
+          "relative_errors": [
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "model": "embed",
+          "placement": "aten",
+          "passed": true,
+          "cls": "ModernBertModel",
+          "nodes": [
+            1202,
+            1202
+          ],
+          "relative_errors": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "replays": 8
+        }
+      ]
+    }
+  ],
+  "upstream": {
+    "runtime": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "44d3e506e527a524f52893682dedf9eadbe939d5a37a160538c301ceb51a6c87",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "sources": {
+      "mha.py": "881de9d2e0d6cb1ac406e2d138eaeb62f7193f42055bbfa5d302b2671b638305",
+      "flash_attn/utils/distributed.py": "aa17326d15edb25b2cb95f4b61a432dfb85a3da3ed925338614303c7d52f9e74"
+    },
+    "trials": [
+      {
+        "placement": "source",
+        "dtype": "torch.float16",
+        "dense": [
+          0.0015924418112263083,
+          0.0013326836051419377,
+          0.001397874322719872,
+          0.0011297663440927863,
+          0.0010169701417908072,
+          0.0010346842464059591
+        ],
+        "ragged": [
+          0.0016086198156699538,
+          0.0010576862841844559,
+          0.0012239465722814202,
+          0.0010293567320331931,
+          0.0009648020495660603,
+          0.0009475321276113391
+        ],
+        "cross": 0.0002060489496216178,
+        "limit": 0.002,
+        "passed": true
+      },
+      {
+        "placement": "source",
+        "dtype": "torch.bfloat16",
+        "dense": [
+          0.009925257414579391,
+          0.010378805920481682,
+          0.007896351628005505,
+          0.006362888962030411,
+          0.006218417081981897,
+          0.005470657255500555
+        ],
+        "ragged": [
+          0.009776265360414982,
+          0.0054616983979940414,
+          0.007446881849318743,
+          0.006459198892116547,
+          0.006204752717167139,
+          0.005323589779436588
+        ],
+        "cross": 0.0016567615093663335,
+        "limit": 0.012,
+        "passed": true
+      },
+      {
+        "placement": "dynamic",
+        "dtype": "torch.float16",
+        "dense": [
+          0.0015924418112263083,
+          0.0013326836051419377,
+          0.001397874322719872,
+          0.0011297663440927863,
+          0.0010169701417908072,
+          0.0010346842464059591
+        ],
+        "ragged": [
+          0.0016086198156699538,
+          0.0010576862841844559,
+          0.0012239465722814202,
+          0.0010293567320331931,
+          0.0009648020495660603,
+          0.0009475321276113391
+        ],
+        "cross": 0.0002060489496216178,
+        "limit": 0.002,
+        "passed": true
+      },
+      {
+        "placement": "dynamic",
+        "dtype": "torch.bfloat16",
+        "dense": [
+          0.009925257414579391,
+          0.010378805920481682,
+          0.007896351628005505,
+          0.006362888962030411,
+          0.006218417081981897,
+          0.005470657255500555
+        ],
+        "ragged": [
+          0.009776265360414982,
+          0.0054616983979940414,
+          0.007446881849318743,
+          0.006459198892116547,
+          0.006204752717167139,
+          0.005323589779436588
+        ],
+        "cross": 0.0016567615093663335,
+        "limit": 0.012,
+        "passed": true
+      }
+    ]
+  }
+}

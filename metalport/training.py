@@ -33,6 +33,11 @@ class _Border(torch.autograd.Function):
 class _Training(Compatibility):
     training=True
 
+    def __init__(self, device, root, placement, attention_math):
+        # Source adapters are installed inside Compatibility.__init__.
+        self.attention_math = attention_math
+        super().__init__(device, root, placement)
+
     def validate(self,events):
         for event in events:
             if event['kind']=='adapter' and event['action'] in (
@@ -56,8 +61,10 @@ class _Training(Compatibility):
         return torch.nn.functional.grid_sample(input,grid,mode,padding_mode,align_corners)
 
 
-def enable(device='mps',*,root=None,placement='dynamic'):
+def enable(device='mps',*,root=None,placement='dynamic',attention_math=False):
     """Activate gradient-preserving CUDA placement for ordinary PyTorch and checked grid sampling."""
     if torch.is_inference_mode_enabled():
         raise Unsupported("Start training outside inference mode")
-    return _Training(device,root,placement)
+    if type(attention_math) is not bool:
+        raise Unsupported("Expected a Boolean attention_math option")
+    return _Training(device, root, placement, attention_math)

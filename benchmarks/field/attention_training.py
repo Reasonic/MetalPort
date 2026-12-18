@@ -1,4 +1,4 @@
-"""Run zero-dropout FP32 backward on untouched pretrained Transformers models."""
+"""Check seeded FP32 forward and backward on untouched pretrained Transformers models."""
 
 import argparse
 from contextlib import nullcontext
@@ -14,10 +14,12 @@ from metalport.compiler import use_compiler
 from .attention_models import attention_count, inputs, hf
 
 
-def gradients(path, batch, placement):
+def gradients(path, batch, placement, math_mode=False):
     with (
         use_compiler() if placement else nullcontext(),
-        training.enable(root=path.resolve(), placement=placement)
+        training.enable(
+            root=path.resolve(), placement=placement, attention_math=math_mode
+        )
         if placement
         else nullcontext() as state,
     ):
@@ -45,13 +47,18 @@ def gradients(path, batch, placement):
         return (
             out.detach().cpu(),
             grads,
-            state.counts["compiler/attention_autograd"] if state else 0,
+            state.counts[
+                "compiler/hf_sdpa" if math_mode else "compiler/attention_autograd"
+            ]
+            if state
+            else 0,
+            state.counts["compiler/attention_dropout"] if state else 0,
         )
 
 
 def compare(expected, candidate):
-    x, a, _ = expected
-    y, b, calls = candidate
+    x, a, _, _ = expected
+    y, b, calls, dropout = candidate
     assert a.keys() == b.keys() and a
     # Aggregate all gradient elements, including biases and input embeddings.
     norm, diff = 0.0, 0.0
@@ -65,7 +72,8 @@ def compare(expected, candidate):
         grad_error=(diff / norm) ** 0.5,
         parameters=sum(t.numel() for t in a.values()),
         gradient_tensors=len(a),
-        backward_calls=calls,
+        attention_calls=calls,
+        dropout_calls=dropout,
     )
 
 
@@ -75,6 +83,7 @@ def main():
     p.add_argument("root", type=Path)
     p.add_argument("models", nargs="+")
     p.add_argument("--modes", default="source,dynamic")
+    p.add_argument("--math", action="store_true")
     a = p.parse_args()
     assert __debug__ and os.environ.get("PYTORCH_ENABLE_MPS_FALLBACK") == "0"
     torch.set_num_threads(1)
@@ -88,10 +97,10 @@ def main():
         }
         control = gradients(path, batch, None)
         for mode in a.modes.split(","):
-            row = dict(model=name, placement=mode, passed=False)
+            row = dict(model=name, placement=mode, passed=False, attention_math=a.math)
             try:
-                row.update(compare(control, gradients(path, batch, mode)))
-                assert row["backward_calls"] == attention_count(path)
+                row.update(compare(control, gradients(path, batch, mode, a.math)))
+                assert row["attention_calls"] == attention_count(path)
                 assert row["output_error"] <= 1.0e-4 and row["grad_error"] <= 5.0e-4
                 row["passed"] = True
             except Exception as exc:

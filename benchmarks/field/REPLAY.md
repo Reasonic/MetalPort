@@ -2,6 +2,8 @@
 
 MetalPort can capture a fixed-shape inference graph from a CUDA-style Python script and replay it with Apple's MPSGraph runtime. It binds the original Metal buffers, compiles one executable and runs that executable again when inputs change. Output addresses stay fixed. Replay waits for PyTorch to finish pending work and uses a separate Metal command queue. This is a correctness experiment. We have no evidence of a speedup over eager PyTorch.
 
+For a second backend that preserves PyTorch operator order, see [ordered ATen replay](ORDERED.md). It achieved exact FP32 logits and caches across eight decoders on two tested builds. The rest of this page describes the original MPSGraph path.
+
 ## Try it
 
 Use a trusted checkout with recent Xcode Command Line Tools and a macOS 15 or newer SDK. The bridge builds its [Objective-C++ source](../../metalport/graph.mm) locally. It accepts only the two tested PyTorch revisions listed in [graph.py](../../metalport/graph.py) because it relies on how those builds store MPS buffers. The tests used Apple M5, macOS 26.6.2, PyTorch 2.9.1 and 2.14.0.

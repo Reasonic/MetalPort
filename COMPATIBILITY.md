@@ -182,7 +182,7 @@ A checked RawKernel accepts two contiguous FP32 inputs and a separate contiguous
 
 ## FlashAttention inference
 
-The [pretrained transfer tests](benchmarks/field/TRANSFER.md) cover separate packed rotary QKV dispatch, full four-dimensional attention masks, and signed 64-bit mask captures checked before conversion to 32-bit indices. The Transformers integration is scoped to 4.57.x. The native graph tests on 5.25.1 use that version’s own SDPA path.
+The [pretrained transfer tests](benchmarks/field/TRANSFER.md) cover separate packed rotary QKV dispatch, full four-dimensional attention masks, and signed 64-bit mask captures checked before conversion to 32-bit indices. The packed registry integration targets 4.57.x. For supported Transformers 4.57.x and 5.25.x models, set `METALPORT_HF_SDPA=1` with the compiler and a project root to keep the model’s own mask builder while routing FlashAttention 2 requests through [scoped SDPA interception](benchmarks/field/ORDERED.md#eight-new-checkpoints).
 
 The [local adapter](metalport/attention.py) supports dense Q/K/V, packed KV and packed QKV plus the corresponding three variable-length functions. Use BTHD or packed token-major data with matching FP32, FP16 or BF16 type and head width. The query head count must be a multiple of the KV head count. Causal masks align at the bottom right. Local windows, softcap and FP32 ALiBi slopes use tiled FP32 scores. Uniform sequences use one batch. Ragged segments run separately, including empty segments, without a globally padded tensor. Reading int32 offsets on the host synchronizes execution.
 
@@ -213,6 +213,8 @@ The [CUDA and Triton adapters](PERFORMANCE.md#custom-cuda-and-triton-kernels) ad
 | Triton residual RMSNorm and LayerNorm | PyTorch operations on the selected device with FP32 normalization and optional residual output. Inference only |
 
 With `--compiler` and `METALPORT_MPS_GRAPH=1`, calls to `torch.cuda.CUDAGraph()` and `torch.cuda.graph(g)` can use a synchronous MPSGraph executable. Use fixed, disjoint MPS allocations on one thread with gradients disabled. The [example and limits](benchmarks/field/REPLAY.md) list supported operations and PyTorch builds. The [new replay tests](benchmarks/field/TRANSFER.md) cover complete decoder steps, guarded mask branches, RNG state, pool reuse and stream ordering.
+
+With graph capture enabled, set `METALPORT_GRAPH_BACKEND=aten` for [ordered replay](benchmarks/field/ORDERED.md#use-it). It preserves PyTorch operator boundaries, accepts checked gather operations, and uses the native MPS allocator. Replay can allocate temporary storage. For FP16 models sensitive to attention overflow, the separate `metalport.sdpa_layout.fp32_sdpa()` context widens attention during prefill and capture. It changes the arithmetic.
 
 By default, MetalPort selects upstream eager decoding for the reviewed graph-enabled decoder and reports `cuda_graph/eager`. The adapter rejects CUDA event timing. Unknown graph dispatchers and arbitrary CUDA or Triton source still need review. A simple if/else that only selects a Torch device, optionally seeding CUDA, now follows the requested accelerator. Standalone capability checks keep their native behavior.
 
@@ -398,7 +400,7 @@ Under the project root, explicit `torch._scaled_mm` calls accept a contiguous FP
 
 ## Experimental training
 
-With `use_compiler()` and `metalport.training.enable("mps", root=...)`, supported FlashAttention imports can run first-order backward on Q/K/V, including packed and variable-length calls. [Tests](tests/test_attention_transfer.py) cover grouped heads, windows, fixed batch-specific ALiBi, softcapping, post-cap bias gradients and dropout refusal. Use zero attention dropout and explicit dtypes. Mutable KV caches remain inference-only. See the [pretrained gradient comparisons](benchmarks/field/TRANSFER.md#attention).
+With `use_compiler()` and `metalport.training.enable("mps", root=...)`, supported FlashAttention imports can run first-order backward on Q/K/V, including packed and variable-length calls. [Tests](tests/test_attention_transfer.py) cover grouped heads, windows, fixed batch-specific ALiBi, softcapping, post-cap bias gradients and dropout refusal. The default path requires zero attention dropout and explicit dtypes. [Opt-in training](benchmarks/field/ORDERED.md#eight-new-checkpoints) with `attention_math=True` supports bounded dropout, differentiable tensor score functions and higher derivatives using MPS operations. Mutable KV caches remain inference-only. See the [pretrained gradient comparisons](benchmarks/field/TRANSFER.md#attention).
 
 The ordinary entry point keeps inference mode. For reviewed, single-device training code, use a fresh process and import the caller inside a separate [training session](metalport/training.py).
 

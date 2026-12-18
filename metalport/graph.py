@@ -1,4 +1,4 @@
-"""Bounded inference capture using an actual MPSGraph executable.
+"""Bounded inference capture using MPSGraph or an ordered ATen program.
 
 Only fixed, disjoint PyTorch MPS allocations are bound. Replay is synchronous
 and does not invoke the original Python function. Index guards and optional
@@ -77,11 +77,21 @@ def _library():
     return lib
 
 
-def _metadata(t):
+def _dense(t):
+    expected = 1
+    for stride, size in sorted(zip(t.stride(), t.shape)):
+        if size > 1:
+            if stride != expected:
+                return False
+            expected *= size
+    return True
+
+
+def _metadata(t, dense=False):
     if (type(t) not in (torch.Tensor, torch.nn.Parameter) or t.device.type != "mps"
             or (t.requires_grad and type(t) is not torch.nn.Parameter) or t.layout != torch.strided or t.is_neg() or t.is_conj()
             or t.dtype not in _KINDS or t.ndim > 5
-            or not t.is_contiguous() or t.storage_offset() or t._base is not None
+            or not (t.is_contiguous() or dense and _dense(t)) or t.storage_offset() or t._base is not None
             or not 0 < t.numel() < 2**29):
         raise Unsupported("Graphs require contiguous, non-view MPS tensors without gradients")
     storage = t.untyped_storage()
@@ -99,6 +109,7 @@ class _Capture(TorchDispatchMode):
         self.transposed = {}
         self.written = set()
         self.failed = False
+        self.dense_outputs = set()
 
     extended = False
     random = False
@@ -106,7 +117,7 @@ class _Capture(TorchDispatchMode):
     def register(self, t):
         if not self.extended and (not isinstance(t, torch.Tensor) or not 1 <= t.ndim <= 4 or not t.is_floating_point()):
             raise Unsupported("Basic graph tensors must be floating point with rank 1 to 4")
-        meta = _metadata(t)
+        meta = _metadata(t, id(t) in self.dense_outputs)
         ptr = meta[0]
         if ptr in self.bindings:
             old, expected = self.bindings[ptr]
@@ -254,28 +265,38 @@ class _Capture(TorchDispatchMode):
                     or view.data_ptr() != t.data_ptr()):
                 raise Unsupported("Transposed graph storage changed")
         for t, expected in self.bindings.values():
-            if _metadata(t) != expected:
+            if _metadata(t, id(t) in self.dense_outputs) != expected:
                 raise Unsupported("Graph storage or metadata changed")
 
 
 class _GraphPool:
     def __init__(self):
-        lib = _library()
         self.thread = get_ident()
-        self.handle = lib.new_pool()
-        if not self.handle:
-            raise Unsupported("Unable to create Metal graph pool")
-        self._dispose = weakref.finalize(self, lib.free_pool, self.handle)
+        self._handle = None
+
+    @property
+    def handle(self):
+        if self.thread != get_ident():
+            raise Unsupported("Cross-thread graph pool use")
+        # ATen-only programs use the PyTorch allocator. Load the Objective-C++
+        # bridge only if the pool is also passed to an MPSGraph capture.
+        if self._handle is None:
+            lib = _library()
+            self._handle = lib.new_pool()
+            if not self._handle:
+                raise Unsupported("Unable to create Metal graph pool")
+            self._dispose = weakref.finalize(self, lib.free_pool, self._handle)
+        return self._handle
 
     @property
     def scratch_bytes(self):
         if self.thread != get_ident():
             raise Unsupported("Cross-thread graph pool use")
-        return _library().pool_bytes(self.handle)
+        return 0 if self._handle is None else _library().pool_bytes(self.handle)
 
 
 def graph_pool_handle():
-    """Allocate a serial Metal queue and reusable scratch slots for state updates."""
+    """Reserve a serial graph pool. Allocate Metal scratch on first MPSGraph use."""
     return _GraphPool()
 
 
@@ -294,7 +315,10 @@ def _queue(stream):
 
 
 class CUDAGraph:
-    def __init__(self):
+    def __init__(self, *, backend="mpsgraph"):
+        if backend not in ("mpsgraph", "aten"):
+            raise Unsupported("Unknown graph backend")
+        self._backend = backend
         self._capture = None
         self._handle = None
         self._thread = get_ident()
@@ -308,6 +332,8 @@ class CUDAGraph:
             raise Unsupported("Expected an unsigned 64-bit graph seed")
         if self._handle and self._capture.random and not _library().seed_graph(self._handle, seed):
             raise Unsupported("Failed to seed graph RNG")
+        if self._backend == "aten" and self._capture is not None:
+            self._capture.seed(seed)
         self._seed = seed
         return self
 
@@ -335,12 +361,15 @@ class CUDAGraph:
 
     def replay(self):
         self._check()
-        if self._handle is None or torch.is_grad_enabled():
+        if self._capture is None or torch.is_grad_enabled():
             raise Unsupported("Replay requires a captured graph and disabled gradients")
         queue = _queue(None)
         if queue is not None:
             queue.synchronize()
         self._capture.verify(replay=True)
+        if self._backend == "aten":
+            self._capture.run()
+            return
         if self._capture.random and self._seed is None:
             # Give each unseeded replay its own stream without consuming a
             # seed during capture or for an invalid replay.
@@ -377,8 +406,11 @@ def graph(g, pool=None, stream=None, capture_error_mode="global", *, extended=Fa
     queue = _queue(stream)
     if queue is not None:
         queue.synchronize()
-    lib = _library()
-    if extended:
+    if g._backend == "aten":
+        from .graph_aten import OperatorCapture
+        extended = True
+        cap = OperatorCapture()
+    elif extended:
         from .graph_ops import InferenceCapture
         cap = InferenceCapture()
     else:
@@ -394,6 +426,13 @@ def graph(g, pool=None, stream=None, capture_error_mode="global", *, extended=Fa
         if extended:
             cap.finish()
         cap.verify()
+        if g._backend == "aten":
+            if g._seed is not None:
+                cap.seed(g._seed)
+            g._pool = pool
+            g._capture = cap
+            return
+        lib = _library()
         nodes = (_Node * len(cap.nodes))(*cap.nodes)
         handle = lib.compile_graph_v2(nodes, len(nodes), pool.handle)
         if not handle:
@@ -417,7 +456,12 @@ def capture(function, *args, **kwargs):
     Use the returned graph for replay. Output tensors have no value until replay.
     Inputs, parameters and mutable state must keep their allocations.
     """
-    g = CUDAGraph()
+    return capture_with_backend("mpsgraph", function, *args, **kwargs)
+
+
+def capture_with_backend(backend, function, /, *args, **kwargs):
+    """Capture with either the MPSGraph compiler or a native ATen operator program."""
+    g = CUDAGraph(backend=backend)
     with graph(g, extended=True):
         result = function(*args, **kwargs)
         # The mode is active only during this synchronous context.

@@ -1,4 +1,4 @@
-"""Scoped Transformers integration for FlashAttention 2 inference and zero-dropout first derivatives."""
+"""Scoped Transformers integration for FlashAttention 2 and FlexAttention."""
 
 from contextlib import contextmanager, ExitStack
 from functools import lru_cache, wraps
@@ -408,6 +408,17 @@ def install(module):
             and getattr(self, "_supports_flex_attn", False)
         ):
             return FLEX
+        if (enabled() and state and state.device == "mps" and attn_implementation == "flash_attention_2"
+                and getattr(self, "_supports_sdpa", False)):
+            from os import getenv
+            from . import hf_sdpa, attention_math
+            owner = sys.modules.get(type(self).__module__)
+            local = owner and any(name.endswith("_ATTENTION_CLASSES") and isinstance(reg,dict) and
+                                  "sdpa" in reg for name,reg in vars(owner).items())
+            if (not self._supports_flash_attn or local or attention_math.enabled()
+                    or getenv("METALPORT_HF_SDPA") == "1"):
+                hf_sdpa.attach(cleanup,self,state)
+                return original(self,"sdpa",*args,**kwargs)
         if (
             enabled()
             and state
@@ -467,11 +478,14 @@ def install(module):
 
 
 def attach(stack, module):
-    # Other versions retain their original dispatcher.
-    if getattr(sys.modules.get("transformers"), "__version__", "").startswith(
-        "4.57."
-    ) and hasattr(module, "PreTrainedModel"):
+    version = getattr(sys.modules.get("transformers"), "__version__", "")
+    if not hasattr(module, "PreTrainedModel"):
+        return
+    if version.startswith("4.57."):
         stack.enter_context(install(module))
+    elif version.startswith("5.25."):
+        from .hf_sdpa import install as install_sdpa
+        install_sdpa(stack, module.PreTrainedModel)
 
 
 class Loader(SourceFileLoader):

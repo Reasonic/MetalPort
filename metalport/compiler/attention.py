@@ -345,8 +345,21 @@ def flex_attention(query,key,value,score_mod=None,block_mask=None,scale=None,ena
         data,lookup=blocks(block_mask,query,key)
         mask_mod=block_mask.mask_mod
         record('compiler/block_mask')
-    op=_compile(score_mod,mask_mod,block_lookup=lookup)
     aux=return_lse or return_aux is not None
+    from . import attention_math
+    if attention_math.enabled():
+        from ..placement import placed_call
+        result=placed_call(partial(attention_math.attention,query,key,value,scale=scale,
+                           score_mod=score_mod,blocks=(block_mask,data) if data is not None else None,
+                           stats=aux))
+        if not aux:
+            return result
+        out,lse,maximum=result
+        if return_lse:
+            return out,lse
+        return out,AuxOutput(lse=lse if return_aux.lse else None,
+                             max_scores=maximum if return_aux.max_scores else None)
+    op=_compile(score_mod,mask_mod,block_lookup=lookup)
     result=op(query,key,value,scale=scale,block_data=data,aux=aux)
     if not aux:
         return result

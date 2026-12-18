@@ -143,9 +143,9 @@ class InferenceCapture(_Capture):
         origin = ix
         if id(ids) in self.views:
             source = self.bindings[self.register(ids)][0]
-            while self.nodes[origin].op in (15, 16):
+            while self.nodes[origin].op in (15, 16, 17, 18):
                 origin = self.nodes[origin].left
-            require(source.numel() == ids.numel())
+            require(source.numel() <= 32768)
         require(
             self.register(source) in self.inputs
             and id(source) not in self.views
@@ -718,6 +718,18 @@ class InferenceCapture(_Capture):
             require(step == 1)
             start, end, _ = slice(start, end).indices(x.size(dim))
             return self.view(x, x.narrow(dim, start, end - start), 17, dim, start)
+        if name in ("aten.split.Tensor", "aten.split_with_sizes.default"):
+            dim = axis(args[2] if len(args) == 3 else 0, x.ndim)
+            sizes = args[1]
+            if type(sizes) is int:
+                require(sizes > 0 and x.size(dim) <= 128 * sizes)
+                sizes = [min(sizes, x.size(dim)-i) for i in range(0, x.size(dim), sizes)]
+            require(0 < len(sizes) <= 128 and min(sizes) > 0 and sum(sizes) == x.size(dim))
+            out, start = [], 0
+            for size in sizes:
+                out.append(self.view(x, x.narrow(dim, start, size), 17, dim, start))
+                start += size
+            return tuple(out)
         if name == "aten.chunk.default":
             dim = axis(args[2] if len(args) == 3 else 0, x.ndim)
             require(0 < args[1] <= 128)

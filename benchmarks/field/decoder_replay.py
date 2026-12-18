@@ -1,6 +1,7 @@
 """Capture every decoder layer, attention, cache writes and LM head in one executable."""
 
 import argparse
+from contextlib import nullcontext
 import hashlib
 import json
 import os
@@ -11,8 +12,9 @@ import torch
 import transformers as tr
 
 from metalport.benchmark import runtime_info
-from metalport.graph import capture
+from metalport.graph import capture_with_backend
 from metalport.runtime import Unsupported
+from metalport.sdpa_layout import fp32_sdpa
 from .graph_generate import PROMPTS, LIMITS
 
 
@@ -26,7 +28,7 @@ def norm_error(y, ref):
     return float((a - b).norm() / b.norm().clamp_min(1.0e-12))
 
 
-def run(model, prompts, count, size, dtype):
+def run(model, prompts, count, size, dtype, backend="mpsgraph"):
     ids = torch.zeros((1, 1), device="mps", dtype=torch.long)
     pos = torch.zeros_like(ids)
     ix = torch.zeros(1, device="mps", dtype=torch.long)
@@ -72,12 +74,13 @@ def run(model, prompts, count, size, dtype):
         ix.fill_(length)
         if g is None:
             initial = [t.clone() for t in buffers(current)]
-            g, logits = capture(decode, current)
+            g, logits = capture_with_backend(backend, decode, current)
             ptrs = [
                 t.data_ptr() for t in (*buffers(current), ids, pos, ix, mask, logits)
             ]
             assert all(torch.equal(a, b) for a, b in zip(initial, buffers(current)))
         expected, actual = [], []
+        identical = True
         worst = 0.0
         times = [0.0, 0.0]
         for j in range(count):
@@ -111,6 +114,7 @@ def run(model, prompts, count, size, dtype):
                     )
                 )
                 break
+            identical = identical and torch.equal(y, ref)
             worst = max(worst, norm_error(y, ref))
             expected.append(int(ref.argmax()))
             actual.append(int(y.argmax()))
@@ -132,12 +136,16 @@ def run(model, prompts, count, size, dtype):
             expected=expected,
             actual=actual,
             matches=sum(a == b for a, b in zip(expected, actual)),
+            logits_equal=identical,
+            cache_equal=all(torch.equal(a, b) for a, b in zip(out, base)),
             logit_error=worst,
             kv_error=error,
             eager_s=times[0],
             replay_s=times[1],
             passed=actual == expected and max(error, worst) <= limit,
         )
+        if backend == "aten":
+            item["passed"] &= item["logits_equal"] and item["cache_equal"]
         rows.append(item)
         print(p, item["matches"], worst, error, item["passed"], flush=True)
     # Reject an invalid token before it can change any bound state.
@@ -177,6 +185,12 @@ def main():
     p.add_argument(
         "--dtype", choices=["float32", "bfloat16", "float16"], default="float32"
     )
+    p.add_argument("--backend", choices=("aten", "mpsgraph"), default="mpsgraph")
+    p.add_argument(
+        "--fp32-sdpa",
+        action="store_true",
+        help="Widen only MPS attention on both sides",
+    )
     a = p.parse_args()
     assert __debug__ and os.environ.get("PYTORCH_ENABLE_MPS_FALLBACK") == "0"
     assert 0 < a.tokens < a.size <= 4096 and 0 < a.prompts <= len(PROMPTS)
@@ -198,10 +212,13 @@ def main():
     prompts = [
         tok(s, return_tensors="pt").input_ids.to("mps") for s in PROMPTS[: a.prompts]
     ]
-    report = run(m, prompts, a.tokens, a.size, dtype)
+    with fp32_sdpa() if a.fp32_sdpa else nullcontext():
+        report = run(m, prompts, a.tokens, a.size, dtype, a.backend)
+    report["fp32_sdpa"] = a.fp32_sdpa
     with (a.model / "model.safetensors").open("rb") as f:
         digest = hashlib.file_digest(f, "sha256").hexdigest()
     report.update(
+        backend=a.backend,
         software=runtime_info(torch),
         transformers=tr.__version__,
         weights_sha256=digest,

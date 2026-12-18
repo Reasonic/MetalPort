@@ -4,9 +4,11 @@
 
 The test machine was an Apple M5 with 10 GPU cores and 32 GiB of memory running macOS 26.6.2. PyTorch 2.9.1 used Transformers 4.57.3. PyTorch 2.14.0 used Transformers 5.25.1. Implicit PyTorch MPS CPU fallback was disabled. Tokenization, feature preparation, safety checks and reference comparisons can use the CPU.
 
+The [follow-up study](ORDERED.md) tests a separate ATen graph backend, eight additional checkpoints and training with attention dropout. The MPSGraph results below remain unchanged.
+
 ## What was held out
 
-The [manifest](transfer-lock.json) pins 14 checkpoints by repository revision and weight digest. Eight were new development fixtures. Qwen3 was an existing control. Five additional checkpoints were reserved until the first packaged transfer test. They are marked **held out** below. They share architecture families with development fixtures. Subsequent diagnostics on those five are follow-up work.
+This round used 14 of the checkpoints in the [manifest](transfer-lock.json), pinned by repository revision and weight digest. Eight were new development fixtures. Qwen3 was an existing control. Five additional checkpoints were reserved until the first packaged transfer test. They are marked **held out** below. They share architecture families with development fixtures. Subsequent diagnostics on those five are follow-up work.
 
 We used the installed model classes with local safetensors and remote code disabled. The tests exercise CUDA-facing APIs through MetalPort and compare against eager MPS on the same weights. These Transformers models also provide native SDPA implementations. This does not establish that arbitrary CUDA-only projects run unchanged. No NVIDIA execution was measured.
 
