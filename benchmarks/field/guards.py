@@ -35,8 +35,10 @@ def cuts(inputs, expected):
                     yield j, member, int(changed[-1])
 
 
-def probe(i, inputs, grid, block, shared, reserve, cupy, j, member, cut, offset):
-    op = compiled(i, reserve)
+def probe(
+    i, inputs, grid, block, shared, reserve, cupy, j, member, cut, offset, *, prepared=None
+):
+    op = compiled(i, reserve) if prepared is None else prepared.compiled
     guards = []
 
     def stage(x):
@@ -69,7 +71,8 @@ def probe(i, inputs, grid, block, shared, reserve, cupy, j, member, cut, offset)
                     return tuple(map(wrap, x))
                 return cp.asarray(x) if torch.is_tensor(x) else x
 
-            cupy_kernel(i, reserve)(
+            launch = cupy_kernel(i, reserve) if prepared is None else prepared
+            launch(
                 grid, block, tuple(map(wrap, args)), shared_mem=shared
             )
         else:

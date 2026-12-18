@@ -6,6 +6,8 @@ The runs used one 10-core Apple M5, 32 GiB of unified memory, macOS 26.6.2, Pyth
 
 [Run the tests](#reproduce) · [Raw results](../../evidence/field/) · [Checklist](../../CHECKLIST.md#seven-partial-items) · [Community performance results](../../evidence/field/recheck.md)
 
+[PTX replay](PTX.md) measures how many of the same kernels work when only NVIDIA-generated assembly is available.
+
 ## CUDA panels
 
 | Frozen input set | Published | After primary fixes | After both rounds | Numerical checks |

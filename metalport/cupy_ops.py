@@ -580,6 +580,15 @@ class RawKernel:
 
     def _argument(self,index,array):
         t=_tensor(array)
+        if getattr(self, "_ptx", False) and index < len(self.compiled.parameters):
+            # PTX addresses are byte offsets. NVRTC can legally pack bytes
+            # or read a single word from a wider integer allocation.
+            role,kind=self.compiled.parameters[index]
+            if role in ('read','write','inout') and kind=='i32' and t.dtype in (
+                    torch.int8,torch.uint8,torch.int16,torch.int64,torch.uint64,torch.uint16,torch.float32):
+                if t.requires_grad or not t.is_contiguous() or t.numel()*t.element_size()%4 or t.storage_offset()*t.element_size()%4:
+                    raise Unsupported("Expected complete aligned PTX words")
+                return t.view(-1).view(torch.int32)
         if t.dtype in arrays.WORDS:
             return t.view(arrays.WORDS[t.dtype])
         # Clang may fold a complex<float> load to an aligned 64-bit word.
@@ -596,6 +605,12 @@ class RawKernel:
                 raise Unsupported("Scalar reference exceeds int32")
             return t.to(torch.int32)
         return t
+
+    def _check_records(self, values):
+        for index,size in getattr(self, "_ptx_records", ()):
+            if (index>=len(values) or type(values[index]) is not torch.Tensor
+                    or values[index].dtype!=torch.int32 or values[index].numel()*4!=size):
+                raise Unsupported("Expected a complete PTX parameter record")
 
     def __call__(self,grid,block,args,*,shared_mem=0,stream=None):
         self._prepare()
@@ -655,6 +670,7 @@ class RawKernel:
                         values.append(v.tensor)
                     else:
                         raise Unsupported('Invalid typed argument or stale tensor owner')
+                self._check_records(values)
                 record('cupy/resident_mixed')
                 return self.compiled.launch(grid,block,values,shared_mem=shared_mem)
         if stream is not None:
@@ -672,6 +688,14 @@ class RawKernel:
             if type(args) is not tuple or type(shared_mem) is not int or _device().type!='mps':
                 raise Unsupported('Expected MPS arguments and a shared memory size')
             values=[self._argument(i,v) if isinstance(v,ndarray) else v for i,v in enumerate(args)]
+            if getattr(self, "_ptx", False):
+                for index,(param,v) in enumerate(zip(self.compiled.parameters,values)):
+                    if param==('scalar','i8') and type(v) is bool:
+                        values[index]=np.uint8(v)
+                    if param[0]=='unused' and type(v) is int and -(1<<63)<=v<1<<64:
+                        # Unreferenced 64-bit arguments have no observable ABI use.
+                        values[index]=None
+            self._check_records(values)
             # Bind Python integers in CuPy argument tuples using Clang's
             # declaration. Direct launches still require typed scalars.
             for index,(lo,hi) in self.compiled.scalar_bounds:
@@ -714,9 +738,25 @@ class RawKernel:
 
 
 class RawModule:
-    """Source-only CUDA modules, with no binary loader or driver handles."""
-    def __init__(self, *, code, options=(), name_expressions=None):
+    """CUDA source or a checked textual PTX module, without driver handles."""
+    def __init__(self, *, code=None, path=None, options=(), name_expressions=None):
         from .cupy_plan import module_sources
+        if path is not None:
+            if (not enabled() or code is not None or name_expressions is not None
+                    or type(options) is not tuple or options):
+                raise Unsupported("PTX requires the compiler and a path alone")
+            from .compiler.ptx import load
+            name, kernel, records = load(path)
+            op = RawKernel.__new__(RawKernel)
+            op._ptx = True
+            op._ptx_records = records
+            op.compiled = kernel
+            self.module = None
+            self._kernels = {name: op}
+            record("cupy/ptx")
+            return
+        if code is None:
+            raise Unsupported("Expected CUDA source or a PTX path")
         if name_expressions is not None and (not enabled() or type(name_expressions) not in (tuple,list)
                 or not 1<=len(name_expressions)<=16 or any(type(n) is not str for n in name_expressions)
                 or len(set(name_expressions))!=len(name_expressions)):

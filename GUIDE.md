@@ -17,7 +17,7 @@ The [seven open areas](CHECKLIST.md#seven-partial-items) now separate working fe
 | CuPy · **50/50** | Sparse and image kernels, [generated spiking neurons](validation/round204/README.md) and their argument packers | Driver pointers, foreign streams and binary modules |
 | Attention · **100/100** | Dense and grouped heads, custom masks and biases, FP32, FP16 and BF16 | Arbitrary fused layouts, gradients and fully fused cache writes |
 | Quantized inference | Selected NF4, FP4, INT8, GPTQ, AWQ, Marlin and FP8 paths | Full pretrained DeepSeek-V3 and R1 generation |
-| NVIDIA runtime | Single-device inference on MPS and selected [native queue operations](COMPATIBILITY.md#native-queues-and-allocator) | TensorRT engines, arbitrary PTX or CUDA binaries, multi-GPU NCCL |
+| NVIDIA runtime | Single-device inference on MPS, [selected PTX files](benchmarks/field/PTX.md) and selected [native queue operations](COMPATIBILITY.md#native-queues-and-allocator) | TensorRT engines, arbitrary PTX or CUDA binaries, multi-GPU NCCL |
 
 The five scored rows use the [opt-in compiler](#experimental-compiler). CUDA and extension fixtures come from generated KernelBench submissions. The CuPy and Triton tests exercise individual kernels. See [all case results](evidence/conformance/after.json) and the [compatibility guide](COMPATIBILITY.md) for exact limits.
 

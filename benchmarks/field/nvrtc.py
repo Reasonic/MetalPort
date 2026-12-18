@@ -5,6 +5,7 @@ import ctypes as C
 import hashlib
 import io
 import json
+import os
 import site
 import subprocess
 import sys
@@ -81,6 +82,8 @@ def compile_group(group):
                     check(nv.nvrtcGetLoweredName(p, symbol, C.byref(lowered)))
                     assert b".entry " + lowered.value + b"(" in buf.value
                     row["ptx"] = hashlib.sha256(buf.value).hexdigest()
+                    if os.environ.get("EXPORT_PTX") == "1":
+                        row["assembly"] = buf.value.decode("ascii")
                 rows.append(row)
             finally:
                 check(nv.nvrtcDestroyProgram(C.byref(p)))
@@ -119,6 +122,7 @@ def run():
     parser.add_argument("--reserve", action="store_true")
     parser.add_argument("output", type=Path)
     parser.add_argument("--discovery", type=Path)
+    parser.add_argument("--ptx-dir", type=Path, help="Keep compiler output for the PTX replay")
     args = parser.parse_args()
     path = args.output
     (wheel,) = Path(".cache/nvrtc-wheels").glob("nvidia_cuda_nvrtc_cu12-12.6.77-*.whl")
@@ -158,6 +162,8 @@ def run():
             "--platform",
             "linux/amd64",
             "--cap-drop=ALL",
+            "--env",
+            "EXPORT_PTX=1" if args.ptx_dir else "EXPORT_PTX=0",
             "--security-opt=no-new-privileges",
             "-i",
             IMAGE,
@@ -170,6 +176,14 @@ def run():
     )
     rows = json.loads(output)
     assert len(rows) == len(programs)
+    if args.ptx_dir:
+        args.ptx_dir.mkdir(parents=True, exist_ok=False)
+    for i, row in enumerate(rows):
+        assembly = row.pop("assembly", None)
+        if assembly is not None and args.ptx_dir:
+            raw = assembly.encode("ascii")
+            assert hashlib.sha256(raw).hexdigest() == row["ptx"]
+            (args.ptx_dir / f"{i}.ptx").write_bytes(raw)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
         json.dumps(

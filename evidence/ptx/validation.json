@@ -1,0 +1,69 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "62158308c1e6c778c75bf742c19a671f9c98c8bc3280f8e0f452ffdcf1c2db31",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "implicit_fallback": false,
+  "unit": {
+    "source": "Ran 775 tests in 33.542s",
+    "wheel": "Ran 775 tests in 33.121s"
+  },
+  "cli": {
+    "device": "mps",
+    "calls": {
+      "cupy/from_host": 1,
+      "cupy/ptx": 1,
+      "compiler/llvm_metal": 1,
+      "cupy/to_host": 1
+    },
+    "files": {
+      "client.py": [
+        {
+          "line": 1,
+          "kind": "adapter",
+          "action": "CuPy arrays and checked kernel launches"
+        }
+      ]
+    }
+  },
+  "cuda_source": {
+    "primary": {
+      "manifest": "f8fdf44928de0566996aa9d1fd12216c0e1a1cdfbdc4578ed929f3f7658e5aab",
+      "counts": {
+        "build": 200,
+        "direct": 200,
+        "cupy": 200
+      }
+    },
+    "reserve": {
+      "manifest": "b792b3a374eec4d753fcbbba0f87b0ab18fa2122a69315b8dda53b10897e7bda",
+      "counts": {
+        "build": 200,
+        "direct": 200,
+        "cupy": 200
+      }
+    }
+  },
+  "compatibility": {
+    "seed": 240033,
+    "lock": "666af6547d89cc2750b9471eb1bc45ea2e1cde3b1e9229962fabafa2dc84c7ee",
+    "passes": {
+      "U01": 100,
+      "U02": 100,
+      "U03": 50,
+      "U04": 50,
+      "U07": 100
+    }
+  },
+  "wheel_ptx": {
+    "seed": 850100,
+    "count": 4,
+    "passed": 240,
+    "launches": 964,
+    "guards": 540
+  }
+}

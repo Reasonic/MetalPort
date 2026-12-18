@@ -335,6 +335,12 @@ def cupy_kernel(i, reserve):
 
 def execute(i, inputs, outputs, grid, block, shared=0, *, reserve=False, cupy=False):
     k = compiled(i, reserve)
+    op = cupy_kernel(i, reserve) if cupy else None
+    return check_launch(k, op, inputs, outputs, grid, block, shared)
+
+
+def check_launch(k, op, inputs, outputs, grid, block, shared=0):
+    """Check a prepared kernel without looking up the CUDA source."""
 
     def move(x):
         if type(x) is tuple:
@@ -345,7 +351,7 @@ def execute(i, inputs, outputs, grid, block, shared=0, *, reserve=False, cupy=Fa
     bound = list(buffers)
     for slot, base in k.pointer_outputs:
         bound[slot] = OffsetTable(buffers[base], buffers[slot])
-    if cupy:
+    if op is not None:
         from metalport import cupy_ops as cp
 
         def wrap(x):
@@ -353,7 +359,6 @@ def execute(i, inputs, outputs, grid, block, shared=0, *, reserve=False, cupy=Fa
                 return tuple(map(wrap, x))
             return cp.asarray(x) if torch.is_tensor(x) else x
 
-        op = cupy_kernel(i, reserve)
         op(grid, block, tuple(map(wrap, bound)), shared_mem=shared)
     else:
         k.launch(grid, block, bound, shared_mem=shared)

@@ -30,6 +30,8 @@ class ComparisonTests(unittest.TestCase):
             compare.quick(sample)
 
     def test_updated_adapter_reference(self):
+        current = compare.read(compare.EVIDENCE / "ptx/community.json")
+        self.assertEqual(len(compare.quick(current)), 14)
         latest = compare.read(compare.EVIDENCE / "field/recheck.json")
         self.assertEqual(len(compare.quick(latest)), 14)
         for folder in ("round125", "round126", "round127", "round128", "round129", "round130", "round131", "round132", "round133", "round134", "round135", "round136", "round137", "round138", "round139", "round144", "round174", "round204", "frontier", "nextB", "restore", "field"):

@@ -24,6 +24,10 @@ Each row has three milestones. **A** covers the working core. **B** is a larger,
 
 [CuPy caller profiles and remaining failures](benchmarks/cupy/RESTORED.md) · [Previous extended benchmark](benchmarks/frontier/NEXT.md) · [CuPy selection and failures](benchmarks/cupy/README.md)
 
+### Textual PTX on M5
+
+The [CuPy PTX loader](benchmarks/field/PTX.md) ran **240 of 400** NVIDIA-generated assembly files through Metal. It passed 30,848 numerical launches and 540 checks that rejected truncated outputs without modifying storage. The other 160 files failed at import. The [source and wheel suites](evidence/ptx/validation.json) each passed 775 tests. This reuses the CUDA panels below. U04-B keeps its original denominator. U17 still needs broader PTX coverage and separate CUDA driver and binary validation.
+
 ### Fresh CUDA tests on M5
 
 The [field report](benchmarks/field/README.md) tracks the original targets separately from new tests. The published build compiled **177 of 200** previously unseen CUDA kernels. The updated compiler built all 200 and matched CPU references for each kernel through both direct launches and the CuPy adapter. On a separate 200-kernel reserve panel, 192 built before reserve-specific debugging and all 200 passed after fixes. These are controlled kernel tests on one physical M5.
@@ -399,6 +403,9 @@ Work in numerical order. Record the old failure, implement a shared route, test 
   - [x] [Every Qwen gated MLP](PERFORMANCE.md#splitting-all-qwen-feed-forward-layers) across local CPU and MPS ranks.
   - [ ] Verify whole-model sharded loading and execution on independent accelerators with real peer failures.
 - [ ] **U17 CUDA binaries and PTX** — Test PTX and binary execution separately, including ABI and driver behavior. Source translation does not qualify.
+  - [x] [Load textual PTX via CuPy](benchmarks/field/PTX.md) and verify the supported subset on M5 without CUDA source at launch.
+  - [ ] Cover the remaining 160 PTX imports and compare the launches with NVIDIA device results.
+  - [ ] Exercise compiled binary modules with driver-level checks for arguments, memory and launch behavior.
 - [x] **U18 Training and backpropagation** — Build separate autograd-capable paths. Verify gradients, optimizer states, mixed precision, checkpoint resumption and convergence.
 
 ## Model validation queue
@@ -495,7 +502,7 @@ These are independent end-to-end tests. Use them as transfer cases for the items
 - **U10 and U14 remain partial** — [Queue events and memory](PERFORMANCE.md#default-queue-and-interchange) passed with one queue. Event timing stalled in PyTorch and is disabled. No independent streams, concurrency checks, pool or peak counter. [Transfer checks](evidence/round42/results.json) passed after synchronization. Pinning returned an unpinned tensor. Asynchronous overlap remains unverified.
 - **U11 and U12 remain open** — No MPS graph capture API here. [ONNX projection interchange](validation/round38/README.md) passed, but TensorRT and reference plan outputs are absent.
 - **U13** — [Two FP8 formats and two scaling contracts](PERFORMANCE.md#fp8-arithmetic-versus-dense-projections) passed as explicitly emulated arithmetic. No native FP8 acceleration was demonstrated. Dense models retain their defaults. The 226-test suite passed.
-- **U15, U16 and U17 remain open** — [Device probe](validation/round42/capabilities.py) found one MPS device, no CUDA build, zero CUDA devices and no NCCL. CPU Gloo is present. Multi-device sharding, peer ordering, PTX execution and CUDA binary ABI checks still require different test infrastructure.
+- **U15, U16 and U17 remain open** — [Device probe](validation/round42/capabilities.py) found one MPS device, no CUDA build, zero CUDA devices and no NCCL. CPU Gloo is present. Multi-device sharding, peer ordering, native NVIDIA PTX execution and CUDA binary ABI checks still require different test infrastructure.
 - **U18** — [Single-device training](PERFORMANCE.md#single-device-training) passed gradients, AdamW state, convergence and exact checkpoint replay with FP32 and mixed BF16. The 228-test suite passed. This is a narrow opt-in path. Inference adapters have no blanket backward support.
 
 ### Rounds 41 and 42
