@@ -282,6 +282,10 @@ __device__ __forceinline__ float floorf(float x){return __builtin_floorf(x);}
 __device__ __forceinline__ float rsqrtf(float x){return 1.f/sqrtf(x);}
 extern "C" __device__ float scalbnf(float,int);
 __device__ __forceinline__ float __sinf(float x){return __builtin_sinf(x);}
+__device__ __forceinline__ float __cosf(float x){return __builtin_cosf(x);}
+__device__ __forceinline__ float __logf(float x){return __builtin_logf(x);}
+__device__ __forceinline__ float __log2f(float x){return __builtin_log2f(x);}
+__device__ __forceinline__ float __log10f(float x){return __builtin_log10f(x);}
 extern "C" __device__ float erff(float);
 extern "C" __device__ float log1pf(float);
 // Device overload resolution prefers device-only functions over host/device.

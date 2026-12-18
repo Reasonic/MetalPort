@@ -1,10 +1,12 @@
 """Fuse attention dataflow from an exported ATen graph into the Metal split-K kernel."""
 
+import math
 import operator
 import torch
 from torch.fx import Node
 
 from .attention import _expression, _value
+from .float_math import expm1
 from .ir import require
 from ..infer_paged import dense_decode
 from ..runtime import Unsupported, check_inference, record
@@ -29,7 +31,7 @@ _BINARY = {
 }
 _UNARY = {
     name: getattr(torch, name)
-    for name in "exp exp2 tanh sigmoid square relu log log2 log1p sin cos abs sqrt rsqrt".split()
+    for name in "exp exp2 tanh sigmoid square relu log log2 log1p sin cos abs sqrt rsqrt atan asinh log10 reciprocal expm1".split()
 }
 _UNARY.update(
     neg=operator.neg,
@@ -85,6 +87,14 @@ def _depends(node, memo):
             and any(_depends(n, memo) for n in node.all_input_nodes)
         )
     return memo[node]
+
+
+def _scalar(value):
+    require(
+        type(value) in (float, int) and math.isfinite(value),
+        "Expected finite score scalar",
+    )
+    return f"float({_value(value, {})[0]})"
 
 
 class Score:
@@ -167,7 +177,13 @@ class Score:
         else:
             require(
                 len(self.lines) < 128
-                and not node.kwargs
+                and (
+                    not node.kwargs
+                    or (
+                        _is(node, aten.add.Tensor, aten.sub.Tensor)
+                        and set(node.kwargs) == {"alpha"}
+                    )
+                )
                 and hasattr(node.target, "_schema")
                 and node.target._schema.name.startswith("aten::"),
                 "Unsupported score program",
@@ -177,8 +193,34 @@ class Score:
                 # In-place addition to a private score temporary only.
                 require(_dot(node.args[0]) and set(node.args[0].users) == {node})
                 name = "add"
-            args = [self.operand(a) for a in node.args]
-            if name == "masked_fill" and len(args) == 3:
+            clamp = _is(
+                node, aten.clamp.default, aten.clamp_min.default, aten.clamp_max.default
+            )
+            elu = _is(node, aten.elu.default)
+            args = [
+                self.operand(a) for a in (node.args[:1] if clamp or elu else node.args)
+            ]
+            if clamp:
+                require(args[0][1] == "float" and len(node.args) in (2, 3))
+                bounds = node.args[1:]
+                if name == "clamp_max":
+                    bounds = (None, *bounds)
+                require(any(x is not None for x in bounds))
+                code, dtype = args[0]
+                for op, bound in zip(("max", "min"), bounds):
+                    if bound is not None:
+                        code = f"{op}({code},{_scalar(bound)})"
+            elif elu:
+                require(args[0][1] == "float" and len(node.args) in (1, 2))
+                alpha = _scalar(node.args[1] if len(node.args) == 2 else 1.0)
+                x, dtype = args[0]
+                code = f"({x}>0.f ? {x} : {alpha}*({expm1(x)}))"
+            elif "alpha" in node.kwargs:
+                require(len(args) == 2 and all(t == "float" for _, t in args))
+                sign = "+" if name == "add" else "-"
+                alpha = _scalar(node.kwargs["alpha"])
+                code, dtype = f"{args[0][0]} {sign} ({alpha}*{args[1][0]})", "float"
+            elif name == "masked_fill" and len(args) == 3:
                 (a, ta), (m, tm), (x, tx) = args
                 require(ta == "float" and tm == "bool" and tx != "bool")
                 code, dtype = f"{m} ? float({x}) : {a}", "float"
@@ -195,13 +237,6 @@ class Score:
                 and 1 <= node.args[1] <= 8
             ):
                 code, dtype = "*".join([args[0][0]] * node.args[1]), "float"
-            elif name == "clamp" and all(
-                type(x) in (float, int) for x in node.args[1:]
-            ):
-                require(len(args) in (2, 3) and args[0][1] == "float")
-                code, dtype = f"max({args[0][0]},float({args[1][0]}))", "float"
-                if len(args) == 3:
-                    code = f"min({code},float({args[2][0]}))"
             else:
                 raise Unsupported(f"Cannot fuse score operation {node.target}")
         require(

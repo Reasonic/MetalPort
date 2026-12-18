@@ -96,6 +96,76 @@ def binary(a, b, fn):
     return ndarray(fn(x, y))
 
 
+def compare(a, b, fn):
+    from .cupy_ops import _tensor, ndarray
+
+    x = _tensor(a)
+    if x.dtype == torch.bool:
+        if fn not in (operator.eq, operator.ne):
+            raise Unsupported("Only equality comparisons for masks")
+        kinds = (bool,)
+    elif x.dtype in (torch.int32, torch.int64):
+        kinds = (int,)
+    elif x.is_floating_point():
+        kinds = (float, int)
+    else:
+        raise Unsupported("Unsupported comparison dtype")
+    if isinstance(b, ndarray):
+        y = _tensor(b)
+        if x.dtype != y.dtype:
+            raise Unsupported("Mixed array comparison requires promotion")
+    elif type(b) in (*kinds, a.dtype.type):
+        y = scalar(b, a.dtype)
+    else:
+        raise Unsupported("Mixed scalar comparison requires promotion")
+    return ndarray(fn(x, y))
+
+
+def _mask(a):
+    from .cupy_ops import _tensor
+
+    x = _tensor(a)
+    if x.dtype != torch.bool:
+        raise Unsupported("Expected a boolean mask")
+    return x
+
+
+def logical_and(x1, x2):
+    from .cupy_ops import ndarray
+
+    return ndarray(torch.logical_and(_mask(x1), _mask(x2)))
+
+
+def logical_or(x1, x2):
+    from .cupy_ops import ndarray
+
+    return ndarray(torch.logical_or(_mask(x1), _mask(x2)))
+
+
+def logical_not(x):
+    from .cupy_ops import ndarray
+
+    return ndarray(torch.logical_not(_mask(x)))
+
+
+def isfinite(x):
+    from .cupy_ops import ndarray
+
+    return ndarray(torch.isfinite(numeric(x)))
+
+
+def isinf(x):
+    from .cupy_ops import ndarray
+
+    return ndarray(torch.isinf(numeric(x)))
+
+
+def isnan(x):
+    from .cupy_ops import ndarray
+
+    return ndarray(torch.isnan(numeric(x)))
+
+
 def full(shape, fill_value, dtype=None, order="C"):
     from .cupy_ops import _device, _dtype, ndarray
 

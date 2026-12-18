@@ -24,7 +24,7 @@ MODELS = (
 
 
 @torch.inference_mode()
-def check(name, cache):
+def check(name, cache, ranking=False):
     url = models.get_model_weights(name).DEFAULT.url
     path = cache / Path(url).name
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -38,7 +38,11 @@ def check(name, cache):
 
     def forward(x):
         calls.append(1)
-        return m(x)
+        logits = m(x)
+        if ranking:
+            scores, indices = logits.topk(5, dim=1)
+            return logits, scores, indices, logits.gather(1, indices)
+        return logits
 
     result = dict(name=name, sha256=digest, passed=0)
     try:
@@ -47,8 +51,17 @@ def check(name, cache):
             x.copy_(torch.randn(x.shape, generator=rng))
             g.replay()
             ref = m(x)
-            assert y.shape == (1, 1000) and calls == [1] and torch.isfinite(ref).all()
-            torch.testing.assert_close(y, ref, rtol=0, atol=0)
+            if ranking:
+                expected, ids = ref.topk(5, dim=1)
+                torch.testing.assert_close(y[1], expected, rtol=0, atol=0)
+                torch.testing.assert_close(y[2], ids, rtol=0, atol=0)
+                torch.testing.assert_close(y[3], ref.gather(1, ids), rtol=0, atol=0)
+                result["topk"] = 5
+            logits = y[0] if ranking else y
+            assert (
+                logits.shape == (1, 1000) and calls == [1] and torch.isfinite(ref).all()
+            )
+            torch.testing.assert_close(logits, ref, rtol=0, atol=0)
             result["passed"] += 1
     except Unsupported as exc:
         result["error"] = str(exc)[:130]
@@ -60,6 +73,11 @@ def main():
     parser.add_argument("dest", type=Path)
     parser.add_argument("--cache", type=Path, default=Path(".cache/portfolio/weights"))
     parser.add_argument("--fetch", action="store_true")
+    parser.add_argument(
+        "--ranking",
+        action="store_true",
+        help="Replay top-5 values, class IDs and gather",
+    )
     args = parser.parse_args()
     if (
         not __debug__
@@ -77,7 +95,7 @@ def main():
                 torch.hub.download_url_to_file(
                     url, str(path), hash_prefix=path.stem.rsplit("-", 1)[-1]
                 )
-        row = check(name, args.cache)
+        row = check(name, args.cache, args.ranking)
         print(name, row["passed"], row.get("error", ""), flush=True)
         rows.append(row)
     args.dest.write_text(json.dumps(rows, indent=2) + "\n")

@@ -54,6 +54,10 @@ _ARITHMETIC = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.
                ast.Pow: operator.pow}
 
 
+_COMPARISONS = {ast.Lt: operator.lt, ast.Gt: operator.gt, ast.LtE: operator.le,
+                ast.GtE: operator.ge, ast.Eq: operator.eq, ast.NotEq: operator.ne}
+
+
 def _constant(node, depth=0):
     """Fold bounded scalar arithmetic without evaluating names or calls."""
     require(depth < 12, "Triton constant expression is too deep")
@@ -72,6 +76,30 @@ def _constant(node, depth=0):
             value = _ARITHMETIC[type(node.op)](a, b)
         except (ArithmeticError, TypeError) as exc:
             raise Unsupported("Invalid Triton constant arithmetic") from exc
+    elif isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.Invert, ast.Not)):
+        arg = _constant(node.operand, depth+1)
+        if isinstance(node.op, ast.Not):
+            require(type(arg) is bool)
+            value = not arg
+        else:
+            require(type(arg) is int)
+            value = ~arg
+    elif isinstance(node, ast.Compare):
+        require(len(node.ops) <= 16 and all(type(op) in _COMPARISONS for op in node.ops))
+        args = [_constant(n, depth+1) for n in [node.left, *node.comparators]]
+        require(all(type(x) in (int, float) for x in args))
+        value = all(_COMPARISONS[type(op)](a, b) for op, a, b in zip(node.ops, args, args[1:]))
+    elif isinstance(node, ast.BoolOp) and isinstance(node.op, (ast.And, ast.Or)):
+        require(len(node.values) <= 16)
+        args = [_constant(n, depth+1) for n in node.values]
+        require(all(type(x) is bool for x in args))
+        value = all(args) if isinstance(node.op, ast.And) else any(args)
+    elif isinstance(node, ast.IfExp):
+        # Validate both branches, including expressions that would short-circuit.
+        test = _constant(node.test, depth+1)
+        require(type(test) is bool)
+        yes, no = _constant(node.body, depth+1), _constant(node.orelse, depth+1)
+        value = yes if test else no
     else:
         raise Unsupported("Expected scalar constexpr arithmetic")
     require(type(value) is bool or type(value) is int and -(1<<63) <= value < (1<<64)

@@ -60,7 +60,7 @@ def _exchange_lists(parts, outputs, size):
 def staged_gloo():
     """Bridge synchronous inference collectives on the default Gloo group.
 
-    Supports sum/min/max reductions, variable-row list gathers, equal-sized
+    Supports sum/min/max and signed integer bitwise reductions, variable-row list gathers, equal-sized
     tensor gathers, broadcast, list and tensor reduce-scatter, and all-to-all
     in list or concatenated form. Gather, broadcast and exchange
     and reductions also accept int32 and int64 token buffers.
@@ -81,6 +81,9 @@ def staged_gloo():
         broadcast_fn = dist.broadcast
         exchange_fn = dist.all_to_all_single
 
+        reductions = {"sum": dist.ReduceOp.SUM, "min": dist.ReduceOp.MIN, "max": dist.ReduceOp.MAX,
+                      "band": dist.ReduceOp.BAND, "bor": dist.ReduceOp.BOR, "bxor": dist.ReduceOp.BXOR}
+
         def execute(name, x, targets, valid, root=None, splits=None):
             nonlocal failed
             if failed or not dist.is_initialized() or dist.group.WORLD is not group():
@@ -88,7 +91,8 @@ def staged_gloo():
             listed = name=='exchange_list'
             exchange = listed or name=='all_to_all'
             scatter = name.startswith("scatter_")
-            reduce = scatter or name in ("sum", "min", "max")
+            reduce = scatter or name in reductions
+            reduction = name.rsplit("_", 1)[-1]
             tokens = reduce or name in ("gather", "gather_into", "broadcast")
             valid = valid and not torch.is_grad_enabled()
             if listed:
@@ -100,6 +104,8 @@ def staged_gloo():
                     incoming=[len(t) for t in targets]
             else:
                 valid = valid and _eligible(x, exchange=exchange or name == "gather", tokens=tokens)
+            if valid and reduction in ("band", "bor", "bxor"):
+                valid = x.dtype in (torch.int32, torch.int64)
             if valid and exchange and not listed:
                 target, = targets
                 valid = (_eligible(target,exchange=True) and x.device==target.device and
@@ -176,8 +182,7 @@ def staged_gloo():
                             exchange_fn(result,cpu,output_split_sizes=incoming,input_split_sizes=outgoing)
                         dest=result.split(incoming) if listed else [result]
                     elif reduce:
-                        op = {"sum": dist.ReduceOp.SUM, "min": dist.ReduceOp.MIN,
-                              "max": dist.ReduceOp.MAX}[name.rsplit("_", 1)[-1]]
+                        op = reductions[reduction]
                         reduce_fn(cpu, op=op)
                         dest = [cpu.view(size, *target.shape)[rank] if scatter else cpu]
                     elif name == 'broadcast':
@@ -200,8 +205,7 @@ def staged_gloo():
             record('gloo/staged_' + name)
 
         def operation(op):
-            for candidate, name in ((dist.ReduceOp.SUM, "sum"), (dist.ReduceOp.MAX, "max"),
-                                    (dist.ReduceOp.MIN, "min")):
+            for name, candidate in reductions.items():
                 if type(op) is type(candidate) and op == candidate:
                     return name
             return ""

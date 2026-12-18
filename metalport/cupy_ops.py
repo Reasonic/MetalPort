@@ -11,6 +11,7 @@ from . import cupy_arrays as arrays
 from .cupy_arrays import (
     argmax, argmin, broadcast_to, cumsum, matmul, moveaxis, ravel,
     repeat, squeeze, stack, swapaxes, tile,
+    logical_and, logical_or, logical_not, isfinite, isinf, isnan,
 )
 
 from ._compiler_state import enabled
@@ -178,6 +179,24 @@ class ndarray:
         if a.dtype!=b.dtype:
             raise Unsupported("Mixed dtype promotion is unavailable")
         return ndarray(op(a,b))
+
+    def __lt__(self,other):
+        return arrays.compare(self,other,operator.lt)
+
+    def __le__(self,other):
+        return arrays.compare(self,other,operator.le)
+
+    def __gt__(self,other):
+        return arrays.compare(self,other,operator.gt)
+
+    def __ge__(self,other):
+        return arrays.compare(self,other,operator.ge)
+
+    def __eq__(self,other):
+        return arrays.compare(self,other,operator.eq)
+
+    def __ne__(self,other):
+        return arrays.compare(self,other,operator.ne)
 
     def __add__(self,other):
         return self._binary(other,operator.add)

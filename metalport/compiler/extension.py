@@ -13,6 +13,7 @@ from ..runtime import Unsupported
 from .frontend import clang, _source, from_llvm, link_device
 from .ir import require
 
+_TENSOR_UNARY = ('sqrt','relu','sigmoid','tanh','exp','log','abs','rsqrt')
 _ABI = """
 // Four signed metadata lanes backed by a checked, immutable Metal buffer.
 struct MPVector4 {
@@ -81,7 +82,7 @@ struct Tensor {
     bool defined() const; Tensor mean() const;
     Tensor mean(std::initializer_list<long long>,bool) const;
     Tensor var(std::initializer_list<long long>,bool,bool) const;
-    Tensor sqrt() const; Tensor& fill_(float); Tensor flatten(int,int) const;
+    """ + " ".join(f"Tensor {fn}() const;" for fn in _TENSOR_UNARY) + """ Tensor& fill_(float); Tensor flatten(int,int) const;
     Tensor view(MPShape) const; Tensor reshape(std::vector<int64_t>) const;
     Tensor transpose(int,int) const; Tensor t() const;
     Tensor permute(std::initializer_list<long long>) const;
@@ -498,7 +499,10 @@ def expr(n):
             return ('configure','device',expr(children(member)[0]),('mps_device',))
         if typ(n)=='torch::TensorOptions' and name in ('dtype','device') and len(args)==1:
             return ('configure',name,expr(children(member)[0]),expr(args[0]))
-        require(member['kind']=='MemberExpr' and name in ('type','dtype','view','select','to','options','contiguous','numel','dim','stride','size','data','data_ptr','sizes','strides','defined','mean','sum','sqrt','var','flatten','fill_','is_contiguous','is_cuda','device','scalar_type','operator int'))
+        require(member['kind']=='MemberExpr' and name in _TENSOR_UNARY + ('type','dtype','view','select','to','options','contiguous','numel','dim','stride','size','data','data_ptr','sizes','strides','defined','mean','sum','var','flatten','fill_','is_contiguous','is_cuda','device','scalar_type','operator int'))
+        if name in _TENSOR_UNARY:
+            require(not args and typ(n)=='torch::Tensor')
+            return ('tensor_unary',expr(children(member)[0]),name)
         if name in ('data_ptr','data'):
             require(typ(n) in ('bool *','uint8_t *','int8_t *','unsigned char *','signed char *','float *','int *','long *','long long *','half *','__half *','_Float16 *'))
             return ('ptr',typ(n),expr(children(member)[0]))
@@ -1159,9 +1163,12 @@ def make_host(fn, devices, ir, nodes):
                 alias=t.flatten(start,end)
                 ready.add(alias)
                 return alias
-            if tag in ('mean','sum','var','sqrt'):
+            if tag in ('tensor_unary','mean','sum','var'):
+                if tag=='tensor_unary':
+                    require(len(xs)==2 and xs[1] in _TENSOR_UNARY)
+                    tag,xs=xs[1],xs[:1]
                 require(type(t) is torch.Tensor and t in ready and t.dtype==torch.float32 and room(),
-                        'Expected a ready FP32 tensor for reduction')
+                        'Expected a ready FP32 tensor for host operation')
                 if len(xs)==1:
                     result=getattr(t,tag)()
                 else:

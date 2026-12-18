@@ -849,11 +849,23 @@ class Translator:
         if op == "cvt.s16.s8" and len(v) == 1:
             byte = self.emit(f"trunc i16 {self.read(v[0], 'i16')} to i8")
             return "i16", self.emit(f"sext i8 {byte} to i16")
-        if op == "clz.b64" and len(v) == 1:
-            self.intrinsics["llvm.ctlz.i64"] = "declare i64 @llvm.ctlz.i64(i64,i1)"
-            bits = self.read(v[0], "i64")
-            zeros = self.emit(f"call i64 @llvm.ctlz.i64(i64 {bits}, i1 false)")
-            return "i32", self.emit(f"trunc i64 {zeros} to i32")
+        if (
+            op in ("clz.b32", "clz.b64", "popc.b32", "popc.b64", "brev.b32", "brev.b64")
+            and len(v) == 1
+        ):
+            kind = "i" + op[-2:]
+            cmd = op.split(".")[0]
+            intrinsic = {"clz": "ctlz", "popc": "ctpop", "brev": "bitreverse"}[cmd]
+            fn = f"llvm.{intrinsic}.{kind}"
+            if cmd == "clz":
+                self.intrinsics[fn] = f"declare {kind} @{fn}({kind},i1)"
+                bits = self.read(v[0], kind)
+                result = self.emit(f"call {kind} @{fn}({kind} {bits}, i1 false)")
+            else:
+                result = self.call(fn, kind, [kind], v)
+            if cmd != "brev" and kind == "i64":
+                return "i32", self.emit(f"trunc i64 {result} to i32")
+            return kind, result
         rounding = {
             "cvt.rmi.f32.f32": "floor",
             "cvt.rpi.f32.f32": "ceil",

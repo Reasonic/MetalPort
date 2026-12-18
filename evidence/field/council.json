@@ -1,0 +1,512 @@
+{
+  "base_commit": "b433272b72d6",
+  "software": {
+    "base": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "9283a41c230ce144eb08de28f910d7c699a3fa0b94d8d0d8d83a2275887b2e97",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "main": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "1649c44f8c548334cf1cc36cab8b0b68a5b9e83b89e33270bb0ba88e25621130",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "alternate": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "1649c44f8c548334cf1cc36cab8b0b68a5b9e83b89e33270bb0ba88e25621130",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    }
+  },
+  "implicit_fallback": false,
+  "rounds": [
+    {
+      "name": "U11/topk",
+      "error": "Unsupported",
+      "baseline": "Unsupported graph operation aten.topk.default",
+      "checks_per_build": 3,
+      "passed_both": true
+    },
+    {
+      "name": "U07/atan",
+      "error": "Unsupported",
+      "baseline": "Cannot fuse score operation aten.atan.default",
+      "checks_per_build": 3,
+      "passed_both": true
+    },
+    {
+      "name": "U03/relu",
+      "error": "Unsupported",
+      "baseline": "Clang CUDA frontend: <stdin>:523:14: error: no member named 'relu' in 'torch::Tensor'",
+      "checks_per_build": 3,
+      "passed_both": true
+    },
+    {
+      "name": "U17/popc.b32",
+      "error": "Unsupported",
+      "baseline": "Unsupported PTX opcode popc.b32",
+      "checks_per_build": 2,
+      "passed_both": true
+    },
+    {
+      "name": "U04/threshold",
+      "error": "TypeError",
+      "baseline": "'>=' not supported between instances of 'ndarray' and 'float'",
+      "checks_per_build": 2,
+      "passed_both": true
+    },
+    {
+      "name": "U01/__cosf",
+      "error": "Unsupported",
+      "baseline": "Clang CUDA frontend: <stdin>:337:83: error: use of undeclared identifier '__cosf'",
+      "checks_per_build": 3,
+      "passed_both": true
+    },
+    {
+      "name": "U02/conditional",
+      "error": "Unsupported",
+      "baseline": "Expected scalar constexpr arithmetic",
+      "checks_per_build": 2,
+      "passed_both": true
+    },
+    {
+      "name": "U11/sort",
+      "error": "Unsupported",
+      "baseline": "Unsupported graph operation aten.sort.stable",
+      "checks_per_build": 3,
+      "passed_both": true
+    },
+    {
+      "name": "U07/asinh",
+      "error": "Unsupported",
+      "baseline": "Cannot fuse score operation aten.asinh.default",
+      "checks_per_build": 3,
+      "passed_both": true
+    },
+    {
+      "name": "U03/sigmoid",
+      "error": "Unsupported",
+      "baseline": "Clang CUDA frontend: <stdin>:523:14: error: no member named 'sigmoid' in 'torch::Tensor'",
+      "checks_per_build": 3,
+      "passed_both": true
+    },
+    {
+      "name": "U17/popc.b64",
+      "error": "Unsupported",
+      "baseline": "Unsupported PTX opcode popc.b64",
+      "checks_per_build": 2,
+      "passed_both": true
+    },
+    {
+      "name": "U04/interval",
+      "error": "AttributeError",
+      "baseline": "module 'metalport.cupy_ops' has no attribute 'logical_and'",
+      "checks_per_build": 2,
+      "passed_both": true
+    },
+    {
+      "name": "U01/__logf",
+      "error": "Unsupported",
+      "baseline": "Clang CUDA frontend: <stdin>:337:83: error: use of undeclared identifier '__logf'",
+      "checks_per_build": 3,
+      "passed_both": true
+    },
+    {
+      "name": "U02/chained",
+      "error": "Unsupported",
+      "baseline": "Expected scalar constexpr arithmetic",
+      "checks_per_build": 2,
+      "passed_both": true
+    },
+    {
+      "name": "U11/max",
+      "error": "Unsupported",
+      "baseline": "Unsupported graph operation aten.max.dim",
+      "checks_per_build": 3,
+      "passed_both": true
+    },
+    {
+      "name": "U07/log10",
+      "error": "Unsupported",
+      "baseline": "Cannot fuse score operation aten.log10.default",
+      "checks_per_build": 3,
+      "passed_both": true
+    },
+    {
+      "name": "U03/tanh",
+      "error": "Unsupported",
+      "baseline": "Clang CUDA frontend: <stdin>:523:14: error: no member named 'tanh' in 'torch::Tensor'",
+      "checks_per_build": 3,
+      "passed_both": true
+    },
+    {
+      "name": "U17/brev.b32",
+      "error": "Unsupported",
+      "baseline": "Unsupported PTX opcode brev.b32",
+      "checks_per_build": 2,
+      "passed_both": true
+    },
+    {
+      "name": "U04/difference",
+      "error": "AttributeError",
+      "baseline": "module 'metalport.cupy_ops' has no attribute 'logical_or'",
+      "checks_per_build": 2,
+      "passed_both": true
+    },
+    {
+      "name": "U01/__log2f",
+      "error": "Unsupported",
+      "baseline": "Clang CUDA frontend: <stdin>:337:83: error: use of undeclared identifier '__log2f'; did you mean 'log2f'?",
+      "checks_per_build": 3,
+      "passed_both": true
+    },
+    {
+      "name": "U02/logical",
+      "error": "Unsupported",
+      "baseline": "Expected scalar constexpr arithmetic",
+      "checks_per_build": 2,
+      "passed_both": true
+    },
+    {
+      "name": "U11/min",
+      "error": "Unsupported",
+      "baseline": "Unsupported graph operation aten.min.dim",
+      "checks_per_build": 3,
+      "passed_both": true
+    },
+    {
+      "name": "U07/reciprocal",
+      "error": "Unsupported",
+      "baseline": "Cannot fuse score operation aten.reciprocal.default",
+      "checks_per_build": 3,
+      "passed_both": true
+    },
+    {
+      "name": "U03/exp",
+      "error": "Unsupported",
+      "baseline": "Clang CUDA frontend: <stdin>:523:14: error: no member named 'exp' in 'torch::Tensor'",
+      "checks_per_build": 3,
+      "passed_both": true
+    },
+    {
+      "name": "U17/brev.b64",
+      "error": "Unsupported",
+      "baseline": "Unsupported PTX opcode brev.b64",
+      "checks_per_build": 2,
+      "passed_both": true
+    },
+    {
+      "name": "U04/finite",
+      "error": "AttributeError",
+      "baseline": "module 'metalport.cupy_ops' has no attribute 'isfinite'",
+      "checks_per_build": 2,
+      "passed_both": true
+    },
+    {
+      "name": "U01/__log10f",
+      "error": "Unsupported",
+      "baseline": "Clang CUDA frontend: <stdin>:337:83: error: use of undeclared identifier '__log10f'; did you mean 'log10f'?",
+      "checks_per_build": 3,
+      "passed_both": true
+    },
+    {
+      "name": "U02/invert",
+      "error": "Unsupported",
+      "baseline": "Expected scalar constexpr arithmetic",
+      "checks_per_build": 2,
+      "passed_both": true
+    },
+    {
+      "name": "U11/cummax",
+      "error": "Unsupported",
+      "baseline": "Unsupported graph operation aten.cummax.default",
+      "checks_per_build": 3,
+      "passed_both": true
+    },
+    {
+      "name": "U07/expm1",
+      "error": "Unsupported",
+      "baseline": "Cannot fuse score operation aten.expm1.default",
+      "checks_per_build": 3,
+      "passed_both": true
+    },
+    {
+      "name": "U03/log",
+      "error": "Unsupported",
+      "baseline": "Clang CUDA frontend: <stdin>:523:14: error: no member named 'log' in 'torch::Tensor'",
+      "checks_per_build": 3,
+      "passed_both": true
+    },
+    {
+      "name": "U17/clz.b32",
+      "error": "Unsupported",
+      "baseline": "Unsupported PTX opcode clz.b32",
+      "checks_per_build": 2,
+      "passed_both": true
+    },
+    {
+      "name": "U04/invalid",
+      "error": "AttributeError",
+      "baseline": "module 'metalport.cupy_ops' has no attribute 'logical_not'",
+      "checks_per_build": 2,
+      "passed_both": true
+    },
+    {
+      "name": "U02/not",
+      "error": "Unsupported",
+      "baseline": "Expected scalar constexpr arithmetic",
+      "checks_per_build": 2,
+      "passed_both": true
+    },
+    {
+      "name": "U11/cummin",
+      "error": "Unsupported",
+      "baseline": "Unsupported graph operation aten.cummin.default",
+      "checks_per_build": 3,
+      "passed_both": true
+    },
+    {
+      "name": "U07/upper",
+      "error": "Unsupported",
+      "baseline": "Unsupported score constant or captured tensor",
+      "checks_per_build": 3,
+      "passed_both": true
+    },
+    {
+      "name": "U03/abs",
+      "error": "Unsupported",
+      "baseline": "Clang CUDA frontend: <stdin>:523:14: error: no member named 'abs' in 'torch::Tensor'",
+      "checks_per_build": 3,
+      "passed_both": true
+    },
+    {
+      "name": "U11/var_mean",
+      "error": "Unsupported",
+      "baseline": "Unsupported graph operation aten.var_mean.correction",
+      "checks_per_build": 3,
+      "passed_both": true
+    },
+    {
+      "name": "U07/lower",
+      "error": "Unsupported",
+      "baseline": "Cannot fuse score operation aten.clamp_min.default",
+      "checks_per_build": 3,
+      "passed_both": true
+    },
+    {
+      "name": "U03/rsqrt",
+      "error": "Unsupported",
+      "baseline": "Clang CUDA frontend: <stdin>:523:14: error: no member named 'rsqrt' in 'torch::Tensor'",
+      "checks_per_build": 3,
+      "passed_both": true
+    },
+    {
+      "name": "U11/std_mean",
+      "error": "Unsupported",
+      "baseline": "Unsupported graph operation aten.std_mean.correction",
+      "checks_per_build": 3,
+      "passed_both": true
+    },
+    {
+      "name": "U07/add_alpha",
+      "error": "Unsupported",
+      "baseline": "Unsupported score program",
+      "checks_per_build": 3,
+      "passed_both": true
+    },
+    {
+      "name": "U11/aminmax",
+      "error": "Unsupported",
+      "baseline": "Unsupported graph operation aten.aminmax.default",
+      "checks_per_build": 3,
+      "passed_both": true
+    },
+    {
+      "name": "U07/sub_alpha",
+      "error": "Unsupported",
+      "baseline": "Unsupported score program",
+      "checks_per_build": 3,
+      "passed_both": true
+    },
+    {
+      "name": "U07/elu",
+      "error": "Unsupported",
+      "baseline": "Cannot fuse score operation aten.elu.default",
+      "checks_per_build": 3,
+      "passed_both": true
+    },
+    {
+      "name": "U16/band",
+      "error": "Unsupported",
+      "baseline": "Incompatible synchronous Gloo inference calls",
+      "checks_per_build": 2,
+      "passed_both": true
+    },
+    {
+      "name": "U16/bor",
+      "error": "Unsupported",
+      "baseline": "Incompatible synchronous Gloo inference calls",
+      "checks_per_build": 2,
+      "passed_both": true
+    },
+    {
+      "name": "U16/bxor",
+      "error": "Unsupported",
+      "baseline": "Incompatible synchronous Gloo inference calls",
+      "checks_per_build": 2,
+      "passed_both": true
+    },
+    {
+      "name": "U16/scatter_list",
+      "error": "Unsupported",
+      "baseline": "Incompatible synchronous Gloo inference calls",
+      "checks_per_build": 2,
+      "passed_both": true
+    },
+    {
+      "name": "U16/scatter_tensor",
+      "error": "Unsupported",
+      "baseline": "Incompatible synchronous Gloo inference calls",
+      "checks_per_build": 2,
+      "passed_both": true
+    }
+  ],
+  "models": [
+    {
+      "name": "squeezenet1_1",
+      "sha256": "b8a52dc049b60e4b6ab68ad0df457362afab8b6304b2febdc1650a5dab4d7e7b",
+      "passed": 3,
+      "topk": 5,
+      "baseline": "Unsupported graph operation aten.topk.default",
+      "passed_both": true
+    },
+    {
+      "name": "mobilenet_v2",
+      "sha256": "7ebf99e03e254b273379b23edca7ec0da9f48273b23a332b93c1c99d49e86e8f",
+      "passed": 3,
+      "topk": 5,
+      "baseline": "Unsupported graph operation aten.topk.default",
+      "passed_both": true
+    },
+    {
+      "name": "shufflenet_v2_x0_5",
+      "sha256": "f707e7126e8601ea5fa0e272e0f35c52807773d603bcb11e611fa04a0b0880fd",
+      "passed": 3,
+      "topk": 5,
+      "baseline": "Unsupported graph operation aten.topk.default",
+      "passed_both": true
+    },
+    {
+      "name": "mnasnet0_5",
+      "sha256": "3ffadce67e7e57e400ce5b251195c49a44a458d026375f73906397a3a7fc4add",
+      "passed": 3,
+      "topk": 5,
+      "baseline": "Unsupported graph operation aten.topk.default",
+      "passed_both": true
+    },
+    {
+      "name": "resnet18",
+      "sha256": "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec",
+      "passed": 3,
+      "topk": 5,
+      "baseline": "Unsupported graph operation aten.topk.default",
+      "passed_both": true
+    },
+    {
+      "name": "efficientnet_b0",
+      "sha256": "7f5810bc96def8f7552d5b7e68d53c4786f81167d28291b21c0d90e1fca14934",
+      "passed": 3,
+      "topk": 5,
+      "baseline": "Unsupported graph operation aten.topk.default",
+      "passed_both": true
+    },
+    {
+      "name": "mobilenet_v3_small",
+      "sha256": "047dcff4addef86ea5bc2eff13c9614dc11f47ab1160d0a71a25e7db994f4e1f",
+      "passed": 3,
+      "topk": 5,
+      "baseline": "Unsupported graph operation aten.topk.default",
+      "passed_both": true
+    }
+  ],
+  "baseline_routing": [
+    {
+      "world": 2,
+      "attention": "absorb",
+      "compensated": false,
+      "offset": 81,
+      "prompts": 1,
+      "tokens_match": true,
+      "max_relative": 0.0005486075533553958,
+      "changes": 1
+    },
+    {
+      "world": 2,
+      "attention": "absorb",
+      "compensated": true,
+      "offset": 81,
+      "prompts": 1,
+      "tokens_match": true,
+      "max_relative": 8.773411650508933e-07,
+      "changes": 0
+    },
+    {
+      "world": 2,
+      "attention": "naive",
+      "compensated": false,
+      "offset": 81,
+      "prompts": 1,
+      "tokens_match": true,
+      "max_relative": 0.0005485747824423015,
+      "changes": 1
+    },
+    {
+      "world": 4,
+      "attention": "absorb",
+      "compensated": false,
+      "offset": 81,
+      "prompts": 1,
+      "tokens_match": true,
+      "max_relative": 0.0005486190784722567,
+      "changes": 1
+    },
+    {
+      "world": 4,
+      "attention": "absorb",
+      "compensated": true,
+      "offset": 81,
+      "prompts": 1,
+      "tokens_match": true,
+      "max_relative": 8.374531716981437e-07,
+      "changes": 0
+    },
+    {
+      "world": 2,
+      "attention": "absorb",
+      "compensated": true,
+      "offset": 96,
+      "prompts": 16,
+      "tokens_match": true,
+      "max_relative": 1.4009867754793959e-06,
+      "changes": 0
+    },
+    {
+      "world": 4,
+      "attention": "absorb",
+      "compensated": true,
+      "offset": 96,
+      "prompts": 16,
+      "tokens_match": true,
+      "max_relative": 1.384690676786704e-06,
+      "changes": 0
+    }
+  ]
+}

@@ -6,6 +6,22 @@ from .graph_ops import InferenceCapture, allocate, require
 from .runtime import Unsupported
 
 
+_INDEX_PAIRS = {
+    "aten.topk.default",
+    "aten.sort.default",
+    "aten.sort.stable",
+    "aten.max.dim",
+    "aten.min.dim",
+    "aten.cummax.default",
+    "aten.cummin.default",
+}
+_PAIRS = _INDEX_PAIRS | {
+    "aten.var_mean.correction",
+    "aten.std_mean.correction",
+    "aten.aminmax.default",
+}
+
+
 class OperatorCapture(InferenceCapture):
     """Use the same placement, state, view and index checks as MPSGraph capture."""
 
@@ -72,6 +88,20 @@ class OperatorCapture(InferenceCapture):
             self.ranges[id(v)] = self.ranges[id(x)]
         return v
 
+    def copy(self, x, y, non_blocking=False):
+        result = super().copy(x, y, non_blocking)
+        # copy_ can replace the contents through any complete identity view.
+        # Neither the owner nor its aliases retain the original index proof.
+        ptr = self.register(x)
+        owner = self.bindings[ptr][0]
+        self.ranges.pop(id(owner), None)
+        self.gather_sources.pop(id(owner), None)
+        for key, (_, _, base, _) in self.views.items():
+            if base == ptr:
+                self.ranges.pop(key, None)
+                self.gather_sources.pop(key, None)
+        return result
+
     def interval(self, name, args, out):
         if not isinstance(out, torch.Tensor):
             return
@@ -117,8 +147,8 @@ class OperatorCapture(InferenceCapture):
         require(
             schema.name.startswith("aten::")
             and not schema.is_mutable
-            and len(schema.returns) == 1
-            and schema.returns[0].alias_info is None
+            and len(schema.returns) == (2 if str(func) in _PAIRS else 1)
+            and all(r.alias_info is None for r in schema.returns)
             and not any(
                 t in tags
                 for t in (
@@ -143,17 +173,34 @@ class OperatorCapture(InferenceCapture):
             *torch.utils._pytree.tree_map(meta, args),
             **torch.utils._pytree.tree_map(meta, kwargs),
         )
-        require(
-            isinstance(result, torch.Tensor) and result.is_meta and _dense(result),
-            f"Unsupported output layout for {func}",
-        )
-        y = allocate(result.shape, args[0], result.dtype)
-        if not result.is_contiguous():
-            y = torch.empty_strided(
-                result.shape, result.stride(), device=y.device, dtype=y.dtype
+
+        def buffer(result):
+            require(
+                isinstance(result, torch.Tensor) and result.is_meta and _dense(result),
+                f"Unsupported output layout for {func}",
             )
-            self.dense_outputs.add(id(y))
-        return self.emit(y, 100)
+            y = allocate(result.shape, args[0], result.dtype)
+            if not result.is_contiguous():
+                y = torch.empty_strided(
+                    result.shape, result.stride(), device=y.device, dtype=y.dtype
+                )
+                self.dense_outputs.add(id(y))
+            return self.emit(y, 100)
+
+        name = str(func)
+        if name not in _PAIRS:
+            return buffer(result)
+        require(isinstance(result, tuple) and len(result) == 2)
+        pair = tuple(buffer(t) for t in result)
+        if name in _INDEX_PAIRS:
+            # Even a top-1 result may point at the final element of the source.
+            dim = next(
+                (args[i] if i < len(args) else kwargs.get("dim", arg.default_value))
+                for i, arg in enumerate(schema.arguments)
+                if arg.name == "dim"
+            )
+            self.ranges[id(pair[1])] = (0, args[0].size(dim) - 1)
+        return pair
 
     def draw(self, name, args, kwargs):
         # Pass the optional generator as a live argument. Never swap global
@@ -246,6 +293,7 @@ class OperatorCapture(InferenceCapture):
                 and id(args[0]) not in self.constants
                 and (
                     name in known
+                    or name in _PAIRS
                     or (
                         name
                         in {"aten.mul.Tensor", "aten.add.Tensor", "aten.sub.Tensor"}
@@ -343,9 +391,14 @@ class OperatorCapture(InferenceCapture):
                     values.append(empty.output().setType(arg.type))
                 else:
                     values.append(self.value(obj))
-            node = self.ir.insertNode(self.ir.create(schema.name, values))
+            node = self.ir.insertNode(
+                self.ir.create(schema.name, values, len(schema.returns))
+            )
             require(node.schema() != "(no schema)", f"Could not bind {name} to ATen")
-            if isinstance(out, (tuple, list)):
+            if name in _PAIRS:
+                for t, v in zip(out, node.outputs(), strict=True):
+                    self.values[id(t)] = t, v
+            elif isinstance(out, (tuple, list)):
                 node.output().setType(torch._C.ListType.ofTensors())
                 unpack = self.ir.insertNode(
                     self.ir.create("prim::ListUnpack", [node.output()], len(out))
