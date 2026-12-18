@@ -59,6 +59,15 @@ audio decoded: 165600 samples/ch at 32000 Hz (800 ms)""")
             result = compare(root, original)
             self.assertEqual(result["pipeline_s_ratio_original_over_port"], 10/8)
             self.assertTrue(result["rgb_identical"] and result["pcm_identical"])
+            with self.assertRaisesRegex(ValueError, "Expected previous"):
+                compare(root, previous=original)
+            old["optimized"] = True
+            (original / "metalport.json").write_text(json.dumps(old))
+            result = compare(root, previous=original)
+            self.assertEqual(result["pipeline_s_ratio_previous_over_port"], 10/8)
+            self.assertTrue(result["rgb_identical"] and result["pcm_identical"])
+            with self.assertRaisesRegex(ValueError, "single baseline"):
+                compare(root, previous=original, reference=root)
             stats["request"]["seed"] = 1
             p.with_suffix(".json").write_text(json.dumps(stats))
             with self.assertRaisesRegex(ValueError, "Requests differ"):

@@ -6,24 +6,28 @@ Powered by MiniMax H3. Review the [MiniMax H3 Community License Agreement](https
 
 ## Apple M5 results
 
-On a 32 GiB M5 running macOS 26.6.2, the optimized renderer saved **58.50 seconds** on a 124-frame, 864×480 render with stereo audio. The RGB frames, PCM samples and MP4 matched byte for byte. These are single runs with the same input and seed, so elapsed times can vary.
+The 32 GiB M5 rendered 124 frames at 864×480 with stereo audio in **376.04 seconds**. Tiled attention and a new decoder weight layout saved **7.56 seconds (2.0%)** over the previous version. Total time fell **23.8%** from the original. The RGB frames, PCM samples and MP4 were byte-identical across all five versions. Each ran once with the same prompt and seed on macOS 26.6.2. Timings can vary.
 
-| Stage at 864×480 | Original | Optimized |
-| --- | ---: | ---: |
-| Text | 3.33 s | 2.61 s |
-| Transformer setup and four steps | 389.61 s | 344.71 s |
-| Video decoder | 97.88 s | 85.12 s |
-| Audio decoder | 2.57 s | 2.46 s |
-| **Pipeline total** | **493.39 s** | **434.89 s** |
-| Peak MLX allocation | 15.37 GiB | 14.96 GiB |
+| Stage at 864×480 | Original | [First pass](m5-optimized.json) | [Head batching](m5-transfer.json) | [4-bit schedule](m5-q4.json) | [Tiled attention and decoder](m5-dense.json) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Text | 3.33 s | 2.61 s | 2.54 s | 2.56 s | 2.57 s |
+| Transformer setup and four steps | 389.61 s | 344.71 s | 322.20 s | 296.41 s | 290.49 s |
+| Video decoder | 97.88 s | 85.12 s | 82.21 s | 82.18 s | 80.50 s |
+| Audio decoder | 2.57 s | 2.46 s | 2.43 s | 2.45 s | 2.48 s |
+| **Pipeline total** | **493.39 s** | **434.89 s** | **409.38 s** | **383.60 s** | **376.04 s** |
+| Peak MLX allocation | 15.37 GiB | 14.96 GiB | 15.16 GiB | 15.16 GiB | 15.37 GiB |
 
-The optimized path runs all 200 joint attention calls. One Metal kernel normalizes each query and key, applies split-half rotation and writes head-major Q/K/V for fused SDPA. The large feed-forward layers use a compiled SwiGLU expression. The video decoder combines normalization, rotation and layout conversion while preserving the original FP32 sum order and FP16 rounding. Automatic selection requires the tested M5, macOS 26.6.2 and MLX 0.32.5 combination plus a successful numerical probe. Other machines can opt in with `--optimized`.
+All **800 large 4-bit projections** and **200 joint attention evaluations** used the optimized paths. Every query still attends to every real key. The latest version used an extra 0.21 GiB of peak MLX memory versus the previous run.
+
+A second prompt showed a kingfisher at 480×256 with 56 frames and seed 314. It took **41.67 s** versus 41.64 s previously, with identical video and audio. At 2,257 tokens it used the new decoder layout and kept the earlier short-sequence attention. The 0.03 s difference is too small to draw a speed conclusion.
+
+Automatic optimization requires the tested M5, macOS 26.6.2 and MLX 0.32.5 combination plus successful numerical probes. See [how to test the new paths separately](#isolate-attention-and-video-decoding).
 
 ### Comparison with MLX-Serve
 
-Each run generated 124 frames in 5.17 seconds of footage with audio. MLX-Serve ran first, followed by the original MetalPort run. A subsequent optimized run took **10.5% less time** than the earlier MLX-Serve run. Each configuration ran once. See the [original timings and hashes](m5.json) and [optimization results](m5-optimized.json).
+Each run generated 124 frames in 5.17 seconds of footage with audio. MLX-Serve ran first, followed by the original MetalPort run. The first optimized version took **10.5% less time** than the earlier MLX-Serve run. Each configuration ran once. See the [original timings and hashes](m5.json) and [optimization results](m5-optimized.json).
 
-| Stage at 704×384 | MetalPort original | MetalPort optimized | MLX-Serve |
+| Stage at 704×384 | MetalPort original | First optimization | MLX-Serve |
 | --- | ---: | ---: | ---: |
 | Tokenization and text encoding | 2.65 s | 2.56 s | 4.11 s |
 | Transformer setup, refinement and sampling | 213.76 s | 194.06 s | 212.73 s |
@@ -80,6 +84,58 @@ python benchmarks/h3/run.py metalport --optimized --out outputs/h3-optimized
 python benchmarks/h3/compare.py outputs/h3-optimized --original outputs/h3-original
 ```
 
+For two optimized revisions, keep the previous run's raw files and JSON together and pass that directory with `--previous`. The comparison checks both sets of hashes before reporting speed and output differences.
+
+```sh
+python benchmarks/h3/compare.py outputs/h3-new --previous outputs/h3-optimized
+```
+
+### Isolate attention and video decoding
+
+Both runs below use the optimized 4-bit schedule. The first restores the previous per-head attention dispatch and decoder layout. The second uses the current automatic selection.
+
+```sh
+python benchmarks/h3/run.py metalport --previous-dense --out outputs/h3-before-dense
+python benchmarks/h3/run.py metalport --out outputs/h3-dense
+python benchmarks/h3/compare.py outputs/h3-dense --previous outputs/h3-before-dense
+```
+
+At the default size, check for `tiled_attention_calls` of 200 and `input_major_decoder` set to true in the new run's JSON. The [Metal kernel](../../metalport/mlx_dense.metal) processes all heads in one dispatch. Each workgroup handles 64 queries for one head and visits every key in blocks of 32. [QKV preparation](../../metalport/mlx_packed.py) fills the last tile with zeros. The kernel excludes the extra keys from the softmax and drops the extra queries. It uses safe math because fast math changed some BF16 values in our tests.
+
+The new attention path requires the tested M5 stack, a successful numerical probe, 128 channels per head and at least 10,000 tokens. The decoder stores the FP16 feed-forward output weights in input-by-output order once and reuses them across video tiles. It keeps the prior layout if either image dimension is below 256 pixels.
+
+To isolate the attention and decoder timings, run the [operator benchmark](dense.py). The optional FastWan check includes the cost of explicit padding. It uses the same input projections on both paths. The decoder test times a single tile with both weight layouts prepared. The full render includes the layout change.
+
+```sh
+python benchmarks/h3/dense.py --h3 .cache/h3/serve --repeats 6 \
+  --wan .cache/ports/fastwan/diffusion_pytorch_model.safetensors
+```
+
+### Isolate the 4-bit projections
+
+Use these commands on the tested M5 stack to change only the 4-bit matrix multiplication schedule. Both runs keep the other attention, adapter and decoder optimizations.
+
+```sh
+python benchmarks/h3/run.py metalport --previous-dense --stock-q4 --out outputs/h3-stock-q4
+python benchmarks/h3/run.py metalport --previous-dense --out outputs/h3-q4
+python benchmarks/h3/compare.py outputs/h3-q4 --previous outputs/h3-stock-q4
+```
+
+Check `q4_row_calls` in each run's `metalport.json`. Expect zero for stock MLX and 800 for the new schedule at the default resolution. Those 800 calls cover four projections per transformer block, 50 blocks and four steps. Both RGB and PCM comparisons should report `true`.
+
+[The Metal kernel](../../metalport/mlx_q4.py) uses MLX's installed staged NAX matrix multiplication code. Adjacent workgroups advance through 64-row tiles of the input while using the same output columns. This lets them reuse a panel of packed weights. Every dot product still accumulates in the original order, including the partial last tile. No weight expansion is stored between calls.
+
+The schedule is for inference with affine 4-bit weights in groups of 64, BF16 inputs, scales and biases, and a shared 2D weight matrix. It requires 2,048–32,767 rows, an input width of 4,096–32,768 and an output width of 1,024–32,768, both divisible by 64. The H3 runner uses ordinary MLX for other shapes. The NAX headers are private to MLX, so the optimization also requires the tested software and hardware combination and an exact numerical probe. Missing headers or a failed probe leave stock MLX active.
+
+To measure just the multiplications, use the [projection benchmark](q4.py). It warms up both paths, compares the output bits, then alternates their order. It stops if the optimized path is unavailable. The FastWan input is optional.
+
+```sh
+python benchmarks/h3/q4.py --h3 .cache/h3/serve --repeats 6 \
+  --wan .cache/ports/fastwan/diffusion_pytorch_model.safetensors
+```
+
+### Other operator benchmarks
+
 The operator benchmark uses synthetic activations and real 4-bit projection weights. It times each primitive after warmup with a synchronization at every repetition. To test another block or sequence length, change `--block` or `--rows`.
 
 ```sh
@@ -90,15 +146,82 @@ python benchmarks/h3/ablate.py --out outputs/h3/experiments
 
 ### Where the time goes
 
-MLX reported the M5 neural accelerators available. The four large projections took 0.94 s in block 0 and 0.92 s in block 21 when measured separately and summed by median. Expanding the weights to BF16 for each multiply took 1.18 s and 1.17 s respectively. The smaller attention output projection sometimes benefited from expansion, but the other projections dominated. We kept the packed 4-bit path.
+In the [first operator tests](m5-optimized.json), MLX reported the M5 neural accelerators available. With the stock MLX schedule the four large projections took 0.94 s in block 0 and 0.92 s in block 21 when measured separately and summed by median. Expanding the weights to BF16 for each multiply took 1.18 s and 1.17 s respectively. The smaller attention output projection sometimes benefited from expansion, but the other projections dominated. We kept the packed 4-bit path.
 
-The normalization, rotation and attention benchmark went from 690 to 691 ms in block 0 and 683 to 641 ms in block 21. Both outputs matched exactly. These isolated measurements vary and do not explain the entire pipeline speedup. With 200 block evaluations, even the packed projection measurements alone extrapolate to roughly 183–188 s. Reaching 120 s at this resolution would require substantially faster projections or fewer computations. This extrapolation is a diagnostic, not a hardware limit.
+The normalization, rotation and attention benchmark went from 690 to 691 ms in block 0 and 683 to 641 ms in block 21. Both outputs matched exactly. These isolated measurements vary and do not explain the entire pipeline speedup. Multiplying the earlier stock projection medians by 200 block evaluations gives roughly 183–188 s. The 4-bit scheduling tests below measure the updated path.
+
+### 4-bit projection results
+
+The [six alternating measurements](m5-q4.json) used real first-block weights with synthetic BF16 activations. Each operation matched stock MLX bit for bit. Times are medians after warmup and include synchronization. The H3 transformer and Qwen3-VL text encoder use the 4-bit weights from the same pack. FastWan's feed-forward weight was quantized once for this test. Both paths used the resulting matrix. FastWan's default renderer is unchanged.
+
+| Projection | Rows | Stock MLX | MetalPort | Time saved |
+| --- | ---: | ---: | ---: | ---: |
+| H3 QKV | 15,442 | 247.64 ms | 223.63 ms | 9.7% |
+| H3 attention output | 15,442 | 90.72 ms | 76.69 ms | 15.5% |
+| H3 feed-forward input | 15,442 | 329.24 ms | 305.57 ms | 7.2% |
+| H3 feed-forward output | 15,442 | 249.00 ms | 153.06 ms | 38.5% |
+| Qwen3-VL attention output | 4,096 | 23.12 ms | 21.68 ms | 6.2% |
+| Qwen3-VL feed-forward input | 4,096 | 71.85 ms | 68.39 ms | 4.8% |
+| Qwen3-VL feed-forward output | 4,096 | 131.06 ms | 69.95 ms | 46.6% |
+| FastWan feed-forward output | 4,096 | 8.51 ms | 7.26 ms | 14.6% |
+
+Extrapolating the four H3 projection medians across 200 block evaluations gives 183.32 s for stock MLX and 151.79 s with the new schedule. This estimate excludes attention, adapter updates, activation functions, encoding and decoding. The 4-bit change saved 25.77 s in the full render before the subsequent attention and decoder optimizations.
+
+### Tiled attention and decoder results
+
+The [six alternating trials](m5-dense.json) used the earlier per-head attention path as the baseline. All three output tensors matched bit for bit. The decoder measurement includes all transformer blocks for one tile. The FastWan result measures self-attention with real first-block projection weights and synthetic inputs. The FastWan renderer remains unchanged.
+
+| Operation | Previous median | New median | Time saved |
+| --- | ---: | ---: | ---: |
+| H3 BF16 adapter, QKV preparation and attention, 15,442 tokens | 558.00 ms | 534.44 ms | 4.2% |
+| H3 FP16 decoder, one 7×16×16 latent tile | 767.21 ms | 751.87 ms | 2.0% |
+| FastWan FP16 attention with explicit padding, 15,442 tokens | 116.42 ms | 114.07 ms | 2.0% |
+
+### Cross-model results
+
+These are medians of eight alternating runs after warmup on the same M5. All eight operator comparisons produced identical output bits. The results measure just the listed operations. Only H3 was timed end to end in this round.
+
+| Operation | Baseline | Optimized |
+| --- | ---: | ---: |
+| H3 dense attention | 613.63 ms | 539.75 ms |
+| H3 adapter, QKV preparation and dense attention | 646.84 ms | 574.50 ms |
+| H3 adapter and SwiGLU | 46.06 ms | 24.51 ms |
+| FastWan 2.1 1.3B dense attention | 129.29 ms | 117.66 ms |
+| Qwen2.5 0.5B SwiGLU | 1.72 ms | 1.12 ms |
+| Qwen2.5 0.5B with test adapter | 3.56 ms | 1.85 ms |
+| Qwen3 0.6B SwiGLU | 1.17 ms | 0.81 ms |
+| Qwen3 0.6B with test adapter | 2.34 ms | 1.27 ms |
+
+The first two H3 rows overlap. The second includes the attention work in the first. [Raw timing samples](m5-transfer.json) list Qwen2.5 first and Qwen3 second.
+
+### Reproduce the cross-model tests
+
+[transfer.py](transfer.py) takes local checkpoints. Each model flag is optional. It warms up both paths, verifies finite and bit-identical outputs, then alternates timing order. The timer includes synchronization. The script exits on a mismatch.
+
+```sh
+python benchmarks/h3/transfer.py --repeats 8 \
+  --h3 .cache/h3/serve \
+  --wan .cache/ports/fastwan/diffusion_pytorch_model.safetensors \
+  --qwen .cache/ports/qwen/model.safetensors .cache/ports/qwen3/model.safetensors
+```
+
+H3 and FastWan use first-block weights, synthetic inputs and rotary angles with 15,442 tokens. The timed attention includes reshaping for the output projection. H3 also tests the Turbo adapter addition with QKV preparation and the feed-forward activation. FastWan already uses head batching for long renders, so this measures the difference from a single attention dispatch.
+
+The Qwen tests use the first 4,096 embedding rows and real normalization and feed-forward weights. They measure the activation on its own and with synthetic rank-64 adapter updates. Projections are outside the timer. These checks cover individual operations. A language model's causal attention and grouped queries are outside the scope of the unmasked video attention path.
+
+### What would it take to reach two minutes?
+
+The measured 376.04 s pipeline needs another **3.13×** speedup to finish in 120 seconds. Sampling alone took 290.49 s.
+
+At 15,442 tokens, the four main projections account for about 2.38 quadrillion arithmetic operations over 200 blocks. The two dense attention products add another 1.37 quadrillion. This counts a multiply and an addition separately, using `2 × rows × input width × output width` per projection and `4 × rows² × 56 × 128` for attention per block. The weights stay packed at four bits.
+
+Even allowing all 120 seconds for just those products would require an average of **31.2 trillion operations per second**. The remaining work includes unpacking, adapter updates, softmax, text encoding and decoding video and audio. This estimate describes the current algorithm and leaves room for different implementations.
 
 ### Testing shortcuts
 
-The second script compares original and optimized sampling on a separate 480×256, 56-frame prompt. It also tries three changes independently. Each run shares the prompt encoding and uses the same initial noise. The narrow-overlap trial repeats just the decoder on the optimized latents. Sparse attention keeps all text and audio keys, the local half of the video and every fourth frame of the distant half. The reuse test substitutes eight middle blocks' attention outputs from step two during step three. These shortcuts are confined to the experiment. The report records pre-encode RGB and float waveform errors, timings and call counts.
+[ablate.py](ablate.py) compares original and optimized sampling on a separate 480×256, 56-frame prompt. It also tries three changes independently. Each run shares the prompt encoding and uses the same initial noise. The narrow-overlap trial repeats just the decoder on the optimized latents. Sparse attention keeps all text and audio keys, the local half of the video and every fourth frame of the distant half. The reuse test substitutes eight middle blocks' attention outputs from step two during step three. These shortcuts are confined to the experiment. The report records pre-encode RGB and float waveform errors, timings and call counts.
 
-### What changed on the second prompt
+### Earlier experiments on the second prompt
 
 | Kingfisher clip, seed 314 | Sampling | Video decode | Difference from original |
 | --- | ---: | ---: | --- |

@@ -1,0 +1,394 @@
+{
+  "host": "Apple M5, 32 GiB, macOS 26.6.2",
+  "pack_revision": "9c9273578ed5c2daf0b9a42eace823a6a49050ba",
+  "previous_revision": "bcfbcb898282fc094c85b9f5a70dd3f2f873eaa9",
+  "full": {
+    "measurement": {
+      "mlx": "0.32.5",
+      "device": "Apple M5",
+      "optimized": true,
+      "prompt_tokens": 43,
+      "text_s": 2.5361692495644093,
+      "tokens": 15442,
+      "steps_s": [
+        81.5090920412913,
+        80.1875798329711,
+        79.42825566697866,
+        79.42072641663253
+      ],
+      "joint_attention_calls": 200,
+      "fused_qkv_calls": 200,
+      "sampling_s": 322.19734970945865,
+      "video_s": 82.2072829157114,
+      "audio_s": 2.4343932922929525,
+      "peak_mlx_bytes": 16282680254,
+      "request_s": 409.37558687478304,
+      "peak_rss_bytes": 4279271424,
+      "backend": "metalport",
+      "request": {
+        "width": 864,
+        "height": 480,
+        "num_frames": 124,
+        "seed": 42,
+        "steps": 4,
+        "prompt": "A small wooden sailboat with a bright orange triangular sail rocks gently on a blue lake in the morning sunshine. The camera stays still. Ripples spread across the water. Soft sounds of water lapping against wood.",
+        "fast": false,
+        "turbo": true
+      },
+      "rgb_sha256": "0bb1712d327b2b3fda8a75e15abeef891736c8856178acf15109b50f1716c2b0",
+      "pcm_sha256": "76dbc29853358181c4cf43a82b025b392f7c07d4df798e1c86c0a3de10c55e53",
+      "samples_per_channel": 165333
+    },
+    "comparison": {
+      "request": {
+        "width": 864,
+        "height": 480,
+        "num_frames": 124,
+        "seed": 42,
+        "steps": 4,
+        "prompt": "A small wooden sailboat with a bright orange triangular sail rocks gently on a blue lake in the morning sunshine. The camera stays still. Ripples spread across the water. Soft sounds of water lapping against wood.",
+        "fast": false,
+        "turbo": true
+      },
+      "rgb_identical": true,
+      "pcm_identical": true,
+      "rgb_psnr_db": null,
+      "audio_overlap_samples_per_channel": 165333,
+      "audio_rmse_full_scale": 0.0,
+      "previous": {
+        "steps_s": [
+          86.7862192504108,
+          86.09132145904005,
+          85.15014395862818,
+          85.01358004193753
+        ],
+        "denoise_s": 343.04126471001655,
+        "pipeline_s": 434.89468416944146,
+        "peak_rss_bytes": 3337322496,
+        "samples_per_channel": 165333
+      },
+      "metalport": {
+        "steps_s": [
+          81.5090920412913,
+          80.1875798329711,
+          79.42825566697866,
+          79.42072641663253
+        ],
+        "denoise_s": 320.5456539578736,
+        "pipeline_s": 409.3751951670274,
+        "peak_rss_bytes": 4279271424,
+        "samples_per_channel": 165333
+      },
+      "pipeline_s_ratio_previous_over_port": 1.062337653340237,
+      "denoise_s_ratio_previous_over_port": 1.0701791163735428
+    },
+    "mp4_sha256": "53831a89a8555d04485de2efc1849601b33915fdd8c6d1af68df34eb3237026d",
+    "mp4_identical": true,
+    "also_identical_to_unoptimized": true
+  },
+  "kingfisher": {
+    "measurement": {
+      "mlx": "0.32.5",
+      "device": "Apple M5",
+      "optimized": true,
+      "prompt_tokens": 31,
+      "text_s": 2.5428642090409994,
+      "tokens": 2257,
+      "steps_s": [
+        10.094632290303707,
+        8.621372083202004,
+        8.447589083574712,
+        8.363048499450088
+      ],
+      "joint_attention_calls": 200,
+      "fused_qkv_calls": 200,
+      "sampling_s": 37.246139333583415,
+      "video_s": 7.515389874577522,
+      "audio_s": 1.029411624185741,
+      "peak_mlx_bytes": 12991613972,
+      "request_s": 48.33401366695762,
+      "peak_rss_bytes": 6504464384,
+      "backend": "metalport",
+      "request": {
+        "width": 480,
+        "height": 256,
+        "num_frames": 56,
+        "seed": 314,
+        "steps": 4,
+        "prompt": "A turquoise kingfisher dives from a low branch into a clear stream. Water splashes in sunlight. Natural birdsong, one splash, no music.",
+        "fast": false,
+        "turbo": true
+      },
+      "rgb_sha256": "54b1c25c697cc1bef0d5c9e12ccfb621f6bcacad7367cbb714b9f173fa5468e6",
+      "pcm_sha256": "1df9713c4e44a4f1c8496bf1c1516d92fedbe6c4763dc39c24b286cf0224b103",
+      "samples_per_channel": 74400
+    },
+    "reference": "ablate.py original RGB and float audio converted to PCM16",
+    "rgb_identical": true,
+    "pcm_identical": true
+  },
+  "transfer": {
+    "mlx": "0.32.5",
+    "device": "Apple M5",
+    "seed": 42,
+    "per_head_enabled": true,
+    "h3": {
+      "attention": {
+        "shape": [
+          1,
+          15442,
+          7168
+        ],
+        "dtype": "mlx.core.bfloat16",
+        "identical_bits": true,
+        "baseline_ms": [
+          611.6931671276689,
+          609.2069586738944,
+          613.3765419945121,
+          613.8805001974106,
+          605.2755005657673,
+          618.159375153482,
+          625.3770822659135,
+          669.5467904210091
+        ],
+        "candidate_ms": [
+          533.7598342448473,
+          532.9563748091459,
+          532.8731248155236,
+          533.691874705255,
+          548.3958749100566,
+          552.3047503083944,
+          545.7329992204905,
+          548.64333383739
+        ],
+        "baseline_median_ms": 613.6285210959613,
+        "candidate_median_ms": 539.7464167326689
+      },
+      "qkv_and_attention": {
+        "shape": [
+          1,
+          15442,
+          7168
+        ],
+        "dtype": "mlx.core.bfloat16",
+        "identical_bits": true,
+        "baseline_ms": [
+          661.9707085192204,
+          642.1340415254235,
+          645.1076669618487,
+          642.9318757727742,
+          648.5713748261333,
+          650.6297076120973,
+          638.9260832220316,
+          648.9669596776366
+        ],
+        "candidate_ms": [
+          581.9445420056581,
+          575.5766658112407,
+          573.4604997560382,
+          573.0318753048778,
+          574.2530422285199,
+          574.7495833784342,
+          576.0946674272418,
+          573.547082953155
+        ],
+        "baseline_median_ms": 646.839520893991,
+        "candidate_median_ms": 574.501312803477
+      },
+      "adapter_swiglu": {
+        "shape": [
+          1,
+          15442,
+          14336
+        ],
+        "dtype": "mlx.core.bfloat16",
+        "identical_bits": true,
+        "baseline_ms": [
+          50.13604182749987,
+          46.38429172337055,
+          34.58366636186838,
+          45.82508280873299,
+          34.577708691358566,
+          46.28783278167248,
+          34.63129140436649,
+          46.32654134184122
+        ],
+        "candidate_ms": [
+          29.83079105615616,
+          20.00733371824026,
+          29.31691613048315,
+          19.94349993765354,
+          29.012208804488182,
+          19.812249578535557,
+          29.262958094477654,
+          19.848791882395744
+        ],
+        "baseline_median_ms": 46.05645779520273,
+        "candidate_median_ms": 24.50977126136422
+      }
+    },
+    "wan_attention": {
+      "shape": [
+        1,
+        15442,
+        1536
+      ],
+      "dtype": "mlx.core.float16",
+      "identical_bits": true,
+      "baseline_ms": [
+        131.03179167956114,
+        129.19429130852222,
+        128.25066689401865,
+        129.38154209405184,
+        130.537916906178,
+        128.71620804071426,
+        129.63508348912,
+        126.67774967849255
+      ],
+      "candidate_ms": [
+        116.5304584428668,
+        116.5819177404046,
+        117.62504186481237,
+        116.88083317130804,
+        117.81141627579927,
+        117.68866702914238,
+        118.70774999260902,
+        118.20675060153008
+      ],
+      "baseline_median_ms": 129.28791670128703,
+      "candidate_median_ms": 117.65685444697738
+    },
+    "qwen": [
+      {
+        "hidden_size": 896,
+        "swiglu": {
+          "shape": [
+            1,
+            4096,
+            4864
+          ],
+          "dtype": "mlx.core.bfloat16",
+          "identical_bits": true,
+          "baseline_ms": [
+            1.8540406599640846,
+            1.709125004708767,
+            2.4260422214865685,
+            1.7349999397993088,
+            1.7140824347734451,
+            1.6727503389120102,
+            1.6864994540810585,
+            1.7522498965263367
+          ],
+          "candidate_ms": [
+            1.1293338611721992,
+            1.190749928355217,
+            1.1274171993136406,
+            1.0815830901265144,
+            1.1076666414737701,
+            1.1170413345098495,
+            1.155208796262741,
+            1.0913750156760216
+          ],
+          "baseline_median_ms": 1.724541187286377,
+          "candidate_median_ms": 1.122229266911745
+        },
+        "synthetic_rank64": {
+          "shape": [
+            1,
+            4096,
+            4864
+          ],
+          "dtype": "mlx.core.bfloat16",
+          "identical_bits": true,
+          "baseline_ms": [
+            3.605208359658718,
+            3.5494156181812286,
+            3.535250201821327,
+            3.498000092804432,
+            3.5166675224900246,
+            3.5610003396868706,
+            3.8230428472161293,
+            3.7819594144821167
+          ],
+          "candidate_ms": [
+            1.837083138525486,
+            1.8013343214988708,
+            1.8071671947836876,
+            1.8345415592193604,
+            1.872040331363678,
+            1.8837498500943184,
+            1.9058752804994583,
+            1.8567917868494987
+          ],
+          "baseline_median_ms": 3.5552079789340496,
+          "candidate_median_ms": 1.8469374626874924
+        }
+      },
+      {
+        "hidden_size": 1024,
+        "swiglu": {
+          "shape": [
+            1,
+            4096,
+            3072
+          ],
+          "dtype": "mlx.core.bfloat16",
+          "identical_bits": true,
+          "baseline_ms": [
+            1.1864164844155312,
+            1.1309999972581863,
+            1.1579999700188637,
+            1.292375847697258,
+            1.2750420719385147,
+            1.155208796262741,
+            1.1528339236974716,
+            1.18350051343441
+          ],
+          "candidate_ms": [
+            0.8948342874646187,
+            0.818917527794838,
+            0.8071660995483398,
+            0.8055828511714935,
+            0.7426673546433449,
+            0.8650422096252441,
+            0.806041993200779,
+            0.7551256567239761
+          ],
+          "baseline_median_ms": 1.1707502417266369,
+          "candidate_median_ms": 0.8066040463745594
+        },
+        "synthetic_rank64": {
+          "shape": [
+            1,
+            4096,
+            3072
+          ],
+          "dtype": "mlx.core.bfloat16",
+          "identical_bits": true,
+          "baseline_ms": [
+            2.2584162652492523,
+            2.5370828807353973,
+            2.283332869410515,
+            2.3044999688863754,
+            2.462458796799183,
+            2.333833836019039,
+            2.337041310966015,
+            2.438708208501339
+          ],
+          "candidate_ms": [
+            1.253124326467514,
+            1.2944582849740982,
+            1.2489166110754013,
+            1.2289173901081085,
+            1.2937504798173904,
+            1.2082923203706741,
+            1.3562506064772606,
+            1.2879995629191399
+          ],
+          "baseline_median_ms": 2.335437573492527,
+          "candidate_median_ms": 1.270561944693327
+        }
+      }
+    ]
+  }
+}

@@ -1,6 +1,19 @@
 """Optional MLX kernels. Import this module explicitly on Apple silicon."""
 import math
 import mlx.core as mx
+import mlx.nn as nn
+
+
+@mx.compile
+def swiglu(gate, up):
+    """SwiGLU for separate projections or two views of a packed projection."""
+    return nn.silu(gate) * up
+
+
+@mx.compile
+def adapter_swiglu(gate, up, gate_delta, up_delta):
+    """Fuse the two additive adapter updates into the activation."""
+    return nn.silu(gate + gate_delta) * (up + up_delta)
 
 
 class Linear:
@@ -33,6 +46,21 @@ class Linear:
             return x @ w if self.bias is None else mx.addmm(self.bias, x, w)
         out = mx.quantized_matmul(x, *self.params, group_size=self.group_size, bits=8)
         return out if self.bias is None else out + self.bias
+
+
+class InputMajorLinear(nn.Module):
+    """Store a frozen FP16 projection in the multiplication's input-by-output order."""
+
+    def __init__(self, layer):
+        super().__init__()
+        if (layer.weight.ndim != 2 or layer.weight.dtype != mx.float16
+                or layer.bias.shape != (layer.weight.shape[0],) or layer.bias.dtype != mx.float16):
+            raise ValueError("Expected a biased FP16 projection")
+        self.weight = mx.contiguous(layer.weight.T)
+        self.bias = layer.bias
+
+    def __call__(self, x):
+        return mx.addmm(self.bias, x, self.weight)
 
 
 def attention(q, k, v):
@@ -75,3 +103,13 @@ def full_attention_by_head(q,k,v,heads_per_call=1):
         stop=start+heads_per_call
         pieces.append(attention(q[:,:,start:stop],k[:,:,start:stop],v[:,:,start:stop]))
     return mx.concatenate(pieces,axis=2)
+
+
+def dense_self_attention(q, k, v):
+    """Schedule long head-major BTHD self-attention without splitting tokens."""
+    from .mlx_rotary import supported
+    if (q.ndim == 4 and q.shape == k.shape == v.shape and q.shape[0] == 1
+            and q.shape[1] >= 10000 and q.shape[2] >= 2 and q.shape[3] == 128
+            and mx.default_device() == mx.gpu and supported()):
+        return full_attention_by_head(q, k, v, heads_per_call=1)
+    return attention(q, k, v)

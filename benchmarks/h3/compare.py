@@ -25,18 +25,20 @@ def load(folder, backend):
     return stats, *arrays
 
 
-def compare(folder, original=None, reference=None):
-    baseline = "mlx-serve" if original is None else "original"
-    if original is None:
+def compare(folder, original=None, reference=None, previous=None):
+    if sum(x is not None for x in (original, reference, previous)) > 1:
+        raise ValueError("Choose a single baseline")
+    baseline = "previous" if previous is not None else "original" if original is not None else "mlx-serve"
+    if baseline == "mlx-serve":
         base, x, a = load(reference or folder, "mlx-serve")
     else:
-        base, x, a = load(original, "metalport")
+        base, x, a = load(previous or original, "metalport")
     port, y, b = load(folder, "metalport")
     if base["request"] != port["request"]:
         raise ValueError("Requests differ")
-    if original is not None:
-        if base.get("optimized", False) or not port.get("optimized", False):
-            raise ValueError("Expected original MetalPort followed by optimized MetalPort")
+    if baseline != "mlx-serve":
+        if base.get("optimized", False) != (previous is not None) or not port.get("optimized", False):
+            raise ValueError(f"Expected {baseline} MetalPort followed by optimized MetalPort")
         if any(base[k] != port[k] for k in ("device", "mlx", "tokens", "joint_attention_calls")):
             raise ValueError("Mismatched MetalPort runs")
     if port["joint_attention_calls"] != 50 * port["request"]["steps"]:
@@ -66,7 +68,7 @@ def compare(folder, original=None, reference=None):
             "samples_per_channel": stats["samples_per_channel"],
         }
     for key in ("pipeline_s", "denoise_s"):
-        numerator = "serve" if original is None else "original"
+        numerator = "serve" if baseline == "mlx-serve" else baseline
         result[f"{key}_ratio_{numerator}_over_port"] = result[baseline][key] / result["metalport"][key]
     return result
 
@@ -76,6 +78,7 @@ if __name__ == "__main__":
     parser.add_argument("folder", type=Path, nargs="?", default=Path("outputs/h3"))
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--original", type=Path, help="Folder of the unoptimized MetalPort run")
+    group.add_argument("--previous", type=Path, help="Folder of an earlier optimized MetalPort run")
     group.add_argument("--reference", type=Path, help="Use MLX-Serve results from a separate folder")
     args = parser.parse_args()
-    print(json.dumps(compare(args.folder, args.original, args.reference), indent=2, allow_nan=False))
+    print(json.dumps(compare(args.folder, args.original, args.reference, args.previous), indent=2, allow_nan=False))

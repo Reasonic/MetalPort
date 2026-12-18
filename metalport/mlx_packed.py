@@ -92,7 +92,7 @@ def packed_residual(x, ids, gate, delta):
 @lru_cache(None)
 def _qkv_kernel():
     return mx.fast.metal_kernel(
-        name="metalport_normalize_pack", input_names=["qkv", "qw", "kw", "cosine", "sine"],
+        name="metalport_normalize_pack", input_names=["qkv", "qw", "kw", "cosine", "sine", "delta"],
         output_names=["queries", "keys", "values"],
         source="""
         // One SIMD group owns a head. RoPE pairs are 12 lanes apart.
@@ -102,14 +102,21 @@ def _qkv_kernel():
         uint section = (row / H) % 3;
         uint token = row / (3 * H);
         uint target = ((row % H) * S + token) * 128 + lane * 4;
+        if (token >= LENGTH) {
+            device bfloat* dst = section == 0 ? queries : (section == 1 ? keys : values);
+            *reinterpret_cast<device bfloat4*>(dst + target) = bfloat4(0);
+            return;
+        }
         uint start = linear * 4;
+        bfloat4 data = *reinterpret_cast<const device bfloat4*>(qkv + start);
+        if (ADAPTER) data += *reinterpret_cast<const device bfloat4*>(delta + start);
         if (section == 2) {
-            for (uint j = 0; j < 4; ++j) values[target+j] = qkv[start+j];
+            *reinterpret_cast<device bfloat4*>(values + target) = data;
             return;
         }
         float acc = 0.f;
         for (uint j = 0; j < 4; ++j) {
-            float x = float(qkv[start+j]);
+            float x = float(data[j]);
             acc += x*x;
         }
         float inv = metal::precise::rsqrt(simd_sum(acc) / 128.f + 1.e-5f);
@@ -117,7 +124,7 @@ def _qkv_kernel():
         for (uint j = 0; j < 4; ++j) {
             uint channel = 4 * lane + j;
             bfloat weight = section ? kw[channel] : qw[channel];
-            bfloat x = bfloat(float(qkv[start+j])*inv) * weight;
+            bfloat x = bfloat(float(data[j])*inv) * weight;
             float peer = simd_shuffle(float(x), ushort(partner));
             if (channel < 96) {
                 uint index = token * 96 + channel;
@@ -131,20 +138,25 @@ def _qkv_kernel():
     """)
 
 
-def prepare_qkv(qkv, qw, kw, cos, sin):
-    """Return BTHD views of head-major Q/K/V for H3-style split RoPE, or None."""
+def prepare_qkv(qkv, qw, kw, cos, sin, *, delta=None, pad64=False):
+    """Add an optional adapter, normalize and rotate, optionally zero-filling a final tile."""
     if (qkv.ndim != 3 or qkv.shape[0] != 1 or qkv.shape[2] % 384 or not 0 < qkv.size < 2**32
             or qw.shape != (128,) or kw.shape != qw.shape
             or cos.shape != (qkv.shape[1], 96) or sin.shape != cos.shape
+            or (delta is not None and (delta.shape != qkv.shape or delta.dtype != qkv.dtype))
             or any(t.dtype != mx.bfloat16 for t in (qkv, qw, kw, cos, sin))
             or mx.default_device() != mx.gpu):
         return None
     _, length, width = qkv.shape
     heads = width // 384
+    rows = length + (-length % 64) if pad64 else length
+    if rows * width >= 2**32:
+        return None
     result = _qkv_kernel()(
-        inputs=[qkv, qw, kw, cos, sin], template=[("H", heads), ("S", length)],
-        grid=(qkv.size // 4, 1, 1), threadgroup=(256, 1, 1),
-        output_shapes=[(1, heads, length, 128)] * 3, output_dtypes=[qkv.dtype] * 3)
+        inputs=[qkv, qw, kw, cos, sin, qkv if delta is None else delta],
+        template=[("H", heads), ("S", rows), ("LENGTH", length), ("ADAPTER", delta is not None)],
+        grid=(rows * width // 4, 1, 1), threadgroup=(256, 1, 1),
+        output_shapes=[(1, heads, rows, 128)] * 3, output_dtypes=[qkv.dtype] * 3)
     return tuple(t.swapaxes(1, 2) for t in result)
 
 
@@ -158,24 +170,25 @@ def _decoder_kernel():
         // A SIMD tree changes enough rounding points to alter decoded pixels.
         uint row = thread_position_in_grid.x;
         uint t = row / H;
-        uint src = row * 64;
-        uint dst = ((row % H)*S + t)*64;
+        auto src = reinterpret_cast<const device half4*>(x + row*64);
+        auto dst = reinterpret_cast<device half4*>(out + ((row % H)*S + t)*64);
+        auto c = reinterpret_cast<const device half4*>(co + t*48);
+        auto s = reinterpret_cast<const device half4*>(si + t*48);
         float total = 0.f;
-        for (uint i = 0; i < 64; ++i) {
-            float val = float(x[src+i]);
-            total += val*val;
+        for (uint i = 0; i < 16; ++i) {
+            float4 val = float4(src[i]);
+            for (uint j = 0; j < 4; ++j) total += val[j]*val[j];
         }
         float inv = metal::precise::rsqrt(total/64.f + 1.e-5f);
-        for (uint i = 0; i < 24; ++i) {
-            uint pos = t*48 + i;
-            half u = half(float(x[src+i])*inv);
-            half v = half(float(x[src+24+i])*inv);
-            volatile half a = u*co[pos], b = v*si[pos];
-            volatile half c = v*co[pos+24], d = u*si[pos+24];
-            out[dst+i] = a-b;
-            out[dst+24+i] = c+d;
+        for (uint i = 0; i < 6; ++i) {
+            half4 u = half4(float4(src[i])*inv);
+            half4 v = half4(float4(src[i+6])*inv);
+            volatile half4 a = u*c[i], b = v*s[i];
+            volatile half4 p = v*c[i+6], q = u*s[i+6];
+            dst[i] = a-b;
+            dst[i+6] = p+q;
         }
-        for (uint i = 48; i < 64; ++i) out[dst+i] = half(float(x[src+i])*inv);
+        for (uint i = 12; i < 16; ++i) dst[i] = half4(float4(src[i])*inv);
     """)
 
 
@@ -188,28 +201,38 @@ def decoder_qk(x, cos, sin):
     _, length, heads, _ = x.shape
     return _decoder_kernel()(
         inputs=[x, cos.astype(x.dtype), sin.astype(x.dtype)], template=[("H", heads), ("S", length)],
-        grid=(length * heads, 1, 1), threadgroup=(128, 1, 1),
+        grid=(length * heads, 1, 1), threadgroup=(256, 1, 1),
         output_shapes=[(1, heads, length, 64)], output_dtypes=[x.dtype])[0]
 
 
 @lru_cache(maxsize=1)
 def _probe_packed():
     """Check both reduction orders without consuming any generator state."""
+    import mlx.nn as nn
+    from .mlx_ops import adapter_swiglu, swiglu
     n = 37
     z = mx.arange(n * 384, dtype=mx.float32).reshape(1, n, 384)
     qkv = mx.sin(z).astype(mx.bfloat16)
     w = mx.linspace(0.1, 1.6, 128).astype(mx.bfloat16)
     angles = z[0, :, :96]
     c, s = (fn(angles).astype(mx.bfloat16) for fn in (mx.cos, mx.sin))
-    actual = prepare_qkv(qkv, w, w, c, s)
+    delta = mx.cos(z).astype(qkv.dtype)
+    actual = prepare_qkv(qkv, w, w, c, s, delta=delta)
     if actual is None:
         return False
-    q, k, v = (t.reshape(1, n, 1, 128) for t in mx.split(qkv, 3, axis=-1))
+    q, k, v = (t.reshape(1, n, 1, 128) for t in mx.split(qkv + delta, 3, axis=-1))
     for x, got in zip((q, k), actual[:2]):
         ref = split_rotary(mx.fast.rms_norm(x, w, 1e-5), c, s)
         if not mx.array_equal(ref, got).item():
             return False
     x = mx.cos(z).astype(mx.float16).reshape(1, n, 6, 64)
+    g, u = mx.split(x, 2, axis=-1)
+    if not mx.array_equal(swiglu(g, u), nn.silu(g) * u).item():
+        return False
+    gate, up = mx.split(qkv + delta, 2, axis=-1)
+    fused = adapter_swiglu(*mx.split(qkv, 2, axis=-1), *mx.split(delta, 2, axis=-1))
+    if not mx.array_equal(fused, nn.silu(gate) * up).item():
+        return False
     f = x.astype(mx.float32)
     norm = f * mx.rsqrt(mx.mean(mx.square(f), axis=-1, keepdims=True) + 1e-5)
     c, s = (fn(angles[:, :48]).astype(mx.float16) for fn in (mx.cos, mx.sin))

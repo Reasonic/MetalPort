@@ -104,9 +104,13 @@ def main():
     parser.add_argument("--prompt", default=PROMPT)
     parser.add_argument("--optimized", action=argparse.BooleanOptionalAction, default=None,
                         help="Force or disable the MetalPort kernel path. Default uses the validated M5 stack.")
+    parser.add_argument("--stock-q4", action="store_true",
+                        help="Use stock MLX 4-bit projections while retaining other optimizations")
+    parser.add_argument("--previous-dense", action="store_true",
+                        help="Restore the previous attention and decoder, retaining Q4 scheduling")
     args = parser.parse_args()
-    if args.backend == "mlx-serve" and args.optimized is not None:
-        parser.error("--[no-]optimized is for MetalPort only")
+    if args.backend == "mlx-serve" and (args.optimized is not None or args.stock_q4 or args.previous_dense):
+        parser.error("Kernel selection is for MetalPort only")
     if min(args.width, args.height) < 64 or args.width % 32 or args.height % 32:
         parser.error("Both dimensions must be multiples of 32 and at least 64")
     if not 22 <= args.frames <= 345 or args.frames % 17 != 5:
@@ -125,7 +129,8 @@ def main():
         rgb, pcm, stats = reference(args.binary, args.model, req, prefix.with_suffix(".log"))
     else:
         from metalport.h3 import generate
-        rgb, pcm, stats = generate(args.model, optimized=args.optimized, **req)
+        rgb, pcm, stats = generate(args.model, optimized=args.optimized, stock_q4=args.stock_q4,
+                                   previous_dense=args.previous_dense, **req)
         stats["peak_rss_bytes"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     if len(rgb) != args.width * args.height * args.frames * 3 or abs(len(pcm) / 128000 - args.frames / 24) > .06:
         raise ValueError(f"Unexpected output lengths {len(rgb)}, {len(pcm)}")

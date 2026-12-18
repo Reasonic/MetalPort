@@ -1,0 +1,451 @@
+{
+  "host": "Apple M5, 32 GiB, macOS 26.6.2",
+  "pack_revision": "9c9273578ed5c2daf0b9a42eace823a6a49050ba",
+  "full": {
+    "measurement": {
+      "mlx": "0.32.5",
+      "device": "Apple M5",
+      "optimized": true,
+      "stock_q4": false,
+      "prompt_tokens": 43,
+      "text_s": 2.5618411656469107,
+      "tokens": 15442,
+      "steps_s": [
+        74.71454804111272,
+        73.67795358318835,
+        72.96488895826042,
+        73.10757033433765
+      ],
+      "joint_attention_calls": 200,
+      "fused_qkv_calls": 200,
+      "q4_row_calls": 800,
+      "sampling_s": 296.41120495833457,
+      "video_s": 82.18091008346528,
+      "audio_s": 2.4466676665470004,
+      "peak_mlx_bytes": 16282680254,
+      "request_s": 383.6008154153824,
+      "peak_rss_bytes": 3619815424,
+      "backend": "metalport",
+      "request": {
+        "width": 864,
+        "height": 480,
+        "num_frames": 124,
+        "seed": 42,
+        "steps": 4,
+        "prompt": "A small wooden sailboat with a bright orange triangular sail rocks gently on a blue lake in the morning sunshine. The camera stays still. Ripples spread across the water. Soft sounds of water lapping against wood.",
+        "fast": false,
+        "turbo": true
+      },
+      "rgb_sha256": "0bb1712d327b2b3fda8a75e15abeef891736c8856178acf15109b50f1716c2b0",
+      "pcm_sha256": "76dbc29853358181c4cf43a82b025b392f7c07d4df798e1c86c0a3de10c55e53",
+      "samples_per_channel": 165333
+    },
+    "previous_request_s": 409.37558687478304,
+    "comparison": {
+      "request": {
+        "width": 864,
+        "height": 480,
+        "num_frames": 124,
+        "seed": 42,
+        "steps": 4,
+        "prompt": "A small wooden sailboat with a bright orange triangular sail rocks gently on a blue lake in the morning sunshine. The camera stays still. Ripples spread across the water. Soft sounds of water lapping against wood.",
+        "fast": false,
+        "turbo": true
+      },
+      "rgb_identical": true,
+      "pcm_identical": true,
+      "rgb_psnr_db": null,
+      "audio_overlap_samples_per_channel": 165333,
+      "audio_rmse_full_scale": 0.0,
+      "previous": {
+        "steps_s": [
+          81.5090920412913,
+          80.1875798329711,
+          79.42825566697866,
+          79.42072641663253
+        ],
+        "denoise_s": 320.5456539578736,
+        "pipeline_s": 409.3751951670274,
+        "peak_rss_bytes": 4279271424,
+        "samples_per_channel": 165333
+      },
+      "metalport": {
+        "steps_s": [
+          74.71454804111272,
+          73.67795358318835,
+          72.96488895826042,
+          73.10757033433765
+        ],
+        "denoise_s": 294.46496091689914,
+        "pipeline_s": 383.60062387399375,
+        "peak_rss_bytes": 3619815424,
+        "samples_per_channel": 165333
+      },
+      "pipeline_s_ratio_previous_over_port": 1.0671911610381013,
+      "denoise_s_ratio_previous_over_port": 1.0885697672136097
+    },
+    "mp4_identical": true,
+    "mp4_sha256": "53831a89a8555d04485de2efc1849601b33915fdd8c6d1af68df34eb3237026d"
+  },
+  "kingfisher": {
+    "measurement": {
+      "mlx": "0.32.5",
+      "device": "Apple M5",
+      "optimized": true,
+      "stock_q4": false,
+      "prompt_tokens": 31,
+      "text_s": 2.5766952922567725,
+      "tokens": 2257,
+      "steps_s": [
+        8.175936707295477,
+        7.012408792041242,
+        6.861640125513077,
+        7.027722374536097
+      ],
+      "joint_attention_calls": 200,
+      "fused_qkv_calls": 200,
+      "q4_row_calls": 800,
+      "sampling_s": 30.675039084628224,
+      "video_s": 7.358009207993746,
+      "audio_s": 1.0304038329049945,
+      "peak_mlx_bytes": 12991613972,
+      "request_s": 41.64034162461758,
+      "peak_rss_bytes": 5350866944,
+      "backend": "metalport",
+      "request": {
+        "width": 480,
+        "height": 256,
+        "num_frames": 56,
+        "seed": 314,
+        "steps": 4,
+        "prompt": "A turquoise kingfisher dives from a low branch into a clear stream. Water splashes in sunlight. Natural birdsong, one splash, no music.",
+        "fast": false,
+        "turbo": true
+      },
+      "rgb_sha256": "54b1c25c697cc1bef0d5c9e12ccfb621f6bcacad7367cbb714b9f173fa5468e6",
+      "pcm_sha256": "1df9713c4e44a4f1c8496bf1c1516d92fedbe6c4763dc39c24b286cf0224b103",
+      "samples_per_channel": 74400
+    },
+    "previous_request_s": 48.33401366695762,
+    "comparison": {
+      "request": {
+        "width": 480,
+        "height": 256,
+        "num_frames": 56,
+        "seed": 314,
+        "steps": 4,
+        "prompt": "A turquoise kingfisher dives from a low branch into a clear stream. Water splashes in sunlight. Natural birdsong, one splash, no music.",
+        "fast": false,
+        "turbo": true
+      },
+      "rgb_identical": true,
+      "pcm_identical": true,
+      "rgb_psnr_db": null,
+      "audio_overlap_samples_per_channel": 74400,
+      "audio_rmse_full_scale": 0.0,
+      "previous": {
+        "steps_s": [
+          10.094632290303707,
+          8.621372083202004,
+          8.447589083574712,
+          8.363048499450088
+        ],
+        "denoise_s": 35.52664195653051,
+        "pipeline_s": 48.33380504138768,
+        "peak_rss_bytes": 6504464384,
+        "samples_per_channel": 74400
+      },
+      "metalport": {
+        "steps_s": [
+          8.175936707295477,
+          7.012408792041242,
+          6.861640125513077,
+          7.027722374536097
+        ],
+        "denoise_s": 29.077707999385893,
+        "pipeline_s": 41.64014741778374,
+        "peak_rss_bytes": 5350866944,
+        "samples_per_channel": 74400
+      },
+      "pipeline_s_ratio_previous_over_port": 1.1607500942886961,
+      "denoise_s_ratio_previous_over_port": 1.2217827470198412
+    },
+    "mp4_identical": true,
+    "mp4_sha256": "44101eeacadba69f7debedfe2bf1ae0f3c298e04476745e34ac91fcf6af4f8a0",
+    "stock_q4_control": {
+      "mlx": "0.32.5",
+      "device": "Apple M5",
+      "optimized": true,
+      "stock_q4": true,
+      "prompt_tokens": 31,
+      "text_s": 2.5360447503626347,
+      "tokens": 2257,
+      "steps_s": [
+        9.58516545780003,
+        8.55698979087174,
+        8.432353625074029,
+        8.451087665744126
+      ],
+      "joint_attention_calls": 200,
+      "fused_qkv_calls": 200,
+      "q4_row_calls": 0,
+      "sampling_s": 36.57447045762092,
+      "video_s": 7.408738041296601,
+      "audio_s": 1.0226532500237226,
+      "peak_mlx_bytes": 12991613972,
+      "request_s": 47.54212108347565,
+      "peak_rss_bytes": 9409445888,
+      "backend": "metalport",
+      "request": {
+        "width": 480,
+        "height": 256,
+        "num_frames": 56,
+        "seed": 314,
+        "steps": 4,
+        "prompt": "A turquoise kingfisher dives from a low branch into a clear stream. Water splashes in sunlight. Natural birdsong, one splash, no music.",
+        "fast": false,
+        "turbo": true
+      },
+      "rgb_sha256": "54b1c25c697cc1bef0d5c9e12ccfb621f6bcacad7367cbb714b9f173fa5468e6",
+      "pcm_sha256": "1df9713c4e44a4f1c8496bf1c1516d92fedbe6c4763dc39c24b286cf0224b103",
+      "samples_per_channel": 74400
+    },
+    "control_rgb_pcm_mp4_identical": true
+  },
+  "operators": {
+    "device": "Apple M5",
+    "mlx": "0.32.5",
+    "repeats": 6,
+    "seed": 42,
+    "group_size": 64,
+    "bits": 4,
+    "h3": {
+      "blocks.0.attn.qkv_proj": {
+        "shape": [
+          1,
+          15442,
+          21504
+        ],
+        "dtype": "mlx.core.bfloat16",
+        "identical_bits": true,
+        "baseline_ms": [
+          284.7186252474785,
+          232.48466569930315,
+          231.74416553229094,
+          253.68191674351692,
+          255.70775009691715,
+          241.6041251271963
+        ],
+        "candidate_ms": [
+          224.72549974918365,
+          222.53558319061995,
+          221.65716718882322,
+          221.7895407229662,
+          237.92599979788065,
+          236.4384587854147
+        ],
+        "baseline_median_ms": 247.64302093535662,
+        "candidate_median_ms": 223.6305414699018,
+        "input_width": 5376
+      },
+      "blocks.0.attn.out_proj": {
+        "shape": [
+          1,
+          15442,
+          5376
+        ],
+        "dtype": "mlx.core.bfloat16",
+        "identical_bits": true,
+        "baseline_ms": [
+          89.79783300310373,
+          95.25599982589483,
+          87.26208377629519,
+          87.9052085801959,
+          91.63325000554323,
+          92.66337566077709
+        ],
+        "candidate_ms": [
+          76.95799972862005,
+          76.23054180294275,
+          77.33208406716585,
+          75.34708455204964,
+          76.4146251603961,
+          77.12262589484453
+        ],
+        "baseline_median_ms": 90.71554150432348,
+        "candidate_median_ms": 76.68631244450808,
+        "input_width": 7168
+      },
+      "blocks.0.mlp.fc1": {
+        "shape": [
+          1,
+          15442,
+          28672
+        ],
+        "dtype": "mlx.core.bfloat16",
+        "identical_bits": true,
+        "baseline_ms": [
+          337.98791747540236,
+          323.3869578689337,
+          340.2582500129938,
+          323.02187476307154,
+          335.08795965462923,
+          322.33145739883184
+        ],
+        "candidate_ms": [
+          301.94662511348724,
+          305.3872911259532,
+          305.7485418394208,
+          303.6310002207756,
+          307.50495847314596,
+          313.8425834476948
+        ],
+        "baseline_median_ms": 329.23745876178145,
+        "candidate_median_ms": 305.567916482687,
+        "input_width": 5376
+      },
+      "blocks.0.mlp.fc2": {
+        "shape": [
+          1,
+          15442,
+          5376
+        ],
+        "dtype": "mlx.core.bfloat16",
+        "identical_bits": true,
+        "baseline_ms": [
+          250.29387511312962,
+          247.19066731631756,
+          248.19666612893343,
+          249.7983342036605,
+          250.78358314931393,
+          244.30854059755802
+        ],
+        "candidate_ms": [
+          150.88099986314774,
+          160.75633466243744,
+          153.1424168497324,
+          151.78620908409357,
+          152.9766246676445,
+          162.8253748640418
+        ],
+        "baseline_median_ms": 248.99750016629696,
+        "candidate_median_ms": 153.05952075868845,
+        "input_width": 14336
+      }
+    },
+    "qwen3_vl": {
+      "model.layers.0.self_attn.o_proj": {
+        "shape": [
+          1,
+          4096,
+          5120
+        ],
+        "dtype": "mlx.core.bfloat16",
+        "identical_bits": true,
+        "baseline_ms": [
+          22.268292494118214,
+          29.315249994397163,
+          22.881667129695415,
+          22.109875455498695,
+          23.349042050540447,
+          24.652875028550625
+        ],
+        "candidate_ms": [
+          21.668625064194202,
+          21.657957695424557,
+          21.68737445026636,
+          21.563959307968616,
+          21.946875378489494,
+          22.24049996584654
+        ],
+        "baseline_median_ms": 23.11535459011793,
+        "candidate_median_ms": 21.677999757230282,
+        "input_width": 8192
+      },
+      "model.layers.0.mlp.up_proj": {
+        "shape": [
+          1,
+          4096,
+          25600
+        ],
+        "dtype": "mlx.core.bfloat16",
+        "identical_bits": true,
+        "baseline_ms": [
+          70.65041735768318,
+          71.728540584445,
+          72.49683234840631,
+          74.94395785033703,
+          71.97012472897768,
+          70.65329235047102
+        ],
+        "candidate_ms": [
+          68.78083385527134,
+          71.09779119491577,
+          68.3821253478527,
+          68.11224948614836,
+          67.87887495011091,
+          68.40387545526028
+        ],
+        "baseline_median_ms": 71.84933265671134,
+        "candidate_median_ms": 68.39300040155649,
+        "input_width": 5120
+      },
+      "model.layers.0.mlp.down_proj": {
+        "shape": [
+          1,
+          4096,
+          5120
+        ],
+        "dtype": "mlx.core.bfloat16",
+        "identical_bits": true,
+        "baseline_ms": [
+          129.679124802351,
+          129.48041688650846,
+          134.71512496471405,
+          137.63116672635078,
+          132.44195748120546,
+          125.40741730481386
+        ],
+        "candidate_ms": [
+          85.35700011998415,
+          66.71370752155781,
+          66.93779118359089,
+          66.57816655933857,
+          77.94254180043936,
+          72.95720838010311
+        ],
+        "baseline_median_ms": 131.06054114177823,
+        "candidate_median_ms": 69.947499781847,
+        "input_width": 25600
+      }
+    },
+    "fastwan_requantized": {
+      "shape": [
+        1,
+        4096,
+        1536
+      ],
+      "dtype": "mlx.core.bfloat16",
+      "identical_bits": true,
+      "baseline_ms": [
+        9.368792176246643,
+        7.659874856472015,
+        9.355250746011734,
+        9.984499774873257,
+        7.512499578297138,
+        7.465708069503307
+      ],
+      "candidate_ms": [
+        7.306958548724651,
+        7.2179995477199554,
+        7.307833060622215,
+        7.219083607196808,
+        7.326957769691944,
+        7.2098346427083015
+      ],
+      "baseline_median_ms": 8.507562801241875,
+      "candidate_median_ms": 7.26302107796073,
+      "input_width": 8960
+    }
+  }
+}

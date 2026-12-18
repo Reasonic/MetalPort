@@ -39,6 +39,13 @@ class PackedTests(unittest.TestCase):
             for a, b in zip(want, got):
                 self.assertTrue(mx.array_equal(a, b).item())
             self.assertTrue(mx.array_equal(attention(*want), attention(*got)).item())
+            delta = mx.random.normal(qkv.shape).astype(qkv.dtype)
+            expected = prepare_qkv(qkv + delta, qw, kw, *rope)
+            fused = prepare_qkv(qkv, qw, kw, *rope, delta=delta)
+            for a, b in zip(expected, fused):
+                self.assertTrue(mx.array_equal(a.view(mx.uint16), b.view(mx.uint16)).item())
+            self.assertIsNone(prepare_qkv(qkv, qw, kw, *rope, delta=delta[:, 1:]))
+            self.assertIsNone(prepare_qkv(qkv, qw, kw, *rope, delta=delta.astype(mx.float32)))
             self.assertIsNone(prepare_qkv(qkv, qw, kw, rope[0][:, :48], rope[1]))
             self.assertIsNone(prepare_qkv(qkv.astype(mx.float32), qw, kw, *rope))
 
@@ -89,6 +96,44 @@ class PackedTests(unittest.TestCase):
         video, audio = _clocks(4, 12), _clocks(4, 3)
         np.testing.assert_allclose(video, [0, 1/37, 1/13, 1/5, 1])
         np.testing.assert_allclose(audio, [0, 1/10, 1/4, 1/2, 1])
+
+    def test_gate_and_adapter_rounding(self):
+        import mlx.nn as nn
+        from metalport.mlx_ops import swiglu, adapter_swiglu
+        for dtype in (mx.float16, mx.bfloat16):
+            for shape in ((2, 31, 258), (1, 1025, 1536)):
+                base, delta = (mx.random.normal(shape).astype(dtype) for _ in range(2))
+                gate, up = mx.split(base, 2, axis=-1)
+                got = swiglu(gate, up)
+                expected = nn.silu(gate) * up
+                self.assertTrue(mx.array_equal(got.view(mx.uint16), expected.view(mx.uint16)).item())
+                got = adapter_swiglu(gate, up, *mx.split(delta, 2, axis=-1))
+                gate, up = mx.split(base + delta, 2, axis=-1)
+                expected = nn.silu(gate) * up
+                self.assertTrue(mx.array_equal(got.view(mx.uint16), expected.view(mx.uint16)).item())
+
+    def test_long_sequence_dispatch(self):
+        from unittest.mock import patch
+        from metalport import mlx_ops
+        if mx.default_device() != mx.gpu:
+            self.skipTest("Requires Metal")
+        for dtype in (mx.float16, mx.bfloat16):
+            q, k, v = (mx.random.normal((1, 3, 10000, 128)).astype(dtype).swapaxes(1, 2)
+                       for _ in range(3))
+            with patch("metalport.mlx_rotary.supported", return_value=True), patch.object(
+                    mlx_ops, "full_attention_by_head", wraps=mlx_ops.full_attention_by_head) as split:
+                got = mlx_ops.dense_self_attention(q, k, v)
+                split.assert_called_once()
+                ref = mlx_ops.attention(q, k, v)
+                self.assertTrue(mx.array_equal(got.view(mx.uint16), ref.view(mx.uint16)).item())
+                split.reset_mock()
+                mlx_ops.dense_self_attention(q[:, :17], k[:, :17], v[:, :17])
+                mlx_ops.dense_self_attention(q, k[:, :71], v[:, :71])
+                split.assert_not_called()
+            with patch("metalport.mlx_rotary.supported", return_value=False), patch.object(
+                    mlx_ops, "full_attention_by_head") as split:
+                mlx_ops.dense_self_attention(q, k, v)
+                split.assert_not_called()
 
     def test_incomplete_turbo_adapter_fails_closed(self):
         from metalport.h3 import _check_adapter
