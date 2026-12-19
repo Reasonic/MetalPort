@@ -1,5 +1,7 @@
 # Qwen4 decoding and shared context on the M5
 
+See [the IQ4 follow-up](QWEN4_IQ4_TUNING.md) for ten trials using the same b13044 runner and weights as the RTX comparison.
+
 **Caching shared chat context cut Qwen4 follow-up time by about two thirds.** Both Qwen4 quantizations and SmolLM2 matched all 27 paired responses. One-token speculative decoding also passed all 18 comparisons on IQ2. It changed the IQ1 story output.
 
 The first comparison used the same M5, 32 GB unified memory, [llama.cpp b13005](https://github.com/ggml-org/llama.cpp/releases/tag/b13005) and [UD-IQ1_S weights](QWEN4_BENCHMARK.md#reproduction) as the original native Metal baseline. The tools orchestrate existing llama.cpp features separately from MetalPort CUDA translation. No new quantized MoE kernel or universal speedup is claimed. The [runner and instructions](../validation/gguf/README.md) are reusable across compatible GGUFs.
@@ -45,7 +47,7 @@ On [SmolLM2](../evidence/gguf/smollm2.json), N-gram drafting with a microbatch o
 
 ## Higher-precision Qwen4 transfer
 
-The 23.40 GB [Unsloth UD-IQ2_XXS checkpoint](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/400b9113d44de8dfb8541a690aebbeaf8f597d3b/UD-IQ2_XXS) uses the same embedding shard. The one-token draft path reproduced **18 of 18** greedy outputs, matching all 128 generated token IDs on each trial against this quantization's own baseline. This covers six unique inputs repeated three times. The comparison does not measure quality relative to full precision. The larger UD-IQ4_XS weights still exceeded available disk space.
+The 23.40 GB [Unsloth UD-IQ2_XXS checkpoint](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF/tree/400b9113d44de8dfb8541a690aebbeaf8f597d3b/UD-IQ2_XXS) uses the same embedding shard. The one-token draft path reproduced **18 of 18** greedy outputs, matching all 128 generated token IDs on each trial against this quantization's own baseline. This covers six unique inputs repeated three times. The comparison does not measure quality relative to full precision. A [later benchmark with UD-IQ4_XS](QWEN4_BENCHMARK.md) compares 4K and 16K requests with published RTX results.
 
 | Input | Plain tok/s | One draft tok/s | Plain wall time | One draft wall time |
 |---|---:|---:|---:|---:|

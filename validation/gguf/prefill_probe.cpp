@@ -1,0 +1,185 @@
+// Measure Metal prefill operations in isolation on the same deterministic inputs.
+#include "expert_inputs.h"
+#include <cstdlib>
+
+static bool recurrent(ggml_backend_t gpu, const char * name, int n, int heads,
+                      int dim, int batches, int gates = 1, bool transpose = false) {
+    Trial t;
+    auto input = [&](int h) {
+        return ggml_new_tensor_4d(t.ctx, GGML_TYPE_F32, dim,
+                                  transpose ? n : h, transpose ? h : n, batches);
+    };
+    auto view = [&](ggml_tensor * x) {
+        return transpose ? ggml_permute(t.ctx, x, 0, 2, 1, 3) : x;
+    };
+    auto * q = input(heads/2);
+    auto * k = ggml_dup_tensor(t.ctx, q);
+    auto * v = input(heads);
+    auto * gate = ggml_new_tensor_4d(t.ctx, GGML_TYPE_F32, gates, heads, n, batches);
+    auto * beta = ggml_new_tensor_4d(t.ctx, GGML_TYPE_F32, 1, heads, n, batches);
+    auto * state = ggml_new_tensor_4d(t.ctx, GGML_TYPE_F32, dim, dim, heads, batches);
+    auto * out = ggml_gated_delta_net_ext(t.ctx, view(q), view(k), view(v), gate, beta, state,
+                                         nullptr, nullptr, nullptr, nullptr, false);
+    t.buf = ggml_backend_alloc_ctx_tensors(t.ctx, gpu);
+    if (!t.buf) return false;
+    t.fill(q, 0.2f);
+    t.fill(k, 0.125f);
+    t.fill(v, 1);
+    t.fill(gate, 0.2f,-0.21f);
+    t.fill(beta, 0.4f, 0.5f);
+    t.fill(state, 0.5f);
+    return t.run(gpu, out, name);
+}
+
+static bool experts(ggml_backend_t gpu, const char * name, int n, int k, int m,
+                    int count, int top, bool broadcast, Routing routing = Routing::uniform,
+                    bool q4 = false, bool padded = false) {
+    Trial t;
+    auto * a = ggml_new_tensor_3d(t.ctx, q4 ? GGML_TYPE_Q4_K : GGML_TYPE_IQ4_XS, k, m, count);
+    auto * x = ggml_new_tensor_3d(t.ctx, GGML_TYPE_F32, k, broadcast ? 1 : top, n);
+    const int stride = top + (padded ? 4 : 0);
+    auto * storage = ggml_new_tensor_2d(t.ctx, GGML_TYPE_I32, stride, n);
+    auto * ids = padded ? ggml_view_2d(t.ctx, storage, top, n, storage->nb[1], 0) : storage;
+    auto * out = ggml_mul_mat_id(t.ctx, a, x, ids);
+    t.buf = ggml_backend_alloc_ctx_tensors(t.ctx, gpu);
+    if (!t.buf) return false;
+    fill_expert(t, a);
+    t.fill(x, 1);
+    if (!fill_routes(t, storage, top, count, routing)) return false;
+    return t.run(gpu, out, name);
+}
+
+static bool dense(ggml_backend_t gpu, const char * name, ggml_type type,
+                  int k, int m, int n, bool unique = false) {
+    Trial t;
+    auto * a = ggml_new_tensor_2d(t.ctx, type, k, m);
+    auto * x = ggml_new_tensor_2d(t.ctx, GGML_TYPE_F32, k, n);
+    auto * out = ggml_mul_mat(t.ctx, a, x);
+    t.buf = ggml_backend_alloc_ctx_tensors(t.ctx, gpu);
+    if (!t.buf) return false;
+    const int chunk = unique ? m : 32;
+    std::vector<float> values(chunk*k);
+    for (float & v : values) v = (int(t.rng()%8193)-4096)/4096.f;
+    std::vector<unsigned char> rows(chunk*ggml_row_size(type, k));
+    if (ggml_quantize_chunk(type, values.data(), rows.data(), 0, chunk, k, nullptr)!=rows.size()) return false;
+    for (size_t pos=0; pos<ggml_nbytes(a); pos+=rows.size()) {
+        ggml_backend_tensor_set(a, rows.data(), pos, std::min(rows.size(), ggml_nbytes(a)-pos));
+    }
+    t.fill(x, 1);
+    return t.run(gpu, out, name);
+}
+
+static bool batched_dense(ggml_backend_t gpu) {
+    Trial t;
+    // Shared weights and two batches with padding between token rows.
+    constexpr int k = 1024, m = 517, n = 519;
+    auto * w = ggml_new_tensor_2d(t.ctx, GGML_TYPE_Q8_0, k, m);
+    auto * storage = ggml_new_tensor_3d(t.ctx, GGML_TYPE_F32, k + 16, n, 2);
+    auto * x = ggml_view_3d(t.ctx, storage, k, n, 2, storage->nb[1], storage->nb[2], 0);
+    auto * out = ggml_mul_mat(t.ctx, w, x);
+    t.buf = ggml_backend_alloc_ctx_tensors(t.ctx, gpu);
+    if (!t.buf) return false;
+    std::vector<float> values(k*m);
+    for (float & v : values) v = (int(t.rng()%8193)-4096)/4096.f;
+    std::vector<unsigned char> rows(ggml_nbytes(w));
+    if (ggml_quantize_chunk(w->type, values.data(), rows.data(), 0, m, k, nullptr) != rows.size()) return false;
+    ggml_backend_tensor_set(w, rows.data(), 0, rows.size());
+    t.fill(storage, 1);
+    return t.run(gpu, out, "q8_batched");
+}
+
+int main(int argc, char ** argv) {
+    if (argc == 2 && (!strcmp(argv[1], "tiles") || !strcmp(argv[1], "tiles-quick"))) {
+        if (unsetenv("GGML_METAL_FUSION_DEBUG")) return 1;
+        Trial::sustained = !strcmp(argv[1], "tiles");
+        auto * gpu = ggml_backend_metal_init();
+        if (!gpu) return 1;
+        bool ok = dense(gpu, "q5_large", GGML_TYPE_Q5_K, 2048, 12288, 2048, true)
+               && dense(gpu, "q5_mid", GGML_TYPE_Q5_K, 2048, 4096, 1024, true)
+               && dense(gpu, "q5_tail", GGML_TYPE_Q5_K, 1024, 513, 2044, true)
+               && dense(gpu, "q5_odd", GGML_TYPE_Q5_K, 1536, 769, 513, true)
+               && dense(gpu, "q5_small", GGML_TYPE_Q5_K, 768, 512, 512, true)
+               && dense(gpu, "q8_large", GGML_TYPE_Q8_0, 4096, 2048, 2048, true)
+               && dense(gpu, "q8_wide", GGML_TYPE_Q8_0, 2048, 8192, 2048, true)
+               && dense(gpu, "q8_mid", GGML_TYPE_Q8_0, 2048, 512, 2048, true)
+               && dense(gpu, "q8_narrow", GGML_TYPE_Q8_0, 8192, 260, 2048, true)
+               && dense(gpu, "q8_tail", GGML_TYPE_Q8_0, 1056, 511, 512, true)
+               && dense(gpu, "q8_short", GGML_TYPE_Q8_0, 1024, 512, 511, true)
+               && dense(gpu, "q8_odd", GGML_TYPE_Q8_0, 1056, 777, 513, true)
+               && dense(gpu, "q8_small", GGML_TYPE_Q8_0, 992, 512, 512, true)
+               && batched_dense(gpu);
+        ggml_backend_free(gpu);
+        return ok ? 0 : 1;
+    }
+    if (argc == 2 && (!strcmp(argv[1], "matrix") || !strcmp(argv[1], "matrix-quick"))) {
+        if (unsetenv("GGML_METAL_FUSION_DEBUG")) return 1;
+        Trial::sustained = !strcmp(argv[1], "matrix");
+        auto * gpu = ggml_backend_metal_init();
+        if (!gpu) return 1;
+        // Use distinct weight rows to detect any wrong output-tile offset.
+        bool ok = dense(gpu, "q5_wide", GGML_TYPE_Q5_K, 2048, 12288, 2048, true)
+               && dense(gpu, "q5_odd", GGML_TYPE_Q5_K, 1536, 769, 513, true)
+               && dense(gpu, "q5_min", GGML_TYPE_Q5_K, 512, 128, 256, true)
+               && dense(gpu, "q5_short", GGML_TYPE_Q5_K, 512, 128, 255, true)
+               && dense(gpu, "q5_narrow", GGML_TYPE_Q5_K, 512, 127, 256, true)
+               && dense(gpu, "q5_small_k", GGML_TYPE_Q5_K, 256, 128, 256, true)
+               && experts(gpu, "q4_skew", 2048, 512, 2048, 256, 8, false, Routing::skew, true)
+               && experts(gpu, "q4_uniform", 2048, 512, 2048, 256, 8, false, Routing::uniform, true)
+               && experts(gpu, "q4_ragged", 511, 768, 257, 32, 4, true, Routing::boundary, true, true)
+               && experts(gpu, "iq4_control", 2048, 2048, 512, 256, 8, true, Routing::skew);
+        ggml_backend_free(gpu);
+        return ok ? 0 : 1;
+    }
+    const bool projection = argc == 2 && !strcmp(argv[1], "projection");
+    const bool extended = projection || (argc == 2 && !strcmp(argv[1], "extended"));
+    if (argc > 2 || (argc == 2 && strcmp(argv[1], "delta") &&
+                     strcmp(argv[1], "moe") && strcmp(argv[1], "dense") && !extended)) return 2;
+    auto * gpu = ggml_backend_metal_init();
+    if (!gpu) return 1;
+    bool ok=true;
+    if (argc==1 || extended || !strcmp(argv[1], "delta")) {
+        ok = recurrent(gpu, "delta", 1024, 32, 128, 1)
+          && recurrent(gpu, "below", 31, 8, 128, 1)
+          && recurrent(gpu, "strided", 32, 8, 128, 2, 1, true)
+          && recurrent(gpu, "odd", 257, 16, 128, 2)
+          && recurrent(gpu, "small", 129, 8, 64, 1)
+          && recurrent(gpu, "channel", 65, 8, 128, 1, 128)
+          && recurrent(gpu, "decode", 1, 8, 128, 1);
+    }
+    if (ok && (argc==1 || extended || !strcmp(argv[1], "moe"))) {
+        ok = experts(gpu, "gate_up", 1024, 2048, 1024, 256, 8, true)
+          && experts(gpu, "down", 1024, 512, 2048, 256, 8, false)
+          && experts(gpu, "tail", 217, 768, 132, 32, 4, true);
+    }
+    if (ok && extended) {
+        ok = experts(gpu, "wide", 1024, 2048, 1024, 256, 8, true, Routing::skew)
+          && experts(gpu, "narrow", 1024, 2048, 512, 256, 8, true, Routing::skew)
+          && experts(gpu, "q4", 1024, 512, 2048, 256, 8, false, Routing::skew, true)
+          && experts(gpu, "balanced", 1024, 512, 2048, 256, 8, false, Routing::uniform, true)
+          && experts(gpu, "single", 257, 256, 133, 32, 4, false, Routing::single)
+          && experts(gpu, "hot", 1024, 512, 1024, 128, 1, true, Routing::single, true)
+          && experts(gpu, "padded", 256, 768, 129, 32, 4, true, Routing::boundary, false, true)
+          && experts(gpu, "padded_q4", 257, 512, 67, 32, 4, false, Routing::boundary, true, true)
+          && experts(gpu, "skipped", 256, 512, 128, 32, 4, false, Routing::skipped, true)
+          && experts(gpu, "fallback", 255, 512, 129, 32, 4, true, Routing::uniform, true);
+    }
+    if (ok && (argc==1 || extended || !strcmp(argv[1], "dense"))) {
+        ok = dense(gpu, "q5_K", GGML_TYPE_Q5_K, 2048, 12288, 1024)
+          && dense(gpu, "q8_0", GGML_TYPE_Q8_0, 4096, 2048, 1024)
+          && dense(gpu, "q8_narrow", GGML_TYPE_Q8_0, 8192, 260, 1024)
+          && dense(gpu, "q6_K", GGML_TYPE_Q6_K, 256, 8192, 1019)
+          && dense(gpu, "q8_tail", GGML_TYPE_Q8_0, 288, 67, 213);
+    }
+    if (ok && projection) {
+        ok = dense(gpu, "gate_2k", GGML_TYPE_Q5_K, 2048, 12288, 2048)
+          && dense(gpu, "out_2k", GGML_TYPE_Q8_0, 4096, 2048, 2048)
+          && dense(gpu, "narrow_2k", GGML_TYPE_Q8_0, 8192, 260, 2048)
+          && dense(gpu, "q6_2k", GGML_TYPE_Q6_K, 256, 8192, 2048)
+          && dense(gpu, "wide_2k", GGML_TYPE_Q8_0, 2048, 8192, 2048)
+          && dense(gpu, "small_2k", GGML_TYPE_Q8_0, 2048, 512, 2048)
+          && dense(gpu, "q5_edge", GGML_TYPE_Q5_K, 768, 133, 259)
+          && dense(gpu, "q5_single_block", GGML_TYPE_Q5_K, 256, 65, 129);
+    }
+    ggml_backend_free(gpu);
+    return ok ? 0 : 1;
+}

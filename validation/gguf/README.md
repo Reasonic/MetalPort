@@ -2,14 +2,52 @@
 
 [Measurements on M5](../../docs/QWEN4_TUNING.md) · [Baseline and file hashes](../../docs/QWEN4_BENCHMARK.md#reproduction)
 
-These Python 3.11+ utilities use the standard library and a separately downloaded [llama.cpp b13005](https://github.com/ggml-org/llama.cpp/releases/tag/b13005) server. Run from the project root. No packages are installed. They start a temporary authenticated loopback server with one slot, offline mode and the web UI disabled. Use a trusted binary and model. The runner shuts down after each configuration. Model data stays on the machine.
+The [packed sparse attention experiment](../../docs/QWEN4_SPARSE.md) reached **894 tokens/s at 16K** and **868 tokens/s at 32K** on the base M5. Across both run orders the medians improved by 0.6% and 1.3% over the dense tile build. All 32 responses matched the reference. The 16K result depended on run order, so this remains opt-in.
+
+The [latest dense projection experiment](../../docs/QWEN4_TILES.md) reached **880 tokens/s at 16K** and **850 tokens/s at 32K** on the base M5. The same-session gains over the paired expert build were 0.7% and 1.0%. The report includes build instructions, raw timings and output checks.
+
+To compare a Mac with published RTX 4090 and 5090 results, follow the [Qwen4 UD-IQ4_XS benchmark instructions](../../docs/QWEN4_BENCHMARK.md#running-the-4k-and-16k-test). That test uses b13044 and measures the first token, prompt processing, generation and total response time.
+
+For fresh long prompts, try the [fused Metal build](../../docs/QWEN4_FUSION.md). On M5, Qwen4-35B-A3B read 16K tokens at **848 tokens/s** and 32K tokens at **810 tokens/s**. That’s 8.4% and 6.3% faster than the [previous projection build](../../docs/QWEN4_PROJECTIONS.md) in paired tests with identical generated tokens. The guide includes kernel checks and a benchmark for your own code files.
+
+The [matrix multiplication follow-up](../../docs/QWEN4_MATRIX.md) reduced the time for the large Q5_K projection by **8.1%**. Full-prompt medians improved by 0.8–1.4% with overlapping results, so the new kernels remain experimental.
+
+The [paired expert experiment](../../docs/QWEN4_EXPERT_PAIR.md) reached **866 tokens/s at 16K** and **839 tokens/s at 32K** on M5. Sharing expert routing and fusing SwiGLU improved prompt throughput by 1.7% and 2.1% over that matrix build. Both prompts produced identical token IDs. The report includes commands to build and compare both versions.
+
+For multiple questions about one document, try [aligned prefix reuse](../../docs/QWEN4_20_ROUNDS.md#using-the-settings). It preserved all nine measured answers across three groups on the M5. The [20-round report](../../docs/QWEN4_20_ROUNDS.md) includes the setup time, rejected configurations and reproduction commands.
+
+The [next 30 rounds](../../docs/QWEN4_30_ROUNDS.md) introduce `--chain` in `validation.gguf.aligned`. It can use the checkpoint created by the first question. See the [usage example](../../docs/QWEN4_30_ROUNDS.md#run-the-new-cache-strategy) for `--microbatch 256` and `--verify`. The latter checks each answer independently and costs extra time.
+
+These Python 3.11+ utilities use the standard library and a separately downloaded llama.cpp server. Use [b13044](https://github.com/ggml-org/llama.cpp/releases/tag/b13044) for the orders benchmark and [b13005](https://github.com/ggml-org/llama.cpp/releases/tag/b13005) for the earlier IQ1 and IQ2 tests. Run from the project root. No packages are installed. They start a temporary authenticated loopback server with one slot, offline mode and the web UI disabled. Use a trusted binary and model. The runner shuts down after each configuration. Model data stays on the machine.
+
+## Tune a fresh request
+
+Set `server` to the path of the b13044 llama-server binary and `model` to the first verified UD-IQ4_XS shard. Use a new directory for each test. Start with the default settings and run an identical control again at the end. The following example tests two changes. Omit `--cpu-ple` for models without a per-layer embedding table.
+
+```sh
+dir=.cache/my-order-tests
+mkdir -p "$dir"
+for profile in plain nocp ub1024 recheck; do
+    python3 -B -m validation.gguf.orders --server "$server" --model "$model" \
+        --cpu-ple --profile "$profile" --lengths 4096 --out "$dir/$profile.json" || break
+done
+python3 -B -m validation.gguf.order_trials "$dir"/*.json
+```
+
+The report checks both generated token IDs and text against the plain control. It applies the same latency and repeat thresholds as the other GGUF trials below. Use identical lengths for all profiles. Omit `--lengths 4096` to include the longer 16K prompt. The runner stops on early end-of-sequence, truncated output, invalid draft counts or unintended prompt reuse. Use one verified model snapshot throughout. The comparator checks the model filename and server executable hash. It does not hash the weight shards.
+
+Profiles can be combined with `+`. `nocp` disables context checkpoints and the RAM prompt cache for fresh requests. `ub1024` and `ub2048` change the physical microbatch, `b4096` changes the logical batch, and `tb8` requests eight CPU threads for prompt processing. `greedy` limits sampling to the temperature stage at zero temperature, and `backend` requests experimental backend sampling. `mtp1` and `mtp2+adaptive` require a compatible prediction head. Verify the server log for hardware support.
+
+Use `--followups` separately with `--profile plain` to pair three different questions over the same order data with fresh requests. Each pair starts with the slot left by a different question. Pass the single JSON file to `python3 -m validation.gguf.order_trials` for the paired report. It withholds the speed ratio if even one request misses the cache or changes the output. Keep this file outside the fresh comparison directory.
 
 ## Ask multiple independent questions
+
+For short chat on the tested Qwen4 UD-IQ4_XS model, try `--mtp-adaptive` in place of `--reuse` below. It uses the model's built-in prediction head to propose up to two tokens at a time. For a fresh order analysis around 4K input tokens, try `--mtp-four` to use up to four draft tokens, minimum probability 0.25 and a microbatch of 1,024. See the [timings by workload](../../docs/QWEN4_20_ROUNDS.md). The runner accepts only one of `--reuse`, `--mtp`, `--mtp-adaptive` or `--mtp-four`. Speculative decoding can change greedy output on new inputs.
 
 Put trusted, reusable instructions and reference material in a UTF-8 file. Keep the same system message for every request and put each new question in a separate user message. Each question is independent. The first request processes the full input. Later requests can reuse only the prefix that the server recognizes. Check `cache_n` in the JSON output to see how many tokens were reused. The command respects ordinary end-of-generation tokens.
 
 ```sh
-server=.cache/qwen4-bench/llama-b13005/llama-server
+server=.cache/qwen4-bench/llama-b13044/llama-server
 model=/path/to/first-shard.gguf
 python3 -m validation.gguf.document --server "$server" --model "$model" \
   --cpu-ple --instructions inventory.txt --reuse \

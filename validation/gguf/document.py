@@ -77,13 +77,19 @@ if __name__=='__main__':
     parser.add_argument('--cpu-ple',action='store_true')
     mode=parser.add_mutually_exclusive_group()
     mode.add_argument('--reuse',action='store_true',help='Reuse the previous prefix on follow-ups')
-    mode.add_argument('--mtp',action='store_true',help='Use one draft token with a compatible prediction head')
+    parser.set_defaults(profile='plain')
+    mode.add_argument('--mtp',dest='profile',action='store_const',const='mtp1',
+                      help='Use one draft token with a compatible prediction head')
+    mode.add_argument('--mtp-adaptive',dest='profile',action='store_const',const='mtp2+adaptive',
+                      help='Try up to two draft tokens with a compatible prediction head. Can change greedy output.')
+    mode.add_argument('--mtp-four',dest='profile',action='store_const',const='ub1024+mtp4+p25',
+                      help='Use the four-token, 1024-microbatch order-analysis profile. Can change greedy output.')
     parser.add_argument('--context',type=int,default=4608)
     parser.add_argument('--tokens',type=int,default=256)
     parser.add_argument('questions',nargs='+')
     args=parser.parse_args()
     instructions=args.instructions.read_text(encoding='utf-8')
-    with tempfile.TemporaryFile() as log,server(args,'mtp1' if args.mtp else 'plain',log) as (request,_):
+    with tempfile.TemporaryFile() as log,server(args,args.profile,log) as (request,_):
         for i,question in enumerate(args.questions):
             result=ask(request,instructions,question,count=args.tokens,reuse=args.reuse and i>0)
             choice=result['choices'][0]

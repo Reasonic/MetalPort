@@ -1,0 +1,190 @@
+{
+  "grouped": {
+    "backend_sha256": "25903b185e841ff64dc3ddcfc50ef684c40e6090ed412aba0e6d3916e28f7e0e",
+    "tensor_sha256": "c2c45a86172a7b0bef42a46db5077201908162881eccba9912661b7cb29010c3",
+    "output_floats": 7742976,
+    "median_ms": {
+      "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 40.1725,
+      "133 4096 8 2 781 1 2 interleaved 0 cap 0.0": 2.4325,
+      "97 1024 12 2 127 1 1 interleaved 0 cap 0.0": 0.3935,
+      "65 512 6 2 99 1 1 interleaved 0 cap 0.0": 0.2485,
+      "39 512 8 2 256 2 1 interleaved 0 cap 0.0": 0.3072,
+      "33 512 4 1 32 1 1 interleaved 1 cap 0.0": 0.2151,
+      "513 8192 16 2 2051 1 1 interleaved 1 cap 0.0": 17.4591,
+      "96 1024 8 2 0 1 1 interleaved 1 cap 0.0": 0.552,
+      "91 1024 8 2 323 1 1 interleaved 1 cap 12.0": 0.4977,
+      "4 512 8 2 254 1 1 interleaved 0 cap 0.0": 0.2398
+    },
+    "operations": {
+      "delta": {
+        "output_floats": 4718592,
+        "median_ms": 4.25779,
+        "tensor_sha256": "6ecde17819f64d1b4e1e76551f4b6b6b60238c65b45f69afbba7fddd1217e35c"
+      },
+      "below": {
+        "output_floats": 162816,
+        "median_ms": 0.23842,
+        "tensor_sha256": "2c81ca599d307f1714c1d7f72aec05f3639828ceadf5167f85d30aafb7c75b6b"
+      },
+      "strided": {
+        "output_floats": 327680,
+        "median_ms": 0.2735,
+        "tensor_sha256": "c0591948fc57ad50df8eca50fd71b3fff50bb7c4bc554a2d5bccf93022090b24"
+      },
+      "odd": {
+        "output_floats": 1576960,
+        "median_ms": 1.22063,
+        "tensor_sha256": "5021aec1ea13ce418b51904c39ebef628d46a080f357f0c57f700f626ccf94a4"
+      },
+      "small": {
+        "output_floats": 98816,
+        "median_ms": 0.25262,
+        "tensor_sha256": "a01293c91156d016eeda1213b7cfc53b44506e2b8c1b4bb1a4f036fbc2d3a3f3"
+      },
+      "channel": {
+        "output_floats": 197632,
+        "median_ms": 0.27625,
+        "tensor_sha256": "c979f3a068103969849ee1720df87f9132193d815b216da67f5cf667c2d20726"
+      },
+      "decode": {
+        "output_floats": 132096,
+        "median_ms": 0.19846,
+        "tensor_sha256": "8c9a18ea20999cf41787a87297bb52576342d74b190700da7eaccfe5271882dc"
+      },
+      "gate_up": {
+        "output_floats": 8388608,
+        "median_ms": 5.97775,
+        "tensor_sha256": "89b4eb3f2de88ab6a8e70b3fb386bc29aef800153e341e2925088c9a8b914b23"
+      },
+      "down": {
+        "output_floats": 16777216,
+        "median_ms": 3.29471,
+        "tensor_sha256": "ffdc48f0ec7382dc79c978530f2a6c0cb4c3e730cde903228fd2a5fa85cfbf05"
+      },
+      "tail": {
+        "output_floats": 114576,
+        "median_ms": 0.60662,
+        "tensor_sha256": "ae017ff1036b03d5adaa0aef357650a28bdedd6759331832ca516108032628f0"
+      },
+      "q5_K": {
+        "output_floats": 12582912,
+        "median_ms": 5.30329,
+        "tensor_sha256": "20b004171671037314c194dd82b4147266515a57e4a021ed0b5966bc0248dc1b"
+      },
+      "q8_0": {
+        "output_floats": 2097152,
+        "median_ms": 1.82871,
+        "tensor_sha256": "e5394bf8d87d06a99e43bf9f2d43610188e1fdbfa47d3a53fac76b37d3879d8e"
+      },
+      "q8_narrow": {
+        "output_floats": 266240,
+        "median_ms": 0.69271,
+        "tensor_sha256": "3249ad4c64dd6e3fbd519a0b880e9c3d56db800aad306c348115c220437687f9"
+      },
+      "q6_K": {
+        "output_floats": 8347648,
+        "median_ms": 0.62813,
+        "tensor_sha256": "85688338d154983705b5d7f0482656021748f0c975dbe7c5782461cf797e1003"
+      },
+      "q8_tail": {
+        "output_floats": 14271,
+        "median_ms": 0.20104,
+        "tensor_sha256": "a5fdf4810e2fd796c880faeccdd0d080fc9802e99a3b4d5dea00b8c9cf040042"
+      }
+    }
+  },
+  "optimized": {
+    "backend_sha256": "bae99055f256b95b708687a7a6f810d841c2c29811e254f9f4eb5d55ceb3f030",
+    "tensor_sha256": "c2c45a86172a7b0bef42a46db5077201908162881eccba9912661b7cb29010c3",
+    "output_floats": 7742976,
+    "median_ms": {
+      "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 33.0747,
+      "133 4096 8 2 781 1 2 interleaved 0 cap 0.0": 1.488,
+      "97 1024 12 2 127 1 1 interleaved 0 cap 0.0": 0.381,
+      "65 512 6 2 99 1 1 interleaved 0 cap 0.0": 0.2475,
+      "39 512 8 2 256 2 1 interleaved 0 cap 0.0": 0.3064,
+      "33 512 4 1 32 1 1 interleaved 1 cap 0.0": 0.4633,
+      "513 8192 16 2 2051 1 1 interleaved 1 cap 0.0": 11.6148,
+      "96 1024 8 2 0 1 1 interleaved 1 cap 0.0": 0.5413,
+      "91 1024 8 2 323 1 1 interleaved 1 cap 12.0": 0.514,
+      "4 512 8 2 254 1 1 interleaved 0 cap 0.0": 0.2487
+    },
+    "operations": {
+      "delta": {
+        "output_floats": 4718592,
+        "median_ms": 3.06333,
+        "tensor_sha256": "6ecde17819f64d1b4e1e76551f4b6b6b60238c65b45f69afbba7fddd1217e35c"
+      },
+      "below": {
+        "output_floats": 162816,
+        "median_ms": 0.23788,
+        "tensor_sha256": "2c81ca599d307f1714c1d7f72aec05f3639828ceadf5167f85d30aafb7c75b6b"
+      },
+      "strided": {
+        "output_floats": 327680,
+        "median_ms": 0.25267,
+        "tensor_sha256": "c0591948fc57ad50df8eca50fd71b3fff50bb7c4bc554a2d5bccf93022090b24"
+      },
+      "odd": {
+        "output_floats": 1576960,
+        "median_ms": 0.95354,
+        "tensor_sha256": "5021aec1ea13ce418b51904c39ebef628d46a080f357f0c57f700f626ccf94a4"
+      },
+      "small": {
+        "output_floats": 98816,
+        "median_ms": 0.25008,
+        "tensor_sha256": "a01293c91156d016eeda1213b7cfc53b44506e2b8c1b4bb1a4f036fbc2d3a3f3"
+      },
+      "channel": {
+        "output_floats": 197632,
+        "median_ms": 0.27237,
+        "tensor_sha256": "c979f3a068103969849ee1720df87f9132193d815b216da67f5cf667c2d20726"
+      },
+      "decode": {
+        "output_floats": 132096,
+        "median_ms": 0.20125,
+        "tensor_sha256": "8c9a18ea20999cf41787a87297bb52576342d74b190700da7eaccfe5271882dc"
+      },
+      "gate_up": {
+        "output_floats": 8388608,
+        "median_ms": 5.97679,
+        "tensor_sha256": "89b4eb3f2de88ab6a8e70b3fb386bc29aef800153e341e2925088c9a8b914b23"
+      },
+      "down": {
+        "output_floats": 16777216,
+        "median_ms": 3.28517,
+        "tensor_sha256": "ffdc48f0ec7382dc79c978530f2a6c0cb4c3e730cde903228fd2a5fa85cfbf05"
+      },
+      "tail": {
+        "output_floats": 114576,
+        "median_ms": 0.33446,
+        "tensor_sha256": "ae017ff1036b03d5adaa0aef357650a28bdedd6759331832ca516108032628f0"
+      },
+      "q5_K": {
+        "output_floats": 12582912,
+        "median_ms": 5.10017,
+        "tensor_sha256": "20b004171671037314c194dd82b4147266515a57e4a021ed0b5966bc0248dc1b"
+      },
+      "q8_0": {
+        "output_floats": 2097152,
+        "median_ms": 1.80654,
+        "tensor_sha256": "e5394bf8d87d06a99e43bf9f2d43610188e1fdbfa47d3a53fac76b37d3879d8e"
+      },
+      "q8_narrow": {
+        "output_floats": 266240,
+        "median_ms": 0.69867,
+        "tensor_sha256": "3249ad4c64dd6e3fbd519a0b880e9c3d56db800aad306c348115c220437687f9"
+      },
+      "q6_K": {
+        "output_floats": 8347648,
+        "median_ms": 0.64929,
+        "tensor_sha256": "85688338d154983705b5d7f0482656021748f0c975dbe7c5782461cf797e1003"
+      },
+      "q8_tail": {
+        "output_floats": 14271,
+        "median_ms": 0.20779,
+        "tensor_sha256": "a5fdf4810e2fd796c880faeccdd0d080fc9802e99a3b4d5dea00b8c9cf040042"
+      }
+    }
+  }
+}

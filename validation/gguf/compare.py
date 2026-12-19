@@ -14,7 +14,8 @@ def summarize(records):
     inputs={}
     reference={}
     for profile,data in sorted(records.items(),key=lambda item:item[0]!='plain'):
-        if profile!=data['profile'] or any(data[k]!=base[k] for k in ('model','server_hash','context','cpu_ple')):
+        if (profile!=data['profile'] or data.get('metal_sha256')!=base.get('metal_sha256') or
+                any(data[k]!=base[k] for k in ('model','server_hash','context','cpu_ple'))):
             raise ValueError('mixed runner or model settings')
         groups={}
         for r in data['rows']:
@@ -73,7 +74,7 @@ def select(suites):
     if not suites:
         raise ValueError('no measurements')
     first=suites[0]['plain']
-    if any(s['plain'][k]!=first[k] for s in suites
+    if any(s['plain'].get('metal_sha256')!=first.get('metal_sha256') for s in suites) or any(s['plain'][k]!=first[k] for s in suites
            for k in ('server_hash','model','context','cpu_ple')):
         raise ValueError('cannot combine different runners or models')
     scores=[summarize(s)['profiles'] for s in suites]

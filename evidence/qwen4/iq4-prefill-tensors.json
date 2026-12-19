@@ -1,0 +1,36 @@
+{
+  "stock": {
+    "backend_sha256": "4b2a327062dc2fcee9fc8dee263486876974a01d5e2da7064054fcbdc5d7181b",
+    "tensor_sha256": "c2c45a86172a7b0bef42a46db5077201908162881eccba9912661b7cb29010c3",
+    "output_floats": 7742976,
+    "median_ms": {
+      "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 125.959,
+      "133 4096 8 2 781 1 2 interleaved 0 cap 0.0": 5.4005,
+      "97 1024 12 2 127 1 1 interleaved 0 cap 0.0": 0.392,
+      "65 512 6 2 99 1 1 interleaved 0 cap 0.0": 0.2474,
+      "39 512 8 2 256 2 1 interleaved 0 cap 0.0": 0.3047,
+      "33 512 4 1 32 1 1 interleaved 1 cap 0.0": 0.4638,
+      "513 8192 16 2 2051 1 1 interleaved 1 cap 0.0": 48.0563,
+      "96 1024 8 2 0 1 1 interleaved 1 cap 0.0": 0.8142,
+      "91 1024 8 2 323 1 1 interleaved 1 cap 12.0": 0.731,
+      "4 512 8 2 254 1 1 interleaved 0 cap 0.0": 0.5247
+    }
+  },
+  "grouped": {
+    "backend_sha256": "076ea28e56b77bc96329db9a418990c4734531328f2f6684698e61ebe1b62448",
+    "tensor_sha256": "c2c45a86172a7b0bef42a46db5077201908162881eccba9912661b7cb29010c3",
+    "output_floats": 7742976,
+    "median_ms": {
+      "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 45.2491,
+      "133 4096 8 2 781 1 2 interleaved 0 cap 0.0": 2.5163,
+      "97 1024 12 2 127 1 1 interleaved 0 cap 0.0": 0.6456,
+      "65 512 6 2 99 1 1 interleaved 0 cap 0.0": 0.52,
+      "39 512 8 2 256 2 1 interleaved 0 cap 0.0": 0.6568,
+      "33 512 4 1 32 1 1 interleaved 1 cap 0.0": 0.5014,
+      "513 8192 16 2 2051 1 1 interleaved 1 cap 0.0": 18.1885,
+      "96 1024 8 2 0 1 1 interleaved 1 cap 0.0": 0.5448,
+      "91 1024 8 2 323 1 1 interleaved 1 cap 12.0": 0.8056,
+      "4 512 8 2 254 1 1 interleaved 0 cap 0.0": 0.537
+    }
+  }
+}
