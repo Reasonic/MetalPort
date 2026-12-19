@@ -9,8 +9,8 @@ from .spatial import _base
 
 
 @lru_cache(maxsize=16)
-def _library(parts,shared):
-    header=f'#define PARTS {parts}\n#define SHARED {int(shared)}\n'
+def _library(parts,shared,packed=False):
+    header=f'#define PARTS {parts}\n#define SHARED {int(shared)}\n#define PACKED {int(packed)}\n'
     return torch.mps.compile_shader(header+Path(__file__).with_suffix('.metal').read_text())
 
 
@@ -25,7 +25,7 @@ def _validate(x,*args,required=0):
         raise Unsupported("Expected nonempty floating tensors on a single inference device")
 
 
-def recurrence(x,dt,a,b,c,skip=None,z=None,initial=None,seq=None):
+def recurrence(x,dt,a,b,c,skip=None,z=None,initial=None,seq=None,*,cu_seqlens=None):
     """x[B,T,H,P], dt[B,T,H] or [B,T,H,P], b,c[B,T,G,S]."""
     _validate(x,dt,a,b,c,skip,z,initial,required=4)
     if x.ndim!=4 or b.ndim!=4 or c.shape!=b.shape:
@@ -40,6 +40,33 @@ def recurrence(x,dt,a,b,c,skip=None,z=None,initial=None,seq=None):
             or (initial is not None and initial.shape!=(n,h,p,s))
             or (seq is not None and (seq.shape!=(n,t) or seq.device!=x.device or seq.dtype!=torch.int32))):
         raise Unsupported("Incompatible state, groups, time steps, skip, gate or int32 sequence IDs")
+    packed=cu_seqlens is not None
+    if packed:
+        from .causal_conv import _packed_offsets
+        if n!=1 or initial is not None or seq is None:
+            raise Unsupported("Packed state returns require one stream, sequence ids and zero initial states")
+        bounds=_packed_offsets(cu_seqlens,t,x.device)
+        n=len(bounds)-1
+        if n*h*p*s>=2**31 or n*h*p*32>=2**32:
+            raise Unsupported("Packed state or launch exceeds the indexing limit")
+        # Check for an exact partition before indexing. Never use unchecked
+        # labels to address a caller's output buffer.
+        offsets=torch.tensor(bounds,dtype=torch.int32,device=x.device)
+        starts=offsets[:-1].long()
+        labels=seq[0].index_select(0,starts).tolist()
+        changes=torch.zeros(t,dtype=torch.bool,device=x.device)
+        changes.index_fill_(0,starts,True)
+        if (min(labels)<0 or len(set(labels))!=n or
+                not torch.equal(changes[1:],seq[0,1:]!=seq[0,:-1])):
+            raise Unsupported("Sequence labels and packed boundaries disagree")
+        if not x.is_mps:
+            chunks=[]
+            for lo,hi in zip(bounds,bounds[1:]):
+                chunks.append(recurrence(x[:,lo:hi],dt[:,lo:hi],a,b[:,lo:hi],c[:,lo:hi],
+                                         skip,None if z is None else z[:,lo:hi]))
+            record("grouped_scan/packed")
+            return torch.cat([r[0] for r in chunks],1),torch.cat([r[1] for r in chunks])
+        seq=offsets
     dtype=x.dtype
     x,dt,a,b,c=(v.float() for v in (x,dt,a,b,c))
     skip=x.new_zeros(h,p) if skip is None else skip.float().reshape(h,-1).expand(h,p)
@@ -49,8 +76,10 @@ def recurrence(x,dt,a,b,c,skip=None,z=None,initial=None,seq=None):
         last=x.new_empty(n,h,p,s)
         ids=seq if seq is not None else torch.zeros(1,dtype=torch.int32,device=x.device)
         inputs=[_base(v) for v in (x,dt,a,b,c,skip,state,ids)]
-        _library((s+31)//32,shared).grouped_scan(out,last,*inputs,t,h,p,g,s,int(seq is not None),
+        _library((s+31)//32,shared,packed).grouped_scan(out,last,*inputs,t,h,p,g,s,int(seq is not None),
                                                threads=n*h*p*32,group_size=128 if n*h*p%4==0 else 32)
+        if packed:
+            record("grouped_scan/packed")
         record("grouped_scan/metal")
     else:
         out=torch.empty_like(x)

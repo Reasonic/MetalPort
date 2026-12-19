@@ -1,0 +1,938 @@
+[
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "40367e1055e561a7a5c1a88cc3a320e2885a3846a461bb0e8e7b0d878f2900cc",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "transformers": "5.25.1",
+    "model": "lfm",
+    "live": true,
+    "seed": 310782,
+    "dtype": "bfloat16",
+    "impl": "eager",
+    "prompts": true,
+    "journal": true,
+    "capacity": 192,
+    "steps": 96,
+    "rows": [
+      {
+        "batch": 1,
+        "prompt": 13,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 14,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 18,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 14,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 28,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 13,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 14,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 14,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      }
+    ],
+    "calls": 4656,
+    "limit": 0.012
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "40367e1055e561a7a5c1a88cc3a320e2885a3846a461bb0e8e7b0d878f2900cc",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "transformers": "5.25.1",
+    "model": "lfm",
+    "live": true,
+    "seed": 310782,
+    "dtype": "bfloat16",
+    "impl": "eager",
+    "prompts": false,
+    "journal": true,
+    "capacity": 192,
+    "steps": 96,
+    "rows": [
+      {
+        "batch": 1,
+        "prompt": 2,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 2,
+        "prompt": 3,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 194,
+        "total": 194,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 3,
+        "prompt": 4,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 291,
+        "total": 291,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 2,
+        "prompt": 96,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 194,
+        "total": 194,
+        "oracle_relative": 0.0
+      }
+    ],
+    "calls": 2328,
+    "limit": 0.012
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "40367e1055e561a7a5c1a88cc3a320e2885a3846a461bb0e8e7b0d878f2900cc",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "transformers": "5.25.1",
+    "model": "lfm",
+    "live": true,
+    "seed": 310782,
+    "dtype": "bfloat16",
+    "impl": "sdpa",
+    "prompts": true,
+    "journal": true,
+    "capacity": 192,
+    "steps": 96,
+    "rows": [
+      {
+        "batch": 1,
+        "prompt": 13,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 14,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 18,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 14,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 28,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 13,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 14,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 14,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      }
+    ],
+    "calls": 0,
+    "limit": 0.012
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "40367e1055e561a7a5c1a88cc3a320e2885a3846a461bb0e8e7b0d878f2900cc",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "transformers": "5.25.1",
+    "model": "lfm",
+    "live": true,
+    "seed": 310782,
+    "dtype": "bfloat16",
+    "impl": "sdpa",
+    "prompts": false,
+    "journal": true,
+    "capacity": 192,
+    "steps": 96,
+    "rows": [
+      {
+        "batch": 1,
+        "prompt": 2,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 2,
+        "prompt": 3,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 194,
+        "total": 194,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 3,
+        "prompt": 4,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 291,
+        "total": 291,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 2,
+        "prompt": 96,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 194,
+        "total": 194,
+        "oracle_relative": 0.0
+      }
+    ],
+    "calls": 0,
+    "limit": 0.012
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "40367e1055e561a7a5c1a88cc3a320e2885a3846a461bb0e8e7b0d878f2900cc",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "transformers": "5.25.1",
+    "model": "lfm",
+    "live": true,
+    "seed": 310782,
+    "dtype": "float16",
+    "impl": "eager",
+    "prompts": true,
+    "journal": true,
+    "capacity": 192,
+    "steps": 96,
+    "rows": [
+      {
+        "batch": 1,
+        "prompt": 13,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 14,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 18,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 14,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 28,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 13,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 14,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 14,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      }
+    ],
+    "calls": 4656,
+    "limit": 0.002
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "40367e1055e561a7a5c1a88cc3a320e2885a3846a461bb0e8e7b0d878f2900cc",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "transformers": "5.25.1",
+    "model": "lfm",
+    "live": true,
+    "seed": 310782,
+    "dtype": "float16",
+    "impl": "eager",
+    "prompts": false,
+    "journal": true,
+    "capacity": 192,
+    "steps": 96,
+    "rows": [
+      {
+        "batch": 1,
+        "prompt": 2,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 2,
+        "prompt": 3,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 194,
+        "total": 194,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 3,
+        "prompt": 4,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 291,
+        "total": 291,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 2,
+        "prompt": 96,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 194,
+        "total": 194,
+        "oracle_relative": 0.0
+      }
+    ],
+    "calls": 2328,
+    "limit": 0.002
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "40367e1055e561a7a5c1a88cc3a320e2885a3846a461bb0e8e7b0d878f2900cc",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "transformers": "5.25.1",
+    "model": "lfm",
+    "live": true,
+    "seed": 310782,
+    "dtype": "float16",
+    "impl": "sdpa",
+    "prompts": true,
+    "journal": true,
+    "capacity": 192,
+    "steps": 96,
+    "rows": [
+      {
+        "batch": 1,
+        "prompt": 13,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 14,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 18,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 14,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 28,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 13,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 14,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 14,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      }
+    ],
+    "calls": 0,
+    "limit": 0.002
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "40367e1055e561a7a5c1a88cc3a320e2885a3846a461bb0e8e7b0d878f2900cc",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "transformers": "5.25.1",
+    "model": "lfm",
+    "live": true,
+    "seed": 310782,
+    "dtype": "float16",
+    "impl": "sdpa",
+    "prompts": false,
+    "journal": true,
+    "capacity": 192,
+    "steps": 96,
+    "rows": [
+      {
+        "batch": 1,
+        "prompt": 2,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 2,
+        "prompt": 3,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 194,
+        "total": 194,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 3,
+        "prompt": 4,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 291,
+        "total": 291,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 2,
+        "prompt": 96,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 194,
+        "total": 194,
+        "oracle_relative": 0.0
+      }
+    ],
+    "calls": 0,
+    "limit": 0.002
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "40367e1055e561a7a5c1a88cc3a320e2885a3846a461bb0e8e7b0d878f2900cc",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "transformers": "5.25.1",
+    "model": "lfm",
+    "live": true,
+    "seed": 310782,
+    "dtype": "float32",
+    "impl": "eager",
+    "prompts": true,
+    "journal": true,
+    "capacity": 192,
+    "steps": 96,
+    "rows": [
+      {
+        "batch": 1,
+        "prompt": 13,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 14,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 18,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 14,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 28,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 13,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 14,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 14,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      }
+    ],
+    "calls": 4656,
+    "limit": 5e-05
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "40367e1055e561a7a5c1a88cc3a320e2885a3846a461bb0e8e7b0d878f2900cc",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "transformers": "5.25.1",
+    "model": "lfm",
+    "live": true,
+    "seed": 310782,
+    "dtype": "float32",
+    "impl": "eager",
+    "prompts": false,
+    "journal": true,
+    "capacity": 192,
+    "steps": 96,
+    "rows": [
+      {
+        "batch": 1,
+        "prompt": 2,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 2,
+        "prompt": 3,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 194,
+        "total": 194,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 3,
+        "prompt": 4,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 291,
+        "total": 291,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 2,
+        "prompt": 96,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 194,
+        "total": 194,
+        "oracle_relative": 0.0
+      }
+    ],
+    "calls": 2328,
+    "limit": 5e-05
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "40367e1055e561a7a5c1a88cc3a320e2885a3846a461bb0e8e7b0d878f2900cc",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "transformers": "5.25.1",
+    "model": "lfm",
+    "live": true,
+    "seed": 310782,
+    "dtype": "float32",
+    "impl": "sdpa",
+    "prompts": true,
+    "journal": true,
+    "capacity": 192,
+    "steps": 96,
+    "rows": [
+      {
+        "batch": 1,
+        "prompt": 13,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 14,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 18,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 14,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 28,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 13,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 14,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 1,
+        "prompt": 14,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      }
+    ],
+    "calls": 0,
+    "limit": 5e-05
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "40367e1055e561a7a5c1a88cc3a320e2885a3846a461bb0e8e7b0d878f2900cc",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "transformers": "5.25.1",
+    "model": "lfm",
+    "live": true,
+    "seed": 310782,
+    "dtype": "float32",
+    "impl": "sdpa",
+    "prompts": false,
+    "journal": true,
+    "capacity": 192,
+    "steps": 96,
+    "rows": [
+      {
+        "batch": 1,
+        "prompt": 2,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 97,
+        "total": 97,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 2,
+        "prompt": 3,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 194,
+        "total": 194,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 3,
+        "prompt": 4,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 291,
+        "total": 291,
+        "oracle_relative": 0.0
+      },
+      {
+        "batch": 2,
+        "prompt": 96,
+        "exact": 97,
+        "rejected": 4,
+        "matched": 194,
+        "total": 194,
+        "oracle_relative": 0.0
+      }
+    ],
+    "calls": 0,
+    "limit": 5e-05
+  }
+]

@@ -1,0 +1,254 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "40367e1055e561a7a5c1a88cc3a320e2885a3846a461bb0e8e7b0d878f2900cc",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.12.11",
+    "torch": "2.14.0"
+  },
+  "transformers": "5.25.1",
+  "onnxruntime": "1.23.2",
+  "seed": 6875331,
+  "implicit_fallback": false,
+  "rows": [
+    {
+      "model": "sentence-transformers/paraphrase-MiniLM-L3-v2",
+      "key": "minilm",
+      "weights": "cf1e4e2d420c664973037c3c73125d7a8fc69952495093ef8f50596f8943a433",
+      "config": "fc00f0ca1c3380f17937a4050908dd2cf743c36bebe437cf448b8aa4e7ddfe4d",
+      "onnx": "244a0cde86832f5e1eed18bd3f830ea6a8d9fa796d29bfc0cfe067f81fd6f99d",
+      "opset": 17,
+      "steps": 181,
+      "runs": [
+        {
+          "batch": 4,
+          "shape": [
+            4,
+            255,
+            384
+          ],
+          "eager": {
+            "relative": 8.650759468764591e-07,
+            "max_abs": 2.8014183044433594e-06,
+            "top5": null,
+            "passed": true
+          },
+          "ort": {
+            "relative": 8.951354857344995e-07,
+            "max_abs": 3.3974647521972656e-06,
+            "top5": null,
+            "passed": true
+          }
+        }
+      ],
+      "export_length": [
+        17
+      ]
+    },
+    {
+      "model": "google/bert_uncased_L-2_H-128_A-2",
+      "key": "tiny",
+      "weights": "7fb69ad9f6866d8983183c930e33828f326470bf6ad8bbb2ad4ed957a92e9414",
+      "config": "508e1f01aae55d73355cbdd82609be2f43ba5a0d3428837adbe56cf8391f8b39",
+      "onnx": "309b7b8be7146eb960ae08120ae456b928fa174f1b9f958a7b1bbc17695caf84",
+      "opset": 17,
+      "steps": 132,
+      "runs": [
+        {
+          "batch": 4,
+          "shape": [
+            4,
+            255,
+            128
+          ],
+          "eager": {
+            "relative": 7.184843866525625e-07,
+            "max_abs": 1.1593103408813477e-05,
+            "top5": null,
+            "passed": true
+          },
+          "ort": {
+            "relative": 7.406190434267046e-07,
+            "max_abs": 6.67572021484375e-06,
+            "top5": null,
+            "passed": true
+          }
+        }
+      ],
+      "export_length": [
+        17
+      ]
+    },
+    {
+      "model": "intfloat/e5-small-v2",
+      "key": "e5",
+      "weights": "45bfa60070649aae2244fbc9d508537779b93b6f353c17b0f95ceccb1c5116c1",
+      "config": "5dfb0363cd0243be179c03bcaafd1542d0fbb95e8cbcf575fff3e229342adc2f",
+      "onnx": "c983e131d61283a7927bad570beb93246fe36712d00b1eb00ab31a1829ea3248",
+      "opset": 17,
+      "steps": 622,
+      "runs": [
+        {
+          "batch": 4,
+          "shape": [
+            4,
+            255,
+            384
+          ],
+          "eager": {
+            "relative": 4.288897343940334e-06,
+            "max_abs": 1.65402889251709e-05,
+            "top5": null,
+            "passed": true
+          },
+          "ort": {
+            "relative": 3.396256261112285e-06,
+            "max_abs": 1.1064577847719193e-05,
+            "top5": null,
+            "passed": true
+          }
+        }
+      ],
+      "export_length": [
+        17
+      ]
+    },
+    {
+      "model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+      "key": "multilingual",
+      "weights": "eaa086f0ffee582aeb45b36e34cdd1fe2d6de2bef61f8a559a1bbc9bd955917b",
+      "config": "6300193cb75e01cf80c96decef7187dfb33094d97cc1490b7ead6ff134476e4e",
+      "onnx": "e5beecd2702e4696ff8e8a170d2bf1ed2aed922bba6306cf0afbd8df40e53590",
+      "opset": 17,
+      "steps": 622,
+      "runs": [
+        {
+          "batch": 4,
+          "shape": [
+            4,
+            255,
+            384
+          ],
+          "eager": {
+            "relative": 1.4396664482774213e-06,
+            "max_abs": 8.58306884765625e-06,
+            "top5": null,
+            "passed": true
+          },
+          "ort": {
+            "relative": 1.3001949810131919e-06,
+            "max_abs": 9.5367431640625e-06,
+            "top5": null,
+            "passed": true
+          }
+        }
+      ],
+      "export_length": [
+        17
+      ]
+    },
+    {
+      "model": "distilbert/distilbert-base-uncased",
+      "key": "distil",
+      "weights": "5e3f1108e3cb34ee048634875d8482665b65ac713291a7e32396fb18f6ff0063",
+      "config": "69c94b0222d5d1f4b0ad027ca7416cdafb98378cbbb8305d0bf47c9365c60c83",
+      "onnx": "d6432982a0c9cd2e53c074f8cd5faa78a1f22fde52ab67fb562578e5c3f5587f",
+      "opset": 17,
+      "steps": 302,
+      "runs": [
+        {
+          "batch": 4,
+          "shape": [
+            4,
+            255,
+            768
+          ],
+          "eager": {
+            "relative": 2.1113523871463258e-06,
+            "max_abs": 4.76837158203125e-06,
+            "top5": null,
+            "passed": true
+          },
+          "ort": {
+            "relative": 1.0975581972161308e-06,
+            "max_abs": 4.291534423828125e-06,
+            "top5": null,
+            "passed": true
+          }
+        }
+      ],
+      "export_length": [
+        17
+      ]
+    },
+    {
+      "model": "google-bert/bert-base-uncased",
+      "key": "bert",
+      "weights": "68d45e234eb4a928074dfd868cead0219ab85354cc53d20e772753c6bb9169d3",
+      "config": "7160e1553ad2ca51d8c1cb066be533db31826e12d173824c1bb0cb1a4f187d20",
+      "onnx": "9f1a9d4a09ee3b5e839f826ec08f354c09c1c4efe97c930738373cbaeb790358",
+      "opset": 17,
+      "steps": 622,
+      "runs": [
+        {
+          "batch": 4,
+          "shape": [
+            4,
+            255,
+            768
+          ],
+          "eager": {
+            "relative": 6.838157332822448e-06,
+            "max_abs": 7.915496826171875e-05,
+            "top5": null,
+            "passed": true
+          },
+          "ort": {
+            "relative": 1.456403651900473e-06,
+            "max_abs": 1.5020370483398438e-05,
+            "top5": null,
+            "passed": true
+          }
+        }
+      ],
+      "export_length": [
+        17
+      ]
+    },
+    {
+      "model": "albert/albert-base-v2",
+      "key": "albert",
+      "weights": "d24c30ec641e40087eed68adf958afe2dab0432790ec3ffa88b31ce773ae33eb",
+      "config": "f5b7ef285a15ebbc7043b23284e60ac6f6de8d0a6051e282dfdf81da9351dc03",
+      "onnx": "2169139dec1a04c83013e47e328a2d6fb4eb9e316d8ac2682eaec9aff54d1384",
+      "opset": 17,
+      "steps": 726,
+      "runs": [
+        {
+          "batch": 4,
+          "shape": [
+            4,
+            255,
+            768
+          ],
+          "eager": {
+            "relative": 1.223420440510381e-06,
+            "max_abs": 2.446770668029785e-05,
+            "top5": null,
+            "passed": true
+          },
+          "ort": {
+            "relative": 1.3068486168776872e-06,
+            "max_abs": 2.0503997802734375e-05,
+            "top5": null,
+            "passed": true
+          }
+        }
+      ],
+      "export_length": [
+        17
+      ]
+    }
+  ]
+}

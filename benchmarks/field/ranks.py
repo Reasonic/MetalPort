@@ -1,7 +1,7 @@
 """Multi-rank validation of reduced upstream DeepSeek-V3 on one physical Mac."""
 
 import argparse
-from contextlib import nullcontext
+from contextlib import ExitStack, nullcontext
 import hashlib
 import json
 import os
@@ -19,7 +19,7 @@ from benchmarks.frontier.distributed import prior, sequence
 from benchmarks.frontier.fetch import deepseek
 from metalport.benchmark import runtime_info
 from metalport.collectives import rank_reader, staged_gloo
-from benchmarks.field.compensated import CompensatedRMS
+from metalport.compensated import CompensatedRMS
 from metalport.runtime import Unsupported
 
 
@@ -227,6 +227,7 @@ def worker(rank, path, a):
             layers=a.layers,
             router=a.router,
             compensated=a.compensated,
+            ordered_rows=a.ordered_rows,
             parameters=sum(p.numel() for p in base.parameters()),
         )
         controls = []
@@ -253,12 +254,24 @@ def worker(rank, path, a):
                 timeout=timedelta(seconds=150),
             )
         try:
-            with staged_gloo(), (CompensatedRMS() if a.compensated else nullcontext()):
+            with (
+                staged_gloo(),
+                CompensatedRMS() if a.compensated else nullcontext(),
+                ExitStack() as stack,
+            ):
                 report["collectives"] = exercise(rank, world, a.collectives, a.seed)
                 net = m.Transformer(cfg).eval().float()
                 read = rank_reader(net, base.state_dict().__getitem__, rank, world)
                 net.load_state_dict({k: read(k) for k in net.state_dict()}, strict=True)
                 net.to("mps")
+                if a.ordered_rows:
+                    from metalport.ordered_rows import ordered_row_projections
+
+                    options = {"balanced": True} if a.balanced_rows else {}
+                    report["balanced_rows"] = a.balanced_rows
+                    report["replicated_bytes"] = stack.enter_context(
+                        ordered_row_projections(net, m.RowParallelLinear, **options)
+                    )
                 assert m.world_size == world and m.rank == rank
                 report["local_parameters"] = sum(p.numel() for p in net.parameters())
                 handles = track(net, m.Gate, traces) if a.trace else []
@@ -322,6 +335,11 @@ def worker(rank, path, a):
                 for handle in handles:
                     handle.remove()
                 report["calls"] = dict(state.counts)
+                if a.ordered_rows:
+                    assert (
+                        report["calls"]["collectives/ordered_row"]
+                        == a.count * 5 * 2 * a.layers
+                    )
         finally:
             dist.destroy_process_group()
     report["elapsed"] = time.monotonic() - start
@@ -344,9 +362,21 @@ def main():
     p.add_argument("--count", type=int, default=7)
     p.add_argument("--trace", action="store_true")
     p.add_argument("--compensated", action="store_true")
+    p.add_argument(
+        "--ordered-rows",
+        action="store_true",
+        help="Gather inputs and replicate row weights to preserve projection order",
+    )
+    p.add_argument(
+        "--balanced-rows",
+        action="store_true",
+        help="Use one owner per ordered projection and broadcast the result",
+    )
     p.add_argument("--offset", type=int, default=0)
     p.add_argument("--collectives", type=int, default=20)
     a = p.parse_args()
+    if a.balanced_rows:
+        a.ordered_rows = True
     assert (
         __debug__
         and 0 < a.count <= 500

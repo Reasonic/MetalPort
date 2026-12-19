@@ -1,0 +1,327 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "40367e1055e561a7a5c1a88cc3a320e2885a3846a461bb0e8e7b0d878f2900cc",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "transformers": "4.57.3",
+  "onnxruntime": "1.23.2",
+  "seed": 6875331,
+  "implicit_fallback": false,
+  "rows": [
+    {
+      "model": "WinKawaks/vit-tiny-patch16-224",
+      "key": "vit",
+      "weights": "a9146f3ee7cf6de399190132627e4aef1aeddd13692f5b333f24629dd36c37b0",
+      "config": "7e5aeb1add0a832153071a858bb18145cafb809e54e7fea4e5dc1183c82078f5",
+      "onnx": "1348888dab8c001460cc883b00ad0cec35c248e7f5f9d967aca6368aa7b96952",
+      "opset": 17,
+      "steps": 622,
+      "runs": [
+        {
+          "batch": 4,
+          "shape": [
+            4,
+            1000
+          ],
+          "eager": {
+            "relative": 1.770795279298909e-06,
+            "max_abs": 1.430511474609375e-05,
+            "top5": true,
+            "passed": true
+          },
+          "ort": {
+            "relative": 1.468500727241917e-06,
+            "max_abs": 1.2636184692382812e-05,
+            "top5": true,
+            "passed": true
+          }
+        }
+      ],
+      "image_size": [
+        224,
+        224
+      ]
+    },
+    {
+      "model": "microsoft/swin-tiny-patch4-window7-224",
+      "key": "swin",
+      "weights": "a941acf68a76b365d67738d6c6dce4f0db3ea5224b7cff856d3f8f3753502d29",
+      "config": "b99b2d1d80b05ff592979047b4a34fb459dd53b82c8036bae1c2a9d1ea2c5ed3",
+      "onnx": "1983767e9722853c966b69f823564c0801d3abc5f4e176075fd270251b88ad20",
+      "opset": 17,
+      "steps": 5020,
+      "runs": [
+        {
+          "batch": 4,
+          "shape": [
+            4,
+            1000
+          ],
+          "eager": {
+            "relative": 2.647376959430403e-06,
+            "max_abs": 1.521781086921692e-06,
+            "top5": true,
+            "passed": true
+          },
+          "ort": {
+            "relative": 1.732732130221848e-06,
+            "max_abs": 1.2814998626708984e-06,
+            "top5": true,
+            "passed": true
+          }
+        }
+      ],
+      "image_size": [
+        224,
+        224
+      ]
+    },
+    {
+      "model": "facebook/dinov2-with-registers-base",
+      "key": "regs",
+      "weights": "7a6f7b3b9fa4b8732e707476a03cd6cdce210048582f21aafb7991c17d98e362",
+      "config": "6af60aa760138fc90db0ba37b7701730b140b9bf1742514412d03050e72bf7e0",
+      "onnx": "ed5ace49b8bf600b32c786d25ec3aee51efd87452fdf3f5771de3fe3da339f95",
+      "opset": 18,
+      "steps": 691,
+      "runs": [
+        {
+          "batch": 4,
+          "shape": [
+            4,
+            325,
+            768
+          ],
+          "eager": {
+            "relative": 5.720697572542122e-06,
+            "max_abs": 7.295608520507812e-05,
+            "top5": null,
+            "passed": true
+          },
+          "ort": {
+            "relative": 3.839966211671708e-06,
+            "max_abs": 5.030632019042969e-05,
+            "top5": null,
+            "passed": true
+          }
+        }
+      ],
+      "image_size": [
+        224,
+        280
+      ]
+    },
+    {
+      "model": "facebook/dinov2-small",
+      "key": "dino",
+      "weights": "ae1e99fcefd534ed978cdeb8326f08030c96e28b7a81ffcbc98a857c84d14be1",
+      "config": "1809f83e3bdb1609a501a610ad4a742f4fd8ae44d72ca4aa0df52d1f2ac8628d",
+      "onnx": "0832ed53709aa2848ba2e6788f2d51fde9d3ce4f37a64c7a3b2cea8d32ce6199",
+      "opset": 17,
+      "steps": 678,
+      "runs": [
+        {
+          "batch": 4,
+          "shape": [
+            4,
+            1370,
+            384
+          ],
+          "eager": {
+            "relative": 3.812292789007188e-06,
+            "max_abs": 0.0005708932876586914,
+            "top5": null,
+            "passed": true
+          },
+          "ort": {
+            "relative": 2.7412093004386406e-06,
+            "max_abs": 0.00013494491577148438,
+            "top5": null,
+            "passed": true
+          }
+        }
+      ],
+      "image_size": [
+        518,
+        518
+      ]
+    },
+    {
+      "model": "google/vit-base-patch16-224-in21k",
+      "key": "vision",
+      "weights": "fd4e1169c7aa6c2dbfa8a6448be13b35abc0ee256190857c90009d12c094619b",
+      "config": "d477a481f825c170a1bb8cd5e4f5788319466ecf4ede0eb24e9cd923a9aa8fea",
+      "onnx": "ec8e2ac87e4d692f5db59955d454a612acb37617058eef5501d0b43896e96532",
+      "opset": 17,
+      "steps": 620,
+      "runs": [
+        {
+          "batch": 4,
+          "shape": [
+            4,
+            197,
+            768
+          ],
+          "eager": {
+            "relative": 2.9622710826515686e-06,
+            "max_abs": 1.621246337890625e-05,
+            "top5": null,
+            "passed": true
+          },
+          "ort": {
+            "relative": 3.3688413623167435e-06,
+            "max_abs": 4.780292510986328e-05,
+            "top5": null,
+            "passed": true
+          }
+        }
+      ],
+      "image_size": [
+        224,
+        224
+      ]
+    },
+    {
+      "model": "google/vit-base-patch16-224",
+      "key": "image",
+      "weights": "1cea07110a4a47edc51420b2dda6f3b8b58e7256e8f44b4ea6aa9696162ccb5d",
+      "config": "abdf73cc4ce79495a83f32a8c9265daa7a1363f5a3efa4704c88a6e7f45ad19d",
+      "onnx": "11106a7bd0fd5ac766e7058638901d63cdc5445d34f82d6f57be8cdce76a7c15",
+      "opset": 17,
+      "steps": 622,
+      "runs": [
+        {
+          "batch": 4,
+          "shape": [
+            4,
+            1000
+          ],
+          "eager": {
+            "relative": 1.5535015336354263e-06,
+            "max_abs": 7.62939453125e-06,
+            "top5": true,
+            "passed": true
+          },
+          "ort": {
+            "relative": 8.545770242562867e-07,
+            "max_abs": 4.76837158203125e-06,
+            "top5": true,
+            "passed": true
+          }
+        }
+      ],
+      "image_size": [
+        224,
+        224
+      ]
+    },
+    {
+      "model": "google/vit-base-patch16-384",
+      "key": "vit384",
+      "weights": "e060ccd0918587a3142d40f600df2a9552b4d4b57ba7b141fbc6ebab8757e616",
+      "config": "274ab4549fe6a32b1d19d7d50257e98a667a28ebf54f5d5d10dede19dd8103e7",
+      "onnx": "bd19b7df49bcb6965785dd4d0d61d59b34763e04ee97134013ba7c3a5af186dd",
+      "opset": 17,
+      "steps": 622,
+      "runs": [
+        {
+          "batch": 4,
+          "shape": [
+            4,
+            1000
+          ],
+          "eager": {
+            "relative": 1.7361758182232734e-06,
+            "max_abs": 1.1920928955078125e-05,
+            "top5": true,
+            "passed": true
+          },
+          "ort": {
+            "relative": 1.0070782536786282e-06,
+            "max_abs": 5.0067901611328125e-06,
+            "top5": true,
+            "passed": true
+          }
+        }
+      ],
+      "image_size": [
+        384,
+        384
+      ]
+    },
+    {
+      "model": "facebook/dinov2-base",
+      "key": "dino2",
+      "weights": "d73036b56966966d07975d696bde331762f37297e2f095de8cea0040c3aa0841",
+      "config": "f7ff4cfa73d2f70647dbf6950541ad25d73082d54c2e7e9bded160c7656b2a70",
+      "onnx": "59a67a9d6084738a8bd4bb375a21cf1a52d1e9e3a59cdca7aecc8a17e0b9171c",
+      "opset": 17,
+      "steps": 678,
+      "runs": [
+        {
+          "batch": 4,
+          "shape": [
+            4,
+            1370,
+            768
+          ],
+          "eager": {
+            "relative": 8.178610187314916e-06,
+            "max_abs": 0.0009965896606445312,
+            "top5": null,
+            "passed": true
+          },
+          "ort": {
+            "relative": 4.937539415550418e-06,
+            "max_abs": 0.0005164146423339844,
+            "top5": null,
+            "passed": true
+          }
+        }
+      ],
+      "image_size": [
+        518,
+        518
+      ]
+    },
+    {
+      "model": "facebook/dinov2-with-registers-small",
+      "key": "registers",
+      "weights": "78e7f952c5af83cf6da38f08ff52b062bbe00c1adf39c4c7e0361969f27abae7",
+      "config": "ae98d74b7fc56b1138ce06940184aa886370b9b1686f9239d30eeb6ef1a2cb37",
+      "onnx": "afe1610de6bb18d7fc3508f5484550eca4527fc5c6ebf247fbb3e6a1b6d2bb5a",
+      "opset": 18,
+      "steps": 691,
+      "runs": [
+        {
+          "batch": 4,
+          "shape": [
+            4,
+            325,
+            384
+          ],
+          "eager": {
+            "relative": 3.785498392971931e-06,
+            "max_abs": 5.2928924560546875e-05,
+            "top5": null,
+            "passed": true
+          },
+          "ort": {
+            "relative": 2.3957386474648956e-06,
+            "max_abs": 3.975629806518555e-05,
+            "top5": null,
+            "passed": true
+          }
+        }
+      ],
+      "image_size": [
+        224,
+        280
+      ]
+    }
+  ]
+}

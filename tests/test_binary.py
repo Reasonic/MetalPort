@@ -56,7 +56,7 @@ def image(text=PTX, compress=False):
     ) + block.ljust(size, b"\0")
 
 
-def cubin(immediate=42):
+def cubin(immediate=42, *, arithmetic=(), loop=False):
     """Minimal ELF fixture. SASS stores an immediate at each in-bounds index."""
     words = [
         (0x0A0000017A02, 0xF00),  # stack setup
@@ -73,6 +73,20 @@ def cubin(immediate=42):
         (0x794D, 0x03800000),
         (0xFFFFFFF000007947, 0x0383FFFF),
     ] + [(0x7918, 0)] * 3
+    if loop:
+        words[4] = (0x5A0002007A0C, 0x03F06270)
+        words[9:] = [
+            (0x580002067625, 0x078E0203),  # R6:R7 = ptr + 4 * R2
+            (0x0506007986, 0xC101904),
+            (0x02027A10, 0x07FFE0FF),  # R2 += blockDim.x
+            words[4],
+            (0xFFFFFFB000008947, 0x0383FFFF),  # @!P0 BRA 0x90
+            *words[11:13],
+        ]
+    if arithmetic:
+        assert len(arithmetic) <= 4
+        words[8:9] = arithmetic
+        words = words[:16]
     code = b"".join(struct.pack("<QQ", *pair) for pair in words)
     sym = (
         bytes(24)
@@ -83,8 +97,10 @@ def cubin(immediate=42):
     info = bytes.fromhex(
         "043704007e000000040a08000200000060010c0003190c00"
         "04170c00000000000100080000f0110004170c00000000000000000000f02100"
-        "031bff00041c080050000000b0000000"
-    )
+        "031bff00041c080050000000"
+    ) + struct.pack("<I", 16 * words.index((0x794D, 0x03800000)))
+    if loop:
+        info += bytes.fromhex("041e040000000000")
     names = b"\0.shstrtab\0.strtab\0.symtab\0.debug_frame\0.nv.info\0.nv.info.put\0.nv.callgraph\0.nv.rel.action\0.rel.debug_frame\0.nv.constant0.put\0.text.put\0"
     blob = bytearray(64)
     headers = bytearray(64)
@@ -152,7 +168,89 @@ def cubin(immediate=42):
     return bytes(blob + headers + programs)
 
 
+FLOAT_MATH = (
+    (0x200057245, 0x201400),  # I2F R5, R2
+    (0x505057223, 5),  # FFMA R5, R5, R5, R5
+    (0xBF80000005057421, 0),  # FADD R5, R5, -1
+)
+SELECT = (
+    FLOAT_MATH[0],
+    (0xFF0500720B, 0x03F04000),  # FSETP.GT.AND P0, PT, R5, RZ, PT
+    (0xBF80000005057808, 0),  # FSEL R5, R5, -1, P0
+)
+SAT_EXP = (
+    FLOAT_MATH[0],
+    (0xBF00000005057423, 0x2005),  # FFMA.SAT R5, R5, R5, -0.5
+    (0x500057308, 0x800),  # MUFU.EX2 R5, R5
+)
+
+
 class Binary(unittest.TestCase):
+    def test_exponential_operations(self):
+        program = sass.translate(cubin(arithmetic=SAT_EXP))
+        self.assertIn("cvt.sat.f32.f32", program)
+        self.assertIn("ex2.approx.ftz.f32", program)
+        down = (SAT_EXP[1][0], 0x4005)
+        shift = (0x1705057819, 0x6FF)
+        code = sass.translate(cubin(arithmetic=(SAT_EXP[0], down, shift)))
+        self.assertIn("fma.rm.f32", code)
+        self.assertIn("shl.b32", code)
+        for invalid in (
+            (SAT_EXP[2][0], 0x801),
+            (down[0], 0x6005),
+            (0x2005057819, 0x6FF),
+        ):
+            with self.subTest(invalid=invalid), self.assertRaises(Unsupported):
+                sass.translate(cubin(arithmetic=(SAT_EXP[0], invalid)))
+
+    def test_stride_loop(self):
+        data = cubin(loop=True)
+        self.assertIn("@%p2 bra stride_loop", sass.translate(data))
+        for original, corrupt in (
+            (0xFFFFFFB000008947, 0xFFFFFFB100008947),  # unaligned
+            (0xFFFFFFB000008947, 0xFFFFFFD000008947),  # jumps past store
+            (0x02027A10, 0x03027A10),  # wrong induction source
+        ):
+            pos = data.index(struct.pack("<Q", original))
+            with self.subTest(corrupt=corrupt), self.assertRaises(Unsupported):
+                sass.translate(
+                    data[:pos] + struct.pack("<Q", corrupt) + data[pos + 8 :]
+                )
+
+    def test_selection(self):
+        ptx = sass.translate(cubin(arithmetic=SELECT))
+        self.assertIn("setp.gt.f32", ptx)
+        self.assertIn("selp.f32", ptx)
+        with self.assertRaisesRegex(Unsupported, "selection predicate"):
+            sass.translate(cubin(arithmetic=(SELECT[0], SELECT[2])))
+
+    def test_mask_and_ordered_comparisons(self):
+        mask = (
+            FLOAT_MATH[0],
+            (0x5A0002007A0C, 0x03F04070),  # unsigned comparison against size
+            (0x3F800000FF057807, 0x04000000),  # SEL R5, RZ, 1.0 bits, !P0
+        )
+        ptx = sass.translate(cubin(arithmetic=mask))
+        self.assertIn("setp.gt.u32", ptx)
+        self.assertIn("selp.u32", ptx)
+        with self.assertRaisesRegex(Unsupported, "selection predicate"):
+            sass.translate(cubin(arithmetic=(mask[0], mask[2])))
+        for mod, cmp in ((0x03804000, "gt"), (0x03803000, "le")):
+            words = (FLOAT_MATH[0], (0xFF0505720A, mod))
+            self.assertIn(f"setp.{cmp}.f32", sass.translate(cubin(arithmetic=words)))
+            with self.assertRaises(Unsupported):
+                sass.translate(cubin(arithmetic=(words[0], (words[1][0], mod | 1))))
+
+    def test_arithmetic(self):
+        ptx = sass.translate(cubin(arithmetic=FLOAT_MATH))
+        for instr in ("cvt.rn.f32.s32", "fma.rn.f32", "add.f32"):
+            self.assertIn(instr, ptx)
+        for i, (low, high) in enumerate(FLOAT_MATH):
+            broken = list(FLOAT_MATH)
+            broken[i] = (low, high | 0x800000)
+            with self.subTest(i=i), self.assertRaises(Unsupported):
+                sass.translate(cubin(arithmetic=broken))
+
     def test_ptx_and_raw_blocks(self):
         for flag in (True, False):
             self.assertEqual(
@@ -246,3 +344,33 @@ class Binary(unittest.TestCase):
             self.assertEqual(out.cpu().tolist(), [42] * 37 + [-1] * 4)
             self.assertEqual(state.counts["cupy/sass"], 1)
             self.assertEqual(state.counts["compiler/llvm_metal"], 1)
+            path = Path(folder) / "math.cubin"
+            path.write_bytes(cubin(arithmetic=FLOAT_MATH))
+            op = cp.RawModule(path=str(path)).get_function("put")
+            out = torch.zeros(41, dtype=torch.float32, device="mps")
+            op((2,), (32,), (cp.asarray(out), 37))
+            self.assertEqual(
+                out.cpu().tolist(), [x * x + x - 1 for x in range(37)] + [0] * 4
+            )
+            path = Path(folder) / "choice.cubin"
+            path.write_bytes(cubin(arithmetic=SELECT))
+            op = cp.RawModule(path=str(path)).get_function("put")
+            op((2,), (32,), (cp.asarray(out), 37))
+            self.assertEqual(out.cpu().tolist(), [-1] + list(range(1, 37)) + [0] * 4)
+            path = Path(folder) / "exp.cubin"
+            path.write_bytes(cubin(arithmetic=SAT_EXP))
+            op = cp.RawModule(path=str(path)).get_function("put")
+            op((2,), (32,), (cp.asarray(out), 37))
+            x = torch.arange(37).float()
+            torch.testing.assert_close(
+                out.cpu()[:37], (x.square() - 0.5).clamp(0, 1).exp2()
+            )
+            path = Path(folder) / "stride.cubin"
+            path.write_bytes(cubin(loop=True))
+            op = cp.RawModule(path=str(path)).get_function("put")
+            out = torch.full((135,), -1, device="mps", dtype=torch.int32)
+            with self.assertRaises(Unsupported):
+                op((1,), (32,), (cp.asarray(out[:128]), 131))
+            self.assertEqual(out.cpu().tolist(), [-1] * 135)
+            op((1,), (32,), (cp.asarray(out), 131))
+            self.assertEqual(out.cpu().tolist(), [42] * 131 + [-1] * 4)

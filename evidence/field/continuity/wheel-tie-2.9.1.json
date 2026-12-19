@@ -1,0 +1,48 @@
+{
+  "model": "state-spaces/mamba2-130m",
+  "revision": "3a5aea0c25d0fb43cc360e2c2aac82c26e3eed49",
+  "source": "95d8aba8a8c75aedcaa6143713b11e745e7cd0d9",
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "40367e1055e561a7a5c1a88cc3a320e2885a3846a461bb0e8e7b0d878f2900cc",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "transformers": "4.57.3",
+  "seed": 652201,
+  "steps": 64,
+  "packed": true,
+  "fallback": false,
+  "rows": [
+    {
+      "index": 61,
+      "lengths": [
+        52,
+        65,
+        78,
+        8,
+        21
+      ],
+      "batch": 5,
+      "matched": 325,
+      "total": 325,
+      "relative": 2.595285877760034e-06,
+      "prefill": 2.887201844714582e-06,
+      "conv": 8.535789106645097e-07,
+      "ssm": 7.103726602508686e-07,
+      "first_difference": null
+    }
+  ],
+  "calls": {
+    "rms_norm/torch": 9750,
+    "causal_conv1d/varlen": 24,
+    "causal_conv1d/packed": 24,
+    "grouped_scan/packed": 24,
+    "grouped_scan/metal": 9360,
+    "gated_norm/fp32": 9360,
+    "causal_conv1d/prefill": 120,
+    "causal_conv1d/update": 9216
+  }
+}

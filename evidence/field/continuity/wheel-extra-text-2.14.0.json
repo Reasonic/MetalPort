@@ -1,0 +1,322 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "40367e1055e561a7a5c1a88cc3a320e2885a3846a461bb0e8e7b0d878f2900cc",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.12.11",
+    "torch": "2.14.0"
+  },
+  "transformers": "5.25.1",
+  "onnxruntime": "1.23.2",
+  "seed": 6875331,
+  "implicit_fallback": false,
+  "rows": [
+    {
+      "model": "distilbert/distilroberta-base",
+      "key": "distilro",
+      "weights": "2b11ca9cf3d2cbb44cc1a93ad96aedc2894231ae6e33e2d2268c3d7b1ff97663",
+      "config": "c89c71e1352d0d95f0cc3da0b4d1d22b64c2be0bbdaa36cd9be451d6c781b4fa",
+      "onnx": "85093a27fc17e376e096b23aa2c57faafb9b13d873ff6dd69ab466ffb99c7c6b",
+      "opset": 17,
+      "steps": 333,
+      "runs": [
+        {
+          "batch": 4,
+          "shape": [
+            4,
+            255,
+            768
+          ],
+          "eager": {
+            "relative": 1.4956150380385225e-06,
+            "max_abs": 1.621246337890625e-05,
+            "top5": null,
+            "passed": true
+          },
+          "ort": {
+            "relative": 1.3450130609271582e-06,
+            "max_abs": 2.5272369384765625e-05,
+            "top5": null,
+            "passed": true
+          }
+        }
+      ],
+      "export_length": [
+        17
+      ]
+    },
+    {
+      "model": "FacebookAI/roberta-base",
+      "key": "roberta",
+      "weights": "5bde1d28afb363d0103324efeb5afc8b2b397fe5e04beabb9b1ef355255ade81",
+      "config": "ef0185e2aae6e06c5f105a285006952c340e20c7dbf43c86ec82601b13fc45e9",
+      "onnx": "7d571a25802327a70d5edda9e22a2bb5b8c98a54f60194077c1bf51d5d891687",
+      "opset": 17,
+      "steps": 627,
+      "runs": [
+        {
+          "batch": 4,
+          "shape": [
+            4,
+            255,
+            768
+          ],
+          "eager": {
+            "relative": 2.9113527943991357e-06,
+            "max_abs": 3.337860107421875e-05,
+            "top5": null,
+            "passed": true
+          },
+          "ort": {
+            "relative": 2.591346174085629e-06,
+            "max_abs": 3.9577484130859375e-05,
+            "top5": null,
+            "passed": true
+          }
+        }
+      ],
+      "export_length": [
+        17
+      ]
+    },
+    {
+      "model": "BAAI/bge-small-en-v1.5",
+      "key": "bge",
+      "weights": "3c9f31665447c8911517620762200d2245a2518d6e7208acc78cd9db317e21ad",
+      "config": "094f8e891b932f2000c92cfc663bac4c62069f5d8af5b5278c4306aef3084750",
+      "onnx": "cf4d207ff5f94cce32b276ff7c021372b8bcb5b0642c123df147120088a8e0c9",
+      "opset": 17,
+      "steps": 622,
+      "runs": [
+        {
+          "batch": 4,
+          "shape": [
+            4,
+            255,
+            384
+          ],
+          "eager": {
+            "relative": 1.8873854514822597e-06,
+            "max_abs": 1.3589859008789062e-05,
+            "top5": null,
+            "passed": true
+          },
+          "ort": {
+            "relative": 1.5243442703649634e-06,
+            "max_abs": 9.5367431640625e-06,
+            "top5": null,
+            "passed": true
+          }
+        }
+      ],
+      "export_length": [
+        17
+      ]
+    },
+    {
+      "model": "FacebookAI/xlm-roberta-base",
+      "key": "xlm",
+      "weights": "6fd4797bc397c3b8b55d6bb5740366b57e6a3ce91c04c77f22aafc0c128e6feb",
+      "config": "d66ed8cd4f2a93b358c245e50736fa389ed4f35c0bae7aad0b32abb20c62b579",
+      "onnx": "63bd974cee3cd65a236830f111f6470ad11f1a4b077fa3aa4309828da950abde",
+      "opset": 17,
+      "steps": 627,
+      "runs": [
+        {
+          "batch": 4,
+          "shape": [
+            4,
+            255,
+            768
+          ],
+          "eager": {
+            "relative": 8.770433623794816e-07,
+            "max_abs": 1.9550323486328125e-05,
+            "top5": null,
+            "passed": true
+          },
+          "ort": {
+            "relative": 7.55216490233579e-07,
+            "max_abs": 1.9311904907226562e-05,
+            "top5": null,
+            "passed": true
+          }
+        }
+      ],
+      "export_length": [
+        17
+      ]
+    },
+    {
+      "model": "distilbert/distilbert-base-cased",
+      "key": "distil",
+      "weights": "64080c2b1998c3bd1214311ab9f1e97b40052fa81d508b8b534a936c4ba1626b",
+      "config": "165376e2c837d836c75ae30fde8c5569beb3ed7325b7473c18a76e4608cdec22",
+      "onnx": "9549431e0a48e3877909618c9f6c20ef52373e73d52f6d6e1cfdb13e15a00bfd",
+      "opset": 17,
+      "steps": 302,
+      "runs": [
+        {
+          "batch": 4,
+          "shape": [
+            4,
+            255,
+            768
+          ],
+          "eager": {
+            "relative": 1.3139380143911694e-06,
+            "max_abs": 4.76837158203125e-06,
+            "top5": null,
+            "passed": true
+          },
+          "ort": {
+            "relative": 1.0743491429821006e-06,
+            "max_abs": 7.62939453125e-06,
+            "top5": null,
+            "passed": true
+          }
+        }
+      ],
+      "export_length": [
+        17
+      ]
+    },
+    {
+      "model": "TaylorAI/bge-micro-v2",
+      "key": "tiny",
+      "weights": "792472b64c3ca1c725e55f6a9d2a58143d4ce6b3ffde05bf55bc8427cb3733c8",
+      "config": "86d7047bf568a9263c7020fb4950741b19b1df3de3539385d83d9e3df1e56c5b",
+      "onnx": "82e36cef6aeb6ed9dff3ae0525987cfbe70f92e845b0b374c9596f6cda28413d",
+      "opset": 17,
+      "steps": 181,
+      "runs": [
+        {
+          "batch": 4,
+          "shape": [
+            4,
+            255,
+            384
+          ],
+          "eager": {
+            "relative": 1.259316377399955e-06,
+            "max_abs": 4.351139068603516e-06,
+            "top5": null,
+            "passed": true
+          },
+          "ort": {
+            "relative": 1.2462072618291131e-06,
+            "max_abs": 5.781650543212891e-06,
+            "top5": null,
+            "passed": true
+          }
+        }
+      ],
+      "export_length": [
+        17
+      ]
+    },
+    {
+      "model": "almanach/camembert-base",
+      "key": "fr",
+      "weights": "486643fdcac936afc551aa4b0fedcd9f61c5f71f42b8333e07c709f38043475d",
+      "config": "040e75e6b8dcded7c01d4d3acb9cade6f8b51e038e8658664327bfc5b48897ba",
+      "onnx": "417a9b052ed34b7f6efd128dd91d5dc51425020993a7f49790c715f229caae2a",
+      "opset": 17,
+      "steps": 627,
+      "runs": [
+        {
+          "batch": 4,
+          "shape": [
+            4,
+            255,
+            768
+          ],
+          "eager": {
+            "relative": 7.47808428513963e-07,
+            "max_abs": 1.71661376953125e-05,
+            "top5": null,
+            "passed": true
+          },
+          "ort": {
+            "relative": 5.097957114230667e-07,
+            "max_abs": 1.1444091796875e-05,
+            "top5": null,
+            "passed": true
+          }
+        }
+      ],
+      "export_length": [
+        17
+      ]
+    },
+    {
+      "model": "Snowflake/snowflake-arctic-embed-xs",
+      "key": "arctic",
+      "weights": "ee789e0b1d6ecbbd5ce37b474af556cc1a1319cee4417d9e3b11f82e90300706",
+      "config": "d7d071046ab952af96b7abad788db7ab3fc997b465e1b9914ff39707092254ec",
+      "onnx": "2888d73859b970db5d5b352d40f7b30817e5ea649c98e120a4800da3534d628f",
+      "opset": 17,
+      "steps": 328,
+      "runs": [
+        {
+          "batch": 4,
+          "shape": [
+            4,
+            255,
+            384
+          ],
+          "eager": {
+            "relative": 8.796201882432797e-07,
+            "max_abs": 4.291534423828125e-06,
+            "top5": null,
+            "passed": true
+          },
+          "ort": {
+            "relative": 7.807576025697927e-07,
+            "max_abs": 5.9604644775390625e-06,
+            "top5": null,
+            "passed": true
+          }
+        }
+      ],
+      "export_length": [
+        17
+      ]
+    },
+    {
+      "model": "thenlper/gte-small",
+      "key": "gte",
+      "weights": "9a1eb90bbac323ea08aa5629b624fe6ae75db121b904799c2266a1e2c2de22d2",
+      "config": "00273cdfb3e05c7304d180270bdef8adae45023e7bdfc396338bdd815943dc59",
+      "onnx": "4ba915ae2748c194c8eb6824d4e168145d453f6125cc5cb7e4c11a4bdde46da4",
+      "opset": 17,
+      "steps": 622,
+      "runs": [
+        {
+          "batch": 4,
+          "shape": [
+            4,
+            255,
+            384
+          ],
+          "eager": {
+            "relative": 1.4124306062512915e-06,
+            "max_abs": 1.8835067749023438e-05,
+            "top5": null,
+            "passed": true
+          },
+          "ort": {
+            "relative": 1.068507913259964e-06,
+            "max_abs": 1.1682510375976562e-05,
+            "top5": null,
+            "passed": true
+          }
+        }
+      ],
+      "export_length": [
+        17
+      ]
+    }
+  ]
+}

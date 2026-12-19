@@ -1,0 +1,1466 @@
+[
+  {
+    "model": "facebook/bart-base",
+    "revision": "aadd2ab0ae0c8268c7c9693540e9904811f36177",
+    "seed": 41730,
+    "capacity": 64,
+    "dtype": "float32",
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "65990d58fb14a5a01548180e1cbae421ee39255737f5b103fbcc4ca96eb035a5",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "transformers": "5.25.1",
+    "sites": 12,
+    "calls": 6912,
+    "cached_exact": 576,
+    "rows": [
+      {
+        "batch": 1,
+        "source": 10,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 1.2257261232662131e-06,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 27,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 1.6452997897431487e-06,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 44,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 1.2884818261227338e-06,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 61,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 2.2197491489350796e-06,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 78,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 1.5424468529090518e-06,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 95,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 1.6500785022799391e-06,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 112,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 2.003049075938179e-06,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 3,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 9.255089707949082e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 20,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 1.9046339048145455e-06,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 37,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 1.2980029850950814e-06,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 54,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 1.583093762747012e-06,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 71,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 1.623466005185037e-06,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 88,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 2.2538742996403016e-06,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 105,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 1.6174965367099503e-06,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 122,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 1.4105630725680385e-06,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 13,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 1.8419714251649566e-06,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 30,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 2.0570892047544476e-06,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 47,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 1.6555483171032392e-06,
+        "rejected": 2
+      }
+    ]
+  },
+  {
+    "model": "facebook/bart-base",
+    "revision": "aadd2ab0ae0c8268c7c9693540e9904811f36177",
+    "seed": 41730,
+    "capacity": 64,
+    "dtype": "float32",
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "65990d58fb14a5a01548180e1cbae421ee39255737f5b103fbcc4ca96eb035a5",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "transformers": "4.57.3",
+    "sites": 12,
+    "calls": 6912,
+    "cached_exact": 576,
+    "rows": [
+      {
+        "batch": 1,
+        "source": 10,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 9.13831001980725e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 27,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 1.9061283182963962e-06,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 44,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 1.6488635310452082e-06,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 61,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 1.3887722616345854e-06,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 78,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 1.6372870277336915e-06,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 95,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 1.632073463042616e-06,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 112,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 1.603878331479791e-06,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 3,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 2.7811074687633663e-06,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 20,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 1.7079005374398548e-06,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 37,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 1.968244077943382e-06,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 54,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 1.5925066918498487e-06,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 71,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 1.5016607903817203e-06,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 88,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 1.6609127442279714e-06,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 105,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 2.1977593860356137e-06,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 122,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 1.7489923038738198e-06,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 13,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 1.446746296096535e-06,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 30,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 1.4851781315883272e-06,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 47,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 1.7722584289003862e-06,
+        "rejected": 2
+      }
+    ]
+  },
+  {
+    "model": "google/flan-t5-small",
+    "revision": "0fc9ddf78a1e988dac52e2dac162b0ede4fd74ab",
+    "seed": 41730,
+    "capacity": 64,
+    "dtype": "float32",
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "6039ca73529ed016a6ae5bd45109eeaefb16b6f7833e6c10976d4e0af27eea05",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "transformers": "5.25.1",
+    "sites": 16,
+    "calls": 9216,
+    "cached_exact": 576,
+    "rows": [
+      {
+        "batch": 1,
+        "source": 10,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 5.130445401846373e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 27,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 4.30899149250763e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 44,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 4.95151823542983e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 61,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 4.1801754946391156e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 78,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 4.371944726244692e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 95,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 5.312935513757111e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 112,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 3.726485999777651e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 3,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 3.7526521623476583e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 20,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 4.807413915841607e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 37,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 5.259007593849674e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 54,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 5.498021664607222e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 71,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 4.687187811214244e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 88,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 4.930185468765558e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 105,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 4.5863671971346776e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 122,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 5.40438065854687e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 13,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 5.858459530827531e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 30,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 4.2537385525065474e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 47,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 4.736054677323409e-07,
+        "rejected": 2
+      }
+    ]
+  },
+  {
+    "model": "google/flan-t5-small",
+    "revision": "0fc9ddf78a1e988dac52e2dac162b0ede4fd74ab",
+    "seed": 41730,
+    "capacity": 64,
+    "dtype": "float32",
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "6039ca73529ed016a6ae5bd45109eeaefb16b6f7833e6c10976d4e0af27eea05",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "transformers": "4.57.3",
+    "sites": 0,
+    "calls": 0,
+    "cached_exact": 576,
+    "rows": [
+      {
+        "batch": 1,
+        "source": 10,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 5.495343202710501e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 27,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 5.439898700387857e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 44,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 4.3503951019374654e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 61,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 4.95015456181136e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 78,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 5.646633667311107e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 95,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 3.6328827945908415e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 112,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 7.002458346505591e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 3,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 4.028075295536837e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 20,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 4.825570272259938e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 37,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 3.3797599030549463e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 54,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 5.076267939330137e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 71,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 4.837353912989784e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 88,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 5.255780592960946e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 105,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 4.987316515325801e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 122,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 4.180448058832553e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 13,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 6.641553795816435e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 30,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 3.6740402720170096e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 47,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 5.595992433882202e-07,
+        "rejected": 2
+      }
+    ]
+  },
+  {
+    "model": "google/flan-t5-base",
+    "revision": "7bcac572ce56db69c1ea7c8af255c5d7c9672fc2",
+    "seed": 41730,
+    "capacity": 64,
+    "dtype": "float32",
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "6039ca73529ed016a6ae5bd45109eeaefb16b6f7833e6c10976d4e0af27eea05",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "transformers": "5.25.1",
+    "sites": 24,
+    "calls": 13824,
+    "cached_exact": 576,
+    "rows": [
+      {
+        "batch": 1,
+        "source": 10,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 8.19508784388745e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 27,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 7.406072199955815e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 44,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 6.019340617058333e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 61,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 8.30112810490391e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 78,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 7.162322503972973e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 95,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 6.34079924566322e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 112,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 5.10404049691715e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 3,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 6.226259188224503e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 20,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 5.93521519931528e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 37,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 5.368759161683556e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 54,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 6.341579705804179e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 71,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 6.1472508150473e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 88,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 8.994699669528927e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 105,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 8.134974791573768e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 122,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 6.052154049029923e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 13,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 5.209934670347138e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 30,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 5.900567430217052e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 47,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 5.731839678446704e-07,
+        "rejected": 2
+      }
+    ]
+  },
+  {
+    "model": "google/flan-t5-base",
+    "revision": "7bcac572ce56db69c1ea7c8af255c5d7c9672fc2",
+    "seed": 41730,
+    "capacity": 64,
+    "dtype": "float32",
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "6039ca73529ed016a6ae5bd45109eeaefb16b6f7833e6c10976d4e0af27eea05",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "transformers": "4.57.3",
+    "sites": 0,
+    "calls": 0,
+    "cached_exact": 576,
+    "rows": [
+      {
+        "batch": 1,
+        "source": 10,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 3.858800937450724e-06,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 27,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 6.879068905618624e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 44,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 5.594631602434674e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 61,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 6.076407998989453e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 78,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 6.336562705655524e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 95,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 5.567412131313176e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 112,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 6.185994720908639e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 3,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 5.601496013696305e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 20,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 5.964150773252186e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 37,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 6.788407063140767e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 54,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 6.891669954711688e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 71,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 5.29583303432446e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 88,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 6.502486940007657e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 105,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 6.412643642761395e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 122,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 6.70171857564128e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 13,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 5.375840146371047e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 30,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 6.286638267738454e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 47,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 5.901724762225058e-07,
+        "rejected": 2
+      }
+    ]
+  },
+  {
+    "model": "google-t5/t5-base",
+    "revision": "a9723ea7f1b39c1eae772870f3b547bf6ef7e6c1",
+    "seed": 41730,
+    "capacity": 64,
+    "dtype": "float32",
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "6039ca73529ed016a6ae5bd45109eeaefb16b6f7833e6c10976d4e0af27eea05",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "transformers": "5.25.1",
+    "sites": 24,
+    "calls": 13824,
+    "cached_exact": 576,
+    "rows": [
+      {
+        "batch": 1,
+        "source": 10,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 5.74188732116454e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 27,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 7.700562036916381e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 44,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 7.519939799749409e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 61,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 8.687166541676561e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 78,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 8.79635194905859e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 95,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 7.328826541197486e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 112,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 7.953178169373132e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 3,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 6.911200216563884e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 20,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 6.186451173562091e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 37,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 7.901559797574009e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 54,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 1.033784428727813e-06,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 71,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 7.235049679366057e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 88,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 5.450311846288969e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 105,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 6.395110858647968e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 122,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 6.380691957019735e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 13,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 8.561785307392711e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 30,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 7.923524663056014e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 47,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 7.005448878771858e-07,
+        "rejected": 2
+      }
+    ]
+  },
+  {
+    "model": "google-t5/t5-base",
+    "revision": "a9723ea7f1b39c1eae772870f3b547bf6ef7e6c1",
+    "seed": 41730,
+    "capacity": 64,
+    "dtype": "float32",
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "6039ca73529ed016a6ae5bd45109eeaefb16b6f7833e6c10976d4e0af27eea05",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "transformers": "4.57.3",
+    "sites": 0,
+    "calls": 0,
+    "cached_exact": 576,
+    "rows": [
+      {
+        "batch": 1,
+        "source": 10,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 6.092421358516731e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 27,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 7.450684620380343e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 44,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 6.48164984795585e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 61,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 7.57529562633863e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 78,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 7.716392360634927e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 95,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 8.134466611409152e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 112,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 8.471383807773236e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 3,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 5.565905780713365e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 20,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 6.292515308814473e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 37,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 6.516752364404965e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 54,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 7.905224492787966e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 71,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 6.9381144385261e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 88,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 9.105380627261184e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 105,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 7.442765763698844e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 122,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 7.679874443056178e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 13,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 7.981358862707566e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 30,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 8.3680168927458e-07,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 47,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 6.142931283648068e-07,
+        "rejected": 2
+      }
+    ]
+  }
+]

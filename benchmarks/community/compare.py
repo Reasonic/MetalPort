@@ -44,15 +44,24 @@ def row(name, unit, local, baseline):
 
 
 def quick(local):
+    # One runtime can use different MPS kernels on different PyTorch builds.
+    software = local["software"]
+    runtime_found = False
     for path in (
+        "field/continuity/m5.json",
+        "field/continuity/m5-2.14.0.json",
         "ptx/full-community.json", "ptx/community.json", "field/recheck.json", "field/m5.json", "restore/m5.json", "nextB/m5.json", "frontier/m5.json", "round204/m5.json", "round174/m5.json", "round144/m5.json", "round139/m5.json", "round138/m5.json", "round137/m5.json", "round136/m5.json", "round135/m5.json", "round134/m5.json", "round133/m5.json", "round132/m5.json", "round131/m5.json", "round130/m5.json", "round129/m5.json", "round128/m5.json",
         "round127/m5.json", "round126/m5.json", "round125/m5.json",
         "round124/m5.json", "community/m5.json",
     ):
         base = read(EVIDENCE / path)
-        if local["software"]["runtime_sha256"] == base["software"]["runtime_sha256"]:
-            break
+        if software["runtime_sha256"] == base["software"]["runtime_sha256"]:
+            runtime_found = True
+            if software["torch"] == base["software"]["torch"]:
+                break
     else:
+        if runtime_found:
+            raise ValueError("No M5 reference for this PyTorch version on this MetalPort runtime")
         raise ValueError("No M5 reference for this MetalPort runtime hash")
     require(local["hardware"]["device"] == "mps", "Use an MPS report")
     require(local.get("tiled_attention")==base.get("tiled_attention"),
@@ -83,7 +92,9 @@ def quick(local):
             rows.append(
                 row(f"{case['name']} · {route}", "ms", actual, ref["timings"][route]["median_ms"])
             )
-    if "fastwan" in local:
+    if "fastwan" in local and "fastwan" not in base:
+        rows.append("\nFastWan skipped. No video reference for this build.")
+    elif "fastwan" in local:
         video, ref = local["fastwan"], base["fastwan"]
         try:
             match(

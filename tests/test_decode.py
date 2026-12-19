@@ -119,6 +119,25 @@ class GuardTests(unittest.TestCase):
             a = inputs(size)
             self.assertTrue(torch.equal(graph.replay(*a), net(*a)))
 
+        class Mixed(Scores):
+            def forward(self, q, k, v, mask):
+                native = super().forward(q, k, v, mask)
+                weights = (q @ k.transpose(-1, -2) * 0.125 + mask).softmax(-1)
+                return native + weights @ v
+
+        for model, sites in ((net, 0), (Mixed().eval(), 1)):
+            graph = capture_dynamic(
+                model, inputs(4), ({2: dim}, {}, {}, {2: dim}), fuse_attention="auto"
+            )
+            self.assertEqual((graph.fusions, graph.native_sdpa_sites), (sites, 1))
+            for size in (1, 7, 128):
+                a = inputs(size)
+                self.assertTrue(torch.equal(graph.replay(*a), model(*a)))
+        with self.assertRaisesRegex(Unsupported, "No supported attention"):
+            capture_dynamic(
+                net, inputs(4), ({2: dim}, {}, {}, {2: dim}), fuse_attention="scores"
+            )
+
     @torch.inference_mode()
     def test_stateful_sdpa(self):
         class Net(torch.nn.Module):
@@ -153,6 +172,71 @@ class GuardTests(unittest.TestCase):
 
 @unittest.skipUnless(torch.backends.mps.is_available(), "requires MPS")
 class EpilogueTests(unittest.TestCase):
+    @torch.inference_mode()
+    def test_relative_bias_then_mask(self):
+        class Scores(torch.nn.Module):
+            def forward(self, scores, bias, mask):
+                return (scores * 0.125 + bias + mask).softmax(-1)
+
+        def inputs(n, dtype):
+            return tuple(
+                torch.randn(*shape, device="mps", dtype=dtype)
+                for shape in ((2, 3, 5, n), (1, 3, 5, n), (2, 1, 1, n))
+            )
+
+        net = Scores().eval()
+        width = Dim("width", min=2, max=80)
+        for dtype in (torch.float32, torch.bfloat16, torch.float16):
+            graph = capture_dynamic(
+                net, inputs(7, dtype), ({3: width},) * 3, fuse_attention="auto"
+            )
+            self.assertEqual(graph.fusions, 1)
+            for n in (2, 8, 67):
+                args = inputs(n, dtype)
+                self.assertTrue(torch.equal(graph.replay(*args), net(*args)))
+
+    @torch.inference_mode()
+    def test_two_biases(self):
+        class Scores(torch.nn.Module):
+            def __init__(self, alpha, mutate=False):
+                super().__init__()
+                self.alpha = alpha
+                self.mutate = mutate
+
+            def forward(self, q, kt, alibi, mask):
+                product = torch.baddbmm(alibi, q, kt, alpha=self.alpha)
+                if self.mutate:
+                    alibi.zero_()
+                return (product.view(2, 3, q.shape[1], -1) + mask).softmax(-1)
+
+        def inputs(m, dtype=torch.float32):
+            return tuple(
+                torch.randn(*shape, device="mps", dtype=dtype)
+                for shape in ((6, m, 32), (6, 32, 37), (6, 1, 37), (2, 1, m, 37))
+            )
+
+        d = Dim("rows", min=1, max=31)
+        dims = ({1: d}, {}, {}, {2: d})
+        model = Scores(0.125).eval()
+        graph = capture_dynamic(model, inputs(5), dims, fuse_attention="scores")
+        self.assertEqual(graph.fusions, 1)
+        for m in (1, 9, 31):
+            args = inputs(m)
+            self.assertTrue(torch.equal(graph.replay(*args), model(*args)))
+        for net, dtype, mutable in (
+            (Scores(0.125), torch.bfloat16, ()),
+            (Scores(0.1), torch.float32, ()),
+            (Scores(0.125, True), torch.float32, (2,)),
+        ):
+            with self.assertRaisesRegex(Unsupported, "No supported attention"):
+                capture_dynamic(
+                    net.eval(),
+                    inputs(5, dtype),
+                    dims,
+                    mutable_inputs=mutable,
+                    fuse_attention="scores",
+                )
+
     @torch.inference_mode()
     def test_native_reductions(self):
         class Scores(torch.nn.Module):
@@ -230,6 +314,97 @@ class EpilogueTests(unittest.TestCase):
 
 @unittest.skipUnless(torch.backends.mps.is_available(), "requires MPS")
 class CommitTests(unittest.TestCase):
+    @torch.inference_mode()
+    def test_indexed_accumulation(self):
+        class Accumulate(torch.nn.Module):
+            def forward(self, bank, ids, values, read):
+                scratch = torch.zeros_like(bank)
+                scratch.index_add_(0, ids, values)
+                bank.index_add_(0, ids, values, alpha=2)
+                bank.scatter_add_(0, ids[:, None].expand_as(values), values)
+                return bank.index_select(0, read), scratch
+
+        d = Dim("rows", min=1, max=90)
+        net = Accumulate().eval()
+        ids = torch.arange(4, device="mps")
+        args = (
+            torch.zeros(12, 3, device="mps"),
+            ids,
+            torch.ones(4, 3, device="mps"),
+            ids.clone(),
+        )
+        for mode in ("staged", "journal"):
+            graph = capture_dynamic(
+                net,
+                args,
+                ({}, {0: d}, {0: d}, {}),
+                mutable_inputs=(0,),
+                state_mode=mode,
+            )
+            for n in (1, 8, 83):
+                routes = torch.arange(n, device="mps") % 5
+                values = torch.arange(n * 3, device="mps").view(n, 3).float()
+                bank = torch.randn_like(args[0]).round()
+                before = bank.clone()
+                for idx, read in (
+                    (routes, ids + 12),
+                    (routes - 1, ids),
+                    (routes + 12, ids),
+                ):
+                    with self.assertRaises(Unsupported):
+                        graph.replay(bank, idx, values, read)
+                    self.assertTrue(torch.equal(before, bank))
+                expected = net(before, routes, values, ids)
+                actual = graph.replay(bank, routes, values, ids)
+                self.assertTrue(torch.equal(bank, before))
+                for x, y in zip(actual, expected, strict=True):
+                    self.assertTrue(torch.equal(x, y))
+
+    @torch.inference_mode()
+    def test_scalar_mask_arithmetic(self):
+        class Mask(torch.nn.Module):
+            def forward(self, x):
+                return torch.tensor(1.0) - x
+
+        class HostComputation(torch.nn.Module):
+            def forward(self, x):
+                return torch.tensor(1.0).sin() - x
+
+        args = (torch.rand(4, 12, device="mps"),)
+        dims = ({0: Dim("batch", min=1, max=8)},)
+        net = Mask().eval()
+        graph = capture_dynamic(net, args, dims)
+        self.assertTrue(torch.equal(graph.replay(*args), net(*args)))
+        with self.assertRaises(Unsupported):
+            capture_dynamic(HostComputation().eval(), args, dims)
+
+    @torch.inference_mode()
+    def test_matmul_temporary(self):
+        class Net(torch.nn.Module):
+            def forward(self, x, y, idx, state):
+                z = x @ y
+                z.add_(0.375)
+                state.index_copy_(0, idx, z)
+                return z
+
+        x = torch.randn(4, 3, device="mps")
+        y = torch.randn(3, 5, device="mps")
+        idx = torch.arange(4, device="mps")
+        state = torch.zeros(8, 5, device="mps")
+        rows = Dim("rows", min=1, max=8)
+        graph = capture_dynamic(
+            Net().eval(),
+            (x, y, idx, state),
+            ({0: rows}, {}, {0: rows}, {}),
+            mutable_inputs=(3,),
+            state_mode="journal",
+        )
+        with self.assertRaises(Unsupported):
+            graph.replay(x, y, idx + 5, state)
+        self.assertEqual(state.count_nonzero().item(), 0)
+        self.assertTrue(torch.equal(graph.replay(x, y, idx, state), x @ y + 0.375))
+        self.assertTrue(torch.equal(state[:4], x @ y + 0.375))
+
     @torch.inference_mode()
     def test_partial_commit(self):
         class Layers(torch.nn.Module):
@@ -417,14 +592,16 @@ class JournalTests(unittest.TestCase):
             with self.assertRaisesRegex(Unsupported, "index"):
                 graph.replay(*args)
             self.assertEqual(bank.count_nonzero(), 0)
-        with self.assertRaises(Unsupported):
-            capture_dynamic(
-                Update("smaller").eval(),
-                args,
-                ({0: d}, {0: d}, {}),
-                mutable_inputs=(2,),
-                state_mode="journal",
-            )
+        graph = capture_dynamic(
+            Update("smaller").eval(),
+            args,
+            ({0: d}, {0: d}, {}),
+            mutable_inputs=(2,),
+            state_mode="journal",
+        )
+        with self.assertRaisesRegex(Unsupported, "index"):
+            graph.replay(args[0] + 1, *args[1:])
+        self.assertEqual(bank.count_nonzero(), 0)
         with self.assertRaises(Unsupported):
             capture_dynamic(
                 Update("direct").eval(),
@@ -434,6 +611,90 @@ class JournalTests(unittest.TestCase):
                 state_mode="unchecked",
             )
         self.assertEqual(bank.count_nonzero(), 0)
+
+    @torch.inference_mode()
+    def test_sliced_axes_rollback(self):
+        class Windows(torch.nn.Module):
+            def forward(self, bank, first, second, patch, read):
+                # Same checked index has two independent physical addresses.
+                bank[1::2][1:5].index_copy_(0, first, patch)
+                bank[-5:-1].index_copy_(0, first, patch + 1)
+                bank.transpose(0, 1)[2:10:2].index_copy_(0, second, patch + 2)
+                return bank.index_select(0, read), bank[1::2]
+
+        net = Windows().eval()
+        bank = torch.arange(144, dtype=torch.float32, device="mps").reshape(12, 12)
+        d = Dim("patch", min=1, max=4)
+
+        def sample(n):
+            first = torch.arange(n, device="mps")
+            second = 3 - first
+            patch = torch.randn(n, 12, device="mps")
+            return first, second, patch
+
+        good = torch.tensor([3], device="mps")
+        graph = capture_dynamic(
+            net,
+            (bank, *sample(2), good),
+            ({}, {0: d}, {0: d}, {0: d}, {}),
+            mutable_inputs=(0,),
+            state_mode="journal",
+        )
+        for n in (1, 3, 4, 2):
+            args = sample(n)
+            original = bank.clone()
+            with self.assertRaisesRegex(Unsupported, "index"):
+                graph.replay(bank, *args, good + 12)
+            self.assertTrue(torch.equal(original, bank))
+            expected = net(original, *args, good)
+            actual = graph.replay(bank, *args, good)
+            self.assertTrue(torch.equal(original, bank))
+            bank.zero_()
+            for a, b in zip(expected, actual):
+                self.assertTrue(torch.equal(a, b))
+
+    @torch.inference_mode()
+    def test_interleaved_view_undo(self):
+        class Views(torch.nn.Module):
+            def forward(self, state, ids, patch, flags, read):
+                state[:, 1:4].fill_(-2)
+                state.index_copy_(0, ids, patch)
+                state[::2, 2:].add_(1)
+                state.view(4, 2, 6)[:, 1].masked_fill_(flags, 4)
+                state[flags.repeat(2, 1)] = 0.0
+                state[3:5].copy_(state[:2])
+                state[2:6].lerp_(state[2:6] + 3, 0.25)
+                return state.index_select(0, read), state[2:]
+
+        net = Views().eval()
+        state = torch.randn(8, 6, device="mps")
+        read = torch.tensor([1], device="mps")
+
+        def sample(n):
+            return (
+                torch.arange(n, device="mps") + 1,
+                torch.randn(n, 6, device="mps"),
+                torch.rand(4, 6, device="mps") > 0.3,
+            )
+
+        d = Dim("length", min=1, max=7)
+        graph = capture_dynamic(
+            net,
+            (state, *sample(3), read),
+            ({}, {0: d}, {0: d}, {}, {}),
+            mutable_inputs=(0,),
+            state_mode="journal",
+        )
+        before = state.clone()
+        for n in (1, 2, 7, 5):
+            args = sample(n)
+            with self.assertRaisesRegex(Unsupported, "index"):
+                graph.replay(state, *args, read + 8)
+            self.assertTrue(torch.equal(state, before))
+            actual = graph.replay(state, *args, read)
+            expected = net(before, *args, read)
+            self.assertTrue(torch.equal(state, before))
+            self.assertTrue(all(torch.equal(a, b) for a, b in zip(actual, expected)))
 
     @torch.inference_mode()
     def test_overlapping_sites(self):

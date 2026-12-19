@@ -1,6 +1,6 @@
 # Running CUDA binaries on Apple Silicon
 
-**If a CUDA 12.6 fatbin contains PTX, MetalPort can use it on the tested kernels.** With only NVIDIA machine code available, 21 of the same 400 kernels ran. The rest were rejected. This makes U17 partially supported.
+**If a CUDA 12.6 fatbin contains PTX, MetalPort can use it on the tested kernels.** With only NVIDIA machine code available, 72 of the same 400 kernels ran. The rest were rejected. This makes U17 partially supported.
 
 ## Try a file
 
@@ -15,32 +15,38 @@ In the report, `cupy/fatbin_ptx` means the loader extracted embedded PTX. `cupy/
 
 ## Results on Apple M5
 
-The installed MetalPort 0.33 development wheel ran on macOS 26.6.2 with PyTorch 2.9.1. Implicit MPS CPU fallback was disabled. The [50-round report](../../evidence/field/binary.json) records the software, inputs, file hashes, per-entry results and first reason for each rejection.
+The 0.33 development tree ran on macOS 26.6.2 with [PyTorch 2.9.1](../../evidence/field/continuity/sm89-2.9.1.json) and [2.14.0](../../evidence/field/continuity/sm89-2.14.0.json). The table gives counts per build. Implicit MPS CPU fallback was disabled. The [earlier 21-kernel baseline](../../evidence/field/binary.json) records the software, inputs, file hashes, per-entry results and first reason for each rejection.
 
 | Input supplied to CuPy | Passed | Metal launches | Short buffers rejected |
 | --- | ---: | ---: | ---: |
-| Uncompressed fatbin with PTX | 400/400 | 806 | 928 |
-| Default compression with PTX | 400/400 | 806 | 928 |
-| All images compressed with PTX | 400/400 | 806 | 928 |
-| Standalone SM89 cubin | 21/400 | 42 | 42 |
-| Fatbin with only SM89 machine code | 21/400 | 42 | 42 |
-| **Total across repeated file layouts** | | **2,502** | **2,868** |
+| Uncompressed fatbin with PTX | 400/400 | 806 | 927 |
+| Default compression with PTX | 400/400 | 806 | 927 |
+| All images compressed with PTX | 400/400 | 806 | 927 |
+| Standalone SM89 cubin | 72/400 | 144 | 152 |
+| Fatbin with only SM89 machine code | 72/400 | 144 | 152 |
+| **Total across repeated file layouts** | | **2,706** | **3,085** |
 
-Each round checked four primary kernels and four reserve kernels from the [existing field panel](README.md#cuda-panels). Each kernel appeared in one round, in all five file layouts. Two input variants used seeds 931250 and 931251. Two kernels have extra call signatures. CPU references use the [same numerical rules as the assembly benchmark](PTX.md), including fused color conversion. The largest absolute error was 0.000003815 for embedded PTX and zero for the 21 machine-code kernels. Every short-buffer check verified the original allocation byte for byte after rejection.
+Each round checked four primary kernels and four reserve kernels from the [existing field panel](README.md#cuda-panels). Each kernel appeared in one round, in all five file layouts. Two input variants used seeds 984173 and 984174. Two kernels have extra call signatures. CPU references use the [same numerical rules as the assembly benchmark](PTX.md), including fused color conversion. The largest absolute error was 0.000003815 for embedded PTX and 0.000001908 or less for the 72 machine-code kernels. Every short-buffer check verified the original allocation byte for byte after rejection.
 
-The [runner](binary.py) reads reference PTX to check the fixture identity. Only the binary path reaches the loader. The standalone machine-code passes included indexed copies, fills, scaling, vector multiplication, diagonal writes and double-precision addition and multiplication. The same 21 passed in both machine-code layouts. This study reused fixed operator inputs. It gives no end-to-end model or NVIDIA performance result.
+The [runner](binary.py) reads reference PTX to check the fixture identity. Only the binary path reaches the loader. The standalone machine-code passes included indexed copies, fills, scaling, vector multiplication, diagonal writes, exponential functions and double-precision addition and multiplication. The same 72 passed in both machine-code layouts. This study reused fixed operator inputs. It gives no end-to-end model or NVIDIA performance result.
 
 ### How we checked that the machine code mattered
 
 Each round also used a separate NVIDIA-assembled store kernel. The 50 synthetic cases varied the argument order, signed or unsigned bound check, immediate value and launch dimensions. Each ran twice, then ran twice more after changing only the immediate field of the MOV instruction. The outputs followed the changed bytes in every case. These **200 launches**, **200 short-buffer checks** and **100 rejected mutations** of the store opcode or argument descriptor are separate from the field totals.
 
+### What happens when a thread processes more than one element?
+
+The loop translator checks the signed bound at entry and on the back edge. The index must advance by the block width or grid width. Branches to an unexpected address, changed limits and unsupported values carried across iterations are rejected.
+
+The [stride tests](binary_stride.py) exercised 30 kernels across 128 seed pairs and threadgroup widths of 1, 7, 17 and 33. Each build passed 30,720 launches and 32,764 short-buffer checks in addition to the table above. See the [2.9.1](../../evidence/field/continuity/stride-2.9.1.json) and [2.14.0](../../evidence/field/continuity/stride-2.14.0.json) results.
+
 ### Remaining limits
 
 The [fatbin reader](../../metalport/compiler/fatbin.py) accepts bounded CUDA 12.6 containers up to 16 MiB, up to 16 images, with one unambiguous embedded PTX profile or a single machine image. The existing 128 KiB PTX limit applies after decompression. In a mixed container the reader selects PTX and checks the machine image header. It cannot verify semantic equivalence between images.
 
-The [SM89 translator](../../metalport/compiler/sass.py) reads the ELF entry, parameter bank and instructions. It emits checked intermediate assembly for the existing LLVM-to-Metal backend. Its supported subset has a single entry, a bounds check and a final store. It handles selected 32-bit word operations, paired registers, floating-point products and double arithmetic. A raw word carries no source type. Pass the correct scalar widths and buffer layouts. A Python float in a 32-bit machine-code slot is packed as FP32.
+The [SM89 translator](../../metalport/compiler/sass.py) reads the ELF entry, parameter bank and instructions. It emits checked intermediate assembly for the existing LLVM-to-Metal backend. Its supported subset has a single entry, a bounds check and one or more terminal stores. The expanded coverage includes signed byte loads, paired address carries, sign selection, integer-to-float conversion, FP32 fused multiply-add, min/max, unsigned mask comparisons and clipping predicates. It handles selected 32-bit word operations, paired registers, floating-point products and double arithmetic. A raw word carries no source type. Pass the correct scalar widths and buffer layouts. A Python float in a 32-bit machine-code slot is packed as FP32.
 
-Of 379 rejected cubins, 135 first failed the parameter table check, 117 the code or symbol table check and 44 the parameter layout check. These are the first unmet requirements. Further instructions may also need support. General control flow, linking, arbitrary instructions, other GPU architectures, driver handles and device-side fault parity remain open. The M5 test used CPU references. No NVIDIA GPU ran these files.
+Of 328 rejected cubins, 117 first failed the code or symbol table check, 67 the parameter table check and 46 the parameter layout check. These are the first unmet requirements. Further instructions may also need support. General control flow, linking, arbitrary instructions, other GPU architectures, driver handles and device-side fault parity remain open. The M5 test used CPU references. No NVIDIA GPU ran these files.
 
 ## Regression checks
 
@@ -66,8 +72,25 @@ docker run --rm --platform linux/amd64 --network none \
   python@sha256:ef56ae98435cc40d8a27020b0b32a9941515acd5840f0fba34858bb34dd362d1 \
   sh -ec 'export PATH=/work/tools:$PATH; python /bench/build_fatbins.py /inputs'
 export PYTORCH_ENABLE_MPS_FALLBACK=0
-python -m benchmarks.field.binary outputs/binary/local.json
+python -m benchmarks.field.binary outputs/binary/local.json --seed 984173
 python -m benchmarks.field.verify_binary outputs/binary/local.json --root .cache/binary
+python -m benchmarks.field.binary_stride outputs/binary/stride.json --repeat 128 --seed 16728300
 ```
 
 For an offline audit without cached binaries, run `python -m benchmarks.field.verify_binary`. This checks batch membership, reference names, hash syntax, launch counts and paired results. With `--root` it also rehashes the local files. Neither audit repeats GPU execution.
+
+## Atomic addition and the strict audit
+
+The strict `verify_binary` command compares the entire result record across PTX layouts. In the checkout it passed on 2.9.1 and flagged **primary 150** on 2.14.0. In the installed wheel it flagged that same kernel on both builds. The backward upsampling kernel uses `atom.global.add.f32`. All numerical comparisons passed at the original CPU limits of `rtol=atol=3e-5`, but the maximum absolute errors differed between layouts.
+
+[Repeating the prepared kernels](binary_order.py) showed that even the same input and layout can produce either 0.0000002384185791015625 or 0.000000476837158203125. Four inputs, three layouts and 256 repeats produced 3,072 observations per build. Both maxima occurred in each layout on [2.9.1](../../evidence/field/continuity/atomic-order-2.9.1.json) and [2.14.0](../../evidence/field/continuity/atomic-order-2.14.0.json). This is consistent with different accumulation orders.
+
+`verify_continuity` supplies that independent control to `verify_binary.verify`. Only primary 150 can differ, only in `max_abs`, and the corresponding repeated layout must have produced that value and demonstrated variation. All other fields must agree. The standalone CLI retains its strict equality check by default.
+
+The [2.9.1 wheel](../../evidence/field/continuity/wheel-sm89-2.9.1.json) and [2.14.0 wheel](../../evidence/field/continuity/wheel-sm89-2.14.0.json) reproduced the coverage, rejection counts and standalone kernel results above. With the compiler extra installed, the wheel ran another 6,144 atomic probes across both builds. To compare a new report with its own control, use the same runtime, seed and fixtures. The optional CLI flag checks the fixture hashes. It rejects a control with a different runtime.
+
+```sh
+python -m benchmarks.field.binary_order "$out/order.json" --repeat 256 --seed 984173
+python -m benchmarks.field.verify_binary "$out/binary.json" --root .cache/binary --atomic-order "$out/order.json"
+python -m benchmarks.field.verify_continuity
+```

@@ -1,0 +1,14 @@
+0.00.123.584 I ggml_metal_device_init: GPU name:   MTL0 (Apple M5)
+0.00.221.979 I add: tensor per_layer_token_embd.weight (size = 10986 MiB) lazy read enabled
+0.13.327.650 I load_tensors: offloaded 42/42 layers to GPU
+0.13.327.652 I load_tensors:   CPU_Mapped model buffer size =   333.44 MiB
+0.13.327.653 I load_tensors:  MTL0_Mapped model buffer size = 18257.69 MiB
+0.13.327.653 I load_tensors:  MTL0_Mapped model buffer size =   397.85 MiB
+0.13.327.653 I load_tensors:   CPU_Mapped model buffer size = 10986.57 MiB
+0.13.332.647 I llama_context: n_ctx                 = 18432
+0.13.332.648 I llama_context: n_batch               = 2048
+0.13.332.648 I llama_context: n_ubatch              = 512
+0.13.332.650 I llama_context: flash_attn            = enabled
+0.13.384.679 I llama_kv_cache:       MTL0 KV buffer size =   360.00 MiB
+0.13.398.220 I llama_kv_cache:       MTL0 KV buffer size =    90.00 MiB
+0.13.927.270 I spec common_specu: no implementations specified for speculative decoding

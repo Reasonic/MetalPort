@@ -30,6 +30,76 @@ PANELS = {
     "reserve": (held.probes, reserve_checks.probes),
 }
 FORMATS = ("plain.fatbin", "mixed.fatbin", "packed.fatbin", "cubin", "native.fatbin")
+# A larger total could conceal a regression on a previously accepted entry.
+SM89_BASELINE = {
+    "primary": {
+        3,
+        10,
+        17,
+        18,
+        21,
+        26,
+        31,
+        49,
+        54,
+        70,
+        91,
+        98,
+        103,
+        112,
+        113,
+        116,
+        136,
+        143,
+        167,
+        177,
+        188,
+        192,
+        193,
+    },
+    "reserve": {
+        2,
+        3,
+        8,
+        13,
+        17,
+        18,
+        26,
+        39,
+        83,
+        94,
+        106,
+        108,
+        111,
+        121,
+        134,
+        138,
+        174,
+        177,
+        191,
+    },
+}
+STRIDE_CASES = {
+    "primary": {23, 24, 32, 38, 85, 111, 119, 124, 133, 135, 146, 155, 190, 195},
+    "reserve": {
+        15,
+        16,
+        30,
+        45,
+        60,
+        85,
+        90,
+        101,
+        105,
+        107,
+        109,
+        113,
+        120,
+        135,
+        155,
+        157,
+    },
+}
 
 
 def snapshot(value):
@@ -230,7 +300,16 @@ def main():
                             totals["guards"] += value["guards"]
             report["rounds"].append(dict(number=j + 1, probe=status, rows=rows))
             print(j + 1, dict(totals), flush=True)
-    assert all(totals[k] == 400 for k in FORMATS[:3]) and totals["cubin"] >= 21
+    assert all(totals[k] == 400 for k in FORMATS[:3])
+    for batch in report["rounds"]:
+        for row in batch["rows"]:
+            if row["id"] in SM89_BASELINE[row["panel"]] | STRIDE_CASES[row["panel"]]:
+                for kind in FORMATS[3:]:
+                    assert "rejected" not in row["results"][kind], (
+                        row["panel"],
+                        row["id"],
+                        kind,
+                    )
     assert runtime_info(torch) == report["software"]
     report["field_totals"] = dict(totals)
     a.dest.parent.mkdir(parents=True, exist_ok=True)

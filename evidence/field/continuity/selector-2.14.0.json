@@ -1,0 +1,49 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "aac63705e3ca83b3ac354cb469da5094e956a4015df76f3da505aedd040d0c64",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.12.11",
+    "torch": "2.14.0"
+  },
+  "implicit_fallback": false,
+  "seed": 23944277,
+  "samples": 256,
+  "large": false,
+  "decode": false,
+  "extended": false,
+  "activations": false,
+  "wide": false,
+  "second": true,
+  "precise_scores": true,
+  "peak": true,
+  "precise_trig": true,
+  "inverse": false,
+  "native_scores": true,
+  "compensated": true,
+  "fp32": true,
+  "failed": 0,
+  "sha256": "9976c6a56beb26c397ffe95a0d096ae43ccb4c5ebb912e3076dc4e95105ab4cd",
+  "count": 256,
+  "errors": {
+    "db": 7.547585596512363e-07,
+    "dk": 5.113769816489366e-07,
+    "dq": 5.258127657725709e-07,
+    "dv": 6.206232114891463e-07,
+    "hvp_db": 2.2470787826023297e-06,
+    "hvp_dk": 5.3193230087345e-07,
+    "hvp_dq": 6.461513066824409e-07,
+    "hvp_dv": 5.603931185760302e-07,
+    "out": 4.891960543318419e-07
+  },
+  "misses": [],
+  "modes": {
+    "distance": 45,
+    "alibi": 39,
+    "quadratic": 43,
+    "softcap": 53,
+    "dense": 37,
+    "gated": 39
+  }
+}

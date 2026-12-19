@@ -1,0 +1,1906 @@
+[
+  {
+    "run": "balanced-1-2-429610-512-741-1-0",
+    "exit": 0,
+    "world": 2,
+    "version": 1,
+    "seed": 429610,
+    "attention": "absorb",
+    "router": "sigmoid",
+    "dim": 512,
+    "offset": 741,
+    "count": 1,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 9.454616360926593e-07,
+    "match": 1,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "8390f8254eb9e691d269d4a0863392d09dcca5267e1e6d37cc1a209c4f97abe0",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "weight_bytes": [
+      6815744,
+      6815744
+    ],
+    "projections": [
+      35,
+      45
+    ]
+  },
+  {
+    "run": "balanced-1-4-429610-512-741-1-0",
+    "exit": 0,
+    "world": 4,
+    "version": 1,
+    "seed": 429610,
+    "attention": "absorb",
+    "router": "sigmoid",
+    "dim": 512,
+    "offset": 741,
+    "count": 1,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 9.379174912282906e-07,
+    "match": 1,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "8390f8254eb9e691d269d4a0863392d09dcca5267e1e6d37cc1a209c4f97abe0",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "weight_bytes": [
+      3670016,
+      3670016,
+      3145728,
+      3145728
+    ],
+    "projections": [
+      15,
+      25,
+      20,
+      20
+    ]
+  },
+  {
+    "run": "balanced-0-2-429610-512-741-1-0",
+    "exit": 0,
+    "world": 2,
+    "version": 0,
+    "seed": 429610,
+    "attention": "absorb",
+    "router": "sigmoid",
+    "dim": 512,
+    "offset": 741,
+    "count": 1,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 9.463726655667415e-07,
+    "match": 1,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "8390f8254eb9e691d269d4a0863392d09dcca5267e1e6d37cc1a209c4f97abe0",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "weight_bytes": [
+      6815744,
+      6815744
+    ],
+    "projections": [
+      35,
+      45
+    ]
+  },
+  {
+    "run": "balanced-0-4-429610-512-741-1-0",
+    "exit": 0,
+    "world": 4,
+    "version": 0,
+    "seed": 429610,
+    "attention": "absorb",
+    "router": "sigmoid",
+    "dim": 512,
+    "offset": 741,
+    "count": 1,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 9.186626357404748e-07,
+    "match": 1,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "8390f8254eb9e691d269d4a0863392d09dcca5267e1e6d37cc1a209c4f97abe0",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "weight_bytes": [
+      3670016,
+      3670016,
+      3145728,
+      3145728
+    ],
+    "projections": [
+      15,
+      25,
+      20,
+      20
+    ]
+  },
+  {
+    "run": "balanced-1-2-316000-384-81-1-0",
+    "exit": 0,
+    "world": 2,
+    "version": 1,
+    "seed": 316000,
+    "attention": "absorb",
+    "router": "sigmoid",
+    "dim": 384,
+    "offset": 81,
+    "count": 1,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 8.87833834894991e-07,
+    "match": 1,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "8390f8254eb9e691d269d4a0863392d09dcca5267e1e6d37cc1a209c4f97abe0",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "weight_bytes": [
+      4128768,
+      4325376
+    ],
+    "projections": [
+      35,
+      45
+    ]
+  },
+  {
+    "run": "balanced-1-4-316000-384-81-1-0",
+    "exit": 0,
+    "world": 4,
+    "version": 1,
+    "seed": 316000,
+    "attention": "absorb",
+    "router": "sigmoid",
+    "dim": 384,
+    "offset": 81,
+    "count": 1,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 8.740203156776261e-07,
+    "match": 1,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "8390f8254eb9e691d269d4a0863392d09dcca5267e1e6d37cc1a209c4f97abe0",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "weight_bytes": [
+      2162688,
+      2359296,
+      1966080,
+      1966080
+    ],
+    "projections": [
+      15,
+      25,
+      20,
+      20
+    ]
+  },
+  {
+    "run": "balanced-0-2-316000-384-81-1-0",
+    "exit": 0,
+    "world": 2,
+    "version": 0,
+    "seed": 316000,
+    "attention": "absorb",
+    "router": "sigmoid",
+    "dim": 384,
+    "offset": 81,
+    "count": 1,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 8.6868402604523e-07,
+    "match": 1,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "8390f8254eb9e691d269d4a0863392d09dcca5267e1e6d37cc1a209c4f97abe0",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "weight_bytes": [
+      4128768,
+      4325376
+    ],
+    "projections": [
+      35,
+      45
+    ]
+  },
+  {
+    "run": "balanced-0-4-316000-384-81-1-0",
+    "exit": 0,
+    "world": 4,
+    "version": 0,
+    "seed": 316000,
+    "attention": "absorb",
+    "router": "sigmoid",
+    "dim": 384,
+    "offset": 81,
+    "count": 1,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 8.575527203902311e-07,
+    "match": 1,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "8390f8254eb9e691d269d4a0863392d09dcca5267e1e6d37cc1a209c4f97abe0",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "weight_bytes": [
+      2162688,
+      2359296,
+      1966080,
+      1966080
+    ],
+    "projections": [
+      15,
+      25,
+      20,
+      20
+    ]
+  },
+  {
+    "run": "balanced-1-2-429610-512-711-36-0",
+    "exit": 0,
+    "world": 2,
+    "version": 1,
+    "seed": 429610,
+    "attention": "absorb",
+    "router": "sigmoid",
+    "dim": 512,
+    "offset": 711,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 1.965247747648391e-06,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "8390f8254eb9e691d269d4a0863392d09dcca5267e1e6d37cc1a209c4f97abe0",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "weight_bytes": [
+      6815744,
+      6815744
+    ],
+    "projections": [
+      1260,
+      1620
+    ]
+  },
+  {
+    "run": "balanced-1-4-429610-512-711-36-0",
+    "exit": 0,
+    "world": 4,
+    "version": 1,
+    "seed": 429610,
+    "attention": "absorb",
+    "router": "sigmoid",
+    "dim": 512,
+    "offset": 711,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 1.9701128621818498e-06,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "weight_bytes": [
+      3670016,
+      3670016,
+      3145728,
+      3145728
+    ],
+    "projections": [
+      540,
+      900,
+      720,
+      720
+    ]
+  },
+  {
+    "run": "balanced-0-2-426321-384-100-36-0",
+    "exit": 0,
+    "world": 2,
+    "version": 0,
+    "seed": 426321,
+    "attention": "absorb",
+    "router": "softmax",
+    "dim": 384,
+    "offset": 100,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 1.3661042430612724e-06,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "weight_bytes": [
+      4128768,
+      4325376
+    ],
+    "projections": [
+      1260,
+      1620
+    ]
+  },
+  {
+    "run": "balanced-0-4-426321-384-100-36-0",
+    "exit": 0,
+    "world": 4,
+    "version": 0,
+    "seed": 426321,
+    "attention": "absorb",
+    "router": "softmax",
+    "dim": 384,
+    "offset": 100,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 1.3740537951889564e-06,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "weight_bytes": [
+      2162688,
+      2359296,
+      1966080,
+      1966080
+    ],
+    "projections": [
+      540,
+      900,
+      720,
+      720
+    ]
+  },
+  {
+    "run": "balanced-1-2-426574-512-147-36-0",
+    "exit": 0,
+    "world": 2,
+    "version": 1,
+    "seed": 426574,
+    "attention": "absorb",
+    "router": "softmax",
+    "dim": 512,
+    "offset": 147,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 1.903571956063388e-06,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "weight_bytes": [
+      6815744,
+      6815744
+    ],
+    "projections": [
+      1260,
+      1620
+    ]
+  },
+  {
+    "run": "balanced-1-4-426574-512-147-36-0",
+    "exit": 0,
+    "world": 4,
+    "version": 1,
+    "seed": 426574,
+    "attention": "absorb",
+    "router": "softmax",
+    "dim": 512,
+    "offset": 147,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 1.907587602545391e-06,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "weight_bytes": [
+      3670016,
+      3670016,
+      3145728,
+      3145728
+    ],
+    "projections": [
+      540,
+      900,
+      720,
+      720
+    ]
+  },
+  {
+    "run": "balanced-0-2-426827-256-194-36-0",
+    "exit": 0,
+    "world": 2,
+    "version": 0,
+    "seed": 426827,
+    "attention": "naive",
+    "router": "softmax",
+    "dim": 256,
+    "offset": 194,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 9.738281505633495e-07,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "weight_bytes": [
+      2359296,
+      2097152
+    ],
+    "projections": [
+      1440,
+      1440
+    ]
+  },
+  {
+    "run": "balanced-0-4-426827-256-194-36-0",
+    "exit": 0,
+    "world": 4,
+    "version": 0,
+    "seed": 426827,
+    "attention": "naive",
+    "router": "softmax",
+    "dim": 256,
+    "offset": 194,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 9.690753586255596e-07,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "weight_bytes": [
+      1310720,
+      1048576,
+      1048576,
+      1048576
+    ],
+    "projections": [
+      720,
+      720,
+      720,
+      720
+    ]
+  },
+  {
+    "run": "balanced-1-2-427080-128-241-36-0",
+    "exit": 0,
+    "world": 2,
+    "version": 1,
+    "seed": 427080,
+    "attention": "naive",
+    "router": "softmax",
+    "dim": 128,
+    "offset": 241,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 7.03148259617592e-07,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "weight_bytes": [
+      851968,
+      786432
+    ],
+    "projections": [
+      1440,
+      1440
+    ]
+  },
+  {
+    "run": "balanced-1-4-427080-128-241-36-0",
+    "exit": 0,
+    "world": 4,
+    "version": 1,
+    "seed": 427080,
+    "attention": "naive",
+    "router": "softmax",
+    "dim": 128,
+    "offset": 241,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 7.054778166093456e-07,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "weight_bytes": [
+      458752,
+      393216,
+      393216,
+      393216
+    ],
+    "projections": [
+      720,
+      720,
+      720,
+      720
+    ]
+  },
+  {
+    "run": "balanced-0-2-427333-384-288-36-0",
+    "exit": 0,
+    "world": 2,
+    "version": 0,
+    "seed": 427333,
+    "attention": "absorb",
+    "router": "sigmoid",
+    "dim": 384,
+    "offset": 288,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 1.445488010176632e-06,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "weight_bytes": [
+      4128768,
+      4325376
+    ],
+    "projections": [
+      1260,
+      1620
+    ]
+  },
+  {
+    "run": "balanced-0-4-427333-384-288-36-0",
+    "exit": 0,
+    "world": 4,
+    "version": 0,
+    "seed": 427333,
+    "attention": "absorb",
+    "router": "sigmoid",
+    "dim": 384,
+    "offset": 288,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 1.443779751753027e-06,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "weight_bytes": [
+      2162688,
+      2359296,
+      1966080,
+      1966080
+    ],
+    "projections": [
+      540,
+      900,
+      720,
+      720
+    ]
+  },
+  {
+    "run": "balanced-1-2-427586-512-335-36-0",
+    "exit": 0,
+    "world": 2,
+    "version": 1,
+    "seed": 427586,
+    "attention": "absorb",
+    "router": "sigmoid",
+    "dim": 512,
+    "offset": 335,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 1.929077370732557e-06,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "weight_bytes": [
+      6815744,
+      6815744
+    ],
+    "projections": [
+      1260,
+      1620
+    ]
+  },
+  {
+    "run": "balanced-1-4-427586-512-335-36-0",
+    "exit": 0,
+    "world": 4,
+    "version": 1,
+    "seed": 427586,
+    "attention": "absorb",
+    "router": "sigmoid",
+    "dim": 512,
+    "offset": 335,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 1.931667384269531e-06,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "weight_bytes": [
+      3670016,
+      3670016,
+      3145728,
+      3145728
+    ],
+    "projections": [
+      540,
+      900,
+      720,
+      720
+    ]
+  },
+  {
+    "run": "balanced-0-2-427839-256-382-36-0",
+    "exit": 0,
+    "world": 2,
+    "version": 0,
+    "seed": 427839,
+    "attention": "naive",
+    "router": "sigmoid",
+    "dim": 256,
+    "offset": 382,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 9.950822459359188e-07,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "weight_bytes": [
+      2359296,
+      2097152
+    ],
+    "projections": [
+      1440,
+      1440
+    ]
+  },
+  {
+    "run": "balanced-0-4-427839-256-382-36-0",
+    "exit": 0,
+    "world": 4,
+    "version": 0,
+    "seed": 427839,
+    "attention": "naive",
+    "router": "sigmoid",
+    "dim": 256,
+    "offset": 382,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 9.94808146970172e-07,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "weight_bytes": [
+      1310720,
+      1048576,
+      1048576,
+      1048576
+    ],
+    "projections": [
+      720,
+      720,
+      720,
+      720
+    ]
+  },
+  {
+    "run": "balanced-1-2-428092-128-429-36-0",
+    "exit": 0,
+    "world": 2,
+    "version": 1,
+    "seed": 428092,
+    "attention": "naive",
+    "router": "sigmoid",
+    "dim": 128,
+    "offset": 429,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 7.160352311075258e-07,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "weight_bytes": [
+      851968,
+      786432
+    ],
+    "projections": [
+      1440,
+      1440
+    ]
+  },
+  {
+    "run": "balanced-1-4-428092-128-429-36-0",
+    "exit": 0,
+    "world": 4,
+    "version": 1,
+    "seed": 428092,
+    "attention": "naive",
+    "router": "sigmoid",
+    "dim": 128,
+    "offset": 429,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 7.218150130938739e-07,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "weight_bytes": [
+      458752,
+      393216,
+      393216,
+      393216
+    ],
+    "projections": [
+      720,
+      720,
+      720,
+      720
+    ]
+  },
+  {
+    "run": "balanced-0-2-428345-384-476-36-0",
+    "exit": 0,
+    "world": 2,
+    "version": 0,
+    "seed": 428345,
+    "attention": "absorb",
+    "router": "softmax",
+    "dim": 384,
+    "offset": 476,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 1.3767393056696164e-06,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "weight_bytes": [
+      4128768,
+      4325376
+    ],
+    "projections": [
+      1260,
+      1620
+    ]
+  },
+  {
+    "run": "balanced-0-4-428345-384-476-36-0",
+    "exit": 0,
+    "world": 4,
+    "version": 0,
+    "seed": 428345,
+    "attention": "absorb",
+    "router": "softmax",
+    "dim": 384,
+    "offset": 476,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 1.364688159810612e-06,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "weight_bytes": [
+      2162688,
+      2359296,
+      1966080,
+      1966080
+    ],
+    "projections": [
+      540,
+      900,
+      720,
+      720
+    ]
+  },
+  {
+    "run": "balanced-1-2-428598-512-523-36-0",
+    "exit": 0,
+    "world": 2,
+    "version": 1,
+    "seed": 428598,
+    "attention": "absorb",
+    "router": "softmax",
+    "dim": 512,
+    "offset": 523,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 1.9854933270835318e-06,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "weight_bytes": [
+      6815744,
+      6815744
+    ],
+    "projections": [
+      1260,
+      1620
+    ]
+  },
+  {
+    "run": "balanced-1-4-428598-512-523-36-0",
+    "exit": 0,
+    "world": 4,
+    "version": 1,
+    "seed": 428598,
+    "attention": "absorb",
+    "router": "softmax",
+    "dim": 512,
+    "offset": 523,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 2.004382849918329e-06,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "weight_bytes": [
+      3670016,
+      3670016,
+      3145728,
+      3145728
+    ],
+    "projections": [
+      540,
+      900,
+      720,
+      720
+    ]
+  },
+  {
+    "run": "balanced-0-2-428851-256-570-36-0",
+    "exit": 0,
+    "world": 2,
+    "version": 0,
+    "seed": 428851,
+    "attention": "naive",
+    "router": "softmax",
+    "dim": 256,
+    "offset": 570,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 9.815157682169229e-07,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "weight_bytes": [
+      2359296,
+      2097152
+    ],
+    "projections": [
+      1440,
+      1440
+    ]
+  },
+  {
+    "run": "balanced-0-4-428851-256-570-36-0",
+    "exit": 0,
+    "world": 4,
+    "version": 0,
+    "seed": 428851,
+    "attention": "naive",
+    "router": "softmax",
+    "dim": 256,
+    "offset": 570,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 1.0016907481258386e-06,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "weight_bytes": [
+      1310720,
+      1048576,
+      1048576,
+      1048576
+    ],
+    "projections": [
+      720,
+      720,
+      720,
+      720
+    ]
+  },
+  {
+    "run": "balanced-1-2-429104-128-617-36-0",
+    "exit": 0,
+    "world": 2,
+    "version": 1,
+    "seed": 429104,
+    "attention": "naive",
+    "router": "softmax",
+    "dim": 128,
+    "offset": 617,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 7.127222261260613e-07,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "weight_bytes": [
+      851968,
+      786432
+    ],
+    "projections": [
+      1440,
+      1440
+    ]
+  },
+  {
+    "run": "balanced-1-4-429104-128-617-36-0",
+    "exit": 0,
+    "world": 4,
+    "version": 1,
+    "seed": 429104,
+    "attention": "naive",
+    "router": "softmax",
+    "dim": 128,
+    "offset": 617,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 7.097938805600279e-07,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "weight_bytes": [
+      458752,
+      393216,
+      393216,
+      393216
+    ],
+    "projections": [
+      720,
+      720,
+      720,
+      720
+    ]
+  },
+  {
+    "run": "balanced-0-2-429357-384-664-36-0",
+    "exit": 0,
+    "world": 2,
+    "version": 0,
+    "seed": 429357,
+    "attention": "absorb",
+    "router": "sigmoid",
+    "dim": 384,
+    "offset": 664,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 1.3953166444480303e-06,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "weight_bytes": [
+      4128768,
+      4325376
+    ],
+    "projections": [
+      1260,
+      1620
+    ]
+  },
+  {
+    "run": "balanced-0-4-429357-384-664-36-0",
+    "exit": 0,
+    "world": 4,
+    "version": 0,
+    "seed": 429357,
+    "attention": "absorb",
+    "router": "sigmoid",
+    "dim": 384,
+    "offset": 664,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 1.4068696145841386e-06,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "weight_bytes": [
+      2162688,
+      2359296,
+      1966080,
+      1966080
+    ],
+    "projections": [
+      540,
+      900,
+      720,
+      720
+    ]
+  },
+  {
+    "run": "balanced-0-2-429863-256-758-36-0",
+    "exit": 0,
+    "world": 2,
+    "version": 0,
+    "seed": 429863,
+    "attention": "naive",
+    "router": "sigmoid",
+    "dim": 256,
+    "offset": 758,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 1.1192150850547478e-06,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "weight_bytes": [
+      2359296,
+      2097152
+    ],
+    "projections": [
+      1440,
+      1440
+    ]
+  },
+  {
+    "run": "balanced-0-4-429863-256-758-36-0",
+    "exit": 0,
+    "world": 4,
+    "version": 0,
+    "seed": 429863,
+    "attention": "naive",
+    "router": "sigmoid",
+    "dim": 256,
+    "offset": 758,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 1.1041013294743607e-06,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "weight_bytes": [
+      1310720,
+      1048576,
+      1048576,
+      1048576
+    ],
+    "projections": [
+      720,
+      720,
+      720,
+      720
+    ]
+  },
+  {
+    "run": "balanced-1-2-430116-128-805-36-0",
+    "exit": 0,
+    "world": 2,
+    "version": 1,
+    "seed": 430116,
+    "attention": "naive",
+    "router": "sigmoid",
+    "dim": 128,
+    "offset": 805,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 6.717887686136237e-07,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "weight_bytes": [
+      851968,
+      786432
+    ],
+    "projections": [
+      1440,
+      1440
+    ]
+  },
+  {
+    "run": "balanced-1-4-430116-128-805-36-0",
+    "exit": 0,
+    "world": 4,
+    "version": 1,
+    "seed": 430116,
+    "attention": "naive",
+    "router": "sigmoid",
+    "dim": 128,
+    "offset": 805,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 6.650163300037093e-07,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "weight_bytes": [
+      458752,
+      393216,
+      393216,
+      393216
+    ],
+    "projections": [
+      720,
+      720,
+      720,
+      720
+    ]
+  },
+  {
+    "run": "balanced-0-2-430369-384-852-36-0",
+    "exit": 0,
+    "world": 2,
+    "version": 0,
+    "seed": 430369,
+    "attention": "absorb",
+    "router": "softmax",
+    "dim": 384,
+    "offset": 852,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 1.3695540701519349e-06,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "weight_bytes": [
+      4128768,
+      4325376
+    ],
+    "projections": [
+      1260,
+      1620
+    ]
+  },
+  {
+    "run": "balanced-0-4-430369-384-852-36-0",
+    "exit": 0,
+    "world": 4,
+    "version": 0,
+    "seed": 430369,
+    "attention": "absorb",
+    "router": "softmax",
+    "dim": 384,
+    "offset": 852,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 1.37703352720564e-06,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "weight_bytes": [
+      2162688,
+      2359296,
+      1966080,
+      1966080
+    ],
+    "projections": [
+      540,
+      900,
+      720,
+      720
+    ]
+  },
+  {
+    "run": "balanced-1-2-430622-512-899-36-0",
+    "exit": 0,
+    "world": 2,
+    "version": 1,
+    "seed": 430622,
+    "attention": "absorb",
+    "router": "softmax",
+    "dim": 512,
+    "offset": 899,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 1.9125516246276675e-06,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "weight_bytes": [
+      6815744,
+      6815744
+    ],
+    "projections": [
+      1260,
+      1620
+    ]
+  },
+  {
+    "run": "balanced-1-4-430622-512-899-36-0",
+    "exit": 0,
+    "world": 4,
+    "version": 1,
+    "seed": 430622,
+    "attention": "absorb",
+    "router": "softmax",
+    "dim": 512,
+    "offset": 899,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 1.928659230543417e-06,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "weight_bytes": [
+      3670016,
+      3670016,
+      3145728,
+      3145728
+    ],
+    "projections": [
+      540,
+      900,
+      720,
+      720
+    ]
+  },
+  {
+    "run": "balanced-0-2-430875-256-946-36-0",
+    "exit": 0,
+    "world": 2,
+    "version": 0,
+    "seed": 430875,
+    "attention": "naive",
+    "router": "softmax",
+    "dim": 256,
+    "offset": 946,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 9.156778446595126e-07,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "weight_bytes": [
+      2359296,
+      2097152
+    ],
+    "projections": [
+      1440,
+      1440
+    ]
+  },
+  {
+    "run": "balanced-0-4-430875-256-946-36-0",
+    "exit": 0,
+    "world": 4,
+    "version": 0,
+    "seed": 430875,
+    "attention": "naive",
+    "router": "softmax",
+    "dim": 256,
+    "offset": 946,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 9.176650905828865e-07,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "weight_bytes": [
+      1310720,
+      1048576,
+      1048576,
+      1048576
+    ],
+    "projections": [
+      720,
+      720,
+      720,
+      720
+    ]
+  },
+  {
+    "run": "balanced-1-2-431128-128-993-36-0",
+    "exit": 0,
+    "world": 2,
+    "version": 1,
+    "seed": 431128,
+    "attention": "naive",
+    "router": "softmax",
+    "dim": 128,
+    "offset": 993,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 7.181147338997107e-07,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "weight_bytes": [
+      851968,
+      786432
+    ],
+    "projections": [
+      1440,
+      1440
+    ]
+  },
+  {
+    "run": "balanced-1-4-431128-128-993-36-0",
+    "exit": 0,
+    "world": 4,
+    "version": 1,
+    "seed": 431128,
+    "attention": "naive",
+    "router": "softmax",
+    "dim": 128,
+    "offset": 993,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 7.201725225058908e-07,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "weight_bytes": [
+      458752,
+      393216,
+      393216,
+      393216
+    ],
+    "projections": [
+      720,
+      720,
+      720,
+      720
+    ]
+  },
+  {
+    "run": "balanced-0-2-431381-384-1040-36-0",
+    "exit": 0,
+    "world": 2,
+    "version": 0,
+    "seed": 431381,
+    "attention": "absorb",
+    "router": "sigmoid",
+    "dim": 384,
+    "offset": 1040,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 1.4808274499955587e-06,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "weight_bytes": [
+      4128768,
+      4325376
+    ],
+    "projections": [
+      1260,
+      1620
+    ]
+  },
+  {
+    "run": "balanced-0-4-431381-384-1040-36-0",
+    "exit": 0,
+    "world": 4,
+    "version": 0,
+    "seed": 431381,
+    "attention": "absorb",
+    "router": "sigmoid",
+    "dim": 384,
+    "offset": 1040,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 1.5017604937384021e-06,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "weight_bytes": [
+      2162688,
+      2359296,
+      1966080,
+      1966080
+    ],
+    "projections": [
+      540,
+      900,
+      720,
+      720
+    ]
+  },
+  {
+    "run": "balanced-1-2-431634-512-1087-36-0",
+    "exit": 0,
+    "world": 2,
+    "version": 1,
+    "seed": 431634,
+    "attention": "absorb",
+    "router": "sigmoid",
+    "dim": 512,
+    "offset": 1087,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 1.929353402374545e-06,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "weight_bytes": [
+      6815744,
+      6815744
+    ],
+    "projections": [
+      1260,
+      1620
+    ]
+  },
+  {
+    "run": "balanced-1-4-431634-512-1087-36-0",
+    "exit": 0,
+    "world": 4,
+    "version": 1,
+    "seed": 431634,
+    "attention": "absorb",
+    "router": "sigmoid",
+    "dim": 512,
+    "offset": 1087,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 1.918724137794925e-06,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "weight_bytes": [
+      3670016,
+      3670016,
+      3145728,
+      3145728
+    ],
+    "projections": [
+      540,
+      900,
+      720,
+      720
+    ]
+  },
+  {
+    "run": "balanced-0-2-431887-256-1134-36-0",
+    "exit": 0,
+    "world": 2,
+    "version": 0,
+    "seed": 431887,
+    "attention": "naive",
+    "router": "sigmoid",
+    "dim": 256,
+    "offset": 1134,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 9.600489647709765e-07,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "weight_bytes": [
+      2359296,
+      2097152
+    ],
+    "projections": [
+      1440,
+      1440
+    ]
+  },
+  {
+    "run": "balanced-0-4-431887-256-1134-36-0",
+    "exit": 0,
+    "world": 4,
+    "version": 0,
+    "seed": 431887,
+    "attention": "naive",
+    "router": "sigmoid",
+    "dim": 256,
+    "offset": 1134,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 9.529421731713228e-07,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "weight_bytes": [
+      1310720,
+      1048576,
+      1048576,
+      1048576
+    ],
+    "projections": [
+      720,
+      720,
+      720,
+      720
+    ]
+  },
+  {
+    "run": "balanced-1-2-432140-128-1181-36-0",
+    "exit": 0,
+    "world": 2,
+    "version": 1,
+    "seed": 432140,
+    "attention": "naive",
+    "router": "sigmoid",
+    "dim": 128,
+    "offset": 1181,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 7.101386358954187e-07,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "weight_bytes": [
+      851968,
+      786432
+    ],
+    "projections": [
+      1440,
+      1440
+    ]
+  },
+  {
+    "run": "balanced-1-4-432140-128-1181-36-0",
+    "exit": 0,
+    "world": 4,
+    "version": 1,
+    "seed": 432140,
+    "attention": "naive",
+    "router": "sigmoid",
+    "dim": 128,
+    "offset": 1181,
+    "count": 36,
+    "compensated": false,
+    "misses": [],
+    "max_relative": 7.119509746189578e-07,
+    "match": 36,
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "weight_bytes": [
+      458752,
+      393216,
+      393216,
+      393216
+    ],
+    "projections": [
+      720,
+      720,
+      720,
+      720
+    ]
+  }
+]

@@ -16,6 +16,23 @@ def require(ok, message='Unsupported LLVM operation'):
         raise Unsupported(message)
 
 
+def _switch_cases(kind, text, operands):
+    """Normalize LLVM 20's interleaved keys and LLVM 22's label-only operands."""
+    require(kind in ('i8', 'i16', 'i32', 'i64'), 'Unsupported switch width')
+    mask = (1 << int(kind[1:])) - 1
+    keys = [int(n) & mask for n in re.findall(r'^\s*'+kind+r' (-?\d+), label ', text, re.M)]
+    if operands and operands[0].value_kind.name == 'constant_int':
+        require(len(operands) == 2 * len(keys), 'Invalid LLVM switch operand count')
+        for expected, key in zip(keys, operands[::2], strict=True):
+            require(key.value_kind.name == 'constant_int' and _type(key) == kind
+                    and key.get_constant_value() == expected, 'Inconsistent LLVM switch key')
+        operands = operands[1::2]
+    require(len(operands) == len(keys) and len(set(keys)) == len(keys)
+            and all(x.value_kind.name == 'basic_block' for x in operands),
+            'Invalid LLVM switch destinations')
+    return zip(keys, operands, strict=True)
+
+
 @dataclass(frozen=True)
 class Kernel:
     name: str
@@ -1189,7 +1206,7 @@ class _Emitter:
                 return f'mp_flush({x})' if '.ftz.' in fn else x
             op='fma' if fused else 'precise::exp2'
             return flush(op+'('+','.join(flush(self.value(t)) for t in args)+')')
-        if fn=='llvm.nvvm.ex2.approx.f32':
+        if fn in ('llvm.nvvm.ex2.approx.f32', 'llvm.nvvm.ex2.approx.f'):
             require(len(args)==1 and _type(i)==_type(args[0])=='float')
             return f'precise::exp2({self.value(args[0])})'
         if fn=='llvm.nvvm.div.full':
@@ -1432,16 +1449,10 @@ class _Emitter:
             self.edge(b,args[-1] if len(args)==1 else args[1])
             return
         if op=='switch':
-            # LLVM 22 exposes switch destinations as operands and stores
-            # the case keys separately. Preserve the unsigned bit pattern.
             kind=_type(args[0])
-            require(kind in ('i8','i16','i32','i64'))
             suffix='ul' if kind=='i64' else 'u'
-            bits=int(kind[1:])
-            keys=re.findall(r'^\s*'+kind+r' (-?\d+), label ',text,re.M)
-            require(len(keys)==len(args)-2)
-            for key,dst in zip(keys,args[2:]):
-                out(f'if({self.value(args[0])}=={int(key)&((1<<bits)-1)}{suffix})')
+            for key,dst in _switch_cases(kind, text, args[2:]):
+                out(f'if({self.value(args[0])}=={key}{suffix})')
                 self.edge(b,dst)
             self.edge(b,args[1])
             return

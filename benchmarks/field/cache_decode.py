@@ -23,14 +23,22 @@ MODERN = int(tr.__version__.split(".")[0]) >= 5
 
 
 class Decoder(torch.nn.Module):
-    def __init__(self, model, capacity, weights):
+    def __init__(self, model, capacity, weights, live=False):
         super().__init__()
         self.model = model
         self.capacity = capacity
         self.weights = weights
+        self.live = live
 
     def forward(self, ids, indices, mask, kv):
-        cache = tr.StaticCache(config=self.model.config, max_cache_len=self.capacity)
+        # Some model implementations derive the mask from the cache's declared
+        # width, even when the caller provides an explicit attention mask.
+        width = mask.shape[-1] if self.live else self.capacity
+        cache = tr.StaticCache(config=self.model.config, max_cache_len=width)
+        if self.live:
+            # Keep the allocation stable, but avoid padding the matmul with
+            # unused keys. The mask width is an exportable symbolic length.
+            kv = kv[..., : mask.shape[-1], :]
         for i, layer in enumerate(cache.layers):
             layer.keys = kv[i, 0]
             layer.values = kv[i, 1]
@@ -62,16 +70,16 @@ class Decoder(torch.nn.Module):
         return (result.logits,)
 
 
-def load(path, model, dtype, impl):
+def load(path, model, dtype, impl, lock=LOCK):
     for name, field in (
         ("config.json", "config"),
         ("tokenizer.json", "tokenizer"),
         ("model.safetensors", "weights"),
     ):
         key = field + "_sha256"
-        if key in LOCK[model]:
+        if key in lock[model]:
             with (path / name).open("rb") as f:
-                assert hashlib.file_digest(f, "sha256").hexdigest() == LOCK[model][key]
+                assert hashlib.file_digest(f, "sha256").hexdigest() == lock[model][key]
     return (
         tr.AutoModelForCausalLM.from_pretrained(
             path,
@@ -102,35 +110,63 @@ def evaluate(net, args, row):
         groups = 1
     width = getattr(cfg, "head_dim", None) or cfg.hidden_size // cfg.num_attention_heads
     cap = args.capacity
-    wrapped = Decoder(net, cap, args.weights).eval()
+    wrapped = Decoder(net, cap, args.weights, args.live).eval()
 
     def cache(b):
-        return torch.zeros(layers, 2, b, groups, cap, width, dtype=dtype, device="mps")
+        # A spare slot keeps the active view strided even at full capacity.
+        # Older torch.export versions otherwise specialize on length != cap.
+        return torch.zeros(
+            layers, 2, b, groups, cap + int(args.live), width, dtype=dtype, device="mps"
+        )
 
     def inputs(tokens, start, kv):
         b, n = tokens.shape
         idx = torch.arange(start, start + n, device="mps")
-        tri = torch.arange(cap, device="mps")[None, :] > idx[:, None]
-        mask = torch.zeros(b, 1, n, cap, dtype=dtype, device="mps").masked_fill_(
+        width = max(2, min(cap, start + n)) if args.live else cap
+        tri = torch.arange(width, device="mps")[None, :] > idx[:, None]
+        mask = torch.zeros(b, 1, n, width, dtype=dtype, device="mps").masked_fill_(
             tri, -torch.inf
         )
         return tokens, idx, mask, kv
 
     b = Dim("batch", min=1, max=3)
     m = Dim("sequence", min=1, max=cap - 1)
-    dims = ({0: b, 1: m}, {0: m}, {0: b, 2: m}, {2: b})
+    axes = {0: b, 2: m}
+    if args.live:
+        axes[3] = m
+    dims = ({0: b, 1: m}, {0: m}, axes, {2: b})
     ex = inputs(torch.full((2, 5), 27, dtype=torch.long, device="mps"), 0, cache(2))
     start = time.monotonic()
-    graph = capture_dynamic(
-        wrapped,
-        ex,
-        dims,
+    options = dict(
         mutable_inputs=(3,),
         **({"state_mode": "journal"} if args.journal else {}),
-        fuse_attention="scores" if args.scores else not args.ordered,
+        fuse_attention="auto"
+        if args.auto
+        else "scores"
+        if args.scores
+        else not args.ordered,
     )
+    graph = capture_dynamic(wrapped, ex, dims, **options)
+    graphs = [graph]
+    if args.live:
+        # One prefill graph and one single-token graph. The latter has an
+        # independent dynamic key length and a fixed query length of one.
+        step = inputs(ex[0][:, :1].contiguous(), 4, cache(2))
+        dims = ({0: b}, {}, {0: b, 3: Dim("context", min=2, max=cap)}, {2: b})
+        decode = capture_dynamic(wrapped, step, dims, **options)
+        assert (graph.fusions, graph.native_sdpa_sites) == (
+            decode.fusions,
+            decode.native_sdpa_sites,
+        )
+        graphs.append(decode)
     row.update(sites=graph.fusions, export_s=time.monotonic() - start)
-    assert graph.fusions == (0 if args.ordered else layers)
+    if args.auto:
+        row["native_sdpa_sites"] = graph.native_sdpa_sites
+        expected = layers if args.impl == "sdpa" else 0
+        assert graph.native_sdpa_sites == expected
+        assert graph.fusions == layers - expected
+    else:
+        assert graph.fusions == (0 if args.ordered else layers)
     row["runs"] = []
     torch.manual_seed(args.seed)
     if args.prompts:
@@ -157,8 +193,11 @@ def evaluate(net, args, row):
             exact = 0
             oracle_matched = 0
             oracle_error = 0.0
+            eager_oracle_matched = 0
+            eager_oracle_error = 0.0
             history = tokens
             for j in range(args.steps + 1):
+                graph = graphs[0 if j == 0 else -1]
                 pos = 0 if j == 0 else prompt + j - 1
                 ts, idx, mask, _ = inputs(tokens, pos, current)
                 torch.mps.synchronize()
@@ -181,8 +220,13 @@ def evaluate(net, args, row):
                     plain = net(
                         input_ids=history, use_cache=False, return_dict=True
                     ).logits[:, -1]
-                    oracle_matched += int((pred == plain.argmax(-1)).sum())
+                    uncached_choice = plain.argmax(-1)
+                    oracle_matched += int((pred == uncached_choice).sum())
+                    eager_oracle_matched += int((want == uncached_choice).sum())
                     oracle_error = max(oracle_error, compare(replay[0][:, -1], plain))
+                    eager_oracle_error = max(
+                        eager_oracle_error, compare(reference[0][:, -1], plain)
+                    )
                     history = torch.cat((history, tokens), dim=1)
                 matched += int((pred == want).sum())
                 total += b
@@ -213,6 +257,8 @@ def evaluate(net, args, row):
                     exact=exact,
                     oracle_matched=oracle_matched if args.oracle else None,
                     oracle_error=oracle_error if args.oracle else None,
+                    eager_oracle_matched=eager_oracle_matched if args.oracle else None,
+                    eager_oracle_error=eager_oracle_error if args.oracle else None,
                     eager_ms=eager_ms,
                     replay_ms=replay_ms,
                 )
@@ -239,14 +285,18 @@ def evaluate(net, args, row):
                 raise AssertionError("Accepted out-of-range input")
             assert torch.equal(before, current)
         row["rejected"] = 3
-        if args.scores:
-            assert stats["compiler/score_epilogue"] == graph.replays * layers
-        assert stats["compiler/fused_region"] == graph.replays * graph.fusions
+        if args.scores or args.auto:
+            assert stats["compiler/score_epilogue"] == sum(
+                g.replays * g.fusions for g in graphs
+            )
+        assert stats["compiler/fused_region"] == sum(
+            g.replays * g.fusions for g in graphs
+        )
         row.update(
-            replays=graph.replays,
+            replays=sum(g.replays for g in graphs),
             calls=stats["compiler/fused_region"],
             index_checks=stats["graph/dynamic_index_check"],
-            checked_sites=graph.checked_indices,
+            checked_sites=sum(g.checked_indices for g in graphs),
         )
     from .graph_generate import LIMITS
 
@@ -256,7 +306,7 @@ def evaluate(net, args, row):
             r["oracle_matched"] == r["total"] and r["oracle_error"] < row["limit"]
             for r in row["runs"]
         ), "Uncached comparison failed"
-    if args.scores or args.ordered:
+    if args.scores or args.ordered or args.auto:
         assert all(r["exact"] == args.steps + 1 for r in row["runs"]), (
             "Lost exact equality"
         )
@@ -281,6 +331,16 @@ def main():
     group = p.add_mutually_exclusive_group()
     group.add_argument("--ordered", action="store_true")
     group.add_argument("--scores", action="store_true")
+    group.add_argument(
+        "--auto",
+        action="store_true",
+        help="Keep native SDPA and fuse eligible score operations",
+    )
+    p.add_argument(
+        "--live",
+        action="store_true",
+        help="Slice the cache to the active prefix with separate prefill and decode graphs",
+    )
     p.add_argument("--journal", action="store_true")
     p.add_argument("--prompts", action="store_true")
     p.add_argument(
@@ -309,8 +369,10 @@ def main():
         software=runtime_info(torch),
         ordered=a.ordered,
         scores=a.scores,
+        auto=a.auto,
         oracle=a.oracle,
         journal=a.journal,
+        live=a.live,
         prompts=a.prompts,
         transformers=tr.__version__,
         implicit_fallback=False,

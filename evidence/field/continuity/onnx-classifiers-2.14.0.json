@@ -1,0 +1,262 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "8390f8254eb9e691d269d4a0863392d09dcca5267e1e6d37cc1a209c4f97abe0",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.12.11",
+    "torch": "2.14.0"
+  },
+  "onnxruntime": "1.23.2",
+  "manifest": {
+    "graphs": {
+      "squeezenet1_1": {
+        "weights": "b8a52dc049b60e4b6ab68ad0df457362afab8b6304b2febdc1650a5dab4d7e7b",
+        "onnx": "84385c3d86e9d376d35799312fc17e21f5348a36258ce3669f0d718763d83fc6"
+      },
+      "mobilenet_v2": {
+        "weights": "7ebf99e03e254b273379b23edca7ec0da9f48273b23a332b93c1c99d49e86e8f",
+        "onnx": "095e78b8cd3877b42084ed931f73098acf7f235f2728fc95158d137005db352a"
+      },
+      "shufflenet_v2_x0_5": {
+        "weights": "f707e7126e8601ea5fa0e272e0f35c52807773d603bcb11e611fa04a0b0880fd",
+        "onnx": "2b88e3e36942c20f5d9f5a3170269ee55d43fb4008b7f57067fe4abf2ce34f21"
+      },
+      "mnasnet0_5": {
+        "weights": "3ffadce67e7e57e400ce5b251195c49a44a458d026375f73906397a3a7fc4add",
+        "onnx": "0acd913f347b0cde481ab62db9330f1ea40cbb000a530d05b44fb9bddd1ab50d"
+      },
+      "resnet18": {
+        "weights": "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec",
+        "onnx": "29f1ff89b0fbd7b5577d0bbae54d6d028233239db56420a87566d2107f6887ba"
+      },
+      "efficientnet_b0": {
+        "weights": "7f5810bc96def8f7552d5b7e68d53c4786f81167d28291b21c0d90e1fca14934",
+        "onnx": "d57754e0fb8d714debd96e63b3f81b912002543bfaed11828049d7dbea0c8036"
+      },
+      "mobilenet_v3_small": {
+        "weights": "047dcff4addef86ea5bc2eff13c9614dc11f47ab1160d0a71a25e7db994f4e1f",
+        "onnx": "67cff394b8a1bf261ce8eb54fefba7eff6f51c5c361248b2e7903bc8a5f14a75"
+      }
+    },
+    "inputs": {
+      "1": "b6e3d35689d63834c5d2a1c46d16fcbbe5816965f7d224ea8380f19eadad7ab5",
+      "2": "d487e5fc0b544b4cb30e150c93f22321a46e4d96b9400c19e005513eba057259",
+      "3": "84987244dbbc14e4a2bca993c32b0f0fe8277c5e7a1f63428e78bbc6a2341163"
+    }
+  },
+  "tensorrt": null,
+  "implicit_fallback": false,
+  "rows": [
+    {
+      "model": "squeezenet1_1",
+      "batch": 1,
+      "onnx": {
+        "relative": 3.2518948955839733e-07,
+        "max_abs": 5.7220458984375e-06,
+        "top5": true,
+        "passed": true
+      }
+    },
+    {
+      "model": "squeezenet1_1",
+      "batch": 2,
+      "onnx": {
+        "relative": 3.0734022971046215e-07,
+        "max_abs": 7.62939453125e-06,
+        "top5": true,
+        "passed": true
+      }
+    },
+    {
+      "model": "squeezenet1_1",
+      "batch": 3,
+      "onnx": {
+        "relative": 2.165733974379691e-07,
+        "max_abs": 5.7220458984375e-06,
+        "top5": true,
+        "passed": true
+      }
+    },
+    {
+      "model": "mobilenet_v2",
+      "batch": 1,
+      "onnx": {
+        "relative": 1.6120191048685228e-06,
+        "max_abs": 4.291534423828125e-06,
+        "top5": true,
+        "passed": true
+      }
+    },
+    {
+      "model": "mobilenet_v2",
+      "batch": 2,
+      "onnx": {
+        "relative": 1.9478479771350976e-06,
+        "max_abs": 4.887580871582031e-06,
+        "top5": true,
+        "passed": true
+      }
+    },
+    {
+      "model": "mobilenet_v2",
+      "batch": 3,
+      "onnx": {
+        "relative": 1.9948167846450815e-06,
+        "max_abs": 4.947185516357422e-06,
+        "top5": true,
+        "passed": true
+      }
+    },
+    {
+      "model": "shufflenet_v2_x0_5",
+      "batch": 1,
+      "onnx": {
+        "relative": 5.372971827455331e-07,
+        "max_abs": 4.291534423828125e-06,
+        "top5": true,
+        "passed": true
+      }
+    },
+    {
+      "model": "shufflenet_v2_x0_5",
+      "batch": 2,
+      "onnx": {
+        "relative": 5.308694426275906e-07,
+        "max_abs": 4.827976226806641e-06,
+        "top5": true,
+        "passed": true
+      }
+    },
+    {
+      "model": "shufflenet_v2_x0_5",
+      "batch": 3,
+      "onnx": {
+        "relative": 5.422498929874564e-07,
+        "max_abs": 5.7220458984375e-06,
+        "top5": true,
+        "passed": true
+      }
+    },
+    {
+      "model": "mnasnet0_5",
+      "batch": 1,
+      "onnx": {
+        "relative": 1.1441852620919235e-06,
+        "max_abs": 7.62939453125e-06,
+        "top5": true,
+        "passed": true
+      }
+    },
+    {
+      "model": "mnasnet0_5",
+      "batch": 2,
+      "onnx": {
+        "relative": 1.1526927892191452e-06,
+        "max_abs": 6.4373016357421875e-06,
+        "top5": true,
+        "passed": true
+      }
+    },
+    {
+      "model": "mnasnet0_5",
+      "batch": 3,
+      "onnx": {
+        "relative": 1.1124565162390354e-06,
+        "max_abs": 6.67572021484375e-06,
+        "top5": true,
+        "passed": true
+      }
+    },
+    {
+      "model": "resnet18",
+      "batch": 1,
+      "onnx": {
+        "relative": 5.099610120851139e-07,
+        "max_abs": 4.76837158203125e-06,
+        "top5": true,
+        "passed": true
+      }
+    },
+    {
+      "model": "resnet18",
+      "batch": 2,
+      "onnx": {
+        "relative": 6.261951739361393e-07,
+        "max_abs": 4.291534423828125e-06,
+        "top5": true,
+        "passed": true
+      }
+    },
+    {
+      "model": "resnet18",
+      "batch": 3,
+      "onnx": {
+        "relative": 5.725640903619933e-07,
+        "max_abs": 4.0531158447265625e-06,
+        "top5": true,
+        "passed": true
+      }
+    },
+    {
+      "model": "efficientnet_b0",
+      "batch": 1,
+      "onnx": {
+        "relative": 1.5009309208835475e-06,
+        "max_abs": 2.086162567138672e-06,
+        "top5": true,
+        "passed": true
+      }
+    },
+    {
+      "model": "efficientnet_b0",
+      "batch": 2,
+      "onnx": {
+        "relative": 1.3535934613173595e-06,
+        "max_abs": 1.8477439880371094e-06,
+        "top5": true,
+        "passed": true
+      }
+    },
+    {
+      "model": "efficientnet_b0",
+      "batch": 3,
+      "onnx": {
+        "relative": 1.436886350347777e-06,
+        "max_abs": 2.175569534301758e-06,
+        "top5": true,
+        "passed": true
+      }
+    },
+    {
+      "model": "mobilenet_v3_small",
+      "batch": 1,
+      "onnx": {
+        "relative": 1.311508299295383e-06,
+        "max_abs": 7.510185241699219e-06,
+        "top5": true,
+        "passed": true
+      }
+    },
+    {
+      "model": "mobilenet_v3_small",
+      "batch": 2,
+      "onnx": {
+        "relative": 1.5845395182623179e-06,
+        "max_abs": 1.049041748046875e-05,
+        "top5": true,
+        "passed": true
+      }
+    },
+    {
+      "model": "mobilenet_v3_small",
+      "batch": 3,
+      "onnx": {
+        "relative": 1.8493019524612464e-06,
+        "max_abs": 1.7404556274414062e-05,
+        "top5": true,
+        "passed": true
+      }
+    }
+  ]
+}

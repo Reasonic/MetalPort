@@ -92,6 +92,21 @@ class Plan(ast.NodeTransformer):
         if node.level or not node.module:
             return node
         source = node.module
+        if source in ("transformers.generation", "transformers.generation.utils"):
+            # Transformers 4 aliases both classes to GenerateDecoderOnlyOutput.
+            # Keep the original bindings when installed, including older releases.
+            legacy = {"GreedySearchDecoderOnlyOutput", "SampleDecoderOnlyOutput"}
+            if any(a.name in legacy for a in node.names):
+                names = [
+                    ast.alias(name="GenerateDecoderOnlyOutput", asname=a.asname or a.name)
+                    if a.name in legacy else a for a in node.names
+                ]
+                fallback = ast.ImportFrom(module=source, names=names, level=0)
+                handler = ast.ExceptHandler(type=ast.Name(id="ImportError", ctx=ast.Load()),
+                                            name=None, body=[fallback])
+                self.note(node, "adapter", "Transformers decoder output aliases")
+                return ast.copy_location(ast.Try(body=[node], handlers=[handler],
+                                                 orelse=[], finalbody=[]), node)
         if self.compiler and source=='liger_kernel.ops.rms_norm' and all(a.name=='LigerRMSNormFunction' for a in node.names):
             node.module='metalport.compiler.adapters'
             self.note(node,'adapter','Liger RMS normalization')

@@ -1,0 +1,112 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "40367e1055e561a7a5c1a88cc3a320e2885a3846a461bb0e8e7b0d878f2900cc",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.12.11",
+    "torch": "2.14.0"
+  },
+  "seed": 817245,
+  "implicit_fallback": false,
+  "rows": [
+    {
+      "name": "squeezenet1_1",
+      "state": "staged",
+      "sha256": "b8a52dc049b60e4b6ab68ad0df457362afab8b6304b2febdc1650a5dab4d7e7b",
+      "exact": 20,
+      "restored": 20
+    },
+    {
+      "name": "squeezenet1_1",
+      "state": "journal",
+      "sha256": "b8a52dc049b60e4b6ab68ad0df457362afab8b6304b2febdc1650a5dab4d7e7b",
+      "exact": 20,
+      "restored": 20
+    },
+    {
+      "name": "mobilenet_v2",
+      "state": "staged",
+      "sha256": "7ebf99e03e254b273379b23edca7ec0da9f48273b23a332b93c1c99d49e86e8f",
+      "exact": 20,
+      "restored": 20
+    },
+    {
+      "name": "mobilenet_v2",
+      "state": "journal",
+      "sha256": "7ebf99e03e254b273379b23edca7ec0da9f48273b23a332b93c1c99d49e86e8f",
+      "exact": 20,
+      "restored": 20
+    },
+    {
+      "name": "shufflenet_v2_x0_5",
+      "state": "staged",
+      "sha256": "f707e7126e8601ea5fa0e272e0f35c52807773d603bcb11e611fa04a0b0880fd",
+      "exact": 20,
+      "restored": 20
+    },
+    {
+      "name": "shufflenet_v2_x0_5",
+      "state": "journal",
+      "sha256": "f707e7126e8601ea5fa0e272e0f35c52807773d603bcb11e611fa04a0b0880fd",
+      "exact": 20,
+      "restored": 20
+    },
+    {
+      "name": "mnasnet0_5",
+      "state": "staged",
+      "sha256": "3ffadce67e7e57e400ce5b251195c49a44a458d026375f73906397a3a7fc4add",
+      "exact": 20,
+      "restored": 20
+    },
+    {
+      "name": "mnasnet0_5",
+      "state": "journal",
+      "sha256": "3ffadce67e7e57e400ce5b251195c49a44a458d026375f73906397a3a7fc4add",
+      "exact": 20,
+      "restored": 20
+    },
+    {
+      "name": "resnet18",
+      "state": "staged",
+      "sha256": "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec",
+      "exact": 20,
+      "restored": 20
+    },
+    {
+      "name": "resnet18",
+      "state": "journal",
+      "sha256": "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec",
+      "exact": 20,
+      "restored": 20
+    },
+    {
+      "name": "efficientnet_b0",
+      "state": "staged",
+      "sha256": "7f5810bc96def8f7552d5b7e68d53c4786f81167d28291b21c0d90e1fca14934",
+      "exact": 20,
+      "restored": 20
+    },
+    {
+      "name": "efficientnet_b0",
+      "state": "journal",
+      "sha256": "7f5810bc96def8f7552d5b7e68d53c4786f81167d28291b21c0d90e1fca14934",
+      "exact": 20,
+      "restored": 20
+    },
+    {
+      "name": "mobilenet_v3_small",
+      "state": "staged",
+      "sha256": "047dcff4addef86ea5bc2eff13c9614dc11f47ab1160d0a71a25e7db994f4e1f",
+      "exact": 20,
+      "restored": 20
+    },
+    {
+      "name": "mobilenet_v3_small",
+      "state": "journal",
+      "sha256": "047dcff4addef86ea5bc2eff13c9614dc11f47ab1160d0a71a25e7db994f4e1f",
+      "exact": 20,
+      "restored": 20
+    }
+  ]
+}

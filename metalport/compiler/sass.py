@@ -1,11 +1,12 @@
 """Lift a small SM89 SASS subset from CUDA 12.6 ELF64 to the checked PTX IR.
 
 Only single-entry programs with register arithmetic, an early bound check
-and one final 32-bit or 64-bit store qualify. No relocation, linking or driver calls.
+and terminal 32-bit or 64-bit stores qualify. No relocation, linking or driver calls.
 """
 
 import re
 import struct
+from typing import NamedTuple
 
 from .ir import require
 
@@ -114,6 +115,13 @@ def _module(data):
         "Unexpected CUDA sections or relocations",
     )
     info = parts[6]
+    if info.endswith(bytes.fromhex("041e040000000000")):
+        # Accept only the zero-valued trailing record from the loop fixtures.
+        info = info[:-8]
+        require(
+            any(a & 65535 == 0x8947 for a, _ in struct.iter_unpack("<QQ", code)),
+            "Missing SASS loop branch",
+        )
     require(
         40 < len(info) <= 40 + 16 * 32 and (len(info) - 40) % 16 == 0,
         "Invalid CUDA parameter table",
@@ -157,6 +165,58 @@ def _module(data):
     )
 
 
+class _Stride(NamedTuple):
+    head: int
+    tail: int
+    axis: int
+    bound: int
+    compare: int
+    update: int
+
+
+def _loop(code, exits):
+    """Recognize a single natural loop closed by @!P0 BRA.
+
+    The body must recheck the same signed upper bound after advancing by
+    blockDim.x or blockDim.x * gridDim.x. Validate the branch displacement
+    before emitting any PTX. The register pass checks the remaining live-ins.
+    """
+    words = [(a, b & ((1 << 41) - 1)) for a, b in struct.iter_unpack("<QQ", code)]
+    jumps = [pc for pc, (a, _) in enumerate(words) if a & 65535 == 0x8947]
+    if not jumps:
+        return None
+    require(len(jumps) == 1, "Unexpected SASS branch count")
+    tail = jumps[0]
+    first = exits[0] // 16
+    branch, flags = words[tail]
+    distance = (branch >> 32) - (1 << 32)
+    head = tail + 1 + distance // 16
+    require(
+        0 < first < head < tail
+        and distance % 16 == 0
+        and branch & 0xFFFFFFFF == 0x8947
+        and flags == 0x383FFFF
+        and exits[1] == (tail + 1) * 16,
+        "Invalid SASS loop target",
+    )
+    check, mod = words[first - 1]
+    require(
+        check & 0xFFFFFF == 0x7A0C and mod == 0x3F06270,
+        "Expected signed SASS loop guard",
+    )
+    axis = (check >> 24) & 255
+    tests = [pc for pc in range(head, tail) if words[pc] == (check, mod)]
+    require(len(tests) == 1, "Missing SASS loop bound")
+    updates = [
+        pc
+        for pc in range(head, tests[0])
+        if ((words[pc][0] >> 16) & 255) == axis
+        and words[pc][0] & 65535 in (0x7A24, 0x7A10)
+    ]
+    require(len(updates) == 1, "Expected one SASS loop step")
+    return _Stride(head, tail, axis, check >> 32, tests[0], updates[0])
+
+
 def translate(data):
     name, params, code, exits, limit = _module(data)
     # Virtual register names are single assignment. An overwritten half
@@ -191,7 +251,18 @@ def translate(data):
     finished = False
     branch = False
     predicate = None
+    selectors = {}
     carry = None
+    index_sum = None
+    additions = {}
+    shift_low = None
+    loop = _loop(code, exits)
+    live = set()
+    written = set()
+    dimensions = {}
+    induction = None
+    in_body = False
+    pointer_high = None
 
     def emit(kind, expr):
         nonlocal serial
@@ -202,6 +273,8 @@ def translate(data):
 
     def get(i):
         require(i in regs and regs[i] is not None, "Undefined or partial SASS register")
+        if in_body and i not in written:
+            live.add(i)
         return regs[i]
 
     def setreg(i, val, wide=False):
@@ -209,6 +282,14 @@ def translate(data):
             i + int(wide) < limit and (not wide or i % 2 == 0),
             "Invalid SASS destination",
         )
+        if loop and exits[0] < pc * 16 and pc != loop.update:
+            require(
+                not i <= loop.axis <= i + int(wide), "Clobbered SASS induction value"
+            )
+        if in_body:
+            written.add(i)
+            if wide:
+                written.add(i + 1)
         if (
             i % 2
             and regs.get(i - 1, "")
@@ -239,9 +320,10 @@ def translate(data):
             pointers.add(j)
         return emit("r" if width == 4 else "d", (f"ld.param.u{8 * width}", f"[arg{j}]"))
 
-    def address(idx, scale, raw):
+    def address(idx, scale, raw, *, unsigned=False):
         ptr = emit("d", ("cvta.to.global.u64", param(raw, 8, True)))
-        delta = emit("d", ("mul.wide.s32", f"{idx}, {scale}"))
+        mul = "mul.wide.u32" if unsigned else "mul.wide.s32"
+        delta = emit("d", (mul, f"{idx}, {scale}"))
         return add_pointer(ptr, delta)
 
     def add_pointer(ptr, delta):
@@ -255,6 +337,19 @@ def translate(data):
     def wide(idx, high):
         require((idx, high) in pairs, "Unmatched SASS register pair")
         return pairs[idx, high]
+
+    def as_float(value):
+        if value.isdecimal():
+            value = emit("r", ("mov.u32", value))
+        require(value.startswith("%r"), "Expected a 32-bit SASS operand")
+        return emit("f", ("mov.b32", value))
+
+    def float_operand(index):
+        return as_float("0" if index == 255 else get(index))
+
+    def float_result(dst, op, *args):
+        value = emit("f", (op, ", ".join(args)))
+        setreg(dst, emit("r", ("mov.b32", value)))
 
     for pc, (low, high) in enumerate(struct.iter_unpack("<QQ", code)):
         # Bits 105..125 carry scheduling and reuse hints only.
@@ -275,8 +370,20 @@ def translate(data):
             else:
                 require((low, mod) == (0x7918, 0), "Unexpected code after SASS exit")
             continue
+        if index_sum is not None:
+            require(op == 0x7211 and mod == 0xF0EFF, "Broken SASS index carry")
         if carry is not None:
-            require(op in (0x7AB9, 0x7A11), "Broken SASS address pair")
+            # The validated loop increment writes only the induction register.
+            require(
+                op in (0x7AB9, 0x7A11) or (loop and pc == loop.update),
+                "Broken SASS address pair",
+            )
+        if pointer_high is not None:
+            require(op in (0x7AB9, 0x7A02), "Broken SASS pointer pair")
+        if additions:
+            require(op in (0x7AB9, 0x7A10), "Broken SASS offset pair")
+        if shift_low is not None:
+            require(op == 0x7819, "Broken SASS shift pair")
         if pc == 0:
             require(
                 (low, mod) in ((0x0A0000017A02, 0xF00), (0x0A00FF017624, 0x078E00FF)),
@@ -287,7 +394,55 @@ def translate(data):
             require(stored and pc * 16 == exits[1], "Unexpected SASS exit")
             finished = True
             continue
-        require(not stored, "Expected final SASS store")
+        if loop and pc == loop.head:
+            require(
+                guarded
+                and not stored
+                and not selectors
+                and not carry
+                and not additions
+                and pointer_high is None
+                and shift_low is None,
+                "Bad SASS loop entry",
+            )
+            induction = get(loop.axis)
+            require(induction.startswith("%r"), "Invalid SASS induction register")
+            lines.append("stride_loop:")
+            in_body = True
+        if loop and pc == loop.update:
+            if op == 0x7A10:
+                require(
+                    src == loop.axis and not imm and mod == 0x07FFE0FF,
+                    "Invalid SASS block increment",
+                )
+                step = emit("r", ("mov.u32", "%ntid.x"))
+            else:
+                require(
+                    mod == (0x078E0200 | loop.axis)
+                    and imm in (0, 768)
+                    and dimensions.get(get(src)) == 768 - imm,
+                    "Invalid SASS grid increment",
+                )
+                block = emit("r", ("mov.u32", geometry[imm]))
+                step = emit("r", ("mul.lo.s32", f"{get(src)}, {block}"))
+            setreg(dst, emit("r", ("add.s32", f"{induction}, {step}")))
+            continue
+        if loop and pc == loop.compare:
+            require(guarded and in_body, "Missing SASS loop guard")
+            selectors.pop(0, None)
+            lines.append(f"setp.lt.s32 %p2, {get(loop.axis)}, {param(loop.bound)};")
+            continue
+        if loop and pc == loop.tail:
+            require(
+                in_body and stored and not ((live & written) - {loop.axis}),
+                "Unsupported loop-carried SASS register",
+            )
+            lines.extend(
+                (f"mov.u32 {induction}, {get(loop.axis)};", "@%p2 bra stride_loop;")
+            )
+            in_body = False
+            continue
+        require(not stored or op == 0x7986, "Expected terminal SASS stores")
         # S2R and IMAD with register or constant-bank operands.
         if op == 0x7919 and not src and not imm and mod in axes:
             setreg(dst, emit("r", ("mov.u32", axes[mod])))
@@ -304,6 +459,10 @@ def translate(data):
             )
         elif op == 0x7224 and src == imm == 255 and mod == 0x078E00FF:
             setreg(dst, "0")
+        elif op == 0x7224 and src == imm == 255 and mod >> 8 == 0x078E0A:
+            setreg(dst, emit("r", ("sub.s32", f"0, {get(extra)}")))
+        elif op == 0x7224 and mod == 0x078E02FF:
+            setreg(dst, emit("r", ("mul.lo.s32", f"{get(src)}, {get(imm)}")))
         elif op == 0x7A25 and not imm and mod >> 8 == 0x078E00:
             require(
                 get(extra + 1) == "0" and extra % 2 == 0 and dst % 2 == 0,
@@ -322,24 +481,77 @@ def translate(data):
             pairs[idx, full + "hi"] = full
             setreg(dst, full + "hi")
         # ISETP.GE.EX, LEA and LEA.HI.X consume matched register halves.
-        elif op == 0x7A0C and not dst and mod == 0x03F06100:
+        elif op == 0x7A0C and not dst and mod in (0x03F06100, 0x03F06300):
             require(
                 type(predicate) is tuple and predicate[1] + 256 == imm,
                 "Unmatched extended compare",
             )
-            idx = wide(predicate[0], get(src))
+            idx = (
+                emit("d", ("cvt.u64.u32", predicate[0]))
+                if src == 255
+                else wide(predicate[0], get(src))
+            )
             bound = param(predicate[1], 8)
-            lines.append(f"setp.ge.u64 %p1, {idx}, {bound};")
+            sign = "u" if mod == 0x03F06100 else "s"
+            lines.append(f"setp.ge.{sign}64 %p1, {idx}, {bound};")
             predicate = True
-        elif op == 0x7A11 and mod == 0x078010FF:
-            require(guarded and carry is None and dst % 2 == 0, "Invalid SASS LEA")
-            carry = (dst, get(src), imm)
+        elif op == 0x7824 and guarded and mod == 0x078E00FF and imm in (2, 4, 8):
+            # IMAD.SHL gives the low word and SHF.L.U64.HI the high.
+            shift_low = (dst, get(src), imm.bit_length() - 1)
+            setreg(dst, None)
+        elif op == 0x7819 and shift_low is not None and mod >> 8 == 0x102:
+            low_reg, value, bits = shift_low
+            require(
+                dst != low_reg and get(src) == value and imm == bits,
+                "Mismatched SASS shift",
+            )
+            full = emit("d", ("shl.b64", f"{wide(value, get(extra))}, {bits}"))
+            pairs[full, full + "hi"] = full
+            setreg(low_reg, full)
+            setreg(dst, full + "hi")
+            shift_low = None
+        elif op == 0x7A10 and guarded and mod in (0x07F1E0FF, 0x07F3E0FF):
+            # IADD3 and IADD3.X pairs may interleave with separate carry
+            # predicates. Neither half can be used as an address alone.
+            bit = (mod >> 17) & 1
+            require(
+                dst % 2 == 0
+                and bit not in additions
+                and all(other[0] != dst for other in additions.values()),
+                "Overlapping SASS carry",
+            )
+            additions[bit] = (dst, get(src), imm)
             setreg(dst, None, True)
-        elif op == 0x7A11 and mod >> 8 == 0xF14:
-            require(carry == (dst - 1, get(src), imm - 256), "Missing SASS carry")
-            idx = wide(get(src), get(extra))
+        elif op == 0x7A10 and mod in (0x007FE4FF, 0x00FFE4FF):
+            bit = mod >> 23
+            require(bit in additions, "Missing SASS carry")
+            low_reg, value, address_raw = additions.pop(bit)
+            require(
+                dst == low_reg + 1 and imm == address_raw + 256,
+                "Mismatched SASS offset",
+            )
+            delta = wide(value, get(src))
+            ptr = emit("d", ("cvta.to.global.u64", param(address_raw, 8, True)))
+            setreg(low_reg, add_pointer(ptr, delta), True)
+        elif op == 0x7A11 and mod in (0x078010FF, 0x078018FF):
+            require(guarded and carry is None and dst % 2 == 0, "Invalid SASS LEA")
+            carry = (dst, get(src), imm, (mod >> 11) & 31)
+            # LEA writes only the low register. Its high companion can
+            # still read the old upper register before replacing it.
+            selectors.pop(0, None)
+            setreg(dst, None)
+        elif op == 0x7A11 and mod >> 8 in (0xF14, 0xF1C):
+            shift = (mod >> 11) & 31
+            require(
+                carry == (dst - 1, get(src), imm - 256, shift), "Missing SASS carry"
+            )
+            idx = (
+                emit("d", ("cvt.u64.u32", get(src)))
+                if extra == 255
+                else wide(get(src), get(extra))
+            )
             ptr = emit("d", ("cvta.to.global.u64", param(imm - 256, 8, True)))
-            delta = emit("d", ("shl.b64", f"{idx}, 2"))
+            delta = emit("d", ("shl.b64", f"{idx}, {shift}"))
             setreg(dst - 1, add_pointer(ptr, delta), True)
             carry = None
         elif op == 0x7A0C and not dst and mod in (0x03F06270, 0x03F06070):
@@ -350,6 +562,11 @@ def translate(data):
                 predicate = True
             else:
                 predicate = (get(src), imm)
+        elif op == 0x7A0C and not dst and mod in (0x706670, 0x705670):
+            require(predicate is True and not guarded, "Missing first SASS predicate")
+            comparison = "ge" if mod == 0x706670 else "ne"
+            lines.append(f"setp.{comparison}.s32 %p2, {get(src)}, {param(imm)};")
+            lines.append("or.pred %p1, %p1, %p2;")
         elif (low, mod) == (0x094D, 0x03800000):
             require(
                 not guarded and predicate is True and pc * 16 == exits[0],
@@ -358,18 +575,51 @@ def translate(data):
             lines.append("@%p1 bra done;")
             guarded = True
         # MOV, ULDC and IMAD.WIDE prepare data and the global descriptor.
+        elif op == 0x7424 and src == 255 and mod == 0x078E00FF:
+            setreg(dst, str(imm))
         elif op == 0x7802 and not src and mod == 0xF00:
             setreg(dst, str(imm))
         elif (low, mod) == (0x460000047AB9, 0xA00):
             descriptor = True
+        elif op == 0x7A02 and not src and mod == 0xF00 and pointer_high is not None:
+            require(
+                pointer_high == (dst + 1, imm + 256), "Unmatched SASS pointer halves"
+            )
+            ptr = emit("d", ("cvta.to.global.u64", param(imm, 8, True)))
+            addresses.add(ptr)
+            setreg(dst, ptr, True)
+            pointer_high = None
+        elif (
+            op == 0x7A02
+            and not src
+            and mod == 0xF00
+            and dst % 2
+            and imm % 256 == 0
+            and params.get((imm >> 6) - 4, (0, 0))[1] == 8
+        ):
+            pointer_high = (dst, imm)
+            setreg(dst, None)
+        elif op == 0x7A02 and not src and mod == 0xF00 and imm in geometry:
+            value = emit("r", ("mov.u32", geometry[imm]))
+            dimensions[value] = imm
+            setreg(dst, value)
         elif (op == 0x7A02 and not src and mod == 0xF00) or (
             op == 0x7624 and src == 255 and mod == 0x078E00FF
         ):
             setreg(dst, param(imm))
-        elif op == 0x7625 and mod >> 8 == 0x078E02:
+        elif op == 0x7625 and mod >> 8 in (0x078E02, 0x078E00):
             require(get(extra) in ("4", "8", "16"), "Invalid SASS stride")
-            setreg(dst, address(get(src), get(extra), imm), True)
+            setreg(
+                dst,
+                address(get(src), get(extra), imm, unsigned=mod >> 8 == 0x078E00),
+                True,
+            )
         # LDG.E, arithmetic and STG.E. No unverified memory offsets.
+        elif op == 0x7981 and mod == 0xC1E1300 and imm == 4:
+            require(
+                descriptor and guarded and get(src) in addresses, "Invalid byte load"
+            )
+            setreg(dst, emit("r", ("ld.global.s8", f"[{get(src)}]")))
         elif op == 0x7981 and mod in (0xC1E1900, 0xC1E9900) and imm in (4, 0x404):
             require(
                 descriptor and guarded and get(src) in addresses,
@@ -392,21 +642,171 @@ def translate(data):
             )
         elif op == 0x7986 and mod == 0xC101B04 and not dst:
             require(
-                guarded
-                and descriptor
-                and get(src) in addresses
-                and get(imm).startswith("%fd"),
-                "Invalid double store",
+                guarded and descriptor and get(src) in addresses and imm % 2 == 0,
+                "Invalid wide store",
             )
-            lines.append(f"st.global.f64 [{get(src)}], {get(imm)};")
+            if get(imm).startswith("%fd"):
+                lines.append(f"st.global.f64 [{get(src)}], {get(imm)};")
+            else:
+                value = wide(get(imm), get(imm + 1))
+                lines.append(f"st.global.u64 [{get(src)}], {value};")
             stored = True
+        elif op == 0x7210 and mod == 0x07F1E0FF and in_body:
+            # IADD3 followed by LEA.HI.X.SX32 adds a sign-extended index to
+            # an unsigned low word. The upper half is only usable as a pair.
+            require(
+                pc < loop.update and imm == loop.axis and dst != imm,
+                "Invalid index add",
+            )
+            selectors.pop(0, None)
+            base = emit("d", ("cvt.u64.u32", get(src)))
+            inc = emit("d", ("cvt.s64.s32", get(imm)))
+            index_sum = (dst, emit("d", ("add.s64", f"{base}, {inc}")))
+            setreg(dst, None)
+        elif op == 0x7211 and mod == 0xF0EFF and index_sum is not None:
+            lo, value = index_sum
+            require(
+                src == loop.axis and imm == 255 and dst != lo, "Invalid index high word"
+            )
+            pairs[value, value + "hi"] = value
+            setreg(lo, value)
+            setreg(dst, value + "hi")
+            index_sum = None
+        elif op == 0x7A10 and mod >> 8 == 0x07FFE9:
+            first = emit("r", ("sub.s32", f"{param(imm)}, {get(src)}"))
+            setreg(dst, emit("r", ("sub.s32", f"{first}, {get(extra)}")))
         elif op == 0x7210 and mod == 0x07FFE0FF:
             setreg(dst, emit("r", ("add.s32", f"{get(src)}, {get(imm)}")))
+        elif op == 0x7810 and mod == 0x07FFE0FF:
+            setreg(dst, emit("r", ("add.s32", f"{get(src)}, {imm}")))
+        elif op == 0x7211 and mod == 0x078F08FF and src == imm:
+            # LEA.HI adds the high bits of the shifted source to the addend.
+            bit = emit("r", ("shr.u32", f"{get(src)}, 31"))
+            setreg(dst, emit("r", ("add.s32", f"{get(imm)}, {bit}")))
+        elif op == 0x7811 and mod == 0x078FFAFF:
+            half = emit("r", ("shr.s32", f"{get(src)}, 1"))
+            setreg(dst, emit("r", ("add.s32", f"{half}, {imm}")))
+        elif op == 0x7245 and src == 0 and mod in (0x201400, 0x201000):
+            float_result(
+                dst, "cvt.rn.f32.s32" if mod == 0x201400 else "cvt.rn.f32.u32", get(imm)
+            )
+        elif op == 0x7A0B and not dst and guarded and mod in (0x03F0C000, 0x04706000):
+            require(not loop or pc < loop.compare, "SASS loop predicate overwritten")
+            cmp = "gtu" if mod == 0x03F0C000 else "ge"
+            pred = emit(
+                "p",
+                (f"setp.{cmp}.f32", f"{float_operand(src)}, {as_float(param(imm))}"),
+            )
+            if mod == 0x04706000:
+                require(0 in selectors, "Missing SASS comparison predicate")
+                inv = emit("p", ("not.pred", selectors[0]))
+                pred = emit("p", ("and.pred", f"{pred}, {inv}"))
+            selectors[0] = pred
+        elif op in (0x720A, 0x7A0A) and mod in (0x03804000, 0x03803000):
+            # FSET.BF materializes 1.0 or 0.0 without writing P0. LE is
+            # ordered, so a NaN cannot be implemented by inverting GT.
+            rhs = float_operand(imm) if op == 0x720A else as_float(param(imm))
+            cmp = "gt" if mod == 0x03804000 else "le"
+            pred = emit("p", (f"setp.{cmp}.f32", f"{float_operand(src)}, {rhs}"))
+            float_result(dst, "selp.f32", "0f3f800000", "0f00000000", pred)
+        elif op == 0x7A0C and guarded and not dst and mod == 0x03F04070:
+            # ISETP.GT.U32.AND P0, PT, Ra, constant, PT
+            require(not loop or pc < loop.compare, "SASS loop predicate overwritten")
+            selectors[0] = emit("p", ("setp.gt.u32", f"{get(src)}, {param(imm)}"))
+        elif op == 0x7807 and mod == 0x04000000 and src == 255:
+            require(0 in selectors, "Missing SASS immediate selection predicate")
+            # SEL Rd, RZ, immediate, !P0 copies the immediate when P0 holds.
+            setreg(dst, emit("r", ("selp.u32", f"{imm}, 0, {selectors[0]}")))
+        elif op == 0x8A20 and mod == 0x400000:
+            # @!P0 FMUL preserves the prior destination when P0 is true.
+            require(0 in selectors, "Missing SASS multiply predicate")
+            prior = as_float(get(dst))
+            args = f"{float_operand(src)}, {as_float(param(imm))}"
+            product = emit("f", ("mul.f32", args))
+            float_result(dst, "selp.f32", prior, product, selectors[0])
+        elif (
+            op == 0x720B
+            and guarded
+            and not dst
+            and mod in (0x03F04000, 0x03F06000, 0x03F0D000, 0x03F2D000)
+        ):
+            # FSETP.AND with PT. These write data predicates after the
+            # bounds branch. Keep both P0 and P1 live for nested choices.
+            require(not loop or pc < loop.compare, "SASS loop predicate overwritten")
+            comparison = {4: "gt", 6: "ge", 13: "neu"}[(mod >> 12) & 15]
+            selectors[(mod >> 17) & 1] = emit(
+                "p",
+                (
+                    f"setp.{comparison}.f32",
+                    f"{float_operand(src)}, {float_operand(imm)}",
+                ),
+            )
+        elif (op == 0x7808 and mod == 0) or (
+            op == 0x7208 and mod in (0, 0x100, 0x800000)
+        ):
+            pred = mod >> 23
+            require(pred in selectors, "Missing SASS selection predicate")
+            lhs = float_operand(src)
+            if mod & 0x100:
+                lhs = emit("f", ("neg.f32", lhs))
+            rhs = as_float(str(imm)) if op == 0x7808 else float_operand(imm)
+            float_result(dst, "selp.f32", lhs, rhs, selectors[pred])
+        elif op == 0x7221 and mod == 0x200 and imm == 0x800000FF:
+            float_result(dst, "abs.f32", float_operand(src))
         elif op in (0x7220, 0x7A20) and mod == 0x400000:
-            a = emit("f", ("mov.b32", get(src)))
-            b = emit("f", ("mov.b32", get(imm) if op == 0x7220 else param(imm)))
-            val = emit("f", ("mul.f32", f"{a}, {b}"))
-            setreg(dst, emit("r", ("mov.b32", val)))
+            rhs = get(imm) if op == 0x7220 else param(imm)
+            float_result(dst, "mul.f32", as_float(get(src)), as_float(rhs))
+        elif op in (0x7221, 0x7621) and mod in (0, 0x100):
+            lhs = as_float(get(src))
+            rhs = as_float(get(imm) if op == 0x7221 else param(imm))
+            if mod == 0x100:  # FADD -Ra, Rb
+                float_result(dst, "sub.f32", rhs, lhs)
+            else:
+                float_result(dst, "add.f32", lhs, rhs)
+        elif op == 0x7421 and mod in (0, 0x100):
+            rhs = as_float(emit("r", ("mov.u32", str(imm))))
+            if mod:
+                float_result(dst, "sub.f32", rhs, as_float(get(src)))
+            else:
+                float_result(dst, "add.f32", as_float(get(src)), rhs)
+        elif op == 0x7A09 and mod in (0x03800000, 0x07800000):
+            rhs = as_float(param(imm & 0x7FFFFFFF))
+            if imm >> 31:
+                rhs = emit("f", ("neg.f32", rhs))
+            kind = "min.f32" if mod == 0x03800000 else "max.f32"
+            float_result(dst, kind, as_float(get(src)), rhs)
+        elif op == 0x7819 and mod == 0x6FF and imm < 32:
+            # SHF.L.U32 with a zero low source is a logical shift.
+            word = get(src)
+            require(word.startswith("%r") or word.isdecimal(), "Invalid shift source")
+            setreg(dst, emit("r", ("shl.b32", f"{word}, {imm}")))
+        elif op == 0x7308 and not src and mod == 0x800:
+            float_result(dst, "ex2.approx.ftz.f32", float_operand(imm))
+        elif op == 0x7423 and mod >> 8 in (0x20, 0x40):
+            # FFMA with immediate addend. Preserve the distinct rounding
+            # modes used for range reduction before MUFU.EX2.
+            # Expose MOV immediates as PTX constants so the shared LLVM
+            # backend can prove its supported downward-rounding range.
+            word = "0" if extra == 255 else get(extra)
+            factor = f"0f{int(word):08X}" if word.isdecimal() else as_float(word)
+            args = f"{float_operand(src)}, {factor}, 0f{imm:08X}"
+            if mod & 0x2000:
+                value = emit("f", ("fma.rn.f32", args))
+                float_result(dst, "cvt.sat.f32.f32", value)
+            else:
+                value = emit("f", ("fma.rm.f32", args))
+                setreg(dst, emit("r", ("mov.b32", value)))
+        elif op == 0x7423 and mod == (0x100 | extra):
+            lhs = emit("f", ("neg.f32", float_operand(src)))
+            float_result(
+                dst, "fma.rn.f32", lhs, float_operand(extra), as_float(str(imm))
+            )
+        elif op in (0x7223, 0x7823, 0x7A23) and mod in (extra, 0x800 | extra):
+            rhs = str(imm) if op == 0x7823 else get(imm) if op == 0x7223 else param(imm)
+            addend = as_float(get(extra))
+            if mod & 0x800:
+                addend = emit("f", ("neg.f32", addend))
+            float_result(dst, "fma.rn.f32", as_float(get(src)), as_float(rhs), addend)
         elif op == 0x7986 and mod == 0xC101904 and not dst:
             require(
                 guarded and descriptor and get(src) in addresses,
@@ -431,7 +831,7 @@ def translate(data):
             ".address_size 64",
             f".visible .entry {name}({args})",
             "{",
-            ".reg .pred %p<2>;",
+            ".reg .pred %p<128>;",
             ".reg .b32 %r<128>;",
             ".reg .b64 %d<128>;",
             ".reg .f32 %f<128>;",

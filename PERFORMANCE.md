@@ -1,5 +1,26 @@
 # MetalPort performance on Apple M5
 
+## Current M5 benchmark
+
+On 19 December 2026 we benchmarked MetalPort 0.33.0, runtime `40367e1055`, on one Apple M5 with 10 GPU cores, 32 GiB of unified memory and macOS 26.6.2. Each column pair uses the same inputs and GPU. Values are median milliseconds over 21 synchronized calls after five warmups. Lower is faster. Compare within a PyTorch version. The Python versions also differ between environments.
+
+| Workload | 2.9.1 native MPS | 2.9.1 MetalPort | 2.14.0 native MPS | 2.14.0 MetalPort |
+| --- | ---: | ---: | ---: | ---: |
+| Vision, FP32 | 1.424 | 1.481 | 1.454 | 1.451 |
+| Feed-forward, FP32 | 3.932 | 3.908 | 3.881 | 3.882 |
+| Dense attention, FP32, 1,024 tokens | 2.818 | 1.586 | 0.960 | 0.961 |
+| Grouped attention, FP16, 1 × 4,096 | 1.397 | 0.265 | 0.230 | 0.253 |
+| Grouped attention, FP16, 4 × 4,096 | 1.673 | 0.421 | 0.350 | 0.419 |
+| Grouped attention, FP16, 1 × 8,192 | 8.666 | 0.554 | 1.077 | 0.570 |
+
+At 8,192 cached tokens, MetalPort ran **15.63× faster** than native MPS on 2.9.1 and **1.89× faster** on 2.14.0. MetalPort took 10.2% and 19.7% longer than native MPS on the two 4,096-token calls on 2.14.0. These ratios use unrounded medians and apply to a single attention invocation. The 8,192-token case also uses more heads and a larger head width than the 4,096-token cases.
+
+The [2.9.1 report](evidence/field/continuity/m5.json) includes one FastWan render with MLX 0.32.5. The 81 frames at 832 × 480 took **91.13 seconds**, including **74.19 seconds** of denoising. The MP4 SHA-256 matched the [previous render](evidence/ptx/full-community.json). A single run cannot establish a speedup. The [2.14.0 report](evidence/field/continuity/m5-2.14.0.json) covers the six download-free cases. [Reproduce these benchmarks](benchmarks/community/README.md).
+
+The [compatibility report](benchmarks/field/CONTINUITY.md) covers model outputs, gradients, replay recovery and [standalone CUDA binaries](benchmarks/field/BINARY.md). Several compatibility tests ran concurrently and are excluded from this timing table.
+
+## Model studies
+
 **MiniMax H3 with stereo audio** · At 864×480, 124 frames took **355.00 s** versus **370.42 s** in the previous build (four pairs, median, 4.2% less time). All nine pairs across four prompts produced matching RGB, PCM and MP4 files. At 704×384 the first optimized version took **244.81 s** compared with the earlier MLX-Serve time of **273.59 s**. The two implementations produce different pixels and sound. [Settings, timings and quality checks](benchmarks/h3/README.md#apple-m5-results)
 
 [Faster decoding](#faster-decoding-on-m5) · [Compact projections](#compact-projections-on-m5) · [First use](#checking-packed-weights-in-batches) · [Packed linear weights](#packed-linear-weights-for-decoding) · [Cache reuse](#reusing-the-key-and-value-cache) · [Tiled attention](#tiled-prefill-and-fused-decoding) · [Automatic runner](#automatic-runner) · [CUDA extensions and FP8](#cuda-extensions-and-block-fp8) · [Transfer tests](#spynet-and-attention-transfer) · [Energy efficiency](#energy-efficiency-on-apple-m5) · [Compare alternatives](#comparison-with-other-projects) · [Language, vision and speech](#language-vision-and-speech) · [Mamba](#mamba) · [FastWan](#fastwan) · [Upscaling and 3D](#upscaling-and-3d) · [Reproduction](#reproduction)
@@ -921,7 +942,7 @@ The M5 Air figures average repeated runs. The historical local figure is a singl
 
 In a separate [native GGUF experiment](docs/QWEN4_TUNING.md), reusing shared chat context reduced median 64-token follow-up time from 4.50 to 1.52 seconds on Qwen4 UD-IQ1_S, 4.69 to 1.63 seconds on UD-IQ2_XXS and 554 to 309 ms on SmolLM2. All 27 paired responses matched token for token. The [opt-in runner](validation/gguf/README.md) also supports one-token drafting, which passed all 18 IQ2 output checks but changed the IQ1 writing sample.
 
-The [Qwen4-35B-A3B hardware comparison](docs/QWEN4_BENCHMARK.md) measures native llama.cpp on Metal separately from MetalPort. The M5 generated 47.28 tokens/s with Unsloth UD-IQ1_S and 45.24 tokens/s with 4,096 tokens already in context. The report includes public NVIDIA results, cache controls and per-run timings.
+The [Qwen4-35B-A3B hardware comparison](docs/QWEN4_BENCHMARK.md) measures native llama.cpp on Metal separately from MetalPort. With UD-IQ4_XS, the M5 generated 36.49 tokens/s at 4K and 35.74 tokens/s at 16K. An [experimental packed sparse attention build](docs/QWEN4_SPARSE.md) processed fresh prompts at **894.3 tokens/s at 16K** and **867.8 tokens/s at 32K**. Those rates measure reading the prompt. Both run orders favored the experimental build at 32K. The 16K result varied with run order.
 
 These earlier specialized tests report **median milliseconds per resident request** after one warmup and five synchronized trials. CPU used four Torch threads. Timing excludes loading, tokenization, preprocessing, transfers at the request boundary and encoding. Speedup divides FP32 MPS latency by selected latency. Model links open trial records.
 

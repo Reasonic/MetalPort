@@ -1,0 +1,92 @@
+{
+  "model": "state-spaces/mamba2-130m",
+  "revision": "3a5aea0c25d0fb43cc360e2c2aac82c26e3eed49",
+  "source": "95d8aba8a8c75aedcaa6143713b11e745e7cd0d9",
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "6039ca73529ed016a6ae5bd45109eeaefb16b6f7833e6c10976d4e0af27eea05",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.12.11",
+    "torch": "2.14.0"
+  },
+  "transformers": "5.25.1",
+  "seed": 652201,
+  "steps": 64,
+  "packed": true,
+  "fallback": false,
+  "rows": [
+    {
+      "index": 61,
+      "lengths": [
+        52,
+        65,
+        78,
+        8,
+        21
+      ],
+      "batch": 5,
+      "matched": 324,
+      "total": 325,
+      "relative": 2.6404109121358488e-06,
+      "prefill": 2.9791387987643247e-06,
+      "conv": 9.192972356686369e-07,
+      "ssm": 6.911059813319298e-07,
+      "first_difference": {
+        "step": 11,
+        "member": 4,
+        "packed": {
+          "ids": [
+            530,
+            1986
+          ],
+          "logits": [
+            -68.66595458984375,
+            -68.66596221923828
+          ]
+        },
+        "isolated": {
+          "ids": [
+            1986,
+            530
+          ],
+          "logits": [
+            -68.66596984863281,
+            -68.66597747802734
+          ]
+        },
+        "rebatched": {
+          "ids": [
+            530,
+            1986
+          ],
+          "logits": [
+            -68.6659164428711,
+            -68.66592407226562
+          ]
+        },
+        "full": {
+          "ids": [
+            530,
+            1986
+          ],
+          "logits": [
+            -68.66592407226562,
+            -68.66600036621094
+          ]
+        }
+      }
+    }
+  ],
+  "calls": {
+    "rms_norm/torch": 10175,
+    "causal_conv1d/varlen": 24,
+    "causal_conv1d/packed": 24,
+    "grouped_scan/packed": 24,
+    "grouped_scan/metal": 9768,
+    "gated_norm/fp32": 9768,
+    "causal_conv1d/prefill": 240,
+    "causal_conv1d/update": 9480,
+    "ssd_split/torch": 24
+  }
+}

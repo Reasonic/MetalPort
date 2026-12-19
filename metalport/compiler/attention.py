@@ -118,6 +118,10 @@ def _expression(node,args,fn=None):
         if f==torch.square:return f'({a})*({a})','float'
         if f==torch.relu:return f'max(0.f,{a})','float'
     if f in _UNARY and not rest and ta!='bool':
+        # A single rounding in rsqrt changes exact amax ties compared
+        # with PyTorch CPU's separately rounded sqrt and reciprocal.
+        if f is torch.rsqrt:
+            return f'(1.f/precise::sqrt(float({a})))','float'
         return f'{_UNARY[f]}(float({a}))','float'
     if f==op.invert and not rest and ta=='bool':
         return f'!({a})','bool'
@@ -168,10 +172,20 @@ def _trace(fn):
     return fx.GraphModule(tracer.root, graph)
 
 
-def _emit(fn,mask,code,bindings,dual=None,boundaries=None):
+def _emit(fn,mask,code,bindings,dual=None,boundaries=None,curves=None):
     slopes={}
+    directions={}
+
+    def curve(node, temp, expr, direction):
+        if expr is None:
+            curves[None] = False
+            return
+        directions[node] = 'u'+temp
+        curves[node] = 'dd' + temp
+        dual.extend(['#if MP_SECOND', f'    float u{temp} = {direction};', f'    float dd{temp} = {expr};', '#endif'])
+
     if dual is not None and fn is None:
-        dual.append("    return float2(s,1.f);")
+        dual.extend(["#if MP_SECOND", "    return float4(s,1.f,mp_u,0.f);", "#else", "    return float4(s,1.f,0.f,0.f);", "#endif"])
     if fn is None:
         return 'true' if mask else 's'
     try:
@@ -206,6 +220,11 @@ def _emit(fn,mask,code,bindings,dual=None,boundaries=None):
                     deriv=alpha if leaky else f'{alpha}*precise::exp({x})'
                     dual.append(f'    float d{temp} = ({x}>0.f ? 1.f : {deriv})*{slopes[node.args[0]]};')
                     slopes[node]='d'+temp
+                    d=slopes[node.args[0]]
+                    dd=curves.get(node.args[0],'0.f')
+                    u=directions.get(node.args[0],'0.f')
+                    tail=dd if leaky else f'({dd}+{d}*{u})'
+                    curve(node,temp,f'({x}>0.f ? {dd} : {deriv}*{tail})',f'({x}>0.f ? 1.f : {deriv})*{u}')
             continue
         if mask and node.op=='call_method' and node.target in ('new_ones','new_zeros'):
             require(len(node.args)==2 and node.args[1]==() and node.kwargs=={'dtype':torch.bool})
@@ -223,6 +242,8 @@ def _emit(fn,mask,code,bindings,dual=None,boundaries=None):
                 if node.args[0] in slopes:
                     dual.append(f'    float d{temp} = ({predicate}) ? {slopes[node.args[0]]} : 0.f;')
                     slopes[node]='d'+temp
+                    curve(node,temp,f"({predicate}) ? {curves.get(node.args[0],'0.f')} : 0.f",
+                          f"({predicate}) ? {directions.get(node.args[0],'0.f')} : 0.f")
             continue
         if node.kwargs:
             require(node.op == 'call_function' and node.target in (
@@ -249,6 +270,7 @@ def _emit(fn,mask,code,bindings,dual=None,boundaries=None):
             env[node]=(name,'float' if name=='s' else 'int')
             if name=='s':
                 slopes[node]='float(MP_CAPTURE < 0)'
+                directions[node]='mp_u'
         elif node.op=='get_attr':
             owner,_,attr=node.target.rpartition('.')
             env[node]=getattr(module.get_submodule(owner),attr)
@@ -263,6 +285,8 @@ def _emit(fn,mask,code,bindings,dual=None,boundaries=None):
                 dual.append(code[-1])
                 if bindings[slot].trainable:
                     slopes[node]=f'float(MP_CAPTURE == {slot})'
+                    start=sum(b.tensor.numel() for b in bindings[:slot] if b.trainable)
+                    directions[node]=f'mp_seeds[{start}+({offset})]'
                     if bindings[slot].needs_scatter:
                         dual.append(f'    if (MP_CAPTURE == {slot}) mp_address={offset};')
         elif node.op=='call_function' or (node.op=='call_method' and node.target in _METHODS):
@@ -279,17 +303,24 @@ def _emit(fn,mask,code,bindings,dual=None,boundaries=None):
             if dual is not None:
                 dual.append(code[-1])
                 if dtype=='float' and any(arg in slopes for arg in node.args):
-                    from .attention_grad import tangent
+                    from .attention_grad import curvature, tangent
                     terms=[slopes.get(arg,'0.f') for arg in node.args]
                     expr=tangent(target,args,terms,temp)
                     dual.append(f'    float d{temp} = {expr};')
                     slopes[node]='d'+temp
+                    second=[curves.get(arg,'0.f') for arg in node.args]
+                    seeds=[directions.get(arg,'0.f') for arg in node.args]
+                    cross=curvature(target,args,terms,second,temp,slopes[node],seeds,'u'+temp)
+                    curve(node,temp,cross,tangent(target,args,seeds,temp))
         elif node.op=='output':
             result,dtype=_value(node.args[0],env)
             require(not names and dtype==('bool' if mask else 'float'),'Wrong modifier signature or result')
             if dual is not None:
                 slope=slopes.get(node.args[0],'0.f')
-                dual.append(f'    return float2({result},{slope});')
+                dd=curves.get(node.args[0],'0.f')
+                direction=directions.get(node.args[0],'0.f')
+                dual.extend(['#if MP_SECOND', f'    return float4({result},{slope},{direction},{dd});',
+                             '#else', f'    return float4({result},{slope},0.f,0.f);', '#endif'])
             return result
         else:
             raise Unsupported('Unsupported score graph node '+node.op)
@@ -297,6 +328,12 @@ def _emit(fn,mask,code,bindings,dual=None,boundaries=None):
 
 
 def compile_attention(score_mod=None,mask_mod=None):
+    """Compile score and visibility functions for MPS.
+
+    The returned callable accepts score_backend="streaming" (default),
+    "native" (bounded FP32 score map and native MPS reductions) or
+    "compensated" (also compensate every query-key dot product).
+    """
     return _compile(score_mod,mask_mod)
 
 
@@ -310,10 +347,13 @@ def _compile(score_mod, mask_mod, *, block_lookup=None, post_bias=False):
     visible=_emit(mask_mod,True,code,bindings)
     code.extend([f'    return {visible};','}',
                  'inline float mp_modify(float s,int b,int h,int q,int k MP_DECL) {'])
-    dual=['inline float2 mp_dual(float s,int b,int h,int q,int k,thread int &mp_address MP_DECL) {']
+    dual=['inline float4 mp_dual(float s,int b,int h,int q,int k,thread int &mp_address MP_JET_DECL MP_DECL) {']
     boundaries=set()
-    score=_emit(score_mod,False,code,bindings,dual,boundaries)
+    curves={}
+    score=_emit(score_mod,False,code,bindings,dual,boundaries,curves)
     dual.append('}')
+    if None not in curves:
+        dual.insert(0,'#define MP_HAS_CURVATURE 1')
     code.extend([f'    return {score};','}'])
     slots=[(item.word,f'mp_data{i}') for i,item in enumerate(bindings)]
     if block_lookup:
@@ -337,13 +377,61 @@ def _compile(score_mod, mask_mod, *, block_lookup=None, post_bias=False):
     return partial(_run,'\n'.join(macros+code),tuple(bindings),plain,"\n".join(dual))
 
 
-def _run(modifier,bindings,plain,dual,q,k,v,*,scale=None,mask=None,block_data=None,aux=False,suffix_padding=False):
+def _native_scores(q, k, v, scale, mask, stable):
+    """Materialize FP32 scores, compensating dots at hard score boundaries."""
+    b, h, m, d = q.shape
+    n = k.size(2)
+    groups = k.size(1)
+    require(q.dtype == torch.float32 and groups > 0 and h % groups == 0
+            and k.shape == (b,groups,n,d)
+            and v.shape[:3] == (b,groups,n) and min(b,h,m,n,d,v.size(3)) > 0
+            and max(m,n) <= 32768 and max(d,v.size(3)) <= 1024
+            and max(q.numel(), k.numel(), v.numel(), b*h*m*v.size(3)) < 2**31
+            and b*h*m*n <= 2**24,
+            "Native scores require bounded FP32 attention with compatible heads")
+    scale = d**-0.5 if scale is None else scale
+    require(type(scale) in (int,float) and math.isfinite(scale), "Invalid attention scale")
+    if mask is not None:
+        require(mask.device == q.device and mask.dtype in (torch.bool, torch.float32)
+                and mask.layout == torch.strided and not mask.is_nested
+                and 2 <= mask.ndim <= 4
+                and all(size in (1, axis) for size,axis in zip(reversed(mask.shape), (n,m,h,b))),
+                "Invalid native score mask")
+    # Fold query heads into rows within each group instead of repeating KV.
+    rows = q if h == groups else q.reshape(b,groups,-1,d)
+    record("compiler/native_scores")
+    if stable:
+        from .materialized import stable_dot
+        return stable_dot(rows,k,mask,scale,(b,h,m,n))
+    scores = (rows @ k.mT).reshape(b,h,m,n) * scale
+    if mask is not None:
+        scores = scores.masked_fill(~mask, -torch.inf) if mask.dtype == torch.bool else scores + mask
+    return scores
+
+
+def _run(modifier,bindings,plain,dual,q,k,v,*,scale=None,mask=None,block_data=None,aux=False,suffix_padding=False,score_backend="streaming"):
     from .masks import bind,needs_guard
     require(all(type(t) is torch.Tensor and t.is_mps and t.ndim==4 and t.layout==torch.strided
                 and t.device==q.device and t.dtype==q.dtype and not t.is_nested
                 for t in (q,k,v)) and q.dtype in (torch.float16,torch.bfloat16,torch.float32)
             and not torch.is_autocast_enabled('mps'),'Expected MPS attention tensors')
     require(mask is None or type(mask) is torch.Tensor)
+    require(type(score_backend) is str and score_backend in ("streaming","native","compensated"),
+            "Unknown attention score backend")
+    if score_backend != "streaming":
+        from .materialized import attention
+        if not torch.is_grad_enabled():
+            check_inference("compiled attention", q)
+        require(dual is not None and type(aux) is bool and not suffix_padding
+                and block_data is None and "mp_blocks" not in modifier
+                and "#define MP_POST_BIAS" not in modifier,
+                "Native scores require a dense pre-modifier mask")
+        if aux and ("precise::sin(" in modifier or "precise::cos(" in modifier):
+            from .stable_score import stable_trig
+            modifier,dual=stable_trig(modifier,dual)
+        stable = score_backend == "compensated" or "#define MP_STABLE_EDGE" in modifier
+        scores = _native_scores(q,k,v,scale,mask,stable)
+        return attention(modifier,dual,bindings,scores,v,aux)
     if mask is not None:
         # The shader advances one element per key. Preserve the other
         # broadcasts and let autograd reduce a singleton key axis.
@@ -373,6 +461,11 @@ def _run(modifier,bindings,plain,dual,q,k,v,*,scale=None,mask=None,block_data=No
         if aux and ("precise::sin(" in modifier or "precise::cos(" in modifier):
             from .stable_score import stable_trig
             modifier,dual=stable_trig(modifier,dual)
+        # Returning a differentiable maximum introduces a hard decision
+        # boundary even when the score modifier itself is smooth.
+        if aux and "#define MP_STABLE_EDGE" not in modifier and "#define MP_POST_BIAS" not in modifier:
+            from .stable_score import SOURCE
+            modifier=SOURCE+modifier
         plan=(modifier,bindings,plain,dual,scale,aux)
         return Attention.apply(q,k,v,mask,block_data,plan,*(b.tensor for b in bindings))
     if torch.is_grad_enabled():
@@ -419,7 +512,7 @@ def create_block_mask(mask_mod,B,H,Q_LEN,KV_LEN,device='cuda',BLOCK_SIZE=128,_co
 
 def flex_attention(query,key,value,score_mod=None,block_mask=None,scale=None,enable_gqa=False,
                    return_lse=False,kernel_options=None,*,return_aux=None):
-    """Checked FlexAttention with first derivatives on MPS."""
+    """Checked FlexAttention with first and selected second derivatives on MPS."""
     from torch.nn.attention.flex_attention import AuxOutput,AuxRequest
     from .masks import blocks
     require(kernel_options is None and not (return_lse and return_aux is not None)

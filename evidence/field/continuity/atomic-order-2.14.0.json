@@ -1,0 +1,159 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "65990d58fb14a5a01548180e1cbae421ee39255737f5b103fbcc4ca96eb035a5",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.12.11",
+    "torch": "2.14.0"
+  },
+  "implicit_fallback": false,
+  "seed": 984173,
+  "repeat": 256,
+  "rows": [
+    {
+      "layout": "plain.fatbin",
+      "trial": 0,
+      "forward": false,
+      "histogram": [
+        [
+          2.384185791015625e-07,
+          256
+        ]
+      ]
+    },
+    {
+      "layout": "plain.fatbin",
+      "trial": 1,
+      "forward": true,
+      "histogram": [
+        [
+          0.0,
+          256
+        ]
+      ]
+    },
+    {
+      "layout": "plain.fatbin",
+      "trial": 2,
+      "forward": false,
+      "histogram": [
+        [
+          2.384185791015625e-07,
+          119
+        ],
+        [
+          4.76837158203125e-07,
+          137
+        ]
+      ]
+    },
+    {
+      "layout": "plain.fatbin",
+      "trial": 3,
+      "forward": true,
+      "histogram": [
+        [
+          0.0,
+          256
+        ]
+      ]
+    },
+    {
+      "layout": "mixed.fatbin",
+      "trial": 0,
+      "forward": false,
+      "histogram": [
+        [
+          2.384185791015625e-07,
+          256
+        ]
+      ]
+    },
+    {
+      "layout": "mixed.fatbin",
+      "trial": 1,
+      "forward": true,
+      "histogram": [
+        [
+          0.0,
+          256
+        ]
+      ]
+    },
+    {
+      "layout": "mixed.fatbin",
+      "trial": 2,
+      "forward": false,
+      "histogram": [
+        [
+          2.384185791015625e-07,
+          127
+        ],
+        [
+          4.76837158203125e-07,
+          129
+        ]
+      ]
+    },
+    {
+      "layout": "mixed.fatbin",
+      "trial": 3,
+      "forward": true,
+      "histogram": [
+        [
+          0.0,
+          256
+        ]
+      ]
+    },
+    {
+      "layout": "packed.fatbin",
+      "trial": 0,
+      "forward": false,
+      "histogram": [
+        [
+          2.384185791015625e-07,
+          256
+        ]
+      ]
+    },
+    {
+      "layout": "packed.fatbin",
+      "trial": 1,
+      "forward": true,
+      "histogram": [
+        [
+          0.0,
+          256
+        ]
+      ]
+    },
+    {
+      "layout": "packed.fatbin",
+      "trial": 2,
+      "forward": false,
+      "histogram": [
+        [
+          2.384185791015625e-07,
+          122
+        ],
+        [
+          4.76837158203125e-07,
+          134
+        ]
+      ]
+    },
+    {
+      "layout": "packed.fatbin",
+      "trial": 3,
+      "forward": true,
+      "histogram": [
+        [
+          0.0,
+          256
+        ]
+      ]
+    }
+  ]
+}

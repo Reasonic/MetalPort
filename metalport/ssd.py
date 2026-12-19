@@ -57,8 +57,8 @@ def mamba_chunk_scan_combined(x,dt,A,B,C,chunk_size,D=None,z=None,dt_bias=None,i
     if (type(chunk_size) is not int or chunk_size<1 or x.ndim!=4 or A.shape!=(x.shape[2],)
             or dt.shape!=x.shape[:3] or (dt_bias is not None and dt_bias.shape!=A.shape)
             or len(dt_limit)!=2 or not 0<=dt_limit[0]<=dt_limit[1]
-            or cu_seqlens is not None or return_varlen_states):
-        raise Unsupported("Expected dense or sequence-indexed SSD inference without packed state returns")
+            or return_varlen_states and cu_seqlens is None):
+        raise Unsupported("Expected valid SSD geometry and explicit boundaries for packed returns")
     step=dt.float()
     if dt_bias is not None:
         step=step+dt_bias.float()
@@ -67,7 +67,10 @@ def mamba_chunk_scan_combined(x,dt,A,B,C,chunk_size,D=None,z=None,dt_bias=None,i
     if tuple(dt_limit)!=(0.,math.inf):
         step=step.clamp(*dt_limit)
     # The recurrent algorithm has no dependence on the upstream tiling parameter.
-    out,last=recurrence(x,step,A,B,C,D,z,initial_states,seq_idx)
+    out,last=recurrence(x,step,A,B,C,D,z,initial_states,seq_idx,
+                        cu_seqlens=cu_seqlens if return_varlen_states else None)
+    if return_varlen_states:
+        return (out,last[-1:].clone(),last) if return_final_states else (out,last)
     return (out,last) if return_final_states else out
 
 

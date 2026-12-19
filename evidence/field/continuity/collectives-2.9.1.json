@@ -1,0 +1,158 @@
+[
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "6b7462288d5b9ce94508c0cd97d25e484866497170c69b86304311ae1864e33a",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "seed": 195171,
+    "count": 300,
+    "rows": [
+      {
+        "rank": 0,
+        "backend": "gloo",
+        "device": "cpu",
+        "calls": 900,
+        "rejected": 8,
+        "recovered": 8
+      },
+      {
+        "rank": 1,
+        "backend": "gloo",
+        "device": "mps",
+        "calls": 900,
+        "rejected": 8,
+        "recovered": 8
+      }
+    ],
+    "physical_gpus": 1
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "6b7462288d5b9ce94508c0cd97d25e484866497170c69b86304311ae1864e33a",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "seed": 195171,
+    "count": 300,
+    "rows": [
+      {
+        "rank": 0,
+        "backend": "gloo",
+        "device": "mps",
+        "calls": 900,
+        "rejected": 8,
+        "recovered": 8
+      },
+      {
+        "rank": 1,
+        "backend": "gloo",
+        "device": "mps",
+        "calls": 900,
+        "rejected": 8,
+        "recovered": 8
+      }
+    ],
+    "physical_gpus": 1
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "6b7462288d5b9ce94508c0cd97d25e484866497170c69b86304311ae1864e33a",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "seed": 195171,
+    "count": 300,
+    "rows": [
+      {
+        "rank": 0,
+        "backend": "gloo",
+        "device": "cpu",
+        "calls": 900,
+        "rejected": 8,
+        "recovered": 8
+      },
+      {
+        "rank": 1,
+        "backend": "gloo",
+        "device": "mps",
+        "calls": 900,
+        "rejected": 8,
+        "recovered": 8
+      },
+      {
+        "rank": 2,
+        "backend": "gloo",
+        "device": "cpu",
+        "calls": 900,
+        "rejected": 8,
+        "recovered": 8
+      },
+      {
+        "rank": 3,
+        "backend": "gloo",
+        "device": "mps",
+        "calls": 900,
+        "rejected": 8,
+        "recovered": 8
+      }
+    ],
+    "physical_gpus": 1
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "6b7462288d5b9ce94508c0cd97d25e484866497170c69b86304311ae1864e33a",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "seed": 195171,
+    "count": 300,
+    "rows": [
+      {
+        "rank": 0,
+        "backend": "gloo",
+        "device": "mps",
+        "calls": 900,
+        "rejected": 8,
+        "recovered": 8
+      },
+      {
+        "rank": 1,
+        "backend": "gloo",
+        "device": "mps",
+        "calls": 900,
+        "rejected": 8,
+        "recovered": 8
+      },
+      {
+        "rank": 2,
+        "backend": "gloo",
+        "device": "mps",
+        "calls": 900,
+        "rejected": 8,
+        "recovered": 8
+      },
+      {
+        "rank": 3,
+        "backend": "gloo",
+        "device": "mps",
+        "calls": 900,
+        "rejected": 8,
+        "recovered": 8
+      }
+    ],
+    "physical_gpus": 1
+  }
+]

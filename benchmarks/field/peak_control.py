@@ -12,7 +12,7 @@ from metalport.benchmark import runtime_info
 from .gradients import check
 
 
-def diagnose(row):
+def diagnose(row, precise_scores=True):
     # Collect the actual modified scores from the forward pass only.
     # Keep the backward library unchanged. Only for the synthetic panel,
     # where visibility and score programs have no tensor bindings.
@@ -25,7 +25,8 @@ def diagnose(row):
         b, h, m, _ = q.shape
         n = k.shape[2]
         assert b * h * m * n <= 4 * 1024**2
-        scores = q.new_full((b, h, m, n), -torch.inf)
+        # The trace shader stores floats even for FP16 and BF16 queries.
+        scores = q.new_full((b, h, m, n), -torch.inf, dtype=torch.float32)
         shader = (
             modifier.replace(
                 "#define MP_DECL ", "#define MP_DECL , device float *trace_scores "
@@ -70,8 +71,23 @@ inline float mp_modify(float s,int b,int h,int q,int k MP_DECL) {{
         weights = device.float() / device.sum(-1, keepdim=True).clamp_min(1)
         return (safe.masked_fill(~device, 0.0) * weights).sum(-1)
 
-    with patch.object(attention, "dense_decode", wrap):
-        report["errors"] = check(row["config"], row["seed"], True, peak_control=control)
+    if row["config"].get("native_scores"):
+        from metalport.compiler.materialized import _Map
+
+        apply = _Map.apply
+
+        def observe(*args):
+            logits = apply(*args)
+            recorded.append(logits.detach())
+            return logits
+
+        trace = patch.object(_Map, "apply", observe)
+    else:
+        trace = patch.object(attention, "dense_decode", wrap)
+    with trace:
+        report["errors"] = check(
+            row["config"], row["seed"], precise_scores, peak_control=control
+        )
     return report
 
 
@@ -106,12 +122,12 @@ def main():
         assert (
             meta["software"] == data["software"]
             and meta["peak"]
-            and meta["precise_scores"]
+            and (meta["precise_scores"] or meta.get("native_scores"))
         )
         for line in file.read_text().splitlines():
             row = json.loads(line)
             if "failure" in row:
-                result = diagnose(row)
+                result = diagnose(row, meta["precise_scores"])
                 data["rows"].append(result)
                 print("CHECK", result, flush=True)
     a.out.write_text(json.dumps(data, indent=2, allow_nan=False) + "\n")

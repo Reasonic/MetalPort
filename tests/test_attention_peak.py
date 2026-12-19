@@ -128,10 +128,18 @@ class PeakGradient(unittest.TestCase):
             def score(s, b, h, i, j):
                 return fn(s)
 
-            _, aux = compile_attention(score)(q, keys, keys.detach(), aux=True)
-            (got,) = torch.autograd.grad(aux[..., 1].sum(), keys)
             ref = values.double().requires_grad_()
             (expected,) = torch.autograd.grad(2 * fn(ref).float().amax(), ref)
-            torch.testing.assert_close(
-                got.cpu().double(), expected, rtol=2e-5, atol=2e-7
-            )
+            for native in (False, True):
+                with self.subTest(fn=fn, native=native):
+                    _, aux = compile_attention(score)(
+                        q,
+                        keys,
+                        keys.detach(),
+                        aux=True,
+                        score_backend="native" if native else "streaming",
+                    )
+                    (got,) = torch.autograd.grad(aux[..., 1].sum(), keys)
+                    torch.testing.assert_close(
+                        got.cpu().double(), expected, rtol=2e-5, atol=2e-7
+                    )

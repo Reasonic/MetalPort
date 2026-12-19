@@ -12,6 +12,7 @@ from .sharding import _group
 
 
 _lock = threading.Lock()
+_scope = threading.local()
 
 
 def _storage(t):
@@ -61,7 +62,7 @@ def staged_gloo():
     """Bridge synchronous inference collectives on the default Gloo group.
 
     Supports sum/min/max and signed integer bitwise reductions, variable-row list gathers, equal-sized
-    tensor gathers, broadcast, list and tensor reduce-scatter, and all-to-all
+    tensor gathers, broadcast, rooted reduce/gather/scatter, list and tensor reduce-scatter, and all-to-all
     in list or concatenated form. Gather, broadcast and exchange
     and reductions also accept int32 and int64 token buffers.
     Gather and reduce-scatter accept stacked or concatenated
@@ -80,6 +81,7 @@ def staged_gloo():
 
         broadcast_fn = dist.broadcast
         exchange_fn = dist.all_to_all_single
+        collect_fn, distribute_fn = dist.gather, dist.scatter
 
         reductions = {"sum": dist.ReduceOp.SUM, "min": dist.ReduceOp.MIN, "max": dist.ReduceOp.MAX,
                       "band": dist.ReduceOp.BAND, "bor": dist.ReduceOp.BOR, "bxor": dist.ReduceOp.BXOR}
@@ -91,9 +93,10 @@ def staged_gloo():
             listed = name=='exchange_list'
             exchange = listed or name=='all_to_all'
             scatter = name.startswith("scatter_")
-            reduce = scatter or name in reductions
+            rooted = name.startswith("root_reduce_")
+            reduce = scatter or rooted or name in reductions
             reduction = name.rsplit("_", 1)[-1]
-            tokens = reduce or name in ("gather", "gather_into", "broadcast")
+            tokens = reduce or name in ("gather", "gather_into", "broadcast", "collect", "distribute")
             valid = valid and not torch.is_grad_enabled()
             if listed:
                 valid = valid and _exchange_lists(x, targets, size)
@@ -144,6 +147,11 @@ def staged_gloo():
                             cpu = torch.cat([t.detach().cpu() for t in parts])
                         else:
                             cpu = x.detach().to('cpu', copy=True)
+                        if name == "collect":
+                            dest = [torch.empty_like(cpu) for _ in targets]
+                        elif name == "distribute":
+                            packets = ([t.detach().to("cpu", copy=True) for t in splits]
+                                       if rank == root else None)
                         if name == 'gather_into':
                             result = torch.empty(target.shape, dtype=x.dtype, device='cpu')
                             dest = list(result.view(size, *x.shape).unbind())
@@ -181,10 +189,18 @@ def staged_gloo():
                         if matrix.count_nonzero():
                             exchange_fn(result,cpu,output_split_sizes=incoming,input_split_sizes=outgoing)
                         dest=result.split(incoming) if listed else [result]
+                    elif name == "collect":
+                        collect_fn(cpu, gather_list=dest if rank == root else None, dst=root)
+                    elif name == "distribute":
+                        distribute_fn(cpu, scatter_list=packets, src=root)
+                        dest = [cpu]
                     elif reduce:
                         op = reductions[reduction]
                         reduce_fn(cpu, op=op)
-                        dest = [cpu.view(size, *target.shape)[rank] if scatter else cpu]
+                        # Only the root receives a copy for dist.reduce.
+                        dest = [] if rooted and rank != root else [
+                            cpu.view(size, *target.shape)[rank] if scatter else cpu
+                        ]
                     elif name == 'broadcast':
                         broadcast_fn(cpu, src=root)
                         dest = [cpu]
@@ -213,6 +229,37 @@ def staged_gloo():
         def all_reduce(tensor, op=dist.ReduceOp.SUM, group=None, async_op=False):
             kind = operation(op)
             execute(kind, tensor, [tensor], group is None and async_op is False and bool(kind))
+
+        def valid_root(root, group, async_op, group_rank):
+            return (group is None and async_op is False and group_rank is None
+                    and type(root) is int and 0 <= root < size)
+
+        def valid_list(tensor, items, root):
+            if rank != root:
+                return items is None or (type(items) is list and not items)
+            return (
+                type(items) is list and len(items) == size
+                and _eligible(tensor, tokens=True) and size * tensor.numel() < 2**30
+                and all(_eligible(t, tokens=True) and t.device == tensor.device
+                        and t.dtype == tensor.dtype and t.shape == tensor.shape for t in items)
+                and len({_storage(t) for t in [tensor, *items]}) == size + 1
+            )
+
+        def reduce(tensor, dst=None, op=dist.ReduceOp.SUM, group=None, async_op=False, group_dst=None):
+            kind = operation(op)
+            valid = valid_root(dst, group, async_op, group_dst) and bool(kind)
+            execute("root_reduce_" + kind, tensor,
+                    [tensor] if valid and rank == dst else [], valid, root=dst)
+
+        def gather(tensor, gather_list=None, dst=None, group=None, async_op=False, group_dst=None):
+            valid = (valid_root(dst, group, async_op, group_dst)
+                     and valid_list(tensor, gather_list, dst))
+            execute("collect", tensor, gather_list if valid and rank == dst else [], valid, root=dst)
+
+        def scatter(tensor, scatter_list=None, src=None, group=None, async_op=False, group_src=None):
+            valid = (valid_root(src, group, async_op, group_src)
+                     and valid_list(tensor, scatter_list, src))
+            execute("distribute", tensor, [tensor], valid, root=src, splits=scatter_list)
 
         def all_gather(tensor_list, tensor, group=None, async_op=False):
             execute('gather', tensor, tensor_list, group is None and async_op is False)
@@ -254,10 +301,15 @@ def staged_gloo():
                     group is None and async_op is False)
 
         with patch.multiple(dist, all_to_all=all_to_all, all_reduce=all_reduce, all_gather=all_gather,
+                            reduce=reduce, gather=gather, scatter=scatter,
                             all_to_all_single=all_to_all_single,
                             all_gather_into_tensor=all_gather_into_tensor,
                             reduce_scatter_tensor=reduce_scatter_tensor, reduce_scatter=reduce_scatter, broadcast=broadcast):
-            yield
+            _scope.gather = all_gather
+            try:
+                yield
+            finally:
+                del _scope.gather
     finally:
         _lock.release()
 

@@ -14,68 +14,112 @@ _checked_spans = ContextVar("metalport_checked_spans", default=None)
 _SLICE_WRITES = torch.__version__.startswith("2.9.")
 
 
-def _commit_plan(graph, writes, sites, journal):
-    """Prove all state writes select rows on a single original input axis.
-
-    Map axis permutations and selections back to the original storage.
-    Reject unproven changes in row coordinates. A guard can represent many
-    layers. Staged copies require one guard. Journals can save several
-    ranges on a common axis without backing up a row more than once.
-    """
+def _view_input(dest, inputs, writes):
+    """Only follow aliases that cannot introduce overlap into contiguous state."""
     aten = torch.ops.aten
+    while dest not in inputs:
+        if dest not in writes and dest.target not in (
+            aten.select.int,
+            aten.transpose.int,
+            aten.permute.default,
+            aten.slice.Tensor,
+            aten.narrow.default,
+            aten.view.default,
+            aten.unsqueeze.default,
+            aten.squeeze.dim,
+            aten.squeeze.default,
+            aten.detach.default,
+            aten.alias.default,
+            aten.t.default,
+        ):
+            return None
+        dest = dest.args[0]
+    return inputs.index(dest)
+
+
+def _indexed_mapping(node, inputs, writes, journal):
+    """Map rows of a selected or permuted view to the original input."""
+    aten = torch.ops.aten
+    base, dim = node.args[:2]
+    if node.target == aten.index_put_.default and journal:
+        # The advanced-index guard records the chosen integer dimension.
+        dim = dim.args[3]
+    elif node.target != aten.index_copy_.default and not (
+        journal
+        and node.target
+        in (aten.scatter_.src, aten.index_add_.default, aten.scatter_add_.default)
+    ):
+        return None
+    if not base.meta["val"].ndim:
+        return None
+    axis = dim % base.meta["val"].ndim
+    slices = []
+    while base not in inputs:
+        if base in writes:
+            # In-place operations return the original destination.
+            base = base.args[0]
+            continue
+        if base.target not in (
+            aten.select.int,
+            aten.transpose.int,
+            aten.permute.default,
+            aten.slice.Tensor,
+        ):
+            return None
+        if len(base.args) < 2:
+            return None
+        parent, selected = base.args[:2]
+        rank = parent.meta["val"].ndim
+        if base.target == aten.select.int:
+            if selected % rank <= axis:
+                axis += 1
+        elif base.target == aten.transpose.int:
+            left, right = selected % rank, base.args[2] % rank
+            if axis == left:
+                axis = right
+            elif axis == right:
+                axis = left
+        elif base.target == aten.permute.default:
+            axis = selected[axis] % rank
+        elif selected % rank == axis:
+            if not journal or base.kwargs:
+                return None
+            bounds = base.args[2:]
+            if any(v is not None and type(v) is not int for v in bounds):
+                return None
+            start, end, step = bounds + (None, None, 1)[len(bounds) :]
+            if type(step) is not int or step <= 0:
+                return None
+            slices.append((start, end, step))
+        base = parent
+    return inputs.index(base), axis, tuple(reversed(slices))
+
+
+def _commit_plan(graph, writes, sites, journal, views):
+    """Staged copies require one guard and unchanged coordinates.
+
+    Journaled writes can share a guard while using distinct coordinates.
+    If we cannot prove a row mapping, save the actual non-overlapping view
+    immediately before its write. Never assume a reshape preserves axes.
+    """
     inputs = [n for n in graph.nodes if n.op == "placeholder"]
     plan = {}
     for node in writes:
-        if node not in sites:
-            return {}
-        base, dim = node.args[:2]
-        if node.target == aten.index_put_.default and journal:
-            # The advanced-index guard records the chosen integer dimension.
-            dim = dim.args[3]
-        elif node.target != aten.index_copy_.default and not (
-            journal and node.target == aten.scatter_.src
-        ):
-            return {}
-        if not base.meta["val"].ndim:
-            return {}
-        axis = dim % base.meta["val"].ndim
-        while base not in inputs:
-            if base in writes:
-                # In-place operations return the original destination.
-                base = base.args[0]
-                continue
-            if base.target not in (
-                aten.select.int,
-                aten.transpose.int,
-                aten.permute.default,
-                aten.slice.Tensor,
-            ):
+        mapping = (
+            _indexed_mapping(node, inputs, writes, journal) if node in sites else None
+        )
+        if mapping is None:
+            if not journal:
                 return {}
-            if len(base.args) < 2:
+            slot = _view_input(node.args[0], inputs, writes)
+            if slot is None:
                 return {}
-            parent, selected = base.args[:2]
-            rank = parent.meta["val"].ndim
-            if base.target == aten.select.int:
-                if selected % rank <= axis:
-                    axis += 1
-            elif base.target == aten.transpose.int:
-                left, right = selected % rank, base.args[2] % rank
-                if axis == left:
-                    axis = right
-                elif axis == right:
-                    axis = left
-            elif base.target == aten.permute.default:
-                axis = selected[axis] % rank
-            elif selected % rank == axis:
-                # A slice on this axis can shift the origin or change the stride.
-                return {}
-            base = parent
-        slot = inputs.index(base)
+            plan.setdefault(slot, set())
+            views.add(node)
+            continue
+        slot, axis, slices = mapping
         if journal:
-            direction, guards = plan.setdefault(slot, (axis, set()))
-            if direction != axis:
-                return {}
-            guards.add(sites[node])
+            plan.setdefault(slot, set()).add((sites[node], axis, slices))
         elif plan.setdefault(slot, (axis, sites[node])) != (axis, sites[node]):
             return {}
     return plan
@@ -157,6 +201,19 @@ def _checked_advanced(table, indices, site=None, selected=None):
     return indices
 
 
+def _original_interval(size, slices, start, width):
+    """Resolve clamps and negative bounds against each actual replay size."""
+    offset, stride = 0, 1
+    for bounds in slices:
+        rows = range(*slice(*bounds).indices(size))
+        offset += rows.start * stride
+        stride *= rows.step
+        size = len(rows)
+    require(0 <= start <= start + width <= size, "Invalid journal span")
+    first = offset + start * stride
+    return first, first + (width - 1) * stride + 1 if width else first
+
+
 class _Journal(dict):
     """Checked index spans and backups for one exclusive replay."""
 
@@ -166,20 +223,21 @@ class _Journal(dict):
         self.saved = []
         self.pointers = set()
         self.covered = {}
-        for slot, (axis, guards) in commits.items():
+        for slot, guards in commits.items():
             value = args[slot]
             self.pointers.add(value.untyped_storage().data_ptr())
-            for site in guards:
-                self.pending.setdefault(site, []).append((slot, value, axis))
+            for site, axis, slices in guards:
+                self.pending.setdefault(site, []).append((slot, value, axis, slices))
 
     def save(self, site):
         # A guard can serve K/V in every layer. Back up newly touched
         # intervals only. Later overlapping writes must never replace
         # the snapshot from before the first write.
-        for slot, tensor, axis in self.pending.pop(site, ()):
-            start, width, _ = self.get(site, (0, tensor.size(axis), False))
-            end = start + width
-            covered = self.covered.setdefault(slot, [])
+        for slot, tensor, axis, slices in self.pending.pop(site, ()):
+            start, end = 0, tensor.size(axis)
+            if site in self:
+                start, end = _original_interval(end, slices, *self[site][:2])
+            covered = self.covered.setdefault((slot, axis), [])
             cursor = start
             for left, right in sorted(covered):
                 if left >= end:
@@ -200,7 +258,8 @@ class _Journal(dict):
         record("graph/journal_snapshot")
 
     def restore(self):
-        for dest, backup in self.saved:
+        # Cross-axis snapshots may intersect. Restore the earliest value last.
+        for dest, backup in reversed(self.saved):
             dest.copy_(backup)
         if self.saved:
             torch.mps.synchronize()
@@ -215,11 +274,25 @@ class _Journal(dict):
         return result
 
 
-def _scatter_rows(dest, dim, index, src, site):
+def _save_view(dest):
+    """Snapshot the actual destination just before a non-indexed or mask write."""
+    journal = _checked_spans.get()
+    require(
+        isinstance(journal, _Journal)
+        and dest.untyped_storage().data_ptr() in journal.pointers,
+        "Unexpected journal destination",
+    )
+    journal._copy(dest)
+    record("graph/journal_view")
+    return dest
+
+
+def _save_rows(dest, site):
+    """Snapshot a checked span without changing the indexed operation."""
     spans = _checked_spans.get()
     if isinstance(spans, _Journal):
         spans.save(site)
-    return torch.ops.aten.scatter_.src(dest, dim, index, src)
+    return dest
 
 
 def _write_rows(dest, dim, index, src, site):
@@ -387,6 +460,10 @@ def _guard_indices(program, mutable_inputs=()):
             aten.index_select.default,
             aten.index_copy_.default,
             aten.scatter_.src,
+            aten.index_add_.default,
+            aten.index_add.default,
+            aten.scatter_add_.default,
+            aten.scatter_add.default,
         ):
             slot, dim = 2, node.args[1]
         elif node.target == aten.take_along_dim.default:
@@ -432,13 +509,20 @@ def _guard_indices(program, mutable_inputs=()):
 
 
 def _scratch_write(node):
-    """Prove a mask or counter lives on storage freshly allocated by this replay."""
+    """Trace a temporary write back to storage allocated by this replay."""
     aten = torch.ops.aten
     updates = (
         aten.add_.Tensor,
         aten.mul_.Tensor,
         aten.copy_.default,
         aten.detach_.default,
+        aten.relu_.default,
+        aten.hardtanh_.default,
+        aten.hardswish_.default,
+        aten.silu_.default,
+        aten.dropout_.default,
+        aten.index_add_.default,
+        aten.scatter_add_.default,
     )
     if node.target not in updates:
         return False
@@ -446,7 +530,15 @@ def _scratch_write(node):
     # Each of these returns either new storage or an alias of its first operand.
     while isinstance(dest, torch.fx.Node) and dest.target in (
         *updates,
+        aten.slice.Tensor,
+        aten.select.int,
+        aten.transpose.int,
+        aten.permute.default,
+        aten.unsqueeze.default,
+        aten.squeeze.dim,
         aten.view.default,
+        aten.flatten.using_ints,
+        aten.reshape.default,
         aten.to.dtype_layout,
         aten.to.device,
         aten.to.dtype,
@@ -459,7 +551,16 @@ def _scratch_write(node):
         aten.tril.default,
         aten.full.default,
         aten.zeros.default,
+        aten.zeros_like.default,
         aten.ones.default,
+        aten.batch_norm.default,
+        aten.conv2d.default,
+        aten.linear.default,
+        aten.matmul.default,
+        aten.mm.default,
+        aten.bmm.default,
+        aten.mean.dim,
+        aten.adaptive_avg_pool2d.default,
     )
 
 
@@ -470,11 +571,12 @@ class ReplayState:
         self.mutable_inputs = mutable_inputs
         self.journal = journal
         self.checked_indices, sites = _guard_indices(program, mutable_inputs)
-        self._commits = _commit_plan(program.graph, writes, sites, journal)
+        views = set()
+        self._commits = _commit_plan(program.graph, writes, sites, journal, views)
         if self.journal:
             require(
                 self._commits and set(self._commits) == set(mutable_inputs),
-                "Journal requires isolated indexed writes on a common axis per input",
+                "Journal requires isolated writes with proven coordinates",
             )
             for node in program.graph.nodes:
                 if node not in writes and getattr(
@@ -483,13 +585,27 @@ class ReplayState:
                     require(_scratch_write(node), "Unknown mutation in journal replay")
         if self._commits and (self.journal or _SLICE_WRITES):
             for node in writes:
+                if node in views:
+                    with program.graph.inserting_before(node):
+                        dest = node.args[0]
+                        saved = program.graph.call_function(_save_view, (dest,))
+                        saved.meta.update(dest.meta)
+                    node.args = (saved, *node.args[1:])
+                    continue
                 if node.target == torch.ops.aten.index_put_.default:
                     continue  # _checked_advanced snapshots immediately before this write.
-                node.target = (
-                    _scatter_rows
-                    if node.target == torch.ops.aten.scatter_.src
-                    else _write_rows
-                )
+                if node.target != torch.ops.aten.index_copy_.default:
+                    # Keep native duplicate-index semantics and any alpha
+                    # keyword. A consecutive range is still an addition.
+                    with program.graph.inserting_before(node):
+                        dest = node.args[0]
+                        saved = program.graph.call_function(
+                            _save_rows, (dest, sites[node])
+                        )
+                        saved.meta.update(dest.meta)
+                    node.args = (saved, *node.args[1:])
+                    continue
+                node.target = _write_rows
                 node.args = (*node.args, sites[node])
             program.recompile()
 

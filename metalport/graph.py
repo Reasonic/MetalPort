@@ -476,11 +476,16 @@ def capture_dynamic(module, args, dynamic_shapes, *, fuse_attention=False, mutab
     Supply tuples of positional tensor inputs and maps from axis to bounded
     torch.export.Dim. replay(*new_inputs) returns the new result tensors.
     fuse_attention=True requests full fusion. Use "scores" for pointwise
-    score fusion with native softmax and matrix multiplication.
+    score fusion with native softmax and matrix multiplication. "auto"
+    applies the same score pass but also accepts graphs without a match.
+    Both keep native SDPA. Inspect fusions and native_sdpa_sites on the graph.
+    graph.manual_seed(seed) opts into an isolated default MPS generator
+    sequence that advances on successful replay. Exclude concurrent MPS
+    random draws when using this option.
     A tuple of mutable input positions opts into staged state updates. The
     caller owns disjoint buffers. Returned views refer to the staged results.
-    For exclusive index_copy_ and scatter_ buffers, state_mode="journal" updates in
-    place and restores affected rows on replay errors. Cache aliases in
+    For exclusive buffers, state_mode="journal" updates in place and
+    restores affected rows or supported views on replay errors. Cache aliases in
     the returned result are copied. No concurrent access is allowed.
     """
     from .graph_dynamic import DynamicGraph

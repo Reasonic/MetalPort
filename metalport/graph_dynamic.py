@@ -13,6 +13,7 @@ from .graph_ops import require
 
 
 _export_lock = RLock()
+_rng_lock = RLock()
 
 
 @contextmanager
@@ -149,8 +150,10 @@ _STATE_WRITES = {
     "aten.mul_.Tensor",
     "aten.lerp_.Scalar",
     "aten.index_copy_.default",
+    "aten.index_add_.default",
     "aten.index_put_.default",
     "aten.scatter_.src",
+    "aten.scatter_add_.default",
 }
 
 
@@ -246,8 +249,9 @@ def _check_graph(graph, mutable_inputs=()):
                         )
                     )
                     if val.is_cpu and val.ndim == 0:
-                        # A scalar mask sentinel may be lifted and detached before
-                        # masked_fill. Do not admit general CPU tensor operations.
+                        # Export can lift a scalar literal before a mask fill
+                        # or arithmetic with an MPS tensor (e.g. 1 - mask).
+                        # No CPU arithmetic or tensor-valued masks are allowed.
                         aten = torch.ops.aten
                         if node.target == aten.lift_fresh_copy.default:
                             literal = literal or all(
@@ -257,11 +261,27 @@ def _check_graph(graph, mutable_inputs=()):
                             node.target == aten.detach_.default
                             and node.args[0].target == aten.lift_fresh_copy.default
                         ):
-                            literal = all(
-                                u.target == aten.masked_fill.Tensor
-                                and u.args[2] is node
-                                for u in node.users
-                            )
+
+                            def scalar_use(user):
+                                if user.target == aten.masked_fill.Tensor:
+                                    return user.args[2] is node
+                                if user.target not in (
+                                    aten.add.Tensor,
+                                    aten.sub.Tensor,
+                                    aten.mul.Tensor,
+                                ):
+                                    return False
+                                left, right = user.args[:2]
+                                other = right if left is node else left
+                                return (
+                                    node in (left, right)
+                                    and isinstance(other, torch.fx.Node)
+                                    and isinstance(other.meta.get("val"), torch.Tensor)
+                                    and other.meta["val"].is_mps
+                                    and user.meta["val"].is_mps
+                                )
+
+                            literal = all(scalar_use(u) for u in node.users)
                     require(
                         val.is_mps or literal,
                         f"Non-MPS tensor in dynamic graph at {node.name}",
@@ -291,7 +311,7 @@ class DynamicGraph:
             "Use an eval module inside torch.inference_mode()",
         )
         require(
-            (type(fuse) is bool or type(fuse) is str and fuse == "scores")
+            (type(fuse) is bool or type(fuse) is str and fuse in ("scores", "auto"))
             and isinstance(args, tuple)
             and len(args) > 0
             and isinstance(shapes, tuple)
@@ -378,15 +398,23 @@ class DynamicGraph:
         self.fusions = 0
         self.replays = 0
         if fuse:
-            if fuse == "scores":
+            if fuse in ("scores", "auto"):
                 from .compiler.score_epilogue import lower
             else:
                 from .compiler.fuse_attention import lower
 
             self.fusions = lower(program)
-            require(self.fusions > 0, "No supported attention region found")
+            require(
+                fuse == "auto" or self.fusions > 0,
+                "No supported attention region found",
+            )
+        self.native_sdpa_sites = sum(
+            n.target == torch.ops.aten.scaled_dot_product_attention.default
+            for n in program.graph.nodes
+        )
         self._state = ReplayState(program, mutable_inputs, writes, self.journal)
         self.checked_indices = self._state.checked_indices
+        self._rng_state = None
         self.program = program
 
     def validate(self, args):
@@ -453,14 +481,46 @@ class DynamicGraph:
                 staged[i] = x.clone()
         return tuple(staged)
 
+    def manual_seed(self, seed):
+        """Give this graph an isolated MPS random sequence.
+
+        Seeded replay temporarily borrows the default MPS generator. The
+        caller must exclude unrelated MPS random draws during these calls.
+        """
+        require(self.program is not None, "Dynamic graph was reset")
+        require(
+            self.thread == get_ident() and type(seed) is int and 0 <= seed < 2**63,
+            "Seed on the capture thread with a nonnegative signed 64-bit integer",
+        )
+        with _rng_lock:
+            outside = torch.mps.get_rng_state()
+            try:
+                torch.mps.manual_seed(seed)
+                self._rng_state = torch.mps.get_rng_state()
+            finally:
+                torch.mps.set_rng_state(outside)
+        return self
+
     def replay(self, *args):
         require(self.program is not None, "Dynamic graph was reset")
         self.validate(args)
         staged = self._stage(args, clone=not self.journal)
-        result = self._state.run(self.program, args, staged)
+        if self._rng_state is None:
+            result = self._state.run(self.program, args, staged)
+        else:
+            # Advance the graph sequence only after state commit succeeds.
+            with _rng_lock:
+                outside = torch.mps.get_rng_state()
+                try:
+                    torch.mps.set_rng_state(self._rng_state)
+                    result = self._state.run(self.program, args, staged)
+                    self._rng_state = torch.mps.get_rng_state()
+                finally:
+                    torch.mps.set_rng_state(outside)
         self.replays += 1
         return result
 
     def reset(self):
+        self._rng_state = None
         self.program = None
         self.protected = ()

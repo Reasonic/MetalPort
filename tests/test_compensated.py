@@ -3,7 +3,7 @@ import unittest
 import torch
 from torch.nn.functional import rms_norm
 
-from benchmarks.field.compensated import CompensatedRMS, _energy
+from metalport.compensated import CompensatedRMS, _energy
 
 
 @unittest.skipUnless(torch.backends.mps.is_available(), "MPS required")

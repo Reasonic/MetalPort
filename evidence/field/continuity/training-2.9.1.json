@@ -1,0 +1,1363 @@
+[
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "transformers": "4.57.3",
+    "seed": 1643308,
+    "peak": true,
+    "second": false,
+    "repeat": 32,
+    "metric": "relative L2 and maximum absolute error",
+    "order": [
+      "output",
+      "input",
+      "table",
+      "query",
+      "key",
+      "value"
+    ],
+    "rows": [
+      {
+        "name": "flanbase",
+        "passed": false,
+        "count": 160,
+        "misses": [
+          117
+        ],
+        "max_relative": {
+          "output": 4.443916168384021e-06,
+          "input": 0.002418466378003359,
+          "table": 0.0015538164880126715,
+          "query": 0.0023064801935106516,
+          "key": 0.002075796015560627,
+          "value": 4.3138702494616155e-06
+        }
+      },
+      {
+        "name": "t5base",
+        "passed": true,
+        "count": 160,
+        "misses": [],
+        "max_relative": {
+          "output": 2.331511950615095e-06,
+          "input": 1.813154449337162e-05,
+          "table": 1.5999701645341702e-05,
+          "query": 1.528094071545638e-05,
+          "key": 1.5810721379239112e-05,
+          "value": 2.6178781808994245e-06
+        }
+      },
+      {
+        "name": "swinb",
+        "passed": true,
+        "count": 1536,
+        "misses": [],
+        "max_relative": {
+          "output": 5.24090978615277e-07,
+          "input": 1.1554262755453237e-06,
+          "table": 6.949775865905394e-07,
+          "query": 9.17799241051398e-07,
+          "key": 8.7518424152222e-07,
+          "value": 6.305698434516671e-07
+        }
+      }
+    ],
+    "source_sha256": "cdf837b91cb9040b3e7e5a76c5fb36c03256115be6102847192f539b1ea0dbfd",
+    "backend": "streaming",
+    "native_scores": false
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "7606a6b367c69d632feb4b82987f85dd7eccccb4b6bdb4aea27d354d65e6f72b",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "transformers": "4.57.3",
+    "seed": 1643308,
+    "peak": false,
+    "second": true,
+    "repeat": 32,
+    "metric": "relative L2 and maximum absolute error",
+    "order": [
+      "output",
+      "input",
+      "table",
+      "query",
+      "key",
+      "value",
+      "hvp_input",
+      "hvp_table",
+      "hvp_query",
+      "hvp_key",
+      "hvp_value"
+    ],
+    "rows": [
+      {
+        "name": "flanbase",
+        "passed": false,
+        "count": 160,
+        "misses": [
+          81
+        ],
+        "max_relative": {
+          "output": 3.6969504435546696e-06,
+          "input": 0.0001178148013423197,
+          "table": 8.529643673682585e-05,
+          "query": 0.00011216156417503953,
+          "key": 0.00011442085087765008,
+          "value": 4.163809535384644e-06,
+          "hvp_input": 0.0005572441732510924,
+          "hvp_table": 0.0003230116271879524,
+          "hvp_query": 0.00044167216401547194,
+          "hvp_key": 0.0005064498400315642,
+          "hvp_value": 6.415981624741107e-05
+        }
+      },
+      {
+        "name": "t5base",
+        "passed": true,
+        "count": 160,
+        "misses": [],
+        "max_relative": {
+          "output": 2.269310471092467e-06,
+          "input": 2.463420241838321e-05,
+          "table": 2.4694050807738677e-05,
+          "query": 2.5105282475124113e-05,
+          "key": 2.6502189939492382e-05,
+          "value": 2.4551284241169924e-06,
+          "hvp_input": 5.4145824833540246e-05,
+          "hvp_table": 5.08354241901543e-05,
+          "hvp_query": 5.6219821999548e-05,
+          "hvp_key": 5.451627657748759e-05,
+          "hvp_value": 1.7753513020579703e-05
+        }
+      },
+      {
+        "name": "swinb",
+        "passed": true,
+        "count": 1536,
+        "misses": [],
+        "max_relative": {
+          "output": 5.520296326722018e-07,
+          "input": 2.752743512246525e-06,
+          "table": 1.0126216238859342e-06,
+          "query": 3.0566766326955985e-06,
+          "key": 2.4882310754037462e-06,
+          "value": 6.201219093782129e-07,
+          "hvp_input": 3.0531282391166314e-06,
+          "hvp_table": 2.3547836462967098e-06,
+          "hvp_query": 4.9498785301693715e-06,
+          "hvp_key": 3.15342981593858e-06,
+          "hvp_value": 8.894292022887385e-07
+        }
+      }
+    ],
+    "source_sha256": "4515ae12389670d3d4a8601c86d51613cbc03e5788d902f98c31d1154b5487f3",
+    "backend": "streaming",
+    "native_scores": false
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "1d109a849a750dc42aea127ce09dc0792795d5729e8cf74f2ba547751296a4b2",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "transformers": "4.57.3",
+    "seed": 1643308,
+    "peak": true,
+    "second": false,
+    "repeat": 32,
+    "native_scores": true,
+    "metric": "relative L2 and maximum absolute error",
+    "order": [
+      "output",
+      "input",
+      "table",
+      "query",
+      "key",
+      "value"
+    ],
+    "rows": [
+      {
+        "name": "flanbase",
+        "passed": true,
+        "count": 160,
+        "misses": [],
+        "max_relative": {
+          "output": 9.309904669407842e-08,
+          "input": 7.680285307287704e-06,
+          "table": 1.3196899999456946e-05,
+          "query": 1.540970515634399e-05,
+          "key": 1.6042722563724965e-05,
+          "value": 5.861615193225589e-08
+        }
+      },
+      {
+        "name": "t5base",
+        "passed": true,
+        "count": 160,
+        "misses": [],
+        "max_relative": {
+          "output": 1.25976072240519e-07,
+          "input": 4.463354798645014e-06,
+          "table": 1.2178607903479133e-05,
+          "query": 9.782607776287477e-06,
+          "key": 9.042633791978005e-06,
+          "value": 8.392547101720993e-08
+        }
+      },
+      {
+        "name": "swinb",
+        "passed": true,
+        "count": 1536,
+        "misses": [],
+        "max_relative": {
+          "output": 3.335552776206896e-07,
+          "input": 8.663448625156889e-07,
+          "table": 5.753545906372892e-07,
+          "query": 7.927727097012394e-07,
+          "key": 6.81929179791041e-07,
+          "value": 4.123848498238658e-07
+        }
+      }
+    ],
+    "source_sha256": "3a88a290aa886e791936a2e718fa2b9d6c1cee1b5a8eda04d9c0e1bbdf5d53a5",
+    "backend": "qk-only-prototype"
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "1d109a849a750dc42aea127ce09dc0792795d5729e8cf74f2ba547751296a4b2",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "transformers": "4.57.3",
+    "seed": 1643308,
+    "peak": false,
+    "second": true,
+    "repeat": 32,
+    "native_scores": true,
+    "metric": "relative L2 and maximum absolute error",
+    "order": [
+      "output",
+      "input",
+      "table",
+      "query",
+      "key",
+      "value",
+      "hvp_input",
+      "hvp_table",
+      "hvp_query",
+      "hvp_key",
+      "hvp_value"
+    ],
+    "rows": [
+      {
+        "name": "flanbase",
+        "passed": true,
+        "count": 160,
+        "misses": [],
+        "max_relative": {
+          "output": 9.18629297075313e-08,
+          "input": 1.2507724932220299e-05,
+          "table": 2.0688305085059255e-05,
+          "query": 3.911189560312778e-05,
+          "key": 3.441267108428292e-05,
+          "value": 2.406959254130925e-07,
+          "hvp_input": 3.4128148399759084e-05,
+          "hvp_table": 1.1045500286854804e-05,
+          "hvp_query": 1.9649796740850434e-05,
+          "hvp_key": 1.673890437814407e-05,
+          "hvp_value": 4.658758371078875e-06
+        }
+      },
+      {
+        "name": "t5base",
+        "passed": true,
+        "count": 160,
+        "misses": [],
+        "max_relative": {
+          "output": 1.2493185863604594e-07,
+          "input": 1.0339141226722859e-05,
+          "table": 1.6098263586172834e-05,
+          "query": 1.780162529030349e-05,
+          "key": 1.8557224393589422e-05,
+          "value": 2.6730575086730823e-07,
+          "hvp_input": 1.4637730600952636e-05,
+          "hvp_table": 1.7108653992181644e-05,
+          "hvp_query": 1.685739516688045e-05,
+          "hvp_key": 1.5697733033448458e-05,
+          "hvp_value": 8.59647843753919e-06
+        }
+      },
+      {
+        "name": "swinb",
+        "passed": true,
+        "count": 1536,
+        "misses": [],
+        "max_relative": {
+          "output": 2.955134448257013e-07,
+          "input": 9.293492553297256e-07,
+          "table": 7.408326041513646e-07,
+          "query": 2.7220639822189696e-06,
+          "key": 9.765309414433432e-07,
+          "value": 2.7884712494596897e-07,
+          "hvp_input": 2.7276846594759263e-06,
+          "hvp_table": 1.5265859474311583e-06,
+          "hvp_query": 4.6611553443653975e-06,
+          "hvp_key": 2.8153256153018447e-06,
+          "hvp_value": 5.859380394213076e-07
+        }
+      }
+    ],
+    "source_sha256": "74972496f2e7cc10ed8da1480c1a0a6e03e912aaa1922d114b634e5b4d05b2b4",
+    "backend": "qk-only-prototype"
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "1d109a849a750dc42aea127ce09dc0792795d5729e8cf74f2ba547751296a4b2",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "transformers": "4.57.3",
+    "seed": 1900403,
+    "peak": true,
+    "second": false,
+    "repeat": 64,
+    "native_scores": true,
+    "metric": "relative L2 and maximum absolute error",
+    "order": [
+      "output",
+      "input",
+      "table",
+      "query",
+      "key",
+      "value"
+    ],
+    "rows": [
+      {
+        "name": "flanbase",
+        "passed": true,
+        "count": 320,
+        "misses": [],
+        "max_relative": {
+          "output": 9.267508715993245e-08,
+          "input": 7.576888492621947e-06,
+          "table": 2.2430598619394004e-05,
+          "query": 2.0254745322745293e-05,
+          "key": 2.081087586702779e-05,
+          "value": 5.692447757610353e-08
+        }
+      },
+      {
+        "name": "t5base",
+        "passed": true,
+        "count": 320,
+        "misses": [],
+        "max_relative": {
+          "output": 1.2548710515147832e-07,
+          "input": 5.5856826293165796e-06,
+          "table": 1.6730558854760602e-05,
+          "query": 1.4921587535354774e-05,
+          "key": 1.565678212500643e-05,
+          "value": 8.595046807613471e-08
+        }
+      },
+      {
+        "name": "swinb",
+        "passed": true,
+        "count": 3072,
+        "misses": [],
+        "max_relative": {
+          "output": 2.9412288427010935e-07,
+          "input": 1.0027057442130172e-06,
+          "table": 6.454033609770704e-07,
+          "query": 9.061149626177212e-07,
+          "key": 8.460005460619868e-07,
+          "value": 3.936592065656441e-07
+        }
+      }
+    ],
+    "source_sha256": "a68f84712325b5c8fb71a9b9249359c821a348112189cdd1bc0c1b7f96c19490",
+    "backend": "qk-only-prototype"
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "1d109a849a750dc42aea127ce09dc0792795d5729e8cf74f2ba547751296a4b2",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "transformers": "4.57.3",
+    "seed": 1900403,
+    "peak": false,
+    "second": true,
+    "repeat": 64,
+    "native_scores": true,
+    "metric": "relative L2 and maximum absolute error",
+    "order": [
+      "output",
+      "input",
+      "table",
+      "query",
+      "key",
+      "value",
+      "hvp_input",
+      "hvp_table",
+      "hvp_query",
+      "hvp_key",
+      "hvp_value"
+    ],
+    "rows": [
+      {
+        "name": "flanbase",
+        "passed": false,
+        "count": 320,
+        "misses": [
+          90
+        ],
+        "max_relative": {
+          "output": 9.253994903701823e-08,
+          "input": 1.6118670828291215e-05,
+          "table": 0.00013767584459856153,
+          "query": 0.00018621358321979642,
+          "key": 0.0002722681383602321,
+          "value": 2.454217167269235e-07,
+          "hvp_input": 0.0007676130626350641,
+          "hvp_table": 0.00021740561351180077,
+          "hvp_query": 0.0003675254702102393,
+          "hvp_key": 0.0004831955302506685,
+          "hvp_value": 6.043852863513166e-06
+        }
+      },
+      {
+        "name": "t5base",
+        "passed": true,
+        "count": 320,
+        "misses": [],
+        "max_relative": {
+          "output": 1.2661074322295462e-07,
+          "input": 9.05587148736231e-06,
+          "table": 4.68684702354949e-05,
+          "query": 3.188435948686674e-05,
+          "key": 2.9308663215488195e-05,
+          "value": 2.698466801120958e-07,
+          "hvp_input": 3.434802056290209e-05,
+          "hvp_table": 3.497934085316956e-05,
+          "hvp_query": 3.760491017601453e-05,
+          "hvp_key": 3.3809443266363814e-05,
+          "hvp_value": 8.152832378982566e-06
+        }
+      },
+      {
+        "name": "swinb",
+        "passed": true,
+        "count": 3072,
+        "misses": [],
+        "max_relative": {
+          "output": 3.26806002703961e-07,
+          "input": 1.3645438912135432e-06,
+          "table": 8.574763228352822e-07,
+          "query": 3.1612471502739936e-06,
+          "key": 1.2869365946244216e-06,
+          "value": 3.552813723217696e-07,
+          "hvp_input": 2.2565463950741105e-06,
+          "hvp_table": 1.4983471601226483e-06,
+          "hvp_query": 4.938814981869655e-06,
+          "hvp_key": 1.5905515056147124e-06,
+          "hvp_value": 5.454501774693199e-07
+        }
+      }
+    ],
+    "source_sha256": "a7a6c2455da476d45c4413dd2a66d97e61034d22c98798ca8ad27bf9037a374d",
+    "backend": "qk-only-prototype"
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "53c64d6a661678839bdb1deca691914bb0a2345eaa0a9eb17811294f1b80b256",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "transformers": "4.57.3",
+    "seed": 1900403,
+    "peak": true,
+    "second": false,
+    "repeat": 64,
+    "native_scores": true,
+    "metric": "relative L2 and maximum absolute error",
+    "order": [
+      "output",
+      "input",
+      "table",
+      "query",
+      "key",
+      "value"
+    ],
+    "rows": [
+      {
+        "name": "flanbase",
+        "passed": true,
+        "count": 320,
+        "misses": [],
+        "max_relative": {
+          "output": 0.0,
+          "input": 6.827482934568252e-07,
+          "table": 2.633625513226434e-07,
+          "query": 5.027811766922241e-07,
+          "key": 4.417748016294354e-07,
+          "value": 0.0
+        }
+      },
+      {
+        "name": "t5base",
+        "passed": true,
+        "count": 320,
+        "misses": [],
+        "max_relative": {
+          "output": 0.0,
+          "input": 6.62773231852043e-07,
+          "table": 3.20646591944751e-07,
+          "query": 5.48502782748983e-07,
+          "key": 4.454174415968737e-07,
+          "value": 0.0
+        }
+      },
+      {
+        "name": "swinb",
+        "passed": true,
+        "count": 3072,
+        "misses": [],
+        "max_relative": {
+          "output": 2.5104114342866524e-07,
+          "input": 8.276397807094327e-07,
+          "table": 3.402666095553286e-07,
+          "query": 4.319317099543696e-07,
+          "key": 6.017950227032998e-07,
+          "value": 3.683035174617544e-07
+        }
+      }
+    ],
+    "source_sha256": "376922ae58477cfc447b5406d07161f6b7859d4f779b424f4b6b7e5b13629fb8",
+    "backend": "score-map"
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "53c64d6a661678839bdb1deca691914bb0a2345eaa0a9eb17811294f1b80b256",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "transformers": "4.57.3",
+    "seed": 1900403,
+    "peak": false,
+    "second": true,
+    "repeat": 64,
+    "native_scores": true,
+    "metric": "relative L2 and maximum absolute error",
+    "order": [
+      "output",
+      "input",
+      "table",
+      "query",
+      "key",
+      "value",
+      "hvp_input",
+      "hvp_table",
+      "hvp_query",
+      "hvp_key",
+      "hvp_value"
+    ],
+    "rows": [
+      {
+        "name": "flanbase",
+        "passed": true,
+        "count": 320,
+        "misses": [],
+        "max_relative": {
+          "output": 0.0,
+          "input": 0.0,
+          "table": 2.2028554269581946e-07,
+          "query": 0.0,
+          "key": 0.0,
+          "value": 0.0,
+          "hvp_input": 0.0,
+          "hvp_table": 2.2143916567074484e-07,
+          "hvp_query": 0.0,
+          "hvp_key": 0.0,
+          "hvp_value": 0.0
+        }
+      },
+      {
+        "name": "t5base",
+        "passed": true,
+        "count": 320,
+        "misses": [],
+        "max_relative": {
+          "output": 0.0,
+          "input": 0.0,
+          "table": 5.991896045998146e-07,
+          "query": 0.0,
+          "key": 0.0,
+          "value": 0.0,
+          "hvp_input": 0.0,
+          "hvp_table": 2.7597462803896633e-07,
+          "hvp_query": 0.0,
+          "hvp_key": 0.0,
+          "hvp_value": 0.0
+        }
+      },
+      {
+        "name": "swinb",
+        "passed": true,
+        "count": 3072,
+        "misses": [],
+        "max_relative": {
+          "output": 2.892246584451641e-07,
+          "input": 7.686148819630034e-07,
+          "table": 4.198543024358514e-07,
+          "query": 8.111803140309348e-07,
+          "key": 7.29771841179172e-07,
+          "value": 3.424273984364845e-07,
+          "hvp_input": 1.771672486938769e-06,
+          "hvp_table": 1.0981169680235325e-06,
+          "hvp_query": 1.2077334758942015e-06,
+          "hvp_key": 1.1958843515458284e-06,
+          "hvp_value": 4.373840738480794e-07
+        }
+      }
+    ],
+    "source_sha256": "fae562a30fd74c67331d7709f4d8c2aba6304c75d0de9f1865358495c5ba3a53",
+    "backend": "score-map"
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "53c64d6a661678839bdb1deca691914bb0a2345eaa0a9eb17811294f1b80b256",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "transformers": "4.57.3",
+    "seed": 1643308,
+    "peak": true,
+    "second": false,
+    "repeat": 32,
+    "native_scores": true,
+    "metric": "relative L2 and maximum absolute error",
+    "order": [
+      "output",
+      "input",
+      "table",
+      "query",
+      "key",
+      "value"
+    ],
+    "rows": [
+      {
+        "name": "flanbase",
+        "passed": true,
+        "count": 160,
+        "misses": [],
+        "max_relative": {
+          "output": 0.0,
+          "input": 7.074247037053283e-07,
+          "table": 2.532281939693348e-07,
+          "query": 5.024575671086495e-07,
+          "key": 4.1207744061466656e-07,
+          "value": 0.0
+        }
+      },
+      {
+        "name": "t5base",
+        "passed": true,
+        "count": 160,
+        "misses": [],
+        "max_relative": {
+          "output": 0.0,
+          "input": 6.52157325475855e-07,
+          "table": 2.924401201198634e-07,
+          "query": 5.450772277981741e-07,
+          "key": 4.521902781107201e-07,
+          "value": 0.0
+        }
+      },
+      {
+        "name": "swinb",
+        "passed": true,
+        "count": 1536,
+        "misses": [],
+        "max_relative": {
+          "output": 2.92269589863281e-07,
+          "input": 7.923573548396234e-07,
+          "table": 3.3399851417925674e-07,
+          "query": 4.991782134311507e-07,
+          "key": 4.968796361026762e-07,
+          "value": 3.8767726096011756e-07
+        }
+      }
+    ],
+    "source_sha256": "4df72f1d1aee87964d32cd26ca3aa3590bdea44b42917580c1d7a3ba4e2caaa7",
+    "backend": "score-map"
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "53c64d6a661678839bdb1deca691914bb0a2345eaa0a9eb17811294f1b80b256",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "transformers": "4.57.3",
+    "seed": 1643308,
+    "peak": false,
+    "second": true,
+    "repeat": 32,
+    "native_scores": true,
+    "metric": "relative L2 and maximum absolute error",
+    "order": [
+      "output",
+      "input",
+      "table",
+      "query",
+      "key",
+      "value",
+      "hvp_input",
+      "hvp_table",
+      "hvp_query",
+      "hvp_key",
+      "hvp_value"
+    ],
+    "rows": [
+      {
+        "name": "flanbase",
+        "passed": true,
+        "count": 160,
+        "misses": [],
+        "max_relative": {
+          "output": 0.0,
+          "input": 0.0,
+          "table": 1.9567255549191032e-07,
+          "query": 0.0,
+          "key": 0.0,
+          "value": 0.0,
+          "hvp_input": 0.0,
+          "hvp_table": 1.9536277306997363e-07,
+          "hvp_query": 0.0,
+          "hvp_key": 0.0,
+          "hvp_value": 0.0
+        }
+      },
+      {
+        "name": "t5base",
+        "passed": true,
+        "count": 160,
+        "misses": [],
+        "max_relative": {
+          "output": 0.0,
+          "input": 0.0,
+          "table": 2.821409452735679e-07,
+          "query": 0.0,
+          "key": 0.0,
+          "value": 0.0,
+          "hvp_input": 0.0,
+          "hvp_table": 3.691370125125104e-07,
+          "hvp_query": 0.0,
+          "hvp_key": 0.0,
+          "hvp_value": 0.0
+        }
+      },
+      {
+        "name": "swinb",
+        "passed": true,
+        "count": 1536,
+        "misses": [],
+        "max_relative": {
+          "output": 2.412878359336901e-07,
+          "input": 6.401761538654682e-07,
+          "table": 4.3598723209470336e-07,
+          "query": 7.557076173725363e-07,
+          "key": 6.640248102485202e-07,
+          "value": 2.6785710360854864e-07,
+          "hvp_input": 1.1451824093455798e-06,
+          "hvp_table": 8.28360043669818e-07,
+          "hvp_query": 1.0721014405135065e-06,
+          "hvp_key": 9.584607596480055e-07,
+          "hvp_value": 3.7296422306098975e-07
+        }
+      }
+    ],
+    "source_sha256": "4593ec878f27b1c167c151e13770cac8151d8933e85624c44073160c552c420c",
+    "backend": "score-map"
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "53c64d6a661678839bdb1deca691914bb0a2345eaa0a9eb17811294f1b80b256",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "transformers": "4.57.3",
+    "seed": 4892119,
+    "peak": true,
+    "second": false,
+    "repeat": 64,
+    "native_scores": true,
+    "metric": "relative L2 and maximum absolute error",
+    "order": [
+      "output",
+      "input",
+      "table",
+      "query",
+      "key",
+      "value"
+    ],
+    "rows": [
+      {
+        "name": "flanbase",
+        "passed": true,
+        "count": 320,
+        "misses": [],
+        "max_relative": {
+          "output": 0.0,
+          "input": 6.67025290113088e-07,
+          "table": 2.877280280699779e-07,
+          "query": 5.107640959067794e-07,
+          "key": 4.3051929310422565e-07,
+          "value": 0.0
+        }
+      },
+      {
+        "name": "t5base",
+        "passed": true,
+        "count": 320,
+        "misses": [],
+        "max_relative": {
+          "output": 0.0,
+          "input": 6.490251962532056e-07,
+          "table": 3.9933513562573353e-07,
+          "query": 5.567090965996613e-07,
+          "key": 4.5451517394212715e-07,
+          "value": 0.0
+        }
+      },
+      {
+        "name": "swinb",
+        "passed": true,
+        "count": 3072,
+        "misses": [],
+        "max_relative": {
+          "output": 2.544092012612964e-07,
+          "input": 8.627710030850722e-07,
+          "table": 3.350256179146527e-07,
+          "query": 4.289427124604117e-07,
+          "key": 4.976700438419357e-07,
+          "value": 3.2591884746580035e-07
+        }
+      }
+    ],
+    "source_sha256": "0c5ced39b803001ec5c42e1f27518429005c8543512cfbaaab66c2396fbcf63f",
+    "backend": "score-map"
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "53c64d6a661678839bdb1deca691914bb0a2345eaa0a9eb17811294f1b80b256",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "transformers": "4.57.3",
+    "seed": 4892119,
+    "peak": false,
+    "second": true,
+    "repeat": 64,
+    "native_scores": true,
+    "metric": "relative L2 and maximum absolute error",
+    "order": [
+      "output",
+      "input",
+      "table",
+      "query",
+      "key",
+      "value",
+      "hvp_input",
+      "hvp_table",
+      "hvp_query",
+      "hvp_key",
+      "hvp_value"
+    ],
+    "rows": [
+      {
+        "name": "flanbase",
+        "passed": true,
+        "count": 320,
+        "misses": [],
+        "max_relative": {
+          "output": 0.0,
+          "input": 0.0,
+          "table": 2.4416695509899e-07,
+          "query": 0.0,
+          "key": 0.0,
+          "value": 0.0,
+          "hvp_input": 0.0,
+          "hvp_table": 2.104789444956623e-07,
+          "hvp_query": 0.0,
+          "hvp_key": 0.0,
+          "hvp_value": 0.0
+        }
+      },
+      {
+        "name": "t5base",
+        "passed": true,
+        "count": 320,
+        "misses": [],
+        "max_relative": {
+          "output": 0.0,
+          "input": 0.0,
+          "table": 4.443732848358195e-07,
+          "query": 0.0,
+          "key": 0.0,
+          "value": 0.0,
+          "hvp_input": 0.0,
+          "hvp_table": 3.142161233427032e-07,
+          "hvp_query": 0.0,
+          "hvp_key": 0.0,
+          "hvp_value": 0.0
+        }
+      },
+      {
+        "name": "swinb",
+        "passed": true,
+        "count": 3072,
+        "misses": [],
+        "max_relative": {
+          "output": 2.2621459550009604e-07,
+          "input": 6.533331315949908e-07,
+          "table": 4.325081022216182e-07,
+          "query": 9.443455155633274e-07,
+          "key": 5.644510565616656e-07,
+          "value": 3.049401868793211e-07,
+          "hvp_input": 1.2975422123417957e-06,
+          "hvp_table": 8.338794827977836e-07,
+          "hvp_query": 2.320981820957968e-06,
+          "hvp_key": 9.929227644533967e-07,
+          "hvp_value": 4.0163570247386815e-07
+        }
+      }
+    ],
+    "source_sha256": "39b2759f85c41f331d5860d84e1c346b6c52140c359e6e702cda8c18633ad70c",
+    "backend": "score-map"
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "2b4757ed012bfc2136cd992401017550c95fac0a1e91e34da12cc0342d05ebb5",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "transformers": "4.57.3",
+    "seed": 17650319,
+    "peak": true,
+    "second": false,
+    "repeat": 24,
+    "native_scores": true,
+    "compensated": false,
+    "metric": "relative L2 and maximum absolute error",
+    "order": [
+      "output",
+      "input",
+      "table",
+      "query",
+      "key",
+      "value"
+    ],
+    "rows": [
+      {
+        "name": "flanbase",
+        "passed": true,
+        "count": 120,
+        "misses": [],
+        "max_relative": {
+          "output": 0.0,
+          "input": 6.617824510612991e-07,
+          "table": 2.303474104792258e-07,
+          "query": 5.063670300842205e-07,
+          "key": 4.3135099758728757e-07,
+          "value": 0.0
+        }
+      },
+      {
+        "name": "t5base",
+        "passed": true,
+        "count": 120,
+        "misses": [],
+        "max_relative": {
+          "output": 0.0,
+          "input": 6.453094556491124e-07,
+          "table": 3.66611146773721e-07,
+          "query": 5.409572736425616e-07,
+          "key": 4.3983419573123683e-07,
+          "value": 0.0
+        }
+      },
+      {
+        "name": "swinb",
+        "passed": true,
+        "count": 1152,
+        "misses": [],
+        "max_relative": {
+          "output": 2.6521740892349044e-07,
+          "input": 8.085309559646703e-07,
+          "table": 3.3749543604244536e-07,
+          "query": 4.2625370610949176e-07,
+          "key": 4.447224171144626e-07,
+          "value": 3.381575766070455e-07
+        }
+      }
+    ],
+    "source_sha256": "e0d3a366ce3ec3f44463c6e46873d21e63be4ac02df5a57e28a40dac81bed369",
+    "backend": "score-map"
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "2b4757ed012bfc2136cd992401017550c95fac0a1e91e34da12cc0342d05ebb5",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "transformers": "4.57.3",
+    "seed": 17650319,
+    "peak": false,
+    "second": true,
+    "repeat": 24,
+    "native_scores": true,
+    "compensated": false,
+    "metric": "relative L2 and maximum absolute error",
+    "order": [
+      "output",
+      "input",
+      "table",
+      "query",
+      "key",
+      "value",
+      "hvp_input",
+      "hvp_table",
+      "hvp_query",
+      "hvp_key",
+      "hvp_value"
+    ],
+    "rows": [
+      {
+        "name": "flanbase",
+        "passed": true,
+        "count": 120,
+        "misses": [],
+        "max_relative": {
+          "output": 0.0,
+          "input": 0.0,
+          "table": 2.0791949850718083e-07,
+          "query": 0.0,
+          "key": 0.0,
+          "value": 0.0,
+          "hvp_input": 0.0,
+          "hvp_table": 1.8559936165729596e-07,
+          "hvp_query": 0.0,
+          "hvp_key": 0.0,
+          "hvp_value": 0.0
+        }
+      },
+      {
+        "name": "t5base",
+        "passed": true,
+        "count": 120,
+        "misses": [],
+        "max_relative": {
+          "output": 0.0,
+          "input": 0.0,
+          "table": 3.1860739113653835e-07,
+          "query": 0.0,
+          "key": 0.0,
+          "value": 0.0,
+          "hvp_input": 0.0,
+          "hvp_table": 3.269907153935492e-07,
+          "hvp_query": 0.0,
+          "hvp_key": 0.0,
+          "hvp_value": 0.0
+        }
+      },
+      {
+        "name": "swinb",
+        "passed": true,
+        "count": 1152,
+        "misses": [],
+        "max_relative": {
+          "output": 2.52061369110379e-07,
+          "input": 6.300988957264053e-07,
+          "table": 3.815191007561225e-07,
+          "query": 7.449226018252375e-07,
+          "key": 5.987776034999115e-07,
+          "value": 3.210880947790429e-07,
+          "hvp_input": 9.845513204709277e-07,
+          "hvp_table": 7.392608836198633e-07,
+          "hvp_query": 1.0583523817331297e-06,
+          "hvp_key": 8.21042249299353e-07,
+          "hvp_value": 4.2135840772061783e-07
+        }
+      }
+    ],
+    "source_sha256": "90f97482a8cc202829b0bcf46e378d8cc0e23026aa2199d2f948494b46960180",
+    "backend": "score-map"
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "348a23cc08101764666e5afef1b014b80984066e08263136100d10f90ebc5f37",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "transformers": "4.57.3",
+    "seed": 1900403,
+    "peak": true,
+    "second": false,
+    "repeat": 64,
+    "native_scores": true,
+    "metric": "relative L2 and maximum absolute error",
+    "order": [
+      "output",
+      "input",
+      "table",
+      "query",
+      "key",
+      "value"
+    ],
+    "rows": [
+      {
+        "name": "flanbase",
+        "passed": true,
+        "count": 320,
+        "misses": [],
+        "max_relative": {
+          "output": 3.880546046275413e-06,
+          "input": 5.553136725211516e-05,
+          "table": 4.2793624743353575e-05,
+          "query": 5.162143497727811e-05,
+          "key": 5.2127259550616145e-05,
+          "value": 3.669953002827242e-06
+        }
+      },
+      {
+        "name": "t5base",
+        "passed": true,
+        "count": 320,
+        "misses": [],
+        "max_relative": {
+          "output": 2.164817260563723e-06,
+          "input": 0.00020436565682757646,
+          "table": 0.0003681990783661604,
+          "query": 0.00025402099709026515,
+          "key": 0.00027982331812381744,
+          "value": 2.1115790787007427e-06
+        }
+      },
+      {
+        "name": "swinb",
+        "passed": false,
+        "count": 3072,
+        "misses": [
+          1265
+        ],
+        "max_relative": {
+          "output": 5.132486649017665e-07,
+          "input": 0.009906159713864326,
+          "table": 0.010826941579580307,
+          "query": 0.011444452218711376,
+          "key": 0.009592043235898018,
+          "value": 7.079938768583816e-07
+        }
+      }
+    ],
+    "source_sha256": "16167274a68c9eaa009a05533058358cf25af5e3b7be10cce03b714d143b81c7",
+    "backend": "compensated-peak"
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "348a23cc08101764666e5afef1b014b80984066e08263136100d10f90ebc5f37",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "transformers": "4.57.3",
+    "seed": 1643308,
+    "peak": true,
+    "second": false,
+    "repeat": 32,
+    "native_scores": true,
+    "metric": "relative L2 and maximum absolute error",
+    "order": [
+      "output",
+      "input",
+      "table",
+      "query",
+      "key",
+      "value"
+    ],
+    "rows": [
+      {
+        "name": "flanbase",
+        "passed": false,
+        "count": 160,
+        "misses": [
+          117
+        ],
+        "max_relative": {
+          "output": 4.4436783355195075e-06,
+          "input": 0.002418453572317958,
+          "table": 0.0015538479201495647,
+          "query": 0.002306473208591342,
+          "key": 0.0020757880993187428,
+          "value": 4.313573299441487e-06
+        }
+      },
+      {
+        "name": "t5base",
+        "passed": true,
+        "count": 160,
+        "misses": [],
+        "max_relative": {
+          "output": 2.3313486963161267e-06,
+          "input": 1.8103639376931824e-05,
+          "table": 1.604092540219426e-05,
+          "query": 1.5254773643391673e-05,
+          "key": 1.5774432540638372e-05,
+          "value": 2.6182012788922293e-06
+        }
+      },
+      {
+        "name": "swinb",
+        "passed": true,
+        "count": 1536,
+        "misses": [],
+        "max_relative": {
+          "output": 5.014746875531273e-07,
+          "input": 9.889075727187446e-07,
+          "table": 5.449091418086027e-07,
+          "query": 6.03326782311342e-07,
+          "key": 8.069882824202068e-07,
+          "value": 6.136855290606036e-07
+        }
+      }
+    ],
+    "source_sha256": "2b1c104276d0922456d857996225001806156a4ede65be80d0e4910c31fee977",
+    "backend": "compensated-peak"
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "348a23cc08101764666e5afef1b014b80984066e08263136100d10f90ebc5f37",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "transformers": "4.57.3",
+    "seed": 4892119,
+    "peak": true,
+    "second": false,
+    "repeat": 64,
+    "native_scores": true,
+    "metric": "relative L2 and maximum absolute error",
+    "order": [
+      "output",
+      "input",
+      "table",
+      "query",
+      "key",
+      "value"
+    ],
+    "rows": [
+      {
+        "name": "flanbase",
+        "passed": true,
+        "count": 320,
+        "misses": [],
+        "max_relative": {
+          "output": 4.368918325781124e-06,
+          "input": 7.169342279667035e-05,
+          "table": 4.655802695197053e-05,
+          "query": 5.284528378979303e-05,
+          "key": 5.378546848078258e-05,
+          "value": 4.071636794833466e-06
+        }
+      },
+      {
+        "name": "t5base",
+        "passed": true,
+        "count": 320,
+        "misses": [],
+        "max_relative": {
+          "output": 2.0968893750250572e-06,
+          "input": 2.549811870267149e-05,
+          "table": 2.0989013137295842e-05,
+          "query": 2.5600307708373293e-05,
+          "key": 2.7020054403692484e-05,
+          "value": 2.361463884881232e-06
+        }
+      },
+      {
+        "name": "swinb",
+        "passed": false,
+        "count": 3072,
+        "misses": [
+          2977
+        ],
+        "max_relative": {
+          "output": 5.433541332422465e-07,
+          "input": 0.01707243174314499,
+          "table": 0.028760824352502823,
+          "query": 0.02200932614505291,
+          "key": 0.03098949044942856,
+          "value": 7.250905582623091e-07
+        }
+      }
+    ],
+    "source_sha256": "ad08f84f0596d3679c7dfba972f76d9289a3b0845beda8b43d25cab12cb7c7ea",
+    "backend": "compensated-peak"
+  }
+]

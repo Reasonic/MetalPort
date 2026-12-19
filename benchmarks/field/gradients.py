@@ -1,4 +1,4 @@
-"""Differential tests of Metal attention and first derivatives against eager CPU."""
+"""Differential tests of Metal attention and first and second derivatives against eager CPU."""
 
 import argparse
 import json
@@ -172,26 +172,37 @@ def check(cfg, seed, precise_scores=False, *, peak_control=None):
     lse = safe.logsumexp(-1)
     dy = noise(*out.shape).to(typ)
     ds = noise(*lse.shape) * valid if cfg["aux"] else torch.zeros_like(lse)
-    actual, stats = compile_attention(transform, visible)(*metal, mask=mask, aux=True)
+    options = {"score_backend": "compensated" if cfg.get("compensated") else "native"} if cfg.get("native_scores") else {}
+    actual, stats = compile_attention(transform, visible)(*metal, mask=mask, aux=True, **options)
     host_outputs, host_grads = [out, lse], [dy.float(), ds]
     if cfg.get("peak"):
         peak = safe.amax(-1) if peak_control is None else peak_control(s, safe, stats)
         host_outputs.append(peak)
         host_grads.append(noise(*lse.shape) * valid)
-    cpu = torch.autograd.grad(host_outputs, host, host_grads)
+    second = cfg.get("second", False)
+    cpu = torch.autograd.grad(host_outputs, host, host_grads, create_graph=second)
     params = metal + ([mask] if mask is not None and mask.requires_grad else [])
     outputs = [actual, stats[..., 0]]
     if cfg.get("peak"):
         outputs.append(stats[..., 1])
     grads = torch.autograd.grad(
-        outputs, params, [dy.to("mps"), *(x.to("mps") for x in host_grads[1:])]
+        outputs, params, [dy.to("mps"), *(x.to("mps") for x in host_grads[1:])],
+        create_graph=second,
     )
+    labels = ["out", "dq", "dk", "dv", "db"][:1+len(cpu)]
+    if second:
+        directions = [noise(*x.shape).to(y.dtype) for x, y in zip(host, params)]
+        cpu_hvp = torch.autograd.grad(cpu, host, [x.float() for x in directions])
+        metal_hvp = torch.autograd.grad(grads, params, [x.to("mps") for x in directions])
+        cpu += cpu_hvp
+        grads += metal_hvp
+        labels += ["hvp_" + k for k in labels[1:]]
     assert actual.is_mps and stats.is_mps and all(t.is_mps for t in grads)
     refstats = torch.stack((lse.masked_fill(~valid, -torch.inf), s.amax(-1)), -1)
     torch.testing.assert_close(stats.detach().cpu(), refstats, atol=4e-5, rtol=4e-5)
     errors = {}
     for label, z, a in zip(
-        ("out", "dq", "dk", "dv", "db"), (actual, *grads), (out, *cpu)
+        labels, (actual, *grads), (out, *cpu), strict=True
     ):
         t = a.detach().to(z.dtype).float()
         diff = z.detach().float().cpu() - t
@@ -220,10 +231,20 @@ def main():
     modes.add_argument("--activations", action="store_true")
     p.add_argument("--peak", action="store_true", help="Include the maximum-score derivative")
     p.add_argument("--wide", action="store_true")
+    p.add_argument("--second", action="store_true", help="Check Hessian-vector products")
     p.add_argument("--precise-trig", action="store_true")
     p.add_argument("--precise-scores", action="store_true")
+    p.add_argument("--fp32", action="store_true", help="Use FP32 for every sampled shape")
+    p.add_argument("--native-scores", action="store_true", help="Test compiled score maps and native FP32 reductions")
+    p.add_argument("--compensated", action="store_true", help="Use FP32 score maps with compensated QK dots")
+    p.add_argument("--inverse", action="store_true",
+                   help="Use inverse-root scores across alternating large, decode and regular shapes")
     p.add_argument("--seconds", type=float)
     a = p.parse_args()
+    if a.compensated:
+        a.native_scores = True
+    if a.inverse and any((a.wide, a.extended, a.activations, a.large, a.decode)):
+        p.error("--inverse already varies shape and fixes the score function")
     assert (
         __debug__
         and os.environ.get("PYTORCH_ENABLE_MPS_FALLBACK") == "0"
@@ -238,6 +259,11 @@ def main():
         for ix in range(a.count):
             seed = a.seed + ix
             cfg = config(seed, a.large, a.decode)
+            if a.inverse:
+                cfg = config(seed, large=ix % 3 == 0, decode=ix % 3 == 1)
+                cfg["mode"] = "inverse"
+            if a.second:
+                cfg["second"] = True
             if a.precise_trig:
                 cfg["precise_trig"] = True
             if a.peak:
@@ -255,6 +281,12 @@ def main():
                 cfg["b"] = 1
                 cfg["n"] = min(1024, cfg["n"])
                 cfg["m"] = min(64, cfg["m"])
+            if a.fp32 or a.native_scores:
+                cfg["dtype"] = "float32"
+            if a.native_scores:
+                cfg["native_scores"] = True
+            if a.compensated:
+                cfg["compensated"] = True
             row = dict(seed=seed, config=cfg)
             try:
                 row["errors"] = check(cfg, seed, a.precise_scores)
@@ -287,9 +319,14 @@ def main():
                 extended=a.extended,
                 activations=a.activations,
                 wide=a.wide,
+                second=a.second,
                 precise_scores=a.precise_scores,
                 peak=a.peak,
                 precise_trig=a.precise_trig,
+                inverse=a.inverse,
+                native_scores=a.native_scores,
+                compensated=a.compensated,
+                fp32=a.fp32 or a.native_scores,
                 elapsed_s=time.monotonic() - start,
                 failed=sum(failures.values()),
             ),

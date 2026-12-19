@@ -7,6 +7,25 @@ from benchmarks.community import compare
 
 
 class ComparisonTests(unittest.TestCase):
+    def test_current_m5_references(self):
+        root = compare.EVIDENCE / "field/continuity"
+        full = compare.read(root / "m5.json")
+        quick = compare.read(root / "m5-2.14.0.json")
+        self.assertEqual(full["software"]["runtime_sha256"], quick["software"]["runtime_sha256"])
+        for report, version, count in ((full, "2.9.1", 14), (quick, "2.14.0", 12)):
+            self.assertEqual(report["software"]["torch"], version)
+            rows = compare.quick(report)
+            self.assertEqual(len(rows), count)
+            self.assertTrue(all("same time" in row for row in rows))
+            minimal = dict(report)
+            minimal.pop("fastwan", None)
+            minimal.pop("decode")
+            self.assertEqual(len(compare.quick(minimal)), 6)
+        self.assertIn("FastWan skipped", compare.quick(dict(quick, fastwan=full["fastwan"]))[-1])
+        quick["software"]["torch"] = "unknown"
+        with self.assertRaisesRegex(ValueError, "PyTorch version"):
+            compare.quick(quick)
+
     def test_reference_results(self):
         sample = compare.read(compare.EVIDENCE / "community/m5.json")
         rows = compare.quick(sample)

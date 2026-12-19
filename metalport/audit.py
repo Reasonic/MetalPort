@@ -14,6 +14,9 @@ _X_BIASES = {"LowerTriangularMask", "LowerTriangularFromBottomRightMask",
              "BlockDiagonalPaddedKeysMask", "BlockDiagonalCausalWithOffsetPaddedKeysMask"}
 
 ROUTES = {
+    "causal_conv1d": ("metalport.causal_conv", {"causal_conv1d_fn", "causal_conv1d_update"}),
+    "causal_conv1d.causal_conv1d_interface": ("metalport.causal_conv", {"causal_conv1d_fn", "causal_conv1d_update"}),
+    "causal_conv1d.causal_conv1d_varlen": ("metalport.causal_conv", {"causal_conv1d_varlen_states"}),
     "flashinfer": ("metalport.infer_attention", {"segment_packbits", "BatchPrefillWithPagedKVCacheWrapper", "BatchDecodeWithPagedKVCacheWrapper", "single_prefill_with_kv_cache", "single_decode_with_kv_cache", "merge_state", "merge_states", "merge_state_in_place"}),
     "flashinfer.cascade": ("metalport.infer_attention", {"merge_state", "merge_states", "merge_state_in_place"}),
     "flashinfer.quantization": ("metalport.infer_attention", {"packbits", "segment_packbits"}),

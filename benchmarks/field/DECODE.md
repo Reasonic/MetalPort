@@ -6,6 +6,8 @@ A single exported graph can now handle a prompt and subsequent one-token updates
 
 These are measurements on one M5 with 32 GB of shared memory and macOS 26.6.2. We used installed MetalPort 0.33 development wheels, PyTorch 2.9.1 with Transformers 4.57.3 and PyTorch 2.14.0 with Transformers 5.25.1. Implicit MPS CPU fallback was disabled. The graphs run through PyTorch FX on MPS. They still use Python dispatch, explicit host checks and synchronization.
 
+See the [follow-up tests](CONTINUITY.md) for automatic score selection, failure recovery, seeded replay and second derivatives through relative-position tables. Numbers below describe the original panel.
+
 ## Dynamic caches
 
 ```python
@@ -24,6 +26,7 @@ The [decoder harness](cache_decode.py) shows a complete example. It supplies a p
 | `fuse_attention` | What runs |
 | --- | --- |
 | `False` (default) | Native PyTorch operations, including SDPA with the concrete replay shapes. |
+| `"auto"` | Keep native SDPA and fuse eligible score operations. Graphs with no matches are valid. Check `graph.fusions` and `graph.native_sdpa_sites` for the two counts. |
 | `"scores"` | Fuse scaling or selection with bias addition, or bias addition with FP32 widening. Keep native softmax and matrix multiplication. Requires a supported score expression. |
 | `True` | Request the broader Metal fusion pass. Check the model against a reference before using this for sensitive outputs. |
 

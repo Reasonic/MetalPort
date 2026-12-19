@@ -1,0 +1,77 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "40367e1055e561a7a5c1a88cc3a320e2885a3846a461bb0e8e7b0d878f2900cc",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.12.11",
+    "torch": "2.14.0"
+  },
+  "seed": 817245,
+  "implicit_fallback": false,
+  "rows": [
+    {
+      "model": "squeezenet1_1",
+      "sha256": "b8a52dc049b60e4b6ab68ad0df457362afab8b6304b2febdc1650a5dab4d7e7b",
+      "rejected": 48,
+      "exact": 48,
+      "votes": 840,
+      "maximum_relative": 6.729182896556241e-08,
+      "spans": 192
+    },
+    {
+      "model": "mobilenet_v2",
+      "sha256": "7ebf99e03e254b273379b23edca7ec0da9f48273b23a332b93c1c99d49e86e8f",
+      "rejected": 48,
+      "exact": 48,
+      "votes": 840,
+      "maximum_relative": 7.271766856795758e-08,
+      "spans": 192
+    },
+    {
+      "model": "shufflenet_v2_x0_5",
+      "sha256": "f707e7126e8601ea5fa0e272e0f35c52807773d603bcb11e611fa04a0b0880fd",
+      "rejected": 48,
+      "exact": 48,
+      "votes": 840,
+      "maximum_relative": 7.378600007618262e-08,
+      "spans": 192
+    },
+    {
+      "model": "mnasnet0_5",
+      "sha256": "3ffadce67e7e57e400ce5b251195c49a44a458d026375f73906397a3a7fc4add",
+      "rejected": 48,
+      "exact": 48,
+      "votes": 840,
+      "maximum_relative": 9.596159449614192e-08,
+      "spans": 192
+    },
+    {
+      "model": "resnet18",
+      "sha256": "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec",
+      "rejected": 48,
+      "exact": 48,
+      "votes": 840,
+      "maximum_relative": 7.789298026464629e-08,
+      "spans": 192
+    },
+    {
+      "model": "efficientnet_b0",
+      "sha256": "7f5810bc96def8f7552d5b7e68d53c4786f81167d28291b21c0d90e1fca14934",
+      "rejected": 48,
+      "exact": 48,
+      "votes": 840,
+      "maximum_relative": 8.129671889180479e-08,
+      "spans": 192
+    },
+    {
+      "model": "mobilenet_v3_small",
+      "sha256": "047dcff4addef86ea5bc2eff13c9614dc11f47ab1160d0a71a25e7db994f4e1f",
+      "rejected": 48,
+      "exact": 48,
+      "votes": 840,
+      "maximum_relative": 8.097479332303902e-08,
+      "spans": 192
+    }
+  ]
+}

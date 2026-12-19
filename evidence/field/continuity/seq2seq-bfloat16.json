@@ -1,0 +1,1466 @@
+[
+  {
+    "model": "facebook/bart-base",
+    "revision": "aadd2ab0ae0c8268c7c9693540e9904811f36177",
+    "seed": 41730,
+    "capacity": 64,
+    "dtype": "bfloat16",
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "65990d58fb14a5a01548180e1cbae421ee39255737f5b103fbcc4ca96eb035a5",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "transformers": "5.25.1",
+    "sites": 12,
+    "calls": 6912,
+    "cached_exact": 576,
+    "rows": [
+      {
+        "batch": 1,
+        "source": 10,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.013134236447513103,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 27,
+        "steps": 32,
+        "matched": 62,
+        "total": 64,
+        "max_relative": 0.01756173186004162,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 44,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 0.015434784814715385,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 61,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.022730104625225067,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 78,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 0.014219238422811031,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 95,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 0.02185080200433731,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 112,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.01827091909945011,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 3,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 0.007457812316715717,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 20,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 0.019095906987786293,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 37,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.012005267664790154,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 54,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 0.017840443179011345,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 71,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 0.01679190993309021,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 88,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.023172542452812195,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 105,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 0.01704428903758526,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 122,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 0.014443195424973965,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 13,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.018518827855587006,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 30,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 0.0203233789652586,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 47,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 0.018052244558930397,
+        "rejected": 2
+      }
+    ]
+  },
+  {
+    "model": "facebook/bart-base",
+    "revision": "aadd2ab0ae0c8268c7c9693540e9904811f36177",
+    "seed": 41730,
+    "capacity": 64,
+    "dtype": "bfloat16",
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "65990d58fb14a5a01548180e1cbae421ee39255737f5b103fbcc4ca96eb035a5",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "transformers": "4.57.3",
+    "sites": 12,
+    "calls": 6912,
+    "cached_exact": 576,
+    "rows": [
+      {
+        "batch": 1,
+        "source": 10,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.010845380835235119,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 27,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 0.020410630851984024,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 44,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 0.019052419811487198,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 61,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.016373664140701294,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 78,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 0.014682156033813953,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 95,
+        "steps": 32,
+        "matched": 95,
+        "total": 96,
+        "max_relative": 0.014114148914813995,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 112,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.019628599286079407,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 3,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 0.015032993629574776,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 20,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 0.0195010919123888,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 37,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.02484939992427826,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 54,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 0.019826142117381096,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 71,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 0.02233128249645233,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 88,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.020069794729351997,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 105,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 0.016545219346880913,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 122,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 0.02516566962003708,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 13,
+        "steps": 32,
+        "matched": 31,
+        "total": 32,
+        "max_relative": 0.015169305726885796,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 30,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 0.013522016815841198,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 47,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 0.016490723937749863,
+        "rejected": 2
+      }
+    ]
+  },
+  {
+    "model": "google/flan-t5-small",
+    "revision": "0fc9ddf78a1e988dac52e2dac162b0ede4fd74ab",
+    "seed": 41730,
+    "capacity": 64,
+    "dtype": "bfloat16",
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "6039ca73529ed016a6ae5bd45109eeaefb16b6f7833e6c10976d4e0af27eea05",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "transformers": "5.25.1",
+    "sites": 16,
+    "calls": 9216,
+    "cached_exact": 576,
+    "rows": [
+      {
+        "batch": 1,
+        "source": 10,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.0071931397542357445,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 27,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 0.005947739351540804,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 44,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 0.008352795615792274,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 61,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.006566512398421764,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 78,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 0.005740487482398748,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 95,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 0.007615675218403339,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 112,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.006246448494493961,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 3,
+        "steps": 32,
+        "matched": 63,
+        "total": 64,
+        "max_relative": 0.0051378533244132996,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 20,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 0.0050618709065020084,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 37,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.009684919379651546,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 54,
+        "steps": 32,
+        "matched": 63,
+        "total": 64,
+        "max_relative": 0.006248514633625746,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 71,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 0.007668731734156609,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 88,
+        "steps": 32,
+        "matched": 31,
+        "total": 32,
+        "max_relative": 0.011323340237140656,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 105,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 0.005698401015251875,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 122,
+        "steps": 32,
+        "matched": 94,
+        "total": 96,
+        "max_relative": 0.006528768688440323,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 13,
+        "steps": 32,
+        "matched": 31,
+        "total": 32,
+        "max_relative": 0.008876911364495754,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 30,
+        "steps": 32,
+        "matched": 63,
+        "total": 64,
+        "max_relative": 0.005740368738770485,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 47,
+        "steps": 32,
+        "matched": 95,
+        "total": 96,
+        "max_relative": 0.00529819680377841,
+        "rejected": 2
+      }
+    ]
+  },
+  {
+    "model": "google/flan-t5-small",
+    "revision": "0fc9ddf78a1e988dac52e2dac162b0ede4fd74ab",
+    "seed": 41730,
+    "capacity": 64,
+    "dtype": "bfloat16",
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "6039ca73529ed016a6ae5bd45109eeaefb16b6f7833e6c10976d4e0af27eea05",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "transformers": "4.57.3",
+    "sites": 0,
+    "calls": 0,
+    "cached_exact": 576,
+    "rows": [
+      {
+        "batch": 1,
+        "source": 10,
+        "steps": 32,
+        "matched": 30,
+        "total": 32,
+        "max_relative": 0.004802940879017115,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 27,
+        "steps": 32,
+        "matched": 63,
+        "total": 64,
+        "max_relative": 0.0069230725057423115,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 44,
+        "steps": 32,
+        "matched": 95,
+        "total": 96,
+        "max_relative": 0.00505969999358058,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 61,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.005033227149397135,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 78,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 0.00557286711409688,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 95,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 0.005436925683170557,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 112,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.007924783043563366,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 3,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 0.005490817129611969,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 20,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 0.006971223745495081,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 37,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.004947554785758257,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 54,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 0.004869773052632809,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 71,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 0.00879093911498785,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 88,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.006473606452345848,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 105,
+        "steps": 32,
+        "matched": 63,
+        "total": 64,
+        "max_relative": 0.007122474256902933,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 122,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 0.00530616519972682,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 13,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.005737781058996916,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 30,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 0.007218486629426479,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 47,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 0.006444837898015976,
+        "rejected": 2
+      }
+    ]
+  },
+  {
+    "model": "google/flan-t5-base",
+    "revision": "7bcac572ce56db69c1ea7c8af255c5d7c9672fc2",
+    "seed": 41730,
+    "capacity": 64,
+    "dtype": "bfloat16",
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "6039ca73529ed016a6ae5bd45109eeaefb16b6f7833e6c10976d4e0af27eea05",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "transformers": "5.25.1",
+    "sites": 24,
+    "calls": 13824,
+    "cached_exact": 576,
+    "rows": [
+      {
+        "batch": 1,
+        "source": 10,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.009854813106358051,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 27,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 0.013224088586866856,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 44,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 0.004936392419040203,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 61,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.00734761031344533,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 78,
+        "steps": 32,
+        "matched": 62,
+        "total": 64,
+        "max_relative": 0.008422129787504673,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 95,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 0.005832177121192217,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 112,
+        "steps": 32,
+        "matched": 31,
+        "total": 32,
+        "max_relative": 0.006421122699975967,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 3,
+        "steps": 32,
+        "matched": 63,
+        "total": 64,
+        "max_relative": 0.006231092847883701,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 20,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 0.0077150375582277775,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 37,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.00527152931317687,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 54,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 0.010994242504239082,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 71,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 0.006398482713848352,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 88,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.005299388896673918,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 105,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 0.0068251993507146835,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 122,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 0.004828683566302061,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 13,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.004867598880082369,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 30,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 0.0054184929467737675,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 47,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 0.005234027747064829,
+        "rejected": 2
+      }
+    ]
+  },
+  {
+    "model": "google/flan-t5-base",
+    "revision": "7bcac572ce56db69c1ea7c8af255c5d7c9672fc2",
+    "seed": 41730,
+    "capacity": 64,
+    "dtype": "bfloat16",
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "6039ca73529ed016a6ae5bd45109eeaefb16b6f7833e6c10976d4e0af27eea05",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "transformers": "4.57.3",
+    "sites": 0,
+    "calls": 0,
+    "cached_exact": 576,
+    "rows": [
+      {
+        "batch": 1,
+        "source": 10,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.014849112369120121,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 27,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 0.008220561780035496,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 44,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 0.005072478204965591,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 61,
+        "steps": 32,
+        "matched": 31,
+        "total": 32,
+        "max_relative": 0.005907441023737192,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 78,
+        "steps": 32,
+        "matched": 63,
+        "total": 64,
+        "max_relative": 0.007202863693237305,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 95,
+        "steps": 32,
+        "matched": 95,
+        "total": 96,
+        "max_relative": 0.0046785431914031506,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 112,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.0067967623472213745,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 3,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 0.0065832845866680145,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 20,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 0.0075050885789096355,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 37,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.0071990033611655235,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 54,
+        "steps": 32,
+        "matched": 63,
+        "total": 64,
+        "max_relative": 0.00630918238312006,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 71,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 0.005733173340559006,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 88,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.0062719713896512985,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 105,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 0.00600841548293829,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 122,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 0.0056900810450315475,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 13,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.006492580287158489,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 30,
+        "steps": 32,
+        "matched": 63,
+        "total": 64,
+        "max_relative": 0.008244254626333714,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 47,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 0.004738879855722189,
+        "rejected": 2
+      }
+    ]
+  },
+  {
+    "model": "google-t5/t5-base",
+    "revision": "a9723ea7f1b39c1eae772870f3b547bf6ef7e6c1",
+    "seed": 41730,
+    "capacity": 64,
+    "dtype": "bfloat16",
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "6039ca73529ed016a6ae5bd45109eeaefb16b6f7833e6c10976d4e0af27eea05",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "transformers": "5.25.1",
+    "sites": 24,
+    "calls": 13824,
+    "cached_exact": 576,
+    "rows": [
+      {
+        "batch": 1,
+        "source": 10,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.005181475076824427,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 27,
+        "steps": 32,
+        "matched": 63,
+        "total": 64,
+        "max_relative": 0.005076517350971699,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 44,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 0.0082229720428586,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 61,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.004587504547089338,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 78,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 0.00703494343906641,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 95,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 0.005867726169526577,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 112,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.006423391401767731,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 3,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 0.00775943323969841,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 20,
+        "steps": 32,
+        "matched": 94,
+        "total": 96,
+        "max_relative": 0.00637046666815877,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 37,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.008185158483684063,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 54,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 0.005840242374688387,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 71,
+        "steps": 32,
+        "matched": 94,
+        "total": 96,
+        "max_relative": 0.005918025970458984,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 88,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.004732243716716766,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 105,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 0.0067915539257228374,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 122,
+        "steps": 32,
+        "matched": 95,
+        "total": 96,
+        "max_relative": 0.006257891654968262,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 13,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.006618782412260771,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 30,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 0.005030786618590355,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 47,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 0.008717739023268223,
+        "rejected": 2
+      }
+    ]
+  },
+  {
+    "model": "google-t5/t5-base",
+    "revision": "a9723ea7f1b39c1eae772870f3b547bf6ef7e6c1",
+    "seed": 41730,
+    "capacity": 64,
+    "dtype": "bfloat16",
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "6039ca73529ed016a6ae5bd45109eeaefb16b6f7833e6c10976d4e0af27eea05",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "transformers": "4.57.3",
+    "sites": 0,
+    "calls": 0,
+    "cached_exact": 576,
+    "rows": [
+      {
+        "batch": 1,
+        "source": 10,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.00595578458160162,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 27,
+        "steps": 32,
+        "matched": 62,
+        "total": 64,
+        "max_relative": 0.006814055610448122,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 44,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 0.006634790915995836,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 61,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.007946916855871677,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 78,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 0.0056507098488509655,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 95,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 0.005724423099309206,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 112,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.006496936082839966,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 3,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 0.0054803998209536076,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 20,
+        "steps": 32,
+        "matched": 95,
+        "total": 96,
+        "max_relative": 0.0052533322013914585,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 37,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.007615332491695881,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 54,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 0.006488424725830555,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 71,
+        "steps": 32,
+        "matched": 96,
+        "total": 96,
+        "max_relative": 0.006621790584176779,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 88,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.008459423668682575,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 105,
+        "steps": 32,
+        "matched": 64,
+        "total": 64,
+        "max_relative": 0.008135208860039711,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 122,
+        "steps": 32,
+        "matched": 95,
+        "total": 96,
+        "max_relative": 0.007689857855439186,
+        "rejected": 2
+      },
+      {
+        "batch": 1,
+        "source": 13,
+        "steps": 32,
+        "matched": 32,
+        "total": 32,
+        "max_relative": 0.006734952796250582,
+        "rejected": 2
+      },
+      {
+        "batch": 2,
+        "source": 30,
+        "steps": 32,
+        "matched": 63,
+        "total": 64,
+        "max_relative": 0.01084149070084095,
+        "rejected": 2
+      },
+      {
+        "batch": 3,
+        "source": 47,
+        "steps": 32,
+        "matched": 95,
+        "total": 96,
+        "max_relative": 0.005871613509953022,
+        "rejected": 2
+      }
+    ]
+  }
+]

@@ -2,6 +2,13 @@
 using namespace metal;
 #pragma METAL fp math_mode(safe)
 #pragma METAL fp contract(off)
+#if MP_SECOND
+#define MP_JET_DECL , float mp_u, device const float *mp_seeds
+#define MP_JET_PASS , raw_u, seeds
+#else
+#define MP_JET_DECL
+#define MP_JET_PASS
+#endif
 // MP_PROGRAM
 
 #if MASK == 8
@@ -28,13 +35,14 @@ using namespace metal;
 #define PEAK_DECL
 #define PEAK_TERM
 #endif
-#define ARGUMENTS device const float *q, device const float *k, device const float *v, \
+#define MP_TENSORS device const float *q, device const float *k, device const float *v, \
     device const float *dy, device const float *stats, device const float *delta, \
-    device float *dq, device float *dk, device float *dv, \
-    constant uint &heads, constant uint &groups, constant uint &m, constant uint &n, \
+    device float *dq, device float *dk, device float *dv
+#define MP_COMMON MP_TENSORS, constant uint &heads, constant uint &groups, constant uint &m, constant uint &n, \
     constant uint &width, constant uint &values, constant float &scale, \
-    constant uint &mb, constant uint &mh, constant uint &mq PEAK_DECL B_DECL ADDRESS_DECL M_DECL MP_DECL, \
-    uint row [[threadgroup_position_in_grid]], uint lane [[thread_index_in_simdgroup]]
+    constant uint &mb, constant uint &mh, constant uint &mq PEAK_DECL B_DECL ADDRESS_DECL M_DECL MP_DECL
+#define MP_THREADS uint row [[threadgroup_position_in_grid]], uint lane [[thread_index_in_simdgroup]]
+#define ARGUMENTS MP_COMMON, MP_THREADS
 
 inline float dot_row(device const float *x, device const float *y, uint d, uint lane) {
     float a=0.f;
@@ -87,7 +95,7 @@ kernel void row_dot(device const float *dy, device const float *out,
     VALID \
     float score=MP_RAW_SCORE; \
     int address=0; \
-    float2 pair=mp_dual(score,b,h,i,j,address MP_PASS); \
+    float4 pair=mp_dual(score,b,h,i,j,address MP_JET_PASS MP_PASS); \
     if (pair.x==-INFINITY) continue; \
     float logit=pair.x+MP_POST;
 #define EDGE \
@@ -97,6 +105,7 @@ kernel void row_dot(device const float *dy, device const float *out,
     float dlogit=prob*(dp-delta[r]) PEAK_TERM; \
     float ds=dlogit*pair.y;
 
+#if !MP_SECOND
 #if MP_PEAK_GRAD && MP_CAPTURE < 0
 // Share the derivative of amax equally over exact ties. Reuse the same
 // visibility and score program as both gradient kernels. A negative count
@@ -169,3 +178,5 @@ kernel void kv_grad(ARGUMENTS) {
     for(uint l=lane;l<width;l+=32) dk[t*width+l]=ak[l/32];
     for(uint l=lane;l<values;l+=32) dv[t*values+l]=av[l/32];
 }
+
+#endif

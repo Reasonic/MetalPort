@@ -1,0 +1,262 @@
+{
+  "views": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "2a2ed2f55527dc5dcdd8c2b7fdbfedc54363040595a5939799015d7ae61e2414",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "sha256": "6d393fb77baf8f48d517e436f7730a78dd860b36ef5153917126e62e12f0126f",
+    "seeds": [
+      47122,
+      47123,
+      47124,
+      47125,
+      47126,
+      47127,
+      47128,
+      47129,
+      47130,
+      47131,
+      47132,
+      47133,
+      47134,
+      47135,
+      47136,
+      47137,
+      47138,
+      47139,
+      47140,
+      47141,
+      47142,
+      47143,
+      47144,
+      47145,
+      47146,
+      47147,
+      47148,
+      47149,
+      47150,
+      47151,
+      47152,
+      47153
+    ],
+    "by_dtype": {
+      "torch.float16": {
+        "rejected": 16000,
+        "restored": 16000,
+        "exact": 16000,
+        "snapshots": 163982,
+        "views": 49119
+      },
+      "torch.bfloat16": {
+        "rejected": 16000,
+        "restored": 16000,
+        "exact": 16000,
+        "snapshots": 163895,
+        "views": 49119
+      },
+      "torch.float32": {
+        "rejected": 16000,
+        "restored": 16000,
+        "exact": 16000,
+        "snapshots": 163895,
+        "views": 49119
+      }
+    }
+  },
+  "vision": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "9232f8abbc3c8ef35b71ff2e2700b064b6c5f4206f05475bed4868258383e39d",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "seed": 945831,
+    "implicit_fallback": false,
+    "rows": [
+      {
+        "name": "squeezenet1_1",
+        "state": "staged",
+        "sha256": "b8a52dc049b60e4b6ab68ad0df457362afab8b6304b2febdc1650a5dab4d7e7b",
+        "exact": 32,
+        "restored": 32
+      },
+      {
+        "name": "squeezenet1_1",
+        "state": "journal",
+        "sha256": "b8a52dc049b60e4b6ab68ad0df457362afab8b6304b2febdc1650a5dab4d7e7b",
+        "exact": 32,
+        "restored": 32
+      },
+      {
+        "name": "mobilenet_v2",
+        "state": "staged",
+        "sha256": "7ebf99e03e254b273379b23edca7ec0da9f48273b23a332b93c1c99d49e86e8f",
+        "exact": 32,
+        "restored": 32
+      },
+      {
+        "name": "mobilenet_v2",
+        "state": "journal",
+        "sha256": "7ebf99e03e254b273379b23edca7ec0da9f48273b23a332b93c1c99d49e86e8f",
+        "exact": 32,
+        "restored": 32
+      },
+      {
+        "name": "shufflenet_v2_x0_5",
+        "state": "staged",
+        "sha256": "f707e7126e8601ea5fa0e272e0f35c52807773d603bcb11e611fa04a0b0880fd",
+        "exact": 32,
+        "restored": 32
+      },
+      {
+        "name": "shufflenet_v2_x0_5",
+        "state": "journal",
+        "sha256": "f707e7126e8601ea5fa0e272e0f35c52807773d603bcb11e611fa04a0b0880fd",
+        "exact": 32,
+        "restored": 32
+      },
+      {
+        "name": "mnasnet0_5",
+        "state": "staged",
+        "sha256": "3ffadce67e7e57e400ce5b251195c49a44a458d026375f73906397a3a7fc4add",
+        "exact": 32,
+        "restored": 32
+      },
+      {
+        "name": "mnasnet0_5",
+        "state": "journal",
+        "sha256": "3ffadce67e7e57e400ce5b251195c49a44a458d026375f73906397a3a7fc4add",
+        "exact": 32,
+        "restored": 32
+      },
+      {
+        "name": "resnet18",
+        "state": "staged",
+        "sha256": "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec",
+        "exact": 32,
+        "restored": 32
+      },
+      {
+        "name": "resnet18",
+        "state": "journal",
+        "sha256": "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec",
+        "exact": 32,
+        "restored": 32
+      },
+      {
+        "name": "efficientnet_b0",
+        "state": "staged",
+        "sha256": "7f5810bc96def8f7552d5b7e68d53c4786f81167d28291b21c0d90e1fca14934",
+        "exact": 32,
+        "restored": 32
+      },
+      {
+        "name": "efficientnet_b0",
+        "state": "journal",
+        "sha256": "7f5810bc96def8f7552d5b7e68d53c4786f81167d28291b21c0d90e1fca14934",
+        "exact": 32,
+        "restored": 32
+      },
+      {
+        "name": "mobilenet_v3_small",
+        "state": "staged",
+        "sha256": "047dcff4addef86ea5bc2eff13c9614dc11f47ab1160d0a71a25e7db994f4e1f",
+        "exact": 32,
+        "restored": 32
+      },
+      {
+        "name": "mobilenet_v3_small",
+        "state": "journal",
+        "sha256": "047dcff4addef86ea5bc2eff13c9614dc11f47ab1160d0a71a25e7db994f4e1f",
+        "exact": 32,
+        "restored": 32
+      }
+    ]
+  },
+  "second_derivatives": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "60f816a56f06b04491e961680e7beb1e1a3fe881ba6bf83429d63fc59a08a44a",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "transformers": "4.57.3",
+    "seed": 391411,
+    "peak": false,
+    "second": true,
+    "repeat": 8,
+    "metric": "relative L2 and maximum absolute error",
+    "order": [
+      "output",
+      "input",
+      "table",
+      "query",
+      "key",
+      "value",
+      "hvp_input",
+      "hvp_table",
+      "hvp_query",
+      "hvp_key",
+      "hvp_value"
+    ],
+    "rows": {
+      "flanbase": {
+        "runs": 40,
+        "max_relative": {
+          "output": 3.4089187010977184e-06,
+          "input": 7.526666740886867e-05,
+          "table": 6.276534259086475e-05,
+          "query": 6.726261199219152e-05,
+          "key": 7.029498374322429e-05,
+          "value": 3.834041308437008e-06,
+          "hvp_input": 0.00015902650193311274,
+          "hvp_table": 0.00014756024756934494,
+          "hvp_query": 0.00018876178364735097,
+          "hvp_key": 0.00013206593575887382,
+          "hvp_value": 4.28104649472516e-05
+        }
+      },
+      "t5base": {
+        "runs": 40,
+        "max_relative": {
+          "output": 2.182424623242696e-06,
+          "input": 2.2292517314781435e-05,
+          "table": 2.5377679776283912e-05,
+          "query": 2.070055234071333e-05,
+          "key": 2.1842233763891272e-05,
+          "value": 2.483826847310411e-06,
+          "hvp_input": 8.596722909715027e-05,
+          "hvp_table": 7.702070433879271e-05,
+          "hvp_query": 7.708701014053077e-05,
+          "hvp_key": 8.810639701550826e-05,
+          "hvp_value": 1.6183739717234857e-05
+        }
+      },
+      "swinb": {
+        "runs": 384,
+        "max_relative": {
+          "output": 5.607712978417112e-07,
+          "input": 1.3012537465328933e-06,
+          "table": 1.0034353863375145e-06,
+          "query": 2.693137730602757e-06,
+          "key": 1.4401722410184448e-06,
+          "value": 6.255352786865842e-07,
+          "hvp_input": 2.6492100460018264e-06,
+          "hvp_table": 1.608387719898019e-06,
+          "hvp_query": 3.260965968365781e-06,
+          "hvp_key": 1.9711510503839236e-06,
+          "hvp_value": 8.007332894521824e-07
+        }
+      }
+    },
+    "report_sha256": "69b993529e3e66e7d8e93c7a9a06b61b72035b84a42c1becbe5d315e154580be"
+  }
+}

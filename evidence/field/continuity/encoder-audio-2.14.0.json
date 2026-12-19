@@ -1,0 +1,316 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "1b4e457079018a2c9fdf80a7e2d83de628f026a9717b905d4e4e08aa8c89d6b7",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.12.11",
+    "torch": "2.14.0"
+  },
+  "transformers": "5.25.1",
+  "onnxruntime": "1.23.2",
+  "seed": 771954,
+  "implicit_fallback": false,
+  "rows": [
+    {
+      "model": "openai/whisper-tiny.en",
+      "key": "audio",
+      "weights": "db59695928ded6043adaef491a53ef4e12da9611184d77c53baa691a60b958ad",
+      "config": "b5366317df280f79e6cc366f259f379674f81a8721d458acf2e00680ccb10b1d",
+      "onnx": "0434552260ca0114fe73b1694326f41ba57b409e74cd8462ec24ec8c152b0ebe",
+      "opset": 17,
+      "steps": 203,
+      "runs": [
+        {
+          "batch": 1,
+          "shape": [
+            1,
+            1500,
+            384
+          ],
+          "eager": {
+            "relative": 1.9772869563894346e-06,
+            "max_abs": 3.4332275390625e-05,
+            "top5": null,
+            "passed": true
+          },
+          "ort": {
+            "relative": 1.7484786667409935e-06,
+            "max_abs": 2.47955322265625e-05,
+            "top5": null,
+            "passed": true
+          }
+        },
+        {
+          "batch": 2,
+          "shape": [
+            2,
+            1500,
+            384
+          ],
+          "eager": {
+            "relative": 1.987856876439764e-06,
+            "max_abs": 3.24249267578125e-05,
+            "top5": null,
+            "passed": true
+          },
+          "ort": {
+            "relative": 1.8141852251574164e-06,
+            "max_abs": 2.6226043701171875e-05,
+            "top5": null,
+            "passed": true
+          }
+        },
+        {
+          "batch": 3,
+          "shape": [
+            3,
+            1500,
+            384
+          ],
+          "eager": {
+            "relative": 1.970495759451296e-06,
+            "max_abs": 3.814697265625e-05,
+            "top5": null,
+            "passed": true
+          },
+          "ort": {
+            "relative": 1.7927782209881116e-06,
+            "max_abs": 2.956390380859375e-05,
+            "top5": null,
+            "passed": true
+          }
+        }
+      ],
+      "mel_shape": [
+        80,
+        3000
+      ]
+    },
+    {
+      "model": "openai/whisper-base.en",
+      "key": "sound",
+      "weights": "d4dd5542fd6a1d35639e21384238f3bfe6c557c849d392b5905d33ee29e71db5",
+      "config": "160c1df40a60d4ef5a6014d536fd845c33aabfd1f318458ac7f87cfe91ebbe76",
+      "onnx": "0958ad0540a24349a6c24c3f936864e3cbfce87b76ce0ec2d1d4a5ba2c6c3c1e",
+      "opset": 17,
+      "steps": 297,
+      "runs": [
+        {
+          "batch": 1,
+          "shape": [
+            1,
+            1500,
+            512
+          ],
+          "eager": {
+            "relative": 2.5604997517802985e-06,
+            "max_abs": 5.2928924560546875e-05,
+            "top5": null,
+            "passed": true
+          },
+          "ort": {
+            "relative": 2.0151476292085135e-06,
+            "max_abs": 6.246566772460938e-05,
+            "top5": null,
+            "passed": true
+          }
+        },
+        {
+          "batch": 2,
+          "shape": [
+            2,
+            1500,
+            512
+          ],
+          "eager": {
+            "relative": 2.6910408905678196e-06,
+            "max_abs": 4.291534423828125e-05,
+            "top5": null,
+            "passed": true
+          },
+          "ort": {
+            "relative": 2.143099436580087e-06,
+            "max_abs": 4.291534423828125e-05,
+            "top5": null,
+            "passed": true
+          }
+        },
+        {
+          "batch": 3,
+          "shape": [
+            3,
+            1500,
+            512
+          ],
+          "eager": {
+            "relative": 2.638513933561626e-06,
+            "max_abs": 0.0001277923583984375,
+            "top5": null,
+            "passed": true
+          },
+          "ort": {
+            "relative": 2.074676785923657e-06,
+            "max_abs": 4.100799560546875e-05,
+            "top5": null,
+            "passed": true
+          }
+        }
+      ],
+      "mel_shape": [
+        80,
+        3000
+      ]
+    },
+    {
+      "model": "openai/whisper-base",
+      "key": "wi",
+      "weights": "07cadb9f25677c8d50df603e66a98fbd842cce45047139baeb16e6219a1e807b",
+      "config": "a153c53883a6799b6f056b4a8d1a515c9926d03994682ba88a7616618d7da0c1",
+      "onnx": "c4be04059cc00a954cc99af89268cbcc76c24199aec1ef5d438a3ff0bae8ade4",
+      "opset": 17,
+      "steps": 297,
+      "runs": [
+        {
+          "batch": 1,
+          "shape": [
+            1,
+            1500,
+            512
+          ],
+          "eager": {
+            "relative": 3.1840315841691336e-06,
+            "max_abs": 0.0004100799560546875,
+            "top5": null,
+            "passed": true
+          },
+          "ort": {
+            "relative": 2.913352091127308e-06,
+            "max_abs": 0.00030517578125,
+            "top5": null,
+            "passed": true
+          }
+        },
+        {
+          "batch": 2,
+          "shape": [
+            2,
+            1500,
+            512
+          ],
+          "eager": {
+            "relative": 3.28877717947762e-06,
+            "max_abs": 0.0004658699035644531,
+            "top5": null,
+            "passed": true
+          },
+          "ort": {
+            "relative": 2.609749572002329e-06,
+            "max_abs": 0.0003414154052734375,
+            "top5": null,
+            "passed": true
+          }
+        },
+        {
+          "batch": 3,
+          "shape": [
+            3,
+            1500,
+            512
+          ],
+          "eager": {
+            "relative": 3.160562073389883e-06,
+            "max_abs": 0.0006814002990722656,
+            "top5": null,
+            "passed": true
+          },
+          "ort": {
+            "relative": 2.8668359846051317e-06,
+            "max_abs": 0.0004820823669433594,
+            "top5": null,
+            "passed": true
+          }
+        }
+      ],
+      "mel_shape": [
+        80,
+        3000
+      ]
+    },
+    {
+      "model": "openai/whisper-small.en",
+      "key": "whsmall",
+      "weights": "6014ac49b506df900f66f4aca6b0801eed7245594ace97bcaf73e0ae5b863066",
+      "config": "3441094addfb2a31ef62ea117e95bd6e437bbad8e93d3697fe420a4a6d3603a5",
+      "onnx": "550c6ab1c151948416bf76e0a94310657068411bb8224ae21e586e418fbb60f2",
+      "opset": 17,
+      "steps": 579,
+      "runs": [
+        {
+          "batch": 1,
+          "shape": [
+            1,
+            1500,
+            768
+          ],
+          "eager": {
+            "relative": 3.164235522490344e-06,
+            "max_abs": 0.0002841949462890625,
+            "top5": null,
+            "passed": true
+          },
+          "ort": {
+            "relative": 1.8441543261360493e-06,
+            "max_abs": 0.000247955322265625,
+            "top5": null,
+            "passed": true
+          }
+        },
+        {
+          "batch": 2,
+          "shape": [
+            2,
+            1500,
+            768
+          ],
+          "eager": {
+            "relative": 3.5986454349767882e-06,
+            "max_abs": 0.0004978179931640625,
+            "top5": null,
+            "passed": true
+          },
+          "ort": {
+            "relative": 1.998654624912888e-06,
+            "max_abs": 0.0001964569091796875,
+            "top5": null,
+            "passed": true
+          }
+        },
+        {
+          "batch": 3,
+          "shape": [
+            3,
+            1500,
+            768
+          ],
+          "eager": {
+            "relative": 4.156850536674028e-06,
+            "max_abs": 0.00031566619873046875,
+            "top5": null,
+            "passed": true
+          },
+          "ort": {
+            "relative": 2.477286898283637e-06,
+            "max_abs": 0.0003948211669921875,
+            "top5": null,
+            "passed": true
+          }
+        }
+      ],
+      "mel_shape": [
+        80,
+        3000
+      ]
+    }
+  ]
+}

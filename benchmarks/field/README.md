@@ -1,10 +1,12 @@
 # Real CUDA kernels on an Apple M5
 
+The [latest validation](CONTINUITY.md) covers two PyTorch builds. In the [binary tests](BINARY.md), all 400 kernels ran with embedded PTX and **72 of 400** ran from standalone SM89 machine code. The source panels below count a different task.
+
 **177 of 200** fresh kernels compiled on the [published revision](https://github.com/Reasonic/MetalPort/commit/adfaebe74fda953688613a4c93d30b2359618eec). After compiler changes, **200 of 200** compiled and matched CPU references through both the direct compiler and the CuPy adapter. We then opened a second panel. **192 of 200** compiled on first contact with that revision. That 96% is the more useful indicator of how the changes transferred.
 
 The runs used one 10-core Apple M5, 32 GiB of unified memory, macOS 26.6.2, Python 3.13.9 and PyTorch 2.9.1. Implicit MPS CPU fallback was disabled. CPU references, source compilation, validation and explicitly staged communication still use the CPU. NVIDIA's NVRTC compiled device source to PTX offline. No NVIDIA GPU executed the kernels.
 
-[Full decoder and attention transfer](TRANSFER.md) · [Earlier compatibility results](EXTENDED.md) · [Native graph replay](REPLAY.md) · [Run the tests](#reproduce) · [Raw results](../../evidence/field/) · [Checklist](../../CHECKLIST.md#partial-items) · [Community performance results](../../evidence/field/recheck.md)
+[Full decoder and attention transfer](TRANSFER.md) · [Earlier compatibility results](EXTENDED.md) · [Native graph replay](REPLAY.md) · [Run the tests](#reproduce) · [Raw results](../../evidence/field/) · [Checklist](../../CHECKLIST.md#partial-items) · [Community performance results](../../PERFORMANCE.md#current-m5-benchmark)
 
 [50 compatibility fixes](PORTFOLIO.md) include exact replay of seven pretrained vision models on each build.
 

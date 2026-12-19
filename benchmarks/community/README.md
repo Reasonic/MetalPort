@@ -1,8 +1,10 @@
 # Compare your machine
 
-[Example M5 report](../../evidence/ptx/full-community.md) · [Individual measurements](../../evidence/ptx/full-community.json) · [Benchmark code](../../metalport/benchmark.py)
+[M5 on PyTorch 2.9.1](../../evidence/field/continuity/m5.md) · [M5 on PyTorch 2.14.0](../../evidence/field/continuity/m5-2.14.0.md) · [Side-by-side timings](../../PERFORMANCE.md#current-m5-benchmark) · [Benchmark code](../../metalport/benchmark.py)
 
-The comparison tool selects the reference by the runtime SHA-256 hash. The latest report matches the 0.33 development build and uses default settings. Earlier references cover the [earlier 0.33 development build](../../evidence/round134/m5.md), [v0.32](../../evidence/round133/m5.md), the [v0.31 benchmark wheel](../../evidence/round132/m5.md), [v0.30](../../evidence/round131/m5.md), [v0.29](../../evidence/round130/m5.md), [v0.28](../../evidence/round129/m5.md), [v0.27](../../evidence/round128/m5.md), [v0.26](../../evidence/round127/m5.md), [v0.25](../../evidence/round126/m5.md), the [previous development build](../../evidence/round125/m5.md), [v0.24](../../evidence/round124/m5.md) and [v0.23](../../evidence/community/m5.md).
+The comparison tool matches both the MetalPort runtime SHA-256 and the PyTorch version. The current 0.33 development build has [2.9.1](../../evidence/field/continuity/m5.json) and [2.14.0](../../evidence/field/continuity/m5-2.14.0.json) references for the quick and grouped attention tests. FastWan was measured in the 2.9.1 environment. When a matching video reference is unavailable, the tool still compares the other workloads.
+
+Earlier references include the [previous full benchmark](../../evidence/ptx/full-community.md), an [earlier 0.33 development build](../../evidence/round134/m5.md), [v0.32](../../evidence/round133/m5.md), the [v0.31 benchmark wheel](../../evidence/round132/m5.md), [v0.30](../../evidence/round131/m5.md), [v0.29](../../evidence/round130/m5.md), [v0.28](../../evidence/round129/m5.md), [v0.27](../../evidence/round128/m5.md), [v0.26](../../evidence/round127/m5.md), [v0.25](../../evidence/round126/m5.md), the [previous development build](../../evidence/round125/m5.md), [v0.24](../../evidence/round124/m5.md) and [v0.23](../../evidence/community/m5.md).
 
 ## Quick test
 
@@ -16,7 +18,7 @@ metalport benchmark --output my-machine.json
 python benchmarks/community/compare.py my-machine.json
 ```
 
-The [comparison tool](compare.py) reads the [official M5 report](../../evidence/ptx/full-community.json) from your checkout. It runs offline and compares each path separately. A result of **20% less time** means your Mac finished in 80 ms when the M5 took 100 ms. Each percentage uses the M5 time as the denominator. These are observations on two setups. Software versions, thermal conditions and background activity can affect them.
+The [comparison tool](compare.py) reads the matching [official M5 report](../../PERFORMANCE.md#current-m5-benchmark) from your checkout. It runs offline and compares each path separately. A result of **20% less time** means your Mac finished in 80 ms when the M5 took 100 ms. Each percentage uses the M5 time as the denominator. These are observations on two setups. Software versions, thermal conditions and background activity can affect them.
 
 The quick comparison requires MPS, the same suite, precision, seed, warmup and sample counts, shapes, PyTorch version and MetalPort runtime hash. CPU and CUDA reports remain useful as standalone references. For video, the tool also checks the model, recipe, settings, prompt hash, runner hash, MLX version, query layout and rotary path. If the video settings differ, it skips the video comparison and still prints the quick results.
 
@@ -31,6 +33,17 @@ On Apple silicon, each row compares native PyTorch MPS with the MetalPort compat
 - Seed 108, batch size one for vision and attention, FP32, inference mode, no model downloads. Vision runs four residual 3×3 convolutions at 64 channels and 128×128 pixels. The feed-forward layer projects 512 tokens from 1,536 to 4,096 channels and back with GELU. Attention uses 1,024 tokens and eight 64-dimensional heads.
 - Inputs originate on CPU. MetalPort moves them with `.cuda()` and uses its FlashAttention adapter for attention. Input transfers and session setup happen before timing. Each path gets five warmups, then 21 synchronized calls. The table shows median milliseconds. JSON adds the 90th percentile, every sample and the final output’s relative L2 error against CPU. A wrong device, shape or dtype, nonfinite error or error above 0.001 fails the test.
 - The CLI disables automatic MPS fallback and requests FP32 without TF32 on CUDA. Compare the same suite, route, PyTorch version and runtime hash where possible. Differences of a few percent may be noise. These small tests measure operation latency. Use the video recipe to measure whole-video speed.
+
+### Reproduce the official reports
+
+The full 2.9.1 run requires the [FastWan setup](#fastwan-on-apple-silicon). Run the second command in the 2.14.0 environment. The six synthetic tests use identical inputs on their native and MetalPort paths.
+
+```sh
+python -m metalport benchmark --decode --fastwan --output m5-full.json
+python -m metalport benchmark --decode --output m5-quick.json
+```
+
+Run `python benchmarks/community/compare.py` with either JSON file to compare individual timings. The CLI rejects reports from a different PyTorch build or runtime hash if no matching reference is available.
 
 ## Experimental dense attention
 
@@ -56,7 +69,7 @@ python benchmarks/community/compare.py video.json
 
 This adds one fresh 832×480 render, 81 frames at 16 fps, seed 108, the fixed sailboat prompt, three denoising steps, full FP16 MLX attention and the lightweight TAEHV decoder. Each run keeps a video and a detailed local log in `outputs/` and three latents in `.cache/ports/community-*/`. Share just `video.md` and `video.json`. The latter includes a prompt hash and video checksum. Hardware and encoder versions can change output bytes.
 
-The [M5 sample](../../evidence/ptx/full-community.json) took **95.74 seconds** in total, including **76.88 seconds** for denoising. The video timer starts after imports. It includes text encoding without prompt reuse, model loading, all three steps, checkpoint writes, decoding and video export. Verification and the synthetic suite are separate. Compare denoising time to isolate GPU-heavy work from startup and disk effects. Check the MLX version and fused rotary flag too. The fused path has a [device-specific validation gate](../../metalport/mlx_rotary.py). An M5 Max may take a different path than this M5.
+The [current M5 sample](../../evidence/field/continuity/m5.json) took **91.13 seconds** in total, including **74.19 seconds** for denoising. The video timer starts after imports. It includes text encoding without prompt reuse, model loading, all three steps, checkpoint writes, decoding and video export. Verification and the synthetic suite are separate. Compare denoising time to isolate GPU-heavy work from startup and disk effects. Check the MLX version and fused rotary flag too. The fused path has a [device-specific validation gate](../../metalport/mlx_rotary.py). An M5 Max may take a different path than this M5.
 
 ### Comparing video results
 
