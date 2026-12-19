@@ -1,0 +1,112 @@
+{
+  "packed": {
+    "backend_sha256": "1553bcc8862f95d944f8be65b465298abbb27db18af6df2628c23303bbfacfd5",
+    "samples_ms": [
+      {
+        "contiguous": 1.61996,
+        "other_width": 0.22129,
+        "short": 0.20375,
+        "square": 0.21088,
+        "strided": 1.55537,
+        "tail": 0.21058,
+        "unaligned": 0.22225,
+        "visible": 0.21188
+      },
+      {
+        "contiguous": 1.54354,
+        "other_width": 0.21733,
+        "short": 0.20208,
+        "square": 0.20896,
+        "strided": 1.52767,
+        "tail": 0.22417,
+        "unaligned": 0.22329,
+        "visible": 0.2105
+      },
+      {
+        "contiguous": 1.55467,
+        "other_width": 0.21725,
+        "short": 0.20967,
+        "square": 0.21696,
+        "strided": 1.53404,
+        "tail": 0.22329,
+        "unaligned": 0.22104,
+        "visible": 0.21042
+      },
+      {
+        "contiguous": 1.55825,
+        "other_width": 0.21792,
+        "short": 0.20558,
+        "square": 0.20696,
+        "strided": 1.55804,
+        "tail": 0.2255,
+        "unaligned": 0.22117,
+        "visible": 0.20954
+      }
+    ],
+    "median_ms": {
+      "contiguous": 1.55646,
+      "other_width": 0.217625,
+      "short": 0.20466499999999999,
+      "square": 0.20992,
+      "strided": 1.544705,
+      "tail": 0.22372999999999998,
+      "unaligned": 0.22171000000000002,
+      "visible": 0.21045999999999998
+    }
+  },
+  "staged": {
+    "backend_sha256": "a7128a249ea12b66a1336f65c658cb2a18a14855afa56b69ca1116dfaad382c9",
+    "samples_ms": [
+      {
+        "contiguous": 1.04375,
+        "other_width": 0.21071,
+        "short": 0.20938,
+        "square": 0.22112,
+        "strided": 1.03487,
+        "tail": 0.22858,
+        "unaligned": 0.221,
+        "visible": 0.21046
+      },
+      {
+        "contiguous": 1.02871,
+        "other_width": 0.20579,
+        "short": 0.2015,
+        "square": 0.21025,
+        "strided": 1.05908,
+        "tail": 0.21917,
+        "unaligned": 0.22429,
+        "visible": 0.21167
+      },
+      {
+        "contiguous": 1.03625,
+        "other_width": 0.2095,
+        "short": 0.20854,
+        "square": 0.20967,
+        "strided": 1.12979,
+        "tail": 0.22837,
+        "unaligned": 0.22137,
+        "visible": 0.21021
+      },
+      {
+        "contiguous": 1.00054,
+        "other_width": 0.21204,
+        "short": 0.19862,
+        "square": 0.2095,
+        "strided": 1.01725,
+        "tail": 0.20888,
+        "unaligned": 0.22329,
+        "visible": 0.20963
+      }
+    ],
+    "median_ms": {
+      "contiguous": 1.03248,
+      "other_width": 0.210105,
+      "short": 0.20502,
+      "square": 0.20995999999999998,
+      "strided": 1.046975,
+      "tail": 0.22377,
+      "unaligned": 0.22233,
+      "visible": 0.210335
+    }
+  }
+}

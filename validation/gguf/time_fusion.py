@@ -14,6 +14,8 @@ from .check_prefill import (
     MATRIX_CASES,
     PAIR_CASES,
     PAIR_SIDE,
+    PRODUCT_CASES,
+    PRODUCT_SIDE,
     SIDE_OUTPUTS,
     TILE_CASES,
     parse_results,
@@ -37,12 +39,22 @@ def measure(
     pair=False,
     tiles=False,
     packed=False,
+    staged=False,
+    product=False,
 ):
     protocol = "quick" if quick else "timing"
     if rounds < 2 or rounds % 2:
         raise ValueError("Use an even number of rounds for balanced order")
     root = root.resolve()
-    if packed:
+    if staged or product:
+        modes = ("packed", "staged")
+        if product:
+            cases, side, prefix = PRODUCT_CASES, PRODUCT_SIDE, "product_"
+            probe = "product_probe.cpp"
+        else:
+            cases, side, prefix = PAIR_CASES, PAIR_SIDE, "pair_"
+            probe = "pair_probe.cpp"
+    elif packed:
         if quick:
             raise ValueError("Packed attention uses four warmups and 15 measurements")
         modes = ("tiles", "packed")
@@ -146,6 +158,12 @@ if __name__ == "__main__":
     mode.add_argument(
         "--packed", action="store_true", help="Time four sparse attention shapes"
     )
+    mode.add_argument(
+        "--staged", action="store_true", help="Compare packed and staged experts"
+    )
+    mode.add_argument(
+        "--product", action="store_true", help="Time fused sigmoid products"
+    )
     args = parser.parse_args()
     results = measure(
         args.directory,
@@ -156,6 +174,8 @@ if __name__ == "__main__":
         args.pair,
         args.tiles,
         args.packed,
+        args.staged,
+        args.product,
     )
     with args.out.open("x") as f:
         json.dump(results, f, indent=2, allow_nan=False)

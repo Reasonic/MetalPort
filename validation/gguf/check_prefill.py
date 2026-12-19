@@ -2,6 +2,7 @@
 
 import argparse
 import json
+from collections import Counter
 from pathlib import Path
 import re
 import tempfile
@@ -203,6 +204,87 @@ def compare(reference, candidate):
                 raise ValueError(f"Different {field} for {key}")
 
 
+PRODUCT_CASES = {
+    "strided",
+    "contiguous",
+    "other_width",
+    "unaligned",
+    "visible",
+    "square",
+    "short",
+    "tail",
+}
+PRODUCT_SIDE = {
+    "strided_aux",
+    "other_width_aux",
+    "visible_aux",
+    "visible_gate",
+    "short_aux",
+}
+
+
+def check_staged(root, tmp, results):
+    # Include the diagnostic library to prove that both new paths were exercised.
+    for kind, cases, side, label, expected in [
+        (
+            "storage",
+            {
+                "exact",
+                "insufficient",
+                "ragged",
+                "holes",
+                "many_experts",
+                "visible_large",
+            },
+            {"visible_large_gate"},
+            "MPSTAGE",
+            {
+                "513 1024 256": 13,
+                "257 768 259": 13,
+                "256 512 384": 13,
+                "511 1536 512": 13,
+            },
+        ),
+        ("pair", PAIR_CASES, PAIR_SIDE, "MPSTAGE", {"2048 2048 512": 26}),
+        (
+            "product",
+            PRODUCT_CASES,
+            PRODUCT_SIDE,
+            "MPPRODUCT",
+            {"3 8388608": 13, "2 8388608": 13, "3 198144": 13},
+        ),
+    ]:
+        probe = "pair" if kind == "storage" else kind
+        source = Path(__file__).with_name(probe + "_probe.cpp")
+        runs = ["diagnostic"] if kind == "pair" else ["packed", "staged", "diagnostic"]
+        for name in runs:
+            run = run_probe(
+                root,
+                root / name,
+                source,
+                tmp / (kind + "-" + name + "-check"),
+                ("storage",) if kind == "storage" else (),
+            )
+            rows = parse_results(run.stdout.decode(), cases | side, side)
+            counts = Counter(
+                re.findall(rf"^{label} ([0-9 ]+)$", run.stderr.decode(), re.MULTILINE)
+            )
+            if name == "diagnostic":
+                if counts != Counter(expected):
+                    raise ValueError(f"Unexpected {label} counts {counts}")
+                results["staged"].setdefault(label, {}).update(counts)
+                for key, row in rows.items():
+                    control = results["packed"]["operations"][kind + "_" + key]
+                    if any(
+                        control[k] != row[k] for k in ("output_floats", "tensor_sha256")
+                    ):
+                        raise ValueError(f"Diagnostic mismatch for {kind} {key}")
+            else:
+                results[name]["operations"].update(
+                    {kind + "_" + k: r for k, r in rows.items()}
+                )
+
+
 def check_all(
     root,
     moe=False,
@@ -212,7 +294,9 @@ def check_all(
     pair=False,
     tiles=False,
     packed=False,
+    staged=False,
 ):
+    packed = packed or staged
     tiles = tiles or packed
     pair = pair or tiles
     matrix = matrix or pair
@@ -235,6 +319,8 @@ def check_all(
         baseline, candidate = "pair", "tiles"
     if packed:
         baseline, candidate = "tiles", "packed"
+    if staged:
+        baseline, candidate = "packed", "staged"
     results = check(
         root, baseline, candidate, extended=projection or fusion, packed=packed
     )
@@ -289,6 +375,8 @@ def check_all(
                 )
                 rows = parse_results(run.stdout.decode(), TILE_CASES)
                 record["operations"].update({"tiles_" + k: v for k, v in rows.items()})
+        if staged:
+            check_staged(root, Path(tmp), results)
     compare(results[baseline]["operations"], results[candidate]["operations"])
     return results
 
@@ -331,6 +419,9 @@ if __name__ == "__main__":
         action="store_true",
         help="Check packed sparse attention and wide-cache fallback",
     )
+    mode.add_argument(
+        "--staged", action="store_true", help="Compare packed and staged experts"
+    )
     args = parser.parse_args()
     results = check_all(
         args.directory,
@@ -341,6 +432,7 @@ if __name__ == "__main__":
         args.pair,
         args.tiles,
         args.packed,
+        args.staged,
     )
     with args.out.open("x") as f:
         json.dump(results, f, indent=2, allow_nan=False)

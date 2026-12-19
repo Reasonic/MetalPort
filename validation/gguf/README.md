@@ -2,6 +2,8 @@
 
 [Measurements on M5](../../docs/QWEN4_TUNING.md) · [Baseline and file hashes](../../docs/QWEN4_BENCHMARK.md#reproduction)
 
+The [expert staging experiment](../../docs/QWEN4_STAGING.md) reached **898 prompt tokens/s at 16K** and **871 at 32K** on the base M5. See the trace, output checks and paired benchmark instructions. The controls varied substantially between sessions.
+
 The [packed sparse attention experiment](../../docs/QWEN4_SPARSE.md) reached **894 tokens/s at 16K** and **868 tokens/s at 32K** on the base M5. Across both run orders the medians improved by 0.6% and 1.3% over the dense tile build. All 32 responses matched the reference. The 16K result depended on run order, so this remains opt-in.
 
 The [latest dense projection experiment](../../docs/QWEN4_TILES.md) reached **880 tokens/s at 16K** and **850 tokens/s at 32K** on the base M5. The same-session gains over the paired expert build were 0.7% and 1.0%. The report includes build instructions, raw timings and output checks.

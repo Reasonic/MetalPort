@@ -32,8 +32,9 @@ struct Trial {
     }
 
     bool run(ggml_backend_t gpu, ggml_tensor * out, const char * name,
-             ggml_tensor * side = nullptr, ggml_tensor * state = nullptr) {
+             ggml_tensor * side = nullptr, ggml_tensor * state = nullptr, ggml_tensor * first = nullptr) {
         auto * graph = ggml_new_graph(ctx);
+        if (first) ggml_build_forward_expand(graph, first);
         if (side) ggml_build_forward_expand(graph, side);
         ggml_build_forward_expand(graph, out);
         std::vector<float> initial(state ? ggml_nelements(state) : 0);

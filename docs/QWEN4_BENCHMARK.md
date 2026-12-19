@@ -4,7 +4,9 @@ On a MacBook Pro with a 10-core M5 GPU and 32 GB of unified memory, Qwen4 genera
 
 These tests measure **native llama.cpp** on Metal and CUDA. No MetalPort code ran during inference. The results compare complete systems and cannot isolate CUDA overhead.
 
-The latest [packed sparse attention experiment](QWEN4_SPARSE.md) reached **894.3 prompt tokens/s at 16K** and **867.8 at 32K** on a modified Metal library. The cross-platform results below use the official release. See the [first grouped sparse attention experiment](QWEN4_PREFILL.md) for the earlier implementation.
+The [packed sparse attention experiment](QWEN4_SPARSE.md) reached **894.3 prompt tokens/s at 16K** and **867.8 at 32K** on a modified Metal library. The cross-platform results below use the official release. See the [first grouped sparse attention experiment](QWEN4_PREFILL.md) for the earlier implementation.
+
+The [GPU profiling follow-up](QWEN4_STAGING.md) measures staged expert activations and fused sigmoid gates against that modified library.
 
 See the [first ten M5 tuning trials](QWEN4_IQ4_TUNING.md) and [twenty more trials](QWEN4_20_ROUNDS.md) for faster generation with a prediction head and reuse across questions. Keep the plain results below for comparisons with the NVIDIA runs, which had speculative decoding disabled.
 

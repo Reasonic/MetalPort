@@ -34,6 +34,22 @@ static bool test_pair(ggml_backend_t gpu, const char * name, int n, int k, int m
 }
 
 int main(int argc, char ** argv) {
+    if (argc == 2 && !strcmp(argv[1], "storage")) {
+        if (unsetenv("GGML_METAL_FUSION_DEBUG")) return 1;
+        auto * gpu = ggml_backend_metal_init();
+        if (!gpu) return 1;
+        // With two routes and 256 columns, the gate has exactly enough
+        // space for 1024 half inputs per token. The next block must fall back.
+        bool ok = test_pair(gpu, "exact", 513, 1024, 256, 32, 2, Routing::boundary)
+               && test_pair(gpu, "insufficient", 513, 1280, 256, 32, 2, Routing::boundary)
+               && test_pair(gpu, "ragged", 257, 768, 259, 32, 4, Routing::boundary)
+               && test_pair(gpu, "holes", 256, 512, 384, 32, 4, Routing::skipped)
+               && test_pair(gpu, "many_experts", 511, 1536, 512, 64, 4, Routing::skew)
+               && test_pair(gpu, "visible_large", 257, 1024, 512, 32, 4, Routing::uniform,
+                            false, false, Graph::visible);
+        ggml_backend_free(gpu);
+        return ok ? 0 : 1;
+    }
     if (argc == 1) {
         if (setenv("GGML_METAL_FUSION_DEBUG", "1", 1)) return 1;
     } else if (argc == 2 && (!strcmp(argv[1], "timing") || !strcmp(argv[1], "quick"))) {

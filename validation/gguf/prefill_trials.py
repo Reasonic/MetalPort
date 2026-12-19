@@ -9,10 +9,13 @@ import re
 
 from .order_trials import trial
 from .orders import summarize
+from .trace_report import verify
 
 
 def compare(records):
-    if set(records) == {"tiles", "packed"}:
+    if set(records) == {"packed", "staged"}:
+        ref, candidate = records["packed"], "staged"
+    elif set(records) == {"tiles", "packed"}:
         ref, candidate = records["tiles"], "packed"
     elif set(records) == {"pair", "tiles"}:
         ref, candidate = records["pair"], "tiles"
@@ -32,7 +35,7 @@ def compare(records):
         ref, candidate = records["release"], "grouped"
     else:
         raise ValueError(
-            "Compare consecutive builds (release, grouped, optimized, moe, projection, fusion, matrix, pair, tiles, packed). "
+            "Compare consecutive builds (release, grouped, optimized, moe, projection, fusion, matrix, pair, tiles, packed, staged). "
             "Only the release comparison accepts a stock control."
         )
     controls = set(records) - {candidate}
@@ -135,6 +138,7 @@ if __name__ == "__main__":
     other.add_argument("--projection", type=Path)
     other.add_argument("--matrix", type=Path)
     other.add_argument("--tiles", type=Path)
+    other.add_argument("--staged", type=Path)
     variant = parser.add_mutually_exclusive_group(required=True)
     variant.add_argument("--grouped", type=Path)
     variant.add_argument("--moe", type=Path)
@@ -144,8 +148,10 @@ if __name__ == "__main__":
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--profile-log", type=Path)
     args = parser.parse_args()
-    if args.packed and not args.tiles:
-        parser.error("--packed requires --tiles")
+    if args.staged and not args.packed:
+        parser.error("--staged requires --packed")
+    if args.packed and not (args.tiles or args.staged):
+        parser.error("--packed requires --tiles or --staged")
     if args.tiles and not (args.pair or args.packed):
         parser.error("--tiles requires --pair or --packed")
     if args.pair and not (args.matrix or args.tiles):
@@ -172,6 +178,7 @@ if __name__ == "__main__":
             "pair",
             "tiles",
             "packed",
+            "staged",
         )
         if getattr(args, k)
     }
@@ -183,6 +190,19 @@ if __name__ == "__main__":
             report["diagnostic_packed_dispatches_including_warmup"] = packed_dispatches(
                 log
             )
+        if args.staged:
+            diagnostic = json.loads(args.profile_log.with_suffix(".json").read_bytes())
+            verify(diagnostic, records["packed"])
+            if not diagnostic["metal_sha256"] or diagnostic["metal_sha256"] in {
+                run["metal_sha256"] for run in records.values()
+            }:
+                raise ValueError("Need a separate diagnostic library")
+            report["diagnostic"] = diagnostic
+            for label in ("MPSTAGE", "MPPRODUCT"):
+                counts = Counter(re.findall(rf"^{label} ([0-9 ]+)$", log, re.MULTILINE))
+                if not counts:
+                    raise ValueError(f"No {label} dispatches")
+                report[label + "_including_warmup"] = dict(counts)
         if args.pair or args.packed:
             report["diagnostic_pair_dispatches_including_warmup"] = pair_dispatches(log)
     with args.output.open("x") as f:

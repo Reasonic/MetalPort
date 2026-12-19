@@ -53,6 +53,8 @@ Across sampled graphs 4, 8, 12 and 16, command buffers labeled `FLASH_ATTN_EXT` 
 
 Attention accounted for 18.6% of sampled time and dense matrix multiplication for 29.6%. If those shares held across the 32K request, hitting the target through attention alone would require removing about 71% of its remaining time. Dense projections and the operations grouped into `other` (29.9%) merit closer profiling.
 
+A [follow-up GPU trace](QWEN4_STAGING.md) identifies the largest cost inside `other` and measures two optimizations against this packed build.
+
 ## Reproduce
 
 Use a clean [b13044 source tree](https://github.com/ggml-org/llama.cpp/tree/b13044) for `source_dir`, the extracted macOS ARM64 release for `release` and the first [verified UD-IQ4_XS shard](QWEN4_BENCHMARK.md#running-the-4k-and-16k-test) for `model`. Use Xcode with Metal support, CMake and Ninja. Run from the repository root with an unused output directory.
