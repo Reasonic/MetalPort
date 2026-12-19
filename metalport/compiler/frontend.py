@@ -349,6 +349,33 @@ __device__ __forceinline__ float log1p(float x){return log1pf(x);}
 __device__ __forceinline__ float erf(float x){return erff(x);}
 __host__ __device__ __forceinline__ float floor(float x){return __builtin_floorf(x);}
 __device__ __forceinline__ float pow(float a,float b){return powf(a,b);}
+__device__ __forceinline__ float __fsqrt_rn(float x){return sqrtf(x);}
+__device__ __forceinline__ float __frcp_rn(float x){return 1.f/x;}
+__device__ __forceinline__ float __fdividef(float x,float y){return x/y;}
+__device__ __forceinline__ float __powf(float x,float y){return powf(x,y);}
+__device__ __forceinline__ float __tanf(float x){return tanf(x);}
+__device__ __forceinline__ void __sincosf(float x,float *s,float *c){sincos(x,s,c);}
+__device__ __forceinline__ void sincosf(float x,float *s,float *c){sincos(x,s,c);}
+__device__ __forceinline__ float cospif(float x){return mp_cospi(x);}
+__device__ __forceinline__ float sinpif(float x){return mp_sinpi(x);}
+// Unqualified CUDA overloads must not silently narrow double arguments.
+// Match only the FP32 input type, including both operands of binary calls.
+template<class T> struct mp_float_only {};
+template<> struct mp_float_only<float> { using type = float; };
+#define MP_FLOAT_UNARY(op) \
+template<class T> __device__ __forceinline__ typename mp_float_only<T>::type op(T x){return op##f(x);}
+MP_FLOAT_UNARY(asin)
+MP_FLOAT_UNARY(acos)
+MP_FLOAT_UNARY(sinh)
+MP_FLOAT_UNARY(cosh)
+MP_FLOAT_UNARY(asinh)
+MP_FLOAT_UNARY(acosh)
+MP_FLOAT_UNARY(atanh)
+MP_FLOAT_UNARY(expm1)
+MP_FLOAT_UNARY(rsqrt)
+MP_FLOAT_UNARY(rint)
+#undef MP_FLOAT_UNARY
+template<class T> __device__ __forceinline__ typename mp_float_only<T>::type fmod(T x,T y){return fmodf(x,y);}
 """
 
 

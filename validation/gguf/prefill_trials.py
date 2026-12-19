@@ -13,7 +13,11 @@ from .trace_report import verify
 
 
 def compare(records):
-    if set(records) == {"packed", "staged"}:
+    if set(records) == {"staged", "joint"}:
+        ref, candidate = records["staged"], "joint"
+    elif set(records) == {"staged", "locality"}:
+        ref, candidate = records["staged"], "locality"
+    elif set(records) == {"packed", "staged"}:
         ref, candidate = records["packed"], "staged"
     elif set(records) == {"tiles", "packed"}:
         ref, candidate = records["tiles"], "packed"
@@ -35,7 +39,7 @@ def compare(records):
         ref, candidate = records["release"], "grouped"
     else:
         raise ValueError(
-            "Compare consecutive builds (release, grouped, optimized, moe, projection, fusion, matrix, pair, tiles, packed, staged). "
+            "Compare consecutive builds (release, grouped, optimized, moe, projection, fusion, matrix, pair, tiles, packed, staged, locality or joint). "
             "Only the release comparison accepts a stock control."
         )
     controls = set(records) - {candidate}
@@ -145,11 +149,16 @@ if __name__ == "__main__":
     variant.add_argument("--fusion", type=Path)
     variant.add_argument("--pair", type=Path)
     variant.add_argument("--packed", type=Path)
+    variant.add_argument("--locality", type=Path)
+    variant.add_argument("--joint", type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--profile-log", type=Path)
     args = parser.parse_args()
-    if args.staged and not args.packed:
-        parser.error("--staged requires --packed")
+    followup = args.locality or args.joint
+    if followup and not args.staged:
+        parser.error("--locality and --joint require --staged")
+    if args.staged and not (args.packed or followup):
+        parser.error("--staged requires --packed, --locality or --joint")
     if args.packed and not (args.tiles or args.staged):
         parser.error("--packed requires --tiles or --staged")
     if args.tiles and not (args.pair or args.packed):
@@ -179,6 +188,8 @@ if __name__ == "__main__":
             "tiles",
             "packed",
             "staged",
+            "locality",
+            "joint",
         )
         if getattr(args, k)
     }
@@ -186,13 +197,13 @@ if __name__ == "__main__":
     if args.profile_log:
         log = args.profile_log.read_text()
         report["diagnostic_gpu_ms"] = profile_times(log)
-        if args.packed:
+        if args.packed or followup:
             report["diagnostic_packed_dispatches_including_warmup"] = packed_dispatches(
                 log
             )
         if args.staged:
             diagnostic = json.loads(args.profile_log.with_suffix(".json").read_bytes())
-            verify(diagnostic, records["packed"])
+            verify(diagnostic, records["staged" if followup else "packed"])
             if not diagnostic["metal_sha256"] or diagnostic["metal_sha256"] in {
                 run["metal_sha256"] for run in records.values()
             }:
@@ -203,7 +214,7 @@ if __name__ == "__main__":
                 if not counts:
                     raise ValueError(f"No {label} dispatches")
                 report[label + "_including_warmup"] = dict(counts)
-        if args.pair or args.packed:
+        if args.pair or args.packed or followup:
             report["diagnostic_pair_dispatches_including_warmup"] = pair_dispatches(log)
     with args.output.open("x") as f:
         json.dump(report, f, indent=2, allow_nan=False)

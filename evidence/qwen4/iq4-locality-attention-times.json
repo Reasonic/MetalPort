@@ -1,0 +1,72 @@
+{
+  "staged": {
+    "backend_sha256": "689fde6008438f0ed4aba289c21308be883f53b1e11fbc76540b80aa1449da48",
+    "samples_ms": [
+      {
+        "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 22.755,
+        "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 42.2619,
+        "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.2253,
+        "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 17.171
+      },
+      {
+        "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 25.0566,
+        "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 47.417,
+        "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.5534,
+        "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 13.7385
+      },
+      {
+        "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 22.74,
+        "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 42.3136,
+        "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.2942,
+        "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 13.2482
+      },
+      {
+        "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 22.7492,
+        "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 42.4382,
+        "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.3254,
+        "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 13.3958
+      }
+    ],
+    "median_ms": {
+      "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 22.7521,
+      "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 42.3759,
+      "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.3098,
+      "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 13.56715
+    }
+  },
+  "locality": {
+    "backend_sha256": "113feab924e4feddb0a25b2851d7cbd6a0b5d604c20eef63543cd6f16010d296",
+    "samples_ms": [
+      {
+        "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 22.7723,
+        "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 39.5044,
+        "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.3473,
+        "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 13.143
+      },
+      {
+        "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 22.6019,
+        "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 39.5861,
+        "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.3392,
+        "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 13.069
+      },
+      {
+        "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 22.5811,
+        "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 39.5369,
+        "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.5384,
+        "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 13.3406
+      },
+      {
+        "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 22.5363,
+        "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 39.5083,
+        "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.3328,
+        "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 13.1168
+      }
+    ],
+    "median_ms": {
+      "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 22.5915,
+      "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 39.5226,
+      "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.343250000000001,
+      "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 13.1299
+    }
+  }
+}

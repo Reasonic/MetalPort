@@ -30,6 +30,13 @@ ATTENTION_CASES = {
 }
 
 
+BLOCK_CASES = {
+    "1025 8192 16 2 2051 1 1 interleaved 1 cap 0.0",
+    "512 32768 16 2 2048 1 1 interleaved 0 cap 0.0",
+    "2048 16384 16 2 2048 1 1 interleaved 1 cap 0.0",
+}
+
+
 def measure(
     root,
     verified,
@@ -41,7 +48,15 @@ def measure(
     packed=False,
     staged=False,
     product=False,
+    locality=None,
+    joint=None,
 ):
+    if joint:
+        locality = joint
+    if locality not in (None, "dense", "attention", "blocks"):
+        raise ValueError("Unknown locality protocol")
+    tiles = tiles or locality == "dense"
+    packed = packed or locality in ("attention", "blocks")
     protocol = "quick" if quick else "timing"
     if rounds < 2 or rounds % 2:
         raise ValueError("Use an even number of rounds for balanced order")
@@ -59,6 +74,8 @@ def measure(
             raise ValueError("Packed attention uses four warmups and 15 measurements")
         modes = ("tiles", "packed")
         cases = ATTENTION_CASES
+        if locality == "blocks":
+            protocol, cases = "blocks", BLOCK_CASES
         probe = "sparse_probe.cpp"
     elif tiles:
         modes = ("pair", "tiles")
@@ -78,6 +95,8 @@ def measure(
         modes = ("projection", "fusion")
         cases, side, prefix = FUSION_CASES, SIDE_OUTPUTS, "fusion_"
         probe = "fusion_probe.cpp"
+    if locality:
+        modes = ("staged", "joint" if joint else "locality")
     results = {}
     for mode in modes:
         sha = hashlib.sha256((root / mode / LIBRARY).read_bytes()).hexdigest()
@@ -106,11 +125,20 @@ def measure(
                     raise ValueError("Fusion debugging still enabled")
                 if packed:
                     timings, hashes = parse_attention(run, len(cases))
-                    if set(timings) != cases or any(
-                        hashes[name] != verified[ref]["attention_sha256"][name]
-                        for name in cases
-                        for ref in modes
-                    ):
+                    if locality == "blocks":
+                        # Separate masks from the packed suite. Anchor all
+                        # rounds to the first run of the staged control.
+                        if i == 0 and mode == modes[0]:
+                            reference = hashes
+                        results[mode]["blocks_sha256"] = hashes
+                        match = hashes == reference
+                    else:
+                        match = all(
+                            hashes.get(name) == verified[ref]["attention_sha256"][name]
+                            for name in cases
+                            for ref in modes
+                        )
+                    if set(timings) != cases or not match:
                         raise ValueError("Sparse attention workload or output changed")
                     results[mode]["samples_ms"].append(timings)
                     continue
@@ -164,6 +192,16 @@ if __name__ == "__main__":
     mode.add_argument(
         "--product", action="store_true", help="Time fused sigmoid products"
     )
+    mode.add_argument(
+        "--locality",
+        choices=("dense", "attention", "blocks"),
+        help="Compare staged and locality kernels",
+    )
+    mode.add_argument(
+        "--joint",
+        choices=("dense", "attention", "blocks"),
+        help="Compare joint and staged kernels",
+    )
     args = parser.parse_args()
     results = measure(
         args.directory,
@@ -176,6 +214,8 @@ if __name__ == "__main__":
         args.packed,
         args.staged,
         args.product,
+        args.locality,
+        args.joint,
     )
     with args.out.open("x") as f:
         json.dump(results, f, indent=2, allow_nan=False)

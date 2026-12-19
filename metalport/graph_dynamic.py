@@ -141,6 +141,30 @@ def _identities(args):
     return tuple(seen.setdefault(id(x), i) for i, x in enumerate(args))
 
 
+# Elementwise, shape-preserving updates of explicitly mutable state.
+# Both replay modes validate ownership. Journal mode snapshots the
+# destination view before the write, including non-contiguous slices.
+_FLOAT_UPDATES = {
+    "aten.log_.default",
+    "aten.exp_.default",
+    "aten.pow_.Scalar",
+    "aten.neg_.default",
+    "aten.abs_.default",
+    "aten.rsqrt_.default",
+    "aten.sqrt_.default",
+    "aten.tanh_.default",
+    "aten.sigmoid_.default",
+    "aten.relu_.default",
+    "aten.clamp_max_.default",
+    "aten.clamp_min_.default",
+    "aten.clamp_.default",
+    "aten.lerp_.Tensor",
+    "aten.addcdiv_.default",
+    "aten.addcmul_.default",
+    "aten.div_.Tensor",
+    "aten.sub_.Tensor",
+}
+
 _STATE_WRITES = {
     "aten.copy_.default",
     "aten.zero_.default",
@@ -155,6 +179,18 @@ _STATE_WRITES = {
     "aten.scatter_.src",
     "aten.scatter_add_.default",
 }
+
+
+def _state_update(node, target):
+    op = str(node.target)
+    if op in _STATE_WRITES:
+        return True
+    value = target.meta.get("val")
+    return (
+        op in _FLOAT_UPDATES
+        and isinstance(value, torch.Tensor)
+        and value.dtype in (torch.float16, torch.bfloat16, torch.float32)
+    )
 
 
 def _check_graph(graph, mutable_inputs=()):
@@ -199,10 +235,7 @@ def _check_graph(graph, mutable_inputs=()):
                             isinstance(target, torch.fx.Node)
                             and (
                                 target not in aliases
-                                or (
-                                    target in state
-                                    and str(node.target) in _STATE_WRITES
-                                )
+                                or (target in state and _state_update(node, target))
                             ),
                             "Dynamic replay cannot update external state",
                         )

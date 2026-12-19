@@ -7,6 +7,7 @@ from torch.fx import Node
 
 from .attention import _expression, _value
 from .float_math import expm1
+from .score_unary import RULES
 from .ir import require
 from .attention_layout import normalize, operand
 from ..infer_paged import dense_decode
@@ -34,6 +35,7 @@ _UNARY = {
     name: getattr(torch, name)
     for name in "exp exp2 tanh sigmoid square relu log log2 log1p sin cos abs sqrt rsqrt atan asinh log10 reciprocal expm1".split()
 }
+_UNARY.update({fn.__name__: fn for fn in RULES})
 _UNARY.update(
     neg=operator.neg,
     silu=torch.nn.functional.silu,

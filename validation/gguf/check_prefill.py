@@ -223,7 +223,7 @@ PRODUCT_SIDE = {
 }
 
 
-def check_staged(root, tmp, results):
+def check_staged(root, tmp, results, baseline, candidate):
     # Include the diagnostic library to prove that both new paths were exercised.
     for kind, cases, side, label, expected in [
         (
@@ -256,7 +256,7 @@ def check_staged(root, tmp, results):
     ]:
         probe = "pair" if kind == "storage" else kind
         source = Path(__file__).with_name(probe + "_probe.cpp")
-        runs = ["diagnostic"] if kind == "pair" else ["packed", "staged", "diagnostic"]
+        runs = ["diagnostic"] if kind == "pair" else [baseline, candidate, "diagnostic"]
         for name in runs:
             run = run_probe(
                 root,
@@ -272,9 +272,9 @@ def check_staged(root, tmp, results):
             if name == "diagnostic":
                 if counts != Counter(expected):
                     raise ValueError(f"Unexpected {label} counts {counts}")
-                results["staged"].setdefault(label, {}).update(counts)
+                results[candidate].setdefault(label, {}).update(counts)
                 for key, row in rows.items():
-                    control = results["packed"]["operations"][kind + "_" + key]
+                    control = results[baseline]["operations"][kind + "_" + key]
                     if any(
                         control[k] != row[k] for k in ("output_floats", "tensor_sha256")
                     ):
@@ -295,7 +295,10 @@ def check_all(
     tiles=False,
     packed=False,
     staged=False,
+    locality=False,
+    joint=False,
 ):
+    staged = staged or locality or joint
     packed = packed or staged
     tiles = tiles or packed
     pair = pair or tiles
@@ -321,6 +324,10 @@ def check_all(
         baseline, candidate = "tiles", "packed"
     if staged:
         baseline, candidate = "packed", "staged"
+    if locality:
+        baseline, candidate = "staged", "locality"
+    if joint:
+        baseline, candidate = "staged", "joint"
     results = check(
         root, baseline, candidate, extended=projection or fusion, packed=packed
     )
@@ -376,7 +383,7 @@ def check_all(
                 rows = parse_results(run.stdout.decode(), TILE_CASES)
                 record["operations"].update({"tiles_" + k: v for k, v in rows.items()})
         if staged:
-            check_staged(root, Path(tmp), results)
+            check_staged(root, Path(tmp), results, baseline, candidate)
     compare(results[baseline]["operations"], results[candidate]["operations"])
     return results
 
@@ -422,6 +429,12 @@ if __name__ == "__main__":
     mode.add_argument(
         "--staged", action="store_true", help="Compare packed and staged experts"
     )
+    mode.add_argument(
+        "--locality", action="store_true", help="Compare staged and locality kernels"
+    )
+    mode.add_argument(
+        "--joint", action="store_true", help="Check Q5 tiles and sparse indexing"
+    )
     args = parser.parse_args()
     results = check_all(
         args.directory,
@@ -433,6 +446,8 @@ if __name__ == "__main__":
         args.tiles,
         args.packed,
         args.staged,
+        args.locality,
+        args.joint,
     )
     with args.out.open("x") as f:
         json.dump(results, f, indent=2, allow_nan=False)

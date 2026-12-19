@@ -2,11 +2,15 @@
 
 [Measurements on M5](../../docs/QWEN4_TUNING.md) · [Baseline and file hashes](../../docs/QWEN4_BENCHMARK.md#reproduction)
 
+The [joint Q5 and attention experiment](../../docs/QWEN4_JOINT.md) measured 888 tokens/s at 16K and 887 at 32K. The small changes went in opposite directions across prompts.
+
+The [Q8 projection and sparse attention experiment](../../docs/QWEN4_LOCALITY.md) measured **876 prompt tokens/s at 16K** and **866 at 32K**. All 32 responses matched. The faster build varied by run order, so the new kernels remain opt-in.
+
 The [expert staging experiment](../../docs/QWEN4_STAGING.md) reached **898 prompt tokens/s at 16K** and **871 at 32K** on the base M5. See the trace, output checks and paired benchmark instructions. The controls varied substantially between sessions.
 
 The [packed sparse attention experiment](../../docs/QWEN4_SPARSE.md) reached **894 tokens/s at 16K** and **868 tokens/s at 32K** on the base M5. Across both run orders the medians improved by 0.6% and 1.3% over the dense tile build. All 32 responses matched the reference. The 16K result depended on run order, so this remains opt-in.
 
-The [latest dense projection experiment](../../docs/QWEN4_TILES.md) reached **880 tokens/s at 16K** and **850 tokens/s at 32K** on the base M5. The same-session gains over the paired expert build were 0.7% and 1.0%. The report includes build instructions, raw timings and output checks.
+The [dense tile experiment](../../docs/QWEN4_TILES.md) reached **880 tokens/s at 16K** and **850 tokens/s at 32K** on the base M5. The same-session gains over the paired expert build were 0.7% and 1.0%. The report includes build instructions, raw timings and output checks.
 
 To compare a Mac with published RTX 4090 and 5090 results, follow the [Qwen4 UD-IQ4_XS benchmark instructions](../../docs/QWEN4_BENCHMARK.md#running-the-4k-and-16k-test). That test uses b13044 and measures the first token, prompt processing, generation and total response time.
 

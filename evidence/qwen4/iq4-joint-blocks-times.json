@@ -1,0 +1,72 @@
+{
+  "staged": {
+    "backend_sha256": "330ad8fbe443fad54843490f6964f1a7c0a908cc1abce5df7200ddf8b835ad61",
+    "samples_ms": [
+      {
+        "1025 8192 16 2 2051 1 1 interleaved 1 cap 0.0": 24.2666,
+        "512 32768 16 2 2048 1 1 interleaved 0 cap 0.0": 11.5595,
+        "2048 16384 16 2 2048 1 1 interleaved 1 cap 0.0": 45.0171
+      },
+      {
+        "1025 8192 16 2 2051 1 1 interleaved 1 cap 0.0": 22.7087,
+        "512 32768 16 2 2048 1 1 interleaved 0 cap 0.0": 11.5601,
+        "2048 16384 16 2 2048 1 1 interleaved 1 cap 0.0": 45.2205
+      },
+      {
+        "1025 8192 16 2 2051 1 1 interleaved 1 cap 0.0": 24.1264,
+        "512 32768 16 2 2048 1 1 interleaved 0 cap 0.0": 11.6428,
+        "2048 16384 16 2 2048 1 1 interleaved 1 cap 0.0": 45.1945
+      },
+      {
+        "1025 8192 16 2 2051 1 1 interleaved 1 cap 0.0": 22.7873,
+        "512 32768 16 2 2048 1 1 interleaved 0 cap 0.0": 11.6383,
+        "2048 16384 16 2 2048 1 1 interleaved 1 cap 0.0": 45.1466
+      }
+    ],
+    "blocks_sha256": {
+      "1025 8192 16 2 2051 1 1 interleaved 1 cap 0.0": "685ef16007813fbe3bd3ab93649d9f171f23e57bab857d30c23ec64c968bb46f",
+      "512 32768 16 2 2048 1 1 interleaved 0 cap 0.0": "3dd977d0a7751af63efd20c1b8f4c5fd9266feed8d8b5ddf48740db379ca01a7",
+      "2048 16384 16 2 2048 1 1 interleaved 1 cap 0.0": "4b45aca6e77b4f84aa404f6dc0d00983a3e9045b89e87f79e8777c1c88225407"
+    },
+    "median_ms": {
+      "1025 8192 16 2 2051 1 1 interleaved 1 cap 0.0": 23.45685,
+      "2048 16384 16 2 2048 1 1 interleaved 1 cap 0.0": 45.17055,
+      "512 32768 16 2 2048 1 1 interleaved 0 cap 0.0": 11.5992
+    }
+  },
+  "joint": {
+    "backend_sha256": "3b98974b180f2641468a3099c5f869ad8f865da9fca4be3c90bf71b04cf0a7b0",
+    "samples_ms": [
+      {
+        "1025 8192 16 2 2051 1 1 interleaved 1 cap 0.0": 23.218,
+        "512 32768 16 2 2048 1 1 interleaved 0 cap 0.0": 11.8734,
+        "2048 16384 16 2 2048 1 1 interleaved 1 cap 0.0": 46.7625
+      },
+      {
+        "1025 8192 16 2 2051 1 1 interleaved 1 cap 0.0": 24.7378,
+        "512 32768 16 2 2048 1 1 interleaved 0 cap 0.0": 11.8432,
+        "2048 16384 16 2 2048 1 1 interleaved 1 cap 0.0": 46.7222
+      },
+      {
+        "1025 8192 16 2 2051 1 1 interleaved 1 cap 0.0": 23.3741,
+        "512 32768 16 2 2048 1 1 interleaved 0 cap 0.0": 11.8778,
+        "2048 16384 16 2 2048 1 1 interleaved 1 cap 0.0": 46.7107
+      },
+      {
+        "1025 8192 16 2 2051 1 1 interleaved 1 cap 0.0": 24.4901,
+        "512 32768 16 2 2048 1 1 interleaved 0 cap 0.0": 12.9883,
+        "2048 16384 16 2 2048 1 1 interleaved 1 cap 0.0": 46.5978
+      }
+    ],
+    "blocks_sha256": {
+      "1025 8192 16 2 2051 1 1 interleaved 1 cap 0.0": "685ef16007813fbe3bd3ab93649d9f171f23e57bab857d30c23ec64c968bb46f",
+      "512 32768 16 2 2048 1 1 interleaved 0 cap 0.0": "3dd977d0a7751af63efd20c1b8f4c5fd9266feed8d8b5ddf48740db379ca01a7",
+      "2048 16384 16 2 2048 1 1 interleaved 1 cap 0.0": "4b45aca6e77b4f84aa404f6dc0d00983a3e9045b89e87f79e8777c1c88225407"
+    },
+    "median_ms": {
+      "1025 8192 16 2 2051 1 1 interleaved 1 cap 0.0": 23.9321,
+      "2048 16384 16 2 2048 1 1 interleaved 1 cap 0.0": 46.71645,
+      "512 32768 16 2 2048 1 1 interleaved 0 cap 0.0": 11.8756
+    }
+  }
+}

@@ -8,6 +8,10 @@ The [packed sparse attention experiment](QWEN4_SPARSE.md) reached **894.3 prompt
 
 The [GPU profiling follow-up](QWEN4_STAGING.md) measures staged expert activations and fused sigmoid gates against that modified library.
 
+The [dense projection and attention follow-up](QWEN4_LOCALITY.md) checks Q8 loading and query scheduling on two long prompts. Gains depended on mask layout and run order.
+
+The [joint Q5 and attention experiment](QWEN4_JOINT.md) measured 888 tokens/s at 16K and 887 at 32K. The small changes went in opposite directions across prompts.
+
 See the [first ten M5 tuning trials](QWEN4_IQ4_TUNING.md) and [twenty more trials](QWEN4_20_ROUNDS.md) for faster generation with a prediction head and reuse across questions. Keep the plain results below for comparisons with the NVIDIA runs, which had speculative decoding disabled.
 
 ## UD-IQ4_XS single-request results

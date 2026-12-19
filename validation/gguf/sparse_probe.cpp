@@ -16,7 +16,7 @@ static bool sustained = false;
 
 static bool probe(ggml_backend_t gpu, int queries, int keys, int heads, int kv_heads,
                   int selected, int masks, int streams, bool interleaved = false, float cap = 0,
-                  bool clustered = false) {
+                  bool clustered = false, bool blocks = false) {
     constexpr int dim = 256;
     auto * ctx = ggml_init({8 << 20, nullptr, true});
     auto * q = ggml_new_tensor_4d(ctx, GGML_TYPE_F32, dim, interleaved ? heads : queries,
@@ -47,6 +47,16 @@ static bool probe(ggml_backend_t gpu, int queries, int keys, int heads, int kv_h
     }
     half.assign(ggml_nelements(mask), ggml_fp32_to_fp16(-INFINITY));
     for (int row = 0; row < queries*masks*streams; ++row) {
+        if (blocks) {
+            // Neighboring queries share four-key blocks. Vary the last
+            // block and additive biases independently for every row.
+            const int count = selected - row%13;
+            for (int i = 0; i < count; ++i) {
+                const int block = ((row/16)*17 + (i/4)*31) % (keys/4);
+                half[row*keys + block*4 + i%4] = ggml_fp32_to_fp16(i%5 ? 0.f : -0.25f);
+            }
+            continue;
+        }
         if (clustered) {
             // Empty rows, partial SIMD blocks, both signs of bias, and long
             // contiguous runs ending at the last key (overflow rescan).
@@ -86,10 +96,18 @@ static bool probe(ggml_backend_t gpu, int queries, int keys, int heads, int kv_h
 
 int main(int argc, char ** argv) {
     const bool packed = argc == 2 && !strcmp(argv[1], "packed");
-    sustained = argc == 2 && !strcmp(argv[1], "timing");
+    const bool blocks = argc == 2 && !strcmp(argv[1], "blocks");
+    sustained = blocks || (argc == 2 && !strcmp(argv[1], "timing"));
     if (argc > 2 || (argc == 2 && !packed && !sustained && strcmp(argv[1], "extended"))) return 2;
     auto * gpu = ggml_backend_metal_init();
     if (!gpu) return 1;
+    if (blocks) {
+        bool ok = probe(gpu, 1025, 8192, 16, 2, 2051, 1, 1, true, 0, false, true)
+               && probe(gpu, 512, 32768, 16, 2, 2048, 1, 1, false, 0, false, true)
+               && probe(gpu, 2048, 16384, 16, 2, 2048, 1, 1, true, 0, false, true);
+        ggml_backend_free(gpu);
+        return ok && fflush(stdout) == 0 ? 0 : 1;
+    }
     if (sustained) {
         bool ok = probe(gpu, 1024, 16384, 16, 2, 2051, 1, 1)
                && probe(gpu, 2048, 12288, 16, 2, 2048, 1, 1, true)

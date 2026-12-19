@@ -11,6 +11,7 @@ from ..infer_paged import dense_decode
 from ..runtime import Unsupported, check_inference, record
 from .ir import require
 from .float_math import expm1
+from .score_unary import RULES
 
 
 _BINARY={op.add:'+',op.sub:'-',op.mul:'*',op.truediv:'/',op.le:'<=',op.lt:'<',
@@ -44,6 +45,7 @@ _METHODS={fn.__name__:fn for fn in (
     torch.rsqrt, torch.tanh, torch.exp, torch.exp2, torch.abs, torch.sin, torch.cos,
     torch.log10, torch.atan, torch.asinh, torch.reciprocal, torch.expm1,
     torch.log1p, torch.minimum, torch.maximum)}
+_METHODS.update({fn.__name__:fn for fn in RULES})
 
 
 @lru_cache(maxsize=1)
@@ -96,6 +98,8 @@ def _expression(node,args,fn=None):
         return (f'int(0u-uint({a}))' if f==op.neg else f'int(abs({a}))'),'int'
     if not rest and ta=='float':
         functional = torch.nn.functional
+        if f in RULES:
+            return RULES[f][0].format(x=f'({a})'), 'float'
         if f is torch.expm1:
             return expm1(a), 'float'
         if f is torch.reciprocal:

@@ -1,0 +1,72 @@
+{
+  "staged": {
+    "backend_sha256": "330ad8fbe443fad54843490f6964f1a7c0a908cc1abce5df7200ddf8b835ad61",
+    "samples_ms": [
+      {
+        "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 23.7011,
+        "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 43.4346,
+        "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.3764,
+        "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 13.835
+      },
+      {
+        "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 24.4883,
+        "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 45.4692,
+        "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.3378,
+        "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 13.4814
+      },
+      {
+        "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 23.6627,
+        "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 45.8298,
+        "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 10.3389,
+        "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 13.5671
+      },
+      {
+        "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 24.2376,
+        "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 43.8103,
+        "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.3914,
+        "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 13.4155
+      }
+    ],
+    "median_ms": {
+      "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 23.96935,
+      "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 44.63975,
+      "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.3839,
+      "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 13.52425
+    }
+  },
+  "joint": {
+    "backend_sha256": "3b98974b180f2641468a3099c5f869ad8f865da9fca4be3c90bf71b04cf0a7b0",
+    "samples_ms": [
+      {
+        "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 23.509,
+        "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 43.4038,
+        "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.5122,
+        "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 13.2233
+      },
+      {
+        "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 23.5271,
+        "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 41.008,
+        "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.8734,
+        "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 14.5288
+      },
+      {
+        "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 24.6339,
+        "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 40.9619,
+        "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.3639,
+        "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 13.2809
+      },
+      {
+        "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 23.7465,
+        "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 43.194,
+        "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.8946,
+        "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 13.1203
+      }
+    ],
+    "median_ms": {
+      "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 23.6368,
+      "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 42.101,
+      "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.6928,
+      "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 13.2521
+    }
+  }
+}

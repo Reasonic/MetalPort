@@ -10,6 +10,7 @@ from torch.autograd.function import once_differentiable
 from .ir import require
 from ..runtime import record
 from ..spatial import _base
+from .score_unary import RULES
 
 
 def tangent(fn, args, derivatives, result):
@@ -32,6 +33,9 @@ def tangent(fn, args, derivatives, result):
             return f"{d} * float({b}) + {e} * float({a})"
         if fn is op.truediv:
             return f"({d} - {result} * {e}) / float({b})"
+    if fn in RULES:
+        slope = RULES[fn][1].format(x=f"({a})", y=f"({result})")
+        return f"({d})*({slope})"
     if fn is torch.expm1:
         return f"{d} * precise::exp({a})"
     if fn is torch.reciprocal:
@@ -122,6 +126,8 @@ def curvature(fn, args, first, second, value, slope, seeds, direction):
         term = f"-2.f*{value}*(1.f-{value}*{value})"
     elif fn is torch.sigmoid:
         term = f"{value}*(1.f-{value})*(1.f-2.f*{value})"
+    elif fn in RULES:
+        term = RULES[fn][2].format(x=f"({a})", y=f"({value})")
     elif fn is torch.square:
         term = "2.f"
     elif fn is torch.reciprocal:

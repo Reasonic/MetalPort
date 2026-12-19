@@ -1,0 +1,156 @@
+{
+  "torch": "2.14.0",
+  "seed": 491823,
+  "results": {
+    "cuda/asin": {
+      "rejected": "Clang CUDA frontend: <stdin>:345:38: error: use of undeclared identifier 'asin'"
+    },
+    "cuda/acos": {
+      "rejected": "Clang CUDA frontend: <stdin>:345:38: error: use of undeclared identifier 'acos'"
+    },
+    "cuda/sinh": {
+      "rejected": "Clang CUDA frontend: <stdin>:345:38: error: use of undeclared identifier 'sinh'"
+    },
+    "cuda/cosh": {
+      "rejected": "Clang CUDA frontend: <stdin>:345:38: error: use of undeclared identifier 'cosh'"
+    },
+    "cuda/asinh": {
+      "rejected": "Clang CUDA frontend: <stdin>:345:38: error: use of undeclared identifier 'asinh'"
+    },
+    "cuda/acosh": {
+      "rejected": "Clang CUDA frontend: <stdin>:345:38: error: use of undeclared identifier 'acosh'"
+    },
+    "cuda/atanh": {
+      "rejected": "Clang CUDA frontend: <stdin>:345:38: error: use of undeclared identifier 'atanh'"
+    },
+    "cuda/expm1": {
+      "rejected": "Clang CUDA frontend: <stdin>:345:38: error: use of undeclared identifier 'expm1'; did you mean 'expm1f'?"
+    },
+    "cuda/rsqrt": {
+      "rejected": "Clang CUDA frontend: <stdin>:345:38: error: use of undeclared identifier 'rsqrt'"
+    },
+    "cuda/rint": {
+      "rejected": "Clang CUDA frontend: <stdin>:345:38: error: use of undeclared identifier 'rint'"
+    },
+    "cuda/fmod": {
+      "rejected": "Clang CUDA frontend: <stdin>:345:38: error: use of undeclared identifier 'fmod'; did you mean 'fmodf'?"
+    },
+    "cuda/sinpif": {
+      "rejected": "Clang CUDA frontend: <stdin>:345:38: error: use of undeclared identifier 'sinpif'"
+    },
+    "cuda/cospif": {
+      "rejected": "Clang CUDA frontend: <stdin>:345:38: error: use of undeclared identifier 'cospif'"
+    },
+    "cuda/sincosf": {
+      "rejected": "Clang CUDA frontend: <stdin>:345:44: error: use of undeclared identifier 'sincosf'; did you mean 'sincos'?"
+    },
+    "cuda/__sincosf": {
+      "rejected": "Clang CUDA frontend: <stdin>:345:44: error: use of undeclared identifier '__sincosf'; did you mean 'sincos'?"
+    },
+    "cuda/__tanf": {
+      "rejected": "Clang CUDA frontend: <stdin>:345:38: error: use of undeclared identifier '__tanf'"
+    },
+    "cuda/__powf": {
+      "rejected": "Clang CUDA frontend: <stdin>:345:38: error: use of undeclared identifier '__powf'; did you mean 'powf'?"
+    },
+    "cuda/__fdividef": {
+      "rejected": "Clang CUDA frontend: <stdin>:345:38: error: use of undeclared identifier '__fdividef'"
+    },
+    "cuda/__frcp_rn": {
+      "rejected": "Clang CUDA frontend: <stdin>:345:38: error: use of undeclared identifier '__frcp_rn'"
+    },
+    "cuda/__fsqrt_rn": {
+      "rejected": "Clang CUDA frontend: <stdin>:345:38: error: use of undeclared identifier '__fsqrt_rn'"
+    },
+    "score/asin": {
+      "rejected": "Unsupported score opcode <built-in method asin of type object>"
+    },
+    "score/acos": {
+      "rejected": "Unsupported score opcode <built-in method acos of type object>"
+    },
+    "score/acosh": {
+      "rejected": "Unsupported score opcode <built-in method acosh of type object>"
+    },
+    "score/atanh": {
+      "rejected": "Unsupported score opcode <built-in method atanh of type object>"
+    },
+    "score/sinh": {
+      "rejected": "Unsupported score opcode <built-in method sinh of type object>"
+    },
+    "score/cosh": {
+      "rejected": "Unsupported score opcode <built-in method cosh of type object>"
+    },
+    "score/tan": {
+      "rejected": "Unsupported score opcode <built-in method tan of type object>"
+    },
+    "score/logit": {
+      "rejected": "Unsupported score opcode <built-in method logit of type object>"
+    },
+    "score/neg": {
+      "rejected": "Unsupported score opcode <built-in method neg of type object>"
+    },
+    "score/frac": {
+      "rejected": "Unsupported score opcode <built-in method frac of type object>"
+    },
+    "score/deg2rad": {
+      "rejected": "Unsupported score opcode <built-in method deg2rad of type object>"
+    },
+    "score/rad2deg": {
+      "rejected": "Unsupported score opcode <built-in method rad2deg of type object>"
+    },
+    "state/sub_": {
+      "rejected": "Dynamic replay cannot update external state"
+    },
+    "state/div_": {
+      "rejected": "Dynamic replay cannot update external state"
+    },
+    "state/addcmul_": {
+      "rejected": "Dynamic replay cannot update external state"
+    },
+    "state/addcdiv_": {
+      "rejected": "Dynamic replay cannot update external state"
+    },
+    "state/lerp_": {
+      "rejected": "Dynamic replay cannot update external state"
+    },
+    "state/clamp_": {
+      "rejected": "Dynamic replay cannot update external state"
+    },
+    "state/clamp_min_": {
+      "rejected": "Dynamic replay cannot update external state"
+    },
+    "state/clamp_max_": {
+      "rejected": "Dynamic replay cannot update external state"
+    },
+    "state/relu_": {
+      "rejected": "Dynamic replay cannot update external state"
+    },
+    "state/sigmoid_": {
+      "rejected": "Dynamic replay cannot update external state"
+    },
+    "state/tanh_": {
+      "rejected": "Dynamic replay cannot update external state"
+    },
+    "state/sqrt_": {
+      "rejected": "Dynamic replay cannot update external state"
+    },
+    "state/rsqrt_": {
+      "rejected": "Dynamic replay cannot update external state"
+    },
+    "state/abs_": {
+      "rejected": "Dynamic replay cannot update external state"
+    },
+    "state/neg_": {
+      "rejected": "Dynamic replay cannot update external state"
+    },
+    "state/pow_": {
+      "rejected": "Dynamic replay cannot update external state"
+    },
+    "state/exp_": {
+      "rejected": "Dynamic replay cannot update external state"
+    },
+    "state/log_": {
+      "rejected": "Dynamic replay cannot update external state"
+    }
+  }
+}

@@ -8,6 +8,8 @@ from types import SimpleNamespace
 from unittest.mock import patch
 import unittest
 
+from validation.gguf import build_locality_v11 as locality
+from validation.gguf import build_joint_v12 as joint
 from validation.gguf.build_prefill import patch_sources
 from validation.gguf.build_pair_v7 import iq4_pairs
 from validation.gguf.build_tiles_v8 import OFFSETS, dense_tiles
@@ -209,6 +211,82 @@ class PrefillTests(unittest.TestCase):
                 (root / "projection" / time_fusion.LIBRARY).write_bytes(b"changed")
                 with self.assertRaisesRegex(ValueError, "check_prefill"):
                     time_fusion.measure(root, verified, 2)
+
+    def test_joint_quality_and_provenance(self):
+        data = controls()
+        runs = {"staged": data["release"], "joint": data["grouped"]}
+        self.assertIn("joint", compare(runs)["8192"])
+        for key in ("tokens_sha256", "output_sha256"):
+            changed = deepcopy(runs)
+            changed["joint"]["panels"][0]["warmup"][key] = "different"
+            with self.assertRaisesRegex(ValueError, "Greedy output changed"):
+                compare(changed)
+        with self.assertRaises(ValueError):
+            joint.scan("    const int base = cnt;")
+        with self.assertRaises(ValueError):
+            joint.projection("    // Two adjacent Q5_K groups")
+        with self.assertRaises(ValueError):
+            joint.patch_sources({}, "locality")
+
+    def test_locality_control_and_quality(self):
+        data = controls()
+        runs = {"staged": data["release"], "locality": data["grouped"]}
+        self.assertIn("locality", compare(runs)["8192"])
+        with self.assertRaises(ValueError):
+            compare({"packed": runs["staged"], "locality": runs["locality"]})
+        for key in ("tokens_sha256", "output_sha256"):
+            changed = deepcopy(runs)
+            changed["locality"]["panels"][0]["samples"][-1][key] = "changed"
+            with self.assertRaisesRegex(ValueError, "Greedy output changed"):
+                compare(changed)
+
+    def test_locality_patch_keeps_host_and_shader_together(self):
+        source = {
+            locality.HOST: "ne02/nqptg*8, (ne01 + 7)/8",
+            locality.VEC: "(tgpig[0]/8)*Q, tgpig[1]*8 + tgpig[0]%8",
+            locality.MATMUL: "    // Each lane produces 16 adjacent weights.",
+        }
+        with patch.object(
+            locality.previous, "patch_sources", side_effect=lambda s, _: s.copy()
+        ):
+            self.assertEqual(locality.patch_sources(source, "staged"), source)
+            result = locality.patch_sources(source, "locality")
+            self.assertEqual(result[locality.HOST], "ne02/nqptg*16, (ne01 + 15)/16")
+            self.assertEqual(
+                result[locality.VEC], "(tgpig[0]/16)*Q, tgpig[1]*16 + tgpig[0]%16"
+            )
+            self.assertIn("M >= 512 && N >= 256 && K%32 == 0", result[locality.MATMUL])
+            for key in source:
+                with self.assertRaisesRegex(ValueError, "Unexpected source"):
+                    locality.patch_sources({**source, key: ""}, "diagnostic")
+
+    def test_locality_blocks_verify_every_round(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            verified = {}
+            for mode in ("staged", "locality"):
+                (root / mode).mkdir()
+                (root / mode / time_fusion.LIBRARY).write_bytes(mode.encode())
+                verified[mode] = {
+                    "backend_sha256": hashlib.sha256(mode.encode()).hexdigest()
+                }
+            cases = time_fusion.BLOCK_CASES
+            times = dict.fromkeys(cases, 2.0)
+            hashes = dict.fromkeys(cases, "match")
+            run = SimpleNamespace(stderr=b"")
+            with (
+                patch.object(time_fusion, "run_probe", return_value=run),
+                patch.object(time_fusion.subprocess, "run", return_value=run),
+                patch.object(
+                    time_fusion, "parse_attention", return_value=(times, hashes)
+                ) as parse,
+            ):
+                results = time_fusion.measure(root, verified, 2, locality="blocks")
+                self.assertEqual(results["locality"]["blocks_sha256"], hashes)
+                changed = {**hashes, next(iter(cases)): "mismatch"}
+                parse.side_effect = [(times, hashes)] * 3 + [(times, changed)]
+                with self.assertRaisesRegex(ValueError, "workload or output changed"):
+                    time_fusion.measure(root, verified, 2, locality="blocks")
 
     def test_packed_comparison(self):
         data = controls()
