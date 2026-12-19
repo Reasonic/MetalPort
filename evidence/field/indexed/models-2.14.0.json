@@ -1,0 +1,91 @@
+{
+  "torch": "2.14.0",
+  "torchvision": "0.29.2",
+  "seed": 93871,
+  "models": {
+    "regnet_y_400mf": {
+      "examples": 6,
+      "replays": 3,
+      "restores": 3,
+      "logit_error": 0.0,
+      "pool_error": 0.0
+    },
+    "regnet_x_400mf": {
+      "examples": 6,
+      "replays": 3,
+      "restores": 3,
+      "logit_error": 0.0,
+      "pool_error": 0.0
+    },
+    "maxvit_t": {
+      "examples": 6,
+      "replays": 3,
+      "restores": 3,
+      "logit_error": 0.0,
+      "pool_error": 0.0
+    },
+    "swin_v2_t": {
+      "examples": 6,
+      "replays": 3,
+      "restores": 3,
+      "logit_error": 0.0,
+      "pool_error": 0.0
+    },
+    "mnasnet0_75": {
+      "examples": 6,
+      "replays": 3,
+      "restores": 3,
+      "logit_error": 0.0,
+      "pool_error": 0.0
+    },
+    "shufflenet_v2_x1_5": {
+      "examples": 6,
+      "replays": 3,
+      "restores": 3,
+      "logit_error": 0.0,
+      "pool_error": 0.0
+    },
+    "efficientnet_v2_s": {
+      "examples": 6,
+      "replays": 3,
+      "restores": 3,
+      "logit_error": 0.0,
+      "pool_error": 0.0
+    },
+    "convnext_tiny": {
+      "examples": 6,
+      "replays": 3,
+      "restores": 3,
+      "logit_error": 0.0,
+      "pool_error": 0.0
+    },
+    "convnext_small": {
+      "examples": 6,
+      "replays": 3,
+      "restores": 3,
+      "logit_error": 0.0,
+      "pool_error": 0.0
+    },
+    "swin_v2_s": {
+      "examples": 6,
+      "replays": 3,
+      "restores": 3,
+      "logit_error": 0.0,
+      "pool_error": 0.0
+    },
+    "regnet_y_800mf": {
+      "examples": 6,
+      "replays": 3,
+      "restores": 3,
+      "logit_error": 0.0,
+      "pool_error": 0.0
+    },
+    "efficientnet_b4": {
+      "examples": 6,
+      "replays": 3,
+      "restores": 3,
+      "logit_error": 0.0,
+      "pool_error": 0.0
+    }
+  }
+}

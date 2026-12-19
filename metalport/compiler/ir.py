@@ -691,6 +691,20 @@ class _Emitter:
             return
         kind='inout' if slot in self.mixed else 'write' if write else 'read'
         abi=dtype if dtype=='i64' or mask is None and not zero and dtype!='i16' else ('half' if dtype=='i16' else 'float')
+        if (not self.warps and kind=='write' and dtype=='float' and mask is None
+                and re.search(r'getelementptr (?:(?:inbounds|nuw|nusw) )*i32,',str(ptr))):
+            # Clang folds __float_as_int into a float store through an opaque
+            # pointer. Require agreement between the offset and scalar alias
+            # metadata before recovering the original int buffer contract.
+            tag=re.search(r'!tbaa !(\d+)\b',str(i))
+            if tag:
+                if not hasattr(self,'integer_tags'):
+                    text=str(i.module)
+                    ints=set(re.findall(r'^!(\d+) = !\{!"int",',text,re.M))
+                    self.integer_tags={key for key,base in re.findall(
+                        r'^!(\d+) = !\{!(\d+), !\2, i64 0\}$',text,re.M) if base in ints}
+                if tag[1] in self.integer_tags:
+                    abi='i32'
         if not self.warps and kind=='read' and mask is None and dtype in ('float','i32'):
             if slot in self.byte_reads:
                 # Explicit little-endian packet read, never a pointer cast.
@@ -781,7 +795,7 @@ class _Emitter:
                 emit('if(prev && prev!=owner){fail(2u); return;}}')
         # Temporary int buffers have a second plane of initialization
         # bits. Keep normal kernel signatures and memory traffic unchanged.
-        if dtype=='i32':
+        if dtype=='i32' or abi=='i32':
             emit(f'#ifdef MP_TEMP_{slot}')
             if write:
                 emit(f'b{slot}[n{slot}+{idx}]=1u;')

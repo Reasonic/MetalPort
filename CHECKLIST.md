@@ -4,6 +4,7 @@ This checklist covers the 0.33 development build, including the [attention and g
 
 **22 of 33 scoped milestones verified locally.** All 33 have had a first pass. Nine are partial and two are blocked. U10 and U14 require the [tested opt-in build](COMPATIBILITY.md#native-queues-and-allocator). Eleven of 12 model groups have a scoped end-to-end pass, including two native Apple backends. A checked row covers only the stated behavior and linked inputs. It does not certify the entire library.
 
+- [Indexed replay and compiler tests](benchmarks/field/INDEXED.md) took **50 more selected cases from rejection to passing** on both PyTorch builds. The M5 matched all logits and pooled probabilities across 12 additional pretrained classifiers. Four checkpoints were reserved until after the fixes. U01, U04, U07 and U11 gained coverage and remain partial.
 - [50 compatibility rounds](benchmarks/field/BRIDGES.md) moved **50 rejected operations to 50 passes** on both PyTorch builds with two seeds. The changes cover 20 CUDA math calls through U01 and U04, 12 U07 score functions with second derivatives and 18 U11 state updates with rollback. The broader milestones remain partial.
 - [Q5 and sparse attention](docs/QWEN4_JOINT.md) preserved all 16 Qwen responses. The candidate measured 888 prompt tokens/s at 16K and 887 at 32K. The per-length results moved in opposite directions, so the experiment remains opt-in.
 - [New compatibility checks](benchmarks/field/CONTINUITY.md) cover second derivatives through learned attention tables, seeded replay, transactional state updates, rooted collectives and CUDA binaries. The SM89 translator now runs **72/400** standalone kernels on both tested builds, up from 21.
@@ -22,6 +23,9 @@ This checklist covers the 0.33 development build, including the [attention and g
 - The [round 123 validation](validation/round123/README.md) runs 13 inputs that the v0.20 compiler rejected across all five open software items. CUDA execution, independent GPUs and full DeepSeek weights remain unavailable on this host.
 
 ## Latest U07 and U11 checks
+
+- [x] **U07** · Compile [16 integer and Boolean masks](benchmarks/field/INDEXED.md#boundaries-and-evidence) against FP64 attention references on two seeds and both PyTorch builds.
+- [x] **U11** · Replay [12 additional pretrained classifiers](benchmarks/field/INDEXED.md#pretrained-models) at three batch sizes with grouped reductions. All 36 injected late failures per build restored both state buffers.
 
 - [x] **U07** · Differentiate indexed score tables and the maximum score. All [464 pretrained checks with a maximum-score term](benchmarks/field/DECODE.md#maximum-score-gradients) passed. The higher-precision trigonometric control passed 240/240 held-out cases per build.
 - [x] **U07** · Compiled Hessian-vector products through indexed score tables passed 928 pretrained checks across the two builds.

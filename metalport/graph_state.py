@@ -14,11 +14,64 @@ _checked_spans = ContextVar("metalport_checked_spans", default=None)
 _SLICE_WRITES = torch.__version__.startswith("2.9.")
 
 
+_INDEXED_WRITES = (
+    torch.ops.aten.index_reduce_.default,
+    torch.ops.aten.scatter_reduce_.two,
+    torch.ops.aten.scatter_.value,
+    torch.ops.aten.index_fill_.int_Scalar,
+    torch.ops.aten.index_fill_.int_Tensor,
+)
+
+
+def _index_reduce(
+    dest, dim, index, source, reduce, *, include_self=True, inplace=False
+):
+    """Expand one row index as a zero-stride view for the MPS scatter kernel."""
+    require(
+        index.ndim == 1 and index.dtype in (torch.int32, torch.int64),
+        "Expected a vector of integer indices",
+    )
+    require(dest.ndim > 0 and -dest.ndim <= dim < dest.ndim, "Invalid reduction axis")
+    if inplace:
+        require(
+            dest.untyped_storage().data_ptr() != source.untyped_storage().data_ptr(),
+            "Overlapping index reduction source",
+        )
+    require(reduce in ("prod", "mean", "amax", "amin"), "Unknown index reduction")
+    expected = list(dest.shape)
+    expected[dim] = index.numel()
+    require(list(source.shape) == expected, "Invalid index reduction source shape")
+    shape = [1] * dest.ndim
+    shape[dim] = index.numel()
+    rows = index.long().reshape(shape).expand_as(source)
+    record("graph/index_reduce_scatter")
+    fn = dest.scatter_reduce_ if inplace else dest.scatter_reduce
+    return fn(dim, rows, source, reduce, include_self=include_self)
+
+
 def _view_input(dest, inputs, writes):
     """Only follow aliases that cannot introduce overlap into contiguous state."""
     aten = torch.ops.aten
     while dest not in inputs:
+        if dest.target == operator.getitem:
+            group, index = dest.args
+            if type(index) is not int or group.target not in (
+                aten.split.Tensor,
+                aten.split_with_sizes.default,
+                aten.unbind.int,
+            ):
+                return None
+            dest = group.args[0]
+            continue
+        if dest.target == aten.unfold.default:
+            # An overlapping window cannot be restored by copying a snapshot.
+            _, _, size, step = dest.args
+            if type(size) is not int or type(step) is not int or step < size:
+                return None
+            dest = dest.args[0]
+            continue
         if dest not in writes and dest.target not in (
+            aten.diagonal.default,
             aten.select.int,
             aten.transpose.int,
             aten.permute.default,
@@ -47,7 +100,12 @@ def _indexed_mapping(node, inputs, writes, journal):
     elif node.target != aten.index_copy_.default and not (
         journal
         and node.target
-        in (aten.scatter_.src, aten.index_add_.default, aten.scatter_add_.default)
+        in (
+            aten.scatter_.src,
+            aten.index_add_.default,
+            aten.scatter_add_.default,
+            *_INDEXED_WRITES,
+        )
     ):
         return None
     if not base.meta["val"].ndim:
@@ -460,6 +518,11 @@ def _guard_indices(program, mutable_inputs=()):
             aten.index_select.default,
             aten.index_copy_.default,
             aten.scatter_.src,
+            *_INDEXED_WRITES,
+            aten.index_reduce.default,
+            aten.scatter_reduce.two,
+            aten.scatter.value,
+            aten.scatter.src,
             aten.index_add_.default,
             aten.index_add.default,
             aten.scatter_add_.default,
@@ -512,6 +575,9 @@ def _scratch_write(node):
     """Trace a temporary write back to storage allocated by this replay."""
     aten = torch.ops.aten
     updates = (
+        aten.zero_.default,
+        aten.fill_.Scalar,
+        aten.masked_fill_.Scalar,
         aten.add_.Tensor,
         aten.mul_.Tensor,
         aten.copy_.default,
@@ -545,6 +611,9 @@ def _scratch_write(node):
     ):
         dest = dest.args[0]
     return isinstance(dest, torch.fx.Node) and dest.target in (
+        aten.add.Tensor,
+        aten.mul.Tensor,
+        aten.new_zeros.default,
         aten.clone.default,
         aten.lift_fresh_copy.default,
         aten.triu.default,
@@ -582,8 +651,13 @@ class ReplayState:
                 if node not in writes and getattr(
                     getattr(node.target, "_schema", None), "is_mutable", False
                 ):
-                    require(_scratch_write(node), "Unknown mutation in journal replay")
+                    require(
+                        _scratch_write(node),
+                        f"Unknown mutation in journal replay at {node.target} on {node.args[0]}",
+                    )
+        changed = False
         if self._commits and (self.journal or _SLICE_WRITES):
+            changed = True
             for node in writes:
                 if node in views:
                     with program.graph.inserting_before(node):
@@ -607,6 +681,20 @@ class ReplayState:
                     continue
                 node.target = _write_rows
                 node.args = (*node.args, sites[node])
+
+        # Keep the original ATen schema until mutation and alias analysis finish.
+        for node in program.graph.nodes:
+            if node.target in (
+                torch.ops.aten.index_reduce.default,
+                torch.ops.aten.index_reduce_.default,
+            ):
+                node.kwargs = dict(
+                    node.kwargs,
+                    inplace=node.target == torch.ops.aten.index_reduce_.default,
+                )
+                node.target = _index_reduce
+                changed = True
+        if changed:
             program.recompile()
 
     def run(self, program, args, staged):

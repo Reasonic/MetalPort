@@ -44,7 +44,11 @@ _METHODS={fn.__name__:fn for fn in (
     torch.sigmoid, torch.square, torch.relu, torch.log, torch.log2, torch.sqrt,
     torch.rsqrt, torch.tanh, torch.exp, torch.exp2, torch.abs, torch.sin, torch.cos,
     torch.log10, torch.atan, torch.asinh, torch.reciprocal, torch.expm1,
-    torch.log1p, torch.minimum, torch.maximum)}
+    torch.log1p, torch.minimum, torch.maximum,
+    torch.logical_not, torch.logical_and, torch.logical_or, torch.logical_xor,
+    torch.bitwise_not, torch.bitwise_and, torch.bitwise_or, torch.bitwise_xor,
+    torch.bitwise_left_shift, torch.bitwise_right_shift, torch.remainder,
+    torch.floor_divide, torch.fmod)}
 _METHODS.update({fn.__name__:fn for fn in RULES})
 
 
@@ -91,8 +95,19 @@ def _log1p(x):
             f"precise::log({u})*(({x})/({u}-1.f)) : precise::log({u})))")
 
 
+_INDEX_OPS = {
+    torch.bitwise_and: op.and_, torch.bitwise_or: op.or_, torch.bitwise_xor: op.xor,
+    torch.bitwise_not: op.invert, torch.bitwise_left_shift: op.lshift,
+    torch.bitwise_right_shift: op.rshift, torch.remainder: op.mod,
+    torch.floor_divide: op.floordiv,
+}
+_BITS = {op.and_: '&', op.or_: '|', op.xor: '^'}
+_LOGIC = {torch.logical_and: '&&', torch.logical_or: '||', torch.logical_xor: '!='}
+
+
 def _expression(node,args,fn=None):
     f=fn or node.target
+    f=_INDEX_OPS.get(f,f)
     (a,ta),*rest=args
     if ta=='int' and not rest and f in (op.neg,op.abs,torch.abs):
         return (f'int(0u-uint({a}))' if f==op.neg else f'int(abs({a}))'),'int'
@@ -127,26 +142,47 @@ def _expression(node,args,fn=None):
         if f is torch.rsqrt:
             return f'(1.f/precise::sqrt(float({a})))','float'
         return f'{_UNARY[f]}(float({a}))','float'
-    if f==op.invert and not rest and ta=='bool':
-        return f'!({a})','bool'
+    if f is op.invert and not rest and ta == 'int':
+        return f'~({a})', 'int'
+    if not rest and ((f is op.invert and ta == 'bool') or
+                     (f is torch.logical_not and ta in ('int','bool'))):
+        return f'!bool({a})', 'bool'
     if f==torch.where and len(rest)==2 and ta=='bool':
         (b,tb),(c,tc)=rest
+        if tb == tc == 'bool':
+            return f'{a} ? {b} : {c}', 'bool'
         require('bool' not in (tb,tc))
         return f'{a} ? float({b}) : float({c})','float'
     require(len(rest)==1,'Unsupported score opcode '+str(f))
     (b,tb),=rest
     if f in (torch.maximum, torch.minimum):
-        require(ta == tb == 'float')
+        require(ta == tb and ta in ('float','int'))
         fn = "max" if f is torch.maximum else "min"
-        return f"{fn}({a},{b})", 'float'
-    if f in (op.and_,op.or_):
-        require(ta==tb=='bool')
-        return f'{a} {_BINARY[f]} {b}','bool'
+        return f"{fn}({a},{b})", ta
+    if f in _LOGIC:
+        require(ta in ('int','bool') and tb in ('int','bool'))
+        return f'bool({a}) {_LOGIC[f]} bool({b})', 'bool'
+    if f in _BITS:
+        require(ta == tb and ta in ('int','bool'))
+        symbol = _BITS[f] if ta == 'int' else ('!=' if f is op.xor else _BINARY[f])
+        return f'{a} {symbol} {b}', ta
     require('bool' not in (ta,tb))
-    if f==op.mod and ta==tb=='int' and type(node.args[1]) is int and node.args[1]>0:
-        return f'((({a})%{b})+{b})%{b}','int'
-    if f==op.floordiv and ta==tb=='int' and type(node.args[1]) is int and node.args[1]>0:
-        return f'(({a})/{b}-int((({a})%{b})<0))','int'
+    if ta == tb == 'int':
+        if f in (op.lshift, op.rshift):
+            require(type(node.args[1]) is int and 0 <= node.args[1] < 32,
+                    'Expected a constant int32 shift in [0,32)')
+            if f is op.lshift:
+                return f'int(uint({a}) << {b})', 'int'
+            return f'({a}) >> {b}', 'int'
+        if f in (op.mod, op.floordiv, torch.fmod):
+            require(type(node.args[1]) is int and node.args[1] > 0,
+                    'Expected a positive constant divisor')
+            # Metal truncates toward zero. Python // and % round toward -inf.
+            if f is torch.fmod:
+                return f'({a})%{b}', 'int'
+            if f is op.mod:
+                return f'((({a})%{b})+{b})%{b}', 'int'
+            return f'(({a})/{b}-int((({a})%{b})<0))', 'int'
     require(f in _BINARY, 'Unsupported score operation')
     if f in (op.eq,op.ne,op.lt,op.gt,op.le,op.ge):
         return f'{a} {_BINARY[f]} {b}','bool'

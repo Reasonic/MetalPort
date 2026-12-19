@@ -1,0 +1,206 @@
+{
+  "torch": "2.14.0",
+  "seed": 809141,
+  "results": {
+    "state/amax": {
+      "valid": 6,
+      "rollback": 6
+    },
+    "state/amin": {
+      "valid": 6,
+      "rollback": 6
+    },
+    "state/prod": {
+      "valid": 6,
+      "rollback": 6
+    },
+    "state/mean": {
+      "valid": 6,
+      "rollback": 6
+    },
+    "state/scatter_sum": {
+      "valid": 6,
+      "rollback": 6
+    },
+    "state/scatter_prod": {
+      "valid": 6,
+      "rollback": 6
+    },
+    "state/scatter_value": {
+      "valid": 6,
+      "rollback": 6
+    },
+    "state/fill_scalar": {
+      "valid": 6,
+      "rollback": 6
+    },
+    "state/fill_tensor": {
+      "valid": 6,
+      "rollback": 6
+    },
+    "state/masked_tensor": {
+      "valid": 6,
+      "rollback": 6
+    },
+    "state/diagonal": {
+      "valid": 6,
+      "rollback": 6
+    },
+    "state/unfold": {
+      "valid": 6,
+      "rollback": 6
+    },
+    "state/split": {
+      "valid": 6,
+      "rollback": 6
+    },
+    "state/sections": {
+      "valid": 6,
+      "rollback": 6
+    },
+    "state/unbind": {
+      "valid": 6,
+      "rollback": 6
+    },
+    "mask/and": {
+      "max_abs": 1.7272254737576986e-07,
+      "pairs": 171
+    },
+    "mask/or": {
+      "max_abs": 1.5945370523962055e-07,
+      "pairs": 171
+    },
+    "mask/xor": {
+      "max_abs": 1.5733224334457674e-07,
+      "pairs": 171
+    },
+    "mask/not": {
+      "max_abs": 1.1337385452669935e-07,
+      "pairs": 171
+    },
+    "mask/shift_left": {
+      "max_abs": 1.310099567719547e-07,
+      "pairs": 171
+    },
+    "mask/shift_right": {
+      "max_abs": 3.402884312109222e-07,
+      "pairs": 171
+    },
+    "mask/parity": {
+      "max_abs": 1.3129091758212752e-07,
+      "pairs": 171
+    },
+    "mask/conjunction": {
+      "max_abs": 1.76336059865001e-07,
+      "pairs": 171
+    },
+    "mask/disjunction": {
+      "max_abs": 2.407794741365876e-07,
+      "pairs": 171
+    },
+    "mask/exclusive": {
+      "max_abs": 1.5892045557297507e-07,
+      "pairs": 171
+    },
+    "mask/negation": {
+      "max_abs": 2.23005097943485e-07,
+      "pairs": 171
+    },
+    "mask/floor": {
+      "max_abs": 1.7647141725696258e-07,
+      "pairs": 171
+    },
+    "mask/modulo": {
+      "max_abs": 2.2842839464409792e-07,
+      "pairs": 171
+    },
+    "mask/fmod": {
+      "max_abs": 1.8827746317562344e-07,
+      "pairs": 171
+    },
+    "mask/intersection": {
+      "max_abs": 1.7553214815002605e-07,
+      "pairs": 171
+    },
+    "mask/select": {
+      "max_abs": 2.296888772512773e-07,
+      "pairs": 171
+    },
+    "cuda/__mulhi": {
+      "exact": 263,
+      "launches": 2
+    },
+    "cuda/__mul24": {
+      "exact": 263,
+      "launches": 2
+    },
+    "cuda/__umul24": {
+      "exact": 263,
+      "launches": 2
+    },
+    "cuda/__sad": {
+      "exact": 263,
+      "launches": 2
+    },
+    "cuda/__usad": {
+      "exact": 263,
+      "launches": 2
+    },
+    "cuda/__hadd": {
+      "exact": 263,
+      "launches": 2
+    },
+    "cuda/__uhadd": {
+      "exact": 263,
+      "launches": 2
+    },
+    "cuda/__rhadd": {
+      "exact": 263,
+      "launches": 2
+    },
+    "cuda/__urhadd": {
+      "exact": 263,
+      "launches": 2
+    },
+    "cuda/__funnelshift_l": {
+      "exact": 263,
+      "launches": 2
+    },
+    "cuda/__funnelshift_lc": {
+      "exact": 263,
+      "launches": 2
+    },
+    "cuda/__funnelshift_r": {
+      "exact": 263,
+      "launches": 2
+    },
+    "cuda/__funnelshift_rc": {
+      "exact": 263,
+      "launches": 2
+    },
+    "cuda/__float2uint_rn": {
+      "exact": 263,
+      "launches": 2
+    },
+    "cuda/__float2uint_rd": {
+      "exact": 263,
+      "launches": 2
+    },
+    "cuda/__float2uint_ru": {
+      "exact": 263,
+      "launches": 2
+    },
+    "cuda/__float2uint_rz": {
+      "exact": 263,
+      "launches": 2
+    },
+    "cuda/__int2float_rn": {
+      "exact": 263,
+      "launches": 2
+    },
+    "cuda/__uint2float_rn": {
+      "exact": 263,
+      "launches": 2
+    }
+  }
+}

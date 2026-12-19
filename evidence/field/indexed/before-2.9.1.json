@@ -1,0 +1,156 @@
+{
+  "torch": "2.9.1",
+  "seed": 491823,
+  "results": {
+    "state/amax": {
+      "rejected": "Dynamic replay cannot update external state"
+    },
+    "state/amin": {
+      "rejected": "Dynamic replay cannot update external state"
+    },
+    "state/prod": {
+      "rejected": "Dynamic replay cannot update external state"
+    },
+    "state/mean": {
+      "rejected": "Dynamic replay cannot update external state"
+    },
+    "state/scatter_sum": {
+      "rejected": "Dynamic replay cannot update external state"
+    },
+    "state/scatter_prod": {
+      "rejected": "Dynamic replay cannot update external state"
+    },
+    "state/scatter_value": {
+      "rejected": "Dynamic replay cannot update external state"
+    },
+    "state/fill_scalar": {
+      "rejected": "Dynamic replay cannot update external state"
+    },
+    "state/fill_tensor": {
+      "rejected": "Dynamic replay cannot update external state"
+    },
+    "state/masked_tensor": {
+      "rejected": "Dynamic replay cannot update external state"
+    },
+    "state/diagonal": {
+      "rejected": "Journal requires isolated writes with proven coordinates"
+    },
+    "state/unfold": {
+      "rejected": "Journal requires isolated writes with proven coordinates"
+    },
+    "state/split": {
+      "rejected": "Journal requires isolated writes with proven coordinates"
+    },
+    "state/sections": {
+      "rejected": "Journal requires isolated writes with proven coordinates"
+    },
+    "state/unbind": {
+      "rejected": "Journal requires isolated writes with proven coordinates"
+    },
+    "mask/and": {
+      "rejected": "Unsupported LLVM operation"
+    },
+    "mask/or": {
+      "rejected": "Unsupported LLVM operation"
+    },
+    "mask/xor": {
+      "rejected": "Unsupported score operation"
+    },
+    "mask/not": {
+      "rejected": "Unsupported score opcode <built-in function invert>"
+    },
+    "mask/shift_left": {
+      "rejected": "Unsupported score operation"
+    },
+    "mask/shift_right": {
+      "rejected": "Unsupported score operation"
+    },
+    "mask/parity": {
+      "rejected": "Unsupported LLVM operation"
+    },
+    "mask/conjunction": {
+      "rejected": "Unsupported score operation"
+    },
+    "mask/disjunction": {
+      "rejected": "Unsupported LLVM operation"
+    },
+    "mask/exclusive": {
+      "rejected": "Unsupported score operation"
+    },
+    "mask/negation": {
+      "rejected": "Unsupported score opcode <built-in method logical_not of type object>"
+    },
+    "mask/floor": {
+      "rejected": "Unsupported score operation"
+    },
+    "mask/modulo": {
+      "rejected": "Unsupported score operation"
+    },
+    "mask/fmod": {
+      "rejected": "Unsupported score operation"
+    },
+    "mask/intersection": {
+      "rejected": "Unsupported LLVM operation"
+    },
+    "mask/select": {
+      "rejected": "Unsupported LLVM operation"
+    },
+    "cuda/__mulhi": {
+      "rejected": "Clang CUDA frontend: <stdin>:371:29: error: implicitly declaring library function '__mulh' with type 'long long (long long, long long) noexcept' [-Wer"
+    },
+    "cuda/__mul24": {
+      "rejected": "Clang CUDA frontend: <stdin>:371:29: error: implicitly declaring library function '__mulh' with type 'long long (long long, long long) noexcept' [-Wer"
+    },
+    "cuda/__umul24": {
+      "rejected": "Clang CUDA frontend: <stdin>:371:29: error: implicitly declaring library function '__umulh' with type 'unsigned long long (unsigned long long, unsigne"
+    },
+    "cuda/__sad": {
+      "rejected": "Clang CUDA frontend: <stdin>:371:29: error: implicitly declaring library function '__sys' with type 'unsigned int (int, long long) noexcept' [-Werror,"
+    },
+    "cuda/__usad": {
+      "rejected": "Clang CUDA frontend: <stdin>:371:29: error: use of undeclared identifier '__usad'"
+    },
+    "cuda/__hadd": {
+      "rejected": "Clang CUDA frontend: <stdin>:371:29: error: use of undeclared identifier '__hadd'"
+    },
+    "cuda/__uhadd": {
+      "rejected": "Clang CUDA frontend: <stdin>:371:29: error: use of undeclared identifier '__uhadd'"
+    },
+    "cuda/__rhadd": {
+      "rejected": "Clang CUDA frontend: <stdin>:371:29: error: use of undeclared identifier '__rhadd'"
+    },
+    "cuda/__urhadd": {
+      "rejected": "Clang CUDA frontend: <stdin>:371:29: error: use of undeclared identifier '__urhadd'"
+    },
+    "cuda/__funnelshift_l": {
+      "rejected": "Clang CUDA frontend: <stdin>:371:29: error: use of undeclared identifier '__funnelshift_l'"
+    },
+    "cuda/__funnelshift_lc": {
+      "rejected": "Clang CUDA frontend: <stdin>:371:29: error: use of undeclared identifier '__funnelshift_lc'"
+    },
+    "cuda/__funnelshift_r": {
+      "rejected": "Clang CUDA frontend: <stdin>:371:29: error: use of undeclared identifier '__funnelshift_r'"
+    },
+    "cuda/__funnelshift_rc": {
+      "rejected": "Clang CUDA frontend: <stdin>:371:29: error: use of undeclared identifier '__funnelshift_rc'"
+    },
+    "cuda/__float2uint_rn": {
+      "rejected": "Clang CUDA frontend: <stdin>:371:29: error: use of undeclared identifier '__float2uint_rn'; did you mean '__float2int_rn'?"
+    },
+    "cuda/__float2uint_rd": {
+      "rejected": "Clang CUDA frontend: <stdin>:371:29: error: use of undeclared identifier '__float2uint_rd'; did you mean '__float2int_rd'?"
+    },
+    "cuda/__float2uint_ru": {
+      "rejected": "Clang CUDA frontend: <stdin>:371:29: error: use of undeclared identifier '__float2uint_ru'; did you mean '__float2int_ru'?"
+    },
+    "cuda/__float2uint_rz": {
+      "rejected": "Clang CUDA frontend: <stdin>:371:29: error: use of undeclared identifier '__float2uint_rz'; did you mean '__float2int_rz'?"
+    },
+    "cuda/__int2float_rn": {
+      "rejected": "Clang CUDA frontend: <stdin>:371:44: error: use of undeclared identifier '__int2float_rn'"
+    },
+    "cuda/__uint2float_rn": {
+      "rejected": "Clang CUDA frontend: <stdin>:371:44: error: use of undeclared identifier '__uint2float_rn'"
+    }
+  }
+}

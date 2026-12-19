@@ -75,8 +75,59 @@ def _state_meta(dst, src):
     require(dst.shape == src.shape and dst.dtype == src.dtype)
 
 
+@torch.library.custom_op("metalport::symbolic_conv2d", mutates_args=())
+def _conv2d(
+    x: torch.Tensor,
+    weight: torch.Tensor,
+    bias: torch.Tensor | None,
+    stride: list[int],
+    padding: list[int],
+    dilation: list[int],
+    groups: int,
+) -> torch.Tensor:
+    return torch.conv2d(x, weight, bias, stride, padding, dilation, groups)
+
+
+@_conv2d.register_fake
+def _conv2d_meta(x, weight, bias, stride, padding, dilation, groups):
+    # On 2.14 the fake MPS layout query can specialize a symbolic batch.
+    # Ask the same convolution about its output layout on a fixed-size fake
+    # batch, then restore the symbolic extent. No data is copied or padded.
+    sample = x.new_empty_strided((2, *x.shape[1:]), x.stride())
+    out = torch.conv2d(sample, weight, bias, stride, padding, dilation, groups)
+    return x.new_empty_strided(
+        (x.shape[0], *out.shape[1:]), out.stride(), dtype=out.dtype
+    )
+
+
+def _batch_conv(x, weight, bias, stride, padding, dilation, groups):
+    return (
+        x.ndim == weight.ndim == 4
+        and x.device.type == "mps"
+        and isinstance(x.shape[0], torch.SymInt)
+        and all(type(s) is int for s in (*x.shape[1:], *x.stride(), *weight.shape))
+        and type(groups) is int
+        and all(
+            type(pair) is tuple and len(pair) == 2 and all(type(v) is int for v in pair)
+            for pair in (stride, padding, dilation)
+        )
+        and x.is_contiguous(memory_format=torch.channels_last)
+    )
+
+
 class _StateMode(torch.overrides.TorchFunctionMode):
     def __torch_function__(self, func, types, args=(), kwargs=None):
+        if (
+            func is torch.conv2d
+            and torch.__version__.startswith("2.14.")
+            and len(args) == 7
+            and not kwargs
+            and _batch_conv(*args)
+        ):
+            x, weight, bias, stride, padding, dilation, groups = args
+            return _conv2d(
+                x, weight, bias, list(stride), list(padding), list(dilation), groups
+            )
         if func is torch.Tensor.copy_ and len(args) == 2 and not kwargs:
             dst, src = args
             if (
@@ -166,6 +217,12 @@ _FLOAT_UPDATES = {
 }
 
 _STATE_WRITES = {
+    "aten.index_reduce_.default",
+    "aten.scatter_reduce_.two",
+    "aten.scatter_.value",
+    "aten.index_fill_.int_Scalar",
+    "aten.index_fill_.int_Tensor",
+    "aten.masked_fill_.Tensor",
     "aten.copy_.default",
     "aten.zero_.default",
     "aten.fill_.Scalar",
@@ -409,6 +466,9 @@ class DynamicGraph:
             program = exported.module()
             changed = False
             for node in program.graph.nodes:
+                if node.target == torch.ops.metalport.symbolic_conv2d.default:
+                    node.target = torch.ops.aten.conv2d.default
+                    changed = True
                 if node.target == torch.ops.metalport.state_copy.default:
                     node.target = torch.ops.aten.copy_.default
                     changed = True

@@ -88,6 +88,28 @@ __device__ __forceinline__ unsigned long long atomicCAS(unsigned long long *p,un
 __device__ __forceinline__ unsigned long long atomicAdd(unsigned long long *p,unsigned long long v){return __atomic_fetch_add(p,v,__ATOMIC_RELAXED);}
 __device__ __forceinline__ unsigned long long atomicXor(unsigned long long *p,unsigned long long v){return __atomic_fetch_xor(p,v,__ATOMIC_RELAXED);}
 __device__ __forceinline__ uint __umulhi(uint x,uint y){return uint(((unsigned long long)x*y)>>32);}
+__device__ __forceinline__ int __mulhi(int x,int y){return int(((long long)x*y)>>32);}
+__device__ __forceinline__ int __mul24(int x,int y){
+    int a=int(uint(x)<<8)>>8, b=int(uint(y)<<8)>>8;
+    return int(uint(a)*uint(b));
+}
+__device__ __forceinline__ uint __umul24(uint x,uint y){return (x&0xffffffu)*(y&0xffffffu);}
+__device__ __forceinline__ uint __sad(int x,int y,uint z){return z+(x>=y ? uint(x)-uint(y) : uint(y)-uint(x));}
+__device__ __forceinline__ uint __usad(uint x,uint y,uint z){return z+(x>=y ? x-y : y-x);}
+__device__ __forceinline__ int __hadd(int x,int y){return (x&y)+((x^y)>>1);}
+__device__ __forceinline__ uint __uhadd(uint x,uint y){return (x&y)+((x^y)>>1);}
+__device__ __forceinline__ int __rhadd(int x,int y){return (x|y)-((x^y)>>1);}
+__device__ __forceinline__ uint __urhadd(uint x,uint y){return (x|y)-((x^y)>>1);}
+__device__ __forceinline__ uint __funnelshift_l(uint lo,uint hi,uint n){return uint((((unsigned long long)hi<<32)|lo)>>(32-(n&31)));}
+__device__ __forceinline__ uint __funnelshift_lc(uint lo,uint hi,uint n){return n>=32 ? lo : __funnelshift_l(lo,hi,n);}
+__device__ __forceinline__ uint __funnelshift_r(uint lo,uint hi,uint n){return uint((((unsigned long long)hi<<32)|lo)>>(n&31));}
+__device__ __forceinline__ uint __funnelshift_rc(uint lo,uint hi,uint n){return n>=32 ? hi : __funnelshift_r(lo,hi,n);}
+__device__ __forceinline__ uint __float2uint_rn(float x){return uint(__builtin_nearbyintf(x));}
+__device__ __forceinline__ uint __float2uint_rd(float x){return uint(__builtin_floorf(x));}
+__device__ __forceinline__ uint __float2uint_ru(float x){return uint(__builtin_ceilf(x));}
+__device__ __forceinline__ uint __float2uint_rz(float x){return uint(x);}
+__device__ __forceinline__ float __int2float_rn(int x){return float(x);}
+__device__ __forceinline__ float __uint2float_rn(uint x){return float(x);}
 typedef unsigned short uint16_t;
 typedef short int16_t;
 typedef unsigned long long uint64_t;
