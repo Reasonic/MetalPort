@@ -397,11 +397,12 @@ def expr(n):
     if k=='CStyleCastExpr' and n.get('castKind')=='NoOp' and typ(n) in ('half *','_Float16 *') and typ(xs[0]) in ('half *','_Float16 *'):
         return expr(xs[0])
     if (k in ('CStyleCastExpr','CXXReinterpretCastExpr') and n.get('castKind')=='BitCast'
-            and len(xs)==1 and typ(xs[0])=='int *' and typ(n)=='unsigned int *'):
-        # CUDA unsigned counters often live in int32 tensors. Retain the
-        # original checked pointer, including its dtype and owner.
+            and len(xs)==1 and (typ(xs[0]),typ(n)) in (
+                ('int *','unsigned int *'),('long long *','unsigned long long *'))):
+        # Unsigned reductions often use signed tensor storage. Only change
+        # signedness. Keep the checked pointer's width, dtype and owner.
         source=expr(xs[0])
-        require(source[:2]==('ptr','int *'),'Expected int32 tensor storage')
+        require(source[:2]==('ptr',typ(xs[0])),'Expected matching signed tensor storage')
         return source
     if k in ('CStyleCastExpr','CXXStaticCastExpr') and n.get('castKind')=='NoOp' and typ(n) in ('int','long long','float','double'):
         return expr(xs[0])

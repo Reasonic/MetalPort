@@ -82,10 +82,14 @@ __device__ __forceinline__ uint __dp4a(uchar4 a,uchar4 b,uint c){
 __device__ __forceinline__ uint atomicMin(uint* p,uint v){return __atomic_fetch_min(p,v,__ATOMIC_RELAXED);}
 __device__ __forceinline__ uint atomicMax(uint* p,uint v){return __atomic_fetch_max(p,v,__ATOMIC_RELAXED);}
 __device__ __forceinline__ unsigned long long atomicMax(unsigned long long *p,unsigned long long v){return __atomic_fetch_max(p,v,__ATOMIC_RELAXED);}
+__device__ __forceinline__ unsigned long long atomicMin(unsigned long long *p,unsigned long long v){return __atomic_fetch_min(p,v,__ATOMIC_RELAXED);}
+__device__ __forceinline__ unsigned long long atomicExch(unsigned long long *p,unsigned long long v){return __atomic_exchange_n(p,v,__ATOMIC_RELAXED);}
 __device__ __forceinline__ unsigned long long atomicCAS(unsigned long long *p,unsigned long long a,unsigned long long b){
     __atomic_compare_exchange_n(p,&a,b,false,__ATOMIC_RELAXED,__ATOMIC_RELAXED); return a;
 }
 __device__ __forceinline__ unsigned long long atomicAdd(unsigned long long *p,unsigned long long v){return __atomic_fetch_add(p,v,__ATOMIC_RELAXED);}
+__device__ __forceinline__ unsigned long long atomicAnd(unsigned long long *p,unsigned long long v){return __atomic_fetch_and(p,v,__ATOMIC_RELAXED);}
+__device__ __forceinline__ unsigned long long atomicOr(unsigned long long *p,unsigned long long v){return __atomic_fetch_or(p,v,__ATOMIC_RELAXED);}
 __device__ __forceinline__ unsigned long long atomicXor(unsigned long long *p,unsigned long long v){return __atomic_fetch_xor(p,v,__ATOMIC_RELAXED);}
 __device__ __forceinline__ uint __umulhi(uint x,uint y){return uint(((unsigned long long)x*y)>>32);}
 __device__ __forceinline__ int __mulhi(int x,int y){return int(((long long)x*y)>>32);}

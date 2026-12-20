@@ -9,6 +9,7 @@ import re
 import struct
 
 from ..runtime import Unsupported
+from . import atomic as atomic_ops
 
 # Ordered kernels have a single physical writer. Reserve one status bit
 # for its final acknowledgement, separate from every fault bit.
@@ -455,6 +456,7 @@ class _Emitter:
         # each address before reading or writing the staged allocation.
         reads={self.ptr.get(list(i.operands)[0]) for i in self.ops if i.opcode=='load'}
         writes={self.ptr.get(list(i.operands)[-1]) for i in self.ops if i.opcode=='store'}
+        self.triton_atomics={}
         if warps:
             from .tile import _STORES as plain_stores, _LOADS as plain_loads, _COPIES
             for inst in self.ops:
@@ -464,7 +466,14 @@ class _Emitter:
                 if callee.value_kind.name!='inline_asm':
                     continue
                 asm=cache_asm(callee)
-                if asm in _COPIES:
+                if asm in atomic_ops.TRITON:
+                    method,kind=atomic_ops.TRITON[asm]
+                    require(len(args)==3 and _type(args[0])=='ptr addrspace(1)'
+                            and _type(args[1])==_type(inst)==kind and _type(args[2])=='i1'
+                            and self.ptr.get(args[0]) in range(len(self.args)),
+                            'Invalid Triton atomic operands')
+                    self.triton_atomics[inst]=method
+                elif asm in _COPIES:
                     require(len(args)==3,'Missing Triton tile copy operands')
                     reads.add(self.ptr.get(args[1]))
                 elif asm in _STORES or asm in plain_stores:
@@ -504,6 +513,10 @@ class _Emitter:
         require(not ((reads | writes) & counters - self.shared.keys()),
                 'Expected exclusive atomic counter storage')
         atomics.update(counters)
+        inline={self.ptr[next(iter(inst.operands))] for inst in self.triton_atomics}
+        require(not inline.intersection(reads|writes|atomics),
+                'Triton atomics require exclusive output storage')
+        atomics.update(inline)
         self.byte_outputs={self.ptr.get(list(op.operands)[1]) for op in self.ops
                            if op.opcode=='store' and _type(next(iter(op.operands)))=='i8'}
         self.byte_reads={self.ptr.get(next(iter(op.operands))) for op in self.ops
@@ -523,7 +536,10 @@ class _Emitter:
         self.mixed_atomics=(writes & atomics)-self.shared.keys()-{None,-1}
         self.double_add={self.ptr[next(iter(op.operands))] for op in self.ops
                          if op.opcode=='atomicrmw' and _type(op)=='double'}
-        self.ordered_grid=bool(self.mixed_atomics or self.double_add)
+        self.ordered_wide=atomic_ops.ordered_slots(self)
+        require(not self.ordered_wide.intersection(reads|writes|counters),
+                'Ordered atomic words require exclusive output storage')
+        self.ordered_grid=bool(self.mixed_atomics or self.double_add or self.ordered_wide)
         if self.double_add:
             require(all(0<=s<len(self.args) for s in self.double_add)
                     and all(_type(op)=='double' for op in self.ops if op.opcode in ('atomicrmw','cmpxchg')
@@ -532,7 +548,11 @@ class _Emitter:
         if self.ordered_grid:
             # A polling lane cannot assume a different block is resident.
             # Support only programs that make progress in grid order.
-            require(not warps and not self.shared and not self.segments
+            if warps:
+                require(self.ordered_wide and atomic_ops.independent_lanes(
+                    self,_LOADS.keys() | _ZERO_LOADS.keys() | _STORES.keys()),
+                    'Ordered Triton requires independent lanes')
+            require(not self.shared and not self.segments
                     and all(re.search(r'@(?:__ballot_sync|__activemask|__any_sync|__all_sync|mp_shuffle_|mp_syncwarp|llvm\.nvvm\.(?:bar|vote|shfl))',str(op)) is None
                             for op in self.ops if op.opcode=='call'),'Mixed atomics with block or warp communication')
         self.monotone={slot for slot in reads & atomics if slot is not None and
@@ -871,13 +891,14 @@ class _Emitter:
         slot=self.ptr[ptr]
         require(slot not in self.private,'Local atomics are unsupported')
         dtype=_type(i)
-        match=re.search(r'atomicrmw (add|fadd|max|min|umax|umin|xchg|and|or|xor) ptr ',str(i))
+        method=atomic_ops.method(i,self.triton_atomics)
+        relaxed=i in self.triton_atomics or ' monotonic,' in str(i)
         if dtype=='double':
             # A single physical invocation executes the bounded grid.
             # Reserve a tag unreachable by real lane IDs. It rejects an
             # ordinary read/write racing a reduction in either order.
             require(self.ordered_grid and self.binary and slot in self.double_add
-                    and match and match[1]=='fadd' and ' monotonic,' in str(i)
+                    and method=='fadd' and relaxed
                     and self.access.setdefault(slot,('inout','i64'))==('inout','i64'))
             addr=self.value(ptr)
             old=self.env[i]
@@ -913,48 +934,57 @@ class _Emitter:
                 f'{self.env[i]}=ulong2(won ? ~0ul : ulong(observed),ulong(won));','}'])
             return
         if dtype=='i64':
-            if match and match[1]=='umax' and ' monotonic,' in str(i) and not any(i in x.operands for x in self.ops):
-                # A nonnegative update confined to the low word cannot
-                # beat a value with a nonzero high word.
+            if slot in self.ordered_wide:
+                require(self.ordered_grid and relaxed and method in ('add','xor','and','or','umin','umax','xchg')
+                        and self.reductions.setdefault(slot,method)==method
+                        and self.access.setdefault(slot,('atomic','i64'))==('atomic','i64'),
+                        'Expected one relaxed wide update per allocation')
+                self.code.extend(atomic_ops.ordered_update(
+                    slot,self.value(ptr),self.value(data),self.env[i],method))
+                return
+            if method in ('umax','umin') and relaxed and not any(i in x.operands for x in self.ops):
                 off=self.value(ptr)
                 value=self.value(data)
-                require(self.reductions.setdefault(slot,'umax')=='umax')
-                self.code.append('{'+f'if(ulong({value})>0xfffffffful)'+'{fail(4u);return;}')
+                require(self.reductions.setdefault(slot,method)==method)
                 if slot in self.shared:
+                    # A shared maximum confined to the low word cannot
+                    # beat a value with a nonzero high word.
                     from .shared import atomic
                     n,kind=self.shared[slot]
-                    require(n and kind=='i64' and not self.warps)
+                    require(n and kind=='i64' and not self.warps and method=='umax')
+                    self.code.append('{'+f'if(ulong({value})>0xfffffffful)'+'{fail(4u);return;}')
                     self.code += [f'if(ulong({off})>={n}ul)'+'{fail(1u);return;}','uint hi,discard;']
                     self.code.extend(atomic(slot,f'(2ul*ulong({off})+1ul)','0u','hi','umax',n*2))
                     self.code.extend(atomic(slot,f'(2ul*ulong({off}))',f'(hi ? 0u : uint({value}))','discard','umax',n*2))
                 else:
+                    # Metal exposes non-fetching device min/max on atomic_ulong.
+                    # Returning the previous value uses the ordered path above.
                     require(0<=slot<len(self.args) and self.access.setdefault(slot,('atomic','i64'))==('atomic','i64'))
-                    self.code.extend([f'ulong pos=ulong({off})/8ul;',
+                    self.code.extend(['{',f'ulong pos=ulong({off})/8ul;',
                         f'if(ulong({off})%8ul || pos>=ulong(n{slot}))'+'{fail(1u);return;}',
-                        f'device atomic_uint* cell=b{slot}+2ul*pos;',
-                        'if(!atomic_load_explicit(cell+1,memory_order_relaxed))',
-                        f'atomic_fetch_max_explicit(cell,uint({value}),memory_order_relaxed);'])
+                        f'device atomic_ulong* cell=reinterpret_cast<device atomic_ulong*>(b{slot})+pos;',
+                        f'atomic_{method[1:]}_explicit(cell,ulong({value}),memory_order_relaxed);'])
                 self.code.append('}')
                 return
             if slot in self.shared:
                 from .shared import atomic
                 n,kind=self.shared[slot]
-                require(n and kind=='i64' and match and match[1] in ('xor','add')
-                        and self.reductions.setdefault(slot,match[1])==match[1]
-                        and ' monotonic,' in str(i) and not any(i in x.operands for x in self.ops),
+                require(n and kind=='i64' and method in ('xor','add','or','and')
+                        and self.reductions.setdefault(slot,method)==method
+                        and relaxed and not any(i in x.operands for x in self.ops),
                         'Expected a single shared reduction')
                 offset=self.value(ptr)
                 self.code.append(f'if(ulong({offset})>={n}ul)'+'{fail(1u);return;}')
                 self.code.append('{uint discarded;')
                 for j in (0,1):
                     term=f'uint(({self.value(data)})>>{32*j})'
-                    if j and match[1]=='add':
+                    if j and method=='add':
                         term+=f'+uint(discarded>~uint({self.value(data)}))'
                     self.code.extend(atomic(slot,f'(2ul*ulong({offset})+{j}ul)',
-                        term,'discarded',match[1],n*2))
+                        term,'discarded',method,n*2))
                 self.code.append('}')
                 return
-            if (match and match[1]=='add' and ' monotonic,' in str(i)
+            if (method=='add' and relaxed
                     and data.is_constant and data.get_constant_value()==1 and 0<=slot<len(self.args)
                     and any(i in x.operands for x in self.ops)):
                 # Reservation counters need a unique old value. Only the
@@ -973,10 +1003,11 @@ class _Emitter:
                     f'{self.env[i]}=(ulong(hi)<<32)|lo;', '}'])
                 return
             # A pure reduction never observes the intermediate value. Split a
-            # 64-bit update into low/high atomics, propagating the carry once.
-            require(match and match[1] in ('add','xor') and ' monotonic,' in str(i)
+            # 64-bit update into low/high atomics. Bitwise halves are independent.
+            # Only addition propagates a carry from the low word.
+            require(method in ('add','xor','or','and') and relaxed
                     and 0<=slot<len(self.args) and not any(i in x.operands for x in self.ops)
-                    and self.reductions.setdefault(slot,match[1])==match[1]
+                    and self.reductions.setdefault(slot,method)==method
                     and self.access.setdefault(slot,('atomic','i64'))==('atomic','i64'),
                     'Expected a write-only 64-bit reduction')
             off=self.value(ptr)
@@ -985,10 +1016,10 @@ class _Emitter:
                 f'if(ulong({off})%8ul || pos>=ulong(n{slot}))'+'{fail(1u);return;}',
                 f'device atomic_uint* words=b{slot}+2ul*pos;',
                 f'uint lo=uint({value}), hi=uint(({value})>>32);',
-                f'uint old=atomic_fetch_{match[1]}_explicit(words,lo,memory_order_relaxed);'])
-            if match[1]=='add':
+                f'uint old=atomic_fetch_{method}_explicit(words,lo,memory_order_relaxed);'])
+            if method=='add':
                 self.code.append('hi+=uint(old+lo<old);')
-            self.code.extend([f'atomic_fetch_{match[1]}_explicit(words+1,hi,memory_order_relaxed);','}'])
+            self.code.extend([f'atomic_fetch_{method}_explicit(words+1,hi,memory_order_relaxed);','}'])
             return
         if compare is not None:
             require(dtype=='{ i32, i1 }' and 'cmpxchg ptr ' in str(i)
@@ -996,10 +1027,9 @@ class _Emitter:
             dtype='i32'
             method='cas'
         else:
-            require(match and ' monotonic,' in str(i)
-                    and dtype in (('float','half') if match[1]=='fadd' else ('i32',)),
+            require(method and relaxed
+                    and dtype in (('float','half') if method=='fadd' else ('i32',)),
                     'Expected relaxed scalar atomics')
-            method=match[1]
         if slot in self.shared:
             from .shared import atomic
             n,kind=self.shared[slot]
@@ -1041,7 +1071,7 @@ class _Emitter:
             self.code.append(f'{self.env[i]}=atomic_fetch_{method[1:]}_explicit(reinterpret_cast<device atomic_uint*>(b{slot})+{idx},uint({value}),memory_order_relaxed);')
             return
         op={'add':'fetch_add','fadd':'fetch_add','max':'fetch_max','min':'fetch_min','xchg':'exchange',
-            'and':'fetch_and','or':'fetch_or','xor':'fetch_xor'}[match[1]]
+            'and':'fetch_and','or':'fetch_or','xor':'fetch_xor'}[method]
         if dtype=='i32':
             value=f'int({value})'
         self.code.append(f'{self.env[i]}=atomic_{op}_explicit(b{slot}+{idx},{value},memory_order_relaxed);')
@@ -1051,6 +1081,12 @@ class _Emitter:
         if callee.value_kind.name=='inline_asm':
             from . import tile
             if self.warps and tile.intrinsic(self,i,str(callee),args):
+                return
+            if i in self.triton_atomics:
+                ptr,data,mask=args
+                self.code.append(f'if({self.value(mask)})'+'{')
+                self.atomic(i,ptr,data)
+                self.code.append('}else{'+f'{self.env[i]}=0;'+'}')
                 return
             asm=cache_asm(callee)
             if self.warps and asm==_POLICY:

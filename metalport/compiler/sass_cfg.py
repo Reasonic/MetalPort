@@ -398,6 +398,40 @@ def verify(
     return {reg for _, reg in proven}
 
 
+_WIDE_ATOM = {
+    0: "add.u64",
+    1: "min.u64",
+    2: "max.u64",
+    5: "and.b64",
+    6: "or.b64",
+    7: "xor.b64",
+    8: "exch.b64",
+}
+
+
+def _wide_atomic(op, mod, direct, blackwell):
+    """Recognize 64-bit integer ATOMG and RED forms with GPU scope."""
+    # Bits 23..26 select the update. Bits 0..5 encode the memory
+    # descriptor on targets with indirect addressing.
+    selector = (mod >> 23) & 15
+    if op == 0x798E:
+        if blackwell and mod & ~((7 << 23) | 63) == 0xC12E500:
+            return _WIDE_ATOM.get(selector & 7)
+        if direct and mod == 0x114500:
+            return "add.u64"
+        if not direct and not blackwell and mod & ~63 == 0xC10E580:
+            return "add.u64"
+    elif op == (0x73A8 if direct else 0x79A8):
+        base = mod & ~(15 << 23)
+        if direct:
+            valid = base == 0x1F45FF
+        else:
+            valid = base & ~63 == (0x81EF500 if blackwell else 0x81EE5C0)
+        if valid:
+            return _WIDE_ATOM.get(selector)
+    return None
+
+
 def lower(
     params,
     code,
@@ -3342,6 +3376,32 @@ def lower(
                 and condition == 7
             ):
                 set_uniform(dst, _AXES[mod])
+                continue
+            if (wide := _wide_atomic(op, mod, direct, blackwell)) is not None:
+                # Accept the verified zero-displacement encodings only.
+                marker = 0x80000000 if blackwell and op == 0x79A8 else 0
+                require(
+                    condition == 7 and imm & ~255 == marker,
+                    "Invalid wide atomic address",
+                )
+                if not direct:
+                    check_descriptor(mod & 63)
+                addr = ptr(src)
+                value = integer.pair(imm & 255)
+                if op == 0x798E:
+                    require(dst == 0)
+                    lines.append(f"red.global.{wide} [{addr}], {value};")
+                else:
+                    prior = emit("d", (f"atom.global.{wide}", f"[{addr}], {value}"))
+                    if dst != 255:
+                        require(
+                            dst % 2 == 0 and dst + 1 < limit,
+                            "Invalid atomic result pair",
+                        )
+                        lo, hi = integer.split(prior)
+                        put(dst, lo)
+                        put(dst + 1, hi)
+                stores += 1
                 continue
             if (
                 direct

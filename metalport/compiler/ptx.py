@@ -525,7 +525,7 @@ class Translator:
         # from one unambiguous 64-bit parameter, with a single definition.
         defs = {}
         for op, v, _ in ops:
-            if v and not op.startswith(("st.", "bra")):
+            if v and not op.startswith(("st.", "red.", "bra")):
                 defs[v[0]] = (op, v[1:]) if v[0] not in defs else None
         for op, v, _ in ops:
             if not op.startswith(("ld.global.nc.", "ld.global.cg.")) or len(v) != 2:
@@ -1075,6 +1075,10 @@ class Translator:
             return "i32", self.emit(
                 f"call i32 @{name}(ptr {addr}, i32 {self.read(v[1], 'i32')})"
             )
+        if op in ATOMIC_WIDE and len(v) == 2:
+            return "i64", self.emit(
+                f"atomicrmw {ATOMIC_WIDE[op]} ptr {self.address(v[0])}, i64 {self.read(v[1], 'i64')} monotonic"
+            )
         if op in ATOMIC_WORDS and len(v) == 2:
             code = ATOMIC_WORDS[op]
             return k, self.emit(
@@ -1100,7 +1104,7 @@ class Translator:
         self.flags = {}
         assignments = {}
         for j, (op, v, _) in enumerate(self.ops):
-            if v and v[0].startswith("%") and not op.startswith(("st.", "bra")):
+            if v and v[0].startswith("%") and not op.startswith(("st.", "red.", "bra")):
                 assignments.setdefault(v[0], []).append(j)
         pending = [0]
         while pending:
@@ -1122,7 +1126,7 @@ class Translator:
                     uses = [pred.lstrip("!")]
             else:
                 edges = [i + 1]
-                uses = v if op.startswith("st.") else v[1:]
+                uses = v if op.startswith(("st.", "red.")) else v[1:]
             for operand in uses:
                 for r in re.findall(_REG, operand):
                     if defined & bit(r):
@@ -1143,7 +1147,7 @@ class Translator:
                     self.flags.setdefault(r, f"%valid{len(self.flags)}")
                     require(len(self.flags) <= 32)
             if op not in ("bra", "bra.uni", "bar.sync", "trap") and not op.startswith(
-                "st."
+                ("st.", "red.")
             ):
                 defined |= bit(v[0])
             for j in edges:
@@ -1219,6 +1223,17 @@ class Translator:
                     "declare void @llvm.nvvm.barrier0()"
                 )
                 self.lines.append("call void @llvm.nvvm.barrier0()")
+            elif op.startswith("red."):
+                # No destination register. Preserve address and data operands
+                # in the same initialization checks used for stores.
+                atom = "atom." + op[4:]
+                require(
+                    len(v) == 2
+                    and (ATOMIC_WIDE.get(atom) or ATOMIC_WORDS.get(atom))
+                    in ("add", "and", "or", "xor", "min", "max", "umin", "umax"),
+                    "Expected a supported global reduction",
+                )
+                self.value(atom, v, None)
             elif op == "st.global.u64" and len(v) == 2 and v[1] in self.table_values:
                 ptr = self.read(v[1], "ptr")
                 self.lines.append(f"store ptr {ptr}, ptr {self.address(v[0])}, align 8")
@@ -1328,6 +1343,17 @@ def _compile(text, lifted=False):
         kernel = _lower(args, True, lifted)
     sizes = {j: size for j, size in enumerate(args[0].values()) if type(size) is int}
     return name, kernel, tuple(sizes.items())
+
+
+ATOMIC_WIDE = {
+    "atom.global.add.u64": "add",
+    "atom.global.min.u64": "umin",
+    "atom.global.max.u64": "umax",
+    "atom.global.exch.b64": "xchg",
+    "atom.global.and.b64": "and",
+    "atom.global.or.b64": "or",
+    "atom.global.xor.b64": "xor",
+}
 
 
 ATOMIC_WORDS = {

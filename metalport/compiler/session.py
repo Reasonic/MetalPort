@@ -79,7 +79,7 @@ class TritonKernel:
             pointer=kind.startswith('*')
             scalar=kinds.get(kind.removeprefix('*'))
             require(pointer==(role!='scalar') and scalar is not None and
-                    (ir==scalar or pointer and ir not in ('i64','i8') and scalar!='i64' and (ir in ('bfloat','half'))==(scalar in ('bfloat','half'))),
+                    (ir==scalar or pointer and role!='atomic' and ir not in ('i64','i8') and scalar!='i64' and (ir in ('bfloat','half'))==(scalar in ('bfloat','half'))),
                     'Triton storage width or scalar mismatch')
             params.append((role,scalar))
         self.kernel=replace(self.kernel,parameters=tuple(params))
