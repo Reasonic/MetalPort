@@ -108,6 +108,45 @@ class ControlFlow(unittest.TestCase):
                 self.assertEqual(counts["graph/dynamic_index_check"], 4)
 
     @torch.inference_mode()
+    def test_rollback_on_late_loop_error(self):
+        class UpdateAndRead(Repeat):
+            def forward(self, state, slots, table, ids, limit, x):
+                state.index_copy_(0, slots, x)
+                return super().forward(table, ids, limit, x)
+
+        table = torch.arange(160 * 8, device="mps", dtype=torch.float32).view(160, 8)
+        axis = {0: Dim("count", min=2, max=128)}
+        for mode in ("staged", "journal"):
+            state = torch.zeros_like(table)
+            limit = torch.tensor(4, device="mps")
+            initial = torch.arange(3, device="mps")
+            graph = capture_dynamic(
+                UpdateAndRead().eval(),
+                (state, initial + 1, table, initial, limit, table[:3].clone()),
+                ({}, axis, {}, axis, {}, axis),
+                mutable_inputs=(0,),
+                state_mode=mode,
+            )
+            self.assertEqual(graph.checked_indices, 2)
+            # Both sides of the 64-index fast path, with a noncontiguous
+            # row selection and a fault in the final loop iteration.
+            for n in (64, 65, 128, 2):
+                ids = torch.arange(n, device="mps")
+                slots = (ids * 13 + 5) % 160
+                x = table[:n].clone() + n
+                previous = state.clone()
+                ids[-1] = 157
+                with self.assertRaisesRegex(Unsupported, "out of bounds"):
+                    graph.replay(state, slots, table, ids, limit, x)
+                self.assertTrue(torch.equal(state, previous))
+                ids[-1] = 156
+                out = graph.replay(state, slots, table, ids, limit, x)
+                ref = x + sum(table.index_select(0, ids + i) for i in range(4))
+                self.assertTrue(torch.equal(out, ref))
+                previous.index_copy_(0, slots, x)
+                self.assertTrue(torch.equal(state, previous))
+
+    @torch.inference_mode()
     def test_rollback_after_conditional_read(self):
         for state_mode in ("staged", "journal"):
             state = torch.zeros_like(self.table)

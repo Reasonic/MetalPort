@@ -1,0 +1,742 @@
+[
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "6ce1405c55e2aa4c3cc2df9aab3964a51f69d4e8611a9192896a53b7e3639ee3",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "transformers": "4.57.3",
+    "implicit_fallback": false,
+    "impl": "auto",
+    "steps": 96,
+    "runs": [
+      {
+        "model": "pythia",
+        "impl": "sdpa",
+        "fusions": 0,
+        "native_sdpa_sites": 24,
+        "replays": 776,
+        "rows": [
+          {
+            "prompt": 0,
+            "steps": 97,
+            "exact": 97,
+            "cache_exact": 1,
+            "cache_choices": 97,
+            "cache_relative_l2": 7.737316627753899e-05,
+            "cache_pass": false,
+            "probe": {
+              "rows": 14,
+              "input_exact": true,
+              "one_reproduces_cached": true,
+              "one_error": 4.244928675234405e-07,
+              "aligned_error": 0.0,
+              "changed_prior_layers": []
+            },
+            "token_sha256": "09c0ec3591426e20f2acb356a57172da3736596fbf763e861c786e718c0d9298"
+          },
+          {
+            "prompt": 1,
+            "steps": 97,
+            "exact": 97,
+            "cache_exact": 1,
+            "cache_choices": 97,
+            "cache_relative_l2": 8.673687261762097e-05,
+            "cache_pass": false,
+            "probe": {
+              "rows": 14,
+              "input_exact": true,
+              "one_reproduces_cached": true,
+              "one_error": 4.244928675234405e-07,
+              "aligned_error": 0.0,
+              "changed_prior_layers": []
+            },
+            "token_sha256": "6446d3703e1f6cd34a115e55c4bf80596353fcfea0b8ee17ef468736663adc24"
+          },
+          {
+            "prompt": 2,
+            "steps": 97,
+            "exact": 97,
+            "cache_exact": 1,
+            "cache_choices": 97,
+            "cache_relative_l2": 0.0001305479381699115,
+            "cache_pass": false,
+            "probe": {
+              "rows": 16,
+              "input_exact": true,
+              "one_reproduces_cached": true,
+              "one_error": 4.244928675234405e-07,
+              "aligned_error": 0.0,
+              "changed_prior_layers": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                15,
+                16,
+                17,
+                18,
+                19,
+                20,
+                21,
+                22,
+                23
+              ]
+            },
+            "token_sha256": "21a2487e9a688215c82bfecd9ba4261c434e37322b17913f97ac08c5307f88d3"
+          },
+          {
+            "prompt": 3,
+            "steps": 97,
+            "exact": 97,
+            "cache_exact": 1,
+            "cache_choices": 97,
+            "cache_relative_l2": 0.00013200803368818015,
+            "cache_pass": false,
+            "probe": {
+              "rows": 14,
+              "input_exact": true,
+              "one_reproduces_cached": true,
+              "one_error": 4.061337222083239e-07,
+              "aligned_error": 0.0,
+              "changed_prior_layers": []
+            },
+            "token_sha256": "7379de1e9f97077bbf95053ed3642a6e019effc444f35c1297a531080da66cec"
+          },
+          {
+            "prompt": 4,
+            "steps": 97,
+            "exact": 97,
+            "cache_exact": 1,
+            "cache_choices": 97,
+            "cache_relative_l2": 7.532681775046512e-05,
+            "cache_pass": false,
+            "probe": {
+              "rows": 22,
+              "input_exact": true,
+              "one_reproduces_cached": true,
+              "one_error": 4.421526682563126e-07,
+              "aligned_error": 0.0,
+              "changed_prior_layers": []
+            },
+            "token_sha256": "1ecba64695bc47bc843128d569b70747f3bcadb33cbce70113b9f0175b2f1eb8"
+          },
+          {
+            "prompt": 5,
+            "steps": 97,
+            "exact": 97,
+            "cache_exact": 1,
+            "cache_choices": 97,
+            "cache_relative_l2": 8.118480036500841e-05,
+            "cache_pass": false,
+            "probe": {
+              "rows": 12,
+              "input_exact": true,
+              "one_reproduces_cached": true,
+              "one_error": 4.244928675234405e-07,
+              "aligned_error": 0.0,
+              "changed_prior_layers": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                15,
+                16,
+                17,
+                18,
+                19,
+                20,
+                21,
+                22,
+                23
+              ]
+            },
+            "token_sha256": "0ce123d237e5372016be3dfccd8eaed5b1b236bef43aa5934b4dd3455e9f22bd"
+          },
+          {
+            "prompt": 6,
+            "steps": 97,
+            "exact": 97,
+            "cache_exact": 1,
+            "cache_choices": 97,
+            "cache_relative_l2": 8.753022848395631e-05,
+            "cache_pass": false,
+            "probe": {
+              "rows": 14,
+              "input_exact": true,
+              "one_reproduces_cached": true,
+              "one_error": 4.244928675234405e-07,
+              "aligned_error": 0.0,
+              "changed_prior_layers": []
+            },
+            "token_sha256": "dd3448550dd048abad9810c75619c06929aa8c4690fc1f86fa317f0e8ac43a67"
+          },
+          {
+            "prompt": 7,
+            "steps": 97,
+            "exact": 97,
+            "cache_exact": 1,
+            "cache_choices": 97,
+            "cache_relative_l2": 0.00010127087443834171,
+            "cache_pass": false,
+            "probe": {
+              "rows": 14,
+              "input_exact": true,
+              "one_reproduces_cached": true,
+              "one_error": 4.244928675234405e-07,
+              "aligned_error": 0.0,
+              "changed_prior_layers": []
+            },
+            "token_sha256": "e9137a4d9978668e3def5f72370d17772ddfbd7df4f93639aa2f7276ff3ecfec"
+          }
+        ]
+      },
+      {
+        "model": "gpt",
+        "impl": "sdpa",
+        "fusions": 0,
+        "native_sdpa_sites": 6,
+        "replays": 776,
+        "rows": [
+          {
+            "prompt": 0,
+            "steps": 97,
+            "exact": 97,
+            "cache_exact": 1,
+            "cache_choices": 97,
+            "cache_relative_l2": 1.0814716915774625e-05,
+            "cache_pass": true,
+            "probe": {
+              "rows": 13,
+              "input_exact": true,
+              "one_reproduces_cached": true,
+              "one_error": 4.255317094248312e-07,
+              "aligned_error": 0.0,
+              "changed_prior_layers": []
+            },
+            "token_sha256": "3176e62cc1cddd9155cd164f10395741172debf23a1721b631bf0d9b71eac9f2"
+          },
+          {
+            "prompt": 1,
+            "steps": 97,
+            "exact": 97,
+            "cache_exact": 1,
+            "cache_choices": 97,
+            "cache_relative_l2": 5.90897434449289e-06,
+            "cache_pass": true,
+            "probe": {
+              "rows": 14,
+              "input_exact": true,
+              "one_reproduces_cached": true,
+              "one_error": 3.9236405768861005e-07,
+              "aligned_error": 0.0,
+              "changed_prior_layers": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            },
+            "token_sha256": "3176e62cc1cddd9155cd164f10395741172debf23a1721b631bf0d9b71eac9f2"
+          },
+          {
+            "prompt": 2,
+            "steps": 97,
+            "exact": 97,
+            "cache_exact": 1,
+            "cache_choices": 97,
+            "cache_relative_l2": 5.010405948269181e-05,
+            "cache_pass": false,
+            "probe": {
+              "rows": 16,
+              "input_exact": true,
+              "one_reproduces_cached": true,
+              "one_error": 4.3416548578534275e-07,
+              "aligned_error": 0.0,
+              "changed_prior_layers": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            },
+            "token_sha256": "3176e62cc1cddd9155cd164f10395741172debf23a1721b631bf0d9b71eac9f2"
+          },
+          {
+            "prompt": 3,
+            "steps": 97,
+            "exact": 97,
+            "cache_exact": 1,
+            "cache_choices": 97,
+            "cache_relative_l2": 4.082304803887382e-05,
+            "cache_pass": true,
+            "probe": {
+              "rows": 14,
+              "input_exact": true,
+              "one_reproduces_cached": true,
+              "one_error": 3.9236405768861005e-07,
+              "aligned_error": 0.0,
+              "changed_prior_layers": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            },
+            "token_sha256": "8d9a196630162a7c13aeee321a0e374b60a37585784da4422754023e4c7fcde8"
+          },
+          {
+            "prompt": 4,
+            "steps": 97,
+            "exact": 97,
+            "cache_exact": 1,
+            "cache_choices": 97,
+            "cache_relative_l2": 8.657288708491251e-05,
+            "cache_pass": false,
+            "probe": {
+              "rows": 22,
+              "input_exact": true,
+              "one_reproduces_cached": true,
+              "one_error": 4.0776947685117193e-07,
+              "aligned_error": 0.0,
+              "changed_prior_layers": []
+            },
+            "token_sha256": "4524790584fcaa9d58a9a99bc353fa84d556f85a506739b4c879e71847c405d6"
+          },
+          {
+            "prompt": 5,
+            "steps": 97,
+            "exact": 97,
+            "cache_exact": 1,
+            "cache_choices": 97,
+            "cache_relative_l2": 4.133283073315397e-05,
+            "cache_pass": true,
+            "probe": {
+              "rows": 12,
+              "input_exact": true,
+              "one_reproduces_cached": true,
+              "one_error": 3.9049092492859927e-07,
+              "aligned_error": 0.0,
+              "changed_prior_layers": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            },
+            "token_sha256": "3176e62cc1cddd9155cd164f10395741172debf23a1721b631bf0d9b71eac9f2"
+          },
+          {
+            "prompt": 6,
+            "steps": 97,
+            "exact": 97,
+            "cache_exact": 1,
+            "cache_choices": 97,
+            "cache_relative_l2": 4.210082261124626e-05,
+            "cache_pass": true,
+            "probe": {
+              "rows": 13,
+              "input_exact": true,
+              "one_reproduces_cached": true,
+              "one_error": 4.255317094248312e-07,
+              "aligned_error": 0.0,
+              "changed_prior_layers": []
+            },
+            "token_sha256": "3176e62cc1cddd9155cd164f10395741172debf23a1721b631bf0d9b71eac9f2"
+          },
+          {
+            "prompt": 7,
+            "steps": 97,
+            "exact": 97,
+            "cache_exact": 1,
+            "cache_choices": 97,
+            "cache_relative_l2": 7.588008429593174e-06,
+            "cache_pass": true,
+            "probe": {
+              "rows": 14,
+              "input_exact": true,
+              "one_reproduces_cached": true,
+              "one_error": 3.9236405768861005e-07,
+              "aligned_error": 0.0,
+              "changed_prior_layers": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            },
+            "token_sha256": "3176e62cc1cddd9155cd164f10395741172debf23a1721b631bf0d9b71eac9f2"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "6ce1405c55e2aa4c3cc2df9aab3964a51f69d4e8611a9192896a53b7e3639ee3",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "transformers": "5.25.1",
+    "implicit_fallback": false,
+    "impl": "auto",
+    "steps": 96,
+    "runs": [
+      {
+        "model": "pythia",
+        "impl": "sdpa",
+        "fusions": 0,
+        "native_sdpa_sites": 24,
+        "replays": 776,
+        "rows": [
+          {
+            "prompt": 0,
+            "steps": 97,
+            "exact": 97,
+            "cache_exact": 1,
+            "cache_choices": 97,
+            "cache_relative_l2": 0.00012198122567497194,
+            "cache_pass": false,
+            "probe": {
+              "rows": 14,
+              "input_exact": true,
+              "one_reproduces_cached": true,
+              "one_error": 4.244928675234405e-07,
+              "aligned_error": 0.0,
+              "changed_prior_layers": []
+            },
+            "token_sha256": "09c0ec3591426e20f2acb356a57172da3736596fbf763e861c786e718c0d9298"
+          },
+          {
+            "prompt": 1,
+            "steps": 97,
+            "exact": 97,
+            "cache_exact": 1,
+            "cache_choices": 97,
+            "cache_relative_l2": 8.439096563961357e-05,
+            "cache_pass": false,
+            "probe": {
+              "rows": 14,
+              "input_exact": true,
+              "one_reproduces_cached": true,
+              "one_error": 4.244928675234405e-07,
+              "aligned_error": 0.0,
+              "changed_prior_layers": []
+            },
+            "token_sha256": "6446d3703e1f6cd34a115e55c4bf80596353fcfea0b8ee17ef468736663adc24"
+          },
+          {
+            "prompt": 2,
+            "steps": 97,
+            "exact": 97,
+            "cache_exact": 1,
+            "cache_choices": 97,
+            "cache_relative_l2": 0.00023091088223736733,
+            "cache_pass": false,
+            "probe": {
+              "rows": 16,
+              "input_exact": true,
+              "one_reproduces_cached": true,
+              "one_error": 4.244928675234405e-07,
+              "aligned_error": 0.0,
+              "changed_prior_layers": []
+            },
+            "token_sha256": "21a2487e9a688215c82bfecd9ba4261c434e37322b17913f97ac08c5307f88d3"
+          },
+          {
+            "prompt": 3,
+            "steps": 97,
+            "exact": 97,
+            "cache_exact": 1,
+            "cache_choices": 97,
+            "cache_relative_l2": 0.00010059437772724777,
+            "cache_pass": false,
+            "probe": {
+              "rows": 14,
+              "input_exact": true,
+              "one_reproduces_cached": true,
+              "one_error": 4.061337222083239e-07,
+              "aligned_error": 0.0,
+              "changed_prior_layers": []
+            },
+            "token_sha256": "7379de1e9f97077bbf95053ed3642a6e019effc444f35c1297a531080da66cec"
+          },
+          {
+            "prompt": 4,
+            "steps": 97,
+            "exact": 97,
+            "cache_exact": 1,
+            "cache_choices": 97,
+            "cache_relative_l2": 7.672697392990813e-05,
+            "cache_pass": false,
+            "probe": {
+              "rows": 22,
+              "input_exact": true,
+              "one_reproduces_cached": true,
+              "one_error": 4.4215269667802204e-07,
+              "aligned_error": 0.0,
+              "changed_prior_layers": []
+            },
+            "token_sha256": "1ecba64695bc47bc843128d569b70747f3bcadb33cbce70113b9f0175b2f1eb8"
+          },
+          {
+            "prompt": 5,
+            "steps": 97,
+            "exact": 97,
+            "cache_exact": 1,
+            "cache_choices": 97,
+            "cache_relative_l2": 8.582469308748841e-05,
+            "cache_pass": false,
+            "probe": {
+              "rows": 12,
+              "input_exact": true,
+              "one_reproduces_cached": true,
+              "one_error": 4.244928675234405e-07,
+              "aligned_error": 0.0,
+              "changed_prior_layers": []
+            },
+            "token_sha256": "0ce123d237e5372016be3dfccd8eaed5b1b236bef43aa5934b4dd3455e9f22bd"
+          },
+          {
+            "prompt": 6,
+            "steps": 97,
+            "exact": 97,
+            "cache_exact": 1,
+            "cache_choices": 97,
+            "cache_relative_l2": 7.557897333754227e-05,
+            "cache_pass": false,
+            "probe": {
+              "rows": 14,
+              "input_exact": true,
+              "one_reproduces_cached": true,
+              "one_error": 4.244928675234405e-07,
+              "aligned_error": 0.0,
+              "changed_prior_layers": []
+            },
+            "token_sha256": "dd3448550dd048abad9810c75619c06929aa8c4690fc1f86fa317f0e8ac43a67"
+          },
+          {
+            "prompt": 7,
+            "steps": 97,
+            "exact": 97,
+            "cache_exact": 1,
+            "cache_choices": 97,
+            "cache_relative_l2": 0.00013653941277880222,
+            "cache_pass": false,
+            "probe": {
+              "rows": 14,
+              "input_exact": true,
+              "one_reproduces_cached": true,
+              "one_error": 4.244928675234405e-07,
+              "aligned_error": 0.0,
+              "changed_prior_layers": []
+            },
+            "token_sha256": "e9137a4d9978668e3def5f72370d17772ddfbd7df4f93639aa2f7276ff3ecfec"
+          }
+        ]
+      },
+      {
+        "model": "gpt",
+        "impl": "sdpa",
+        "fusions": 0,
+        "native_sdpa_sites": 6,
+        "replays": 776,
+        "rows": [
+          {
+            "prompt": 0,
+            "steps": 97,
+            "exact": 97,
+            "cache_exact": 1,
+            "cache_choices": 97,
+            "cache_relative_l2": 9.942398719431367e-06,
+            "cache_pass": true,
+            "probe": {
+              "rows": 13,
+              "input_exact": true,
+              "one_reproduces_cached": true,
+              "one_error": 4.2082362483597535e-07,
+              "aligned_error": 0.0,
+              "changed_prior_layers": []
+            },
+            "token_sha256": "3176e62cc1cddd9155cd164f10395741172debf23a1721b631bf0d9b71eac9f2"
+          },
+          {
+            "prompt": 1,
+            "steps": 97,
+            "exact": 97,
+            "cache_exact": 1,
+            "cache_choices": 97,
+            "cache_relative_l2": 5.681419224856654e-06,
+            "cache_pass": true,
+            "probe": {
+              "rows": 14,
+              "input_exact": true,
+              "one_reproduces_cached": true,
+              "one_error": 4.003788092177274e-07,
+              "aligned_error": 0.0,
+              "changed_prior_layers": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            },
+            "token_sha256": "3176e62cc1cddd9155cd164f10395741172debf23a1721b631bf0d9b71eac9f2"
+          },
+          {
+            "prompt": 2,
+            "steps": 97,
+            "exact": 97,
+            "cache_exact": 1,
+            "cache_choices": 97,
+            "cache_relative_l2": 3.5805303923552856e-05,
+            "cache_pass": true,
+            "probe": {
+              "rows": 16,
+              "input_exact": true,
+              "one_reproduces_cached": true,
+              "one_error": 4.409762368595693e-07,
+              "aligned_error": 0.0,
+              "changed_prior_layers": []
+            },
+            "token_sha256": "3176e62cc1cddd9155cd164f10395741172debf23a1721b631bf0d9b71eac9f2"
+          },
+          {
+            "prompt": 3,
+            "steps": 97,
+            "exact": 97,
+            "cache_exact": 1,
+            "cache_choices": 97,
+            "cache_relative_l2": 6.835918611614034e-05,
+            "cache_pass": false,
+            "probe": {
+              "rows": 14,
+              "input_exact": true,
+              "one_reproduces_cached": true,
+              "one_error": 4.003788092177274e-07,
+              "aligned_error": 0.0,
+              "changed_prior_layers": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            },
+            "token_sha256": "8d9a196630162a7c13aeee321a0e374b60a37585784da4422754023e4c7fcde8"
+          },
+          {
+            "prompt": 4,
+            "steps": 97,
+            "exact": 97,
+            "cache_exact": 1,
+            "cache_choices": 97,
+            "cache_relative_l2": 5.346445323084481e-05,
+            "cache_pass": false,
+            "probe": {
+              "rows": 22,
+              "input_exact": true,
+              "one_reproduces_cached": true,
+              "one_error": 3.958303693707421e-07,
+              "aligned_error": 0.0,
+              "changed_prior_layers": []
+            },
+            "token_sha256": "4524790584fcaa9d58a9a99bc353fa84d556f85a506739b4c879e71847c405d6"
+          },
+          {
+            "prompt": 5,
+            "steps": 97,
+            "exact": 97,
+            "cache_exact": 1,
+            "cache_choices": 97,
+            "cache_relative_l2": 3.6628258385462686e-05,
+            "cache_pass": true,
+            "probe": {
+              "rows": 12,
+              "input_exact": true,
+              "one_reproduces_cached": true,
+              "one_error": 3.81939315730051e-07,
+              "aligned_error": 0.0,
+              "changed_prior_layers": []
+            },
+            "token_sha256": "3176e62cc1cddd9155cd164f10395741172debf23a1721b631bf0d9b71eac9f2"
+          },
+          {
+            "prompt": 6,
+            "steps": 97,
+            "exact": 97,
+            "cache_exact": 1,
+            "cache_choices": 97,
+            "cache_relative_l2": 3.4982000215677544e-05,
+            "cache_pass": true,
+            "probe": {
+              "rows": 13,
+              "input_exact": true,
+              "one_reproduces_cached": true,
+              "one_error": 4.2082362483597535e-07,
+              "aligned_error": 0.0,
+              "changed_prior_layers": []
+            },
+            "token_sha256": "3176e62cc1cddd9155cd164f10395741172debf23a1721b631bf0d9b71eac9f2"
+          },
+          {
+            "prompt": 7,
+            "steps": 97,
+            "exact": 97,
+            "cache_exact": 1,
+            "cache_choices": 97,
+            "cache_relative_l2": 1.3521358596335631e-05,
+            "cache_pass": true,
+            "probe": {
+              "rows": 14,
+              "input_exact": true,
+              "one_reproduces_cached": true,
+              "one_error": 4.003788092177274e-07,
+              "aligned_error": 0.0,
+              "changed_prior_layers": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            },
+            "token_sha256": "3176e62cc1cddd9155cd164f10395741172debf23a1721b631bf0d9b71eac9f2"
+          }
+        ]
+      }
+    ]
+  }
+]

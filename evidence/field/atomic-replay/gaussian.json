@@ -1,0 +1,2724 @@
+[
+  {
+    "metadata": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "1cac3ee19099e6bdd2422c7584a75d09953ab37d7ded49cea699fcce17d11864",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "implicit_fallback": false,
+      "seed": 28803000,
+      "samples": 512,
+      "large": false,
+      "decode": true,
+      "extended": false,
+      "activations": false,
+      "gaussian": true,
+      "precise_gaussian": false,
+      "erf_mode": "torch_arm",
+      "wide": false,
+      "second": true,
+      "precise_scores": true,
+      "peak": true,
+      "precise_trig": false,
+      "inverse": false,
+      "native_scores": false,
+      "compensated": false,
+      "fp32": false,
+      "elapsed_s": 193.65396233275533,
+      "failed": 0
+    },
+    "modes": {
+      "gelu": 128,
+      "erf": 128,
+      "erfc": 128,
+      "cdf_gate": 128
+    },
+    "types": {
+      "float16": 156,
+      "bfloat16": 179,
+      "float32": 177
+    },
+    "failures": [],
+    "input_sha256": "124db14cce7e5e451c2a0140356b0a3e72270c5af5ed6bd96efef4b6de10fadb",
+    "jsonl_sha256": "f4da227d6de4a3d96acb7545349ffec8da4a64796a4313c2e344304113c527c1"
+  },
+  {
+    "metadata": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "1cac3ee19099e6bdd2422c7584a75d09953ab37d7ded49cea699fcce17d11864",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "implicit_fallback": false,
+      "seed": 28601000,
+      "samples": 1024,
+      "large": false,
+      "decode": false,
+      "extended": false,
+      "activations": false,
+      "gaussian": true,
+      "precise_gaussian": true,
+      "erf_mode": "precise",
+      "wide": false,
+      "second": true,
+      "precise_scores": true,
+      "peak": true,
+      "precise_trig": false,
+      "inverse": false,
+      "native_scores": false,
+      "compensated": false,
+      "fp32": false,
+      "elapsed_s": 81.82684374973178,
+      "failed": 0
+    },
+    "modes": {
+      "gelu": 256,
+      "erf": 256,
+      "erfc": 256,
+      "cdf_gate": 256
+    },
+    "types": {
+      "float16": 290,
+      "bfloat16": 361,
+      "float32": 373
+    },
+    "failures": [],
+    "input_sha256": "65bd0d4f8b7e5e778ea4ee0d40beeebf2cdb0eb437ee7f6c5c52447a7ba6a8eb",
+    "jsonl_sha256": "1ce6957fc1a0f5e132ee56570a6531ea62f93639d5a87781254c48316996210e"
+  },
+  {
+    "metadata": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "1cac3ee19099e6bdd2422c7584a75d09953ab37d7ded49cea699fcce17d11864",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "implicit_fallback": false,
+      "seed": 35102000,
+      "samples": 8192,
+      "large": false,
+      "decode": false,
+      "extended": false,
+      "activations": false,
+      "gaussian": true,
+      "precise_gaussian": false,
+      "erf_mode": "torch_arm",
+      "wide": false,
+      "second": true,
+      "precise_scores": true,
+      "peak": true,
+      "precise_trig": false,
+      "inverse": false,
+      "native_scores": false,
+      "compensated": false,
+      "fp32": false,
+      "elapsed_s": 270.20862300042063,
+      "failed": 0
+    },
+    "modes": {
+      "gelu": 2048,
+      "erf": 2048,
+      "erfc": 2048,
+      "cdf_gate": 2048
+    },
+    "types": {
+      "bfloat16": 2722,
+      "float32": 2749,
+      "float16": 2721
+    },
+    "failures": [],
+    "input_sha256": "ae5711aea33e7bfd893b367f39c0e3e50b285522dd4daf9ad68a5cff26412829",
+    "jsonl_sha256": "e1675de8f7db58ec3fd0682d3198c7ce208a8666f0e7267ae3173134a1ee9172"
+  },
+  {
+    "metadata": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "1cac3ee19099e6bdd2422c7584a75d09953ab37d7ded49cea699fcce17d11864",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "implicit_fallback": false,
+      "seed": 31804000,
+      "samples": 4096,
+      "large": false,
+      "decode": false,
+      "extended": false,
+      "activations": false,
+      "gaussian": true,
+      "precise_gaussian": false,
+      "erf_mode": "torch_arm",
+      "wide": false,
+      "second": true,
+      "precise_scores": true,
+      "peak": true,
+      "precise_trig": false,
+      "inverse": false,
+      "native_scores": false,
+      "compensated": false,
+      "fp32": false,
+      "elapsed_s": 171.60445516742766,
+      "failed": 0
+    },
+    "modes": {
+      "gelu": 1024,
+      "erf": 1024,
+      "erfc": 1024,
+      "cdf_gate": 1024
+    },
+    "types": {
+      "bfloat16": 1345,
+      "float32": 1346,
+      "float16": 1405
+    },
+    "failures": [],
+    "input_sha256": "dd5bbaa4b5172d733e5f9c7981ce866e7eadfeee6b5e42c5e592b7ed7dd9e04e",
+    "jsonl_sha256": "942647bd698d8d65ae297b9b8dcb0e438e56ccdcc42b4bba8e0b70a3aed39695"
+  },
+  {
+    "metadata": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "1cac3ee19099e6bdd2422c7584a75d09953ab37d7ded49cea699fcce17d11864",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "implicit_fallback": false,
+      "seed": 28702000,
+      "samples": 512,
+      "large": true,
+      "decode": false,
+      "extended": false,
+      "activations": false,
+      "gaussian": true,
+      "precise_gaussian": false,
+      "erf_mode": "torch_arm",
+      "wide": false,
+      "second": true,
+      "precise_scores": true,
+      "peak": true,
+      "precise_trig": false,
+      "inverse": false,
+      "native_scores": false,
+      "compensated": false,
+      "fp32": false,
+      "elapsed_s": 70.91820500046015,
+      "failed": 0
+    },
+    "modes": {
+      "gelu": 128,
+      "erf": 128,
+      "erfc": 128,
+      "cdf_gate": 128
+    },
+    "types": {
+      "bfloat16": 170,
+      "float32": 166,
+      "float16": 176
+    },
+    "failures": [],
+    "input_sha256": "c1792137be396ee11a2a5837d3806df36c8fb4e2e88881189370e3e0bd4f89c8",
+    "jsonl_sha256": "66b42c14fb14130750b59bd682d9540690f3da9731e97cf4654dfb8e48445822"
+  },
+  {
+    "metadata": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "1cac3ee19099e6bdd2422c7584a75d09953ab37d7ded49cea699fcce17d11864",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "implicit_fallback": false,
+      "seed": 28601000,
+      "samples": 1024,
+      "large": false,
+      "decode": false,
+      "extended": false,
+      "activations": false,
+      "gaussian": true,
+      "precise_gaussian": true,
+      "erf_mode": "torch_arm",
+      "wide": false,
+      "second": true,
+      "precise_scores": true,
+      "peak": true,
+      "precise_trig": false,
+      "inverse": false,
+      "native_scores": false,
+      "compensated": false,
+      "fp32": false,
+      "elapsed_s": 72.7609355840832,
+      "failed": 4
+    },
+    "modes": {
+      "gelu": 256,
+      "erf": 256,
+      "erfc": 256,
+      "cdf_gate": 256
+    },
+    "types": {
+      "float16": 290,
+      "bfloat16": 361,
+      "float32": 373
+    },
+    "failures": [
+      {
+        "seed": 28601129,
+        "config": {
+          "b": 1,
+          "h": 8,
+          "g": 1,
+          "m": 127,
+          "n": 251,
+          "d": 192,
+          "dv": 96,
+          "dtype": "bfloat16",
+          "mode": "erf",
+          "bias": "padding",
+          "causal": false,
+          "strided": false,
+          "aux": false,
+          "second": true,
+          "precise_gaussian": true,
+          "peak": true,
+          "erf_mode": "torch_arm"
+        },
+        "failure": "AssertionError: ('hvp_db', 0.00014003885735291988, 0.003623664379119873)"
+      },
+      {
+        "seed": 28601501,
+        "config": {
+          "b": 1,
+          "h": 2,
+          "g": 2,
+          "m": 31,
+          "n": 257,
+          "d": 8,
+          "dv": 8,
+          "dtype": "bfloat16",
+          "mode": "erf",
+          "bias": "matrix",
+          "causal": false,
+          "strided": true,
+          "aux": false,
+          "second": true,
+          "precise_gaussian": true,
+          "peak": true,
+          "erf_mode": "torch_arm"
+        },
+        "failure": "AssertionError: ('hvp_db', 0.0002637667639646679, 0.00038083537947386503)"
+      },
+      {
+        "seed": 28601761,
+        "config": {
+          "b": 1,
+          "h": 3,
+          "g": 1,
+          "m": 64,
+          "n": 128,
+          "d": 8,
+          "dv": 7,
+          "dtype": "float32",
+          "mode": "erf",
+          "bias": "padding",
+          "causal": true,
+          "strided": false,
+          "aux": false,
+          "second": true,
+          "precise_gaussian": true,
+          "peak": true,
+          "erf_mode": "torch_arm"
+        },
+        "failure": "AssertionError: ('hvp_db', 6.025406037224457e-05, 0.00023634731769561768)"
+      },
+      {
+        "seed": 28601961,
+        "config": {
+          "b": 1,
+          "h": 6,
+          "g": 6,
+          "m": 64,
+          "n": 251,
+          "d": 1,
+          "dv": 1,
+          "dtype": "bfloat16",
+          "mode": "erf",
+          "bias": "padding",
+          "causal": false,
+          "strided": true,
+          "aux": false,
+          "second": true,
+          "precise_gaussian": true,
+          "peak": true,
+          "erf_mode": "torch_arm"
+        },
+        "failure": "AssertionError: ('db', 0.0001966562122106552, 6.666360422968864e-05)"
+      }
+    ],
+    "input_sha256": "65bd0d4f8b7e5e778ea4ee0d40beeebf2cdb0eb437ee7f6c5c52447a7ba6a8eb",
+    "jsonl_sha256": "30131d909e68b2f800cf082cf23fbb42711f53883c1d24de10562ae95da90b3a"
+  },
+  {
+    "metadata": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "1cac3ee19099e6bdd2422c7584a75d09953ab37d7ded49cea699fcce17d11864",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "implicit_fallback": false,
+      "seed": 35102000,
+      "samples": 8192,
+      "large": false,
+      "decode": false,
+      "extended": false,
+      "activations": false,
+      "gaussian": true,
+      "precise_gaussian": false,
+      "erf_mode": "precise",
+      "wide": false,
+      "second": true,
+      "precise_scores": true,
+      "peak": true,
+      "precise_trig": false,
+      "inverse": false,
+      "native_scores": false,
+      "compensated": false,
+      "fp32": false,
+      "elapsed_s": 285.77735016681254,
+      "failed": 13
+    },
+    "modes": {
+      "gelu": 2048,
+      "erf": 2048,
+      "erfc": 2048,
+      "cdf_gate": 2048
+    },
+    "types": {
+      "bfloat16": 2722,
+      "float32": 2749,
+      "float16": 2721
+    },
+    "failures": [
+      {
+        "seed": 35102109,
+        "config": {
+          "b": 2,
+          "h": 4,
+          "g": 1,
+          "m": 127,
+          "n": 251,
+          "d": 128,
+          "dv": 1,
+          "dtype": "float16",
+          "mode": "erf",
+          "bias": "matrix",
+          "causal": true,
+          "strided": false,
+          "aux": false,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('db', 5.2259441872593015e-05, 5.188700743019581e-05)"
+      },
+      {
+        "seed": 35102709,
+        "config": {
+          "b": 2,
+          "h": 1,
+          "g": 1,
+          "m": 64,
+          "n": 128,
+          "d": 64,
+          "dv": 64,
+          "dtype": "float16",
+          "mode": "erf",
+          "bias": "head",
+          "causal": true,
+          "strided": false,
+          "aux": false,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_db', 0.0001475152384955436, 0.001463472843170166)"
+      },
+      {
+        "seed": 35102857,
+        "config": {
+          "b": 2,
+          "h": 2,
+          "g": 1,
+          "m": 127,
+          "n": 251,
+          "d": 32,
+          "dv": 7,
+          "dtype": "float16",
+          "mode": "erf",
+          "bias": "padding",
+          "causal": false,
+          "strided": false,
+          "aux": true,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_db', 0.00010409546666778624, 0.0005313605070114136)"
+      },
+      {
+        "seed": 35103873,
+        "config": {
+          "b": 2,
+          "h": 4,
+          "g": 1,
+          "m": 127,
+          "n": 251,
+          "d": 80,
+          "dv": 7,
+          "dtype": "float16",
+          "mode": "erf",
+          "bias": "head",
+          "causal": false,
+          "strided": true,
+          "aux": true,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('db', 0.00020027773280162364, 0.000529065728187561)"
+      },
+      {
+        "seed": 35104173,
+        "config": {
+          "b": 1,
+          "h": 4,
+          "g": 4,
+          "m": 2,
+          "n": 127,
+          "d": 128,
+          "dv": 1,
+          "dtype": "float32",
+          "mode": "erf",
+          "bias": "head",
+          "causal": false,
+          "strided": false,
+          "aux": false,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_dq', 0.0012546773068606853, 9.113643318414688e-05)"
+      },
+      {
+        "seed": 35104657,
+        "config": {
+          "b": 1,
+          "h": 4,
+          "g": 2,
+          "m": 7,
+          "n": 64,
+          "d": 32,
+          "dv": 7,
+          "dtype": "float32",
+          "mode": "erf",
+          "bias": "head",
+          "causal": true,
+          "strided": false,
+          "aux": true,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_dq', 5.603537647402845e-05, 6.313994526863098e-05)"
+      },
+      {
+        "seed": 35104877,
+        "config": {
+          "b": 1,
+          "h": 8,
+          "g": 4,
+          "m": 127,
+          "n": 251,
+          "d": 32,
+          "dv": 1,
+          "dtype": "bfloat16",
+          "mode": "erf",
+          "bias": "head",
+          "causal": false,
+          "strided": false,
+          "aux": true,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('db', 5.6600318202981725e-05, 8.227117359638214e-05)"
+      },
+      {
+        "seed": 35105865,
+        "config": {
+          "b": 2,
+          "h": 8,
+          "g": 1,
+          "m": 131,
+          "n": 64,
+          "d": 13,
+          "dv": 7,
+          "dtype": "bfloat16",
+          "mode": "erf",
+          "bias": "head",
+          "causal": false,
+          "strided": false,
+          "aux": true,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_db', 0.00012548669474199414, 0.0022565722465515137)"
+      },
+      {
+        "seed": 35105917,
+        "config": {
+          "b": 1,
+          "h": 8,
+          "g": 8,
+          "m": 131,
+          "n": 251,
+          "d": 1,
+          "dv": 1,
+          "dtype": "bfloat16",
+          "mode": "erf",
+          "bias": "head",
+          "causal": false,
+          "strided": false,
+          "aux": false,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('db', 0.0001721964217722416, 0.00010558962821960449)"
+      },
+      {
+        "seed": 35106033,
+        "config": {
+          "b": 1,
+          "h": 8,
+          "g": 1,
+          "m": 64,
+          "n": 128,
+          "d": 127,
+          "dv": 32,
+          "dtype": "bfloat16",
+          "mode": "erf",
+          "bias": "matrix",
+          "causal": true,
+          "strided": false,
+          "aux": true,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_db', 0.00011914568312931806, 0.0018993616104125977)"
+      },
+      {
+        "seed": 35108181,
+        "config": {
+          "b": 2,
+          "h": 8,
+          "g": 4,
+          "m": 64,
+          "n": 251,
+          "d": 13,
+          "dv": 1,
+          "dtype": "float16",
+          "mode": "erf",
+          "bias": "head",
+          "causal": true,
+          "strided": false,
+          "aux": true,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_db', 0.0003548281383700669, 0.0010997187346220016)"
+      },
+      {
+        "seed": 35108449,
+        "config": {
+          "b": 1,
+          "h": 2,
+          "g": 2,
+          "m": 64,
+          "n": 128,
+          "d": 256,
+          "dv": 1,
+          "dtype": "float32",
+          "mode": "erf",
+          "bias": "padding",
+          "causal": true,
+          "strided": true,
+          "aux": false,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_db', 0.00014491967158392072, 0.0001269914209842682)"
+      },
+      {
+        "seed": 35109353,
+        "config": {
+          "b": 1,
+          "h": 6,
+          "g": 1,
+          "m": 31,
+          "n": 127,
+          "d": 256,
+          "dv": 256,
+          "dtype": "float32",
+          "mode": "erf",
+          "bias": "head",
+          "causal": false,
+          "strided": true,
+          "aux": false,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_dq', 7.817518780939281e-05, 0.00035969167947769165)"
+      }
+    ],
+    "input_sha256": "ae5711aea33e7bfd893b367f39c0e3e50b285522dd4daf9ad68a5cff26412829",
+    "jsonl_sha256": "ad70fea00586e0e5033079573e35f91a1c34117b519296db90abed3a87727f3c"
+  },
+  {
+    "metadata": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "1cac3ee19099e6bdd2422c7584a75d09953ab37d7ded49cea699fcce17d11864",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "implicit_fallback": false,
+      "seed": 31804000,
+      "samples": 4096,
+      "large": false,
+      "decode": false,
+      "extended": false,
+      "activations": false,
+      "gaussian": true,
+      "precise_gaussian": false,
+      "erf_mode": "precise",
+      "wide": false,
+      "second": true,
+      "precise_scores": true,
+      "peak": true,
+      "precise_trig": false,
+      "inverse": false,
+      "native_scores": false,
+      "compensated": false,
+      "fp32": false,
+      "elapsed_s": 148.83800566662103,
+      "failed": 2
+    },
+    "modes": {
+      "gelu": 1024,
+      "erf": 1024,
+      "erfc": 1024,
+      "cdf_gate": 1024
+    },
+    "types": {
+      "bfloat16": 1345,
+      "float32": 1346,
+      "float16": 1405
+    },
+    "failures": [
+      {
+        "seed": 31804317,
+        "config": {
+          "b": 1,
+          "h": 6,
+          "g": 3,
+          "m": 127,
+          "n": 64,
+          "d": 128,
+          "dv": 7,
+          "dtype": "float16",
+          "mode": "erf",
+          "bias": "padding",
+          "causal": true,
+          "strided": false,
+          "aux": true,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_db', 5.8685782278189436e-05, 0.0010567307472229004)"
+      },
+      {
+        "seed": 31807909,
+        "config": {
+          "b": 1,
+          "h": 6,
+          "g": 6,
+          "m": 131,
+          "n": 129,
+          "d": 128,
+          "dv": 129,
+          "dtype": "float32",
+          "mode": "erf",
+          "bias": "head",
+          "causal": false,
+          "strided": false,
+          "aux": true,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_dq', 7.324029138544574e-05, 0.0006875954568386078)"
+      }
+    ],
+    "input_sha256": "dd5bbaa4b5172d733e5f9c7981ce866e7eadfeee6b5e42c5e592b7ed7dd9e04e",
+    "jsonl_sha256": "70f9248df3d9782fadc7fc14a5c4cdc82864e912ea2b8f0471497cd02dd796ff"
+  },
+  {
+    "metadata": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "1cac3ee19099e6bdd2422c7584a75d09953ab37d7ded49cea699fcce17d11864",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "implicit_fallback": false,
+      "seed": 28601000,
+      "samples": 1024,
+      "large": false,
+      "decode": false,
+      "extended": false,
+      "activations": false,
+      "gaussian": true,
+      "precise_gaussian": false,
+      "erf_mode": "precise",
+      "wide": false,
+      "second": true,
+      "precise_scores": true,
+      "peak": true,
+      "precise_trig": false,
+      "inverse": false,
+      "native_scores": false,
+      "compensated": false,
+      "fp32": false,
+      "elapsed_s": 71.55804299935699,
+      "failed": 4
+    },
+    "modes": {
+      "gelu": 256,
+      "erf": 256,
+      "erfc": 256,
+      "cdf_gate": 256
+    },
+    "types": {
+      "float16": 290,
+      "bfloat16": 361,
+      "float32": 373
+    },
+    "failures": [
+      {
+        "seed": 28601129,
+        "config": {
+          "b": 1,
+          "h": 8,
+          "g": 1,
+          "m": 127,
+          "n": 251,
+          "d": 192,
+          "dv": 96,
+          "dtype": "bfloat16",
+          "mode": "erf",
+          "bias": "padding",
+          "causal": false,
+          "strided": false,
+          "aux": false,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_db', 0.00014008249854668975, 0.003624752163887024)"
+      },
+      {
+        "seed": 28601501,
+        "config": {
+          "b": 1,
+          "h": 2,
+          "g": 2,
+          "m": 31,
+          "n": 257,
+          "d": 8,
+          "dv": 8,
+          "dtype": "bfloat16",
+          "mode": "erf",
+          "bias": "matrix",
+          "causal": false,
+          "strided": true,
+          "aux": false,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_db', 0.0002637663565110415, 0.0003808348556049168)"
+      },
+      {
+        "seed": 28601761,
+        "config": {
+          "b": 1,
+          "h": 3,
+          "g": 1,
+          "m": 64,
+          "n": 128,
+          "d": 8,
+          "dv": 7,
+          "dtype": "float32",
+          "mode": "erf",
+          "bias": "padding",
+          "causal": true,
+          "strided": false,
+          "aux": false,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_db', 6.0261463659117e-05, 0.00023633986711502075)"
+      },
+      {
+        "seed": 28601961,
+        "config": {
+          "b": 1,
+          "h": 6,
+          "g": 6,
+          "m": 64,
+          "n": 251,
+          "d": 1,
+          "dv": 1,
+          "dtype": "bfloat16",
+          "mode": "erf",
+          "bias": "padding",
+          "causal": false,
+          "strided": true,
+          "aux": false,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('db', 0.00019664643332362175, 6.666663102805614e-05)"
+      }
+    ],
+    "input_sha256": "65bd0d4f8b7e5e778ea4ee0d40beeebf2cdb0eb437ee7f6c5c52447a7ba6a8eb",
+    "jsonl_sha256": "d9f4ce673d321bb7c11d2bdf83acee234ef3f4f4a7d82503066e9aa2b56886d1"
+  },
+  {
+    "metadata": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "1cac3ee19099e6bdd2422c7584a75d09953ab37d7ded49cea699fcce17d11864",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "implicit_fallback": false,
+      "seed": 28601000,
+      "samples": 1024,
+      "large": false,
+      "decode": false,
+      "extended": false,
+      "activations": false,
+      "gaussian": true,
+      "precise_gaussian": false,
+      "erf_mode": "torch_arm",
+      "wide": false,
+      "second": true,
+      "precise_scores": true,
+      "peak": true,
+      "precise_trig": false,
+      "inverse": false,
+      "native_scores": false,
+      "compensated": false,
+      "fp32": false,
+      "elapsed_s": 71.82270974945277,
+      "failed": 0
+    },
+    "modes": {
+      "gelu": 256,
+      "erf": 256,
+      "erfc": 256,
+      "cdf_gate": 256
+    },
+    "types": {
+      "float16": 290,
+      "bfloat16": 361,
+      "float32": 373
+    },
+    "failures": [],
+    "input_sha256": "65bd0d4f8b7e5e778ea4ee0d40beeebf2cdb0eb437ee7f6c5c52447a7ba6a8eb",
+    "jsonl_sha256": "da6d19d22a3992ea4eb457411dabcf7584fd57f14c45e29b56c58517e843afc8"
+  },
+  {
+    "metadata": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "1cac3ee19099e6bdd2422c7584a75d09953ab37d7ded49cea699fcce17d11864",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "implicit_fallback": false,
+      "seed": 28803000,
+      "samples": 512,
+      "large": false,
+      "decode": true,
+      "extended": false,
+      "activations": false,
+      "gaussian": true,
+      "precise_gaussian": false,
+      "erf_mode": "torch_arm",
+      "wide": false,
+      "second": true,
+      "precise_scores": true,
+      "peak": true,
+      "precise_trig": false,
+      "inverse": false,
+      "native_scores": false,
+      "compensated": false,
+      "fp32": false,
+      "elapsed_s": 204.5002698339522,
+      "failed": 0
+    },
+    "modes": {
+      "gelu": 128,
+      "erf": 128,
+      "erfc": 128,
+      "cdf_gate": 128
+    },
+    "types": {
+      "float16": 156,
+      "bfloat16": 179,
+      "float32": 177
+    },
+    "failures": [],
+    "input_sha256": "124db14cce7e5e451c2a0140356b0a3e72270c5af5ed6bd96efef4b6de10fadb",
+    "jsonl_sha256": "80f33ad22dc01b75d2840bc7a81d2faffdd7e5c2751e4e0ff5c305c1c8869ece"
+  },
+  {
+    "metadata": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "1cac3ee19099e6bdd2422c7584a75d09953ab37d7ded49cea699fcce17d11864",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "implicit_fallback": false,
+      "seed": 28601000,
+      "samples": 1024,
+      "large": false,
+      "decode": false,
+      "extended": false,
+      "activations": false,
+      "gaussian": true,
+      "precise_gaussian": true,
+      "erf_mode": "precise",
+      "wide": false,
+      "second": true,
+      "precise_scores": true,
+      "peak": true,
+      "precise_trig": false,
+      "inverse": false,
+      "native_scores": false,
+      "compensated": false,
+      "fp32": false,
+      "elapsed_s": 63.93780566658825,
+      "failed": 0
+    },
+    "modes": {
+      "gelu": 256,
+      "erf": 256,
+      "erfc": 256,
+      "cdf_gate": 256
+    },
+    "types": {
+      "float16": 290,
+      "bfloat16": 361,
+      "float32": 373
+    },
+    "failures": [],
+    "input_sha256": "65bd0d4f8b7e5e778ea4ee0d40beeebf2cdb0eb437ee7f6c5c52447a7ba6a8eb",
+    "jsonl_sha256": "38683b4d2e64c2112696097f084b8886c973e81693e4df2cf29e718a3ff257d6"
+  },
+  {
+    "metadata": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "1cac3ee19099e6bdd2422c7584a75d09953ab37d7ded49cea699fcce17d11864",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "implicit_fallback": false,
+      "seed": 35102000,
+      "samples": 8192,
+      "large": false,
+      "decode": false,
+      "extended": false,
+      "activations": false,
+      "gaussian": true,
+      "precise_gaussian": false,
+      "erf_mode": "torch_arm",
+      "wide": false,
+      "second": true,
+      "precise_scores": true,
+      "peak": true,
+      "precise_trig": false,
+      "inverse": false,
+      "native_scores": false,
+      "compensated": false,
+      "fp32": false,
+      "elapsed_s": 309.81562624964863,
+      "failed": 0
+    },
+    "modes": {
+      "gelu": 2048,
+      "erf": 2048,
+      "erfc": 2048,
+      "cdf_gate": 2048
+    },
+    "types": {
+      "bfloat16": 2722,
+      "float32": 2749,
+      "float16": 2721
+    },
+    "failures": [],
+    "input_sha256": "ae5711aea33e7bfd893b367f39c0e3e50b285522dd4daf9ad68a5cff26412829",
+    "jsonl_sha256": "bb400bc2fa1e85b4b1c19e8342743be0f2e723c218b4ee4f9900de6447911056"
+  },
+  {
+    "metadata": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "1cac3ee19099e6bdd2422c7584a75d09953ab37d7ded49cea699fcce17d11864",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "implicit_fallback": false,
+      "seed": 31804000,
+      "samples": 4096,
+      "large": false,
+      "decode": false,
+      "extended": false,
+      "activations": false,
+      "gaussian": true,
+      "precise_gaussian": false,
+      "erf_mode": "torch_arm",
+      "wide": false,
+      "second": true,
+      "precise_scores": true,
+      "peak": true,
+      "precise_trig": false,
+      "inverse": false,
+      "native_scores": false,
+      "compensated": false,
+      "fp32": false,
+      "elapsed_s": 199.99686095770448,
+      "failed": 0
+    },
+    "modes": {
+      "gelu": 1024,
+      "erf": 1024,
+      "erfc": 1024,
+      "cdf_gate": 1024
+    },
+    "types": {
+      "bfloat16": 1345,
+      "float32": 1346,
+      "float16": 1405
+    },
+    "failures": [],
+    "input_sha256": "dd5bbaa4b5172d733e5f9c7981ce866e7eadfeee6b5e42c5e592b7ed7dd9e04e",
+    "jsonl_sha256": "310cb46eea94cb1e6bd9e120d84cd9504be362ee38d344440358d751086189b5"
+  },
+  {
+    "metadata": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "1cac3ee19099e6bdd2422c7584a75d09953ab37d7ded49cea699fcce17d11864",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "implicit_fallback": false,
+      "seed": 28702000,
+      "samples": 512,
+      "large": true,
+      "decode": false,
+      "extended": false,
+      "activations": false,
+      "gaussian": true,
+      "precise_gaussian": false,
+      "erf_mode": "torch_arm",
+      "wide": false,
+      "second": true,
+      "precise_scores": true,
+      "peak": true,
+      "precise_trig": false,
+      "inverse": false,
+      "native_scores": false,
+      "compensated": false,
+      "fp32": false,
+      "elapsed_s": 83.87582212500274,
+      "failed": 0
+    },
+    "modes": {
+      "gelu": 128,
+      "erf": 128,
+      "erfc": 128,
+      "cdf_gate": 128
+    },
+    "types": {
+      "bfloat16": 170,
+      "float32": 166,
+      "float16": 176
+    },
+    "failures": [],
+    "input_sha256": "c1792137be396ee11a2a5837d3806df36c8fb4e2e88881189370e3e0bd4f89c8",
+    "jsonl_sha256": "8d55b2a74388a361ad3e6be99ae76076a04e65a597b073e5c2bb04506b641f25"
+  },
+  {
+    "metadata": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "1cac3ee19099e6bdd2422c7584a75d09953ab37d7ded49cea699fcce17d11864",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "implicit_fallback": false,
+      "seed": 28601000,
+      "samples": 1024,
+      "large": false,
+      "decode": false,
+      "extended": false,
+      "activations": false,
+      "gaussian": true,
+      "precise_gaussian": true,
+      "erf_mode": "torch_arm",
+      "wide": false,
+      "second": true,
+      "precise_scores": true,
+      "peak": true,
+      "precise_trig": false,
+      "inverse": false,
+      "native_scores": false,
+      "compensated": false,
+      "fp32": false,
+      "elapsed_s": 85.1191895827651,
+      "failed": 4
+    },
+    "modes": {
+      "gelu": 256,
+      "erf": 256,
+      "erfc": 256,
+      "cdf_gate": 256
+    },
+    "types": {
+      "float16": 290,
+      "bfloat16": 361,
+      "float32": 373
+    },
+    "failures": [
+      {
+        "seed": 28601129,
+        "config": {
+          "b": 1,
+          "h": 8,
+          "g": 1,
+          "m": 127,
+          "n": 251,
+          "d": 192,
+          "dv": 96,
+          "dtype": "bfloat16",
+          "mode": "erf",
+          "bias": "padding",
+          "causal": false,
+          "strided": false,
+          "aux": false,
+          "second": true,
+          "precise_gaussian": true,
+          "peak": true,
+          "erf_mode": "torch_arm"
+        },
+        "failure": "AssertionError: ('hvp_db', 0.00014002915122546256, 0.003623396158218384)"
+      },
+      {
+        "seed": 28601501,
+        "config": {
+          "b": 1,
+          "h": 2,
+          "g": 2,
+          "m": 31,
+          "n": 257,
+          "d": 8,
+          "dv": 8,
+          "dtype": "bfloat16",
+          "mode": "erf",
+          "bias": "matrix",
+          "causal": false,
+          "strided": true,
+          "aux": false,
+          "second": true,
+          "precise_gaussian": true,
+          "peak": true,
+          "erf_mode": "torch_arm"
+        },
+        "failure": "AssertionError: ('hvp_db', 0.0002637667639646679, 0.00038083537947386503)"
+      },
+      {
+        "seed": 28601761,
+        "config": {
+          "b": 1,
+          "h": 3,
+          "g": 1,
+          "m": 64,
+          "n": 128,
+          "d": 8,
+          "dv": 7,
+          "dtype": "float32",
+          "mode": "erf",
+          "bias": "padding",
+          "causal": true,
+          "strided": false,
+          "aux": false,
+          "second": true,
+          "precise_gaussian": true,
+          "peak": true,
+          "erf_mode": "torch_arm"
+        },
+        "failure": "AssertionError: ('hvp_db', 6.0247934015933424e-05, 0.00023628771305084229)"
+      },
+      {
+        "seed": 28601961,
+        "config": {
+          "b": 1,
+          "h": 6,
+          "g": 6,
+          "m": 64,
+          "n": 251,
+          "d": 1,
+          "dv": 1,
+          "dtype": "bfloat16",
+          "mode": "erf",
+          "bias": "padding",
+          "causal": false,
+          "strided": true,
+          "aux": false,
+          "second": true,
+          "precise_gaussian": true,
+          "peak": true,
+          "erf_mode": "torch_arm"
+        },
+        "failure": "AssertionError: ('db', 0.00019665535364765674, 6.666395347565413e-05)"
+      }
+    ],
+    "input_sha256": "65bd0d4f8b7e5e778ea4ee0d40beeebf2cdb0eb437ee7f6c5c52447a7ba6a8eb",
+    "jsonl_sha256": "1de2c66e3b9c45fd783e57247dc26ac3fa177cc0d142586ee3c65f04e7dc853f"
+  },
+  {
+    "metadata": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "1cac3ee19099e6bdd2422c7584a75d09953ab37d7ded49cea699fcce17d11864",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "implicit_fallback": false,
+      "seed": 35102000,
+      "samples": 8192,
+      "large": false,
+      "decode": false,
+      "extended": false,
+      "activations": false,
+      "gaussian": true,
+      "precise_gaussian": false,
+      "erf_mode": "precise",
+      "wide": false,
+      "second": true,
+      "precise_scores": true,
+      "peak": true,
+      "precise_trig": false,
+      "inverse": false,
+      "native_scores": false,
+      "compensated": false,
+      "fp32": false,
+      "elapsed_s": 367.10570687428117,
+      "failed": 13
+    },
+    "modes": {
+      "gelu": 2048,
+      "erf": 2048,
+      "erfc": 2048,
+      "cdf_gate": 2048
+    },
+    "types": {
+      "bfloat16": 2722,
+      "float32": 2749,
+      "float16": 2721
+    },
+    "failures": [
+      {
+        "seed": 35102109,
+        "config": {
+          "b": 2,
+          "h": 4,
+          "g": 1,
+          "m": 127,
+          "n": 251,
+          "d": 128,
+          "dv": 1,
+          "dtype": "float16",
+          "mode": "erf",
+          "bias": "matrix",
+          "causal": true,
+          "strided": false,
+          "aux": false,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('db', 5.225902714300901e-05, 5.1887123845517635e-05)"
+      },
+      {
+        "seed": 35102709,
+        "config": {
+          "b": 2,
+          "h": 1,
+          "g": 1,
+          "m": 64,
+          "n": 128,
+          "d": 64,
+          "dv": 64,
+          "dtype": "float16",
+          "mode": "erf",
+          "bias": "head",
+          "causal": true,
+          "strided": false,
+          "aux": false,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_db', 0.00014751100388821214, 0.0014634132385253906)"
+      },
+      {
+        "seed": 35102857,
+        "config": {
+          "b": 2,
+          "h": 2,
+          "g": 1,
+          "m": 127,
+          "n": 251,
+          "d": 32,
+          "dv": 7,
+          "dtype": "float16",
+          "mode": "erf",
+          "bias": "padding",
+          "causal": false,
+          "strided": false,
+          "aux": true,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_db', 0.00010409000242361799, 0.0005313307046890259)"
+      },
+      {
+        "seed": 35103873,
+        "config": {
+          "b": 2,
+          "h": 4,
+          "g": 1,
+          "m": 127,
+          "n": 251,
+          "d": 80,
+          "dv": 7,
+          "dtype": "float16",
+          "mode": "erf",
+          "bias": "head",
+          "causal": false,
+          "strided": true,
+          "aux": true,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('db', 0.00020027771824970841, 0.0005290508270263672)"
+      },
+      {
+        "seed": 35104173,
+        "config": {
+          "b": 1,
+          "h": 4,
+          "g": 4,
+          "m": 2,
+          "n": 127,
+          "d": 128,
+          "dv": 1,
+          "dtype": "float32",
+          "mode": "erf",
+          "bias": "head",
+          "causal": false,
+          "strided": false,
+          "aux": false,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_dq', 0.0012546777725219727, 9.113643318414688e-05)"
+      },
+      {
+        "seed": 35104657,
+        "config": {
+          "b": 1,
+          "h": 4,
+          "g": 2,
+          "m": 7,
+          "n": 64,
+          "d": 32,
+          "dv": 7,
+          "dtype": "float32",
+          "mode": "erf",
+          "bias": "head",
+          "causal": true,
+          "strided": false,
+          "aux": true,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_dq', 5.603614044957794e-05, 6.313715130090714e-05)"
+      },
+      {
+        "seed": 35104877,
+        "config": {
+          "b": 1,
+          "h": 8,
+          "g": 4,
+          "m": 127,
+          "n": 251,
+          "d": 32,
+          "dv": 1,
+          "dtype": "bfloat16",
+          "mode": "erf",
+          "bias": "head",
+          "causal": false,
+          "strided": false,
+          "aux": true,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('db', 5.6599041272420436e-05, 8.227117359638214e-05)"
+      },
+      {
+        "seed": 35105865,
+        "config": {
+          "b": 2,
+          "h": 8,
+          "g": 1,
+          "m": 131,
+          "n": 64,
+          "d": 13,
+          "dv": 7,
+          "dtype": "bfloat16",
+          "mode": "erf",
+          "bias": "head",
+          "causal": false,
+          "strided": false,
+          "aux": true,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_db', 0.0001254891394637525, 0.0022566914558410645)"
+      },
+      {
+        "seed": 35105917,
+        "config": {
+          "b": 1,
+          "h": 8,
+          "g": 8,
+          "m": 131,
+          "n": 251,
+          "d": 1,
+          "dv": 1,
+          "dtype": "bfloat16",
+          "mode": "erf",
+          "bias": "head",
+          "causal": false,
+          "strided": false,
+          "aux": false,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('db', 0.00017219605797436088, 0.00010558962821960449)"
+      },
+      {
+        "seed": 35106033,
+        "config": {
+          "b": 1,
+          "h": 8,
+          "g": 1,
+          "m": 64,
+          "n": 128,
+          "d": 127,
+          "dv": 32,
+          "dtype": "bfloat16",
+          "mode": "erf",
+          "bias": "matrix",
+          "causal": true,
+          "strided": false,
+          "aux": true,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_db', 0.00011914535571122542, 0.0018993616104125977)"
+      },
+      {
+        "seed": 35108181,
+        "config": {
+          "b": 2,
+          "h": 8,
+          "g": 4,
+          "m": 64,
+          "n": 251,
+          "d": 13,
+          "dv": 1,
+          "dtype": "float16",
+          "mode": "erf",
+          "bias": "head",
+          "causal": true,
+          "strided": false,
+          "aux": true,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_db', 0.0003548286040313542, 0.0010997168719768524)"
+      },
+      {
+        "seed": 35108449,
+        "config": {
+          "b": 1,
+          "h": 2,
+          "g": 2,
+          "m": 64,
+          "n": 128,
+          "d": 256,
+          "dv": 1,
+          "dtype": "float32",
+          "mode": "erf",
+          "bias": "padding",
+          "causal": true,
+          "strided": true,
+          "aux": false,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_db', 0.00014493032358586788, 0.00012700259685516357)"
+      },
+      {
+        "seed": 35109353,
+        "config": {
+          "b": 1,
+          "h": 6,
+          "g": 1,
+          "m": 31,
+          "n": 127,
+          "d": 256,
+          "dv": 256,
+          "dtype": "float32",
+          "mode": "erf",
+          "bias": "head",
+          "causal": false,
+          "strided": true,
+          "aux": false,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_dq', 7.817438017809764e-05, 0.00035971030592918396)"
+      }
+    ],
+    "input_sha256": "ae5711aea33e7bfd893b367f39c0e3e50b285522dd4daf9ad68a5cff26412829",
+    "jsonl_sha256": "676eb417fff9d125bfff0bf0abb9068d780e3b6f3e2aa28c104dc6df52e66443"
+  },
+  {
+    "metadata": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "1cac3ee19099e6bdd2422c7584a75d09953ab37d7ded49cea699fcce17d11864",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "implicit_fallback": false,
+      "seed": 31804000,
+      "samples": 4096,
+      "large": false,
+      "decode": false,
+      "extended": false,
+      "activations": false,
+      "gaussian": true,
+      "precise_gaussian": false,
+      "erf_mode": "precise",
+      "wide": false,
+      "second": true,
+      "precise_scores": true,
+      "peak": true,
+      "precise_trig": false,
+      "inverse": false,
+      "native_scores": false,
+      "compensated": false,
+      "fp32": false,
+      "elapsed_s": 212.48875116650015,
+      "failed": 2
+    },
+    "modes": {
+      "gelu": 1024,
+      "erf": 1024,
+      "erfc": 1024,
+      "cdf_gate": 1024
+    },
+    "types": {
+      "bfloat16": 1345,
+      "float32": 1346,
+      "float16": 1405
+    },
+    "failures": [
+      {
+        "seed": 31804317,
+        "config": {
+          "b": 1,
+          "h": 6,
+          "g": 3,
+          "m": 127,
+          "n": 64,
+          "d": 128,
+          "dv": 7,
+          "dtype": "float16",
+          "mode": "erf",
+          "bias": "padding",
+          "causal": true,
+          "strided": false,
+          "aux": true,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_db', 5.868669177289121e-05, 0.001056671142578125)"
+      },
+      {
+        "seed": 31807909,
+        "config": {
+          "b": 1,
+          "h": 6,
+          "g": 6,
+          "m": 131,
+          "n": 129,
+          "d": 128,
+          "dv": 129,
+          "dtype": "float32",
+          "mode": "erf",
+          "bias": "head",
+          "causal": false,
+          "strided": false,
+          "aux": true,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_dq', 7.3240116762463e-05, 0.0006875880062580109)"
+      }
+    ],
+    "input_sha256": "dd5bbaa4b5172d733e5f9c7981ce866e7eadfeee6b5e42c5e592b7ed7dd9e04e",
+    "jsonl_sha256": "3e57e894ff9b0beb001699488625572c395dffe1a13bd7dd4be8941eff571b95"
+  },
+  {
+    "metadata": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "1cac3ee19099e6bdd2422c7584a75d09953ab37d7ded49cea699fcce17d11864",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "implicit_fallback": false,
+      "seed": 28601000,
+      "samples": 1024,
+      "large": false,
+      "decode": false,
+      "extended": false,
+      "activations": false,
+      "gaussian": true,
+      "precise_gaussian": false,
+      "erf_mode": "precise",
+      "wide": false,
+      "second": true,
+      "precise_scores": true,
+      "peak": true,
+      "precise_trig": false,
+      "inverse": false,
+      "native_scores": false,
+      "compensated": false,
+      "fp32": false,
+      "elapsed_s": 81.34449779149145,
+      "failed": 4
+    },
+    "modes": {
+      "gelu": 256,
+      "erf": 256,
+      "erfc": 256,
+      "cdf_gate": 256
+    },
+    "types": {
+      "float16": 290,
+      "bfloat16": 361,
+      "float32": 373
+    },
+    "failures": [
+      {
+        "seed": 28601129,
+        "config": {
+          "b": 1,
+          "h": 8,
+          "g": 1,
+          "m": 127,
+          "n": 251,
+          "d": 192,
+          "dv": 96,
+          "dtype": "bfloat16",
+          "mode": "erf",
+          "bias": "padding",
+          "causal": false,
+          "strided": false,
+          "aux": false,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_db', 0.00014008895959705114, 0.003624945878982544)"
+      },
+      {
+        "seed": 28601501,
+        "config": {
+          "b": 1,
+          "h": 2,
+          "g": 2,
+          "m": 31,
+          "n": 257,
+          "d": 8,
+          "dv": 8,
+          "dtype": "bfloat16",
+          "mode": "erf",
+          "bias": "matrix",
+          "causal": false,
+          "strided": true,
+          "aux": false,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_db', 0.0002637663565110415, 0.0003808348556049168)"
+      },
+      {
+        "seed": 28601761,
+        "config": {
+          "b": 1,
+          "h": 3,
+          "g": 1,
+          "m": 64,
+          "n": 128,
+          "d": 8,
+          "dv": 7,
+          "dtype": "float32",
+          "mode": "erf",
+          "bias": "padding",
+          "causal": true,
+          "strided": false,
+          "aux": false,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_db', 6.02494619670324e-05, 0.00023630261421203613)"
+      },
+      {
+        "seed": 28601961,
+        "config": {
+          "b": 1,
+          "h": 6,
+          "g": 6,
+          "m": 64,
+          "n": 251,
+          "d": 1,
+          "dv": 1,
+          "dtype": "bfloat16",
+          "mode": "erf",
+          "bias": "padding",
+          "causal": false,
+          "strided": true,
+          "aux": false,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('db', 0.0001966501004062593, 6.666651461273432e-05)"
+      }
+    ],
+    "input_sha256": "65bd0d4f8b7e5e778ea4ee0d40beeebf2cdb0eb437ee7f6c5c52447a7ba6a8eb",
+    "jsonl_sha256": "36a600c7d647701adcd830a5e24cbf2b9652318b519dabc3153b60ab8f3749ff"
+  },
+  {
+    "metadata": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "1cac3ee19099e6bdd2422c7584a75d09953ab37d7ded49cea699fcce17d11864",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "implicit_fallback": false,
+      "seed": 28601000,
+      "samples": 1024,
+      "large": false,
+      "decode": false,
+      "extended": false,
+      "activations": false,
+      "gaussian": true,
+      "precise_gaussian": false,
+      "erf_mode": "torch_arm",
+      "wide": false,
+      "second": true,
+      "precise_scores": true,
+      "peak": true,
+      "precise_trig": false,
+      "inverse": false,
+      "native_scores": false,
+      "compensated": false,
+      "fp32": false,
+      "elapsed_s": 80.58137220796198,
+      "failed": 0
+    },
+    "modes": {
+      "gelu": 256,
+      "erf": 256,
+      "erfc": 256,
+      "cdf_gate": 256
+    },
+    "types": {
+      "float16": 290,
+      "bfloat16": 361,
+      "float32": 373
+    },
+    "failures": [],
+    "input_sha256": "65bd0d4f8b7e5e778ea4ee0d40beeebf2cdb0eb437ee7f6c5c52447a7ba6a8eb",
+    "jsonl_sha256": "8570e4d0776a7cc0faa21d16c9612b233048d294cfe66e7142d99080d5719bde"
+  },
+  {
+    "metadata": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "85bad1b95aff464f30af9e784522f887e770af02917b748a00deb98950ecb1ae",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "implicit_fallback": false,
+      "seed": 41273000,
+      "samples": 4096,
+      "large": false,
+      "decode": false,
+      "extended": false,
+      "activations": false,
+      "gaussian": true,
+      "precise_gaussian": false,
+      "erf_mode": "torch_arm",
+      "erf_only": true,
+      "wide": false,
+      "second": true,
+      "precise_scores": true,
+      "peak": true,
+      "precise_trig": false,
+      "inverse": false,
+      "native_scores": false,
+      "compensated": false,
+      "fp32": false,
+      "elapsed_s": 103.464351458475,
+      "failed": 0
+    },
+    "modes": {
+      "erf": 4096
+    },
+    "types": {
+      "bfloat16": 1420,
+      "float16": 1306,
+      "float32": 1370
+    },
+    "failures": [],
+    "input_sha256": "542bf6f9bb95035267c5a4db2ce1a40dc19b0ad1bc15974049ef44b160b19064",
+    "jsonl_sha256": "20371e126f065b553edd32ac0fee2c109a8a08a0a7a2b2ad0171ec143f0928af"
+  },
+  {
+    "metadata": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "85bad1b95aff464f30af9e784522f887e770af02917b748a00deb98950ecb1ae",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "implicit_fallback": false,
+      "seed": 41273000,
+      "samples": 4096,
+      "large": false,
+      "decode": false,
+      "extended": false,
+      "activations": false,
+      "gaussian": true,
+      "precise_gaussian": false,
+      "erf_mode": "precise",
+      "erf_only": true,
+      "wide": false,
+      "second": true,
+      "precise_scores": true,
+      "peak": true,
+      "precise_trig": false,
+      "inverse": false,
+      "native_scores": false,
+      "compensated": false,
+      "fp32": false,
+      "elapsed_s": 77.03895983379334,
+      "failed": 13
+    },
+    "modes": {
+      "erf": 4096
+    },
+    "types": {
+      "bfloat16": 1420,
+      "float16": 1306,
+      "float32": 1370
+    },
+    "failures": [
+      {
+        "seed": 41273302,
+        "config": {
+          "b": 2,
+          "h": 6,
+          "g": 1,
+          "m": 16,
+          "n": 129,
+          "d": 192,
+          "dv": 64,
+          "dtype": "float16",
+          "mode": "erf",
+          "bias": "padding",
+          "causal": true,
+          "strided": false,
+          "aux": false,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_db', 9.17822471819818e-05, 0.0010101348161697388)"
+      },
+      {
+        "seed": 41273934,
+        "config": {
+          "b": 2,
+          "h": 6,
+          "g": 1,
+          "m": 131,
+          "n": 129,
+          "d": 13,
+          "dv": 32,
+          "dtype": "float32",
+          "mode": "erf",
+          "bias": "padding",
+          "causal": false,
+          "strided": false,
+          "aux": false,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_dq', 8.102121500996873e-05, 0.0013015539152547717)"
+      },
+      {
+        "seed": 41274817,
+        "config": {
+          "b": 2,
+          "h": 6,
+          "g": 1,
+          "m": 2,
+          "n": 129,
+          "d": 8,
+          "dv": 8,
+          "dtype": "float16",
+          "mode": "erf",
+          "bias": "matrix",
+          "causal": true,
+          "strided": true,
+          "aux": false,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_db', 5.114423038321547e-05, 6.510689854621887e-05)"
+      },
+      {
+        "seed": 41274989,
+        "config": {
+          "b": 2,
+          "h": 4,
+          "g": 4,
+          "m": 127,
+          "n": 251,
+          "d": 1,
+          "dv": 1,
+          "dtype": "bfloat16",
+          "mode": "erf",
+          "bias": "head",
+          "causal": false,
+          "strided": true,
+          "aux": false,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_db', 5.449549280456267e-05, 0.00014897435903549194)"
+      },
+      {
+        "seed": 41275026,
+        "config": {
+          "b": 2,
+          "h": 8,
+          "g": 1,
+          "m": 16,
+          "n": 127,
+          "d": 128,
+          "dv": 1,
+          "dtype": "float16",
+          "mode": "erf",
+          "bias": "matrix",
+          "causal": true,
+          "strided": true,
+          "aux": true,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_db', 0.00023275407147593796, 0.00048059597611427307)"
+      },
+      {
+        "seed": 41275183,
+        "config": {
+          "b": 1,
+          "h": 1,
+          "g": 1,
+          "m": 127,
+          "n": 128,
+          "d": 320,
+          "dv": 32,
+          "dtype": "float32",
+          "mode": "erf",
+          "bias": "padding",
+          "causal": false,
+          "strided": false,
+          "aux": false,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_db', 5.336739923222922e-05, 0.0003023296594619751)"
+      },
+      {
+        "seed": 41275482,
+        "config": {
+          "b": 2,
+          "h": 8,
+          "g": 8,
+          "m": 1,
+          "n": 128,
+          "d": 320,
+          "dv": 32,
+          "dtype": "float32",
+          "mode": "erf",
+          "bias": "bool",
+          "causal": true,
+          "strided": true,
+          "aux": true,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('dq', 0.0002501244889572263, 0.00012077763676643372)"
+      },
+      {
+        "seed": 41276232,
+        "config": {
+          "b": 1,
+          "h": 4,
+          "g": 4,
+          "m": 31,
+          "n": 127,
+          "d": 8,
+          "dv": 1,
+          "dtype": "bfloat16",
+          "mode": "erf",
+          "bias": "padding",
+          "causal": false,
+          "strided": true,
+          "aux": true,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_db', 5.589345164480619e-05, 9.438395500183105e-05)"
+      },
+      {
+        "seed": 41276299,
+        "config": {
+          "b": 1,
+          "h": 6,
+          "g": 6,
+          "m": 131,
+          "n": 251,
+          "d": 1,
+          "dv": 32,
+          "dtype": "float16",
+          "mode": "erf",
+          "bias": "matrix",
+          "causal": true,
+          "strided": true,
+          "aux": true,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_db', 5.2962084737373516e-05, 0.0007897317409515381)"
+      },
+      {
+        "seed": 41276616,
+        "config": {
+          "b": 2,
+          "h": 6,
+          "g": 2,
+          "m": 131,
+          "n": 128,
+          "d": 127,
+          "dv": 1,
+          "dtype": "float32",
+          "mode": "erf",
+          "bias": "padding",
+          "causal": false,
+          "strided": false,
+          "aux": false,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_dq', 6.335133366519585e-05, 8.287839591503143e-05)"
+      },
+      {
+        "seed": 41276660,
+        "config": {
+          "b": 2,
+          "h": 2,
+          "g": 1,
+          "m": 31,
+          "n": 257,
+          "d": 13,
+          "dv": 13,
+          "dtype": "float32",
+          "mode": "erf",
+          "bias": "padding",
+          "causal": true,
+          "strided": true,
+          "aux": true,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_dq', 0.00010355532867833972, 0.0002583414316177368)"
+      },
+      {
+        "seed": 41276662,
+        "config": {
+          "b": 2,
+          "h": 8,
+          "g": 4,
+          "m": 127,
+          "n": 251,
+          "d": 13,
+          "dv": 1,
+          "dtype": "float32",
+          "mode": "erf",
+          "bias": "padding",
+          "causal": false,
+          "strided": true,
+          "aux": false,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_dq', 8.19996785139665e-05, 0.00020910054445266724)"
+      },
+      {
+        "seed": 41276717,
+        "config": {
+          "b": 2,
+          "h": 2,
+          "g": 2,
+          "m": 131,
+          "n": 257,
+          "d": 320,
+          "dv": 129,
+          "dtype": "bfloat16",
+          "mode": "erf",
+          "bias": "matrix",
+          "causal": false,
+          "strided": true,
+          "aux": false,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_db', 8.025506394915283e-05, 0.0013756509870290756)"
+      }
+    ],
+    "input_sha256": "542bf6f9bb95035267c5a4db2ce1a40dc19b0ad1bc15974049ef44b160b19064",
+    "jsonl_sha256": "2d104421cd1778ad332ecd8d8063df98f24663b4d118e58171d5234d20f89fba"
+  },
+  {
+    "metadata": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "85bad1b95aff464f30af9e784522f887e770af02917b748a00deb98950ecb1ae",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "implicit_fallback": false,
+      "seed": 41273000,
+      "samples": 4096,
+      "large": false,
+      "decode": false,
+      "extended": false,
+      "activations": false,
+      "gaussian": true,
+      "precise_gaussian": false,
+      "erf_mode": "torch_arm",
+      "erf_only": true,
+      "wide": false,
+      "second": true,
+      "precise_scores": true,
+      "peak": true,
+      "precise_trig": false,
+      "inverse": false,
+      "native_scores": false,
+      "compensated": false,
+      "fp32": false,
+      "elapsed_s": 140.4174953326583,
+      "failed": 0
+    },
+    "modes": {
+      "erf": 4096
+    },
+    "types": {
+      "bfloat16": 1420,
+      "float16": 1306,
+      "float32": 1370
+    },
+    "failures": [],
+    "input_sha256": "542bf6f9bb95035267c5a4db2ce1a40dc19b0ad1bc15974049ef44b160b19064",
+    "jsonl_sha256": "ecc889db15ba12331d34dab4569734b297b0164975acaacff83949a1a4400d57"
+  },
+  {
+    "metadata": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "85bad1b95aff464f30af9e784522f887e770af02917b748a00deb98950ecb1ae",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "implicit_fallback": false,
+      "seed": 41273000,
+      "samples": 4096,
+      "large": false,
+      "decode": false,
+      "extended": false,
+      "activations": false,
+      "gaussian": true,
+      "precise_gaussian": false,
+      "erf_mode": "precise",
+      "erf_only": true,
+      "wide": false,
+      "second": true,
+      "precise_scores": true,
+      "peak": true,
+      "precise_trig": false,
+      "inverse": false,
+      "native_scores": false,
+      "compensated": false,
+      "fp32": false,
+      "elapsed_s": 134.88485691696405,
+      "failed": 13
+    },
+    "modes": {
+      "erf": 4096
+    },
+    "types": {
+      "bfloat16": 1420,
+      "float16": 1306,
+      "float32": 1370
+    },
+    "failures": [
+      {
+        "seed": 41273302,
+        "config": {
+          "b": 2,
+          "h": 6,
+          "g": 1,
+          "m": 16,
+          "n": 129,
+          "d": 192,
+          "dv": 64,
+          "dtype": "float16",
+          "mode": "erf",
+          "bias": "padding",
+          "causal": true,
+          "strided": false,
+          "aux": false,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_db', 9.177863103104755e-05, 0.001010105013847351)"
+      },
+      {
+        "seed": 41273934,
+        "config": {
+          "b": 2,
+          "h": 6,
+          "g": 1,
+          "m": 131,
+          "n": 129,
+          "d": 13,
+          "dv": 32,
+          "dtype": "float32",
+          "mode": "erf",
+          "bias": "padding",
+          "causal": false,
+          "strided": false,
+          "aux": false,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_dq', 8.102162246359512e-05, 0.001301547046750784)"
+      },
+      {
+        "seed": 41274817,
+        "config": {
+          "b": 2,
+          "h": 6,
+          "g": 1,
+          "m": 2,
+          "n": 129,
+          "d": 8,
+          "dv": 8,
+          "dtype": "float16",
+          "mode": "erf",
+          "bias": "matrix",
+          "causal": true,
+          "strided": true,
+          "aux": false,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_db', 5.1138922572135925e-05, 6.509944796562195e-05)"
+      },
+      {
+        "seed": 41274989,
+        "config": {
+          "b": 2,
+          "h": 4,
+          "g": 4,
+          "m": 127,
+          "n": 251,
+          "d": 1,
+          "dv": 1,
+          "dtype": "bfloat16",
+          "mode": "erf",
+          "bias": "head",
+          "causal": false,
+          "strided": true,
+          "aux": false,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_db', 5.449642048915848e-05, 0.00014897668734192848)"
+      },
+      {
+        "seed": 41275026,
+        "config": {
+          "b": 2,
+          "h": 8,
+          "g": 1,
+          "m": 16,
+          "n": 127,
+          "d": 128,
+          "dv": 1,
+          "dtype": "float16",
+          "mode": "erf",
+          "bias": "matrix",
+          "causal": true,
+          "strided": true,
+          "aux": true,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_db', 0.0002327516267541796, 0.0004805922508239746)"
+      },
+      {
+        "seed": 41275183,
+        "config": {
+          "b": 1,
+          "h": 1,
+          "g": 1,
+          "m": 127,
+          "n": 128,
+          "d": 320,
+          "dv": 32,
+          "dtype": "float32",
+          "mode": "erf",
+          "bias": "padding",
+          "causal": false,
+          "strided": false,
+          "aux": false,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_db', 5.336023241397925e-05, 0.00030234456062316895)"
+      },
+      {
+        "seed": 41275482,
+        "config": {
+          "b": 2,
+          "h": 8,
+          "g": 8,
+          "m": 1,
+          "n": 128,
+          "d": 320,
+          "dv": 32,
+          "dtype": "float32",
+          "mode": "erf",
+          "bias": "bool",
+          "causal": true,
+          "strided": true,
+          "aux": true,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('dq', 0.000250125682214275, 0.00012077763676643372)"
+      },
+      {
+        "seed": 41276232,
+        "config": {
+          "b": 1,
+          "h": 4,
+          "g": 4,
+          "m": 31,
+          "n": 127,
+          "d": 8,
+          "dv": 1,
+          "dtype": "bfloat16",
+          "mode": "erf",
+          "bias": "padding",
+          "causal": false,
+          "strided": true,
+          "aux": true,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_db', 5.589337888523005e-05, 9.438395500183105e-05)"
+      },
+      {
+        "seed": 41276299,
+        "config": {
+          "b": 1,
+          "h": 6,
+          "g": 6,
+          "m": 131,
+          "n": 251,
+          "d": 1,
+          "dv": 32,
+          "dtype": "float16",
+          "mode": "erf",
+          "bias": "matrix",
+          "causal": true,
+          "strided": true,
+          "aux": true,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_db', 5.2962073823437095e-05, 0.0007897317409515381)"
+      },
+      {
+        "seed": 41276616,
+        "config": {
+          "b": 2,
+          "h": 6,
+          "g": 2,
+          "m": 131,
+          "n": 128,
+          "d": 127,
+          "dv": 1,
+          "dtype": "float32",
+          "mode": "erf",
+          "bias": "padding",
+          "causal": false,
+          "strided": false,
+          "aux": false,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_dq', 6.335098441923037e-05, 8.28765332698822e-05)"
+      },
+      {
+        "seed": 41276660,
+        "config": {
+          "b": 2,
+          "h": 2,
+          "g": 1,
+          "m": 31,
+          "n": 257,
+          "d": 13,
+          "dv": 13,
+          "dtype": "float32",
+          "mode": "erf",
+          "bias": "padding",
+          "causal": true,
+          "strided": true,
+          "aux": true,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_dq', 0.00010355317499488592, 0.0002583414316177368)"
+      },
+      {
+        "seed": 41276662,
+        "config": {
+          "b": 2,
+          "h": 8,
+          "g": 4,
+          "m": 127,
+          "n": 251,
+          "d": 13,
+          "dv": 1,
+          "dtype": "float32",
+          "mode": "erf",
+          "bias": "padding",
+          "causal": false,
+          "strided": true,
+          "aux": false,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_dq', 8.200002048397437e-05, 0.00020910054445266724)"
+      },
+      {
+        "seed": 41276717,
+        "config": {
+          "b": 2,
+          "h": 2,
+          "g": 2,
+          "m": 131,
+          "n": 257,
+          "d": 320,
+          "dv": 129,
+          "dtype": "bfloat16",
+          "mode": "erf",
+          "bias": "matrix",
+          "causal": false,
+          "strided": true,
+          "aux": false,
+          "second": true,
+          "peak": true,
+          "erf_mode": "precise"
+        },
+        "failure": "AssertionError: ('hvp_db', 8.025506394915283e-05, 0.0013756509870290756)"
+      }
+    ],
+    "input_sha256": "542bf6f9bb95035267c5a4db2ce1a40dc19b0ad1bc15974049ef44b160b19064",
+    "jsonl_sha256": "46878a47873e42bbbb8a1ffc510aada884b14e652fdff5eb2a35202b600e0639"
+  }
+]

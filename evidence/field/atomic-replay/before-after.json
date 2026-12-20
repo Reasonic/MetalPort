@@ -1,0 +1,104 @@
+{
+  "entry": {
+    "commit": "5606d38edc6f054ace24bb6a09ba8875a8a9e00d",
+    "builds": [
+      {
+        "software": {
+          "metalport": "source",
+          "runtime_sha256": "dbdb31b455e20a3c78c9fa13f83d82b6f340c604905fddbceacf848819a521bd",
+          "os": "macOS",
+          "os_version": "26.6.2",
+          "python": "3.13.9",
+          "torch": "2.9.1"
+        },
+        "scatter": {
+          "outcomes": {
+            "Unsupported LLVM operation": 45
+          },
+          "sha256": "4f7a6ae57911b9896c5b853d292746d5b751b83220c61ed544e3f9cf42fbcc24"
+        },
+        "images": {
+          "outcomes": {
+            "Unsupported SASS graph instruction 0x79a8": 81,
+            "Unsupported SASS graph instruction 0x798e": 26,
+            "Unsupported SASS graph instruction 0x73a8": 36
+          },
+          "sha256": "0817ab5fb0e9cc0e96e37d85d33d616c69a88b43392d7d7426e6137bab8b1733"
+        }
+      },
+      {
+        "software": {
+          "metalport": "source",
+          "runtime_sha256": "dbdb31b455e20a3c78c9fa13f83d82b6f340c604905fddbceacf848819a521bd",
+          "os": "macOS",
+          "os_version": "26.6.2",
+          "python": "3.12.11",
+          "torch": "2.14.0"
+        },
+        "scatter": {
+          "outcomes": {
+            "Unsupported LLVM operation": 45
+          },
+          "sha256": "4f7a6ae57911b9896c5b853d292746d5b751b83220c61ed544e3f9cf42fbcc24"
+        },
+        "images": {
+          "outcomes": {
+            "Unsupported SASS graph instruction 0x79a8": 81,
+            "Unsupported SASS graph instruction 0x798e": 26,
+            "Unsupported SASS graph instruction 0x73a8": 36
+          },
+          "sha256": "0817ab5fb0e9cc0e96e37d85d33d616c69a88b43392d7d7426e6137bab8b1733"
+        }
+      }
+    ]
+  },
+  "installed": {
+    "commit": "dd958bfa5877079bdecf513c86e733681cb846e1",
+    "builds": [
+      {
+        "software": {
+          "metalport": "0.33.0",
+          "runtime_sha256": "6ce1405c55e2aa4c3cc2df9aab3964a51f69d4e8611a9192896a53b7e3639ee3",
+          "os": "macOS",
+          "os_version": "26.6.2",
+          "python": "3.13.9",
+          "torch": "2.9.1"
+        },
+        "scatter": {
+          "outcomes": {
+            "accepted": 45
+          },
+          "sha256": "4f7a6ae57911b9896c5b853d292746d5b751b83220c61ed544e3f9cf42fbcc24"
+        },
+        "images": {
+          "outcomes": {
+            "accepted": 143
+          },
+          "sha256": "0817ab5fb0e9cc0e96e37d85d33d616c69a88b43392d7d7426e6137bab8b1733"
+        }
+      },
+      {
+        "software": {
+          "metalport": "0.33.0",
+          "runtime_sha256": "6ce1405c55e2aa4c3cc2df9aab3964a51f69d4e8611a9192896a53b7e3639ee3",
+          "os": "macOS",
+          "os_version": "26.6.2",
+          "python": "3.12.11",
+          "torch": "2.14.0"
+        },
+        "scatter": {
+          "outcomes": {
+            "accepted": 45
+          },
+          "sha256": "4f7a6ae57911b9896c5b853d292746d5b751b83220c61ed544e3f9cf42fbcc24"
+        },
+        "images": {
+          "outcomes": {
+            "accepted": 143
+          },
+          "sha256": "0817ab5fb0e9cc0e96e37d85d33d616c69a88b43392d7d7426e6137bab8b1733"
+        }
+      }
+    ]
+  }
+}

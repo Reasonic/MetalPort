@@ -936,6 +936,10 @@ The [shared-read kernel](metalport/query_tile.metal) groups two to four queries 
 
 ## Optional compatibility controls
 
+* Use [`fuse_attention="sdpa"`](benchmarks/field/ATOMIC_REPLAY.md#choosing-an-attention-mode) in `capture_dynamic` to fuse explicit attention calls while keeping decomposed attention arithmetic intact. Nested graphs now receive the same lowering and bounds checks on the executed path.
+* Use [`compile_attention(score_mod, erf_mode="torch_arm")`](benchmarks/field/ATOMIC_REPLAY.md#gaussian-peak-gradients) to match ARM PyTorch FP32 rounding near saturated Gaussian scores. Keep the default `"precise"` for the higher-precision reference.
+* The [atomic operations report](benchmarks/field/ATOMIC_REPLAY.md#cuda-ptx-and-triton-atomics) lists the supported 64-bit operations, masked Triton exports, and limits on ordered execution.
+
 Use the [M5 validation report](benchmarks/field/CONTINUITY.md) to check the exact models, versions, numerical limits and failure cases.
 
 * **Dynamic replay.** Pass `fuse_attention="auto"` to `metalport.graph.capture_dynamic` to fuse eligible score operations and retain native scaled dot product attention. Call `graph.manual_seed(seed)` to isolate replay draws. The MPS generator must be exclusive during these operations. For cache buffers, the optional `state_mode="journal"` restores supported writes in reverse order on a handled replay failure. The caller must own all affected buffers exclusively.

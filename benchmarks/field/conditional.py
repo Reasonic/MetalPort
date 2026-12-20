@@ -37,8 +37,8 @@ class RoutedPool(torch.nn.Module):
 
 
 @torch.inference_mode()
-def check(name, root, fuse):
-    torch.manual_seed(3111)
+def check(name, root, fuse, boundary=False):
+    torch.manual_seed(453937 if boundary else 3111)
     retrieval, batches, shapes, _ = pretrained(name, root)
     model = RoutedPool(retrieval.model).eval()
     flag = torch.tensor(True, device="mps")
@@ -62,9 +62,17 @@ def check(name, root, fuse):
     misses = 0
     for j, (x, q) in enumerate(batches):
         bank = model.backbone(x, return_dict=False)[0].unsqueeze(1)
-        ids = torch.randperm(bank.size(2), device="mps")[: 2 + j]
-        invalid = ids.clone()
-        invalid[-1] = bank.size(2)
+        if boundary:
+            # Duplicate valid keys test their softmax weight at tile boundaries.
+            n = (32, 2, 31, 17, 16)[j]
+            ids = torch.randint(bank.size(2), (n,), device="mps")
+            ids[0] = ids[-1] = bank.size(2) - 1
+            invalid = ids.clone()
+            invalid[j % n] = -1 if j % 2 == 0 else bank.size(2)
+        else:
+            ids = torch.randperm(bank.size(2), device="mps")[: 2 + j]
+            invalid = ids.clone()
+            invalid[-1] = bank.size(2)
         # Never invoke the original module from replay. A bad index in the
         # unused operand list must have no effect on the full-bank path.
         with patch.object(model.backbone, "forward", side_effect=AssertionError):
@@ -114,6 +122,11 @@ def main():
     )
     parser.add_argument("output", type=Path)
     parser.add_argument("--full", action="store_true", help="Also test full fusion")
+    parser.add_argument(
+        "--boundary",
+        action="store_true",
+        help="Alternate seed, repeated keys and selection widths up to 32",
+    )
     args = parser.parse_args()
     if (
         not __debug__
@@ -128,7 +141,7 @@ def main():
         modes.append(True)
     for name in LOCK:
         for fuse in modes:
-            row = check(name, args.root, fuse)
+            row = check(name, args.root, fuse, args.boundary)
             print(row, flush=True)
             rows.append(row)
         torch.mps.empty_cache()
@@ -138,6 +151,8 @@ def main():
         implicit_fallback=False,
         rows=rows,
     )
+    if args.boundary:
+        report.update(seed=453937, widths=[32, 2, 31, 17, 16])
     with args.output.open("x") as f:
         json.dump(report, f, indent=2)
         f.write("\n")

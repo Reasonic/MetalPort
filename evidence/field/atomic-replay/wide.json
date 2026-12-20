@@ -1,0 +1,120 @@
+[
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "85bad1b95aff464f30af9e784522f887e770af02917b748a00deb98950ecb1ae",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "seed": 403199,
+    "repeat": 512,
+    "implicit_fallback": false,
+    "records": {
+      "add": {
+        "cuda": 512,
+        "updates": 1155648,
+        "rollback": 2560,
+        "shared": 512,
+        "atom": 512,
+        "red": 512,
+        "cupy": 512,
+        "wrapper0": 512,
+        "wrapper1": 512
+      },
+      "or": {
+        "cuda": 512,
+        "updates": 1155648,
+        "rollback": 2560,
+        "shared": 512,
+        "atom": 512,
+        "red": 512,
+        "cupy": 512,
+        "wrapper0": 512,
+        "wrapper1": 512
+      },
+      "and": {
+        "cuda": 512,
+        "updates": 1155648,
+        "rollback": 2560,
+        "shared": 512,
+        "atom": 512,
+        "red": 512,
+        "cupy": 512,
+        "wrapper0": 512,
+        "wrapper1": 512
+      },
+      "xor": {
+        "cuda": 512,
+        "updates": 1155648,
+        "rollback": 2560,
+        "shared": 512,
+        "atom": 512,
+        "red": 512,
+        "cupy": 512,
+        "wrapper0": 512,
+        "wrapper1": 512
+      }
+    }
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "85bad1b95aff464f30af9e784522f887e770af02917b748a00deb98950ecb1ae",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "seed": 403199,
+    "repeat": 512,
+    "implicit_fallback": false,
+    "records": {
+      "add": {
+        "cuda": 512,
+        "updates": 1155648,
+        "rollback": 2560,
+        "shared": 512,
+        "atom": 512,
+        "red": 512,
+        "cupy": 512,
+        "wrapper0": 512,
+        "wrapper1": 512
+      },
+      "or": {
+        "cuda": 512,
+        "updates": 1155648,
+        "rollback": 2560,
+        "shared": 512,
+        "atom": 512,
+        "red": 512,
+        "cupy": 512,
+        "wrapper0": 512,
+        "wrapper1": 512
+      },
+      "and": {
+        "cuda": 512,
+        "updates": 1155648,
+        "rollback": 2560,
+        "shared": 512,
+        "atom": 512,
+        "red": 512,
+        "cupy": 512,
+        "wrapper0": 512,
+        "wrapper1": 512
+      },
+      "xor": {
+        "cuda": 512,
+        "updates": 1155648,
+        "rollback": 2560,
+        "shared": 512,
+        "atom": 512,
+        "red": 512,
+        "cupy": 512,
+        "wrapper0": 512,
+        "wrapper1": 512
+      }
+    }
+  }
+]

@@ -6,9 +6,11 @@ This checklist covers the 0.33 development build, including the [attention and g
 
 ## Latest results on Apple M5
 
+- [**U01–U04 and U17**](benchmarks/field/ATOMIC_REPLAY.md#cuda-ptx-and-triton-atomics) · **45/45** masked Triton exports and **143/143** additional CUDA binaries per build passed on Metal. The binaries cover 13 atomic programs on 11 targets. Reading an old 64-bit value can require a bounded ordered launch.
+- [**U07 and U11**](benchmarks/field/ATOMIC_REPLAY.md) · **36,864/36,864** CPU FP32 Gaussian cases passed with the optional ARM mode. Explicit SDPA fusion passed **280/280** conditional replays across seven pretrained encoders. Full fusion missed 12 ViT cases. All **6,208** full-prefix outputs matched eager logits exactly in the 96-step test. Cached decoding chose the same tokens, but only **23/64** runs met the logit tolerance.
 - [**U17**](benchmarks/field/ARCHITECTURES.md) · Both builds ran **400/400** fixed kernels on **11 targets** from standalone cubins and machine-only fatbins. The ordered-grid fix reduced failures from **71 to 0** on 98,304 repeated checks. Execution and error handling on NVIDIA remain unverified.
 - [**U01, U02, U03 and U04**](benchmarks/field/TRANSFERS.md) · CUDA counters, C++ wrappers and CuPy calls passed the new checks. **36 additional Triton exports** ran with checked shared-memory copies. Copy overlap remains unverified. The original CuPy panel stays at [199/200](benchmarks/cupy/RESTORED.md) because one CUDA source is incomplete.
-- [**U07 and U11**](benchmarks/field/ATTENTION_REPLAY.md) · **65,536/65,536** streaming derivative cases passed. [Growing-cache replay](benchmarks/field/ATTENTION_REPLAY.md#growing-cache-on-the-installed-wheel) matched **57,456/57,456** eager steps on seven models. Six of 28 shorter configurations missed the uncached logit limit. Eight Gaussian peak-gradient cases still differ from CPU FP32. [Packed projections](benchmarks/field/CACHE_LAYOUTS.md) reproduced 24,576 generated tokens on Qwen2.5, Qwen3 and Gemma 3.
+- [**U07 and U11**](benchmarks/field/ATTENTION_REPLAY.md) · **65,536/65,536** streaming derivative cases passed. [Growing-cache replay](benchmarks/field/ATTENTION_REPLAY.md#growing-cache-on-the-installed-wheel) matched **57,456/57,456** eager steps on seven models. Six of 28 shorter configurations missed the uncached logit limit. The default Gaussian calculation differs from CPU FP32 in eight original cases and passes the double-precision control. [Packed projections](benchmarks/field/CACHE_LAYOUTS.md) reproduced 24,576 generated tokens on Qwen2.5, Qwen3 and Gemma 3.
 - [**U12**](benchmarks/field/INTERCHANGE_VIDEO.md) · **10/10 pretrained ONNX exports** passed on seeded image and video inputs. Real TensorRT engines and reference outputs are still required.
 - [**U15 and U16**](benchmarks/field/TRANSFERS.md#local-gloo-ranks) · **233,472** local Gloo collectives and **72** recovery checks passed. This Mac has one GPU, so independent GPU communication and NCCL remain unverified.
 
@@ -41,6 +43,10 @@ This checklist covers the 0.33 development build, including the [attention and g
 - The [round 123 validation](validation/round123/README.md) runs 13 inputs that the v0.20 compiler rejected across all five open software items. CUDA execution and independent GPUs remain unavailable on this host.
 
 ## Latest U07 and U11 checks
+
+- [x] **U07** · [Select ARM rounding for erf tails](benchmarks/field/ATOMIC_REPLAY.md#gaussian-peak-gradients) when matching CPU FP32 peak derivatives. The more accurate default remains available for double-precision references.
+- [x] **U11** · [Guard nested reads and variable embedding sizes](benchmarks/field/ATOMIC_REPLAY.md#choosing-an-attention-mode) without touching skipped branches. A failed read rolls back supported state updates.
+- [ ] **U07 and U11** · Resolve the 12 full-fusion ViT misses across two input sets and [incremental versus uncached logit differences](benchmarks/field/ATOMIC_REPLAY.md#full-prefix-replay-and-cache-drift) without relaxing the limits.
 
 - [x] **U07** · [100 composed score cases](benchmarks/field/COMPACT.md#attention) passed output, gradient and second derivative checks on two builds and two seeds.
 - [x] **U11** · [100 dynamic state cases](benchmarks/field/COMPACT.md#replay) passed 3,200 valid replays and restored both buffers on 3,200 injected failures across the same builds and seeds.
@@ -296,18 +302,18 @@ The [native stream and allocator tests](validation/round123/native.py) remain se
 | Item | State | Latest verified behavior | Remaining boundary |
 | --- | --- | --- | --- |
 | P15 | Verified | [Full 671B V3 generation on two local ranks](benchmarks/field/STREAMING.md) | Tested short prompts. Independent devices remain under U16. |
-| U01 | Target met · broader support partial | [Global and shared CUDA counters](benchmarks/field/TRANSFERS.md#cuda-counters-and-ptx-atomics) | Independent rejoining of divergent threads, device libraries, wider atomics and NVIDIA parity |
-| U02 | Target met · broader support partial | [Checked Triton pipeline copies](benchmarks/field/TRANSFERS.md#triton-copies) | Copy overlap, general PTX, additional layouts and unrestricted tuning policies |
-| U03 | Target met · broader support partial | [C++ counter wrappers and checked unsigned casts](benchmarks/field/TRANSFERS.md#cuda-counters-and-ptx-atomics) | Arbitrary mutation and resource-owning classes, generated builds, general host code, external libraries and complex macros |
-| U04 | Target met · broader support partial | [CuPy counter guards](benchmarks/field/TRANSFERS.md) and [caller profiles](benchmarks/cupy/RESTORED.md) | CUDA driver pointers, foreign streams, general binary modules, unrestricted DLPack and NVIDIA execution parity |
-| U07 | Target met · broader support partial | [Streaming gradients and Gaussian scores](benchmarks/field/ATTENTION_REPLAY.md) | Arbitrary fused layouts, general higher derivatives on the compiled path, discrete routes and general cache mutation |
+| U01 | Target met · broader support partial | [Global and shared CUDA counters](benchmarks/field/TRANSFERS.md#cuda-counters-and-ptx-atomics), [64-bit global and shared reductions](benchmarks/field/ATOMIC_REPLAY.md#cuda-ptx-and-triton-atomics) | Independent rejoining of divergent threads, device libraries, wider atomics and NVIDIA parity |
+| U02 | Target met · broader support partial | [Checked Triton pipeline copies](benchmarks/field/TRANSFERS.md#triton-copies), [Masked Triton atomics](benchmarks/field/ATOMIC_REPLAY.md#cuda-ptx-and-triton-atomics) | Copy overlap, general PTX, additional layouts and unrestricted tuning policies |
+| U03 | Target met · broader support partial | [C++ counter wrappers and checked unsigned casts](benchmarks/field/TRANSFERS.md#cuda-counters-and-ptx-atomics), [64-bit C++ wrappers](benchmarks/field/ATOMIC_REPLAY.md#cuda-ptx-and-triton-atomics) | Arbitrary mutation and resource-owning classes, generated builds, general host code, external libraries and complex macros |
+| U04 | Target met · broader support partial | [CuPy counter guards](benchmarks/field/TRANSFERS.md) and [caller profiles](benchmarks/cupy/RESTORED.md), [64-bit CuPy updates](benchmarks/field/ATOMIC_REPLAY.md#cuda-ptx-and-triton-atomics) | CUDA driver pointers, foreign streams, general binary modules, unrestricted DLPack and NVIDIA execution parity |
+| U07 | Target met · broader support partial | [Streaming gradients and Gaussian scores](benchmarks/field/ATTENTION_REPLAY.md), [ARM FP32 peak gradients](benchmarks/field/ATOMIC_REPLAY.md#gaussian-peak-gradients) | Arbitrary fused layouts, general higher derivatives on the compiled path, discrete routes and general cache mutation |
 | U10 | Verified | [Two native worker queues and events](COMPATIBILITY.md#native-queues-and-allocator) | Opt-in PyTorch 2.14 revision only |
-| U11 | Partial | [Strided state and packed projections](benchmarks/field/CACHE_LAYOUTS.md), [growing caches and variable batches](benchmarks/field/ATTENTION_REPLAY.md#variable-batch-sizes) | Uncached logit differences, arbitrary commands, stream ordering and general graph capture |
+| U11 | Partial | [Strided state and packed projections](benchmarks/field/CACHE_LAYOUTS.md), [growing caches and variable batches](benchmarks/field/ATTENTION_REPLAY.md#variable-batch-sizes), [Nested branch and loop guards](benchmarks/field/ATOMIC_REPLAY.md#choosing-an-attention-mode) | Uncached logit differences, arbitrary commands, stream ordering and general graph capture |
 | U12 | Blocked | [Image and video ONNX inference](benchmarks/field/INTERCHANGE_VIDEO.md) | TensorRT plans, plugins and NVIDIA reference outputs |
 | U14 | Verified | [Native counters, default pool and pinned transfers](PERFORMANCE.md#native-queues-and-held-out-kernels) | Opt-in build, no custom CUDA pools |
 | U15 | Blocked | [Single-device Gloo controls](benchmarks/field/TRANSFERS.md#local-gloo-ranks) | Independent GPUs and NCCL |
 | U16 | Partial | [Coalesced Gloo and rank recovery](benchmarks/field/TRANSFERS.md#local-gloo-ranks) | Independent accelerators and peer failures on those devices |
-| U17 | Partial | [400/400 from machine code on 11 targets](benchmarks/field/ARCHITECTURES.md) | NVIDIA results, device-side failures, driver behavior and wider instruction support |
+| U17 | Partial | [400/400 from machine code on 11 targets](benchmarks/field/ARCHITECTURES.md), [143 atomic images](benchmarks/field/ATOMIC_REPLAY.md#cuda-ptx-and-triton-atomics) | NVIDIA results, device-side failures, driver behavior and wider instruction support |
 
 ## How to work this list
 
