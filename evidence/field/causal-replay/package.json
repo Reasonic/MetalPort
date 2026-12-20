@@ -1,0 +1,23 @@
+{
+  "wheels": {
+    "final": {
+      "wheel_sha256": "78da364ff19602561c4be162c05a5c149c3af2773121c95474c83a5651e07048",
+      "runtime_sha256": "ab3730f9852cac2a77dbd51a76cb8415011f9434d68721268f14d1e441d15f49",
+      "files": 230
+    }
+  },
+  "tests": {
+    "2.9.1": {
+      "total": 1252,
+      "elapsed_s": 163.429,
+      "skipped": 1,
+      "log_sha256": "05313ba34978472599c39e8611566a870465c9864b6c45d1276690c9f4cae1d0"
+    },
+    "2.14.0": {
+      "total": 1252,
+      "elapsed_s": 100.497,
+      "skipped": 18,
+      "log_sha256": "7688f37855cb21bfabff65d46cc3f9eab9251356799191be79a81db3703ed8da"
+    }
+  }
+}

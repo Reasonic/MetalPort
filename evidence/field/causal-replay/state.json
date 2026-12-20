@@ -1,0 +1,408 @@
+[
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "ab3730f9852cac2a77dbd51a76cb8415011f9434d68721268f14d1e441d15f49",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "implicit_fallback": false,
+      "run": {
+        "model": "bloomz",
+        "weights_sha256": "365b2c5e9bd1057eb1e3f1a4fc3f89ae6584d20f24b682d2406bc7e90178ec13",
+        "input_sha256": "25bcc54562dd6dfcdfc6bbf29776b452aa372e86ed26e561c812142fc7e804ca",
+        "attention": "eager",
+        "layers": 24,
+        "capacity": 161,
+        "elements": 640991232,
+        "incremental": 151,
+        "refreshes": 9,
+        "different_logits": [],
+        "different_cache": [],
+        "different_choices": []
+      }
+    },
+    "sha256": "0a957356080b08100cee86c8f082de613213d8c78cbe3aedee2b5900e4c406c2"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "ab3730f9852cac2a77dbd51a76cb8415011f9434d68721268f14d1e441d15f49",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "implicit_fallback": false,
+      "run": {
+        "model": "coder",
+        "weights_sha256": "f9523886352217ded3aeeef552b381af79d568c6d49a4b9e423288cea56b0a44",
+        "input_sha256": "7ddcb723ab6fec8ecc9c5ae95ddca124dc366f23d72a09c9d75cd3819bc18c88",
+        "attention": "sdpa",
+        "layers": 24,
+        "capacity": 161,
+        "elements": 80123904,
+        "incremental": 152,
+        "refreshes": 8,
+        "different_logits": [],
+        "different_cache": [],
+        "different_choices": []
+      }
+    },
+    "sha256": "f4a249a1dedb7f41b4b4e38ed461d74f9a85daeaef8cce2754f14a060023a23d"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "ab3730f9852cac2a77dbd51a76cb8415011f9434d68721268f14d1e441d15f49",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "implicit_fallback": false,
+      "run": {
+        "model": "gpt",
+        "weights_sha256": "e1ff18884359fe8beb795a5f414feb85a6ce3d929ad019c0d958c039d2b94a1b",
+        "input_sha256": "d6f72a5377b503a8f00fd5ddb46f2e759ba4f9bd3b474350ba9555932130648f",
+        "attention": "sdpa",
+        "layers": 6,
+        "capacity": 161,
+        "elements": 120185856,
+        "incremental": 153,
+        "refreshes": 7,
+        "different_logits": [],
+        "different_cache": [],
+        "different_choices": []
+      }
+    },
+    "sha256": "4568d162d24a2970948d9fc92e3e6efd69ad0be6dc8a539b53279082c00e88c9"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "ab3730f9852cac2a77dbd51a76cb8415011f9434d68721268f14d1e441d15f49",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "implicit_fallback": false,
+      "run": {
+        "model": "neo",
+        "weights_sha256": "bbaae5c00917b163baa499fc8eb64859ee0c850c5fdecfc32f4d70dc07213575",
+        "input_sha256": "7dd0f73851eac1fba2bb647eaa28375129d59df3d20ebdcb51e5f0961d9d9914",
+        "attention": "sdpa",
+        "layers": 12,
+        "capacity": 161,
+        "elements": 240371712,
+        "incremental": 155,
+        "refreshes": 5,
+        "different_logits": [],
+        "different_cache": [],
+        "different_choices": []
+      }
+    },
+    "sha256": "9feb935e1fb4a0e5450f4efecfd21073dd671e60d442377f1afafa28d50b75dd"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "ab3730f9852cac2a77dbd51a76cb8415011f9434d68721268f14d1e441d15f49",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "implicit_fallback": false,
+      "run": {
+        "model": "pythia",
+        "weights_sha256": "e7ae132489f63d5d86009a8178a75c7d5d195410d067fca01a3160623e370fae",
+        "input_sha256": "7dd0f73851eac1fba2bb647eaa28375129d59df3d20ebdcb51e5f0961d9d9914",
+        "attention": "sdpa",
+        "layers": 24,
+        "capacity": 161,
+        "elements": 640991232,
+        "incremental": 156,
+        "refreshes": 4,
+        "different_logits": [],
+        "different_cache": [],
+        "different_choices": []
+      }
+    },
+    "sha256": "06eea6402db46cfb11528d08ed8e21f54dc116e3dda3dd0ea0b738b9d9c1fb73"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "ab3730f9852cac2a77dbd51a76cb8415011f9434d68721268f14d1e441d15f49",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "implicit_fallback": false,
+      "run": {
+        "model": "small",
+        "weights_sha256": "c1464c9ebccc6fb497aa4ccc8d74d29b33f9a9eddc4638a4575719357f532f2d",
+        "input_sha256": "aa1a8b75ded2c04b18722f43a548e8182347d48d313ab77c774c504e9adc51ae",
+        "attention": "sdpa",
+        "layers": 30,
+        "capacity": 161,
+        "elements": 150232320,
+        "incremental": 156,
+        "refreshes": 4,
+        "different_logits": [],
+        "different_cache": [],
+        "different_choices": []
+      }
+    },
+    "sha256": "cafc013fbb334549541120762ff066d5bd286c880fd7b43d954d7463bf019010"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "ab3730f9852cac2a77dbd51a76cb8415011f9434d68721268f14d1e441d15f49",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "implicit_fallback": false,
+      "run": {
+        "model": "smol",
+        "weights_sha256": "e6bffe7435d7ddc10fd3b9a9efd429dafbacb1cb17015fb5562664e7532bf86e",
+        "input_sha256": "aa1a8b75ded2c04b18722f43a548e8182347d48d313ab77c774c504e9adc51ae",
+        "attention": "sdpa",
+        "layers": 32,
+        "capacity": 161,
+        "elements": 267079680,
+        "incremental": 153,
+        "refreshes": 7,
+        "different_logits": [],
+        "different_cache": [],
+        "different_choices": []
+      }
+    },
+    "sha256": "caf5626bc963315a4caf6e6c132bc06e402f4d33e36eb7047b3cc22b1e57b979"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "ab3730f9852cac2a77dbd51a76cb8415011f9434d68721268f14d1e441d15f49",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "implicit_fallback": false,
+      "run": {
+        "model": "bloomz",
+        "weights_sha256": "365b2c5e9bd1057eb1e3f1a4fc3f89ae6584d20f24b682d2406bc7e90178ec13",
+        "input_sha256": "25bcc54562dd6dfcdfc6bbf29776b452aa372e86ed26e561c812142fc7e804ca",
+        "attention": "eager",
+        "layers": 24,
+        "capacity": 161,
+        "elements": 640991232,
+        "incremental": 151,
+        "refreshes": 9,
+        "different_logits": [],
+        "different_cache": [],
+        "different_choices": []
+      }
+    },
+    "sha256": "bb5e786a04bf9c25f1da77ada1dc3550222ccde63e94daca6fb0d94658aad661"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "ab3730f9852cac2a77dbd51a76cb8415011f9434d68721268f14d1e441d15f49",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "implicit_fallback": false,
+      "run": {
+        "model": "coder",
+        "weights_sha256": "f9523886352217ded3aeeef552b381af79d568c6d49a4b9e423288cea56b0a44",
+        "input_sha256": "7ddcb723ab6fec8ecc9c5ae95ddca124dc366f23d72a09c9d75cd3819bc18c88",
+        "attention": "sdpa",
+        "layers": 24,
+        "capacity": 161,
+        "elements": 80123904,
+        "incremental": 147,
+        "refreshes": 13,
+        "different_logits": [],
+        "different_cache": [],
+        "different_choices": []
+      }
+    },
+    "sha256": "a6a5debaa90dab2f3a3e9129437ae7ccf79b29e18edb3561d278bc7ba95b6544"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "ab3730f9852cac2a77dbd51a76cb8415011f9434d68721268f14d1e441d15f49",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "implicit_fallback": false,
+      "run": {
+        "model": "gpt",
+        "weights_sha256": "e1ff18884359fe8beb795a5f414feb85a6ce3d929ad019c0d958c039d2b94a1b",
+        "input_sha256": "d6f72a5377b503a8f00fd5ddb46f2e759ba4f9bd3b474350ba9555932130648f",
+        "attention": "sdpa",
+        "layers": 6,
+        "capacity": 161,
+        "elements": 120185856,
+        "incremental": 150,
+        "refreshes": 10,
+        "different_logits": [],
+        "different_cache": [],
+        "different_choices": []
+      }
+    },
+    "sha256": "4e6f4f6fe0bec61e655ba62886e549a29ae7eeb8ed0b049b7b86b80709bca78f"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "ab3730f9852cac2a77dbd51a76cb8415011f9434d68721268f14d1e441d15f49",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "implicit_fallback": false,
+      "run": {
+        "model": "neo",
+        "weights_sha256": "bbaae5c00917b163baa499fc8eb64859ee0c850c5fdecfc32f4d70dc07213575",
+        "input_sha256": "7dd0f73851eac1fba2bb647eaa28375129d59df3d20ebdcb51e5f0961d9d9914",
+        "attention": "sdpa",
+        "layers": 12,
+        "capacity": 161,
+        "elements": 240371712,
+        "incremental": 150,
+        "refreshes": 10,
+        "different_logits": [],
+        "different_cache": [],
+        "different_choices": []
+      }
+    },
+    "sha256": "5dde0f5dd25dc061eac9eb02ac72638cae3aa44fd3dab047ee1763c8497418b3"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "ab3730f9852cac2a77dbd51a76cb8415011f9434d68721268f14d1e441d15f49",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "implicit_fallback": false,
+      "run": {
+        "model": "pythia",
+        "weights_sha256": "e7ae132489f63d5d86009a8178a75c7d5d195410d067fca01a3160623e370fae",
+        "input_sha256": "7dd0f73851eac1fba2bb647eaa28375129d59df3d20ebdcb51e5f0961d9d9914",
+        "attention": "sdpa",
+        "layers": 24,
+        "capacity": 161,
+        "elements": 640991232,
+        "incremental": 151,
+        "refreshes": 9,
+        "different_logits": [],
+        "different_cache": [],
+        "different_choices": []
+      }
+    },
+    "sha256": "e467aabe264c19455e15b11fd5668882c7900321ab1367687ae827487d1ac204"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "ab3730f9852cac2a77dbd51a76cb8415011f9434d68721268f14d1e441d15f49",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "implicit_fallback": false,
+      "run": {
+        "model": "small",
+        "weights_sha256": "c1464c9ebccc6fb497aa4ccc8d74d29b33f9a9eddc4638a4575719357f532f2d",
+        "input_sha256": "aa1a8b75ded2c04b18722f43a548e8182347d48d313ab77c774c504e9adc51ae",
+        "attention": "sdpa",
+        "layers": 30,
+        "capacity": 161,
+        "elements": 150232320,
+        "incremental": 151,
+        "refreshes": 9,
+        "different_logits": [],
+        "different_cache": [],
+        "different_choices": []
+      }
+    },
+    "sha256": "b7c0691e226343e7ade05e5377b2ccf5922f756e73aa2f8a23b6efd175411720"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "ab3730f9852cac2a77dbd51a76cb8415011f9434d68721268f14d1e441d15f49",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "implicit_fallback": false,
+      "run": {
+        "model": "smol",
+        "weights_sha256": "e6bffe7435d7ddc10fd3b9a9efd429dafbacb1cb17015fb5562664e7532bf86e",
+        "input_sha256": "aa1a8b75ded2c04b18722f43a548e8182347d48d313ab77c774c504e9adc51ae",
+        "attention": "sdpa",
+        "layers": 32,
+        "capacity": 161,
+        "elements": 267079680,
+        "incremental": 147,
+        "refreshes": 13,
+        "different_logits": [],
+        "different_cache": [],
+        "different_choices": []
+      }
+    },
+    "sha256": "5855be67068f70a6300ac717c1fed246fbef3b08b7e47335bf173bc8b79146c0"
+  }
+]

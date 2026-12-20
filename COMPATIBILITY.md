@@ -936,6 +936,7 @@ The [shared-read kernel](metalport/query_tile.metal) groups two to four queries 
 
 ## Optional compatibility controls
 
+* Use [`metalport.graph.capture_decoder(model, capacity)`](benchmarks/field/CAUSAL_REPLAY.md#try-it) for a supported full-attention FP32 Transformers decoder on MPS. Inside `torch.inference_mode()`, call `prefill(ids)` then `step(token)`. Each returns logits for one sequence. The plan owns the cache, calibrates matrix shapes and can rebuild the prefix at a reduction boundary. Reuse it across prompts. This prioritizes agreement with uncached inference and can cost more than ordinary KV decoding.
 * Use [`fuse_attention="sdpa"`](benchmarks/field/ATOMIC_REPLAY.md#choosing-an-attention-mode) in `capture_dynamic` to fuse explicit attention calls while keeping decomposed attention arithmetic intact. Nested graphs now receive the same lowering and bounds checks on the executed path.
 * Use [`compile_attention(score_mod, erf_mode="torch_arm")`](benchmarks/field/ATOMIC_REPLAY.md#gaussian-peak-gradients) to match ARM PyTorch FP32 rounding near saturated Gaussian scores. Keep the default `"precise"` for the higher-precision reference.
 * The [atomic operations report](benchmarks/field/ATOMIC_REPLAY.md#cuda-ptx-and-triton-atomics) lists the supported 64-bit operations, masked Triton exports, and limits on ordered execution.

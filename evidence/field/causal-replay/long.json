@@ -1,0 +1,1121 @@
+[
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "ab3730f9852cac2a77dbd51a76cb8415011f9434d68721268f14d1e441d15f49",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "implicit_fallback": false,
+      "limit": 5e-05,
+      "capacity": 288,
+      "steps": 256,
+      "impl": "auto",
+      "held_out": false,
+      "baseline": false,
+      "runs": [
+        {
+          "model": "gpt",
+          "checkpoint": "distilbert/distilgpt2",
+          "revision": "2290a62682d06624634c1f46a6ad5be0f47f38aa",
+          "weights_sha256": "e1ff18884359fe8beb795a5f414feb85a6ce3d929ad019c0d958c039d2b94a1b",
+          "attention": "sdpa",
+          "alignment": {
+            "refresh": [
+              2,
+              8,
+              9,
+              10,
+              14,
+              20,
+              40
+            ],
+            "projections": 25,
+            "attention_sites": 6,
+            "reduced_lengths": 225
+          },
+          "capture_s": 6.383267874829471,
+          "rows": [
+            {
+              "prompt": 0,
+              "length": 12,
+              "input_sha256": "b7b4108b6239813917051f579031420c10211db09e142c46f583aa33006b1b0d",
+              "positions": 257,
+              "reference_sha256": "af496d514e084ef7957112043a7300a19806bebcfe0b5815f68d81c0fca68973",
+              "aligned": {
+                "exact": 257,
+                "choices": 257,
+                "max_relative_l2": 0.0,
+                "worst_step": 0,
+                "passed": true,
+                "token_sha256": "af496d514e084ef7957112043a7300a19806bebcfe0b5815f68d81c0fca68973"
+              },
+              "refresh": [
+                14,
+                20,
+                40
+              ],
+              "times": {
+                "full": {
+                  "count": 256,
+                  "total_ms": 4835.599916987121,
+                  "median_ms": 18.25689570978284
+                },
+                "aligned": {
+                  "count": 256,
+                  "total_ms": 3492.3365749418736,
+                  "median_ms": 12.416750192642212
+                },
+                "incremental": {
+                  "count": 253,
+                  "total_ms": 3453.5492016002536,
+                  "median_ms": 12.405415996909142
+                },
+                "refresh": {
+                  "count": 3,
+                  "total_ms": 38.78737334161997,
+                  "median_ms": 13.083291240036488
+                }
+              }
+            },
+            {
+              "prompt": 1,
+              "length": 13,
+              "input_sha256": "3278c6fddd4b8e20cdded19c320ab2f1eb6fdeb0f9b0e5b4b3822f8bf9b8c85a",
+              "positions": 257,
+              "reference_sha256": "af496d514e084ef7957112043a7300a19806bebcfe0b5815f68d81c0fca68973",
+              "aligned": {
+                "exact": 257,
+                "choices": 257,
+                "max_relative_l2": 0.0,
+                "worst_step": 0,
+                "passed": true,
+                "token_sha256": "af496d514e084ef7957112043a7300a19806bebcfe0b5815f68d81c0fca68973"
+              },
+              "refresh": [
+                14,
+                20,
+                40
+              ],
+              "times": {
+                "full": {
+                  "count": 256,
+                  "total_ms": 6417.135536670685,
+                  "median_ms": 17.867916729301214
+                },
+                "aligned": {
+                  "count": 256,
+                  "total_ms": 3829.8069341108203,
+                  "median_ms": 12.52993755042553
+                },
+                "incremental": {
+                  "count": 253,
+                  "total_ms": 3801.8610179424286,
+                  "median_ms": 12.570500373840332
+                },
+                "refresh": {
+                  "count": 3,
+                  "total_ms": 27.945916168391705,
+                  "median_ms": 9.178166277706623
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "sha256": "ef6392fb644c44718180b68e0eb392b6896f23b6468f8db11b68781427a2c5be"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "ab3730f9852cac2a77dbd51a76cb8415011f9434d68721268f14d1e441d15f49",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "implicit_fallback": false,
+      "limit": 5e-05,
+      "capacity": 288,
+      "steps": 256,
+      "impl": "auto",
+      "held_out": false,
+      "baseline": false,
+      "runs": [
+        {
+          "model": "pythia",
+          "checkpoint": "EleutherAI/pythia-410m-deduped",
+          "revision": "c4fc8d586d62df497f1f9b69d66d3ca419992d3e",
+          "weights_sha256": "e7ae132489f63d5d86009a8178a75c7d5d195410d067fca01a3160623e370fae",
+          "attention": "sdpa",
+          "alignment": {
+            "refresh": [
+              9,
+              10,
+              20,
+              40
+            ],
+            "projections": 97,
+            "attention_sites": 24,
+            "reduced_lengths": 225
+          },
+          "capture_s": 7.911472916603088,
+          "rows": [
+            {
+              "prompt": 0,
+              "length": 13,
+              "input_sha256": "7b34e2516b0794891ef373401ba24391856f475602ce21172a4abd4631835fc6",
+              "positions": 257,
+              "reference_sha256": "0c437a744522e205696e57f1e76fbae0b995c0a8e806461c0fe09e5745ba983f",
+              "aligned": {
+                "exact": 257,
+                "choices": 257,
+                "max_relative_l2": 0.0,
+                "worst_step": 0,
+                "passed": true,
+                "token_sha256": "0c437a744522e205696e57f1e76fbae0b995c0a8e806461c0fe09e5745ba983f"
+              },
+              "refresh": [
+                20,
+                40
+              ],
+              "times": {
+                "full": {
+                  "count": 256,
+                  "total_ms": 19523.179010488093,
+                  "median_ms": 75.75689628720284
+                },
+                "aligned": {
+                  "count": 256,
+                  "total_ms": 10095.510048791766,
+                  "median_ms": 40.365854278206825
+                },
+                "incremental": {
+                  "count": 254,
+                  "total_ms": 10006.657883524895,
+                  "median_ms": 40.365854278206825
+                },
+                "refresh": {
+                  "count": 2,
+                  "total_ms": 88.85216526687145,
+                  "median_ms": 44.426082633435726
+                }
+              }
+            },
+            {
+              "prompt": 1,
+              "length": 13,
+              "input_sha256": "3eddbec34594facfd29163ec8f01fe72d46fab301498599080b803fbb161950b",
+              "positions": 257,
+              "reference_sha256": "382df1d1e0db9e97933a5352cef82e1b23945ac669bad628c4a28d26bf05dc2d",
+              "aligned": {
+                "exact": 257,
+                "choices": 257,
+                "max_relative_l2": 0.0,
+                "worst_step": 0,
+                "passed": true,
+                "token_sha256": "382df1d1e0db9e97933a5352cef82e1b23945ac669bad628c4a28d26bf05dc2d"
+              },
+              "refresh": [
+                20,
+                40
+              ],
+              "times": {
+                "full": {
+                  "count": 256,
+                  "total_ms": 19509.00021661073,
+                  "median_ms": 77.06052111461759
+                },
+                "aligned": {
+                  "count": 256,
+                  "total_ms": 10386.416734196246,
+                  "median_ms": 39.517208468168974
+                },
+                "incremental": {
+                  "count": 254,
+                  "total_ms": 10301.555859856308,
+                  "median_ms": 39.50322978198528
+                },
+                "refresh": {
+                  "count": 2,
+                  "total_ms": 84.86087433993816,
+                  "median_ms": 42.43043716996908
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "sha256": "0eacc4bc03e746acf6f9926e2790c0f366f56664baac9c11cfd6d626b2ec74a4"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "ab3730f9852cac2a77dbd51a76cb8415011f9434d68721268f14d1e441d15f49",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "implicit_fallback": false,
+      "limit": 5e-05,
+      "capacity": 288,
+      "steps": 256,
+      "impl": "eager",
+      "held_out": false,
+      "baseline": false,
+      "runs": [
+        {
+          "model": "gpt",
+          "checkpoint": "distilbert/distilgpt2",
+          "revision": "2290a62682d06624634c1f46a6ad5be0f47f38aa",
+          "weights_sha256": "e1ff18884359fe8beb795a5f414feb85a6ce3d929ad019c0d958c039d2b94a1b",
+          "attention": "eager",
+          "alignment": {
+            "refresh": [
+              2,
+              8,
+              10,
+              12,
+              14,
+              16,
+              20,
+              40,
+              53,
+              64,
+              128,
+              256
+            ],
+            "projections": 25,
+            "attention_sites": 6,
+            "reduced_lengths": 225
+          },
+          "capture_s": 7.081007583066821,
+          "rows": [
+            {
+              "prompt": 0,
+              "length": 12,
+              "input_sha256": "b7b4108b6239813917051f579031420c10211db09e142c46f583aa33006b1b0d",
+              "positions": 257,
+              "reference_sha256": "af496d514e084ef7957112043a7300a19806bebcfe0b5815f68d81c0fca68973",
+              "aligned": {
+                "exact": 257,
+                "choices": 257,
+                "max_relative_l2": 0.0,
+                "worst_step": 0,
+                "passed": true,
+                "token_sha256": "af496d514e084ef7957112043a7300a19806bebcfe0b5815f68d81c0fca68973"
+              },
+              "refresh": [
+                14,
+                16,
+                20,
+                40,
+                53,
+                64,
+                128,
+                256
+              ],
+              "times": {
+                "full": {
+                  "count": 256,
+                  "total_ms": 7413.632549345493,
+                  "median_ms": 21.636666264384985
+                },
+                "aligned": {
+                  "count": 256,
+                  "total_ms": 5483.449198305607,
+                  "median_ms": 17.285083420574665
+                },
+                "incremental": {
+                  "count": 248,
+                  "total_ms": 5373.815408907831,
+                  "median_ms": 17.38652167841792
+                },
+                "refresh": {
+                  "count": 8,
+                  "total_ms": 109.63378939777613,
+                  "median_ms": 12.998583260923624
+                }
+              }
+            },
+            {
+              "prompt": 1,
+              "length": 13,
+              "input_sha256": "3278c6fddd4b8e20cdded19c320ab2f1eb6fdeb0f9b0e5b4b3822f8bf9b8c85a",
+              "positions": 257,
+              "reference_sha256": "af496d514e084ef7957112043a7300a19806bebcfe0b5815f68d81c0fca68973",
+              "aligned": {
+                "exact": 257,
+                "choices": 257,
+                "max_relative_l2": 0.0,
+                "worst_step": 0,
+                "passed": true,
+                "token_sha256": "af496d514e084ef7957112043a7300a19806bebcfe0b5815f68d81c0fca68973"
+              },
+              "refresh": [
+                14,
+                16,
+                20,
+                40,
+                53,
+                64,
+                128,
+                256
+              ],
+              "times": {
+                "full": {
+                  "count": 256,
+                  "total_ms": 24580.434082075953,
+                  "median_ms": 28.938209172338247
+                },
+                "aligned": {
+                  "count": 256,
+                  "total_ms": 7386.305458843708,
+                  "median_ms": 19.088937435299158
+                },
+                "incremental": {
+                  "count": 248,
+                  "total_ms": 6932.11595993489,
+                  "median_ms": 19.036208279430866
+                },
+                "refresh": {
+                  "count": 8,
+                  "total_ms": 454.18949890881777,
+                  "median_ms": 24.505395907908678
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "sha256": "0f8a929181ca6f10abb71ce64f6c279f3dc7589d2c9120be5f6aaa23a2af4019"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "ab3730f9852cac2a77dbd51a76cb8415011f9434d68721268f14d1e441d15f49",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "implicit_fallback": false,
+      "limit": 5e-05,
+      "capacity": 288,
+      "steps": 256,
+      "impl": "eager",
+      "held_out": false,
+      "baseline": false,
+      "runs": [
+        {
+          "model": "pythia",
+          "checkpoint": "EleutherAI/pythia-410m-deduped",
+          "revision": "c4fc8d586d62df497f1f9b69d66d3ca419992d3e",
+          "weights_sha256": "e7ae132489f63d5d86009a8178a75c7d5d195410d067fca01a3160623e370fae",
+          "attention": "eager",
+          "alignment": {
+            "refresh": [
+              8,
+              10,
+              12,
+              16,
+              20,
+              37,
+              40,
+              64,
+              128,
+              256
+            ],
+            "projections": 97,
+            "attention_sites": 24,
+            "reduced_lengths": 225
+          },
+          "capture_s": 10.316139083355665,
+          "rows": [
+            {
+              "prompt": 0,
+              "length": 13,
+              "input_sha256": "7b34e2516b0794891ef373401ba24391856f475602ce21172a4abd4631835fc6",
+              "positions": 257,
+              "reference_sha256": "0c437a744522e205696e57f1e76fbae0b995c0a8e806461c0fe09e5745ba983f",
+              "aligned": {
+                "exact": 257,
+                "choices": 257,
+                "max_relative_l2": 0.0,
+                "worst_step": 0,
+                "passed": true,
+                "token_sha256": "0c437a744522e205696e57f1e76fbae0b995c0a8e806461c0fe09e5745ba983f"
+              },
+              "refresh": [
+                16,
+                20,
+                37,
+                40,
+                64,
+                128,
+                256
+              ],
+              "times": {
+                "full": {
+                  "count": 256,
+                  "total_ms": 20141.784204170108,
+                  "median_ms": 76.95185439661145
+                },
+                "aligned": {
+                  "count": 256,
+                  "total_ms": 12202.600541524589,
+                  "median_ms": 44.773916248232126
+                },
+                "incremental": {
+                  "count": 249,
+                  "total_ms": 11798.984542489052,
+                  "median_ms": 44.842541217803955
+                },
+                "refresh": {
+                  "count": 7,
+                  "total_ms": 403.61599903553724,
+                  "median_ms": 42.34029073268175
+                }
+              }
+            },
+            {
+              "prompt": 1,
+              "length": 13,
+              "input_sha256": "3eddbec34594facfd29163ec8f01fe72d46fab301498599080b803fbb161950b",
+              "positions": 257,
+              "reference_sha256": "382df1d1e0db9e97933a5352cef82e1b23945ac669bad628c4a28d26bf05dc2d",
+              "aligned": {
+                "exact": 257,
+                "choices": 257,
+                "max_relative_l2": 0.0,
+                "worst_step": 0,
+                "passed": true,
+                "token_sha256": "382df1d1e0db9e97933a5352cef82e1b23945ac669bad628c4a28d26bf05dc2d"
+              },
+              "refresh": [
+                16,
+                20,
+                37,
+                40,
+                64,
+                128,
+                256
+              ],
+              "times": {
+                "full": {
+                  "count": 256,
+                  "total_ms": 20541.404735296965,
+                  "median_ms": 73.34472984075546
+                },
+                "aligned": {
+                  "count": 256,
+                  "total_ms": 12414.050661958754,
+                  "median_ms": 46.441417187452316
+                },
+                "incremental": {
+                  "count": 249,
+                  "total_ms": 11784.996742382646,
+                  "median_ms": 46.34633380919695
+                },
+                "refresh": {
+                  "count": 7,
+                  "total_ms": 629.0539195761085,
+                  "median_ms": 47.97545913606882
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "sha256": "8a440ffb28b90a090947fde21dfaa05df2907bce645df9b5d29c011889699a71"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "ab3730f9852cac2a77dbd51a76cb8415011f9434d68721268f14d1e441d15f49",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "implicit_fallback": false,
+      "limit": 5e-05,
+      "capacity": 288,
+      "steps": 256,
+      "impl": "eager",
+      "held_out": false,
+      "baseline": false,
+      "runs": [
+        {
+          "model": "gpt",
+          "checkpoint": "distilbert/distilgpt2",
+          "revision": "2290a62682d06624634c1f46a6ad5be0f47f38aa",
+          "weights_sha256": "e1ff18884359fe8beb795a5f414feb85a6ce3d929ad019c0d958c039d2b94a1b",
+          "attention": "eager",
+          "alignment": {
+            "refresh": [
+              8,
+              10,
+              12,
+              14,
+              16,
+              20,
+              40,
+              53,
+              64,
+              128,
+              256
+            ],
+            "projections": 25,
+            "attention_sites": 6,
+            "reduced_lengths": 225
+          },
+          "capture_s": 16.95846733264625,
+          "rows": [
+            {
+              "prompt": 0,
+              "length": 12,
+              "input_sha256": "b7b4108b6239813917051f579031420c10211db09e142c46f583aa33006b1b0d",
+              "positions": 257,
+              "reference_sha256": "af496d514e084ef7957112043a7300a19806bebcfe0b5815f68d81c0fca68973",
+              "aligned": {
+                "exact": 257,
+                "choices": 257,
+                "max_relative_l2": 0.0,
+                "worst_step": 0,
+                "passed": true,
+                "token_sha256": "af496d514e084ef7957112043a7300a19806bebcfe0b5815f68d81c0fca68973"
+              },
+              "refresh": [
+                14,
+                16,
+                20,
+                40,
+                53,
+                64,
+                128,
+                256
+              ],
+              "times": {
+                "full": {
+                  "count": 256,
+                  "total_ms": 54729.94087357074,
+                  "median_ms": 88.54237524792552
+                },
+                "aligned": {
+                  "count": 256,
+                  "total_ms": 9879.61070612073,
+                  "median_ms": 33.947271294891834
+                },
+                "incremental": {
+                  "count": 248,
+                  "total_ms": 9433.769914321601,
+                  "median_ms": 33.947271294891834
+                },
+                "refresh": {
+                  "count": 8,
+                  "total_ms": 445.84079179912806,
+                  "median_ms": 37.83837519586086
+                }
+              }
+            },
+            {
+              "prompt": 1,
+              "length": 13,
+              "input_sha256": "3278c6fddd4b8e20cdded19c320ab2f1eb6fdeb0f9b0e5b4b3822f8bf9b8c85a",
+              "positions": 257,
+              "reference_sha256": "af496d514e084ef7957112043a7300a19806bebcfe0b5815f68d81c0fca68973",
+              "aligned": {
+                "exact": 257,
+                "choices": 257,
+                "max_relative_l2": 0.0,
+                "worst_step": 0,
+                "passed": true,
+                "token_sha256": "af496d514e084ef7957112043a7300a19806bebcfe0b5815f68d81c0fca68973"
+              },
+              "refresh": [
+                14,
+                16,
+                20,
+                40,
+                53,
+                64,
+                128,
+                256
+              ],
+              "times": {
+                "full": {
+                  "count": 256,
+                  "total_ms": 47651.72062627971,
+                  "median_ms": 54.72872871905565
+                },
+                "aligned": {
+                  "count": 256,
+                  "total_ms": 8336.355571635067,
+                  "median_ms": 29.59939604625106
+                },
+                "incremental": {
+                  "count": 248,
+                  "total_ms": 8022.630694322288,
+                  "median_ms": 29.43485416471958
+                },
+                "refresh": {
+                  "count": 8,
+                  "total_ms": 313.7248773127794,
+                  "median_ms": 36.87785426154733
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "sha256": "83df4306894f97aae190cfd68c862ddf8073f556aab2c53966b62b06747d7431"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "ab3730f9852cac2a77dbd51a76cb8415011f9434d68721268f14d1e441d15f49",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "implicit_fallback": false,
+      "limit": 5e-05,
+      "capacity": 288,
+      "steps": 256,
+      "impl": "auto",
+      "held_out": false,
+      "baseline": false,
+      "runs": [
+        {
+          "model": "gpt",
+          "checkpoint": "distilbert/distilgpt2",
+          "revision": "2290a62682d06624634c1f46a6ad5be0f47f38aa",
+          "weights_sha256": "e1ff18884359fe8beb795a5f414feb85a6ce3d929ad019c0d958c039d2b94a1b",
+          "attention": "sdpa",
+          "alignment": {
+            "refresh": [
+              8,
+              10,
+              12,
+              14,
+              16,
+              20,
+              40,
+              53,
+              64,
+              128,
+              256
+            ],
+            "projections": 25,
+            "attention_sites": 6,
+            "reduced_lengths": 225
+          },
+          "capture_s": 12.806141125038266,
+          "rows": [
+            {
+              "prompt": 0,
+              "length": 12,
+              "input_sha256": "b7b4108b6239813917051f579031420c10211db09e142c46f583aa33006b1b0d",
+              "positions": 257,
+              "reference_sha256": "af496d514e084ef7957112043a7300a19806bebcfe0b5815f68d81c0fca68973",
+              "aligned": {
+                "exact": 257,
+                "choices": 257,
+                "max_relative_l2": 0.0,
+                "worst_step": 0,
+                "passed": true,
+                "token_sha256": "af496d514e084ef7957112043a7300a19806bebcfe0b5815f68d81c0fca68973"
+              },
+              "refresh": [
+                14,
+                16,
+                20,
+                40,
+                53,
+                64,
+                128,
+                256
+              ],
+              "times": {
+                "full": {
+                  "count": 256,
+                  "total_ms": 58896.12499717623,
+                  "median_ms": 77.5491246022284
+                },
+                "aligned": {
+                  "count": 256,
+                  "total_ms": 5788.454085588455,
+                  "median_ms": 18.959750421345234
+                },
+                "incremental": {
+                  "count": 248,
+                  "total_ms": 5435.076294466853,
+                  "median_ms": 18.654916901141405
+                },
+                "refresh": {
+                  "count": 8,
+                  "total_ms": 353.37779112160206,
+                  "median_ms": 38.07406220585108
+                }
+              }
+            },
+            {
+              "prompt": 1,
+              "length": 13,
+              "input_sha256": "3278c6fddd4b8e20cdded19c320ab2f1eb6fdeb0f9b0e5b4b3822f8bf9b8c85a",
+              "positions": 257,
+              "reference_sha256": "af496d514e084ef7957112043a7300a19806bebcfe0b5815f68d81c0fca68973",
+              "aligned": {
+                "exact": 257,
+                "choices": 257,
+                "max_relative_l2": 0.0,
+                "worst_step": 0,
+                "passed": true,
+                "token_sha256": "af496d514e084ef7957112043a7300a19806bebcfe0b5815f68d81c0fca68973"
+              },
+              "refresh": [
+                14,
+                16,
+                20,
+                40,
+                53,
+                64,
+                128,
+                256
+              ],
+              "times": {
+                "full": {
+                  "count": 256,
+                  "total_ms": 48239.76717609912,
+                  "median_ms": 42.035270947963
+                },
+                "aligned": {
+                  "count": 256,
+                  "total_ms": 4365.207410417497,
+                  "median_ms": 13.348500244319439
+                },
+                "incremental": {
+                  "count": 248,
+                  "total_ms": 4059.550574980676,
+                  "median_ms": 13.214645441621542
+                },
+                "refresh": {
+                  "count": 8,
+                  "total_ms": 305.656835436821,
+                  "median_ms": 27.750625275075436
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "sha256": "e77caebc351957cfa4dc537b7891606d7f5ed173d9587dc3b01cc2240ecb79c8"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "ab3730f9852cac2a77dbd51a76cb8415011f9434d68721268f14d1e441d15f49",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "implicit_fallback": false,
+      "limit": 5e-05,
+      "capacity": 288,
+      "steps": 256,
+      "impl": "auto",
+      "held_out": false,
+      "baseline": false,
+      "runs": [
+        {
+          "model": "pythia",
+          "checkpoint": "EleutherAI/pythia-410m-deduped",
+          "revision": "c4fc8d586d62df497f1f9b69d66d3ca419992d3e",
+          "weights_sha256": "e7ae132489f63d5d86009a8178a75c7d5d195410d067fca01a3160623e370fae",
+          "attention": "sdpa",
+          "alignment": {
+            "refresh": [
+              8,
+              10,
+              12,
+              16,
+              20,
+              37,
+              40,
+              64,
+              128,
+              256
+            ],
+            "projections": 97,
+            "attention_sites": 24,
+            "reduced_lengths": 225
+          },
+          "capture_s": 21.040454457513988,
+          "rows": [
+            {
+              "prompt": 0,
+              "length": 13,
+              "input_sha256": "7b34e2516b0794891ef373401ba24391856f475602ce21172a4abd4631835fc6",
+              "positions": 257,
+              "reference_sha256": "0c437a744522e205696e57f1e76fbae0b995c0a8e806461c0fe09e5745ba983f",
+              "aligned": {
+                "exact": 257,
+                "choices": 257,
+                "max_relative_l2": 0.0,
+                "worst_step": 0,
+                "passed": true,
+                "token_sha256": "0c437a744522e205696e57f1e76fbae0b995c0a8e806461c0fe09e5745ba983f"
+              },
+              "refresh": [
+                16,
+                20,
+                37,
+                40,
+                64,
+                128,
+                256
+              ],
+              "times": {
+                "full": {
+                  "count": 256,
+                  "total_ms": 53371.11313920468,
+                  "median_ms": 124.74693823605776
+                },
+                "aligned": {
+                  "count": 256,
+                  "total_ms": 18289.636373519897,
+                  "median_ms": 50.63914507627487
+                },
+                "incremental": {
+                  "count": 249,
+                  "total_ms": 13918.89028903097,
+                  "median_ms": 50.35791639238596
+                },
+                "refresh": {
+                  "count": 7,
+                  "total_ms": 4370.746084488928,
+                  "median_ms": 78.20683345198631
+                }
+              }
+            },
+            {
+              "prompt": 1,
+              "length": 13,
+              "input_sha256": "3eddbec34594facfd29163ec8f01fe72d46fab301498599080b803fbb161950b",
+              "positions": 257,
+              "reference_sha256": "382df1d1e0db9e97933a5352cef82e1b23945ac669bad628c4a28d26bf05dc2d",
+              "aligned": {
+                "exact": 257,
+                "choices": 257,
+                "max_relative_l2": 0.0,
+                "worst_step": 0,
+                "passed": true,
+                "token_sha256": "382df1d1e0db9e97933a5352cef82e1b23945ac669bad628c4a28d26bf05dc2d"
+              },
+              "refresh": [
+                16,
+                20,
+                37,
+                40,
+                64,
+                128,
+                256
+              ],
+              "times": {
+                "full": {
+                  "count": 256,
+                  "total_ms": 24291.96140728891,
+                  "median_ms": 96.1614167317748
+                },
+                "aligned": {
+                  "count": 256,
+                  "total_ms": 12594.537413679063,
+                  "median_ms": 44.79541629552841
+                },
+                "incremental": {
+                  "count": 249,
+                  "total_ms": 12048.6582480371,
+                  "median_ms": 44.07120868563652
+                },
+                "refresh": {
+                  "count": 7,
+                  "total_ms": 545.8791656419635,
+                  "median_ms": 57.3150422424078
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "sha256": "c6fe193c55e65236a1173708c9318070c53eb2ff5c8d55670ac518025ba1a2b3"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "ab3730f9852cac2a77dbd51a76cb8415011f9434d68721268f14d1e441d15f49",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "implicit_fallback": false,
+      "limit": 5e-05,
+      "capacity": 288,
+      "steps": 256,
+      "impl": "eager",
+      "held_out": false,
+      "baseline": false,
+      "runs": [
+        {
+          "model": "pythia",
+          "checkpoint": "EleutherAI/pythia-410m-deduped",
+          "revision": "c4fc8d586d62df497f1f9b69d66d3ca419992d3e",
+          "weights_sha256": "e7ae132489f63d5d86009a8178a75c7d5d195410d067fca01a3160623e370fae",
+          "attention": "eager",
+          "alignment": {
+            "refresh": [
+              8,
+              10,
+              12,
+              16,
+              20,
+              37,
+              40,
+              64,
+              128,
+              256
+            ],
+            "projections": 97,
+            "attention_sites": 24,
+            "reduced_lengths": 225
+          },
+          "capture_s": 19.453715290874243,
+          "rows": [
+            {
+              "prompt": 0,
+              "length": 13,
+              "input_sha256": "7b34e2516b0794891ef373401ba24391856f475602ce21172a4abd4631835fc6",
+              "positions": 257,
+              "reference_sha256": "0c437a744522e205696e57f1e76fbae0b995c0a8e806461c0fe09e5745ba983f",
+              "aligned": {
+                "exact": 257,
+                "choices": 257,
+                "max_relative_l2": 0.0,
+                "worst_step": 0,
+                "passed": true,
+                "token_sha256": "0c437a744522e205696e57f1e76fbae0b995c0a8e806461c0fe09e5745ba983f"
+              },
+              "refresh": [
+                16,
+                20,
+                37,
+                40,
+                64,
+                128,
+                256
+              ],
+              "times": {
+                "full": {
+                  "count": 256,
+                  "total_ms": 46086.34540718049,
+                  "median_ms": 103.23693742975593
+                },
+                "aligned": {
+                  "count": 256,
+                  "total_ms": 20144.098489545286,
+                  "median_ms": 47.468229196965694
+                },
+                "incremental": {
+                  "count": 249,
+                  "total_ms": 13347.2557393834,
+                  "median_ms": 47.29158338159323
+                },
+                "refresh": {
+                  "count": 7,
+                  "total_ms": 6796.842750161886,
+                  "median_ms": 56.608582846820354
+                }
+              }
+            },
+            {
+              "prompt": 1,
+              "length": 13,
+              "input_sha256": "3eddbec34594facfd29163ec8f01fe72d46fab301498599080b803fbb161950b",
+              "positions": 257,
+              "reference_sha256": "382df1d1e0db9e97933a5352cef82e1b23945ac669bad628c4a28d26bf05dc2d",
+              "aligned": {
+                "exact": 257,
+                "choices": 257,
+                "max_relative_l2": 0.0,
+                "worst_step": 0,
+                "passed": true,
+                "token_sha256": "382df1d1e0db9e97933a5352cef82e1b23945ac669bad628c4a28d26bf05dc2d"
+              },
+              "refresh": [
+                16,
+                20,
+                37,
+                40,
+                64,
+                128,
+                256
+              ],
+              "times": {
+                "full": {
+                  "count": 256,
+                  "total_ms": 65454.48645949364,
+                  "median_ms": 106.0512918047607
+                },
+                "aligned": {
+                  "count": 256,
+                  "total_ms": 17631.77649397403,
+                  "median_ms": 44.16527086868882
+                },
+                "incremental": {
+                  "count": 249,
+                  "total_ms": 16635.472452268004,
+                  "median_ms": 43.98337472230196
+                },
+                "refresh": {
+                  "count": 7,
+                  "total_ms": 996.3040417060256,
+                  "median_ms": 56.174916215240955
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "sha256": "69bb2d7521db71af29f70948ce515e4d1a7a3876e0cd43b81442dfe4a4e27748"
+  }
+]
