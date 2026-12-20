@@ -895,6 +895,8 @@ class Translator:
             return k, self.call("llvm." + rounding[op] + ".f32", k, [k], v)
         if op in _APPROX and len(v) == 1:
             return k, self.call(_APPROX[op], k, [k], v)
+        if op == "mul.rp.f64" and len(v) == 2:
+            return k, self.call("mp_mul_up_double", k, [k,k], v)
         if op in ("add.f64", "sub.f64", "mul.f64") and len(v) == 2:
             a, b = [self.read(x, k) for x in v]
             return k, self.emit(f"f{op[:3]} double {a}, {b}")

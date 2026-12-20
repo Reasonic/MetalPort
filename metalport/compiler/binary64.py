@@ -63,7 +63,7 @@ def validate(ops):
             or op.opcode == "sitofp" and _type(args[0]) in ("i32","i64")
             or op.opcode == "uitofp" and _type(args[0]) in ("i1","i8","i16","i32","i64")
             or op.opcode == "call"
-            and args[-1].name in ("llvm.fma.f64", "llvm.minnum.f64", "llvm.maxnum.f64", "mp_sqrt_double", *ELEMENTARY),
+            and args[-1].name in ("llvm.fma.f64", "llvm.minnum.f64", "llvm.maxnum.f64", "mp_sqrt_double", "mp_mul_up_double", *ELEMENTARY),
             "Unsupported binary64 storage operation",
         )
 
@@ -118,11 +118,11 @@ inline mp_d mp_combine(mp_d a,mp_d b) {
     }
     return a;
 }
-inline ulong mp_pack(mp_d a,device atomic_uint* errors){
+inline ulong mp_pack(mp_d a,device atomic_uint* errors,bool upward=false){
     ulong sign=ulong(a.neg)<<63;
     if(!a.hi)return sign;
     ulong m=a.hi>>10,rem=a.hi&1023ul;
-    if(rem>512ul || (rem==512ul && ((m&1ul)||a.lo)))m++;
+    if(upward ? (!a.neg && (rem || a.lo)) : (rem>512ul || (rem==512ul && ((m&1ul)||a.lo))))m++;
     if(m==(1ul<<53)){m>>=1;a.e++;}
     if(a.e < -1022 || a.e>1023){fail(128u);return 0ul;}
     return sign|(ulong(a.e+1023)<<52)|(m&0xffffffffffffful);

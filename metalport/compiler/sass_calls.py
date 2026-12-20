@@ -112,6 +112,70 @@ def expand(main, helpers, graph):
     return words, edges, jumps, returns
 
 
+def schedule_addresses(words, edges, labels, returns):
+    """Sink predicated address arithmetic across independent work.
+
+    Moving only integer arithmetic preserves memory order. Track both
+    register and predicate hazards and never cross a control-flow edge.
+    """
+    words = list(words)
+    for end in range(1, len(words)):
+        a, b = words[end]
+        op, src, dst, imm = a & 4095, a >> 24 & 255, a >> 16 & 255, a >> 32
+        if op == 0x223 and b & ~0x1FF == 0 and imm < 256:
+            inputs, output = {src, imm, b & 255}, dst
+        elif op == 0x421 and b == 256:
+            inputs, output = {src}, dst
+        elif op == 0x623 and b < 256:
+            inputs, output = {src, b}, dst
+        elif op == 0x986 and b >> 8 == 0xC1019 and not dst:
+            inputs, output = {src, src + 1, imm & 255}, None
+        else:
+            continue
+        for j in range(end - 1, max(-1, end - 33), -1):
+            if (
+                j + 1 in labels
+                or j in returns
+                or j + 1 in returns
+                or edges[j] != (j + 1,)
+                or edges[j + 1] != (j + 2,)
+            ):
+                break
+            w, m = words[j]
+            opcode, gate = w & 4095, w >> 12 & 15
+            target, left, right = w >> 16 & 255, w >> 24 & 255, w >> 32
+            if (
+                gate >= 15
+                or gate == a >> 12 & 15
+                or target in inputs
+                or target == output
+            ):
+                break
+            reads = {left}
+            flag = 7
+            if opcode == 0xA10 and m & ~0xE0000 == 0x7F1E0FF:
+                flag = m >> 17 & 7
+            elif opcode == 0xA10 and m & ~0x3800000 == 0x7FE4FF:
+                pass
+            elif opcode == 0xA11 and m & ~0xEF800 == 0x78000FF:
+                flag = m >> 17 & 7
+            elif opcode == 0xA11 and m & ~0x380F8FF == 0xF0400:
+                reads.add(m & 255)
+            elif opcode == 0x211 and m & ~0x3800000 == 0xF0EFF:
+                reads.add(right)
+            elif opcode == 0x210 and m & ~0xE0000 == 0x7F1E0FF:
+                reads.add(right)
+                flag = m >> 17 & 7
+            elif opcode == 0x224 and m == 0x78E02FF:
+                reads.add(right)
+            else:
+                break
+            if output in reads or flag != 7 and flag == (a >> 12 & 7):
+                break
+            words[j], words[j + 1] = words[j + 1], words[j]
+    return words
+
+
 def unpredicate(words, edges, jumps, returns, *, grouped=False):
     """Turn predicated instruction runs into conditional basic blocks.
 
@@ -120,6 +184,8 @@ def unpredicate(words, edges, jumps, returns, *, grouped=False):
     """
     starts = {}
     labels = set(jumps.values())
+    if grouped:
+        words = schedule_addresses(words, edges, labels, returns)
     result = []
     guards = {}
     old = {}
@@ -150,7 +216,13 @@ def unpredicate(words, edges, jumps, returns, *, grouped=False):
                     terminal = (i, gate)
                     i += 1
                 break
-            if a & 4095 in (0x94D, 0x945, 0x941, 0x950, 0x942):
+            # The graph already validated the BSSY target and nesting.
+            # It has no lane-local data effect. Keep the two halves of
+            # a predicated address together across the join declaration.
+            # BSYNC, BREAK, labels and control transfers still end the run.
+            if a & 4095 in (0x94D, 0x941, 0x950, 0x942) or (
+                a & 4095 == 0x945 and not grouped
+            ):
                 break
             if gate == 7:
                 if grouped:
@@ -164,7 +236,7 @@ def unpredicate(words, edges, jumps, returns, *, grouped=False):
                         if (
                             end in labels
                             or end in jumps
-                            or x & 4095 in (0x94D, 0x945, 0x941, 0x950, 0x942)
+                            or x & 4095 in (0x94D, 0x941, 0x950, 0x942)
                         ):
                             break
                         if x >> 12 & 15 != 7 or (

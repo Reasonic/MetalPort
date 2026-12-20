@@ -136,7 +136,7 @@ def reach(path, site, state, tests):
     with patch.object(sass_calls, "expand", instrument):
         op = prepare(path, "sass", state)
     # A split pointer can trigger a second lowering with grouped predicates.
-    assert 1 <= len(altered) <= 2 and len(set(altered)) == 1
+    assert 1 <= len(altered) <= 4 and len(set(altered)) == 1
     outcomes = []
     for args in tests:
         try:

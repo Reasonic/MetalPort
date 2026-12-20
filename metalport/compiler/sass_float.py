@@ -43,6 +43,17 @@ class Floating(Integer):
 
         return self.ins("mov.b64", "{" + reg(lo), reg(hi) + "}", kind="fd")
 
+    def signed_double(self, base, negate):
+        if not negate:
+            return self.double(base)
+        require(base == 255 or not base % 2)
+        high = self.get(base + 1) if base != 255 else "0"
+        return self.pack(self.get(base), self.ins("xor.b32", high, 0x80000000))
+
+    def bank_double(self, raw):
+        require(raw % 512 == 0, "Misaligned SASS double literal")
+        return self.pack(self.constant(raw), self.constant(raw + 256))
+
     def put_double(self, dst, value):
         require(not dst % 2, "Unaligned SASS double result")
         self.put(dst, self.ins("mov.b64.low", value))
@@ -56,7 +67,60 @@ class Floating(Integer):
         ins, get, put = self.ins, self.get, self.put
         flag = mod >> 17 & 7
         extra = mod & 255
-        if op == 0x7B07 and not src and mod == 0x205000:
+        if op == 0x7306 and not src and mod == 0x1400 and imm & ~0x300000FF == 0:
+            shifted = ins("shl.b32", get(imm & 255), 24 - 8 * (imm >> 28))
+            signed = ins("shr.s32", shifted, 24)
+            put(dst, self.bits(ins("cvt.rn.f32.s32", signed, kind="f")))
+            return True
+        if (
+            op in (0x7306, 0x7312)
+            and not src
+            and mod == (0x101000 if op == 0x7306 else 0x101800)
+        ):
+            h = ins("cvt.u16.u32", get(imm), kind="h")
+            if op == 0x7306:
+                put(dst, self.bits(ins("cvt.rn.f32.u16", h, kind="f")))
+            else:
+                self.put_double(dst, ins("cvt.rn.f64.u16", h, kind="fd"))
+        elif op == 0x7312 and not src and mod == 0x201C00:
+            self.put_double(dst, ins("cvt.rn.f64.s32", get(imm), kind="fd"))
+        elif op == 0x7311 and not src and mod == 0x30D100:
+            put(dst, ins("cvt.rzi.s32.f64", self.double(imm)))
+        elif op == 0x720A and mod in (0x3803000, 0x3806000):
+            rel = "le" if mod == 0x3803000 else "ge"
+            test = ins(f"setp.{rel}.f32", self.f(get(src)), self.f(get(imm)), kind="p")
+            put(dst, ins("selp.u32", 0x3F800000, 0, test))
+        elif op == 0x7305 and not src and mod == 0x20F000:
+            put(dst, ins("cvt.rzi.u32.f32", self.f(get(imm))))
+        elif op == 0x722A and not dst and mod == 0x3F0E000:
+            self.set_pred(
+                0, ins("setp.geu.f64", self.double(src), self.double(imm), kind="p")
+            )
+        elif op == 0x722A and not dst and mod == 0x3F08000 and src == imm:
+            mag = ins("and.b64", self.pair(src), 0x7FFFFFFFFFFFFFFF, kind="d")
+            self.set_pred(0, ins("setp.gt.u64", mag, 0x7FF0000000000000, kind="p"))
+        elif op == 0x762A and not dst and mod in (0x3F06000, 0x3F0E000):
+            test = "geu" if mod & 0x8000 else "ge"
+            self.set_pred(
+                0,
+                ins(
+                    f"setp.{test}.f64",
+                    self.double(src),
+                    self.bank_double(imm),
+                    kind="p",
+                ),
+            )
+        elif op == 0x7229 and imm == 0 and mod & ~0x9FF == 0:
+            x = self.signed_double(src, mod & 256)
+            y = self.signed_double(extra, mod & 0x800)
+            self.put_double(dst, ins("add.f64", x, y, kind="fd"))
+        elif op in (0x7629, 0x7A28) and not mod:
+            y = self.bank_double(imm)
+            x = self.double(src)
+            self.put_double(
+                dst, ins("mul.f64" if op == 0x7A28 else "add.f64", x, y, kind="fd")
+            )
+        elif op == 0x7B07 and not src and mod == 0x205000:
             put(
                 dst,
                 self.bits(ins("cvt.rmi.f32.f32", self.f(self.constant(imm)), kind="f")),
@@ -68,26 +132,65 @@ class Floating(Integer):
             # |x| > +inf or unordered holds exactly for NaNs.
             mag = ins("and.b64", self.pair(src), 0x7FFFFFFFFFFFFFFF, kind="d")
             self.set_pred(0, ins("setp.gt.u64", mag, 0x7FF0000000000000, kind="p"))
-        elif op in (0x722B, 0x742B) and mod & ~0x1FF == 0:
-            x = self.double(src)
-            if mod & 256:
-                x = self.pack(get(src), ins("xor.b32", get(src + 1), 0x80000000))
-            y = self.double(extra if op == 0x742B else imm)
-            z = self.pack(0, imm) if op == 0x742B else self.double(extra)
+        elif op == 0x782B and mod & ~0x9FF == 0:
+            x = self.signed_double(src, mod & 256)
+            self.put_double(
+                dst,
+                ins(
+                    "fma.rn.f64",
+                    x,
+                    self.pack(0, imm),
+                    self.signed_double(extra, mod & 0x800),
+                    kind="fd",
+                ),
+            )
+        elif op in (0x722B, 0x742B, 0x762B, 0x7A2B) and mod & ~0x9FF == 0:
+            x = self.signed_double(src, mod & 256)
+            if op in (0x762B, 0x742B):
+                y = self.signed_double(extra, mod & 0x800)
+                z = self.bank_double(imm) if op == 0x762B else self.pack(0, imm)
+            else:
+                y = (
+                    self.bank_double(imm)
+                    if op == 0x7A2B
+                    else self.signed_double(imm & 0x7FFFFFFF, imm >> 31)
+                )
+                z = self.signed_double(extra, mod & 0x800)
             self.put_double(dst, ins("fma.rn.f64", x, y, z, kind="fd"))
         elif op == 0x7310 and not src and mod == 0x201800:
-            self.put_double(dst, ins("cvt.f64.f32", self.f(get(imm)), kind="fd"))
+            bits = get(imm & 0x7FFFFFFF)
+            if imm >> 31:
+                bits = ins("xor.b32", bits, 0x80000000)
+            self.put_double(dst, ins("cvt.f64.f32", self.f(bits), kind="fd"))
         elif op == 0x7310 and not src and mod == 0x301000:
             put(dst, self.bits(ins("cvt.rn.f32.f64", self.double(imm), kind="f")))
         elif op == 0x7D12 and not src and mod == 0x8201C00:
             self.put_double(dst, ins("cvt.rn.f64.s32", self.uniform(imm), kind="fd"))
-        elif op in (0x7228, 0x7828, 0x7429) and mod == 0:
+        elif op == 0x762A and not dst and mod in (0x3900000, 0x390F000):
+            # MIN/MAX selects the source of both halves. Compare bits
+            # after the checked binary64 selection to preserve signed zero.
+            # Nonfinite operands fail in mp_order64 before publication.
+            x = self.double(src)
+            y = self.bank_double(imm)
+            value = ins("max.f64" if mod & 0xF000 else "min.f64", x, y, kind="fd")
+            both = []
+            for side in ("low", "high"):
+                lhs = ins("mov.b64." + side, value)
+                rhs = ins("mov.b64." + side, x)
+                both.append(ins("setp.eq.u32", lhs, rhs, kind="p"))
+            self.set_pred(0, ins("and.pred", *both, kind="p"))
+            self.set_pred(1, ins("setp.ne.u32", 0, 0, kind="p"))
+        elif op == 0x7228 and mod == 0x8000:
+            self.put_double(
+                dst, ins("mul.rp.f64", self.double(src), self.double(imm), kind="fd")
+            )
+        elif op in (0x7228, 0x7828, 0x7429) and mod in (0, 256):
             rhs = self.double(imm) if op == 0x7228 else self.pack(0, imm)
             self.put_double(
                 dst,
                 ins(
                     "add.f64" if op == 0x7429 else "mul.f64",
-                    self.double(src),
+                    self.signed_double(src, mod & 256),
                     rhs,
                     kind="fd",
                 ),
@@ -173,8 +276,10 @@ class Floating(Integer):
                 dst,
                 self.bits(ins("fma.rn.f32", self.f(x), self.f(y), self.f(z), kind="f")),
             )
-        elif op in (0x7223, 0x7423, 0x7623, 0x7823, 0x7A23) and mod & ~0xE9FF == 0:
+        elif op in (0x7223, 0x7423, 0x7623, 0x7823, 0x7A23) and mod & ~0xEBFF == 0:
             x = get(src)
+            if mod & 512:
+                x = ins("and.b32", x, 0x7FFFFFFF)
             if mod & 256:
                 x = ins("xor.b32", x, 0x80000000)
             y = get(extra)
@@ -204,7 +309,7 @@ class Floating(Integer):
             if op == 0x7823 and extra == 255 and not mod & ~0xFF:
                 bits = self.scaled(x, imm, bits)
             put(dst, bits)
-        elif op in (0x7221, 0x7621, 0x7421) and mod & ~0x12300 == 0:
+        elif op in (0x7221, 0x7621, 0x7421) and (mod & ~0x12300 == 0 or mod == 0xC000):
             x = get(src)
             if mod & 512:
                 x = ins("and.b32", x, 0x7FFFFFFF)
@@ -224,13 +329,18 @@ class Floating(Integer):
                     y = ins("xor.b32", y, 0x80000000)
             if mod & 0x10000:
                 x, y = self.flush(x), self.flush(y)
-            result = ins("add.f32", self.f(x), self.f(y), kind="f")
+            result = ins(
+                "add.rz.f32" if mod == 0xC000 else "add.f32",
+                self.f(x),
+                self.f(y),
+                kind="f",
+            )
             if mod & 0x2000:
                 result = ins("cvt.sat.f32.f32", result, kind="f")
             bits = self.bits(result)
             put(dst, self.flush(bits) if mod & 0x10000 else bits)
         elif (
-            op in (0x720B, 0x780B, 0x7A0B) and not dst and mod & ~0x78FF700 == 0x700000
+            op in (0x720B, 0x780B, 0x7A0B) and not dst and mod & ~0x78FFF00 == 0x700000
         ):
             lhs = get(src)
             if mod & 512:
@@ -260,9 +370,15 @@ class Floating(Integer):
                 p = self.pred(gate & 7)
                 if gate & 8:
                     p = ins("not.pred", p, kind="p")
-                value = ins("or.pred" if mod & 1024 else "and.pred", value, p, kind="p")
+                require(mod & 0xC00 != 0xC00)
+                value = ins(
+                    ("and.pred", "or.pred", "xor.pred")[mod >> 10 & 3],
+                    value,
+                    p,
+                    kind="p",
+                )
             else:
-                require(not mod & 1024)
+                require(not mod & 0xC00)
             self.set_pred(flag, value)
         else:
             return False

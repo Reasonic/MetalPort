@@ -12,7 +12,7 @@ from metalport.benchmark import runtime_info
 from metalport.compiler import sass, use_compiler
 from metalport.runtime import Unsupported
 from benchmarks.compatibility.fetch import digest
-from .binary import FORMATS, PANELS, cases, launch, prepare
+from .binary import FORMATS, PANELS, cases, guards, launch, prepare
 from .verify_sm89_gaps import entries
 from .verify_sm89_loops import REPORTS as BASE
 
@@ -20,7 +20,20 @@ SEED = 782450
 PAIRS = 20
 
 
-def inventory(root, old, new):
+# Older reports were generated before optional storage sections were
+# decoded. Their pinned rejection text identifies loader failures even
+# when the current compiler can parse those same hashed files.
+OLD_LOADER_ERRORS = frozenset(
+    {
+        "Expected a single-entry CUDA 12.6 sm_89 executable",
+        "Unsupported CUDA entry metadata",
+        "Invalid CUDA parameter table",
+        "Unexpected CUDA sections or relocations",
+    }
+)
+
+
+def inventory(root, old, new, *, historical=False):
     """Classify the same binaries by the loader, then by the call graph."""
     assert old.keys() == new.keys()
     for key in sorted(old):
@@ -28,6 +41,12 @@ def inventory(root, old, new):
         assert old[key]["sha256"] == new[key]["sha256"]
         raw = (root / panel / f"{i}.cubin").read_bytes()
         assert digest(raw) == new[key]["sha256"]["cubin"]
+        if (
+            historical
+            and new[key]["results"]["cubin"].get("rejected") in OLD_LOADER_ERRORS
+        ):
+            yield key, "loader", 0, 0
+            continue
         try:
             _, _, code, _, _, bodies = sass._module(raw)
         except Unsupported:
@@ -43,18 +62,31 @@ def inventory(root, old, new):
         yield key, "pass" if passed else "translation", len(bodies), calls
 
 
-def run_panel(root, panel, ids, state):
+def run_panel(root, panel, ids, state, *, pairs=PAIRS, seed=SEED, guard_seed=None):
     result = []
+    supplements = cases(panel, guard_seed) if guard_seed is not None else None
     for suffix in FORMATS[3:]:
         kernels = {}
         for i in ids:
             path = root / panel / f"{i}.{suffix}"
             kernels[i] = prepare(path, "sass", state)
         totals = {i: dict(launches=0, guards=0, max_abs=0) for i in kernels}
-        for j in range(PAIRS):
-            tests = cases(panel, SEED + 2 * j)
+        for j in range(pairs):
+            tests = cases(panel, seed + 2 * j)
             for i, op in kernels.items():
-                row = launch(op, state, panel, i, tests[i])
+                batch = tests[i]
+                # Fully masked inputs are valid positive checks, but cannot
+                # witness a write past a shortened output. Add a counted
+                # launch with a known write and keep the whole original pair.
+                if supplements is not None and not any(
+                    list(guards.cuts(xs, ys)) for xs, ys, *_ in batch
+                ):
+                    witness = next(
+                        t for t in supplements[i] if list(guards.cuts(*t[:2]))
+                    )
+                    batch = [*batch, witness]
+                    totals[i].setdefault("supplemented", []).append(j)
+                row = launch(op, state, panel, i, batch)
                 for metric in ("launches", "guards"):
                     totals[i][metric] += row[metric]
                 totals[i]["max_abs"] = max(row["max_abs"], totals[i]["max_abs"])

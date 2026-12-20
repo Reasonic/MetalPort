@@ -162,7 +162,9 @@ def audit(version, root=None, fixtures=None):
         "translation": 87,
     }
     if root:
-        assert census == [[*key, *rest] for key, *rest in inventory(root, prev, now)]
+        assert census == [
+            [*key, *rest] for key, *rest in inventory(root, prev, now, historical=True)
+        ]
     functions = set()
     for panel, i, status, bodies, sites in census:
         key = panel, i

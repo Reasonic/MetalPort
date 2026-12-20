@@ -2,7 +2,7 @@
 
 Single-entry programs use checked Metal memory accesses and validated
 stores. Direct calls require validated helper bodies and checked returns.
-No relocation, linking or driver calls.
+Symbolic constant relocations only. No dynamic linking or driver calls.
 """
 
 import re
@@ -24,16 +24,30 @@ def _string(table, index):
     return table[index:end]
 
 
-def _module(data):
+class Arguments(dict):
+    """Parameter offsets plus the validated storage owned by this entry."""
+
+    literals = b""
+    shared = None
+    assertion = None
+    traps = frozenset()
+    globals = ()
+
+
+def _sections(data):
+    """Read the bounded CUDA ELF layouts. No OS mapping or dynamic linker."""
     require(_ELF.size <= len(data) <= 1 << 20, "Invalid cubin size")
     ident, kind, machine, toolkit, entry, ph, sh, flags, *sizes = _ELF.unpack_from(data)
+    n, count = sizes[2], sizes[4]
     require(
         ident == b"\x7fELF\x02\x01\x013\x07".ljust(16, b"\0")
         and (kind, machine, toolkit, entry, flags) == (2, 190, 126, 0, 0x590559)
-        and sizes == [64, 56, 3, 64, 12, 1]
+        and sizes == [64, 56, n, 64, count, 1]
+        and n in (3, 4)
+        and 12 <= count <= 16
         and sh >= 64
-        and sh + 12 * 64 == ph
-        and ph + 168 == len(data),
+        and sh + count * 64 == ph
+        and ph + n * 56 == len(data),
         "Expected a single-entry CUDA 12.6 sm_89 executable",
     )
     headers = list(_SECTION.iter_unpack(data[sh:ph]))
@@ -41,31 +55,259 @@ def _module(data):
     parts = [b""]
     last = 64
     for header in headers[1:]:
-        _, _, _, addr, start, size, _, _, align, _ = header
+        _, section, _, addr, start, size, _, _, align, _ = header
+        end = start + (0 if section == 8 else size)
         require(
             not addr
-            and last <= start
-            and start + size <= sh
-            and align in (1, 4, 8, 128)
+            and last <= start <= end <= sh
+            and align in (1, 4, 8, 16, 128)
             and start % align == 0,
             "Invalid cubin section range",
         )
-        parts.append(data[start : start + size])
-        last = start + size
-    # Reject inconsistent execution mappings, even though the translator
-    # consumes section bytes directly and never maps an ELF segment.
-    span = last - headers[10][4]
+        parts.append(data[start:end])
+        last = end
+    names = [_string(parts[1], h[0]) for h in headers[1:]]
+    shared = names[-1].startswith(b".nv.shared.")
+    relocated = names[-1] == b".nv.global.init"
+    text = count - 1 - int(shared or relocated)
+    first = 11 if relocated else 10
+    bank = text - 1
+    literals = bank != first + int(relocated)
     require(
-        list(struct.iter_unpack("<IIQQQQQQ", data[ph:]))
-        == [
-            (6, 5, ph, 0, 0, 168, 168, 8),
-            (1, 5, headers[10][4], 0, 0, span, span, 8),
-            (1, 5, ph, 0, 0, 168, 168, 8),
-        ],
+        n == 3 + int(shared or relocated)
+        and bank == first + int(relocated) + int(literals),
+        "Unsupported CUDA storage layout",
+    )
+    start = headers[first][4]
+    span = headers[text][4] + headers[text][5] - start
+    program = [(6, 5, ph, 0, 0, n * 56, n * 56, 8), (1, 5, start, 0, 0, span, span, 8)]
+    if shared or relocated:
+        program.append((1, 6, headers[-1][4], 0, 0, len(parts[-1]), headers[-1][5], 8))
+    program.append((1, 5, ph, 0, 0, n * 56, n * 56, 8))
+    require(
+        list(struct.iter_unpack("<IIQQQQQQ", data[ph:])) == program,
         "Invalid cubin program headers",
     )
-    names = [_string(parts[1], h[0]) for h in headers[1:]]
-    code = parts[11]
+    return headers, parts, names, text, first, literals, shared, relocated
+
+
+def _relocations(params, headers, parts, symbols):
+    # Only local, immutable data and the assertion intrinsic can be named.
+    # Retain symbolic references. Never turn a symbol into a host address.
+    table = parts[11]
+    reloc = parts[9]
+    require(
+        headers[9][6:] == (3, 11, 8, 16)
+        and headers[11][6:] == (0, 0, 8, 0)
+        and 0 < len(table) <= 128
+        and len(table) % 8 == 0
+        and not any(table)
+        and len(reloc) == 2 * len(table)
+        and 0 < len(parts[-1]) <= 4096,
+        "Invalid CUDA constant relocations",
+    )
+    refs = {}
+    objects = set()
+    used = set()
+    for offset, kind, index in struct.iter_unpack("<QII", reloc):
+        require(
+            kind == 2
+            and offset % 8 == 0
+            and offset < len(table)
+            and offset not in refs
+            and 0 < index < len(symbols)
+            and index not in used,
+            "Invalid CUDA constant reference",
+        )
+        used.add(index)
+        name, binding, attr, section, start, size = symbols[index]
+        label = _string(parts[2], name)
+        if binding == 18:
+            require(
+                offset == 0
+                and label == b"__assertfail"
+                and not any((attr, section, start, size)),
+                "Unsupported CUDA external symbol",
+            )
+            params.assertion = index
+            refs[offset] = None
+        else:
+            require(
+                binding == 1
+                and not attr
+                and section == len(parts) - 1
+                and size
+                and start + size <= len(parts[-1]),
+                "Invalid CUDA data object",
+            )
+            objects.add((start, start + size))
+            refs[offset] = parts[-1][start : start + size]
+    cursor = 0
+    for start, end in sorted(objects):
+        require(start == cursor, "Overlapping or incomplete CUDA globals")
+        cursor = end
+    require(
+        cursor == len(parts[-1]) and len(objects) + bool(params.assertion) == len(used)
+    )
+    params.globals = tuple(refs[i] for i in range(0, len(table), 8))
+    return used
+
+
+def _assertion(words, site, refs):
+    """Validate the nonreturning ABI before folding a CUDA assertion.
+
+    Only pure register setup is permitted. Every string pointer must
+    come from a known, bounded object, and the indirect callee must
+    come from slot zero of the validated relocation table.
+    """
+    require(site >= 18 and refs[0] is None, "Invalid CUDA assertion target")
+    block = tuple((a, b & ((1 << 41) - 1)) for a, b in words[site - 18 : site + 1])
+    require(
+        block[-8:]
+        == (
+            (0xE734E, 0),
+            (((site + 1) * 16) << 32 | 0x97802, 0xF00),
+            (((site - 7) * 16) << 32 | 0x147802, 0xF00),
+            (0x157802, 0xF00),
+            (0x7802, 0xF00),
+            (0x0914147210, 0x791E10E),
+            (0x1500157210, 0x7E250F),
+            (0x02007343, 0x3C00000),
+        ),
+        "Invalid CUDA assertion continuation",
+    )
+    regs = {}
+    for a, b in block[:-8]:
+        op, dst, src, imm = a & 65535, (a >> 16) & 255, (a >> 24) & 255, a >> 32
+        require(
+            dst in (0, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13),
+            "Invalid assertion register",
+        )
+        if op == 0x7B82 and b == 0xA00 and imm == 0x1000000:
+            require(dst == 2 and regs.get(src) == 0, "Unproved CUDA assertion callee")
+            regs[2] = regs[3] = "callee"
+        elif (
+            op == 0x7802
+            and b == 0xF00
+            and not src
+            or op == 0x7424
+            and b == 0x78E00FF
+            and src == 255
+        ):
+            regs[dst] = imm
+        elif (
+            op == 0x7202
+            and b == 0xF00
+            and not src
+            and imm == 255
+            or op == 0x7224
+            and b == 0x78E00FF
+            and src == imm == 255
+        ):
+            regs[dst] = 0
+        elif (
+            op == 0x7624
+            and b == 0x78E00FF
+            and src == 255
+            or op == 0x7A02
+            and not src
+            and b == 0xF00
+        ):
+            offset = imm - 0x1000000
+            require(
+                512 <= offset < len(refs) * 512 and offset % 512 == (dst & 1) * 256,
+                "Invalid CUDA assertion reference",
+            )
+            require(
+                refs[offset // 512].endswith(b"\0"),
+                "Unterminated CUDA assertion argument",
+            )
+            regs[dst] = ("literal", offset // 512)
+        else:
+            require(False, "Unsupported CUDA assertion setup")
+    require(
+        regs.get(2) == regs.get(3) == "callee"
+        and regs.get(12) == 1
+        and regs.get(13) == 0
+        and type(regs.get(8)) is int
+        and all(
+            isinstance(regs.get(j), tuple) and regs[j] == regs.get(j + 1)
+            for j in (4, 6, 10)
+        ),
+        "Mismatched CUDA assertion arguments",
+    )
+    return block
+
+
+def _entry_records(info, code, params, count):
+    # Optional instruction offset tables follow the parameter descriptors.
+    end = len(info) - 4 * (count + 1)
+    cursor = 24
+    while info[cursor : cursor + 4] == bytes.fromhex("04170c00"):
+        cursor += 16
+    require(
+        info[cursor : cursor + 4] == bytes.fromhex("031bff00"),
+        "Invalid CUDA parameter table",
+    )
+    cursor += 4
+    head = info[:cursor]
+    words = list(struct.iter_unpack("<QQ", code))
+    if params.assertion is not None:
+        sites = [16 * i for i, (a, _) in enumerate(words) if a & 4095 == 0x343]
+        payload = struct.pack(
+            "<HHIHH", 0xF04, 4, params.assertion, 0x4604, 4 * len(sites)
+        )
+        payload += struct.pack("<" + "I" * len(sites), *sites)
+        require(
+            sites and info[cursor:end] == payload, "Mismatched CUDA assertion table"
+        )
+        params.traps = frozenset(
+            _assertion(words, offset // 16, params.globals) for offset in sites
+        )
+        cursor = end
+    if cursor + 4 <= end:
+        tag, length = struct.unpack_from("<HH", info, cursor)
+        require(
+            cursor + 4 + length == end and length and not length % 4,
+            "Invalid CUDA metadata extent",
+        )
+        values = struct.unpack_from("<" + "I" * (length // 4), info, cursor + 4)
+        if tag == 0x3104:
+            require(
+                list(values)
+                == [
+                    16 * i
+                    for i, (a, _) in enumerate(words)
+                    if a & 4095 in (0x886, 0x3C4)
+                ],
+                "Invalid SASS collective offsets",
+            )
+        elif tag == 0x4404:
+            require(
+                params.shared
+                and not length % 8
+                and list(values[::2]) == sorted(set(values[::2]))
+                and all(
+                    offset % 16 == 0
+                    and offset < len(code)
+                    and words[offset // 16][0] & 4095 == 0x984
+                    and mask in (0xFFF0, 0xFFF)
+                    for offset, mask in zip(values[::2], values[1::2])
+                ),
+                "Invalid SASS shared metadata",
+            )
+        else:
+            require(False, "Unknown CUDA entry attributes")
+        cursor = end
+    require(cursor == end, "Invalid CUDA parameter table")
+    return head + info[end:]
+
+
+def _module(data):
+    headers, parts, names, text, first, literals, shared, relocated = _sections(data)
+    bank = text - 1
+    code = parts[text]
+    params = Arguments()
     require(
         len(code) % 128 == 0 and 0 < len(code) <= 32768,
         "Invalid SM89 code size",
@@ -75,69 +317,93 @@ def _module(data):
         "Invalid SM89 symbol count",
     )
     symbols = list(_SYMBOL.iter_unpack(parts[3]))
-    slot = headers[11][7] & 0xFFFFFF
+    slot = headers[text][7] & 0xFFFFFF
     require(0 < slot < len(symbols), "Missing CUDA entry point")
     offset, binding, other, section, value, size = symbols[slot]
     name = _string(parts[2], offset)
     require(
         binding in (2, 0x12, 0x22)
-        and (other, section, value, size) == (16, 11, 0, len(code))
+        and (other, section, value, size) == (16, text, 0, len(code))
         and re.fullmatch(rb"[a-zA-Z_$][a-zA-Z0-9_$]{0,511}", name),
         "Invalid kernel symbol",
     )
+    layout = [
+        (b".shstrtab", 3, 0),
+        (b".strtab", 3, 0),
+        (b".symtab", 2, 0),
+        (b".debug_frame", 1, 0),
+        (b".nv.info", 0x70000000, 0),
+        (b".nv.info." + name, 0x70000000, 64),
+        (b".nv.callgraph", 0x70000001, 0),
+        (b".nv.rel.action", 0x7000000B, 0),
+    ]
+    if relocated:
+        layout.append((b".rel.nv.constant4", 9, 64))
+    layout.append((b".rel.debug_frame", 9, 64))
+    if relocated:
+        layout.append((b".nv.constant4", 1, 2))
+    if literals:
+        layout.append((b".nv.constant2." + name, 1, 66))
+        params.literals = parts[bank - 1]
+        require(
+            headers[bank - 1][7] == text
+            and 0 < len(params.literals) <= 4096
+            and len(params.literals) % 4 == 0,
+            "Invalid CUDA literal bank",
+        )
+    barriers = any(a & 4095 == 0xB1D for a, _ in struct.iter_unpack("<QQ", code))
+    layout.extend(
+        [
+            (b".nv.constant0." + name, 1, 66),
+            (b".text." + name, 1, 6 | (int(barriers) << 20)),
+        ]
+    )
+    if shared:
+        layout.append((b".nv.shared." + name, 8, 67))
+        params.shared = headers[-1][5]
+        require(
+            headers[-1][7] == text
+            and params.shared <= 32768
+            and headers[-1][4] == headers[text][4] + len(code),
+            "Invalid CUDA shared storage",
+        )
+    if relocated:
+        layout.append((b".nv.global.init", 1, 3))
     require(
-        names
-        == [
-            b".shstrtab",
-            b".strtab",
-            b".symtab",
-            b".debug_frame",
-            b".nv.info",
-            b".nv.info." + name,
-            b".nv.callgraph",
-            b".nv.rel.action",
-            b".rel.debug_frame",
-            b".nv.constant0." + name,
-            b".text." + name,
-        ]
-        and [h[1:3] for h in headers[1:]]
-        == [
-            (3, 0),
-            (3, 0),
-            (2, 0),
-            (1, 0),
-            (0x70000000, 0),
-            (0x70000000, 64),
-            (0x70000001, 0),
-            (0x7000000B, 0),
-            (9, 64),
-            (1, 66),
-            (1, 6),
-        ]
-        and headers[9][7] == 4
-        and headers[6][7] == headers[10][7] == 11,
+        layout == [(label, *h[1:3]) for label, h in zip(names, headers[1:])]
+        and headers[first - 1][7] == 4
+        and headers[6][7] == headers[bank][7] == text,
         "Unexpected CUDA sections or relocations",
     )
+    used = _relocations(params, headers, parts, symbols) if relocated else set()
     # CUDA may append math subroutines to the entry's text segment. Check
     # the full symbol partition before interpreting the entry. Never treat a
     # helper as another entry or let its instructions fall through.
+    sections = {4, 7, 8, *range(first, text + 1)}
+    if params.shared or relocated:
+        sections.add(text + 1)
     helpers = []
     for pos, (off, bind, attr, seg, start, extent) in enumerate(symbols):
         if not pos:
             require(not any(symbols[pos]), "Invalid null SASS symbol")
             continue
-        if pos == slot or not any(symbols[pos]):
+        if pos == slot or pos in used or not any(symbols[pos]):
             continue
         if bind == 3:
             require(
-                not attr and 0 < seg < len(parts) and not start and not extent,
+                not attr
+                and seg in sections
+                and not start
+                and not extent
+                and (not off or _string(parts[2], off) == names[seg - 1]),
                 "Invalid section symbol",
             )
+            sections.remove(seg)
             continue
         require(
             bind in (2, 0x22)
             and not attr
-            and seg == 11
+            and seg == text
             and start > 0
             and not start % 16
             and extent > 0
@@ -149,7 +415,14 @@ def _module(data):
         helpers.append((start, start + extent))
     helpers.sort()
     require(
-        len(symbols) == 7 + len(helpers)
+        (not sections or not (literals or shared or relocated))
+        and len(symbols)
+        == 7
+        + len(helpers)
+        + int(literals)
+        + int(bool(params.shared))
+        + 2 * int(relocated)
+        + len(used)
         and all(a[1] == b[0] for a, b in zip(helpers, helpers[1:]))
         and (not helpers or helpers[-1][1] == len(code)),
         "Invalid SASS function spans",
@@ -174,7 +447,8 @@ def _module(data):
     if info.endswith(bytes.fromhex("01040000")):
         require(
             any(
-                a & 65535 == 0x7919 and (b & 0xFFFF) in (0x2200, 0x2300, 0x2700)
+                a & 65535 in (0x7919, 0x79C3)
+                and (b & 0xFFFF) in (0x2200, 0x2300, 0x2700)
                 for a, b in struct.iter_unpack("<QQ", code)
             ),
             "Unsupported CUDA entry metadata",
@@ -184,20 +458,21 @@ def _module(data):
     # conditional early returns. Match the record against the code below.
     count = sum(a & 0xFFF == 0x94D for a, _ in struct.iter_unpack("<QQ", code))
     require(1 <= count <= 8, "Invalid SASS exit count")
+    info = _entry_records(info, code, params, count)
     size = 32 + 4 * count
     require(
         size < len(info) <= size + 16 * 32 and (len(info) - size) % 16 == 0,
         "Invalid CUDA parameter table",
     )
-    build, bank, symbol, base, length, tag, nbytes = struct.unpack_from(
+    build, attribute, symbol, base, length, tag, nbytes = struct.unpack_from(
         "<QIIHHHH", info
     )
     require(
-        (build, bank, base, tag, nbytes)
+        (build, attribute, base, tag, nbytes)
         == (0x7E00043704, 0x80A04, _BANK, 0x1903, length)
         and symbol < len(symbols)
-        and symbols[symbol][1:4] == (3, 0, 10)
-        and len(parts[10]) == base + length
+        and symbols[symbol][1:4] == (3, 0, bank)
+        and len(parts[bank]) == base + length
         and info[-8 - 4 * count : -4 * count]
         == struct.pack("<IHH", 0xFF1B03, 0x1C04, 4 * count),
         "Invalid CUDA constant bank",
@@ -209,7 +484,6 @@ def _module(data):
         if a & 0xFFF == 0x94D
     )
     require(exits == actual, "Mismatched SASS exit table")
-    params = {}
     cursor = 0
     for j, (tag, index, ordinal, offset, desc) in enumerate(
         reversed(list(struct.iter_unpack("<IIHHI", info[24 : -8 - 4 * count])))
@@ -234,8 +508,8 @@ def _module(data):
         params,
         code,
         exits,
-        headers[11][7] >> 24,
-        {a: parts[11][a:b] for a, b in helpers},
+        headers[text][7] >> 24,
+        {a: parts[text][a:b] for a, b in helpers},
     )
 
 
@@ -244,10 +518,15 @@ def translate(data):
     from .sass_cfg import lower
     from ..runtime import Unsupported
 
-    if not helpers:
+    if (
+        not helpers
+        and not params.literals
+        and params.shared is None
+        and not params.globals
+    ):
         try:
             return _translate(name, params, code, exits, limit)
-        except Unsupported:
+        except Unsupported as failure:
             words = list(struct.iter_unpack("<QQ", code[: exits[-1]]))
             branches = [(i, a) for i, (a, _) in enumerate(words) if a & 4095 == 0x947]
             conditional = any(
@@ -263,23 +542,116 @@ def translate(data):
             )
             # A malformed simple stride loop must not escape its
             # induction and store checks via the general CFG path.
-            if (not branches and (len(exits) < 2 or not conditional)) or (
+            extended = any(a & 4095 in (0xA07, 0x899, 0x981) for a, _ in words)
+            if not branches and not (extended or len(exits) >= 2 and conditional):
+                raise
+            if (
                 len(branches) == 1
                 and branches[0][1] >> 63
                 and len(exits) == 2
                 and (branches[0][0] + 1) * 16 == exits[-1]
             ):
+                # Fall through only for instructions outside the linear
+                # decoder, a split 64-bit guard or a renamed loop axis.
+                reason = str(failure)
+                if reason == "Expected signed SASS loop guard":
+                    first = exits[0] // 16
+                    if not first or not (
+                        words[first - 1][0] & 4095 == 0x20C
+                        or words[first - 1][0] & 4095 in (0xA0C, 0xC0C)
+                        and words[first - 1][1] & 0x100
+                    ):
+                        raise
+                elif reason == "Missing SASS loop bound":
+                    first = exits[0] // 16
+                    test = words[first - 1][0]
+                    if not any(
+                        (
+                            w & 0xFF00FFFF == 0x7202
+                            and w >> 32 == test >> 24 & 255
+                            or w & ~0xFF0000 == 0xFFFF007224
+                            and b & 0x1FFFFFFFFFF == 0x78E0000 | (test >> 24 & 255)
+                        )
+                        and any(
+                            c == test & ~0xFF000000 | (w & 0xFF0000) << 8
+                            for c, _ in words[first + 1 :]
+                        )
+                        for w, b in words[first + 1 :]
+                    ):
+                        raise
+                elif not (
+                    reason.startswith("Unsupported SM89 instruction")
+                    or reason == "Broken SASS pointer pair"
+                    and any(
+                        w & 65535 == 0x7986 and b >> 8 & 0xFFFFFF == 0xC101B
+                        for w, b in words
+                    )
+                    or reason == "Invalid SASS constant operand"
+                    and (
+                        words[exits[0] // 16 - 1][1] & 0x100
+                        or any(w & 65535 == 0x762A for w, b in words)
+                    )
+                ):
+                    raise
+    # Retry only ambiguities in instruction scheduling and register types.
+    # Every attempt is independently data-flow verified.
+    for grouped, infer, scalar_index in (
+        (False, False, False),
+        (True, False, False),
+        (True, True, False),
+        (True, True, True),
+    ):
+        try:
+            lines = lower(
+                params,
+                code,
+                exits,
+                limit,
+                helpers,
+                grouped=grouped,
+                infer=infer,
+                scalar_index=scalar_index,
+            )
+            break
+        except Unsupported as exc:
+            reason = str(exc)
+            if reason == "Undefined or inconsistent SASS high at join":
+                lines = lower(
+                    params,
+                    code,
+                    exits,
+                    limit,
+                    helpers,
+                    grouped=grouped,
+                    infer=infer,
+                    promote=True,
+                )
+                break
+            if scalar_index or reason not in (
+                "Split SASS pointer crosses a block",
+                "Undefined or inconsistent SASS address at join",
+                "Undefined or inconsistent SASS word at join",
+                "Invalid SASS wide scalar",
+                "SASS scalar used as pointer",
+            ):
                 raise
-    try:
-        lines = lower(params, code, exits, limit, helpers)
-    except Unsupported as exc:
-        if not helpers or str(exc) != "Split SASS pointer crosses a block":
-            raise
-        lines = lower(params, code, exits, limit, helpers, grouped=True)
     largest = max(
         (int(n) for n in re.findall(r"%[a-z]+(\d+)", "\n".join(lines))), default=0
     )
-    return _program(name, params, set(), lines, 4096 if largest >= 2048 else 2048)
+    if params.shared is not None:
+        lines.insert(
+            0,
+            f".shared .align 4 .b8 scratch[{params.shared}];"
+            if params.shared
+            else ".extern .shared .align 4 .b8 scratch[];",
+        )
+    return _program(
+        name,
+        params,
+        getattr(params, "doubles", set()),
+        lines,
+        4096 if largest >= 2048 else 2048,
+    )
 
 
 def _translate(name, params, code, exits, limit):

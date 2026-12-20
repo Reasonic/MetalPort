@@ -97,7 +97,10 @@ def audit(version, root=None):
     }
     assert sum(bool(r[3]) for r in census) == 71
     if root:
-        assert census == [[*key, *rest] for key, *rest in inventory(root, before, now)]
+        assert census == [
+            [*key, *rest]
+            for key, *rest in inventory(root, before, now, historical=True)
+        ]
     errors = [now[k]["results"]["cubin"]["max_abs"] for k in gained]
     assert errors.count(0) == 13 and max(errors) <= 2**-21
     previous = load("sm89_loops", BASE)

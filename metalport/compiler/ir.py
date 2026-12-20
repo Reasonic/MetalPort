@@ -174,7 +174,7 @@ class _Emitter:
             self.binary=needs_integer_rounding(self.ops) or any(
                 op.opcode=='bitcast' and {_type(op),_type(next(iter(op.operands)))}=={'double','i64'}
                 for op in self.ops) or any(
-                op.opcode=='call' and list(op.operands)[-1].name in (*ELEMENTARY,'mp_sqrt_double','llvm.fma.f64')
+                op.opcode=='call' and list(op.operands)[-1].name in (*ELEMENTARY,'mp_sqrt_double','mp_mul_up_double','llvm.fma.f64')
                 for op in self.ops)
         if self.wide and any(op.opcode=='phi' and _type(op)=='double' for op in self.ops) and any(op.opcode=='fdiv' and _type(op)=='double' for op in self.ops) and any(
                 op.opcode=='fcmp' and _type(next(iter(op.operands)))=='double' for op in self.ops):
@@ -486,6 +486,12 @@ class _Emitter:
                            if op.opcode=='store' and _type(next(iter(op.operands)))=='i8'}
         self.byte_reads={self.ptr.get(next(iter(op.operands))) for op in self.ops
                          if op.opcode=='load' and _type(op)=='i8'}-writes-atomics
+        # LLVM specialization can fold only some of the bitcasts from
+        # raw machine loads. Retain one word ABI for read-only inputs
+        # used as both i32 and float. Each load bitcasts its own result.
+        self.outline_checks=sum(op.opcode=='store' for op in self.ops)>=32
+        self.word_reads={self.ptr.get(next(iter(op.operands))) for op in self.ops
+                          if op.opcode=='load' and _type(op)=='i32'}-writes-atomics-{None,-1}
         self.records={self.ptr[op] for op in self.ops if op.opcode=='getelementptr'
                       and re.search(r'getelementptr (?:(?:inbounds|nuw|nusw) )*%"?struct\.',str(op))}
         # SASS untyped word loads and stores can share a buffer with a
@@ -728,7 +734,9 @@ class _Emitter:
                     f'uint bits=uint(b{slot}[pos])|(uint(b{slot}[pos+1])<<8)|(uint(b{slot}[pos+2])<<16)|(uint(b{slot}[pos+3])<<24);',
                     f'{self.env[i]}=as_type<{_TYPES[dtype]}>(bits);','}'])
                 return
-            if slot in self.records and any(_type(op)=='i32' and op.opcode=='load'
+            if slot in self.word_reads:
+                abi='i32'
+            elif slot in self.records and any(_type(op)=='i32' and op.opcode=='load'
                     and self.ptr.get(next(iter(op.operands)))==slot for op in self.ops):
                 abi='i32'
         if self.tables and kind=='write' and dtype=='i32' and any(
@@ -755,8 +763,15 @@ class _Emitter:
         if pair:
             emit('for(uint part=0;part<2u;part++)'+'{')
             idx=f'(ulong({offset})/4ul+part)'
-        emit(f'if(ulong({offset})%{size}ul || {idx}>=ulong(n{slot}))'+'{fail(1u); return;}')
-        if write or kind=='inout':
+        # In heavily unrolled kernels, repeating the full ownership
+        # branch at every store can dominate Metal compilation time.
+        outlined=self.outline_checks and write and kind=='write'
+        if outlined:
+            owner='1u+lane.x+size.x*(lane.y+size.y*(lane.z+size.z*(group_id.x+groups.x*(group_id.y+groups.y*group_id.z))))'
+            emit(f'if(!mp_claim(seen{slot},errors,ulong({offset}),{size}ul,n{slot},{owner}))return;')
+        else:
+            emit(f'if(ulong({offset})%{size}ul || {idx}>=ulong(n{slot}))'+'{fail(1u); return;}')
+        if not outlined and (write or kind=='inout'):
             emit('{uint owner=1u+lane.x+size.x*(lane.y+size.y*(lane.z+size.z*(group_id.x+groups.x*(group_id.y+groups.y*group_id.z))));')
             if slot in self.snapshot_slots:
                 require(kind=='inout' and dtype=='i32')
@@ -1108,6 +1123,10 @@ class _Emitter:
             cmp,join=('<','|') if fn=='llvm.minnum.f64' else ('>','&')
             x,y=f'mp_order64({a},errors)',f'mp_order64({b},errors)'
             return f'({x}=={y} ? ({a}{join}{b}) : ({x}{cmp}{y} ? {a} : {b}))'
+        if self.binary and fn=='mp_mul_up_double':
+            require(_type(i)=='double' and len(args)==2 and all(_type(a)=='double' for a in args))
+            x,y=(f'mp_unpack({self.value(a)},errors)' for a in args)
+            return f'mp_pack(mp_product({x},{y}),errors,true)'
         if self.binary and fn=='llvm.fma.f64':
             require(_type(i)=='double' and len(args)==3 and all(_type(a)=='double' for a in args))
             x,y,z=(f'mp_unpack({self.value(a)},errors)' for a in args)
@@ -2037,6 +2056,7 @@ class _Emitter:
            '#pragma METAL fp math_mode(safe)','#pragma METAL fp contract(off)',
            '#define fail(e) atomic_fetch_or_explicit(errors,e,memory_order_relaxed)',
            'inline float mp_flush(float x){return abs(x)<0x1p-126f ? copysign(0.f,x) : x;}',
+           _CLAIM if self.outline_checks else '',
            directed.SOURCE if self.directed else '',
            binary64.SOURCE if self.binary else '',elementary.SOURCE if self.elementary else '',
            textures.MSL if self.textures else '',
@@ -2045,6 +2065,18 @@ class _Emitter:
            *getattr(self,'ordered_source',[]),
            'kernel void mp_run('+', '.join(self.signature)+'){',*self.declarations,
            *(['if(lane.x>=32u) return;'] if self.first_warp else []),*body])
+
+
+_CLAIM = '''
+__attribute__((noinline)) bool mp_claim(device atomic_uint* claims,
+        device atomic_uint* errors, ulong offset, ulong width, int count, uint owner) {
+    ulong pos = offset / width;
+    if (offset % width || pos >= ulong(count)) { fail(1u); return false; }
+    uint prior = atomic_fetch_max_explicit(claims + pos, owner, memory_order_relaxed);
+    if (prior && prior != owner) { fail(2u); return false; }
+    return true;
+}
+'''
 
 
 def _scalar_bounds(args):
