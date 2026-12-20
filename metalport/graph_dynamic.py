@@ -196,6 +196,22 @@ def _identities(args):
 # Both replay modes validate ownership. Journal mode snapshots the
 # destination view before the write, including non-contiguous slices.
 _FLOAT_UPDATES = {
+    "aten.sin_.default",
+    "aten.cos_.default",
+    "aten.atan_.default",
+    "aten.asinh_.default",
+    "aten.sinh_.default",
+    "aten.expm1_.default",
+    "aten.log1p_.default",
+    "aten.erf_.default",
+    "aten.floor_.default",
+    "aten.ceil_.default",
+    "aten.round_.default",
+    "aten.trunc_.default",
+    "aten.frac_.default",
+    "aten.sign_.default",
+    "aten.reciprocal_.default",
+    "aten.square_.default",
     "aten.log_.default",
     "aten.exp_.default",
     "aten.pow_.Scalar",
@@ -217,6 +233,8 @@ _FLOAT_UPDATES = {
 }
 
 _STATE_WRITES = {
+    "aten.masked_scatter_.default",
+    "aten.put_.default",
     "aten.index_reduce_.default",
     "aten.scatter_reduce_.two",
     "aten.scatter_.value",

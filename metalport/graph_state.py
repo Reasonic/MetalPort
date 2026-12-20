@@ -23,6 +23,67 @@ _INDEXED_WRITES = (
 )
 
 
+def _compact_write(dest, index, source, accumulate=False, *, masked=False):
+    """Update a logical row-major view, including strided cache destinations.
+
+    MPS put_ support varies by build. Validate all dynamic lengths and
+    positions before the first write. An indirect view may need repacking.
+    """
+    from .cache_pages import writable
+
+    require(writable(dest), "Expected a disjoint writable state view")
+    require(
+        dest.dtype == source.dtype
+        and dest.device == source.device == index.device
+        and dest.layout == index.layout == source.layout == torch.strided
+        and type(accumulate) is bool
+        and dest.numel() < 2**31,
+        "Invalid compact state update",
+    )
+    require(
+        not any(torch._C._overlaps(dest, other) for other in (source, index)),
+        "Compact state write cannot alias a source",
+    )
+    values = source.reshape(-1)
+    if masked:
+        require(
+            index.dtype == torch.bool and not accumulate,
+            "Expected a Boolean write mask",
+        )
+        require(
+            torch.broadcast_shapes(dest.shape, index.shape) == dest.shape,
+            "Mask exceeds state",
+        )
+        slots = index.expand_as(dest).reshape(-1).nonzero().flatten()
+        require(values.numel() >= slots.numel(), "Masked scatter source is too short")
+        values = values[: slots.numel()]
+    else:
+        require(
+            index.dtype == torch.int64 and index.numel() == values.numel(),
+            "Expected one int64 index per source element",
+        )
+        raw = index.reshape(-1)
+        n = dest.numel()
+        require(bool(((raw >= -n) & (raw < n)).all()), "Flat write index out of bounds")
+        slots = torch.where(raw < 0, raw + n, raw)
+        if not accumulate and slots.numel() > 1:
+            ordered = slots.sort().values
+            require(
+                not bool((ordered[1:] == ordered[:-1]).any()),
+                "Duplicate flat write index",
+            )
+    if slots.numel():
+        packed = dest.contiguous().view(-1)
+        if accumulate:
+            packed.index_add_(0, slots, values)
+        else:
+            packed.index_copy_(0, slots, values)
+        if not dest.is_contiguous():
+            dest.copy_(packed.view_as(dest))
+    record("graph/compact_write")
+    return dest
+
+
 def _index_reduce(
     dest, dim, index, source, reduce, *, include_self=True, inplace=False
 ):
@@ -84,6 +145,7 @@ def _view_input(dest, inputs, writes):
             aten.detach.default,
             aten.alias.default,
             aten.t.default,
+            aten.numpy_T.default,
         ):
             return None
         dest = dest.args[0]
@@ -684,6 +746,16 @@ class ReplayState:
 
         # Keep the original ATen schema until mutation and alias analysis finish.
         for node in program.graph.nodes:
+            if node in writes and node.target in (
+                torch.ops.aten.put_.default,
+                torch.ops.aten.masked_scatter_.default,
+            ):
+                node.kwargs = dict(
+                    node.kwargs,
+                    masked=node.target == torch.ops.aten.masked_scatter_.default,
+                )
+                node.target = _compact_write
+                changed = True
             if node.target in (
                 torch.ops.aten.index_reduce.default,
                 torch.ops.aten.index_reduce_.default,

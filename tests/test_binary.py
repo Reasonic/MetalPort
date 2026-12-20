@@ -56,7 +56,7 @@ def image(text=PTX, compress=False):
     ) + block.ljust(size, b"\0")
 
 
-def cubin(immediate=42, *, arithmetic=(), loop=False):
+def cubin(immediate=42, *, arithmetic=(), loop=False, record=False, early=False):
     """Minimal ELF fixture. SASS stores an immediate at each in-bounds index."""
     words = [
         (0x0A0000017A02, 0xF00),  # stack setup
@@ -87,6 +87,13 @@ def cubin(immediate=42, *, arithmetic=(), loop=False):
         assert len(arithmetic) <= 4
         words[8:9] = arithmetic
         words = words[:16]
+    if record:
+        assert not (loop or arithmetic)
+        words[4] = (0x5C0002007A0C, 0x03F06270)  # last word in a 12-byte record
+    if early:
+        assert not (loop or arithmetic)
+        words[9:9] = [(0xFF0500720B, 0x03F04000), (0x094D, 0x03800000)]
+        words = words[:16]
     code = b"".join(struct.pack("<QQ", *pair) for pair in words)
     sym = (
         bytes(24)
@@ -99,6 +106,13 @@ def cubin(immediate=42, *, arithmetic=(), loop=False):
         "04170c00000000000100080000f0110004170c00000000000000000000f02100"
         "031bff00041c080050000000"
     ) + struct.pack("<I", 16 * words.index((0x794D, 0x03800000)))
+    if record:
+        info = info.replace(
+            bytes.fromhex("0c0003190c00"), bytes.fromhex("140003191400")
+        )
+        info = info.replace(bytes.fromhex("00f01100"), bytes.fromhex("00f03100"))
+    if early:
+        info = info[:-12] + struct.pack("<HHIII", 0x1C04, 12, 80, 160, 208)
     if loop:
         info += bytes.fromhex("041e040000000000")
     names = b"\0.shstrtab\0.strtab\0.symtab\0.debug_frame\0.nv.info\0.nv.info.put\0.nv.callgraph\0.nv.rel.action\0.rel.debug_frame\0.nv.constant0.put\0.text.put\0"
@@ -116,7 +130,7 @@ def cubin(immediate=42, *, arithmetic=(), loop=False):
             (0x70000001, 0, 0, b""),
             (0x7000000B, 0, 0, b""),
             (9, 64, 4, b""),
-            (1, 66, 11, bytes(364)),
+            (1, 66, 11, bytes(372 if record else 364)),
             (1, 6, 0x8000001, code),
         ],
         strict=True,
@@ -282,6 +296,23 @@ class Binary(unittest.TestCase):
                 fatbin.unpack(raw, 4096)
         with self.assertRaises(Unsupported):
             fatbin.unpack(envelope(image(compress=True)), 20)
+
+    def test_records_and_exit_table(self):
+        data = cubin(record=True, early=True)
+        asm = sass.translate(data)
+        self.assertIn(".align 4 .b8 arg1[12]", asm)
+        self.assertIn("[arg1+8]", asm)
+        self.assertEqual(asm.count("bra done;"), 2)
+        for old, new in (
+            ("005c0000", "005d0000"),  # next field would overrun the record
+            ("041c0c0050000000a0000000", "041c0c005000000090000000"),
+            ("00f03100", "00f04100"),
+            ("ff0000000040f003", "ff0000000040f103"),
+        ):
+            raw = data.replace(bytes.fromhex(old), bytes.fromhex(new))
+            self.assertNotEqual(raw, data)
+            with self.assertRaises(Unsupported):
+                sass.translate(raw)
 
     def test_machine_code(self):
         self.assertIn("], 42;", sass.translate(cubin()))

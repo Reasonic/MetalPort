@@ -193,7 +193,21 @@ def _expression(node,args,fn=None):
     return f'float({a}) {_BINARY[f]} float({b})','float'
 
 
-class _ScoreTracer(fx.Tracer):
+class _ModuleTracer(fx.Tracer):
+    def is_leaf_module(self, module, qualified_name):
+        # Trace standard activation modules into their functional form. Their
+        # keyword arguments pass through the same checks as direct calls.
+        if type(module) in (
+            torch.nn.GELU, torch.nn.SELU, torch.nn.CELU, torch.nn.Hardtanh,
+            torch.nn.Hardswish, torch.nn.Hardsigmoid, torch.nn.Threshold,
+            torch.nn.Softshrink, torch.nn.Hardshrink, torch.nn.ReLU6,
+            torch.nn.Softplus,
+        ):
+            return False
+        return super().is_leaf_module(module, qualified_name)
+
+
+class _ScoreTracer(_ModuleTracer):
     """Keep closure parameters attached to the synthetic FX root by identity."""
 
     def create_arg(self, value):
@@ -205,9 +219,7 @@ class _ScoreTracer(fx.Tracer):
 
 
 def _trace(fn):
-    if isinstance(fn, torch.nn.Module):
-        return fx.symbolic_trace(fn)
-    tracer = _ScoreTracer()
+    tracer = _ModuleTracer() if isinstance(fn, torch.nn.Module) else _ScoreTracer()
     graph = tracer.trace(fn)
     return fx.GraphModule(tracer.root, graph)
 
@@ -231,6 +243,9 @@ def _emit(fn,mask,code,bindings,dual=None,boundaries=None,curves=None):
     try:
         module=_trace(fn)
         graph=module.graph
+        if not mask:
+            from .score_decompose import decompose
+            decompose(graph)
     except Exception as exc:
         raise Unsupported('Cannot trace this scalar attention modifier') from exc
     names=list('bhqk' if mask else 'sbhqk')

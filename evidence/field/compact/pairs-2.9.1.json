@@ -1,0 +1,3414 @@
+{
+ "software": {
+  "metalport": "0.33.0",
+  "runtime_sha256": "a573a20cf358e0b18a6263d970cc5597d406f06e099df10b6a9c5fe34b23e97a",
+  "os": "macOS",
+  "os_version": "26.6.2",
+  "python": "3.13.9",
+  "torch": "2.9.1"
+ },
+ "seed": 410873,
+ "implicit_fallback": false,
+ "rounds": [
+  {
+   "number": 1,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Missing SASS control branch",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 2,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x7945",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 1.4901161193847656e-08
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x7981",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 3,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x7824",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 4,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 5,
+   "primary": {
+    "route": "ptx",
+    "reason": "Invalid CUDA parameter table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 3,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 6,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 7,
+   "primary": {
+    "route": "ptx",
+    "reason": "Expected a single-entry CUDA 12.6 sm_89 executable",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 6,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 8,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x7a13",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 9,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 10,
+   "primary": {
+    "route": "ptx",
+    "reason": "Missing SASS control branch",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unknown kernel parameter layout",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 11,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Expected a single-entry CUDA 12.6 sm_89 executable",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 1.1920928955078125e-07
+   }
+  },
+  {
+   "number": 12,
+   "primary": {
+    "route": "ptx",
+    "reason": "Invalid CUDA parameter table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 13,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 5.960464477539063e-08
+   }
+  },
+  {
+   "number": 14,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x720c",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 15,
+   "primary": {
+    "route": "ptx",
+    "reason": "Invalid SASS loop target",
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 3,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 16,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 4.76837158203125e-07
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 17,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 18,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 2.384185791015625e-07
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 19,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 20,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Invalid SASS loop target",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 21,
+   "primary": {
+    "route": "ptx",
+    "reason": "Missing SASS control branch",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 2.384185791015625e-07
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Missing SASS control branch",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 22,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 1.1920928955078125e-07
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 1.1920928955078125e-07
+   }
+  },
+  {
+   "number": 23,
+   "primary": {
+    "route": "ptx",
+    "reason": "Expected a single-entry CUDA 12.6 sm_89 executable",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Invalid CUDA parameter table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 24,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Expected a single-entry CUDA 12.6 sm_89 executable",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 25,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 26,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x7213",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Expected a single-entry CUDA 12.6 sm_89 executable",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 5.960464477539063e-08
+   }
+  },
+  {
+   "number": 27,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 28,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x7981",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Expected a single-entry CUDA 12.6 sm_89 executable",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 29,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x720c",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Invalid CUDA parameter table",
+    "launches": 2,
+    "guards": 1,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 30,
+   "primary": {
+    "route": "ptx",
+    "reason": "Invalid CUDA parameter table",
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x7a13",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 31,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 32,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 4.76837158203125e-07
+   }
+  },
+  {
+   "number": 33,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 3,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 34,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x7981",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Invalid CUDA constant bank",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 35,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 2.384185791015625e-07
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 2.384185791015625e-07
+   }
+  },
+  {
+   "number": 36,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 8.940696716308594e-08
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x7a0c",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 37,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Invalid SASS loop target",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 1.1920928955078125e-07
+   }
+  },
+  {
+   "number": 38,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 39,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Invalid SASS constant operand",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 40,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 2.384185791015625e-07
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 41,
+   "primary": {
+    "route": "ptx",
+    "reason": "Invalid SASS constant operand",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 42,
+   "primary": {
+    "route": "ptx",
+    "reason": "Expected a single-entry CUDA 12.6 sm_89 executable",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x7ab9",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 43,
+   "primary": {
+    "route": "ptx",
+    "reason": "Broken SASS address pair",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 44,
+   "primary": {
+    "route": "ptx",
+    "reason": "Expected a single-entry CUDA 12.6 sm_89 executable",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Expected a single-entry CUDA 12.6 sm_89 executable",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 45,
+   "primary": {
+    "route": "ptx",
+    "reason": "Expected signed SASS loop guard",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 46,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 47,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x720c",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 48,
+   "primary": {
+    "route": "ptx",
+    "reason": "Missing SASS control branch",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Invalid CUDA parameter table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 49,
+   "primary": {
+    "route": "ptx",
+    "reason": "Invalid CUDA parameter table",
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Invalid SASS loop target",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 50,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Invalid CUDA parameter table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 51,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 5.960464477539063e-08
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Missing SASS control branch",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 2.384185791015625e-07
+   }
+  },
+  {
+   "number": 52,
+   "primary": {
+    "route": "ptx",
+    "reason": "Expected a single-entry CUDA 12.6 sm_89 executable",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 4.76837158203125e-07
+   }
+  },
+  {
+   "number": 53,
+   "primary": {
+    "route": "ptx",
+    "reason": "Mismatched SASS exit table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Invalid CUDA parameter table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 54,
+   "primary": {
+    "route": "ptx",
+    "reason": "Invalid CUDA parameter table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x7a13",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 55,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Invalid CUDA parameter table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 56,
+   "primary": {
+    "route": "ptx",
+    "reason": "Expected a single-entry CUDA 12.6 sm_89 executable",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 5.960464477539063e-08
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 4.76837158203125e-07
+   }
+  },
+  {
+   "number": 57,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 4.76837158203125e-07
+   }
+  },
+  {
+   "number": 58,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Invalid CUDA constant bank",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 59,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x7ab9",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 6,
+    "guards": 6,
+    "max_abs": 4.76837158203125e-07
+   }
+  },
+  {
+   "number": 60,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 61,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 1.1920928955078125e-07
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 62,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x7a0c",
+    "launches": 2,
+    "guards": 6,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 63,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x7ab9",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 64,
+   "primary": {
+    "route": "ptx",
+    "reason": "Missing SASS control branch",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Invalid SASS loop target",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 65,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x7ab9",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 66,
+   "primary": {
+    "route": "ptx",
+    "reason": "Expected a single-entry CUDA 12.6 sm_89 executable",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 2.384185791015625e-07
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x8a11",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 67,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Invalid CUDA parameter table",
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 68,
+   "primary": {
+    "route": "ptx",
+    "reason": "Expected a single-entry CUDA 12.6 sm_89 executable",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Invalid SASS loop target",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 69,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 1.1920928955078125e-07
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Expected a single-entry CUDA 12.6 sm_89 executable",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 3.5762786865234375e-07
+   }
+  },
+  {
+   "number": 70,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 71,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x780b",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 1.1920928955078125e-07
+   }
+  },
+  {
+   "number": 72,
+   "primary": {
+    "route": "ptx",
+    "reason": "Expected a single-entry CUDA 12.6 sm_89 executable",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 5.960464477539063e-08
+   }
+  },
+  {
+   "number": 73,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 4.76837158203125e-07
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Expected signed SASS loop guard",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 74,
+   "primary": {
+    "route": "ptx",
+    "reason": "Expected a single-entry CUDA 12.6 sm_89 executable",
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x7a13",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 75,
+   "primary": {
+    "route": "ptx",
+    "reason": "Expected a single-entry CUDA 12.6 sm_89 executable",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 76,
+   "primary": {
+    "route": "ptx",
+    "reason": "Invalid SASS loop target",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x7a13",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 77,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Expected terminal SASS stores",
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 78,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x7a0c",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 4.76837158203125e-07
+   }
+  },
+  {
+   "number": 79,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x7a13",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 80,
+   "primary": {
+    "route": "ptx",
+    "reason": "Invalid CUDA parameter table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Invalid CUDA parameter table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 81,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 82,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Expected a single-entry CUDA 12.6 sm_89 executable",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 83,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x7ab9",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Expected a single-entry CUDA 12.6 sm_89 executable",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 84,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 85,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Invalid CUDA parameter table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 86,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 5.960464477539063e-08
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 87,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x7a0c",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 1.1920928955078125e-07
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 3,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 88,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 89,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x7ab9",
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Invalid SASS loop target",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 5.960464477539063e-08
+   }
+  },
+  {
+   "number": 90,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 1.9073486328125e-06
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 91,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 92,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 93,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x7981",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 94,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 95,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 96,
+   "primary": {
+    "route": "ptx",
+    "reason": "Invalid CUDA parameter table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Invalid SASS constant operand",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 97,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Invalid SASS loop target",
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 1.1920928955078125e-07
+   }
+  },
+  {
+   "number": 98,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 1.1920928955078125e-07
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 99,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 100,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x7ab9",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 3,
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 101,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unexpected CUDA sections or relocations",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 102,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 103,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 2.384185791015625e-07
+   }
+  },
+  {
+   "number": 104,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Expected a single-entry CUDA 12.6 sm_89 executable",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 105,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 3,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 106,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 5.960464477539063e-08
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 4.76837158203125e-07
+   }
+  },
+  {
+   "number": 107,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 2.384185791015625e-07
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 108,
+   "primary": {
+    "route": "ptx",
+    "reason": "Expected a single-entry CUDA 12.6 sm_89 executable",
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 1.1920928955078125e-06
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 109,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 1.1920928955078125e-07
+   }
+  },
+  {
+   "number": 110,
+   "primary": {
+    "route": "ptx",
+    "reason": "Expected a single-entry CUDA 12.6 sm_89 executable",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 111,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Invalid SASS loop target",
+    "launches": 2,
+    "guards": 6,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 112,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 113,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 3,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 114,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 115,
+   "primary": {
+    "route": "ptx",
+    "reason": "Invalid SASS loop target",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 2.9802322387695312e-08
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 3,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 116,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 117,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 118,
+   "primary": {
+    "route": "ptx",
+    "reason": "Mismatched SASS exit table",
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x7945",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 119,
+   "primary": {
+    "route": "ptx",
+    "reason": "Expected a single-entry CUDA 12.6 sm_89 executable",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Invalid SASS loop target",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 120,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 2.384185791015625e-07
+   }
+  },
+  {
+   "number": 121,
+   "primary": {
+    "route": "ptx",
+    "reason": "Expected a single-entry CUDA 12.6 sm_89 executable",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 122,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unexpected SASS branch count",
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 123,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 124,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Missing SASS control branch",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 125,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 1.1920928955078125e-07
+   }
+  },
+  {
+   "number": 126,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 3,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 1.1920928955078125e-07
+   }
+  },
+  {
+   "number": 127,
+   "primary": {
+    "route": "ptx",
+    "reason": "Missing SASS control branch",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Invalid CUDA parameter table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 128,
+   "primary": {
+    "route": "ptx",
+    "reason": "Invalid SASS loop target",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 129,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 2.384185791015625e-07
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 130,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Missing SASS control branch",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 131,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x7a13",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 132,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unknown kernel parameter layout",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 133,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unexpected CUDA sections or relocations",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 3,
+    "launches": 2,
+    "guards": 9,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 134,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 1.1920928955078125e-07
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 135,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 9.5367431640625e-07
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 2.384185791015625e-07
+   }
+  },
+  {
+   "number": 136,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 4.76837158203125e-07
+   }
+  },
+  {
+   "number": 137,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unexpected SASS branch count",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 138,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 6,
+    "max_abs": 1.1920928955078125e-07
+   }
+  },
+  {
+   "number": 139,
+   "primary": {
+    "route": "ptx",
+    "reason": "Invalid SASS loop target",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 140,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unexpected SASS branch count",
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 5.960464477539063e-08
+   }
+  },
+  {
+   "number": 141,
+   "primary": {
+    "route": "ptx",
+    "reason": "Invalid SASS loop target",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 2.384185791015625e-07
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 142,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unexpected SASS branch count",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 5.960464477539063e-08
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unknown kernel parameter layout",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 143,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 2.384185791015625e-07
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 144,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 6,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 145,
+   "primary": {
+    "route": "ptx",
+    "reason": "Expected a single-entry CUDA 12.6 sm_89 executable",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 146,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Invalid SASS constant operand",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 147,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 1.1920928955078125e-07
+   }
+  },
+  {
+   "number": 148,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 1.4901161193847656e-07
+   }
+  },
+  {
+   "number": 149,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 1.1920928955078125e-07
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 150,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x7ab9",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 1.1920928955078125e-07
+   }
+  },
+  {
+   "number": 151,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 4,
+    "guards": 4,
+    "max_abs": 2.384185791015625e-07
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 3,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 152,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x7ab9",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 153,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 3,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 154,
+   "primary": {
+    "route": "ptx",
+    "reason": "Mismatched SASS exit table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Missing SASS control branch",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 155,
+   "primary": {
+    "route": "ptx",
+    "reason": "Invalid SASS constant operand",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 3,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 156,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 157,
+   "primary": {
+    "route": "ptx",
+    "reason": "Missing SASS control branch",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Invalid CUDA parameter table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 2.384185791015625e-07
+   }
+  },
+  {
+   "number": 158,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x7a13",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 159,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 160,
+   "primary": {
+    "route": "ptx",
+    "reason": "Expected a single-entry CUDA 12.6 sm_89 executable",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 1.1920928955078125e-07
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 1.1920928955078125e-07
+   }
+  },
+  {
+   "number": 161,
+   "primary": {
+    "route": "ptx",
+    "reason": "Expected a single-entry CUDA 12.6 sm_89 executable",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 3,
+    "launches": 2,
+    "guards": 9,
+    "max_abs": 2.384185791015625e-07
+   }
+  },
+  {
+   "number": 162,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 163,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 2.384185791015625e-07
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x7a13",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 164,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 165,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x7210",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 3,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 2.384185791015625e-07
+   }
+  },
+  {
+   "number": 166,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 4.76837158203125e-07
+   }
+  },
+  {
+   "number": 167,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x7ab9",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x780b",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 1.1920928955078125e-07
+   }
+  },
+  {
+   "number": 168,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 169,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 1.1920928955078125e-07
+   }
+  },
+  {
+   "number": 170,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x7a13",
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 1.1920928955078125e-07
+   }
+  },
+  {
+   "number": 171,
+   "primary": {
+    "route": "ptx",
+    "reason": "Invalid CUDA constant bank",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 172,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unknown kernel parameter layout",
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 9.5367431640625e-07
+   }
+  },
+  {
+   "number": 173,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 8,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 2.384185791015625e-07
+   }
+  },
+  {
+   "number": 174,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unexpected SASS branch count",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 175,
+   "primary": {
+    "route": "ptx",
+    "reason": "Missing SASS control branch",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 176,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x7210",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 177,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 7.152557373046875e-07
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 178,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 179,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 180,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Invalid SASS constant operand",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 181,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x0421",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 5.960464477539063e-08
+   }
+  },
+  {
+   "number": 182,
+   "primary": {
+    "route": "ptx",
+    "reason": "Invalid CUDA parameter table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unexpected SASS branch count",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 183,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 184,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Invalid CUDA parameter table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 185,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 3,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 2.384185791015625e-07
+   }
+  },
+  {
+   "number": 186,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 1.1920928955078125e-07
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Invalid CUDA parameter table",
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 187,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x7ab9",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 188,
+   "primary": {
+    "route": "ptx",
+    "reason": "Mismatched SASS exit table",
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 189,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 190,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported SM89 instruction 0x7a13",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Expected a single-entry CUDA 12.6 sm_89 executable",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 5.960464477539063e-08
+   }
+  },
+  {
+   "number": 191,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 1.1920928955078125e-07
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Broken SASS offset pair",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 192,
+   "primary": {
+    "route": "ptx",
+    "reason": "Invalid SASS loop target",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 193,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Invalid SASS loop target",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 1.1920928955078125e-07
+   }
+  },
+  {
+   "number": 194,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 3,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 195,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 196,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 2,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 197,
+   "primary": {
+    "route": "ptx",
+    "reason": "Invalid CUDA parameter table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 2.384185791015625e-07
+   }
+  },
+  {
+   "number": 198,
+   "primary": {
+    "route": "ptx",
+    "reason": "Unsupported code or symbol table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Expected a single-entry CUDA 12.6 sm_89 executable",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 5.960464477539063e-08
+   }
+  },
+  {
+   "number": 199,
+   "primary": {
+    "route": "ptx",
+    "reason": "Expected a single-entry CUDA 12.6 sm_89 executable",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "ptx",
+    "reason": "Invalid CUDA parameter table",
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   }
+  },
+  {
+   "number": 200,
+   "primary": {
+    "route": "sass",
+    "rejected_offsets": 3,
+    "launches": 2,
+    "guards": 2,
+    "max_abs": 0
+   },
+   "reserve": {
+    "route": "sass",
+    "rejected_offsets": 3,
+    "launches": 2,
+    "guards": 4,
+    "max_abs": 0
+   }
+  }
+ ]
+}
