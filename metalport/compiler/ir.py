@@ -452,7 +452,7 @@ class _Emitter:
         reads={self.ptr.get(list(i.operands)[0]) for i in self.ops if i.opcode=='load'}
         writes={self.ptr.get(list(i.operands)[-1]) for i in self.ops if i.opcode=='store'}
         if warps:
-            from .tile import _STORES as plain_stores, _LOADS as plain_loads
+            from .tile import _STORES as plain_stores, _LOADS as plain_loads, _COPIES
             for inst in self.ops:
                 if inst.opcode!='call':
                     continue
@@ -460,7 +460,10 @@ class _Emitter:
                 if callee.value_kind.name!='inline_asm':
                     continue
                 asm=cache_asm(callee)
-                if asm in _STORES or asm in plain_stores:
+                if asm in _COPIES:
+                    require(len(args)==3,'Missing Triton tile copy operands')
+                    reads.add(self.ptr.get(args[1]))
+                elif asm in _STORES or asm in plain_stores:
                     require(len(args)>=2,'Missing Triton store operands')
                     writes.add(self.ptr.get(args[1]))
                 elif asm in _LOADS or asm in _ZERO_LOADS or asm in (_HINT_LD,_HINT_OTHER,_HINT_ALL) or asm in plain_loads:
@@ -1097,6 +1100,14 @@ class _Emitter:
             return
         require(callee.value_kind.name=='function','Indirect call')
         fn=callee.name
+        if self.warps and fn in ('llvm.nvvm.cp.async.commit.group','llvm.nvvm.cp.async.wait.group'):
+            require(self.capacity and _type(i)=='void')
+            if fn.endswith('wait.group'):
+                require(len(args)==1 and _type(args[0])=='i32' and args[0].is_constant
+                        and args[0].get_constant_value() in range(8),'Invalid tile group count')
+            else:
+                require(not args)
+            return
         if fn=='llvm.umul.with.overflow.i32':
             require(_type(i)=='{ i32, i1 }' and len(args)==2 and all(_type(a)=='i32' for a in args))
             product=f'(ulong({self.value(args[0])})*ulong({self.value(args[1])}))'

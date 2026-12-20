@@ -24,8 +24,66 @@ _MMA=('ptr asm sideeffect "mma.sync.aligned.m16n8k16.row.col.f32.f16.f16.f32 '
 _DOT={_MMA:'half',_MMA.replace('.f16.f16.', '.bf16.bf16.'):'bfloat'}
 
 
+# Triton emits these with an explicit source byte count (zero for a
+# masked tile). Only the upstream global-to-shared ABI is accepted.
+_COPIES={
+    f'ptr asm sideeffect "cp.async.{policy}.shared.global [ $0 + 0 ], [ $1 + 0 ], {width:#x}, $2;", "r,l,r"':width
+    for policy,width in (('ca',4),('ca',8),('cg',16),('ca',16))
+}
+
+
+def copy_tile(g,i,args,width):
+    # A synchronous copy completes no later than the corresponding wait.
+    # Commits and waits are per issuing lane; retain every CTA barrier.
+    require(g.capacity>=width and _type(i)=='void' and
+            [_type(a) for a in args]==['ptr addrspace(3)','ptr addrspace(1)','i32'],
+            'Expected a global to shared tile copy')
+    dest,src,count=args
+    slot=g.ptr.get(src)
+    require(g.ptr.get(dest)==-1 and slot is not None and 0<=slot<len(g.args)
+            and slot not in g.mixed and src not in g.offset_choices and src not in g.load_choices
+            and g.access.setdefault(slot,('read','half'))==('read','half'),
+            'Expected a read-only 16-bit tile source')
+    g.code.extend(['{',f'ulong dst=ulong({g.value(dest)}), src=ulong({g.value(src)});',
+        f'uint bytes=uint({g.value(count)});',
+        f'if(dst%{width}ul || dst>{g.capacity-width}ul || (bytes && '
+        f'(bytes!={width}u || src%{width}ul || src/2ul+{width//2}ul>ulong(n{slot}))))'
+        +'{fail(1u);return;}',
+        f'for(uint k=0;k<{width//2}u;++k)'+'{',
+        f'uint bits=bytes ? uint(b{slot}[src/2ul+k]) : 0u;',
+        *store_word(g,'uint(dst/2ul)+k','bits'),'}}'])
+
+
+_DIRECT_BYTES=12288
+_MAX_BYTES=23040  # plus 1 bit per halfword, fits the same 24 KiB budget
+
+
+def store_word(g,index,value):
+    if g.capacity<=_DIRECT_BYTES:
+        return [f'atomic_store_explicit(tile+({index}),uint({value})&65535u,memory_order_relaxed);']
+    # Neighboring halves may be written by distinct lanes. Preserve the
+    # other half on both operations. Initialization is tracked separately.
+    return ['{',f'uint word_idx={index};',
+        'uint shift=(word_idx&1u)*16u;',
+        'auto cell=tile+(word_idx>>1);',
+        'atomic_fetch_and_explicit(cell,~(65535u<<shift),memory_order_relaxed);',
+        f'atomic_fetch_or_explicit(cell,(uint({value})&65535u)<<shift,memory_order_relaxed);',
+        'atomic_fetch_or_explicit(tile_init+(word_idx>>5),1u<<(word_idx&31u),memory_order_relaxed);','}']
+
+
+def load_word(g,index,name):
+    if g.capacity<=_DIRECT_BYTES:
+        return [f'uint {name}=atomic_load_explicit(tile+({index}),memory_order_relaxed);',
+                f'if({name}>65535u)'+'{fail(16u);return;}']
+    return [f'uint {name};', '{', f'uint word_idx={index};',
+        'uint mask=atomic_load_explicit(tile_init+(word_idx>>5),memory_order_relaxed);',
+        'if(!(mask & (1u<<(word_idx&31u)))){fail(16u);return;}',
+        'uint pair=atomic_load_explicit(tile+(word_idx>>1),memory_order_relaxed);',
+        f'{name}=(pair>>((word_idx&1u)*16u))&65535u;', '}']
+
+
 def configure(gen,capacity):
-    require(gen.warps and not gen.shared and 0<capacity<=12288 and capacity%2==0,
+    require(gen.warps and not gen.shared and 0<capacity<=_MAX_BYTES and capacity%2==0,
             'Invalid Triton shared memory size')
     for i in gen.ops:
         for v in i.operands:
@@ -42,26 +100,26 @@ def configure(gen,capacity):
                 continue
             gen.ptr[v]=-1
             gen.env[v]=f'{offset}L'
-    gen.declarations.extend([f'threadgroup atomic_uint tile[{capacity//2}];',
-        f'for (uint p=lane.x;p<{capacity//2}u;p+=size.x) atomic_store_explicit(tile+p,65536u,memory_order_relaxed);',
-        'threadgroup_barrier(mem_flags::mem_threadgroup);'])
+    if capacity<=_DIRECT_BYTES:
+        arrays=[('tile',capacity//2,65536)]
+    else:
+        arrays=[('tile',(capacity+3)//4,0),('tile_init',(capacity+63)//64,0)]
+    for name,n,initial in arrays:
+        gen.declarations.extend([f'threadgroup atomic_uint {name}[{n}];',
+            f'for (uint p=lane.x;p<{n}u;p+=size.x) atomic_store_explicit({name}+p,{initial}u,memory_order_relaxed);'])
+    gen.declarations.append('threadgroup_barrier(mem_flags::mem_threadgroup);')
 
 
 def access(g,offset,expr,size,write=False,cast=False):
-    # One atomic cell per 16-bit word. Its high bit records uninitialized
-    # scratch. Trust the upstream schedule for synchronization between phases.
+    # The trusted Triton schedule synchronizes shared memory between phases.
     require(size<=g.capacity,'Scratch access exceeds allocation')
     out=g.code.append
     out('{')
     out(f'long addr={offset}; if((ulong(addr)&1ul) || ulong(addr)>{g.capacity-size}ul)'
         +'{fail(1u);return;}')
     for j in range(size//2):
-        p=f'tile+uint(addr/2)+{j}u'
-        if write:
-            out(f'atomic_store_explicit({p},uint({expr})&65535u,memory_order_relaxed);')
-        else:
-            out(f'uint t{j}=atomic_load_explicit({p},memory_order_relaxed);')
-            out(f'if(t{j}>65535u)'+'{fail(16u);return;}')
+        index=f'uint(addr/2)+{j}u'
+        g.code.extend(store_word(g,index,expr) if write else load_word(g,index,f't{j}'))
     if not write:
         rhs={2:'ushort(t0)',4:'(t0|(t1<<16))',8:'uint2(t0|(t1<<16),t2|(t3<<16))'}[size]
         if cast:
@@ -152,6 +210,8 @@ def intrinsic(g,i,asm,args):
         out('if(base%16L){fail(1u);return;}')
         access(g,'base+4L*long(col)',g.env[i],4)
         out('}')
+    elif asm in _COPIES:
+        copy_tile(g,i,args,_COPIES[asm])
     elif asm in _LOADS:
         require(types==['ptr addrspace(1)'] and _type(i)==_LOADS[asm])
         g.memory(i,args[0])

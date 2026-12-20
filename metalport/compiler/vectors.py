@@ -102,6 +102,14 @@ def emit(g, i, args):
         x, *ys = [f"{g.value(a)}[{lane}]" for a in args]
         if op in _BINARY:
             expr = f"{x} {_BINARY[op]} {ys[0]}"
+        elif op in ("shl", "lshr", "ashr"):
+            require(kind in ("i32","i64"))
+            bits = int(kind[1:])
+            g.code.append(f"if({ys[0]}>={bits}u)" + "{fail(4u);return;}")
+            if op == "ashr":
+                x = ("long" if bits == 64 else "int") + f"({x})"
+            shift = "<<" if op == "shl" else ">>"
+            expr = f"{x} {shift} {ys[0]}"
         elif op == "fcmp":
             require(kind=="i1" and SHAPE[_type(args[0])][1]=="float")
             match=re.search(r'\bfcmp (o|u)(eq|ne|gt|ge|lt|le) ',str(i))

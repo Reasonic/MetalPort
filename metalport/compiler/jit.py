@@ -20,6 +20,7 @@ def _validated(payload,source):
     require(payload['name']==source['entry'] and payload['constants']==source['constants']
             and payload['warps']==source['warps'] and payload['fusion']==source['fusion']
             and payload.get('stages',3)==source.get('stages',3)
+            and payload.get('divisible_by_16',[])==source.get('divisible_by_16',[])
             and payload['digest']==hashlib.sha256(source['source'].encode()).hexdigest(),
             'Stale Triton toolchain response')
     return TritonKernel(payload)
@@ -145,7 +146,7 @@ def _inplace_tile(fn):
             return args[1].id
 
 
-def compile_triton(path,name,*,command,tuning_globals=None):
+def compile_triton(path,name,*,command,tuning_globals=None,divisible_by_16=()):
     """Specialize on launch. The command must run triton_export.py locally.
 
     Pass tuning_globals for a local config factory that branches on imported
@@ -267,6 +268,10 @@ def compile_triton(path,name,*,command,tuning_globals=None):
             if 'num_warps' not in options and type(width) is int and width in (32,64):
                 warps=width//32
             request=dict(entry=name,source=source,signature=kinds,constants=constants,warps=warps,fusion=fusion)
+            if divisible_by_16:
+                require(type(divisible_by_16) in (tuple,list) and all(type(x) is str and x in bound
+                        and x not in constants for x in divisible_by_16),'Unknown Triton alignment argument')
+                request['divisible_by_16']=list(divisible_by_16)
             if stages!=3:
                 request['stages']=stages
             compiled=_specialize(command,json.dumps(request,allow_nan=False),cache)

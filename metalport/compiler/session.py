@@ -58,6 +58,12 @@ class TritonKernel:
             inspect.Parameter(name, inspect.Parameter.POSITIONAL_OR_KEYWORD)
             for name, _ in export['args'])
         self.constants = dict(export['constants'])
+        aligned=export.get('divisible_by_16',[])
+        kinds=dict(export['args'])
+        require(type(aligned) is list and all(type(n) is str and n in kinds and
+                (kinds[n].startswith('*') or kinds[n]=='i32') for n in aligned)
+                and len(set(aligned))==len(aligned),'Invalid Triton alignment attributes')
+        self.aligned=tuple((name,kinds[name]=='i32') for name in aligned)
         self.fusion = export.get('fusion',True)
         self.stages = export.get('stages',3)
         require(type(self.stages) is int and 1<=self.stages<=16 and type(self.fusion) is bool,
@@ -88,6 +94,16 @@ class TritonKernel:
             for name, value in self.constants.items():
                 require(type(bound[name]) is type(value) and value==bound[name], 'Wrong constexpr')
             shape = grid(dict(bound)) if callable(grid) else grid
+            if self.aligned:
+                import torch
+                for name,scalar in self.aligned:
+                    value=bound[name]
+                    if scalar:
+                        require(type(value) is int and value%16==0,'Triton scalar alignment')
+                    else:
+                        require(type(value) is torch.Tensor and value.layout==torch.strided and
+                                value.storage_offset()*value.element_size()%16==0,
+                                'Triton pointer alignment')
             values = [v for n,v in bound.items() if n not in self.constants]
             self.kernel.launch(shape, (warps*32,), values)
         return launch
