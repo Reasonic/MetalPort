@@ -247,9 +247,22 @@ def _indexed_mapping(node, inputs, writes, journal):
             if not journal or base.kwargs:
                 return None
             bounds = base.args[2:]
+            start, end, step = bounds + (None, None, 1)[len(bounds) :]
+            # The guard sees the actual live view. A dynamic prefix [:n]
+            # preserves each valid row's coordinate in its parent. A further
+            # slice can depend on the clamped length (e.g. [:n][-1:]), so
+            # retain the view snapshot in that case.
+            if (
+                not slices
+                and isinstance(end, torch.fx.Node)
+                and (start is None or type(start) is int and start == 0)
+                and type(step) is int
+                and step == 1
+            ):
+                base = parent
+                continue
             if any(v is not None and type(v) is not int for v in bounds):
                 return None
-            start, end, step = bounds + (None, None, 1)[len(bounds) :]
             if type(step) is not int or step <= 0:
                 return None
             slices.append((start, end, step))
@@ -287,13 +300,23 @@ def _commit_plan(graph, writes, sites, journal, views, layouts):
     return plan
 
 
-def _checked_index(table, index, dim, source=None, axis=None, site=None):
+def _checked_index(table, index, dim, source=None, axis=None, site=None, prior=None):
     limit = table.numel() if dim is None else table.size(dim)
     # A selector can address any row of its source, even for topk(1).
     # A smaller table needs the same value check as an external route.
     if source is None or source.size(axis) > limit:
         record("graph/dynamic_index_check")
         spans = _checked_spans.get()
+        if prior is not None and spans is not None and prior in spans:
+            # Reuse only this invocation's immutable index span. Dynamic
+            # destinations can be shorter, even for the same FX expression.
+            start, width, _ = spans[prior]
+            require(
+                0 <= start and start + width <= limit, "Dynamic index out of bounds"
+            )
+            spans[site] = spans[prior]
+            record("graph/index_span_reuse")
+            return index
         if (
             index.ndim == 1
             and index.dtype in (torch.int32, torch.int64)
@@ -593,6 +616,7 @@ def _guard_indices(program, mutable_inputs=(), *, nested_start=None):
     inputs = [n for n in positions if n.op == "placeholder"]
     frozen = {n for i, n in enumerate(inputs) if i not in mutable_inputs}
     checked_limits = {}
+    dynamic_spans = {}
     sites = {}
     for node in list(positions):
         mutable |= getattr(getattr(node.target, "_schema", None), "is_mutable", False)
@@ -669,11 +693,27 @@ def _guard_indices(program, mutable_inputs=(), *, nested_start=None):
                     sites[node] = checked_limits[key][1]
                     continue
                 checked_limits[key] = (limit, count)
+        prior = None
+        # A nested graph can execute many times inside one transaction.
+        # Its operands may differ from iteration to iteration.
+        if (
+            nested_start is None
+            and mutable_inputs
+            and type(dim) is int
+            and isinstance(table, torch.Tensor)
+            and type(table.size(dim)) is not int
+        ):
+            key = _index_key(index, frozen, positions, positions[node])
+            if key is not None:
+                prior = dynamic_spans.get(key)
+                dynamic_spans.setdefault(key, count)
         sites[node] = count
         source, axis = (None, None) if mutable else _selector(index)
         with graph.inserting_before(node):
             checked = graph.call_function(
-                _checked_index, (args[0], index, dim, source, axis, count)
+                _checked_index,
+                (args[0], index, dim, source, axis, count),
+                {} if prior is None else {"prior": prior},
             )
             checked.meta.update(index.meta)
             positions[checked] = positions[node]
