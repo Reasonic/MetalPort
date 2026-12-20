@@ -149,19 +149,27 @@ inline ulong mp_promote(float x,device atomic_uint* errors){
     uint bits=as_type<uint>(x),exp=(bits>>23)&255u;
     ulong sign=ulong(bits>>31)<<63;
     if(!(bits<<1))return sign;
-    if(!exp || exp==255u){fail(128u);return 0ul;}
-    return sign|(ulong(exp+896u)<<52)|(ulong(bits&0x7fffffu)<<29);
+    uint frac=bits&0x7fffffu;
+    if(exp==255u)return sign|0x7ff0000000000000ul|(ulong(frac)<<29)|(frac?1ul<<51:0ul);
+    if(!exp){
+        uint k=31u-clz(frac);
+        return sign|(ulong(874u+k)<<52)|(ulong(frac^(1u<<k))<<(52u-k));
+    }
+    return sign|(ulong(exp+896u)<<52)|(ulong(frac)<<29);
 }
 inline float mp_narrow(ulong bits,device atomic_uint* errors){
-    mp_d a=mp_unpack(bits,errors);
-    uint sign=uint(a.neg)<<31;
-    if(!a.hi)return as_type<float>(sign);
-    uint m=uint(a.hi>>39);
-    ulong rem=a.hi&((1ul<<39)-1ul),mid=1ul<<38;
-    if(rem>mid || (rem==mid && (m&1u)))m++;
-    if(m==(1u<<24)){a.e++;m>>=1;}
-    if(a.e < -126 || a.e>127){fail(128u);return 0.f;}
-    return as_type<float>(sign|(uint(a.e+127)<<23)|(m&0x7fffffu));
+    uint sign=uint(bits>>63)<<31,exp=uint(bits>>52)&2047u;
+    ulong frac=bits&0xffffffffffffful;
+    if(exp==2047u)return as_type<float>(sign|0x7f800000u|(frac?0x400000u|uint(frac>>29):0u));
+    if(exp<873u)return as_type<float>(sign);
+    if(exp>1150u)return as_type<float>(sign|0x7f800000u);
+    // Shift the significand once, including the extra bits for subnormals.
+    // A rounded carry advances the exponent (including overflow to infinity).
+    uint shift=29u+uint(max(0,897-int(exp)));
+    ulong sig=frac|(1ul<<52),q=sig>>shift;
+    ulong rest=sig-(q<<shift),mid=1ul<<(shift-1);
+    if(rest>mid || (rest==mid && (q&1ul)))q++;
+    return as_type<float>(sign|((uint(max(0,int(exp)-897))<<23)+uint(q)));
 }
 // Process two bits of the radicand per digit. The exact remainder
 // distinguishes the two adjacent roots without floating-point rounding.

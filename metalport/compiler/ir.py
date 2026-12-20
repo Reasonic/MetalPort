@@ -137,7 +137,7 @@ def _type(v):
 
 
 class _Emitter:
-    def __init__(self,fn,warps,capacity):
+    def __init__(self,fn,warps,capacity,lifted=False):
         self.layouts={s.name:tuple(map(str,s.elements)) for s in fn.module.struct_types
                       if not s.is_opaque_struct}
         self.record_sizes={}
@@ -158,10 +158,10 @@ class _Emitter:
             self.args=self.args[:-2]
         self.blocks=list(fn.blocks)
         self.ops=[i for b in self.blocks for i in b.instructions]
-        # Inlined device functions and unrolled reductions can use the
-        # same budget. Keep source, block and execution limits independent.
-        instruction_limit=4096
-        require(0<len(self.blocks)<=224 and len(self.ops)<=instruction_limit and 1<=len(self.args)<=64,
+        # Extra space for cloned SM89 callees. The execution and memory
+        # limits remain independent of this compile-time budget.
+        instruction_limit=8192 if lifted else 4096
+        require(0<len(self.blocks)<=(480 if lifted else 224) and len(self.ops)<=instruction_limit and 1<=len(self.args)<=64,
                 'Kernel exceeds compiler resource bounds')
         self.byte_packets=set()
         self.elementary=False
@@ -172,6 +172,8 @@ class _Emitter:
         if self.wide and not self.binary:
             from .binary64 import needs_integer_rounding, ELEMENTARY
             self.binary=needs_integer_rounding(self.ops) or any(
+                op.opcode=='bitcast' and {_type(op),_type(next(iter(op.operands)))}=={'double','i64'}
+                for op in self.ops) or any(
                 op.opcode=='call' and list(op.operands)[-1].name in (*ELEMENTARY,'mp_sqrt_double','llvm.fma.f64')
                 for op in self.ops)
         if self.wide and any(op.opcode=='phi' and _type(op)=='double' for op in self.ops) and any(op.opcode=='fdiv' and _type(op)=='double' for op in self.ops) and any(
@@ -2059,10 +2061,10 @@ def _scalar_bounds(args):
             yield index,(-high if b'signext' in attrs else 0,high-1)
 
 
-def lower(fn,warps,capacity=0):
+def lower(fn,warps,capacity=0,*,lifted=False):
     require('ptx_kernel void ' in str(fn).split('{',1)[0] and not fn.is_declaration,
             'Expected a CUDA kernel definition')
-    gen=_Emitter(fn,warps,capacity)
+    gen=_Emitter(fn,warps,capacity,lifted)
     abi,msl=gen.generate()
     sizes=gen.storage
     unit=1 if (0,'i8') in gen.shared.values() else 4

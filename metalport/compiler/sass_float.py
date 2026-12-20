@@ -32,6 +32,22 @@ class Floating(Integer):
         signed = ins("or.b32", result, ins("and.b32", x, 0x80000000))
         return ins("selp.u32", signed, bits, small)
 
+    def double(self, base):
+        require(base == 255 or base % 2 == 0, "Unaligned SASS double operand")
+        return self.pack(self.get(base), self.get(base + 1) if base != 255 else "0")
+
+    def pack(self, lo, hi):
+        # PTX requires register operands for vector moves.
+        def reg(x):
+            return x if str(x).startswith("%") else self.ins("mov.u32", x)
+
+        return self.ins("mov.b64", "{" + reg(lo), reg(hi) + "}", kind="fd")
+
+    def put_double(self, dst, value):
+        require(not dst % 2, "Unaligned SASS double result")
+        self.put(dst, self.ins("mov.b64.low", value))
+        self.put(dst + 1, self.ins("mov.b64.high", value))
+
     def decode(self, op, dst, src, imm, mod, condition):
         if super().decode(op, dst, src, imm, mod, condition):
             return True
@@ -40,12 +56,52 @@ class Floating(Integer):
         ins, get, put = self.ins, self.get, self.put
         flag = mod >> 17 & 7
         extra = mod & 255
-        if op == 0x7307 and not src and mod & ~0xC000 == 0x201000:
+        if op == 0x7B07 and not src and mod == 0x205000:
+            put(
+                dst,
+                self.bits(ins("cvt.rmi.f32.f32", self.f(self.constant(imm)), kind="f")),
+            )
+        elif op == 0x7308 and not src and mod == 0x1800:
+            inv = ins("rcp.approx.ftz.f64", self.pack(0, get(imm)), kind="fd")
+            put(dst, ins("mov.b64.high", inv))
+        elif op == 0x742A and not dst and imm == 0x7FF00000 and mod == 0x3F0C200:
+            # |x| > +inf or unordered holds exactly for NaNs.
+            mag = ins("and.b64", self.pair(src), 0x7FFFFFFFFFFFFFFF, kind="d")
+            self.set_pred(0, ins("setp.gt.u64", mag, 0x7FF0000000000000, kind="p"))
+        elif op in (0x722B, 0x742B) and mod & ~0x1FF == 0:
+            x = self.double(src)
+            if mod & 256:
+                x = self.pack(get(src), ins("xor.b32", get(src + 1), 0x80000000))
+            y = self.double(extra if op == 0x742B else imm)
+            z = self.pack(0, imm) if op == 0x742B else self.double(extra)
+            self.put_double(dst, ins("fma.rn.f64", x, y, z, kind="fd"))
+        elif op == 0x7310 and not src and mod == 0x201800:
+            self.put_double(dst, ins("cvt.f64.f32", self.f(get(imm)), kind="fd"))
+        elif op == 0x7310 and not src and mod == 0x301000:
+            put(dst, self.bits(ins("cvt.rn.f32.f64", self.double(imm), kind="f")))
+        elif op == 0x7D12 and not src and mod == 0x8201C00:
+            self.put_double(dst, ins("cvt.rn.f64.s32", self.uniform(imm), kind="fd"))
+        elif op in (0x7228, 0x7828, 0x7429) and mod == 0:
+            rhs = self.double(imm) if op == 0x7228 else self.pack(0, imm)
+            self.put_double(
+                dst,
+                ins(
+                    "add.f64" if op == 0x7429 else "mul.f64",
+                    self.double(src),
+                    rhs,
+                    kind="fd",
+                ),
+            )
+        elif op == 0x7307 and not src and mod & ~0xC000 == 0x201000:
             mode = ("rni", "rmi", "rpi", "rzi")[mod >> 14 & 3]
             put(dst, self.bits(ins(f"cvt.{mode}.f32.f32", self.f(get(imm)), kind="f")))
-        elif op == 0x7305 and not src and mod in (0x207100, 0x203100):
+        elif op == 0x7305 and not src and mod in (0x207100, 0x203100, 0x20B100):
             x = ins(
-                "cvt.rmi.f32.f32" if mod == 0x207100 else "cvt.rni.f32.f32",
+                {
+                    0x207100: "cvt.rmi.f32.f32",
+                    0x203100: "cvt.rni.f32.f32",
+                    0x20B100: "cvt.rpi.f32.f32",
+                }[mod],
                 self.f(get(imm)),
                 kind="f",
             )
@@ -109,6 +165,14 @@ class Floating(Integer):
             lhs = extreme(get(src))
             rhs = extreme(self.operand(op - 0x100, imm))
             self.set_pred(flag, ins("or.pred", lhs, rhs, kind="p"))
+        elif op in (0x7C23, 0x7E23) and mod & ~255 == 0x8000000:
+            x, y, z = get(src), self.uniform(imm), get(extra)
+            if op == 0x7E23:
+                y, z = z, y
+            put(
+                dst,
+                self.bits(ins("fma.rn.f32", self.f(x), self.f(y), self.f(z), kind="f")),
+            )
         elif op in (0x7223, 0x7423, 0x7623, 0x7823, 0x7A23) and mod & ~0xE9FF == 0:
             x = get(src)
             if mod & 256:

@@ -31,6 +31,31 @@ PANELS = {
 }
 FORMATS = ("plain.fatbin", "mixed.fatbin", "packed.fatbin", "cubin", "native.fatbin")
 # A larger total could conceal a regression on a previously accepted entry.
+SM89_FOLLOWUP = {
+    "primary": {
+        30,
+        39,
+        56,
+        69,
+        78,
+        81,
+        87,
+        93,
+        97,
+        101,
+        102,
+        105,
+        114,
+        122,
+        128,
+        134,
+        148,
+        169,
+        180,
+        194,
+    },
+    "reserve": {36, 42, 71, 125, 149, 159},
+}
 SM89_BASELINE = {
     "primary": {
         0,
@@ -513,7 +538,12 @@ def main():
     assert all(totals[k] == 400 for k in FORMATS[:3])
     for batch in report["rounds"]:
         for row in batch["rows"]:
-            if row["id"] in SM89_BASELINE[row["panel"]] | STRIDE_CASES[row["panel"]]:
+            if (
+                row["id"]
+                in SM89_BASELINE[row["panel"]]
+                | STRIDE_CASES[row["panel"]]
+                | SM89_FOLLOWUP[row["panel"]]
+            ):
                 for kind in FORMATS[3:]:
                     assert "rejected" not in row["results"][kind], (
                         row["panel"],

@@ -45,8 +45,9 @@ def expand(main, helpers, graph):
     require(
         all(a & 4095 != 0x950 for a, _ in main), "SASS return outside device function"
     )
-    # The compiler may encode a conditional jump to an in-entry
-    # EXIT as a non-returning call. Check the actual target, not its name.
+    # In-entry calls have no RET (checked above). A conditional call
+    # immediately over an unconditional loop back edge is a loop break.
+    # The original graph still validates both edges and join regions.
     main = list(main)
     for pc, (a, b) in enumerate(main):
         if a & 4095 != 0x944:
@@ -57,7 +58,16 @@ def expand(main, helpers, graph):
                 not (a >> 32) % 16
                 and a & 0xFFFF0000 == 0
                 and b == 0x3C00000
-                and main[target] == (0x794D, 0x3800000),
+                and (
+                    main[target] == (0x794D, 0x3800000)
+                    or (
+                        target == pc + 2
+                        and a >> 12 & 7 != 7
+                        and main[pc + 1][0] & 0xFFFFFFFF == 0x7947
+                        and main[pc + 1][1] == 0x383FFFF
+                        and main[pc + 1][0] >> 32 >= 0x80000000
+                    )
+                ),
                 "Invalid SASS tail call",
             )
             main[pc] = (a + 3, 0x3800000)
@@ -83,7 +93,7 @@ def expand(main, helpers, graph):
         # Verify the isolated function with a synthetic terminal EXIT.
         inner, local = graph([*body[:-1], (0x794D, 0x3800000)])
         base = len(words)
-        require(base + len(body) <= 2048, "SASS device expansion too large")
+        require(base + len(body) <= 4096, "SASS device expansion too large")
         for i, successors in inner.items():
             if successors:
                 edges[base + i] = tuple(base + t for t in successors)
@@ -91,7 +101,7 @@ def expand(main, helpers, graph):
         words.extend(body)
         returns[len(words) - 1] = (pc + 1) * 16
     require(
-        called == bodies.keys() and len(words) <= 2048,
+        called == bodies.keys() and len(words) <= 4096,
         "Unused or oversized SASS function",
     )
     for pc, successors in original.items():
@@ -102,7 +112,7 @@ def expand(main, helpers, graph):
     return words, edges, jumps, returns
 
 
-def unpredicate(words, edges, jumps, returns):
+def unpredicate(words, edges, jumps, returns, *, grouped=False):
     """Turn predicated instruction runs into conditional basic blocks.
 
     Permit interleaved zero moves by replaying just these on the skipped
@@ -120,7 +130,7 @@ def unpredicate(words, edges, jumps, returns):
         starts[i] = len(result)
         a, b = words[i]
         cond = a >> 12 & 15
-        if cond == 7 or i in jumps or a & 4095 == 0x94D:
+        if cond == 7 or i in jumps or a & 4095 in (0x94D, 0x942):
             old[len(result)] = i
             result.append((a, b))
             i += 1
@@ -140,15 +150,68 @@ def unpredicate(words, edges, jumps, returns):
                     terminal = (i, gate)
                     i += 1
                 break
-            if a & 4095 in (0x94D, 0x945, 0x941, 0x950):
+            if a & 4095 in (0x94D, 0x945, 0x941, 0x950, 0x942):
                 break
             if gate == 7:
-                if (
+                if grouped:
+                    # Keep a scheduled pointer computation inside one arm
+                    # even when independent unguarded instructions intervene.
+                    # No duplication across labels, writes to the deciding
+                    # predicate, control flow or a different guard.
+                    end = i
+                    while end < min(i + 32, len(words)):
+                        x, y = words[end]
+                        if (
+                            end in labels
+                            or end in jumps
+                            or x & 4095 in (0x94D, 0x945, 0x941, 0x950, 0x942)
+                        ):
+                            break
+                        if x >> 12 & 15 != 7 or (
+                            x & 4095 in (0x20C, 0x80C, 0xA0C, 0x20B)
+                            and y >> 17 & 7 == cond & 7
+                        ):
+                            break
+                        end += 1
+                    if (
+                        end == len(words)
+                        or end in labels
+                        or end in jumps
+                        or words[end][0] >> 12 & 15 not in arms
+                    ):
+                        break
+                elif (
                     i + 1 >= len(words)
-                    or i + 1 in labels
-                    or i + 1 in jumps
-                    or words[i + 1][0] >> 12 & 15 not in arms
-                    or a & 4095 not in (0x224, 0x211, 0x824, 0x210, 0x802, 0x202, 0x625)
+                    or (
+                        a & 4095
+                        not in (
+                            0x224,
+                            0x211,
+                            0x824,
+                            0x210,
+                            0x802,
+                            0x202,
+                            0x625,
+                            0x221,
+                            0x223,
+                        )
+                        and not (
+                            a & 4095 in (0x810, 0x20C, 0x80C, 0xA0C)
+                            and b >> 17 & 7 != cond & 7
+                        )
+                    )
+                    or not (
+                        words[i + 1][0] >> 12 & 15 in arms
+                        and i + 1 not in jumps
+                        and i + 1 not in labels
+                        or i + 2 < len(words)
+                        and a & 4095 in (0x221, 0x223)
+                        and words[i + 1][0] & 65535 in (0x7221, 0x7223)
+                        and words[i + 2][0] >> 12 & 15 in arms
+                        and all(
+                            j not in jumps and j not in labels for j in (i + 1, i + 2)
+                        )
+                    )
                 ):
                     break
                 for arm in arms.values():
@@ -182,7 +245,7 @@ def unpredicate(words, edges, jumps, returns):
         if join is not None:
             out_jumps[join] = len(result)
             out_edges[join] = (len(result),)
-    require(len(result) <= 2048, "Oversized SASS conditional expansion")
+    require(len(result) <= 4096, "Oversized SASS conditional expansion")
     for pc, i in old.items():
         if i in jumps:
             out_jumps[pc] = starts[jumps[i]]

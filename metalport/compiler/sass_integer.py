@@ -187,8 +187,18 @@ class Integer:
             shift = mod >> 11 & 31
             value = ins("shr.s32", get(src), 32 - shift if shift else 31)
             put(dst, ins("add.u32", value, imm))
-        elif op == 0x7290 and mod == 0xFFFE13F:
-            self.set_uniform(dst, ins("sub.u32", self.uniform(imm), self.uniform(src)))
+        elif op in (0x7290, 0x7890) and mod == 0xFFFE13F:
+            left = imm if op == 0x7890 else "0" if imm == 63 else self.uniform(imm)
+            self.set_uniform(dst, ins("sub.u32", left, self.uniform(src)))
+        elif op == 0x7C17 and mod in (0xF800000, 0xB800000):
+            put(
+                dst,
+                ins(
+                    "max.u32" if mod == 0xF800000 else "min.u32",
+                    get(src),
+                    self.uniform(imm),
+                ),
+            )
         elif (
             op == 0x7290 and mod & ~0xE0000 == 0xFF1E03F and not imm >> 31 and flag < 7
         ):
@@ -231,6 +241,14 @@ class Integer:
                 flag,
                 self.truth(lut, [True if t == 7 else self.pred(t) for t in ids], True),
             )
+        elif op == 0x7619 and mod >> 8 == 0x102:
+            # PTX variable 32-bit shifts return zero for counts >=32.
+            # Both low-word terms agree at 32, and both vanish past 63.
+            shift = get(extra)
+            left = ins("shl.b32", self.constant(imm), shift)
+            carry = ins("shr.u32", get(src), ins("sub.u32", 32, shift))
+            upper = ins("shl.b32", get(src), ins("sub.u32", shift, 32))
+            put(dst, ins("or.b32", left, ins("or.b32", carry, upper)))
         elif op == 0x7219 and (mod == 0x6FF or (src == 255 and mod >> 8 == 0x116)):
             lhs = get(src if mod == 0x6FF else extra)
             put(dst, ins("shl.b32" if mod == 0x6FF else "shr.u32", lhs, get(imm)))
@@ -372,6 +390,15 @@ class Integer:
             and mod & ~0xE0000 == 0xBF03270
         ):
             self.set_pred(8 + flag, ins("setp.ge.s32", self.uniform(imm), 0, kind="p"))
+        elif op == 0x788C and mod & ~0xE0000 == 0xBF01270 and flag < 7 and not dst:
+            self.set_pred(
+                8 + flag, ins("setp.lt.s32", self.uniform(src), imm, kind="p")
+            )
+        elif op == 0x7887 and mod & ~0x3800000 == 0xC000000 and mod >> 23 & 7 < 7:
+            self.set_uniform(
+                dst,
+                ins("selp.u32", imm, self.uniform(src), self.pred(8 + (mod >> 23 & 7))),
+            )
         elif op == 0x7287 and mod == 0xC000000 and condition == 7:
             self.set_uniform(
                 dst, ins("selp.u32", self.uniform(imm), self.uniform(src), self.pred(8))
@@ -471,7 +498,8 @@ class Integer:
                 else ins("setp.lt.u32", result, lhs, kind="p")
             )
             self.set_pred(flag, carry)
-            put(dst, result)
+            if dst != 255:
+                put(dst, result)
         elif op in (0x7210, 0x7810, 0x7A10, 0x7C10) and mod & ~0x38001FF == 0x7FE400:
             neg = op != 0x7810 and imm >> 31
             rhs = self.operand(op, imm & 0x7FFFFFFF if neg else imm)
@@ -505,7 +533,12 @@ class Integer:
             require(not dst and condition == 7)
             rel = (mod >> 12) & 7
             require(
-                1 <= rel <= 6 and (mod & ~0xE7270) in (0x3F00100, 0x700500, 0x4700500),
+                1 <= rel <= 6
+                and (
+                    (mod & ~0xE7270) == 0x3F00100
+                    or (mod & ~0x78E7270) == 0x700500
+                    and (mod >> 23 & 7) < 7
+                ),
                 "Unsupported SASS extended comparison",
             )
             prior = self.pred(mod >> 4 & 7)
@@ -522,7 +555,7 @@ class Integer:
                 tie = ins("and.pred", eq, prior, kind="p")
                 result = ins("or.pred", cmp, tie, kind="p")
             if mod & 0x400:
-                other = self.pred(0)
+                other = self.pred(mod >> 23 & 7)
                 if mod & 0x4000000:
                     other = ins("not.pred", other, kind="p")
                 result = ins("or.pred", result, other, kind="p")

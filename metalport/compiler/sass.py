@@ -270,8 +270,16 @@ def translate(data):
                 and (branches[0][0] + 1) * 16 == exits[-1]
             ):
                 raise
-    lines = lower(params, code, exits, limit, helpers)
-    return _program(name, params, set(), lines, 2048)
+    try:
+        lines = lower(params, code, exits, limit, helpers)
+    except Unsupported as exc:
+        if not helpers or str(exc) != "Split SASS pointer crosses a block":
+            raise
+        lines = lower(params, code, exits, limit, helpers, grouped=True)
+    largest = max(
+        (int(n) for n in re.findall(r"%[a-z]+(\d+)", "\n".join(lines))), default=0
+    )
+    return _program(name, params, set(), lines, 4096 if largest >= 2048 else 2048)
 
 
 def _translate(name, params, code, exits, limit):

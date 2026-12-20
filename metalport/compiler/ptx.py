@@ -87,7 +87,8 @@ def _read(path):
 
 
 def load(path):
-    return compile_module(_read(path)[1])
+    kind, text = _read(path)
+    return _compile(text, True) if kind == "sass" else compile_module(text)
 
 
 def load_entries(path):
@@ -96,7 +97,7 @@ def load_entries(path):
 
 def load_image(path):
     kind, raw = _read(path)
-    return kind, _entries(raw)
+    return kind, (_compile(raw, True),) if kind == "sass" else _entries(raw)
 
 
 def _entries(raw):
@@ -225,11 +226,11 @@ def _assertions(text):
     return text
 
 
-def parse(text):
+def parse(text, *, lifted=False):
     require(
         type(text) is str
         and text.isascii()
-        and len(text) <= _LIMIT
+        and len(text) <= (2 * _LIMIT if lifted else _LIMIT)
         and "\0" not in text,
         "Invalid PTX text",
     )
@@ -368,7 +369,9 @@ def parse(text):
         )
         if m:
             require(
-                not ops and m[2] not in regs and 0 < int(m[3]) <= 2048,
+                not ops
+                and m[2] not in regs
+                and 0 < int(m[3]) <= (4096 if lifted else 2048),
                 "Invalid PTX register bank",
             )
             regs[m[2]] = (_TYPES[m[1]], int(m[3]))
@@ -382,13 +385,16 @@ def parse(text):
             labels[line[:-1]] = len(ops)
             continue
         m = re.fullmatch(rf"(?:@(!?{_REG})\s+)?([a-z][a-z0-9.]*)(?:\s+([^;]+))?;", line)
-        require(m and len(ops) < 4608, "Unsupported PTX instruction syntax")
+        require(
+            m and len(ops) < (9216 if lifted else 4608),
+            "Unsupported PTX instruction syntax",
+        )
         pred, opcode, operands = m.groups()
         values = [v.strip() for v in operands.split(",")] if operands else []
         require(not pred or opcode == "bra", "Unsupported predicated PTX instruction")
         ops.append((opcode, values, pred))
     require(
-        ops and ("ret", [], None) in ops and len(labels) < 128,
+        ops and ("ret", [], None) in ops and len(labels) < (256 if lifted else 128),
         "Expected a terminating PTX kernel",
     )
     require(not shared.keys() & (args.keys() | labels.keys()))
@@ -400,6 +406,8 @@ def parse(text):
 
 
 class Translator:
+    lifted = False
+
     def __init__(
         self, params, regs, ops, labels, shared, tables, frames, *, words=False
     ):
@@ -1047,7 +1055,7 @@ class Translator:
         for i, (op, _, _) in enumerate(self.ops[:-1]):
             if op in ("bra", "bra.uni", "ret"):
                 starts.add(i + 1)
-        require(len(starts) <= 220, "Too many PTX blocks")
+        require(len(starts) <= (480 if self.lifted else 220), "Too many PTX blocks")
         terminated = True
         for i, (op, v, pred) in enumerate(self.ops):
             if i in starts:
@@ -1188,16 +1196,18 @@ def compile_module(text):
 
 
 @lru_cache(maxsize=32)
-def _compile(text):
-    name, *args = parse(text)
+def _compile(text, lifted=False):
+    # Only validated machine images can use the expanded inlining budget.
+    # Keep their cache entries separate from user-provided PTX.
+    name, *args = parse(text, lifted=lifted)
     try:
-        kernel = _lower(args, False)
+        kernel = _lower(args, False, lifted)
     except Unsupported as exc:
         if str(exc) != "Mixed access or conflicting element types":
             raise
         # NVRTC can copy the same FP32 payload via an integer or float
         # register. Reverify all accesses with a common raw 32-bit ABI.
-        kernel = _lower(args, True)
+        kernel = _lower(args, True, lifted)
     sizes = {j: size for j, size in enumerate(args[0].values()) if type(size) is int}
     return name, kernel, tuple(sizes.items())
 
@@ -1246,13 +1256,14 @@ def _check_nc(fn, names):
     )
 
 
-def _lower(args, words):
+def _lower(args, words, lifted=False):
     try:
         from llvmlite import binding as llvm
     except ImportError as exc:
         raise Unsupported("Install metalport[compiler] to load PTX") from exc
 
     translator = Translator(*args, words=words)
+    translator.lifted = lifted
     ir = translator.llvm()
     try:
         with llvm.create_context() as ctx, llvm.parse_assembly(ir, context=ctx) as mod:
@@ -1280,4 +1291,4 @@ def _lower(args, words):
         ),
         "Unresolved PTX register",
     )
-    return from_llvm(ssa, "entry")
+    return from_llvm(ssa, "entry", _lifted=lifted)

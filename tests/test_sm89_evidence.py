@@ -54,3 +54,22 @@ class DeviceEvidence(unittest.TestCase):
         calls["returns"][0]["return_faults"] -= 1
         with self.assertRaises(AssertionError):
             verify_arithmetic(calls, now, None)
+
+    def test_followup_reports_match(self):
+        from benchmarks.field.verify_sm89_helpers import audit as followup
+
+        self.assertEqual(followup("2.9.1"), followup("2.14.0"))
+
+    def test_forced_copy_path_is_required(self):
+        from benchmarks.field.verify_sm89_helpers import (
+            REPORTS as results,
+            check_sites,
+            selected,
+        )
+
+        current = entries(json.loads((results / "binary-2.9.1.json").read_bytes()))
+        rows = json.loads((results / "sm89_helpers-2.9.1.json").read_bytes())["probes"]
+        row = next(r for r in rows if (r["panel"], r["id"]) == ("primary", 194))
+        row["sites"][0]["taken"][-1] = False
+        with self.assertRaises(AssertionError):
+            check_sites(rows, selected("2.9.1"), current, None)

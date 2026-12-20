@@ -608,7 +608,7 @@ def cuda(source, name, *, _runtime=False):
 
 
 @lru_cache(maxsize=48)
-def from_llvm(text, name, *, triton_warps=None, shared_bytes=0):
+def from_llvm(text, name, *, triton_warps=None, shared_bytes=0, _lifted=False):
     """Verify LLVM IR and emit a checked Metal launch plan, without running it."""
     require(type(text) is str and len(text)<=2**20 and type(name) is str,'Invalid LLVM module')
     require(triton_warps is None or type(triton_warps) is int and triton_warps in (1,2,4,8,16,32),
@@ -620,7 +620,7 @@ def from_llvm(text, name, *, triton_warps=None, shared_bytes=0):
     try:
         with llvm.create_context() as context, llvm.parse_assembly(text,context=context) as module:
             module.verify()
-            plan=lower(module.get_function(name),triton_warps,shared_bytes)
+            plan=lower(module.get_function(name),triton_warps,shared_bytes,lifted=_lifted)
             if triton_warps is None and not shared_bytes:
                 from .specialize import nullable
                 if nullable(text,name):

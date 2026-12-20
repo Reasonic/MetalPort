@@ -2,7 +2,7 @@
 
 [Full DeepSeek-V3 generation and four new Mamba checkpoints](STREAMING.md) complete the P15 check and test the same streaming code across models.
 
-The [200 replay and attention cases](COMPACT.md), [50 indexed cases and 12 pretrained classifiers](INDEXED.md) and the [cached generation panel](CONTINUITY.md) cover two PyTorch builds. In the [binary tests](BINARY.md), all 400 kernels ran with embedded PTX and [**277 of 400** ran from standalone SM89 machine code](SM89_CALLS.md). The source panels below count a different task.
+The [200 replay and attention cases](COMPACT.md), [50 indexed cases and 12 pretrained classifiers](INDEXED.md) and the [cached generation panel](CONTINUITY.md) cover two PyTorch builds. In the [binary tests](BINARY.md), all 400 kernels ran with embedded PTX and [**303 of 400** ran from standalone SM89 machine code](SM89_HELPERS.md). The source panels below count a different task.
 
 **177 of 200** fresh kernels compiled on the [published revision](https://github.com/Reasonic/MetalPort/commit/adfaebe74fda953688613a4c93d30b2359618eec). After compiler changes, **200 of 200** compiled and matched CPU references through both the direct compiler and the CuPy adapter. We then opened a second panel. **192 of 200** compiled on first contact with that revision. That 96% is the more useful indicator of how the changes transferred.
 
