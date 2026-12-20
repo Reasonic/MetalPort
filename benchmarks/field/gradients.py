@@ -184,7 +184,8 @@ def check(cfg, seed, precise_scores=False, *, peak_control=None):
     dy = noise(*out.shape).to(typ)
     ds = noise(*lse.shape) * valid if cfg["aux"] else torch.zeros_like(lse)
     options = {"score_backend": "compensated" if cfg.get("compensated") else "native"} if cfg.get("native_scores") else {}
-    actual, stats = compile_attention(transform, visible)(*metal, mask=mask, aux=True, **options)
+    op = compile_attention(transform, visible, erf_mode=cfg.get("erf_mode", "precise"))
+    actual, stats = op(*metal, mask=mask, aux=True, **options)
     host_outputs, host_grads = [out, lse], [dy.float(), ds]
     if cfg.get("peak"):
         peak = safe.amax(-1) if peak_control is None else peak_control(s, safe, stats)
@@ -247,6 +248,10 @@ def main():
     p.add_argument("--precise-gaussian", action="store_true",
                    help="Separate diagnostic using double CPU Gaussian scores")
     p.add_argument("--precise-trig", action="store_true")
+    p.add_argument("--erf-only", action="store_true",
+                   help="Use erf on every sampled Gaussian shape")
+    p.add_argument("--erf-mode", choices=("precise", "torch_arm"), default="precise",
+                   help="Choose Metal erf arithmetic independently of the CPU reference")
     p.add_argument("--precise-scores", action="store_true")
     p.add_argument("--fp32", action="store_true", help="Use FP32 for every sampled shape")
     p.add_argument("--native-scores", action="store_true", help="Test compiled score maps and native FP32 reductions")
@@ -257,6 +262,10 @@ def main():
     a = p.parse_args()
     if a.precise_gaussian and not a.gaussian:
         p.error("--precise-gaussian requires --gaussian")
+    if (a.erf_only or a.erf_mode != "precise") and not a.gaussian:
+        p.error("erf options require --gaussian")
+    if a.gaussian and (a.extended or a.activations):
+        p.error("--gaussian cannot be combined with other score families")
     if a.compensated:
         a.native_scores = True
     if a.inverse and any((a.wide, a.extended, a.gaussian, a.activations, a.large, a.decode)):
@@ -289,7 +298,8 @@ def main():
             if a.extended:
                 cfg["mode"] = EXTRA[seed % len(EXTRA)]
             if a.gaussian:
-                cfg["mode"] = GAUSSIAN[seed % len(GAUSSIAN)]
+                cfg["mode"] = "erf" if a.erf_only else GAUSSIAN[seed % len(GAUSSIAN)]
+                cfg["erf_mode"] = a.erf_mode
             if a.activations:
                 cfg["mode"] = ACTIVATIONS[seed % len(ACTIVATIONS)]
             if a.wide:
@@ -340,6 +350,8 @@ def main():
                 activations=a.activations,
                 gaussian=a.gaussian,
                 precise_gaussian=a.precise_gaussian,
+                erf_mode=a.erf_mode,
+                erf_only=a.erf_only,
                 wide=a.wide,
                 second=a.second,
                 precise_scores=a.precise_scores,

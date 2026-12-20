@@ -382,17 +382,22 @@ def _emit(fn,mask,code,bindings,dual=None,boundaries=None,curves=None):
     raise Unsupported('Missing modifier result')
 
 
-def compile_attention(score_mod=None,mask_mod=None):
+def compile_attention(score_mod=None,mask_mod=None,*,erf_mode="precise"):
     """Compile score and visibility functions for MPS.
 
     The returned callable accepts score_backend="streaming" (default),
     "native" (bounded FP32 score map and native MPS reductions) or
     "compensated" (also compensate every query-key dot product).
+    With erf_mode="torch_arm", approximate large-magnitude erf scores
+    in ARM PyTorch's vector arithmetic order for FP32 peak gradients.
+    This also applies to erf inside decomposed GELU.
     """
-    return _compile(score_mod,mask_mod)
+    require(type(erf_mode) is str and erf_mode in ("precise", "torch_arm"),
+            "Expected erf_mode='precise' or 'torch_arm'")
+    return _compile(score_mod,mask_mod,erf_mode=erf_mode)
 
 
-def _compile(score_mod, mask_mod, *, block_lookup=None, post_bias=False):
+def _compile(score_mod, mask_mod, *, block_lookup=None, post_bias=False, erf_mode="precise"):
     """Trace trusted, pure score(s,b,h,q,k) and mask(b,h,q,k) functions once."""
     bindings=[]
     code=['inline bool mp_visible(int b,int h,int q,int k MP_DECL) {']
@@ -429,7 +434,7 @@ def _compile(score_mod, mask_mod, *, block_lookup=None, post_bias=False):
         macros[1]+=', mp_fault'
         macros.append(CHECK_INDEX)
     plain=score_mod is None and mask_mod is None and block_lookup is None
-    return partial(_run,'\n'.join(macros+helpers(code)+code),tuple(bindings),plain,"\n".join(dual))
+    return partial(_run,'\n'.join(macros+helpers(code,erf_mode=erf_mode)+code),tuple(bindings),plain,"\n".join(dual))
 
 
 def _native_scores(q, k, v, scale, mask, stable):

@@ -57,10 +57,11 @@ RULES = {
 # Metal has no scalar erf. Interpolate at the zeros of T8 on [0,1] for
 # erf(sqrt(t))/sqrt(t) and T11 on [0,1/2] for exp(a*a)*erfc(a)/t,
 # a=1/t-1. Evaluate the small complement directly for positive tails.
-_ERF = """
+_ERF_HEAD = """
 inline float mp_erf(float x, bool complement) {
     float a = abs(x);
-    if (a <= 1.f) {
+"""
+_ERF_BODY = """    if (a <= 1.f) {
         float t = x*x;
         float p = -9.667045003e-6f;
         p = fma(p,t, 0.000112659592f);
@@ -91,5 +92,27 @@ inline float mp_erf(float x, bool complement) {
 """
 
 
-def helpers(lines):
-    return [_ERF] if any("mp_erf(" in line for line in lines) else []
+_ERF = _ERF_HEAD + _ERF_BODY
+
+# Abramowitz & Stegun 7.1.26, with the rounding order used by PyTorch's
+# vectorized ARM FP32 erf. A single ulp can split or create an amax tie,
+# changing which keys receive the peak derivative. Keep the accurate central
+# series near zero (cancellation) and always compute erfc independently.
+_ARM_TAIL = """
+    if (!complement && a >= 1.f) {
+        float t = 1.f / fma(0.3275911f, a, 1.f);
+        float r = fma(1.061405429f, t, -1.453152027f);
+        r = fma(r, t, 1.421413741f);
+        r = fma(r, t, -0.284496736f);
+        r = fma(r, t, 0.254829592f);
+        return copysign(fma(-t * precise::exp(-a*a), r, 1.f), x);
+    }
+"""
+
+
+def helpers(lines, *, erf_mode="precise"):
+    if not any("mp_erf(" in line for line in lines):
+        return []
+    if erf_mode == "torch_arm":
+        return [_ERF_HEAD + _ARM_TAIL + _ERF_BODY]
+    return [_ERF]

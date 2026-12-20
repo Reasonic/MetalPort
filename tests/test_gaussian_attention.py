@@ -8,11 +8,27 @@ from torch.nn import functional as F
 
 from benchmarks.field.gradients import GAUSSIAN, check, config, score
 from metalport.compiler import compile_attention
-from metalport.compiler.score_unary import _ERF
+from metalport.compiler.score_unary import _ERF, helpers
+from metalport.runtime import Unsupported
 from metalport.graph import capture_dynamic
 
 
 class GaussianScores(unittest.TestCase):
+    def test_erf_mode_is_explicit(self):
+        f = score("erf")
+        code = compile_attention(f).args[0]
+        self.assertEqual(code, compile_attention(f, erf_mode="precise").args[0])
+        self.assertIn(_ERF, code)
+        arm = compile_attention(f, erf_mode="torch_arm").args[0]
+        self.assertNotEqual(arm, code)
+        self.assertEqual(arm.count("inline float mp_erf("), 1)
+        self.assertEqual(
+            compile_attention(erf_mode="torch_arm").args[0], compile_attention().args[0]
+        )
+        for bad in (None, True, "arm", "float64", []):
+            with self.assertRaisesRegex(Unsupported, "erf_mode"):
+                compile_attention(f, erf_mode=bad)
+
     def test_shared_helper_and_curvature(self):
         def transform(s, b, h, i, j):
             return F.gelu(s) + torch.erf(s) * s.erfc()
@@ -27,10 +43,10 @@ class GaussianScores(unittest.TestCase):
 
 @unittest.skipUnless(torch.backends.mps.is_available(), "requires MPS")
 class GaussianMetal(unittest.TestCase):
-    def test_central_and_tail_error(self):
+    def evaluate(self, x, helper):
         library = torch.mps.compile_shader(
             "#include <metal_stdlib>\nusing namespace metal;\n#pragma METAL fp math_mode(safe)\n"
-            + _ERF
+            + helper
             + """
 kernel void evaluate(device const float *x, device float *y, device float *z,
                      uint i [[thread_position_in_grid]]) {
@@ -39,14 +55,40 @@ kernel void evaluate(device const float *x, device float *y, device float *z,
 }
 """
         )
-        x = torch.linspace(-9, 9, 180001)
         src = x.to("mps")
         y, z = torch.empty_like(src), torch.empty_like(src)
         library.evaluate(src, y, z, threads=x.numel())
-        for target, actual in [(x.double().erf(), y), (x.double().erfc(), z)]:
-            delta = (actual.cpu().double() - target).abs()
+        return y.cpu(), z.cpu()
+
+    def test_central_and_tail_error(self):
+        x = torch.linspace(-9, 9, 180001)
+        y, z = self.evaluate(x, _ERF)
+        arm, comp = self.evaluate(x, helpers(["mp_erf("], erf_mode="torch_arm")[0])
+        central = x.abs() < 1
+        self.assertTrue(torch.equal(arm[central], y[central]))
+        self.assertTrue(torch.equal(comp, z))
+        for target, actual in [
+            (x.double().erf(), y),
+            (x.double().erfc(), z),
+            (x.double().erf(), arm),
+        ]:
+            delta = (actual.double() - target).abs()
             self.assertLess(float(delta.max()), 2.5e-7)
             self.assertLess(float((delta / target.abs().clamp_min(1e-38)).max()), 6e-6)
+
+    def test_peak_ties(self):
+        for seed in (28601129, 28601501, 28601761, 28601961, 31804317, 31807909):
+            for mode in ("precise", "torch_arm"):
+                with self.subTest(seed=seed, mode=mode):
+                    cfg = dict(
+                        config(seed),
+                        mode="erf",
+                        second=True,
+                        peak=True,
+                        erf_mode=mode,
+                        precise_gaussian=mode == "precise",
+                    )
+                    check(cfg, seed, precise_scores=True)
 
     def test_gradient_and_curvature(self):
         for index, mode in enumerate(GAUSSIAN):
