@@ -65,6 +65,9 @@ def audit(root=ROOT):
         for seed in SEEDS
     }
     assert {p.name for p in stress.glob("*.json")} == set(expected)
+    packaged = root / "wheel-guards"
+    wheel_files = {name for name, (_, _, seed) in expected.items() if seed == 24100040}
+    assert {p.name for p in packaged.glob("*.json")} == wheel_files
     for name, (version, arch, seed) in expected.items():
         record = json.loads((stress / name).read_bytes())
         assert record["software"] == builds[version]
@@ -75,9 +78,20 @@ def audit(root=ROOT):
         (row,) = record["results"]
         assert row["id"] == 30 and row["supplemented"] is False
         assert row["launches"] == row["guards"] == 2 * record["repeat"]
-        assert 0 <= row["max_abs"] <= 3e-5
+        assert row["max_abs"] == 0
+        if name in wheel_files:
+            wheel = json.loads((packaged / name).read_bytes())
+            assert wheel == dict(
+                record,
+                layout="native.fatbin",
+                repeat=4096,
+                results=[dict(row, launches=8192, guards=8192)],
+            )
     return {k: v["totals"] for k, v in audits.items()} | {
-        "stress": dict(launches=len(expected) * 16384, guards=len(expected) * 16384)
+        "stress": dict(launches=len(expected) * 16384, guards=len(expected) * 16384),
+        "wheel-guards": dict(
+            launches=len(wheel_files) * 8192, guards=len(wheel_files) * 8192
+        ),
     }
 
 

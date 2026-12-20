@@ -27,6 +27,8 @@ The [ordered launch path](../../metalport/compiler/launch.py) now requires a com
 
 A separate [stress run](../../evidence/field/architectures/guard-stress) covered both inputs in each of four pairs, all three Blackwell targets and both PyTorch builds. All **393,216 numerical launches** were exact. All **393,216 truncated launches** failed safely and preserved the complete backing allocation.
 
+The [installed wheel](../../evidence/field/architectures/wheel-guards) repeated the pair starting at seed 24100040 with the same kernel in machine-only fatbins. Across the same three targets and two PyTorch builds, all 49,152 results were exact and all 49,152 truncated launches preserved the allocation. The verifier compares runtime and input hashes against the standalone cubin runs.
+
 ## Replay matrix
 
 Each report records its own runtime hash. The final ordered-grid tests use the same runtime as the installed wheel. Earlier runs remain available to distinguish the original observations from the post-fix checks. Field counts include additional positive inputs when a fully masked pair cannot exercise the shortened-output check. The supplemental inputs are identified in each report.
@@ -48,7 +50,7 @@ The two layouts sometimes had different maximum errors on floating-point atomic 
 
 ## Reproduce
 
-From the checkout, run `python -m benchmarks.field.verify_ordered` to recount the [archived reports](../../evidence/field/architectures). It checks both builds, coverage, seed ranges, target identities, order controls and the 24 stress reports. It cannot recompute the original numerical outputs without the GPU and fixtures.
+From the checkout, run `python -m benchmarks.field.verify_ordered` to recount the [archived reports](../../evidence/field/architectures). It checks both builds, coverage, seed ranges, target identities, order controls and the 24 standalone and six packaged stress reports. It cannot recompute the original numerical outputs without the GPU and fixtures.
 
 For an independent replay, follow [PTX generation](PTX.md#reproduce) and [binary assembly](BINARY.md#reproduce-the-test) with the pinned toolchain. For Blackwell, use the NVRTC 12.8.93 wheel checked by [nvrtc.py](nvrtc.py) and the matching `ptxas` and `fatbinary`. Example for SM101 from the repository root, with the assembler tools available in the build environment:
 
@@ -67,6 +69,7 @@ On the Mac, use fresh output paths for each build and seed. Use `--ptx-only` on 
 export PYTORCH_ENABLE_MPS_FALLBACK=0
 python -m benchmarks.field.architectures "$root" replay.json --arch 101 --pairs 128 --seed 24100000
 python -m benchmarks.field.guard_replay "$root" repeat.json --arch 101 --seed 24100040 --id 30 --repeat 8192
+python -m benchmarks.field.guard_replay "$root" packaged.json --arch 101 --seed 24100040 --id 30 --repeat 4096 --layout native.fatbin
 ```
 
 When the two layout maxima differ, run the control before verification. Keep the report name unchanged inside the `order` directory.
