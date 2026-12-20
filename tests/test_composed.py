@@ -32,7 +32,7 @@ class Composite(unittest.TestCase):
             lambda s, b, h, i, j: torch.pow(s, j),
             lambda s, b, h, i, j: s**33,
             lambda s, b, h, i, j: torch.nn.functional.relu6(s, inplace=True),
-            lambda s, b, h, i, j: torch.nn.functional.gelu(s),
+            lambda s, b, h, i, j: torch.nn.functional.gelu(s, approximate="invalid"),
             lambda s, b, h, i, j: torch.add(s, s, alpha=float("nan")),
             lambda s, b, h, i, j: torch.div(s, s, rounding_mode="floor"),
             lambda s, b, h, i, j: torch.nn.functional.softplus(s, beta=0.0),

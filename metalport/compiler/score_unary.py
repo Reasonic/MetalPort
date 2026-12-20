@@ -9,6 +9,16 @@ import torch
 # Keep each operator and its two derivatives in one place. A score function
 # must be used within its real domain. frac follows PyTorch at integer inputs.
 RULES = {
+    torch.erf: (
+        "mp_erf({x}, false)",
+        "1.1283791671f*precise::exp(-{x}*{x})",
+        "-2.2567583342f*{x}*precise::exp(-{x}*{x})",
+    ),
+    torch.erfc: (
+        "mp_erf({x}, true)",
+        "-1.1283791671f*precise::exp(-{x}*{x})",
+        "2.2567583342f*{x}*precise::exp(-{x}*{x})",
+    ),
     torch.rad2deg: ("{x}*57.29577951308232f", "57.29577951308232f", "0.f"),
     torch.deg2rad: ("{x}*0.017453292519943295f", "0.017453292519943295f", "0.f"),
     torch.frac: ("{x}-trunc({x})", "1.f", "0.f"),
@@ -42,3 +52,44 @@ RULES = {
         "{x}*precise::rsqrt(1.f-{x}*{x})/(1.f-{x}*{x})",
     ),
 }
+
+
+# Metal has no scalar erf. Interpolate at the zeros of T8 on [0,1] for
+# erf(sqrt(t))/sqrt(t) and T11 on [0,1/2] for exp(a*a)*erfc(a)/t,
+# a=1/t-1. Evaluate the small complement directly for positive tails.
+_ERF = """
+inline float mp_erf(float x, bool complement) {
+    float a = abs(x);
+    if (a <= 1.f) {
+        float t = x*x;
+        float p = -9.667045003e-6f;
+        p = fma(p,t, 0.000112659592f);
+        p = fma(p,t,-0.000848408043f);
+        p = fma(p,t, 0.00522103181f);
+        p = fma(p,t,-0.0268654307f);
+        p = fma(p,t, 0.112837825f);
+        p = fma(p,t,-0.376126385f);
+        p = fma(p,t, 1.128379167f);
+        return complement ? fma(-x,p,1.f) : x*p;
+    }
+    float t = 1.f/(1.f+a);
+    float p = -6.180383119f;
+    p = fma(p,t, 14.52645272f);
+    p = fma(p,t,-11.63535636f);
+    p = fma(p,t, 1.493118982f);
+    p = fma(p,t, 2.51802587f);
+    p = fma(p,t,-0.381805068f);
+    p = fma(p,t,-0.673289232f);
+    p = fma(p,t,-0.284341292f);
+    p = fma(p,t, 0.282171733f);
+    p = fma(p,t, 0.56418859f);
+    p = fma(p,t, 0.564189586f);
+    float tail = t*p*precise::exp(-a*a);
+    if (complement) return x < 0.f ? 2.f-tail : tail;
+    return copysign(1.f-tail,x);
+}
+"""
+
+
+def helpers(lines):
+    return [_ERF] if any("mp_erf(" in line for line in lines) else []

@@ -28,9 +28,16 @@ EXTRA = (
 ACTIVATIONS = ("silu", "mish", "softplus", "logsigmoid", "log1psq", "lower", "upper", "equal")
 
 
+GAUSSIAN = ("gelu", "erf", "erfc", "cdf_gate")
+
+
 def score(mode):
     return {
         "dense": None,
+        "gelu": lambda s, b, h, i, j: torch.nn.functional.gelu(s),
+        "erf": lambda s, b, h, i, j: torch.erf(s),
+        "erfc": lambda s, b, h, i, j: s.erfc(),
+        "cdf_gate": lambda s, b, h, i, j: s * 0.5 * torch.erfc(-0.7071067811865476 * s),
         "silu": lambda s, b, h, i, j: torch.nn.functional.silu(s),
         "mish": lambda s, b, h, i, j: torch.nn.functional.mish(s),
         "softplus": lambda s, b, h, i, j: torch.nn.functional.softplus(s),
@@ -152,7 +159,11 @@ def check(cfg, seed, precise_scores=False, *, peak_control=None):
     s = s.float()
     transform = score(cfg["mode"])
     if transform:
-        if cfg.get("precise_trig") and cfg["mode"] == "gated":
+        if cfg.get("precise_gaussian") and cfg["mode"] in GAUSSIAN:
+            # Diagnostic only. Keep the FP32 argument and round the resulting
+            # function once. The ordinary CPU reference remains the default.
+            s = transform(s.double(), 0, ih, i, j).float()
+        elif cfg.get("precise_trig") and cfg["mode"] == "gated":
             # Separate from the CPU FP32 test. Round sin/cos once from a
             # double evaluation at the same FP32 argument.
             s = transform(s.double(), 0, ih, i, j).float()
@@ -228,10 +239,13 @@ def main():
     p.add_argument("--decode", action="store_true")
     modes = p.add_mutually_exclusive_group()
     modes.add_argument("--extended", action="store_true")
+    modes.add_argument("--gaussian", action="store_true")
     modes.add_argument("--activations", action="store_true")
     p.add_argument("--peak", action="store_true", help="Include the maximum-score derivative")
     p.add_argument("--wide", action="store_true")
     p.add_argument("--second", action="store_true", help="Check Hessian-vector products")
+    p.add_argument("--precise-gaussian", action="store_true",
+                   help="Separate diagnostic using double CPU Gaussian scores")
     p.add_argument("--precise-trig", action="store_true")
     p.add_argument("--precise-scores", action="store_true")
     p.add_argument("--fp32", action="store_true", help="Use FP32 for every sampled shape")
@@ -241,9 +255,11 @@ def main():
                    help="Use inverse-root scores across alternating large, decode and regular shapes")
     p.add_argument("--seconds", type=float)
     a = p.parse_args()
+    if a.precise_gaussian and not a.gaussian:
+        p.error("--precise-gaussian requires --gaussian")
     if a.compensated:
         a.native_scores = True
-    if a.inverse and any((a.wide, a.extended, a.activations, a.large, a.decode)):
+    if a.inverse and any((a.wide, a.extended, a.gaussian, a.activations, a.large, a.decode)):
         p.error("--inverse already varies shape and fixes the score function")
     assert (
         __debug__
@@ -264,12 +280,16 @@ def main():
                 cfg["mode"] = "inverse"
             if a.second:
                 cfg["second"] = True
+            if a.precise_gaussian:
+                cfg["precise_gaussian"] = True
             if a.precise_trig:
                 cfg["precise_trig"] = True
             if a.peak:
                 cfg["peak"] = True
             if a.extended:
                 cfg["mode"] = EXTRA[seed % len(EXTRA)]
+            if a.gaussian:
+                cfg["mode"] = GAUSSIAN[seed % len(GAUSSIAN)]
             if a.activations:
                 cfg["mode"] = ACTIVATIONS[seed % len(ACTIVATIONS)]
             if a.wide:
@@ -318,6 +338,8 @@ def main():
                 decode=a.decode,
                 extended=a.extended,
                 activations=a.activations,
+                gaussian=a.gaussian,
+                precise_gaussian=a.precise_gaussian,
                 wide=a.wide,
                 second=a.second,
                 precise_scores=a.precise_scores,

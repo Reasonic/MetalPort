@@ -11,7 +11,7 @@ from ..infer_paged import dense_decode
 from ..runtime import Unsupported, check_inference, record
 from .ir import require
 from .float_math import expm1
-from .score_unary import RULES
+from .score_unary import RULES, helpers
 
 
 _BINARY={op.add:'+',op.sub:'-',op.mul:'*',op.truediv:'/',op.le:'<=',op.lt:'<',
@@ -429,7 +429,7 @@ def _compile(score_mod, mask_mod, *, block_lookup=None, post_bias=False):
         macros[1]+=', mp_fault'
         macros.append(CHECK_INDEX)
     plain=score_mod is None and mask_mod is None and block_lookup is None
-    return partial(_run,'\n'.join(macros+code),tuple(bindings),plain,"\n".join(dual))
+    return partial(_run,'\n'.join(macros+helpers(code)+code),tuple(bindings),plain,"\n".join(dual))
 
 
 def _native_scores(q, k, v, scale, mask, stable):

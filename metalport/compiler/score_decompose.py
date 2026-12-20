@@ -115,7 +115,10 @@ def _expand(fn, args, opts):
         tail = torch.log1p(torch.exp(torch.where(pos, -z, z)))
         return torch.where(z > threshold, x, (torch.where(pos, z, 0.0) + tail) / beta)
     if fn is F.gelu:
-        require(opts.pop("approximate", None) == "tanh", "Only tanh GELU is supported")
+        mode = opts.pop("approximate", "none")
+        require(type(mode) is str and mode in ("none", "tanh"), "Invalid GELU mode")
+        if mode == "none":
+            return 0.5 * x * (1.0 + torch.erf(x * math.sqrt(0.5)))
         return (
             0.5
             * x

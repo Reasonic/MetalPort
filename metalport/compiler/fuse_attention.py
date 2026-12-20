@@ -7,7 +7,7 @@ from torch.fx import Node
 
 from .attention import _expression, _value
 from .float_math import expm1
-from .score_unary import RULES
+from .score_unary import RULES, helpers
 from .ir import require
 from .attention_layout import normalize, operand
 from ..infer_paged import dense_decode
@@ -98,7 +98,10 @@ def _activation(node, x):
     op = node.target
     params = node.args[1:]
     if op == aten.gelu.default:
-        require(not params and node.kwargs == {"approximate": "tanh"})
+        require(not params)
+        if not node.kwargs or node.kwargs == {"approximate": "none"}:
+            return f"(0.5f*{x}*(1.f+mp_erf(0.7071067812f*{x},false)))"
+        require(node.kwargs == {"approximate": "tanh"})
         return (
             f"(0.5f*{x}*(1.f+precise::tanh(0.7978845608f*({x}+0.044715f*{x}*{x}*{x}))))"
         )
@@ -217,7 +220,7 @@ class Score:
                     not node.kwargs
                     or (
                         _is(node, aten.gelu.default)
-                        and node.kwargs == {"approximate": "tanh"}
+                        and node.kwargs in ({"approximate": "tanh"}, {"approximate": "none"})
                     )
                     or (
                         _is(node, aten.addcmul.default)
@@ -323,6 +326,7 @@ class Score:
             buffers.append(("int", "step"))
         return "\n".join(
             [
+                *helpers(self.lines),
                 "#define MP_RAW_SOFTMAX 1",
                 "#define MP_DECL "
                 + "".join(f", device const {typ} *{name}" for typ, name in buffers),
