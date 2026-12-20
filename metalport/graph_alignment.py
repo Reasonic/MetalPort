@@ -124,7 +124,7 @@ def _mean_changes(shape, capacity, generator):
     }
 
 
-def _attention(heads, dim, native, capacity, generator, groups, flat):
+def _attention_probe(heads, dim, native, capacity, generator, groups, flat):
     q, k, v = _probe((3, 1, heads, capacity, dim), generator)
     k, v = k[:, :groups], v[:, :groups]
     mask = torch.zeros(capacity, capacity, device="mps", dtype=q.dtype)
@@ -177,6 +177,25 @@ def _attention(heads, dim, native, capacity, generator, groups, flat):
             if match:
                 widths[i] = tile
     return refresh, tuple(widths)
+
+
+def _attention(heads, dim, native, capacity, generator, groups, flat):
+    refresh, widths = _attention_probe(
+        heads, dim, native, capacity, generator, groups, flat
+    )
+    if native:
+        # A single random probe can round identically on both sides of an
+        # SDPA kernel transition. Probe independently of projection order,
+        # preserving the caller's generator for subsequent normalization.
+        # A reduced query tile is safe only if every probe agrees.
+        for seed in (786520, 238194):
+            probe = torch.Generator(device="cpu").manual_seed(seed)
+            extra, candidates = _attention_probe(
+                heads, dim, native, capacity, probe, groups, flat
+            )
+            refresh.update(extra)
+            widths = tuple(map(max, widths, candidates))
+    return refresh, widths
 
 
 def _width(mask, table):
