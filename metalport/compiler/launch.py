@@ -8,7 +8,7 @@ import numpy as np
 import torch
 
 from ..runtime import record, check_inference, Unsupported
-from .ir import require
+from .ir import ORDERED_COMPLETE, require
 
 
 @lru_cache(maxsize=48)
@@ -233,6 +233,11 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False,temporary=None,fre
     op=pipeline(kernel,source)
     op(*params,flag,threads=tuple(a*b for a,b in zip(grid,block)),group_size=block)
     error=flag.item()
+    if kernel.ordered_grid:
+        # Never commit partial results if the sole lane stopped without
+        # reporting either a fault or normal completion.
+        require(error != 0, 'Incomplete ordered grid')
+        error &= ~ORDERED_COMPLETE
     require(not error,'Metal launch rejected: '+', '.join(msg for bit,msg in (
         (1,'out of bounds'),(2,'overlapping writes'),(4,'integer domain'),(8,'step limit'),
         (16,'shared-memory hazard'),(32,'divergent barrier'),(64,'invalid or divergent shuffle'),(128,'wide arithmetic range'),(256,'uninitialized temporary read'),(512,'device assertion')) if error&bit))

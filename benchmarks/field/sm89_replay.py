@@ -88,7 +88,14 @@ def run_panel(
                     )
                     batch = [*batch, witness]
                     totals[i].setdefault("supplemented", []).append(j)
-                row = launch(op, state, panel, i, batch)
+                try:
+                    row = launch(op, state, panel, i, batch)
+                except Exception as exc:
+                    exc.add_note(
+                        f"{root}/{panel}/{i}.{suffix} pair={j} "
+                        f"seed={seed + 2 * j} guard_seed={guard_seed}"
+                    )
+                    raise
                 for metric in ("launches", "guards"):
                     totals[i][metric] += row[metric]
                 totals[i]["max_abs"] = max(row["max_abs"], totals[i]["max_abs"])

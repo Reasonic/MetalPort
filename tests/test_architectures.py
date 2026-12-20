@@ -43,6 +43,21 @@ def report():
 
 
 class Evidence(unittest.TestCase):
+    def test_failure_preserves_input_pair_and_image(self):
+        from benchmarks.field import sm89_replay as replay
+
+        with (
+            patch.object(replay, "cases", return_value={84: [object()]}),
+            patch.object(replay, "prepare"),
+            patch.object(replay, "launch", side_effect=AssertionError("guard")),
+            self.assertRaisesRegex(AssertionError, "guard") as result,
+        ):
+            replay.run_panel(Path("bin"), "primary", [84], None, seed=130, pairs=1)
+        self.assertEqual(
+            result.exception.__notes__,
+            ["bin/primary/84.cubin pair=0 seed=130 guard_seed=None"],
+        )
+
     @patch(
         "benchmarks.field.verify_architectures.read", return_value=dict(manifest="test")
     )

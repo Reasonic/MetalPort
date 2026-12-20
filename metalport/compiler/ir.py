@@ -10,6 +10,10 @@ import struct
 
 from ..runtime import Unsupported
 
+# Ordered kernels have a single physical writer. Reserve one status bit
+# for its final acknowledgement, separate from every fault bit.
+ORDERED_COMPLETE = 1 << 10
+
 
 def require(ok, message='Unsupported LLVM operation'):
     if not ok:
@@ -2095,8 +2099,9 @@ class _Emitter:
         if self.ordered_grid:
             require(not self.shared and self.continuation==len(self.blocks)
                     and len(self.signature)<=34 and not self.textures)
-            # Invoke the same checked lane function from a single physical
-            # thread. Both logical grid and block indices advance x first.
+            # A deeply nested loop intermittently stopped early on M5 with
+            # large lane functions. Flatten the bounded grid and reconstruct
+            # x-first coordinates, with lanes advancing before blocks.
             params=self.signature[:-4]
             names=[re.search(r'(\w+)$',p)[1] for p in params]
             helper='inline void mp_ordered('+', '.join(params+['uint3 lane','uint3 group_id','uint3 size','uint3 groups','thread uint &budget'])+'){'
@@ -2107,10 +2112,13 @@ class _Emitter:
             self.declarations=[]
             body=['uint budget=4194304u;',
                   'uint3 size=uint3(config[0],config[1],config[2]),groups=uint3(config[3],config[4],config[5]);',
-                  'for(uint z=0;z<groups.z;z++)for(uint y=0;y<groups.y;y++)for(uint x=0;x<groups.x;x++)',
-                  'for(uint c=0;c<size.z;c++)for(uint b=0;b<size.y;b++)for(uint a=0;a<size.x;a++){',
+                  'uint count=size.x*size.y*size.z*groups.x*groups.y*groups.z;',
+                  'for(uint index=0;index<count;index++){',
+                  'uint t=index;uint a=t%size.x;t/=size.x;uint b=t%size.y;t/=size.y;uint c=t%size.z;t/=size.z;',
+                  'uint x=t%groups.x;t/=groups.x;uint y=t%groups.y;uint z=t/groups.y;',
                   'mp_ordered('+','.join(names)+',uint3(a,b,c),uint3(x,y,z),size,groups,budget);',
-                  'if(atomic_load_explicit(errors,memory_order_relaxed))return;','}}']
+                  'if(atomic_load_explicit(errors,memory_order_relaxed))return;',
+                  f'}}atomic_fetch_or_explicit(errors,{ORDERED_COMPLETE}u,memory_order_relaxed);}}']
         from .tile import matrix_source
         from . import wide,textures,binary64,elementary,directed,exponential
         return tuple(abi),'\n'.join(['#include <metal_stdlib>','using namespace metal;',

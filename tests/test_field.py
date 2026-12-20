@@ -3,6 +3,7 @@
 import importlib.util
 import shutil
 import unittest
+from unittest.mock import patch
 
 import torch
 
@@ -211,6 +212,34 @@ class Device(unittest.TestCase):
             self.assertEqual(y.tolist(), [0, 4, 8])
         with self.assertRaises(Unsupported):
             table.members(5)
+
+    def test_ordered_grid_coordinates_and_completion(self):
+        op = kernel(
+            "double *x, double *old",
+            """
+            int lane = (threadIdx.z * blockDim.y + threadIdx.y) * blockDim.x + threadIdx.x;
+            int group = (blockIdx.z * gridDim.y + blockIdx.y) * gridDim.x + blockIdx.x;
+            int i = group * (blockDim.x * blockDim.y * blockDim.z) + lane;
+            old[i] = atomicAdd(x, 1.0);
+            """,
+        )
+        self.assertTrue(op.ordered_grid)
+        x = torch.zeros(1, dtype=torch.int64, device="mps")
+        out = torch.zeros(288, dtype=torch.int64, device="mps")
+        op.launch((2, 3, 2), (3, 2, 4), (x, out))
+        self.assertEqual(x.cpu().view(torch.float64).item(), 288.0)
+        ref = torch.arange(288, dtype=torch.float64)
+        self.assertTrue(torch.equal(out.cpu().view(torch.float64), ref))
+
+        def interrupted(*params, **kwargs):
+            # Overwrite a staged buffer, but omit the last status write.
+            params[0].zero_()
+
+        with patch("metalport.compiler.launch.pipeline", return_value=interrupted):
+            with self.assertRaisesRegex(Unsupported, "Incomplete ordered grid"):
+                op.launch((2, 3, 2), (3, 2, 4), (x, out))
+        self.assertEqual(x.cpu().view(torch.float64).item(), 288.0)
+        self.assertTrue(torch.equal(out.cpu().view(torch.float64), ref))
 
     def test_serialized_double_atomics(self):
         op = kernel(
