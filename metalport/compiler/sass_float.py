@@ -88,8 +88,8 @@ class Floating(Integer):
             self.put_double(dst, ins("cvt.rn.f64.s32", get(imm), kind="fd"))
         elif op == 0x7311 and not src and mod == 0x30D100:
             put(dst, ins("cvt.rzi.s32.f64", self.double(imm)))
-        elif op == 0x720A and mod in (0x3803000, 0x3806000):
-            rel = "le" if mod == 0x3803000 else "ge"
+        elif op == 0x720A and mod in (0x3802000, 0x3803000, 0x3804000, 0x3806000):
+            rel = {2: "eq", 3: "le", 4: "gt", 6: "ge"}[mod >> 12 & 7]
             test = ins(f"setp.{rel}.f32", self.f(get(src)), self.f(get(imm)), kind="p")
             put(dst, ins("selp.u32", 0x3F800000, 0, test))
         elif op == 0x7305 and not src and mod == 0x20F000:

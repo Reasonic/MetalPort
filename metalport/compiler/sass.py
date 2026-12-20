@@ -1,4 +1,4 @@
-"""Lift a small SM89 SASS subset from CUDA 12.6 ELF64 to the checked PTX IR.
+"""Lift a checked SASS subset from CUDA 12.6 ELF64 to the PTX IR.
 
 Single-entry programs use checked Metal memory accesses and validated
 stores. Direct calls require validated helper bodies and checked returns.
@@ -9,6 +9,7 @@ import re
 import struct
 
 from .ir import require
+from .sass_targets import ENTRY_PREFIX, TOOLKIT, decode
 from .sass_flow import stride_loop
 from .sass_alu import scalar as scalar_alu
 
@@ -42,14 +43,16 @@ def _sections(data):
     n, count = sizes[2], sizes[4]
     require(
         ident == b"\x7fELF\x02\x01\x013\x07".ljust(16, b"\0")
-        and (kind, machine, toolkit, entry, flags) == (2, 190, 126, 0, 0x590559)
+        and (kind, machine, toolkit, entry) == (2, 190, 126, 0)
+        and flags & 255 in ENTRY_PREFIX
+        and flags == ((flags & 255) * 0x10001 | 0x500)
         and sizes == [64, 56, n, 64, count, 1]
         and n in (3, 4)
         and 12 <= count <= 16
         and sh >= 64
         and sh + count * 64 == ph
         and ph + n * 56 == len(data),
-        "Expected a single-entry CUDA 12.6 sm_89 executable",
+        "Expected a supported single-entry CUDA 12.6 executable",
     )
     headers = list(_SECTION.iter_unpack(data[sh:ph]))
     require(not any(headers[0]), "Invalid null section")
@@ -154,26 +157,40 @@ def _relocations(params, headers, parts, symbols):
     return used
 
 
-def _assertion(words, site, refs):
+def _assertion(words, site, refs, limit):
     """Validate the nonreturning ABI before folding a CUDA assertion.
 
     Only pure register setup is permitted. Every string pointer must
     come from a known, bounded object, and the indirect callee must
     come from slot zero of the validated relocation table.
     """
-    require(site >= 18 and refs[0] is None, "Invalid CUDA assertion target")
+    require(site >= 18 and refs and refs[0] is None, "Invalid CUDA assertion target")
     block = tuple((a, b & ((1 << 41) - 1)) for a, b in words[site - 18 : site + 1])
+    # LEPC and the target address are register allocated independently.
+    # Recover both additions from their operands. The continuation must
+    # point immediately past CALL, with no overlap with the callee or args.
+    pc_base, ret, here, high, zero = (a >> 16 & 255 for a, b in block[-8:-3])
+    callee = block[-1][0] >> 24
+    scratch = (pc_base, pc_base + 1, ret, here, high, zero, callee, callee + 1)
     require(
-        block[-8:]
+        callee in (2, 14)
+        and 22 <= limit <= 255
+        and 20 not in (zero, high, pc_base + 1)
+        and pc_base % 2 == 0
+        and len(set(scratch)) == 8
+        and all(
+            r < limit and r not in (1, 4, 5, 6, 7, 8, 10, 11, 12, 13) for r in scratch
+        )
+        and block[-8:]
         == (
-            (0xE734E, 0),
-            (((site + 1) * 16) << 32 | 0x97802, 0xF00),
-            (((site - 7) * 16) << 32 | 0x147802, 0xF00),
-            (0x157802, 0xF00),
-            (0x7802, 0xF00),
-            (0x0914147210, 0x791E10E),
-            (0x1500157210, 0x7E250F),
-            (0x02007343, 0x3C00000),
+            (pc_base << 16 | 0x734E, 0),
+            (((site + 1) * 16) << 32 | ret << 16 | 0x7802, 0xF00),
+            (((site - 7) * 16) << 32 | here << 16 | 0x7802, 0xF00),
+            (high << 16 | 0x7802, 0xF00),
+            (zero << 16 | 0x7802, 0xF00),
+            (ret << 32 | here << 24 | 0x147210, 0x791E100 | pc_base),
+            (high << 32 | zero << 24 | 0x157210, 0x7E2500 | (pc_base + 1)),
+            (callee << 24 | 0x7343, 0x3C00000),
         ),
         "Invalid CUDA assertion continuation",
     )
@@ -181,12 +198,14 @@ def _assertion(words, site, refs):
     for a, b in block[:-8]:
         op, dst, src, imm = a & 65535, (a >> 16) & 255, (a >> 24) & 255, a >> 32
         require(
-            dst in (0, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13),
+            dst in (0, callee, 4, 5, 6, 7, 8, 10, 11, 12, 13),
             "Invalid assertion register",
         )
         if op == 0x7B82 and b == 0xA00 and imm == 0x1000000:
-            require(dst == 2 and regs.get(src) == 0, "Unproved CUDA assertion callee")
-            regs[2] = regs[3] = "callee"
+            require(
+                dst == callee and regs.get(src) == 0, "Unproved CUDA assertion callee"
+            )
+            regs[callee] = regs[callee + 1] = "callee"
         elif (
             op == 0x7802
             and b == 0xF00
@@ -227,7 +246,7 @@ def _assertion(words, site, refs):
         else:
             require(False, "Unsupported CUDA assertion setup")
     require(
-        regs.get(2) == regs.get(3) == "callee"
+        regs.get(callee) == regs.get(callee + 1) == "callee"
         and regs.get(12) == 1
         and regs.get(13) == 0
         and type(regs.get(8)) is int
@@ -240,7 +259,7 @@ def _assertion(words, site, refs):
     return block
 
 
-def _entry_records(info, code, params, count):
+def _entry_records(info, code, params, count, complete=None):
     # Optional instruction offset tables follow the parameter descriptors.
     end = len(info) - 4 * (count + 1)
     cursor = 24
@@ -253,6 +272,23 @@ def _entry_records(info, code, params, count):
     cursor += 4
     head = info[:cursor]
     words = list(struct.iter_unpack("<QQ", code))
+    if params.arch <= 75:
+        words_all = struct.iter_unpack("<QQ", complete)
+        sites = [
+            16 * i
+            for i, (w, _) in enumerate(words_all)
+            if w & 4095 in (0x886, 0x3C4, 0x389, 0x806, 0xF89)
+        ]
+        if sites:
+            prefix = struct.pack(
+                "<HH" + "I" * len(sites), 0x3104, 4 * len(sites), *sites
+            )
+            start = cursor + (8 if params.assertion is not None else 0)
+            if info[start : start + 2] == b"\x04\x44":
+                start += 4 + int.from_bytes(info[start + 2 : start + 4], "little")
+            require(info.startswith(prefix, start), "Invalid SASS collective offsets")
+            info = info[:start] + info[start + len(prefix) :]
+            end -= len(prefix)
     if params.assertion is not None:
         sites = [16 * i for i, (a, _) in enumerate(words) if a & 4095 == 0x343]
         payload = struct.pack(
@@ -263,7 +299,8 @@ def _entry_records(info, code, params, count):
             sites and info[cursor:end] == payload, "Mismatched CUDA assertion table"
         )
         params.traps = frozenset(
-            _assertion(words, offset // 16, params.globals) for offset in sites
+            _assertion(words, offset // 16, params.globals, params.register_count)
+            for offset in sites
         )
         cursor = end
     if cursor + 4 <= end:
@@ -273,7 +310,7 @@ def _entry_records(info, code, params, count):
             "Invalid CUDA metadata extent",
         )
         values = struct.unpack_from("<" + "I" * (length // 4), info, cursor + 4)
-        if tag == 0x3104:
+        if tag == 0x3104 and params.arch > 75:
             require(
                 list(values)
                 == [
@@ -309,6 +346,8 @@ def _module(data):
     bank = text - 1
     code = parts[text]
     params = Arguments()
+    params.arch = data[48]
+    params.register_count = headers[text][7] >> 24
     require(
         len(code) % 128 == 0 and 0 < len(code) <= 32768,
         "Invalid SM89 code size",
@@ -317,6 +356,9 @@ def _module(data):
         len(parts[3]) % _SYMBOL.size == 0 and 7 <= len(parts[3]) // _SYMBOL.size <= 16,
         "Invalid SM89 symbol count",
     )
+    params.setup_words = 20 if params.arch == 87 else 0
+    code = decode(code, params.arch)
+    decoded = code
     symbols = list(_SYMBOL.iter_unpack(parts[3]))
     slot = headers[text][7] & 0xFFFFFF
     require(0 < slot < len(symbols), "Missing CUDA entry point")
@@ -431,7 +473,9 @@ def _module(data):
     if helpers:
         code = code[: helpers[0][0]]
         require(
-            struct.unpack_from("<Q", code, len(code) - 16)[0] == 0x794D,
+            struct.unpack_from("<Q", code, len(code) - 16)[0] == 0x794D
+            or params.arch <= 75
+            and struct.unpack_from("<I", code, len(code) - 16)[0] == 0x7947,
             "Expected terminal main exit before SASS function",
         )
     if any(w & 4095 in (0x983, 0x387) for w, _ in struct.iter_unpack("<QQ", code)):
@@ -453,6 +497,9 @@ def _module(data):
         )
         params.frame = records[0][1]
     info = parts[6]
+    prefix = ENTRY_PREFIX[params.arch]
+    require(info.startswith(prefix), "Invalid CUDA target attributes")
+    info = TOOLKIT + info[len(prefix) :]
     if info.endswith(bytes.fromhex("041e040000000000")):
         # Accept only the zero-valued trailing record for a validated branch.
         info = info[:-8]
@@ -477,7 +524,7 @@ def _module(data):
     # conditional early returns. Match the record against the code below.
     count = sum(a & 0xFFF == 0x94D for a, _ in struct.iter_unpack("<QQ", code))
     require(1 <= count <= 8, "Invalid SASS exit count")
-    info = _entry_records(info, code, params, count)
+    info = _entry_records(info, code, params, count, parts[text])
     size = 32 + 4 * count
     require(
         size < len(info) <= size + 16 * 32 and (len(info) - size) % 16 == 0,
@@ -528,7 +575,7 @@ def _module(data):
         code,
         exits,
         headers[text][7] >> 24,
-        {a: parts[text][a:b] for a, b in helpers},
+        {a: decoded[a:b] for a, b in helpers},
     )
 
 
@@ -539,6 +586,14 @@ def translate(data):
 
     if (
         not helpers
+        and not (
+            params.arch <= 75
+            and any(
+                w & 4095 in (0x981, 0x986)
+                and (w >> 32 if w & 4095 == 0x981 else b) & 255 != 62
+                for w, b in struct.iter_unpack("<QQ", code)
+            )
+        )
         and not params.literals
         and params.shared is None
         and not params.globals
@@ -600,6 +655,15 @@ def translate(data):
                         raise
                 elif not (
                     reason.startswith("Unsupported SM89 instruction")
+                    or params.arch <= 75
+                    and reason
+                    in (
+                        "Broken SASS address pair",
+                        "Undefined or partial SASS register",
+                    )
+                    and any(w & 4095 == 0xA11 for w, b in words)
+                    or reason == "Broken SASS shift pair"
+                    and params.arch < 86
                     or reason == "Broken SASS pointer pair"
                     and any(
                         w & 65535 == 0x7986 and b >> 8 & 0xFFFFFF == 0xC101B
@@ -635,19 +699,27 @@ def translate(data):
         except Unsupported as exc:
             reason = str(exc)
             if reason == "Undefined or inconsistent SASS high at join":
-                lines = lower(
-                    params,
-                    code,
-                    exits,
-                    limit,
-                    helpers,
-                    grouped=grouped,
-                    infer=infer,
-                    promote=True,
-                )
+                try:
+                    lines = lower(
+                        params,
+                        code,
+                        exits,
+                        limit,
+                        helpers,
+                        grouped=grouped,
+                        infer=infer,
+                        promote=True,
+                        scalar_index=scalar_index,
+                    )
+                except Unsupported as promoted:
+                    if grouped or str(promoted) != reason:
+                        raise
+                    continue
                 break
             if scalar_index or reason not in (
                 "Split SASS pointer crosses a block",
+                "Nonadjacent selected address halves",
+                "Conditional split address",
                 "Undefined or inconsistent SASS address at join",
                 "Undefined or inconsistent SASS word at join",
                 "Invalid SASS wide scalar",
@@ -734,7 +806,8 @@ def _translate(name, params, code, exits, limit):
     }
     uniform = {}
     uniform_bound = None
-    descriptor = None
+    direct = getattr(params, "arch", 89) <= 75
+    descriptor = 62 if direct else None
     # Some kernels rely entirely on the launch geometry. The Metal backend
     # still has to prove each memory access against the supplied buffers.
     guarded = struct.unpack_from("<Q", code, exits[0])[0] == 0x794D
@@ -910,6 +983,8 @@ def _translate(name, params, code, exits, limit):
                 "Invalid SASS side exit",
             )
             continue
+        if direct and (low, mod) == (0x7918, 0) and not finished and pc != 0:
+            continue
         if op & 0xFFF in (0x981, 0x986):
             require(descriptor is not None, "Missing SASS descriptor")
             if op & 0xFFF == 0x981:
@@ -949,7 +1024,10 @@ def _translate(name, params, code, exits, limit):
             require(op in (0x7AB9, 0x7A10), "Broken SASS offset pair")
         if shift_low is not None:
             require(op == 0x7819, "Broken SASS shift pair")
-        if pc == 0:
+        if pc < getattr(params, "setup_words", 0):
+            require((low, mod) == (0x7918, 0))
+            continue
+        if pc == getattr(params, "setup_words", 0):
             require(
                 (low, mod) in ((0x0A0000017A02, 0xF00), (0x0A00FF017624, 0x078E00FF)),
                 "Unknown SASS prologue",
@@ -1999,7 +2077,7 @@ def _program(name, params, doubles, lines, count):
     return "\n".join(
         [
             ".version 8.5",
-            ".target sm_89",
+            f".target sm_{getattr(params, 'arch', 89)}",
             ".address_size 64",
             f".visible .entry {name}({args})",
             "{",

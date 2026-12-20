@@ -23,7 +23,7 @@ _AXES = {
 }
 
 
-def graph(words):
+def graph(words, *, yield_tail=False):
     """Build instruction successors and verify reconvergence regions."""
     edges = {}
     active = []
@@ -34,6 +34,13 @@ def graph(words):
         pred = a >> 12 & 15
         regions.append(tuple(active))
         edges[pc] = (pc + 1,)
+        if op == 0x355:
+            require(
+                a & 0xFFFFFFFFF0FFFFFF == 0xFF7355
+                and b == 0x100000
+                and all(slot != a >> 24 for slot, _ in active),
+                "Clearing live SASS join",
+            )
         if op == 0x947:
             delta = a >> 32
             if delta >> 31:
@@ -71,7 +78,19 @@ def graph(words):
         elif op == 0x941:
             require(active and active[-1][1] == pc, "Unpaired SASS join")
             active.pop()
-    require(not active and not edges[len(words) - 1], "Missing SASS final exit")
+    tail = len(words) - 1
+    require(
+        not active
+        and (
+            not edges[tail]
+            or yield_tail
+            and len(edges[tail]) == 1
+            and tail in targets
+            and targets[tail] < tail
+            and any(w & 4095 == 0x94D for w, b in words)
+        ),
+        "Missing SASS final exit",
+    )
     # BREAK may release multiple nested joins. Lanes taking the branch
     # must release exactly the exited suffix, innermost first. No edge
     # may enter in the middle and bypass any of these releases.
@@ -126,8 +145,13 @@ def transfer(pairs, writes, move, advance, finish, defined=None):
         dst, flag = advance
         keep.update((lo, hi, flag) for lo, hi, c in pairs if lo == dst and c is None)
     elif finish:
-        dst, flag = finish
-        keep.update((lo, hi, None) for lo, hi, c in pairs if hi == dst and c == flag)
+        dst, flag, *source = finish
+        high = source[0] if source else dst
+        keep.update(
+            (lo, dst, None)
+            for lo, hi, c in pairs
+            if hi == high and c == flag and lo != dst
+        )
     else:
         keep.update(
             (i, i + 1, None)
@@ -328,15 +352,37 @@ def lower(
     raw = list(struct.iter_unpack("<QQ", code))
     require(all(b >> 62 == 0 for a, b in raw), "Unknown SASS control flags")
     words = [(a, b & ((1 << 41) - 1)) for a, b in raw]
-    stop = exits[-1] // 16 + 1
+    from .sass_targets import resolve_yields
+
+    stop = resolve_yields(
+        words, getattr(params, "arch", 89), limit, exits[-1] // 16 + 1
+    )
+
+    def entry_graph(sequence):
+        return graph(sequence, yield_tail=stop > exits[-1] // 16 + 1)
+
     returns = {}
     guards = {}
+    butterflies = {}
+    if getattr(params, "arch", 89) <= 75 and not helpers and params.shared is not None:
+        from .sass_reduction import butterfly
+
+        for start in range(stop - 16):
+            if (
+                words[start][0] & 65535 != 0x7806
+                or words[start + 4][0] & 65535 != 0x7F89
+            ):
+                continue
+            _, jumps = entry_graph(words[:stop])
+            butterflies[start] = butterfly(words, start, limit, jumps)
+            words[start] = (0x7918, (1 << 42) | start)
+            words[start + 1 : start + 17] = [(0x7918, 0)] * 16
     if helpers:
         from .sass_calls import expand, unpredicate
 
         require(stop == len(words), "Unexpected device entry epilogue")
         words, edges, targets, returns, guards = unpredicate(
-            *expand(words, helpers, graph), grouped=grouped
+            *expand(words, helpers, entry_graph), grouped=grouped
         )
     else:
         require(
@@ -347,12 +393,12 @@ def lower(
         )
         words = words[:stop]
         if helpers is None:
-            edges, targets = graph(words)
+            edges, targets = entry_graph(words)
         else:
             from .sass_calls import expand, unpredicate
 
             words, edges, targets, returns, guards = unpredicate(
-                *expand(words, {}, graph), grouped=grouped
+                *expand(words, {}, entry_graph), grouped=grouped
             )
     labels = set(targets.values())
     heads = {t for pc, t in targets.items() if t < pc}
@@ -407,6 +453,15 @@ def lower(
         require(0 <= i < limit, "Invalid SASS register")
         need(i, "word")
         return f"%r{i}"
+
+    direct = getattr(params, "arch", 89) <= 75
+
+    def check_descriptor(desc):
+        if direct and desc == 62:
+            return
+        require(desc < 62 and desc % 2 == 0)
+        need(256 + desc, "descriptor")
+        need(257 + desc, "descriptor-high")
 
     def uniform(i):
         if i == 63:
@@ -549,6 +604,7 @@ def lower(
 
     def set_uniform(i, value):
         require(i < 63)
+        require(condition == 7, "Unresolved SASS uniform guard")
         writes[pc][256 + i] = "uniform"
         lines.append(f"mov.u32 %r{256 + i}, {value};")
 
@@ -593,6 +649,26 @@ def lower(
     # still be proven to belong to the same pointer at the use site.
     uniform_loads = {}
     for w, b in words:
+        if direct and w & 4095 in (0x981, 0x986, 0x9A8):
+            ur = (
+                b & 63
+                if w & 4095 == 0x9A8
+                else (w >> 32 if w & 4095 == 0x981 else b) & 255
+            )
+            if ur in uniform_loads and (
+                infer or w >> 24 & 255 == 255 or b == 0x81E9900
+            ):
+                pointer_bases.add(uniform_loads[ur])
+        if (
+            direct
+            and w & 65535 == 0x7290
+            and b & ~0xE0000 == 0xFF1E03F
+            and w >> 32 in uniform_loads
+        ):
+            # Initial classification is provisional. A matching signed
+            # high instruction and reaching definitions are mandatory.
+            if infer:
+                pointer_bases.add(uniform_loads[w >> 32])
         if w & 65535 == 0x7AB9 and b == 0xA00:
             uniform_loads[w >> 16 & 255] = w >> 32
         if (
@@ -687,7 +763,7 @@ def lower(
             isinstance(right, tuple) and right[:-1] == ("select-high", x, y, test),
             "Mismatched SASS pointer choices",
         )
-        last = right[-1]
+        first, last = sorted((first, right[-1]))
         require(
             first < last < pc
             and all(
@@ -818,7 +894,10 @@ def lower(
         dst, src, imm, extra = (a >> 16) & 255, (a >> 24) & 255, a >> 32, mod & 255
         condition = a >> 12 & 15
         op = a & 4095 | 0x7000
-        if pc == 0 and (a, mod) in ((0xA0000017A02, 0xF00), (0xA00FF017624, 0x78E00FF)):
+        if pc == getattr(params, "setup_words", 0) and (a, mod) in (
+            (0xA0000017A02, 0xF00),
+            (0xA00FF017624, 0x78E00FF),
+        ):
             if getattr(params, "frame", 0):
                 put(1, str(params.frame))
             continue
@@ -872,6 +951,57 @@ def lower(
             pair(pc + 18)
             lines.append("trap;")
             continue
+        if op == 0x73C2 and helpers is not None:
+            # R2UR broadcasts one active lane. For an uninterrupted
+            # sequence of pure scalar operations on parameters and
+            # uniform registers every lane computes the same word.
+            require(not imm and condition == 7 and mod == 0xE0000 and src < limit)
+            pending = {src}
+            for j in range(pc - 1, max(-1, pc - 129), -1):
+                if not pending:
+                    break
+                require(
+                    j + 1 not in labels and edges[j] == (j + 1,) and j not in returns,
+                    "Conditional R2UR input",
+                )
+                if pending.isdisjoint(writes[j]):
+                    continue
+                require(
+                    words[j][0] & 65535
+                    in (
+                        0x7A13,
+                        0x7213,
+                        0x7E24,
+                        0x7D06,
+                        0x7308,
+                        0x7810,
+                        0x7305,
+                        0x7802,
+                        0x7624,
+                    ),
+                    "Unproven R2UR source",
+                )
+                pending.difference_update(writes[j])
+                for reg, kind in reads[j].items():
+                    if kind == "word" and reg < 255:
+                        pending.add(reg)
+                    else:
+                        require(kind == "uniform", "Divergent R2UR input")
+            require(not pending, "Missing R2UR source")
+            set_uniform(dst, get(src))
+            continue
+        if direct and a == 0x7918 and mod >> 42 == 1:
+            reg, dead = butterflies[mod ^ (1 << 42)]
+            addr = emit("d", ("mov.u64", "scratch"))
+            emit("r", ("atom.shared.add.u32", f"[{addr}], {get(reg)}"))
+            writes[pc].update(dict.fromkeys(dead, "consumed reduction"))
+            continue
+        if direct and a == 0x7918 and mod >> 41 == 1:
+            for r in (mod & 511, mod >> 9 & 511, 512 + (mod >> 18 & 7)):
+                writes[pc][r] = "retired"
+            continue
+        if direct and op == 0x7355:
+            continue
         if op in (0x7941, 0x7942, 0x7945) or (a, mod) in (
             (0x7946, 0x3800000),
             (0x7918, 0),
@@ -879,10 +1009,14 @@ def lower(
             continue
         if op in (0x7947, 0x794D):
             target = f"block{targets[pc]}" if op == 0x7947 else "done"
+            uniform_branch = op == 0x7947 and mod >> 43 == 1
+            mod &= ~(1 << 43)
             gate = (
                 ""
                 if condition == 7
-                else ("@!" if condition & 8 else "@") + pred(condition & 7) + " "
+                else ("@!" if condition & 8 else "@")
+                + pred((8 if uniform_branch else 0) + (condition & 7))
+                + " "
             )
             if op == 0x7947 and mod >> 23 != 7:
 
@@ -918,6 +1052,30 @@ def lower(
                     put(dst, emit("r", ("ld.local.u32", f"[{addr}]")))
                 else:
                     lines.append(f"st.local.u32 [{addr}], {get(imm & 255)};")
+                continue
+            if (
+                direct
+                and op == 0x7624
+                and src == 255
+                and mod == 0x78E00FF
+                and imm >> 22 == 4
+            ):
+                index = (imm & 0x3FFFFF) // 512
+                require(
+                    condition == 7
+                    and not imm % 256
+                    and index < len(params.globals)
+                    and dst < limit
+                    and 0 < len(params.globals[index]) <= 2048
+                )
+                root = 2048 + 2 * index
+                roots.add(root)
+                moves[pc] = (dst, root + (imm >> 8 & 1))
+                if imm & 256:
+                    writes[pc][dst] = "high"
+                else:
+                    writes[pc][dst] = "address"
+                    lines.append(f"mov.u64 %d{dst}, data{index};")
                 continue
             if op == 0x7AB9 and imm >> 22 == 4:
                 index = (imm & 0x3FFFFF) // 512
@@ -974,7 +1132,7 @@ def lower(
                 from .sass_reduction import distribute
 
                 end, dead, reg, raw, desc = distribute(
-                    words, pc, targets, labels, limit
+                    words, pc, targets, labels, limit, direct=direct
                 )
                 pair(end)
                 value = get(reg) if reg is not None else "1"
@@ -983,8 +1141,7 @@ def lower(
                     addr = emit("d", ("mov.u64", "scratch"))
                     location = "shared"
                 else:
-                    need(256 + desc, "descriptor")
-                    need(257 + desc, "descriptor-high")
+                    check_descriptor(desc)
                     addr = constant(raw, 8)
                     location = "global"
                     stores += 1
@@ -1054,7 +1211,8 @@ def lower(
                         and high >> 32 < limit
                         and high & 0xFFFFFFFF == src << 24 | (dst + 1) << 16 | 0x7211
                         and ctrl & ~255 == 0xF0400 | shift << 11 | carry << 23
-                        and dst not in (src, ctrl & 255, high >> 32)
+                        and dst not in (src, ctrl & 255, high >> 32),
+                        "Nonadjacent selected address halves",
                     )
                     options = choice(imm, high >> 32)
                     require(options[2] & 7 != carry)
@@ -1072,9 +1230,8 @@ def lower(
                     need(src, origin)
                     need(src + 1, ("choice-high", prior))
                     desc = imm & 255 if op == 0x7981 else extra
-                    require(desc < 62 and desc % 2 == 0 and imm < 256)
-                    need(256 + desc, "descriptor")
-                    need(257 + desc, "descriptor-high")
+                    require(imm < 256)
+                    check_descriptor(desc)
                     if op == 0x7981:
                         require(mod in (0xC1E1900, 0xC1E9900) and dst < limit)
                         writes[pc][dst] = "word"
@@ -1165,6 +1322,7 @@ def lower(
             ):
                 delta = emit("d", ("mul.wide.u32", f"{get(src)}, {get(extra)}"))
                 lines.append(f"add.s64 {ptr(dst, True)}, {constant(imm, 8)}, {delta};")
+                parameter_offsets[pc] = (dst, dst + 1, params[imm >> 6][0], delta)
                 continue
             if infer and (
                 (op == 0x7624 and src == 255 and mod == 0x78E00FF)
@@ -1227,15 +1385,17 @@ def lower(
             if (
                 op == 0x7290
                 and src == 63
-                and imm == dst
-                and hints.get(256 + dst) == "high"
+                and (imm == dst or direct)
+                and (520 + (mod >> 23 & 7)) not in indexed
+                and hints.get(256 + imm) == "high"
                 and mod & ~0x3800000 == 0x87FE43F
             ):
                 flag = 520 + (mod >> 23 & 7)
                 key = 256 + dst
                 need(flag, "carry")
-                need(key, "high")
-                finishes[pc] = (key, flag)
+                require(dst < 63 and imm < 63)
+                need(256 + imm, "high")
+                finishes[pc] = (key, flag, 256 + imm)
                 writes[pc][key] = "high"
                 continue
             if (
@@ -1258,6 +1418,21 @@ def lower(
                 lines.append(f"add.s64 %d{256 + dst}, %d{base}, {data};")
                 writes[pc].update({256 + dst: "address", 257 + dst: "high"})
                 continue
+            if (
+                direct
+                and op == 0x7C82
+                and not src
+                and mod == 0x8000000
+                and hints.get(256 + imm) in ("address", "high")
+            ):
+                require(dst < 63 and imm < 63 and condition == 7)
+                key = 256 + imm
+                need(key, hints[key])
+                moves[pc] = (256 + dst, key)
+                writes[pc][256 + dst] = hints[key]
+                if hints[key] == "address":
+                    lines.append(f"add.s64 %d{256 + dst}, %d{key}, 0;")
+                continue
             if op == 0x7803 and src == 255 and mod == 0 and 0 < imm < 128:
                 mask = "0"
                 for i in range(7):
@@ -1269,15 +1444,28 @@ def lower(
             # LEA and ULEA can index a uniform base into a distinct pair.
             # Delay emission until the high instruction validates the shift,
             # carry and source. Forbid uses of the unfinished low half.
-            if op in (0x7291, 0x7C11):
-                uni = op == 0x7291
+            signed_base = (
+                direct
+                and op == 0x7290
+                and mod & ~0xE0000 == 0xFF1E03F
+                and hints.get(256 + imm) == "address"
+            )
+            if (
+                op in (0x7291, 0x7C11)
+                or signed_base
+                or direct
+                and op == 0x7290
+                and (520 + (mod >> 23 & 7)) in indexed
+            ):
+                uni = op in (0x7290, 0x7291)
+                split = direct and uni
                 off = 256 if uni else 0
                 bank = 520 if uni else 512
                 bound = 63 if uni else limit
                 shift = mod >> 11 & 31
                 if (
-                    mod & ~0xEF800 == (0xF80003F if uni else 0xF8000FF)
-                    and (not uni or imm != dst)
+                    (signed_base or mod & ~0xEF800 == (0xF80003F if uni else 0xF8000FF))
+                    and (not uni or imm != dst or split and src % 2 == 1)
                     and hints.get(256 + imm) == "address"
                 ):
                     key = 256 + imm
@@ -1286,29 +1474,45 @@ def lower(
                     require(
                         imm < 62
                         and not imm % 2
-                        and not dst % 2
-                        and dst + 1 < bound
+                        and (split and dst < bound or not dst % 2 and dst + 1 < bound)
                         and flag < bank + 7
                         and flag not in indexed
-                        and lo != off + src
-                        and lo not in (key, key + 1)
+                        and (signed_base or lo != off + src)
+                        and (split and lo == key or lo not in (key, key + 1))
                     )
                     need(key, "address")
                     need(key + 1, "high")
                     accesses.setdefault(pc, set()).add(key)
                     origin = emit("d", ("add.s64", f"%d{key}, 0"))
-                    indexed[flag] = (pc, lo, key, src, shift, origin)
+                    saved = (
+                        emit("r", ("mov.u32", uniform(src))) if signed_base else None
+                    )
+                    indexed[flag] = (pc, lo, key, src, shift, origin, saved)
                     writes[pc].update({lo: "index-low", flag: "index-carry"})
                     continue
                 flag = bank + (mod >> 23 & 7)
-                if mod & ~0x380F8FF == 0x80F0400 and flag in indexed:
-                    prior, lo, key, base, bits, origin = indexed.pop(flag)
+                signed_hi = split and op == 0x7291 and mod & ~0x3800000 == 0x80F0E3F
+                zero_hi = (
+                    split
+                    and op == 0x7290
+                    and mod & ~0x3800000 == 0x87FE43F
+                    and src == 63
+                )
+                if (
+                    signed_hi or zero_hi or mod & ~0x380F8FF == 0x80F0400
+                ) and flag in indexed:
+                    prior, lo, key, base, bits, origin, saved = indexed.pop(flag)
                     require(
-                        dst + off == lo + 1
+                        (
+                            dst + off == lo + 1
+                            or split
+                            and dst < bound
+                            and dst + off != lo
+                        )
                         and imm + 255 == key
-                        and src == base
-                        and shift == bits
-                        and extra + off != lo
+                        and (zero_hi or src == base)
+                        and (signed_hi or zero_hi) == (saved is not None)
+                        and (saved is not None or (shift == bits and extra + off != lo))
                     )
                     stable = {flag, key + 1, lo, off + src}
                     require(
@@ -1317,10 +1521,16 @@ def lower(
                     need(lo, "index-low")
                     need(flag, "index-carry")
                     read = uniform if uni else get
-                    delta = integer.join(read(src), read(extra))
-                    delta = emit("d", ("shl.b64", f"{delta}, {shift}"))
+                    if saved is not None:
+                        delta = emit(
+                            "d", ("cvt.s64.s32" if signed_hi else "cvt.u64.u32", saved)
+                        )
+                    else:
+                        delta = integer.join(read(src), read(extra))
+                        delta = emit("d", ("shl.b64", f"{delta}, {shift}"))
                     lines.append(f"add.s64 %d{lo}, {origin}, {delta};")
-                    writes[pc].update({lo: "address", lo + 1: "high"})
+                    writes[pc].update({lo: "address", off + dst: "high"})
+                    definitions[pc] = (lo, off + dst)
                     continue
             if (
                 op == 0x7291
@@ -1400,11 +1610,17 @@ def lower(
                 continue
             if (
                 op in (0x7825, 0x7A25)
-                and mod >> 8 == 0x78E02
+                and mod >> 8 in (0x78E02, 0x78E00)
                 and (extra == 255 or hints.get(extra) == "word")
             ):
                 require(dst % 2 == 0)
-                product = emit("d", ("mul.wide.s32", f"{get(src)}, {input_b()}"))
+                product = emit(
+                    "d",
+                    (
+                        "mul.wide.s32" if mod & 512 else "mul.wide.u32",
+                        f"{get(src)}, {input_b()}",
+                    ),
+                )
                 val = emit("d", ("add.u64", f"{product}, {integer.pair(extra)}"))
                 lo, hi = integer.split(val)
                 put(dst, lo)
@@ -1472,15 +1688,40 @@ def lower(
                 writes[pc].update({lo: "address", dst: "high"})
                 definitions[pc] = (lo, dst)
                 continue
+            if (
+                op == 0x7C10
+                and mod == 0xFFFE0FF
+                and condition == 7
+                and hints.get(src) == "high"
+            ):
+                require(dst < limit)
+                need(src, "high")
+                index = uniform(imm)
+                if promote:
+                    lines.append(f"add.u32 %r{dst}, %r{src}, {index};")
+                    displaced.add(pc)
+                    writes[pc][dst] = "high"
+                else:
+                    lines.append(f"mov.u32 %r{dst}, {index};")
+                    writes[pc][dst] = "offset-high"
+                moves[pc] = (dst, src)
+                continue
             # A full high word plus a scalar preserves the pointer's
             # identity, but changes the high displacement for the next add.
             if (
                 op == 0x7824
                 and imm == 1
                 and mod >> 8 == 0x78E02
-                and (hints.get(extra) == "high" or hints.get(src) == "high")
+                or op == 0x7210
+                and mod == 0x7FFE0FF
+                and imm < 256
+            ) and (
+                hints.get(imm if op == 0x7210 else extra) == "high"
+                or hints.get(src) == "high"
             ):
                 require(dst < limit)
+                if op == 0x7210:
+                    extra = imm
                 high, index = (
                     (extra, src) if hints.get(extra) == "high" else (src, extra)
                 )
@@ -1599,7 +1840,7 @@ def lower(
             triple = (
                 op == 0x7210
                 and mod & ~0x38000FF == 0x7FE400
-                and hints.get(src) == "offset-high"
+                and hints.get(src) in ("offset-high", "high")
             )
             flag = mod >> 23 & 7
             if flag in pending_increments and (xadd or xmad):
@@ -1699,6 +1940,8 @@ def lower(
                 if adjusted or promote:
                     high = integer.ins("add.u32", high, f"%r{hi}")
                 delta = integer.join(low, high)
+                if direct and pointer != f"%d{base}" and not promote:
+                    parameter_offsets[pc] = (lo, dst, (base, prior), delta)
                 lines.append(f"add.s64 %d{lo}, {pointer}, {delta};")
                 writes[pc][lo] = "address"
                 writes[pc][dst] = "high"
@@ -1837,6 +2080,21 @@ def lower(
                 flag = mod >> 23 & 7
                 require(flag in partial, "Missing SASS base carry")
                 lo, raw_base, low, prior, register = partial.pop(flag)
+                if direct and infer and op == 0x7624 and register is not None:
+                    # Volta schedules a pointer low MOV before the IADD,
+                    # then reads the high half directly from the bank.
+                    # Require the MOV alias to still match this parameter
+                    # at the low read, including every incoming edge.
+                    require(
+                        register != "pending" and imm >= 256 and not (imm - 256) % 512
+                    )
+                    param = params.get((imm - 256) >> 6)
+                    require(param and param[1] == 8)
+                    root = 1024 + 2 * param[0]
+                    require(root in roots)
+                    accesses.setdefault(prior, set()).add((raw_base, root + 1))
+                    raw_base = imm - 256
+                    register = None
                 require(
                     register is None
                     and imm == raw_base + 256
@@ -1889,6 +2147,47 @@ def lower(
                 and condition == 7
             ):
                 set_uniform(dst, _AXES[mod])
+                continue
+            if (
+                direct
+                and op in (0x798E, 0x73A8)
+                and condition == 7
+                and mod
+                in ((0x114700, 0x114100) if op == 0x798E else (0x41F41FF, 0x1F41FF))
+            ):
+                require(imm < 1 << 31 and not imm & 0x300)
+                addr = ptr(src) + (f"+{imm >> 8}" if imm >> 8 else "")
+                value = get(imm & 255)
+                if op == 0x798E:
+                    require(dst == 0)
+                    if mod == 0x114700:
+                        value = emit("f", ("mov.b32", value))
+                        emit("f", ("atom.global.add.f32", f"[{addr}], {value}"))
+                    else:
+                        emit("r", ("atom.global.add.u32", f"[{addr}], {value}"))
+                else:
+                    method = "exch.b32" if mod == 0x41F41FF else "add.u32"
+                    result = emit("r", (f"atom.global.{method}", f"[{addr}], {value}"))
+                    if dst != 255:
+                        put(dst, result)
+                stores += 1
+                continue
+            if direct and op == 0x79A8 and mod & ~63 == 0xC1F4140:
+                # Turing ATOMG.E.EXCH.STRONG.GPU with a uniform address.
+                desc = mod & 63
+                require(
+                    src == dst == 255
+                    and condition == 7
+                    and imm < 256
+                    and desc < 62
+                    and not desc % 2
+                )
+                key = 256 + desc
+                need(key, "address")
+                need(key + 1, "high")
+                accesses.setdefault(pc, set()).add(key)
+                emit("r", ("atom.global.exch.b32", f"[%d{key}], {get(imm)}"))
+                stores += 1
                 continue
             if op == 0x79A8 and mod & ~63 in (0x81EE1C0, 0xC1EE1C0) and condition == 7:
                 desc = mod & 63
@@ -1984,8 +2283,7 @@ def lower(
                     and store >> 32 not in (dst, dst + 1)
                 )
                 desc = ctrl & 255
-                need(256 + desc, "descriptor")
-                need(257 + desc, "descriptor-high")
+                check_descriptor(desc)
                 inverse = "@" if condition & 8 else "@!"
                 lines.extend(
                     (
@@ -2226,6 +2524,8 @@ def lower(
                 ("mul.wide.s32" if signed else "mul.wide.u32", f"{get(src)}, {scale}"),
             )
             lines.append(f"add.s64 {ptr(dst, True)}, {base}, {delta};")
+            if op == 0x7625:
+                parameter_offsets[pc] = (dst, dst + 1, params[imm >> 6][0], delta)
             if op != 0x7625 and hints.get(extra + 1) == "offset-high":
                 # Keep the same representation at loop backedges. The
                 # pointer already includes the previous high displacement.
@@ -2234,13 +2534,31 @@ def lower(
                 lines.append(f"mov.u32 %r{dst + 1}, 0;")
         elif op in (0x7981, 0x7986):
             desc = imm & 255 if op == 0x7981 else extra
-            require(desc < 62 and desc % 2 == 0)
-            need(256 + desc, "descriptor")
-            need(257 + desc, "descriptor-high")
+            if direct and desc != 62:
+                require(desc < 62 and not desc % 2 and helpers is not None)
+                key = 256 + desc
+                if hints.get(key) == "address":
+                    need(key, "address")
+                    need(key + 1, "high")
+                    accesses.setdefault(pc, set()).add(key)
+                    base = f"%d{key}"
+                    if mod == 0x81E9900:
+                        delta = emit("d", ("cvt.u64.u32", get(src)))
+                    else:
+                        require(mod & 0x4000000)
+                        delta = integer.pair(src)
+                else:
+                    require(mod & 0x4000000)
+                    base = ptr(src)
+                    delta = integer.join(uniform(desc), uniform(desc + 1))
+                address = emit("d", ("add.s64", f"{base}, {delta}"))
+            else:
+                check_descriptor(desc)
+                address = ptr(src)
             offset = imm >> 8
             byte = (
                 op == 0x7981
-                and mod in (0xC1E1100, 0xC1E9100)
+                and mod in (0xC1E1100, 0xC1E9100, 0xC1E1300)
                 or op == 0x7986
                 and mod >> 8 == 0xC1011
             )
@@ -2248,16 +2566,16 @@ def lower(
             if offset >= 1 << 23:
                 require(helpers is not None)
                 offset -= 1 << 24
-                addr = emit("d", ("add.s64", f"{ptr(src)}, {offset}"))
+                addr = emit("d", ("add.s64", f"{address}, {offset}"))
             else:
-                addr = ptr(src) + (f"+{offset}" if offset else "")
+                addr = address + (f"+{offset}" if offset else "")
             if (
                 helpers is not None
                 and op == 0x7981
                 and mod in (0xC1E1D00, 0xC1E9D00, 0xC1EFD00)
             ):
                 require(not dst % 4 and not offset % 16)
-                base = emit("d", ("add.s64", f"{ptr(src)}, {offset}"))
+                base = emit("d", ("add.s64", f"{address}, {offset}"))
                 for k in range(4):
                     # Only permit a strong read when the PTX provenance
                     # checker proves its entire argument is read-only.
@@ -2313,6 +2631,10 @@ def lower(
                     payload = integer.pair(reg)
                 lines.append(f"st.global.u64 [{addr}], {payload};")
                 stores += 1
+            elif direct and op == 0x7981 and mod == 0x81E9900:
+                put(dst, emit("r", ("ld.global.nc.u32", f"[{addr}]")))
+            elif op == 0x7981 and mod == 0xC1E1300:
+                put(dst, emit("r", ("ld.global.s8", f"[{addr}]")))
             elif op == 0x7981 and mod in (0xC1E1100, 0xC1E9100):
                 put(dst, emit("r", ("ld.global.u8", f"[{addr}]")))
             elif op == 0x7981 and mod in (0xC1E1900, 0xC1E9900):
@@ -2406,6 +2728,24 @@ def lower(
             require(origin in parameter_offsets and origin < use and origin in ends)
             low, high, arg, offset = parameter_offsets[origin]
             require((low, high) == (lo, lo + 1) and use in beginnings)
+            if isinstance(arg, tuple):
+                # Register-based offsets may use a nonadjacent high word.
+                # Reuse the previously proved low pointer only over a
+                # forward region with no intervening reassignment.
+                reg, prior = arg
+                require(
+                    reg != lo
+                    and all(reg not in row for row in writes[prior:use])
+                    and all(
+                        j < target for j, target in targets.items() if prior <= j < use
+                    )
+                    and all(
+                        j < target
+                        for j, target in targets.items()
+                        if prior < target <= use
+                    ),
+                    "Unstable conditional address base",
+                )
             serial["d"] += 3
             serial["p"] += 1
             require(max(serial.values()) < (4096 if helpers else 2048))
@@ -2431,8 +2771,14 @@ def lower(
                     "trap;",
                     "bra done;",
                     label + ":",
-                    f"ld.param.u64 {base}, [arg{arg}];",
-                    f"cvta.to.global.u64 {ptr_value}, {base};",
+                    *(
+                        [f"add.s64 {ptr_value}, %d{arg[0]}, 0;"]
+                        if isinstance(arg, tuple)
+                        else [
+                            f"ld.param.u64 {base}, [arg{arg}];",
+                            f"cvta.to.global.u64 {ptr_value}, {base};",
+                        ]
+                    ),
                     f"add.s64 %d{lo}, {ptr_value}, {saved};",
                 )
             )

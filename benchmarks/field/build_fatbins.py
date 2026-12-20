@@ -5,6 +5,7 @@ import hashlib
 import json
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from pathlib import Path
 
 
@@ -12,13 +13,13 @@ def literal(i):
     return 0x100000 + 7919 * i
 
 
-def synthetic(i):
+def synthetic(i, arch=89):
     """An independent immediate store probe for each round."""
     args = [".param .u64 dest", ".param .u32 count"]
     if i % 2:
         args.reverse()
     return f""".version 8.5
-.target sm_89
+.target sm_{arch}
 .address_size 64
 .visible .entry probe{i}({", ".join(args)})
 {{
@@ -42,21 +43,23 @@ ret;
 """
 
 
-def build(source):
+def build(source, arch=89, machine_only=False):
     dest = Path(source.parent.name) / source.stem
     cubin = dest.with_suffix(".cubin")
-    subprocess.run(["ptxas", "-arch=sm_89", "-o", cubin, source], check=True)
+    subprocess.run(["ptxas", f"-arch=sm_{arch}", "-o", cubin, source], check=True)
     if source.parent.name == "probes":
         # The immediate mutation experiment uses only standalone code.
         return str(dest)
-    ptx = f"--image=profile=compute_89,file={source}"
-    native = f"--image=profile=sm_89,file={cubin}"
+    ptx = f"--image=profile=compute_{arch},file={source}"
+    native = f"--image=profile=sm_{arch},file={cubin}"
     for mode, options in [
         ("mixed", [ptx, native]),
         ("plain", ["--compress=false", native, ptx]),
         ("native", [native]),
         ("packed", ["--compress-all", native, ptx]),
     ]:
+        if machine_only and mode != "native":
+            continue
         subprocess.run(
             ["fatbinary", "-64", f"--create={dest}.{mode}.fatbin", *options], check=True
         )
@@ -66,6 +69,8 @@ def build(source):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("inputs", type=Path)
+    parser.add_argument("--arch", type=int, default=89)
+    parser.add_argument("--machine-only", action="store_true")
     args = parser.parse_args()
     paths = []
     if not __debug__:
@@ -76,14 +81,16 @@ if __name__ == "__main__":
         assert len(rows) == 200
         for i, row in enumerate(rows):
             source = args.inputs / panel / f"{i}.ptx"
+            assert row["id"] == i and row["arch"] == args.arch
             assert hashlib.sha256(source.read_bytes()).hexdigest() == row["ptx"]
             paths.append(source)
     Path("probes").mkdir(exist_ok=True)
     for i in range(50):
         path = Path("probes") / f"{i}.ptx"
-        path.write_text(synthetic(i))
+        path.write_text(synthetic(i, args.arch))
         paths.append(path)
     with ThreadPoolExecutor(max_workers=4) as pool:
-        for i, path in enumerate(pool.map(build, paths), 1):
+        compile_one = partial(build, arch=args.arch, machine_only=args.machine_only)
+        for i, path in enumerate(pool.map(compile_one, paths), 1):
             if i % 20 == 0:
                 print(i, path, flush=True)

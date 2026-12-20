@@ -55,9 +55,13 @@ def scalar(op, src, imm, mod, get, param, emit, predicates):
         hi = emit("d", ("shr.u64", f"{mul}, 32"))
         result = emit("r", ("cvt.u32.u64", hi))
         return result if base == 255 else binary("add.u32", result, word(base + 1))
-    if op in (0x7306, 0x7B06) and not src and mod in (0x209400, 0x209000):
+    if (
+        op in (0x7306, 0x7B06)
+        and not src
+        and mod in (0x209400, 0x209000, 0x201400, 0x201000)
+    ):
         x = word(imm) if op == 0x7306 else param(imm)
-        v = emit("f", ("cvt.rn.f32.s32" if mod == 0x209400 else "cvt.rn.f32.u32", x))
+        v = emit("f", ("cvt.rn.f32.s32" if mod & 0x400 else "cvt.rn.f32.u32", x))
         return emit("r", ("mov.b32", v))
     if op == 0x7308 and not src and mod == 0x1000:
         f = emit("f", ("mov.b32", word(imm)))

@@ -134,19 +134,43 @@ def clamp_stores(gen, slots):
         if str(load.type) != "i32" or next(iter(load.operands)) != addr:
             continue
         expr = ops.get(val)
-        if expr is None or expr.opcode != "call":
+        if expr is None:
             continue
         a = list(expr.operands)
-        if len(a) != 3 or a[-1].name not in (
-            "llvm.umin.i32",
-            "llvm.umax.i32",
-            "llvm.smin.i32",
-            "llvm.smax.i32",
+        if (
+            expr.opcode == "call"
+            and len(a) == 3
+            and a[-1].name
+            in (
+                "llvm.umin.i32",
+                "llvm.umax.i32",
+                "llvm.smin.i32",
+                "llvm.smax.i32",
+            )
         ):
+            values = a[:2]
+        elif expr.opcode == "select":
+            # Older targets use ISETP followed by SEL. Only an ordered
+            # integer comparison selecting exactly its own operands is a
+            # min/max. A distinct predicate or a changed input is unsafe.
+            compare = ops.get(a[0])
+            if (
+                compare is None
+                or compare.opcode != "icmp"
+                or not any(
+                    f"icmp {kind} i32 " in str(compare)
+                    for kind in ("ugt", "uge", "ult", "ule", "sgt", "sge", "slt", "sle")
+                )
+            ):
+                continue
+            values = a[1:]
+            if set(compare.operands) != set(values):
+                continue
+        else:
             continue
-        if load in a[:2] and all(
+        if load in values and all(
             x == load or x in gen.args or x.value_kind.name == "constant_int"
-            for x in a[:2]
+            for x in values
         ):
             found[store] = (slot, load)
     return found

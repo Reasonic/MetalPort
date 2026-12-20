@@ -112,17 +112,43 @@ def expand(main, helpers, graph):
     return words, edges, jumps, returns
 
 
-def schedule_addresses(words, edges, labels, returns):
+def schedule_addresses(words, edges, labels, returns, *, grouped=True):
     """Sink predicated address arithmetic across independent work.
 
     Moving only integer arithmetic preserves memory order. Track both
     register and predicate hazards and never cross a control-flow edge.
     """
     words = list(words)
+    if grouped:
+        defer_carries(words, edges, labels, returns)
     for end in range(1, len(words)):
         a, b = words[end]
         op, src, dst, imm = a & 4095, a >> 24 & 255, a >> 16 & 255, a >> 32
-        if op == 0x223 and b & ~0x1FF == 0 and imm < 256:
+        if op == 0xA07 and b & ~0x7800000 == 0 and a >> 12 & 15 == 7:
+            # A high-half SEL can be scheduled between the low LEA and
+            # its carry consumer. Move it across just that independent LEA.
+            w, m = words[end - 1]
+            if (
+                w & 65535 == 0x7211
+                and m & ~0xEF800 == 0x78000FF
+                and m >> 17 & 7 != b >> 23 & 7
+                and (w >> 16 & 255) not in (src, dst)
+                and dst not in (w >> 24 & 255, w >> 32)
+                and end not in labels
+                and end not in returns
+                and end - 1 not in returns
+                and edges[end - 1] == (end,)
+                and edges[end] == (end + 1,)
+            ):
+                words[end - 1], words[end] = words[end], words[end - 1]
+            continue
+        if not grouped:
+            continue
+        if op == 0x221 and b == 0 and imm < 256 and a >> 12 & 15 != 7:
+            inputs, output = {src, imm}, dst
+        elif op == 0x824 and b >> 8 == 0x78E02 and imm == 1 and a >> 12 & 15 == 7:
+            inputs, output = {src, b & 255}, dst
+        elif op == 0x223 and b & ~0x1FF == 0 and imm < 256:
             inputs, output = {src, imm, b & 255}, dst
         elif op == 0xA11 and b & ~0x380F8FF == 0xF0400:
             inputs, output = {src, b & 255}, dst
@@ -156,7 +182,11 @@ def schedule_addresses(words, edges, labels, returns):
                 break
             reads = {left}
             flag = 7
-            if opcode == 0xA10 and m & ~0xE0000 == 0x7F1E0FF:
+            if opcode == 0x810 and m & ~0xE0000 == 0x7F1E0FF and op == 0x221:
+                flag = m >> 17 & 7
+            elif opcode == 0xA24 and m >> 8 == 0x78E02 and op in (0x824, 0xA11):
+                reads.add(m & 255)
+            elif opcode == 0xA10 and m & ~0xE0000 == 0x7F1E0FF:
                 flag = m >> 17 & 7
             elif opcode == 0xA10 and m & ~0x3800000 == 0x7FE4FF:
                 pass
@@ -175,8 +205,26 @@ def schedule_addresses(words, edges, labels, returns):
                 break
             # A high address calculation consumes a carry. It may
             # precede independent predicated arithmetic only if nothing
-            # writes its carry and its gate is unconditional.
-            if op == 0xA11 and (flag == b >> 23 & 7 or a >> 12 & 15 != 7 or gate == 7):
+            # writes its carry. A guarded high half may cross a low
+            # LEA from another arm only when both flags are independent.
+            if op == 0xA11 and (
+                flag == b >> 23 & 7
+                or gate == 7
+                or a >> 12 & 15 != 7
+                and not (
+                    opcode == 0xA11
+                    and flag < 7
+                    and j > 0
+                    and j not in labels
+                    and j - 1 not in returns
+                    and edges[j - 1] == (j,)
+                    and words[j - 1][0] & 65535 == a & 65535
+                    and words[j - 1][0] >> 32 == imm - 256
+                    and words[j - 1][1] & ~0xEF800 == 0x78000FF
+                    and words[j - 1][1] >> 17 & 7 == b >> 23 & 7
+                    and not (words[j - 1][1] ^ b) & 0xF800
+                )
+            ):
                 break
             if output in reads or flag != 7 and flag == (a >> 12 & 7):
                 break
@@ -192,8 +240,7 @@ def unpredicate(words, edges, jumps, returns, *, grouped=False):
     """
     starts = {}
     labels = set(jumps.values())
-    if grouped:
-        words = schedule_addresses(words, edges, labels, returns)
+    words = schedule_addresses(words, edges, labels, returns, grouped=grouped)
     result = []
     guards = {}
     old = {}
@@ -204,6 +251,10 @@ def unpredicate(words, edges, jumps, returns, *, grouped=False):
         starts[i] = len(result)
         a, b = words[i]
         cond = a >> 12 & 15
+        # Uniform instructions read UP, including when an adjacent
+        # lane instruction uses the same numbered P predicate.
+        uniform_ops = (0x290, 0x890, 0x882, 0xC82, 0x89C)
+        uniform = a & 4095 in uniform_ops
         if cond == 7 or i in jumps or a & 4095 in (0x94D, 0x942):
             old[len(result)] = i
             result.append((a, b))
@@ -217,6 +268,10 @@ def unpredicate(words, edges, jumps, returns, *, grouped=False):
         while i < len(words):
             a, b = words[i]
             gate = a >> 12 & 15
+            if gate != 7 and (a & 4095 in uniform_ops) != uniform:
+                break
+            if uniform and gate == 7:
+                break
             if arms[cond] and i in labels:
                 break
             if i in jumps:
@@ -248,7 +303,7 @@ def unpredicate(words, edges, jumps, returns, *, grouped=False):
                         ):
                             break
                         if x >> 12 & 15 != 7 or (
-                            x & 4095 in (0x20C, 0x80C, 0xA0C, 0x20B)
+                            x & 4095 in (0x20C, 0x80C, 0xA0C, 0x20B, 0x81C, 0xC0C)
                             and y >> 17 & 7 == cond & 7
                         ):
                             break
@@ -276,7 +331,7 @@ def unpredicate(words, edges, jumps, returns, *, grouped=False):
                             0x223,
                         )
                         and not (
-                            a & 4095 in (0x810, 0x20C, 0x80C, 0xA0C)
+                            a & 4095 in (0x810, 0xC10, 0x20C, 0x80C, 0xA0C)
                             and b >> 17 & 7 != cond & 7
                         )
                     )
@@ -304,7 +359,8 @@ def unpredicate(words, edges, jumps, returns, *, grouped=False):
             i += 1
         require(arms[cond] and i < len(words), "Invalid SASS conditional run")
         start = len(result)
-        result.append((0x947 | (cond ^ 8) << 12, 0x3800000))
+        # Marker lies above the physical width of the modifier.
+        result.append((0x947 | (cond ^ 8) << 12, 0x3800000 | (int(uniform) << 43)))
         join = None
         for gate, arm in arms.items():
             if gate != cond:
@@ -315,7 +371,7 @@ def unpredicate(words, edges, jumps, returns, *, grouped=False):
                 result.append(item)
                 out_edges[j] = (j + 1,)
                 if pos + 1 < len(arm) or terminal:
-                    guards[j] = 512 + (cond & 7)
+                    guards[j] = (520 if uniform else 512) + (cond & 7)
             if terminal and terminal[1] == gate:
                 old[len(result)] = terminal[0]
                 result.append((0x7947, 0x3800000))
@@ -340,3 +396,69 @@ def unpredicate(words, edges, jumps, returns, *, grouped=False):
         {starts[k]: v for k, v in returns.items()},
         guards,
     )
+
+
+def defer_carries(words, edges, labels, returns):
+    """Sink a low add across independent instructions up to its carry.
+
+    Mixed guards can otherwise split a single address calculation at
+    several CFG joins. Only reorder register arithmetic, never memory.
+    Every crossed instruction must have known lane and predicate effects.
+    """
+
+    def effects(w, m):
+        op, src, dst, imm = w & 4095, w >> 24 & 255, w >> 16 & 255, w >> 32
+        flag = m >> 17 & 7
+        gate = w >> 12 & 7
+        read = {512 + gate}
+        write = {dst}
+        if op in (0x810, 0x210) and m & ~0xE0000 == 0x7F1E0FF:
+            read.add(src)
+            if op == 0x210:
+                read.add(imm)
+            write.add(512 + flag)
+        elif op == 0x220 and m == 0x400000:
+            read.update((src, imm))
+        elif op == 0x224 and src == imm == 255 and m >> 8 == 0x78E00:
+            read.add(m & 255)
+        elif op in (0x824, 0xA24) and m >> 8 == 0x78E02:
+            read.update((src, m & 255))
+        elif op == 0x211 and m & ~0x3800000 == 0xF0EFF:
+            read.update((src, imm, 512 + (m >> 23 & 7)))
+        elif op == 0xA0C and m & ~0x78E7370 == 0x700400:
+            read.update((src, 512 + (m >> 23 & 7), 512 + (m >> 4 & 7)))
+            write = {512 + flag}
+        elif op == 0x986 and m >> 8 == 0xC1019:
+            read.update((src, src + 1, imm & 255))
+            write = set()
+        elif op in (0x290, 0x890) and gate == 7:
+            # Uniform ALU instructions do not access lane registers.
+            write = set()
+        elif w == 0x781C and m & ~0xE0000 == 0x3F0E170:
+            write = {512 + flag}
+        else:
+            return None
+        return read, write
+
+    for start, (a, b) in enumerate(words):
+        if a & 4095 not in (0x810, 0x210) or b & ~0xE0000 != 0x7F1E0FF:
+            continue
+        flag = b >> 17 & 7
+        if flag == 7 or start in returns or edges[start] != (start + 1,):
+            continue
+        reads, writes = effects(a, b)
+        last = start
+        for end in range(start + 1, min(start + 17, len(words))):
+            if end in labels or end in returns or edges[end] != (end + 1,):
+                break
+            w, m = words[end]
+            dep = effects(w, m)
+            if dep is None:
+                break
+            r, d = dep
+            if reads & d or writes & (r | d):
+                break
+            if w >> 12 & 15 not in (7, a >> 12 & 15):
+                last = end
+        if last > start:
+            words.insert(last, words.pop(start))

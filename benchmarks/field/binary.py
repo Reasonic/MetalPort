@@ -564,7 +564,8 @@ def probe(root, state, i, tmp):
         prepare(changed, "sass", state), state, "probe", i, tests
     )
     # Exercise the actual instruction and parameter descriptors in every batch.
-    for marker in (bytes.fromhex("8679"), bytes.fromhex("04170c00")):
+    store = bytes.fromhex("8673" if data[48] <= 75 else "8679")
+    for marker in (store, bytes.fromhex("04170c00")):
         pos = data.rindex(marker)
         bad = tmp / "bad.cubin"
         bad.write_bytes(data[:pos] + b"\xff" + data[pos + 1 :])

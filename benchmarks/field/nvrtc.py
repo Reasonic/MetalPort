@@ -24,6 +24,9 @@ typedef long long int64_t;
 """
 
 
+TARGETS = (70, 72, 75, 80, 86, 87, 89, 90)
+
+
 def compile_group(group):
     nv = C.CDLL(
         str(
@@ -45,7 +48,8 @@ def compile_group(group):
     rows = []
     for i, name, code in group:
         raw = (TYPES + code).encode()
-        for arch in (89,):
+        for arch in (int(os.environ.get("FIELD_COMPUTE", "89")),):
+            assert arch in TARGETS
             p = C.c_void_p()
             check(nv.nvrtcCreateProgram(C.byref(p), raw, b"kernel.cu", 0, None, None))
             try:
@@ -123,8 +127,11 @@ def run():
     source_group.add_argument("--reserve", action="store_true")
     source_group.add_argument("--packed-dot", action="store_true")
     parser.add_argument("output", type=Path)
+    parser.add_argument("--compute", choices=TARGETS, type=int, default=89)
     source_group.add_argument("--discovery", type=Path)
-    parser.add_argument("--ptx-dir", type=Path, help="Keep compiler output for the PTX replay")
+    parser.add_argument(
+        "--ptx-dir", type=Path, help="Keep compiler output for the PTX replay"
+    )
     args = parser.parse_args()
     path = args.output
     (wheel,) = Path(".cache/nvrtc-wheels").glob("nvidia_cuda_nvrtc_cu12-12.6.77-*.whl")
@@ -133,6 +140,7 @@ def run():
         raise ValueError("Expected verified NVRTC 12.6.77 and assertions")
     if args.packed_dot:
         from benchmarks.field.packed_dot import program
+
         programs = [(i, "packed", program(bool(i & 1), i >= 2)) for i in range(4)]
     else:
         programs = []
@@ -170,6 +178,8 @@ def run():
             "--cap-drop=ALL",
             "--env",
             "EXPORT_PTX=1" if args.ptx_dir else "EXPORT_PTX=0",
+            "--env",
+            f"FIELD_COMPUTE={args.compute}",
             "--security-opt=no-new-privileges",
             "-i",
             IMAGE,

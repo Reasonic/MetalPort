@@ -3,7 +3,7 @@
 from .ir import require
 
 
-def distribute(words, pc, targets, labels, limit):
+def distribute(words, pc, targets, labels, limit, *, direct=False):
     """Track the lane election and symbolic sum, rejecting observable votes.
 
     Eligible sinks discard the atomic result. The shared sink must reconverge
@@ -34,6 +34,20 @@ def distribute(words, pc, targets, labels, limit):
         require(i == pc or i not in labels)
         if op == 0x7919 and not src and not arg and not b:
             put(dst, "lane")
+        elif direct and op == 0x7806 and not src and not arg and b == 0x38E0100:
+            put(dst, "mask")
+        elif direct and op == 0x7300 and not src and b == 0xE0000:
+            require(read(arg) == "mask")
+            put(dst, "leader")
+        elif direct and op == 0x7309 and not src and not b:
+            require(read(arg) == "mask")
+            put(dst, ("sum", None))
+        elif direct and op == 0x720C and not dst and b & ~0xE0000 == 0x3F02070:
+            require({read(src), read(arg)} == {"lane", "leader"})
+            values[512 + (b >> 17 & 7)] = "elected"
+        elif direct and op == 0x7AB9 and not src and b == 0xA00 and not dst % 2:
+            put(dst, ("param", arg), True)
+            put(dst + 1, ("param", arg + 256), True)
         elif op == 0x7886 and not src and not arg and b == 0x38E0100:
             put(dst, "mask", True)
         elif op == 0x72BD and not src and b == 0x80E0000:
@@ -44,11 +58,17 @@ def distribute(words, pc, targets, labels, limit):
         elif op in (0x72BF, 0x7D09) and not src and b == 0x8000000:
             require(read(arg, True) == "mask")
             put(dst, ("sum", None), op == 0x72BF)
-        elif op == 0x7C24 and b == 0xF8E02FF:
+        elif (
+            op == 0x7C24
+            and b == 0xF8E02FF
+            or direct
+            and op == 0x7224
+            and b == 0x78E02FF
+        ):
             # A block-uniform multiplier can be distributed over the
             # population count. Require a fixed shared cell read directly
             # after a barrier, with no intervening stores or alternate entry.
-            require(read(arg, True) == ("sum", None))
+            require(read(arg, op == 0x7C24) == ("sum", None))
             require(
                 pc >= 5
                 and words[pc - 5] == (0x7B1D, 0x10000)
@@ -87,6 +107,26 @@ def distribute(words, pc, targets, labels, limit):
                     j += 1
                 require(j < len(words) and words[j] == (0x7B1D, 0x10000))
                 return i + 1, values, data[1], None, None
+            if direct:
+                uniform = m & ~63 == 0xC114100
+                require(
+                    (uniform or m == 0x114100)
+                    and a & 0xFFFFFF == 0x798E
+                    and i + 3 == len(words)
+                    and words[i + 2] == (0x794D, 0x3800000)
+                )
+                addr = a >> 24 & 255
+                if uniform:
+                    require(addr == 255)
+                    addr = m & 63
+                lo = read(addr, uniform)
+                require(
+                    not addr % 2
+                    and isinstance(lo, tuple)
+                    and lo[0] == "param"
+                    and read(addr + 1, uniform) == ("param", lo[1] + 256)
+                )
+                return i + 1, values, data[1], lo[1], 62
             require(
                 a & 0xFFFFFF == 0x798E
                 and m & ~63 == 0xC10E180
@@ -135,3 +175,79 @@ def cas_read(words, edges, labels, writes, pc):
         if a & 4095 in (0x388, 0x988, 0x38C, 0x38D, 0xB1D):
             return None
     return None
+
+
+def butterfly(words, pc, limit, targets):
+    """Prove a full-warp butterfly and the partial-warp fallback add the same sum.
+
+    The integer result is observable only after the following barrier.
+    Each source lane contributes exactly once on either branch. Reject
+    external jumps, missing stages, live masks, and reused scratch values.
+    """
+    chunk = words[pc : pc + 17]
+    require(len(chunk) == 17)
+    vote, ctrl = chunk[0]
+    mask = vote >> 16
+    require(vote & 65535 == 0x7806 and ctrl == 0x38E0100 and mask < limit)
+    test, b = chunk[1]
+    flag = b >> 17 & 7
+    require(
+        test == 0xFFFFFFFF0000780C | mask << 24
+        and b & ~0xE0000 == 0x3F02070
+        and flag < 7
+    )
+    value = chunk[2][0] >> 32
+    require(value < limit and mask != value)
+    require(
+        chunk[2] == (value << 32 | flag << 12 | 0xFFFF838C, 0xFF)
+        and chunk[3] == (0xD000008947 | flag << 12, 0x3800000)
+        and targets[pc + 3] == pc + 17
+    )
+    j = pc + 17
+    require(j < len(words) and words[j][0] & ~0xFF0000 == 0x7941)
+    while j < len(words) and (
+        words[j][0] & ~0xFF0000 == 0x7941 or words[j] == (0x7918, 0)
+    ):
+        j += 1
+    require(
+        j < len(words)
+        and words[j] == (0x7B1D, 0x10000)
+        and not any(pc < t < pc + 17 for t in targets.values())
+    )
+    dead = {mask, 512 + flag}
+    acc = value
+    # Each stage pairs distinct partial sums by flipping a fresh lane bit.
+    for shift, k in enumerate((4, 8, 10, 12, 14)):
+        sh, mode = chunk[k]
+        other = sh >> 16 & 255
+        require(
+            other < limit
+            and other != acc
+            and mode == 0xE0000
+            and sh == 0xC001F0000007F89 | (1 << (53 + shift)) | acc << 24 | other << 16
+        )
+        dead.add(other)
+        if not shift:
+            lane = chunk[5][0] >> 16
+            require(
+                lane < limit
+                and lane not in (other, acc)
+                and chunk[5] == (lane << 16 | 0x7919, 0)
+                and chunk[7] == (0xFF0000720C | lane << 24, 0x3F02070 | flag << 17)
+            )
+            dead.add(lane)
+        add, mode = chunk[k + 1 if shift else 6]
+        dst = add >> 16 & 255
+        require(dst < limit and (shift or dst != lane))
+        left = add >> 24 & 255
+        if add & 65535 == 0x7824:
+            require(add >> 32 == 1 and mode >> 8 == 0x78E02)
+            right = mode & 255
+        else:
+            require(add & 65535 == 0x7210 and mode == 0x7FFE0FF)
+            right = add >> 32
+        require({left, right} == {acc, other})
+        dead.add(dst)
+        acc = dst
+    require(chunk[-1] == (acc << 32 | 0xFFFF038C | flag << 12, 0xFF))
+    return value, dead
