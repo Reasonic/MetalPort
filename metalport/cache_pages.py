@@ -24,7 +24,10 @@ def _span(shape,strides,offset):
 
 def disjoint_planes(k,v):
     """Prove that K and V could be unbound from one nonoverlapping tensor."""
-    if k.stride()!=v.stride() or k.shape!=v.shape or k.dtype!=v.dtype:
+    # Slicing or reshaping one token may change singleton strides without
+    # changing a single address. Compare only axes that can advance.
+    if (k.shape!=v.shape or k.dtype!=v.dtype or
+            any(n>1 and a!=b for n,a,b in zip(k.shape,k.stride(),v.stride()))):
         return False
     a,b=sorted((k.storage_offset(),v.storage_offset()))
     return _span((2,*k.shape),(b-a,*k.stride()),a)

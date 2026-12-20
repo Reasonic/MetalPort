@@ -1,0 +1,82 @@
+{
+  "model": "mamba2attn-2.7b",
+  "revision": "5e0f47f0003095d6bdda3ad6fd7f3f41f274accb",
+  "source": "95d8aba8a8c75aedcaa6143713b11e745e7cd0d9",
+  "torch": "2.9.1",
+  "layers": 64,
+  "prefix": [
+    {
+      "matches": 4,
+      "relative": 0.020593667402863503
+    },
+    {
+      "matches": 4,
+      "relative": 0.009965370409190655
+    },
+    {
+      "matches": 4,
+      "relative": 0.01626833900809288
+    }
+  ],
+  "raw_history": false,
+  "dtype": "float16",
+  "prompts": [
+    [
+      510,
+      5347,
+      273,
+      4047,
+      310
+    ],
+    [
+      1545,
+      823,
+      9,
+      66,
+      13,
+      270,
+      2262,
+      187,
+      50274,
+      2309
+    ],
+    [
+      12092
+    ]
+  ],
+  "steps": 4,
+  "tokens": [
+    17413,
+    15,
+    187,
+    187,
+    247,
+    559,
+    270,
+    187,
+    13,
+    309,
+    1353,
+    247
+  ],
+  "logits": 603456,
+  "exact": true,
+  "scores": "1687c1f4f95c0afc7bc2a7bd25c9d60bf8138eb47b5436ef650335a45eacf98a",
+  "calls": {
+    "tensor.cuda": 561,
+    "rms_norm/torch": 1755,
+    "causal_conv1d/prefill": 402,
+    "grouped_scan/metal": 1566,
+    "gated_norm/fp32": 1566,
+    "flash_attn_kvcache/rotary_fp32": 54,
+    "flash_rotary/dense": 54,
+    "attention/short_query_copy": 24,
+    "causal_conv1d/update": 1152,
+    "compiler/rotary_pair": 108,
+    "compiler/strided_physical_cache": 108,
+    "compiler/physical_cache": 108,
+    "compiler/fx_attention": 108,
+    "flash_attn_kvcache/contiguous": 108,
+    "ssd_split/torch": 174
+  }
+}

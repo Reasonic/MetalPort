@@ -1,0 +1,298 @@
+{
+  "torch": "2.9.1",
+  "seed": 7361,
+  "matrices": 174,
+  "exact_bf16": true,
+  "rows": [
+    {
+      "layer": 3,
+      "expert": 254,
+      "relative": 0.0034150423016399145
+    },
+    {
+      "layer": 4,
+      "expert": 239,
+      "relative": 0.00537212984636426
+    },
+    {
+      "layer": 5,
+      "expert": 102,
+      "relative": 0.0031169895082712173
+    },
+    {
+      "layer": 6,
+      "expert": 121,
+      "relative": 0.004220024216920137
+    },
+    {
+      "layer": 7,
+      "expert": 177,
+      "relative": 0.004602355882525444
+    },
+    {
+      "layer": 8,
+      "expert": 242,
+      "relative": 0.004606359638273716
+    },
+    {
+      "layer": 9,
+      "expert": 151,
+      "relative": 0.004683920182287693
+    },
+    {
+      "layer": 10,
+      "expert": 54,
+      "relative": 0.004701442085206509
+    },
+    {
+      "layer": 11,
+      "expert": 121,
+      "relative": 0.00461244722828269
+    },
+    {
+      "layer": 12,
+      "expert": 190,
+      "relative": 0.0030283438973128796
+    },
+    {
+      "layer": 13,
+      "expert": 64,
+      "relative": 0.004581337794661522
+    },
+    {
+      "layer": 14,
+      "expert": 202,
+      "relative": 0.0024337107315659523
+    },
+    {
+      "layer": 15,
+      "expert": 183,
+      "relative": 0.00427160132676363
+    },
+    {
+      "layer": 16,
+      "expert": 219,
+      "relative": 0.004062507767230272
+    },
+    {
+      "layer": 17,
+      "expert": 242,
+      "relative": 0.004593545570969582
+    },
+    {
+      "layer": 18,
+      "expert": 185,
+      "relative": 0.004665504675358534
+    },
+    {
+      "layer": 19,
+      "expert": 244,
+      "relative": 0.004643688444048166
+    },
+    {
+      "layer": 20,
+      "expert": 169,
+      "relative": 0.004829996731132269
+    },
+    {
+      "layer": 21,
+      "expert": 14,
+      "relative": 0.004695169627666473
+    },
+    {
+      "layer": 22,
+      "expert": 241,
+      "relative": 0.004591640550643206
+    },
+    {
+      "layer": 23,
+      "expert": 246,
+      "relative": 0.0030323192477226257
+    },
+    {
+      "layer": 24,
+      "expert": 204,
+      "relative": 0.00473968917503953
+    },
+    {
+      "layer": 25,
+      "expert": 137,
+      "relative": 0.004802127368748188
+    },
+    {
+      "layer": 26,
+      "expert": 58,
+      "relative": 0.004743877798318863
+    },
+    {
+      "layer": 27,
+      "expert": 138,
+      "relative": 0.004789314232766628
+    },
+    {
+      "layer": 28,
+      "expert": 15,
+      "relative": 0.004596357699483633
+    },
+    {
+      "layer": 29,
+      "expert": 27,
+      "relative": 0.004572010599076748
+    },
+    {
+      "layer": 30,
+      "expert": 177,
+      "relative": 0.004751305561512709
+    },
+    {
+      "layer": 31,
+      "expert": 13,
+      "relative": 0.004826046992093325
+    },
+    {
+      "layer": 32,
+      "expert": 176,
+      "relative": 0.004893082194030285
+    },
+    {
+      "layer": 33,
+      "expert": 75,
+      "relative": 0.004750656895339489
+    },
+    {
+      "layer": 34,
+      "expert": 28,
+      "relative": 0.004843899980187416
+    },
+    {
+      "layer": 35,
+      "expert": 188,
+      "relative": 0.004701322875916958
+    },
+    {
+      "layer": 36,
+      "expert": 47,
+      "relative": 0.004915494471788406
+    },
+    {
+      "layer": 37,
+      "expert": 139,
+      "relative": 0.004841106943786144
+    },
+    {
+      "layer": 38,
+      "expert": 77,
+      "relative": 0.005064814351499081
+    },
+    {
+      "layer": 39,
+      "expert": 53,
+      "relative": 0.004570825956761837
+    },
+    {
+      "layer": 40,
+      "expert": 38,
+      "relative": 0.004661652259528637
+    },
+    {
+      "layer": 41,
+      "expert": 107,
+      "relative": 0.004847227595746517
+    },
+    {
+      "layer": 42,
+      "expert": 78,
+      "relative": 0.004657468292862177
+    },
+    {
+      "layer": 43,
+      "expert": 88,
+      "relative": 0.004711599554866552
+    },
+    {
+      "layer": 44,
+      "expert": 184,
+      "relative": 0.004811046179383993
+    },
+    {
+      "layer": 45,
+      "expert": 189,
+      "relative": 0.004364354070276022
+    },
+    {
+      "layer": 46,
+      "expert": 216,
+      "relative": 0.004779027309268713
+    },
+    {
+      "layer": 47,
+      "expert": 2,
+      "relative": 0.004844680428504944
+    },
+    {
+      "layer": 48,
+      "expert": 227,
+      "relative": 0.004713209345936775
+    },
+    {
+      "layer": 49,
+      "expert": 141,
+      "relative": 0.004876234568655491
+    },
+    {
+      "layer": 50,
+      "expert": 234,
+      "relative": 0.004448243882507086
+    },
+    {
+      "layer": 51,
+      "expert": 9,
+      "relative": 0.0047682891599833965
+    },
+    {
+      "layer": 52,
+      "expert": 2,
+      "relative": 0.004746879916638136
+    },
+    {
+      "layer": 53,
+      "expert": 174,
+      "relative": 0.004873821046203375
+    },
+    {
+      "layer": 54,
+      "expert": 130,
+      "relative": 0.0043844967149198055
+    },
+    {
+      "layer": 55,
+      "expert": 83,
+      "relative": 0.004553102422505617
+    },
+    {
+      "layer": 56,
+      "expert": 175,
+      "relative": 0.004578463267534971
+    },
+    {
+      "layer": 57,
+      "expert": 10,
+      "relative": 0.004775526002049446
+    },
+    {
+      "layer": 58,
+      "expert": 123,
+      "relative": 0.00474575674161315
+    },
+    {
+      "layer": 59,
+      "expert": 162,
+      "relative": 0.004666135646402836
+    },
+    {
+      "layer": 60,
+      "expert": 231,
+      "relative": 0.002389240311458707
+    }
+  ]
+}

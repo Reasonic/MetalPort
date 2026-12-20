@@ -2,14 +2,15 @@
 
 This checklist covers the 0.33 development build, including the [attention and generation tests](validation/round126/README.md), [model transfer checks](benchmarks/transfer/README.md), [competitor comparisons](benchmarks/comparison/README.md) and the [compiler benchmark](benchmarks/compatibility/README.md). The [25-script baseline](PERFORMANCE.md#cuda-extensions-and-block-fp8) measures selected examples. Passing one script does not certify a package, a compiler or a hardware feature.
 
-**22 of 33 scoped milestones verified locally.** All 33 have had a first pass. Nine are partial and two are blocked. U10 and U14 require the [tested opt-in build](COMPATIBILITY.md#native-queues-and-allocator). Eleven of 12 model groups have a scoped end-to-end pass, including two native Apple backends. A checked row covers only the stated behavior and linked inputs. It does not certify the entire library.
+**23 of 33 scoped milestones verified locally.** All 33 have had a first pass. Eight are partial and two are blocked. U10 and U14 require the [tested opt-in build](COMPATIBILITY.md#native-queues-and-allocator). Eleven of 12 model groups have a scoped end-to-end pass, including two native Apple backends. A checked row covers only the stated behavior and linked inputs. It does not certify the entire library.
 
+- [DeepSeek-V3 generation](benchmarks/field/STREAMING.md) completes **P15**. Both local ranks generated two tokens through all 61 layers of the original 671B model. Four more pretrained Mamba checkpoints matched their resident runs exactly.
 - [Indexed replay and compiler tests](benchmarks/field/INDEXED.md) took **50 more selected cases from rejection to passing** on both PyTorch builds. The M5 matched all logits and pooled probabilities across 12 additional pretrained classifiers. Four checkpoints were reserved until after the fixes. U01, U04, U07 and U11 gained coverage and remain partial.
 - [50 compatibility rounds](benchmarks/field/BRIDGES.md) moved **50 rejected operations to 50 passes** on both PyTorch builds with two seeds. The changes cover 20 CUDA math calls through U01 and U04, 12 U07 score functions with second derivatives and 18 U11 state updates with rollback. The broader milestones remain partial.
 - [Q5 and sparse attention](docs/QWEN4_JOINT.md) preserved all 16 Qwen responses. The candidate measured 888 prompt tokens/s at 16K and 887 at 32K. The per-length results moved in opposite directions, so the experiment remains opt-in.
 - [New compatibility checks](benchmarks/field/CONTINUITY.md) cover second derivatives through learned attention tables, seeded replay, transactional state updates, rooted collectives and CUDA binaries. The SM89 translator now runs **72/400** standalone kernels on both tested builds, up from 21.
 - [Encoder interchange](benchmarks/field/CONTINUITY.md#encoder-interchange) passed on **29 pretrained encoders** against both CPU PyTorch and ONNX Runtime. This covers exported vision, text and speech graphs. Direct TensorRT engine execution remains blocked.
-- [Local sharding](benchmarks/field/CONTINUITY.md#local-sharding) passed **1,728/1,728** prompt batches with each of two optional projection policies on a reduced DeepSeek-V3. The full checkpoint and independent GPUs remain untested.
+- [Local sharding](benchmarks/field/CONTINUITY.md#local-sharding) passed **1,728/1,728** prompt batches with each of two optional projection policies on a reduced DeepSeek-V3. The full V3 run is above. Independent GPUs remain untested.
 - [Automatic attention](benchmarks/field/CONTINUITY.md#cached-generation) preserved every cached logit and token choice in **22,540 replays** across 12 pretrained decoders. [Hybrid decoding](benchmarks/field/CONTINUITY.md#mixed-convolution-and-attention) matched all **4,800** LFM2 choices with active cache lengths. These results apply to the specified cache and attention policies.
 - [Mamba2-130M](benchmarks/field/CONTINUITY.md#state-space-models) ran the original generation CLI on both builds and matched **13,520/13,520** choices in the streaming comparison. Direct convolution imports now work for the tested API subset.
 - [Packed Mamba2](benchmarks/field/CONTINUITY.md#packed-state) matched **66,559/66,560** choices in the first panel. The single mismatch reproduced on PyTorch 2.14.0. The installed wheel matched all **30,960** choices on a separate 128-step panel.
@@ -17,10 +18,10 @@ This checklist covers the 0.33 development build, including the [attention and g
 - [Returned attention maps and cache updates](benchmarks/field/VISIBLE.md) passed another 50 cases on both PyTorch builds, including 80 replays across eight new pretrained checkpoints. All 120 invalid cache reads left the caller's buffers unchanged.
 - [Dynamic routing and attention](benchmarks/field/ROUTED.md) passed 50/50 selected cases per PyTorch build. Seven new pretrained backbones plus a retrieval head matched all selected IDs in 70 replays. The isolated top-k stage ran 1.20–1.42× faster with fusion on M5.
 - The [three-expert review and 50 follow-up cases](benchmarks/field/REVIEW.md) resolved 50 targeted failures across eight partial items on both tested PyTorch builds. Seven pretrained classifiers now replay top-five ranking and gather exactly. The [remaining work](benchmarks/field/REVIEW.md#what-could-unblock-the-remaining-work) still includes the full DeepSeek checkpoint and hardware-specific tests.
-- Partial implementations cover P15, U01–U04, U07, U11, U16 and U17. [Dynamic replay and attention fusion](benchmarks/field/DYNAMIC.md) passed on ten additional checkpoints on Apple M5. The open C milestones include arbitrary GPU commands and arbitrary fused kernels.
+- Partial implementations cover U01–U04, U07, U11, U16 and U17. [Dynamic replay and attention fusion](benchmarks/field/DYNAMIC.md) passed on ten additional checkpoints on Apple M5. The open C milestones include arbitrary GPU commands and arbitrary fused kernels.
 - [MiniMax H3 text-to-video with stereo audio](benchmarks/h3/README.md#apple-m5-results) passed end to end as a specialized runner. The M5 produced 124 frames at 864×480 in a median of 355.00 s versus 370.42 s previously, with identical video and audio in all four pairs. All 800 large 4-bit projections and [200 dense attention calls](benchmarks/h3/README.md#tiled-attention-and-decoder-results) used the optimized paths. [FastWan and Qwen operator checks](benchmarks/h3/README.md#4-bit-projection-results) passed. Compiler milestones are unchanged.
 - U12 needs TensorRT engines and reference outputs. U15 needs independent GPUs and NCCL. [U17 moved from blocked to partial](benchmarks/field/BINARY.md) with 72 standalone NVIDIA machine-code files running on the M5. [Model prerequisites](#remaining-model-prerequisites) are tracked separately.
-- The [round 123 validation](validation/round123/README.md) runs 13 inputs that the v0.20 compiler rejected across all five open software items. CUDA execution, independent GPUs and full DeepSeek weights remain unavailable on this host.
+- The [round 123 validation](validation/round123/README.md) runs 13 inputs that the v0.20 compiler rejected across all five open software items. CUDA execution and independent GPUs remain unavailable on this host.
 
 ## Latest U07 and U11 checks
 
@@ -43,11 +44,11 @@ This checklist covers the 0.33 development build, including the [attention and g
 
 ## Partial items
 
-Each row has three milestones. **A** covers the working core. **B** is a larger, reproducible test on one Mac. **C** describes the remaining general capability. **16 of 27 subitems passed** across nine working cores and seven extended tests. The previous eight rows still account for 15 of 24 passes. U17 adds a verified core, an incomplete binary panel and an open driver comparison. The original denominator stays at 33. The U11 and U07 checks listed below are parts of C and add no points to A or B.
+Each row has three milestones. **A** covers the working core. **B** is a larger, reproducible test on one Mac. **C** describes the final capability. **17 of 27 subitems passed** across the original nine rows. P15 passed all three. The eight remaining partial rows account for 14 of 24 passes. The original denominator stays at 33. The U11 and U07 checks below are parts of C and add no points to A or B.
 
-| Item | A · Core | B · Extended test | C · Still open |
+| Item | A · Core | B · Extended test | C · Final milestone |
 | --- | --- | --- | --- |
-| P15 · DeepSeek-V3 | ✓ Reduced model and real layer | ✓ 20 prompt batches on two local ranks plus [larger runs](benchmarks/field/README.md#local-ranks) | Full pretrained model |
+| P15 · DeepSeek-V3 | ✓ Reduced model and real layer | ✓ 20 prompt batches on two local ranks plus [larger runs](benchmarks/field/README.md#local-ranks) | ✓ [Pretrained 671B generation](benchmarks/field/STREAMING.md) |
 | U01 · CUDA C++ | ✓ Reviewed kernels | ✓ 200/200 Metal builds plus [200 new numerical passes](benchmarks/field/README.md#cuda-panels) | General CUDA toolchain |
 | U02 · Triton | ✓ Reference suite | ✓ 200/200 pointwise exports plus [324 reductions](benchmarks/field/README.md#triton-reductions) | General JIT and target-specific code |
 | U03 · Extensions | ✓ Reviewed bindings | ✓ [200/200 wrappers executed](benchmarks/field/README.md#extensions) | Arbitrary C++ builds and libraries |
@@ -199,7 +200,7 @@ The five software items have new passing subcases. The original broader targets 
 - [x] U01 and U02 now handle more device math, including masked vector arithmetic. U03 and U04 handle simple conditional build flags in inline extensions and CuPy modules.
 - [x] U07 now reuses reserved storage across updates of 1–8 tokens. [Twelve chunk benchmarks](evidence/round132/chunks.json) preserved the exact KV tensors.
 - [x] [Qwen2.5 warm decoding reached 5.07× native MPS](PERFORMANCE.md#faster-decoding-on-m5). Qwen3 reached 4.36×. All four checkpoints retained the previous MetalPort output hashes.
-- [ ] The broad software items below remain partial. The [device check](evidence/round132/after.json) still shows one MPS device, no native MPS graph API on this build, no CUDA devices, NCCL or TensorRT installation. P15 still lacks a full DeepSeek checkpoint.
+- [ ] The broad software items below remain partial. The [device check](evidence/round132/after.json) still shows one MPS device, no native MPS graph API on this build, no CUDA devices, NCCL or TensorRT installation.
 
 ### What changed in v0.30
 
@@ -273,7 +274,7 @@ The [native stream and allocator tests](validation/round123/native.py) remain se
 
 | Item | State | Latest verified behavior | Remaining boundary |
 | --- | --- | --- | --- |
-| P15 | Partial | [Original Transformer and pretrained layer shards](PERFORMANCE.md#two-rank-deepseek) | Full pretrained generation and larger checkpoint storage |
+| P15 | Verified | [Full 671B V3 generation on two local ranks](benchmarks/field/STREAMING.md) | Tested short prompts. Independent devices remain under U16. |
 | U01 | Target met · broader support partial | [Shared and global reads, FP16 addition](validation/round144/README.md) | Independent rejoining of divergent threads, device libraries, wider atomics and NVIDIA parity |
 | U02 | Target met · broader support partial | [Liger loss and gradient kernels](validation/round144/README.md) | Asynchronous copies, general PTX, additional layouts and unrestricted tuning policies |
 | U03 | Target met · broader support partial | [DirectVoxGO and checked setters](validation/round204/README.md), [Swin windows](validation/round174/README.md#swin-window-merge) | Arbitrary mutation and resource-owning classes, generated builds, general host code, external libraries and complex macros |
@@ -303,10 +304,10 @@ Work in numerical order. Record the old failure, implement a shared route, test 
 - [x] **P12 MMCV** — Extend deformable convolution, ROI alignment, NMS and related vision operators. Check detections against independent controls.
 - [x] **P13 CUDA graphs** — Detect eligible eager paths beyond the reviewed decoder. Verify state, RNG and repeated updates without advertising graph capture.
 - [x] **P14 Backward operators** — Implement additional inference-time gradient primitives with independent gradient checks, shape and padding coverage.
-- [ ] **P15 DeepSeek-V3** — Verify the original model beyond the linear operator, including MLA, experts, routing, cache and real checkpoint shards. Full-scale validation needs suitable storage and memory.
+- [x] **P15 DeepSeek-V3** — Verify the original model beyond the linear operator, including MLA, experts, routing, cache and real checkpoint shards.
   - [x] **P15-A** · Run reduced generation and real V3/R1 layer 3 with checkpoint-backed routing.
   - [x] **P15-B** · Match 20 five-token prompt batches to CPU on two local ranks in both placements.
-  - [ ] **P15-C** · Load and generate with the full pretrained 671B checkpoint, including all ranks and cache layers.
+  - [x] **P15-C** · Load and generate with the full pretrained 671B checkpoint, including all ranks and cache layers. [Both local ranks and 61 cache layers passed](benchmarks/field/STREAMING.md) using on-demand weight reads.
   - [x] [Round 120](PERFORMANCE.md#two-rank-deepseek) — Four-layer synthetic generation, then pretrained V3 and R1 layer 3 with packed rank-local expert caches.
   - [x] [Round 119](PERFORMANCE.md#packed-experts-on-m5) — Exact live routing and prefix preservation with eight resident packed experts and independent CPU arithmetic.
   - [x] [Round 118](PERFORMANCE.md#separate-checkpoint-files) — Whole-expert ownership with live layer 3 routing, exact caches and CPU reference checks.
@@ -483,7 +484,7 @@ Work in numerical order. Record the old failure, implement a shared route, test 
 
 These are independent end-to-end tests. Use them as transfer cases for the items above. Only mark a model complete after a real upstream inference path passes with pretrained weights. Record dependency and hardware limits separately.
 
-- [ ] DeepSeek-V3 and R1 — [Pretrained layer 3](PERFORMANCE.md#deepseek-v3-and-r1-expert-residency) passed for both. Full-model generation remains unverified.
+- [ ] DeepSeek-V3 and R1 — [Pretrained layer 3](PERFORMANCE.md#deepseek-v3-and-r1-expert-residency) passed for both. [Full-model V3 generation passed](benchmarks/field/STREAMING.md). Full R1 generation remains unverified.
 - [x] FLUX — [FLUX.2 Klein 4B](COMPATIBILITY.md#flux2-klein-inference-setup) text-to-image only. Prompt encoding on CPU, BF16 generation on MPS. Editing, larger variants and FLUX.1 remain unverified.
 - [x] Wan 2.2 — [TI2V 5B text generation with Euler](PERFORMANCE.md#wan-22-with-flow-match-euler), 640 × 384, 17 frames. Independent CPU UMT5 prompts and a shared untiled MPS decode. Default UniPC, high resolution and image conditioning remain unverified or failed.
 - [x] HunyuanVideo — [1.5 text to video](PERFORMANCE.md#hunyuanvideo-text-to-video), Q4_K_M transformer, 384 × 224 and 17 frames. CPU prompt encoding, 20 guided steps and an untiled MPS decode. Directional prompt adherence was imperfect. Full resolution, longer clips, glyphs and image conditioning remain unverified.

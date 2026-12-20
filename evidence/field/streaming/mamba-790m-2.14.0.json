@@ -1,0 +1,60 @@
+{
+  "model": "mamba-790m",
+  "revision": "557be521b8e2f9c53c00f552cee8b03adfa2e69b",
+  "source": "95d8aba8a8c75aedcaa6143713b11e745e7cd0d9",
+  "torch": "2.14.0",
+  "layers": 48,
+  "prefix": [],
+  "raw_history": false,
+  "dtype": "float32",
+  "prompts": [
+    [
+      510,
+      5347,
+      273,
+      4047,
+      310
+    ],
+    [
+      1545,
+      823,
+      9,
+      66,
+      13,
+      270,
+      2262,
+      187,
+      50274,
+      2309
+    ],
+    [
+      12092
+    ]
+  ],
+  "steps": 4,
+  "tokens": [
+    17413,
+    13,
+    285,
+    253,
+    247,
+    559,
+    270,
+    187,
+    13,
+    309,
+    1353,
+    247
+  ],
+  "logits": 603360,
+  "exact": true,
+  "scores": "e1fc3f9266aa2b777ba1ec94688c9fb44af308843af4d6f10b26a4809e0795b0",
+  "calls": {
+    "tensor.cuda": 483,
+    "rms_norm/torch": 1176,
+    "causal_conv1d/prefill": 288,
+    "gated_scan/metal": 288,
+    "causal_conv1d/update": 864,
+    "state_update/metal": 864
+  }
+}

@@ -1,0 +1,279 @@
+[
+  {
+    "round": 1,
+    "test": "test_rank_stream.test_01_rank_bounds",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 2,
+    "test": "test_rank_stream.test_02_uneven_axis",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 3,
+    "test": "test_rank_stream.test_03_ambiguous_tiling",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 4,
+    "test": "test_rank_stream.test_04_wrong_target_dtype",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 5,
+    "test": "test_rank_stream.test_05_missing_scale",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 6,
+    "test": "test_rank_stream.test_06_bad_scale_grid",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 7,
+    "test": "test_rank_stream.test_07_invalid_scales",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 8,
+    "test": "test_rank_stream.test_08_corrupt_fp8",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 9,
+    "test": "test_rank_stream.test_09_checkpoint_alias",
+    "first_run": "failed",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 10,
+    "test": "test_rank_stream.test_10_grad_scope",
+    "first_run": "failed",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 11,
+    "test": "test_rank_stream.test_11_live_params",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 12,
+    "test": "test_rank_stream.test_12_no_empty_group",
+    "first_run": "failed",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 13,
+    "test": "test_rank_stream.test_13_mixed_train_eval",
+    "first_run": "failed",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 14,
+    "test": "test_rank_stream.test_14_loading_exception",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 15,
+    "test": "test_rank_stream.test_15_forward_exception",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 16,
+    "test": "test_rank_stream.test_16_nested_groups",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 17,
+    "test": "test_rank_stream.test_17_field_plan_mutation",
+    "first_run": "failed",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 18,
+    "test": "test_rank_stream.test_18_tied_use",
+    "first_run": "failed",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 19,
+    "test": "test_rank_stream.test_19_fused_parent",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 20,
+    "test": "test_rank_stream.test_20_persistent_cache",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 21,
+    "test": "test_rank_stream.test_21_replicated_latent",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 22,
+    "test": "test_rank_stream.test_22_equal_rows",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 23,
+    "test": "test_rank_stream.test_23_equal_columns",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 24,
+    "test": "test_rank_stream.test_24_midtile_rows",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 25,
+    "test": "test_rank_stream.test_25_midtile_columns",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 26,
+    "test": "test_rank_stream.test_26_subtile_rows",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 27,
+    "test": "test_rank_stream.test_27_subtile_columns",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 28,
+    "test": "test_rank_stream.test_28_multi_tile_tail",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 29,
+    "test": "test_rank_stream.test_29_half_projection",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 30,
+    "test": "test_rank_stream.test_30_full_precision_projection",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 31,
+    "test": "test_v3_stream.test_31_cross_file_scales",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 32,
+    "test": "test_v3_stream.test_32_partial_rows_skip_other_rank",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 33,
+    "test": "test_v3_stream.test_33_midtile_rank_uses_global_scales",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 34,
+    "test": "test_v3_stream.test_34_split_inside_a_tensor",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 35,
+    "test": "test_v3_stream.test_35_truncation",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 36,
+    "test": "test_v3_stream.test_36_corrupt_cached_bytes",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 37,
+    "test": "test_v3_stream.test_37_unpinned_route_rejected_before_download",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 38,
+    "test": "test_v3_stream.test_38_discontinuous_files",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 39,
+    "test": "test_v3_stream.test_39_unused_expert_fields",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 40,
+    "test": "test_v3_stream.test_40_detect_cache_mutation",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 41,
+    "test": "test_flash_rotary.test_41_rotary_pair",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 42,
+    "test": "test_flash_rotary.test_42_shared_planes",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 43,
+    "test": "test_flash_rotary.test_43_cache_growth",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 44,
+    "test": "test_flash_rotary.test_44_offset_decode",
+    "result": "passed on both builds"
+  },
+  {
+    "round": 45,
+    "test": "bare Hello token",
+    "result": "exact 2.9.1 replay, different route rejected on 2.14.0",
+    "report": "bare-verify.json"
+  },
+  {
+    "round": 46,
+    "test": "BOS and Hello with live routing",
+    "result": "same generated tokens, exact replay within each build",
+    "reports": [
+      "bos-2.9.1-verify.json",
+      "bos-2.14.0-verify.json"
+    ]
+  },
+  {
+    "round": 47,
+    "test": "state-spaces/mamba2-370m",
+    "result": "exact streamed vs resident logits on both builds",
+    "reports": [
+      "mamba2-370m-2.9.1.json",
+      "mamba2-370m-2.14.0.json"
+    ]
+  },
+  {
+    "round": 48,
+    "test": "state-spaces/mamba2-780m",
+    "result": "exact streamed vs resident logits on both builds",
+    "reports": [
+      "mamba2-780m-2.9.1.json",
+      "mamba2-780m-2.14.0.json"
+    ]
+  },
+  {
+    "round": 49,
+    "test": "state-spaces/mamba-790m",
+    "result": "exact streamed vs resident logits on both builds",
+    "reports": [
+      "mamba-790m-2.9.1.json",
+      "mamba-790m-2.14.0.json"
+    ]
+  },
+  {
+    "round": 50,
+    "test": "state-spaces/mamba2attn-2.7b",
+    "result": "exact streamed vs resident logits on both builds",
+    "reports": [
+      "mamba2attn-2.7b-2.9.1.json",
+      "mamba2attn-2.7b-2.14.0.json"
+    ]
+  }
+]

@@ -106,6 +106,7 @@ metalport run --root . scripts/infer.py --seed 108
 
 ## What works
 
+- **DeepSeek-V3 on a 32 GB Mac** · [The 671B model generated two tokens](benchmarks/field/STREAMING.md) through all 61 layers. Streaming the active weights took about 75 GB of disk space for this prompt. This was a compatibility test, far from interactive speed.
 - **Ready for inference** · Common PyTorch CUDA device calls, checkpoint loading and selected FlashAttention, xFormers, Mamba and quantized model paths.
 - **CUDA kernels** · On the same [200 new kernels from 16 projects](benchmarks/field/README.md), successful M5 builds rose from **177 to 200**. All 200 matched CPU references on the tested inputs through both MetalPort and its CuPy adapter. [Run the kernel test on your Mac](benchmarks/field/README.md#run-200-real-kernels-on-your-mac).
 - **CuPy** · In the [original 200-kernel test](benchmarks/cupy/RESTORED.md), 199 build with caller inputs restored. One incomplete solver still needs edits. On a separate [PTX test](benchmarks/field/PTX.md), MetalPort ran all **400 NVIDIA-generated kernels** on the M5 using only their assembly files.

@@ -1,0 +1,113 @@
+{
+  "torch": "2.9.1",
+  "rows": [
+    {
+      "layer": 9,
+      "length": 1,
+      "upstream": 0.9064734578132629,
+      "raw_history": 2.2592409720800788e-07
+    },
+    {
+      "layer": 9,
+      "length": 5,
+      "upstream": 0.8038783073425293,
+      "raw_history": 3.6883380971630686e-07
+    },
+    {
+      "layer": 9,
+      "length": 10,
+      "upstream": 0.6871210336685181,
+      "raw_history": 1.0587592669253354e-06
+    },
+    {
+      "layer": 18,
+      "length": 1,
+      "upstream": 0.8823704719543457,
+      "raw_history": 1.4753470622963505e-07
+    },
+    {
+      "layer": 18,
+      "length": 5,
+      "upstream": 0.6245010495185852,
+      "raw_history": 2.3255215353401582e-07
+    },
+    {
+      "layer": 18,
+      "length": 10,
+      "upstream": 0.39740777015686035,
+      "raw_history": 7.854626460357395e-07
+    },
+    {
+      "layer": 27,
+      "length": 1,
+      "upstream": 0.799616813659668,
+      "raw_history": 1.7470799207330856e-07
+    },
+    {
+      "layer": 27,
+      "length": 5,
+      "upstream": 0.5336236953735352,
+      "raw_history": 2.104887784071252e-07
+    },
+    {
+      "layer": 27,
+      "length": 10,
+      "upstream": 0.3210297226905823,
+      "raw_history": 7.673179425182752e-07
+    },
+    {
+      "layer": 36,
+      "length": 1,
+      "upstream": 0.9127040505409241,
+      "raw_history": 1.7350154735140677e-07
+    },
+    {
+      "layer": 36,
+      "length": 5,
+      "upstream": 0.4697236716747284,
+      "raw_history": 2.034143875562222e-07
+    },
+    {
+      "layer": 36,
+      "length": 10,
+      "upstream": 0.3274030387401581,
+      "raw_history": 6.804570489293837e-07
+    },
+    {
+      "layer": 45,
+      "length": 1,
+      "upstream": 0.8231097459793091,
+      "raw_history": 1.8501501131140685e-07
+    },
+    {
+      "layer": 45,
+      "length": 5,
+      "upstream": 0.47581747174263,
+      "raw_history": 1.6799084789909102e-07
+    },
+    {
+      "layer": 45,
+      "length": 10,
+      "upstream": 0.33485016226768494,
+      "raw_history": 5.559990086112521e-07
+    },
+    {
+      "layer": 56,
+      "length": 1,
+      "upstream": 0.26549068093299866,
+      "raw_history": 1.112322962626422e-07
+    },
+    {
+      "layer": 56,
+      "length": 5,
+      "upstream": 0.1978578418493271,
+      "raw_history": 5.97483023057066e-08
+    },
+    {
+      "layer": 56,
+      "length": 10,
+      "upstream": 0.10070007294416428,
+      "raw_history": 4.3683471062649915e-07
+    }
+  ]
+}

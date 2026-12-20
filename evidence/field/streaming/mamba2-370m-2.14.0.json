@@ -1,0 +1,60 @@
+{
+  "model": "mamba2-370m",
+  "revision": "0eb4c69a118dc9b7568ce0b52990dc8f99967983",
+  "source": "95d8aba8a8c75aedcaa6143713b11e745e7cd0d9",
+  "torch": "2.14.0",
+  "layers": 48,
+  "prefix": [],
+  "raw_history": false,
+  "dtype": "float32",
+  "prompts": [
+    [
+      510,
+      5347,
+      273,
+      4047,
+      310
+    ],
+    [
+      1545,
+      823,
+      9,
+      66,
+      13,
+      270,
+      2262,
+      187,
+      50274,
+      2309
+    ],
+    [
+      12092
+    ]
+  ],
+  "steps": 4,
+  "tokens": [
+    17413,
+    13,
+    285,
+    253,
+    247,
+    559,
+    270,
+    187,
+    13,
+    187,
+    42,
+    452
+  ],
+  "logits": 603456,
+  "exact": true,
+  "scores": "48c2fe8fac5671d8fcc5c6e4d0300be5f55d149269ba3565c4609ff6c65100f2",
+  "calls": {
+    "tensor.cuda": 435,
+    "rms_norm/torch": 1176,
+    "causal_conv1d/prefill": 288,
+    "grouped_scan/metal": 1152,
+    "gated_norm/fp32": 1152,
+    "causal_conv1d/update": 864
+  }
+}

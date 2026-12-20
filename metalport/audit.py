@@ -32,6 +32,7 @@ ROUTES = {
         "ModulatedDeformConv2dPack", "deform_conv2d", "DeformConv2d", "DeformConv2dPack",
         "roi_align", "RoIAlign", "nms", "batched_nms"}),
     "flash_attn": ("metalport.attention", _FLASH),
+    "flash_attn.layers.rotary": ("metalport.flash_rotary", {"RotaryEmbedding"}),
     "flash_attn.flash_attn_interface": ("metalport.attention", _FLASH),
     "mamba_ssm.ops.selective_scan_interface": ("metalport.scan", {"selective_scan_fn", "selective_scan_ref", "mamba_inner_fn"}),
     "mamba_ssm.ops.triton.ssd_combined": ("metalport.ssd", {"mamba_chunk_scan_combined", "mamba_split_conv1d_scan_combined"}),

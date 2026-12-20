@@ -1,5 +1,7 @@
 """Depthwise causal convolution for direct causal_conv1d imports."""
 
+from contextlib import contextmanager
+
 import torch
 from torch.nn import functional as F
 
@@ -88,7 +90,9 @@ def _validate(x, weight, bias, activation):
 
 def _buffer(state, x, shape, *reads):
     if (
-        state.shape != shape
+        not isinstance(state, torch.Tensor)
+        or state.layout != torch.strided
+        or state.shape != shape
         or state.dtype != x.dtype
         or state.device != x.device
         or state.requires_grad
@@ -256,3 +260,64 @@ def causal_conv1d_update(
         conv_state.index_copy_(0, indices, new)
     record("causal_conv1d/update")
     return result.squeeze(-1) if single else result
+
+
+@contextmanager
+def raw_prefill_history(projections):
+    """Opt into raw-input depthwise history for a single dense prefill.
+
+    Each (projection, width, get_state) describes a BTD projection consumed
+    directly by a causal convolution. Resolve the BDW cache after prefill,
+    since the caller may allocate it on the first forward. Do not wrap decode.
+    """
+    projections = tuple(projections)
+    if torch.is_grad_enabled() or not projections:
+        raise Unsupported("Use nonempty raw history bindings during inference")
+    pending = {}
+    handles = []
+
+    def capture(width, getter):
+        def save(mod, args, out):
+            if (
+                mod in pending
+                or not isinstance(out, torch.Tensor)
+                or out.ndim != 3
+                or not out.numel()
+            ):
+                raise Unsupported("Expected one dense BTD projection per prefill")
+            tail = out[:, -width:].transpose(1, 2)
+            # Keep only the last window, even when the prefix spans many tokens.
+            tail = (
+                F.pad(tail, (width - tail.size(-1), 0))
+                if tail.size(-1) < width
+                else tail.clone()
+            )
+            pending[mod] = (getter, tail)
+
+        return save
+
+    try:
+        for module, width, getter in projections:
+            if (
+                not isinstance(module, torch.nn.Module)
+                or module.training
+                or type(width) is not int
+                or not 0 < width <= 4096
+                or not callable(getter)
+            ):
+                raise Unsupported("Invalid prefill binding")
+            handles.append(module.register_forward_hook(capture(width, getter)))
+        yield
+        if len(pending) != len(handles):
+            raise Unsupported("A prefill projection did not execute exactly once")
+        writes = []
+        for getter, tail in pending.values():
+            dest = getter()
+            _buffer(dest, tail, tail.shape, *(d for d, _ in writes))
+            writes.append((dest, tail))
+        for dest, tail in writes:
+            dest.copy_(tail)
+            record("causal_conv1d/raw_history")
+    finally:
+        for handle in handles:
+            handle.remove()
