@@ -1,0 +1,30 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "dbdb31b455e20a3c78c9fa13f83d82b6f340c604905fddbceacf848819a521bd",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "arch": 101,
+  "panel": "primary",
+  "layout": "cubin",
+  "seed": 24100044,
+  "repeat": 8192,
+  "implicit_fallback": false,
+  "inputs": {
+    "nvrtc": "12.8.93",
+    "manifest": "f8fdf44928de0566996aa9d1fd12216c0e1a1cdfbdc4578ed929f3f7658e5aab",
+    "files_sha256": "7a748b485a8abcc9bb4fa4062a87be0bc8d41352ca1297f7accef224affb11fd"
+  },
+  "results": [
+    {
+      "id": 30,
+      "supplemented": false,
+      "launches": 16384,
+      "guards": 16384,
+      "max_abs": 0
+    }
+  ]
+}

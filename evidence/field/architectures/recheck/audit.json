@@ -1,0 +1,653 @@
+{
+  "inputs": {
+    "100": {
+      "primary": {
+        "manifest": "f8fdf44928de0566996aa9d1fd12216c0e1a1cdfbdc4578ed929f3f7658e5aab",
+        "files_sha256": "6d0a73247b4811acf178d457138f2d3bba5df583684a5fff858bae91c3d8a739"
+      },
+      "reserve": {
+        "manifest": "b792b3a374eec4d753fcbbba0f87b0ab18fa2122a69315b8dda53b10897e7bda",
+        "files_sha256": "7781d08c6c8e05d46cf93396a35cff7bd838fa357ae626d7881c99802a1fe071"
+      }
+    },
+    "101": {
+      "primary": {
+        "manifest": "f8fdf44928de0566996aa9d1fd12216c0e1a1cdfbdc4578ed929f3f7658e5aab",
+        "files_sha256": "0050cecab6544fa0bbebd9360d14ddfc4a2b80c508f0a1165f6685a9c8d92031"
+      },
+      "reserve": {
+        "manifest": "b792b3a374eec4d753fcbbba0f87b0ab18fa2122a69315b8dda53b10897e7bda",
+        "files_sha256": "ff1a907d7ad1a96fba25100798b03fe16c85402b49f2ae4f604a9693357a3daf"
+      }
+    },
+    "120": {
+      "primary": {
+        "manifest": "f8fdf44928de0566996aa9d1fd12216c0e1a1cdfbdc4578ed929f3f7658e5aab",
+        "files_sha256": "27402f5eebd6f07dda54a77d5ce6d03e242c56c4e988065f8c198af2442c38a7"
+      },
+      "reserve": {
+        "manifest": "b792b3a374eec4d753fcbbba0f87b0ab18fa2122a69315b8dda53b10897e7bda",
+        "files_sha256": "b7b1f39962bc4cdaa6352f03dd84c9526f45dd5f62865cf87fa1d7970b6513e5"
+      }
+    },
+    "70": {
+      "primary": {
+        "manifest": "f8fdf44928de0566996aa9d1fd12216c0e1a1cdfbdc4578ed929f3f7658e5aab",
+        "files_sha256": "0309cf25576a3f99ed374a0996abeb1cee00737f3b318818180ba0181f24ab1e"
+      },
+      "reserve": {
+        "manifest": "b792b3a374eec4d753fcbbba0f87b0ab18fa2122a69315b8dda53b10897e7bda",
+        "files_sha256": "d418b0c69c3b8fc4223a9d1be0362860274d32502ad3367d2e16aaf61f30dbd9"
+      }
+    },
+    "72": {
+      "primary": {
+        "manifest": "f8fdf44928de0566996aa9d1fd12216c0e1a1cdfbdc4578ed929f3f7658e5aab",
+        "files_sha256": "3ae9a09af26f35b7d12484970c59b3627ee1a63c956a3d1af974a1ea2dab278c"
+      },
+      "reserve": {
+        "manifest": "b792b3a374eec4d753fcbbba0f87b0ab18fa2122a69315b8dda53b10897e7bda",
+        "files_sha256": "33854a63316468b93538960822780ea3fbd13df914b740172d3fb10ea80b5f0a"
+      }
+    },
+    "75": {
+      "primary": {
+        "manifest": "f8fdf44928de0566996aa9d1fd12216c0e1a1cdfbdc4578ed929f3f7658e5aab",
+        "files_sha256": "cbdf451a7a2a9f8c91217bc2f38c56bd95706b34938a8353d2d06792a289896e"
+      },
+      "reserve": {
+        "manifest": "b792b3a374eec4d753fcbbba0f87b0ab18fa2122a69315b8dda53b10897e7bda",
+        "files_sha256": "b5c7354a52e7f0492b2aa1adb1ec26b3ac8452d8002e43da164e253366641e55"
+      }
+    },
+    "80": {
+      "primary": {
+        "manifest": "f8fdf44928de0566996aa9d1fd12216c0e1a1cdfbdc4578ed929f3f7658e5aab",
+        "files_sha256": "fac4c2eefc530f7b3a9790ff211bd97ac20aaf517a074d1fc08ea549c2f00db3"
+      },
+      "reserve": {
+        "manifest": "b792b3a374eec4d753fcbbba0f87b0ab18fa2122a69315b8dda53b10897e7bda",
+        "files_sha256": "80a53cbb918b65f3faeaca37fca804ff7c76efddd708a2dfd7563577ab936964"
+      }
+    },
+    "86": {
+      "primary": {
+        "manifest": "f8fdf44928de0566996aa9d1fd12216c0e1a1cdfbdc4578ed929f3f7658e5aab",
+        "files_sha256": "337add74c4c5770cd50660a77b739858e8ce6abda81375e1d039f30a293a881f"
+      },
+      "reserve": {
+        "manifest": "b792b3a374eec4d753fcbbba0f87b0ab18fa2122a69315b8dda53b10897e7bda",
+        "files_sha256": "1882d9967ca73c79640cdb8c53aecaf541ab3814714128f51e76fa3dcc5e8e6b"
+      }
+    },
+    "87": {
+      "primary": {
+        "manifest": "f8fdf44928de0566996aa9d1fd12216c0e1a1cdfbdc4578ed929f3f7658e5aab",
+        "files_sha256": "34f581645c437a957483cb2142a6d5f0eca34a67ee4f949dc078ee1f6b9ed8fe"
+      },
+      "reserve": {
+        "manifest": "b792b3a374eec4d753fcbbba0f87b0ab18fa2122a69315b8dda53b10897e7bda",
+        "files_sha256": "65ab80295e91ee5bf485b588acf0e5c2ff49ebb59547a5d64b5991919c4b8855"
+      }
+    },
+    "89": {
+      "primary": {
+        "manifest": "f8fdf44928de0566996aa9d1fd12216c0e1a1cdfbdc4578ed929f3f7658e5aab",
+        "files_sha256": "3fa4860db4318e3a3335c6cdbb84c812601b162473c586ba045e161b0148e22b"
+      },
+      "reserve": {
+        "manifest": "b792b3a374eec4d753fcbbba0f87b0ab18fa2122a69315b8dda53b10897e7bda",
+        "files_sha256": "e1f3081a0a794cd4a7ab52051bc7dd05c19d70c3c64a7e6e22b9c4fe25881ce4"
+      }
+    },
+    "90": {
+      "primary": {
+        "manifest": "f8fdf44928de0566996aa9d1fd12216c0e1a1cdfbdc4578ed929f3f7658e5aab",
+        "files_sha256": "839551f80078324c370a800c0fac30ed0ac0c33efb2676eb20e96d9b4335cfbc"
+      },
+      "reserve": {
+        "manifest": "b792b3a374eec4d753fcbbba0f87b0ab18fa2122a69315b8dda53b10897e7bda",
+        "files_sha256": "d38c74a4bf0b13bcf4ba4a3b3b67e7c8eb3a5fa122224e7082fa5e7745783be9"
+      }
+    }
+  },
+  "runs": [
+    {
+      "controls": 0,
+      "arch": 100,
+      "pairs": 32,
+      "seed": 26850000,
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "0e8a7809803244a0e99781c99c830d1e533f32e40cf19da162f89c7b02286fcc",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "kernels": 400,
+      "layouts": 2,
+      "launches": 51586,
+      "guards": 59400,
+      "supplemental": 2,
+      "max_abs": 7.62939453125e-06,
+      "probe_launches": 200,
+      "probe_guards": 200,
+      "rejected_images": 100,
+      "report_sha256": "3e0587feff6036777e6fdd6368ebc277a5771aff92baaa3393059d9e3420f985"
+    },
+    {
+      "controls": 0,
+      "arch": 101,
+      "pairs": 32,
+      "seed": 26850000,
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "0e8a7809803244a0e99781c99c830d1e533f32e40cf19da162f89c7b02286fcc",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "kernels": 400,
+      "layouts": 2,
+      "launches": 51586,
+      "guards": 59400,
+      "supplemental": 2,
+      "max_abs": 7.62939453125e-06,
+      "probe_launches": 200,
+      "probe_guards": 200,
+      "rejected_images": 100,
+      "report_sha256": "5c11d3be5ea466bff52cf3d076f65b7aa520aa647797956eb64490890a25bd7b"
+    },
+    {
+      "controls": 0,
+      "arch": 120,
+      "pairs": 32,
+      "seed": 26850000,
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "0e8a7809803244a0e99781c99c830d1e533f32e40cf19da162f89c7b02286fcc",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "kernels": 400,
+      "layouts": 2,
+      "launches": 51586,
+      "guards": 59400,
+      "supplemental": 2,
+      "max_abs": 7.62939453125e-06,
+      "probe_launches": 200,
+      "probe_guards": 200,
+      "rejected_images": 100,
+      "report_sha256": "f692b547071c89e0f0b38f60e61fff9d5a5dcc8710c414e9f2c92888825c1736"
+    },
+    {
+      "controls": 0,
+      "arch": 70,
+      "pairs": 32,
+      "seed": 26850000,
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "0e8a7809803244a0e99781c99c830d1e533f32e40cf19da162f89c7b02286fcc",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "kernels": 400,
+      "layouts": 2,
+      "launches": 51586,
+      "guards": 59400,
+      "supplemental": 2,
+      "max_abs": 7.62939453125e-06,
+      "probe_launches": 200,
+      "probe_guards": 200,
+      "rejected_images": 100,
+      "report_sha256": "9b463aa4fba7c3625dbbe5ae662eb9898c4b7192efd40650a3ae9409e2e4e5f6"
+    },
+    {
+      "controls": 0,
+      "arch": 72,
+      "pairs": 32,
+      "seed": 26850000,
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "0e8a7809803244a0e99781c99c830d1e533f32e40cf19da162f89c7b02286fcc",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "kernels": 400,
+      "layouts": 2,
+      "launches": 51586,
+      "guards": 59400,
+      "supplemental": 2,
+      "max_abs": 7.62939453125e-06,
+      "probe_launches": 200,
+      "probe_guards": 200,
+      "rejected_images": 100,
+      "report_sha256": "1bd1832830b380591ae5b06dcfac6e9ad857593dc94ad7f198a7fbd01d9ad249"
+    },
+    {
+      "controls": 0,
+      "arch": 75,
+      "pairs": 32,
+      "seed": 26850000,
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "0e8a7809803244a0e99781c99c830d1e533f32e40cf19da162f89c7b02286fcc",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "kernels": 400,
+      "layouts": 2,
+      "launches": 51586,
+      "guards": 59400,
+      "supplemental": 2,
+      "max_abs": 7.62939453125e-06,
+      "probe_launches": 200,
+      "probe_guards": 200,
+      "rejected_images": 100,
+      "report_sha256": "04b4ec5b9c21e7f5f0a74b8b7204fa24e74eb0e0197f4592c8c8aa7c536dd04e"
+    },
+    {
+      "controls": 0,
+      "arch": 80,
+      "pairs": 32,
+      "seed": 26850000,
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "0e8a7809803244a0e99781c99c830d1e533f32e40cf19da162f89c7b02286fcc",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "kernels": 400,
+      "layouts": 2,
+      "launches": 51586,
+      "guards": 59400,
+      "supplemental": 2,
+      "max_abs": 7.62939453125e-06,
+      "probe_launches": 200,
+      "probe_guards": 200,
+      "rejected_images": 100,
+      "report_sha256": "e3640a48740f4e9df6319d6e9b5b1cb2594784bcb34eae8a9c74e9ea4332db06"
+    },
+    {
+      "controls": 0,
+      "arch": 86,
+      "pairs": 32,
+      "seed": 26850000,
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "0e8a7809803244a0e99781c99c830d1e533f32e40cf19da162f89c7b02286fcc",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "kernels": 400,
+      "layouts": 2,
+      "launches": 51586,
+      "guards": 59400,
+      "supplemental": 2,
+      "max_abs": 7.62939453125e-06,
+      "probe_launches": 200,
+      "probe_guards": 200,
+      "rejected_images": 100,
+      "report_sha256": "ceca91a7b639663422ae8ce3c4da6804c28fc36f802ccd9d16ba04436c02bf13"
+    },
+    {
+      "controls": 0,
+      "arch": 87,
+      "pairs": 32,
+      "seed": 26850000,
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "0e8a7809803244a0e99781c99c830d1e533f32e40cf19da162f89c7b02286fcc",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "kernels": 400,
+      "layouts": 2,
+      "launches": 51586,
+      "guards": 59400,
+      "supplemental": 2,
+      "max_abs": 7.62939453125e-06,
+      "probe_launches": 200,
+      "probe_guards": 200,
+      "rejected_images": 100,
+      "report_sha256": "d15ecffe48021eaea5fea03736d0b4a6cad03a65126ef20d2a1f4ce753a6de7f"
+    },
+    {
+      "controls": 0,
+      "arch": 89,
+      "pairs": 32,
+      "seed": 26850000,
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "0e8a7809803244a0e99781c99c830d1e533f32e40cf19da162f89c7b02286fcc",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "kernels": 400,
+      "layouts": 2,
+      "launches": 51586,
+      "guards": 59400,
+      "supplemental": 2,
+      "max_abs": 7.62939453125e-06,
+      "probe_launches": 200,
+      "probe_guards": 200,
+      "rejected_images": 100,
+      "report_sha256": "ed00723ad5b82852bee2138db4cbbb7fce48d83ff6b2095f9a937f4936ff0207"
+    },
+    {
+      "controls": 0,
+      "arch": 90,
+      "pairs": 32,
+      "seed": 26850000,
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "0e8a7809803244a0e99781c99c830d1e533f32e40cf19da162f89c7b02286fcc",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "kernels": 400,
+      "layouts": 2,
+      "launches": 51586,
+      "guards": 59400,
+      "supplemental": 2,
+      "max_abs": 7.62939453125e-06,
+      "probe_launches": 200,
+      "probe_guards": 200,
+      "rejected_images": 100,
+      "report_sha256": "edf5e02a25f29a3fa2a8a6799a4b19a2a4f1e058373d8654d1d37185852fe175"
+    },
+    {
+      "controls": 0,
+      "arch": 100,
+      "pairs": 32,
+      "seed": 26850000,
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "0e8a7809803244a0e99781c99c830d1e533f32e40cf19da162f89c7b02286fcc",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "kernels": 400,
+      "layouts": 2,
+      "launches": 51586,
+      "guards": 59400,
+      "supplemental": 2,
+      "max_abs": 7.62939453125e-06,
+      "probe_launches": 200,
+      "probe_guards": 200,
+      "rejected_images": 100,
+      "report_sha256": "5ee6678125857bf9a24ab2173dfea0096228c679ae4de9e2af1063769251a58d"
+    },
+    {
+      "controls": 0,
+      "arch": 101,
+      "pairs": 32,
+      "seed": 26850000,
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "0e8a7809803244a0e99781c99c830d1e533f32e40cf19da162f89c7b02286fcc",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "kernels": 400,
+      "layouts": 2,
+      "launches": 51586,
+      "guards": 59400,
+      "supplemental": 2,
+      "max_abs": 7.62939453125e-06,
+      "probe_launches": 200,
+      "probe_guards": 200,
+      "rejected_images": 100,
+      "report_sha256": "43dbb4641935bfc23959b65a985181fb37b8f3bd0a0ce37c842b0ef71b059e43"
+    },
+    {
+      "controls": 0,
+      "arch": 120,
+      "pairs": 32,
+      "seed": 26850000,
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "0e8a7809803244a0e99781c99c830d1e533f32e40cf19da162f89c7b02286fcc",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "kernels": 400,
+      "layouts": 2,
+      "launches": 51586,
+      "guards": 59400,
+      "supplemental": 2,
+      "max_abs": 7.62939453125e-06,
+      "probe_launches": 200,
+      "probe_guards": 200,
+      "rejected_images": 100,
+      "report_sha256": "d53215a991c4c78e1ae51f0fe9d551330a79b2908a0fb17291758ea7e8035805"
+    },
+    {
+      "controls": 0,
+      "arch": 70,
+      "pairs": 32,
+      "seed": 26850000,
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "0e8a7809803244a0e99781c99c830d1e533f32e40cf19da162f89c7b02286fcc",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "kernels": 400,
+      "layouts": 2,
+      "launches": 51586,
+      "guards": 59400,
+      "supplemental": 2,
+      "max_abs": 7.62939453125e-06,
+      "probe_launches": 200,
+      "probe_guards": 200,
+      "rejected_images": 100,
+      "report_sha256": "aa6f9736b7c24bd2f94fad11557bf26280f23808b2c80d24cc052a38681270b2"
+    },
+    {
+      "controls": 0,
+      "arch": 72,
+      "pairs": 32,
+      "seed": 26850000,
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "0e8a7809803244a0e99781c99c830d1e533f32e40cf19da162f89c7b02286fcc",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "kernels": 400,
+      "layouts": 2,
+      "launches": 51586,
+      "guards": 59400,
+      "supplemental": 2,
+      "max_abs": 7.62939453125e-06,
+      "probe_launches": 200,
+      "probe_guards": 200,
+      "rejected_images": 100,
+      "report_sha256": "df587c92ed3e68cb69d45da15e278586e9727562e066c3b1424aaf8cfcc4aea8"
+    },
+    {
+      "controls": 0,
+      "arch": 75,
+      "pairs": 32,
+      "seed": 26850000,
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "0e8a7809803244a0e99781c99c830d1e533f32e40cf19da162f89c7b02286fcc",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "kernels": 400,
+      "layouts": 2,
+      "launches": 51586,
+      "guards": 59400,
+      "supplemental": 2,
+      "max_abs": 7.62939453125e-06,
+      "probe_launches": 200,
+      "probe_guards": 200,
+      "rejected_images": 100,
+      "report_sha256": "8177795af71722e98639a033508e04519ca9c6d80b0d1a040c6dbd3298bcc487"
+    },
+    {
+      "controls": 0,
+      "arch": 80,
+      "pairs": 32,
+      "seed": 26850000,
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "0e8a7809803244a0e99781c99c830d1e533f32e40cf19da162f89c7b02286fcc",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "kernels": 400,
+      "layouts": 2,
+      "launches": 51586,
+      "guards": 59400,
+      "supplemental": 2,
+      "max_abs": 7.62939453125e-06,
+      "probe_launches": 200,
+      "probe_guards": 200,
+      "rejected_images": 100,
+      "report_sha256": "22a8409c2b372492b3963174b994d8c5563fe2556acd4685b09d708468e36b66"
+    },
+    {
+      "controls": 0,
+      "arch": 86,
+      "pairs": 32,
+      "seed": 26850000,
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "0e8a7809803244a0e99781c99c830d1e533f32e40cf19da162f89c7b02286fcc",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "kernels": 400,
+      "layouts": 2,
+      "launches": 51586,
+      "guards": 59400,
+      "supplemental": 2,
+      "max_abs": 7.62939453125e-06,
+      "probe_launches": 200,
+      "probe_guards": 200,
+      "rejected_images": 100,
+      "report_sha256": "7443dc00544d0f2693dfa67cf73bc1afb9a28953842af2b82827b45e1341d9a8"
+    },
+    {
+      "controls": 0,
+      "arch": 87,
+      "pairs": 32,
+      "seed": 26850000,
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "0e8a7809803244a0e99781c99c830d1e533f32e40cf19da162f89c7b02286fcc",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "kernels": 400,
+      "layouts": 2,
+      "launches": 51586,
+      "guards": 59400,
+      "supplemental": 2,
+      "max_abs": 7.62939453125e-06,
+      "probe_launches": 200,
+      "probe_guards": 200,
+      "rejected_images": 100,
+      "report_sha256": "213069511912e9361fd7d671f9b2bc072098f055eef90ada7a5afbeb75deb9cc"
+    },
+    {
+      "controls": 0,
+      "arch": 89,
+      "pairs": 32,
+      "seed": 26850000,
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "0e8a7809803244a0e99781c99c830d1e533f32e40cf19da162f89c7b02286fcc",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "kernels": 400,
+      "layouts": 2,
+      "launches": 51586,
+      "guards": 59400,
+      "supplemental": 2,
+      "max_abs": 7.62939453125e-06,
+      "probe_launches": 200,
+      "probe_guards": 200,
+      "rejected_images": 100,
+      "report_sha256": "d26378980c52ad4e6e01b7a817931f4270d740cc9b9ff891a96d9b9c39bbeae6"
+    },
+    {
+      "controls": 0,
+      "arch": 90,
+      "pairs": 32,
+      "seed": 26850000,
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "0e8a7809803244a0e99781c99c830d1e533f32e40cf19da162f89c7b02286fcc",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "kernels": 400,
+      "layouts": 2,
+      "launches": 51586,
+      "guards": 59400,
+      "supplemental": 2,
+      "max_abs": 7.62939453125e-06,
+      "probe_launches": 200,
+      "probe_guards": 200,
+      "rejected_images": 100,
+      "report_sha256": "ee67e745f57092759ae6cfc2083790df5c0473cb05222b1512b97aaee81b0df1"
+    }
+  ],
+  "totals": {
+    "launches": 1134892,
+    "guards": 1306800,
+    "supplemental": 44,
+    "probe_launches": 4400,
+    "probe_guards": 4400,
+    "rejected_images": 2200,
+    "controls": 0
+  }
+}
