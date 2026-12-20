@@ -492,3 +492,17 @@ def capture_dynamic(module, args, dynamic_shapes, *, fuse_attention=False, mutab
     """
     from .graph_dynamic import DynamicGraph
     return DynamicGraph(module, args, dynamic_shapes, fuse_attention, mutable_inputs, state_mode)
+
+
+def capture_decoder(model, capacity):
+    """Capture a shape-aligned, single-sequence FP32 decoder on MPS.
+
+    Requires a supported full-attention Transformers causal LM in eval mode
+    and torch.inference_mode(). Call prefill(ids) then step(next_token).
+    The returned logits have shape [1, vocab]. This opt-in path calibrates
+    matrix operations and refreshes the cache at observed rounding changes.
+    See benchmarks/field/CAUSAL_REPLAY.md for scope and measured limits.
+    """
+    from .causal_replay import CausalReplay
+
+    return CausalReplay(model, capacity)
