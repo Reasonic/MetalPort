@@ -19,6 +19,15 @@ _ATTRIBUTES = {
     "Constant": {"value"},
     "Conv": {"kernel_shape", "strides", "pads", "dilations", "group"},
     "MaxPool": {"kernel_shape", "strides", "pads", "dilations", "ceil_mode"},
+    "AveragePool": {
+        "kernel_shape",
+        "strides",
+        "pads",
+        "ceil_mode",
+        "count_include_pad",
+    },
+    "BatchNormalization": {"epsilon", "momentum", "training_mode"},
+    "Neg": set(),
     "GlobalAveragePool": set(),
     "Relu": set(),
     "Sigmoid": set(),
@@ -117,6 +126,26 @@ def _scatter(x, index, updates):
 
 def _run(op, a, args):
     x = args[0]
+    if op == "Identity":
+        return x
+    if op == "Neg":
+        if x.is_cpu:
+            require(_indices(x).dtype in (torch.int32, torch.int64))
+        return -x
+    if op == "BatchNormalization":
+        epsilon = a.get("epsilon", 1e-5)
+        require(
+            len(args) == 5
+            and x.ndim in (2, 3, 4, 5)
+            and a.get("training_mode", 0) == 0
+            and math.isfinite(epsilon)
+            and epsilon >= 0
+            and all(t.is_mps and t.dtype == torch.float32 for t in args)
+            and all(t.shape == (x.shape[1],) for t in args[1:]),
+            "Expected inference BatchNormalization with channel statistics",
+        )
+        _, scale, bias, mean, variance = args
+        return F.batch_norm(x, mean, variance, scale, bias, training=False, eps=epsilon)
     if op == "Shape":
         return torch.tensor(x.shape, dtype=torch.int64, device="cpu")
     if op == "CumSum":
@@ -300,7 +329,7 @@ def _run(op, a, args):
             len(args) == 4
             and args[1:3] == (None, None)
             and x.ndim == 4
-            and a.get("mode") == b"cubic"
+            and a.get("mode") in (b"linear", b"cubic")
             and a.get("coordinate_transformation_mode", b"half_pixel") == b"half_pixel"
         )
         sizes = _vector(args[3])
@@ -310,6 +339,14 @@ def _run(op, a, args):
             require(len(sizes) == 4 and tuple(sizes[:2]) == x.shape[:2])
             sizes = sizes[2:]
         aa = a.get("antialias", 0)
+        if a["mode"] == b"linear":
+            require(
+                len(sizes) == 2
+                and min(sizes) > 0
+                and aa == 0
+                and not a.get("exclude_outside")
+            )
+            return F.interpolate(x, size=sizes, mode="bilinear", align_corners=False)
         require(
             len(sizes) == 2
             and min(sizes) > 0
@@ -327,17 +364,27 @@ def _run(op, a, args):
         )
         pad = _vector(args[1])
         require(len(pad) == 2 * x.ndim and min(pad) >= 0)
-        return F.pad(
-            x, [v for j in reversed(range(x.ndim)) for v in (pad[j], pad[j + x.ndim])]
-        )
+        pairs = [(pad[j], pad[j + x.ndim]) for j in range(x.ndim)]
+        # Only pass the axes that need padding. A channels-last video
+        # may have a nonzero time pad four axes from the end.
+        if not any(pad):
+            return x
+        first = next(i for i, pair in enumerate(pairs) if any(pair))
+        if x.ndim - first > 3:
+            shape = [n + left + right for n, (left, right) in zip(x.shape, pairs)]
+            require(math.prod(shape) <= 2**26, "Padded ONNX video exceeds limit")
+            out = x.new_zeros(shape)
+            out[
+                tuple(slice(left, left + n) for n, (left, _) in zip(x.shape, pairs))
+            ].copy_(x)
+            return out
+        return F.pad(x, [v for pair in reversed(pairs[first:]) for v in pair])
     if op == "ScatterND":
         require(a.get("reduction", b"none") == b"none")
         return _scatter(*args)
-    if op == "Identity":
-        return x
-    if op in ("Conv", "MaxPool"):
+    if op in ("Conv", "MaxPool", "AveragePool"):
         rank = x.ndim - 2
-        require(rank in (1, 2), "Expected temporal or spatial input")
+        require(rank in (1, 2, 3), "Expected temporal, spatial or volumetric input")
         pads = a.get("pads", [0] * (2 * rank))
         stride = a.get("strides", [1] * rank)
         dilation = a.get("dilations", [1] * rank)
@@ -350,9 +397,28 @@ def _run(op, a, args):
             and min(dilation) > 0,
             "Expected symmetric padding and positive strides",
         )
+        if op == "AveragePool":
+            shape = a["kernel_shape"]
+            require(
+                len(shape) == rank
+                and min(shape) > 0
+                and a.get("ceil_mode", 0) == 0
+                and a.get("count_include_pad", 0) in (0, 1)
+                and all(p <= k // 2 for p, k in zip(pads, shape)),
+                "Expected floor-mode average pooling",
+            )
+            pool = (F.avg_pool1d, F.avg_pool2d, F.avg_pool3d)[rank - 1]
+            return pool(
+                x,
+                shape,
+                stride,
+                pads[:rank],
+                False,
+                bool(a.get("count_include_pad", 0)),
+            )
         if op == "MaxPool":
             require(len(a["kernel_shape"]) == rank)
-            pool = F.max_pool1d if rank == 1 else F.max_pool2d
+            pool = (F.max_pool1d, F.max_pool2d, F.max_pool3d)[rank - 1]
             return pool(
                 x,
                 a["kernel_shape"],
@@ -367,7 +433,7 @@ def _run(op, a, args):
             and tuple(a.get("kernel_shape", weight.shape[2:])) == weight.shape[2:]
         )
         bias = args[2] if len(args) > 2 else None
-        conv = F.conv1d if rank == 1 else F.conv2d
+        conv = (F.conv1d, F.conv2d, F.conv3d)[rank - 1]
         return conv(x, weight, bias, stride, pads[:rank], dilation, a.get("group", 1))
     if op == "GlobalAveragePool":
         require(x.ndim >= 3)
@@ -528,6 +594,15 @@ class ONNXGraph:
                 value.dtype in (torch.float32, torch.int64, torch.int32),
                 "Unsupported ONNX tensor type",
             )
+            # A static relative-position table can be larger than a live
+            # index vector. Only read-only views may carry that extra space.
+            if (
+                value.dtype == torch.int64
+                and value.ndim == 2
+                and 65536 < value.numel() <= 2**18
+            ):
+                self.weights[key] = value
+                continue
             self.weights[key] = (
                 value.to("mps") if value.dtype == torch.float32 else _indices(value)
             )
@@ -562,9 +637,25 @@ class ONNXGraph:
         uses = self.uses.copy()
         for op, attrs, names, dest in self.steps:
             values = tuple(state[name] for name in names)
+            large_table = False
+            for i, t in enumerate(values):
+                if t is not None and t.is_cpu and t.numel() > 65536:
+                    require(
+                        i == 0 and op in ("Identity", "Slice", "Shape"),
+                        "Slice static ONNX index tables before use",
+                    )
+                    large_table = True
             state[dest] = _run(op, attrs, values)
             if state[dest].is_cpu:
-                _indices(state[dest])
+                if large_table and state[dest].numel() > 65536:
+                    require(
+                        state[dest].numel() <= values[0].numel()
+                        and state[dest].untyped_storage().data_ptr()
+                        == values[0].untyped_storage().data_ptr(),
+                        "Expected a read-only ONNX index view",
+                    )
+                else:
+                    _indices(state[dest])
             for key in names:
                 uses[key] -= 1
                 if not uses[key] and key != self.output:
