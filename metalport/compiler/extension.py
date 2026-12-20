@@ -396,6 +396,13 @@ def expr(n):
         return ('null',)
     if k=='CStyleCastExpr' and n.get('castKind')=='NoOp' and typ(n) in ('half *','_Float16 *') and typ(xs[0]) in ('half *','_Float16 *'):
         return expr(xs[0])
+    if (k in ('CStyleCastExpr','CXXReinterpretCastExpr') and n.get('castKind')=='BitCast'
+            and len(xs)==1 and typ(xs[0])=='int *' and typ(n)=='unsigned int *'):
+        # CUDA unsigned counters often live in int32 tensors. Retain the
+        # original checked pointer, including its dtype and owner.
+        source=expr(xs[0])
+        require(source[:2]==('ptr','int *'),'Expected int32 tensor storage')
+        return source
     if k in ('CStyleCastExpr','CXXStaticCastExpr') and n.get('castKind')=='NoOp' and typ(n) in ('int','long long','float','double'):
         return expr(xs[0])
     if k in ('CXXStaticCastExpr','ImplicitCastExpr') and n.get('castKind')=='IntegralToFloating' and typ(n)=='float' and typ(xs[0]) in ('int','long long','long'):

@@ -154,6 +154,10 @@ __device__ __forceinline__ int atomicSub(int* p,int v){return __atomic_fetch_add
 __device__ __forceinline__ uint atomicXor(uint* p,uint v){return __atomic_fetch_xor(p,v,__ATOMIC_RELAXED);}
 __device__ __forceinline__ uint atomicOr(uint* p,uint v){return __atomic_fetch_or(p,v,__ATOMIC_RELAXED);}
 __device__ __forceinline__ uint atomicAnd(uint* p,uint v){return __atomic_fetch_and(p,v,__ATOMIC_RELAXED);}
+extern "C" __device__ uint mp_atomic_inc(uint*,uint);
+extern "C" __device__ uint mp_atomic_dec(uint*,uint);
+__device__ __forceinline__ uint atomicInc(uint* p,uint limit){return mp_atomic_inc(p,limit);}
+__device__ __forceinline__ uint atomicDec(uint* p,uint limit){return mp_atomic_dec(p,limit);}
 extern "C" __device__ float mp_exchange_float(float*,float);
 __device__ __forceinline__ float atomicExch(float* p,float v){return mp_exchange_float(p,v);}
 __device__ __forceinline__ uint atomicExch(uint* p,uint v){return __atomic_exchange_n(p,v,__ATOMIC_RELAXED);}

@@ -561,10 +561,10 @@ class Translator:
             return f"bitcast (i32 {int(value[2:], 16)} to float)"
         require(
             kind in ("i16", "i32", "i64")
-            and re.fullmatch(r"-?(?:0|[1-9]\d{0,19})", value),
+            and re.fullmatch(r"-?(?:0|[1-9]\d{0,19}|0[xX][0-9a-fA-F]{1,16})", value),
             "Unsupported PTX literal",
         )
-        n = int(value)
+        n = int(value, 0)
         width = int(kind[1:])
         require(-(1 << (width - 1)) <= n < 1 << width, "PTX constant overflow")
         return str(n)
@@ -972,15 +972,22 @@ class Translator:
         if re.fullmatch(r"selp\.(?:f32|f64|b16|[sub]32|[sub]64)", op) and len(v) == 3:
             a, b = [self.read(x, k) for x in v[:2]]
             return k, self.emit(f"select i1 {self.read(v[2], 'i1')}, {k} {a}, {k} {b}")
-        if self.local and op == "atom.global.cas.b32" and len(v) == 3:
+        if op == "atom.global.cas.b32" and len(v) == 3:
             addr = self.address(v[0])
             expected, desired = (self.read(x, "i32") for x in v[1:])
             pair = self.emit(
                 f"cmpxchg ptr {addr}, i32 {expected}, i32 {desired} monotonic monotonic"
             )
             return "i32", self.emit(f"extractvalue {{ i32, i1 }} {pair}, 0")
-        if op in ("atom.global.exch.b32", "atom.global.add.u32") and len(v) == 2:
-            code = "add" if ".add." in op else "xchg"
+        if op in ("atom.global.inc.u32", "atom.global.dec.u32") and len(v) == 2:
+            name = "mp_atomic_" + op.split(".")[2]
+            self.intrinsics[name] = f"declare i32 @{name}(ptr, i32)"
+            addr = self.address(v[0])
+            return "i32", self.emit(
+                f"call i32 @{name}(ptr {addr}, i32 {self.read(v[1], 'i32')})"
+            )
+        if op in ATOMIC_WORDS and len(v) == 2:
+            code = ATOMIC_WORDS[op]
             return k, self.emit(
                 f"atomicrmw {code} ptr {self.address(v[0])}, i32 {self.read(v[1], k)} monotonic"
             )
@@ -1089,7 +1096,12 @@ class Translator:
                         "st.shared.u32",
                         "ld.shared.f32",
                         "st.shared.f32",
-                        "atom.shared.add.u32",
+                        "atom.shared.inc.u32",
+                        "atom.shared.dec.u32",
+                        *(
+                            name.replace(".global.", ".shared.")
+                            for name in ATOMIC_WORDS
+                        ),
                         "atom.shared.cas.b32",
                         "atom.shared.add.f32",
                     )
@@ -1222,6 +1234,20 @@ def _compile(text, lifted=False):
     return name, kernel, tuple(sizes.items())
 
 
+ATOMIC_WORDS = {
+    "atom.global.exch.b32": "xchg",
+    "atom.global.add.s32": "add",
+    "atom.global.add.u32": "add",
+    "atom.global.and.b32": "and",
+    "atom.global.or.b32": "or",
+    "atom.global.xor.b32": "xor",
+    "atom.global.min.s32": "min",
+    "atom.global.min.u32": "umin",
+    "atom.global.max.s32": "max",
+    "atom.global.max.u32": "umax",
+}
+
+
 def _check_nc(fn, names):
     """Prove every noncoherent load originates from read-only arguments."""
     ops = [op for b in fn.blocks for op in b.instructions]
@@ -1256,7 +1282,11 @@ def _check_nc(fn, names):
     writes = set()
     reads = {}
     for op in ops:
-        if op.opcode in ("store", "atomicrmw"):
+        if op.opcode == "call":
+            args = list(op.operands)
+            if args[-1].name in ("mp_atomic_inc", "mp_atomic_dec"):
+                writes.update(origins(args[0]))
+        if op.opcode in ("store", "atomicrmw", "cmpxchg"):
             writes.update(origins(list(op.operands)[int(op.opcode == "store")]))
         if op.opcode == "load" and "%" + op.name in names:
             reads["%" + op.name] = origins(next(iter(op.operands)))

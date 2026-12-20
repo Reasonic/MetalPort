@@ -122,13 +122,29 @@ def access(slot,idx,value,dtype,write,capacity):
     return code+['}']
 
 
+def counter_update(cell,src,dst,method):
+    """Return the old word from the successful update, retrying weak CAS."""
+    require(method in ('inc','dec'))
+    expr=('old>=limit ? 0u : old+1u' if method=='inc'
+          else '(old==0u || old>limit) ? limit : old-1u')
+    return [f'uint limit=uint({src});',
+            f'uint old=atomic_load_explicit({cell},memory_order_relaxed);',
+            'for(uint attempt=0;;attempt++){',
+            'if(attempt>=65536u){fail(8u);return;}',
+            f'uint next_word={expr};',
+            f'if(atomic_compare_exchange_weak_explicit({cell},&old,next_word,memory_order_relaxed,memory_order_relaxed))break;',
+            '}',f'{dst}=old;']
+
+
 def atomic(slot,idx,src,dst,op,capacity,compare=None):
     bound=f'{capacity}ul' if capacity else 'MP_SHARED_SIZE'
     code=[f'if(ulong({idx})>={bound})'+'{fail(1u); return;}','{',
           f'uint prior=atomic_fetch_max_explicit(&stamp{slot}[{idx}],4096u*phase+3072u,memory_order_relaxed);',
           'if(!prior || (prior>=4096u*phase && prior!=4096u*phase+3072u)){fail(16u);return;}',
           f'auto cell=&cell{slot}[{idx}];']
-    if op=='cas':
+    if op in ('inc','dec'):
+        code.extend(counter_update('cell',src,dst,op))
+    elif op=='cas':
         code.extend(compare_exchange(dst,compare,src,'cell',False))
     elif op in ('umin','umax'):
         code.append(f'{dst}=atomic_fetch_{op[1:]}_explicit(cell,uint({src}),memory_order_relaxed);')

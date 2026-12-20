@@ -489,6 +489,14 @@ class _Emitter:
             self.declarations.append(f'bool cached_{self.env[phi]}=false;')
         atomics={self.ptr.get(next(iter(i.operands))) for i in self.ops
                  if i.opcode in ('atomicrmw','cmpxchg')}
+        # Wrapping counters cannot satisfy monotonicity or the separate
+        # read/write proofs for atomicrmw. Shared memory uses phase stamps.
+        counters={self.ptr.get(next(iter(i.operands))) for i in self.ops
+                  if i.opcode=='call' and list(i.operands)[-1].name in
+                  ('mp_atomic_inc','mp_atomic_dec')}
+        require(not ((reads | writes) & counters - self.shared.keys()),
+                'Expected exclusive atomic counter storage')
+        atomics.update(counters)
         self.byte_outputs={self.ptr.get(list(op.operands)[1]) for op in self.ops
                            if op.opcode=='store' and _type(next(iter(op.operands)))=='i8'}
         self.byte_reads={self.ptr.get(next(iter(op.operands))) for op in self.ops
@@ -1093,6 +1101,30 @@ class _Emitter:
             require(_type(i)=='{ i32, i1 }' and len(args)==2 and all(_type(a)=='i32' for a in args))
             product=f'(ulong({self.value(args[0])})*ulong({self.value(args[1])}))'
             return f'uint2(uint({product}),uint({product}>0xfffffffful))'
+        if fn in ('mp_atomic_inc','mp_atomic_dec'):
+            from .shared import atomic, counter_update
+            require(len(args)==2 and _type(args[1])==_type(i)=='i32'
+                    and _type(args[0])=='ptr' and not self.warps)
+            slot=self.ptr.get(args[0])
+            require(slot is not None and slot not in self.private)
+            off=self.value(args[0])
+            limit=self.value(args[1])
+            method=fn[-3:]
+            if self.guard_exit:
+                self.code.append('touched=true;')
+            if slot in self.shared:
+                n,kind=self.shared[slot]
+                require(kind=='i32','Shared counter type mismatch')
+                self.code.extend(atomic(slot,off,limit,self.env[i],method,n))
+            else:
+                require(0<=slot<len(self.args) and
+                        self.access.setdefault(slot,('atomic','i32'))==('atomic','i32'),
+                        'Expected exclusive atomic counter storage')
+                self.code.extend(['{',f'ulong pos=ulong({off});',
+                    f'if(pos%4ul || pos/4ul>=ulong(n{slot}))'+'{fail(1u);return;}',
+                    f'auto cell=reinterpret_cast<device atomic_uint*>(b{slot})+pos/4ul;',
+                    *counter_update('cell',limit,self.env[i],method),'}'])
+            return
         if fn=='mp_exchange_float':
             require(len(args)==2 and _type(args[1])==_type(i)=='float' and not self.warps)
             slot=self.ptr.get(args[0])
