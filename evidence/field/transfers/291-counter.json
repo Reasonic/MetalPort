@@ -1,0 +1,31 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "064547419ec804255ecb2c19fb14d775870ac2f8bfc92e8055a9dc92bf74dfcc",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "implicit_fallback": false,
+  "seed": 20330005,
+  "repeat": 32768,
+  "records": {
+    "inc": {
+      "cuda": 32768,
+      "tickets": 44195520,
+      "rollback": 98304,
+      "ptx": 32768,
+      "cupy": 32768,
+      "extension": 65536
+    },
+    "dec": {
+      "cuda": 32768,
+      "tickets": 44195520,
+      "rollback": 98304,
+      "ptx": 32768,
+      "cupy": 32768,
+      "extension": 65536
+    }
+  }
+}

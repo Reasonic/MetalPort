@@ -114,8 +114,14 @@ def worker(rank, a, folder):
     )
     try:
         with torch.inference_mode(), nullcontext() if native else staged_gloo():
-            calls = exercise(rank, a.world, device, a.count, a.seed)
-            failures = 0 if native else reject(rank, a.world, device)
+            if a.coalesced:
+                from . import coalesced
+
+                calls = coalesced.exercise(rank, a.world, device, a.count, a.seed)
+                failures = coalesced.reject(rank, a.world, device)
+            else:
+                calls = exercise(rank, a.world, device, a.count, a.seed)
+                failures = 0 if native else reject(rank, a.world, device)
             result = dict(
                 rank=rank,
                 backend=backend,
@@ -139,7 +145,10 @@ def main():
     p.add_argument("--device", choices=("cpu", "mixed", "mps", "cuda"), default="mixed")
     p.add_argument("--count", type=int, default=100)
     p.add_argument("--seed", type=int, default=195171)
+    p.add_argument("--coalesced", action="store_true")
     a = p.parse_args()
+    if a.coalesced and a.device == "cuda":
+        p.error("Packed group tests require staged Gloo")
     if not __debug__ or a.count < 1:
         p.error("Enable assertions and specify a positive case count")
     if a.device in ("mps", "mixed"):
@@ -161,6 +170,7 @@ def main():
     data = dict(
         software=runtime_info(torch),
         seed=a.seed,
+        coalesced=a.coalesced,
         count=a.count,
         rows=rows,
         physical_gpus=a.world if a.device == "cuda" else int(a.device != "cpu"),

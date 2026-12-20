@@ -56,7 +56,7 @@ def exercise(rank, world, count, seed, device):
         lambda: dist.reduce_scatter(outputs[0], parts) if rank else
                 dist.reduce_scatter_tensor(outputs[0], torch.stack(parts)),
         lambda: dist.all_reduce(x, op=dist.ReduceOp.MAX if rank else dist.ReduceOp.MIN),
-        lambda: dist.all_reduce(x, op=dist.ReduceOp.PRODUCT),
+        lambda: dist.all_reduce(x, op=dist.ReduceOp.PRODUCT if rank else dist.ReduceOp.SUM),
     ):
         try:
             invalid()

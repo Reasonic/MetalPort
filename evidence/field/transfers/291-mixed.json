@@ -1,0 +1,48 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "86760c9addf3b5c53024f87988015298c9d8f27e83cf7b8922a28e8464a9a1ed",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "seed": 20510000,
+  "coalesced": true,
+  "count": 8192,
+  "rows": [
+    {
+      "rank": 0,
+      "backend": "gloo",
+      "device": "cpu",
+      "calls": 73728,
+      "rejected": 14,
+      "recovered": 14
+    },
+    {
+      "rank": 1,
+      "backend": "gloo",
+      "device": "mps",
+      "calls": 73728,
+      "rejected": 14,
+      "recovered": 14
+    },
+    {
+      "rank": 2,
+      "backend": "gloo",
+      "device": "cpu",
+      "calls": 73728,
+      "rejected": 14,
+      "recovered": 14
+    },
+    {
+      "rank": 3,
+      "backend": "gloo",
+      "device": "mps",
+      "calls": 73728,
+      "rejected": 14,
+      "recovered": 14
+    }
+  ],
+  "physical_gpus": 1
+}

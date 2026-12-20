@@ -1,0 +1,495 @@
+{
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "414e658af0696b5961aabf860698ba8f110e2aa965a88c0a3a768c0e518706c6",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1"
+  },
+  "implicit_fallback": false,
+  "seed": 20340320,
+  "count": 4096,
+  "weights": {
+    "qwen": "fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe",
+    "qwen3": "f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b",
+    "gemma": "700b710a9a99c295ed546647aa81cacf9f81f4c573ea2be613a0e2517a44afab"
+  },
+  "records": [
+    {
+      "name": "tile-bf16-16-16-16-1-2",
+      "counts": {
+        "qwen": 1024,
+        "rejected": 4096,
+        "qwen3": 1024,
+        "gemma": 1024,
+        "integer": 1024
+      },
+      "max_rel_l2": 3.827087340343465e-07,
+      "shared": 1024,
+      "artifact_sha256": "cb09148c9e7a8ed20ffbe111ec12d9ebef29cd02c982944ced0959add7f0f9b9"
+    },
+    {
+      "name": "tile-bf16-16-16-16-1-3",
+      "counts": {
+        "qwen": 1024,
+        "rejected": 4096,
+        "qwen3": 1024,
+        "gemma": 1024,
+        "integer": 1024
+      },
+      "max_rel_l2": 3.550930448064562e-07,
+      "shared": 2048,
+      "artifact_sha256": "7e4d87d0a6b8cc0c528ab9a373a4060e050244824c54022c18662b1dc8935fa3"
+    },
+    {
+      "name": "tile-bf16-16-16-16-1-4",
+      "counts": {
+        "qwen": 1024,
+        "rejected": 4096,
+        "qwen3": 1024,
+        "gemma": 1024,
+        "integer": 1024
+      },
+      "max_rel_l2": 4.040344318175375e-07,
+      "shared": 3072,
+      "artifact_sha256": "060a8688d1d34b977281b832c126497ee493351b52b79ba171ae248849ec3c35"
+    },
+    {
+      "name": "tile-bf16-16-16-32-1-2",
+      "counts": {
+        "qwen": 1024,
+        "rejected": 4096,
+        "qwen3": 1024,
+        "gemma": 1024,
+        "integer": 1024
+      },
+      "max_rel_l2": 4.2942396202538236e-07,
+      "shared": 2048,
+      "artifact_sha256": "7893fd26048f9c16b67fce46becf9410925d7ac51a8831a0e286dd82eb5cfa94"
+    },
+    {
+      "name": "tile-bf16-16-16-32-1-3",
+      "counts": {
+        "qwen": 1024,
+        "rejected": 4096,
+        "qwen3": 1024,
+        "gemma": 1024,
+        "integer": 1024
+      },
+      "max_rel_l2": 4.1489295974212047e-07,
+      "shared": 4096,
+      "artifact_sha256": "fe3822733ab25a8f6bb35a76766c83339062507cd70a1b81cb6088c7dc69fe71"
+    },
+    {
+      "name": "tile-bf16-16-16-32-1-4",
+      "counts": {
+        "qwen": 1024,
+        "rejected": 4096,
+        "qwen3": 1024,
+        "gemma": 1024,
+        "integer": 1024
+      },
+      "max_rel_l2": 3.992032258740045e-07,
+      "shared": 6144,
+      "artifact_sha256": "cd7bac52972a439c2470da699f0563ca0b68d12f0dee5de84355a8f28c8fccee"
+    },
+    {
+      "name": "tile-bf16-32-32-16-1-2",
+      "counts": {
+        "qwen": 1024,
+        "rejected": 4096,
+        "qwen3": 1024,
+        "gemma": 1024,
+        "integer": 1024
+      },
+      "max_rel_l2": 3.1774219052636866e-07,
+      "shared": 4096,
+      "artifact_sha256": "86f373b3c04a22b962ac737d463d7e9e51484c9902ff59a3a14d38d3e41c9701"
+    },
+    {
+      "name": "tile-bf16-32-32-16-1-3",
+      "counts": {
+        "qwen": 1024,
+        "rejected": 4096,
+        "qwen3": 1024,
+        "gemma": 1024,
+        "integer": 1024
+      },
+      "max_rel_l2": 3.795941323311544e-07,
+      "shared": 4096,
+      "artifact_sha256": "aa15214fe03d45b5f4817fca877f30edb9764666f215ec8b73a4dc45532c166c"
+    },
+    {
+      "name": "tile-bf16-32-32-16-1-4",
+      "counts": {
+        "qwen": 1024,
+        "rejected": 4096,
+        "qwen3": 1024,
+        "gemma": 1024,
+        "integer": 1024
+      },
+      "max_rel_l2": 3.5706686284977427e-07,
+      "shared": 6144,
+      "artifact_sha256": "d7928e34ecdf0281c250acde9e044fa5384752b40d2cd964d9e55e90f4786a5d"
+    },
+    {
+      "name": "tile-bf16-32-32-16-4-2",
+      "counts": {
+        "qwen": 1024,
+        "rejected": 4096,
+        "qwen3": 1024,
+        "gemma": 1024,
+        "integer": 1024
+      },
+      "max_rel_l2": 3.479189235199114e-07,
+      "shared": 4096,
+      "artifact_sha256": "6b2a0bd37454dfad1acaaa2f56154b7f8b1d0fd847e376687a7a6165a3de2f61"
+    },
+    {
+      "name": "tile-bf16-32-32-16-4-3",
+      "counts": {
+        "qwen": 1024,
+        "rejected": 4096,
+        "qwen3": 1024,
+        "gemma": 1024,
+        "integer": 1024
+      },
+      "max_rel_l2": 3.2586932269244294e-07,
+      "shared": 4096,
+      "artifact_sha256": "73a0864148efd477e4f649c434a09a8624f2e8b9e8071b0245b3ea959bdc2d98"
+    },
+    {
+      "name": "tile-bf16-32-32-16-4-4",
+      "counts": {
+        "qwen": 1024,
+        "rejected": 4096,
+        "qwen3": 1024,
+        "gemma": 1024,
+        "integer": 1024
+      },
+      "max_rel_l2": 3.126140074088306e-07,
+      "shared": 6144,
+      "artifact_sha256": "bee01353fd59f3ea6506effd92d9793f9c9dfcad5fa711dd2184ea27cd1f6017"
+    },
+    {
+      "name": "tile-bf16-32-32-32-2-2",
+      "counts": {
+        "qwen": 1024,
+        "rejected": 4096,
+        "qwen3": 1024,
+        "gemma": 1024,
+        "integer": 1024
+      },
+      "max_rel_l2": 3.331488085120196e-07,
+      "shared": 4096,
+      "artifact_sha256": "1b50042e75a366d56cbe60b30cd61731316152280d67a2677004f9355d4ec885"
+    },
+    {
+      "name": "tile-bf16-32-32-32-2-3",
+      "counts": {
+        "qwen": 1024,
+        "rejected": 4096,
+        "qwen3": 1024,
+        "gemma": 1024,
+        "integer": 1024
+      },
+      "max_rel_l2": 4.068853356313047e-07,
+      "shared": 8192,
+      "artifact_sha256": "76d479b1e1089b088c4734506a561e2b7e92d4fd05dca40738e079274a1111f4"
+    },
+    {
+      "name": "tile-bf16-32-32-32-2-4",
+      "counts": {
+        "qwen": 1024,
+        "rejected": 4096,
+        "qwen3": 1024,
+        "gemma": 1024,
+        "integer": 1024
+      },
+      "max_rel_l2": 3.614007448360942e-07,
+      "shared": 12288,
+      "artifact_sha256": "fa51aba3a8e250cd8056e3571385e113377730a4ef2931b754405d2c08cd8ee3"
+    },
+    {
+      "name": "tile-bf16-64-32-32-4-2",
+      "counts": {
+        "qwen": 1024,
+        "rejected": 4096,
+        "qwen3": 1024,
+        "gemma": 1024,
+        "integer": 1024
+      },
+      "max_rel_l2": 3.3707597556930255e-07,
+      "shared": 8192,
+      "artifact_sha256": "dc2d6efdf8de0fa94a1f459ec231df2586865151d019e4b42f8d68e53a6d92cc"
+    },
+    {
+      "name": "tile-bf16-64-32-32-4-3",
+      "counts": {
+        "qwen": 1024,
+        "rejected": 4096,
+        "qwen3": 1024,
+        "gemma": 1024,
+        "integer": 1024
+      },
+      "max_rel_l2": 3.167758540003437e-07,
+      "shared": 12288,
+      "artifact_sha256": "83a82bbb194bae80dd8edf65cba099fde03b2b3dba1c68737d4b6e467ddeb4c7"
+    },
+    {
+      "name": "tile-bf16-64-32-32-4-4",
+      "counts": {
+        "qwen": 1024,
+        "rejected": 4096,
+        "qwen3": 1024,
+        "gemma": 1024,
+        "integer": 1024
+      },
+      "max_rel_l2": 3.0054248698898014e-07,
+      "shared": 18432,
+      "artifact_sha256": "5637d022dc3ca245e56ba8f9fcf0d5e2b8cf1800381e30ef6593de852d2b358a"
+    },
+    {
+      "name": "tile-fp16-16-16-16-1-2",
+      "counts": {
+        "qwen": 1024,
+        "rejected": 4096,
+        "qwen3": 1024,
+        "gemma": 1024,
+        "integer": 1024
+      },
+      "max_rel_l2": 6.083826061366182e-07,
+      "shared": 1024,
+      "artifact_sha256": "6cc2bb9ab919df99007e6707e556fe92fc1779a9f175578091f21a7fcf79830e"
+    },
+    {
+      "name": "tile-fp16-16-16-16-1-3",
+      "counts": {
+        "qwen": 1024,
+        "rejected": 4096,
+        "qwen3": 1024,
+        "gemma": 1024,
+        "integer": 1024
+      },
+      "max_rel_l2": 6.712509049966697e-07,
+      "shared": 2048,
+      "artifact_sha256": "cbcbe81364321f631f172555839d0c97bdf90a4ecdb92424f631418388fff8e0"
+    },
+    {
+      "name": "tile-fp16-16-16-16-1-4",
+      "counts": {
+        "qwen": 1024,
+        "rejected": 4096,
+        "qwen3": 1024,
+        "gemma": 1024,
+        "integer": 1024
+      },
+      "max_rel_l2": 6.120517529872392e-07,
+      "shared": 3072,
+      "artifact_sha256": "7b529ab915d55cef865de5cd6b2a93e33458a3e5d03d34e0a76aed5cb2f7417c"
+    },
+    {
+      "name": "tile-fp16-16-16-32-1-2",
+      "counts": {
+        "qwen": 1024,
+        "rejected": 4096,
+        "qwen3": 1024,
+        "gemma": 1024,
+        "integer": 1024
+      },
+      "max_rel_l2": 6.074057328706466e-07,
+      "shared": 2048,
+      "artifact_sha256": "a44767b940fd014672ea89ebfffcc03cffb0067328d25f6a962ab3b46cef8705"
+    },
+    {
+      "name": "tile-fp16-16-16-32-1-3",
+      "counts": {
+        "qwen": 1024,
+        "rejected": 4096,
+        "qwen3": 1024,
+        "gemma": 1024,
+        "integer": 1024
+      },
+      "max_rel_l2": 6.590779649012416e-07,
+      "shared": 4096,
+      "artifact_sha256": "c1afd72db4f3946b65aa66e44b3876cf7bd8a9c028abd055d0bd5e758b6b3ef8"
+    },
+    {
+      "name": "tile-fp16-16-16-32-1-4",
+      "counts": {
+        "qwen": 1024,
+        "rejected": 4096,
+        "qwen3": 1024,
+        "gemma": 1024,
+        "integer": 1024
+      },
+      "max_rel_l2": 6.458499339798831e-07,
+      "shared": 6144,
+      "artifact_sha256": "3cab415176179876fe64da374b3931df172ff647c341b95aace03d1863ad352b"
+    },
+    {
+      "name": "tile-fp16-32-32-16-1-2",
+      "counts": {
+        "qwen": 1024,
+        "rejected": 4096,
+        "qwen3": 1024,
+        "gemma": 1024,
+        "integer": 1024
+      },
+      "max_rel_l2": 6.081821441089351e-07,
+      "shared": 4096,
+      "artifact_sha256": "f933f21320097062f58455671dd896c334e6bc9a61cec26459d23033ccf2168f"
+    },
+    {
+      "name": "tile-fp16-32-32-16-1-3",
+      "counts": {
+        "qwen": 1024,
+        "rejected": 4096,
+        "qwen3": 1024,
+        "gemma": 1024,
+        "integer": 1024
+      },
+      "max_rel_l2": 5.374771042252037e-07,
+      "shared": 4096,
+      "artifact_sha256": "e4cd9d2726c5cfb2c166a82cb386fa7475a7869cc5dde87ba95aa123f1c16556"
+    },
+    {
+      "name": "tile-fp16-32-32-16-1-4",
+      "counts": {
+        "qwen": 1024,
+        "rejected": 4096,
+        "qwen3": 1024,
+        "gemma": 1024,
+        "integer": 1024
+      },
+      "max_rel_l2": 5.690263218936387e-07,
+      "shared": 6144,
+      "artifact_sha256": "9198eed77e2d06c54459d75531ef5317e72d0261ec6bcb0c485b495fb48875cc"
+    },
+    {
+      "name": "tile-fp16-32-32-16-4-2",
+      "counts": {
+        "qwen": 1024,
+        "rejected": 4096,
+        "qwen3": 1024,
+        "gemma": 1024,
+        "integer": 1024
+      },
+      "max_rel_l2": 5.854677134958894e-07,
+      "shared": 4096,
+      "artifact_sha256": "87d2bbb96caf6427652010d5bbcbccd1a41615b1c7cf104d38dc80ad63a092c8"
+    },
+    {
+      "name": "tile-fp16-32-32-16-4-3",
+      "counts": {
+        "qwen": 1024,
+        "rejected": 4096,
+        "qwen3": 1024,
+        "gemma": 1024,
+        "integer": 1024
+      },
+      "max_rel_l2": 5.946876355288813e-07,
+      "shared": 4096,
+      "artifact_sha256": "158e1b7c55c94dc5c2b564978fb1169fcc5d250cfe2cbd0e237a56b059b54ebb"
+    },
+    {
+      "name": "tile-fp16-32-32-16-4-4",
+      "counts": {
+        "qwen": 1024,
+        "rejected": 4096,
+        "qwen3": 1024,
+        "gemma": 1024,
+        "integer": 1024
+      },
+      "max_rel_l2": 5.35798364224812e-07,
+      "shared": 6144,
+      "artifact_sha256": "20da07605f8b976ae05f87e257954ef4df6b2a7733a7bf14469c387b43740c43"
+    },
+    {
+      "name": "tile-fp16-32-32-32-2-2",
+      "counts": {
+        "qwen": 1024,
+        "rejected": 4096,
+        "qwen3": 1024,
+        "gemma": 1024,
+        "integer": 1024
+      },
+      "max_rel_l2": 5.514323222427626e-07,
+      "shared": 4096,
+      "artifact_sha256": "3181cca364b98f43083ccf0fc3d82643a599bd8b88c35d2bad392def9cc6f028"
+    },
+    {
+      "name": "tile-fp16-32-32-32-2-3",
+      "counts": {
+        "qwen": 1024,
+        "rejected": 4096,
+        "qwen3": 1024,
+        "gemma": 1024,
+        "integer": 1024
+      },
+      "max_rel_l2": 5.461757789655684e-07,
+      "shared": 8192,
+      "artifact_sha256": "ef0801c4555fbb9c98bcc7482cac04d4c8a42079f483bc8f6bd27310462ef64c"
+    },
+    {
+      "name": "tile-fp16-32-32-32-2-4",
+      "counts": {
+        "qwen": 1024,
+        "rejected": 4096,
+        "qwen3": 1024,
+        "gemma": 1024,
+        "integer": 1024
+      },
+      "max_rel_l2": 5.509448577828554e-07,
+      "shared": 12288,
+      "artifact_sha256": "dfb906dc1c2d976af11a97f50e0002a51b6921463a26cd4420ec803cec5814fb"
+    },
+    {
+      "name": "tile-fp16-64-32-32-4-2",
+      "counts": {
+        "qwen": 1024,
+        "rejected": 4096,
+        "qwen3": 1024,
+        "gemma": 1024,
+        "integer": 1024
+      },
+      "max_rel_l2": 5.185910653628197e-07,
+      "shared": 8192,
+      "artifact_sha256": "c964b204f27f9319568b8c965492e381e3ab2b04f400a0983476aa97cb26880e"
+    },
+    {
+      "name": "tile-fp16-64-32-32-4-3",
+      "counts": {
+        "qwen": 1024,
+        "rejected": 4096,
+        "qwen3": 1024,
+        "gemma": 1024,
+        "integer": 1024
+      },
+      "max_rel_l2": 5.22901069785656e-07,
+      "shared": 12288,
+      "artifact_sha256": "c5fbb62b5d94444b6daf0cd41752a110c4554b9467dd5b5d0b2a3060a94d215f"
+    },
+    {
+      "name": "tile-fp16-64-32-32-4-4",
+      "counts": {
+        "qwen": 1024,
+        "rejected": 4096,
+        "qwen3": 1024,
+        "gemma": 1024,
+        "integer": 1024
+      },
+      "max_rel_l2": 5.316161324340732e-07,
+      "shared": 18432,
+      "artifact_sha256": "5fd7e90d0aef44f7f56fd76f1c93c3b55da3a49035e39965ac5df0d548101278"
+    }
+  ],
+  "totals": {
+    "qwen": 36864,
+    "rejected": 147456,
+    "qwen3": 36864,
+    "gemma": 36864,
+    "integer": 36864
+  }
+}
