@@ -44,22 +44,37 @@
     float p=precise::exp(logit-stats[r*3+1])*stats[r*3+2]; \
     float u=pair.z+POST_DIRECTION;
 
+// Long key sequences amplify cancellation in the centered second
+// derivative. Retain rounding residuals locally without score storage.
+// The parent shader disables reassociation and implicit contraction.
+inline void mp_accumulate(thread float &sum, thread float &error,
+                          float x, float y, uint count) {
+    if (count < 2048) {
+        sum = fma(x,y,sum);
+        return;
+    }
+    float value = fma(x,y,-error);
+    float next = sum + value;
+    error = (next - sum) - value;
+    sum = next;
+}
+
 // For a direction U in logit space, P' = P * (U - E_P[U]).
 // Keep only one tangent value vector and four scalars per row.
 kernel void row_tangent(SECOND_ARGS) {
     DIMENSIONS
     uint r=row, b=r/(m*heads), h=(r/m)%heads, i=r%m;
     uint base=(b*groups+h/(heads/groups))*n;
-    float acc[SLOTS]={};
-    float mean=0.f, peak_sum=0.f, ties=0.f;
+    float acc[SLOTS]={}, residual[SLOTS]={};
+    float mean=0.f, mean_error=0.f, peak_sum=0.f, ties=0.f;
     for(uint j=0;j<n;++j) {
         uint t=base+j;
         DIRECTION
-        mean=fma(p,u,mean);
+        mp_accumulate(mean,mean_error,p,u,n);
         if(logit==stats[r*3+1]) { ties+=1.f; peak_sum+=u; }
         for(uint l=lane;l<values;l+=32) {
             float diff=v[t*values+l]-out[r*values+l];
-            acc[l/32]=fma(p,fma(u,diff,uv[t*values+l]),acc[l/32]);
+            mp_accumulate(acc[l/32],residual[l/32],p,fma(u,diff,uv[t*values+l]),n);
         }
     }
     float correction=0.f;
@@ -90,7 +105,7 @@ kernel void second_query(SECOND_ARGS) {
     DIMENSIONS
     uint r=row, b=r/(m*heads), h=(r/m)%heads, i=r%m;
     uint base=(b*groups+h/(heads/groups))*n;
-    float acc[SLOTS]={};
+    float acc[SLOTS]={}, residual[SLOTS]={};
     for(uint j=0;j<n;++j) {
         uint t=base+j;
 #if BIAS_GRAD
@@ -106,8 +121,8 @@ kernel void second_query(SECOND_ARGS) {
 #endif
 #if MP_CAPTURE < 0
         for(uint l=lane;l<width;l+=32) {
-            acc[l/32]=fma(scale*d2s,k[t*width+l],acc[l/32]);
-            acc[l/32]=fma(scale*ds,uk[t*width+l],acc[l/32]);
+            mp_accumulate(acc[l/32],residual[l/32],scale*d2s,k[t*width+l],n);
+            mp_accumulate(acc[l/32],residual[l/32],scale*ds,uk[t*width+l],n);
         }
 #endif
     }

@@ -51,6 +51,32 @@ def derivatives(fn, tensors, directions, scale, aux):
 
 @unittest.skipUnless(torch.backends.mps.is_available(), "requires MPS")
 class SecondOrder(unittest.TestCase):
+    def test_streaming_long_context_cancellation(self):
+        from benchmarks.field.gradients import check
+
+        # A small head width and a long modified-score reduction can
+        # accumulate large cancellation errors in the query Hessian.
+        cfg = dict(
+            b=1,
+            h=2,
+            g=1,
+            m=16,
+            n=32767,
+            d=1,
+            dv=96,
+            dtype="float32",
+            mode="logdecay",
+            bias="none",
+            causal=False,
+            strided=False,
+            aux=True,
+            second=True,
+            precise_trig=True,
+            peak=True,
+        )
+        errors = check(cfg, 14602550, precise_scores=True)
+        self.assertLess(errors["hvp_dq"], 5e-5)
+
     def test_materialized_dot_cancellation(self):
         # Rounding 1 + 2**-25 before subtracting 1 creates a false tie.
         # Two query heads share the key and an additive bias.
