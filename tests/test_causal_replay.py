@@ -23,7 +23,13 @@ class CausalTests(unittest.TestCase):
             cls = tr.BloomForCausalLM
         elif family == "gpt":
             cfg = tr.GPT2Config(
-                n_layer=2, n_embd=64, n_head=4, n_positions=48, vocab_size=301
+                n_layer=2,
+                n_embd=64,
+                n_head=4,
+                n_positions=48,
+                vocab_size=301,
+                bos_token_id=0,
+                eos_token_id=1,
             )
             cls = tr.GPT2LMHeadModel
         else:
