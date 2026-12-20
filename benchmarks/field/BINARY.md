@@ -1,6 +1,6 @@
 # Running CUDA binaries on Apple Silicon
 
-**If a CUDA 12.6 fatbin contains PTX, MetalPort can use it on the tested kernels.** With only NVIDIA machine code available, 183 of the same 400 kernels ran. The rest were rejected. This makes U17 partially supported.
+**If a CUDA 12.6 fatbin contains PTX, MetalPort can use it on the tested kernels.** With only NVIDIA machine code available, 201 of the same 400 kernels ran. The rest were rejected. This makes U17 partially supported.
 
 ## Try a file
 
@@ -15,22 +15,22 @@ In the report, `cupy/fatbin_ptx` means the loader extracted embedded PTX. `cupy/
 
 ## Results on Apple M5
 
-[The latest 200 validation rounds](SM89.md) added **56 kernels** to the [previous 127](COMPACT.md#machine-code) on identical files. Both builds retained every previous pass. The translator now accepts more entry layouts, guarded math paths, loop predicates and conditional memory operations.
+[Nested and unrolled loops](#nested-and-unrolled-loops) added **18 kernels** to the [previous 183](SM89.md) on identical files and inputs. Both builds retained every previous pass. The new cases include sparse matrix copy and accumulation, MoE routing initialization, Slice, Concat, feature splicing and matrix squaring.
 
-The 0.33 development tree ran on macOS 26.6.2 with [PyTorch 2.9.1](../../evidence/field/sm89/sm89-2.9.1.json) and [2.14.0](../../evidence/field/sm89/sm89-2.14.0.json). The table gives counts per build. Implicit MPS CPU fallback was disabled. The [earlier 21-kernel baseline](../../evidence/field/binary.json) records the software, inputs, file hashes, per-entry results and first reason for each rejection.
+The 0.33 development tree ran on macOS 26.6.2 with [PyTorch 2.9.1](../../evidence/field/sm89-loops/binary-2.9.1.json) and [2.14.0](../../evidence/field/sm89-loops/binary-2.14.0.json). The table gives counts per build. Implicit MPS CPU fallback was disabled. The [earlier 21-kernel baseline](../../evidence/field/binary.json) records the software, inputs, file hashes, per-entry results and first reason for each rejection.
 
 | Input supplied to CuPy | Passed | Metal launches | Short buffers rejected |
 | --- | ---: | ---: | ---: |
 | Uncompressed fatbin with PTX | 400/400 | 806 | 927 |
 | Default compression with PTX | 400/400 | 806 | 927 |
 | All images compressed with PTX | 400/400 | 806 | 927 |
-| Standalone SM89 cubin | 183/400 | 366 | 408 |
-| Fatbin with only SM89 machine code | 183/400 | 366 | 408 |
-| **Total across repeated file layouts** | | **3,150** | **3,597** |
+| Standalone SM89 cubin | 201/400 | 402 | 452 |
+| Fatbin with only SM89 machine code | 201/400 | 402 | 452 |
+| **Total across repeated file layouts** | | **3,222** | **3,685** |
 
 Each round checked four primary kernels and four reserve kernels from the [existing field panel](README.md#cuda-panels). Each kernel appeared in one round, in all five file layouts. Two input variants used seeds 984173 and 984174. Two kernels have extra call signatures. CPU references use the [same numerical rules as the assembly benchmark](PTX.md), including fused color conversion. The largest absolute error was below 0.000003815 in every layout. Every short-buffer check verified the original allocation byte for byte after rejection.
 
-The [runner](binary.py) reads reference PTX to check the fixture identity. Only the binary path reaches the loader. The standalone machine-code passes included indexed copies, fills, scaling, vector multiplication, diagonal writes, exponential functions and double-precision addition and multiplication. The same 183 passed in both machine-code layouts. This study reused fixed operator inputs. It gives no end-to-end model or NVIDIA performance result.
+The [runner](binary.py) reads reference PTX to check the fixture identity. Only the binary path reaches the loader. The standalone machine-code passes included indexed copies, fills, scaling, vector multiplication, diagonal writes, exponential functions and double-precision addition and multiplication. The same 201 passed in both machine-code layouts. This study reused fixed operator inputs. It gives no end-to-end model or NVIDIA performance result.
 
 ### How we checked that the machine code mattered
 
@@ -38,9 +38,25 @@ Each round also used a separate NVIDIA-assembled store kernel. The 50 synthetic 
 
 ### What happens when a thread processes more than one element?
 
-The loop translator checks the signed bound at entry and on the back edge. The index must advance by the block width or grid width. Branches to an unexpected address, changed limits and unsupported values carried across iterations are rejected.
+The original single-stride translator checks the signed bound at entry and on the back edge. The index must advance by the block width or grid width. Branches to an unexpected address, changed limits and unsupported values carried across iterations are rejected.
 
 The earlier [stride tests](binary_stride.py) exercised 30 kernels across 128 seed pairs and threadgroup widths of 1, 7, 17 and 33. Each build passed 30,720 launches and 32,764 short-buffer checks in addition to the table above. See the [2.9.1](../../evidence/field/continuity/stride-2.9.1.json) and [2.14.0](../../evidence/field/continuity/stride-2.14.0.json) results.
+
+### Nested and unrolled loops
+
+The [control-flow translator](../../metalport/compiler/sass_cfg.py) follows direct branches, checks where paths rejoin and verifies register types on every path into a block. This includes values carried into the next iteration. When a CUDA binary moves the halves of a pointer separately, MetalPort tracks which halves still match. It rejects dereferences after an unmatched update. A lane exceeding 65,536 total visits to loop headers on this path triggers a rollback. Integer inputs to the new rounded conversion path must fit the exact range checked by the translator.
+
+| Previous first error | Retested | Now run | Still rejected |
+| --- | ---: | ---: | ---: |
+| Unexpected branch count | 41 | 7 | 34 |
+| Invalid loop target | 41 | 11 | 30 |
+| **Total** | **82** | **18** | **64** |
+
+All 18 new entries matched the CPU reference exactly on both standard inputs. Of the remaining 64, 31 include internal device functions and use the older control-flow checks. The other 33 encounter unsupported instructions, operands or branch layouts in the new path. These are first errors. The presence of a device function alone does not identify every missing operation.
+
+The [stress runner](sm89_loops.py) adds **200 cases** across ten of the new kernels. The original sparse fixtures have one stored element per row. The additional inputs include empty rows and populated rows with up to 321 entries, crossing 32-lane and four-way unrolling boundaries. Small grids force multiple outer and inner iterations. The stress cases produced 400 Metal launches and 400 short-buffer rejections per build across the two machine-code layouts. Every numerical result matched exactly. See [2.9.1](../../evidence/field/sm89-loops/sm89_loops-2.9.1.json) and [2.14.0](../../evidence/field/sm89-loops/sm89_loops-2.14.0.json).
+
+The [binary tests](../../tests/test_binary.py) also check malformed branches, incompatible registers at joins, mismatched pointer halves and rollback after a store followed by a stuck inner loop. Across 26 related suites, PyTorch 2.9.1 passed 177 tests. PyTorch 2.14.0 passed 176 and skipped one composition test requiring Transformers 4.57.
 
 ### Remaining limits
 
@@ -48,7 +64,7 @@ The [fatbin reader](../../metalport/compiler/fatbin.py) accepts bounded CUDA 12.
 
 The [SM89 translator](../../metalport/compiler/sass.py) reads the ELF entry, parameter bank and instructions. It emits checked intermediate assembly for the existing LLVM-to-Metal backend. It accepts a single entry with checked memory accesses. On supported paths around device calls, reaching the call aborts the launch and leaves caller buffers unchanged. The expanded coverage includes signed byte loads, paired address carries, sign selection, integer-to-float conversion, FP32 fused multiply-add, min/max, unsigned mask comparisons and clipping predicates. It handles selected 32-bit word operations, paired registers, floating-point products and double arithmetic. A raw word carries no source type. Pass the correct scalar widths and buffer layouts. A Python float in a 32-bit machine-code slot is packed as FP32.
 
-Of 217 rejected cubins, 36 failed at load time and 181 during translation. Branch counts and loop targets account for 82 first failures. [The retry report](SM89.md) separates loader progress from execution. General control flow, linking, arbitrary instructions, other GPU architectures, driver handles and device-side fault parity remain open. The M5 test used CPU references. No NVIDIA GPU ran these files.
+Of 199 rejected cubins, 36 failed at load time and 163 during translation. [The retry report](SM89.md) separates loader progress from execution. General control flow, linking, arbitrary instructions, other GPU architectures, driver handles and device-side fault parity remain open. The M5 test used CPU references. No NVIDIA GPU ran these files.
 
 ## Regression checks
 
@@ -77,11 +93,13 @@ docker run --rm --platform linux/amd64 --network none \
   sh -ec 'export PATH=/work/tools:$PATH; python /bench/build_fatbins.py /inputs'
 export PYTORCH_ENABLE_MPS_FALLBACK=0
 python -m benchmarks.field.binary outputs/binary/local.json --seed 984173
-python -m benchmarks.field.verify_binary outputs/binary/local.json --root .cache/binary
+python -m benchmarks.field.binary_order outputs/binary/order.json --seed 984173 --repeat 256
+python -m benchmarks.field.verify_binary outputs/binary/local.json --root .cache/binary --atomic-order outputs/binary/order.json
+python -m benchmarks.field.sm89_loops outputs/binary/loops.json --seed 812143
 python -m benchmarks.field.binary_stride outputs/binary/stride.json --repeat 128 --seed 16728300
 ```
 
-For an offline audit without cached binaries, run `python -m benchmarks.field.verify_binary`. This checks batch membership, reference names, hash syntax, launch counts and paired results. With `--root` it also rehashes the local files. Neither audit repeats GPU execution.
+For an offline audit of the [latest reports](../../evidence/field/sm89-loops/), run `python -m benchmarks.field.verify_sm89_loops`. This checks batch membership, reference names, hash syntax, launch counts and paired results. With `--root` it also rehashes the local files. Neither audit repeats GPU execution.
 
 ## Atomic addition and the strict audit
 

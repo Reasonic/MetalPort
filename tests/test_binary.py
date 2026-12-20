@@ -56,7 +56,9 @@ def image(text=PTX, compress=False):
     ) + block.ljust(size, b"\0")
 
 
-def cubin(immediate=42, *, arithmetic=(), loop=False, record=False, early=False):
+def cubin(
+    immediate=42, *, arithmetic=(), loop=False, record=False, early=False, nested=False
+):
     """Minimal ELF fixture. SASS stores an immediate at each in-bounds index."""
     words = [
         (0x0A0000017A02, 0xF00),  # stack setup
@@ -83,6 +85,19 @@ def cubin(immediate=42, *, arithmetic=(), loop=False, record=False, early=False)
             (0xFFFFFFB000008947, 0x0383FFFF),  # @!P0 BRA 0x90
             *words[11:13],
         ]
+    if nested:
+        assert loop and not (record or early or arithmetic)
+        # A store before the inner loop makes failure rollback observable.
+        # The final store must use the value carried around the inner loop.
+        words[11:11] = [
+            (0x47802, 0xF00),  # MOV R4, 0
+            (0x104047810, 0x7FFE0FF),  # IADD3 R4, R4, 1
+            (0x30400780C, 0x3F26270),  # ISETP.GE P1, R4, 3
+            (0xFFFFFFD000009947, 0x383FFFF),  # @!P1 BRA 12
+            (0x406007986, 0xC101904),  # STG [R6], R4
+        ]
+        words[18] = (0xFFFFFF6000008947, 0x383FFFF)  # @!P0 BRA 9
+        words.extend([(0x7918, 0)] * 3)
     if arithmetic:
         assert len(arithmetic) <= 4
         words[8:9] = arithmetic
@@ -230,6 +245,73 @@ class Binary(unittest.TestCase):
                 sass.translate(
                     data[:pos] + struct.pack("<Q", corrupt) + data[pos + 8 :]
                 )
+
+    def test_nested_loop(self):
+        data = cubin(loop=True, nested=True)
+        asm = sass.translate(data)
+        self.assertIn("@!%p1 bra block12;", asm)
+        self.assertIn("@!%p0 bra block9;", asm)
+        self.assertEqual(asm.count("trap;"), 2)
+        # Invalid displacement, missing inner predicate and a back edge
+        # that makes the induction register depend on an address half.
+        for old, new in (
+            (0xFFFFFFD000009947, 0xFFFFFFD100009947),
+            (0xFFFFFFD000009947, 0xFFFFFFD00000A947),
+            (0xFFFFFF6000008947, 0xFFFFFF6000008947 | (1 << 16)),
+            (0x104047810, 0x104077810),
+        ):
+            with self.subTest(value=new), self.assertRaises(Unsupported):
+                sass.translate(
+                    data.replace(struct.pack("<Q", old), struct.pack("<Q", new))
+                )
+
+    def test_control_flow_types(self):
+        from metalport.compiler.sass_cfg import verify, graph
+
+        # A scalar present on only one predecessor cannot feed a join.
+        with self.assertRaisesRegex(Unsupported, "inconsistent"):
+            verify(
+                {0: (1, 2), 1: (2,), 2: ()},
+                [{}, {}, {3: "word"}],
+                [{}, {3: "word"}, {}],
+                {},
+                {},
+                {},
+                {},
+            )
+        # A back edge invalidates a formerly valid pair, even when both
+        # halves still have the correct individual register types.
+        with self.assertRaisesRegex(Unsupported, "pointer halves"):
+            verify(
+                {0: (1,), 1: (2,), 2: (1, 3), 3: ()},
+                [{}, {2: "address", 3: "high"}, {5: "high"}, {}],
+                [
+                    {2: "address", 3: "high", 4: "address", 5: "high"},
+                    {},
+                    {3: "high"},
+                    {},
+                ],
+                {2: (3, 5)},
+                {},
+                {},
+                {1: {2}},
+            )
+        sync = (0x7941, 0x3800000)
+        exit_word = (0x794D, 0x3800000)
+        with self.assertRaisesRegex(Unsupported, "join region"):
+            graph(
+                [(0x2000007945, 0x3800000), (0x1000000947, 0x3800000), sync, exit_word]
+            )
+
+    def test_split_pointer_carry(self):
+        from metalport.compiler.sass_cfg import transfer
+
+        initial = {(2, 3, None)}
+        pending = transfer(initial, {2: "address", 515: "carry"}, None, (2, 515), None)
+        self.assertEqual(pending, {(2, 3, 515)})
+        self.assertFalse(transfer(pending, {3: "high"}, None, None, (3, 514)))
+        self.assertFalse(transfer(pending, {515: "predicate"}, None, None, None))
+        self.assertEqual(transfer(pending, {3: "high"}, None, None, (3, 515)), initial)
 
     def test_selection(self):
         ptx = sass.translate(cubin(arithmetic=SELECT))
@@ -470,3 +552,34 @@ class Binary(unittest.TestCase):
             self.assertEqual(out.cpu().tolist(), [-1] * 135)
             op((1,), (32,), (cp.asarray(out), 131))
             self.assertEqual(out.cpu().tolist(), [42] * 131 + [-1] * 4)
+
+    @unittest.skipUnless(
+        importlib.util.find_spec("llvmlite") and torch.backends.mps.is_available(),
+        "requires MPS compiler",
+    )
+    def test_nested_mps(self):
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            use_compiler(),
+            metalport.enable("mps"),
+        ):
+            data = cubin(loop=True, nested=True)
+            for stuck in (False, True):
+                path = Path(folder) / f"nested{stuck}.cubin"
+                program = data
+                if stuck:
+                    # Keep the counter at zero. The loop budget must trap
+                    # and roll back the previous store, even with valid buffers.
+                    program = data.replace(
+                        struct.pack("<Q", 0x104047810), struct.pack("<Q", 0x4047810)
+                    )
+                path.write_bytes(program)
+                op = cp.RawModule(path=str(path)).get_function("put")
+                out = torch.full((24,), -1, dtype=torch.int32, device="mps")
+                if stuck:
+                    with self.assertRaises(Unsupported):
+                        op((1,), (3,), (cp.asarray(out), 19))
+                    self.assertEqual(out.cpu().tolist(), [-1] * 24)
+                else:
+                    op((1,), (3,), (cp.asarray(out), 19))
+                    self.assertEqual(out.cpu().tolist(), [3] * 19 + [-1] * 5)

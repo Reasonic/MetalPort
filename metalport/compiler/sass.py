@@ -241,6 +241,23 @@ def _module(data):
 
 def translate(data):
     name, params, code, exits, limit, helpers = _module(data)
+    if not helpers:
+        # Keep the stricter stride recognizer for a single loop ending
+        # immediately before its second EXIT. Other loop shapes require
+        # a meet over register types on all incoming edges.
+        tails = [
+            pc
+            for pc, (a, _) in enumerate(struct.iter_unpack("<QQ", code))
+            if a & 4095 == 0x947 and a >> 63 and pc * 16 < exits[-1]
+        ]
+        if tails and (
+            len(tails) > 1 or len(exits) != 2 or (tails[0] + 1) * 16 != exits[-1]
+        ):
+            from .sass_cfg import lower
+
+            return _program(
+                name, params, set(), lower(params, code, exits, limit), 2048
+            )
     skip, checks = side_exits(code, helpers)
     # Virtual register names are single assignment. An overwritten half
     # invalidates its wide value. Only address constructors can produce
@@ -1572,13 +1589,17 @@ def translate(data):
         and carry is None,
         "Incomplete SASS program",
     )
+    require(serial < 512, "SASS program too large")
+    return _program(name, params, doubles, lines, 512)
+
+
+def _program(name, params, doubles, lines, count):
     args = ", ".join(
         f".param .align 4 .b8 arg{j}[{w}]"
         if w == 12
         else f".param .{'f' if j in doubles else 'u'}{8 * w} arg{j}"
         for j, w in params.values()
     )
-    require(serial < 512, "SASS program too large")
     return "\n".join(
         [
             ".version 8.5",
@@ -1586,12 +1607,12 @@ def translate(data):
             ".address_size 64",
             f".visible .entry {name}({args})",
             "{",
-            ".reg .b16 %h<512>;",
-            ".reg .pred %p<512>;",
-            ".reg .b32 %r<512>;",
-            ".reg .b64 %d<512>;",
-            ".reg .f32 %f<512>;",
-            ".reg .f64 %fd<512>;",
+            f".reg .b16 %h<{count}>;",
+            f".reg .pred %p<{count}>;",
+            f".reg .b32 %r<{count}>;",
+            f".reg .b64 %d<{count}>;",
+            f".reg .f32 %f<{count}>;",
+            f".reg .f64 %fd<{count}>;",
             *lines,
             "done:",
             "ret;",

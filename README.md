@@ -114,7 +114,7 @@ metalport run --root . scripts/infer.py --seed 108
 - **Graph replay** · With [automatic attention](benchmarks/field/CONTINUITY.md#cached-generation), 12 pretrained decoders matched eager cached PyTorch on **22,540 replays**, including logits and KV caches. Full fusion can change token choices.
 - **Dynamic shapes** · [Ten pretrained models](benchmarks/field/DYNAMIC.md) handled changing input sizes without recapture. All **100 replays** matched native MPS exactly. The optional Metal attention compiler also passed all 100 comparisons within tolerance.
 - **Attention** · [Eight more pretrained models](benchmarks/field/ORDERED.md#eight-new-checkpoints) passed output and gradient checks across text, vision and speech. Four used attention dropout during training. See the [first eight models](benchmarks/field/TRANSFER.md#attention) for earlier results.
-- **Still in progress** · Arbitrary custom kernels, general training and distributed inference. All 400 [CUDA binary tests](benchmarks/field/BINARY.md) ran with embedded PTX. **183 of 400** ran from SM89 machine code alone. TensorRT engines and NCCL remain unsupported.
+- **Still in progress** · Arbitrary custom kernels, general training and distributed inference. All 400 [CUDA binary tests](benchmarks/field/BINARY.md) ran with embedded PTX. **201 of 400** ran from SM89 machine code alone. TensorRT engines and NCCL remain unsupported.
 
 [What works and what’s in progress](CHECKLIST.md#partial-items) · [Extended compatibility tests](benchmarks/frontier/NEXT.md) · [Tested models and kernels](validation/round134/README.md) · [Feature matrix](GUIDE.md#feature-support) · [Open work](CHECKLIST.md) · [API coverage](COMPATIBILITY.md) · [400 compiler checks](benchmarks/compatibility/README.md)
 
