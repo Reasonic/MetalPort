@@ -1,0 +1,343 @@
+[
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "38b2f17f08ec6f108e316254e6e41b0c2681ad1db80e3108d894efb679b26de2",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "torch_revision": "08187d9e0fba026dc8217405802ab5381dc88d90",
+      "implicit_fallback": false,
+      "rows": [
+        {
+          "name": "q3",
+          "weights_sha256": "cd2a512003e2f9f3cd3c32a9c3573f820bb28c940f73c57b1ddaa983d9223eba",
+          "checks": [
+            {
+              "dtype": "float32",
+              "batch": 1,
+              "tokens": 1,
+              "seed": 6711,
+              "submissions": 32,
+              "elements": 32768,
+              "input_sha256": "c9d4ebbf1f60e93e523a827b03c0c09c8433e720508b329efbb997045f199543",
+              "actual_sha256": "cc90b5a1f69c0523d14a4fc939635d786548097878922e5a0c4eb85d75086076",
+              "reference_sha256": "cc90b5a1f69c0523d14a4fc939635d786548097878922e5a0c4eb85d75086076",
+              "stable": true
+            },
+            {
+              "dtype": "float32",
+              "batch": 2,
+              "tokens": 17,
+              "seed": 6711,
+              "submissions": 32,
+              "elements": 1114112,
+              "input_sha256": "8001b0806329fc22a414c20bc66065e4fea19f108832acec8e7e5924c41b8671",
+              "actual_sha256": "86040abac522b238df3dea2bc23a0d3938903ba963990f84d45ac88876c40240",
+              "reference_sha256": "86040abac522b238df3dea2bc23a0d3938903ba963990f84d45ac88876c40240",
+              "stable": true
+            },
+            {
+              "dtype": "bfloat16",
+              "batch": 1,
+              "tokens": 1,
+              "seed": 6711,
+              "submissions": 32,
+              "elements": 32768,
+              "input_sha256": "a4b1feff422e1d9f6f71d13cddda67a6f4e038d6cfae77448c7fd81c5a61ab84",
+              "actual_sha256": "87a77e389f28f66b9f7f2036f5874ad7e8654598326e080b3ac14349500444e6",
+              "reference_sha256": "87a77e389f28f66b9f7f2036f5874ad7e8654598326e080b3ac14349500444e6",
+              "stable": true
+            },
+            {
+              "dtype": "bfloat16",
+              "batch": 2,
+              "tokens": 17,
+              "seed": 6711,
+              "submissions": 32,
+              "elements": 1114112,
+              "input_sha256": "8105f3cec7afa41543e3f115411c13aac525345c23cf836bb0fe15f5db785972",
+              "actual_sha256": "0e64491edd32a16bdf897aae2061ac670201290600792f9ac9c77a2634d32823",
+              "reference_sha256": "0e64491edd32a16bdf897aae2061ac670201290600792f9ac9c77a2634d32823",
+              "stable": true
+            }
+          ]
+        },
+        {
+          "name": "q2",
+          "weights_sha256": "9cd8fc8c85a197b8c551d6b931b5709fe2611889d6b44945876472fecdf77cad",
+          "checks": [
+            {
+              "dtype": "float32",
+              "batch": 1,
+              "tokens": 1,
+              "seed": 6712,
+              "submissions": 32,
+              "elements": 28672,
+              "input_sha256": "82dcb78003b96743f82f4a472ef60e043d35d6b66e152d66f5729af2157d7269",
+              "actual_sha256": "af3067a5b1df7a9624e00540059e730af46a0329a1385caa52dcaf416de56de2",
+              "reference_sha256": "af3067a5b1df7a9624e00540059e730af46a0329a1385caa52dcaf416de56de2",
+              "stable": true
+            },
+            {
+              "dtype": "float32",
+              "batch": 2,
+              "tokens": 17,
+              "seed": 6712,
+              "submissions": 32,
+              "elements": 974848,
+              "input_sha256": "5da31df204cc3e44e1184fae988937f9b6bc4f989e33d5e8e4581ac910dbba5b",
+              "actual_sha256": "0019131480a8e9ef59ebb75f6aa88b6bc5b8c3c4a2a08ab7844984f9f181e6d7",
+              "reference_sha256": "0019131480a8e9ef59ebb75f6aa88b6bc5b8c3c4a2a08ab7844984f9f181e6d7",
+              "stable": true
+            },
+            {
+              "dtype": "bfloat16",
+              "batch": 1,
+              "tokens": 1,
+              "seed": 6712,
+              "submissions": 32,
+              "elements": 28672,
+              "input_sha256": "8c6f1e732bb0851b8346b7636a38e3456db8070d0bdba0778c423b1af4905e00",
+              "actual_sha256": "d7faa106ce640f2668f7c706c30ac7e493b9d058f9e769c52115ef97f8aba275",
+              "reference_sha256": "d7faa106ce640f2668f7c706c30ac7e493b9d058f9e769c52115ef97f8aba275",
+              "stable": true
+            },
+            {
+              "dtype": "bfloat16",
+              "batch": 2,
+              "tokens": 17,
+              "seed": 6712,
+              "submissions": 32,
+              "elements": 974848,
+              "input_sha256": "442110d84b72f47844ccb8a593268eff30c0267d2a5eaa2b6a9464f98bfcff10",
+              "actual_sha256": "1dd0b059fd8cf8cffba323271c6c5c651b4ffef1ae84b04f593cb7fffa90cc5c",
+              "reference_sha256": "1dd0b059fd8cf8cffba323271c6c5c651b4ffef1ae84b04f593cb7fffa90cc5c",
+              "stable": true
+            }
+          ]
+        },
+        {
+          "name": "coder",
+          "weights_sha256": "f9523886352217ded3aeeef552b381af79d568c6d49a4b9e423288cea56b0a44",
+          "checks": [
+            {
+              "dtype": "float32",
+              "batch": 1,
+              "tokens": 1,
+              "seed": 6713,
+              "submissions": 32,
+              "elements": 28672,
+              "input_sha256": "321b6698f5a191264196183a70287f66321a6e14d8344f5dbc754213d9d83842",
+              "actual_sha256": "0994c4ed1158f024d16897ad3615094060f82c23410e90fae68e35044488412c",
+              "reference_sha256": "0994c4ed1158f024d16897ad3615094060f82c23410e90fae68e35044488412c",
+              "stable": true
+            },
+            {
+              "dtype": "float32",
+              "batch": 2,
+              "tokens": 17,
+              "seed": 6713,
+              "submissions": 32,
+              "elements": 974848,
+              "input_sha256": "ce8f3381961c3175f4542b3c71d09301feaf0e78c0ef201d677b4fabde9442bc",
+              "actual_sha256": "8a7c2de0fd9546aa3072d3925c74daca67bd3bb1dce9b181ebeff4ac089129e9",
+              "reference_sha256": "8a7c2de0fd9546aa3072d3925c74daca67bd3bb1dce9b181ebeff4ac089129e9",
+              "stable": true
+            },
+            {
+              "dtype": "bfloat16",
+              "batch": 1,
+              "tokens": 1,
+              "seed": 6713,
+              "submissions": 32,
+              "elements": 28672,
+              "input_sha256": "5b3bcb94e342f084ff6034f810827cb2c3ddcaad791a9b6fad815ab0d19daba3",
+              "actual_sha256": "598269b7f3af5f2c21b1aa067a79d26fd547912b954dedbd61cd5da2a8fd22f2",
+              "reference_sha256": "598269b7f3af5f2c21b1aa067a79d26fd547912b954dedbd61cd5da2a8fd22f2",
+              "stable": true
+            },
+            {
+              "dtype": "bfloat16",
+              "batch": 2,
+              "tokens": 17,
+              "seed": 6713,
+              "submissions": 32,
+              "elements": 974848,
+              "input_sha256": "bdfbb8ed3bb401e8aab5c855511bd25ac30a191ac9d34536eb82999619e713aa",
+              "actual_sha256": "d11877f60f6fbb8d450d7fab39b3edea6ce8b7819aa389859353d11400090f9e",
+              "reference_sha256": "d11877f60f6fbb8d450d7fab39b3edea6ce8b7819aa389859353d11400090f9e",
+              "stable": true
+            }
+          ]
+        },
+        {
+          "name": "smol",
+          "weights_sha256": "e6bffe7435d7ddc10fd3b9a9efd429dafbacb1cb17015fb5562664e7532bf86e",
+          "checks": [
+            {
+              "dtype": "float32",
+              "batch": 1,
+              "tokens": 1,
+              "seed": 6714,
+              "submissions": 32,
+              "elements": 30720,
+              "input_sha256": "85813a3869a2be251b5c8e218638f43e5d3179b30d8997803760075b0a8d4aa9",
+              "actual_sha256": "d3e8abe13558912b183687c8af1c2ade9b7eb8e7d7f6cdf331e71ae59dbd56b9",
+              "reference_sha256": "d3e8abe13558912b183687c8af1c2ade9b7eb8e7d7f6cdf331e71ae59dbd56b9",
+              "stable": true
+            },
+            {
+              "dtype": "float32",
+              "batch": 2,
+              "tokens": 17,
+              "seed": 6714,
+              "submissions": 32,
+              "elements": 1044480,
+              "input_sha256": "53fea745cd84d2952e230ebad4dd505b181dbf0c86cb4522504ead1dd40f40e0",
+              "actual_sha256": "9aeef72bbba481205854b26e80cfd6cb1282886d332a4a3ad71d7e7a03754608",
+              "reference_sha256": "9aeef72bbba481205854b26e80cfd6cb1282886d332a4a3ad71d7e7a03754608",
+              "stable": true
+            },
+            {
+              "dtype": "bfloat16",
+              "batch": 1,
+              "tokens": 1,
+              "seed": 6714,
+              "submissions": 32,
+              "elements": 30720,
+              "input_sha256": "9409d74c254531985815fb3c2a3d34ab6757c6bf087bd2fb689692cdf64ad14f",
+              "actual_sha256": "9ebbf5cfb691af527cb92c12393ab0663fde5cc8211bc46dfacb10a3acd0f44f",
+              "reference_sha256": "9ebbf5cfb691af527cb92c12393ab0663fde5cc8211bc46dfacb10a3acd0f44f",
+              "stable": true
+            },
+            {
+              "dtype": "bfloat16",
+              "batch": 2,
+              "tokens": 17,
+              "seed": 6714,
+              "submissions": 32,
+              "elements": 1044480,
+              "input_sha256": "86336324590d7230bf31131d1508482abfeeac5c651a81acdcb3478626d2b4de",
+              "actual_sha256": "17bc67dcd48a80e5fe2f7eb43517fc5cb4066bcd33c2f485dfdc6b19b33ac9b6",
+              "reference_sha256": "17bc67dcd48a80e5fe2f7eb43517fc5cb4066bcd33c2f485dfdc6b19b33ac9b6",
+              "stable": true
+            }
+          ]
+        },
+        {
+          "name": "small",
+          "weights_sha256": "c1464c9ebccc6fb497aa4ccc8d74d29b33f9a9eddc4638a4575719357f532f2d",
+          "checks": [
+            {
+              "dtype": "float32",
+              "batch": 1,
+              "tokens": 1,
+              "seed": 6715,
+              "submissions": 32,
+              "elements": 18432,
+              "input_sha256": "b4389abc3aa8fbb206a3f735a8a3b9c09250cb43103c2e04737cf8d0618a9d6f",
+              "actual_sha256": "43e60b7828a349898890abe1c116cc80198b1e96fef94ceb4ad87625f8458cad",
+              "reference_sha256": "43e60b7828a349898890abe1c116cc80198b1e96fef94ceb4ad87625f8458cad",
+              "stable": true
+            },
+            {
+              "dtype": "float32",
+              "batch": 2,
+              "tokens": 17,
+              "seed": 6715,
+              "submissions": 32,
+              "elements": 626688,
+              "input_sha256": "3687607e692bbf9ac3987686fc8d93ba43c4656655c7c671d4efb0121cb68e77",
+              "actual_sha256": "9db506bdac416f2b3d2116a4e2700dd161532d423521d53e1b6590dc64c26cab",
+              "reference_sha256": "9db506bdac416f2b3d2116a4e2700dd161532d423521d53e1b6590dc64c26cab",
+              "stable": true
+            },
+            {
+              "dtype": "bfloat16",
+              "batch": 1,
+              "tokens": 1,
+              "seed": 6715,
+              "submissions": 32,
+              "elements": 18432,
+              "input_sha256": "d1ddcfac22a8b830e0ab15a3996f4e0860ef4c28007d0d7478ad8f5953908441",
+              "actual_sha256": "1dbb62f9bb7f50e48f517415ab2b132ca4c46a6d7a47f5bc09d87e0143ed4317",
+              "reference_sha256": "1dbb62f9bb7f50e48f517415ab2b132ca4c46a6d7a47f5bc09d87e0143ed4317",
+              "stable": true
+            },
+            {
+              "dtype": "bfloat16",
+              "batch": 2,
+              "tokens": 17,
+              "seed": 6715,
+              "submissions": 32,
+              "elements": 626688,
+              "input_sha256": "d554300ad630e5cf5a9d725d0b6fe5a6e1d0e0f89c12f938832183122ccc2715",
+              "actual_sha256": "ebd73770eedbb3fefdf585971778de9f1e268537ae7616ef856b1bd1b86b2c82",
+              "reference_sha256": "ebd73770eedbb3fefdf585971778de9f1e268537ae7616ef856b1bd1b86b2c82",
+              "stable": true
+            }
+          ]
+        },
+        {
+          "name": "swallow",
+          "weights_sha256": "257d0c9e56fe2b585cc13a0c9550234b30c00eca021ce23bda37989db95b7fb2",
+          "checks": [
+            {
+              "dtype": "float32",
+              "batch": 1,
+              "tokens": 1,
+              "seed": 6716,
+              "submissions": 32,
+              "elements": 16384,
+              "input_sha256": "2f1b085a492e31f173ca735ac2e72d1199bdebec0c2ac6ebb6bd6adf91f17e3d",
+              "actual_sha256": "f48a831661ff4a036a2ea31498d69563a737bd471fd5a3a6588c0c4eb96c18c8",
+              "reference_sha256": "f48a831661ff4a036a2ea31498d69563a737bd471fd5a3a6588c0c4eb96c18c8",
+              "stable": true
+            },
+            {
+              "dtype": "float32",
+              "batch": 2,
+              "tokens": 17,
+              "seed": 6716,
+              "submissions": 32,
+              "elements": 557056,
+              "input_sha256": "3e8e3e43e615ceab9259d733dade74f989480078b080d581cd1c27e3b60b6ff3",
+              "actual_sha256": "ec26ecd37a693e048c6b81c3d068153504800bfa5eeaf5b3d3b3297dabd72e89",
+              "reference_sha256": "ec26ecd37a693e048c6b81c3d068153504800bfa5eeaf5b3d3b3297dabd72e89",
+              "stable": true
+            },
+            {
+              "dtype": "bfloat16",
+              "batch": 1,
+              "tokens": 1,
+              "seed": 6716,
+              "submissions": 32,
+              "elements": 16384,
+              "input_sha256": "ffad91d6ba34bccdcb3fd109295fb3c393be6652cf00485bad0044ff278c66b2",
+              "actual_sha256": "fd8fe2f33e534e29d2d5a961680da8ac1f688b6d5c038c75719d2a3ea5d3e649",
+              "reference_sha256": "fd8fe2f33e534e29d2d5a961680da8ac1f688b6d5c038c75719d2a3ea5d3e649",
+              "stable": true
+            },
+            {
+              "dtype": "bfloat16",
+              "batch": 2,
+              "tokens": 17,
+              "seed": 6716,
+              "submissions": 32,
+              "elements": 557056,
+              "input_sha256": "9febb948fae45f6e44f3151bb6b0b29030187f1a0891e7f03120896d340757c6",
+              "actual_sha256": "773d68030b4b346ed40c9ec62edc85215a0e75ba44d5ed653702b23ad226be6f",
+              "reference_sha256": "773d68030b4b346ed40c9ec62edc85215a0e75ba44d5ed653702b23ad226be6f",
+              "stable": true
+            }
+          ]
+        }
+      ]
+    },
+    "sha256": "9fbf12c008d503157539a303feee65ded1d511322a77b9a414d99eccdbd5b495"
+  }
+]

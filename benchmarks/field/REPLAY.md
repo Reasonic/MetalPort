@@ -1,5 +1,7 @@
 # Native graph replay on Apple silicon
 
+See [guarded callables, transactions and queue handoff](MIXED_REPLAY.md#guarded-callable-capture) for the separate inference paths added later.
+
 MetalPort can capture a fixed-shape inference graph from a CUDA-style Python script and replay it with Apple's MPSGraph runtime. It binds the original Metal buffers, compiles one executable and runs that executable again when inputs change. Output addresses stay fixed. Replay waits for PyTorch to finish pending work and uses a separate Metal command queue. This is a correctness experiment. We have no evidence of a speedup over eager PyTorch.
 
 For a second backend that preserves PyTorch operator order, see [ordered ATen replay](ORDERED.md). It achieved exact FP32 logits and caches across eight decoders on two tested builds. The rest of this page describes the original MPSGraph path.

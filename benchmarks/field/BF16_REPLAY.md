@@ -1,5 +1,7 @@
 # BF16 decoder replay on Apple M5
 
+For padded prompts or requests of different lengths, use the separate [mixed-length decoder](MIXED_REPLAY.md#try-mixed-lengths). The measurements here cover the original path.
+
 [Checklist](../../CHECKLIST.md) · [FP32 results](CAUSAL_REPLAY.md) · [Original failures](../../evidence/field/continuity/decode-controls.json)
 
 **All 12 previously failing BF16 configurations passed.** The original fixed cache picked a different top token from uncached inference at **304 of 13,968** positions. Aligned replay matched all **13,968** on those same prefixes. All scores were finite and every BF16 value across the vocabulary matched. Letting the decoder choose its own continuation gave the same exact agreement on all **13,968** comparisons.

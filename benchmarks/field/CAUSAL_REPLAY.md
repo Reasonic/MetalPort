@@ -1,5 +1,7 @@
 # Keeping cached decoder scores close to full-prefix inference
 
+For padded prompts or requests of different lengths, use the separate [mixed-length decoder](MIXED_REPLAY.md#try-mixed-lengths). The measurements here cover the original path.
+
 [Checklist](../../CHECKLIST.md) · [Batched BF16 replay](BF16_REPLAY.md) · [Original drift measurements](ATOMIC_REPLAY.md#full-prefix-replay-and-cache-drift) · [Benchmark](causal_replay.py) · [Offline verifier](verify_causal_replay.py)
 
 Use `metalport.graph.capture_decoder` when matching the logits of an unmodified FP32 language model on MPS matters more than the lowest per-token latency. The decoder owns its key/value cache and token history. It exports one graph to process a prompt and another to append a token. It can rebuild a prefix when a change in the number of rows affects earlier calculations.
