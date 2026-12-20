@@ -1,4 +1,4 @@
-"""Opt-in, shape-aligned FP32 inference for full-attention Transformers decoders."""
+"""Opt-in, shape-aligned inference for full-attention Transformers decoders."""
 
 import inspect
 from threading import get_ident
@@ -58,16 +58,18 @@ class _Forward(torch.nn.Module):
 
 
 class CausalReplay:
-    """One unpadded FP32 sequence, with an owned cache and two exported graphs.
+    """Unpadded sequences of equal length, with an owned cache and two exported graphs.
 
     Use capture_decoder from inside torch.inference_mode(). Keep the model in
     eval mode and its weights, configuration and numerical settings unchanged.
     The model is not called from Python during replay. Reuse this object across
     prompts by calling prefill again. Prefix refreshes are selected by the
     captured operation shapes, with no reference forward at generation time.
+    BF16 can use batches up to max_batch. Each prefill selects the schedule
+    for its batch size. Every step must keep that size until the next prefill.
     """
 
-    def __init__(self, model, capacity):
+    def __init__(self, model, capacity, max_batch=1):
         import transformers
 
         require(
@@ -86,7 +88,6 @@ class CausalReplay:
         require(
             not getattr(cfg, "is_encoder_decoder", False)
             and not getattr(cfg, "sliding_window", None)
-            and not getattr(cfg, "multi_query", False)
             and all(
                 kind == "full_attention"
                 for kind in (getattr(cfg, "layer_types", None) or [])
@@ -97,19 +98,36 @@ class CausalReplay:
             getattr(cfg, "_attn_implementation", None) in ("sdpa", "eager"),
             "Expected native SDPA or eager attention",
         )
+        first = next(model.parameters(), None)
         require(
-            all(p.is_mps and p.dtype == torch.float32 for p in model.parameters()),
-            "Expected FP32 model parameters on MPS",
+            first is not None and not torch.is_autocast_enabled("mps"),
+            "Expected decoder parameters with MPS autocast off",
         )
+        dtype = first.dtype
+        require(
+            dtype in (torch.float32, torch.bfloat16)
+            and all(p.is_mps and p.dtype == dtype for p in model.parameters()),
+            "Expected uniform FP32 or BF16 model parameters on MPS",
+        )
+        require(
+            type(max_batch) is int
+            and max_batch >= 1
+            and (dtype == torch.bfloat16 or max_batch == 1),
+            "Multiple sequences require a BF16 decoder",
+        )
+        self.max_batch = max_batch
         heads = cfg.num_attention_heads
         groups = getattr(cfg, "num_key_value_heads", None) or heads
+        if getattr(cfg, "multi_query", False):
+            require(dtype == torch.bfloat16, "Multi-query decoding requires BF16")
+            groups = 1
         depth = cfg.num_hidden_layers
         dim = getattr(cfg, "head_dim", None) or cfg.hidden_size // heads
         require(
             0 < groups <= heads
             and heads % groups == 0
-            and 0 < 2 * depth * groups * (capacity + 1) * dim < 2**31
-            and max(heads * capacity, cfg.vocab_size) * capacity < 2**31,
+            and 0 < 2 * depth * groups * max_batch * (capacity + 1) * dim < 2**31
+            and max(heads * capacity, cfg.vocab_size) * capacity * max_batch < 2**31,
             "Invalid cache dimensions or projection too large for MPS",
         )
         self.capacity = capacity
@@ -117,28 +135,46 @@ class CausalReplay:
         self._history = None
         self.refreshes = self.incremental = 0
         # The spare slot keeps the active cache strided at maximum capacity.
+        dynamic = max_batch > 1
+        example = min(2, max_batch)
         self._bank = torch.zeros(
-            depth, 2, 1, groups, capacity + 1, dim, device="mps", dtype=torch.float32
+            depth, 2, example, groups, capacity + 1, dim, device="mps", dtype=dtype
         )
         self._positions = torch.arange(capacity, device="mps")
-        self._visible = torch.zeros(
-            (1, 1, 1, capacity), device="mps", dtype=torch.float32
-        )
+        self._visible = torch.zeros((1, 1, 1, capacity), device="mps", dtype=dtype)
         wrapped = _Forward(model, transformers).eval()
-        tokens = torch.zeros(1, 3, device="mps", dtype=torch.long)
+        tokens = torch.zeros(example, 3, device="mps", dtype=torch.long)
         seq = Dim("prefix_length", min=2, max=capacity)
         ctx = Dim("cache_length", min=1, max=capacity)
+        inputs, bank = {}, {}
+        if dynamic:
+            batch = Dim("batch_size", min=1, max=max_batch)
+            inputs = {0: batch}
+            bank = {2: batch}
         options = dict(mutable_inputs=(3,), state_mode="journal")
         self._prefill = capture_dynamic(
             wrapped,
             self._inputs(tokens, True),
-            ({1: seq}, {0: seq}, {2: seq, 3: seq}, {}),
+            ({**inputs, 1: seq}, {0: seq}, {**inputs, 2: seq, 3: seq}, bank),
             **options,
         )
         self._decode = capture_dynamic(
-            wrapped, self._inputs(tokens, False), ({}, {}, {3: ctx}, {}), **options
+            wrapped,
+            self._inputs(tokens, False),
+            (inputs, {}, {**inputs, 3: ctx}, bank),
+            **options,
         )
-        self.alignment = align_decode(self._decode.program, capacity, heads, dim, depth)
+        if dtype == torch.bfloat16:
+            from .bf16_alignment import align_bfloat
+
+            self._alignments = align_bfloat(
+                self._decode.program, capacity, heads, dim, depth, max_batch
+            )
+        else:
+            self._alignments = (
+                align_decode(self._decode.program, capacity, heads, dim, depth),
+            )
+        self.alignment = self._alignments[0]
 
     @property
     def length(self):
@@ -151,21 +187,23 @@ class CausalReplay:
             future = positions[None, :] > positions[:, None]
             mask = (
                 self._visible[..., :n]
-                .expand(1, 1, n, n)
+                .expand(ids.size(0), 1, n, n)
                 .masked_fill(future, -torch.inf)
             )
             return ids, positions, mask, self._bank
         return (
-            ids[:, -1:],
+            ids[:, -1:].contiguous(),
             self._positions[n - 1 : n],
-            self._visible[..., :n],
+            self._visible[..., :n].expand(ids.size(0), 1, 1, n).contiguous(),
             self._bank,
         )
 
     def _validate(self, ids):
         require(
-            self._thread == get_ident() and torch.is_inference_mode_enabled(),
-            "Use the capture thread in torch.inference_mode()",
+            self._thread == get_ident()
+            and torch.is_inference_mode_enabled()
+            and not torch.is_autocast_enabled("mps"),
+            "Use the capture thread in torch.inference_mode() with MPS autocast off",
         )
         require(
             type(ids) is torch.Tensor
@@ -173,31 +211,47 @@ class CausalReplay:
             and ids.dtype == torch.long
             and ids.layout == torch.strided
             and ids.ndim == 2
-            and ids.size(0) == 1
+            and 1 <= ids.size(0) <= self.max_batch
             and 0 < ids.size(1) <= self.capacity,
-            "Expected one nonempty unpadded MPS int64 sequence within capacity",
+            "Expected unpadded MPS int64 sequences within the captured batch and capacity",
         )
 
     def _run(self, ids, full):
         graph = self._prefill if full else self._decode
         # The graph journal rolls back cache writes on failure. Only commit
         # the token prefix once the synchronized replay succeeds.
-        out = graph.replay(*self._inputs(ids, full))
+        # A changed batch uses a new allocation. Preserve the old bank and
+        # history if a prefill fails, including after the last layer writes.
+        previous = self._bank
+        if previous.size(2) != ids.size(0):
+            shape = list(previous.shape)
+            shape[2] = ids.size(0)
+            self._bank = previous.new_zeros(shape)
+        try:
+            out = graph.replay(*self._inputs(ids, full))
+        except BaseException:
+            self._bank = previous
+            raise
         self._history = ids
+        if self.max_batch > 1:
+            self.alignment = self._alignments[ids.size(0) - 1]
         return out
 
     def prefill(self, ids):
-        """Start or replace a sequence with [1, N] token IDs. Return [1, vocab]."""
+        """Start or replace a sequence with [batch, N] token IDs. Return [batch, vocab]."""
         self._validate(ids)
         return self._run(
             ids.clone(memory_format=torch.contiguous_format), ids.size(1) > 1
         )
 
     def step(self, token):
-        """Append one [1, 1] token, returning next-token logits [1, vocab]."""
+        """Append one [batch, 1] column, returning next-token logits [batch, vocab]."""
         self._validate(token)
         require(
-            self.length and self.length < self.capacity and token.size(1) == 1,
+            self.length
+            and self.length < self.capacity
+            and token.size(1) == 1
+            and token.size(0) == self._history.size(0),
             "Prefill first, then append one token within capacity",
         )
         ids = torch.cat((self._history, token), dim=1)
