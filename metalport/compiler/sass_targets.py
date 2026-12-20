@@ -16,6 +16,9 @@ ENTRY_PREFIX = {
     87: bytes.fromhex("0436040002000000") + _AMPERE,
     89: TOOLKIT,
     90: TOOLKIT,
+    100: TOOLKIT,
+    101: TOOLKIT,
+    120: TOOLKIT,
 }
 
 _MASK = (1 << 41) - 1
@@ -32,6 +35,27 @@ _CLEAR = (
 )
 
 
+def bank_offset(raw, *, uniform):
+    # LDCU uses half the byte displacement of LDC. The bank selector is
+    # independent of that scaling. Normalize hardware fields, preserve the
+    # physical argument offsets validated against the native parameter bank.
+    bank = raw & 0xFFC00000
+    offset = (raw & 0x3FFFFF) * (2 if uniform else 1)
+    if bank:
+        require(bank == 0x1000000 and offset < 0x400000, "Invalid Blackwell bank")
+        return bank | offset
+    if offset == 0xD600:
+        return 0x8200
+    if 0xD800 <= offset <= 0xDA00:
+        return offset - 0xD800
+    if 0xDC00 <= offset <= 0xDE00:
+        return offset - 0xDC00 + 0x300
+    require(
+        offset >= 0xE000 and offset < 0x400000, "Unsupported Blackwell launch field"
+    )
+    return offset
+
+
 def decode(code, arch):
     """Keep PC offsets, predicate bits and scheduling fields intact."""
     require(
@@ -43,13 +67,110 @@ def decode(code, arch):
     if arch == 87:
         require(len(code) >= 16 * len(_CLEAR), "Truncated SM87 entry setup")
     out = bytearray(code)
+    joins = {}
     for pc, (word, control) in enumerate(struct.iter_unpack("<QQ", code)):
         mod = control & _MASK
         op = word & 4095
-        if arch == 90 and pc == 0:
+        if arch >= 100:
+            if pc == 0:
+                require(
+                    (word, mod) == (0xDF00FF017B82, 0x800),
+                    "Invalid Blackwell stack setup",
+                )
+                word = 0xA00FF017B82
+            elif op in (0x945, 0x941):
+                require(
+                    mod in (0x3800000, 0x3800100, 0x3800200),
+                    "Invalid Blackwell join mode",
+                )
+                if op == 0x945:
+                    end = pc + (word >> 32) // 16
+                    require(end not in joins)
+                    joins[end] = (word >> 16 & 255, mod)
+                else:
+                    require(
+                        joins.pop(pc, None) == (word >> 16 & 255, mod),
+                        "Mismatched Blackwell join modes",
+                    )
+                mod = 0x3800000
+            elif op == 0x942:
+                require(
+                    mod == 0x3800100 and (word >> 16, mod) in joins.values(),
+                    "Unpaired Blackwell break",
+                )
+                mod = 0x3800000
+            elif (
+                op == 0x7AC
+                and word >> 24 & 255 == 255
+                and mod
+                in (0x8000000, 0x8000200, 0x8000400, 0x8000800, 0x8000A00, 0x8000C00)
+            ):
+                raw = word >> 32
+                val = bank_offset(raw, uniform=True)
+                require(val <= 0xFFFFFFFF)
+                word = (val << 32) | (word & 0xFFF000) | 0xAB9
+                mod &= 0xFFFF
+            elif op == 0xB82 and word >> 24 & 255 == 255:
+                word = (bank_offset(word >> 32, uniform=False) << 32) | (
+                    word & 0xFFFFFFFF
+                )
+            elif op == 0xC82 and word >> 32 == 255 and mod == 0x8000000:
+                word -= 192 << 32
+            elif op in (
+                0x290,
+                0x890,
+                0x291,
+                0x891,
+                0x2A4,
+                0x2A5,
+                0x8A5,
+                0x8A4,
+                0x287,
+                0x887,
+                0x896,
+                0x883,
+                0x899,
+                0x299,
+                0x88C,
+                0x28C,
+                0x292,
+                0x892,
+            ):
+                # URZ is encoded as 255 on Blackwell, 63 on Hopper.
+                require(
+                    mod & 255 != 63 and word >> 24 & 255 != 63,
+                    "Ambiguous Blackwell uniform register",
+                )
+                if op in (0x290, 0x291, 0x2A4, 0x2A5, 0x299, 0x28C, 0x287):
+                    require(
+                        word >> 32 & 0x7FFFFFFF != 63,
+                        "Ambiguous Blackwell uniform operand",
+                    )
+                if mod & 255 == 255:
+                    mod -= 192
+                if word >> 24 & 255 == 255:
+                    word -= 192 << 24
+                if (
+                    op in (0x290, 0x291, 0x2A4, 0x2A5, 0x299, 0x28C, 0x287)
+                    and word >> 32 & 0x7FFFFFFF == 255
+                ):
+                    word -= 192 << 32
+            elif op == 0x9A6 and mod & ~63 == 0xC12F300:
+                mod = 0xC10F380 | (mod & 63)
+            elif op == 0x9A8 and mod & ~63 in (0x81EF100, 0xC1EF100) and word >> 63:
+                word &= (1 << 63) - 1
+                mod -= 0xF40
+            elif op == 0x98E and mod & ~63 == 0xC12E100:
+                mod = 0xC10E180 | (mod & 63)
+            elif op == 0x81C and word >> 24 == 0:
+                # Second LUT is unused when the second destination is PT.
+                word &= ~0xFF0000
+            elif word & 0xFF00FFFF == 0xFF007431 and mod == 0x1FF:
+                word += 4
+        if arch >= 90 and pc == 0:
             require((word, mod) == (0xA00FF017B82, 0x800), "Invalid SM90 stack setup")
             word, mod = 0xA0000017A02, 0xF00
-        elif arch == 90 and op in (0x947, 0x944, 0x950):
+        elif arch >= 90 and op in (0x947, 0x944, 0x950):
             # Hopper stores displacement bits 2..9 above the predicate.
             # The branch flags remain at the bottom of the high word.
             require(not word & 0x30000, "Misaligned SM90 control target")
@@ -120,12 +241,13 @@ def decode(code, arch):
                 "Nonfinite SASS packed constant",
             )
             word, mod = (word & ~0xFF00FFFF) | 0x7802, 0xF00
-        else:
+        elif arch < 100:
             if arch == 87 and word & 4095 in (0x947, 0x945, 0x944):
                 offset = struct.unpack_from("<i", code, pc * 16 + 4)[0]
                 require((pc + 1) * 16 + offset >= 320, "Branch into SM87 setup")
             continue
         struct.pack_into("<QQ", out, pc * 16, word, (control & ~_MASK) | mod)
+    require(not joins, "Unterminated Blackwell reconvergence")
     return bytes(out)
 
 
@@ -137,6 +259,17 @@ def resolve_yields(words, arch, limit, last_exit):
     set here. Neither mask nor the comparison may escape the sequence.
     Keep the physical PC numbering so calls and return PCs remain valid.
     """
+    if arch >= 100 and 0 < last_exit < len(words) - 1:
+        # A predicated exit can fall through to the backedge. The CFG
+        # below verifies the target and charges every loop iteration.
+        branch, m = words[last_exit]
+        if (
+            words[last_exit - 1][0] >> 12 & 15 != 7
+            and branch & 0xFFFFFFFF == 0x7947
+            and m == 0x383FFFF
+            and branch >> 32 != 0xFFFFFFF0
+        ):
+            return last_exit + 1
     first = 0x7806
     if arch > 75 or not any(w & 65535 == first for w, _ in words):
         return last_exit

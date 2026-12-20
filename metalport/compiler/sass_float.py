@@ -214,7 +214,7 @@ class Floating(Integer):
         elif op == 0x7D12 and not src and mod == 0x8201C00:
             self.put_double(dst, ins("cvt.rn.f64.s32", self.uniform(imm), kind="fd"))
         elif not dst and (
-            op == 0x762A
+            op in (0x762A, 0x722A)
             and mod in (0x3900000, 0x390F000)
             or op == 0x7E2A
             and mod in (0xB900000, 0xB90F000)
@@ -223,7 +223,13 @@ class Floating(Integer):
             # after the checked binary64 selection to preserve signed zero.
             # Nonfinite operands fail in mp_order64 before publication.
             x = self.double(src)
-            y = self.uniform_double(imm) if op == 0x7E2A else self.bank_double(imm)
+            y = (
+                self.uniform_double(imm)
+                if op == 0x7E2A
+                else self.double(imm)
+                if op == 0x722A
+                else self.bank_double(imm)
+            )
             value = ins("max.f64" if mod & 0xF000 else "min.f64", x, y, kind="fd")
             both = []
             for side in ("low", "high"):
@@ -299,7 +305,10 @@ class Floating(Integer):
                 lhs = ins("and.b32", lhs, 0x7FFFFFFF)
             if mod & 256:
                 lhs = ins("xor.b32", lhs, 0x80000000)
-            rhs = self.operand(op, imm)
+            neg = op in (0x7C20, 0x7220) and imm >> 31
+            rhs = self.operand(op, imm & 0x7FFFFFFF if neg else imm)
+            if neg:
+                rhs = ins("xor.b32", rhs, 0x80000000)
             if mod & 0x10000:
                 lhs, rhs = self.flush(lhs), self.flush(rhs)
             product = "mul.f32" if mod & 0x10000 else "mul.rn.f32"
@@ -320,10 +329,12 @@ class Floating(Integer):
             lhs = extreme(get(src))
             rhs = extreme(self.operand(op - 0x100, imm))
             self.set_pred(flag, ins("or.pred", lhs, rhs, kind="p"))
-        elif op in (0x7C23, 0x7E23) and mod & ~0x1FF == 0x8000000:
+        elif op in (0x7C23, 0x7E23) and mod & ~0x9FF == 0x8000000:
             x, y, z = get(src), self.uniform(imm), get(extra)
             if mod & 256:
                 x = ins("xor.b32", x, 0x80000000)
+            if mod & 0x800:
+                z = ins("xor.b32", z, 0x80000000)
             if op == 0x7E23:
                 y, z = z, y
             put(
@@ -408,16 +419,36 @@ class Floating(Integer):
             if mod & 256:
                 lhs = ins("xor.b32", lhs, 0x80000000)
             flipped = op != 0x780B and imm >> 31
-            rhs = self.operand(op, imm & 0x7FFFFFFF if flipped else imm)
+            absolute = op == 0x720B and imm & 0x40000000
+            rhs = self.operand(
+                op,
+                imm & 0x3FFFFFFF if absolute else imm & 0x7FFFFFFF if flipped else imm,
+            )
+            if absolute:
+                rhs = ins("and.b32", rhs, 0x7FFFFFFF)
             if flipped:
                 rhs = ins("xor.b32", rhs, 0x80000000)
             if mod & 0x10000:
                 lhs, rhs = self.flush(lhs), self.flush(rhs)
-            rel = mod >> 12 & 7
-            require(1 <= rel <= 6)
-            cmp = ("", "lt", "eq", "le", "gt", "ne", "ge")[rel] + (
-                "u" if mod & 0x8000 else ""
-            )
+            rel = mod >> 12 & 15
+            require(1 <= rel <= 14)
+            cmp = (
+                "",
+                "lt",
+                "eq",
+                "le",
+                "gt",
+                "ne",
+                "ge",
+                "num",
+                "nan",
+                "ltu",
+                "equ",
+                "leu",
+                "gtu",
+                "neu",
+                "geu",
+            )[rel]
             if op == 0x720B and imm == 255 and cmp in ("neu", "eq"):
                 # Compare to RZ without flushing subnormals. Both signed
                 # zeros compare equal and every NaN is unordered.

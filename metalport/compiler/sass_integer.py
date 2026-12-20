@@ -116,8 +116,10 @@ class Integer:
         if op in (0x7C10, 0x7C0C, 0x7C24, 0x7C25, 0x7C27, 0x7D12, 0x7C12, 0x7D06):
             require(mod & 0x8000000, "Missing uniform SASS flag")
             mod ^= 0x8000000
-        if op == 0x7290 and mod & ~63 == 0xFFFE800:
-            val = ins("add.u32", self.uniform(src), self.uniform(imm))
+        if op in (0x7290, 0x7890) and mod & ~63 == 0xFFFE800:
+            val = ins(
+                "add.u32", self.uniform(src), imm if op == 0x7890 else self.uniform(imm)
+            )
             self.set_uniform(dst, ins("sub.u32", val, self.uniform(extra)))
         elif op == 0x7C0F and mod & ~0x40000FF == 0xB800100:
             fn = "max.s32" if mod & 0x4000000 else "min.s32"
@@ -139,7 +141,14 @@ class Integer:
             )
         elif op == 0x7291 and mod & ~0xF800 == 0xF8E003F:
             shifted = ins("shl.b32", self.uniform(src), mod >> 11 & 31)
-            self.set_uniform(dst, ins("add.u32", shifted, self.uniform(imm)))
+            self.set_uniform(
+                dst,
+                ins(
+                    "sub.u32" if imm >> 31 else "add.u32",
+                    shifted,
+                    self.uniform(imm & 0x7FFFFFFF),
+                ),
+            )
         elif op == 0x7211 and mod & ~0xF800 == 0x78F02FF:
             high = ins("shr.s32", get(src), 32 - (mod >> 11 & 31))
             put(dst, ins("add.u32", high, get(imm)))
@@ -279,6 +288,21 @@ class Integer:
         elif op == 0x7890 and mod & ~0x3800000 == 0x87FE43F:
             v = ins("add.u32", self.uniform(src), imm)
             self.set_uniform(dst, ins("add.u32", v, self.bit(8 + (mod >> 23 & 7))))
+        elif (
+            op == 0x7892 and mod & ~0xE0000 == 0xF80C03F and condition == 7 and flag < 7
+        ):
+            v = ins("and.b32", self.uniform(src), imm)
+            if dst != 255:
+                self.set_uniform(dst, v)
+            self.set_pred(8 + flag, ins("setp.ne.u32", v, 0, kind="p"))
+        elif op == 0x7891 and mod & ~0xF800 == 0xF8F023F and (shift := mod >> 11 & 31):
+            v = ins("shr.s32", self.uniform(src), 32 - shift)
+            self.set_uniform(dst, ins("add.u32", v, imm))
+        elif op == 0x7811 and mod & ~0x380F800 == 0xF06FF and (shift := mod >> 11 & 31):
+            v = ins("shr.s32", get(src), 32 - shift)
+            put(dst, ins("add.u32", ins("add.u32", v, imm), self.bit(mod >> 23 & 7)))
+        elif op == 0x7446 and mod & ~255 == 0x3800000:
+            put(dst, ins("min.u32", ins("add.u32", get(src), get(extra)), imm))
         elif op == 0x7892 and mod in (0xF8E3C3F, 0xF8EC03F) and condition == 7:
             logic = "xor.b32" if mod == 0xF8E3C3F else "and.b32"
             self.set_uniform(dst, ins(logic, self.uniform(src), imm))
@@ -696,6 +720,16 @@ class Integer:
                 put(dst + 1, hi)
             else:
                 put(dst, hi)
+        elif op == 0x7210 and mod & ~0x7E00FF == 0x781E800 and imm >> 31:
+            # A - B - C. Each outgoing carry is the complement of
+            # its borrow. The high word consumes both predicates.
+            other = mod >> 20 & 7
+            require(condition == 7 and flag < 7 and other < 7 and other != flag)
+            left, right, last = get(src), get(imm & 0x7FFFFFFF), get(extra)
+            first = ins("sub.u32", left, right)
+            self.set_pred(flag, ins("setp.ge.u32", left, right, kind="p"))
+            self.set_pred(other, ins("setp.ge.u32", first, last, kind="p"))
+            put(dst, ins("sub.u32", first, last))
         elif (
             op in (0x7210, 0x7A10, 0x7810, 0x7C10)
             and mod & ~0x7E01FF == 0x781E000
@@ -749,10 +783,11 @@ class Integer:
             if extra != 255:
                 partial = ins("add.u32", partial, get(extra))
             put(dst, ins("add.u32", partial, self.bit(mod >> 23 & 7)))
-        elif op in (0x7210, 0x7A10, 0x7810, 0x7C10) and mod & ~0x380E1FF == 0x7E0400:
+        elif op in (0x7210, 0x7A10, 0x7810, 0x7C10) and mod & ~0x380E9FF == 0x7E0400:
             lhs = ins("not.b32", get(src)) if mod & 256 else get(src)
             value = ins("add.u32", lhs, self.operand(op, imm))
-            value = ins("add.u32", value, get(extra))
+            last = ins("not.b32", get(extra)) if mod & 0x800 else get(extra)
+            value = ins("add.u32", value, last)
             for index in (mod >> 23 & 7, mod >> 13 & 7):
                 value = ins("add.u32", value, self.bit(index))
             put(dst, value)
@@ -769,6 +804,10 @@ class Integer:
             put(
                 dst, ins("add.u32", ins("add.u32", value, acc), self.bit(mod >> 23 & 7))
             )
+        elif (
+            op == 0x720C and mod & ~0xE0000 == 0x3F053F0 and not dst and condition == 7
+        ):
+            self.set_pred(flag, ins("setp.ne.u32", get(src), get(imm), kind="p"))
         elif op in (0x720C, 0x7A0C, 0x780C, 0x7C0C) and mod & 0x100:
             require(not dst and condition == 7)
             rel = (mod >> 12) & 7

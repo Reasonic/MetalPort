@@ -11,7 +11,7 @@ from pathlib import Path
 import torch
 import metalport
 from metalport import cupy_ops as cp
-from metalport.compiler import use_compiler, fatbin
+from metalport.compiler import use_compiler, fatbin, sass
 from metalport.runtime import Unsupported
 from metalport.benchmark import runtime_info
 from benchmarks.compatibility.fetch import digest
@@ -548,16 +548,24 @@ def probe(root, state, i, tmp):
     # Keep the symbol, layout and launch unchanged, patch only the immediate
     # field in the constant instruction. The result must follow the bytes.
     old = literal(i).to_bytes(4, "little")
-    # On Hopper the immediate may be a pair of half floats used to
-    # materialize the integer. Change only mantissa bits in that case.
-    encodings = (b"\x02\x78", b"\x35\x74") if data[48] == 90 else (b"\x02\x78",)
-    positions = [
-        k
-        for k in range(4, len(data) - 4, 16)
-        if data[k - 4 : k - 2] in encodings and data[k : k + 4] == old
-    ]
-    (pos,) = positions
-    new = literal(i) ^ (0x10135 if data[pos - 4 : pos - 2] == b"\x35\x74" else 0x13579)
+    # Blackwell contains secondary metadata with copies of machine
+    # constants. Only mutate a native instruction in the entry itself.
+    modern = data[8] == 8
+    arch = data[49] if modern else data[48]
+    header = sass._ELF.unpack_from(data)
+    sections = list(sass._SECTION.iter_unpack(data[header[6] : header[5]]))
+    info = sections[8 if modern else 6]
+    text = sections[info[7]]
+    start, length = text[4:6]
+    half_literal = bytes.fromhex("3174" if modern else "3574")
+    encodings = (b"\x02\x78", half_literal) if arch >= 90 else (b"\x02\x78",)
+    (pos,) = (
+        k + 4
+        for k in range(start, start + length, 16)
+        if data[k : k + 2] in encodings and data[k + 4 : k + 8] == old
+    )
+    # Change only mantissa bits in half-float materializations.
+    new = literal(i) ^ (0x10135 if data[pos - 4 : pos - 2] == half_literal else 0x13579)
     changed = tmp / "changed.cubin"
     changed.write_bytes(data[:pos] + new.to_bytes(4, "little") + data[pos + 4 :])
     for _, outputs, *_ in tests:
@@ -567,9 +575,12 @@ def probe(root, state, i, tmp):
         prepare(changed, "sass", state), state, "probe", i, tests
     )
     # Exercise the actual instruction and parameter descriptors in every batch.
-    store = bytes.fromhex("8673" if data[48] <= 75 else "8679")
-    for marker in (store, bytes.fromhex("04170c00")):
-        pos = data.rindex(marker)
+    store = bytes.fromhex("8673" if arch <= 75 else "8679")
+    (store_pc,) = (
+        i for i in range(start, start + length, 16) if data[i : i + 2] == store
+    )
+    record = data.rindex(bytes.fromhex("04170c00"), info[4], info[4] + info[5])
+    for pos in (store_pc, record):
         bad = tmp / "bad.cubin"
         bad.write_bytes(data[:pos] + b"\xff" + data[pos + 1 :])
         try:

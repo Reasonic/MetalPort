@@ -212,7 +212,7 @@ def cas_read(words, edges, labels, writes, pc):
             if a == (w & 0xFFFFFF00FF000000) | (expected << 16) | 0x7984 and b == 0x800:
                 return j
             return None
-        if a & 4095 in (0x388, 0x988, 0x38C, 0x38D, 0xB1D):
+        if a & 4095 in (0x388, 0x988, 0x38C, 0x38D, 0x58D, 0xB1D):
             return None
     return None
 

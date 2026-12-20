@@ -27,7 +27,8 @@ _APPROX = {
     "rcp.approx.ftz.f32": "llvm.nvvm.rcp.approx.ftz.f",
 }
 _HEADER = (
-    r"\s*\.version\s+(?:7\.[0-8]|8\.[0-5])\s+\.target\s+sm_(?:70|72|75|80|86|87|89|90)"
+    r"\s*\.version\s+(?:(?:7\.[0-8]|8\.[0-5])\s+\.target\s+sm_(?:70|72|75|80|86|87|89|90)"
+    r"|8\.7\s+\.target\s+sm_(?:100|101|120))"
     r"\s+\.address_size\s+64\s+"
 )
 _TYPES = {
@@ -145,6 +146,21 @@ def _vectors(text):
     """Split vector transfers before parsing. Operands cannot alias the
     address register, and stores retain transactional output staging."""
 
+    def fields(m):
+        count, names, name, base = m.groups()
+        values = [v.strip() for v in names.split(",")]
+        require(len(values) == len(set(values)) == int(count))
+        return "\n".join(
+            f"ld.param.u32 {reg}, [{name}+{int(base or 0) + 4 * j}];"
+            for j, reg in enumerate(values)
+        )
+
+    text = re.sub(
+        rf"(?m)^[ \t]*ld\.param\.v([24])\.u32\s+\{{\s*({_REG}(?:\s*,\s*{_REG}){{1,3}})\s*\}}\s*,\s*\[({_IDENT})(?:\+(\d{{1,3}}))?\];[ \t]*$",
+        fields,
+        text,
+    )
+
     def split(m):
         op, space, cache, count, kind, terms = m.groups()
         # Do not accept a missing brace or an arbitrary scalar list.
@@ -215,7 +231,7 @@ def _assertions(text):
     seq = ""
     for key in ("msg", "file", "func"):
         seq += rf"mov\.u64\s+(?P<{key}reg>{_REG}),\s*(?P<{key}>{_IDENT});\s*cvta\.global\.u64\s+(?P<{key}ptr>{_REG}),\s*(?P={key}reg);\s*"
-    seq += r"\{\s*\.reg\s+\.b32\s+temp_param_reg;\s*"
+    seq += r"\{\s*(?:\.reg\s+\.b32\s+temp_param_reg;\s*)?"
     for j, (width, value) in enumerate(
         zip(types, ["(?P=msgptr)", "(?P=fileptr)", r"\d+", "(?P=funcptr)", "1"])
     ):
@@ -230,7 +246,7 @@ def parse(text, *, lifted=False):
     require(
         type(text) is str
         and text.isascii()
-        and len(text) <= (2 * _LIMIT if lifted else _LIMIT)
+        and len(text) <= (5 * _LIMIT if lifted else _LIMIT)
         and "\0" not in text,
         "Invalid PTX text",
     )
@@ -257,6 +273,18 @@ def parse(text, *, lifted=False):
         rf"mov\.b64\s+({_REG}),\s*\{{({_REG}),\s*({_REG})\}};",
         r"pack.b64 \1, \2, \3;",
         text,
+    )
+    # NVRTC 12.8 prints negative byte offsets as [reg+-n].
+    text = re.sub(rf"\[({_REG})\+-(\d{{1,8}})\]", r"[\1-\2]", text)
+
+    # Drop only a private byte symbol with no reference in the module.
+    # Any actual access to static device memory still needs relocation.
+    def unused_byte(m):
+        require(text.count(m[1]) == 1, "Referenced static CUDA allocation")
+        return ""
+
+    text = re.sub(
+        rf"(?m)^\.global\s+\.align\s+1\s+\.u8\s+({_IDENT});[ \t]*$", unused_byte, text
     )
     text = _vectors(_assertions(text))
     tables = {}
@@ -371,7 +399,7 @@ def parse(text, *, lifted=False):
             require(
                 not ops
                 and m[2] not in regs
-                and 0 < int(m[3]) <= (4096 if lifted else 2048),
+                and 0 < int(m[3]) <= (8192 if lifted else 2048),
                 "Invalid PTX register bank",
             )
             regs[m[2]] = (_TYPES[m[1]], int(m[3]))
@@ -386,7 +414,7 @@ def parse(text, *, lifted=False):
             continue
         m = re.fullmatch(rf"(?:@(!?{_REG})\s+)?([a-z][a-z0-9.]*)(?:\s+([^;]+))?;", line)
         require(
-            m and len(ops) < (9216 if lifted else 4608),
+            m and len(ops) < (20000 if lifted else 4608),
             "Unsupported PTX instruction syntax",
         )
         pred, opcode, operands = m.groups()
@@ -394,7 +422,7 @@ def parse(text, *, lifted=False):
         require(not pred or opcode == "bra", "Unsupported predicated PTX instruction")
         ops.append((opcode, values, pred))
     require(
-        ops and ("ret", [], None) in ops and len(labels) < (256 if lifted else 128),
+        ops and ("ret", [], None) in ops and len(labels) < (768 if lifted else 128),
         "Expected a terminating PTX kernel",
     )
     require(not shared.keys() & (args.keys() | labels.keys()))
@@ -402,6 +430,31 @@ def parse(text, *, lifted=False):
         len(tables.keys() | frames.keys() | shared.keys() | args.keys())
         == len(tables) + len(frames) + len(shared) + len(args)
     )
+    # NVRTC can leave the low half undefined when an immediately
+    # discarded pack is read exclusively by an upper-half shift.
+    uses = {}
+    for j, (op, v, _) in enumerate(ops):
+        for r in re.findall(_REG, " ".join(v)):
+            uses.setdefault(r, []).append(j)
+    for j, (op, v, _) in enumerate(ops):
+        if op == "pack.b64" and len(v) == 3 and len(uses.get(v[0], ())) == 2:
+            target, low, high = v
+            first, last = uses[target]
+            if (
+                first == j
+                and last > j
+                and ops[last][0] == "shr.u64"
+                and ops[last][1][1:] == [target, "32"]
+            ):
+                found = re.fullmatch(r"(%[A-Za-z]+)([0-9]+)", low)
+                require(
+                    found
+                    and found[1] in regs
+                    and regs[found[1]][0] == "i32"
+                    and int(found[2]) < regs[found[1]][1]
+                )
+                ops[j] = ("cvt.u64.u32", [target, high], None)
+                ops[last] = ("mov.u64", [ops[last][1][0], target], None)
     return name, args, regs, ops, labels, shared, tables, frames
 
 
@@ -667,6 +720,16 @@ class Translator:
             return "i64", self.emit(f"{cast} i32 {word} to i64")
         if op == "ld.global.u64" and dest in self.addresses and len(v) == 1:
             return "ptr", self.emit(f"load ptr, ptr {self.address(v[0])}, align 8")
+        if self.words and not self.local and op == "ld.global.u64" and len(v) == 1:
+            base = self.address(v[0])
+            high = self.emit(f"getelementptr i8, ptr {base}, i64 4")
+            lo, hi = [
+                self.emit(f"load i32, ptr {addr}, align 4") for addr in (base, high)
+            ]
+            low = self.emit(f"zext i32 {lo} to i64")
+            upper = self.emit(f"zext i32 {hi} to i64")
+            bits = self.emit(f"shl i64 {upper}, 32")
+            return "i64", self.emit(f"or i64 {low}, {bits}")
         if self.words and not self.local and op == "ld.global.f32" and len(v) == 1:
             word = self.emit(f"load i32, ptr {self.address(v[0])}, align 4")
             return "float", self.emit(f"bitcast i32 {word} to float")
@@ -769,11 +832,18 @@ class Translator:
             cast = "sext" if op.endswith(".s16") else "zext"
             a, b = [self.emit(f"{cast} i16 {self.read(x, 'i16')} to i32") for x in v]
             return "i32", self.emit(f"mul i32 {a}, {b}")
+        if op in ("add.s16", "add.u16", "sub.s16", "sub.u16") and len(v) == 2:
+            left, right = [self.read(arg, "i16") for arg in v]
+            return "i16", self.emit(f"{op[:3]} i16 {left}, {right}")
+        if op in ("mul.hi.s32", "mul.hi.u32") and len(v) == 2:
+            _, product = self.value("mul.wide." + op[-3:], v, dest)
+            shifted = self.emit(f"lshr i64 {product}, 32")
+            return "i32", self.emit(f"trunc i64 {shifted} to i32")
         if op in ("mul.wide.s32", "mul.wide.u32") and len(v) == 2:
             cast = "sext" if op.endswith(".s32") else "zext"
             a, b = [self.emit(f"{cast} i32 {self.read(x, 'i32')} to i64") for x in v]
             return "i64", self.emit(f"mul i64 {a}, {b}")
-        if op in ("add.s64", "add.u64") and len(v) == 2:
+        if op in ("add.s64", "add.u64", "sub.s64", "sub.u64") and len(v) == 2:
             kinds = [self.slots.get(x, (None,))[0] for x in v]
             if "ptr" in kinds:
                 i = kinds.index("ptr")
@@ -783,6 +853,9 @@ class Translator:
                     self.shared_regs.add(dest)
                 a = self.read(v[i], "ptr")
                 b = self.read(v[1 - i], "i64")
+                if op.startswith("sub."):
+                    require(i == 0, "Pointer subtraction needs an integer offset")
+                    b = self.emit(f"sub i64 0, {b}")
                 if v[i] in self.shared_regs and self.byte_dynamic:
                     return "ptr", self.emit(
                         f"getelementptr [0 x i8], ptr {a}, i64 0, i64 {b}"
@@ -801,7 +874,7 @@ class Translator:
                 a, b = self.emit(f"mul {k} {a}, {b}"), c[0]
                 code = "add"
             return k, self.emit(f"{code} {k} {a}, {b}")
-        if re.fullmatch(r"(?:and|or|xor|not)\.(?:b32|b64|pred)", op):
+        if re.fullmatch(r"(?:and|or|xor|not)\.(?:b16|b32|b64|pred)", op):
             code = op.split(".")[0]
             require(len(v) == (1 if code == "not" else 2))
             a = self.read(v[0], k)
@@ -866,6 +939,10 @@ class Translator:
             )
         if op == "cvt.rzi.u32.f32" and len(v) == 1:
             return "i32", self.call("llvm.fptoui.sat.i32.f32", "i32", ["float"], v)
+        if op in ("cvt.s8.s32", "cvt.u8.u32") and len(v) == 1:
+            byte = self.emit(f"trunc i32 {self.read(v[0], 'i32')} to i8")
+            extend = "sext" if op == "cvt.s8.s32" else "zext"
+            return "i16", self.emit(f"{extend} i8 {byte} to i16")
         if op == "cvt.s16.s8" and len(v) == 1:
             byte = self.emit(f"trunc i16 {self.read(v[0], 'i16')} to i8")
             return "i16", self.emit(f"sext i8 {byte} to i16")
@@ -949,6 +1026,18 @@ class Translator:
         m = re.fullmatch(r"(min|max)\.([su])(32|64)", op)
         if m and len(v) == 2:
             return k, self.call(f"llvm.{m[2]}{m[1]}.{k}", k, [k, k], v)
+        if op in ("setp.num.f32", "setp.nan.f32") and len(v) == 2:
+            # Use the IEEE exponent and fraction directly, including with
+            # Metal fast math. Infinity is ordered, either NaN is unordered.
+            flags = []
+            for arg in v:
+                raw = self.emit(f"bitcast float {self.read(arg, k)} to i32")
+                mag = self.emit(f"and i32 {raw}, 2147483647")
+                flags.append(self.emit(f"icmp ugt i32 {mag}, 2139095040"))
+            unordered = self.emit(f"or i1 {flags[0]}, {flags[1]}")
+            return "i1", unordered if op == "setp.nan.f32" else self.emit(
+                f"xor i1 {unordered}, true"
+            )
         if op == "neg.f32" and len(v) == 1:
             return k, self.emit(f"fneg float {self.read(v[0], k)}")
         if op in ("fma.rn.f32", "abs.f32", "sqrt.rn.f32") and len(v) == (
@@ -1071,7 +1160,7 @@ class Translator:
         for i, (op, _, _) in enumerate(self.ops[:-1]):
             if op in ("bra", "bra.uni", "ret"):
                 starts.add(i + 1)
-        require(len(starts) <= (480 if self.lifted else 220), "Too many PTX blocks")
+        require(len(starts) <= (1400 if self.lifted else 220), "Too many PTX blocks")
         terminated = True
         for i, (op, v, pred) in enumerate(self.ops):
             if i in starts:
@@ -1157,6 +1246,13 @@ class Translator:
                     val = self.emit(f"bitcast float {val} to i32")
                     k = "i32"
                 addr = self.address(v[0])
+                if self.words and not self.local and op == "st.global.u64":
+                    hi = self.emit(f"lshr i64 {val}, 32")
+                    upper = self.emit(f"getelementptr i8, ptr {addr}, i64 4")
+                    for data, ptr in ((val, addr), (hi, upper)):
+                        word = self.emit(f"trunc i64 {data} to i32")
+                        self.lines.append(f"store i32 {word}, ptr {ptr}, align 4")
+                    continue
                 self.lines.append(
                     f"store {k} {val}, ptr {addr}, align {8 if k in ('i64', 'double') else 4}"
                 )

@@ -9,7 +9,7 @@ import re
 import struct
 
 from .ir import require
-from . import sass_hopper
+from . import sass_hopper, sass_blackwell
 from .sass_targets import ENTRY_PREFIX, TOOLKIT, decode
 from .sass_flow import stride_loop
 from .sass_alu import scalar as scalar_alu
@@ -42,20 +42,33 @@ def _sections(data):
     require(_ELF.size <= len(data) <= 1 << 20, "Invalid cubin size")
     ident, kind, machine, toolkit, entry, ph, sh, flags, *sizes = _ELF.unpack_from(data)
     n, count = sizes[2], sizes[4]
-    require(
-        ident == b"\x7fELF\x02\x01\x013\x07".ljust(16, b"\0")
-        and (kind, machine, toolkit, entry) == (2, 190, 126, 0)
-        and flags & 255 in ENTRY_PREFIX
-        and flags == ((flags & 255) * 0x10001 | 0x500)
-        and sizes == [64, 56, n, 64, count, 1]
-        and (
-            (n in (4, 5, 6) and 11 <= count <= 15)
-            if flags & 255 == 90
-            else (n in (3, 4) and 12 <= count <= 16)
+    modern = ident == sass_blackwell.IDENT.ljust(16, b"\0")
+    if modern:
+        require(
+            (kind, machine, toolkit, entry) == (2, 190, 1, 0)
+            and sass_blackwell.profile(data[49], flags)
+            and sizes == [64, 56, n, 64, count, 1]
+            and n in (5, 6)
+            and 22 <= count <= 32,
+            "Unexpected Blackwell ELF layout",
         )
-        and sh >= 64
-        and sh + count * 64 == ph
-        and ph + n * 56 == len(data),
+    else:
+        require(
+            ident == b"\x7fELF\x02\x01\x013\x07".ljust(16, b"\0")
+            and (kind, machine, toolkit, entry) == (2, 190, 126, 0)
+            and flags & 255 in ENTRY_PREFIX
+            and flags & 255 <= 90
+            and flags == ((flags & 255) * 0x10001 | 0x500)
+            and sizes == [64, 56, n, 64, count, 1]
+            and (
+                (n in (4, 5, 6) and 11 <= count <= 15)
+                if flags & 255 == 90
+                else (n in (3, 4) and 12 <= count <= 16)
+            ),
+            "Unexpected CUDA 12.6 ELF layout",
+        )
+    require(
+        sh >= 64 and sh + count * 64 == ph and ph + n * 56 == len(data),
         "Expected a supported single-entry CUDA 12.6 executable",
     )
     headers = list(_SECTION.iter_unpack(data[sh:ph]))
@@ -64,6 +77,23 @@ def _sections(data):
     last = 64
     for header in headers[1:]:
         _, section, _, addr, start, size, _, _, align, _ = header
+        # CUDA 12.8 shadow data aliases exactly the native constant or
+        # initialized global section. It has no independently loaded bytes.
+        if modern and section in (0x7000007D, 0x70000008):
+            source = b".nv.constant4" if section == 0x7000007D else b".nv.global.init"
+            require(
+                not addr
+                and size
+                and any(
+                    h[4:6] == (start, size)
+                    and h[1] == 1
+                    and _string(parts[1], h[0]) == source
+                    for h in headers[1 : len(parts)]
+                ),
+                "Invalid CUDA sidecar alias",
+            )
+            parts.append(b"")
+            continue
         end = start + (0 if section == 8 else size)
         require(
             not addr
@@ -75,6 +105,8 @@ def _sections(data):
         parts.append(data[start:end])
         last = end
     names = [_string(parts[1], h[0]) for h in headers[1:]]
+    if modern:
+        return sass_blackwell.sections(data, headers, parts, names, ph, n)
     if flags & 255 == 90:
         return sass_hopper.sections(data, headers, parts, names, ph, n)
     shared = names[-1].startswith(b".nv.shared.")
@@ -104,7 +136,7 @@ def _sections(data):
 def _relocations(params, headers, parts, symbols, first):
     # Only local, immutable data and the assertion intrinsic can be named.
     # Retain symbolic references. Never turn a symbol into a host address.
-    hopper = params.arch == 90
+    hopper = params.arch >= 90
     obj = len(parts) - (2 if hopper else 1)
     data = parts[obj]
     if hopper and headers[obj][1] == 8:
@@ -314,7 +346,7 @@ def _entry_records(info, code, params, count, complete=None):
             sites and info[cursor:end] == payload, "Mismatched CUDA assertion table"
         )
         params.traps = frozenset(
-            (sass_hopper.assertion if params.arch == 90 else _assertion)(
+            (sass_hopper.assertion if params.arch >= 90 else _assertion)(
                 words, offset // 16, params.globals, params.register_count
             )
             for offset in sites
@@ -360,11 +392,12 @@ def _entry_records(info, code, params, count, complete=None):
 
 def _module(data):
     headers, parts, names, text, first, literals, shared, relocated = _sections(data)
-    hopper = data[48] == 90
+    arch = data[49] if data.startswith(sass_blackwell.IDENT) else data[48]
+    hopper = arch >= 90
     bank = len(headers) - 1 if hopper else text - 1
     code = parts[text]
     params = Arguments()
-    params.arch = data[48]
+    params.arch = arch
     params.register_count = headers[text][7] >> 24
     require(
         len(code) % 128 == 0 and 0 < len(code) <= 32768,
@@ -372,7 +405,9 @@ def _module(data):
     )
     require(
         len(parts[3]) % _SYMBOL.size == 0
-        and (6 if hopper else 7) <= len(parts[3]) // _SYMBOL.size <= 16,
+        and (6 if hopper else 7)
+        <= len(parts[3]) // _SYMBOL.size
+        <= (20 if arch == 101 else 18 if arch >= 100 else 16),
         "Invalid SM89 symbol count",
     )
     params.setup_words = 20 if params.arch == 87 else 0
@@ -442,7 +477,7 @@ def _module(data):
             relocated,
             bool(parts[-2]),
             names[7].startswith(b".rela.text."),
-            barriers,
+            barriers and arch < 100,
         )
     require(
         layout == [(label, *h[1:3]) for label, h in zip(names, headers[1:])]
@@ -506,7 +541,7 @@ def _module(data):
     require(
         (not sections or not (literals or shared or relocated))
         and len(symbols)
-        == (6 if hopper else 7)
+        == (10 if arch == 101 else 8 if arch >= 100 else 6 if hopper else 7)
         + len(helpers)
         + int(literals)
         + int(shared if hopper else bool(params.shared))
@@ -571,6 +606,31 @@ def _module(data):
     # conditional early returns. Match the record against the code below.
     count = sum(a & 0xFFF == 0x94D for a, _ in struct.iter_unpack("<QQ", code))
     require(1 <= count <= 8, "Invalid SASS exit count")
+    if arch >= 100:
+        # Fixed Blackwell attribute immediately precedes the call/exit list.
+        marker = bytes.fromhex("024a0000")
+        pos = 24
+        while info[pos : pos + 4] == bytes.fromhex("04170c00"):
+            pos += 16
+        pos += 4
+        while info[pos : pos + 2] in (b"\x02L", b"\x04D", b"\x04\x0f", b"\x041"):
+            pos += 4 + (
+                int.from_bytes(info[pos + 2 : pos + 4], "little")
+                if info[pos] == 4
+                else 0
+            )
+        require(info[pos : pos + 4] == marker, "Invalid Blackwell exit attributes")
+        info = info[:pos] + info[pos + 4 :]
+        marker = 24
+        while info[marker : marker + 4] == bytes.fromhex("04170c00"):
+            marker += 16
+        marker += 4
+        if barriers:
+            require(
+                info[marker : marker + 4] == bytes.fromhex("024c0100"),
+                "Missing Blackwell barrier resource",
+            )
+            info = info[:marker] + info[marker + 4 :]
     info = _entry_records(info, code, params, count, parts[text])
     size = 32 + 4 * count
     require(
@@ -582,7 +642,13 @@ def _module(data):
     )
     require(
         (build, attribute, base, tag, nbytes)
-        == (0x7E00043704, 0x80A04, 0x210 if hopper else _BANK, 0x1903, length)
+        == (
+            0x7E00043704,
+            0x80A04,
+            0x380 if arch >= 100 else 0x210 if hopper else _BANK,
+            0x1903,
+            length,
+        )
         and symbol < len(symbols)
         and symbols[symbol][1:4] == (3, 0, bank)
         and len(parts[bank]) == base + length
@@ -633,7 +699,7 @@ def translate(data):
 
     if (
         not helpers
-        and params.arch != 90
+        and params.arch < 90
         and not (
             params.arch <= 75
             and any(
@@ -746,7 +812,10 @@ def translate(data):
             break
         except Unsupported as exc:
             reason = str(exc)
-            if reason == "Undefined or inconsistent SASS high at join":
+            if reason in (
+                "Undefined or inconsistent SASS high at join",
+                "Undefined or inconsistent SASS offset-high at join",
+            ):
                 try:
                     lines = lower(
                         params,
@@ -765,6 +834,14 @@ def translate(data):
                     continue
                 break
             if scalar_index or reason not in (
+                *(
+                    (
+                        "Unsupported SASS graph instruction 0x7c11",
+                        "Modified SASS indexed operand",
+                    )
+                    if params.arch >= 100
+                    else ()
+                ),
                 "Split SASS pointer crosses a block",
                 "Nonadjacent selected address halves",
                 "Conditional split address",
@@ -777,7 +854,7 @@ def translate(data):
                         "Unsupported SASS pointer export",
                         "Undefined or inconsistent SASS uniform at join",
                     )
-                    if params.arch == 90
+                    if params.arch >= 90
                     else ()
                 ),
             ):
@@ -808,7 +885,7 @@ def translate(data):
         params,
         getattr(params, "doubles", set()),
         lines,
-        4096 if largest >= 2048 else 2048,
+        8192 if largest >= 4096 else 4096 if largest >= 2048 else 2048,
     )
 
 
@@ -2132,7 +2209,7 @@ def _program(name, params, doubles, lines, count):
     )
     return "\n".join(
         [
-            ".version 8.5",
+            ".version 8.7" if getattr(params, "arch", 89) >= 100 else ".version 8.5",
             f".target sm_{getattr(params, 'arch', 89)}",
             ".address_size 64",
             f".visible .entry {name}({args})",

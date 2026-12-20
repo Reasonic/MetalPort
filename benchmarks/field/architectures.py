@@ -30,31 +30,51 @@ def inventory(root, arch, panel):
     """Require the same source bytes, tools, symbols, order and target."""
     reference = read("nvrtc" + ("-reserve" if panel == "reserve" else ""))
     ptx = root / "ptx"
+    source_arch = 90 if arch in (100, 101, 120) else arch
     actual = (
         reference if arch == 89 else json.loads((ptx / f"{panel}.json").read_text())
     )
+    native_ptx = actual["nvrtc"] == "12.8.93"
+    if native_ptx:
+        from .nvrtc import WHEEL_128
+
+        assert arch in (100, 101, 120)
+        reference = dict(reference, nvrtc="12.8.93", wheel=WHEEL_128)
+        source_arch = arch
     assert dict(actual, rows=[]) == dict(reference, rows=[])
     assert len(actual["rows"]) == len(reference["rows"]) == 200
     rows = []
     for i, (old, new) in enumerate(zip(reference["rows"], actual["rows"])):
         asm = (ptx / panel / f"{i}.ptx").read_bytes()
         assert old["id"] == i and old["compiled"]
-        assert new == dict(old, arch=arch, ptx=fingerprint(asm))
-        assert f".target sm_{arch}".encode() in asm.splitlines()
+        assert new == dict(old, arch=source_arch, ptx=fingerprint(asm))
+        assert f".target sm_{source_arch}".encode() in asm.splitlines()
+        if native_ptx:
+            assert b".version 8.7" in asm.splitlines()
         blobs = [
             (root / "bin" / panel / f"{i}.{layout}").read_bytes()
             for layout in FORMATS[3:]
         ]
         elf, packed = blobs
-        assert struct.unpack_from("<I", elf, 48)[0] == arch * 0x10001 | 0x500
+        flags = struct.unpack_from("<I", elf, 48)[0]
+        if arch in (100, 101, 120):
+            from metalport.compiler import sass_blackwell
+
+            assert elf.startswith(sass_blackwell.IDENT) and sass_blackwell.profile(
+                arch, flags
+            )
+        else:
+            assert flags == arch * 0x10001 | 0x500
         assert fatbin.unpack(packed, 131072) == ("cubin", elf)
         rows.append([new["ptx"], *map(fingerprint, blobs)])
     return dict(
-        manifest=actual["manifest"], files_sha256=fingerprint(json.dumps(rows).encode())
+        **(dict(nvrtc=actual["nvrtc"]) if native_ptx else {}),
+        manifest=actual["manifest"],
+        files_sha256=fingerprint(json.dumps(rows).encode()),
     )
 
 
-def measure(root, arch, seed, pairs, output):
+def measure(root, arch, seed, pairs, output, *, ptx_only=False):
     info = runtime_info(torch)
     inputs = {panel: inventory(root, arch, panel) for panel in PANELS}
     report = dict(
@@ -67,21 +87,29 @@ def measure(root, arch, seed, pairs, output):
         guard_seed=984173,
         results=[],
     )
+    if ptx_only:
+        assert all(m.get("nvrtc") == "12.8.93" for m in inputs.values())
+        report["format"] = "ptx"
     with (
         tempfile.TemporaryDirectory() as tmp,
         torch.inference_mode(),
         use_compiler(),
         metalport.enable("mps") as state,
     ):
-        report["probes"] = [probe(root / "bin", state, i, Path(tmp)) for i in range(50)]
+        report["probes"] = (
+            []
+            if ptx_only
+            else [probe(root / "bin", state, i, Path(tmp)) for i in range(50)]
+        )
         for panel in PANELS:
             report["results"].extend(
                 run_panel(
-                    root / "bin",
+                    root / ("ptx" if ptx_only else "bin"),
                     panel,
                     range(200),
                     state,
                     pairs=pairs,
+                    ptx_only=ptx_only,
                     seed=seed,
                     guard_seed=report["guard_seed"],
                 )
@@ -101,6 +129,11 @@ def main():
     parser.add_argument("--arch", type=int, choices=sorted(ENTRY_PREFIX), required=True)
     parser.add_argument("--seed", type=int, default=15942000)
     parser.add_argument("--pairs", type=int, default=32)
+    parser.add_argument(
+        "--ptx-only",
+        action="store_true",
+        help="Replay direct NVRTC 12.8.93 PTX separately from machine images",
+    )
     args = parser.parse_args()
     if (
         not __debug__
@@ -112,7 +145,9 @@ def main():
             "Requires MPS, assertions, a positive pair count and disabled implicit fallback"
         )
     torch.set_num_threads(1)
-    measure(args.root, args.arch, args.seed, args.pairs, args.output)
+    measure(
+        args.root, args.arch, args.seed, args.pairs, args.output, ptx_only=args.ptx_only
+    )
 
 
 if __name__ == "__main__":

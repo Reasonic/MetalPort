@@ -253,7 +253,30 @@ def unpredicate(words, edges, jumps, returns, *, grouped=False):
         cond = a >> 12 & 15
         # Uniform instructions read UP, including when an adjacent
         # lane instruction uses the same numbered P predicate.
-        uniform_ops = (0x290, 0x890, 0x882, 0xC82, 0x89C)
+        uniform_ops = (
+            0x892,
+            0x891,
+            0x290,
+            0x890,
+            0x882,
+            0xC82,
+            0x89C,
+            0x455,
+            0x255,
+            0x855,
+            0x454,
+            0x256,
+            0x856,
+            0x851,
+            0x253,
+            0x482,
+            0x297,
+            0x897,
+            0xC87,
+            0x25A,
+            0x85A,
+            0x25E,
+        )
         uniform = a & 4095 in uniform_ops
         if cond == 7 or i in jumps or a & 4095 in (0x94D, 0x942):
             old[len(result)] = i
@@ -302,9 +325,13 @@ def unpredicate(words, edges, jumps, returns, *, grouped=False):
                             or x & 4095 in (0x94D, 0x941, 0x950, 0x942)
                         ):
                             break
-                        if x >> 12 & 15 != 7 or (
-                            x & 4095 in (0x20C, 0x80C, 0xA0C, 0x20B, 0x81C, 0xC0C)
-                            and y >> 17 & 7 == cond & 7
+                        if (
+                            x >> 12 & 15 != 7
+                            or x & 4095 in (0x22A, 0xE2A, 0x62A)
+                            or (
+                                x & 4095 in (0x20C, 0x80C, 0xA0C, 0x20B, 0x81C, 0xC0C)
+                                and y >> 17 & 7 == cond & 7
+                            )
                         ):
                             break
                         end += 1
@@ -381,7 +408,7 @@ def unpredicate(words, edges, jumps, returns, *, grouped=False):
         if join is not None:
             out_jumps[join] = len(result)
             out_edges[join] = (len(result),)
-    require(len(result) <= 4096, "Oversized SASS conditional expansion")
+    require(len(result) <= 5120, "Oversized SASS conditional expansion")
     for pc, i in old.items():
         if i in jumps:
             out_jumps[pc] = starts[jumps[i]]
@@ -430,6 +457,10 @@ def defer_carries(words, edges, labels, returns):
                 write.add(dst + 1)
         elif op == 0x223 and m < 512:
             read.update((src, imm, m & 255))
+        elif op == 0x235 and m == 0x78E0200 and imm & 0x7FFFFFFF < 256:
+            rhs = imm & 0x7FFFFFFF
+            read.update((src, src + 1, rhs, rhs + 1))
+            write.add(dst + 1)
         elif op == 0x211 and m & ~0xEF800 == 0x78000FF:
             read.update((src, imm))
             if flag != 7:
@@ -489,6 +520,13 @@ def defer_carries(words, edges, labels, returns):
             and b & ~0xE0000 == 0xFF1E0FF
             and a >> 32 < 63
             and a >> 16 & 255 != 255
+            or a & 4095 == 0xB82
+            and a >> 24 & 255 == 255
+            and b == 0xA00
+            and a >> 12 & 15 != 7
+            or a & 4095 == 0x211
+            and b & ~0xEF800 == 0x78000FF
+            and a >> 32 < 255
             or a & 4095 == 0xC11
             and b & ~0xEF800 == 0xF8000FF
             and a >> 32 < 63

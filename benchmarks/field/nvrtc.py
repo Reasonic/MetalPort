@@ -24,7 +24,9 @@ typedef long long int64_t;
 """
 
 
-TARGETS = (70, 72, 75, 80, 86, 87, 89, 90)
+BLACKWELL = (100, 101, 120)
+WHEEL_128 = "a7756528852ef889772a84c6cd89d41dfa74667e24cca16bb31f8f061e3e9994"
+TARGETS = (70, 72, 75, 80, 86, 87, 89, 90, *BLACKWELL)
 
 
 def compile_group(group):
@@ -44,11 +46,12 @@ def compile_group(group):
 
     major, minor = C.c_int(), C.c_int()
     check(nv.nvrtcVersion(C.byref(major), C.byref(minor)))
-    assert (major.value, minor.value) == (12, 6)
+    target = int(os.environ.get("FIELD_COMPUTE", "89"))
+    assert (major.value, minor.value) == (12, 8 if target in BLACKWELL else 6)
     rows = []
     for i, name, code in group:
         raw = (TYPES + code).encode()
-        for arch in (int(os.environ.get("FIELD_COMPUTE", "89")),):
+        for arch in (target,):
             assert arch in TARGETS
             p = C.c_void_p()
             check(nv.nvrtcCreateProgram(C.byref(p), raw, b"kernel.cu", 0, None, None))
@@ -134,10 +137,15 @@ def run():
     )
     args = parser.parse_args()
     path = args.output
-    (wheel,) = Path(".cache/nvrtc-wheels").glob("nvidia_cuda_nvrtc_cu12-12.6.77-*.whl")
+    version, expected = (
+        ("12.8.93", WHEEL_128) if args.compute in BLACKWELL else ("12.6.77", WHEEL)
+    )
+    (wheel,) = Path(".cache/nvrtc-wheels").glob(
+        f"nvidia_cuda_nvrtc_cu12-{version}-*.whl"
+    )
     data = wheel.read_bytes()
-    if not __debug__ or hashlib.sha256(data).hexdigest() != WHEEL:
-        raise ValueError("Expected verified NVRTC 12.6.77 and assertions")
+    if not __debug__ or hashlib.sha256(data).hexdigest() != expected:
+        raise ValueError(f"Expected verified NVRTC {version} and assertions")
     if args.packed_dot:
         from benchmarks.field.packed_dot import program
 
@@ -208,8 +216,8 @@ def run():
                 if args.discovery or args.packed_dot
                 else (RESERVE if args.reserve else LOCK),
                 image=IMAGE,
-                wheel=WHEEL,
-                nvrtc="12.6.77",
+                wheel=expected,
+                nvrtc=version,
                 executed=False,
                 rows=rows,
             ),

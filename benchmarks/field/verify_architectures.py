@@ -7,6 +7,7 @@ the assertions for each rejected launch happen in the original replay.
 
 import argparse
 from collections import Counter
+import gzip
 import json
 import math
 from pathlib import Path
@@ -77,8 +78,18 @@ def audit(report, *, root=None, control=None):
         if root:
             assert inventory(root, arch, panel) == inputs
 
+    assert report.get("format", "machine") in ("machine", "ptx")
+    ptx_only = report.get("format") == "ptx"
+    versions = {row.get("nvrtc", "12.6.77") for row in report["inputs"].values()}
+    assert (
+        versions == {"12.8.93"}
+        and arch in (100, 101, 120)
+        or versions == {"12.6.77"}
+        and not ptx_only
+    )
+    layouts = ("ptx",) if ptx_only else FORMATS[3:]
     probes = report["probes"]
-    assert len(probes) == len({p["sha256"] for p in probes}) == 50
+    assert len(probes) == len({p["sha256"] for p in probes}) == (0 if ptx_only else 50)
     for i, trial in enumerate(probes):
         digest = trial["sha256"]
         assert re.fullmatch("[0-9a-f]{64}", digest)
@@ -93,12 +104,9 @@ def audit(report, *, root=None, control=None):
         )
 
     rows = report["results"]
-    assert len(rows) == 800
+    assert len(rows) == 400 * len(layouts)
     assert [(r["panel"], r["layout"], r["id"]) for r in rows] == [
-        (panel, layout, i)
-        for panel in PANELS
-        for layout in FORMATS[3:]
-        for i in range(200)
+        (panel, layout, i) for panel in PANELS for layout in layouts for i in range(200)
     ]
     counts = Counter()
     errors = []
@@ -116,7 +124,7 @@ def audit(report, *, root=None, control=None):
         assert type(row["guards"]) is int and row["guards"] >= pairs
         error = row["max_abs"]
         assert type(error) in (float, int) and math.isfinite(error) and error >= 0
-        if row["layout"] == "cubin":
+        if row["layout"] == layouts[0]:
             bare[key] = row
         else:
             assert bare[key] == dict(row, layout="cubin", max_abs=bare[key]["max_abs"])
@@ -132,13 +140,25 @@ def audit(report, *, root=None, control=None):
         seed=report["seed"],
         software=report["software"],
         kernels=len(bare),
-        layouts=2,
+        layouts=len(layouts),
         **counts,
         max_abs=max(errors),
-        probe_launches=200,
-        probe_guards=200,
-        rejected_images=100,
+        probe_launches=4 * len(probes),
+        probe_guards=4 * len(probes),
+        rejected_images=2 * len(probes),
     )
+
+
+def read_report(path):
+    # Hash uncompressed report bytes so that controls remain tied to the
+    # original run even if the report is archived differently.
+    if path.suffix == ".gz":
+        with gzip.open(path, "rb") as stream:
+            data = stream.read(16 * 1024 * 1024 + 1)
+        if len(data) > 16 * 1024 * 1024:
+            raise ValueError("Compressed replay report is too large")
+        return data
+    return path.read_bytes()
 
 
 def matrix(paths, root=None):
@@ -147,18 +167,29 @@ def matrix(paths, root=None):
     inputs = {}
     builds = {}
     for path in paths:
-        raw = path.read_bytes()
+        raw = read_report(path)
         report = json.loads(raw)
         arch = report["arch"]
         control = None
         if variations(report):
-            control = json.loads((path.parent / "order" / path.name).read_bytes())
+            control = json.loads(read_report(path.parent / "order" / path.name))
             assert control["replay"] == fingerprint(raw)
         data = audit(report, root=root / f"sm{arch}" if root else None, control=control)
         assert inputs.setdefault(arch, report["inputs"]) == report["inputs"]
         version = data["software"]["torch"]
         assert builds.setdefault(version, data["software"]) == data["software"]
         results.append(dict(data, report_sha256=fingerprint(raw)))
+    assert len({r["layouts"] for r in results}) == 1
+    assert (
+        len(
+            {
+                v.get("nvrtc", "12.6.77")
+                for panels in inputs.values()
+                for v in panels.values()
+            }
+        )
+        == 1
+    )
     assert results and len({(r["pairs"], r["seed"]) for r in results}) == 1
     assert Counter((r["arch"], r["software"]["torch"]) for r in results) == Counter(
         (a, b) for a in inputs for b in builds

@@ -4,6 +4,7 @@ import re
 import struct
 
 from .ir import require
+from . import sass_blackwell
 
 LIMIT = 16 << 20
 _HEADER = struct.Struct("<IHHQ")
@@ -82,18 +83,33 @@ def unpack(data, text_limit):
             reserved,
             size,
         ) = _IMAGE.unpack_from(data, pos)
+        modern = arch in sass_blackwell.TARGETS
         require(
             kind in (1, 2)
             and version == 0x101
-            and flags in (17, 0x2011)
+            and (flags == 0x1000011 if modern else flags in (17, 0x2011))
             and not (name or namesize or reserved),
             "Unsupported fatbinary image",
         )
         require(
-            (kind, arch) not in images and arch in (70, 72, 75, 80, 86, 87, 89, 90),
+            (kind, arch) not in images
+            and (modern or arch in (70, 72, 75, 80, 86, 87, 89, 90)),
             "Ambiguous or unsupported image profile",
         )
-        if kind == 1:
+        if modern:
+            extra = data[pos + 64 : pos + 96]
+            require(
+                kind == 2
+                and not images
+                and pos + 96 + padded == len(data)
+                and (header, options, major, minor) == (96, 64, 1, 8)
+                and extra[:8] == struct.pack("<II", 72, 16)
+                and extra[8] == 0
+                and extra[9:25] in sass_blackwell.COMPAT
+                and extra[25:] == bytes(7),
+                "Invalid Blackwell fatbinary",
+            )
+        elif kind == 1:
             require(
                 header == 80
                 and options == 64
@@ -128,7 +144,24 @@ def unpack(data, text_limit):
                 "Invalid uncompressed image",
             )
         budget -= len(payload)
-        if kind == 1:
+        if modern:
+            require(
+                len(payload) >= 64
+                and payload.startswith(sass_blackwell.IDENT)
+                and sass_blackwell.profile(
+                    arch, struct.unpack_from("<I", payload, 48)[0]
+                ),
+                "Inconsistent Blackwell ELF profile",
+            )
+            sh = struct.unpack_from("<Q", payload, 40)[0]
+            require(64 <= sh <= len(payload) - 640)
+            start, extent = struct.unpack_from("<QQ", payload, sh + 9 * 64 + 24)
+            require(
+                extent == 16 and payload[start : start + extent] == extra[9:25],
+                "Inconsistent Blackwell compatibility record",
+            )
+            images[kind, arch] = payload
+        elif kind == 1:
             text = payload.rstrip(b"\0")
             require(
                 0 < len(text) <= text_limit

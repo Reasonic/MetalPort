@@ -62,14 +62,16 @@ def inventory(root, old, new, *, historical=False):
         yield key, "pass" if passed else "translation", len(bodies), calls
 
 
-def run_panel(root, panel, ids, state, *, pairs=PAIRS, seed=SEED, guard_seed=None):
+def run_panel(
+    root, panel, ids, state, *, pairs=PAIRS, seed=SEED, guard_seed=None, ptx_only=False
+):
     result = []
     supplements = cases(panel, guard_seed) if guard_seed is not None else None
-    for suffix in FORMATS[3:]:
+    for suffix in ("ptx",) if ptx_only else FORMATS[3:]:
         kernels = {}
         for i in ids:
             path = root / panel / f"{i}.{suffix}"
-            kernels[i] = prepare(path, "sass", state)
+            kernels[i] = prepare(path, "ptx" if ptx_only else "sass", state)
         totals = {i: dict(launches=0, guards=0, max_abs=0) for i in kernels}
         for j in range(pairs):
             tests = cases(panel, seed + 2 * j)

@@ -1,7 +1,7 @@
 """Recover checked pointer-table inputs from untyped SM89 word loads."""
 
 
-def indirect_reads(words, edges, labels, writes):
+def indirect_reads(words, edges, labels, writes, *, split=False):
     """Find loaded pairs used as bases of a scaled address, then dereferenced.
 
     Only consider an uninterrupted basic block. The retry rechecks the
@@ -12,6 +12,7 @@ def indirect_reads(words, edges, labels, writes):
     origins = {}
     partial = {}
     derived = {}
+    defined = set()
     for pc, (w, b) in enumerate(words):
         # A guarded exit or a forward guard over one dereference still
         # has an unambiguous fallthrough. Never propagate into a join.
@@ -19,6 +20,7 @@ def indirect_reads(words, edges, labels, writes):
             origins.clear()
             partial.clear()
             derived.clear()
+            defined.clear()
         op, dst, src, imm = w & 65535, w >> 16 & 255, w >> 24 & 255, w >> 32
         if (
             op == 0x7981
@@ -45,7 +47,14 @@ def indirect_reads(words, edges, labels, writes):
                     dst == out + 1
                     and imm == base + 1
                     and src == index
-                    and b & 255 == index + 1
+                    # Blackwell may schedule the high index in a separate
+                    # word. It must be independently defined in this block.
+                    and (
+                        b & 255 == index + 1
+                        or split
+                        and b & 255 in defined
+                        and b & 255 not in (index, out, base, base + 1)
+                    )
                 ):
                     high = out, load
         if (
@@ -57,6 +66,10 @@ def indirect_reads(words, edges, labels, writes):
         ):
             high = dst, origins[b & 255]
         for r in writes[pc]:
+            if split:
+                defined.discard(r)
+                if r < 255 and writes[pc][r] == "word":
+                    defined.add(r)
             origins.pop(r, None)
             origins.pop(r - 1, None)
             derived.pop(r, None)

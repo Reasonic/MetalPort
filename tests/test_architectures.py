@@ -1,9 +1,12 @@
 """CPU tests for the field replay evidence audit."""
 
+import gzip
+from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import patch
 
-from benchmarks.field.verify_architectures import audit, order_control
+from benchmarks.field.verify_architectures import audit, order_control, read_report
 from benchmarks.field.binary import FORMATS, PANELS
 
 
@@ -43,12 +46,52 @@ class Evidence(unittest.TestCase):
     @patch(
         "benchmarks.field.verify_architectures.read", return_value=dict(manifest="test")
     )
+    def test_direct_ptx_does_not_substitute_for_machine_code(self, _read):
+        base = report()
+        inputs = {k: dict(v, nvrtc="12.8.93") for k, v in base["inputs"].items()}
+        text = dict(
+            base,
+            inputs=inputs,
+            format="ptx",
+            arch=101,
+            probes=[],
+            results=[
+                dict(r, layout="ptx") for r in base["results"] if r["layout"] == "cubin"
+            ],
+        )
+        row = audit(text)
+        self.assertEqual(
+            (row["kernels"], row["launches"], row["probe_launches"]), (400, 806, 0)
+        )
+        for key, value in [
+            ("arch", 90),
+            ("inputs", base["inputs"]),
+            ("format", "machine"),
+            ("probes", base["probes"]),
+            ("results", text["results"][:-1]),
+        ]:
+            with self.subTest(key=key), self.assertRaises(AssertionError):
+                audit(dict(text, **{key: value}))
+
+    def test_archive_integrity(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "replay.json.gz"
+            data = b'{"test":1}\n'
+            path.write_bytes(gzip.compress(data, mtime=0))
+            self.assertEqual(read_report(path), data)
+            path.write_bytes(path.read_bytes()[:-4])
+            with self.assertRaises(EOFError):
+                read_report(path)
+
+    @patch(
+        "benchmarks.field.verify_architectures.read", return_value=dict(manifest="test")
+    )
     def test_requires_full_inventory(self, _read):
         original = report()
         self.assertEqual(audit(original)["launches"], 1612)
         for field, value in [
             ("implicit_fallback", True),
-            ("arch", 100),
+            ("arch", 111),
             ("results", original["results"][1:]),
             ("probes", original["probes"] * 2),
         ]:

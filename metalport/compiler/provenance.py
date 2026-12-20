@@ -106,6 +106,47 @@ def separate_atomic_reads(gen, slot):
     return False
 
 
+def guarded_input(gen, phi, store):
+    """Resolve a phi only on the edge that reaches a conditional store.
+
+    A scheduler can split a predicated clamp and store around unrelated
+    arithmetic. Both guards must branch on the same SSA bit, and the
+    stored value must come from the same arm of a simple diamond.
+    """
+    join, dest = phi.block, store.block
+    incoming = dict(zip(phi.incoming_blocks, phi.operands))
+    if len(incoming) != 2 or len({join, dest, *incoming}) != 4:
+        return None
+    branches = {}
+    parents = {}
+    for op in gen.ops:
+        if op.opcode in ("switch", "indirectbr", "callbr", "invoke"):
+            return None
+        if op.opcode == "br":
+            operands = tuple(op.operands)
+            branches[op.block] = operands
+            for target in operands[-2:]:
+                if target.value_kind.name == "basic_block":
+                    parents.setdefault(target, []).append(op.block)
+    guard = branches.get(join, ())
+    if len(guard) != 3 or parents.get(dest) != [join]:
+        return None
+    for arm, value in incoming.items():
+        if branches.get(arm) != (join,):
+            continue
+        root = next(k for k in incoming if k != arm)
+        first = branches.get(root, ())
+        if (
+            len(first) == 3
+            and first[0] == guard[0]
+            and set(first[1:]) == {arm, join}
+            and parents.get(arm) == [root]
+            and first.index(arm) == guard.index(dest)
+        ):
+            return value
+    return None
+
+
 def clamp_stores(gen, slots):
     """Find sole integer clamps whose load is the exact destination.
 
@@ -134,6 +175,8 @@ def clamp_stores(gen, slots):
         if str(load.type) != "i32" or next(iter(load.operands)) != addr:
             continue
         expr = ops.get(val)
+        if expr is not None and expr.opcode == "phi":
+            expr = ops.get(guarded_input(gen, expr, store))
         if expr is None:
             continue
         a = list(expr.operands)

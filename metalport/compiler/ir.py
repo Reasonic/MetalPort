@@ -166,8 +166,8 @@ class _Emitter:
         self.ops=[i for b in self.blocks for i in b.instructions]
         # Extra space for cloned SM89 callees. The execution and memory
         # limits remain independent of this compile-time budget.
-        instruction_limit=8192 if lifted else 4096
-        require(0<len(self.blocks)<=(480 if lifted else 224) and len(self.ops)<=instruction_limit and 1<=len(self.args)<=64,
+        instruction_limit=16384 if lifted else 4096
+        require(0<len(self.blocks)<=(1280 if lifted else 224) and len(self.ops)<=instruction_limit and 1<=len(self.args)<=64,
                 'Kernel exceeds compiler resource bounds')
         self.byte_packets=set()
         self.elementary=False
