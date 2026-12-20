@@ -577,11 +577,17 @@ def _index_key(index, frozen, positions, before, depth=0, through=None):
     return (kind, value.dtype, tuple(operands), tuple(index.kwargs.items()))
 
 
-def _guard_indices(program, mutable_inputs=()):
-    """Check actual replay indices immediately before the corresponding read."""
+def _guard_indices(program, mutable_inputs=(), *, nested_start=None):
+    """Check indices at use, reserving distinct site IDs in nested graphs.
+
+    Only outer embedding inputs have already been checked by validate().
+    Nested calls share the parent's journal, so their sites cannot reuse a
+    parent write ID even if their indices have the same shape.
+    """
     aten = torch.ops.aten
     graph = program.graph
-    count = 0
+    start = 0 if nested_start is None else nested_start
+    count = start
     mutable = False
     positions = {n: i for i, n in enumerate(graph.nodes)}
     inputs = [n for n in positions if n.op == "placeholder"]
@@ -636,7 +642,12 @@ def _guard_indices(program, mutable_inputs=()):
         elif node.target == aten.take_along_dim.default:
             slot, dim = 1, node.args[2] if len(node.args) > 2 else None
         elif node.target == aten.embedding.default:
-            if node.args[1].op == "placeholder" and not mutable:
+            if (
+                nested_start is None
+                and node.args[1].op == "placeholder"
+                and not mutable
+                and type(node.args[0].meta["val"].size(0)) is int
+            ):
                 continue  # Already checked during argument validation.
             slot, dim = 1, 0
         else:
@@ -669,10 +680,10 @@ def _guard_indices(program, mutable_inputs=()):
         args[slot] = checked
         node.args = tuple(args)
         count += 1
-    if count:
+    if count > start:
         graph.lint()
         program.recompile()
-    return count, sites
+    return count - start, sites
 
 
 def _scratch_write(node):
@@ -740,10 +751,13 @@ def _scratch_write(node):
 class ReplayState:
     """Install guards once. Keep values and backups local to each invocation."""
 
-    def __init__(self, program, mutable_inputs, writes, journal):
+    def __init__(self, program, mutable_inputs, writes, journal, *, nested=()):
         self.mutable_inputs = mutable_inputs
         self.journal = journal
         self.checked_indices, sites = _guard_indices(program, mutable_inputs)
+        for part in nested:
+            count, _ = _guard_indices(part, nested_start=self.checked_indices)
+            self.checked_indices += count
         views = set()
         layouts = set()
         self._commits = _commit_plan(
@@ -754,7 +768,8 @@ class ReplayState:
                 self._commits and set(self._commits) == set(mutable_inputs),
                 "Journal requires isolated writes with proven coordinates",
             )
-            for node in program.graph.nodes:
+            nodes = (node for part in (program, *nested) for node in part.graph.nodes)
+            for node in nodes:
                 if node not in writes and getattr(
                     getattr(node.target, "_schema", None), "is_mutable", False
                 ):

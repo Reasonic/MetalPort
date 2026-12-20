@@ -475,7 +475,9 @@ def capture_dynamic(module, args, dynamic_shapes, *, fuse_attention=False, mutab
 
     Supply tuples of positional tensor inputs and maps from axis to bounded
     torch.export.Dim. replay(*new_inputs) returns the new result tensors.
-    fuse_attention=True requests full fusion. Use "scores" for pointwise
+    fuse_attention=True requests full fusion. Use "sdpa" to fuse explicit
+    attention calls while preserving decomposed matmul and softmax regions,
+    including in branches and loop bodies. Use "scores" for pointwise
     score fusion with native softmax and matrix multiplication. "auto"
     applies the same score pass but also accepts graphs without a match.
     Both keep native SDPA. Inspect fusions and native_sdpa_sites on the graph.

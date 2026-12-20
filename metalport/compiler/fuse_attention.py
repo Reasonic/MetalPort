@@ -426,12 +426,12 @@ def _sdpa(
     return out.reshape(output)
 
 
-def lower(program):
+def lower(program, *, sdpa_only=False):
     """Find the score subgraph between two matmuls, retaining live broadcast inputs."""
     from .selected_attention import lower_selected, lower_weighted
 
     graph = program.graph
-    count = lower_selected(graph)
+    count = 0 if sdpa_only else lower_selected(graph)
     for product in list(graph.nodes):
         if _is(product, torch.ops.metalport.flash_inference.default):
             count += 1
@@ -448,7 +448,7 @@ def lower(program):
             product.target = _sdpa
             count += 1
             continue
-        if not _is(product, aten.matmul.default, aten.bmm.default):
+        if sdpa_only or not _is(product, aten.matmul.default, aten.bmm.default):
             continue
         p, v = product.args
         passthrough = []

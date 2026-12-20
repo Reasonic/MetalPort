@@ -285,6 +285,10 @@ def _check_graph(graph, mutable_inputs=()):
         elif node.op == "call_function":
             schema = getattr(node.target, "_schema", None)
             if schema is None:
+                # A zero-trip loop may return a carried tensor unchanged.
+                # Never treat a conditional result as owned scratch storage.
+                if isinstance(node.target, torch._ops.HigherOrderOperator):
+                    aliases.add(node)
                 if node.target == operator.getitem and node.args[0] in aliases:
                     aliases.add(node)
                     if node.args[0] in state:
@@ -330,9 +334,11 @@ def _check_graph(graph, mutable_inputs=()):
             ):
                 table, index = node.args[:2]
                 rows = table.meta["val"].shape[0]
-                require(type(rows) is int, "Expected fixed embedding vocabulary")
-                slot = inputs.index(index)
-                indices[slot] = min(rows, indices.get(slot, rows))
+                # Symbolic table lengths need a check against the live
+                # activation at use, just like an index computed in the graph.
+                if type(rows) is int:
+                    slot = inputs.index(index)
+                    indices[slot] = min(rows, indices.get(slot, rows))
         if node.op != "output":
             for val in torch.utils._pytree.tree_leaves(node.meta.get("val")):
                 if isinstance(val, torch.Tensor):
@@ -406,6 +412,29 @@ def _positional(module, count):
     return torch.fx.GraphModule({"model": module}, graph).eval()
 
 
+def _restore_ops(program, fuse):
+    """Restore operations temporarily wrapped to preserve symbolic dimensions."""
+    changed = False
+    for node in program.graph.nodes:
+        if node.target == torch.ops.metalport.symbolic_conv2d.default:
+            node.target = torch.ops.aten.conv2d.default
+            changed = True
+        if node.target == torch.ops.metalport.state_copy.default:
+            node.target = torch.ops.aten.copy_.default
+            changed = True
+        if (
+            fuse not in (True, "sdpa")
+            and node.target == torch.ops.metalport.symbolic_sdpa.default
+        ):
+            # Keep the native implementation and reduction order.
+            node.target = torch.ops.aten.scaled_dot_product_attention.default
+            node.kwargs = dict(scale=node.args[6], enable_gqa=node.args[7])
+            node.args = node.args[:6]
+            changed = True
+    if changed:
+        program.recompile()
+
+
 class DynamicGraph:
     """One exported FX graph, with guarded tensor arguments and fresh results."""
 
@@ -419,7 +448,11 @@ class DynamicGraph:
             "Use an eval module inside torch.inference_mode()",
         )
         require(
-            (type(fuse) is bool or type(fuse) is str and fuse in ("scores", "auto"))
+            (
+                type(fuse) is bool
+                or type(fuse) is str
+                and fuse in ("scores", "auto", "sdpa")
+            )
             and isinstance(args, tuple)
             and len(args) > 0
             and isinstance(shapes, tuple)
@@ -471,7 +504,11 @@ class DynamicGraph:
             if any(p.kind == p.VAR_POSITIONAL for p in sig.parameters.values()):
                 module = _positional(module, len(args))
             exported = _export(
-                module, self._stage(args), shapes, fuse is True, bool(mutable_inputs)
+                module,
+                self._stage(args),
+                shapes,
+                fuse in (True, "sdpa"),
+                bool(mutable_inputs),
             )
             require(
                 not exported.graph_signature.buffers_to_mutate
@@ -482,30 +519,24 @@ class DynamicGraph:
                 "Dynamic replay cannot update external state",
             )
             program = exported.module()
-            changed = False
-            for node in program.graph.nodes:
-                if node.target == torch.ops.metalport.symbolic_conv2d.default:
-                    node.target = torch.ops.aten.conv2d.default
-                    changed = True
-                if node.target == torch.ops.metalport.state_copy.default:
-                    node.target = torch.ops.aten.copy_.default
-                    changed = True
-                if (
-                    fuse is not True
-                    and node.target == torch.ops.metalport.symbolic_sdpa.default
-                ):
-                    # Keep the native implementation and reduction order.
-                    node.target = torch.ops.aten.scaled_dot_product_attention.default
-                    node.kwargs = dict(scale=node.args[6], enable_gqa=node.args[7])
-                    node.args = node.args[:6]
-                    changed = True
-            if changed:
-                program.recompile()
+            # Branches and loop bodies are separate FX graphs. Processing just
+            # the entry point would leave their reads and device use unchecked.
+            graphs = tuple(
+                part
+                for part in program.modules()
+                if isinstance(part, torch.fx.GraphModule)
+            )
+            for part in graphs:
+                _restore_ops(part, fuse)
         except Unsupported:
             raise
         except Exception as exc:
             raise Unsupported(f"Cannot export dynamic inference graph: {exc}") from exc
         self.indices, writes = _check_graph(program.graph, mutable_inputs)
+        for part in graphs[1:]:
+            # A branch may read state, but external writes must remain visible
+            # to the outer transaction. No input preflight on untaken paths.
+            _check_graph(part.graph)
         self.fusions = 0
         self.replays = 0
         if fuse:
@@ -514,16 +545,20 @@ class DynamicGraph:
             else:
                 from .compiler.fuse_attention import lower
 
-            self.fusions = lower(program)
+            options = {"sdpa_only": True} if fuse == "sdpa" else {}
+            self.fusions = sum(lower(part, **options) for part in reversed(graphs))
             require(
                 fuse == "auto" or self.fusions > 0,
                 "No supported attention region found",
             )
         self.native_sdpa_sites = sum(
             n.target == torch.ops.aten.scaled_dot_product_attention.default
-            for n in program.graph.nodes
+            for part in graphs
+            for n in part.graph.nodes
         )
-        self._state = ReplayState(program, mutable_inputs, writes, self.journal)
+        self._state = ReplayState(
+            program, mutable_inputs, writes, self.journal, nested=graphs[1:]
+        )
         self.checked_indices = self._state.checked_indices
         self._rng_state = None
         self.program = program
