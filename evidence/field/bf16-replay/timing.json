@@ -1,0 +1,493 @@
+[
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "254c50b62c6ae449adc00649cdff5a6b98a4bddff6f22669672c4b6f99724255",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "dtype": "bfloat16",
+      "implicit_fallback": false,
+      "case": 82499,
+      "name": "pythia",
+      "weights_sha256": "e7ae132489f63d5d86009a8178a75c7d5d195410d067fca01a3160623e370fae",
+      "revision": "c4fc8d586d62df497f1f9b69d66d3ca419992d3e",
+      "capacity": 160,
+      "impl": "sdpa",
+      "steps": 96,
+      "limit": 0.012,
+      "mode": "timing",
+      "capture_s": 2.760798749513924,
+      "schedules": [
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "projections": 97,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            14
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "projections": 97,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            14
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            9
+          ],
+          "projections": 97,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            14
+          ],
+          "tiles": [
+            16
+          ]
+        }
+      ],
+      "baseline_sha256": "b18bd805cda7324985941a7643fb640aeb6ed42c1a64da4dd11200b1b3fd421f",
+      "timing": [
+        {
+          "trial": 0,
+          "batch": 1,
+          "prompt": 9,
+          "trace_sha256": "86c1d2f47e2bde3dce967d7e5b0855d0b22bc4798beba121cd23d73cc819221b",
+          "rounds": [
+            [
+              {
+                "kind": "cached",
+                "mean_ms": 10.681057302083333,
+                "exact": 1,
+                "matched": 92
+              },
+              {
+                "kind": "aligned",
+                "mean_ms": 11.158493,
+                "exact": 97,
+                "matched": 97
+              },
+              {
+                "kind": "full",
+                "mean_ms": 15.175582052083334,
+                "exact": 97,
+                "matched": 97
+              }
+            ],
+            [
+              {
+                "kind": "aligned",
+                "mean_ms": 11.143761760416666,
+                "exact": 97,
+                "matched": 97
+              },
+              {
+                "kind": "full",
+                "mean_ms": 15.104976093749999,
+                "exact": 97,
+                "matched": 97
+              },
+              {
+                "kind": "cached",
+                "mean_ms": 10.74751084375,
+                "exact": 1,
+                "matched": 92
+              }
+            ],
+            [
+              {
+                "kind": "full",
+                "mean_ms": 15.004582062499999,
+                "exact": 97,
+                "matched": 97
+              },
+              {
+                "kind": "cached",
+                "mean_ms": 10.690740437499999,
+                "exact": 1,
+                "matched": 92
+              },
+              {
+                "kind": "aligned",
+                "mean_ms": 11.095995239583333,
+                "exact": 97,
+                "matched": 97
+              }
+            ]
+          ]
+        },
+        {
+          "trial": 2,
+          "batch": 3,
+          "prompt": 31,
+          "trace_sha256": "43d0ee29c8bf56334646999cad7bb484448e6bb7175ed376c923d280dc727f59",
+          "rounds": [
+            [
+              {
+                "kind": "cached",
+                "mean_ms": 11.147458302083335,
+                "exact": 3,
+                "matched": 283
+              },
+              {
+                "kind": "aligned",
+                "mean_ms": 11.132609802083332,
+                "exact": 291,
+                "matched": 291
+              },
+              {
+                "kind": "full",
+                "mean_ms": 24.937362322916666,
+                "exact": 291,
+                "matched": 291
+              }
+            ],
+            [
+              {
+                "kind": "aligned",
+                "mean_ms": 11.158122416666666,
+                "exact": 291,
+                "matched": 291
+              },
+              {
+                "kind": "full",
+                "mean_ms": 24.930280395833336,
+                "exact": 291,
+                "matched": 291
+              },
+              {
+                "kind": "cached",
+                "mean_ms": 11.12422525,
+                "exact": 3,
+                "matched": 283
+              }
+            ],
+            [
+              {
+                "kind": "full",
+                "mean_ms": 24.85877996875,
+                "exact": 291,
+                "matched": 291
+              },
+              {
+                "kind": "cached",
+                "mean_ms": 11.0801936875,
+                "exact": 3,
+                "matched": 283
+              },
+              {
+                "kind": "aligned",
+                "mean_ms": 11.112108104166666,
+                "exact": 291,
+                "matched": 291
+              }
+            ]
+          ]
+        }
+      ],
+      "elapsed_s": 38.76828666590154
+    },
+    "sha256": "b32f68bf7960f461737e60a5fc153cce5b632799f4e79a8f05eb595ad0fd4981"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "254c50b62c6ae449adc00649cdff5a6b98a4bddff6f22669672c4b6f99724255",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "dtype": "bfloat16",
+      "implicit_fallback": false,
+      "case": 82494,
+      "name": "neo",
+      "weights_sha256": "bbaae5c00917b163baa499fc8eb64859ee0c850c5fdecfc32f4d70dc07213575",
+      "revision": "582159a2dfe3e712a8d47ae83dec95ae3bde8e7e",
+      "capacity": 192,
+      "impl": "sdpa",
+      "steps": 96,
+      "limit": 0.012,
+      "mode": "timing",
+      "capture_s": 6.29671470914036,
+      "schedules": [
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            53,
+            64,
+            128
+          ],
+          "projections": 49,
+          "attention_sites": 12,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            12,
+            16,
+            25,
+            32,
+            64,
+            128
+          ],
+          "projections": 49,
+          "attention_sites": 12,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            8,
+            12,
+            16,
+            32,
+            64,
+            128
+          ],
+          "projections": 49,
+          "attention_sites": 12,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        }
+      ],
+      "baseline_sha256": "86c69e19555a1218a9cfce4c8dc801adc076c6d97c72ef08659562570c012bd8",
+      "timing": [
+        {
+          "trial": 0,
+          "batch": 1,
+          "prompt": 9,
+          "trace_sha256": "4ae173115727c1cf99ced3ac170baa2571ebcdb13eac51c441940dfe422ab640",
+          "rounds": [
+            [
+              {
+                "kind": "cached",
+                "mean_ms": 7.172795072916667,
+                "exact": 1,
+                "matched": 92
+              },
+              {
+                "kind": "aligned",
+                "mean_ms": 9.91889796875,
+                "exact": 97,
+                "matched": 97
+              },
+              {
+                "kind": "full",
+                "mean_ms": 15.591012552083333,
+                "exact": 97,
+                "matched": 97
+              }
+            ],
+            [
+              {
+                "kind": "aligned",
+                "mean_ms": 10.154904927083333,
+                "exact": 97,
+                "matched": 97
+              },
+              {
+                "kind": "full",
+                "mean_ms": 15.653645781249999,
+                "exact": 97,
+                "matched": 97
+              },
+              {
+                "kind": "cached",
+                "mean_ms": 7.64923790625,
+                "exact": 1,
+                "matched": 92
+              }
+            ],
+            [
+              {
+                "kind": "full",
+                "mean_ms": 16.371071135416667,
+                "exact": 97,
+                "matched": 97
+              },
+              {
+                "kind": "cached",
+                "mean_ms": 6.357688364583333,
+                "exact": 1,
+                "matched": 92
+              },
+              {
+                "kind": "aligned",
+                "mean_ms": 10.042500895833333,
+                "exact": 97,
+                "matched": 97
+              }
+            ]
+          ]
+        },
+        {
+          "trial": 2,
+          "batch": 3,
+          "prompt": 31,
+          "trace_sha256": "8363378c06fd19e2b2f6b2be04b213345bff7377e171fc9a73cb0830eceee8c2",
+          "rounds": [
+            [
+              {
+                "kind": "cached",
+                "mean_ms": 11.808840760416667,
+                "exact": 3,
+                "matched": 252
+              },
+              {
+                "kind": "aligned",
+                "mean_ms": 9.165436177083334,
+                "exact": 291,
+                "matched": 291
+              },
+              {
+                "kind": "full",
+                "mean_ms": 18.079984822916668,
+                "exact": 291,
+                "matched": 291
+              }
+            ],
+            [
+              {
+                "kind": "aligned",
+                "mean_ms": 9.559310354166668,
+                "exact": 291,
+                "matched": 291
+              },
+              {
+                "kind": "full",
+                "mean_ms": 18.43122959375,
+                "exact": 291,
+                "matched": 291
+              },
+              {
+                "kind": "cached",
+                "mean_ms": 11.96029640625,
+                "exact": 3,
+                "matched": 252
+              }
+            ],
+            [
+              {
+                "kind": "full",
+                "mean_ms": 18.641747374999998,
+                "exact": 291,
+                "matched": 291
+              },
+              {
+                "kind": "cached",
+                "mean_ms": 12.041009625000001,
+                "exact": 3,
+                "matched": 252
+              },
+              {
+                "kind": "aligned",
+                "mean_ms": 9.696962302083334,
+                "exact": 291,
+                "matched": 291
+              }
+            ]
+          ]
+        }
+      ],
+      "elapsed_s": 44.523998292163014
+    },
+    "sha256": "845f05b56084aa343de3b3eb51cb1aacbf52b1587e0e366c1c60f09083c07285"
+  }
+]

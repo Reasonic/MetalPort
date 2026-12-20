@@ -1,0 +1,3650 @@
+[
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "254c50b62c6ae449adc00649cdff5a6b98a4bddff6f22669672c4b6f99724255",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "dtype": "bfloat16",
+      "implicit_fallback": false,
+      "case": 82501,
+      "name": "bloomz",
+      "weights_sha256": "365b2c5e9bd1057eb1e3f1a4fc3f89ae6584d20f24b682d2406bc7e90178ec13",
+      "revision": "a2845d7e13dd12efae154a9f1c63fcc2e0cc4b05",
+      "capacity": 256,
+      "impl": "eager",
+      "steps": 39,
+      "limit": 0.012,
+      "mode": "states",
+      "capture_s": 9.931558332405984,
+      "schedules": [
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            37,
+            64,
+            128,
+            256
+          ],
+          "projections": 97,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            14
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            12,
+            16,
+            32,
+            64,
+            128,
+            256
+          ],
+          "projections": 97,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            14
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            8,
+            12,
+            16,
+            25,
+            32,
+            64,
+            128,
+            256
+          ],
+          "projections": 97,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            14
+          ],
+          "tiles": [
+            16
+          ]
+        }
+      ],
+      "states": [
+        {
+          "batch": 1,
+          "prefixes": 40,
+          "elements": 40304640,
+          "input_sha256": "4c226f326f2b5b42fb09f1499f60f0c6a5884a947d4f431fbf18c7ddb7201d14",
+          "state_sha256": "3086cb795e80daa05909d135513833cf9aa69aadda83cec5c4406cc0a0e98f75",
+          "reference_sha256": "3086cb795e80daa05909d135513833cf9aa69aadda83cec5c4406cc0a0e98f75",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 23,
+          "refreshes": 16,
+          "passed": true
+        },
+        {
+          "batch": 2,
+          "prefixes": 40,
+          "elements": 80609280,
+          "input_sha256": "dad1a8298475f13dc02e6fb4097e08115f3ea222353dd551587c2906eb3c83f4",
+          "state_sha256": "d60523414d44b82f608d4e44196f54b6e9f261818820c974f5069ba4ee0fbd98",
+          "reference_sha256": "d60523414d44b82f608d4e44196f54b6e9f261818820c974f5069ba4ee0fbd98",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 29,
+          "refreshes": 10,
+          "passed": true
+        },
+        {
+          "batch": 3,
+          "prefixes": 40,
+          "elements": 120913920,
+          "input_sha256": "176381c3c3131f3cafd9c7a954ec0750d706163de8bad659b2c36979978b69fd",
+          "state_sha256": "9b2b2634bb032ca01155ccf2d01e72e338310b3f6479dde7b82c634754edfc51",
+          "reference_sha256": "9b2b2634bb032ca01155ccf2d01e72e338310b3f6479dde7b82c634754edfc51",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 29,
+          "refreshes": 10,
+          "passed": true
+        }
+      ],
+      "elapsed_s": 24.425351040437818
+    },
+    "sha256": "22b0b0be53bde25a2d4f8abba9c788a7bbf2dd03a65d07d9d9513c203d0a3237"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "254c50b62c6ae449adc00649cdff5a6b98a4bddff6f22669672c4b6f99724255",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "dtype": "bfloat16",
+      "implicit_fallback": false,
+      "case": 82497,
+      "name": "coder",
+      "weights_sha256": "f9523886352217ded3aeeef552b381af79d568c6d49a4b9e423288cea56b0a44",
+      "revision": "ea3f2471cf1b1f0db85067f1ef93848e38e88c25",
+      "capacity": 384,
+      "impl": "sdpa",
+      "steps": 39,
+      "limit": 0.012,
+      "mode": "states",
+      "capture_s": 4.792922540567815,
+      "schedules": [
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "projections": 169,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "projections": 169,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            9
+          ],
+          "projections": 169,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        }
+      ],
+      "states": [
+        {
+          "batch": 1,
+          "prefixes": 40,
+          "elements": 5038080,
+          "input_sha256": "0f8dba8e6bfe9660fb2b386b98f9e19bfdc860cc5c03f985258f57d640a87e17",
+          "state_sha256": "e9e268868df5eb3d4021e84c0d16d9df65561cb367970369aa0055cac2e061e8",
+          "reference_sha256": "e9e268868df5eb3d4021e84c0d16d9df65561cb367970369aa0055cac2e061e8",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 24,
+          "refreshes": 15,
+          "passed": true
+        },
+        {
+          "batch": 2,
+          "prefixes": 40,
+          "elements": 10076160,
+          "input_sha256": "2d3d0688c12e10496fc6a5090ae4a708cb2a74c36654bf2d7687dc61de26eeda",
+          "state_sha256": "452ef5ab568825209e26302894376bc5e00efbc7152ff0d57e417d901cef7fb0",
+          "reference_sha256": "452ef5ab568825209e26302894376bc5e00efbc7152ff0d57e417d901cef7fb0",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 31,
+          "refreshes": 8,
+          "passed": true
+        },
+        {
+          "batch": 3,
+          "prefixes": 40,
+          "elements": 15114240,
+          "input_sha256": "e69a55f5370ab5bca1cc22d87e5aca2144437f32dfe330ca17b1518d33eeb6b4",
+          "state_sha256": "7195d57fe42c854de0f3b2fe1c82d9b8663895e3b31ff5083b114a305cbc4447",
+          "reference_sha256": "7195d57fe42c854de0f3b2fe1c82d9b8663895e3b31ff5083b114a305cbc4447",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 33,
+          "refreshes": 6,
+          "passed": true
+        }
+      ],
+      "elapsed_s": 15.955880374647677
+    },
+    "sha256": "d2ca560f98ced44109c352f900abe38837e94a35a8cb800ed7907d21769400cf"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "254c50b62c6ae449adc00649cdff5a6b98a4bddff6f22669672c4b6f99724255",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "dtype": "bfloat16",
+      "implicit_fallback": false,
+      "case": 82495,
+      "name": "gpt",
+      "weights_sha256": "e1ff18884359fe8beb795a5f414feb85a6ce3d929ad019c0d958c039d2b94a1b",
+      "revision": "2290a62682d06624634c1f46a6ad5be0f47f38aa",
+      "capacity": 256,
+      "impl": "sdpa",
+      "steps": 39,
+      "limit": 0.012,
+      "mode": "states",
+      "capture_s": 4.007725417613983,
+      "schedules": [
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "projections": 25,
+          "attention_sites": 6,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            2,
+            8,
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "projections": 25,
+          "attention_sites": 6,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            2,
+            8,
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            9
+          ],
+          "projections": 25,
+          "attention_sites": 6,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            2,
+            8,
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        }
+      ],
+      "states": [
+        {
+          "batch": 1,
+          "prefixes": 40,
+          "elements": 7557120,
+          "input_sha256": "3de063e6dcb1405d729aa56309a46e58ae83ff720f062305ea80e11534a7b0e0",
+          "state_sha256": "91b7d2762b404095622317ba0607326b83116098c9932bf3cab5b22aeb1a097a",
+          "reference_sha256": "91b7d2762b404095622317ba0607326b83116098c9932bf3cab5b22aeb1a097a",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 24,
+          "refreshes": 15,
+          "passed": true
+        },
+        {
+          "batch": 2,
+          "prefixes": 40,
+          "elements": 15114240,
+          "input_sha256": "6261d5280448f1d8fd7128a7a7fbf99febab2eae0c5a786b12fb0b4cef6f5871",
+          "state_sha256": "3e69df6a03c154e4ad2bd85af9bed4ccd9d879f849049c40a17e17111176a413",
+          "reference_sha256": "3e69df6a03c154e4ad2bd85af9bed4ccd9d879f849049c40a17e17111176a413",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 31,
+          "refreshes": 8,
+          "passed": true
+        },
+        {
+          "batch": 3,
+          "prefixes": 40,
+          "elements": 22671360,
+          "input_sha256": "8bdb15035013b1497351f831cede15a20cdac82d976f0480470e03ccae3831a0",
+          "state_sha256": "9a86fedd35e55267730ad6e61bb628ee306a9edfdf02ff26312c618f3c33132e",
+          "reference_sha256": "9a86fedd35e55267730ad6e61bb628ee306a9edfdf02ff26312c618f3c33132e",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 33,
+          "refreshes": 6,
+          "passed": true
+        }
+      ],
+      "elapsed_s": 8.987505875527859
+    },
+    "sha256": "47039069f20c5028ca97d396bb769602f7a0c0ee42d291c48d4b07306aa0a827"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "254c50b62c6ae449adc00649cdff5a6b98a4bddff6f22669672c4b6f99724255",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "dtype": "bfloat16",
+      "implicit_fallback": false,
+      "case": 82499,
+      "name": "pythia",
+      "weights_sha256": "e7ae132489f63d5d86009a8178a75c7d5d195410d067fca01a3160623e370fae",
+      "revision": "c4fc8d586d62df497f1f9b69d66d3ca419992d3e",
+      "capacity": 160,
+      "impl": "sdpa",
+      "steps": 39,
+      "limit": 0.012,
+      "mode": "states",
+      "capture_s": 3.94810679089278,
+      "schedules": [
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "projections": 97,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            14
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "projections": 97,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            14
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            9
+          ],
+          "projections": 97,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            14
+          ],
+          "tiles": [
+            16
+          ]
+        }
+      ],
+      "states": [
+        {
+          "batch": 1,
+          "prefixes": 40,
+          "elements": 40304640,
+          "input_sha256": "cd85b8045f212ca09427b731b7827805bcfffd863f0da4fe812c7afb846a7a68",
+          "state_sha256": "169784ba27abd457cbec1b3041bacc89c27a06eb0047f4f2373b4993b78b30c1",
+          "reference_sha256": "169784ba27abd457cbec1b3041bacc89c27a06eb0047f4f2373b4993b78b30c1",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 24,
+          "refreshes": 15,
+          "passed": true
+        },
+        {
+          "batch": 2,
+          "prefixes": 40,
+          "elements": 80609280,
+          "input_sha256": "37ef87d91c3ef16c2665de12641290cc871cffdbbc4f9d7966373c937a56128b",
+          "state_sha256": "214c1a88ac82bb0db18339cdd0fb630a605e269a1a5755b88a1a17315f15226a",
+          "reference_sha256": "214c1a88ac82bb0db18339cdd0fb630a605e269a1a5755b88a1a17315f15226a",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 31,
+          "refreshes": 8,
+          "passed": true
+        },
+        {
+          "batch": 3,
+          "prefixes": 40,
+          "elements": 120913920,
+          "input_sha256": "43f189537f99ab5ee1cd62cfd104f2137fb293e587971bb48568c75892e50ef0",
+          "state_sha256": "47b986ea0e9eefd5b7831d43da00272d3988e18acadbb73303fb887331c4a784",
+          "reference_sha256": "47b986ea0e9eefd5b7831d43da00272d3988e18acadbb73303fb887331c4a784",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 33,
+          "refreshes": 6,
+          "passed": true
+        }
+      ],
+      "elapsed_s": 11.885758708231151
+    },
+    "sha256": "30a04db1289604da3d34bd6b81ab8aea5a7002d5b59a047a3251e26683c38574"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "254c50b62c6ae449adc00649cdff5a6b98a4bddff6f22669672c4b6f99724255",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "dtype": "bfloat16",
+      "implicit_fallback": false,
+      "case": 82505,
+      "name": "q2",
+      "weights_sha256": "9cd8fc8c85a197b8c551d6b931b5709fe2611889d6b44945876472fecdf77cad",
+      "revision": "91d2aff3f957f99e4c74c962f2f408dcc88a18d8",
+      "capacity": 160,
+      "impl": "sdpa",
+      "steps": 39,
+      "limit": 0.012,
+      "mode": "states",
+      "capture_s": 7.801203208044171,
+      "schedules": [
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "projections": 169,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "projections": 169,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            9
+          ],
+          "projections": 169,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        }
+      ],
+      "states": [
+        {
+          "batch": 1,
+          "prefixes": 40,
+          "elements": 5038080,
+          "input_sha256": "0f8dba8e6bfe9660fb2b386b98f9e19bfdc860cc5c03f985258f57d640a87e17",
+          "state_sha256": "f74d63c97402a18db723a5750bd24fbe6098281fb231a69b24451853d3a0ca27",
+          "reference_sha256": "f74d63c97402a18db723a5750bd24fbe6098281fb231a69b24451853d3a0ca27",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 24,
+          "refreshes": 15,
+          "passed": true
+        },
+        {
+          "batch": 2,
+          "prefixes": 40,
+          "elements": 10076160,
+          "input_sha256": "2d3d0688c12e10496fc6a5090ae4a708cb2a74c36654bf2d7687dc61de26eeda",
+          "state_sha256": "6e818501b6184811cf08de00107eef533f47f9cfa5418b4eb819657a28e5eb30",
+          "reference_sha256": "6e818501b6184811cf08de00107eef533f47f9cfa5418b4eb819657a28e5eb30",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 31,
+          "refreshes": 8,
+          "passed": true
+        },
+        {
+          "batch": 3,
+          "prefixes": 40,
+          "elements": 15114240,
+          "input_sha256": "e69a55f5370ab5bca1cc22d87e5aca2144437f32dfe330ca17b1518d33eeb6b4",
+          "state_sha256": "9c3bb647deed2fedafae9e4cd020ec8feedd3f0c64024e6448a20ef6af166706",
+          "reference_sha256": "9c3bb647deed2fedafae9e4cd020ec8feedd3f0c64024e6448a20ef6af166706",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 33,
+          "refreshes": 6,
+          "passed": true
+        }
+      ],
+      "elapsed_s": 16.24764445796609
+    },
+    "sha256": "c52383a4c9bf7efc49ba206504cb62ebba3d3802c3159bbe890d84b5f87bf6bb"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "254c50b62c6ae449adc00649cdff5a6b98a4bddff6f22669672c4b6f99724255",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "dtype": "bfloat16",
+      "implicit_fallback": false,
+      "case": 82503,
+      "name": "swallow",
+      "weights_sha256": "257d0c9e56fe2b585cc13a0c9550234b30c00eca021ce23bda37989db95b7fb2",
+      "revision": "b112feef602fff752e4dac4c30af6a2c2fa41c7a",
+      "capacity": 384,
+      "impl": "sdpa",
+      "steps": 39,
+      "limit": 0.012,
+      "mode": "states",
+      "capture_s": 3.609997084364295,
+      "schedules": [
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "projections": 85,
+          "attention_sites": 12,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "projections": 85,
+          "attention_sites": 12,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            9
+          ],
+          "projections": 85,
+          "attention_sites": 12,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        }
+      ],
+      "states": [
+        {
+          "batch": 1,
+          "prefixes": 40,
+          "elements": 10076160,
+          "input_sha256": "bbe8059d17cf64dad520668d3d7904e2214c4e87cc463baad396b662b450d5b5",
+          "state_sha256": "0744ca853b16d40cd99ab44d33c840f108cee68a088ae760e61e39c2e09395cc",
+          "reference_sha256": "0744ca853b16d40cd99ab44d33c840f108cee68a088ae760e61e39c2e09395cc",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 24,
+          "refreshes": 15,
+          "passed": true
+        },
+        {
+          "batch": 2,
+          "prefixes": 40,
+          "elements": 20152320,
+          "input_sha256": "09c8b17e92dea1108032596b30fd289b8bbfdbfca363c6a46be1fbe89db3ee54",
+          "state_sha256": "bfd71bb90d06824b2e1f4edf5a0b5858a8d393fb70bea78d1b6cedd7d513431c",
+          "reference_sha256": "bfd71bb90d06824b2e1f4edf5a0b5858a8d393fb70bea78d1b6cedd7d513431c",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 31,
+          "refreshes": 8,
+          "passed": true
+        },
+        {
+          "batch": 3,
+          "prefixes": 40,
+          "elements": 30228480,
+          "input_sha256": "a495b3602b8a48e3e32f01392f83b34e33148cd4df29dcc33ea99022614ba767",
+          "state_sha256": "d22084e27b25aba4454c3ecea4e6f541caefc96003d1827b7a46bf7c4d49b5ea",
+          "reference_sha256": "d22084e27b25aba4454c3ecea4e6f541caefc96003d1827b7a46bf7c4d49b5ea",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 33,
+          "refreshes": 6,
+          "passed": true
+        }
+      ],
+      "elapsed_s": 6.823560667224228
+    },
+    "sha256": "77e5ddb585179804cff7dbe600dba793e8248c7c7f1c476ade8eb15eaa9daa71"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "254c50b62c6ae449adc00649cdff5a6b98a4bddff6f22669672c4b6f99724255",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "dtype": "bfloat16",
+      "implicit_fallback": false,
+      "case": 82500,
+      "name": "code",
+      "weights_sha256": "15fa942f055b618d5ca6283f5c27278a475ff12e53dc704b9658ffd5160d4021",
+      "revision": "8547527bef0bc927268c1653cce6948c5c242dd1",
+      "capacity": 192,
+      "impl": "sdpa",
+      "steps": 39,
+      "limit": 0.012,
+      "mode": "states",
+      "capture_s": 8.25549624953419,
+      "schedules": [
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            53,
+            64,
+            128
+          ],
+          "projections": 81,
+          "attention_sites": 20,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            12,
+            16,
+            25,
+            32,
+            64,
+            128
+          ],
+          "projections": 81,
+          "attention_sites": 20,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            8,
+            12,
+            16,
+            32,
+            64,
+            128
+          ],
+          "projections": 81,
+          "attention_sites": 20,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        }
+      ],
+      "states": [
+        {
+          "batch": 1,
+          "prefixes": 40,
+          "elements": 2099200,
+          "input_sha256": "a59b03a0f8393883c9bbdf27fd74ef8c779a60eebe1ae451f5b1579b16f6a0b7",
+          "state_sha256": "50565afbc7496cb149613d2ee783275fcb37ec98e460eda9ae8e37cc032fb2fa",
+          "reference_sha256": "50565afbc7496cb149613d2ee783275fcb37ec98e460eda9ae8e37cc032fb2fa",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 24,
+          "refreshes": 15,
+          "passed": true
+        },
+        {
+          "batch": 2,
+          "prefixes": 40,
+          "elements": 4198400,
+          "input_sha256": "e44ff177422d707e9dfe641c9cf43931f2ef796710c75449a148fe4cf8e04c40",
+          "state_sha256": "f335e924eb09921ab05d5dc4b251a3fdc6c7b76335dcd78fdbdc6ab7d1a5d579",
+          "reference_sha256": "f335e924eb09921ab05d5dc4b251a3fdc6c7b76335dcd78fdbdc6ab7d1a5d579",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 28,
+          "refreshes": 11,
+          "passed": true
+        },
+        {
+          "batch": 3,
+          "prefixes": 40,
+          "elements": 6297600,
+          "input_sha256": "2764391e11ec9b28ed1f14ae13299f3a980fdc5304a341db728d898a771ee3f5",
+          "state_sha256": "a79115cc5407ace7a389a735e59fe9b57fde334bde85be5804cec18e4154346f",
+          "reference_sha256": "a79115cc5407ace7a389a735e59fe9b57fde334bde85be5804cec18e4154346f",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 30,
+          "refreshes": 9,
+          "passed": true
+        }
+      ],
+      "elapsed_s": 23.483040457591414
+    },
+    "sha256": "4d912ca03f6932c4f3430b57707b52936a00c0817a1feade6590812a9dbe9cf0"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "254c50b62c6ae449adc00649cdff5a6b98a4bddff6f22669672c4b6f99724255",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "dtype": "bfloat16",
+      "implicit_fallback": false,
+      "case": 82496,
+      "name": "med",
+      "weights_sha256": "fc5a354a19255ad494f3d71549390baca1ccf61d1d822b9408971705c687c9cd",
+      "revision": "6dcaa7a952f72f9298047fd5137cd6e4f05f41da",
+      "capacity": 320,
+      "impl": "sdpa",
+      "steps": 39,
+      "limit": 0.012,
+      "mode": "states",
+      "capture_s": 15.199090666137636,
+      "schedules": [
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            37,
+            64,
+            128,
+            256
+          ],
+          "projections": 97,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            8,
+            10,
+            14
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            12,
+            16,
+            32,
+            64,
+            128,
+            256
+          ],
+          "projections": 97,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            8,
+            10,
+            14
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            8,
+            12,
+            16,
+            25,
+            32,
+            64,
+            128,
+            256
+          ],
+          "projections": 97,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            8,
+            10,
+            14
+          ],
+          "tiles": [
+            16
+          ]
+        }
+      ],
+      "states": [
+        {
+          "batch": 1,
+          "prefixes": 40,
+          "elements": 40304640,
+          "input_sha256": "3de063e6dcb1405d729aa56309a46e58ae83ff720f062305ea80e11534a7b0e0",
+          "state_sha256": "332b5b954cea6fa646167465fa2af0c75c2369ddf10dd13aa8d7e9c8d87a38d7",
+          "reference_sha256": "332b5b954cea6fa646167465fa2af0c75c2369ddf10dd13aa8d7e9c8d87a38d7",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 23,
+          "refreshes": 16,
+          "passed": true
+        },
+        {
+          "batch": 2,
+          "prefixes": 40,
+          "elements": 80609280,
+          "input_sha256": "6261d5280448f1d8fd7128a7a7fbf99febab2eae0c5a786b12fb0b4cef6f5871",
+          "state_sha256": "b1a9bebe8ba3e4d866d07b340450be04f53b89f7642602c88dbd8153e8cb9b4e",
+          "reference_sha256": "b1a9bebe8ba3e4d866d07b340450be04f53b89f7642602c88dbd8153e8cb9b4e",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 29,
+          "refreshes": 10,
+          "passed": true
+        },
+        {
+          "batch": 3,
+          "prefixes": 40,
+          "elements": 120913920,
+          "input_sha256": "8bdb15035013b1497351f831cede15a20cdac82d976f0480470e03ccae3831a0",
+          "state_sha256": "a0c85e1148aa5d6341e5ecfdc31440e4ba4f7edf692e23bfd1bd51afe7797820",
+          "reference_sha256": "a0c85e1148aa5d6341e5ecfdc31440e4ba4f7edf692e23bfd1bd51afe7797820",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 29,
+          "refreshes": 10,
+          "passed": true
+        }
+      ],
+      "elapsed_s": 30.94848445802927
+    },
+    "sha256": "a796972568f0082f07a31b491cec7b43474f3c468a017eda6c4deac3c316821c"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "254c50b62c6ae449adc00649cdff5a6b98a4bddff6f22669672c4b6f99724255",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "dtype": "bfloat16",
+      "implicit_fallback": false,
+      "case": 82494,
+      "name": "neo",
+      "weights_sha256": "bbaae5c00917b163baa499fc8eb64859ee0c850c5fdecfc32f4d70dc07213575",
+      "revision": "582159a2dfe3e712a8d47ae83dec95ae3bde8e7e",
+      "capacity": 192,
+      "impl": "sdpa",
+      "steps": 39,
+      "limit": 0.012,
+      "mode": "states",
+      "capture_s": 8.071101457811892,
+      "schedules": [
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            53,
+            64,
+            128
+          ],
+          "projections": 49,
+          "attention_sites": 12,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            12,
+            16,
+            25,
+            32,
+            64,
+            128
+          ],
+          "projections": 49,
+          "attention_sites": 12,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            8,
+            12,
+            16,
+            32,
+            64,
+            128
+          ],
+          "projections": 49,
+          "attention_sites": 12,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        }
+      ],
+      "states": [
+        {
+          "batch": 1,
+          "prefixes": 40,
+          "elements": 15114240,
+          "input_sha256": "cd85b8045f212ca09427b731b7827805bcfffd863f0da4fe812c7afb846a7a68",
+          "state_sha256": "2e6105098a1da87141a753ad3fb43bdebad5a2c354e513f65f6d265cd15fe37d",
+          "reference_sha256": "2e6105098a1da87141a753ad3fb43bdebad5a2c354e513f65f6d265cd15fe37d",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 24,
+          "refreshes": 15,
+          "passed": true
+        },
+        {
+          "batch": 2,
+          "prefixes": 40,
+          "elements": 30228480,
+          "input_sha256": "37ef87d91c3ef16c2665de12641290cc871cffdbbc4f9d7966373c937a56128b",
+          "state_sha256": "a1a794a7efc55369f89c67ad9892db72f8bdea3d3371dfdcb92d80471c77f7cb",
+          "reference_sha256": "a1a794a7efc55369f89c67ad9892db72f8bdea3d3371dfdcb92d80471c77f7cb",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 28,
+          "refreshes": 11,
+          "passed": true
+        },
+        {
+          "batch": 3,
+          "prefixes": 40,
+          "elements": 45342720,
+          "input_sha256": "43f189537f99ab5ee1cd62cfd104f2137fb293e587971bb48568c75892e50ef0",
+          "state_sha256": "b5708a64ee7e47f027d44b366bdbad2183e3b76e49f3bf4924fa3bfe0c237595",
+          "reference_sha256": "b5708a64ee7e47f027d44b366bdbad2183e3b76e49f3bf4924fa3bfe0c237595",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 30,
+          "refreshes": 9,
+          "passed": true
+        }
+      ],
+      "elapsed_s": 23.85915537457913
+    },
+    "sha256": "664bdae850251e11af2b42b314a0be9ec9fb69286cd8391a7e3b52c57c950cb1"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "254c50b62c6ae449adc00649cdff5a6b98a4bddff6f22669672c4b6f99724255",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "dtype": "bfloat16",
+      "implicit_fallback": false,
+      "case": 82498,
+      "name": "q3",
+      "weights_sha256": "cd2a512003e2f9f3cd3c32a9c3573f820bb28c940f73c57b1ddaa983d9223eba",
+      "revision": "da87bfb608c14b7cf20ba1ce41287e8de496c0cd",
+      "capacity": 128,
+      "impl": "sdpa",
+      "steps": 39,
+      "limit": 0.012,
+      "mode": "states",
+      "capture_s": 24.33482037484646,
+      "schedules": [
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            20,
+            37,
+            40,
+            64,
+            80,
+            128
+          ],
+          "projections": 197,
+          "attention_sites": 28,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            14
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            10,
+            12,
+            16,
+            20,
+            32,
+            40,
+            64,
+            80,
+            128
+          ],
+          "projections": 197,
+          "attention_sites": 28,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            14
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            12,
+            14,
+            16,
+            25,
+            27,
+            32,
+            54,
+            64,
+            128
+          ],
+          "projections": 197,
+          "attention_sites": 28,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            14
+          ],
+          "tiles": [
+            16
+          ]
+        }
+      ],
+      "states": [
+        {
+          "batch": 1,
+          "prefixes": 40,
+          "elements": 47022080,
+          "input_sha256": "0f8dba8e6bfe9660fb2b386b98f9e19bfdc860cc5c03f985258f57d640a87e17",
+          "state_sha256": "2ce455af8e084b4ca4f37f93b5ac06757591d8c294f5df853df05aa30166f0e9",
+          "reference_sha256": "2ce455af8e084b4ca4f37f93b5ac06757591d8c294f5df853df05aa30166f0e9",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 21,
+          "refreshes": 18,
+          "passed": true
+        },
+        {
+          "batch": 2,
+          "prefixes": 40,
+          "elements": 94044160,
+          "input_sha256": "2d3d0688c12e10496fc6a5090ae4a708cb2a74c36654bf2d7687dc61de26eeda",
+          "state_sha256": "b322ab465dc78d6f221b598d29a0fa13d3d1b4dbe45d5a545cd4aa0e6edc1a8c",
+          "reference_sha256": "b322ab465dc78d6f221b598d29a0fa13d3d1b4dbe45d5a545cd4aa0e6edc1a8c",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 26,
+          "refreshes": 13,
+          "passed": true
+        },
+        {
+          "batch": 3,
+          "prefixes": 40,
+          "elements": 141066240,
+          "input_sha256": "e69a55f5370ab5bca1cc22d87e5aca2144437f32dfe330ca17b1518d33eeb6b4",
+          "state_sha256": "0208ef6bad79a9aefa56c1ea1af8aa78160163fd4440bf171fa652806e2c2c31",
+          "reference_sha256": "0208ef6bad79a9aefa56c1ea1af8aa78160163fd4440bf171fa652806e2c2c31",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 26,
+          "refreshes": 13,
+          "passed": true
+        }
+      ],
+      "elapsed_s": 57.30863754171878
+    },
+    "sha256": "6de4c8d02b80efc967394869b8858c847c67015750e5482d673cc21a54d89afd"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "254c50b62c6ae449adc00649cdff5a6b98a4bddff6f22669672c4b6f99724255",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "dtype": "bfloat16",
+      "implicit_fallback": false,
+      "case": 82504,
+      "name": "small",
+      "weights_sha256": "c1464c9ebccc6fb497aa4ccc8d74d29b33f9a9eddc4638a4575719357f532f2d",
+      "revision": "b5f4b394abe60fe0e4d666139e57bfce520302a9",
+      "capacity": 128,
+      "impl": "sdpa",
+      "steps": 39,
+      "limit": 0.012,
+      "mode": "states",
+      "capture_s": 15.737172209657729,
+      "schedules": [
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            64,
+            80,
+            128
+          ],
+          "projections": 211,
+          "attention_sites": 30,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            12,
+            16,
+            33,
+            40,
+            64,
+            80,
+            128
+          ],
+          "projections": 211,
+          "attention_sites": 30,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            8,
+            12,
+            16,
+            27,
+            32,
+            54,
+            64,
+            128
+          ],
+          "projections": 211,
+          "attention_sites": 30,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        }
+      ],
+      "states": [
+        {
+          "batch": 1,
+          "prefixes": 40,
+          "elements": 9446400,
+          "input_sha256": "ee56fc940f70a325fef5e658804b32cde5ddb67750e9695b8466d607c301ba30",
+          "state_sha256": "51ca987d3f44be270dc525534c27929b60993e128b1a848f360c66a338d215a2",
+          "reference_sha256": "51ca987d3f44be270dc525534c27929b60993e128b1a848f360c66a338d215a2",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 24,
+          "refreshes": 15,
+          "passed": true
+        },
+        {
+          "batch": 2,
+          "prefixes": 40,
+          "elements": 18892800,
+          "input_sha256": "cf7b6abab5562e32d535a649db9c7039912967862314533698d41bbca0282c2e",
+          "state_sha256": "ddab2c925b3051fda3ff1392b6b16b4219ee045a86b6f5d79c98036ae9c98d99",
+          "reference_sha256": "ddab2c925b3051fda3ff1392b6b16b4219ee045a86b6f5d79c98036ae9c98d99",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 28,
+          "refreshes": 11,
+          "passed": true
+        },
+        {
+          "batch": 3,
+          "prefixes": 40,
+          "elements": 28339200,
+          "input_sha256": "025f83c065e00039df6c157ff3e09ed4d6bc74a92a38d79331e69ca1a50c5917",
+          "state_sha256": "7332dc7c682dec115c3ffaec9c6b452ea992dd93ba8fd076208bde042f030292",
+          "reference_sha256": "7332dc7c682dec115c3ffaec9c6b452ea992dd93ba8fd076208bde042f030292",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 29,
+          "refreshes": 10,
+          "passed": true
+        }
+      ],
+      "elapsed_s": 31.810808666981757
+    },
+    "sha256": "5c61f93e568af66dc2a17e1a01f2a45de35339e7ea844c1dec3168005a17829f"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "254c50b62c6ae449adc00649cdff5a6b98a4bddff6f22669672c4b6f99724255",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "dtype": "bfloat16",
+      "implicit_fallback": false,
+      "case": 82502,
+      "name": "smol",
+      "weights_sha256": "e6bffe7435d7ddc10fd3b9a9efd429dafbacb1cb17015fb5562664e7532bf86e",
+      "revision": "a10cc1512eabd3dde888204e902eca88bddb4951",
+      "capacity": 320,
+      "impl": "sdpa",
+      "steps": 39,
+      "limit": 0.012,
+      "mode": "states",
+      "capture_s": 26.940357041545212,
+      "schedules": [
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            41,
+            64,
+            80,
+            128,
+            160,
+            256
+          ],
+          "projections": 225,
+          "attention_sites": 32,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            15,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            12,
+            16,
+            32,
+            40,
+            64,
+            80,
+            128,
+            256
+          ],
+          "projections": 225,
+          "attention_sites": 32,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            15,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            8,
+            12,
+            16,
+            25,
+            27,
+            32,
+            54,
+            64,
+            128,
+            256
+          ],
+          "projections": 225,
+          "attention_sites": 32,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            15,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        }
+      ],
+      "states": [
+        {
+          "batch": 1,
+          "prefixes": 40,
+          "elements": 16793600,
+          "input_sha256": "ee56fc940f70a325fef5e658804b32cde5ddb67750e9695b8466d607c301ba30",
+          "state_sha256": "9c51fc46030638958e04e6bcbf85fe028373374918218f1e4e11b47dc3b28ec7",
+          "reference_sha256": "9c51fc46030638958e04e6bcbf85fe028373374918218f1e4e11b47dc3b28ec7",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 24,
+          "refreshes": 15,
+          "passed": true
+        },
+        {
+          "batch": 2,
+          "prefixes": 40,
+          "elements": 33587200,
+          "input_sha256": "cf7b6abab5562e32d535a649db9c7039912967862314533698d41bbca0282c2e",
+          "state_sha256": "9845d6e263e14d91ffe37beb6e664623edb36062d63e5f46c5c581cfe1224856",
+          "reference_sha256": "9845d6e263e14d91ffe37beb6e664623edb36062d63e5f46c5c581cfe1224856",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 28,
+          "refreshes": 11,
+          "passed": true
+        },
+        {
+          "batch": 3,
+          "prefixes": 40,
+          "elements": 50380800,
+          "input_sha256": "025f83c065e00039df6c157ff3e09ed4d6bc74a92a38d79331e69ca1a50c5917",
+          "state_sha256": "6cca15fd9d3de79063de6261bd78adf0cfa1c8df260204fcfd781372ee9456a3",
+          "reference_sha256": "6cca15fd9d3de79063de6261bd78adf0cfa1c8df260204fcfd781372ee9456a3",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 28,
+          "refreshes": 11,
+          "passed": true
+        }
+      ],
+      "elapsed_s": 46.76695937477052
+    },
+    "sha256": "c9884f15b6b0b8f77557e03de59eda814fc7e701ab992054c464cc855b023e35"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "254c50b62c6ae449adc00649cdff5a6b98a4bddff6f22669672c4b6f99724255",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "dtype": "bfloat16",
+      "implicit_fallback": false,
+      "case": 82500,
+      "name": "code",
+      "weights_sha256": "15fa942f055b618d5ca6283f5c27278a475ff12e53dc704b9658ffd5160d4021",
+      "revision": "8547527bef0bc927268c1653cce6948c5c242dd1",
+      "capacity": 192,
+      "impl": "sdpa",
+      "steps": 39,
+      "limit": 0.012,
+      "mode": "states",
+      "capture_s": 1.9292073752731085,
+      "schedules": [
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "projections": 81,
+          "attention_sites": 20,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "projections": 81,
+          "attention_sites": 20,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            9
+          ],
+          "projections": 81,
+          "attention_sites": 20,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        }
+      ],
+      "states": [
+        {
+          "batch": 1,
+          "prefixes": 40,
+          "elements": 2099200,
+          "input_sha256": "a59b03a0f8393883c9bbdf27fd74ef8c779a60eebe1ae451f5b1579b16f6a0b7",
+          "state_sha256": "55e14093b812b6c469c3ac8ec77081ba61438c193c9ddfadff84614e97f4bdeb",
+          "reference_sha256": "55e14093b812b6c469c3ac8ec77081ba61438c193c9ddfadff84614e97f4bdeb",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 24,
+          "refreshes": 15,
+          "passed": true
+        },
+        {
+          "batch": 2,
+          "prefixes": 40,
+          "elements": 4198400,
+          "input_sha256": "e44ff177422d707e9dfe641c9cf43931f2ef796710c75449a148fe4cf8e04c40",
+          "state_sha256": "24795efdbffbe7f9bbc21225f94b1b5714d0fdc7434d12d26d82b24c1302dccc",
+          "reference_sha256": "24795efdbffbe7f9bbc21225f94b1b5714d0fdc7434d12d26d82b24c1302dccc",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 31,
+          "refreshes": 8,
+          "passed": true
+        },
+        {
+          "batch": 3,
+          "prefixes": 40,
+          "elements": 6297600,
+          "input_sha256": "2764391e11ec9b28ed1f14ae13299f3a980fdc5304a341db728d898a771ee3f5",
+          "state_sha256": "a5c41639ea598a00ee08941295c8bcf77217c78bb9dd619c8c56267265cd14c6",
+          "reference_sha256": "a5c41639ea598a00ee08941295c8bcf77217c78bb9dd619c8c56267265cd14c6",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 33,
+          "refreshes": 6,
+          "passed": true
+        }
+      ],
+      "elapsed_s": 4.497216708958149
+    },
+    "sha256": "892a661908f5e1dec56d8646871342735a565a1e5c0c58e0af9d62a67fafa4b7"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "254c50b62c6ae449adc00649cdff5a6b98a4bddff6f22669672c4b6f99724255",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "dtype": "bfloat16",
+      "implicit_fallback": false,
+      "case": 82496,
+      "name": "med",
+      "weights_sha256": "fc5a354a19255ad494f3d71549390baca1ccf61d1d822b9408971705c687c9cd",
+      "revision": "6dcaa7a952f72f9298047fd5137cd6e4f05f41da",
+      "capacity": 320,
+      "impl": "sdpa",
+      "steps": 39,
+      "limit": 0.012,
+      "mode": "states",
+      "capture_s": 4.172532416880131,
+      "schedules": [
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "projections": 97,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            2,
+            8,
+            10,
+            14
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "projections": 97,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            2,
+            8,
+            10,
+            14
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            9
+          ],
+          "projections": 97,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            2,
+            8,
+            10,
+            14
+          ],
+          "tiles": [
+            16
+          ]
+        }
+      ],
+      "states": [
+        {
+          "batch": 1,
+          "prefixes": 40,
+          "elements": 40304640,
+          "input_sha256": "3de063e6dcb1405d729aa56309a46e58ae83ff720f062305ea80e11534a7b0e0",
+          "state_sha256": "dcb8807c3058303ddf4abbbaf9c9ce757c75e8a79712755cdb3028b7bbde3d79",
+          "reference_sha256": "dcb8807c3058303ddf4abbbaf9c9ce757c75e8a79712755cdb3028b7bbde3d79",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 24,
+          "refreshes": 15,
+          "passed": true
+        },
+        {
+          "batch": 2,
+          "prefixes": 40,
+          "elements": 80609280,
+          "input_sha256": "6261d5280448f1d8fd7128a7a7fbf99febab2eae0c5a786b12fb0b4cef6f5871",
+          "state_sha256": "6d8fc6a665cbab6196f26116ed58b72cc8308125c975cb3fdd15f328fe277c78",
+          "reference_sha256": "6d8fc6a665cbab6196f26116ed58b72cc8308125c975cb3fdd15f328fe277c78",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 31,
+          "refreshes": 8,
+          "passed": true
+        },
+        {
+          "batch": 3,
+          "prefixes": 40,
+          "elements": 120913920,
+          "input_sha256": "8bdb15035013b1497351f831cede15a20cdac82d976f0480470e03ccae3831a0",
+          "state_sha256": "854b5a5287a5f04c642a1968e28ae904c357b39eca558c701141972852716944",
+          "reference_sha256": "854b5a5287a5f04c642a1968e28ae904c357b39eca558c701141972852716944",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 33,
+          "refreshes": 6,
+          "passed": true
+        }
+      ],
+      "elapsed_s": 9.74162183329463
+    },
+    "sha256": "36cf8b5b65aeb270b6a8a7110048e749975168ae7f419ac9bfde1118fbac1dda"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "254c50b62c6ae449adc00649cdff5a6b98a4bddff6f22669672c4b6f99724255",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "dtype": "bfloat16",
+      "implicit_fallback": false,
+      "case": 82494,
+      "name": "neo",
+      "weights_sha256": "bbaae5c00917b163baa499fc8eb64859ee0c850c5fdecfc32f4d70dc07213575",
+      "revision": "582159a2dfe3e712a8d47ae83dec95ae3bde8e7e",
+      "capacity": 192,
+      "impl": "sdpa",
+      "steps": 39,
+      "limit": 0.012,
+      "mode": "states",
+      "capture_s": 1.8898198753595352,
+      "schedules": [
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "projections": 49,
+          "attention_sites": 12,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "projections": 49,
+          "attention_sites": 12,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            9
+          ],
+          "projections": 49,
+          "attention_sites": 12,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        }
+      ],
+      "states": [
+        {
+          "batch": 1,
+          "prefixes": 40,
+          "elements": 15114240,
+          "input_sha256": "cd85b8045f212ca09427b731b7827805bcfffd863f0da4fe812c7afb846a7a68",
+          "state_sha256": "fae3043eab5df60fa31b1963998c6e463a1efa190e84892e280d6b8932bfe664",
+          "reference_sha256": "fae3043eab5df60fa31b1963998c6e463a1efa190e84892e280d6b8932bfe664",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 24,
+          "refreshes": 15,
+          "passed": true
+        },
+        {
+          "batch": 2,
+          "prefixes": 40,
+          "elements": 30228480,
+          "input_sha256": "37ef87d91c3ef16c2665de12641290cc871cffdbbc4f9d7966373c937a56128b",
+          "state_sha256": "6cecc45df6c6f19d63fabe29104ca25a9fc3f6424c05359a40a13fdcc5575be8",
+          "reference_sha256": "6cecc45df6c6f19d63fabe29104ca25a9fc3f6424c05359a40a13fdcc5575be8",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 31,
+          "refreshes": 8,
+          "passed": true
+        },
+        {
+          "batch": 3,
+          "prefixes": 40,
+          "elements": 45342720,
+          "input_sha256": "43f189537f99ab5ee1cd62cfd104f2137fb293e587971bb48568c75892e50ef0",
+          "state_sha256": "51b622ca791e4ad512868e2211589f5971944fe512ba1c786e4bdae5b6cd1813",
+          "reference_sha256": "51b622ca791e4ad512868e2211589f5971944fe512ba1c786e4bdae5b6cd1813",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 33,
+          "refreshes": 6,
+          "passed": true
+        }
+      ],
+      "elapsed_s": 4.485005125403404
+    },
+    "sha256": "c3972d772f29c12460ae18e2cc95183e7ea9a25e020dfa379b73dc52a074cabe"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "254c50b62c6ae449adc00649cdff5a6b98a4bddff6f22669672c4b6f99724255",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "dtype": "bfloat16",
+      "implicit_fallback": false,
+      "case": 82498,
+      "name": "q3",
+      "weights_sha256": "cd2a512003e2f9f3cd3c32a9c3573f820bb28c940f73c57b1ddaa983d9223eba",
+      "revision": "da87bfb608c14b7cf20ba1ce41287e8de496c0cd",
+      "capacity": 128,
+      "impl": "sdpa",
+      "steps": 39,
+      "limit": 0.012,
+      "mode": "states",
+      "capture_s": 4.238069958053529,
+      "schedules": [
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            32,
+            64
+          ],
+          "projections": 197,
+          "attention_sites": 28,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            14
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            16,
+            32
+          ],
+          "projections": 197,
+          "attention_sites": 28,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            14
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            9,
+            11,
+            22
+          ],
+          "projections": 197,
+          "attention_sites": 28,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            14
+          ],
+          "tiles": [
+            16
+          ]
+        }
+      ],
+      "states": [
+        {
+          "batch": 1,
+          "prefixes": 40,
+          "elements": 47022080,
+          "input_sha256": "0f8dba8e6bfe9660fb2b386b98f9e19bfdc860cc5c03f985258f57d640a87e17",
+          "state_sha256": "29bb73cf18edeb7ce23ddc11dce5e6f1904fcb64558f878c58790df6ad9fdc6a",
+          "reference_sha256": "29bb73cf18edeb7ce23ddc11dce5e6f1904fcb64558f878c58790df6ad9fdc6a",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 23,
+          "refreshes": 16,
+          "passed": true
+        },
+        {
+          "batch": 2,
+          "prefixes": 40,
+          "elements": 94044160,
+          "input_sha256": "2d3d0688c12e10496fc6a5090ae4a708cb2a74c36654bf2d7687dc61de26eeda",
+          "state_sha256": "cbaf9c05e8e52affaf1ad2559926712918c33c1a2f12f24ad68cda029ec0375d",
+          "reference_sha256": "cbaf9c05e8e52affaf1ad2559926712918c33c1a2f12f24ad68cda029ec0375d",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 29,
+          "refreshes": 10,
+          "passed": true
+        },
+        {
+          "batch": 3,
+          "prefixes": 40,
+          "elements": 141066240,
+          "input_sha256": "e69a55f5370ab5bca1cc22d87e5aca2144437f32dfe330ca17b1518d33eeb6b4",
+          "state_sha256": "f3260bafdc1f1e8b335977f6ddbeec0aeceb13ef69dc4f83379bb033275d3926",
+          "reference_sha256": "f3260bafdc1f1e8b335977f6ddbeec0aeceb13ef69dc4f83379bb033275d3926",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 31,
+          "refreshes": 8,
+          "passed": true
+        }
+      ],
+      "elapsed_s": 13.021095999516547
+    },
+    "sha256": "2d9888827d635ab4f2e612140a973d5f28b0517565f5203485ffdc9eb92226be"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "254c50b62c6ae449adc00649cdff5a6b98a4bddff6f22669672c4b6f99724255",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "dtype": "bfloat16",
+      "implicit_fallback": false,
+      "case": 82504,
+      "name": "small",
+      "weights_sha256": "c1464c9ebccc6fb497aa4ccc8d74d29b33f9a9eddc4638a4575719357f532f2d",
+      "revision": "b5f4b394abe60fe0e4d666139e57bfce520302a9",
+      "capacity": 128,
+      "impl": "sdpa",
+      "steps": 39,
+      "limit": 0.012,
+      "mode": "states",
+      "capture_s": 5.147072332911193,
+      "schedules": [
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "projections": 211,
+          "attention_sites": 30,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "projections": 211,
+          "attention_sites": 30,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            9
+          ],
+          "projections": 211,
+          "attention_sites": 30,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        }
+      ],
+      "states": [
+        {
+          "batch": 1,
+          "prefixes": 40,
+          "elements": 9446400,
+          "input_sha256": "ee56fc940f70a325fef5e658804b32cde5ddb67750e9695b8466d607c301ba30",
+          "state_sha256": "ea193d42b38a84264ac37607d25cd17bfd3311ffb832a7b37580a7e5d1fa9415",
+          "reference_sha256": "ea193d42b38a84264ac37607d25cd17bfd3311ffb832a7b37580a7e5d1fa9415",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 24,
+          "refreshes": 15,
+          "passed": true
+        },
+        {
+          "batch": 2,
+          "prefixes": 40,
+          "elements": 18892800,
+          "input_sha256": "cf7b6abab5562e32d535a649db9c7039912967862314533698d41bbca0282c2e",
+          "state_sha256": "c7b689d5d1d8a7f5c388dd0af9ee8fe90a3114f7dfad50cff1cb9ad120b05225",
+          "reference_sha256": "c7b689d5d1d8a7f5c388dd0af9ee8fe90a3114f7dfad50cff1cb9ad120b05225",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 31,
+          "refreshes": 8,
+          "passed": true
+        },
+        {
+          "batch": 3,
+          "prefixes": 40,
+          "elements": 28339200,
+          "input_sha256": "025f83c065e00039df6c157ff3e09ed4d6bc74a92a38d79331e69ca1a50c5917",
+          "state_sha256": "9f694ff698aea7b37829bb0420d944f5e904f0bbef948bf44767f3270e5f37b5",
+          "reference_sha256": "9f694ff698aea7b37829bb0420d944f5e904f0bbef948bf44767f3270e5f37b5",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 33,
+          "refreshes": 6,
+          "passed": true
+        }
+      ],
+      "elapsed_s": 9.44923033285886
+    },
+    "sha256": "9ba60175bca58769c86dfa7fb20e5d24f95efee963a837ac7de1d9508acff200"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "254c50b62c6ae449adc00649cdff5a6b98a4bddff6f22669672c4b6f99724255",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "dtype": "bfloat16",
+      "implicit_fallback": false,
+      "case": 82502,
+      "name": "smol",
+      "weights_sha256": "e6bffe7435d7ddc10fd3b9a9efd429dafbacb1cb17015fb5562664e7532bf86e",
+      "revision": "a10cc1512eabd3dde888204e902eca88bddb4951",
+      "capacity": 320,
+      "impl": "sdpa",
+      "steps": 39,
+      "limit": 0.012,
+      "mode": "states",
+      "capture_s": 4.079321540892124,
+      "schedules": [
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "projections": 225,
+          "attention_sites": 32,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            15,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "projections": 225,
+          "attention_sites": 32,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            15,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            9
+          ],
+          "projections": 225,
+          "attention_sites": 32,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            15,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        }
+      ],
+      "states": [
+        {
+          "batch": 1,
+          "prefixes": 40,
+          "elements": 16793600,
+          "input_sha256": "ee56fc940f70a325fef5e658804b32cde5ddb67750e9695b8466d607c301ba30",
+          "state_sha256": "7e405703fb533efbcaac6b3d4001863eb536bb0c39aca8c2fd770177ebbef7ed",
+          "reference_sha256": "7e405703fb533efbcaac6b3d4001863eb536bb0c39aca8c2fd770177ebbef7ed",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 24,
+          "refreshes": 15,
+          "passed": true
+        },
+        {
+          "batch": 2,
+          "prefixes": 40,
+          "elements": 33587200,
+          "input_sha256": "cf7b6abab5562e32d535a649db9c7039912967862314533698d41bbca0282c2e",
+          "state_sha256": "0cbea8ce1ce99e34b0342b4e0de28a91c742e7d125659ac302b83c98a0cfd387",
+          "reference_sha256": "0cbea8ce1ce99e34b0342b4e0de28a91c742e7d125659ac302b83c98a0cfd387",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 31,
+          "refreshes": 8,
+          "passed": true
+        },
+        {
+          "batch": 3,
+          "prefixes": 40,
+          "elements": 50380800,
+          "input_sha256": "025f83c065e00039df6c157ff3e09ed4d6bc74a92a38d79331e69ca1a50c5917",
+          "state_sha256": "195be19ceb01e98fef21b7f4fefe7b24b1f59dd16361969574df30451152a6c2",
+          "reference_sha256": "195be19ceb01e98fef21b7f4fefe7b24b1f59dd16361969574df30451152a6c2",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 33,
+          "refreshes": 6,
+          "passed": true
+        }
+      ],
+      "elapsed_s": 9.610946415923536
+    },
+    "sha256": "e2b6174758d2874f65e2cc78ff186a214dba2c8f01e0962336211db18ceb4e73"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "254c50b62c6ae449adc00649cdff5a6b98a4bddff6f22669672c4b6f99724255",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "dtype": "bfloat16",
+      "implicit_fallback": false,
+      "case": 82501,
+      "name": "bloomz",
+      "weights_sha256": "365b2c5e9bd1057eb1e3f1a4fc3f89ae6584d20f24b682d2406bc7e90178ec13",
+      "revision": "a2845d7e13dd12efae154a9f1c63fcc2e0cc4b05",
+      "capacity": 256,
+      "impl": "eager",
+      "steps": 39,
+      "limit": 0.012,
+      "mode": "states",
+      "capture_s": 9.386917041614652,
+      "schedules": [
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            37,
+            64,
+            128,
+            256
+          ],
+          "projections": 97,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            14
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            12,
+            16,
+            32,
+            64,
+            128,
+            256
+          ],
+          "projections": 97,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            14
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            8,
+            12,
+            16,
+            25,
+            32,
+            64,
+            128,
+            256
+          ],
+          "projections": 97,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            14
+          ],
+          "tiles": [
+            16
+          ]
+        }
+      ],
+      "states": [
+        {
+          "batch": 1,
+          "prefixes": 40,
+          "elements": 40304640,
+          "input_sha256": "4c226f326f2b5b42fb09f1499f60f0c6a5884a947d4f431fbf18c7ddb7201d14",
+          "state_sha256": "b57196e8b8b5ac7a3a7b3e9409e70f485169f84f2cae6e151c86ebcd6cd9bc4b",
+          "reference_sha256": "b57196e8b8b5ac7a3a7b3e9409e70f485169f84f2cae6e151c86ebcd6cd9bc4b",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 23,
+          "refreshes": 16,
+          "passed": true
+        },
+        {
+          "batch": 2,
+          "prefixes": 40,
+          "elements": 80609280,
+          "input_sha256": "dad1a8298475f13dc02e6fb4097e08115f3ea222353dd551587c2906eb3c83f4",
+          "state_sha256": "37cfc8d98f87d1d38d98e6f79f6e84daa86ebceac69ab915d6cc17b854c9ebf4",
+          "reference_sha256": "37cfc8d98f87d1d38d98e6f79f6e84daa86ebceac69ab915d6cc17b854c9ebf4",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 29,
+          "refreshes": 10,
+          "passed": true
+        },
+        {
+          "batch": 3,
+          "prefixes": 40,
+          "elements": 120913920,
+          "input_sha256": "176381c3c3131f3cafd9c7a954ec0750d706163de8bad659b2c36979978b69fd",
+          "state_sha256": "2ba48f3da3795c52105dcda6839ee530043f8e08469ff03baea0805476ec052d",
+          "reference_sha256": "2ba48f3da3795c52105dcda6839ee530043f8e08469ff03baea0805476ec052d",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 29,
+          "refreshes": 10,
+          "passed": true
+        }
+      ],
+      "elapsed_s": 30.153190999291837
+    },
+    "sha256": "22b98f130f333102ffcf052cb99f111107c25263878925dc7ede597b9042eb16"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "254c50b62c6ae449adc00649cdff5a6b98a4bddff6f22669672c4b6f99724255",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "dtype": "bfloat16",
+      "implicit_fallback": false,
+      "case": 82497,
+      "name": "coder",
+      "weights_sha256": "f9523886352217ded3aeeef552b381af79d568c6d49a4b9e423288cea56b0a44",
+      "revision": "ea3f2471cf1b1f0db85067f1ef93848e38e88c25",
+      "capacity": 384,
+      "impl": "sdpa",
+      "steps": 39,
+      "limit": 0.012,
+      "mode": "states",
+      "capture_s": 29.14984129089862,
+      "schedules": [
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            45,
+            64,
+            80,
+            128,
+            160,
+            256,
+            384
+          ],
+          "projections": 169,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            12,
+            16,
+            32,
+            40,
+            64,
+            80,
+            128,
+            256,
+            384
+          ],
+          "projections": 169,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            8,
+            12,
+            16,
+            25,
+            27,
+            32,
+            54,
+            64,
+            128,
+            256,
+            384
+          ],
+          "projections": 169,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        }
+      ],
+      "states": [
+        {
+          "batch": 1,
+          "prefixes": 40,
+          "elements": 5038080,
+          "input_sha256": "0f8dba8e6bfe9660fb2b386b98f9e19bfdc860cc5c03f985258f57d640a87e17",
+          "state_sha256": "8ea757bf869e683cffa3317d683d174a51a6470be010cb2ef98674b2f6c0d9bf",
+          "reference_sha256": "8ea757bf869e683cffa3317d683d174a51a6470be010cb2ef98674b2f6c0d9bf",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 24,
+          "refreshes": 15,
+          "passed": true
+        },
+        {
+          "batch": 2,
+          "prefixes": 40,
+          "elements": 10076160,
+          "input_sha256": "2d3d0688c12e10496fc6a5090ae4a708cb2a74c36654bf2d7687dc61de26eeda",
+          "state_sha256": "22d65377183ec4b5ceabb4a39dac45d9be7df0602441dc1bbde176b19922f35d",
+          "reference_sha256": "22d65377183ec4b5ceabb4a39dac45d9be7df0602441dc1bbde176b19922f35d",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 28,
+          "refreshes": 11,
+          "passed": true
+        },
+        {
+          "batch": 3,
+          "prefixes": 40,
+          "elements": 15114240,
+          "input_sha256": "e69a55f5370ab5bca1cc22d87e5aca2144437f32dfe330ca17b1518d33eeb6b4",
+          "state_sha256": "daf7fadeb8bbb11bc851389c939539791fcd7c7119e78bf478ab226e040c4ba8",
+          "reference_sha256": "daf7fadeb8bbb11bc851389c939539791fcd7c7119e78bf478ab226e040c4ba8",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 28,
+          "refreshes": 11,
+          "passed": true
+        }
+      ],
+      "elapsed_s": 48.54168437514454
+    },
+    "sha256": "06f75b4efe3215f3ad458bca076668f61b9f14aa8079e15b1fbd60effff45336"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "254c50b62c6ae449adc00649cdff5a6b98a4bddff6f22669672c4b6f99724255",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "dtype": "bfloat16",
+      "implicit_fallback": false,
+      "case": 82495,
+      "name": "gpt",
+      "weights_sha256": "e1ff18884359fe8beb795a5f414feb85a6ce3d929ad019c0d958c039d2b94a1b",
+      "revision": "2290a62682d06624634c1f46a6ad5be0f47f38aa",
+      "capacity": 256,
+      "impl": "sdpa",
+      "steps": 39,
+      "limit": 0.012,
+      "mode": "states",
+      "capture_s": 8.53770187497139,
+      "schedules": [
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            53,
+            64,
+            128,
+            256
+          ],
+          "projections": 25,
+          "attention_sites": 6,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            8,
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            12,
+            16,
+            25,
+            32,
+            64,
+            128,
+            256
+          ],
+          "projections": 25,
+          "attention_sites": 6,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            8,
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            8,
+            12,
+            16,
+            32,
+            64,
+            128,
+            256
+          ],
+          "projections": 25,
+          "attention_sites": 6,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            8,
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        }
+      ],
+      "states": [
+        {
+          "batch": 1,
+          "prefixes": 40,
+          "elements": 7557120,
+          "input_sha256": "3de063e6dcb1405d729aa56309a46e58ae83ff720f062305ea80e11534a7b0e0",
+          "state_sha256": "9a9029e46d40f99f0e2fc81f12175535a2c85a7e2d93d0a78301337a69af7552",
+          "reference_sha256": "9a9029e46d40f99f0e2fc81f12175535a2c85a7e2d93d0a78301337a69af7552",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 24,
+          "refreshes": 15,
+          "passed": true
+        },
+        {
+          "batch": 2,
+          "prefixes": 40,
+          "elements": 15114240,
+          "input_sha256": "6261d5280448f1d8fd7128a7a7fbf99febab2eae0c5a786b12fb0b4cef6f5871",
+          "state_sha256": "6d7e840128278c584393943f423aea50f7de72b5ed98649c08da716ea8f96deb",
+          "reference_sha256": "6d7e840128278c584393943f423aea50f7de72b5ed98649c08da716ea8f96deb",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 28,
+          "refreshes": 11,
+          "passed": true
+        },
+        {
+          "batch": 3,
+          "prefixes": 40,
+          "elements": 22671360,
+          "input_sha256": "8bdb15035013b1497351f831cede15a20cdac82d976f0480470e03ccae3831a0",
+          "state_sha256": "597ccca9714e19d409481d6052855b48b530102755d6d9ea159dd0bd6f8b8fa8",
+          "reference_sha256": "597ccca9714e19d409481d6052855b48b530102755d6d9ea159dd0bd6f8b8fa8",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 30,
+          "refreshes": 9,
+          "passed": true
+        }
+      ],
+      "elapsed_s": 18.85415762476623
+    },
+    "sha256": "f1a5f9e73e080b5a89d2b5ed56540c2f5144a02600060b463052ae4ef98edaea"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "254c50b62c6ae449adc00649cdff5a6b98a4bddff6f22669672c4b6f99724255",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "dtype": "bfloat16",
+      "implicit_fallback": false,
+      "case": 82499,
+      "name": "pythia",
+      "weights_sha256": "e7ae132489f63d5d86009a8178a75c7d5d195410d067fca01a3160623e370fae",
+      "revision": "c4fc8d586d62df497f1f9b69d66d3ca419992d3e",
+      "capacity": 160,
+      "impl": "sdpa",
+      "steps": 39,
+      "limit": 0.012,
+      "mode": "states",
+      "capture_s": 6.90839337464422,
+      "schedules": [
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            37,
+            64,
+            128
+          ],
+          "projections": 97,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            14
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            12,
+            16,
+            32,
+            64,
+            128
+          ],
+          "projections": 97,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            14
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            8,
+            12,
+            16,
+            25,
+            32,
+            64,
+            128
+          ],
+          "projections": 97,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            14
+          ],
+          "tiles": [
+            16
+          ]
+        }
+      ],
+      "states": [
+        {
+          "batch": 1,
+          "prefixes": 40,
+          "elements": 40304640,
+          "input_sha256": "cd85b8045f212ca09427b731b7827805bcfffd863f0da4fe812c7afb846a7a68",
+          "state_sha256": "075cd6e1021b96651f55e176d9d3b5e38ba4fb4c640a89b5ed0282d41d1f09a6",
+          "reference_sha256": "075cd6e1021b96651f55e176d9d3b5e38ba4fb4c640a89b5ed0282d41d1f09a6",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 23,
+          "refreshes": 16,
+          "passed": true
+        },
+        {
+          "batch": 2,
+          "prefixes": 40,
+          "elements": 80609280,
+          "input_sha256": "37ef87d91c3ef16c2665de12641290cc871cffdbbc4f9d7966373c937a56128b",
+          "state_sha256": "191397378295270187bc5616b20f6a3c12df11514b832190631447e26d69e577",
+          "reference_sha256": "191397378295270187bc5616b20f6a3c12df11514b832190631447e26d69e577",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 29,
+          "refreshes": 10,
+          "passed": true
+        },
+        {
+          "batch": 3,
+          "prefixes": 40,
+          "elements": 120913920,
+          "input_sha256": "43f189537f99ab5ee1cd62cfd104f2137fb293e587971bb48568c75892e50ef0",
+          "state_sha256": "2bf63d5f73b2e9dfb087673f20c296a50d21af860400cbccbbafc72cc1d8c84e",
+          "reference_sha256": "2bf63d5f73b2e9dfb087673f20c296a50d21af860400cbccbbafc72cc1d8c84e",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 29,
+          "refreshes": 10,
+          "passed": true
+        }
+      ],
+      "elapsed_s": 20.22594637516886
+    },
+    "sha256": "afbf027e91c9d1d08bea2289d6b3e49813e98b7af93d696aa47669f2e03acff8"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "254c50b62c6ae449adc00649cdff5a6b98a4bddff6f22669672c4b6f99724255",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "dtype": "bfloat16",
+      "implicit_fallback": false,
+      "case": 82505,
+      "name": "q2",
+      "weights_sha256": "9cd8fc8c85a197b8c551d6b931b5709fe2611889d6b44945876472fecdf77cad",
+      "revision": "91d2aff3f957f99e4c74c962f2f408dcc88a18d8",
+      "capacity": 160,
+      "impl": "sdpa",
+      "steps": 39,
+      "limit": 0.012,
+      "mode": "states",
+      "capture_s": 12.530813792720437,
+      "schedules": [
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            45,
+            64,
+            80,
+            128,
+            160
+          ],
+          "projections": 169,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            12,
+            16,
+            32,
+            40,
+            64,
+            80,
+            128
+          ],
+          "projections": 169,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            8,
+            12,
+            16,
+            25,
+            27,
+            32,
+            54,
+            64,
+            128
+          ],
+          "projections": 169,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        }
+      ],
+      "states": [
+        {
+          "batch": 1,
+          "prefixes": 40,
+          "elements": 5038080,
+          "input_sha256": "0f8dba8e6bfe9660fb2b386b98f9e19bfdc860cc5c03f985258f57d640a87e17",
+          "state_sha256": "6a70b570dbcbe99b9746586c5f0a7904634805f26feea8eae09f93970b1c4b95",
+          "reference_sha256": "6a70b570dbcbe99b9746586c5f0a7904634805f26feea8eae09f93970b1c4b95",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 24,
+          "refreshes": 15,
+          "passed": true
+        },
+        {
+          "batch": 2,
+          "prefixes": 40,
+          "elements": 10076160,
+          "input_sha256": "2d3d0688c12e10496fc6a5090ae4a708cb2a74c36654bf2d7687dc61de26eeda",
+          "state_sha256": "a452fad3b4e414e576b834ddfb765cc056aaf46f1454f97067f915b2ea3158ad",
+          "reference_sha256": "a452fad3b4e414e576b834ddfb765cc056aaf46f1454f97067f915b2ea3158ad",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 28,
+          "refreshes": 11,
+          "passed": true
+        },
+        {
+          "batch": 3,
+          "prefixes": 40,
+          "elements": 15114240,
+          "input_sha256": "e69a55f5370ab5bca1cc22d87e5aca2144437f32dfe330ca17b1518d33eeb6b4",
+          "state_sha256": "0c820c37afd30fb4ec4aa087e854d576e35420b921bc563f760a86916ebe07a6",
+          "reference_sha256": "0c820c37afd30fb4ec4aa087e854d576e35420b921bc563f760a86916ebe07a6",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 28,
+          "refreshes": 11,
+          "passed": true
+        }
+      ],
+      "elapsed_s": 27.553247334435582
+    },
+    "sha256": "5301af54f97a7f03fce5b5c26a94a99d3c90ea14a017b85bebbf9302f3457aca"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "254c50b62c6ae449adc00649cdff5a6b98a4bddff6f22669672c4b6f99724255",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "dtype": "bfloat16",
+      "implicit_fallback": false,
+      "case": 82503,
+      "name": "swallow",
+      "weights_sha256": "257d0c9e56fe2b585cc13a0c9550234b30c00eca021ce23bda37989db95b7fb2",
+      "revision": "b112feef602fff752e4dac4c30af6a2c2fa41c7a",
+      "capacity": 384,
+      "impl": "sdpa",
+      "steps": 39,
+      "limit": 0.012,
+      "mode": "states",
+      "capture_s": 26.40690708346665,
+      "schedules": [
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            37,
+            64,
+            80,
+            128,
+            160,
+            256,
+            384
+          ],
+          "projections": 85,
+          "attention_sites": 12,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            12,
+            16,
+            37,
+            40,
+            64,
+            80,
+            128,
+            256,
+            384
+          ],
+          "projections": 85,
+          "attention_sites": 12,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            8,
+            12,
+            16,
+            25,
+            27,
+            32,
+            54,
+            64,
+            128,
+            256,
+            384
+          ],
+          "projections": 85,
+          "attention_sites": 12,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        }
+      ],
+      "states": [
+        {
+          "batch": 1,
+          "prefixes": 40,
+          "elements": 10076160,
+          "input_sha256": "bbe8059d17cf64dad520668d3d7904e2214c4e87cc463baad396b662b450d5b5",
+          "state_sha256": "3418b4c83de064185a9798e9ca450bac6b3c549c9eb9b0816dbe29879a361110",
+          "reference_sha256": "3418b4c83de064185a9798e9ca450bac6b3c549c9eb9b0816dbe29879a361110",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 23,
+          "refreshes": 16,
+          "passed": true
+        },
+        {
+          "batch": 2,
+          "prefixes": 40,
+          "elements": 20152320,
+          "input_sha256": "09c8b17e92dea1108032596b30fd289b8bbfdbfca363c6a46be1fbe89db3ee54",
+          "state_sha256": "7f44568e95e32d21f94ffa5fa3fc13a49ca2c50d88452d35a9093e6b2db86207",
+          "reference_sha256": "7f44568e95e32d21f94ffa5fa3fc13a49ca2c50d88452d35a9093e6b2db86207",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 28,
+          "refreshes": 11,
+          "passed": true
+        },
+        {
+          "batch": 3,
+          "prefixes": 40,
+          "elements": 30228480,
+          "input_sha256": "a495b3602b8a48e3e32f01392f83b34e33148cd4df29dcc33ea99022614ba767",
+          "state_sha256": "ce21c61e950f10bc5c37e15b5d12a11ad7ee524db3d987c5aefa74344b83347a",
+          "reference_sha256": "ce21c61e950f10bc5c37e15b5d12a11ad7ee524db3d987c5aefa74344b83347a",
+          "different_cache": [],
+          "different_logits": [],
+          "incremental": 28,
+          "refreshes": 11,
+          "passed": true
+        }
+      ],
+      "elapsed_s": 39.66476595867425
+    },
+    "sha256": "8c6aeb3163a8ce4823e9836d81c0f35f2f36d2d9215fb56a78bfc72f04518895"
+  }
+]

@@ -1,0 +1,1799 @@
+[
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "254c50b62c6ae449adc00649cdff5a6b98a4bddff6f22669672c4b6f99724255",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "dtype": "bfloat16",
+      "implicit_fallback": false,
+      "case": 82501,
+      "name": "bloomz",
+      "weights_sha256": "365b2c5e9bd1057eb1e3f1a4fc3f89ae6584d20f24b682d2406bc7e90178ec13",
+      "revision": "a2845d7e13dd12efae154a9f1c63fcc2e0cc4b05",
+      "capacity": 48,
+      "impl": "eager",
+      "steps": 1,
+      "limit": 0.012,
+      "mode": "recovery",
+      "capture_s": 3.8427269170060754,
+      "schedules": [
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            37
+          ],
+          "projections": 97,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            14
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            12,
+            16,
+            32
+          ],
+          "projections": 97,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            14
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            8,
+            12,
+            16,
+            25,
+            32
+          ],
+          "projections": 97,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            14
+          ],
+          "tiles": [
+            16
+          ]
+        }
+      ],
+      "recovery": [
+        {
+          "kind": "refresh",
+          "length": 4,
+          "batch": 2,
+          "cache": {
+            "layers": 24,
+            "elements": 393216,
+            "equal": true,
+            "reference_sha256": "e0675abb196e08a3610fb217abfddfa911142f1eea6e0d5938fa8c81f77c8bb7",
+            "state_sha256": "e0675abb196e08a3610fb217abfddfa911142f1eea6e0d5938fa8c81f77c8bb7",
+            "logits_equal": true
+          },
+          "passed": true
+        },
+        {
+          "kind": "append",
+          "length": 9,
+          "batch": 2,
+          "cache": {
+            "layers": 24,
+            "elements": 884736,
+            "equal": true,
+            "reference_sha256": "a9176571955158f3171551df4589f5c7d1624cb24da3ae8a0143712d85a08068",
+            "state_sha256": "a9176571955158f3171551df4589f5c7d1624cb24da3ae8a0143712d85a08068",
+            "logits_equal": true
+          },
+          "passed": true
+        },
+        {
+          "kind": "resize",
+          "length": 15,
+          "batch": 3,
+          "cache": {
+            "layers": 24,
+            "elements": 2211840,
+            "equal": true,
+            "reference_sha256": "7fcf7910bef68f05410078f51da458efd0c0ec9e9fc1163c515537696dea7a40",
+            "state_sha256": "7fcf7910bef68f05410078f51da458efd0c0ec9e9fc1163c515537696dea7a40",
+            "logits_equal": true
+          },
+          "passed": true
+        }
+      ],
+      "elapsed_s": 4.301867250353098
+    },
+    "sha256": "2d6ecfc38fe4615e053ec4e7de0eca0708832f8c5629acef17677f814aa94d9b"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "254c50b62c6ae449adc00649cdff5a6b98a4bddff6f22669672c4b6f99724255",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "dtype": "bfloat16",
+      "implicit_fallback": false,
+      "case": 82497,
+      "name": "coder",
+      "weights_sha256": "f9523886352217ded3aeeef552b381af79d568c6d49a4b9e423288cea56b0a44",
+      "revision": "ea3f2471cf1b1f0db85067f1ef93848e38e88c25",
+      "capacity": 48,
+      "impl": "sdpa",
+      "steps": 1,
+      "limit": 0.012,
+      "mode": "recovery",
+      "capture_s": 3.0333777088671923,
+      "schedules": [
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "projections": 169,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "projections": 169,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            9
+          ],
+          "projections": 169,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        }
+      ],
+      "recovery": [
+        {
+          "kind": "refresh",
+          "length": 4,
+          "batch": 2,
+          "cache": {
+            "layers": 24,
+            "elements": 49152,
+            "equal": true,
+            "reference_sha256": "62d07caa2b25c1060f8c1cd1313b018944ecd7c983c0eed0d97b6b2cf12741f5",
+            "state_sha256": "62d07caa2b25c1060f8c1cd1313b018944ecd7c983c0eed0d97b6b2cf12741f5",
+            "logits_equal": true
+          },
+          "passed": true
+        },
+        {
+          "kind": "append",
+          "length": 10,
+          "batch": 2,
+          "cache": {
+            "layers": 24,
+            "elements": 122880,
+            "equal": true,
+            "reference_sha256": "e82ba54e9ad099a0b28dc8cddca6e1f8947c0d89c66ae991052dc4d7f57a4156",
+            "state_sha256": "e82ba54e9ad099a0b28dc8cddca6e1f8947c0d89c66ae991052dc4d7f57a4156",
+            "logits_equal": true
+          },
+          "passed": true
+        },
+        {
+          "kind": "resize",
+          "length": 15,
+          "batch": 3,
+          "cache": {
+            "layers": 24,
+            "elements": 276480,
+            "equal": true,
+            "reference_sha256": "8ccd0ad0bc181f0691acfd7fd95330dc4524531742e82a7ccc57cb50e5558967",
+            "state_sha256": "8ccd0ad0bc181f0691acfd7fd95330dc4524531742e82a7ccc57cb50e5558967",
+            "logits_equal": true
+          },
+          "passed": true
+        }
+      ],
+      "elapsed_s": 3.29126241710037
+    },
+    "sha256": "79edc10072677ddda61f76208980d04911da08cc519f75292eb3590c5bb285fa"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "254c50b62c6ae449adc00649cdff5a6b98a4bddff6f22669672c4b6f99724255",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "dtype": "bfloat16",
+      "implicit_fallback": false,
+      "case": 82495,
+      "name": "gpt",
+      "weights_sha256": "e1ff18884359fe8beb795a5f414feb85a6ce3d929ad019c0d958c039d2b94a1b",
+      "revision": "2290a62682d06624634c1f46a6ad5be0f47f38aa",
+      "capacity": 48,
+      "impl": "sdpa",
+      "steps": 1,
+      "limit": 0.012,
+      "mode": "recovery",
+      "capture_s": 2.229151666164398,
+      "schedules": [
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "projections": 25,
+          "attention_sites": 6,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            2,
+            8,
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "projections": 25,
+          "attention_sites": 6,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            2,
+            8,
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            9
+          ],
+          "projections": 25,
+          "attention_sites": 6,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            2,
+            8,
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        }
+      ],
+      "recovery": [
+        {
+          "kind": "refresh",
+          "length": 4,
+          "batch": 2,
+          "cache": {
+            "layers": 6,
+            "elements": 73728,
+            "equal": true,
+            "reference_sha256": "b1751089e26e7d60ee64520acf296d38d2e633ac5543afc4b831781674b4ef6f",
+            "state_sha256": "b1751089e26e7d60ee64520acf296d38d2e633ac5543afc4b831781674b4ef6f",
+            "logits_equal": true
+          },
+          "passed": true
+        },
+        {
+          "kind": "append",
+          "length": 10,
+          "batch": 2,
+          "cache": {
+            "layers": 6,
+            "elements": 184320,
+            "equal": true,
+            "reference_sha256": "6cb2ed9ba7e2dbab87fc3897c3be9b8cac1d10d8e1e1669001d460f962abdb1b",
+            "state_sha256": "6cb2ed9ba7e2dbab87fc3897c3be9b8cac1d10d8e1e1669001d460f962abdb1b",
+            "logits_equal": true
+          },
+          "passed": true
+        },
+        {
+          "kind": "resize",
+          "length": 15,
+          "batch": 3,
+          "cache": {
+            "layers": 6,
+            "elements": 414720,
+            "equal": true,
+            "reference_sha256": "6a5e1774fc90afb3289d6a7be1d22cfa620b415d4014ca754d87ef03cbb20341",
+            "state_sha256": "6a5e1774fc90afb3289d6a7be1d22cfa620b415d4014ca754d87ef03cbb20341",
+            "logits_equal": true
+          },
+          "passed": true
+        }
+      ],
+      "elapsed_s": 2.4450792083516717
+    },
+    "sha256": "131acec267d0e0ec5bd4b4d07595a38eb3f2dc44939b07863e22c8aecc9a38d2"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "254c50b62c6ae449adc00649cdff5a6b98a4bddff6f22669672c4b6f99724255",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "dtype": "bfloat16",
+      "implicit_fallback": false,
+      "case": 82499,
+      "name": "pythia",
+      "weights_sha256": "e7ae132489f63d5d86009a8178a75c7d5d195410d067fca01a3160623e370fae",
+      "revision": "c4fc8d586d62df497f1f9b69d66d3ca419992d3e",
+      "capacity": 48,
+      "impl": "sdpa",
+      "steps": 1,
+      "limit": 0.012,
+      "mode": "recovery",
+      "capture_s": 2.8364540422335267,
+      "schedules": [
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "projections": 97,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            14
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "projections": 97,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            14
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            9
+          ],
+          "projections": 97,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            14
+          ],
+          "tiles": [
+            16
+          ]
+        }
+      ],
+      "recovery": [
+        {
+          "kind": "refresh",
+          "length": 4,
+          "batch": 2,
+          "cache": {
+            "layers": 24,
+            "elements": 393216,
+            "equal": true,
+            "reference_sha256": "b669132c2779a69d0d0bd3cf4384d85f269067bf0e6c0b02af7d89a671ac64e9",
+            "state_sha256": "b669132c2779a69d0d0bd3cf4384d85f269067bf0e6c0b02af7d89a671ac64e9",
+            "logits_equal": true
+          },
+          "passed": true
+        },
+        {
+          "kind": "append",
+          "length": 10,
+          "batch": 2,
+          "cache": {
+            "layers": 24,
+            "elements": 983040,
+            "equal": true,
+            "reference_sha256": "795e8a68e85e01b8cf92c303ed0781e5b27fb4d941015f6d7492bce040327c7a",
+            "state_sha256": "795e8a68e85e01b8cf92c303ed0781e5b27fb4d941015f6d7492bce040327c7a",
+            "logits_equal": true
+          },
+          "passed": true
+        },
+        {
+          "kind": "resize",
+          "length": 15,
+          "batch": 3,
+          "cache": {
+            "layers": 24,
+            "elements": 2211840,
+            "equal": true,
+            "reference_sha256": "c523a4f55a64db879be98e2d58a4a70e2c36f373097c6e7afb3f1d03cb320334",
+            "state_sha256": "c523a4f55a64db879be98e2d58a4a70e2c36f373097c6e7afb3f1d03cb320334",
+            "logits_equal": true
+          },
+          "passed": true
+        }
+      ],
+      "elapsed_s": 3.0665452498942614
+    },
+    "sha256": "f00b6786be2c157c5d589da07adb953e010ca5e86b9b973698349adaa54c1171"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "254c50b62c6ae449adc00649cdff5a6b98a4bddff6f22669672c4b6f99724255",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "dtype": "bfloat16",
+      "implicit_fallback": false,
+      "case": 82505,
+      "name": "q2",
+      "weights_sha256": "9cd8fc8c85a197b8c551d6b931b5709fe2611889d6b44945876472fecdf77cad",
+      "revision": "91d2aff3f957f99e4c74c962f2f408dcc88a18d8",
+      "capacity": 48,
+      "impl": "sdpa",
+      "steps": 1,
+      "limit": 0.012,
+      "mode": "recovery",
+      "capture_s": 4.3849188750609756,
+      "schedules": [
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "projections": 169,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "projections": 169,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            9
+          ],
+          "projections": 169,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        }
+      ],
+      "recovery": [
+        {
+          "kind": "refresh",
+          "length": 4,
+          "batch": 2,
+          "cache": {
+            "layers": 24,
+            "elements": 49152,
+            "equal": true,
+            "reference_sha256": "c6c1cf94409835bed3aca5ae255885f1f651e9f1bf5d0afd82e7e5f694120d87",
+            "state_sha256": "c6c1cf94409835bed3aca5ae255885f1f651e9f1bf5d0afd82e7e5f694120d87",
+            "logits_equal": true
+          },
+          "passed": true
+        },
+        {
+          "kind": "append",
+          "length": 10,
+          "batch": 2,
+          "cache": {
+            "layers": 24,
+            "elements": 122880,
+            "equal": true,
+            "reference_sha256": "e1cf656bb518185c6b33773b588c38a334ef185a047a5e989b07b8515ba1cb8e",
+            "state_sha256": "e1cf656bb518185c6b33773b588c38a334ef185a047a5e989b07b8515ba1cb8e",
+            "logits_equal": true
+          },
+          "passed": true
+        },
+        {
+          "kind": "resize",
+          "length": 15,
+          "batch": 3,
+          "cache": {
+            "layers": 24,
+            "elements": 276480,
+            "equal": true,
+            "reference_sha256": "34c15d98776f80142048e6e5916b3fded1b3b9c54a02bc823b6119a02563b81a",
+            "state_sha256": "34c15d98776f80142048e6e5916b3fded1b3b9c54a02bc823b6119a02563b81a",
+            "logits_equal": true
+          },
+          "passed": true
+        }
+      ],
+      "elapsed_s": 4.729477915912867
+    },
+    "sha256": "6c7ac142aae648a66d8f469cb83510bd438c473df607e33e9ab571c29ecba5e2"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "254c50b62c6ae449adc00649cdff5a6b98a4bddff6f22669672c4b6f99724255",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "transformers": "5.25.1",
+      "dtype": "bfloat16",
+      "implicit_fallback": false,
+      "case": 82503,
+      "name": "swallow",
+      "weights_sha256": "257d0c9e56fe2b585cc13a0c9550234b30c00eca021ce23bda37989db95b7fb2",
+      "revision": "b112feef602fff752e4dac4c30af6a2c2fa41c7a",
+      "capacity": 48,
+      "impl": "sdpa",
+      "steps": 1,
+      "limit": 0.012,
+      "mode": "recovery",
+      "capture_s": 1.7692527920007706,
+      "schedules": [
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "projections": 85,
+          "attention_sites": 12,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "projections": 85,
+          "attention_sites": 12,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            9
+          ],
+          "projections": 85,
+          "attention_sites": 12,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        }
+      ],
+      "recovery": [
+        {
+          "kind": "refresh",
+          "length": 4,
+          "batch": 2,
+          "cache": {
+            "layers": 12,
+            "elements": 98304,
+            "equal": true,
+            "reference_sha256": "b54bad3916abe3e670d1a1db9b1e85bb970179a334424e17ee2b7a621b524c46",
+            "state_sha256": "b54bad3916abe3e670d1a1db9b1e85bb970179a334424e17ee2b7a621b524c46",
+            "logits_equal": true
+          },
+          "passed": true
+        },
+        {
+          "kind": "append",
+          "length": 10,
+          "batch": 2,
+          "cache": {
+            "layers": 12,
+            "elements": 245760,
+            "equal": true,
+            "reference_sha256": "c71fe5915c26f42f42d75ec823e4496b6534dc2a551dde013e484c1068dfaa99",
+            "state_sha256": "c71fe5915c26f42f42d75ec823e4496b6534dc2a551dde013e484c1068dfaa99",
+            "logits_equal": true
+          },
+          "passed": true
+        },
+        {
+          "kind": "resize",
+          "length": 15,
+          "batch": 3,
+          "cache": {
+            "layers": 12,
+            "elements": 552960,
+            "equal": true,
+            "reference_sha256": "87566f4013fef4efa3a179ded336b5d89e02c54dc01a803ae14397aa3067dccf",
+            "state_sha256": "87566f4013fef4efa3a179ded336b5d89e02c54dc01a803ae14397aa3067dccf",
+            "logits_equal": true
+          },
+          "passed": true
+        }
+      ],
+      "elapsed_s": 1.8762301672250032
+    },
+    "sha256": "55988d1d865074418aba5e39de4096a3a733d123a65cec01c2e2348b4489d808"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "254c50b62c6ae449adc00649cdff5a6b98a4bddff6f22669672c4b6f99724255",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "dtype": "bfloat16",
+      "implicit_fallback": false,
+      "case": 82500,
+      "name": "code",
+      "weights_sha256": "15fa942f055b618d5ca6283f5c27278a475ff12e53dc704b9658ffd5160d4021",
+      "revision": "8547527bef0bc927268c1653cce6948c5c242dd1",
+      "capacity": 48,
+      "impl": "sdpa",
+      "steps": 1,
+      "limit": 0.012,
+      "mode": "recovery",
+      "capture_s": 3.648648999631405,
+      "schedules": [
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "projections": 81,
+          "attention_sites": 20,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            12,
+            16,
+            25,
+            32
+          ],
+          "projections": 81,
+          "attention_sites": 20,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            8,
+            12,
+            16,
+            32
+          ],
+          "projections": 81,
+          "attention_sites": 20,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        }
+      ],
+      "recovery": [
+        {
+          "kind": "refresh",
+          "length": 4,
+          "batch": 2,
+          "cache": {
+            "layers": 20,
+            "elements": 20480,
+            "equal": true,
+            "reference_sha256": "35165870510e332c3dd4d5c75c7e57d863192789c58e820fed46b63b3f7d784a",
+            "state_sha256": "35165870510e332c3dd4d5c75c7e57d863192789c58e820fed46b63b3f7d784a",
+            "logits_equal": true
+          },
+          "passed": true
+        },
+        {
+          "kind": "append",
+          "length": 9,
+          "batch": 2,
+          "cache": {
+            "layers": 20,
+            "elements": 46080,
+            "equal": true,
+            "reference_sha256": "bd5329f9ae67051be717a3cc40cef9366e8617869515bf3c56c53a4c9e5bda37",
+            "state_sha256": "bd5329f9ae67051be717a3cc40cef9366e8617869515bf3c56c53a4c9e5bda37",
+            "logits_equal": true
+          },
+          "passed": true
+        },
+        {
+          "kind": "resize",
+          "length": 15,
+          "batch": 3,
+          "cache": {
+            "layers": 20,
+            "elements": 115200,
+            "equal": true,
+            "reference_sha256": "1fe3a6f597e4032e2e2840cec706c00f9949b420efaff28c0982bed4b5d0a96c",
+            "state_sha256": "1fe3a6f597e4032e2e2840cec706c00f9949b420efaff28c0982bed4b5d0a96c",
+            "logits_equal": true
+          },
+          "passed": true
+        }
+      ],
+      "elapsed_s": 5.372990833595395
+    },
+    "sha256": "b015e2e53789e7962ad7ab3433b2cdf347e15f39f92d85369c3905bacdd411a7"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "254c50b62c6ae449adc00649cdff5a6b98a4bddff6f22669672c4b6f99724255",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "dtype": "bfloat16",
+      "implicit_fallback": false,
+      "case": 82496,
+      "name": "med",
+      "weights_sha256": "fc5a354a19255ad494f3d71549390baca1ccf61d1d822b9408971705c687c9cd",
+      "revision": "6dcaa7a952f72f9298047fd5137cd6e4f05f41da",
+      "capacity": 48,
+      "impl": "sdpa",
+      "steps": 1,
+      "limit": 0.012,
+      "mode": "recovery",
+      "capture_s": 5.029308250173926,
+      "schedules": [
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            37
+          ],
+          "projections": 97,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            8,
+            10,
+            14
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            12,
+            16,
+            32
+          ],
+          "projections": 97,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            8,
+            10,
+            14
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            8,
+            12,
+            16,
+            25,
+            32
+          ],
+          "projections": 97,
+          "attention_sites": 24,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            8,
+            10,
+            14
+          ],
+          "tiles": [
+            16
+          ]
+        }
+      ],
+      "recovery": [
+        {
+          "kind": "refresh",
+          "length": 4,
+          "batch": 2,
+          "cache": {
+            "layers": 24,
+            "elements": 393216,
+            "equal": true,
+            "reference_sha256": "ad9a093b746fb43e6e2fc4edc63a0a1c1b1ff71d57a95e593c06636f40b599ca",
+            "state_sha256": "ad9a093b746fb43e6e2fc4edc63a0a1c1b1ff71d57a95e593c06636f40b599ca",
+            "logits_equal": true
+          },
+          "passed": true
+        },
+        {
+          "kind": "append",
+          "length": 9,
+          "batch": 2,
+          "cache": {
+            "layers": 24,
+            "elements": 884736,
+            "equal": true,
+            "reference_sha256": "40ff267d3fc77665fce6ba1a9d8af6f5dbb2136a8a8d6bb242efb0c476f1b933",
+            "state_sha256": "40ff267d3fc77665fce6ba1a9d8af6f5dbb2136a8a8d6bb242efb0c476f1b933",
+            "logits_equal": true
+          },
+          "passed": true
+        },
+        {
+          "kind": "resize",
+          "length": 15,
+          "batch": 3,
+          "cache": {
+            "layers": 24,
+            "elements": 2211840,
+            "equal": true,
+            "reference_sha256": "ad2ce55b0990720f565220418942d55338690f4169cdfc67ba500cc9ee343826",
+            "state_sha256": "ad2ce55b0990720f565220418942d55338690f4169cdfc67ba500cc9ee343826",
+            "logits_equal": true
+          },
+          "passed": true
+        }
+      ],
+      "elapsed_s": 6.043850374408066
+    },
+    "sha256": "246cf8c88e00d7575a3499696342c61f75ecb657d4b78856412046b57538cd00"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "254c50b62c6ae449adc00649cdff5a6b98a4bddff6f22669672c4b6f99724255",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "dtype": "bfloat16",
+      "implicit_fallback": false,
+      "case": 82494,
+      "name": "neo",
+      "weights_sha256": "bbaae5c00917b163baa499fc8eb64859ee0c850c5fdecfc32f4d70dc07213575",
+      "revision": "582159a2dfe3e712a8d47ae83dec95ae3bde8e7e",
+      "capacity": 48,
+      "impl": "sdpa",
+      "steps": 1,
+      "limit": 0.012,
+      "mode": "recovery",
+      "capture_s": 3.793835666961968,
+      "schedules": [
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "projections": 49,
+          "attention_sites": 12,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            12,
+            16,
+            25,
+            32
+          ],
+          "projections": 49,
+          "attention_sites": 12,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            8,
+            12,
+            16,
+            32
+          ],
+          "projections": 49,
+          "attention_sites": 12,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        }
+      ],
+      "recovery": [
+        {
+          "kind": "refresh",
+          "length": 4,
+          "batch": 2,
+          "cache": {
+            "layers": 12,
+            "elements": 147456,
+            "equal": true,
+            "reference_sha256": "f5c2dbd4d137cfbf83c96f01a686a93da82c091916ac2b7e029803983fa16450",
+            "state_sha256": "f5c2dbd4d137cfbf83c96f01a686a93da82c091916ac2b7e029803983fa16450",
+            "logits_equal": true
+          },
+          "passed": true
+        },
+        {
+          "kind": "append",
+          "length": 9,
+          "batch": 2,
+          "cache": {
+            "layers": 12,
+            "elements": 331776,
+            "equal": true,
+            "reference_sha256": "5f43985b133d109e11e904c5fa0a42388178602a056bea1d2a8ac071070f73f9",
+            "state_sha256": "5f43985b133d109e11e904c5fa0a42388178602a056bea1d2a8ac071070f73f9",
+            "logits_equal": true
+          },
+          "passed": true
+        },
+        {
+          "kind": "resize",
+          "length": 15,
+          "batch": 3,
+          "cache": {
+            "layers": 12,
+            "elements": 829440,
+            "equal": true,
+            "reference_sha256": "f7a10ca9f5ea0c2362ebe71790dcd9eb4158d60d9fffca08a3d0975967d30b71",
+            "state_sha256": "f7a10ca9f5ea0c2362ebe71790dcd9eb4158d60d9fffca08a3d0975967d30b71",
+            "logits_equal": true
+          },
+          "passed": true
+        }
+      ],
+      "elapsed_s": 4.708442707546055
+    },
+    "sha256": "e562c3c82a6393af69a4c9285cdca85a40cec0ba5c5af1873a071376999e397a"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "254c50b62c6ae449adc00649cdff5a6b98a4bddff6f22669672c4b6f99724255",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "dtype": "bfloat16",
+      "implicit_fallback": false,
+      "case": 82498,
+      "name": "q3",
+      "weights_sha256": "cd2a512003e2f9f3cd3c32a9c3573f820bb28c940f73c57b1ddaa983d9223eba",
+      "revision": "da87bfb608c14b7cf20ba1ce41287e8de496c0cd",
+      "capacity": 48,
+      "impl": "sdpa",
+      "steps": 1,
+      "limit": 0.012,
+      "mode": "recovery",
+      "capture_s": 11.803446667268872,
+      "schedules": [
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            20,
+            37,
+            40
+          ],
+          "projections": 197,
+          "attention_sites": 28,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            14
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            10,
+            12,
+            16,
+            20,
+            32,
+            40
+          ],
+          "projections": 197,
+          "attention_sites": 28,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            14
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            12,
+            14,
+            16,
+            25,
+            27,
+            32
+          ],
+          "projections": 197,
+          "attention_sites": 28,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            14
+          ],
+          "tiles": [
+            16
+          ]
+        }
+      ],
+      "recovery": [
+        {
+          "kind": "refresh",
+          "length": 4,
+          "batch": 2,
+          "cache": {
+            "layers": 28,
+            "elements": 458752,
+            "equal": true,
+            "reference_sha256": "50ab6cd3702816473f95acc17274aa978300476e1e081a4deb9ff2f535255b31",
+            "state_sha256": "50ab6cd3702816473f95acc17274aa978300476e1e081a4deb9ff2f535255b31",
+            "logits_equal": true
+          },
+          "passed": true
+        },
+        {
+          "kind": "append",
+          "length": 9,
+          "batch": 2,
+          "cache": {
+            "layers": 28,
+            "elements": 1032192,
+            "equal": true,
+            "reference_sha256": "0b079dc19209b2cc0ba2e291724395093b57f55cb4bf93493f828f5e06854413",
+            "state_sha256": "0b079dc19209b2cc0ba2e291724395093b57f55cb4bf93493f828f5e06854413",
+            "logits_equal": true
+          },
+          "passed": true
+        },
+        {
+          "kind": "resize",
+          "length": 15,
+          "batch": 3,
+          "cache": {
+            "layers": 28,
+            "elements": 2580480,
+            "equal": true,
+            "reference_sha256": "f6d045c5c0b6f56362dacb1ce2cd5c18e00588dd362a0786e5e69a17e9c6269b",
+            "state_sha256": "f6d045c5c0b6f56362dacb1ce2cd5c18e00588dd362a0786e5e69a17e9c6269b",
+            "logits_equal": true
+          },
+          "passed": true
+        }
+      ],
+      "elapsed_s": 13.880996500141919
+    },
+    "sha256": "db3e0d87c593325bcf6b523b9bce202fe18b6923e3330381ee05ab35b933f1fd"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "254c50b62c6ae449adc00649cdff5a6b98a4bddff6f22669672c4b6f99724255",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "dtype": "bfloat16",
+      "implicit_fallback": false,
+      "case": 82504,
+      "name": "small",
+      "weights_sha256": "c1464c9ebccc6fb497aa4ccc8d74d29b33f9a9eddc4638a4575719357f532f2d",
+      "revision": "b5f4b394abe60fe0e4d666139e57bfce520302a9",
+      "capacity": 48,
+      "impl": "sdpa",
+      "steps": 1,
+      "limit": 0.012,
+      "mode": "recovery",
+      "capture_s": 7.935376542620361,
+      "schedules": [
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "projections": 211,
+          "attention_sites": 30,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            12,
+            16,
+            33,
+            40
+          ],
+          "projections": 211,
+          "attention_sites": 30,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            8,
+            12,
+            16,
+            27,
+            32
+          ],
+          "projections": 211,
+          "attention_sites": 30,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        }
+      ],
+      "recovery": [
+        {
+          "kind": "refresh",
+          "length": 4,
+          "batch": 2,
+          "cache": {
+            "layers": 30,
+            "elements": 92160,
+            "equal": true,
+            "reference_sha256": "c33d8c26b90073b9ef5398f3180b99fd02077689459816e3c81f0da96bbd84e9",
+            "state_sha256": "c33d8c26b90073b9ef5398f3180b99fd02077689459816e3c81f0da96bbd84e9",
+            "logits_equal": true
+          },
+          "passed": true
+        },
+        {
+          "kind": "append",
+          "length": 9,
+          "batch": 2,
+          "cache": {
+            "layers": 30,
+            "elements": 207360,
+            "equal": true,
+            "reference_sha256": "edefe24860819ed3e0d21b336955fd5c03aab88e8dccc61a717064927dad4582",
+            "state_sha256": "edefe24860819ed3e0d21b336955fd5c03aab88e8dccc61a717064927dad4582",
+            "logits_equal": true
+          },
+          "passed": true
+        },
+        {
+          "kind": "resize",
+          "length": 15,
+          "batch": 3,
+          "cache": {
+            "layers": 30,
+            "elements": 518400,
+            "equal": true,
+            "reference_sha256": "b6bb7e0c090af903d993a3b2a9a3a1056cdd66522f51239c986bbfdb7c43a17b",
+            "state_sha256": "b6bb7e0c090af903d993a3b2a9a3a1056cdd66522f51239c986bbfdb7c43a17b",
+            "logits_equal": true
+          },
+          "passed": true
+        }
+      ],
+      "elapsed_s": 9.01601220946759
+    },
+    "sha256": "fa7a4eb939271a76e825e1af0893df264fa4fd407bc1067c67d73f8e8df19722"
+  },
+  {
+    "data": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "254c50b62c6ae449adc00649cdff5a6b98a4bddff6f22669672c4b6f99724255",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "transformers": "4.57.3",
+      "dtype": "bfloat16",
+      "implicit_fallback": false,
+      "case": 82502,
+      "name": "smol",
+      "weights_sha256": "e6bffe7435d7ddc10fd3b9a9efd429dafbacb1cb17015fb5562664e7532bf86e",
+      "revision": "a10cc1512eabd3dde888204e902eca88bddb4951",
+      "capacity": 48,
+      "impl": "sdpa",
+      "steps": 1,
+      "limit": 0.012,
+      "mode": "recovery",
+      "capture_s": 8.332385041750968,
+      "schedules": [
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            41
+          ],
+          "projections": 225,
+          "attention_sites": 32,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            15,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            12,
+            16,
+            32,
+            40
+          ],
+          "projections": 225,
+          "attention_sites": 32,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            15,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        },
+        {
+          "refresh": [
+            2,
+            3,
+            4,
+            5,
+            6,
+            8,
+            12,
+            16,
+            25,
+            27,
+            32
+          ],
+          "projections": 225,
+          "attention_sites": 32,
+          "reduced_lengths": 0,
+          "projection_boundaries": [
+            10,
+            15,
+            16
+          ],
+          "tiles": [
+            16
+          ]
+        }
+      ],
+      "recovery": [
+        {
+          "kind": "refresh",
+          "length": 4,
+          "batch": 2,
+          "cache": {
+            "layers": 32,
+            "elements": 163840,
+            "equal": true,
+            "reference_sha256": "edfb7ffb8abb6724862403f1b2630ca4378deac5873373a4967c2fe0b2ce4b67",
+            "state_sha256": "edfb7ffb8abb6724862403f1b2630ca4378deac5873373a4967c2fe0b2ce4b67",
+            "logits_equal": true
+          },
+          "passed": true
+        },
+        {
+          "kind": "append",
+          "length": 9,
+          "batch": 2,
+          "cache": {
+            "layers": 32,
+            "elements": 368640,
+            "equal": true,
+            "reference_sha256": "0778aa96509cb846961d18d14ef6a0666024cfe91fe976a952217fe118c79023",
+            "state_sha256": "0778aa96509cb846961d18d14ef6a0666024cfe91fe976a952217fe118c79023",
+            "logits_equal": true
+          },
+          "passed": true
+        },
+        {
+          "kind": "resize",
+          "length": 15,
+          "batch": 3,
+          "cache": {
+            "layers": 32,
+            "elements": 921600,
+            "equal": true,
+            "reference_sha256": "905b832f8d1be1dd64aa114d37c1693319f8881e5ce3c3f3dfd52b01383719ac",
+            "state_sha256": "905b832f8d1be1dd64aa114d37c1693319f8881e5ce3c3f3dfd52b01383719ac",
+            "logits_equal": true
+          },
+          "passed": true
+        }
+      ],
+      "elapsed_s": 9.523685624822974
+    },
+    "sha256": "875af36adbd710d1c1c7c6f35cc3f67663f21d8f82cf2aa9dfdf79c22687b5fa"
+  }
+]

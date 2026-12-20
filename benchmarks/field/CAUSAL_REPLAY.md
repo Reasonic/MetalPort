@@ -1,6 +1,6 @@
 # Keeping cached decoder scores close to full-prefix inference
 
-[Checklist](../../CHECKLIST.md) · [Original drift measurements](ATOMIC_REPLAY.md#full-prefix-replay-and-cache-drift) · [Benchmark](causal_replay.py) · [Offline verifier](verify_causal_replay.py)
+[Checklist](../../CHECKLIST.md) · [Batched BF16 replay](BF16_REPLAY.md) · [Original drift measurements](ATOMIC_REPLAY.md#full-prefix-replay-and-cache-drift) · [Benchmark](causal_replay.py) · [Offline verifier](verify_causal_replay.py)
 
 Use `metalport.graph.capture_decoder` when matching the logits of an unmodified FP32 language model on MPS matters more than the lowest per-token latency. The decoder owns its key/value cache and token history. It exports one graph to process a prompt and another to append a token. It can rebuild a prefix when a change in the number of rows affects earlier calculations.
 
@@ -118,7 +118,7 @@ The ordinary cached control uses the original live-width static cache. The verif
 
 ## The earlier batch discrepancies
 
-The [older sweep](CONTINUITY.md#what-went-wrong-with-full-fusion) had **16 configurations** that differed from full-prefix inference. Four used FP32. The other 12 used BF16 and remain open. A configuration can contain several trials with different batch sizes.
+The [older sweep](CONTINUITY.md#what-went-wrong-with-full-fusion) had **16 configurations** that differed from full-prefix inference. Four used FP32. The other 12 used BF16 and subsequently passed the [batched BF16 replay tests](BF16_REPLAY.md). A configuration can contain several trials with different batch sizes.
 
 The [seeded control](causal_batches.py) reproduced the original worst FP32 error for each of the four configurations, including the original attention settings, inputs and cache capacities. The ordinary cache drove these histories. We then took the same prefixes and ran each sequence separately against two references, the full original batch and the same example alone without a cache.
 
