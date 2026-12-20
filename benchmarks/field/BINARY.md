@@ -1,6 +1,6 @@
 # Running CUDA binaries on Apple Silicon
 
-**If a CUDA 12.6 fatbin contains PTX, MetalPort can use it on the tested kernels.** With only NVIDIA machine code available, 127 of the same 400 kernels ran. The rest were rejected. This makes U17 partially supported.
+**If a CUDA 12.6 fatbin contains PTX, MetalPort can use it on the tested kernels.** With only NVIDIA machine code available, 183 of the same 400 kernels ran. The rest were rejected. This makes U17 partially supported.
 
 ## Try a file
 
@@ -15,22 +15,22 @@ In the report, `cupy/fatbin_ptx` means the loader extracted embedded PTX. `cupy/
 
 ## Results on Apple M5
 
-[The latest run](COMPACT.md#machine-code) added **55 kernels** to the [previous 72](../../evidence/field/continuity/sm89-2.9.1.json) on identical files. Both builds retained every previous pass. The translator now handles selected 12-byte records, conditional stores, forward branches with terminal exits and bounded row addresses.
+[The latest 200 validation rounds](SM89.md) added **56 kernels** to the [previous 127](COMPACT.md#machine-code) on identical files. Both builds retained every previous pass. The translator now accepts more entry layouts, guarded math paths, loop predicates and conditional memory operations.
 
-The 0.33 development tree ran on macOS 26.6.2 with [PyTorch 2.9.1](../../evidence/field/compact/sm89-2.9.1.json) and [2.14.0](../../evidence/field/compact/sm89-2.14.0.json). The table gives counts per build. Implicit MPS CPU fallback was disabled. The [earlier 21-kernel baseline](../../evidence/field/binary.json) records the software, inputs, file hashes, per-entry results and first reason for each rejection.
+The 0.33 development tree ran on macOS 26.6.2 with [PyTorch 2.9.1](../../evidence/field/sm89/sm89-2.9.1.json) and [2.14.0](../../evidence/field/sm89/sm89-2.14.0.json). The table gives counts per build. Implicit MPS CPU fallback was disabled. The [earlier 21-kernel baseline](../../evidence/field/binary.json) records the software, inputs, file hashes, per-entry results and first reason for each rejection.
 
 | Input supplied to CuPy | Passed | Metal launches | Short buffers rejected |
 | --- | ---: | ---: | ---: |
 | Uncompressed fatbin with PTX | 400/400 | 806 | 927 |
 | Default compression with PTX | 400/400 | 806 | 927 |
 | All images compressed with PTX | 400/400 | 806 | 927 |
-| Standalone SM89 cubin | 127/400 | 254 | 280 |
-| Fatbin with only SM89 machine code | 127/400 | 254 | 280 |
-| **Total across repeated file layouts** | | **2,926** | **3,341** |
+| Standalone SM89 cubin | 183/400 | 366 | 408 |
+| Fatbin with only SM89 machine code | 183/400 | 366 | 408 |
+| **Total across repeated file layouts** | | **3,150** | **3,597** |
 
 Each round checked four primary kernels and four reserve kernels from the [existing field panel](README.md#cuda-panels). Each kernel appeared in one round, in all five file layouts. Two input variants used seeds 984173 and 984174. Two kernels have extra call signatures. CPU references use the [same numerical rules as the assembly benchmark](PTX.md), including fused color conversion. The largest absolute error was below 0.000003815 in every layout. Every short-buffer check verified the original allocation byte for byte after rejection.
 
-The [runner](binary.py) reads reference PTX to check the fixture identity. Only the binary path reaches the loader. The standalone machine-code passes included indexed copies, fills, scaling, vector multiplication, diagonal writes, exponential functions and double-precision addition and multiplication. The same 127 passed in both machine-code layouts. This study reused fixed operator inputs. It gives no end-to-end model or NVIDIA performance result.
+The [runner](binary.py) reads reference PTX to check the fixture identity. Only the binary path reaches the loader. The standalone machine-code passes included indexed copies, fills, scaling, vector multiplication, diagonal writes, exponential functions and double-precision addition and multiplication. The same 183 passed in both machine-code layouts. This study reused fixed operator inputs. It gives no end-to-end model or NVIDIA performance result.
 
 ### How we checked that the machine code mattered
 
@@ -46,9 +46,9 @@ The earlier [stride tests](binary_stride.py) exercised 30 kernels across 128 see
 
 The [fatbin reader](../../metalport/compiler/fatbin.py) accepts bounded CUDA 12.6 containers up to 16 MiB, up to 16 images, with one unambiguous embedded PTX profile or a single machine image. The existing 128 KiB PTX limit applies after decompression. In a mixed container the reader selects PTX and checks the machine image header. It cannot verify semantic equivalence between images.
 
-The [SM89 translator](../../metalport/compiler/sass.py) reads the ELF entry, parameter bank and instructions. It emits checked intermediate assembly for the existing LLVM-to-Metal backend. Its supported subset has a single entry, a bounds check and one or more terminal stores. The expanded coverage includes signed byte loads, paired address carries, sign selection, integer-to-float conversion, FP32 fused multiply-add, min/max, unsigned mask comparisons and clipping predicates. It handles selected 32-bit word operations, paired registers, floating-point products and double arithmetic. A raw word carries no source type. Pass the correct scalar widths and buffer layouts. A Python float in a 32-bit machine-code slot is packed as FP32.
+The [SM89 translator](../../metalport/compiler/sass.py) reads the ELF entry, parameter bank and instructions. It emits checked intermediate assembly for the existing LLVM-to-Metal backend. It accepts a single entry with checked memory accesses. On supported paths around device calls, reaching the call aborts the launch and leaves caller buffers unchanged. The expanded coverage includes signed byte loads, paired address carries, sign selection, integer-to-float conversion, FP32 fused multiply-add, min/max, unsigned mask comparisons and clipping predicates. It handles selected 32-bit word operations, paired registers, floating-point products and double arithmetic. A raw word carries no source type. Pass the correct scalar widths and buffer layouts. A Python float in a 32-bit machine-code slot is packed as FP32.
 
-Of 273 rejected cubins, 117 first failed the code or symbol table check, 30 required a different executable layout and 23 failed the parameter table check. These are the first unmet requirements. Further instructions may also need support. General control flow, linking, arbitrary instructions, other GPU architectures, driver handles and device-side fault parity remain open. The M5 test used CPU references. No NVIDIA GPU ran these files.
+Of 217 rejected cubins, 36 failed at load time and 181 during translation. Branch counts and loop targets account for 82 first failures. [The retry report](SM89.md) separates loader progress from execution. General control flow, linking, arbitrary instructions, other GPU architectures, driver handles and device-side fault parity remain open. The M5 test used CPU references. No NVIDIA GPU ran these files.
 
 ## Regression checks
 

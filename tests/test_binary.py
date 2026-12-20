@@ -314,6 +314,71 @@ class Binary(unittest.TestCase):
             with self.assertRaises(Unsupported):
                 sass.translate(raw)
 
+    def test_uniform_descriptor(self):
+        data = cubin()
+        # The uniform load and global store must agree on their descriptor.
+        changed = data.replace(
+            struct.pack("<Q", 0x460000047AB9), struct.pack("<Q", 0x460000067AB9)
+        )
+        with self.assertRaisesRegex(Unsupported, "descriptor"):
+            sass.translate(changed)
+        changed = changed.replace(
+            struct.pack("<Q", 0xC101904), struct.pack("<Q", 0xC101906)
+        )
+        self.assertEqual(sass.translate(data), sass.translate(changed))
+
+    def test_stride_predicate(self):
+        data = cubin(loop=True)
+        jump = struct.pack("<Q", 0xFFFFFFB000008947)
+        for pred in (1, 2):
+            changed = data.replace(
+                jump, struct.pack("<Q", 0xFFFFFFB000008947 | pred << 12)
+            )
+            with self.assertRaises(Unsupported):
+                sass.translate(changed)
+            # Change only the second comparison to write the new predicate.
+            pos = changed.rindex(struct.pack("<Q", 0x03F06270))
+            updated = (
+                changed[:pos]
+                + struct.pack("<Q", 0x03F06270 | pred << 17)
+                + changed[pos + 8 :]
+            )
+            self.assertEqual(sass.translate(updated), sass.translate(data))
+
+    def test_arithmetic_guards(self):
+        mul = (0x0202057227, 0x78E00FF)
+        program = sass.translate(cubin(arithmetic=[mul]))
+        self.assertIn("mul.wide.u32", program)
+        self.assertIn("shr.u64", program)
+        for bad in ((mul[0], 0x78E0003), (0x0202051227, mul[1]), (0x0200057302, 0)):
+            with self.assertRaises(Unsupported):
+                sass.translate(cubin(arithmetic=[bad]))
+
+    def test_guarded_call_region(self):
+        from metalport.compiler.sass_flow import side_exits
+
+        def block(words):
+            return b"".join(struct.pack("<QQ", *pair) for pair in words)
+
+        # BSSY, conditional branch, return PC, CALL, BSYNC, exit.
+        words = [
+            (0x4000007945, 0x3800000),
+            (0x2000008947, 0x3800000),
+            (0x4000027802, 0xF00),
+            (0x2000007944, 0x3C00000),
+            (0x7941, 0x3800000),
+            (0x794D, 0x3800000),
+        ]
+        skipped, checks = side_exits(block(words), {96})
+        self.assertEqual((skipped, checks), ({0, 2, 3, 4}, {1: 8}))
+        with self.assertRaisesRegex(Unsupported, "call target"):
+            side_exits(block(words), {112})
+        for index, mask in ((0, 1 << 32), (1, 1 << 32), (2, 1 << 32), (4, 1 << 16)):
+            other = words.copy()
+            a, b = other[index]
+            other[index] = (a ^ mask, b)
+            self.assertEqual(side_exits(block(other), {96}), (set(), {}))
+
     def test_machine_code(self):
         self.assertIn("], 42;", sass.translate(cubin()))
         self.assertIn("], 43;", sass.translate(cubin(43)))

@@ -24,8 +24,10 @@ def exits(data):
     end = start + length
     if data[end - 8 : end] == bytes.fromhex("041e040000000000"):
         end -= 8
+    if data[end - 4 : end] == bytes.fromhex("01040000"):
+        end -= 4
     count = len(sass._module(data)[3])
-    assert count in (2, 3)
+    assert 1 <= count <= 8
     for n in range(1, count + 1):
         copy = bytearray(data)
         copy[end - 4 * n] ^= 16
