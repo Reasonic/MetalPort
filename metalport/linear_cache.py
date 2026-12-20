@@ -39,7 +39,7 @@ def _project(x, packed, weight, bias):
 def _supported():
     return (
         torch.backends.mps.is_available()
-        and torch.__version__.split("+")[0] == "2.9.1"
+        and torch.__version__.split("+")[0] in ("2.9.1", "2.14.0")
         and hasattr(torch.backends.mps, "get_name")
         and torch.backends.mps.get_name() == "Apple M5"
     )

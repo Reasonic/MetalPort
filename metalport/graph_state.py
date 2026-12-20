@@ -110,10 +110,52 @@ def _index_reduce(
     return fn(dim, rows, source, reduce, include_self=include_self)
 
 
-def _view_input(dest, inputs, writes):
+def _layout_extent(size, stride, offset):
+    """Return the exclusive upper bound for a disjoint, positive-size layout."""
+    from .cache_pages import _span
+
+    require(
+        len(size) == len(stride)
+        and type(offset) is int
+        and 0 <= offset < 2**31
+        and all(type(n) is int and 0 < n < 2**31 for n in size)
+        and all(type(s) is int and 0 <= s < 2**31 for s in stride)
+        and _span(size, stride, offset),
+        "Overlapping or unsupported strided state layout",
+    )
+    return offset + 1 + sum((n - 1) * s for n, s in zip(size, stride))
+
+
+def _state_view(base, size, stride, storage_offset=None):
+    """Check actual replay sizes against logical state, even in a larger allocation."""
+    offset = 0 if storage_offset is None else storage_offset
+    require(
+        base.is_contiguous()
+        and base.storage_offset() == 0
+        and _layout_extent(size, stride, offset) <= base.numel(),
+        "Strided view exceeds declared state",
+    )
+    record("graph/checked_state_view")
+    return torch.as_strided(base, size, stride, offset)
+
+
+def _view_input(dest, inputs, writes, layouts):
     """Only follow aliases that cannot introduce overlap into contiguous state."""
     aten = torch.ops.aten
     while dest not in inputs:
+        if dest.target == aten.as_strided.default:
+            # storage_offset is absolute. Trace only a whole state input,
+            # never a slice whose logical boundaries would be bypassed.
+            base, size, stride, *offset = dest.args
+            while base in writes:
+                base = base.args[0]
+            if base not in inputs or dest.kwargs or len(offset) > 1:
+                return None
+            origin = offset[0] if offset and offset[0] is not None else 0
+            if all(type(v) is int for v in (*size, *stride, origin)):
+                _layout_extent(size, stride, origin)
+            layouts.add(dest)
+            return inputs.index(base)
         if dest.target == operator.getitem:
             group, index = dest.args
             if type(index) is not int or group.target not in (
@@ -215,7 +257,7 @@ def _indexed_mapping(node, inputs, writes, journal):
     return inputs.index(base), axis, tuple(reversed(slices))
 
 
-def _commit_plan(graph, writes, sites, journal, views):
+def _commit_plan(graph, writes, sites, journal, views, layouts):
     """Staged copies require one guard and unchanged coordinates.
 
     Journaled writes can share a guard while using distinct coordinates.
@@ -231,7 +273,7 @@ def _commit_plan(graph, writes, sites, journal, views):
         if mapping is None:
             if not journal:
                 return {}
-            slot = _view_input(node.args[0], inputs, writes)
+            slot = _view_input(node.args[0], inputs, writes, layouts)
             if slot is None:
                 return {}
             plan.setdefault(slot, set())
@@ -703,7 +745,10 @@ class ReplayState:
         self.journal = journal
         self.checked_indices, sites = _guard_indices(program, mutable_inputs)
         views = set()
-        self._commits = _commit_plan(program.graph, writes, sites, journal, views)
+        layouts = set()
+        self._commits = _commit_plan(
+            program.graph, writes, sites, journal, views, layouts
+        )
         if self.journal:
             require(
                 self._commits and set(self._commits) == set(mutable_inputs),
@@ -720,6 +765,8 @@ class ReplayState:
         changed = False
         if self._commits and (self.journal or _SLICE_WRITES):
             changed = True
+            for node in layouts:
+                node.target = _state_view
             for node in writes:
                 if node in views:
                     with program.graph.inserting_before(node):
