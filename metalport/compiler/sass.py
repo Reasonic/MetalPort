@@ -9,6 +9,7 @@ import re
 import struct
 
 from .ir import require
+from . import sass_hopper
 from .sass_targets import ENTRY_PREFIX, TOOLKIT, decode
 from .sass_flow import stride_loop
 from .sass_alu import scalar as scalar_alu
@@ -47,8 +48,11 @@ def _sections(data):
         and flags & 255 in ENTRY_PREFIX
         and flags == ((flags & 255) * 0x10001 | 0x500)
         and sizes == [64, 56, n, 64, count, 1]
-        and n in (3, 4)
-        and 12 <= count <= 16
+        and (
+            (n in (4, 5, 6) and 11 <= count <= 15)
+            if flags & 255 == 90
+            else (n in (3, 4) and 12 <= count <= 16)
+        )
         and sh >= 64
         and sh + count * 64 == ph
         and ph + n * 56 == len(data),
@@ -71,6 +75,8 @@ def _sections(data):
         parts.append(data[start:end])
         last = end
     names = [_string(parts[1], h[0]) for h in headers[1:]]
+    if flags & 255 == 90:
+        return sass_hopper.sections(data, headers, parts, names, ph, n)
     shared = names[-1].startswith(b".nv.shared.")
     relocated = names[-1] == b".nv.global.init"
     text = count - 1 - int(shared or relocated)
@@ -95,27 +101,38 @@ def _sections(data):
     return headers, parts, names, text, first, literals, shared, relocated
 
 
-def _relocations(params, headers, parts, symbols):
+def _relocations(params, headers, parts, symbols, first):
     # Only local, immutable data and the assertion intrinsic can be named.
     # Retain symbolic references. Never turn a symbol into a host address.
-    table = parts[11]
-    reloc = parts[9]
+    hopper = params.arch == 90
+    obj = len(parts) - (2 if hopper else 1)
+    data = parts[obj]
+    if hopper and headers[obj][1] == 8:
+        # A BSS object has no initializer. Preserve the bound and zero contents.
+        require(0 < headers[obj][5] <= 4096, "Invalid SM90 global size")
+        data = bytes(headers[obj][5])
+    stride = 24 if hopper else 16
+    table = parts[first]
+    reloc = parts[first - 2]
     require(
-        headers[9][6:] == (3, 11, 8, 16)
-        and headers[11][6:] == (0, 0, 8, 0)
+        headers[first - 2][6:] == (3, first, 8, stride)
+        and headers[first][6:] == (0, 0, 8, 0)
         and 0 < len(table) <= 128
         and len(table) % 8 == 0
         and not any(table)
-        and len(reloc) == 2 * len(table)
-        and 0 < len(parts[-1]) <= 4096,
+        and len(reloc) == stride * (len(table) // 8)
+        and 0 < len(data) <= 4096,
         "Invalid CUDA constant relocations",
     )
     refs = {}
     objects = set()
     used = set()
-    for offset, kind, index in struct.iter_unpack("<QII", reloc):
+    for offset, kind, index, *addend in struct.iter_unpack(
+        "<QIIq" if hopper else "<QII", reloc
+    ):
         require(
-            kind == 2
+            not any(addend)
+            and kind == 2
             and offset % 8 == 0
             and offset < len(table)
             and offset not in refs
@@ -139,20 +156,18 @@ def _relocations(params, headers, parts, symbols):
             require(
                 binding == 1
                 and not attr
-                and section == len(parts) - 1
+                and section == obj
                 and size
-                and start + size <= len(parts[-1]),
+                and start + size <= len(data),
                 "Invalid CUDA data object",
             )
             objects.add((start, start + size))
-            refs[offset] = parts[-1][start : start + size]
+            refs[offset] = data[start : start + size]
     cursor = 0
     for start, end in sorted(objects):
         require(start == cursor, "Overlapping or incomplete CUDA globals")
         cursor = end
-    require(
-        cursor == len(parts[-1]) and len(objects) + bool(params.assertion) == len(used)
-    )
+    require(cursor == len(data) and len(objects) + bool(params.assertion) == len(used))
     params.globals = tuple(refs[i] for i in range(0, len(table), 8))
     return used
 
@@ -299,7 +314,9 @@ def _entry_records(info, code, params, count, complete=None):
             sites and info[cursor:end] == payload, "Mismatched CUDA assertion table"
         )
         params.traps = frozenset(
-            _assertion(words, offset // 16, params.globals, params.register_count)
+            (sass_hopper.assertion if params.arch == 90 else _assertion)(
+                words, offset // 16, params.globals, params.register_count
+            )
             for offset in sites
         )
         cursor = end
@@ -343,7 +360,8 @@ def _entry_records(info, code, params, count, complete=None):
 
 def _module(data):
     headers, parts, names, text, first, literals, shared, relocated = _sections(data)
-    bank = text - 1
+    hopper = data[48] == 90
+    bank = len(headers) - 1 if hopper else text - 1
     code = parts[text]
     params = Arguments()
     params.arch = data[48]
@@ -353,7 +371,8 @@ def _module(data):
         "Invalid SM89 code size",
     )
     require(
-        len(parts[3]) % _SYMBOL.size == 0 and 7 <= len(parts[3]) // _SYMBOL.size <= 16,
+        len(parts[3]) % _SYMBOL.size == 0
+        and (6 if hopper else 7) <= len(parts[3]) // _SYMBOL.size <= 16,
         "Invalid SM89 symbol count",
     )
     params.setup_words = 20 if params.arch == 87 else 0
@@ -361,6 +380,9 @@ def _module(data):
     decoded = code
     symbols = list(_SYMBOL.iter_unpack(parts[3]))
     slot = headers[text][7] & 0xFFFFFF
+    if hopper:
+        require(not params.register_count, "Invalid SM90 text attributes")
+        params.register_count = sass_hopper.registers(parts[5], slot)
     require(0 < slot < len(symbols), "Missing CUDA entry point")
     offset, binding, other, section, value, size = symbols[slot]
     name = _string(parts[2], offset)
@@ -403,34 +425,52 @@ def _module(data):
     )
     if shared:
         layout.append((b".nv.shared." + name, 8, 67))
-        params.shared = headers[-1][5]
+        storage = headers[text + 1]
+        params.shared = storage[5] - (1024 if hopper else 0)
         require(
-            headers[-1][7] == text
-            and params.shared <= 32768
-            and headers[-1][4] == headers[text][4] + len(code),
+            storage[7] == text
+            and 0 <= params.shared <= 32768
+            and storage[4] == headers[text][4] + len(code),
             "Invalid CUDA shared storage",
         )
     if relocated:
         layout.append((b".nv.global.init", 1, 3))
+    if hopper:
+        layout = layout[:7] + sass_hopper.layout(
+            name,
+            shared,
+            relocated,
+            bool(parts[-2]),
+            names[7].startswith(b".rela.text."),
+            barriers,
+        )
     require(
         layout == [(label, *h[1:3]) for label, h in zip(names, headers[1:])]
         and headers[first - 1][7] == 4
         and headers[6][7] == headers[bank][7] == text,
         "Unexpected CUDA sections or relocations",
     )
-    used = _relocations(params, headers, parts, symbols) if relocated else set()
+    used = _relocations(params, headers, parts, symbols, first) if relocated else set()
     # CUDA may append math subroutines to the entry's text segment. Check
     # the full symbol partition before interpreting the entry. Never treat a
     # helper as another entry or let its instructions fall through.
     sections = {4, 7, 8, *range(first, text + 1)}
-    if params.shared or relocated:
+    if params.shared or relocated or (hopper and shared):
         sections.add(text + 1)
+    if hopper:
+        sections.remove(8)
+        sections.add(bank)
     helpers = []
+    shared_marker = False
     for pos, (off, bind, attr, seg, start, extent) in enumerate(symbols):
         if not pos:
             require(not any(symbols[pos]), "Invalid null SASS symbol")
             continue
         if pos == slot or pos in used or not any(symbols[pos]):
+            continue
+        if hopper and shared and symbols[pos] == (0, 0, 1, 0, 0, 0):
+            require(not shared_marker, "Duplicate SM90 shared symbol")
+            shared_marker = True
             continue
         if bind == 3:
             require(
@@ -456,14 +496,21 @@ def _module(data):
             "Invalid internal SASS function",
         )
         helpers.append((start, start + extent))
+    if hopper and shared:
+        require(shared_marker, "Missing SM90 shared marker")
+        static_shared = text + 1 not in sections
+        sections.discard(text + 1)
+    else:
+        static_shared = False
     helpers.sort()
     require(
         (not sections or not (literals or shared or relocated))
         and len(symbols)
-        == 7
+        == (6 if hopper else 7)
         + len(helpers)
         + int(literals)
-        + int(bool(params.shared))
+        + int(shared if hopper else bool(params.shared))
+        + int(static_shared)
         + 2 * int(relocated)
         + len(used)
         and all(a[1] == b[0] for a, b in zip(helpers, helpers[1:]))
@@ -496,7 +543,7 @@ def _module(data):
             "Invalid CUDA local frame",
         )
         params.frame = records[0][1]
-    info = parts[6]
+    info = sass_hopper.entry_info(parts[6]) if hopper else parts[6]
     prefix = ENTRY_PREFIX[params.arch]
     require(info.startswith(prefix), "Invalid CUDA target attributes")
     info = TOOLKIT + info[len(prefix) :]
@@ -535,7 +582,7 @@ def _module(data):
     )
     require(
         (build, attribute, base, tag, nbytes)
-        == (0x7E00043704, 0x80A04, _BANK, 0x1903, length)
+        == (0x7E00043704, 0x80A04, 0x210 if hopper else _BANK, 0x1903, length)
         and symbol < len(symbols)
         and symbols[symbol][1:4] == (3, 0, bank)
         and len(parts[bank]) == base + length
@@ -574,7 +621,7 @@ def _module(data):
         params,
         code,
         exits,
-        headers[text][7] >> 24,
+        params.register_count,
         {a: decoded[a:b] for a, b in helpers},
     )
 
@@ -586,6 +633,7 @@ def translate(data):
 
     if (
         not helpers
+        and params.arch != 90
         and not (
             params.arch <= 75
             and any(
@@ -724,6 +772,14 @@ def translate(data):
                 "Undefined or inconsistent SASS word at join",
                 "Invalid SASS wide scalar",
                 "SASS scalar used as pointer",
+                *(
+                    (
+                        "Unsupported SASS pointer export",
+                        "Undefined or inconsistent SASS uniform at join",
+                    )
+                    if params.arch == 90
+                    else ()
+                ),
             ):
                 raise
     largest = max(

@@ -15,6 +15,7 @@ ENTRY_PREFIX = {
     86: _AMPERE,
     87: bytes.fromhex("0436040002000000") + _AMPERE,
     89: TOOLKIT,
+    90: TOOLKIT,
 }
 
 _MASK = (1 << 41) - 1
@@ -45,7 +46,18 @@ def decode(code, arch):
     for pc, (word, control) in enumerate(struct.iter_unpack("<QQ", code)):
         mod = control & _MASK
         op = word & 4095
-        if arch in (70, 72) and (word, mod) == (0xFFFFFFF389, 0xE00FF):
+        if arch == 90 and pc == 0:
+            require((word, mod) == (0xA00FF017B82, 0x800), "Invalid SM90 stack setup")
+            word, mod = 0xA0000017A02, 0xF00
+        elif arch == 90 and op in (0x947, 0x944, 0x950):
+            # Hopper stores displacement bits 2..9 above the predicate.
+            # The branch flags remain at the bottom of the high word.
+            require(not word & 0x30000, "Misaligned SM90 control target")
+            offset = word >> 32
+            offset = (offset & 3) | ((offset & ~3) << 8) | ((word >> 16 & 255) << 2)
+            require(offset >> 31 in (0, 511), "Out-of-range SM90 displacement")
+            word = (word & 0xFF00FFFF) | ((offset & 0xFFFFFFFF) << 32)
+        elif arch in (70, 72) and (word, mod) == (0xFFFFFFF389, 0xE00FF):
             # @!PT SHFL.IDX has no participating lanes.
             word, mod = 0x7918, 0
         elif arch <= 75 and op == 0x984 and mod & ~0x8000FFF == 0x1000:

@@ -417,10 +417,50 @@ def defer_carries(words, edges, labels, returns):
             if op == 0x210:
                 read.add(imm)
             write.add(512 + flag)
+        elif op == 0xC10 and m & ~0xE0000 == 0xFF1E0FF and imm < 63 and dst != 255:
+            read.update((src, 256 + imm))
+            if flag != 7:
+                write.add(512 + flag)
+        elif op == 0xC11 and m & ~0xEF800 == 0xF8000FF and imm < 63:
+            read.update((src, 256 + imm))
+            if flag != 7:
+                write.add(512 + flag)
+        elif op == 0xB82 and src == 255 and m in (0x800, 0xA00):
+            if m == 0xA00:
+                write.add(dst + 1)
+        elif op == 0x223 and m < 512:
+            read.update((src, imm, m & 255))
+        elif op == 0x211 and m & ~0xEF800 == 0x78000FF:
+            read.update((src, imm))
+            if flag != 7:
+                write.add(512 + flag)
+        elif op == 0x211 and m & ~0x380F8FF == 0xF0400:
+            read.update((src, imm, m & 255, 512 + (m >> 23 & 7)))
+        elif op == 0x824 and m & ~0x38000FF == 0xE0600:
+            read.update((src, m & 255, 512 + (m >> 23 & 7)))
+        elif op == 0x810 and m & ~0x3800000 == 0x7FE4FF:
+            read.update((src, 512 + (m >> 23 & 7)))
+        elif op == 0x986 and m >> 8 == 0xC101B:
+            read.update(
+                (
+                    src,
+                    src + 1,
+                    imm & 255,
+                    (imm & 255) + 1,
+                    256 + (m & 255),
+                    257 + (m & 255),
+                )
+            )
+            write = set()
+        elif op == 0xC0C and not dst and imm < 63:
+            read.update((src, 256 + imm, 512 + (m >> 23 & 7), 512 + (m >> 4 & 7)))
+            write = {512 + flag}
+        elif op == 0x981 and m & ~0xFF == 0xC1E1900:
+            read.update((src, src + 1, 256 + (imm & 255), 257 + (imm & 255)))
         elif op == 0x220 and m == 0x400000:
             read.update((src, imm))
-        elif op == 0x224 and src == imm == 255 and m >> 8 == 0x78E00:
-            read.add(m & 255)
+        elif op == 0x224 and m >> 8 in (0x78E00, 0x78E02):
+            read.update((src, imm, m & 255))
         elif op in (0x824, 0xA24) and m >> 8 == 0x78E02:
             read.update((src, m & 255))
         elif op == 0x211 and m & ~0x3800000 == 0xF0EFF:
@@ -440,8 +480,19 @@ def defer_carries(words, edges, labels, returns):
             return None
         return read, write
 
-    for start, (a, b) in enumerate(words):
-        if a & 4095 not in (0x810, 0x210) or b & ~0xE0000 != 0x7F1E0FF:
+    for start in reversed(range(len(words))):
+        a, b = words[start]
+        if not (
+            a & 4095 in (0x810, 0x210)
+            and b & ~0xE0000 == 0x7F1E0FF
+            or a & 4095 == 0xC10
+            and b & ~0xE0000 == 0xFF1E0FF
+            and a >> 32 < 63
+            and a >> 16 & 255 != 255
+            or a & 4095 == 0xC11
+            and b & ~0xEF800 == 0xF8000FF
+            and a >> 32 < 63
+        ):
             continue
         flag = b >> 17 & 7
         if flag == 7 or start in returns or edges[start] != (start + 1,):

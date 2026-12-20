@@ -13,12 +13,19 @@ def indirect_reads(words, edges, labels, writes):
     partial = {}
     derived = {}
     for pc, (w, b) in enumerate(words):
-        if pc in labels or pc and edges[pc - 1] != (pc,):
+        # A guarded exit or a forward guard over one dereference still
+        # has an unambiguous fallthrough. Never propagate into a join.
+        if pc in labels or pc and pc not in edges[pc - 1]:
             origins.clear()
             partial.clear()
             derived.clear()
         op, dst, src, imm = w & 65535, w >> 16 & 255, w >> 24 & 255, w >> 32
-        if op == 0x7981 and b in (0xC1E1900, 0xC1E9900) and src in derived:
+        if (
+            op == 0x7981
+            and b in (0xC1E1900, 0xC1E9900)
+            or op == 0x7986
+            and b >> 8 == 0xC1019
+        ) and src in derived:
             result.setdefault(derived[src], set()).add(pc)
         low = high = None
         if (
@@ -41,6 +48,14 @@ def indirect_reads(words, edges, labels, writes):
                     and b & 255 == index + 1
                 ):
                     high = out, load
+        if (
+            op == 0x7825
+            and b in (0x78E0200 | (b & 255), 0x78E0000 | (b & 255))
+            and imm == 4
+            and not dst % 2
+            and b & 255 in origins
+        ):
+            high = dst, origins[b & 255]
         for r in writes[pc]:
             origins.pop(r, None)
             origins.pop(r - 1, None)

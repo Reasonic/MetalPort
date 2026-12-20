@@ -545,16 +545,19 @@ def probe(root, state, i, tmp):
     result = launch(prepare(path, "sass", state), state, "probe", i, tests)
     data = path.read_bytes()
     result["sha256"] = digest(data)
-    # Keep the symbol, layout and launch unchanged, patch only MOV's
-    # immediate field in a second file. The result must follow the bytes.
+    # Keep the symbol, layout and launch unchanged, patch only the immediate
+    # field in the constant instruction. The result must follow the bytes.
     old = literal(i).to_bytes(4, "little")
-    new = literal(i) ^ 0x13579
+    # On Hopper the immediate may be a pair of half floats used to
+    # materialize the integer. Change only mantissa bits in that case.
+    encodings = (b"\x02\x78", b"\x35\x74") if data[48] == 90 else (b"\x02\x78",)
     positions = [
         k
         for k in range(4, len(data) - 4, 16)
-        if data[k - 4 : k - 2] == b"\x02\x78" and data[k : k + 4] == old
+        if data[k - 4 : k - 2] in encodings and data[k : k + 4] == old
     ]
     (pos,) = positions
+    new = literal(i) ^ (0x10135 if data[pos - 4 : pos - 2] == b"\x35\x74" else 0x13579)
     changed = tmp / "changed.cubin"
     changed.write_bytes(data[:pos] + new.to_bytes(4, "little") + data[pos + 4 :])
     for _, outputs, *_ in tests:

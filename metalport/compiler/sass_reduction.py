@@ -3,7 +3,7 @@
 from .ir import require
 
 
-def distribute(words, pc, targets, labels, limit, *, direct=False):
+def distribute(words, pc, targets, labels, limit, *, direct=False, hopper=False):
     """Track the lane election and symbolic sum, rejecting observable votes.
 
     Eligible sinks discard the atomic result. The shared sink must reconverge
@@ -34,6 +34,18 @@ def distribute(words, pc, targets, labels, limit, *, direct=False):
         require(i == pc or i not in labels)
         if op == 0x7919 and not src and not arg and not b:
             put(dst, "lane")
+        elif hopper and op == 0x79C3 and not src and not arg and b == 0x8800:
+            put(dst, "cluster", True)
+        elif hopper and op == 0x7882 and not src and arg == 1024 and not b:
+            put(dst, "reserved", True)
+        elif hopper and op == 0x7291 and b == 0xF8EC03F:
+            require(read(src, True) == "cluster" and read(arg, True) == "reserved")
+            put(dst, "cell", True)
+        elif hopper and op == 0x7E24 and src == 255 and b == 0xF8E00FF:
+            put(dst, read(arg, True))
+        elif hopper and op == 0x7B82 and src == 255 and b == 0xA00 and not dst % 2:
+            put(dst, ("param", arg))
+            put(dst + 1, ("param", arg + 256))
         elif direct and op == 0x7806 and not src and not arg and b == 0x38E0100:
             put(dst, "mask")
         elif direct and op == 0x7300 and not src and b == 0xE0000:
@@ -69,10 +81,28 @@ def distribute(words, pc, targets, labels, limit, *, direct=False):
             # population count. Require a fixed shared cell read directly
             # after a barrier, with no intervening stores or alternate entry.
             require(read(arg, op == 0x7C24) == ("sum", None))
+            # SM90 materializes the cluster-local CTA base before the
+            # shared read. The cluster and byte offset must be invariant.
+            cluster = (
+                hopper
+                and pc >= 8
+                and words[pc - 8 : pc - 4]
+                == [
+                    (0x579C3, 0x8800),
+                    (0x7B1D, 0x10000),
+                    (0x40000047882, 0),
+                    (0x405047291, 0xF8EC03F),
+                ]
+                and words[pc - 4] == (0x4FF007984 | src << 16, 0x8000800)
+                and all(j not in labels for j in range(pc - 7, pc - 4))
+            )
             require(
-                pc >= 5
-                and words[pc - 5] == (0x7B1D, 0x10000)
-                and words[pc - 4] == (0xFF007984 | src << 16, 0x800)
+                (
+                    cluster
+                    or pc >= 5
+                    and words[pc - 5] == (0x7B1D, 0x10000)
+                    and words[pc - 4] == (0xFF007984 | src << 16, 0x800)
+                )
                 and all(
                     words[j][0] & 4095 in (0x20C, 0x80C, 0x94D)
                     for j in range(pc - 3, pc)
@@ -101,9 +131,19 @@ def distribute(words, pc, targets, labels, limit, *, direct=False):
             a, m = words[i + 1]
             data = read(a >> 32)
             require(isinstance(data, tuple) and data[0] == "sum")
-            if a & 0xFFFFFFFF == 0xFFFF738C and m == 0:
+            shared = hopper and a & 0xFFFFFFFF == 0xFFFF798C and m & ~63 == 0x8000000
+            if shared:
+                require(read(m & 63, True) == "cell")
+            if shared or a & 0xFFFFFFFF == 0xFFFF738C and m == 0:
                 j = i + 2
                 while j < len(words) and words[j][0] & ~0xFF0000 == 0x7941:
+                    j += 1
+                if (
+                    shared
+                    and j < len(words)
+                    and words[j][0] & ~0xFF0000 == 0x79C3
+                    and words[j][1] == 0x8800
+                ):
                     j += 1
                 require(j < len(words) and words[j] == (0x7B1D, 0x10000))
                 return i + 1, values, data[1], None, None
