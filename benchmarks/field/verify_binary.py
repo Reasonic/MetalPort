@@ -78,7 +78,12 @@ def verify(data, root=None, *, atomic_order=None):
             runs = row["results"]
             assert set(runs) == set(row["sha256"]) == set(formats)
             if atomic_order is not None and (p, i) == ("primary", 150):
-                _check_atomic_control(data, atomic_order, row, ptx)
+                controlled = (
+                    formats if "cubin" in atomic_order.get("sha256", {}) else ptx
+                )
+                if controlled == formats:
+                    assert atomic_order["software"] == data["software"]
+                _check_atomic_control(data, atomic_order, row, controlled)
             if not runs[ptx[0]] == runs[ptx[1]] == runs[ptx[2]]:
                 # The strict, standalone audit still reports any difference.
                 # Only a separately repeated atomic test can explain distinct
@@ -87,7 +92,12 @@ def verify(data, root=None, *, atomic_order=None):
                 for suffix in ptx:
                     result = runs[suffix]
                     assert result == dict(runs[ptx[0]], max_abs=result["max_abs"])
-            assert runs["cubin"] == runs["native.fatbin"]
+            if runs["cubin"] != runs["native.fatbin"]:
+                assert atomic_order is not None and (p, i) == ("primary", 150)
+                assert controlled == formats
+                assert runs["cubin"] == dict(
+                    runs["native.fatbin"], max_abs=runs["cubin"]["max_abs"]
+                )
             expected = {("primary", 150): 4, ("reserve", 58): 6}.get((p, i), 2)
             for suffix, result in runs.items():
                 check_hash(row["sha256"][suffix], f"{p}/{i}.{suffix}")

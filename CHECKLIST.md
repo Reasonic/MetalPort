@@ -4,6 +4,7 @@ This checklist covers the 0.33 development build, including the [attention and g
 
 **23 of 33 scoped milestones verified locally.** All 33 have had a first pass. Eight are partial and two are blocked. U10 and U14 require the [tested opt-in build](COMPATIBILITY.md#native-queues-and-allocator). Eleven of 12 model groups have a scoped end-to-end pass, including two native Apple backends. A checked row covers only the stated behavior and linked inputs. It does not certify the entire library.
 
+- [Device functions and conditional execution](benchmarks/field/SM89_CALLS.md) raised U17 machine-code coverage from 201 to **277 of 400** on both PyTorch builds. The 76 additions include 36 kernels containing internal functions. All 201 earlier passes were retained.
 - [Nested and unrolled loops](benchmarks/field/BINARY.md#nested-and-unrolled-loops) raised U17 machine-code coverage from 183 to **201 of 400** on both builds. All 18 additions came from the 82 branch and loop failures. The M5 matched CPU references exactly in 200 additional stress cases per build.
 - [The previous 200 U17 validation rounds](benchmarks/field/SM89.md) raised machine-code coverage from 127 to **183 of 400** on both builds. All 117 kernels with the shared loader failure now load. Of those, 16 run on Metal and 101 still fail translation.
 - [200 new compatibility cases](benchmarks/field/COMPACT.md) went from 0 to **200 passes** on both PyTorch builds. The SM89 translator retained all 72 previous passes and added 55. U07, U11 and U17 remain partial.
@@ -23,7 +24,7 @@ This checklist covers the 0.33 development build, including the [attention and g
 - The [three-expert review and 50 follow-up cases](benchmarks/field/REVIEW.md) resolved 50 targeted failures across eight partial items on both tested PyTorch builds. Seven pretrained classifiers now replay top-five ranking and gather exactly. The [remaining work](benchmarks/field/REVIEW.md#what-could-unblock-the-remaining-work) still includes the full DeepSeek checkpoint and hardware-specific tests.
 - Partial implementations cover U01–U04, U07, U11, U16 and U17. [Dynamic replay and attention fusion](benchmarks/field/DYNAMIC.md) passed on ten additional checkpoints on Apple M5. The open C milestones include arbitrary GPU commands and arbitrary fused kernels.
 - [MiniMax H3 text-to-video with stereo audio](benchmarks/h3/README.md#apple-m5-results) passed end to end as a specialized runner. The M5 produced 124 frames at 864×480 in a median of 355.00 s versus 370.42 s previously, with identical video and audio in all four pairs. All 800 large 4-bit projections and [200 dense attention calls](benchmarks/h3/README.md#tiled-attention-and-decoder-results) used the optimized paths. [FastWan and Qwen operator checks](benchmarks/h3/README.md#4-bit-projection-results) passed. Compiler milestones are unchanged.
-- U12 needs TensorRT engines and reference outputs. U15 needs independent GPUs and NCCL. [U17 is partial](benchmarks/field/BINARY.md) with 201 standalone NVIDIA machine-code files running on the M5. [Model prerequisites](#remaining-model-prerequisites) are tracked separately.
+- U12 needs TensorRT engines and reference outputs. U15 needs independent GPUs and NCCL. [U17 is partial](benchmarks/field/BINARY.md) with 277 standalone NVIDIA machine-code files running on the M5. [Model prerequisites](#remaining-model-prerequisites) are tracked separately.
 - The [round 123 validation](validation/round123/README.md) runs 13 inputs that the v0.20 compiler rejected across all five open software items. CUDA execution and independent GPUs remain unavailable on this host.
 
 ## Latest U07 and U11 checks
@@ -63,7 +64,7 @@ Each row has three milestones. **A** covers the working core. **B** is a larger,
 | U07 · Attention | ✓ Reviewed layouts | ✓ 200/200 numerical cases plus [gradient checks](benchmarks/field/README.md#attention) | [Top-k routing](benchmarks/field/ROUTED.md) and [learned score gradients](benchmarks/field/DECODE.md#learned-attention-scores) · Arbitrary fused kernels remain open |
 | U11 · Graphs | ✓ Fixed buffers and state | ✓ [Native replay with Qwen2.5 and Qwen3 weights](benchmarks/field/REPLAY.md) | [Dynamic replay](benchmarks/field/DYNAMIC.md), [guarded routing](benchmarks/field/ROUTED.md) and [cache rollback](benchmarks/field/DECODE.md#dynamic-caches) · General GPU capture remains open |
 | U16 · Sharding | ✓ Local partitions | ✓ 200 collectives and peer recovery plus [token exchange](benchmarks/field/README.md#local-ranks) | Independent accelerators |
-| U17 · CUDA binaries | ✓ [400/400 embedded PTX](benchmarks/field/BINARY.md) and a working SM89 translator | [201/400 standalone cubins](evidence/field/sm89-loops/binary-2.9.1.json) · 199 rejected | Broader instruction coverage and NVIDIA driver comparison |
+| U17 · CUDA binaries | ✓ [400/400 embedded PTX](benchmarks/field/BINARY.md) and a working SM89 translator | [277/400 standalone cubins](benchmarks/field/SM89_CALLS.md) · 123 rejected | Broader instruction coverage and NVIDIA driver comparison |
 
 [CuPy caller profiles and remaining failures](benchmarks/cupy/RESTORED.md) · [Previous extended benchmark](benchmarks/frontier/NEXT.md) · [CuPy selection and failures](benchmarks/cupy/README.md)
 
@@ -73,7 +74,7 @@ Each row has three milestones. **A** covers the working core. **B** is a larger,
 
 ### CUDA binaries on M5
 
-[50 rounds on 400 kernels](benchmarks/field/BINARY.md) covered eight different kernels per round. Every kernel ran in all three containers with embedded PTX. With PTX removed, **201 of 400** ran from SM89 machine code, both as standalone files and in machine-code-only containers. All 201 passed the CPU reference checks. The other 199 were rejected. Fifty separate synthetic probes tested changes to machine instructions and argument layouts.
+[50 rounds on 400 kernels](benchmarks/field/BINARY.md) covered eight different kernels per round. Every kernel ran in all three containers with embedded PTX. With PTX removed, **277 of 400** passed the CPU reference checks in both machine-code layouts. The other 123 were rejected. Fifty separate synthetic probes tested changes to machine instructions and argument layouts.
 
 ### Textual PTX on M5
 
@@ -484,7 +485,8 @@ Work in numerical order. Record the old failure, implement a shared route, test 
   - [x] **U17-A** · [Load and execute CUDA 12.6 containers and selected standalone SM89 binaries](benchmarks/field/BINARY.md). Check results, parameter layouts and truncated buffers on Metal.
   - [x] [Recheck all 273 previous rejections](benchmarks/field/SM89.md) in both machine-code layouts and test rollback on unsupported device calls.
   - [x] [Verify nested loops, split pointers and unrolled tails](benchmarks/field/BINARY.md#nested-and-unrolled-loops) in both machine-code layouts, including rollback for a stuck inner loop on a standalone cubin.
-  - [ ] **U17-B** · Run the full fixed machine-code panel without embedded PTX. 201 of 400 passed in both file layouts. The loader rejected 36 and the translator rejected 163.
+  - [x] [Translate direct device calls and check return addresses](benchmarks/field/SM89_CALLS.md). Probe all 115 call sites in the 49 passing kernels with internal functions and test rollback on corrupted returns.
+  - [ ] **U17-B** · Run the full fixed machine-code panel without embedded PTX. 277 of 400 passed in both file layouts. The loader rejected 36 and the translator rejected 87, including 22 with internal functions.
   - [ ] **U17-C** · Compare numerical results and device-side failures with a real NVIDIA GPU. Broader PTX modules, instruction coverage and driver interactions remain open.
   - [ ] Exercise compiled binary modules with driver-level checks for arguments, memory and launch behavior.
 - [x] **U18 Training and backpropagation** — Build separate autograd-capable paths. Verify gradients, optimizer states, mixed precision, checkpoint resumption and convergence.

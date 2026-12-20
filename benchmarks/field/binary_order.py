@@ -21,6 +21,9 @@ def main():
     p.add_argument("--root", type=Path, default=Path(".cache/binary"))
     p.add_argument("--seed", type=int, default=984173)
     p.add_argument("--repeat", type=int, default=256)
+    p.add_argument(
+        "--machine", action="store_true", help="Include both SM89 file layouts"
+    )
     args = p.parse_args()
     assert (
         __debug__
@@ -33,10 +36,12 @@ def main():
     hashes = {}
     with torch.inference_mode(), use_compiler(), metalport.enable("mps") as state:
         tests = cases("primary", args.seed)[150]
-        for suffix in FORMATS[:3]:
+        for suffix in FORMATS if args.machine else FORMATS[:3]:
             fixture = args.root / "primary" / f"150.{suffix}"
             hashes[suffix] = digest(fixture.read_bytes())
-            op = prepare(fixture, "fatbin_ptx", state)
+            op = prepare(
+                fixture, "fatbin_ptx" if suffix in FORMATS[:3] else "sass", state
+            )
             for index, test in enumerate(tests):
                 start = state.counts["compiler/llvm_metal"]
                 errors = Counter(

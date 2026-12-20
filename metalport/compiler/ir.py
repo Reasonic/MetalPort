@@ -158,13 +158,14 @@ class _Emitter:
             self.args=self.args[:-2]
         self.blocks=list(fn.blocks)
         self.ops=[i for b in self.blocks for i in b.instructions]
-        # Unrolled Triton reductions can exceed the scalar instruction
-        # budget. Keep the source-size, block and execution bounds intact.
-        instruction_limit=4096 if warps else 2304
+        # Inlined device functions and unrolled reductions can use the
+        # same budget. Keep source, block and execution limits independent.
+        instruction_limit=4096
         require(0<len(self.blocks)<=224 and len(self.ops)<=instruction_limit and 1<=len(self.args)<=64,
                 'Kernel exceeds compiler resource bounds')
         self.byte_packets=set()
         self.elementary=False
+        self.directed=False
         self.wide=any(_type(i)=='double' or any(_type(a)=='double' for a in i.operands) for i in self.ops)
         self.binary=self.wide and any(op.opcode in ('load','atomicrmw') and _type(op)=='double'
             or op.opcode=='store' and _type(next(iter(op.operands)))=='double' for op in self.ops)
@@ -485,6 +486,10 @@ class _Emitter:
                          if op.opcode=='load' and _type(op)=='i8'}-writes-atomics
         self.records={self.ptr[op] for op in self.ops if op.opcode=='getelementptr'
                       and re.search(r'getelementptr (?:(?:inbounds|nuw|nusw) )*%"?struct\.',str(op))}
+        # SASS untyped word loads and stores can share a buffer with a
+        # typed floating atomic. Keep the atomic ABI and bitcast payloads.
+        self.float_atomics={self.ptr.get(next(iter(op.operands))) for op in self.ops
+                            if op.opcode=='atomicrmw' and _type(op)=='float'}
         self.mixed_atomics=(writes & atomics)-self.shared.keys()-{None,-1}
         self.double_add={self.ptr[next(iter(op.operands))] for op in self.ops
                          if op.opcode=='atomicrmw' and _type(op)=='double'}
@@ -653,14 +658,18 @@ class _Emitter:
             return
         if slot in self.mixed_atomics:
             require(dtype in ('i32','float') and not mask and not zero)
-            require(self.access.setdefault(slot,('atomic',dtype))==('atomic',dtype))
+            storage='float' if slot in self.float_atomics else dtype
+            require(self.access.setdefault(slot,('atomic',storage))==('atomic',storage))
             off=self.value(ptr)
             self.code.extend(['{',f'ulong pos=ulong({off})/4ul;',f'if(ulong({off})%4ul || pos>=ulong(n{slot}))'+'{fail(1u);return;}'])
             if write:
-                cast='int' if dtype=='i32' else 'float'
+                cast='as_type<float>' if dtype!=storage else ('int' if dtype=='i32' else 'float')
                 self.code.append(f'atomic_store_explicit(b{slot}+pos,{cast}({self.value(data)}),memory_order_relaxed);')
             else:
-                self.code.append(f'{self.env[i]}=atomic_load_explicit(b{slot}+pos,memory_order_relaxed);')
+                load=f'atomic_load_explicit(b{slot}+pos,memory_order_relaxed)'
+                if storage!=dtype:
+                    load=f'as_type<uint>({load})'
+                self.code.append(f'{self.env[i]}={load};')
             self.code.append('}')
             return
         if slot in self.monotone:
@@ -682,12 +691,14 @@ class _Emitter:
             require(exclusive or any(op.opcode=='call' and list(op.operands)[-1].name in
                         ('llvm.nvvm.barrier.cta.sync.aligned.all','llvm.nvvm.barrier0')
                         for op in self.ops),'Atomic result read requires a block barrier')
-            spec=('atomic',dtype)
+            storage='float' if slot in self.float_atomics else dtype
+            cast='as_type<uint>' if dtype!=storage else _TYPES[dtype]
+            spec=('atomic',storage)
             require(self.access.setdefault(slot,spec)==spec,'Incompatible atomic load')
             offset=self.value(ptr)
             self.code.extend(['{',f'ulong pos=ulong({offset})/4ul;',
                 'if('+('' if exclusive else 'phase<=1u || any(groups!=uint3(1u)) || ')+f'ulong({offset})%4ul || pos>=ulong(n{slot}))'+'{fail(1u);return;}',
-                f'{self.env[i]}={_TYPES[dtype]}(atomic_load_explicit(b{slot}+pos,memory_order_relaxed));','}'])
+                f'{self.env[i]}={cast}(atomic_load_explicit(b{slot}+pos,memory_order_relaxed));','}'])
             return
         kind='inout' if slot in self.mixed else 'write' if write else 'read'
         abi=dtype if dtype=='i64' or mask is None and not zero and dtype!='i16' else ('half' if dtype=='i16' else 'float')
@@ -1199,7 +1210,18 @@ class _Emitter:
             if '.ftz.' in fn:
                 x=f'mp_flush({x})'
             return f'(isnan({x}) ? 0.f : clamp({x},0.f,1.f))'
-        if fn in ('llvm.nvvm.fma.rm.f','llvm.nvvm.fma.rm.ftz.f'):
+        if fn=='llvm.nvvm.mul.rn.f':
+            require(len(args)==2 and all(_type(a)=='float' for a in args) and _type(i)=='float')
+            self.directed=True
+            x,y=map(self.value,args)
+            return f'mp_mul_rn({x},{y})'
+        if fn in ('llvm.nvvm.fma.rm.f','llvm.nvvm.fma.rp.f','llvm.nvvm.fma.rz.f'):
+            require(len(args)==3 and all(_type(a)=='float' for a in args) and _type(i)=='float')
+            self.directed=True
+            mode={'rz':0,'rm':1,'rp':2}[fn.split('.')[3]]
+            x,y,z=map(self.value,args)
+            return f'mp_directed_fma({x},{y},{z},{mode}u)'
+        if fn=='llvm.nvvm.fma.rm.ftz.f':
             # In [2^23,2^24) FP32 spacing is one. For a saturated input
             # and a positive integer scale, shifting its exact significand
             # product computes the downward-rounded FMA without contraction.
@@ -2008,11 +2030,12 @@ class _Emitter:
                   'mp_ordered('+','.join(names)+',uint3(a,b,c),uint3(x,y,z),size,groups,budget);',
                   'if(atomic_load_explicit(errors,memory_order_relaxed))return;','}}']
         from .tile import matrix_source
-        from . import wide,textures,binary64,elementary
+        from . import wide,textures,binary64,elementary,directed
         return tuple(abi),'\n'.join(['#include <metal_stdlib>','using namespace metal;',
            '#pragma METAL fp math_mode(safe)','#pragma METAL fp contract(off)',
            '#define fail(e) atomic_fetch_or_explicit(errors,e,memory_order_relaxed)',
            'inline float mp_flush(float x){return abs(x)<0x1p-126f ? copysign(0.f,x) : x;}',
+           directed.SOURCE if self.directed else '',
            binary64.SOURCE if self.binary else '',elementary.SOURCE if self.elementary else '',
            textures.MSL if self.textures else '',
            *self.table_source,wide.SOURCE if self.wide else '',

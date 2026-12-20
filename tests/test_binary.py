@@ -57,7 +57,14 @@ def image(text=PTX, compress=False):
 
 
 def cubin(
-    immediate=42, *, arithmetic=(), loop=False, record=False, early=False, nested=False
+    immediate=42,
+    *,
+    arithmetic=(),
+    loop=False,
+    record=False,
+    early=False,
+    nested=False,
+    helper=None,
 ):
     """Minimal ELF fixture. SASS stores an immediate at each in-bounds index."""
     words = [
@@ -109,6 +116,25 @@ def cubin(
         assert not (loop or arithmetic)
         words[9:9] = [(0xFF0500720B, 0x03F04000), (0x094D, 0x03800000)]
         words = words[:16]
+    strings = b"\0put\0"
+    if helper is not None:
+        assert not (arithmetic or loop or record or early)
+        # Store once before either call, so failure on the second
+        # return tests rollback of an already executed write.
+        words[11:] = [
+            (0x17802, 0xF00),  # R1 = 0
+            (0xE000007802, 0xF00),  # R0 = first continuation
+            (0x4000007944, 0x3C00000),  # CALL to instruction 18
+            (0x10000007802, 0xF00),  # R0 = second continuation
+            (0x2000007944, 0x3C00000),
+            (0x0502007986, 0xC101904),
+            (0x794D, 0x3800000),
+            (helper << 32 | 0x05057810, 0x7FFE0FF),  # R5 += immediate
+            (0xFFFFFEC000007950, 0x3C3FFFF),  # RET via R0:R1
+            (0xFFFFFFF000007947, 0x383FFFF),
+            *[(0x7918, 0)] * 3,
+        ]
+        strings += b"$__internal_plus\0"
     code = b"".join(struct.pack("<QQ", *pair) for pair in words)
     sym = (
         bytes(24)
@@ -116,6 +142,8 @@ def cubin(
         + struct.pack("<IBBHQQ", 0, 3, 0, 10, 0, 0)
         + bytes(96)
     )
+    if helper is not None:
+        sym += struct.pack("<IBBHQQ", 5, 2, 0, 11, 18 * 16, 6 * 16)
     info = bytes.fromhex(
         "043704007e000000040a08000200000060010c0003190c00"
         "04170c00000000000100080000f0110004170c00000000000000000000f02100"
@@ -137,7 +165,7 @@ def cubin(
         names.split(b"\0")[1:-1],
         [
             (3, 0, 0, names),
-            (3, 0, 0, b"\0put\0"),
+            (3, 0, 0, strings),
             (2, 0, 0, sym),
             (1, 0, 0, b""),
             (0x70000000, 0, 0, b""),

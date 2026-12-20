@@ -54,7 +54,9 @@ def _read(path):
     from . import fatbin
 
     require(
-        type(path) is str and path.endswith((".ptx", ".fatbin", ".cubin")) and "\0" not in path,
+        type(path) is str
+        and path.endswith((".ptx", ".fatbin", ".cubin"))
+        and "\0" not in path,
         "Expected a .ptx, .fatbin or .cubin path",
     )
     limit = _LIMIT if path.endswith(".ptx") else fatbin.LIMIT
@@ -75,8 +77,11 @@ def _read(path):
             kind = "cubin"
         if kind == "cubin":
             from .sass import translate
+
             return "sass", translate(data)
-        return ("fatbin_ptx" if path.endswith(".fatbin") else "ptx"), data.decode("ascii")
+        return ("fatbin_ptx" if path.endswith(".fatbin") else "ptx"), data.decode(
+            "ascii"
+        )
     except (OSError, UnicodeError) as exc:
         raise Unsupported("Cannot read module file") from exc
 
@@ -107,8 +112,11 @@ def _entries(raw):
     if len(starts) < 2:
         return (compile_module(raw),)
     require(len(starts) <= 64, "Too many PTX entry points")
-    header = text[:starts[0].start()]
-    require(re.fullmatch(_HEADER, header), "Multiple PTX entries require a shared header only")
+    header = text[: starts[0].start()]
+    require(
+        re.fullmatch(_HEADER, header),
+        "Multiple PTX entries require a shared header only",
+    )
     entries = []
     names = set()
     offsets = [m.start() for m in starts] + [len(text)]
@@ -120,8 +128,10 @@ def _entries(raw):
                 depth += 1
             elif ch == "}":
                 depth -= 1
-                require(depth > 0 or (depth == 0 and i == len(body) - 1),
-                        "Unexpected text between PTX entries")
+                require(
+                    depth > 0 or (depth == 0 and i == len(body) - 1),
+                    "Unexpected text between PTX entries",
+                )
         require(depth == 0, "Unbalanced PTX entry")
         entry = compile_module(header + body)
         require(entry[0] not in names, "Duplicate PTX entry")
@@ -372,7 +382,7 @@ def parse(text):
             labels[line[:-1]] = len(ops)
             continue
         m = re.fullmatch(rf"(?:@(!?{_REG})\s+)?([a-z][a-z0-9.]*)(?:\s+([^;]+))?;", line)
-        require(m and len(ops) < 1400, "Unsupported PTX instruction syntax")
+        require(m and len(ops) < 4608, "Unsupported PTX instruction syntax")
         pred, opcode, operands = m.groups()
         values = [v.strip() for v in operands.split(",")] if operands else []
         require(not pred or opcode == "bra", "Unsupported predicated PTX instruction")
@@ -609,7 +619,9 @@ class Translator:
         if op == "div.rn.f64" and len(v) == 2:
             a, b = [self.read(x, "double") for x in v]
             return "double", self.emit(f"fdiv double {a}, {b}")
-        if op in ("add.rn.f64", "add.rn.f32", "sub.rn.f32", "mul.rn.f32"):
+        if op == "mul.rn.f32" and len(v) == 2:
+            return "float", self.call("llvm.nvvm.mul.rn.f", "float", ["float"] * 2, v)
+        if op in ("add.rn.f64", "add.rn.f32", "sub.rn.f32"):
             op = op.replace(".rn.", ".")
         if op in ("setp.eq.b64", "setp.ne.b64", "setp.eq.b32", "setp.ne.b32"):
             op = op.replace(".b", ".u")
@@ -905,8 +917,9 @@ class Translator:
             return k, self.emit(f"select i1 {test}, i32 {neg}, i32 {x}")
         if op == "cvt.rzi.f32.f32" and len(v) == 1:
             return k, self.call("llvm.trunc.f32", k, [k], v)
-        if op == "fma.rm.f32" and len(v) == 3:
-            return k, self.call("llvm.nvvm.fma.rm.f", k, [k, k, k], v)
+        if op in ("fma.rm.f32", "fma.rp.f32", "fma.rz.f32") and len(v) == 3:
+            mode = op.split(".")[1]
+            return k, self.call(f"llvm.nvvm.fma.{mode}.f", k, [k, k, k], v)
         if op in ("rcp.rn.f32", "rcp.approx.f32") and len(v) == 1:
             return k, self.emit(f"fdiv float 1.0, {self.read(v[0], k)}")
         if op == "cvt.sat.f32.f32" and len(v) == 1:

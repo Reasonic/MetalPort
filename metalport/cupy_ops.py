@@ -631,6 +631,12 @@ class RawKernel:
             # PTX addresses are byte offsets. NVRTC can legally pack bytes
             # or read a single word from a wider integer allocation.
             role,kind=self.compiled.parameters[index]
+            if getattr(self, "_sass", False) and role=='scalar' and kind=='i64' and t.dtype==torch.int32:
+                # The binary ABI does not distinguish an int2 record
+                # passed by value from one 64-bit scalar.
+                if t.shape!=(2,) or not t.is_contiguous() or t.storage_offset()%2 or t.is_neg():
+                    raise Unsupported("Expected a complete aligned two-word record")
+                return t.view(torch.int64).item()
             if role=='read' and kind=='i8' and t.dtype in (
                     torch.int16,torch.uint16,torch.int32,torch.uint32,torch.int64,torch.uint64):
                 if t.requires_grad or not t.is_contiguous() or t.numel()*t.element_size()>2**26:

@@ -1,7 +1,7 @@
 """Lift a small SM89 SASS subset from CUDA 12.6 ELF64 to the checked PTX IR.
 
 Single-entry programs use checked Metal memory accesses and validated
-stores. Unsupported device-call paths trap before committing any writes.
+stores. Direct calls require validated helper bodies and checked returns.
 No relocation, linking or driver calls.
 """
 
@@ -9,7 +9,7 @@ import re
 import struct
 
 from .ir import require
-from .sass_flow import side_exits, stride_loop
+from .sass_flow import stride_loop
 from .sass_alu import scalar as scalar_alu
 
 _ELF = struct.Struct("<16sHHIQQQIHHHHHH")
@@ -235,30 +235,61 @@ def _module(data):
         code,
         exits,
         headers[11][7] >> 24,
-        {a for a, b in helpers},
+        {a: parts[11][a:b] for a, b in helpers},
     )
 
 
 def translate(data):
     name, params, code, exits, limit, helpers = _module(data)
-    if not helpers:
-        # Keep the stricter stride recognizer for a single loop ending
-        # immediately before its second EXIT. Other loop shapes require
-        # a meet over register types on all incoming edges.
-        tails = [
-            pc
-            for pc, (a, _) in enumerate(struct.iter_unpack("<QQ", code))
-            if a & 4095 == 0x947 and a >> 63 and pc * 16 < exits[-1]
-        ]
-        if tails and (
-            len(tails) > 1 or len(exits) != 2 or (tails[0] + 1) * 16 != exits[-1]
-        ):
-            from .sass_cfg import lower
+    from .sass_cfg import lower
+    from ..runtime import Unsupported
 
-            return _program(
-                name, params, set(), lower(params, code, exits, limit), 2048
+    if not helpers:
+        try:
+            return _translate(name, params, code, exits, limit)
+        except Unsupported:
+            words = list(struct.iter_unpack("<QQ", code[: exits[-1]]))
+            branches = [(i, a) for i, (a, _) in enumerate(words) if a & 4095 == 0x947]
+            conditional = any(
+                a >> 12 & 15 != 7
+                and a & 4095 != 0x94D
+                or (
+                    a & 4095 in (0x20C, 0xA0C)
+                    and b & 0x100
+                    or a & 4095 == 0x211
+                    and b & 0x400
+                )
+                for a, b in words
             )
-    skip, checks = side_exits(code, helpers)
+            # A malformed simple stride loop must not escape its
+            # induction and store checks via the general CFG path.
+            if (not branches and (len(exits) < 2 or not conditional)) or (
+                len(branches) == 1
+                and branches[0][1] >> 63
+                and len(exits) == 2
+                and (branches[0][0] + 1) * 16 == exits[-1]
+            ):
+                raise
+    lines = lower(params, code, exits, limit, helpers)
+    return _program(name, params, set(), lines, 2048)
+
+
+def _translate(name, params, code, exits, limit):
+    # Keep the stricter stride recognizer for a single loop ending
+    # immediately before its second EXIT. Other loop shapes require
+    # a meet over register types on all incoming edges.
+    tails = [
+        pc
+        for pc, (a, _) in enumerate(struct.iter_unpack("<QQ", code))
+        if a & 4095 == 0x947 and a >> 63 and pc * 16 < exits[-1]
+    ]
+    if tails and (
+        len(tails) > 1 or len(exits) != 2 or (tails[0] + 1) * 16 != exits[-1]
+    ):
+        from .sass_cfg import lower
+
+        return _program(name, params, set(), lower(params, code, exits, limit), 2048)
+    skip = set()
     # Virtual register names are single assignment. An overwritten half
     # invalidates its wide value. Only address constructors can produce
     # a pointer operand for global memory.
@@ -293,7 +324,6 @@ def translate(data):
     }
     uniform = {}
     uniform_bound = None
-    pending_check = None
     descriptor = None
     # Some kernels rely entirely on the launch geometry. The Metal backend
     # still has to prove each memory access against the supplied buffers.
@@ -449,20 +479,7 @@ def translate(data):
         src = (low >> 24) & 255
         imm = low >> 32
         extra = mod & 255
-        if pending_check is not None:
-            # Only independent math and the loop counter may intervene
-            # before FCHK controls the guarded branch. Never expose this
-            # conservative predicate to another operation.
-            require(
-                selectors.get(0) == pending_check
-                and (
-                    checks.get(pc) == 8
-                    or op in (0x7223, 0x7423, 0x7224, 0x7A24)
-                    or (loop and pc == loop.compare and loop.pred != 0)
-                ),
-                "Invalid FCHK consumer",
-            )
-        if pc in checks or pc in skip:
+        if pc in skip:
             require(
                 not (
                     finished
@@ -482,21 +499,6 @@ def translate(data):
                 and pc * 16 not in exits,
                 "Invalid SASS side exit",
             )
-            if pc in checks:
-                which = checks[pc]
-                if pending_check is not None:
-                    pending_check = None
-                require(which & 7 in selectors, "Missing SASS call predicate")
-                invert = "!" if which >= 8 else ""
-                lines.extend(
-                    (
-                        f"@{invert}{selectors[which & 7]} bra bypass{pc};",
-                        "trap;",
-                        "bra done;",
-                        f"bypass{pc}:",
-                    )
-                )
-                selectors.pop(which & 7)
             continue
         if op & 0xFFF in (0x981, 0x986):
             require(descriptor is not None, "Missing SASS descriptor")
@@ -1457,21 +1459,6 @@ def translate(data):
             word = get(src)
             require(word.startswith("%r") or word.isdecimal(), "Invalid shift source")
             setreg(dst, emit("r", ("shl.b32", f"{word}, {imm}")))
-        elif op == 0x7302 and not dst and not mod and guarded:
-            # FCHK only feeds a checked bypass. Use a conservative normal
-            # range for both operands, away from overflow and underflow.
-            require(
-                any(pc < j <= pc + 12 and flag == 8 for j, flag in checks.items()),
-                "Unsupported standalone FCHK",
-            )
-            bad = []
-            for register in (src, imm):
-                bits = emit("r", ("and.b32", f"{get(register)}, 2147483647"))
-                small = emit("p", ("setp.lt.u32", f"{bits}, {77 << 23}"))
-                large = emit("p", ("setp.gt.u32", f"{bits}, {177 << 23}"))
-                bad.append(emit("p", ("or.pred", f"{small}, {large}")))
-            selectors[0] = emit("p", ("or.pred", f"{bad[0]}, {bad[1]}"))
-            pending_check = selectors[0]
         elif op == 0x7308 and not src and mod == 0x1400:
             root = emit("f", ("sqrt.rn.f32", float_operand(imm)))
             float_result(dst, "rcp.rn.f32", root)
@@ -1578,13 +1565,12 @@ def translate(data):
         else:
             require(False, f"Unsupported SM89 instruction 0x{op:04x}")
     require(
-        pending_check is None
-        and not conditional_immediate
+        not conditional_immediate
         and not null_check
         and alternate is None
         and not conditional_store
         and not (index_sum or pointer_high or shift_low or additions)
-        and (branch or (helpers and checks and finished))
+        and branch
         and sync is None
         and carry is None,
         "Incomplete SASS program",
