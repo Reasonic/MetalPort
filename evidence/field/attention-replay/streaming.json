@@ -1,0 +1,394 @@
+[
+  {
+    "phase": "extended",
+    "metadata": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "d7bc28db04b45e5d1a141c2459e36fc10bb324955b7c52bd77420a9546075b4c",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "implicit_fallback": false,
+      "seed": 14602000,
+      "samples": 8192,
+      "large": false,
+      "decode": true,
+      "extended": true,
+      "activations": false,
+      "wide": false,
+      "second": true,
+      "precise_scores": true,
+      "peak": true,
+      "precise_trig": true,
+      "inverse": false,
+      "native_scores": false,
+      "compensated": false,
+      "fp32": false,
+      "elapsed_s": 3396.5164312506095,
+      "failed": 0
+    },
+    "source_sha256": "29af4c7f1455bc5ee88c57741d9fe2dae8b82b82b3ae196b85ef33166d9761b7",
+    "modes": {
+      "swish": 1024,
+      "saturate": 1024,
+      "lv": 1024,
+      "softsign": 1024,
+      "inverse": 1024,
+      "rectify": 1024,
+      "logdecay": 1024,
+      "exponential": 1024
+    },
+    "types": {
+      "bfloat16": 2719,
+      "float16": 2768,
+      "float32": 2705
+    },
+    "longest": 32767,
+    "failures": []
+  },
+  {
+    "phase": "extended",
+    "metadata": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "d7bc28db04b45e5d1a141c2459e36fc10bb324955b7c52bd77420a9546075b4c",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "implicit_fallback": false,
+      "seed": 14602000,
+      "samples": 8192,
+      "large": false,
+      "decode": true,
+      "extended": true,
+      "activations": false,
+      "wide": false,
+      "second": true,
+      "precise_scores": true,
+      "peak": true,
+      "precise_trig": true,
+      "inverse": false,
+      "native_scores": false,
+      "compensated": false,
+      "fp32": false,
+      "elapsed_s": 2835.3231785409153,
+      "failed": 0
+    },
+    "source_sha256": "2f0987d1fbb119b2cf2a42fc4476d074aa68771a3f375cc852a0092f6fcce34e",
+    "modes": {
+      "swish": 1024,
+      "saturate": 1024,
+      "lv": 1024,
+      "softsign": 1024,
+      "inverse": 1024,
+      "rectify": 1024,
+      "logdecay": 1024,
+      "exponential": 1024
+    },
+    "types": {
+      "bfloat16": 2719,
+      "float16": 2768,
+      "float32": 2705
+    },
+    "longest": 32767,
+    "failures": []
+  },
+  {
+    "phase": "dense",
+    "metadata": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "d7bc28db04b45e5d1a141c2459e36fc10bb324955b7c52bd77420a9546075b4c",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "implicit_fallback": false,
+      "seed": 16740100,
+      "samples": 8192,
+      "large": false,
+      "decode": true,
+      "extended": false,
+      "activations": false,
+      "wide": false,
+      "second": true,
+      "precise_scores": true,
+      "peak": true,
+      "precise_trig": true,
+      "inverse": false,
+      "native_scores": false,
+      "compensated": false,
+      "fp32": false,
+      "elapsed_s": 3530.4058797908947,
+      "failed": 0
+    },
+    "source_sha256": "734ba58c1725184866f78c73c1d82df108d6e7879b76c642ea4e654bce2abbf5",
+    "modes": {
+      "gated": 1363,
+      "dense": 1366,
+      "softcap": 1432,
+      "quadratic": 1319,
+      "distance": 1333,
+      "alibi": 1379
+    },
+    "types": {
+      "float32": 2761,
+      "float16": 2687,
+      "bfloat16": 2744
+    },
+    "longest": 32767,
+    "failures": []
+  },
+  {
+    "phase": "dense",
+    "metadata": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "d7bc28db04b45e5d1a141c2459e36fc10bb324955b7c52bd77420a9546075b4c",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "implicit_fallback": false,
+      "seed": 16740100,
+      "samples": 8192,
+      "large": false,
+      "decode": true,
+      "extended": false,
+      "activations": false,
+      "wide": false,
+      "second": true,
+      "precise_scores": true,
+      "peak": true,
+      "precise_trig": true,
+      "inverse": false,
+      "native_scores": false,
+      "compensated": false,
+      "fp32": false,
+      "elapsed_s": 2696.478052666411,
+      "failed": 0
+    },
+    "source_sha256": "10e3c578a111f1e49c241df5e4fe9afcdc2eebe0a76677061288c54f44ad97b9",
+    "modes": {
+      "gated": 1363,
+      "dense": 1366,
+      "softcap": 1432,
+      "quadratic": 1319,
+      "distance": 1333,
+      "alibi": 1379
+    },
+    "types": {
+      "float32": 2761,
+      "float16": 2687,
+      "bfloat16": 2744
+    },
+    "longest": 32767,
+    "failures": []
+  },
+  {
+    "phase": "activations",
+    "metadata": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "d7bc28db04b45e5d1a141c2459e36fc10bb324955b7c52bd77420a9546075b4c",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "implicit_fallback": false,
+      "seed": 16800300,
+      "samples": 8192,
+      "large": false,
+      "decode": true,
+      "extended": false,
+      "activations": true,
+      "wide": false,
+      "second": true,
+      "precise_scores": true,
+      "peak": true,
+      "precise_trig": true,
+      "inverse": false,
+      "native_scores": false,
+      "compensated": false,
+      "fp32": false,
+      "elapsed_s": 2985.5930538335815,
+      "failed": 0
+    },
+    "source_sha256": "579f711d70a44cff2f3a96d2edc058d92163e3053778151048f98c837e6f2517",
+    "modes": {
+      "log1psq": 1024,
+      "lower": 1024,
+      "upper": 1024,
+      "equal": 1024,
+      "silu": 1024,
+      "mish": 1024,
+      "softplus": 1024,
+      "logsigmoid": 1024
+    },
+    "types": {
+      "float32": 2749,
+      "bfloat16": 2662,
+      "float16": 2781
+    },
+    "longest": 32767,
+    "failures": []
+  },
+  {
+    "phase": "activations",
+    "metadata": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "d7bc28db04b45e5d1a141c2459e36fc10bb324955b7c52bd77420a9546075b4c",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "implicit_fallback": false,
+      "seed": 16800300,
+      "samples": 8192,
+      "large": false,
+      "decode": true,
+      "extended": false,
+      "activations": true,
+      "wide": false,
+      "second": true,
+      "precise_scores": true,
+      "peak": true,
+      "precise_trig": true,
+      "inverse": false,
+      "native_scores": false,
+      "compensated": false,
+      "fp32": false,
+      "elapsed_s": 2984.4844055417925,
+      "failed": 0
+    },
+    "source_sha256": "5f4cb11b09e6be424601753e3ac6a39b2434e89b38fc30509296ded0dfe628ba",
+    "modes": {
+      "log1psq": 1024,
+      "lower": 1024,
+      "upper": 1024,
+      "equal": 1024,
+      "silu": 1024,
+      "mish": 1024,
+      "softplus": 1024,
+      "logsigmoid": 1024
+    },
+    "types": {
+      "float32": 2749,
+      "bfloat16": 2662,
+      "float16": 2781
+    },
+    "longest": 32767,
+    "failures": []
+  },
+  {
+    "phase": "large",
+    "metadata": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "d7bc28db04b45e5d1a141c2459e36fc10bb324955b7c52bd77420a9546075b4c",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.13.9",
+        "torch": "2.9.1"
+      },
+      "implicit_fallback": false,
+      "seed": 16938000,
+      "samples": 8192,
+      "large": true,
+      "decode": false,
+      "extended": true,
+      "activations": false,
+      "gaussian": false,
+      "precise_gaussian": false,
+      "wide": false,
+      "second": true,
+      "precise_scores": true,
+      "peak": true,
+      "precise_trig": true,
+      "inverse": false,
+      "native_scores": false,
+      "compensated": false,
+      "fp32": false,
+      "elapsed_s": 1365.907325499691,
+      "failed": 0
+    },
+    "source_sha256": "15ba3f290ed0c50bf888103407b5d0ef6f81f4902cc98345f376764b2e474213",
+    "modes": {
+      "swish": 1024,
+      "saturate": 1024,
+      "lv": 1024,
+      "softsign": 1024,
+      "inverse": 1024,
+      "rectify": 1024,
+      "logdecay": 1024,
+      "exponential": 1024
+    },
+    "types": {
+      "bfloat16": 2747,
+      "float32": 2733,
+      "float16": 2712
+    },
+    "longest": 4099,
+    "failures": []
+  },
+  {
+    "phase": "large",
+    "metadata": {
+      "software": {
+        "metalport": "0.33.0",
+        "runtime_sha256": "d7bc28db04b45e5d1a141c2459e36fc10bb324955b7c52bd77420a9546075b4c",
+        "os": "macOS",
+        "os_version": "26.6.2",
+        "python": "3.12.11",
+        "torch": "2.14.0"
+      },
+      "implicit_fallback": false,
+      "seed": 16938000,
+      "samples": 8192,
+      "large": true,
+      "decode": false,
+      "extended": true,
+      "activations": false,
+      "gaussian": false,
+      "precise_gaussian": false,
+      "wide": false,
+      "second": true,
+      "precise_scores": true,
+      "peak": true,
+      "precise_trig": true,
+      "inverse": false,
+      "native_scores": false,
+      "compensated": false,
+      "fp32": false,
+      "elapsed_s": 957.4908088343218,
+      "failed": 0
+    },
+    "source_sha256": "c41d9b974cf32c0b682490a71cd50813ed2f15bc82098f80115e960cdeb513c7",
+    "modes": {
+      "swish": 1024,
+      "saturate": 1024,
+      "lv": 1024,
+      "softsign": 1024,
+      "inverse": 1024,
+      "rectify": 1024,
+      "logdecay": 1024,
+      "exponential": 1024
+    },
+    "types": {
+      "bfloat16": 2747,
+      "float32": 2733,
+      "float16": 2712
+    },
+    "longest": 4099,
+    "failures": []
+  }
+]

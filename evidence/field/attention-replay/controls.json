@@ -1,0 +1,4866 @@
+[
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "dbdb31b455e20a3c78c9fa13f83d82b6f340c604905fddbceacf848819a521bd",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "ordered": false,
+    "scores": false,
+    "auto": true,
+    "oracle": true,
+    "journal": true,
+    "live": true,
+    "key_bucket": 1,
+    "prompts": true,
+    "transformers": "5.25.1",
+    "implicit_fallback": false,
+    "seed": 30231057,
+    "capacity": 128,
+    "steps": 64,
+    "dtype": "float32",
+    "weights": false,
+    "impl": "auto",
+    "rows": [
+      {
+        "name": "pythia",
+        "passed": false,
+        "impl": "sdpa",
+        "sites": 0,
+        "export_s": 2.4501054994761944,
+        "native_sdpa_sites": 24,
+        "runs": [
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 8.038809755817056e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 8.038809755817056e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 8.439096563961357e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 8.439096563961357e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 15,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 8.043635170906782e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 8.043635170906782e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 8.454146154690534e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 8.454146154690534e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 21,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 5.947320823906921e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 5.947320823906921e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 11,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 8.582469308748841e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 8.582469308748841e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 7.557897333754227e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 7.557897333754227e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 0.00013653941277880222,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 0.00013653941277880222
+          }
+        ],
+        "partial_commits": 0,
+        "slice_updates": 0,
+        "journal_snapshots": 24960,
+        "journal_spans": 0,
+        "index_checks_valid": 24960,
+        "rejected": 3,
+        "decode_widths": [
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67,
+          68,
+          69,
+          70,
+          71,
+          72,
+          73,
+          74,
+          75,
+          76,
+          77,
+          78,
+          79,
+          80,
+          81,
+          82,
+          83,
+          84,
+          85
+        ],
+        "sampled_driver_bytes": 2214264832,
+        "replays": 520,
+        "calls": 0,
+        "index_checks": 24962,
+        "checked_sites": 96,
+        "limit": 5e-05,
+        "error": "AssertionError",
+        "detail": "Uncached comparison failed"
+      },
+      {
+        "name": "gpt",
+        "passed": false,
+        "impl": "sdpa",
+        "sites": 0,
+        "export_s": 0.6458099996671081,
+        "native_sdpa_sites": 6,
+        "runs": [
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 12,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 9.942398719431367e-06,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 9.942398719431367e-06
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 5.681419224856654e-06,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 5.681419224856654e-06
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 15,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 2.8622391255339608e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 2.8622391255339608e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 6.835918611614034e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 6.835918611614034e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 21,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 2.1624169676215388e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 2.1624169676215388e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 11,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 3.6628258385462686e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 3.6628258385462686e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 12,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 3.4982000215677544e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 3.4982000215677544e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 1.3521358596335631e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 1.3521358596335631e-05
+          }
+        ],
+        "partial_commits": 0,
+        "slice_updates": 0,
+        "journal_snapshots": 6240,
+        "journal_spans": 0,
+        "index_checks_valid": 7280,
+        "rejected": 3,
+        "decode_widths": [
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67,
+          68,
+          69,
+          70,
+          71,
+          72,
+          73,
+          74,
+          75,
+          76,
+          77,
+          78,
+          79,
+          80,
+          81,
+          82,
+          83,
+          84,
+          85
+        ],
+        "sampled_driver_bytes": 2205876224,
+        "replays": 520,
+        "calls": 0,
+        "index_checks": 7286,
+        "checked_sites": 28,
+        "limit": 5e-05,
+        "error": "AssertionError",
+        "detail": "Uncached comparison failed"
+      }
+    ],
+    "source_sha256": "4b95620affc951767a18b51d99118bd7b8193310d5217775f22cdb1e9a4cca67"
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "dbdb31b455e20a3c78c9fa13f83d82b6f340c604905fddbceacf848819a521bd",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "ordered": false,
+    "scores": false,
+    "auto": true,
+    "oracle": true,
+    "journal": true,
+    "live": true,
+    "key_bucket": 64,
+    "prompts": true,
+    "transformers": "5.25.1",
+    "implicit_fallback": false,
+    "seed": 30231057,
+    "capacity": 128,
+    "steps": 64,
+    "dtype": "float32",
+    "weights": false,
+    "impl": "auto",
+    "rows": [
+      {
+        "name": "pythia",
+        "passed": false,
+        "impl": "sdpa",
+        "sites": 0,
+        "export_s": 2.4864096250385046,
+        "native_sdpa_sites": 24,
+        "runs": [
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 8.038809755817056e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 8.038809755817056e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 8.439096563961357e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 8.439096563961357e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 15,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 8.043635170906782e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 8.043635170906782e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 8.454146154690534e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 8.454146154690534e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 21,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 5.947320823906921e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 5.947320823906921e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 11,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 8.582469308748841e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 8.582469308748841e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 7.557897333754227e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 7.557897333754227e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 0.00013653941277880222,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 0.00013653941277880222
+          }
+        ],
+        "partial_commits": 0,
+        "slice_updates": 0,
+        "journal_snapshots": 24960,
+        "journal_spans": 0,
+        "index_checks_valid": 24960,
+        "rejected": 3,
+        "decode_widths": [
+          64,
+          128
+        ],
+        "sampled_driver_bytes": 2222653440,
+        "replays": 520,
+        "calls": 0,
+        "index_checks": 24962,
+        "checked_sites": 96,
+        "limit": 5e-05,
+        "error": "AssertionError",
+        "detail": "Uncached comparison failed"
+      },
+      {
+        "name": "gpt",
+        "passed": false,
+        "impl": "sdpa",
+        "sites": 0,
+        "export_s": 0.5995476245880127,
+        "native_sdpa_sites": 6,
+        "runs": [
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 12,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 9.942398719431367e-06,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 9.942398719431367e-06
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 5.681419224856654e-06,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 5.681419224856654e-06
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 15,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 2.8622391255339608e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 2.8622391255339608e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 6.835918611614034e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 6.835918611614034e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 21,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 2.1624169676215388e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 2.1624169676215388e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 11,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 3.6628258385462686e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 3.6628258385462686e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 12,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 3.4982000215677544e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 3.4982000215677544e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 1.3521358596335631e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 1.3521358596335631e-05
+          }
+        ],
+        "partial_commits": 0,
+        "slice_updates": 0,
+        "journal_snapshots": 6240,
+        "journal_spans": 0,
+        "index_checks_valid": 7280,
+        "rejected": 3,
+        "decode_widths": [
+          64,
+          128
+        ],
+        "sampled_driver_bytes": 2205876224,
+        "replays": 520,
+        "calls": 0,
+        "index_checks": 7286,
+        "checked_sites": 28,
+        "limit": 5e-05,
+        "error": "AssertionError",
+        "detail": "Uncached comparison failed"
+      }
+    ],
+    "source_sha256": "dcc7033e69a3feffbb7116b0d1e26448869bc0cdecce5b3bc0eee4ae3b1fbe59"
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "dbdb31b455e20a3c78c9fa13f83d82b6f340c604905fddbceacf848819a521bd",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "ordered": false,
+    "scores": false,
+    "auto": true,
+    "oracle": true,
+    "journal": true,
+    "live": true,
+    "key_bucket": 1,
+    "prompts": true,
+    "transformers": "4.57.3",
+    "implicit_fallback": false,
+    "seed": 30231057,
+    "capacity": 128,
+    "steps": 64,
+    "dtype": "float32",
+    "weights": false,
+    "impl": "auto",
+    "rows": [
+      {
+        "name": "pythia",
+        "passed": false,
+        "impl": "sdpa",
+        "sites": 0,
+        "export_s": 3.4616346256807446,
+        "native_sdpa_sites": 24,
+        "runs": [
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 7.737316627753899e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 7.737316627753899e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 8.673687261762097e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 8.673687261762097e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 15,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 8.175386756192893e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 8.175386756192893e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 8.38139676488936e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 8.38139676488936e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 21,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 7.532681775046512e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 7.532681775046512e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 11,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 7.764149631839246e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 7.764149631839246e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 7.863935752538964e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 7.863935752538964e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 0.00010127087443834171,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 0.00010127087443834171
+          }
+        ],
+        "partial_commits": 0,
+        "slice_updates": 0,
+        "journal_snapshots": 24960,
+        "journal_spans": 0,
+        "index_checks_valid": 24960,
+        "rejected": 3,
+        "decode_widths": [
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67,
+          68,
+          69,
+          70,
+          71,
+          72,
+          73,
+          74,
+          75,
+          76,
+          77,
+          78,
+          79,
+          80,
+          81,
+          82,
+          83,
+          84,
+          85
+        ],
+        "sampled_driver_bytes": 2306342912,
+        "replays": 520,
+        "calls": 0,
+        "index_checks": 24962,
+        "checked_sites": 96,
+        "limit": 5e-05,
+        "error": "AssertionError",
+        "detail": "Uncached comparison failed"
+      },
+      {
+        "name": "gpt",
+        "passed": true,
+        "impl": "sdpa",
+        "sites": 0,
+        "export_s": 0.7720332499593496,
+        "native_sdpa_sites": 6,
+        "runs": [
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 12,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 1.0814716915774625e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 1.0814716915774625e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 5.90897434449289e-06,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 5.90897434449289e-06
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 15,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 3.030175321327988e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 3.030175321327988e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 4.082304803887382e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 4.082304803887382e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 21,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 2.8747743272106163e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 2.8747743272106163e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 11,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 4.133283073315397e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 4.133283073315397e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 12,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 4.210082261124626e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 4.210082261124626e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 7.588008429593174e-06,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 7.588008429593174e-06
+          }
+        ],
+        "partial_commits": 0,
+        "slice_updates": 0,
+        "journal_snapshots": 6240,
+        "journal_spans": 0,
+        "index_checks_valid": 7280,
+        "rejected": 3,
+        "decode_widths": [
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          64,
+          65,
+          66,
+          67,
+          68,
+          69,
+          70,
+          71,
+          72,
+          73,
+          74,
+          75,
+          76,
+          77,
+          78,
+          79,
+          80,
+          81,
+          82,
+          83,
+          84,
+          85
+        ],
+        "sampled_driver_bytes": 2382528512,
+        "replays": 520,
+        "calls": 0,
+        "index_checks": 7286,
+        "checked_sites": 28,
+        "limit": 5e-05
+      }
+    ],
+    "source_sha256": "ea7eebef575838df05bc93ecc9460d3af07e96301beb7181c8e752d17a0cea1b"
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "dbdb31b455e20a3c78c9fa13f83d82b6f340c604905fddbceacf848819a521bd",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "ordered": false,
+    "scores": false,
+    "auto": true,
+    "oracle": true,
+    "journal": true,
+    "live": true,
+    "key_bucket": 64,
+    "prompts": true,
+    "transformers": "4.57.3",
+    "implicit_fallback": false,
+    "seed": 30231057,
+    "capacity": 128,
+    "steps": 64,
+    "dtype": "float32",
+    "weights": false,
+    "impl": "auto",
+    "rows": [
+      {
+        "name": "pythia",
+        "passed": false,
+        "impl": "sdpa",
+        "sites": 0,
+        "export_s": 3.468907417729497,
+        "native_sdpa_sites": 24,
+        "runs": [
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 7.737316627753899e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 7.737316627753899e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 8.673687261762097e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 8.673687261762097e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 15,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 8.175386756192893e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 8.175386756192893e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 8.38139676488936e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 8.38139676488936e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 21,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 7.532681775046512e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 7.532681775046512e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 11,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 7.764149631839246e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 7.764149631839246e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 7.863935752538964e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 7.863935752538964e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 0.00010127087443834171,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 0.00010127087443834171
+          }
+        ],
+        "partial_commits": 0,
+        "slice_updates": 0,
+        "journal_snapshots": 24960,
+        "journal_spans": 0,
+        "index_checks_valid": 24960,
+        "rejected": 3,
+        "decode_widths": [
+          64,
+          128
+        ],
+        "sampled_driver_bytes": 2296791040,
+        "replays": 520,
+        "calls": 0,
+        "index_checks": 24962,
+        "checked_sites": 96,
+        "limit": 5e-05,
+        "error": "AssertionError",
+        "detail": "Uncached comparison failed"
+      },
+      {
+        "name": "gpt",
+        "passed": true,
+        "impl": "sdpa",
+        "sites": 0,
+        "export_s": 0.7657880000770092,
+        "native_sdpa_sites": 6,
+        "runs": [
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 12,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 1.0814716915774625e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 1.0814716915774625e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 5.90897434449289e-06,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 5.90897434449289e-06
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 15,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 3.030175321327988e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 3.030175321327988e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 4.082304803887382e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 4.082304803887382e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 21,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 2.8747743272106163e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 2.8747743272106163e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 11,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 4.133283073315397e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 4.133283073315397e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 12,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 4.210082261124626e-05,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 4.210082261124626e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 65,
+            "total": 65,
+            "exact": 65,
+            "oracle_matched": 65,
+            "oracle_error": 7.588008429593174e-06,
+            "eager_oracle_matched": 65,
+            "eager_oracle_error": 7.588008429593174e-06
+          }
+        ],
+        "partial_commits": 0,
+        "slice_updates": 0,
+        "journal_snapshots": 6240,
+        "journal_spans": 0,
+        "index_checks_valid": 7280,
+        "rejected": 3,
+        "decode_widths": [
+          64,
+          128
+        ],
+        "sampled_driver_bytes": 2380038144,
+        "replays": 520,
+        "calls": 0,
+        "index_checks": 7286,
+        "checked_sites": 28,
+        "limit": 5e-05
+      }
+    ],
+    "source_sha256": "aabb0dd9946d1bfc54d30d9692a101c9be68b98557ea15266267563b692eeaa3"
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "dbdb31b455e20a3c78c9fa13f83d82b6f340c604905fddbceacf848819a521bd",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "ordered": false,
+    "scores": false,
+    "auto": true,
+    "oracle": true,
+    "journal": true,
+    "live": true,
+    "key_bucket": 1,
+    "prompts": true,
+    "transformers": "5.25.1",
+    "implicit_fallback": false,
+    "seed": 30231057,
+    "capacity": 128,
+    "steps": 32,
+    "dtype": "float32",
+    "weights": false,
+    "impl": "eager",
+    "rows": [
+      {
+        "name": "pythia",
+        "passed": false,
+        "impl": "eager",
+        "sites": 24,
+        "export_s": 3.430930624715984,
+        "native_sdpa_sites": 0,
+        "runs": [
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 4.739479118143208e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 4.739479118143208e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 0.00011081358388764784,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 0.00011081358388764784
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 15,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 6.618753832299262e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 6.618753832299262e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 6.35892283753492e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 6.35892283753492e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 21,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 4.6634617319796234e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 4.6634617319796234e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 11,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 5.338508344721049e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 5.338508344721049e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 0.00010505814861971885,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 0.00010505814861971885
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 8.345356036443263e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 8.345356036443263e-05
+          }
+        ],
+        "partial_commits": 0,
+        "slice_updates": 0,
+        "journal_snapshots": 12672,
+        "journal_spans": 0,
+        "index_checks_valid": 12672,
+        "rejected": 3,
+        "decode_widths": [
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53
+        ],
+        "sampled_driver_bytes": 2201681920,
+        "replays": 264,
+        "calls": 6336,
+        "index_checks": 12674,
+        "checked_sites": 96,
+        "limit": 5e-05,
+        "error": "AssertionError",
+        "detail": "Uncached comparison failed"
+      },
+      {
+        "name": "gpt",
+        "passed": false,
+        "impl": "eager",
+        "sites": 6,
+        "export_s": 0.9256482496857643,
+        "native_sdpa_sites": 0,
+        "runs": [
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 12,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 1.464677643525647e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 1.464677643525647e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 7.425468083965825e-06,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 7.425468083965825e-06
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 15,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 3.6923735024174675e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 3.6923735024174675e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 5.664549462380819e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 5.664549462380819e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 21,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 5.8976616855943576e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 5.8976616855943576e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 11,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 1.959912151505705e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 1.959912151505705e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 12,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 1.8305650883121416e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 1.8305650883121416e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 1.0363765795773361e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 1.0363765795773361e-05
+          }
+        ],
+        "partial_commits": 0,
+        "slice_updates": 0,
+        "journal_snapshots": 3168,
+        "journal_spans": 0,
+        "index_checks_valid": 3696,
+        "rejected": 3,
+        "decode_widths": [
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53
+        ],
+        "sampled_driver_bytes": 2201681920,
+        "replays": 264,
+        "calls": 1584,
+        "index_checks": 3702,
+        "checked_sites": 28,
+        "limit": 5e-05,
+        "error": "AssertionError",
+        "detail": "Uncached comparison failed"
+      }
+    ],
+    "source_sha256": "214ebe596eb78f422467d23878b175aa4f0c72c5ff226505d0d872e1e16f388e"
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "dbdb31b455e20a3c78c9fa13f83d82b6f340c604905fddbceacf848819a521bd",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "ordered": false,
+    "scores": false,
+    "auto": true,
+    "oracle": true,
+    "journal": true,
+    "live": true,
+    "key_bucket": 64,
+    "prompts": true,
+    "transformers": "5.25.1",
+    "implicit_fallback": false,
+    "seed": 30231057,
+    "capacity": 128,
+    "steps": 32,
+    "dtype": "float32",
+    "weights": false,
+    "impl": "eager",
+    "rows": [
+      {
+        "name": "pythia",
+        "passed": false,
+        "impl": "eager",
+        "sites": 24,
+        "export_s": 3.3910267502069473,
+        "native_sdpa_sites": 0,
+        "runs": [
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 4.739479118143208e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 4.739479118143208e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 0.00011081358388764784,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 0.00011081358388764784
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 15,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 6.618753832299262e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 6.618753832299262e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 6.35892283753492e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 6.35892283753492e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 21,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 4.6634617319796234e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 4.6634617319796234e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 11,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 5.338508344721049e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 5.338508344721049e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 0.00010505814861971885,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 0.00010505814861971885
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 8.345356036443263e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 8.345356036443263e-05
+          }
+        ],
+        "partial_commits": 0,
+        "slice_updates": 0,
+        "journal_snapshots": 12672,
+        "journal_spans": 0,
+        "index_checks_valid": 12672,
+        "rejected": 3,
+        "decode_widths": [
+          64
+        ],
+        "sampled_driver_bytes": 2210070528,
+        "replays": 264,
+        "calls": 6336,
+        "index_checks": 12674,
+        "checked_sites": 96,
+        "limit": 5e-05,
+        "error": "AssertionError",
+        "detail": "Uncached comparison failed"
+      },
+      {
+        "name": "gpt",
+        "passed": false,
+        "impl": "eager",
+        "sites": 6,
+        "export_s": 0.9725017501041293,
+        "native_sdpa_sites": 0,
+        "runs": [
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 12,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 1.464677643525647e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 1.464677643525647e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 7.425468083965825e-06,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 7.425468083965825e-06
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 15,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 3.6923735024174675e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 3.6923735024174675e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 5.664549462380819e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 5.664549462380819e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 21,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 5.8976616855943576e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 5.8976616855943576e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 11,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 1.959912151505705e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 1.959912151505705e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 12,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 1.8305650883121416e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 1.8305650883121416e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 1.0363765795773361e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 1.0363765795773361e-05
+          }
+        ],
+        "partial_commits": 0,
+        "slice_updates": 0,
+        "journal_snapshots": 3168,
+        "journal_spans": 0,
+        "index_checks_valid": 3696,
+        "rejected": 3,
+        "decode_widths": [
+          64
+        ],
+        "sampled_driver_bytes": 2201681920,
+        "replays": 264,
+        "calls": 1584,
+        "index_checks": 3702,
+        "checked_sites": 28,
+        "limit": 5e-05,
+        "error": "AssertionError",
+        "detail": "Uncached comparison failed"
+      }
+    ],
+    "source_sha256": "7ed06461f4acf459117c25bb5c89a5ceaca9941930e85477938332b9c33a350f"
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "dbdb31b455e20a3c78c9fa13f83d82b6f340c604905fddbceacf848819a521bd",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "ordered": true,
+    "scores": false,
+    "auto": false,
+    "oracle": true,
+    "journal": true,
+    "live": true,
+    "key_bucket": 1,
+    "prompts": true,
+    "transformers": "5.25.1",
+    "implicit_fallback": false,
+    "seed": 30231057,
+    "capacity": 128,
+    "steps": 32,
+    "dtype": "float32",
+    "weights": false,
+    "impl": "eager",
+    "rows": [
+      {
+        "name": "pythia",
+        "passed": false,
+        "impl": "eager",
+        "sites": 0,
+        "export_s": 3.28399745747447,
+        "runs": [
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 4.739479118143208e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 4.739479118143208e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 0.00011081358388764784,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 0.00011081358388764784
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 15,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 6.618753832299262e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 6.618753832299262e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 6.35892283753492e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 6.35892283753492e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 21,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 4.6634617319796234e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 4.6634617319796234e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 11,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 5.338508344721049e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 5.338508344721049e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 0.00010505814861971885,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 0.00010505814861971885
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 8.345356036443263e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 8.345356036443263e-05
+          }
+        ],
+        "partial_commits": 0,
+        "slice_updates": 0,
+        "journal_snapshots": 12672,
+        "journal_spans": 0,
+        "index_checks_valid": 12672,
+        "rejected": 3,
+        "decode_widths": [
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53
+        ],
+        "sampled_driver_bytes": 2201681920,
+        "replays": 264,
+        "calls": 0,
+        "index_checks": 12674,
+        "checked_sites": 96,
+        "limit": 5e-05,
+        "error": "AssertionError",
+        "detail": "Uncached comparison failed"
+      },
+      {
+        "name": "gpt",
+        "passed": false,
+        "impl": "eager",
+        "sites": 0,
+        "export_s": 0.9376224167644978,
+        "runs": [
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 12,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 1.464677643525647e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 1.464677643525647e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 7.425468083965825e-06,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 7.425468083965825e-06
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 15,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 3.6923735024174675e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 3.6923735024174675e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 5.664549462380819e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 5.664549462380819e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 21,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 5.8976616855943576e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 5.8976616855943576e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 11,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 1.959912151505705e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 1.959912151505705e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 12,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 1.8305650883121416e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 1.8305650883121416e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 1.0363765795773361e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 1.0363765795773361e-05
+          }
+        ],
+        "partial_commits": 0,
+        "slice_updates": 0,
+        "journal_snapshots": 3168,
+        "journal_spans": 0,
+        "index_checks_valid": 3696,
+        "rejected": 3,
+        "decode_widths": [
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53
+        ],
+        "sampled_driver_bytes": 2193293312,
+        "replays": 264,
+        "calls": 0,
+        "index_checks": 3702,
+        "checked_sites": 28,
+        "limit": 5e-05,
+        "error": "AssertionError",
+        "detail": "Uncached comparison failed"
+      }
+    ],
+    "source_sha256": "919f7e35def8e5f938bc98b39b2b9619491ff106074e32039e8e8f62d0c22781"
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "dbdb31b455e20a3c78c9fa13f83d82b6f340c604905fddbceacf848819a521bd",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "ordered": true,
+    "scores": false,
+    "auto": false,
+    "oracle": true,
+    "journal": true,
+    "live": true,
+    "key_bucket": 64,
+    "prompts": true,
+    "transformers": "5.25.1",
+    "implicit_fallback": false,
+    "seed": 30231057,
+    "capacity": 128,
+    "steps": 32,
+    "dtype": "float32",
+    "weights": false,
+    "impl": "eager",
+    "rows": [
+      {
+        "name": "pythia",
+        "passed": false,
+        "impl": "eager",
+        "sites": 0,
+        "export_s": 3.342372083105147,
+        "runs": [
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 4.739479118143208e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 4.739479118143208e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 0.00011081358388764784,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 0.00011081358388764784
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 15,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 6.618753832299262e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 6.618753832299262e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 6.35892283753492e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 6.35892283753492e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 21,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 4.6634617319796234e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 4.6634617319796234e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 11,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 5.338508344721049e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 5.338508344721049e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 0.00010505814861971885,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 0.00010505814861971885
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 8.345356036443263e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 8.345356036443263e-05
+          }
+        ],
+        "partial_commits": 0,
+        "slice_updates": 0,
+        "journal_snapshots": 12672,
+        "journal_spans": 0,
+        "index_checks_valid": 12672,
+        "rejected": 3,
+        "decode_widths": [
+          64
+        ],
+        "sampled_driver_bytes": 2201681920,
+        "replays": 264,
+        "calls": 0,
+        "index_checks": 12674,
+        "checked_sites": 96,
+        "limit": 5e-05,
+        "error": "AssertionError",
+        "detail": "Uncached comparison failed"
+      },
+      {
+        "name": "gpt",
+        "passed": false,
+        "impl": "eager",
+        "sites": 0,
+        "export_s": 0.9061339590698481,
+        "runs": [
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 12,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 1.464677643525647e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 1.464677643525647e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 7.425468083965825e-06,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 7.425468083965825e-06
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 15,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 3.6923735024174675e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 3.6923735024174675e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 5.664549462380819e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 5.664549462380819e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 21,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 5.8976616855943576e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 5.8976616855943576e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 11,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 1.959912151505705e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 1.959912151505705e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 12,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 1.8305650883121416e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 1.8305650883121416e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 1.0363765795773361e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 1.0363765795773361e-05
+          }
+        ],
+        "partial_commits": 0,
+        "slice_updates": 0,
+        "journal_snapshots": 3168,
+        "journal_spans": 0,
+        "index_checks_valid": 3696,
+        "rejected": 3,
+        "decode_widths": [
+          64
+        ],
+        "sampled_driver_bytes": 2201681920,
+        "replays": 264,
+        "calls": 0,
+        "index_checks": 3702,
+        "checked_sites": 28,
+        "limit": 5e-05,
+        "error": "AssertionError",
+        "detail": "Uncached comparison failed"
+      }
+    ],
+    "source_sha256": "97f497b03067861370f379f13fdef8ee925e7cd5590eb8c45c03fde89f449252"
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "dbdb31b455e20a3c78c9fa13f83d82b6f340c604905fddbceacf848819a521bd",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "ordered": false,
+    "scores": false,
+    "auto": true,
+    "oracle": true,
+    "journal": true,
+    "live": true,
+    "key_bucket": 1,
+    "prompts": true,
+    "transformers": "4.57.3",
+    "implicit_fallback": false,
+    "seed": 30231057,
+    "capacity": 128,
+    "steps": 32,
+    "dtype": "float32",
+    "weights": false,
+    "impl": "eager",
+    "rows": [
+      {
+        "name": "pythia",
+        "passed": false,
+        "impl": "eager",
+        "sites": 24,
+        "export_s": 3.7617013743147254,
+        "native_sdpa_sites": 0,
+        "runs": [
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 5.2443374443100765e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 5.2443374443100765e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 8.673687261762097e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 8.673687261762097e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 15,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 8.175386756192893e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 8.175386756192893e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 4.506404002313502e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 4.506404002313502e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 21,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 5.133383092470467e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 5.133383092470467e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 11,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 7.604563143104315e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 7.604563143104315e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 7.863935752538964e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 7.863935752538964e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 6.43703606328927e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 6.43703606328927e-05
+          }
+        ],
+        "partial_commits": 0,
+        "slice_updates": 0,
+        "journal_snapshots": 12672,
+        "journal_spans": 0,
+        "index_checks_valid": 12672,
+        "rejected": 3,
+        "decode_widths": [
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53
+        ],
+        "sampled_driver_bytes": 2250817536,
+        "replays": 264,
+        "calls": 6336,
+        "index_checks": 12674,
+        "checked_sites": 96,
+        "limit": 5e-05,
+        "error": "AssertionError",
+        "detail": "Uncached comparison failed"
+      },
+      {
+        "name": "gpt",
+        "passed": true,
+        "impl": "eager",
+        "sites": 6,
+        "export_s": 0.8947483757510781,
+        "native_sdpa_sites": 0,
+        "runs": [
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 12,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 1.0814716915774625e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 1.0814716915774625e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 5.90897434449289e-06,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 5.90897434449289e-06
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 15,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 3.030175321327988e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 3.030175321327988e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 4.082304803887382e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 4.082304803887382e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 21,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 2.8747743272106163e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 2.8747743272106163e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 11,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 1.2422920008248184e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 1.2422920008248184e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 12,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 1.1295167496427894e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 1.1295167496427894e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 7.588008429593174e-06,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 7.588008429593174e-06
+          }
+        ],
+        "partial_commits": 0,
+        "slice_updates": 0,
+        "journal_snapshots": 3168,
+        "journal_spans": 0,
+        "index_checks_valid": 3696,
+        "rejected": 3,
+        "decode_widths": [
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53
+        ],
+        "sampled_driver_bytes": 2242641920,
+        "replays": 264,
+        "calls": 1584,
+        "index_checks": 3702,
+        "checked_sites": 28,
+        "limit": 5e-05
+      }
+    ],
+    "source_sha256": "140ee0f6d0ed54b3ee3020e0357161dfdf7f9b53288088bd3cdc2654d7fea9d0"
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "dbdb31b455e20a3c78c9fa13f83d82b6f340c604905fddbceacf848819a521bd",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "ordered": false,
+    "scores": false,
+    "auto": true,
+    "oracle": true,
+    "journal": true,
+    "live": true,
+    "key_bucket": 64,
+    "prompts": true,
+    "transformers": "4.57.3",
+    "implicit_fallback": false,
+    "seed": 30231057,
+    "capacity": 128,
+    "steps": 32,
+    "dtype": "float32",
+    "weights": false,
+    "impl": "eager",
+    "rows": [
+      {
+        "name": "pythia",
+        "passed": false,
+        "impl": "eager",
+        "sites": 24,
+        "export_s": 3.9583314582705498,
+        "native_sdpa_sites": 0,
+        "runs": [
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 5.2443374443100765e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 5.2443374443100765e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 8.673687261762097e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 8.673687261762097e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 15,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 8.175386756192893e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 8.175386756192893e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 4.506404002313502e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 4.506404002313502e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 21,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 5.133383092470467e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 5.133383092470467e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 11,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 7.604563143104315e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 7.604563143104315e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 7.863935752538964e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 7.863935752538964e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 6.43703606328927e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 6.43703606328927e-05
+          }
+        ],
+        "partial_commits": 0,
+        "slice_updates": 0,
+        "journal_snapshots": 12672,
+        "journal_spans": 0,
+        "index_checks_valid": 12672,
+        "rejected": 3,
+        "decode_widths": [
+          64
+        ],
+        "sampled_driver_bytes": 2259189760,
+        "replays": 264,
+        "calls": 6336,
+        "index_checks": 12674,
+        "checked_sites": 96,
+        "limit": 5e-05,
+        "error": "AssertionError",
+        "detail": "Uncached comparison failed"
+      },
+      {
+        "name": "gpt",
+        "passed": true,
+        "impl": "eager",
+        "sites": 6,
+        "export_s": 0.9486482087522745,
+        "native_sdpa_sites": 0,
+        "runs": [
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 12,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 1.0814716915774625e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 1.0814716915774625e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 5.90897434449289e-06,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 5.90897434449289e-06
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 15,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 3.030175321327988e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 3.030175321327988e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 4.082304803887382e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 4.082304803887382e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 21,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 2.8747743272106163e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 2.8747743272106163e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 11,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 1.2422920008248184e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 1.2422920008248184e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 12,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 1.1295167496427894e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 1.1295167496427894e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 7.588008429593174e-06,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 7.588008429593174e-06
+          }
+        ],
+        "partial_commits": 0,
+        "slice_updates": 0,
+        "journal_snapshots": 3168,
+        "journal_spans": 0,
+        "index_checks_valid": 3696,
+        "rejected": 3,
+        "decode_widths": [
+          64
+        ],
+        "sampled_driver_bytes": 2242625536,
+        "replays": 264,
+        "calls": 1584,
+        "index_checks": 3702,
+        "checked_sites": 28,
+        "limit": 5e-05
+      }
+    ],
+    "source_sha256": "9b88b3e334ce22fc8731ecef4e35a1db186b48b1e1ff677dd467d3a73cd6bd25"
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "dbdb31b455e20a3c78c9fa13f83d82b6f340c604905fddbceacf848819a521bd",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "ordered": true,
+    "scores": false,
+    "auto": false,
+    "oracle": true,
+    "journal": true,
+    "live": true,
+    "key_bucket": 1,
+    "prompts": true,
+    "transformers": "4.57.3",
+    "implicit_fallback": false,
+    "seed": 30231057,
+    "capacity": 128,
+    "steps": 32,
+    "dtype": "float32",
+    "weights": false,
+    "impl": "eager",
+    "rows": [
+      {
+        "name": "pythia",
+        "passed": false,
+        "impl": "eager",
+        "sites": 0,
+        "export_s": 3.8771544164046645,
+        "runs": [
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 5.2443374443100765e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 5.2443374443100765e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 8.673687261762097e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 8.673687261762097e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 15,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 8.175386756192893e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 8.175386756192893e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 4.506404002313502e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 4.506404002313502e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 21,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 5.133383092470467e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 5.133383092470467e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 11,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 7.604563143104315e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 7.604563143104315e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 7.863935752538964e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 7.863935752538964e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 6.43703606328927e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 6.43703606328927e-05
+          }
+        ],
+        "partial_commits": 0,
+        "slice_updates": 0,
+        "journal_snapshots": 12672,
+        "journal_spans": 0,
+        "index_checks_valid": 12672,
+        "rejected": 3,
+        "decode_widths": [
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53
+        ],
+        "sampled_driver_bytes": 2250784768,
+        "replays": 264,
+        "calls": 0,
+        "index_checks": 12674,
+        "checked_sites": 96,
+        "limit": 5e-05,
+        "error": "AssertionError",
+        "detail": "Uncached comparison failed"
+      },
+      {
+        "name": "gpt",
+        "passed": true,
+        "impl": "eager",
+        "sites": 0,
+        "export_s": 0.9177011661231518,
+        "runs": [
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 12,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 1.0814716915774625e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 1.0814716915774625e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 5.90897434449289e-06,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 5.90897434449289e-06
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 15,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 3.030175321327988e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 3.030175321327988e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 4.082304803887382e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 4.082304803887382e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 21,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 2.8747743272106163e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 2.8747743272106163e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 11,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 1.2422920008248184e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 1.2422920008248184e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 12,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 1.1295167496427894e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 1.1295167496427894e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 7.588008429593174e-06,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 7.588008429593174e-06
+          }
+        ],
+        "partial_commits": 0,
+        "slice_updates": 0,
+        "journal_snapshots": 3168,
+        "journal_spans": 0,
+        "index_checks_valid": 3696,
+        "rejected": 3,
+        "decode_widths": [
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25,
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38,
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51,
+          52,
+          53
+        ],
+        "sampled_driver_bytes": 2242609152,
+        "replays": 264,
+        "calls": 0,
+        "index_checks": 3702,
+        "checked_sites": 28,
+        "limit": 5e-05
+      }
+    ],
+    "source_sha256": "16d87012ec0ae5533f5ba1799c8d6f27a81062a307adf0bcb6c396f426efd8c2"
+  },
+  {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "dbdb31b455e20a3c78c9fa13f83d82b6f340c604905fddbceacf848819a521bd",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.13.9",
+      "torch": "2.9.1"
+    },
+    "ordered": true,
+    "scores": false,
+    "auto": false,
+    "oracle": true,
+    "journal": true,
+    "live": true,
+    "key_bucket": 64,
+    "prompts": true,
+    "transformers": "4.57.3",
+    "implicit_fallback": false,
+    "seed": 30231057,
+    "capacity": 128,
+    "steps": 32,
+    "dtype": "float32",
+    "weights": false,
+    "impl": "eager",
+    "rows": [
+      {
+        "name": "pythia",
+        "passed": false,
+        "impl": "eager",
+        "sites": 0,
+        "export_s": 3.8691889997571707,
+        "runs": [
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 5.2443374443100765e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 5.2443374443100765e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 8.673687261762097e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 8.673687261762097e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 15,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 8.175386756192893e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 8.175386756192893e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 4.506404002313502e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 4.506404002313502e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 21,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 5.133383092470467e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 5.133383092470467e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 11,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 7.604563143104315e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 7.604563143104315e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 7.863935752538964e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 7.863935752538964e-05
+          },
+          {
+            "bytes_per_cache": 25362432,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 6.43703606328927e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 6.43703606328927e-05
+          }
+        ],
+        "partial_commits": 0,
+        "slice_updates": 0,
+        "journal_snapshots": 12672,
+        "journal_spans": 0,
+        "index_checks_valid": 12672,
+        "rejected": 3,
+        "decode_widths": [
+          64
+        ],
+        "sampled_driver_bytes": 2259189760,
+        "replays": 264,
+        "calls": 0,
+        "index_checks": 12674,
+        "checked_sites": 96,
+        "limit": 5e-05,
+        "error": "AssertionError",
+        "detail": "Uncached comparison failed"
+      },
+      {
+        "name": "gpt",
+        "passed": true,
+        "impl": "eager",
+        "sites": 0,
+        "export_s": 0.9238975839689374,
+        "runs": [
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 12,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 1.0814716915774625e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 1.0814716915774625e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 5.90897434449289e-06,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 5.90897434449289e-06
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 15,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 3.030175321327988e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 3.030175321327988e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 4.082304803887382e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 4.082304803887382e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 21,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 2.8747743272106163e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 2.8747743272106163e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 11,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 1.2422920008248184e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 1.2422920008248184e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 12,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 1.1295167496427894e-05,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 1.1295167496427894e-05
+          },
+          {
+            "bytes_per_cache": 4755456,
+            "batch": 1,
+            "prompt": 13,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 33,
+            "total": 33,
+            "exact": 33,
+            "oracle_matched": 33,
+            "oracle_error": 7.588008429593174e-06,
+            "eager_oracle_matched": 33,
+            "eager_oracle_error": 7.588008429593174e-06
+          }
+        ],
+        "partial_commits": 0,
+        "slice_updates": 0,
+        "journal_snapshots": 3168,
+        "journal_spans": 0,
+        "index_checks_valid": 3696,
+        "rejected": 3,
+        "decode_widths": [
+          64
+        ],
+        "sampled_driver_bytes": 2242625536,
+        "replays": 264,
+        "calls": 0,
+        "index_checks": 3702,
+        "checked_sites": 28,
+        "limit": 5e-05
+      }
+    ],
+    "source_sha256": "de8d9978b797c3042d9660e8f7fecb8b0263690db6a1fde8aa908542d10a9428"
+  }
+]

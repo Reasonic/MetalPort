@@ -80,11 +80,12 @@ def load(path, model, dtype, impl, lock=LOCK):
         if key in lock[model]:
             with (path / name).open("rb") as f:
                 assert hashlib.file_digest(f, "sha256").hexdigest() == lock[model][key]
+    attention = {} if impl == "auto" else {"attn_implementation": impl}
     return (
         tr.AutoModelForCausalLM.from_pretrained(
             path,
             dtype=dtype,
-            attn_implementation=impl,
+            **attention,
             use_safetensors=True,
             local_files_only=True,
             trust_remote_code=False,
@@ -101,8 +102,42 @@ def compare(x, y):
     return err
 
 
+def compare_cache(x, y):
+    """Skip full reductions on exact finite buffers, retaining mismatch errors."""
+    if torch.equal(x, y):
+        # Equality alone also accepts matching infinities.
+        assert torch.isfinite(x).all(), "Nonfinite cache"
+        return 0.0, True
+    return compare(x, y), False
+
+
+def key_width(capacity, start, count, bucket):
+    """Keep prompt shapes exact and round only incremental cache reads."""
+    if bucket < 1 or count < 1 or capacity < 2:
+        raise ValueError("Expected positive length, bucket and capacity >= 2")
+    width = start + count
+    if start > 0:
+        width = ((width + bucket - 1) // bucket) * bucket
+    # Invalid positions are still checked by the replay graph.
+    return max(2, min(capacity, width))
+
+
+def causal_mask(indices, batch, width, dtype):
+    """Hide both future tokens and any padding in a bucketed cache."""
+    future = torch.arange(width, device=indices.device)[None, :] > indices[:, None]
+    return torch.zeros(
+        batch, 1, indices.numel(), width, dtype=dtype, device=indices.device
+    ).masked_fill_(future, -torch.inf)
+
+
 def evaluate(net, args, row):
     cfg = net.config
+    impl = cfg._attn_implementation
+    if impl not in ("sdpa", "eager") or args.impl not in ("auto", impl):
+        raise ValueError(
+            f"Unexpected attention implementation {impl!r} for {args.impl!r}"
+        )
+    row["impl"] = impl
     dtype = net.dtype
     layers = cfg.num_hidden_layers
     groups = getattr(cfg, "num_key_value_heads", cfg.num_attention_heads)
@@ -122,11 +157,8 @@ def evaluate(net, args, row):
     def inputs(tokens, start, kv):
         b, n = tokens.shape
         idx = torch.arange(start, start + n, device="mps")
-        width = max(2, min(cap, start + n)) if args.live else cap
-        tri = torch.arange(width, device="mps")[None, :] > idx[:, None]
-        mask = torch.zeros(b, 1, n, width, dtype=dtype, device="mps").masked_fill_(
-            tri, -torch.inf
-        )
+        width = key_width(cap, start, n, args.key_bucket) if args.live else cap
+        mask = causal_mask(idx, b, width, dtype)
         return tokens, idx, mask, kv
 
     b = Dim("batch", min=1, max=3)
@@ -162,12 +194,14 @@ def evaluate(net, args, row):
     row.update(sites=graph.fusions, export_s=time.monotonic() - start)
     if args.auto:
         row["native_sdpa_sites"] = graph.native_sdpa_sites
-        expected = layers if args.impl == "sdpa" else 0
+        expected = layers if impl == "sdpa" else 0
         assert graph.native_sdpa_sites == expected
         assert graph.fusions == layers - expected
     else:
         assert graph.fusions == (0 if args.ordered else layers)
     row["runs"] = []
+    widths = set()
+    sampled = torch.mps.driver_allocated_memory()
     torch.manual_seed(args.seed)
     if args.prompts:
         from .graph_generate import PROMPTS
@@ -200,6 +234,8 @@ def evaluate(net, args, row):
                 graph = graphs[0 if j == 0 else -1]
                 pos = 0 if j == 0 else prompt + j - 1
                 ts, idx, mask, _ = inputs(tokens, pos, current)
+                if j:
+                    widths.add(mask.shape[-1])
                 torch.mps.synchronize()
                 for mode in (1, 0) if (i + j) % 2 else (0, 1):
                     begin = time.perf_counter()
@@ -212,6 +248,8 @@ def evaluate(net, args, row):
                         replay_ms.append(1000 * (time.perf_counter() - begin))
                 assert torch.isfinite(reference[0]).all(), "Nonfinite eager logits"
                 assert torch.isfinite(replay[0]).all(), "Nonfinite replay logits"
+                if j % 32 == 0 or j == args.steps:
+                    sampled = max(sampled, torch.mps.driver_allocated_memory())
                 pred = replay[0][:, -1, :].argmax(-1)
                 want = reference[0][:, -1, :].argmax(-1)
                 tokens = want[:, None].contiguous()
@@ -230,13 +268,13 @@ def evaluate(net, args, row):
                     history = torch.cat((history, tokens), dim=1)
                 matched += int((pred == want).sum())
                 total += b
-                for slot, (x, y) in enumerate(
-                    ((replay[0], reference[0]), (current, eager))
-                ):
-                    errors[slot] = max(errors[slot], compare(x, y))
-                same = torch.equal(replay[0], reference[0]) and torch.equal(
-                    current, eager
-                )
+                # Both logit tensors have already passed the finite checks.
+                same_logits = torch.equal(replay[0], reference[0])
+                if not same_logits:
+                    errors[0] = max(errors[0], compare(replay[0], reference[0]))
+                cache_error, same_cache = compare_cache(current, eager)
+                errors[1] = max(errors[1], cache_error)
+                same = same_logits and same_cache
                 if args.weights:
                     got_maps, want_maps = (
                         torch.stack(replay[1:]),
@@ -293,6 +331,8 @@ def evaluate(net, args, row):
             g.replays * g.fusions for g in graphs
         )
         row.update(
+            decode_widths=sorted(widths),
+            sampled_driver_bytes=sampled,
             replays=sum(g.replays for g in graphs),
             calls=stats["compiler/fused_region"],
             index_checks=stats["graph/dynamic_index_check"],
@@ -342,13 +382,24 @@ def main():
         help="Slice the cache to the active prefix with separate prefill and decode graphs",
     )
     p.add_argument("--journal", action="store_true")
+    p.add_argument(
+        "--key-bucket",
+        type=int,
+        default=1,
+        help="With --live, round decode widths up to this many keys and mask padding",
+    )
     p.add_argument("--prompts", action="store_true")
     p.add_argument(
         "--oracle",
         action="store_true",
         help="also compare with uncached prefix evaluation",
     )
-    p.add_argument("--impl", default="eager", choices=["eager", "sdpa"])
+    p.add_argument(
+        "--impl",
+        default="eager",
+        choices=["eager", "sdpa", "auto"],
+        help="Use auto to keep each checkpoint's Transformers attention selection",
+    )
     p.add_argument(
         "--dtype", default="float32", choices=["float32", "float16", "bfloat16"]
     )
@@ -364,7 +415,11 @@ def main():
         from .graph_generate import PROMPTS
 
         a.trials = len(PROMPTS)
-    assert not (a.impl == "sdpa" and (a.scores or a.weights))
+    if a.impl == "sdpa" and (a.scores or a.weights):
+        p.error("Returning weights or compiling scores requires eager attention")
+    if not 1 <= a.key_bucket <= a.capacity or (a.key_bucket != 1 and not a.live):
+        p.error("--key-bucket requires --live and a width within the cache capacity")
+    impl = "eager" if a.scores or a.weights else a.impl
     data = dict(
         software=runtime_info(torch),
         ordered=a.ordered,
@@ -373,6 +428,7 @@ def main():
         oracle=a.oracle,
         journal=a.journal,
         live=a.live,
+        key_bucket=a.key_bucket,
         prompts=a.prompts,
         transformers=tr.__version__,
         implicit_fallback=False,
@@ -398,9 +454,7 @@ def main():
     for model in a.models:
         row = dict(name=model, passed=False)
         try:
-            evaluate(
-                load(a.root / model, model, getattr(torch, a.dtype), a.impl), a, row
-            )
+            evaluate(load(a.root / model, model, getattr(torch, a.dtype), impl), a, row)
             row["passed"] = True
         except Exception as exc:
             traceback.print_exc()

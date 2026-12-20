@@ -1,0 +1,60 @@
+[
+  {
+    "torch": "2.9.1",
+    "package": "source",
+    "tests": 1221,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 1,
+    "reasons": {
+      "Requires native stream pools": 1
+    },
+    "inventory_sha256": "aa6b30093a0f6061dd1aca38c6e673f3d2cf5fc0c2852fe9ebfa52e9cecb0e4b",
+    "source_sha256": "5e664719f10baf1953526d19646e31bc1584512c3f72c5694f34926b55db6ae6"
+  },
+  {
+    "torch": "2.9.1",
+    "package": "installed",
+    "tests": 1221,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 1,
+    "reasons": {
+      "Requires native stream pools": 1
+    },
+    "inventory_sha256": "aa6b30093a0f6061dd1aca38c6e673f3d2cf5fc0c2852fe9ebfa52e9cecb0e4b",
+    "source_sha256": "fc8bf50065df380eb49f62afc4339eb3cc3b843c80ae0e0a006eff5c0321a3aa"
+  },
+  {
+    "torch": "2.14.0",
+    "package": "source",
+    "tests": 1221,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 18,
+    "reasons": {
+      "Requires Transformers 4.57": 9,
+      "4.57 required": 1,
+      "Requires the FastWan environment": 6,
+      "Requires the video test dependencies": 2
+    },
+    "inventory_sha256": "aa6b30093a0f6061dd1aca38c6e673f3d2cf5fc0c2852fe9ebfa52e9cecb0e4b",
+    "source_sha256": "fb08a6a7dec197b8ab4dbb6047f8a9dce83a4807af0f6a5ba73c7b69db2725ba"
+  },
+  {
+    "torch": "2.14.0",
+    "package": "installed",
+    "tests": 1221,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 18,
+    "reasons": {
+      "Requires Transformers 4.57": 9,
+      "4.57 required": 1,
+      "Requires the FastWan environment": 6,
+      "Requires the video test dependencies": 2
+    },
+    "inventory_sha256": "aa6b30093a0f6061dd1aca38c6e673f3d2cf5fc0c2852fe9ebfa52e9cecb0e4b",
+    "source_sha256": "5ca2c0d0d9f0fb4680c178c91319ed00548a3f2f30a2478a1eb4b13dbc98d933"
+  }
+]

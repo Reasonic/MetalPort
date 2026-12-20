@@ -1,5 +1,7 @@
 # Real CUDA kernels on an Apple M5
 
+[Eleven machine-code targets](ARCHITECTURES.md) · [Attention and cache checks](ATTENTION_REPLAY.md) · [Packed projections](CACHE_LAYOUTS.md) · [CUDA counters, Triton and Gloo](TRANSFERS.md) · [ONNX video and image models](INTERCHANGE_VIDEO.md)
+
 [Full DeepSeek-V3 generation and four new Mamba checkpoints](STREAMING.md) complete the P15 check and test the same streaming code across models.
 
 The [200 replay and attention cases](COMPACT.md), [50 indexed cases and 12 pretrained classifiers](INDEXED.md) and the [cached generation panel](CONTINUITY.md) cover two PyTorch builds. In the [binary tests](BINARY.md), [**all 400 kernels**](SM89_FINAL.md) ran both with embedded PTX and from standalone SM89 machine code. The source panels below count a different task.

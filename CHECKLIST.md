@@ -4,6 +4,16 @@ This checklist covers the 0.33 development build, including the [attention and g
 
 **23 of 33 scoped milestones verified locally.** All 33 have had a first pass. Eight are partial and two are blocked. U10 and U14 require the [tested opt-in build](COMPATIBILITY.md#native-queues-and-allocator). Eleven of 12 model groups have a scoped end-to-end pass, including two native Apple backends. A checked row covers only the stated behavior and linked inputs. It does not certify the entire library.
 
+## Latest results on Apple M5
+
+- [**U17**](benchmarks/field/ARCHITECTURES.md) · Both builds ran **400/400** fixed kernels on **11 targets** from standalone cubins and machine-only fatbins. The ordered-grid fix reduced failures from **71 to 0** on 98,304 repeated checks. Execution and error handling on NVIDIA remain unverified.
+- [**U01, U02, U03 and U04**](benchmarks/field/TRANSFERS.md) · CUDA counters, C++ wrappers and CuPy calls passed the new checks. **36 additional Triton exports** ran with checked shared-memory copies. Copy overlap remains unverified. The original CuPy panel stays at [199/200](benchmarks/cupy/RESTORED.md) because one CUDA source is incomplete.
+- [**U07 and U11**](benchmarks/field/ATTENTION_REPLAY.md) · **65,536/65,536** streaming derivative cases passed. [Growing-cache replay](benchmarks/field/ATTENTION_REPLAY.md#growing-cache-on-the-installed-wheel) matched **57,456/57,456** eager steps on seven models. Six of 28 shorter configurations missed the uncached logit limit. Eight Gaussian peak-gradient cases still differ from CPU FP32. [Packed projections](benchmarks/field/CACHE_LAYOUTS.md) reproduced 24,576 generated tokens on Qwen2.5, Qwen3 and Gemma 3.
+- [**U12**](benchmarks/field/INTERCHANGE_VIDEO.md) · **10/10 pretrained ONNX exports** passed on seeded image and video inputs. Real TensorRT engines and reference outputs are still required.
+- [**U15 and U16**](benchmarks/field/TRANSFERS.md#local-gloo-ranks) · **233,472** local Gloo collectives and **72** recovery checks passed. This Mac has one GPU, so independent GPU communication and NCCL remain unverified.
+
+### Earlier field checks
+
 - [U17-B passed on M5](benchmarks/field/SM89_FINAL.md). Both PyTorch builds ran **400/400** standalone SM89 cubins and **400/400** machine-only fatbins. All 78 images with internal functions passed. A separate timestep stress test still shows [rounding differences](benchmarks/field/SM89_FINAL.md#timestep-precision). U17-C requires an NVIDIA comparison.
 - [SM89 storage and control flow](benchmarks/field/SM89_STORAGE.md) previously added 91 kernels and brought the same panel to 394/400. Targeted inputs reached all eight newly tested return sites.
 - [The previous 22 kernels with device functions](benchmarks/field/SM89_HELPERS.md) passed on both builds. The same changes enabled four other kernels, bringing U17 to **303 of 400** on the M5. All 277 previous passes were retained.
@@ -67,7 +77,7 @@ Each row has three milestones. **A** covers the working core. **B** is a larger,
 | U07 · Attention | ✓ Reviewed layouts | ✓ 200/200 numerical cases plus [gradient checks](benchmarks/field/README.md#attention) | [Top-k routing](benchmarks/field/ROUTED.md) and [learned score gradients](benchmarks/field/DECODE.md#learned-attention-scores) · Arbitrary fused kernels remain open |
 | U11 · Graphs | ✓ Fixed buffers and state | ✓ [Native replay with Qwen2.5 and Qwen3 weights](benchmarks/field/REPLAY.md) | [Dynamic replay](benchmarks/field/DYNAMIC.md), [guarded routing](benchmarks/field/ROUTED.md) and [cache rollback](benchmarks/field/DECODE.md#dynamic-caches) · General GPU capture remains open |
 | U16 · Sharding | ✓ Local partitions | ✓ 200 collectives and peer recovery plus [token exchange](benchmarks/field/README.md#local-ranks) | Independent accelerators |
-| U17 · CUDA binaries | ✓ [400/400 embedded PTX](benchmarks/field/BINARY.md) | ✓ [400/400 SM89 cubins and machine-only fatbins](benchmarks/field/SM89_FINAL.md) | Broader instruction coverage and NVIDIA driver comparison |
+| U17 · CUDA binaries | ✓ [400/400 embedded PTX](benchmarks/field/BINARY.md) | ✓ [400/400 in both layouts on 11 targets](benchmarks/field/ARCHITECTURES.md) | Broader instruction coverage and NVIDIA driver comparison |
 
 [CuPy caller profiles and remaining failures](benchmarks/cupy/RESTORED.md) · [Previous extended benchmark](benchmarks/frontier/NEXT.md) · [CuPy selection and failures](benchmarks/cupy/README.md)
 
@@ -286,15 +296,18 @@ The [native stream and allocator tests](validation/round123/native.py) remain se
 | Item | State | Latest verified behavior | Remaining boundary |
 | --- | --- | --- | --- |
 | P15 | Verified | [Full 671B V3 generation on two local ranks](benchmarks/field/STREAMING.md) | Tested short prompts. Independent devices remain under U16. |
-| U01 | Target met · broader support partial | [Shared and global reads, FP16 addition](validation/round144/README.md) | Independent rejoining of divergent threads, device libraries, wider atomics and NVIDIA parity |
-| U02 | Target met · broader support partial | [Liger loss and gradient kernels](validation/round144/README.md) | Asynchronous copies, general PTX, additional layouts and unrestricted tuning policies |
-| U03 | Target met · broader support partial | [DirectVoxGO and checked setters](validation/round204/README.md), [Swin windows](validation/round174/README.md#swin-window-merge) | Arbitrary mutation and resource-owning classes, generated builds, general host code, external libraries and complex macros |
-| U04 | Target met · broader support partial | [SpikingJelly](validation/round204/README.md), [SAN, RedNet, borrowed queues and optional buffers](validation/round174/README.md) | CUDA driver pointers, foreign streams, general binary modules, unrestricted DLPack and NVIDIA execution parity |
-| U07 | Target met · broader support partial | [Cohere 2, SmolLM3, Qwen3-MoE and EXAONE 4](validation/round144/README.md) | Arbitrary fused layouts, general higher derivatives on the compiled path, discrete routes and general cache mutation |
+| U01 | Target met · broader support partial | [Global and shared CUDA counters](benchmarks/field/TRANSFERS.md#cuda-counters-and-ptx-atomics) | Independent rejoining of divergent threads, device libraries, wider atomics and NVIDIA parity |
+| U02 | Target met · broader support partial | [Checked Triton pipeline copies](benchmarks/field/TRANSFERS.md#triton-copies) | Copy overlap, general PTX, additional layouts and unrestricted tuning policies |
+| U03 | Target met · broader support partial | [C++ counter wrappers and checked unsigned casts](benchmarks/field/TRANSFERS.md#cuda-counters-and-ptx-atomics) | Arbitrary mutation and resource-owning classes, generated builds, general host code, external libraries and complex macros |
+| U04 | Target met · broader support partial | [CuPy counter guards](benchmarks/field/TRANSFERS.md) and [caller profiles](benchmarks/cupy/RESTORED.md) | CUDA driver pointers, foreign streams, general binary modules, unrestricted DLPack and NVIDIA execution parity |
+| U07 | Target met · broader support partial | [Streaming gradients and Gaussian scores](benchmarks/field/ATTENTION_REPLAY.md) | Arbitrary fused layouts, general higher derivatives on the compiled path, discrete routes and general cache mutation |
 | U10 | Verified | [Two native worker queues and events](COMPATIBILITY.md#native-queues-and-allocator) | Opt-in PyTorch 2.14 revision only |
+| U11 | Partial | [Strided state and packed projections](benchmarks/field/CACHE_LAYOUTS.md), [growing caches and variable batches](benchmarks/field/ATTENTION_REPLAY.md#variable-batch-sizes) | Uncached logit differences, arbitrary commands, stream ordering and general graph capture |
+| U12 | Blocked | [Image and video ONNX inference](benchmarks/field/INTERCHANGE_VIDEO.md) | TensorRT plans, plugins and NVIDIA reference outputs |
 | U14 | Verified | [Native counters, default pool and pinned transfers](PERFORMANCE.md#native-queues-and-held-out-kernels) | Opt-in build, no custom CUDA pools |
-| U16 | Partial | [Native model collectives over Gloo](PERFORMANCE.md#two-rank-deepseek) | Independent accelerators and peer failures on those devices |
-| U17 | Partial | [400/400 fixed kernels from SM89 machine code](benchmarks/field/SM89_FINAL.md) | NVIDIA results, device-side failures, driver behavior and wider instruction support |
+| U15 | Blocked | [Single-device Gloo controls](benchmarks/field/TRANSFERS.md#local-gloo-ranks) | Independent GPUs and NCCL |
+| U16 | Partial | [Coalesced Gloo and rank recovery](benchmarks/field/TRANSFERS.md#local-gloo-ranks) | Independent accelerators and peer failures on those devices |
+| U17 | Partial | [400/400 from machine code on 11 targets](benchmarks/field/ARCHITECTURES.md) | NVIDIA results, device-side failures, driver behavior and wider instruction support |
 
 ## How to work this list
 
@@ -495,6 +508,7 @@ Work in numerical order. Record the old failure, implement a shared route, test 
   - [x] Exercise the 91 additions across 192 seed pairs in both layouts and verify rollback on invalid shared memory, block dimensions and uninitialized register reads.
   - [x] **U17-B** · [Run all 400 fixed kernels without embedded PTX](benchmarks/field/SM89_FINAL.md) in both machine-code layouts on both PyTorch builds. Independently replay the 394 prior passes and test the six additions on 512 more pairs of seeds.
   - [x] Probe all 259 return sites across 78 images. Inputs alone reached 112, including all seven in the newly passing images. The other 147 required diagnostic copies that forced a branch.
+    - [x] [Run the same 400 kernels on ten additional targets](benchmarks/field/ARCHITECTURES.md) and require completion before committing ordered-grid writes.
   - [ ] **U17-C** · Compare numerical results and device-side failures with a real NVIDIA GPU. Broader PTX modules, instruction coverage and driver interactions remain open.
   - [ ] Exercise compiled binary modules with driver-level checks for arguments, memory and launch behavior.
 - [x] **U18 Training and backpropagation** — Build separate autograd-capable paths. Verify gradients, optimizer states, mixed precision, checkpoint resumption and convergence.
