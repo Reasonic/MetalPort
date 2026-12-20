@@ -9,6 +9,7 @@ from threading import get_ident
 import torch
 from .runtime import Unsupported
 from .graph_state import ReplayState
+from .graph_transaction import current
 from .graph_ops import require
 
 
@@ -439,7 +440,14 @@ class DynamicGraph:
     """One exported FX graph, with guarded tensor arguments and fresh results."""
 
     def __init__(
-        self, module, args, shapes, fuse, mutable_inputs=(), state_mode="staged"
+        self,
+        module,
+        args,
+        shapes,
+        fuse,
+        mutable_inputs=(),
+        state_mode="staged",
+        mutable_buffers=(),
     ):
         require(
             torch.is_inference_mode_enabled()
@@ -470,12 +478,26 @@ class DynamicGraph:
             "Invalid state mode",
         )
         self.journal = state_mode == "journal"
-        self.mutable_inputs = mutable_inputs
-        self.protected = (
-            tuple(module.parameters()) + tuple(module.buffers())
-            if mutable_inputs
-            else ()
+        require(
+            type(mutable_buffers) is tuple, "Pass mutable_buffers as a tuple of names"
         )
+        self._bound = None
+        if mutable_buffers:
+            from .graph_buffers import BoundBuffers
+
+            self._bound = BoundBuffers(module, mutable_buffers)
+            self.protected = self._bound.check()
+            mutable_inputs += tuple(range(len(args), len(args) + len(mutable_buffers)))
+            args += self._bound.values
+            shapes += tuple({} for _ in mutable_buffers)
+            module = self._bound.lift()
+        else:
+            self.protected = (
+                tuple(module.parameters()) + tuple(module.buffers())
+                if mutable_inputs
+                else ()
+            )
+        self.mutable_inputs = mutable_inputs
         self.thread = get_ident()
         self.specs = []
         ranges = {}
@@ -495,7 +517,6 @@ class DynamicGraph:
                 )
                 shape[i] = spec
             self.specs.append((x.dtype, shape))
-        require(ranges, "Specify at least one dynamic dimension")
         self.identities = _identities(args)
         self.indices = {}
         self.validate(args)
@@ -633,6 +654,7 @@ class DynamicGraph:
         Seeded replay temporarily borrows the default MPS generator. The
         caller must exclude unrelated MPS random draws during these calls.
         """
+        require(current() is None, "Seed outside a replay transaction")
         require(self.program is not None, "Dynamic graph was reset")
         require(
             self.thread == get_ident() and type(seed) is int and 0 <= seed < 2**63,
@@ -647,19 +669,57 @@ class DynamicGraph:
                 torch.mps.set_rng_state(outside)
         return self
 
+    def get_rng_state(self):
+        """Copy the private MPS generator state established by manual_seed."""
+        require(
+            self.thread == get_ident() and self._rng_state is not None,
+            "Seed the graph on its capture thread first",
+        )
+        return self._rng_state.clone()
+
+    def set_rng_state(self, state):
+        """Restore a private state without consuming the default generator."""
+        require(
+            current() is None
+            and self.thread == get_ident()
+            and self.program is not None,
+            "Restore on the capture thread outside a replay transaction",
+        )
+        require(
+            type(state) is torch.Tensor
+            and state.is_cpu
+            and state.dtype == torch.uint8
+            and state.shape == torch.mps.get_rng_state().shape
+            and state.is_contiguous(),
+            "Expected an MPS generator state",
+        )
+        generator = torch.Generator(device="mps")
+        generator.set_state(state)
+        self._rng_state = generator.get_state()
+        return self
+
     def replay(self, *args):
+        group = current()
+        if group is not None:
+            return group.run(self, args)
+        return self._execute(args)
+
+    def _execute(self, args, undo=None):
         require(self.program is not None, "Dynamic graph was reset")
+        if self._bound is not None:
+            self._bound.check()
+            args += self._bound.values
         self.validate(args)
         staged = self._stage(args, clone=not self.journal)
         if self._rng_state is None:
-            result = self._state.run(self.program, args, staged)
+            result = self._state.run(self.program, args, staged, undo)
         else:
             # Advance the graph sequence only after state commit succeeds.
             with _rng_lock:
                 outside = torch.mps.get_rng_state()
                 try:
                     torch.mps.set_rng_state(self._rng_state)
-                    result = self._state.run(self.program, args, staged)
+                    result = self._state.run(self.program, args, staged, undo)
                     self._rng_state = torch.mps.get_rng_state()
                 finally:
                     torch.mps.set_rng_state(outside)
@@ -667,6 +727,8 @@ class DynamicGraph:
         return result
 
     def reset(self):
+        require(current() is None, "Reset outside a replay transaction")
         self._rng_state = None
         self.program = None
+        self._bound = None
         self.protected = ()

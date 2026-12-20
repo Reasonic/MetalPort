@@ -149,7 +149,7 @@ class OrderedReplay(unittest.TestCase):
     def test_rejections(self):
         x = torch.randn(3, 7, device="mps")
         with self.assertRaises(Unsupported):
-            capture_with_backend("aten", torch.rand_like, x.half())
+            capture_with_backend("aten", torch.rand_like, x.int())
         with self.assertRaises(Unsupported):
             capture_with_backend("aten", torch.sin, x.cpu())
         with self.assertRaises(Unsupported):

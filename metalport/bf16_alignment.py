@@ -43,11 +43,6 @@ def _addmm(n, limit, bias, x, w):
     return torch.addmm(bias, rows, w)[:b]
 
 
-def _head_mean(n, x, dims, keepdim, *, dtype=None):
-    rows = F.pad(x, (0, 0, 0, 0, n - 1, 0))
-    return rows.mean(dims, keepdim, dtype=dtype)[:, -1:, :, :].contiguous()
-
-
 @lru_cache(maxsize=128)
 def _boundaries(i, o, addmm, bias):
     """Expose small-matrix kernel changes even after rounding to BF16.
@@ -246,8 +241,8 @@ def align_bfloat(program, capacity, heads, dim, depth, max_batch):
                     "Expected token-major RMS normalization",
                 )
                 norms.add(shape)
-                node.target = _mean if x.ndim == 3 else _head_mean
-                node.args = (mask if x.ndim == 3 else width, *args)
+                node.target = _mean
+                node.args = (mask, *args)
     require(
         projections
         and (sdpa, biased, flat, softmax)

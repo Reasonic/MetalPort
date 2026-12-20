@@ -33,6 +33,7 @@ def allocate(shape, like, dtype=None):
 
 class InferenceCapture(_Capture):
     extended = True
+    random_dtypes = (torch.float32,)
 
     def __init__(self):
         super().__init__()
@@ -483,7 +484,7 @@ class InferenceCapture(_Capture):
             require(
                 len(args) == 1
                 and str(device) in ("mps", "mps:0")
-                and dtype == torch.float32
+                and dtype in self.random_dtypes
                 and kwargs.get("layout", torch.strided) == torch.strided
                 and not kwargs.get("pin_memory", False)
                 and kwargs.get("memory_format", torch.contiguous_format)
@@ -723,8 +724,12 @@ class InferenceCapture(_Capture):
             sizes = args[1]
             if type(sizes) is int:
                 require(sizes > 0 and x.size(dim) <= 128 * sizes)
-                sizes = [min(sizes, x.size(dim)-i) for i in range(0, x.size(dim), sizes)]
-            require(0 < len(sizes) <= 128 and min(sizes) > 0 and sum(sizes) == x.size(dim))
+                sizes = [
+                    min(sizes, x.size(dim) - i) for i in range(0, x.size(dim), sizes)
+                ]
+            require(
+                0 < len(sizes) <= 128 and min(sizes) > 0 and sum(sizes) == x.size(dim)
+            )
             out, start = [], 0
             for size in sizes:
                 out.append(self.view(x, x.narrow(dim, start, size), 17, dim, start))

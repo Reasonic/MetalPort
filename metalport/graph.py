@@ -325,6 +325,7 @@ class CUDAGraph:
         self._pool = None
         self._seed = None
         self._context = None
+        self._pending = None
 
     def manual_seed(self, seed):
         self._check()
@@ -359,8 +360,59 @@ class CUDAGraph:
         if get_ident() != self._thread or getattr(_active, "busy", False):
             raise Unsupported("Nested or cross-thread graph use")
 
+    def _finish_pending(self):
+        if self._pending is not None:
+            # Pool shutdown also drains outstanding markers. The marker can
+            # outlive the original selection context.
+            self._pending.marker.done(True)
+            self._pending = None
+
+    def replay_async(self, stream=None, *, wait_for=()):
+        """Enqueue a pure fixed ATen graph on a native MetalPort queue.
+
+        Pass a tuple of producer events. The returned event orders consumers.
+        Output storage is shared across invocations. Before overwriting it,
+        order the next replay after any readers on other queues.
+        """
+        self._check()
+        cap = self._capture
+        if self._backend != "aten" or cap is None or torch.is_grad_enabled():
+            raise Unsupported("Async replay requires an ATen inference capture")
+        if cap.random or cap.guards or cap.bounds or cap.written & cap.external:
+            raise Unsupported("Async replay requires a pure graph without host checks or RNG")
+        queue = _queue(stream)
+        if queue is None or type(wait_for) is not tuple:
+            raise Unsupported("Expected a native queue and a tuple of producer events")
+        for event in wait_for:
+            if queue.pool.event(event).marker is None:
+                raise Unsupported("Record producer events before replay")
+        cap.verify(replay=True)
+        previous = self._pending
+        if previous is not None and previous.pool is not queue.pool:
+            if not previous.marker.done():
+                raise Unsupported("Graph is in flight on another stream pool")
+            previous = None
+        # Hold all captured bindings and Python-visible temporaries through
+        # completion, including when the caller immediately drops the graph.
+        with queue.select():
+            if previous is not None and previous.queue is not queue:
+                queue.wait_event(previous)
+            for event in wait_for:
+                queue.wait_event(event)
+            try:
+                cap._execute(synchronize=False)
+                self._pending = queue.record_event()
+                queue._pending.append((self._pending.marker, cap))
+                # Return an independent event. Re-recording a public event
+                # cannot redirect the graph's private ordering dependency.
+                return queue.record_event()
+            except BaseException:
+                queue.synchronize()
+                raise
+
     def replay(self):
         self._check()
+        self._finish_pending()
         if self._capture is None or torch.is_grad_enabled():
             raise Unsupported("Replay requires a captured graph and disabled gradients")
         queue = _queue(None)
@@ -384,6 +436,7 @@ class CUDAGraph:
 
     def reset(self):
         self._check()
+        self._finish_pending()
         if self._handle is not None:
             self._dispose()
             self._handle = None
@@ -469,12 +522,33 @@ def capture_with_backend(backend, function, /, *args, **kwargs):
     return g, result
 
 
+def make_graphed_callables(callables, sample_args, num_warmup_iters=3,
+                           allow_unused_input=False, pool=None):
+    """Capture fixed-shape tensor calls for inference with guarded ATen export."""
+    from .graph_callable import make_graphed_callables as compile_calls
+    return compile_calls(callables, sample_args, num_warmup_iters, allow_unused_input, pool)
+
+
+def replay_transaction():
+    """Group calls to DynamicGraph.replay on the capture thread.
+
+    Earlier writes remain visible to later graphs. On failure, roll back
+    declared mutable state, replay counts and private and default MPS RNG
+    states. Use exclusive access under inference_mode and do not interleave
+    unrelated writes or RNG use. Discard results if the transaction fails.
+    This synchronous scope does not cover arbitrary Python side effects.
+    """
+    from .graph_transaction import transaction
+    return transaction()
+
+
 def capture_dynamic(module, args, dynamic_shapes, *, fuse_attention=False, mutable_inputs=(),
-                    state_mode="staged"):
+                    state_mode="staged", mutable_buffers=()):
     """Export one guarded MPS graph for multiple shapes of an eval module.
 
     Supply tuples of positional tensor inputs and maps from axis to bounded
-    torch.export.Dim. replay(*new_inputs) returns the new result tensors.
+    torch.export.Dim. Empty maps specify fixed shapes. replay(*new_inputs)
+    returns the new result tensors.
     fuse_attention=True requests full fusion. Use "sdpa" to fuse explicit
     attention calls while preserving decomposed matmul and softmax regions,
     including in branches and loop bodies. Use "scores" for pointwise
@@ -484,6 +558,9 @@ def capture_dynamic(module, args, dynamic_shapes, *, fuse_attention=False, mutab
     graph.manual_seed(seed) opts into an isolated default MPS generator
     sequence that advances on successful replay. Exclude concurrent MPS
     random draws when using this option.
+    Use mutable_buffers=("cache.keys", "cache.values") for registered
+    buffers updated in place. Keep their shapes and storage fixed and pass
+    only ordinary inputs to replay. These captures also allow static shapes.
     A tuple of mutable input positions opts into staged state updates. The
     caller owns disjoint buffers. Returned views refer to the staged results.
     For exclusive buffers, state_mode="journal" updates in place and
@@ -491,10 +568,10 @@ def capture_dynamic(module, args, dynamic_shapes, *, fuse_attention=False, mutab
     the returned result are copied. No concurrent access is allowed.
     """
     from .graph_dynamic import DynamicGraph
-    return DynamicGraph(module, args, dynamic_shapes, fuse_attention, mutable_inputs, state_mode)
+    return DynamicGraph(module, args, dynamic_shapes, fuse_attention, mutable_inputs, state_mode, mutable_buffers)
 
 
-def capture_decoder(model, capacity, *, max_batch=1):
+def capture_decoder(model, capacity, *, max_batch=1, mixed_lengths=False):
     """Capture a shape-aligned FP32 or BF16 decoder on MPS.
 
     Requires a supported full-attention Transformers causal LM in eval mode
@@ -503,8 +580,15 @@ def capture_decoder(model, capacity, *, max_batch=1):
     unpadded sequences. Each call returns [batch, vocab] logits. Capture
     calibrates matrix operations. Replay refreshes the cache at observed
     rounding changes.
-    See benchmarks/field/CAUSAL_REPLAY.md for scope and measured limits.
+    Set mixed_lengths=True for independent FP32 or BF16 rows. Pass
+    attention_mask to prefill and optionally active_mask to step. These
+    rows reuse the same graphs serially. See benchmarks/field/CAUSAL_REPLAY.md.
     """
+    if type(mixed_lengths) is not bool:
+        raise Unsupported("Expected a boolean mixed_lengths setting")
+    if mixed_lengths:
+        from .mixed_replay import MixedDecoder
+        return MixedDecoder(model, capacity, max_batch)
     from .causal_replay import CausalReplay
 
     return CausalReplay(model, capacity, max_batch)

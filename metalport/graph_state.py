@@ -871,7 +871,7 @@ class ReplayState:
         if changed:
             program.recompile()
 
-    def run(self, program, args, staged):
+    def run(self, program, args, staged, undo=None):
         spans = _Journal(args, self._commits) if self.journal else {}
         token = _checked_spans.set(spans if self._commits else None)
         try:
@@ -886,6 +886,9 @@ class ReplayState:
             raise
         finally:
             _checked_spans.reset(token)
+        if undo is not None and self.journal:
+            # Keep just the affected spans until every graph has succeeded.
+            undo.extend(spans.saved)
         if self.mutable_inputs and not self.journal:
             for i in self.mutable_inputs:
                 dest, src = args[i], staged[i]
@@ -897,6 +900,8 @@ class ReplayState:
                             dest = dest.narrow(axis, start, width)
                             src = src.narrow(axis, start, width)
                             record("graph/partial_commit")
+                if undo is not None:
+                    undo.append((dest, dest.clone()))
                 dest.copy_(src)
             torch.mps.synchronize()
         return result

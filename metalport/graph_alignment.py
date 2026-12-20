@@ -59,6 +59,10 @@ def _softmax(width, x, dim, dtype=None):
 
 def _mean(mask, x, dims, keepdim, *, dtype=None):
     # RMS normalization can also select a distinct reduction for one row.
+    if x.ndim == 4:
+        # Per-head query/key normalization uses token-major [B,N,H,D].
+        rows = F.pad(x, (0, 0, 0, 0, mask.size(-1) - 1, 0))
+        return rows.mean(dims, keepdim, dtype=dtype)[:, -1:, :, :].contiguous()
     y = torch.mean(_rows(x, mask.size(-1)), dims, keepdim, dtype=dtype)
     return y[..., -1:, :].contiguous()
 
@@ -100,13 +104,13 @@ def _projection(weight, bias, addmm, capacity, generator):
     )
 
 
-def _mean_changes(width, capacity, generator):
+def _mean_changes(shape, capacity, generator):
     """Find reductions whose previous rows change when the input grows.
 
     Compare independent rows. A single repeated vector can round identically
     under different reduction trees and hide a transition.
     """
-    sample = _probe((1, capacity, width), generator).square()
+    sample = _probe((1, capacity, *shape), generator).square()
     last = None
     events = []
     for n in range(1, capacity + 1):
@@ -264,17 +268,20 @@ def align_decode(program, capacity, heads, dim, depth):
         elif node.target == aten.mean.dim:
             x = args[0].meta["val"]
             if (
-                x.ndim == 3
+                x.ndim in (3, 4)
                 and x.shape[:2] == (1, 1)
                 and len(args) == 3
-                and list(args[1]) in ([-1], [2])
+                and list(args[1]) in ([-1], [x.ndim - 1])
                 and args[2] is True
             ):
                 node.target = _mean
                 node.args = (mask, *args)
-                width = x.size(-1)
-                require(type(width) is int, "Expected a fixed normalization width")
-                reductions.add(width)
+                shape = tuple(x.shape[2:])
+                require(
+                    all(type(v) is int for v in shape),
+                    "Expected fixed normalization dimensions",
+                )
+                reductions.add(shape)
         elif node.target in (
             aten.matmul.default,
             aten.softmax.int,

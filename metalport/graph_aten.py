@@ -25,6 +25,8 @@ _PAIRS = _INDEX_PAIRS | {
 class OperatorCapture(InferenceCapture):
     """Use the same placement, state, view and index checks as MPSGraph capture."""
 
+    random_dtypes = (torch.float16, torch.bfloat16, torch.float32)
+
     def __init__(self):
         super().__init__()
         require(
@@ -35,6 +37,7 @@ class OperatorCapture(InferenceCapture):
         self.ir = torch._C.Graph()
         self.args = []
         self.generator_slot = None
+        self.explicit_generators = []
         self.values = {}
         self.external = set()
         self.ranges = {}
@@ -208,16 +211,31 @@ class OperatorCapture(InferenceCapture):
         if "_like." in name:
             require(args[0].is_mps and args[0].is_contiguous())
             self.node(args[0])
-        out = self.record(name, args, kwargs)
+        opts = dict(kwargs)
+        supplied = opts.pop("generator", None)
+        out = self.record(name.replace(".generator", ".default"), args, opts)
         kind = "aten::randn" if name.startswith("aten.randn") else "aten::rand"
-        if self.generator_slot is None:
-            self.generator_slot = len(self.args)
-            self.args.append(None)
-            typ = torch._C._jit_try_infer_type(torch.Generator(device="mps")).type()
-            self.generator = self.ir.addInput().setType(torch._C.OptionalType(typ))
+        if supplied is not None:
+            require(
+                isinstance(supplied, torch.Generator) and supplied.device.type == "mps",
+                "Expected a live MPS generator",
+            )
+            # Dispatcher may wrap the same generator in distinct Python objects.
+            # Pass each handle through unchanged so shared draws stay ordered.
+            self.args.append(supplied)
+            self.explicit_generators.append(supplied)
+            typ = torch._C._jit_try_infer_type(supplied).type()
+            generator = self.ir.addInput().setType(torch._C.OptionalType(typ))
+        else:
+            if self.generator_slot is None:
+                self.generator_slot = len(self.args)
+                self.args.append(None)
+                typ = torch._C._jit_try_infer_type(torch.Generator(device="mps")).type()
+                self.generator = self.ir.addInput().setType(torch._C.OptionalType(typ))
+            generator = self.generator
         values = [
             self.value(list(out.shape)),
-            self.generator,
+            generator,
             self.value(out.dtype),
             self.value(None),
             self.value(out.device),
@@ -256,11 +274,24 @@ class OperatorCapture(InferenceCapture):
                 "aten.randn.default",
                 "aten.rand_like.default",
                 "aten.randn_like.default",
+                "aten.rand.generator",
+                "aten.randn.generator",
+                "aten.rand_like.generator",
+                "aten.randn_like.generator",
             ):
                 return self.draw(name, args, kwargs or {})
             known = (
                 # Fixed-output reductions. infer() checks Meta shape, dtype,
                 # aliasing and storage bounds before emitting the ATen call.
+                "aten.matmul.default",
+                "aten.mm.default",
+                "aten.bmm.default",
+                "aten.mv.default",
+                "aten.addmm.default",
+                "aten.addmv.default",
+                "aten.baddbmm.default",
+                "aten.outer.default",
+                "aten.dot.default",
                 "aten.sum.dim_IntList",
                 "aten.mean.dim",
                 "aten.prod.dim_int",
@@ -440,6 +471,27 @@ class OperatorCapture(InferenceCapture):
         self.gather_sources.clear()
 
     def run(self):
+        if not self.random:
+            return self._execute()
+        generators = list(self.explicit_generators)
+        outside = None
+        if self.generator_slot is not None:
+            private = self.args[self.generator_slot]
+            if private is None:
+                outside = torch.mps.get_rng_state()
+            else:
+                generators.append(private)
+        states = [(g, g.get_state()) for g in generators]
+        try:
+            return self._execute()
+        except BaseException:
+            if outside is not None:
+                torch.mps.set_rng_state(outside)
+            for g, state in states:
+                g.set_state(state)
+            raise
+
+    def _execute(self, *, synchronize=True):
         # The optimizing executor can rewrite addmm into mm + add, rounding
         # twice in FP16/BF16. Keep the original operator order on every call.
         with torch.jit.optimized_execution(False):
@@ -452,4 +504,5 @@ class OperatorCapture(InferenceCapture):
             ):
                 raise Unsupported("ATen replay result metadata changed")
             dst.copy_(src)
-        torch.mps.synchronize()
+        if synchronize:
+            torch.mps.synchronize()

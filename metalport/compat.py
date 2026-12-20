@@ -251,11 +251,12 @@ class Plan(ast.NodeTransformer):
         name = self.qualified(node.func)
         if self.native_graph and name in ("torch.cuda.CUDAGraph", "torch.cuda.graph",
                                           "torch.cuda.graph_pool_handle",
+                                          "torch.cuda.make_graphed_callables",
                                           "torch.cuda.is_current_stream_capturing"):
             self.generic_visit(node)
             node.func = self.helper_call(node.func, "graph_constructor",
                                          [node.func, ast.Constant(name.rsplit(".", 1)[1])])
-            self.note(node, "adapter", name + " via native MPSGraph")
+            self.note(node, "adapter", name + (" via guarded export" if name.endswith("make_graphed_callables") else " via native MPSGraph"))
             return node
         if self.compiler and re.fullmatch(r'torch\.cuda\.(?:Float|Half|BFloat16|Long|Int|Short|Byte|Char|Bool)Tensor',name):
             self.generic_visit(node)

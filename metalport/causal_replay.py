@@ -9,6 +9,7 @@ from torch.export import Dim
 from .graph import capture_dynamic
 from .graph_alignment import align_decode
 from .graph_ops import require
+from .graph_transaction import current
 
 
 class _Forward(torch.nn.Module):
@@ -119,7 +120,6 @@ class CausalReplay:
         heads = cfg.num_attention_heads
         groups = getattr(cfg, "num_key_value_heads", None) or heads
         if getattr(cfg, "multi_query", False):
-            require(dtype == torch.bfloat16, "Multi-query decoding requires BF16")
             groups = 1
         depth = cfg.num_hidden_layers
         dim = getattr(cfg, "head_dim", None) or cfg.hidden_size // heads
@@ -180,7 +180,9 @@ class CausalReplay:
     def length(self):
         return self._history.size(1) if self._history is not None else 0
 
-    def _inputs(self, ids, full):
+    def _inputs(self, ids, full, bank=None):
+        if bank is None:
+            bank = self._bank
         n = ids.size(1)
         if full:
             positions = self._positions[:n]
@@ -190,15 +192,16 @@ class CausalReplay:
                 .expand(ids.size(0), 1, n, n)
                 .masked_fill(future, -torch.inf)
             )
-            return ids, positions, mask, self._bank
+            return ids, positions, mask, bank
         return (
             ids[:, -1:].contiguous(),
             self._positions[n - 1 : n],
             self._visible[..., :n].expand(ids.size(0), 1, 1, n).contiguous(),
-            self._bank,
+            bank,
         )
 
     def _validate(self, ids):
+        require(current() is None, "Decoder calls manage their own state boundary")
         require(
             self._thread == get_ident()
             and torch.is_inference_mode_enabled()
