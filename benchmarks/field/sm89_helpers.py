@@ -58,8 +58,6 @@ def exercise(root, version, state, additional):
             batch.append((args, refs, grid, block))
             for suffix in FORMATS[3:]:
                 op = prepare(root / p / f"{i}.{suffix}", "sass", state)
-                # check_launch asserts on mismatches before reducing the
-                # error. The scalar maximum includes inf - inf here.
                 numerical.check_launch(op.compiled, op, *batch[-1])
         sites = [reach(path, k, state, batch) for k in range(count)]
         print(p, i, count, sum(any(r["taken"]) for r in sites), flush=True)

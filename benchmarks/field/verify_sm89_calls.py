@@ -21,8 +21,8 @@ from .verify_sm89_loops import REPORTS as BASE
 REPORTS = BASE.parent / "sm89-calls"
 
 
-def verify_arithmetic(calls, now, fixtures):
-    assert calls["seed"] == SEED and calls["cases"] == 24576
+def verify_arithmetic(calls, now, fixtures, *, seed=SEED):
+    assert calls["seed"] == seed and calls["cases"] == 24576
     n = calls["cases"]
     assert calls["comparisons"] == dict(
         s64=2 * n * LANES, u64=2 * n * LANES, f32=(n + len(EDGES)) * LANES

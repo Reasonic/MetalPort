@@ -1,5 +1,7 @@
 # U17 on Apple M5 · 394 of 400 machine-code kernels
 
+> This report describes the 394-kernel build. [The follow-up](SM89_FINAL.md) covers the remaining six kernels and the full 400-kernel replay.
+
 MetalPort ran **394/400 kernels (98.5%)** from standalone CUDA 12.6 SM89 cubins and the same 394 from machine-code-only fatbins. The [previous build](SM89_HELPERS.md) passed 303. All 303 still passed. The [three layouts with embedded PTX](BINARY.md#results-on-apple-m5) each passed 400/400.
 
 These are fixed operator tests on macOS 26.6.2 with PyTorch 2.9.1 and 2.14.0. Both builds ran on the same M5 with implicit MPS fallback disabled. Each test uses the original file hash, entry point and CPU reference. The results measure coverage on this panel. They cannot predict an unseen model's success rate, demonstrate end-to-end application support or establish parity with NVIDIA hardware.

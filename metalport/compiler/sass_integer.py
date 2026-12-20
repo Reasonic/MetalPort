@@ -683,7 +683,7 @@ class Integer:
             put(dst, ins("neg.s32", self.uniform(imm & 0x7FFFFFFF)))
         elif op == 0x7E24 and src == 255 and mod == 0xF8E00FF:
             put(dst, self.uniform(imm))
-        elif op == 0x7819 and mod >> 8 == 0x102 and 0 < imm < 32:
+        elif op == 0x7819 and mod >> 8 in (0x102, 0x106) and 0 < imm < 32:
             left = ins("shl.b32", get(extra), imm)
             right = ins("shr.u32", get(src), 32 - imm)
             put(dst, ins("or.b32", left, right))

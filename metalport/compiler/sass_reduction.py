@@ -110,3 +110,28 @@ def distribute(words, pc, targets, labels, limit):
         else:
             require(False, "Unproven SASS lane reduction")
     require(False, "Missing SASS reduction sink")
+
+
+def cas_read(words, edges, labels, writes, pc):
+    """Find the defining aligned word read of a shared CAS comparison.
+
+    Only link a read to the atomic in the same straight-line region.
+    The expected word and address must survive every intervening instruction.
+    """
+    w, _ = words[pc]
+    base, expected = w >> 24 & 255, w >> 32 & 255
+    if expected == 255 or expected == base:
+        return None
+    for j in range(pc - 1, max(-1, pc - 17), -1):
+        if edges[j] != (j + 1,) or j + 1 in labels:
+            return None
+        a, b = words[j]
+        if base in writes[j]:
+            return None
+        if expected in writes[j]:
+            if a == (w & 0xFFFFFF00FF000000) | (expected << 16) | 0x7984 and b == 0x800:
+                return j
+            return None
+        if a & 4095 in (0x388, 0x988, 0x38C, 0x38D, 0xB1D):
+            return None
+    return None

@@ -156,10 +156,10 @@ def divisors(rng, sign, count):
         yield d
 
 
-def check_integers(ops, count):
+def check_integers(ops, count, seed=SEED):
     results = {}
     for dtype in ("u64", "s64"):
-        rng = random.Random(SEED)
+        rng = random.Random(seed)
         for j, d in enumerate(divisors(rng, dtype == "s64", count)):
             x, q, r = vec(rng, d, dtype == "s64")
             a = cp.asarray(x.to("mps"))
@@ -192,8 +192,8 @@ def compare(got, expected):
         )
 
 
-def check_floats(op, count):
-    rng = np.random.default_rng(SEED)
+def check_floats(op, count, seed=SEED):
+    rng = np.random.default_rng(seed)
     divisors = EDGES + tuple(rng.integers(0, 2**32, size=count).tolist())
     for j, d in enumerate(divisors):
         words = rng.integers(0, 2**32, size=LANES, dtype=np.uint32)
@@ -306,6 +306,7 @@ def main():
     parser.add_argument("--emit", action="store_true")
     parser.add_argument("--dest", type=Path)
     parser.add_argument("--cases", type=int, default=1024, help="divisors per dtype")
+    parser.add_argument("--seed", type=int, default=SEED)
     a = parser.parse_args()
     if a.emit:
         a.folder.mkdir(exist_ok=True, parents=True)
@@ -323,7 +324,7 @@ def main():
     report = dict(
         software=runtime_info(torch),
         implicit_fallback=False,
-        seed=SEED,
+        seed=a.seed,
         cases=a.cases,
         sha256=hashes,
     )
@@ -333,7 +334,7 @@ def main():
         use_compiler(),
         metalport.enable("mps") as state,
     ):
-        report["directed_fma"] = directed_fma.check(SEED, EDGES)
+        report["directed_fma"] = directed_fma.check(a.seed, EDGES)
         report["returns"] = check_returns(a.root, state, Path(tmp), hashes)
         ops = {}
         for name, text in sources():
@@ -346,8 +347,10 @@ def main():
             hashes[src.name] = digest(text)
             ops[name] = prepare(path, "sass", state)
         before = state.counts["compiler/llvm_metal"]
-        report["comparisons"] = check_integers(ops, a.cases)
-        report["comparisons"]["f32"] = check_floats(ops["div_f32_linear"], a.cases)
+        report["comparisons"] = check_integers(ops, a.cases, a.seed)
+        report["comparisons"]["f32"] = check_floats(
+            ops["div_f32_linear"], a.cases, a.seed
+        )
         assert (
             state.counts["compiler/llvm_metal"] - before
             == sum(report["comparisons"].values()) // LANES

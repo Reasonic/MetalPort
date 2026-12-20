@@ -774,7 +774,19 @@ class RawKernel:
                 if index>=len(values) or type(values[index]) not in (tuple,list):
                     raise Unsupported("Supply the array members of a pointer table")
                 values[index]=tuple(v if v is None or type(v) is int else _tensor(v) for v in values[index])
-            return self.compiled.launch(grid,block,values,shared_mem=shared_mem)
+            plan=self.compiled
+            if getattr(self, "_ptx", False) and plan.nullable_ir is not None:
+                plan=plan.for_arguments(values)
+            if plan is not self.compiled:
+                # Folding the missing pointer can turn a word load + bitcast
+                # into a typed float load. Rebind the original allocation
+                # only if the specialized plan proves it has that type.
+                for j,((role,kind),(_,old),raw) in enumerate(
+                        zip(plan.parameters,self.compiled.parameters,args)):
+                    if (role in ('read','write','inout') and old=='i32' and kind=='float'
+                            and isinstance(raw,ndarray) and _tensor(raw).dtype==torch.float32):
+                        values[j]=_tensor(raw)
+            return plan.launch(grid,block,values,shared_mem=shared_mem)
         if self.program is not None:
             from .cuda_launch import launch
             return launch(self.program,grid,block,args,shared_mem,stream)

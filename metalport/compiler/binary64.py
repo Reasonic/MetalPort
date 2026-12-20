@@ -16,20 +16,25 @@ def needs_integer_rounding(ops):
 
     A two-float approximation may cross a whole-number boundary. Select
     the finite integer implementation when the complete double graph
-    is a straight-line polynomial in signed 32-bit inputs.
+    is a straight-line polynomial in signed inputs. Signed 64-bit
+    reductions also exceed the two-float conversion range, even when
+    the final result is narrowed to a float.
     """
-    converted = False
+    converted = wide_input = narrowed = False
     for op in ops:
         args = list(op.operands)
         if _type(op) != "double" and not any(_type(a) == "double" for a in args):
             continue
-        if op.opcode == "sitofp" and _type(args[0]) == "i32":
+        if op.opcode == "sitofp" and _type(args[0]) in ("i32", "i64"):
+            wide_input |= _type(args[0]) == "i64"
             continue
-        if op.opcode == "fptosi" and _type(op) == "i32":
+        if op.opcode == "fptrunc" and _type(op) == "float":
+            narrowed = True
+        elif op.opcode == "fptosi" and _type(op) == "i32":
             converted = True
         elif op.opcode not in ("fmul", "fadd", "fsub", "fneg"):
             return False
-    return converted
+    return converted or (wide_input and narrowed)
 
 
 def validate(ops):

@@ -124,6 +124,8 @@ def schedule_addresses(words, edges, labels, returns):
         op, src, dst, imm = a & 4095, a >> 24 & 255, a >> 16 & 255, a >> 32
         if op == 0x223 and b & ~0x1FF == 0 and imm < 256:
             inputs, output = {src, imm, b & 255}, dst
+        elif op == 0xA11 and b & ~0x380F8FF == 0xF0400:
+            inputs, output = {src, b & 255}, dst
         elif op == 0x421 and b == 256:
             inputs, output = {src}, dst
         elif op == 0x623 and b < 256:
@@ -147,6 +149,7 @@ def schedule_addresses(words, edges, labels, returns):
             if (
                 gate >= 15
                 or gate == a >> 12 & 15
+                and not (gate == 7 and opcode == 0xA11 and op == 0x223)
                 or target in inputs
                 or target == output
             ):
@@ -169,6 +172,11 @@ def schedule_addresses(words, edges, labels, returns):
             elif opcode == 0x224 and m == 0x78E02FF:
                 reads.add(right)
             else:
+                break
+            # A high address calculation consumes a carry. It may
+            # precede independent predicated arithmetic only if nothing
+            # writes its carry and its gate is unconditional.
+            if op == 0xA11 and (flag == b >> 23 & 7 or a >> 12 & 15 != 7 or gate == 7):
                 break
             if output in reads or flag != 7 and flag == (a >> 12 & 7):
                 break

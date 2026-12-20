@@ -238,18 +238,21 @@ class Device(unittest.TestCase):
     def test_checked_narrowing(self):
         op = cuda("__global__ void f(double *x,float *y){*y=float(*x);}", "f")
         dst = torch.full((1,), -57.0, device="mps")
-        for value in (1.0 + 2.0**-24, 1.0 + 3.0 * 2.0**-24, -0.0, -1e-23, 1e25):
+        for value in (
+            1.0 + 2.0**-24, 1.0 + 3.0 * 2.0**-24, -0.0, -1e-23, 1e25,
+            1.0e60, -1.0e60, 1.0e-64, -1.0e-64, 2.0**-150, -2.0**-149,
+            float("inf"), -float("inf"),
+        ):
             src = torch.tensor([value], dtype=torch.float64)
             op.launch((1,), (1,), (src.view(torch.int64).to("mps"), dst))
             self.assertTrue(
                 torch.equal(dst.cpu().view(torch.int32), src.float().view(torch.int32))
             )
-        old = dst.clone()
-        for value in (1.0e60, 1.0e-64, float("nan"), float("inf")):
+        for value in (float("nan"), -float("nan")):
             src = torch.tensor([value], dtype=torch.float64).view(torch.int64).to("mps")
-            with self.assertRaises(Unsupported):
-                op.launch((1,), (1,), (src, dst))
-            self.assertTrue(torch.equal(old, dst))
+            dst.fill_(-57.0)
+            op.launch((1,), (1,), (src, dst))
+            self.assertTrue(torch.isnan(dst.cpu()).item())
 
     def test_sqrt_binary64(self):
         op = kernel("double *x", "int i=blockIdx.x*256+threadIdx.x;x[i]=sqrt(x[i]);")

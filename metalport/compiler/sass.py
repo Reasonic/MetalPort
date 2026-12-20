@@ -32,6 +32,7 @@ class Arguments(dict):
     assertion = None
     traps = frozenset()
     globals = ()
+    frame = 0
 
 
 def _sections(data):
@@ -433,6 +434,24 @@ def _module(data):
             struct.unpack_from("<Q", code, len(code) - 16)[0] == 0x794D,
             "Expected terminal main exit before SASS function",
         )
+    if any(w & 4095 in (0x983, 0x387) for w, _ in struct.iter_unpack("<QQ", code)):
+        # Require matching frame and minimum stack size records for the
+        # entry. A relative local offset must never denote a device pointer.
+        require(len(parts[5]) % 12 == 0, "Malformed CUDA frame records")
+        records = [
+            (kind, n)
+            for kind, symbol, n in struct.iter_unpack("<III", parts[5])
+            if symbol == slot and kind in (0x81104, 0x81204)
+        ]
+        require(
+            len(records) == 2
+            and {k for k, _ in records} == {0x81104, 0x81204}
+            and records[0][1] == records[1][1]
+            and 0 < records[0][1] <= 4096
+            and records[0][1] % 4 == 0,
+            "Invalid CUDA local frame",
+        )
+        params.frame = records[0][1]
     info = parts[6]
     if info.endswith(bytes.fromhex("041e040000000000")):
         # Accept only the zero-valued trailing record for a validated branch.
@@ -638,6 +657,17 @@ def translate(data):
     largest = max(
         (int(n) for n in re.findall(r"%[a-z]+(\d+)", "\n".join(lines))), default=0
     )
+    if params.frame:
+        lines.insert(0, f".local .align 4 .b8 frame[{params.frame}];")
+    # Only materialize objects referenced by the accepted lowering.
+    # Relocations used solely for assertion metadata need no storage.
+    for index, data in enumerate(params.globals):
+        if not any(line.endswith(f", data{index};") for line in lines):
+            continue
+        values = ",".join(str(b) for b in data)
+        lines.insert(
+            0, f".global .align 4 .b8 data{index}[{len(data)}] = {{{values}}};"
+        )
     if params.shared is not None:
         lines.insert(
             0,

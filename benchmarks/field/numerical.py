@@ -380,7 +380,10 @@ def check_launch(k, op, inputs, outputs, grid, block, shared=0):
         y = x.cpu()
         torch.testing.assert_close(y, ref, atol=tol, rtol=tol)
         if j in outputs:
-            errors.append(float((y.double() - ref.double()).abs().max()))
+            # Identical signed infinities are valid in masked outputs.
+            # assert_close above still rejects NaNs and unequal infinities.
+            delta = (y.double() - ref.double()).abs()
+            errors.append(float(delta.masked_fill(y == ref, 0).max()))
     for slot, base in k.pointer_outputs:
         length = inputs[base].size(-1)
         result = torch.stack(bound[slot].members(length)).cpu()

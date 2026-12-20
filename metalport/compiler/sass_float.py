@@ -82,6 +82,8 @@ class Floating(Integer):
                 put(dst, self.bits(ins("cvt.rn.f32.u16", h, kind="f")))
             else:
                 self.put_double(dst, ins("cvt.rn.f64.u16", h, kind="fd"))
+        elif op == 0x7312 and not src and mod == 0x301C00:
+            self.put_double(dst, ins("cvt.rn.f64.s64", self.pair(imm), kind="fd"))
         elif op == 0x7312 and not src and mod == 0x201C00:
             self.put_double(dst, ins("cvt.rn.f64.s32", get(imm), kind="fd"))
         elif op == 0x7311 and not src and mod == 0x30D100:

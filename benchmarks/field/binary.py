@@ -31,6 +31,7 @@ PANELS = {
 }
 FORMATS = ("plain.fatbin", "mixed.fatbin", "packed.fatbin", "cubin", "native.fatbin")
 # A larger total could conceal a regression on a previously accepted entry.
+SM89_FINAL = {"primary": {55, 65, 159, 162, 165}, "reserve": {63}}
 SM89_STORAGE = {
     "primary": {
         2,
@@ -632,7 +633,7 @@ def main():
                             totals["guards"] += value["guards"]
             report["rounds"].append(dict(number=j + 1, probe=status, rows=rows))
             print(j + 1, dict(totals), flush=True)
-    assert all(totals[k] == 400 for k in FORMATS[:3])
+    assert all(totals[k] == 400 for k in FORMATS)
     for batch in report["rounds"]:
         for row in batch["rows"]:
             if (
@@ -641,6 +642,7 @@ def main():
                 | STRIDE_CASES[row["panel"]]
                 | SM89_FOLLOWUP[row["panel"]]
                 | SM89_STORAGE[row["panel"]]
+                | SM89_FINAL[row["panel"]]
             ):
                 for kind in FORMATS[3:]:
                     assert "rejected" not in row["results"][kind], (

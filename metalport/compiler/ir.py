@@ -61,17 +61,23 @@ class Kernel:
     scalar_bounds: tuple = ()
     nullable_ir: str | None = field(default=None, repr=False)
 
+    def for_arguments(self,args):
+        """Resolve nullable buffers before binding the final element types."""
+        if self.nullable_ir is None:
+            return self
+        require(type(args) in (list,tuple) and len(args)==len(self.parameters),
+                'Invalid optional launch arguments')
+        if any(v is None and role!='unused' for v,(role,_) in zip(args,self.parameters)):
+            from .specialize import specialize
+            return specialize(self.nullable_ir,self.name,tuple(args))
+        return self
+
     def launch(self, grid, block, args, *, full=False, shared_mem=0):
         from .launch import run
-        plan=self
         if self.nullable_ir is not None:
-            require(type(args) in (list,tuple) and len(args)==len(self.parameters),
-                    'Invalid optional launch arguments')
+            require(type(args) in (list,tuple),'Invalid optional launch arguments')
             args=tuple(args)
-            if any(v is None and role!='unused' for v,(role,_) in zip(args,self.parameters)):
-                from .specialize import specialize
-                plan=specialize(self.nullable_ir,self.name,args)
-        return run(plan,grid,block,args,full=full,shared_mem=shared_mem)
+        return run(self.for_arguments(args),grid,block,args,full=full,shared_mem=shared_mem)
 
     def specialized(self,shared_mem):
         require(type(shared_mem) is int,'Expected an integer shared memory size')
@@ -166,6 +172,7 @@ class _Emitter:
         self.byte_packets=set()
         self.elementary=False
         self.directed=False
+        self.ex2_ftz=False
         self.wide=any(_type(i)=='double' or any(_type(a)=='double' for a in i.operands) for i in self.ops)
         self.binary=self.wide and any(op.opcode in ('load','atomicrmw') and _type(op)=='double'
             or op.opcode=='store' and _type(next(iter(op.operands)))=='double' for op in self.ops)
@@ -1261,7 +1268,8 @@ class _Emitter:
             require(len(args)==(3 if fused else 1) and _type(i)=='float' and all(_type(t)=='float' for t in args))
             def flush(x):
                 return f'mp_flush({x})' if '.ftz.' in fn else x
-            op='fma' if fused else 'precise::exp2'
+            self.ex2_ftz |= not fused
+            op='fma' if fused else 'mp_ex2_ftz'
             return flush(op+'('+','.join(flush(self.value(t)) for t in args)+')')
         if fn in ('llvm.nvvm.ex2.approx.f32', 'llvm.nvvm.ex2.approx.f'):
             require(len(args)==1 and _type(i)==_type(args[0])=='float')
@@ -1399,6 +1407,16 @@ class _Emitter:
                 return '('+'*'.join([self.value(args[0])]*int(power))+')'
         if math and math[1] in _MATH:
             return f'{_MATH[math[1]]}('+','.join(map(self.value,args))+')'
+        if fn in ('llvm.fshl.i64','llvm.fshr.i64'):
+            require(len(args)==3 and all(_type(a)=='i64' for a in args) and _type(i)=='i64')
+            a,b,c=map(self.value,args)
+            # The concatenation is 128 bits. Mask both shift counts so the
+            # unused half is well-defined even at multiples of 64.
+            shift=f'(uint({c})&63u)'
+            other=f'((64u-{shift})&63u)'
+            left=fn=='llvm.fshl.i64'
+            hi,lo=(shift,other) if left else (other,shift)
+            return f'({shift}==0u ? ulong({a if left else b}) : ((ulong({a})<<{hi})|(ulong({b})>>{lo})))'
         if fn in ('llvm.fshl.i32','llvm.fshr.i32'):
             require(len(args)==3 and all(_type(a)=='i32' for a in args) and _type(i)=='i32')
             a,b,c=map(self.value,args)
@@ -2051,13 +2069,14 @@ class _Emitter:
                   'mp_ordered('+','.join(names)+',uint3(a,b,c),uint3(x,y,z),size,groups,budget);',
                   'if(atomic_load_explicit(errors,memory_order_relaxed))return;','}}']
         from .tile import matrix_source
-        from . import wide,textures,binary64,elementary,directed
+        from . import wide,textures,binary64,elementary,directed,exponential
         return tuple(abi),'\n'.join(['#include <metal_stdlib>','using namespace metal;',
            '#pragma METAL fp math_mode(safe)','#pragma METAL fp contract(off)',
            '#define fail(e) atomic_fetch_or_explicit(errors,e,memory_order_relaxed)',
            'inline float mp_flush(float x){return abs(x)<0x1p-126f ? copysign(0.f,x) : x;}',
            _CLAIM if self.outline_checks else '',
            directed.SOURCE if self.directed else '',
+           exponential.SOURCE if self.ex2_ftz else '',
            binary64.SOURCE if self.binary else '',elementary.SOURCE if self.elementary else '',
            textures.MSL if self.textures else '',
            *self.table_source,wide.SOURCE if self.wide else '',

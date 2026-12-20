@@ -896,7 +896,7 @@ class Translator:
         if op in _APPROX and len(v) == 1:
             return k, self.call(_APPROX[op], k, [k], v)
         if op == "mul.rp.f64" and len(v) == 2:
-            return k, self.call("mp_mul_up_double", k, [k,k], v)
+            return k, self.call("mp_mul_up_double", k, [k, k], v)
         if op in ("add.f64", "sub.f64", "mul.f64") and len(v) == 2:
             a, b = [self.read(x, k) for x in v]
             return k, self.emit(f"f{op[:3]} double {a}, {b}")
@@ -972,6 +972,13 @@ class Translator:
         if re.fullmatch(r"selp\.(?:f32|f64|b16|[sub]32|[sub]64)", op) and len(v) == 3:
             a, b = [self.read(x, k) for x in v[:2]]
             return k, self.emit(f"select i1 {self.read(v[2], 'i1')}, {k} {a}, {k} {b}")
+        if self.local and op == "atom.global.cas.b32" and len(v) == 3:
+            addr = self.address(v[0])
+            expected, desired = (self.read(x, "i32") for x in v[1:])
+            pair = self.emit(
+                f"cmpxchg ptr {addr}, i32 {expected}, i32 {desired} monotonic monotonic"
+            )
+            return "i32", self.emit(f"extractvalue {{ i32, i1 }} {pair}, 0")
         if op in ("atom.global.exch.b32", "atom.global.add.u32") and len(v) == 2:
             code = "add" if ".add." in op else "xchg"
             return k, self.emit(
@@ -1083,6 +1090,7 @@ class Translator:
                         "ld.shared.f32",
                         "st.shared.f32",
                         "atom.shared.add.u32",
+                        "atom.shared.cas.b32",
                         "atom.shared.add.f32",
                     )
                 )
