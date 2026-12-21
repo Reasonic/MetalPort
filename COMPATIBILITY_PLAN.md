@@ -31,7 +31,7 @@ The 30 local checks include the native-queue test on the verified PyTorch 2.14 b
 | Task | What remains |
 | --- | --- |
 | U11.7 | The explicit copy, zero and graph replay test passed 24 times across three queues. Match CUDA capture and lifetime behavior against NVIDIA traces. General external device commands remain open. |
-| U17.2 | [14 additional return sites](benchmarks/field/RETURN_PANEL.md) were reached on both builds. Of 259 total, 148 have input coverage and 111 have diagnostic coverage only. Find valid callers or prove unreachability for the rest. |
+| U17.2 | [148/259 returns](benchmarks/field/RETURN_PANEL.md) have input coverage. Of the 111 diagnostic-only sites, 101 are excluded under stated caller bounds. Ten masked transpose guards are excluded at nine shapes only. Prove the reciprocal correction for arbitrary supported dimensions or find a valid input that enters a helper. |
 
 ### Dependencies and cost
 
@@ -114,7 +114,7 @@ The [200-layout panel](CHECKLIST.md#partial-items) passed. The previous full-fus
 [400 distinct kernels on 11 compiler targets](benchmarks/field/ARCHITECTURES.md) passed against CPU references on the M5. This is one corpus recompiled for different targets. The [device-function tests](benchmarks/field/SM89_FINAL.md) also distinguish ordinary execution from diagnostic probes. The [multi-entry loader](benchmarks/field/CLOSE6.md) passed 32 checks on linked and relocatable SM89 modules.
 
 - [x] **U17.1 · Small · M5 and offline tools.** Freeze fresh PTX, standalone cubin and machine-only fatbin fixtures. Verify symbols, hashes and target metadata. Report the first unsupported instruction or loader failure by format.
-- [ ] **U17.2 · Medium · M5.** Seek ordinary inputs that reach the 147 return sites previously exercised only by diagnostics. Record natural coverage, diagnostic coverage and proven unreachable sites separately.
+- [ ] **U17.2 · Medium · M5.** Of 147 originally diagnostic-only returns, 36 gained input coverage. [Conditional bounds](benchmarks/field/RETURN_PANEL.md#which-guards-can-fire) cover 101 more. Ten need a general proof or a valid witness. Keep conditional exclusions separate from GPU coverage.
 - [x] **U17.3 · Large · M5.** Add support for one new instruction family from U17.1. Test operand widths, predicates, addressing and result values. Require the binary-only run to work with embedded PTX absent.
 - [x] **U17.4 · Large · M5.** Load a module with multiple entry points, shared constants and linked helpers. Verify relocations, parameter alignment, symbol selection and safe rejection of malformed inputs.
 - [ ] **U17.5 · Large · Compatible NVIDIA GPU.** Run identical supported images and arguments on actual hardware. Compare outputs, write boundaries, driver errors and device-side faults in isolated processes. Keep unmatched architectures listed as unverified.

@@ -1,0 +1,230 @@
+{
+  "torch": "2.9.1",
+  "implicit_fallback": false,
+  "sha256": "ed89a410c2cfe0726e81b192f0171d417319581e0da459eaec2a72428d7ffc6d",
+  "seed": 7841,
+  "guards": [
+    496,
+    1680,
+    2336,
+    3056,
+    4320,
+    4976,
+    5584,
+    6640,
+    7280,
+    7888,
+    8944,
+    9584,
+    10192,
+    11248,
+    11888,
+    12496
+  ],
+  "launches": [
+    {
+      "grid": [
+        1
+      ],
+      "block": [
+        64
+      ],
+      "args": [
+        {
+          "shape": [
+            3,
+            17,
+            2,
+            4
+          ],
+          "dtype": "torch.float32"
+        },
+        {
+          "shape": [
+            3,
+            2,
+            17,
+            4
+          ],
+          "dtype": "torch.float32"
+        },
+        {
+          "shape": [
+            3
+          ],
+          "dtype": "torch.int32"
+        },
+        17,
+        2,
+        4,
+        408
+      ]
+    },
+    {
+      "grid": [
+        31
+      ],
+      "block": [
+        64
+      ],
+      "args": [
+        {
+          "shape": [
+            2,
+            63,
+            12,
+            64
+          ],
+          "dtype": "torch.float32"
+        },
+        {
+          "shape": [
+            2,
+            12,
+            63,
+            64
+          ],
+          "dtype": "torch.float32"
+        },
+        {
+          "shape": [
+            2
+          ],
+          "dtype": "torch.int32"
+        },
+        63,
+        12,
+        64,
+        96768
+      ]
+    },
+    {
+      "grid": [
+        64
+      ],
+      "block": [
+        64
+      ],
+      "args": [
+        {
+          "shape": [
+            3,
+            127,
+            8,
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        {
+          "shape": [
+            3,
+            8,
+            127,
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        {
+          "shape": [
+            3
+          ],
+          "dtype": "torch.int32"
+        },
+        127,
+        8,
+        128,
+        390144
+      ]
+    },
+    {
+      "grid": [
+        128
+      ],
+      "block": [
+        64
+      ],
+      "args": [
+        {
+          "shape": [
+            2,
+            512,
+            16,
+            64
+          ],
+          "dtype": "torch.float32"
+        },
+        {
+          "shape": [
+            2,
+            16,
+            512,
+            64
+          ],
+          "dtype": "torch.float32"
+        },
+        {
+          "shape": [
+            2
+          ],
+          "dtype": "torch.int32"
+        },
+        512,
+        16,
+        64,
+        1048576
+      ]
+    },
+    {
+      "grid": [
+        256
+      ],
+      "block": [
+        64
+      ],
+      "args": [
+        {
+          "shape": [
+            2,
+            1024,
+            32,
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        {
+          "shape": [
+            2,
+            32,
+            1024,
+            128
+          ],
+          "dtype": "torch.float32"
+        },
+        {
+          "shape": [
+            2
+          ],
+          "dtype": "torch.int32"
+        },
+        1024,
+        32,
+        128,
+        8388608
+      ]
+    }
+  ],
+  "errors": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "hit": [
+    false,
+    false,
+    false,
+    false,
+    false
+  ]
+}
