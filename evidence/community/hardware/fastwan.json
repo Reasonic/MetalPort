@@ -1,0 +1,61 @@
+{
+  "reference": "paired-mp-2",
+  "trial": "community-74d1589b780d4657ad643c9bc7397ecf",
+  "times": {
+    "denoise_seconds": [
+      75.39159137476236,
+      71.90183066762984
+    ],
+    "total_seconds": [
+      88.45568358246237,
+      88.34581729210913
+    ]
+  },
+  "reduction_percent": {
+    "denoise_seconds": 4.62884606027925,
+    "total_seconds": 0.124204896625796
+  },
+  "faster": true,
+  "latents": {
+    "1000": {
+      "sha256": [
+        "9e360ede1223ad55ea03e78bb2d04367fffdacf05f726c54abedf2f8447acfb5",
+        "9e360ede1223ad55ea03e78bb2d04367fffdacf05f726c54abedf2f8447acfb5"
+      ],
+      "identical": true,
+      "max_abs": 0.0
+    },
+    "757": {
+      "sha256": [
+        "1df45f5a2a6289a37813f1135d62a82cf39e4d7b4e831b7dd4e02a369a2ddce6",
+        "1df45f5a2a6289a37813f1135d62a82cf39e4d7b4e831b7dd4e02a369a2ddce6"
+      ],
+      "identical": true,
+      "max_abs": 0.0
+    },
+    "522": {
+      "sha256": [
+        "9115e588e847cc14a42701812431c5a1dbe94a25d0d24f8fa73537ef50cb4526",
+        "9115e588e847cc14a42701812431c5a1dbe94a25d0d24f8fa73537ef50cb4526"
+      ],
+      "identical": true,
+      "max_abs": 0.0
+    }
+  },
+  "fused_calls": {
+    "1000": 240,
+    "757": 240,
+    "522": 240
+  },
+  "mp4_sha256": [
+    "9328b29f2484d9ff53e296524139320012223654c73c98edf561ddb936af3abc",
+    "9328b29f2484d9ff53e296524139320012223654c73c98edf561ddb936af3abc"
+  ],
+  "rgb_sha256": [
+    "924c46b5324781d4504cdab6eba1b53f2845d2362e783df8db335e2272213cfd",
+    "924c46b5324781d4504cdab6eba1b53f2845d2362e783df8db335e2272213cfd"
+  ],
+  "frames": 81,
+  "identical_frames": 81,
+  "identical": true
+}

@@ -48,6 +48,7 @@ def quick(local):
     software = local["software"]
     runtime_found = False
     for path in (
+        "community/hardware/m5.json", "community/hardware/m5-2.14.0.json",
         "field/gaps/m5.json", "field/gaps/m5-2.14.0.json",
         "field/continuity/m5.json",
         "field/continuity/m5-2.14.0.json",
@@ -65,6 +66,8 @@ def quick(local):
             raise ValueError("No M5 reference for this PyTorch version on this MetalPort runtime")
         raise ValueError("No M5 reference for this MetalPort runtime hash")
     require(local["hardware"]["device"] == "mps", "Use an MPS report")
+    require(local.get("autotune") == base.get("autotune"),
+            "Automatic tuning settings differ. Unset METALPORT_AUTOTUNE to compare.")
     require(local.get("tiled_attention")==base.get("tiled_attention"),
             "Tiled attention settings differ. Unset METALPORT_TILED_ATTENTION to compare with the default.")
     match(local, base, ("suite", "precision", "seed", "warmups", "repeats"))

@@ -2,22 +2,35 @@
 
 ## Current M5 benchmark
 
-On 20 December 2026 we benchmarked MetalPort 0.33.0, runtime `2e0f1a6be1`, on one Apple M5 with 10 GPU cores, 32 GiB of unified memory and macOS 26.6.2. Each column pair uses the same inputs and GPU. Values are median milliseconds over 21 synchronized calls after five warmups. Lower is faster. Compare within a PyTorch version. The Python versions also differ between environments.
+On 20 December 2026 we benchmarked MetalPort 0.33.0, runtime `c13657c663`, on one Apple M5 with 10 GPU cores, 32 GiB of unified memory and macOS 26.6.2. Each column pair uses the same inputs and GPU. Values are median milliseconds over 21 synchronized calls after five warmups. Lower is faster. Compare within a PyTorch version. The Python versions also differ between environments.
 
 | Workload | 2.9.1 native MPS | 2.9.1 MetalPort | 2.14.0 native MPS | 2.14.0 MetalPort |
 | --- | ---: | ---: | ---: | ---: |
-| Vision, FP32 | 1.398 | 1.408 | 1.442 | 1.454 |
-| Feed-forward, FP32 | 3.868 | 3.869 | 3.866 | 3.867 |
-| Dense attention, FP32, 1,024 tokens | 2.752 | 1.544 | 0.946 | 0.978 |
-| Grouped attention, FP16, 1 × 4,096 | 1.385 | 0.254 | 0.258 | 0.274 |
-| Grouped attention, FP16, 4 × 4,096 | 1.437 | 0.420 | 0.380 | 0.447 |
-| Grouped attention, FP16, 1 × 8,192 | 8.639 | 0.547 | 1.409 | 0.566 |
+| Vision, FP32 | 1.404 | 1.410 | 1.457 | 1.466 |
+| Feed-forward, FP32 | 3.894 | 3.903 | 3.865 | 3.859 |
+| Dense attention, FP32, 1,024 tokens | 2.856 | 1.607 | 0.951 | 0.993 |
+| Grouped attention, FP16, 1 × 4,096 | 1.393 | 0.270 | 0.252 | 0.253 |
+| Grouped attention, FP16, 4 × 4,096 | 1.439 | 0.424 | 0.374 | 0.437 |
+| Grouped attention, FP16, 1 × 8,192 | 8.641 | 0.561 | 1.048 | 0.562 |
 
-At 8,192 cached tokens, MetalPort ran **15.79× faster** than native MPS on 2.9.1 and **2.49× faster** on 2.14.0. Native MPS won both 4,096-token cases on 2.14.0. These ratios use unrounded medians and apply to a single attention invocation. The 8,192-token case also uses more heads and a larger head width than the 4,096-token cases.
+At 8,192 cached tokens, MetalPort ran **15.40× faster** than native MPS on 2.9.1 and **1.87× faster** on 2.14.0. Native MPS won both 4,096-token cases on 2.14.0. These ratios use unrounded medians and apply to a single attention invocation. The 8,192-token case also uses more heads and a larger head width than the 4,096-token cases.
 
-The [2.9.1 report](evidence/field/gaps/m5.json) includes one FastWan render with MLX 0.32.5. The 81 frames at 832 × 480 took **86.95 seconds**, including **72.74 seconds** of denoising. The MP4 SHA-256 matched the [previous render](evidence/field/continuity/m5.json). A single run cannot establish a speedup. The [2.14.0 report](evidence/field/gaps/m5-2.14.0.json) covers the six download-free cases. [Reproduce these benchmarks](benchmarks/community/README.md).
+The [2.9.1 report](evidence/community/hardware/m5.json) includes one FastWan render with MLX 0.32.5. The 81 frames at 832 × 480 took **88.35 seconds**, including **71.90 seconds** of denoising. The MP4 SHA-256 matched the [previous render](evidence/field/gaps/m5.json). A single run cannot establish a speedup. The [2.14.0 report](evidence/community/hardware/m5-2.14.0.json) covers the six download-free cases. [Reproduce these benchmarks](benchmarks/community/README.md).
 
 See the [community submissions](benchmarks/community/REPORTS.md) for M4 Pro, M5 Max and M5 Ultra. The [BF16 decode audit](benchmarks/community/REPORTS.md#local-reproduction-on-m5) checks actual Qwen3-VL attention calls. The FP16 and FP32 timings above cannot establish BF16 correctness. The [compiler tests](benchmarks/field/gaps/README.md) and [earlier compatibility report](benchmarks/field/CONTINUITY.md) cover separate workloads.
+
+Both environments passed [all 29 device checks](benchmarks/community/HARDWARE.md). The [FastWan comparison](evidence/community/hardware/fastwan.json) against a saved unfused run matched all three latent tensors, all 81 RGB frames and the MP4 bytes. These renders ran at different times. Use them to check output equivalence only.
+
+### Automatic kernel selection on two Qwen models
+
+The [replay data](evidence/community/hardware/qwen.json) uses the FP32 [eight-token decode harness](validation/round130/compare.py) with Transformers 4.57.3 and PyTorch 2.9.1. The [Qwen2.5-0.5B](evidence/round129/qwen.json) and [Qwen3-0.6B](evidence/round129/qwen3.json) reference runs each have separate native and packed output hashes. In a fresh process per model, all eight greedy IDs matched across paths. The logits and every layer’s KV cache matched their respective saved hashes for one native run and three packed runs per model.
+
+| Packed operation | Previous threadgroup | Selected threadgroup | Median per kernel call |
+| --- | ---: | ---: | ---: |
+| Qwen2.5, 896 × 896 with bias | 128 | 64 | 55.54 → 52.39 µs |
+| Qwen3, 151,936 × 1,024 output projection | 128 | 256 | 2.176 → 2.034 ms |
+
+These are local calibration measurements. Most packed shapes retained 128 threads. Weight packing and calibration take time on the first request. For Qwen3 the first eight tokens after prefill took 980 ms with both enabled, then 113 and 110 ms reusing the cache. The two warm samples are a correctness check and do not establish a whole-model speedup.
 
 ## Model studies
 

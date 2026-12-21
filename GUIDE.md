@@ -227,7 +227,7 @@ Use this only if the application treats returned keys and values as read-only. S
 
 ### Pack weights for repeated generation
 
-On the tested base Apple M5 with PyTorch 2.9.1, try the experimental `--pack-linear` flag with an FP32 model loaded from BF16 weights.
+For FP32 models loaded from BF16 weights, try the experimental `--pack-linear` flag. MetalPort checks the local GPU before packing and [times compatible threadgroup sizes](benchmarks/community/HARDWARE.md#automatic-selection).
 
 ```sh
 metalport run --compiler --reserve-kv --pack-linear --report calls.json inference.py

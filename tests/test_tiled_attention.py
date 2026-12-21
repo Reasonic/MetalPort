@@ -15,7 +15,7 @@ from metalport import tiled
 from metalport.sdpa_layout import checked
 
 
-@skipUnless(torch.backends.mps.is_available() and tiled._supported(), "tested Apple M5")
+@skipUnless(torch.backends.mps.is_available() and tiled._supported(), "requires a verified SIMD matrix layout")
 class TiledAttention(TestCase):
     def setUp(self):
         self.gen = torch.Generator().manual_seed(127)

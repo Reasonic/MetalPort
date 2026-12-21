@@ -74,19 +74,30 @@ class MLXTests(unittest.TestCase):
     def test_rotary_trials(self):
         from unittest.mock import patch
         from metalport import mlx_rotary as r
-        with patch.object(r, 'supported', return_value=False), patch.object(r, '_trial_device', return_value=True):
-            with patch.object(r, '_probe', side_effect=[True, False]) as probe:
-                self.assertFalse(r.available())
-                probe.assert_not_called()
-                self.assertFalse(r.available(trial=True))
-                self.assertEqual(probe.call_count, 2)
-            with patch.object(r, '_probe', return_value=True) as probe:
-                self.assertTrue(r.available(trial=True))
-                self.assertEqual([c.args[0] for c in probe.call_args_list], [1, 144, 8184, 8192])
-        for name, os, valid in [('M5 Max','27.3',True),('M5 Ultra','27.0',True),('M4 Pro','27.3',True),
-                                ('M4 Pro','26.5.2',False),('M5 Pro','27.3',False)]:
-            with patch.object(r.platform, 'mac_ver', return_value=(os,)), patch.object(mx,'__version__','0.32.5'), patch.object(mx,'device_info',return_value={'device_name':'Apple '+name}):
-                self.assertEqual(r._trial_device(), valid)
+
+        self.addCleanup(r._capable.cache_clear)
+        for chip in ("Apple M1", "Apple M2 Pro", "Apple M3 Max", "Apple M4", "Unknown"):
+            with (
+                self.subTest(chip=chip),
+                patch.object(mx, "device_info", return_value={"device_name": chip}),
+            ):
+                r._capable.cache_clear()
+                with patch.object(r, "_probe", side_effect=[True, False]) as probe:
+                    self.assertFalse(r.available())
+                    self.assertFalse(r.available(trial=True))
+                    self.assertEqual(probe.call_count, 2)
+                r._capable.cache_clear()
+                with (
+                    patch.object(r, "_probe", return_value=True) as probe,
+                    patch.object(r, "_faster", return_value=False),
+                ):
+                    self.assertFalse(r.available())
+                    self.assertTrue(r.available(trial=True))
+                    self.assertEqual(
+                        [c.args[0] for c in probe.call_args_list], [1, 144, 8184, 8192]
+                    )
+                with patch.object(r, "_faster", return_value=True):
+                    self.assertTrue(r.available())
 
     def test_fused_rotary_contract(self):
         from metalport.mlx_rotary import fused_rms_rotary
@@ -100,8 +111,8 @@ class MLXTests(unittest.TestCase):
             self.assertIsNone(fused_rms_rotary(*inputs))
 
     def test_fused_rotary_rounding(self):
-        from metalport.mlx_rotary import fused_rms_rotary, supported
-        if mx.default_device() != mx.gpu or not supported():
+        from metalport.mlx_rotary import fused_rms_rotary, available
+        if not available(trial=True):
             self.skipTest("Requires the validated GPU and compiler")
         # Include the partial chunks from 480p and 720p and sliced position arrays.
         rng = np.random.default_rng(108)
@@ -111,7 +122,7 @@ class MLXTests(unittest.TestCase):
             pos = mx.array(rng.standard_normal((1, n, 1, 128), dtype=np.float32))
             c, s = mx.cos(pos)[..., ::2], mx.sin(pos)[..., ::2]
             ref = rotary(mx.fast.rms_norm(x, w, 1e-6).reshape(1, n, 12, 128), c, s)
-            got = fused_rms_rotary(x, w, c, s, 12)
+            got = fused_rms_rotary(x, w, c, s, 12, trial=True)
             self.assertIsNotNone(got)
             self.assertEqual(got.dtype, ref.dtype)
             np.testing.assert_array_equal(np.array(got).view(np.uint16), np.array(ref).view(np.uint16))

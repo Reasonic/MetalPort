@@ -1,0 +1,521 @@
+{
+  "hardware": {
+    "device": "mps",
+    "chip": "Apple M5",
+    "gpu_cores": 10,
+    "unified_memory_gib": 32
+  },
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "c13657c66369680f9126c6834b0611cb77f87eb7ea3b4d6c99c4d74d6c4381eb",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1",
+    "mlx": "0.32.5"
+  },
+  "qwen": {
+    "reference": "evidence/round129/qwen.json",
+    "checkpoint": "fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe",
+    "model": "qwen",
+    "context": 4096,
+    "results": [
+      {
+        "mode": "native",
+        "ms": 540.4039584100246,
+        "tokens": [
+          220,
+          15,
+          374,
+          389,
+          27645,
+          220,
+          15,
+          624
+        ],
+        "logits_sha256": "e5f5e1efd77eb54de62c14dca21c6a9f039924e12f380a9ff8e6fd815e4d5ebf",
+        "cache_sha256": "e4e0c11c52b749b8fa6143ca7fe35cff5a78f7c1977eddbdd8d604dba4877b83"
+      },
+      {
+        "mode": "packed",
+        "ms": 624.8613744974136,
+        "tokens": [
+          220,
+          15,
+          374,
+          389,
+          27645,
+          220,
+          15,
+          624
+        ],
+        "logits_sha256": "d7c8641162d0c13429f3bf81bb1f0098210b1030519b5c6f3b05e49b458a57f9",
+        "cache_sha256": "d950e4f751ecdc011c6ec36dfb178f5cafff520259e8ed8a644f520a9ce6d250"
+      },
+      {
+        "mode": "packed",
+        "ms": 66.10199995338917,
+        "tokens": [
+          220,
+          15,
+          374,
+          389,
+          27645,
+          220,
+          15,
+          624
+        ],
+        "logits_sha256": "d7c8641162d0c13429f3bf81bb1f0098210b1030519b5c6f3b05e49b458a57f9",
+        "cache_sha256": "d950e4f751ecdc011c6ec36dfb178f5cafff520259e8ed8a644f520a9ce6d250"
+      },
+      {
+        "mode": "packed",
+        "ms": 66.05341657996178,
+        "tokens": [
+          220,
+          15,
+          374,
+          389,
+          27645,
+          220,
+          15,
+          624
+        ],
+        "logits_sha256": "d7c8641162d0c13429f3bf81bb1f0098210b1030519b5c6f3b05e49b458a57f9",
+        "cache_sha256": "d950e4f751ecdc011c6ec36dfb178f5cafff520259e8ed8a644f520a9ce6d250"
+      }
+    ],
+    "choices": [
+      {
+        "family": "decode_norm",
+        "signature": [
+          [
+            1,
+            1,
+            896
+          ],
+          1e-06
+        ],
+        "reference": "torch",
+        "selected": "metal",
+        "rejected": {},
+        "median_ms": {
+          "torch": 0.04874090625,
+          "metal": 0.044291687499999996
+        }
+      },
+      {
+        "family": "decode_rotary",
+        "signature": [
+          14,
+          2,
+          64
+        ],
+        "reference": "torch",
+        "selected": "metal",
+        "rejected": {},
+        "median_ms": {
+          "torch": 0.073803375,
+          "metal": 0.0143671875
+        }
+      },
+      {
+        "family": "packed_threads",
+        "signature": [
+          "torch.uint8",
+          128,
+          896,
+          1,
+          true
+        ],
+        "reference": 128,
+        "selected": 128,
+        "rejected": {},
+        "median_ms": {
+          "128": 0.04485425,
+          "64": 0.052104125,
+          "256": 0.050427125
+        }
+      },
+      {
+        "family": "packed_threads",
+        "signature": [
+          "torch.uint8",
+          896,
+          896,
+          1,
+          false
+        ],
+        "reference": 128,
+        "selected": 128,
+        "rejected": {},
+        "median_ms": {
+          "128": 0.055135375,
+          "64": 0.053328125000000004,
+          "256": 0.051599000000000006
+        }
+      },
+      {
+        "family": "packed_threads",
+        "signature": [
+          "torch.uint8",
+          4864,
+          896,
+          1,
+          false
+        ],
+        "reference": 128,
+        "selected": 128,
+        "rejected": {},
+        "median_ms": {
+          "128": 0.0877135,
+          "64": 0.091989625,
+          "256": 0.08912487499999999
+        }
+      },
+      {
+        "family": "packed_threads",
+        "signature": [
+          "torch.uint8",
+          896,
+          4864,
+          1,
+          false
+        ],
+        "reference": 128,
+        "selected": 128,
+        "rejected": {},
+        "median_ms": {
+          "128": 0.09031249999999999,
+          "64": 0.08818237500000001,
+          "256": 0.091802125
+        }
+      },
+      {
+        "family": "packed_threads",
+        "signature": [
+          "torch.uint8",
+          896,
+          896,
+          1,
+          true
+        ],
+        "reference": 128,
+        "selected": 64,
+        "rejected": {},
+        "median_ms": {
+          "128": 0.0555365,
+          "64": 0.0523855,
+          "256": 0.053864499999999996
+        }
+      },
+      {
+        "family": "packed_threads",
+        "signature": [
+          "torch.uint8",
+          151936,
+          896,
+          1,
+          false
+        ],
+        "reference": 128,
+        "selected": 128,
+        "rejected": {},
+        "median_ms": {
+          "128": 1.586041625,
+          "64": 1.5847031249999999,
+          "256": 1.58394275
+        }
+      },
+      {
+        "family": "packed_threads",
+        "signature": [
+          "torch.bfloat16",
+          896,
+          896,
+          1,
+          true
+        ],
+        "reference": 128,
+        "selected": 128,
+        "rejected": {},
+        "median_ms": {
+          "128": 0.057531250000000006,
+          "64": 0.058447874999999996,
+          "256": 0.05884375
+        }
+      },
+      {
+        "family": "packed_threads",
+        "signature": [
+          "torch.bfloat16",
+          128,
+          896,
+          1,
+          true
+        ],
+        "reference": 128,
+        "selected": 128,
+        "rejected": {},
+        "median_ms": {
+          "128": 0.051703125,
+          "64": 0.052786374999999996,
+          "256": 0.053203125000000004
+        }
+      }
+    ]
+  },
+  "qwen3": {
+    "reference": "evidence/round129/qwen3.json",
+    "checkpoint": "f47f71177f32bcd101b7573ec9171e6a57f4f4d31148d38e382306f42996874b",
+    "model": "qwen3",
+    "context": 2048,
+    "results": [
+      {
+        "mode": "native",
+        "ms": 548.9001255482435,
+        "tokens": [
+          220,
+          16,
+          23,
+          17,
+          374,
+          389,
+          27645,
+          220
+        ],
+        "logits_sha256": "47713ca83f4ff797451b472a60801ea55413210179c3d15c83fb47cdf668d9fd",
+        "cache_sha256": "047d91ac2076a312103da1bd9f3197ae7db8a6b057a24baf44e806ba4494e7a0"
+      },
+      {
+        "mode": "packed",
+        "ms": 980.1852079108357,
+        "tokens": [
+          220,
+          16,
+          23,
+          17,
+          374,
+          389,
+          27645,
+          220
+        ],
+        "logits_sha256": "18f5247fd6d7a39dba8677f51621ecabc9b44636491fc146c189c1ce7f11bcdc",
+        "cache_sha256": "62678b1c544d4902a8725d893243db24ce545e2db3e7da988be2c92c4793391b"
+      },
+      {
+        "mode": "packed",
+        "ms": 113.18845860660076,
+        "tokens": [
+          220,
+          16,
+          23,
+          17,
+          374,
+          389,
+          27645,
+          220
+        ],
+        "logits_sha256": "18f5247fd6d7a39dba8677f51621ecabc9b44636491fc146c189c1ce7f11bcdc",
+        "cache_sha256": "62678b1c544d4902a8725d893243db24ce545e2db3e7da988be2c92c4793391b"
+      },
+      {
+        "mode": "packed",
+        "ms": 110.36166734993458,
+        "tokens": [
+          220,
+          16,
+          23,
+          17,
+          374,
+          389,
+          27645,
+          220
+        ],
+        "logits_sha256": "18f5247fd6d7a39dba8677f51621ecabc9b44636491fc146c189c1ce7f11bcdc",
+        "cache_sha256": "62678b1c544d4902a8725d893243db24ce545e2db3e7da988be2c92c4793391b"
+      }
+    ],
+    "choices": [
+      {
+        "family": "decode_norm",
+        "signature": [
+          [
+            1,
+            1,
+            1024
+          ],
+          1e-06
+        ],
+        "reference": "torch",
+        "selected": "torch",
+        "rejected": {},
+        "median_ms": {
+          "torch": 0.0579544375,
+          "metal": 0.0569583125
+        }
+      },
+      {
+        "family": "decode_norm",
+        "signature": [
+          [
+            1,
+            1,
+            16,
+            128
+          ],
+          1e-06
+        ],
+        "reference": "torch",
+        "selected": "metal",
+        "rejected": {},
+        "median_ms": {
+          "torch": 0.0559101875,
+          "metal": 0.050356750000000006
+        }
+      },
+      {
+        "family": "decode_norm",
+        "signature": [
+          [
+            1,
+            1,
+            8,
+            128
+          ],
+          1e-06
+        ],
+        "reference": "torch",
+        "selected": "metal",
+        "rejected": {},
+        "median_ms": {
+          "torch": 0.0559335625,
+          "metal": 0.04926953125
+        }
+      },
+      {
+        "family": "decode_rotary",
+        "signature": [
+          16,
+          8,
+          128
+        ],
+        "reference": "torch",
+        "selected": "metal",
+        "rejected": {},
+        "median_ms": {
+          "torch": 0.08172525,
+          "metal": 0.01620440625
+        }
+      },
+      {
+        "family": "packed_threads",
+        "signature": [
+          "torch.uint8",
+          2048,
+          1024,
+          1,
+          false
+        ],
+        "reference": 128,
+        "selected": 128,
+        "rejected": {},
+        "median_ms": {
+          "128": 0.072406375,
+          "64": 0.0726405,
+          "256": 0.069020875
+        }
+      },
+      {
+        "family": "packed_threads",
+        "signature": [
+          "torch.uint8",
+          1024,
+          1024,
+          1,
+          false
+        ],
+        "reference": 128,
+        "selected": 128,
+        "rejected": {},
+        "median_ms": {
+          "128": 0.057562375,
+          "64": 0.059041625,
+          "256": 0.054822875
+        }
+      },
+      {
+        "family": "packed_threads",
+        "signature": [
+          "torch.uint8",
+          1024,
+          2048,
+          1,
+          false
+        ],
+        "reference": 128,
+        "selected": 128,
+        "rejected": {},
+        "median_ms": {
+          "128": 0.06652075,
+          "64": 0.06661975,
+          "256": 0.06785425
+        }
+      },
+      {
+        "family": "packed_threads",
+        "signature": [
+          "torch.uint8",
+          3072,
+          1024,
+          1,
+          false
+        ],
+        "reference": 128,
+        "selected": 128,
+        "rejected": {},
+        "median_ms": {
+          "128": 0.075505125,
+          "64": 0.07783324999999999,
+          "256": 0.0754585
+        }
+      },
+      {
+        "family": "packed_threads",
+        "signature": [
+          "torch.uint8",
+          1024,
+          3072,
+          1,
+          false
+        ],
+        "reference": 128,
+        "selected": 128,
+        "rejected": {},
+        "median_ms": {
+          "128": 0.0742085,
+          "64": 0.08081787500000001,
+          "256": 0.07419275
+        }
+      },
+      {
+        "family": "packed_threads",
+        "signature": [
+          "torch.uint8",
+          151936,
+          1024,
+          1,
+          false
+        ],
+        "reference": 128,
+        "selected": 256,
+        "rejected": {},
+        "median_ms": {
+          "128": 2.176119875,
+          "64": 2.169083375,
+          "256": 2.03363025
+        }
+      }
+    ]
+  }
+}

@@ -25,16 +25,24 @@ def _dense_fp32(q, k, v):
         record("attention/dense_fp32")
         record("attention/dense_fp32_native")
         return out
-    # For width 64, 1/sqrt(d) is an exact binary shift. Otherwise
-    # preserve SDPA's ordering by scaling the completed dot products.
-    if d == 64:
-        scores = (q * 0.125) @ k.mT
-    else:
-        scores = (q @ k.mT).mul_(d ** -0.5)
-    weights = scores.softmax(-1)
-    del scores
+    from .autotune import mps_ready, select, torch_exact
+
+    def split():
+        # Scale before matmul only for an exact binary shift.
+        scores = (q * 0.125) @ k.mT if d == 64 else (q @ k.mT).mul_(d**-0.5)
+        weights = scores.softmax(-1)
+        del scores
+        return weights @ v
+
     record("attention/dense_fp32")
-    return weights @ v
+    routes = {"native": lambda: SDPA(q, k, v), "split": split}
+    if mps_ready():
+        sig = (b, h, m, n, d, *(tuple(x.stride()) for x in (q, k, v)))
+        choice = select("dense_fp32", sig, routes, torch.mps.synchronize, torch_exact)
+        if choice == "split":
+            return split()
+    record("attention/dense_fp32_native")
+    return routes["native"]()
 
 
 def checked(*args,**kwargs):

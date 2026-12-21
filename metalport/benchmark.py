@@ -29,6 +29,10 @@ def arguments(cmd):
     )
     cmd.add_argument("--output", type=Path, help="Save JSON and a Markdown summary alongside it")
     cmd.add_argument(
+        "--validate-hardware", action="store_true",
+        help="Include grouped attention, local Apple GPU probes and kernel decisions",
+    )
+    cmd.add_argument(
         "--decode",
         action="store_true",
         help="Also measure FP16 grouped-query attention on MPS without model downloads",
@@ -371,6 +375,13 @@ def markdown(result):
             f"FastWan · 81 frames at 480p · {v['total_s']:.2f} s total · {v['denoise_s']:.2f} s denoising",
             f"MLX {v['mlx']} · fused rotary {v['fused_rotary']} · runner {v['runner_sha256'][:10]} · MP4 {v['video_sha256'][:10]}",
         ]
+    if "validation" in result:
+        checks = result["validation"]
+        lines += ["", f"Device checks · {sum(v == 'pass' for v in checks.values())}/{len(checks)} passed"]
+        lines.extend(f"- {k} · {v}" for k, v in checks.items() if v != "pass")
+        lines += ["", "Local kernel decisions (warm probes)", ""]
+        for trial in result["kernel_choices"]:
+            lines.append(f"- {trial['family']} · {trial['reference']} → {trial['selected']}")
     return "\n".join(lines) + "\n"
 
 
@@ -379,6 +390,9 @@ def run(args):
 
     hardware_info = hardware(torch, args.device)
     device = hardware_info["device"]
+    validate = getattr(args, "validate_hardware", False)
+    if validate and device != "mps":
+        raise ValueError("--validate-hardware requires MPS")
     if args.decode and device != "mps":
         raise ValueError("--decode requires MPS")
     if args.fastwan and device != "mps":
@@ -412,8 +426,19 @@ def run(args):
         result["fastwan"] = fastwan()
     with torch.inference_mode():
         result["cases"] = run_cases(torch, device)
-        if args.decode:
+        if args.decode or validate:
             result["decode"] = decode_cases(torch)
+        if device == "mps":
+            from . import autotune
+            result["autotune"] = autotune.enabled()
+            if validate:
+                from .hardware import validate as check_device
+                result["validation"] = check_device()
+                try:
+                    result["software"]["mlx"] = version("mlx")
+                except PackageNotFoundError:
+                    pass
+            result["kernel_choices"] = autotune.reports()
     summary = markdown(result)
     if args.output:
         with path.open("x", encoding="utf-8") as f:

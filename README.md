@@ -59,16 +59,20 @@ Replace `dog.jpg` with your own photo, [read the classifier](examples/classify/c
 
 **Running BF16 language models?** Native MPS attention on PyTorch 2.9.1 produced wrong tokens on M4 Pro and M5. The install above is for image classification. [Check real Qwen decode on your Mac](benchmarks/community/REPORTS.md#local-reproduction-on-m5) before trusting native BF16 timings.
 
+## Which Macs can run MetalPort?
+
+On **M1 through M4**, MetalPort can now test compatible kernels on your Mac and pick a faster one when the results match. We have earlier community results on M4 Pro and full local validation on M5. We still need reports from M1, M2, M3 and base M4. [See the hardware matrix](benchmarks/community/HARDWARE.md).
+
 ## Benchmark your Mac
 
 After [installing MetalPort](#get-started), run these commands from the repository root. The quick test needs no model downloads.
 
 ```sh
-metalport benchmark --output my-mac.json
+metalport benchmark --validate-hardware --output my-mac.json
 python benchmarks/community/compare.py my-mac.json
 ```
 
-The second command shows your times next to the official results and reports how much more or less time your Mac took. **Lower is faster.** Small differences can vary between runs.
+The first command includes attention and device checks. Install the optional `.[mlx]` extra to include FastWan rotary. The second command shows your times next to the official results and reports how much more or less time your Mac took. **Lower is faster.** Small differences can vary between runs.
 
 ### Official Mac GPU results
 
@@ -76,12 +80,12 @@ We ran the current build on a **10-core M5 with 32 GB**. The first three times a
 
 | GPU | PyTorch | Vision | Feed-forward | Dense attention | FastWan total |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [M5](evidence/field/gaps/m5.json) | 2.9.1 | 1.408 ms | 3.869 ms | 1.544 ms | 86.95 s |
-| [M5](evidence/field/gaps/m5-2.14.0.json) | 2.14.0 | 1.454 ms | 3.867 ms | 0.978 ms | Untested |
+| [M5](evidence/community/hardware/m5.json) | 2.9.1 | 1.410 ms | 3.903 ms | 1.607 ms | 88.35 s |
+| [M5](evidence/community/hardware/m5-2.14.0.json) | 2.14.0 | 1.466 ms | 3.859 ms | 0.993 ms | Untested |
 
 **How fast is attention?** At 1,024 tokens, dense attention ran **1.78× faster** than native MPS on PyTorch 2.9.1. On 2.14.0 native MPS was slightly faster.
 
-Add `--decode` to test [FP16 grouped attention](benchmarks/community/README.md#cached-attention-on-apple-silicon) without downloading a model. With 8,192 cached tokens, one attention call ran **15.79× faster** than native MPS on 2.9.1 and **2.49× faster** on 2.14.0. Native MPS won both 4,096-token cases on 2.14.0. [See all six paired measurements](PERFORMANCE.md#current-m5-benchmark).
+Use `--decode` for a shorter test that includes [FP16 grouped attention](benchmarks/community/README.md#cached-attention-on-apple-silicon) without downloading a model. With 8,192 cached tokens, one attention call ran **15.40× faster** than native MPS on 2.9.1 and **1.87× faster** on 2.14.0. Native MPS won both 4,096-token cases on 2.14.0. [See all six paired measurements](PERFORMANCE.md#current-m5-benchmark).
 
 For the optional video test, follow the [FastWan setup](RUNNERS.md#fastwan-video-generation) first.
 
@@ -92,7 +96,7 @@ python benchmarks/community/compare.py video.json
 
 **Have another Mac GPU?** Paste the generated `.md` summary into a [GitHub issue](https://github.com/Reasonic/MetalPort/issues/new) and attach the matching `.json` report. Nothing is uploaded automatically.
 
-[PyTorch 2.9.1 results](evidence/field/gaps/m5.md) · [PyTorch 2.14.0 results](evidence/field/gaps/m5-2.14.0.md) · [Benchmark guide](benchmarks/community/README.md)
+[PyTorch 2.9.1 results](evidence/community/hardware/m5.md) · [PyTorch 2.14.0 results](evidence/community/hardware/m5-2.14.0.md) · [Benchmark guide](benchmarks/community/README.md)
 
 ## Use your own model
 

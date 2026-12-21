@@ -7,7 +7,7 @@ import mlx.core as mx
 
 @lru_cache(maxsize=1)
 def supported():
-    """Restrict automatic use to the tested Metal compiler and device."""
+    """Legacy H3 policy. FastWan uses its own capability and timing checks."""
     return (mx.__version__ == "0.32.5" and platform.mac_ver()[0] == "26.6.2"
             and mx.device_info(mx.gpu).get("device_name") == "Apple M5")
 
@@ -44,16 +44,14 @@ def _kernel():
     """)
 
 
-def _trial_device():
-    # This list only controls an explicit FastWan experiment. Other MLX
-    # operations rely on supported() and have independent evidence needs.
-    return mx.__version__ == "0.32.5" and (
-        mx.device_info(mx.gpu).get("device_name"), platform.mac_ver()[0]
-    ) in {("Apple M5 Ultra", "27.0"), ("Apple M4 Pro", "27.3"), ("Apple M5 Max", "27.3")}
+@lru_cache(maxsize=1)
+def _capable():
+    return (mx.metal.is_available() and callable(getattr(mx.fast, "metal_kernel", None))
+            and all(_probe(n) for n in (1, 144, 8184, 8192)))
 
 
 def fused_rms_rotary(x, w, cos, sin, heads, *, trial=False):
-    if not supported() and not (trial is True and available(trial=True)):
+    if not available(trial=trial):
         return None
     return _run(x, w, cos, sin, heads)
 
@@ -74,26 +72,68 @@ def _run(x, w, cos, sin, heads):
                      output_shapes=[(1, rows, 12, 128)], output_dtypes=[x.dtype])[0]
 
 
-@lru_cache(maxsize=5)
-def _probe(rows=4):
-    """Compile once and reject rounding differences before loading model weights."""
+def _variants(rows):
     from .mlx_ops import rotary
-    x = mx.sin(mx.arange(rows * 1536, dtype=mx.float32)).reshape(1, rows, 1536).astype(mx.float16)
+
+    x = (
+        mx.sin(mx.arange(rows * 1536, dtype=mx.float32))
+        .reshape(1, rows, 1536)
+        .astype(mx.float16)
+    )
     w = mx.linspace(0.25, 1.75, 1536).astype(mx.float16)
     pos = mx.arange(rows * 64, dtype=mx.float32).reshape(1, rows, 1, 64)
     c, s = mx.cos(pos), mx.sin(pos)
-    expected = rotary(mx.fast.rms_norm(x, w, 1e-6).reshape(1, rows, 12, 128), c, s)
-    actual = _run(x, w, c, s, 12)
-    return actual is not None and bool(mx.array_equal(actual.view(mx.uint16), expected.view(mx.uint16)).item())
+    mx.eval(x, w, c, s)
+    return {
+        "separate": lambda: rotary(
+            mx.fast.rms_norm(x, w, 1e-6).reshape(1, rows, 12, 128), c, s
+        ),
+        "fused": lambda: _run(x, w, c, s, 12),
+    }
+
+
+def _exact(a, b):
+    return (
+        b is not None
+        and a.shape == b.shape
+        and a.dtype == b.dtype
+        and bool(mx.all(mx.isfinite(a)).item())
+        and bool(mx.array_equal(a.view(mx.uint16), b.view(mx.uint16)).item())
+    )
+
+
+def _probe(rows):
+    runs = _variants(rows)
+    return _exact(runs["separate"](), runs["fused"]())
+
+
+@lru_cache(maxsize=1)
+def _faster():
+    from .autotune import select
+
+    # MLX is lazy. Materialize every output inside the timing interval.
+    def evaluate(fn):
+        out = fn()
+        mx.eval(out)
+        return out
+
+    runs = {name: lambda fn=fn: evaluate(fn) for name, fn in _variants(8192).items()}
+    return (
+        select("fastwan_rotary", (8192, 1536), runs, mx.synchronize, _exact) == "fused"
+    )
 
 
 def available(*, trial=False):
-    """Fail closed on other devices, unavailable Metal or shader compilation errors."""
+    """Explicit trials skip the speed requirement, never the numerical checks."""
+    from .autotune import enabled
+
     try:
-        if mx.default_device() != mx.gpu:
+        if (
+            mx.default_device() != mx.gpu
+            or (trial is not True and not enabled())
+            or not _capable()
+        ):
             return False
-        if supported():
-            return _probe()
-        return trial is True and _trial_device() and all(_probe(n) for n in (1, 144, 8184, 8192))
+        return trial is True or _faster()
     except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
         return False

@@ -108,6 +108,71 @@ def _cache_view(x):
     return x.as_strided((end,),(1,),0),strides[:3]
 
 
+def _choose_heads(q, k, v, mask, scale, keys, values, bits, strides, parts, count):
+    """Vary heads sharing KV reads only. Keep each head's reduction unchanged."""
+    from .autotune import mps_ready, select, torch_exact
+
+    b, h, _, d = q.shape
+    g, n = k.shape[1:3]
+    if (
+        not q.is_mps
+        or count < 4
+        or b * h * parts * (d + 3) > 4 * 1024**2
+        or not mps_ready()
+    ):
+        return count
+    choices = [count] + [r for r in (4, 3, 2) if r < count and (h // g) % r == 0]
+    if len(choices) < 2:
+        return count
+    masks = () if mask is None else (mask,)
+    from .spatial import _base
+
+    src = (_base(q), keys[0], values[0])
+
+    def run(r):
+        lib = _library(q.dtype, bits, True, True, parts > 32, (r, d, d))
+        out = torch.empty((b, h, 1, d), dtype=q.dtype, device=q.device)
+        args = (
+            *masks,
+            k.storage_offset(),
+            v.storage_offset(),
+            h // r,
+            g,
+            d,
+            n,
+            float(scale),
+            1,
+            *strides,
+            d,
+            *keys[1],
+            *values[1],
+        )
+        _split(lib, src, args, (out, d, n), b * h, parts, d, r)
+        return out
+
+    # Reuse decisions across growing caches, keeping short and wide merges apart.
+    sig = (
+        str(q.dtype),
+        b,
+        h,
+        g,
+        d,
+        bits,
+        (parts - 1).bit_length(),
+        k.stride(2),
+        v.stride(2),
+        k.stride(3),
+        v.stride(3),
+    )
+    return select(
+        "gqa_heads",
+        sig,
+        {r: lambda r=r: run(r) for r in choices},
+        torch.mps.synchronize,
+        torch_exact,
+    )
+
+
 def dense_decode(q,k,v,mask,scale,*,modifier=None,buffers=(),aux=False):
     """Read grouped KV directly, including padded and interleaved cache views."""
     from .spatial import _base
@@ -157,6 +222,9 @@ def dense_decode(q,k,v,mask,scale,*,modifier=None,buffers=(),aux=False):
     if modifier is None and m==1 and bits in (0,8) and strides[1]==0:
         tile=_head_tile(h//g,d,dv,n,q.dtype)
         if tile:
+            if not aux and not buffers:
+                count = _choose_heads(q,k,v,mask,scale,keys,values,bits,strides,parts,tile[0])
+                tile = (count,d)
             effective_heads=h//tile[0]
             record('attention/shared_kv_heads')
     if tile:

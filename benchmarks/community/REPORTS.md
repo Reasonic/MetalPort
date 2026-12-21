@@ -16,16 +16,16 @@ The ten video reports agree on settings and output hash. Median total time was 1
 
 [Issue #3](https://github.com/Reasonic/MetalPort/issues/3) reports two reference/fused pairs on each of two other chips, with order reversed for the second pair. Each render used 832 × 480, 81 frames, seed 108, three dense steps and the tiny decoder. The reporter matched all three latents, all 81 RGB frames and encoded bytes **within each Mac**. Hashes differed across Macs.
 
-| GPU | macOS | Reference → fused total, seconds | Current policy with MLX 0.32.5 |
+| GPU | macOS | Reference → fused total, seconds | Previous policy with MLX 0.32.5 |
 | --- | --- | --- | --- |
 | M4 Pro, 20 cores | 27.3 | 155.22 → 150.39 and 166.68 → 152.65 | Explicit trial |
 | M5 Max, 40 cores | 27.3 | 30.33 → 22.08 and 24.26 → 25.73 | Explicit trial |
 | M5 Ultra, 80 cores | 27.0 | No paired run | Explicit trial |
 | M5, 10 cores | 26.6.2 | [Local validation](../../RUNNERS.md#fastwan-video-generation) | Automatic for the verified layout |
 
-The trial uses the chip name and exact software versions. Core count and RAM describe the reports. They are not additional controls. The option keeps unrelated MLX kernels on their existing policies. The new probe compares FP16 bits at 1, 144, 8,184 and 8,192 rows. A failed probe prevents explicit activation.
+The [current selector](HARDWARE.md#automatic-selection) checks the GPU directly and times the full chunk after four exact FP16 probes. An explicit trial still requires those probes. These earlier submissions document hardware coverage for the reported versions.
 
-For another submission, follow the [runner setup](../../RUNNERS.md#fastwan-video-generation). Use new output names, alternate order in fresh processes and keep the same prompt, decoder and seed. Share the verifier's paired results, software versions and chip details. A consistent gain in both total and denoising time plus identical outputs across several prompts and the larger layout would support widening automatic selection.
+For another submission, follow the [runner setup](../../RUNNERS.md#fastwan-video-generation). Use new output names, alternate order in fresh processes and keep the same prompt, decoder and seed. Share the verifier's paired results, software versions and chip details. Compare denoising and total times across several prompts and the larger layout to check whether faster rotary operations improve whole-video performance. Verify the outputs within each pair.
 
 ```sh
 python fastwan_long.py --tiny --width 832 --height 480 --frames 81 --fps 16 --seed 108 --name ref480 --no-fused-rotary

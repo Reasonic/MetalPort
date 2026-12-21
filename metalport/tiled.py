@@ -29,7 +29,7 @@ def _pack(t, multiple):
     return _base(t)
 
 
-def tiled(q, k, v, *, scale=None, window=(-1, -1), csr=None, mask=None):
+def tiled(q, k, v, *, scale=None, window=(-1, -1), csr=None, mask=None, _probe=False):
     """BHSD inference only. CSR inputs are validated host snapshots."""
     if (
         torch.is_grad_enabled()
@@ -120,18 +120,68 @@ def tiled(q, k, v, *, scale=None, window=(-1, -1), csr=None, mask=None):
         threads=b * h * ((m + 7) // 8) * 32,
         group_size=32,
     )
-    record("attention/tiled_sparse" if csr is not None else "attention/tiled")
+    if not _probe:
+        record("attention/tiled_sparse" if csr is not None else "attention/tiled")
     return out
 
 
-@lru_cache(maxsize=1)
-def _supported():
-    # The SIMD matrix lane mapping is specific to the validated device.
-    return (
-        hasattr(torch.backends.mps, "get_name")
-        and torch.backends.mps.get_name() == "Apple M5"
-        and hasattr(torch.mps, "compile_shader")
-    )
+@lru_cache(maxsize=24)
+def _supported(dtype=torch.float32, width=64, kind="window"):
+    """Exercise the actual SIMD lane mapping, including the last partial tile."""
+    if dtype not in _TYPES or not torch.backends.mps.is_available():
+        return False
+    try:
+        with torch.inference_mode():
+            n = 32 if kind == "plain" else 29
+            idx = torch.arange(n, device="cpu")
+            # Nonuniform max positions and an exact one-hot softmax. Each
+            # output component identifies its original value row and lane.
+            order = (idx * 7 + 3) % n
+            eye = torch.eye(n, width, device="cpu", dtype=torch.float32)
+            v = (torch.arange(n * width, device="cpu").reshape(n, width) % 251).to(
+                dtype
+            )
+            args = [
+                (t.to(dtype)[None, None]).to("mps") for t in (eye[order] * 256, eye, v)
+            ]
+            options = {}
+            if kind == "sparse":
+                options["csr"] = ([0, 2, 4], [0, 1, 0, 1], 16)
+            elif kind == "masked":
+                options["mask"] = torch.ones(
+                    (1, 1, n, n), dtype=torch.bool, device="mps"
+                )
+            elif kind == "window":
+                options["window"] = (n, n)
+            out = tiled(*args, scale=1.0, _probe=True, **options)
+            if out is None or not torch.equal(out[0, 0].cpu(), v[order]):
+                return False
+            # Exercise normal softmax weights, masked lanes, tails and
+            # sparse block selection against an independent CPU reference.
+            gen = torch.Generator(device="cpu").manual_seed(41)
+            data = torch.randn(3, 1, 1, n, width, generator=gen, device="cpu").to(dtype)
+            mask = None
+            if kind != "plain":
+                delta = idx[:, None] - idx
+                if kind == "masked":
+                    mask = delta.remainder(3) != 1
+                    options["mask"] = mask[None, None].to("mps")
+                elif kind == "sparse":
+                    mask = idx[:, None] // 16 == idx // 16
+                    options["csr"] = ([0, 1, 2], [0, 1], 16)
+                else:
+                    options["window"] = (7, 2)
+                    mask = (delta >= -2) & (delta <= 7)
+            ref = torch.nn.functional.scaled_dot_product_attention(
+                *data.double(), attn_mask=mask
+            )
+            out = tiled(*(x.to("mps") for x in data), _probe=True, **options)
+            limit = {torch.float32: 1e-5, torch.float16: 0.001, torch.bfloat16: 0.004}
+            return out is not None and bool(
+                (ref - out.cpu().double()).norm() <= ref.norm() * limit[dtype]
+            )
+    except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+        return False
 
 
 def preferred(q, k, v, *, scale=None, window=(-1, -1), csr=None, mask=None):
@@ -145,7 +195,6 @@ def preferred(q, k, v, *, scale=None, window=(-1, -1), csr=None, mask=None):
         or k.ndim != 4
         or q.is_nested
         or k.is_nested
-        or not _supported()
     ):
         return None
     b, h, m, d = q.shape
@@ -160,17 +209,72 @@ def preferred(q, k, v, *, scale=None, window=(-1, -1), csr=None, mask=None):
             return None
         if policy != "1":
             return None
+    kind = (
+        "masked"
+        if mask is not None
+        else "sparse"
+        if csr is not None
+        else "plain"
+        if window == (-1, -1) and n % 16 == 0
+        else "window"
+    )
+    from .autotune import safe_to_probe
+
+    if not safe_to_probe() or not _supported(q.dtype, d, kind):
+        return None
     return tiled(q, k, v, scale=scale, window=window, csr=csr, mask=mask)
 
 
-def append_rotary(q, k, v, kc, vc, cos, sin, old, interleaved, scale):
+@lru_cache(maxsize=48)
+def _append_supported(dtype, d, count, wide, interleaved):
+    """Check writes and results on private scratch before touching a user's cache."""
+    from .autotune import torch_exact
+    from .cache_pages import rotate
+    from .infer_paged import dense_decode
+    from .runtime import session
+
+    try:
+        with session("mps"):
+            old = 4096 if wide else 4095
+            gen = torch.Generator(device="cpu").manual_seed(123)
+
+            def draw(*shape, dt=dtype):
+                return torch.randn(*shape, generator=gen, device="cpu").to("mps", dt)
+
+            q = draw(1, 1, count, d)
+            k, v = draw(1, 1, 1, d), draw(1, 1, 1, d)
+            kc, vc = draw(1, old + 1, 1, d), draw(1, old + 1, 1, d)
+            c, s = [draw(old + 1, d // 2, dt=torch.float32) for _ in range(2)]
+            qr, kr = rotate(q, k, c, s, [old], interleaved, False)
+            keys, values = kc.clone(), vc.clone()
+            keys[:, old:] = kr
+            values[:, old:] = v
+            ref = dense_decode(
+                qr.transpose(1, 2),
+                keys.transpose(1, 2),
+                values.transpose(1, 2),
+                None,
+                None,
+            )
+            out = append_rotary(
+                q, k, v, kc, vc, c, s, old, interleaved, None, _probe=True
+            )
+            return (
+                torch_exact(keys, kc)
+                and torch_exact(values, vc)
+                and torch_exact(ref.transpose(1, 2), out)
+            )
+    except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+        return False
+
+
+def append_rotary(q, k, v, kc, vc, cos, sin, old, interleaved, scale, *, _probe=False):
     """One contiguous sequence with independent append inputs and full rotary."""
     from .infer_paged import _library, _head_tile, _split
     from .runtime import check_inference
 
     if (
-        not _supported()
-        or os.environ.get("METALPORT_TILED_ATTENTION") == "0"
+        os.environ.get("METALPORT_TILED_ATTENTION") == "0"
         or q.shape[:2] != (1, 1)
         or k.shape[:2] != (1, 1)
         or kc.size(0) != 1
@@ -205,6 +309,13 @@ def append_rotary(q, k, v, kc, vc, cos, sin, old, interleaved, scale):
     if not tile or h * parts * (d + 3) > 4 * 1024**2 or abs(scale) > 3.4e38:
         return None
     count = tile[0]
+    from .autotune import safe_to_probe
+
+    if not _probe and (
+        not safe_to_probe()
+        or not _append_supported(q.dtype, d, count, parts > 32, interleaved)
+    ):
+        return None
     lib = _library(q.dtype, 0, True, True, parts > 32, (count, d, d), append=True)
     out = torch.empty_like(q)
     args = (

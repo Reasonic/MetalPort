@@ -16,7 +16,7 @@ def _library(biased, batch):
     )
 
 
-def _project(x, packed, weight, bias):
+def _project(x, packed, weight, bias, group=128):
     rows, width = weight.shape
     y = x.new_empty((*x.shape[:-1], rows))
     lib = _library(bias is not None, x.numel() // width)
@@ -29,20 +29,57 @@ def _project(x, packed, weight, bias):
             *args,
             weight.numel() // 4,
             threads=rows * 32,
-            group_size=128,
+            group_size=group,
         )
     else:
-        lib.packed_linear(packed, *args, threads=rows * 32, group_size=128)
+        lib.packed_linear(packed, *args, threads=rows * 32, group_size=group)
     return y
 
 
+@lru_cache(maxsize=1)
 def _supported():
-    return (
-        torch.backends.mps.is_available()
-        and torch.__version__.split("+")[0] in ("2.9.1", "2.14.0")
-        and hasattr(torch.backends.mps, "get_name")
-        and torch.backends.mps.get_name() == "Apple M5"
-    )
+    """Exercise the shader, including SIMD reduction, before allocating a cache."""
+    try:
+        if not (
+            torch.backends.mps.is_available()
+            and hasattr(torch.mps, "compile_shader")
+            and hasattr(torch.mps, "recommended_max_memory")
+        ):
+            return False
+        with torch.inference_mode():
+            # Exactly representable signed dot products with a distinct offset per row.
+            a = torch.arange(128, dtype=torch.float32, device="cpu")
+            w = ((a[:, None] + a[None, :]) % 13 - 6).to("mps")
+            x = ((a % 7) - 3).to("mps")
+            flags = w.new_zeros(1, dtype=torch.int32)
+            packed = torch.empty_like(w, dtype=torch.bfloat16)
+            _library(False, 1).pack_exact(
+                w, packed, flags, 0, threads=w.numel() // 4, group_size=128
+            )
+            y = _project(x, packed, w, None)
+            return flags.item() == 0 and torch.equal(y.cpu(), w.cpu() @ x.cpu())
+    except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+        return False
+
+
+def _reuse(x, packed, weight, bias):
+    # --pack-linear explicitly requests lossless packed weights. Vary only the
+    # number of whole SIMD groups per threadgroup, never the reduction order.
+    from .autotune import mps_ready, select, torch_exact
+
+    group = 128
+    if mps_ready():
+        sig = (
+            str(packed.dtype),
+            *weight.shape,
+            x.numel() // weight.size(1),
+            bias is not None,
+        )
+        runs = {
+            g: lambda g=g: _project(x, packed, weight, bias, g) for g in (128, 64, 256)
+        }
+        group = select("packed_threads", sig, runs, torch.mps.synchronize, torch_exact)
+    return _project(x, packed, weight, bias, group)
 
 
 _BATCH = 256
@@ -184,7 +221,7 @@ class LinearCache:
                     packed = self.entries[key][2]
                 if packed is not None:
                     record("linear/packed")
-                    return _project(x, packed, weight, bias)
+                    return _reuse(x, packed, weight, bias)
                 if key not in self._retry:
                     return None
                 compact = False
@@ -219,11 +256,15 @@ class LinearCache:
 
         owner = ref(weight, discard)
         self.entries[key] = (owner, signature, None)
+        try:
+            library = _library(bias is not None, batch)
+        except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
+            record("linear/unsupported_variant")
+            return None
         if self._flags is None:
             self._flags = weight.new_zeros(_BATCH, dtype=torch.int32)
         slot = self._used
         self._used += 1
-        library = _library(bias is not None, batch)
         vectors = weight.numel() // 4
         if compact:
             packed = weight.new_empty(size, dtype=torch.uint8)

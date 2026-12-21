@@ -1,4 +1,4 @@
-"""Scoped fusion of equivalent Transformers inference functions on the tested M5."""
+"""Scoped fusion of equivalent Transformers inference functions with device-local verification."""
 
 from functools import lru_cache, wraps
 from inspect import (
@@ -61,7 +61,7 @@ def _plain(x):
     )
 
 
-def _rotate(q, k, c, s):
+def _rotate(q, k, c, s, *, tune=False):
     if not (
         _plain(q)
         and _plain(k)
@@ -75,6 +75,31 @@ def _rotate(q, k, c, s):
         and q.shape[3] % 2 == 0
     ):
         return None
+    if tune:
+        from ..autotune import mps_ready, select, torch_exact
+
+        runs = {
+            "torch": lambda: _rotary(q, k, c, s),
+            "metal": lambda: _rotate(q, k, c, s),
+        }
+
+        def exact(a, b):
+            return len(a) == len(b) == 2 and all(
+                torch_exact(x, y) for x, y in zip(a, b)
+            )
+
+        if (
+            not mps_ready()
+            or select(
+                "decode_rotary",
+                (q.size(1), k.size(1), q.size(3)),
+                runs,
+                torch.mps.synchronize,
+                exact,
+            )
+            != "metal"
+        ):
+            return None
     qo, ko = torch.empty_like(q), torch.empty_like(k)
     _library().rotate(
         q,
@@ -88,11 +113,12 @@ def _rotate(q, k, c, s):
         threads=q.numel() + k.numel(),
         group_size=128,
     )
-    record("compiler/decode_rotary")
+    if tune:
+        record("compiler/decode_rotary")
     return qo, ko
 
 
-def _normalize(x, w, eps):
+def _normalize(x, w, eps, *, tune=False):
     if not (
         _plain(x)
         and _plain(w)
@@ -104,13 +130,34 @@ def _normalize(x, w, eps):
         and 1e-12 <= eps <= 1e-2
     ):
         return None
+    if tune:
+        from ..autotune import mps_ready, select, torch_exact
+
+        runs = {
+            "torch": lambda: w
+            * (x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + eps)),
+            "metal": lambda: _normalize(x, w, eps),
+        }
+        if (
+            not mps_ready()
+            or select(
+                "decode_norm",
+                (tuple(x.shape), eps),
+                runs,
+                torch.mps.synchronize,
+                torch_exact,
+            )
+            != "metal"
+        ):
+            return None
     # Keep PyTorch's reduction order. Only fuse the four operations after it.
     variance = x.pow(2).mean(-1, keepdim=True)
     y = torch.empty_like(x)
     _library().normalize(
         x, variance, w, y, x.size(-1), eps, threads=x.numel(), group_size=128
     )
-    record("compiler/decode_norm")
+    if tune:
+        record("compiler/decode_norm")
     return y
 
 
@@ -177,6 +224,14 @@ def _rms(self, hidden_states):
     return self.weight * hidden_states.to(input_dtype)
 
 
+def _tuned_norm(x, w, eps):
+    return _normalize(x, w, eps, tune=True)
+
+
+def _tuned_rotate(q, k, c, s):
+    return _rotate(q, k, c, s, tune=True)
+
+
 def _wrap_norm(original):
     @wraps(original)
     def norm(self, hidden_states):
@@ -186,7 +241,7 @@ def _wrap_norm(original):
             and original.__globals__.get("torch") is torch
         ):
             result = placed_call(
-                _normalize, hidden_states, self.weight, self.variance_epsilon
+                _tuned_norm, hidden_states, self.weight, self.variance_epsilon
             )
             if result is not None:
                 return result
@@ -205,7 +260,7 @@ def _wrap_rope(original, half):
             and original.__globals__.get("rotate_half") is half
             and half.__globals__.get("torch") is torch
         ):
-            result = placed_call(_rotate, q, k, cos, sin)
+            result = placed_call(_tuned_rotate, q, k, cos, sin)
             if result is not None:
                 return result
         return original(q, k, cos, sin, position_ids, unsqueeze_dim)
