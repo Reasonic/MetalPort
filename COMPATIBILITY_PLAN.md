@@ -31,7 +31,7 @@ The 30 local checks include the native-queue test on the verified PyTorch 2.14 b
 | Task | What remains |
 | --- | --- |
 | U11.7 | The explicit copy, zero and graph replay test passed 24 times across three queues. Match CUDA capture and lifetime behavior against NVIDIA traces. General external device commands remain open. |
-| U17.2 | Finite inputs reached 21 more return sites. Of 259 total, 134 have input coverage and 125 have diagnostic coverage only. Find valid callers or prove unreachability for the rest. |
+| U17.2 | [14 additional return sites](benchmarks/field/RETURN_PANEL.md) were reached on both builds. Of 259 total, 148 have input coverage and 111 have diagnostic coverage only. Find valid callers or prove unreachability for the rest. |
 
 ### Dependencies and cost
 

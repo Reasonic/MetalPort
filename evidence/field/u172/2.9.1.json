@@ -1,0 +1,401 @@
+{
+  "torch": "2.9.1",
+  "implicit_fallback": false,
+  "rows": [
+    {
+      "panel": "primary",
+      "id": 56,
+      "sha256": "e0d07c27b4aec186cbc2fce0fa7a5c7657ad0b33582dfd3a574798b491744319",
+      "errors": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "native": {
+        "sha256": "b00f89b68ab786da1ce61ed76b641a9892012436813b50e2d4d58802384fe69f",
+        "runs": [
+          {
+            "launches": 1,
+            "guards": 1,
+            "max_abs": 0
+          },
+          {
+            "launches": 1,
+            "guards": 1,
+            "max_abs": 0
+          },
+          {
+            "launches": 1,
+            "guards": 1,
+            "max_abs": 0
+          }
+        ]
+      },
+      "probes": [
+        {
+          "continuation": 592,
+          "taken": [
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "continuation": 1232,
+          "taken": [
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "continuation": 2160,
+          "taken": [
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "continuation": 2688,
+          "taken": [
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "continuation": 3264,
+          "taken": [
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "continuation": 3792,
+          "taken": [
+            true,
+            true,
+            false
+          ]
+        },
+        {
+          "continuation": 5664,
+          "taken": [
+            false,
+            false,
+            false
+          ]
+        }
+      ]
+    },
+    {
+      "panel": "primary",
+      "id": 122,
+      "sha256": "2a7dc7d0002a11ac17faaf3eaa37813cd5ce67ed5349da7914ab9dc3221e41ff",
+      "errors": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "native": {
+        "sha256": "a079335cf918bada7e7e9b2d88f8119ce74136f6e33e272f7c9048d222d4feef",
+        "runs": [
+          {
+            "launches": 1,
+            "guards": 1,
+            "max_abs": 0
+          },
+          {
+            "launches": 1,
+            "guards": 1,
+            "max_abs": 0
+          },
+          {
+            "launches": 1,
+            "guards": 1,
+            "max_abs": 0
+          }
+        ]
+      },
+      "probes": [
+        {
+          "continuation": 592,
+          "taken": [
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "continuation": 1232,
+          "taken": [
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "continuation": 2960,
+          "taken": [
+            false,
+            false,
+            false
+          ]
+        },
+        {
+          "continuation": 3968,
+          "taken": [
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "continuation": 4496,
+          "taken": [
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "continuation": 5072,
+          "taken": [
+            true,
+            true,
+            true
+          ]
+        },
+        {
+          "continuation": 5600,
+          "taken": [
+            true,
+            true,
+            true
+          ]
+        }
+      ]
+    },
+    {
+      "panel": "primary",
+      "id": 83,
+      "sha256": "00e0a01bf3bd9da457d13c437eb3c361aadb151f956b92238de7fa040bc42eb8",
+      "errors": [
+        0.0,
+        0.0
+      ],
+      "native": {
+        "sha256": "1367125fcfcb826241f597cb0ae45d4c721ce007e4627d76992e358fc076f818",
+        "runs": [
+          {
+            "launches": 1,
+            "guards": 1,
+            "max_abs": 0
+          },
+          {
+            "launches": 1,
+            "guards": 1,
+            "max_abs": 0
+          }
+        ]
+      },
+      "probes": [
+        {
+          "continuation": 256,
+          "taken": [
+            true,
+            true
+          ]
+        }
+      ]
+    },
+    {
+      "panel": "primary",
+      "id": 62,
+      "sha256": "0069bc87fc0a2b0858e9dadecff587acbf632e65b90248cf150062bf297ba9d6",
+      "errors": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "native": {
+        "sha256": "3531bd0396854237fa0fc45e0fe3f60643ebb2531c16c9d4ceac9b0bb57679eb",
+        "runs": [
+          {
+            "launches": 1,
+            "guards": 1,
+            "max_abs": 0
+          },
+          {
+            "launches": 1,
+            "guards": 1,
+            "max_abs": 0
+          },
+          {
+            "launches": 1,
+            "guards": 1,
+            "max_abs": 0
+          },
+          {
+            "launches": 1,
+            "guards": 1,
+            "max_abs": 0
+          }
+        ]
+      },
+      "probes": [
+        {
+          "continuation": 2000,
+          "taken": [
+            true,
+            true,
+            true,
+            true
+          ]
+        }
+      ]
+    },
+    {
+      "panel": "primary",
+      "id": 139,
+      "sha256": "15f82e37bf2335043a4acb2ff701d39fe41ad9b3e30f7b86a807be4b1547c6cc",
+      "errors": [
+        0.0,
+        0.0
+      ],
+      "native": {
+        "sha256": "5eab258f924a0d87fbfb5fbe429bf0583bacaf6b654306ad5e5521febc5fed22",
+        "runs": [
+          {
+            "launches": 1,
+            "guards": 2,
+            "max_abs": 0
+          },
+          {
+            "launches": 1,
+            "guards": 2,
+            "max_abs": 0
+          }
+        ]
+      },
+      "probes": [
+        {
+          "continuation": 432,
+          "taken": [
+            false,
+            false
+          ]
+        },
+        {
+          "continuation": 1872,
+          "taken": [
+            true,
+            true
+          ]
+        }
+      ]
+    },
+    {
+      "panel": "reserve",
+      "id": 159,
+      "sha256": "b93afb989c4e6fd82fba67c5a48e28fea1b1a7d76ae47550d1cefac22b362158",
+      "errors": [
+        0.0,
+        0.0
+      ],
+      "native": {
+        "sha256": "2363c6c26e075b9b040872038cbbf6e9a8e58834c85c91b0214b3e73c253ee87",
+        "runs": [
+          {
+            "launches": 1,
+            "guards": 1,
+            "max_abs": 0
+          },
+          {
+            "launches": 1,
+            "guards": 1,
+            "max_abs": 0
+          }
+        ]
+      },
+      "probes": [
+        {
+          "continuation": 3952,
+          "taken": [
+            true,
+            true
+          ]
+        }
+      ]
+    },
+    {
+      "panel": "reserve",
+      "id": 71,
+      "sha256": "bc005d5f678c1e094fbbd924ca73dfbac7b44b9dd7f03f8ca1619f0a596261c0",
+      "errors": [
+        0.0,
+        0.0
+      ],
+      "native": {
+        "sha256": "86a044f6bcca2198925ab330d997c359b556f4b6ebaa01bad90e6bba7f772bdc",
+        "runs": [
+          {
+            "launches": 1,
+            "guards": 2,
+            "max_abs": 0
+          },
+          {
+            "launches": 1,
+            "guards": 2,
+            "max_abs": 0
+          }
+        ]
+      },
+      "probes": [
+        {
+          "continuation": 2080,
+          "taken": [
+            true,
+            true
+          ]
+        }
+      ]
+    },
+    {
+      "panel": "reserve",
+      "id": 137,
+      "sha256": "0c876d1e9eb66d8af043849bc22923a8181dab8701dabece1f097bb714f67937",
+      "errors": [
+        0.0,
+        0.0
+      ],
+      "native": {
+        "sha256": "51a6ed2146b0d46d8235fd5c68522ec134a82e61d97c67461ef799d295a55e35",
+        "runs": [
+          {
+            "launches": 1,
+            "guards": 3,
+            "max_abs": 0
+          },
+          {
+            "launches": 1,
+            "guards": 3,
+            "max_abs": 0
+          }
+        ]
+      },
+      "probes": [
+        {
+          "continuation": 672,
+          "taken": [
+            true,
+            true
+          ]
+        }
+      ]
+    }
+  ]
+}
