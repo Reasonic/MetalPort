@@ -1,4 +1,4 @@
-"""Probe native PyTorch MPS causality without MetalPort or model weights."""
+"""Check native MPS prefill and optionally audit real single-query decode."""
 
 import os
 
@@ -85,7 +85,26 @@ def probe(dtype, explicit=False):
 
 
 def main():
+    import argparse
+    import json
+
     import torch
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--model", help="Local Qwen3-VL directory with weights, tokenizer and README.md"
+    )
+    parser.add_argument(
+        "--chars", type=int, default=6000, help="Characters from the model card"
+    )
+    parser.add_argument(
+        "--metalport",
+        action="store_true",
+        help="Audit MetalPort attention instead of native decode. Requires --model.",
+    )
+    args = parser.parse_args()
+    if args.metalport and not args.model:
+        parser.error("--metalport requires --model")
 
     failures = []
     for dtype in (torch.float16, torch.bfloat16, torch.float32):
@@ -105,6 +124,25 @@ def main():
                 validate(report, str(dtype))
             except ValueError as exc:
                 failures.append(str(exc))
+    if args.model:
+        if __package__:
+            from . import decode_check
+        else:
+            import decode_check
+        report = decode_check.probe_model(
+            args.model, args.chars, use_metalport=args.metalport
+        )
+        print(json.dumps(report, allow_nan=False))
+        if (
+            args.metalport
+            and report["routes"].get("attention/dense_gqa_metal") != report["calls"]
+        ):
+            raise ValueError("Expected MetalPort dense GQA for every decode call")
+        decode_check.validate(report, report["expected"])
+    else:
+        print(
+            "Prefill only. Single-query decode is untested. Use --model for issue #6."
+        )
     if failures:
         raise ValueError("\n".join(failures))
 

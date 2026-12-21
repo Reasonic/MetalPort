@@ -6,7 +6,6 @@ from pathlib import Path
 from time import perf_counter
 
 import torch
-import trimesh
 from metalport.runtime import session
 from metalport.cubes import marching_cubes
 from triposr import load_model, image_tensor, volume, RADIUS
@@ -23,6 +22,7 @@ def extract(net,planes,density,chunk):
 
 
 def as_mesh(tensors):
+    import trimesh
     v,f,c=[a.cpu().numpy() for a in tensors]
     import numpy as np
     if not np.isfinite(v).all() or not np.isfinite(c).all() or f.min()<0 or f.max()>=len(v):

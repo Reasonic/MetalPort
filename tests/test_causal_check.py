@@ -105,3 +105,64 @@ class CausalCheck(unittest.TestCase):
             for dtype in (torch.float16, torch.bfloat16, torch.float32):
                 with self.subTest(dtype=dtype):
                     causal_check.validate(causal_check.probe(dtype, True), str(dtype))
+
+
+class DecodeCheck(unittest.TestCase):
+    def test_grouped_reference(self):
+        from benchmarks.community.decode_check import reference
+
+        g = torch.Generator().manual_seed(1602)
+        q = torch.randn(1, 8, 1, 32, generator=g).bfloat16()
+        k, v = [torch.randn(1, 2, 101, 32, generator=g).bfloat16() for _ in range(2)]
+        for mask in (
+            None,
+            torch.arange(101)[None] < 99,
+            torch.linspace(-1, 1, 101)[None],
+        ):
+            control = torch.nn.functional.scaled_dot_product_attention(
+                q.double(),
+                k.double().repeat_interleave(4, 1),
+                v.double().repeat_interleave(4, 1),
+                attn_mask=mask.double()
+                if mask is not None and mask.is_floating_point()
+                else mask,
+                scale=0.125,
+            )
+            torch.testing.assert_close(reference(q, k, v, 0.125, mask), control)
+
+    def test_wrong_single_query_fails_after_good_prefill(self):
+        from benchmarks.community import decode_check
+
+        sample = source_result()
+        ref = torch.ones(1, 4, 1, 32)
+        audit = decode_check.Audit()
+        for _ in range(192):
+            audit.record(ref, ref, (1, 1, 1602, 32))
+        ok = audit.summary()
+        sample.update(fp32_decode=True, decode_check=dict(masked=ok, native=ok))
+        rows = compare.qwen(sample)
+        self.assertIn("FP32 attention", rows[0])
+        self.assertTrue(all("Local only" in row for row in rows))
+        for bad in (
+            dict(ok, failures=1),
+            dict(ok, max_finite_relative=0.051),
+            dict(ok, calls=191),
+            dict(ok, max_finite_relative=float("nan")),
+            None,
+        ):
+            sample["decode_check"]["masked"] = bad
+            with self.assertRaisesRegex(ValueError, "single-query"):
+                compare.qwen(sample)
+
+    def test_nonfinite_and_bad_values_are_counted(self):
+        from benchmarks.community import decode_check
+
+        audit = decode_check.Audit()
+        ref = torch.ones(1, 4, 1, 32)
+        for scale in [1.0, 0.0, float("nan"), float("inf")]:
+            audit.record(ref * scale, ref, (1, 1, 1602, 32))
+        self.assertEqual(audit.failures, 3)
+        self.assertEqual(audit.examples[0]["call"], 2)
+        self.assertIsNone(audit.examples[1]["relative"])
+        with self.assertRaises(ValueError):
+            decode_check.validate(audit.summary(), 4)

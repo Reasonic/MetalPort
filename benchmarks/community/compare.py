@@ -7,9 +7,9 @@ from pathlib import Path
 from statistics import median
 
 if __package__:
-    from . import causal_check
+    from . import causal_check, decode_check
 else:
-    import causal_check
+    import causal_check, decode_check
 
 EVIDENCE = Path(__file__).resolve().parents[2] / "evidence"
 
@@ -48,6 +48,7 @@ def quick(local):
     software = local["software"]
     runtime_found = False
     for path in (
+        "field/gaps/m5.json", "field/gaps/m5-2.14.0.json",
         "field/continuity/m5.json",
         "field/continuity/m5-2.14.0.json",
         "ptx/full-community.json", "ptx/community.json", "field/recheck.json", "field/m5.json", "restore/m5.json", "nextB/m5.json", "frontier/m5.json", "round204/m5.json", "round174/m5.json", "round144/m5.json", "round139/m5.json", "round138/m5.json", "round137/m5.json", "round136/m5.json", "round135/m5.json", "round134/m5.json", "round133/m5.json", "round132/m5.json", "round131/m5.json", "round130/m5.json", "round129/m5.json", "round128/m5.json",
@@ -129,6 +130,15 @@ def qwen(data):
     check = data.get("prefill_check")
     if "prefill_check" in data:
         causal_check.validate(check, data["dtype"])
+    fp32 = data.get("fp32_decode",False)
+    require(
+        type(fp32) is bool and ("fp32_decode" not in data or "decode_check" in data),
+        "Missing decode audit or invalid precision",
+    )
+    if "decode_check" in data:
+        audit = data["decode_check"]
+        require(isinstance(audit, dict) and check is not None, "Missing prefill or decode check")
+        decode_check.validate(audit.get("masked"), 192)
     tokens = ref["stats"][0]["tokens"]
     require(
         data["stats"][0]["tokens"] == tokens,
@@ -139,6 +149,8 @@ def qwen(data):
     require(data["calls"]["attention/dense_gqa_metal"] == 1536, "Unexpected attention path")
     rows = []
     for path, label in (("masked", "Native masked MPS"), ("dense", "MetalPort source")):
+        if fp32 and path == "masked":
+            label += " (FP32 attention)"
         samples = [v for v in data["stats"] if v["path"] == path]
         require([v["step"] for v in samples] == list(range(8)), "Missing Qwen trials")
         for v in samples:
@@ -152,7 +164,7 @@ def qwen(data):
             )
         official = median(v["ms"] for v in ref["stats"] if v["path"] == path and v["step"])
         elapsed = median(time_value(v["ms"]) for v in samples[1:])
-        if qwen_local_only(check):
+        if fp32 or qwen_local_only(check):
             rows.append(f"| Qwen · {label} (ms) | {elapsed:.3f} | — | Local only |")
         else:
             rows.append(row("Qwen · " + label, "ms", elapsed, official))
@@ -199,6 +211,14 @@ def main():
         if args.qwen:
             data = read(args.qwen)
             rows = qwen(data)
+            if "decode_check" not in data:
+                print("Legacy report. Single-query attention was not audited.")
+            else:
+                print("Masked baseline passed 192 single-query FP64 checks.")
+                try:
+                    decode_check.validate(data["decode_check"].get("native"), 192)
+                except ValueError:
+                    print("Unmasked native baseline failed or incomplete. Excluded.")
             check = data.get("prefill_check")
             if check:
                 mode = "explicit mask" if check["explicit"] else "implicit causality"

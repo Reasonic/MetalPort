@@ -8,7 +8,7 @@ from benchmarks.community import compare
 
 class ComparisonTests(unittest.TestCase):
     def test_current_m5_references(self):
-        root = compare.EVIDENCE / "field/continuity"
+        root = compare.EVIDENCE / "field/gaps"
         full = compare.read(root / "m5.json")
         quick = compare.read(root / "m5-2.14.0.json")
         self.assertEqual(full["software"]["runtime_sha256"], quick["software"]["runtime_sha256"])

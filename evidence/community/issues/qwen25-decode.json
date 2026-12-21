@@ -1,0 +1,526 @@
+[
+  {
+    "torch": "2.9.1",
+    "explicit_prefill": false,
+    "fp32_decode": false,
+    "masked": {
+      "calls": 192,
+      "failures": 7,
+      "max_finite_relative": 0.08538330326012153,
+      "examples": [
+        {
+          "call": 1,
+          "q": [
+            1,
+            14,
+            1,
+            64
+          ],
+          "k": [
+            1,
+            2,
+            1025,
+            64
+          ],
+          "relative": 0.062021654209345134
+        },
+        {
+          "call": 25,
+          "q": [
+            1,
+            14,
+            1,
+            64
+          ],
+          "k": [
+            1,
+            2,
+            1026,
+            64
+          ],
+          "relative": 0.08538330326012153
+        },
+        {
+          "call": 73,
+          "q": [
+            1,
+            14,
+            1,
+            64
+          ],
+          "k": [
+            1,
+            2,
+            1028,
+            64
+          ],
+          "relative": 0.06880546361949265
+        },
+        {
+          "call": 97,
+          "q": [
+            1,
+            14,
+            1,
+            64
+          ],
+          "k": [
+            1,
+            2,
+            1029,
+            64
+          ],
+          "relative": 0.07441396075138218
+        },
+        {
+          "call": 121,
+          "q": [
+            1,
+            14,
+            1,
+            64
+          ],
+          "k": [
+            1,
+            2,
+            1030,
+            64
+          ],
+          "relative": 0.06775092254782004
+        },
+        {
+          "call": 145,
+          "q": [
+            1,
+            14,
+            1,
+            64
+          ],
+          "k": [
+            1,
+            2,
+            1031,
+            64
+          ],
+          "relative": 0.07936835812342197
+        }
+      ]
+    },
+    "native": {
+      "calls": 192,
+      "failures": 0,
+      "max_finite_relative": 0.0027541147562989603,
+      "examples": []
+    }
+  },
+  {
+    "torch": "2.9.1",
+    "explicit_prefill": true,
+    "fp32_decode": false,
+    "masked": {
+      "calls": 192,
+      "failures": 7,
+      "max_finite_relative": 0.08538330326012153,
+      "examples": [
+        {
+          "call": 1,
+          "q": [
+            1,
+            14,
+            1,
+            64
+          ],
+          "k": [
+            1,
+            2,
+            1025,
+            64
+          ],
+          "relative": 0.062021654209345134
+        },
+        {
+          "call": 25,
+          "q": [
+            1,
+            14,
+            1,
+            64
+          ],
+          "k": [
+            1,
+            2,
+            1026,
+            64
+          ],
+          "relative": 0.08538330326012153
+        },
+        {
+          "call": 73,
+          "q": [
+            1,
+            14,
+            1,
+            64
+          ],
+          "k": [
+            1,
+            2,
+            1028,
+            64
+          ],
+          "relative": 0.06880546361949265
+        },
+        {
+          "call": 97,
+          "q": [
+            1,
+            14,
+            1,
+            64
+          ],
+          "k": [
+            1,
+            2,
+            1029,
+            64
+          ],
+          "relative": 0.07441396075138218
+        },
+        {
+          "call": 121,
+          "q": [
+            1,
+            14,
+            1,
+            64
+          ],
+          "k": [
+            1,
+            2,
+            1030,
+            64
+          ],
+          "relative": 0.06775092254782004
+        },
+        {
+          "call": 145,
+          "q": [
+            1,
+            14,
+            1,
+            64
+          ],
+          "k": [
+            1,
+            2,
+            1031,
+            64
+          ],
+          "relative": 0.07936835812342197
+        }
+      ]
+    },
+    "native": {
+      "calls": 192,
+      "failures": 0,
+      "max_finite_relative": 0.0027541147562989603,
+      "examples": []
+    }
+  },
+  {
+    "torch": "2.9.1",
+    "explicit_prefill": false,
+    "fp32_decode": true,
+    "masked": {
+      "calls": 192,
+      "failures": 0,
+      "max_finite_relative": 0.0022263308835875494,
+      "examples": []
+    },
+    "native": {
+      "calls": 192,
+      "failures": 0,
+      "max_finite_relative": 0.0027541147562989603,
+      "examples": []
+    }
+  },
+  {
+    "torch": "2.9.1",
+    "explicit_prefill": true,
+    "fp32_decode": true,
+    "masked": {
+      "calls": 192,
+      "failures": 8,
+      "max_finite_relative": 0.0019988039506474414,
+      "examples": [
+        {
+          "call": 24,
+          "q": [
+            1,
+            14,
+            1,
+            64
+          ],
+          "k": [
+            1,
+            2,
+            1025,
+            64
+          ],
+          "relative": null
+        },
+        {
+          "call": 48,
+          "q": [
+            1,
+            14,
+            1,
+            64
+          ],
+          "k": [
+            1,
+            2,
+            1026,
+            64
+          ],
+          "relative": null
+        },
+        {
+          "call": 72,
+          "q": [
+            1,
+            14,
+            1,
+            64
+          ],
+          "k": [
+            1,
+            2,
+            1027,
+            64
+          ],
+          "relative": null
+        },
+        {
+          "call": 96,
+          "q": [
+            1,
+            14,
+            1,
+            64
+          ],
+          "k": [
+            1,
+            2,
+            1028,
+            64
+          ],
+          "relative": null
+        },
+        {
+          "call": 120,
+          "q": [
+            1,
+            14,
+            1,
+            64
+          ],
+          "k": [
+            1,
+            2,
+            1029,
+            64
+          ],
+          "relative": null
+        },
+        {
+          "call": 144,
+          "q": [
+            1,
+            14,
+            1,
+            64
+          ],
+          "k": [
+            1,
+            2,
+            1030,
+            64
+          ],
+          "relative": null
+        }
+      ]
+    },
+    "native": {
+      "calls": 192,
+      "failures": 8,
+      "max_finite_relative": 0.002910952651563133,
+      "examples": [
+        {
+          "call": 24,
+          "q": [
+            1,
+            14,
+            1,
+            64
+          ],
+          "k": [
+            1,
+            2,
+            1025,
+            64
+          ],
+          "relative": null
+        },
+        {
+          "call": 48,
+          "q": [
+            1,
+            14,
+            1,
+            64
+          ],
+          "k": [
+            1,
+            2,
+            1026,
+            64
+          ],
+          "relative": null
+        },
+        {
+          "call": 72,
+          "q": [
+            1,
+            14,
+            1,
+            64
+          ],
+          "k": [
+            1,
+            2,
+            1027,
+            64
+          ],
+          "relative": null
+        },
+        {
+          "call": 96,
+          "q": [
+            1,
+            14,
+            1,
+            64
+          ],
+          "k": [
+            1,
+            2,
+            1028,
+            64
+          ],
+          "relative": null
+        },
+        {
+          "call": 120,
+          "q": [
+            1,
+            14,
+            1,
+            64
+          ],
+          "k": [
+            1,
+            2,
+            1029,
+            64
+          ],
+          "relative": null
+        },
+        {
+          "call": 144,
+          "q": [
+            1,
+            14,
+            1,
+            64
+          ],
+          "k": [
+            1,
+            2,
+            1030,
+            64
+          ],
+          "relative": null
+        }
+      ]
+    }
+  },
+  {
+    "torch": "2.15.0",
+    "explicit_prefill": false,
+    "fp32_decode": false,
+    "masked": {
+      "calls": 192,
+      "failures": 0,
+      "max_finite_relative": 0.002796925264208779,
+      "examples": []
+    },
+    "native": {
+      "calls": 192,
+      "failures": 0,
+      "max_finite_relative": 0.002796925264208779,
+      "examples": []
+    }
+  },
+  {
+    "torch": "2.15.0",
+    "explicit_prefill": true,
+    "fp32_decode": false,
+    "masked": {
+      "calls": 192,
+      "failures": 0,
+      "max_finite_relative": 0.002796925264208779,
+      "examples": []
+    },
+    "native": {
+      "calls": 192,
+      "failures": 0,
+      "max_finite_relative": 0.002796925264208779,
+      "examples": []
+    }
+  },
+  {
+    "torch": "2.15.0",
+    "explicit_prefill": false,
+    "fp32_decode": true,
+    "masked": {
+      "calls": 192,
+      "failures": 0,
+      "max_finite_relative": 0.0021201072784089807,
+      "examples": []
+    },
+    "native": {
+      "calls": 192,
+      "failures": 0,
+      "max_finite_relative": 0.002796925264208779,
+      "examples": []
+    }
+  },
+  {
+    "torch": "2.15.0",
+    "explicit_prefill": true,
+    "fp32_decode": true,
+    "masked": {
+      "calls": 192,
+      "failures": 0,
+      "max_finite_relative": 0.0021201072784089807,
+      "examples": []
+    },
+    "native": {
+      "calls": 192,
+      "failures": 0,
+      "max_finite_relative": 0.002796925264208779,
+      "examples": []
+    }
+  }
+]

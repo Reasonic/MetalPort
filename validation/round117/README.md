@@ -2,6 +2,8 @@
 
 [Report](../../PERFORMANCE.md#dense-grouped-query-decode) · [Evidence](../../evidence/round117/results.json) · [Guard tests](../../tests/test_dense_gqa.py)
 
+**Decode audit** · The historical timing table predates [issue #6](../../benchmarks/community/REPORTS.md#m4-pro-timings-and-bf16-decode). The current harness separately checks every single-query layer against CPU FP64 in an untimed replay. Use the [updated recipe](../../benchmarks/community/README.md#earlier-1024-token-benchmark) to reproduce the comparison. Do not use a rejected native baseline.
+
 **Before comparing BF16 generation**, run the [native causal attention check](../../benchmarks/community/README.md#earlier-1024-token-benchmark). [Issue #2](https://github.com/Reasonic/MetalPort/issues/2) reports incorrect implicit causal prefill on M5 Max with PyTorch 2.9.1. The CPU oracle checks decode only. Use `generate.py source --explicit-prefill` for a separate diagnostic report if the explicit mask passes. Keep this report separate from the default runs consumed by `score.py`.
 
 Follow the [round 116 setup](../round116/README.md), including the local Qwen checkpoint, tokenizer and tagged README input. Save that runtime at .cache/round117/before/metalport. Use the [pinned adapter checkouts](../round20/README.md). Each invocation runs in a fresh process.

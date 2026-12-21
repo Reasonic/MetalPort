@@ -14,7 +14,7 @@ from unittest.mock import patch
 import torch
 import metalport
 
-from benchmarks.community import causal_check
+from benchmarks.community import causal_check, decode_check
 from validation.round104.measure import HERE
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -23,7 +23,7 @@ WEIGHT=ROOT/'.cache/ports/qwen/model.safetensors'
 
 
 @torch.inference_mode()
-def run(mode,dtype=torch.bfloat16, *, explicit_prefill=False):
+def run(mode,dtype=torch.bfloat16, *, explicit_prefill=False, fp32_decode=False):
     check = causal_check.probe(dtype, explicit_prefill)
     causal_check.validate(check, str(dtype))
     from tokenizers import Tokenizer
@@ -76,15 +76,32 @@ def run(mode,dtype=torch.bfloat16, *, explicit_prefill=False):
     def masked(module,q,k,v,mask,**kw):
         assert mask is None and q.size(2)==1
         valid=torch.ones((1,1,1,k.size(2)),dtype=torch.bool,device=q.device)
+        if fp32_decode:
+            out,_=original['sdpa'](module,q.float(),k.float(),v.float(),valid,**kw)
+            return out.to(q.dtype),None
         return original['sdpa'](module,q,k,v,valid,**kw)
 
     def oracle(module,q,k,v,mask,**kw):
         assert mask is None and q.size(2)==1
-        a,b,c=[t.cpu().double() for t in (q,k,v)]
-        rep=a.size(1)//b.size(1)
-        logits=(a@b.repeat_interleave(rep,1).transpose(-1,-2))*kw['scaling']
-        out=logits.softmax(-1)@c.repeat_interleave(rep,1)
+        out=decode_check.reference(q,k,v,kw["scaling"])
         return out.transpose(1,2).contiguous().to(q),None
+
+    def audit_path(fn):
+        audit=decode_check.Audit()
+        def observed(module,q,k,v,mask,**kw):
+            assert mask is None and q.size(2)==1 and kw["dropout"]==0.
+            out,_=fn(module,q,k,v,None,**kw)
+            ref=decode_check.reference(q,k,v,kw["scaling"])
+            audit.record(out.transpose(1,2),ref,k.shape)
+            return out,None
+        cache=copy.deepcopy(prefix)
+        x=prompt[:,-1:]
+        with patch.object(lib,'ALL_ATTENTION_FUNCTIONS',{'sdpa':observed}):
+            for _ in range(8):
+                output=model(input_ids=x,past_key_values=cache,use_cache=True,logits_to_keep=1)
+                cache=output.past_key_values
+                x=output.logits[:,-1].argmax(-1,keepdim=True)
+        return audit.summary()
 
     stats=[]
     counts=Counter()
@@ -139,6 +156,17 @@ def run(mode,dtype=torch.bfloat16, *, explicit_prefill=False):
                 if use:
                     counts.update(ctx.counts)
     assert lib.ALL_ATTENTION_FUNCTIONS is original and prefix.get_seq_length()==1024
+    # Separate, untimed replays avoid changing the oracle or timed runs.
+    decode={"masked":audit_path(masked),"native":audit_path(original["sdpa"])}
+    print('Native single-query checks',decode,flush=True)
+    try:
+        decode_check.validate(decode["masked"],192)
+    except ValueError as e:
+        if fp32_decode:
+            raise
+        raise ValueError(f"{e} Try --fp32-decode or a newer PyTorch build.") from e
+    if decode["native"]["failures"]:
+        print("Unmasked native decode failed. Excluding that baseline.", flush=True)
     print('oracle',stats[0]['tokens'],dict(counts))
     for name in variants:
         group=[r for r in stats if r['path']==name]
@@ -147,7 +175,7 @@ def run(mode,dtype=torch.bfloat16, *, explicit_prefill=False):
               median(t['ms'] for t in group[1:]),flush=True)
     same=all(torch.equal(a,b) for a,b in zip(first['paged'],first['dense']))
     return dict(mode=mode,device='mps',dtype=str(dtype),fallback='0',setup=setup,prefill=prefill,
-                prefill_check=check,stats=stats,same_paged=same,sha256=base['sha256'],calls=dict(counts))
+                prefill_check=check,decode_check=decode,fp32_decode=fp32_decode,stats=stats,same_paged=same,sha256=base['sha256'],calls=dict(counts))
 
 
 if __name__=='__main__':
@@ -155,12 +183,16 @@ if __name__=='__main__':
     parser.add_argument("mode", choices=("source", "dynamic"))
     parser.add_argument("--explicit-prefill", action="store_true",
                         help="Use an explicit triangular mask only for the shared prompt")
+    parser.add_argument("--fp32-decode", action="store_true",
+                        help="Upcast the native masked baseline attention only. Local comparison only.")
     args = parser.parse_args()
     if not __debug__:
         parser.error("Run with assertions enabled")
     try:
-        result = run(args.mode, explicit_prefill=args.explicit_prefill)
+        result = run(args.mode, explicit_prefill=args.explicit_prefill, fp32_decode=args.fp32_decode)
     except ValueError as exc:
         parser.error(str(exc))
     suffix = "-explicit" if args.explicit_prefill else ""
+    if args.fp32_decode:
+        suffix += "-fp32-decode"
     (OUT/f'qwen-{args.mode}{suffix}.json').write_text(json.dumps(result,indent=2,allow_nan=False)+'\n')

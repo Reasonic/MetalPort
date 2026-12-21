@@ -1,3 +1,4 @@
+from importlib.util import find_spec
 import unittest
 import torch
 from torch.nn import functional as F
@@ -52,6 +53,7 @@ class Geometry(unittest.TestCase):
         self.check_projection("mps")
 
     @unittest.skipUnless(torch.backends.mps.is_available(),"MPS required")
+    @unittest.skipUnless(find_spec("trimesh"),"Install metalport[geometry] for the independent mesh reference")
     @torch.inference_mode()
     def test_cubes(self):
         from scipy.spatial import cKDTree

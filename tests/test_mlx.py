@@ -71,6 +71,23 @@ class MLXTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             full_attention_by_head(q,pk,pv[:,:,:1])
 
+    def test_rotary_trials(self):
+        from unittest.mock import patch
+        from metalport import mlx_rotary as r
+        with patch.object(r, 'supported', return_value=False), patch.object(r, '_trial_device', return_value=True):
+            with patch.object(r, '_probe', side_effect=[True, False]) as probe:
+                self.assertFalse(r.available())
+                probe.assert_not_called()
+                self.assertFalse(r.available(trial=True))
+                self.assertEqual(probe.call_count, 2)
+            with patch.object(r, '_probe', return_value=True) as probe:
+                self.assertTrue(r.available(trial=True))
+                self.assertEqual([c.args[0] for c in probe.call_args_list], [1, 144, 8184, 8192])
+        for name, os, valid in [('M5 Max','27.3',True),('M5 Ultra','27.0',True),('M4 Pro','27.3',True),
+                                ('M4 Pro','26.5.2',False),('M5 Pro','27.3',False)]:
+            with patch.object(r.platform, 'mac_ver', return_value=(os,)), patch.object(mx,'__version__','0.32.5'), patch.object(mx,'device_info',return_value={'device_name':'Apple '+name}):
+                self.assertEqual(r._trial_device(), valid)
+
     def test_fused_rotary_contract(self):
         from metalport.mlx_rotary import fused_rms_rotary
         x = mx.zeros((1, 5, 1536), dtype=mx.float16)

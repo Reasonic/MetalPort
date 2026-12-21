@@ -30,6 +30,8 @@ For experiments, `--join-queries` reuses the normalized input across query, key 
 
 Version 0.14 automatically combines RMS normalization and rotary encoding for dense FastWan on the tested Apple M5, macOS 26.6.2 and MLX 0.32.5. It checks the device and verifies a small FP16 result first. The path requires the default 8,192 rows and one head per call. The larger decoder also uses the same transformer. Other configurations retain the original projection operations. `--no-fused-rotary` forces the reference. `--fused-rotary` explicitly requires a supported setup. Resuming preserves the original choice, including the reference for older checkpoints.
 
+**Community trials** · Explicit `--fused-rotary` also accepts M4 Pro and M5 Max on macOS 27.3, and M5 Ultra on 27.0, with MLX 0.32.5 and the same dense layout. Each trial requires four bitwise probes. Automatic selection is unchanged. See the [validation matrix and paired 480p instructions](benchmarks/community/REPORTS.md#m5-ultra-and-fastwan-rotary-validation).
+
 To reproduce the [720p comparison](PERFORMANCE.md#v014-fused-normalization-and-rotary-encoding), run the following on an idle GPU with the assets above. The first two commands time the fused path and replay one block in alternating order. The final two commands render the reference and check both outputs. Use fresh names and keep both sets of saved latents.
 
 ```sh

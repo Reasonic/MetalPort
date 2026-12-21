@@ -2,22 +2,22 @@
 
 ## Current M5 benchmark
 
-On 19 December 2026 we benchmarked MetalPort 0.33.0, runtime `40367e1055`, on one Apple M5 with 10 GPU cores, 32 GiB of unified memory and macOS 26.6.2. Each column pair uses the same inputs and GPU. Values are median milliseconds over 21 synchronized calls after five warmups. Lower is faster. Compare within a PyTorch version. The Python versions also differ between environments.
+On 20 December 2026 we benchmarked MetalPort 0.33.0, runtime `2e0f1a6be1`, on one Apple M5 with 10 GPU cores, 32 GiB of unified memory and macOS 26.6.2. Each column pair uses the same inputs and GPU. Values are median milliseconds over 21 synchronized calls after five warmups. Lower is faster. Compare within a PyTorch version. The Python versions also differ between environments.
 
 | Workload | 2.9.1 native MPS | 2.9.1 MetalPort | 2.14.0 native MPS | 2.14.0 MetalPort |
 | --- | ---: | ---: | ---: | ---: |
-| Vision, FP32 | 1.424 | 1.481 | 1.454 | 1.451 |
-| Feed-forward, FP32 | 3.932 | 3.908 | 3.881 | 3.882 |
-| Dense attention, FP32, 1,024 tokens | 2.818 | 1.586 | 0.960 | 0.961 |
-| Grouped attention, FP16, 1 × 4,096 | 1.397 | 0.265 | 0.230 | 0.253 |
-| Grouped attention, FP16, 4 × 4,096 | 1.673 | 0.421 | 0.350 | 0.419 |
-| Grouped attention, FP16, 1 × 8,192 | 8.666 | 0.554 | 1.077 | 0.570 |
+| Vision, FP32 | 1.398 | 1.408 | 1.442 | 1.454 |
+| Feed-forward, FP32 | 3.868 | 3.869 | 3.866 | 3.867 |
+| Dense attention, FP32, 1,024 tokens | 2.752 | 1.544 | 0.946 | 0.978 |
+| Grouped attention, FP16, 1 × 4,096 | 1.385 | 0.254 | 0.258 | 0.274 |
+| Grouped attention, FP16, 4 × 4,096 | 1.437 | 0.420 | 0.380 | 0.447 |
+| Grouped attention, FP16, 1 × 8,192 | 8.639 | 0.547 | 1.409 | 0.566 |
 
-At 8,192 cached tokens, MetalPort ran **15.63× faster** than native MPS on 2.9.1 and **1.89× faster** on 2.14.0. MetalPort took 10.2% and 19.7% longer than native MPS on the two 4,096-token calls on 2.14.0. These ratios use unrounded medians and apply to a single attention invocation. The 8,192-token case also uses more heads and a larger head width than the 4,096-token cases.
+At 8,192 cached tokens, MetalPort ran **15.79× faster** than native MPS on 2.9.1 and **2.49× faster** on 2.14.0. Native MPS won both 4,096-token cases on 2.14.0. These ratios use unrounded medians and apply to a single attention invocation. The 8,192-token case also uses more heads and a larger head width than the 4,096-token cases.
 
-The [2.9.1 report](evidence/field/continuity/m5.json) includes one FastWan render with MLX 0.32.5. The 81 frames at 832 × 480 took **91.13 seconds**, including **74.19 seconds** of denoising. The MP4 SHA-256 matched the [previous render](evidence/ptx/full-community.json). A single run cannot establish a speedup. The [2.14.0 report](evidence/field/continuity/m5-2.14.0.json) covers the six download-free cases. [Reproduce these benchmarks](benchmarks/community/README.md).
+The [2.9.1 report](evidence/field/gaps/m5.json) includes one FastWan render with MLX 0.32.5. The 81 frames at 832 × 480 took **86.95 seconds**, including **72.74 seconds** of denoising. The MP4 SHA-256 matched the [previous render](evidence/field/continuity/m5.json). A single run cannot establish a speedup. The [2.14.0 report](evidence/field/gaps/m5-2.14.0.json) covers the six download-free cases. [Reproduce these benchmarks](benchmarks/community/README.md).
 
-The [compatibility report](benchmarks/field/CONTINUITY.md) covers model outputs, gradients, replay recovery and [standalone CUDA binaries](benchmarks/field/BINARY.md). Several compatibility tests ran concurrently and are excluded from this timing table.
+See the [community submissions](benchmarks/community/REPORTS.md) for M4 Pro, M5 Max and M5 Ultra. The [BF16 decode audit](benchmarks/community/REPORTS.md#local-reproduction-on-m5) checks actual Qwen3-VL attention calls. The FP16 and FP32 timings above cannot establish BF16 correctness. The [compiler tests](benchmarks/field/gaps/README.md) and [earlier compatibility report](benchmarks/field/CONTINUITY.md) cover separate workloads.
 
 ## Model studies
 

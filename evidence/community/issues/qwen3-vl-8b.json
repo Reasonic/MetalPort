@@ -1,0 +1,361 @@
+{
+  "model": "Qwen/Qwen3-VL-8B-Instruct",
+  "revision": "0c351dd01ed87e9c1b53cbc748cba10e6187ff3b",
+  "prompt_sha256": "433c6c648f9d08b5aee0dd33ef1265003eeee6d9f86dd5e9ea203842cde67380",
+  "transformers": "4.57.3",
+  "fallback": false,
+  "prefill_cases_passed_per_run": 12,
+  "relative_limit": 0.05,
+  "results": [
+    {
+      "chip": "Apple M5",
+      "torch": "2.9.1",
+      "prompt_tokens": 1601,
+      "generated": 16,
+      "expected": 540,
+      "calls": 540,
+      "failures": 540,
+      "max_finite_relative": 5.55537767309739,
+      "examples": [
+        {
+          "call": 1,
+          "q": [
+            1,
+            32,
+            1,
+            128
+          ],
+          "k": [
+            1,
+            8,
+            1602,
+            128
+          ],
+          "relative": 0.6385527014592545
+        },
+        {
+          "call": 2,
+          "q": [
+            1,
+            32,
+            1,
+            128
+          ],
+          "k": [
+            1,
+            8,
+            1602,
+            128
+          ],
+          "relative": null
+        },
+        {
+          "call": 3,
+          "q": [
+            1,
+            32,
+            1,
+            128
+          ],
+          "k": [
+            1,
+            8,
+            1602,
+            128
+          ],
+          "relative": 0.7531436851541161
+        },
+        {
+          "call": 4,
+          "q": [
+            1,
+            32,
+            1,
+            128
+          ],
+          "k": [
+            1,
+            8,
+            1602,
+            128
+          ],
+          "relative": 0.6048742411530901
+        },
+        {
+          "call": 5,
+          "q": [
+            1,
+            32,
+            1,
+            128
+          ],
+          "k": [
+            1,
+            8,
+            1602,
+            128
+          ],
+          "relative": 0.6130803103213288
+        },
+        {
+          "call": 6,
+          "q": [
+            1,
+            32,
+            1,
+            128
+          ],
+          "k": [
+            1,
+            8,
+            1602,
+            128
+          ],
+          "relative": 0.71539227280862
+        }
+      ],
+      "implementation": "native"
+    },
+    {
+      "chip": "Apple M5",
+      "implementation": "native",
+      "routes": {},
+      "token_ids": [
+        48,
+        16948,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "torch": "2.9.1",
+      "prompt_tokens": 1601,
+      "generated": 16,
+      "expected": 540,
+      "calls": 540,
+      "failures": 540,
+      "max_finite_relative": 5.047661601635937,
+      "examples": [
+        {
+          "call": 1,
+          "q": [
+            1,
+            32,
+            1,
+            128
+          ],
+          "k": [
+            1,
+            8,
+            1602,
+            128
+          ],
+          "relative": 0.544954012851995
+        },
+        {
+          "call": 2,
+          "q": [
+            1,
+            32,
+            1,
+            128
+          ],
+          "k": [
+            1,
+            8,
+            1602,
+            128
+          ],
+          "relative": null
+        },
+        {
+          "call": 3,
+          "q": [
+            1,
+            32,
+            1,
+            128
+          ],
+          "k": [
+            1,
+            8,
+            1602,
+            128
+          ],
+          "relative": 0.7556969898207082
+        },
+        {
+          "call": 4,
+          "q": [
+            1,
+            32,
+            1,
+            128
+          ],
+          "k": [
+            1,
+            8,
+            1602,
+            128
+          ],
+          "relative": 0.5983492806270613
+        },
+        {
+          "call": 5,
+          "q": [
+            1,
+            32,
+            1,
+            128
+          ],
+          "k": [
+            1,
+            8,
+            1602,
+            128
+          ],
+          "relative": 0.6228458059073346
+        },
+        {
+          "call": 6,
+          "q": [
+            1,
+            32,
+            1,
+            128
+          ],
+          "k": [
+            1,
+            8,
+            1602,
+            128
+          ],
+          "relative": 0.6743506268292707
+        }
+      ]
+    },
+    {
+      "chip": "Apple M5",
+      "torch": "2.15.0",
+      "prompt_tokens": 1601,
+      "generated": 16,
+      "expected": 540,
+      "calls": 540,
+      "failures": 0,
+      "max_finite_relative": 0.00257350091586512,
+      "examples": [],
+      "implementation": "native"
+    },
+    {
+      "chip": "Apple M5",
+      "implementation": "native",
+      "routes": {},
+      "token_ids": [
+        48,
+        16948,
+        18,
+        19625,
+        43,
+        12,
+        23,
+        33,
+        31500,
+        1235,
+        374,
+        279,
+        1429,
+        10847,
+        11129,
+        43558
+      ],
+      "torch": "2.15.0",
+      "prompt_tokens": 1601,
+      "generated": 16,
+      "expected": 540,
+      "calls": 540,
+      "failures": 0,
+      "max_finite_relative": 0.00257350091586512,
+      "examples": []
+    },
+    {
+      "chip": "Apple M5",
+      "implementation": "metalport",
+      "routes": {
+        "attention/shared_kv_heads": 540,
+        "attention/query_tile": 540,
+        "attention/dense_gqa_metal": 540
+      },
+      "token_ids": [
+        48,
+        16948,
+        18,
+        19625,
+        43,
+        12,
+        23,
+        33,
+        31500,
+        1235,
+        374,
+        279,
+        1429,
+        10847,
+        11129,
+        43558
+      ],
+      "torch": "2.9.1",
+      "prompt_tokens": 1601,
+      "generated": 16,
+      "expected": 540,
+      "calls": 540,
+      "failures": 0,
+      "max_finite_relative": 0.0018843042902374812,
+      "examples": []
+    },
+    {
+      "chip": "Apple M5",
+      "implementation": "metalport",
+      "routes": {
+        "attention/shared_kv_heads": 540,
+        "attention/query_tile": 540,
+        "attention/dense_gqa_metal": 540
+      },
+      "token_ids": [
+        48,
+        16948,
+        18,
+        19625,
+        43,
+        12,
+        23,
+        33,
+        31500,
+        1235,
+        374,
+        279,
+        1429,
+        10847,
+        11129,
+        43558
+      ],
+      "torch": "2.9.1",
+      "prompt_tokens": 1601,
+      "generated": 16,
+      "expected": 540,
+      "calls": 540,
+      "failures": 0,
+      "max_finite_relative": 0.0018843042902374812,
+      "examples": []
+    }
+  ]
+}

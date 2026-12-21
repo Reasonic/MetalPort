@@ -4,6 +4,8 @@ Start with a small failing script and the output of `metalport prepare`. Include
 
 For a new operator, describe its input and output contracts, implement an independent numerical reference, and add tests for supported and unsupported cases. Keep dispatch independent of model names and checkpoint paths. Restrict source replacements to reviewed signatures or explicitly recognized extensions. Avoid silent CPU fallback and document precision changes.
 
+Install `python -m pip install -e '.[geometry]'` to run the marching-cubes checks and export meshes. This includes scikit-image and trimesh.
+
 ## Run the CPU compatibility tests
 
 From the repository root in a virtual environment, run the following commands.

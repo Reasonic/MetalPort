@@ -20,9 +20,9 @@ def select_fusion(requested, rows, head_chunk, kv_stride):
         return False
     from metalport.mlx_rotary import available
     eligible = (rows == FASTWAN_ROWS and head_chunk == FASTWAN_HEAD_CHUNK
-                and kv_stride == 1 and available())
+                and kv_stride == 1 and available(trial=requested is True))
     if requested and not eligible:
-        raise ValueError("Fused rotary requires the validated GPU, software and default dense layout")
+        raise ValueError("Fused rotary requires an eligible GPU, software, exact probe and default dense layout")
     return eligible
 
 

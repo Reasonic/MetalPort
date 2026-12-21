@@ -63,6 +63,14 @@ class FastWanDefaults(unittest.TestCase):
             with self.assertRaises(ValueError):
                 resolve_fusion(parse_args(["--fused-rotary"]))
 
+    def test_community_probe_requires_explicit_choice(self):
+        with patch("metalport.mlx_rotary.available", side_effect=lambda *,trial: trial):
+            self.assertFalse(resolve_fusion(parse_args([])))
+            self.assertTrue(resolve_fusion(parse_args(["--fused-rotary"])))
+            self.assertFalse(resolve_fusion(parse_args(["--no-fused-rotary"])))
+            with self.assertRaises(ValueError):
+                resolve_fusion(parse_args(["--fused-rotary","--rows","2048"]))
+
     def test_resume_retains_rotary_implementation(self):
         old = {"settings": {"head_chunk": 1}}
         new = {**old, "fused_rotary": True}

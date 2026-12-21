@@ -52,7 +52,7 @@ class Block:
         y = self.linears[branch+".to_"+which](x)
         if self.fused_rotary and rope is not None and which in ("q", "k"):
             from metalport.mlx_rotary import fused_rms_rotary
-            result = fused_rms_rotary(y, self.other[branch+".norm_"+which+".weight"], *rope, self.heads)
+            result = fused_rms_rotary(y, self.other[branch+".norm_"+which+".weight"], *rope, self.heads, trial=True)
             if result is not None:
                 self.fused_calls += 1
                 return result

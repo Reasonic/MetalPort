@@ -1,10 +1,12 @@
 # Compare your machine
 
-[M5 on PyTorch 2.9.1](../../evidence/field/continuity/m5.md) · [M5 on PyTorch 2.14.0](../../evidence/field/continuity/m5-2.14.0.md) · [Side-by-side timings](../../PERFORMANCE.md#current-m5-benchmark) · [Benchmark code](../../metalport/benchmark.py)
+[M5 on PyTorch 2.9.1](../../evidence/field/gaps/m5.md) · [M5 on PyTorch 2.14.0](../../evidence/field/gaps/m5-2.14.0.md) · [Side-by-side timings](../../PERFORMANCE.md#current-m5-benchmark) · [Benchmark code](../../metalport/benchmark.py)
 
-The comparison tool matches both the MetalPort runtime SHA-256 and the PyTorch version. The current 0.33 development build has [2.9.1](../../evidence/field/continuity/m5.json) and [2.14.0](../../evidence/field/continuity/m5-2.14.0.json) references for the quick and grouped attention tests. FastWan was measured in the 2.9.1 environment. When a matching video reference is unavailable, the tool still compares the other workloads.
+The comparison tool matches both the MetalPort runtime SHA-256 and the PyTorch version. The current 0.33 development build has [2.9.1](../../evidence/field/gaps/m5.json) and [2.14.0](../../evidence/field/gaps/m5-2.14.0.json) references for the quick and grouped attention tests. FastWan was measured in the 2.9.1 environment. When a matching video reference is unavailable, the tool still compares the other workloads.
 
 Earlier references include the [previous full benchmark](../../evidence/ptx/full-community.md), an [earlier 0.33 development build](../../evidence/round134/m5.md), [v0.32](../../evidence/round133/m5.md), the [v0.31 benchmark wheel](../../evidence/round132/m5.md), [v0.30](../../evidence/round131/m5.md), [v0.29](../../evidence/round130/m5.md), [v0.28](../../evidence/round129/m5.md), [v0.27](../../evidence/round128/m5.md), [v0.26](../../evidence/round127/m5.md), [v0.25](../../evidence/round126/m5.md), the [previous development build](../../evidence/round125/m5.md), [v0.24](../../evidence/round124/m5.md) and [v0.23](../../evidence/community/m5.md).
+
+[Community reports](REPORTS.md) cover M4 Pro, M5 Max and M5 Ultra, including how to try FastWan fusion and check Qwen3-VL decode. These results are separate from the runtime-matched M5 comparison.
 
 ## Quick test
 
@@ -69,7 +71,7 @@ python benchmarks/community/compare.py video.json
 
 This adds one fresh 832×480 render, 81 frames at 16 fps, seed 108, the fixed sailboat prompt, three denoising steps, full FP16 MLX attention and the lightweight TAEHV decoder. Each run keeps a video and a detailed local log in `outputs/` and three latents in `.cache/ports/community-*/`. Share just `video.md` and `video.json`. The latter includes a prompt hash and video checksum. Hardware and encoder versions can change output bytes.
 
-The [current M5 sample](../../evidence/field/continuity/m5.json) took **91.13 seconds** in total, including **74.19 seconds** for denoising. The video timer starts after imports. It includes text encoding without prompt reuse, model loading, all three steps, checkpoint writes, decoding and video export. Verification and the synthetic suite are separate. Compare denoising time to isolate GPU-heavy work from startup and disk effects. Check the MLX version and fused rotary flag too. The fused path has a [device-specific validation gate](../../metalport/mlx_rotary.py). An M5 Max may take a different path than this M5.
+The [current M5 sample](../../evidence/field/gaps/m5.json) took **86.95 seconds** in total, including **72.74 seconds** for denoising. The video timer starts after imports. It includes text encoding without prompt reuse, model loading, all three steps, checkpoint writes, decoding and video export. Verification and the synthetic suite are separate. Compare denoising time to isolate GPU-heavy work from startup and disk effects. Check the MLX version and fused rotary flag too. The fused path has a [device-specific validation gate](../../metalport/mlx_rotary.py). An M5 Max may take a different path than this M5.
 
 ### Comparing video results
 
@@ -104,6 +106,8 @@ For the README results, follow the [fresh and warm FP32 instructions](../../vali
 
 **M5 Max with PyTorch 2.9.1** · [Issue #2](https://github.com/Reasonic/MetalPort/issues/2) reports that native MPS attention let a future token change an earlier output with implicit FP16 and BF16 causality. All decode paths share that prompt cache, including the CPU attention reference. They can agree with each other and still produce the wrong tokens. The reporter saw passing results with PyTorch 2.15.0. The earliest working version is unknown. This recipe uses BF16, while the current README measures FP32.
 
+The reporter [confirmed the prefill fix](REPORTS.md#m5-max-causal-prefill). [Issue #6](REPORTS.md#m4-pro-timings-and-bf16-decode) shows a separate failure in single-query decoding. **A passing prefill test does not validate decode.** Use the [model check](REPORTS.md#local-reproduction-on-m5) for Qwen3-VL.
+
 Run the [native check](causal_check.py) on the benchmark Mac in the same PyTorch environment. It needs no weights or MetalPort installation.
 
 ```sh
@@ -116,14 +120,16 @@ The [Qwen test](../../validation/round117/generate.py) downloads no weights itse
 
 ```sh
 set -e
-python -m pip install 'torch==2.9.1' 'transformers==4.57.3' 'tokenizers==0.22.1' 'numpy==2.2.6' .
+python -m pip install 'torch==2.15.0' 'transformers==4.57.3' 'tokenizers==0.22.1' 'numpy==2.2.6' .
 python fetch_ports.py qwen
 mkdir -p outputs/round117
 PYTHONPATH=. PYTORCH_ENABLE_MPS_FALLBACK=0 HF_HUB_OFFLINE=1 python validation/round117/generate.py source
 python benchmarks/community/compare.py --qwen outputs/round117/qwen-source.json
 ```
 
-Compare **122.94 ms** for native masked MPS and **88.69 ms** for MetalPort source mode on the [reference M5](../../evidence/round117/results.json). Each time covers eight BF16 decode steps after a 1,024-token prefix. The comparison reports the median of seven warm trials per path. It checks the generated tokens, numerical error and repeatability. The unmasked native and paged diagnostic paths are excluded from the comparison.
+The earlier [M5 reference](../../evidence/round117/results.json) predates the single-query audit. Treat those timings as historical. The harness now checks 192 real attention calls on each native path in separate untimed replays against CPU FP64. A failing masked baseline blocks the report. The unmasked path is diagnostic and always excluded from the comparison. On our M5 with PyTorch 2.9.1 the masked BF16 audit failed 7 of 192 checks with either prefill choice. PyTorch 2.15.0 passed the same audit.
+
+The commands above use the build that passed here. For diagnostics, `--fp32-decode` promotes only the native masked attention operation to FP32. It keeps the model and cache in BF16, checks the result after casting back and writes `qwen-source-fp32-decode.json`. This is a local diagnostic with different attention precision. The comparator suppresses reference speedups. Discard a failing result even when all eight IDs agree. In an explicit-prefill run on 2.9.1, the upcast alone still failed. [See the two prefill modes](../../evidence/community/issues/qwen25-decode.json).
 
 **Explicit prefill workaround** · With the same dependencies and weights, use this if implicit BF16 fails and the explicit BF16 checks pass. Only the prompt uses an explicit lower-triangular mask. The decode paths and reference token checks stay the same.
 
@@ -134,7 +140,7 @@ PYTHONPATH=. PYTORCH_ENABLE_MPS_FALLBACK=0 HF_HUB_OFFLINE=1 python validation/ro
 python benchmarks/community/compare.py --qwen outputs/round117/qwen-source-explicit.json
 ```
 
-The comparator shows local medians only for explicit prefill or a different PyTorch version. It still rejects mismatched tokens, numerical errors and unstable results on the compared paths. Legacy reports lack native check data, so rerun them before sharing.
+The comparator shows local medians only for explicit prefill, upcast decode or a different PyTorch version. It still rejects mismatched tokens, numerical errors and unstable results on the compared paths. Legacy reports lack native check data, so rerun them before sharing.
 
 ### HunyuanVideo 1.5
 

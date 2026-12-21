@@ -44,14 +44,28 @@ def _kernel():
     """)
 
 
-def fused_rms_rotary(x, w, cos, sin, heads):
+def _trial_device():
+    # This list only controls an explicit FastWan experiment. Other MLX
+    # operations rely on supported() and have independent evidence needs.
+    return mx.__version__ == "0.32.5" and (
+        mx.device_info(mx.gpu).get("device_name"), platform.mac_ver()[0]
+    ) in {("Apple M5 Ultra", "27.0"), ("Apple M4 Pro", "27.3"), ("Apple M5 Max", "27.3")}
+
+
+def fused_rms_rotary(x, w, cos, sin, heads, *, trial=False):
+    if not supported() and not (trial is True and available(trial=True)):
+        return None
+    return _run(x, w, cos, sin, heads)
+
+
+def _run(x, w, cos, sin, heads):
     """Return BTHD, or None for a contract outside the measured dense path."""
     if (x.ndim != 3 or x.shape[0] != 1 or x.shape[2] != 1536 or heads != 12
             or not 0 < x.shape[1] <= 8192 or w.shape != (1536,)
             or x.dtype != mx.float16 or w.dtype != mx.float16
             or cos.shape != (1, x.shape[1], 1, 64) or sin.shape != cos.shape
             or cos.dtype != mx.float32 or sin.dtype != mx.float32
-            or mx.default_device() != mx.gpu or not supported()):
+            or mx.default_device() != mx.gpu):
         return None
     rows = x.shape[1]
     # MLX materializes row-major inputs for this kernel, including sliced positions.
@@ -60,22 +74,26 @@ def fused_rms_rotary(x, w, cos, sin, heads):
                      output_shapes=[(1, rows, 12, 128)], output_dtypes=[x.dtype])[0]
 
 
-@lru_cache(maxsize=1)
-def _probe():
+@lru_cache(maxsize=5)
+def _probe(rows=4):
     """Compile once and reject rounding differences before loading model weights."""
     from .mlx_ops import rotary
-    x = mx.sin(mx.arange(4 * 1536, dtype=mx.float32)).reshape(1, 4, 1536).astype(mx.float16)
+    x = mx.sin(mx.arange(rows * 1536, dtype=mx.float32)).reshape(1, rows, 1536).astype(mx.float16)
     w = mx.linspace(0.25, 1.75, 1536).astype(mx.float16)
-    pos = mx.arange(256, dtype=mx.float32).reshape(1, 4, 1, 64)
+    pos = mx.arange(rows * 64, dtype=mx.float32).reshape(1, rows, 1, 64)
     c, s = mx.cos(pos), mx.sin(pos)
-    expected = rotary(mx.fast.rms_norm(x, w, 1e-6).reshape(1, 4, 12, 128), c, s)
-    actual = fused_rms_rotary(x, w, c, s, 12)
-    return actual is not None and bool(mx.array_equal(actual, expected).item())
+    expected = rotary(mx.fast.rms_norm(x, w, 1e-6).reshape(1, rows, 12, 128), c, s)
+    actual = _run(x, w, c, s, 12)
+    return actual is not None and bool(mx.array_equal(actual.view(mx.uint16), expected.view(mx.uint16)).item())
 
 
-def available():
+def available(*, trial=False):
     """Fail closed on other devices, unavailable Metal or shader compilation errors."""
     try:
-        return mx.default_device() == mx.gpu and supported() and _probe()
+        if mx.default_device() != mx.gpu:
+            return False
+        if supported():
+            return _probe()
+        return trial is True and _trial_device() and all(_probe(n) for n in (1, 144, 8184, 8192))
     except (AttributeError, OSError, RuntimeError, TypeError, ValueError):
         return False
