@@ -121,7 +121,14 @@ def main():
     for grouped in (False, True):
         r = run(net, grouped, 12)
         rows.append(r)
-        print(grouped, r["exact"], r["throughput"], r["passed"], flush=True)
+        print(
+            "grouped" if r["grouped"] else "serial",
+            r["exact"],
+            r["throughput"],
+            r["passed"],
+            r["fallback"] or "",
+            flush=True,
+        )
     with args.out.open("x") as f:
         json.dump(
             dict(

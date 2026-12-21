@@ -1,0 +1,1706 @@
+{
+  "old": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "44a20c97b21ab285a036d88447197aa9216664ae9a3f9c509d0a43cc30b0f3b3",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "ordered": false,
+    "scores": false,
+    "auto": false,
+    "oracle": false,
+    "journal": true,
+    "live": false,
+    "key_bucket": 1,
+    "prompts": false,
+    "transformers": "5.25.1",
+    "implicit_fallback": false,
+    "seed": 82218,
+    "capacity": 256,
+    "steps": 24,
+    "dtype": "float32",
+    "weights": false,
+    "impl": "sdpa",
+    "rows": [
+      {
+        "name": "neo",
+        "passed": false,
+        "impl": "sdpa",
+        "sites": 12,
+        "export_s": 0.865122040733695,
+        "runs": [
+          {
+            "bytes_per_cache": 18874368,
+            "batch": 1,
+            "prompt": 9,
+            "errors": [
+              1.3878061508876272e-06,
+              6.174523150548339e-06,
+              0.0
+            ],
+            "matched": 25,
+            "total": 25,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 37748736,
+            "batch": 2,
+            "prompt": 20,
+            "errors": [
+              9.110213795793243e-06,
+              4.865223672823049e-06,
+              0.0
+            ],
+            "matched": 50,
+            "total": 50,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 56623104,
+            "batch": 3,
+            "prompt": 31,
+            "errors": [
+              8.599112334195524e-06,
+              5.252532901067752e-06,
+              0.0
+            ],
+            "matched": 75,
+            "total": 75,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 18874368,
+            "batch": 1,
+            "prompt": 42,
+            "errors": [
+              1.6211999991355697e-06,
+              6.7250716710987035e-06,
+              0.0
+            ],
+            "matched": 25,
+            "total": 25,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 37748736,
+            "batch": 2,
+            "prompt": 53,
+            "errors": [
+              3.568047395674512e-05,
+              6.0435986597440206e-06,
+              0.0
+            ],
+            "matched": 50,
+            "total": 50,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 56623104,
+            "batch": 3,
+            "prompt": 64,
+            "errors": [
+              1.8768001609714702e-05,
+              5.983050868962891e-06,
+              0.0
+            ],
+            "matched": 74,
+            "total": 75,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 18874368,
+            "batch": 1,
+            "prompt": 75,
+            "errors": [
+              0.00014346638636197895,
+              1.0638334970280994e-05,
+              0.0
+            ],
+            "matched": 25,
+            "total": 25,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 37748736,
+            "batch": 2,
+            "prompt": 86,
+            "errors": [
+              2.18467102968134e-05,
+              6.42464738120907e-06,
+              0.0
+            ],
+            "matched": 50,
+            "total": 50,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          }
+        ],
+        "partial_commits": 0,
+        "slice_updates": 0,
+        "journal_snapshots": 200,
+        "journal_spans": 200,
+        "index_checks_valid": 200,
+        "rejected": 3,
+        "decode_widths": [
+          256
+        ],
+        "sampled_driver_bytes": 1130037248,
+        "replays": 200,
+        "calls": 2400,
+        "index_checks": 202,
+        "checked_sites": 1,
+        "limit": 5e-05,
+        "error": "AssertionError",
+        "detail": "Numerical or token mismatch"
+      }
+    ]
+  },
+  "new": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "d9a44ab8cce889f4bc7c59882f4bc5ffb39c79c363ebcfb17f18cbf35b047c89",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "ordered": false,
+    "scores": false,
+    "auto": false,
+    "oracle": false,
+    "journal": true,
+    "live": false,
+    "key_bucket": 1,
+    "prompts": false,
+    "transformers": "5.25.1",
+    "implicit_fallback": false,
+    "seed": 82218,
+    "capacity": 256,
+    "steps": 24,
+    "dtype": "float32",
+    "weights": false,
+    "impl": "sdpa",
+    "rows": [
+      {
+        "name": "neo",
+        "passed": true,
+        "impl": "sdpa",
+        "sites": 12,
+        "export_s": 0.8120423331856728,
+        "runs": [
+          {
+            "bytes_per_cache": 18874368,
+            "batch": 1,
+            "prompt": 9,
+            "errors": [
+              1.8189624597653165e-06,
+              5.365040124161169e-06,
+              0.0
+            ],
+            "matched": 25,
+            "total": 25,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 37748736,
+            "batch": 2,
+            "prompt": 20,
+            "errors": [
+              5.00740452480386e-06,
+              6.40379448668682e-06,
+              0.0
+            ],
+            "matched": 50,
+            "total": 50,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 56623104,
+            "batch": 3,
+            "prompt": 31,
+            "errors": [
+              7.067445039865561e-06,
+              7.164686394389719e-06,
+              0.0
+            ],
+            "matched": 75,
+            "total": 75,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 18874368,
+            "batch": 1,
+            "prompt": 42,
+            "errors": [
+              1.436598381587828e-06,
+              8.182164492609445e-06,
+              0.0
+            ],
+            "matched": 25,
+            "total": 25,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 37748736,
+            "batch": 2,
+            "prompt": 53,
+            "errors": [
+              3.216854020138271e-05,
+              7.38393919164082e-06,
+              0.0
+            ],
+            "matched": 50,
+            "total": 50,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 56623104,
+            "batch": 3,
+            "prompt": 64,
+            "errors": [
+              2.8936186936334707e-05,
+              7.231109520944301e-06,
+              0.0
+            ],
+            "matched": 75,
+            "total": 75,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 18874368,
+            "batch": 1,
+            "prompt": 75,
+            "errors": [
+              2.602166568976827e-05,
+              6.51624714009813e-06,
+              0.0
+            ],
+            "matched": 25,
+            "total": 25,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 37748736,
+            "batch": 2,
+            "prompt": 86,
+            "errors": [
+              2.2048194296075962e-05,
+              8.473078196402639e-06,
+              0.0
+            ],
+            "matched": 50,
+            "total": 50,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          }
+        ],
+        "partial_commits": 0,
+        "slice_updates": 0,
+        "journal_snapshots": 200,
+        "journal_spans": 200,
+        "index_checks_valid": 200,
+        "rejected": 3,
+        "decode_widths": [
+          256
+        ],
+        "sampled_driver_bytes": 1121648640,
+        "replays": 200,
+        "calls": 2400,
+        "index_checks": 202,
+        "checked_sites": 1,
+        "limit": 5e-05
+      }
+    ]
+  },
+  "auto": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "d9a44ab8cce889f4bc7c59882f4bc5ffb39c79c363ebcfb17f18cbf35b047c89",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "ordered": false,
+    "scores": false,
+    "auto": true,
+    "oracle": false,
+    "journal": true,
+    "live": false,
+    "key_bucket": 1,
+    "prompts": false,
+    "transformers": "5.25.1",
+    "implicit_fallback": false,
+    "seed": 82218,
+    "capacity": 256,
+    "steps": 24,
+    "dtype": "float32",
+    "weights": false,
+    "impl": "sdpa",
+    "rows": [
+      {
+        "name": "neo",
+        "passed": true,
+        "impl": "sdpa",
+        "sites": 0,
+        "export_s": 0.8433086657896638,
+        "native_sdpa_sites": 12,
+        "runs": [
+          {
+            "bytes_per_cache": 18874368,
+            "batch": 1,
+            "prompt": 9,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 25,
+            "total": 25,
+            "exact": 25,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 37748736,
+            "batch": 2,
+            "prompt": 20,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 50,
+            "total": 50,
+            "exact": 25,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 56623104,
+            "batch": 3,
+            "prompt": 31,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 75,
+            "total": 75,
+            "exact": 25,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 18874368,
+            "batch": 1,
+            "prompt": 42,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 25,
+            "total": 25,
+            "exact": 25,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 37748736,
+            "batch": 2,
+            "prompt": 53,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 50,
+            "total": 50,
+            "exact": 25,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 56623104,
+            "batch": 3,
+            "prompt": 64,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 75,
+            "total": 75,
+            "exact": 25,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 18874368,
+            "batch": 1,
+            "prompt": 75,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 25,
+            "total": 25,
+            "exact": 25,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 37748736,
+            "batch": 2,
+            "prompt": 86,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 50,
+            "total": 50,
+            "exact": 25,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          }
+        ],
+        "partial_commits": 0,
+        "slice_updates": 0,
+        "journal_snapshots": 200,
+        "journal_spans": 200,
+        "index_checks_valid": 200,
+        "rejected": 3,
+        "decode_widths": [
+          256
+        ],
+        "sampled_driver_bytes": 1130037248,
+        "replays": 200,
+        "calls": 0,
+        "index_checks": 202,
+        "checked_sites": 1,
+        "limit": 5e-05
+      }
+    ]
+  },
+  "held": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "d9a44ab8cce889f4bc7c59882f4bc5ffb39c79c363ebcfb17f18cbf35b047c89",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "ordered": false,
+    "scores": false,
+    "auto": false,
+    "oracle": false,
+    "journal": true,
+    "live": false,
+    "key_bucket": 1,
+    "prompts": false,
+    "transformers": "5.25.1",
+    "implicit_fallback": false,
+    "seed": 494803,
+    "capacity": 256,
+    "steps": 24,
+    "dtype": "float32",
+    "weights": false,
+    "impl": "sdpa",
+    "rows": [
+      {
+        "name": "neo",
+        "passed": false,
+        "impl": "sdpa",
+        "sites": 12,
+        "export_s": 0.9196675410494208,
+        "runs": [
+          {
+            "bytes_per_cache": 18874368,
+            "batch": 1,
+            "prompt": 9,
+            "errors": [
+              2.066061597361113e-06,
+              3.547086635080632e-06,
+              0.0
+            ],
+            "matched": 25,
+            "total": 25,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 37748736,
+            "batch": 2,
+            "prompt": 20,
+            "errors": [
+              0.0002499865659046918,
+              1.5290042938431725e-05,
+              0.0
+            ],
+            "matched": 50,
+            "total": 50,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 56623104,
+            "batch": 3,
+            "prompt": 31,
+            "errors": [
+              6.941826995898737e-06,
+              6.4459809436812066e-06,
+              0.0
+            ],
+            "matched": 75,
+            "total": 75,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 18874368,
+            "batch": 1,
+            "prompt": 42,
+            "errors": [
+              0.00042721841600723565,
+              2.5995706891990267e-05,
+              0.0
+            ],
+            "matched": 25,
+            "total": 25,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 37748736,
+            "batch": 2,
+            "prompt": 53,
+            "errors": [
+              1.111324945668457e-05,
+              6.0754173318855464e-06,
+              0.0
+            ],
+            "matched": 50,
+            "total": 50,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 56623104,
+            "batch": 3,
+            "prompt": 64,
+            "errors": [
+              0.00014882691903039813,
+              1.2441447324818e-05,
+              0.0
+            ],
+            "matched": 75,
+            "total": 75,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 18874368,
+            "batch": 1,
+            "prompt": 75,
+            "errors": [
+              0.00017455451597925276,
+              1.008972594718216e-05,
+              0.0
+            ],
+            "matched": 25,
+            "total": 25,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 37748736,
+            "batch": 2,
+            "prompt": 86,
+            "errors": [
+              8.968514885054901e-05,
+              9.434448656975292e-06,
+              0.0
+            ],
+            "matched": 50,
+            "total": 50,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          }
+        ],
+        "partial_commits": 0,
+        "slice_updates": 0,
+        "journal_snapshots": 200,
+        "journal_spans": 200,
+        "index_checks_valid": 200,
+        "rejected": 3,
+        "decode_widths": [
+          256
+        ],
+        "sampled_driver_bytes": 1119551488,
+        "replays": 200,
+        "calls": 2400,
+        "index_checks": 202,
+        "checked_sites": 1,
+        "limit": 5e-05,
+        "error": "AssertionError",
+        "detail": "Numerical or token mismatch"
+      }
+    ]
+  },
+  "free": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "ac4833317d53545c85ca3f499b26885fa903a23c3afea943a6cb2726cbe2d0e6",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "ordered": false,
+    "scores": false,
+    "auto": false,
+    "oracle": false,
+    "independent": true,
+    "journal": true,
+    "live": false,
+    "key_bucket": 1,
+    "prompts": false,
+    "transformers": "5.25.1",
+    "implicit_fallback": false,
+    "seed": 82218,
+    "capacity": 256,
+    "steps": 24,
+    "dtype": "float32",
+    "weights": false,
+    "impl": "sdpa",
+    "rows": [
+      {
+        "name": "neo",
+        "passed": false,
+        "impl": "sdpa",
+        "sites": 12,
+        "export_s": 0.824241166934371,
+        "runs": [
+          {
+            "bytes_per_cache": 18874368,
+            "batch": 1,
+            "prompt": 9,
+            "errors": [
+              1.3878061508876272e-06,
+              6.174523150548339e-06,
+              0.0
+            ],
+            "matched": 25,
+            "total": 25,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 37748736,
+            "batch": 2,
+            "prompt": 20,
+            "errors": [
+              9.110213795793243e-06,
+              4.865223672823049e-06,
+              0.0
+            ],
+            "matched": 50,
+            "total": 50,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 56623104,
+            "batch": 3,
+            "prompt": 31,
+            "errors": [
+              8.599112334195524e-06,
+              5.252532901067752e-06,
+              0.0
+            ],
+            "matched": 75,
+            "total": 75,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 18874368,
+            "batch": 1,
+            "prompt": 42,
+            "errors": [
+              1.6211999991355697e-06,
+              6.7250716710987035e-06,
+              0.0
+            ],
+            "matched": 25,
+            "total": 25,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 37748736,
+            "batch": 2,
+            "prompt": 53,
+            "errors": [
+              3.568047395674512e-05,
+              6.0435986597440206e-06,
+              0.0
+            ],
+            "matched": 50,
+            "total": 50,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 56623104,
+            "batch": 3,
+            "prompt": 64,
+            "errors": [
+              0.003375791013240814,
+              0.01352436188608408,
+              0.0
+            ],
+            "matched": 71,
+            "total": 75,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 18874368,
+            "batch": 1,
+            "prompt": 75,
+            "errors": [
+              0.00014346638636197895,
+              1.0638334970280994e-05,
+              0.0
+            ],
+            "matched": 25,
+            "total": 25,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 37748736,
+            "batch": 2,
+            "prompt": 86,
+            "errors": [
+              2.18467102968134e-05,
+              6.42464738120907e-06,
+              0.0
+            ],
+            "matched": 50,
+            "total": 50,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          }
+        ],
+        "bounded_products": 0,
+        "partial_commits": 0,
+        "slice_updates": 0,
+        "journal_snapshots": 200,
+        "journal_spans": 200,
+        "index_checks_valid": 200,
+        "rejected": 3,
+        "decode_widths": [
+          256
+        ],
+        "sampled_driver_bytes": 1130037248,
+        "replays": 200,
+        "calls": 2400,
+        "index_checks": 202,
+        "checked_sites": 1,
+        "limit": 5e-05,
+        "error": "AssertionError",
+        "detail": "Numerical or token mismatch"
+      }
+    ]
+  },
+  "freeauto": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "ac4833317d53545c85ca3f499b26885fa903a23c3afea943a6cb2726cbe2d0e6",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "ordered": false,
+    "scores": false,
+    "auto": true,
+    "oracle": false,
+    "independent": true,
+    "journal": true,
+    "live": false,
+    "key_bucket": 1,
+    "prompts": false,
+    "transformers": "5.25.1",
+    "implicit_fallback": false,
+    "seed": 82218,
+    "capacity": 256,
+    "steps": 24,
+    "dtype": "float32",
+    "weights": false,
+    "impl": "sdpa",
+    "rows": [
+      {
+        "name": "neo",
+        "passed": true,
+        "impl": "sdpa",
+        "sites": 0,
+        "export_s": 0.800654542632401,
+        "native_sdpa_sites": 12,
+        "runs": [
+          {
+            "bytes_per_cache": 18874368,
+            "batch": 1,
+            "prompt": 9,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 25,
+            "total": 25,
+            "exact": 25,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 37748736,
+            "batch": 2,
+            "prompt": 20,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 50,
+            "total": 50,
+            "exact": 25,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 56623104,
+            "batch": 3,
+            "prompt": 31,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 75,
+            "total": 75,
+            "exact": 25,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 18874368,
+            "batch": 1,
+            "prompt": 42,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 25,
+            "total": 25,
+            "exact": 25,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 37748736,
+            "batch": 2,
+            "prompt": 53,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 50,
+            "total": 50,
+            "exact": 25,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 56623104,
+            "batch": 3,
+            "prompt": 64,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 75,
+            "total": 75,
+            "exact": 25,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 18874368,
+            "batch": 1,
+            "prompt": 75,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 25,
+            "total": 25,
+            "exact": 25,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 37748736,
+            "batch": 2,
+            "prompt": 86,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 50,
+            "total": 50,
+            "exact": 25,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          }
+        ],
+        "bounded_products": 0,
+        "partial_commits": 0,
+        "slice_updates": 0,
+        "journal_snapshots": 200,
+        "journal_spans": 200,
+        "index_checks_valid": 200,
+        "rejected": 3,
+        "decode_widths": [
+          256
+        ],
+        "sampled_driver_bytes": 1130037248,
+        "replays": 200,
+        "calls": 0,
+        "index_checks": 202,
+        "checked_sites": 1,
+        "limit": 5e-05
+      }
+    ]
+  },
+  "safe": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "ac4833317d53545c85ca3f499b26885fa903a23c3afea943a6cb2726cbe2d0e6",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "ordered": false,
+    "scores": false,
+    "auto": false,
+    "oracle": false,
+    "independent": false,
+    "journal": true,
+    "live": false,
+    "key_bucket": 1,
+    "prompts": false,
+    "transformers": "5.25.1",
+    "implicit_fallback": false,
+    "seed": 494803,
+    "capacity": 256,
+    "steps": 24,
+    "dtype": "float32",
+    "weights": false,
+    "impl": "sdpa",
+    "rows": [
+      {
+        "name": "neo",
+        "passed": false,
+        "impl": "sdpa",
+        "sites": 12,
+        "export_s": 0.8094296250492334,
+        "runs": [
+          {
+            "bytes_per_cache": 18874368,
+            "batch": 1,
+            "prompt": 9,
+            "errors": [
+              1.3846640740666771e-06,
+              3.0933626931073377e-06,
+              0.0
+            ],
+            "matched": 25,
+            "total": 25,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 37748736,
+            "batch": 2,
+            "prompt": 20,
+            "errors": [
+              5.312676148605533e-05,
+              6.252219463931397e-06,
+              0.0
+            ],
+            "matched": 50,
+            "total": 50,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 56623104,
+            "batch": 3,
+            "prompt": 31,
+            "errors": [
+              1.53699020302156e-05,
+              5.606150807579979e-06,
+              0.0
+            ],
+            "matched": 75,
+            "total": 75,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 18874368,
+            "batch": 1,
+            "prompt": 42,
+            "errors": [
+              0.00020761867926921695,
+              1.3989804756420199e-05,
+              0.0
+            ],
+            "matched": 25,
+            "total": 25,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 37748736,
+            "batch": 2,
+            "prompt": 53,
+            "errors": [
+              1.4952004676160868e-05,
+              4.909655217488762e-06,
+              0.0
+            ],
+            "matched": 50,
+            "total": 50,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 56623104,
+            "batch": 3,
+            "prompt": 64,
+            "errors": [
+              2.8361508157104254e-05,
+              6.2325580074684694e-06,
+              0.0
+            ],
+            "matched": 75,
+            "total": 75,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 18874368,
+            "batch": 1,
+            "prompt": 75,
+            "errors": [
+              0.00020676263375207782,
+              8.75150362844579e-06,
+              0.0
+            ],
+            "matched": 25,
+            "total": 25,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 37748736,
+            "batch": 2,
+            "prompt": 86,
+            "errors": [
+              9.893350943457335e-05,
+              8.18150510895066e-06,
+              0.0
+            ],
+            "matched": 50,
+            "total": 50,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          }
+        ],
+        "bounded_products": 0,
+        "partial_commits": 0,
+        "slice_updates": 0,
+        "journal_snapshots": 200,
+        "journal_spans": 200,
+        "index_checks_valid": 200,
+        "rejected": 3,
+        "decode_widths": [
+          256
+        ],
+        "sampled_driver_bytes": 1130037248,
+        "replays": 200,
+        "calls": 2400,
+        "index_checks": 202,
+        "checked_sites": 1,
+        "limit": 5e-05,
+        "error": "AssertionError",
+        "detail": "Numerical or token mismatch"
+      }
+    ]
+  },
+  "safeauto": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "ac4833317d53545c85ca3f499b26885fa903a23c3afea943a6cb2726cbe2d0e6",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "ordered": false,
+    "scores": false,
+    "auto": true,
+    "oracle": false,
+    "independent": false,
+    "journal": true,
+    "live": false,
+    "key_bucket": 1,
+    "prompts": false,
+    "transformers": "5.25.1",
+    "implicit_fallback": false,
+    "seed": 494803,
+    "capacity": 256,
+    "steps": 24,
+    "dtype": "float32",
+    "weights": false,
+    "impl": "sdpa",
+    "rows": [
+      {
+        "name": "neo",
+        "passed": true,
+        "impl": "sdpa",
+        "sites": 0,
+        "export_s": 0.8043387914076447,
+        "native_sdpa_sites": 12,
+        "runs": [
+          {
+            "bytes_per_cache": 18874368,
+            "batch": 1,
+            "prompt": 9,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 25,
+            "total": 25,
+            "exact": 25,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 37748736,
+            "batch": 2,
+            "prompt": 20,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 50,
+            "total": 50,
+            "exact": 25,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 56623104,
+            "batch": 3,
+            "prompt": 31,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 75,
+            "total": 75,
+            "exact": 25,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 18874368,
+            "batch": 1,
+            "prompt": 42,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 25,
+            "total": 25,
+            "exact": 25,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 37748736,
+            "batch": 2,
+            "prompt": 53,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 50,
+            "total": 50,
+            "exact": 25,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 56623104,
+            "batch": 3,
+            "prompt": 64,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 75,
+            "total": 75,
+            "exact": 25,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 18874368,
+            "batch": 1,
+            "prompt": 75,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 25,
+            "total": 25,
+            "exact": 25,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 37748736,
+            "batch": 2,
+            "prompt": 86,
+            "errors": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "matched": 50,
+            "total": 50,
+            "exact": 25,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          }
+        ],
+        "bounded_products": 0,
+        "partial_commits": 0,
+        "slice_updates": 0,
+        "journal_snapshots": 200,
+        "journal_spans": 200,
+        "index_checks_valid": 200,
+        "rejected": 3,
+        "decode_widths": [
+          256
+        ],
+        "sampled_driver_bytes": 1130037248,
+        "replays": 200,
+        "calls": 0,
+        "index_checks": 202,
+        "checked_sites": 1,
+        "limit": 5e-05
+      }
+    ]
+  },
+  "dot": {
+    "software": {
+      "metalport": "0.33.0",
+      "runtime_sha256": "44a20c97b21ab285a036d88447197aa9216664ae9a3f9c509d0a43cc30b0f3b3",
+      "os": "macOS",
+      "os_version": "26.6.2",
+      "python": "3.12.11",
+      "torch": "2.14.0"
+    },
+    "ordered": false,
+    "scores": false,
+    "auto": false,
+    "oracle": false,
+    "journal": true,
+    "live": false,
+    "key_bucket": 1,
+    "prompts": false,
+    "transformers": "5.25.1",
+    "implicit_fallback": false,
+    "seed": 82218,
+    "capacity": 256,
+    "steps": 24,
+    "dtype": "float32",
+    "weights": false,
+    "impl": "sdpa",
+    "rows": [
+      {
+        "name": "neo",
+        "passed": false,
+        "impl": "sdpa",
+        "sites": 12,
+        "export_s": 0.8611592911183834,
+        "runs": [
+          {
+            "bytes_per_cache": 18874368,
+            "batch": 1,
+            "prompt": 9,
+            "errors": [
+              1.4127334679869819e-06,
+              6.069918526918627e-06,
+              0.0
+            ],
+            "matched": 25,
+            "total": 25,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 37748736,
+            "batch": 2,
+            "prompt": 20,
+            "errors": [
+              8.678296580910683e-05,
+              6.40379448668682e-06,
+              0.0
+            ],
+            "matched": 50,
+            "total": 50,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 56623104,
+            "batch": 3,
+            "prompt": 31,
+            "errors": [
+              7.067445039865561e-06,
+              7.164686394389719e-06,
+              0.0
+            ],
+            "matched": 75,
+            "total": 75,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 18874368,
+            "batch": 1,
+            "prompt": 42,
+            "errors": [
+              1.3966784990770975e-06,
+              8.211334716179408e-06,
+              0.0
+            ],
+            "matched": 25,
+            "total": 25,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 37748736,
+            "batch": 2,
+            "prompt": 53,
+            "errors": [
+              3.216854020138271e-05,
+              7.38393919164082e-06,
+              0.0
+            ],
+            "matched": 50,
+            "total": 50,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 56623104,
+            "batch": 3,
+            "prompt": 64,
+            "errors": [
+              2.8936186936334707e-05,
+              7.231109520944301e-06,
+              0.0
+            ],
+            "matched": 75,
+            "total": 75,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 18874368,
+            "batch": 1,
+            "prompt": 75,
+            "errors": [
+              3.19111677526962e-05,
+              6.5894118961296044e-06,
+              0.0
+            ],
+            "matched": 25,
+            "total": 25,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          },
+          {
+            "bytes_per_cache": 37748736,
+            "batch": 2,
+            "prompt": 86,
+            "errors": [
+              3.0657509341835976e-05,
+              8.405708285863511e-06,
+              0.0
+            ],
+            "matched": 50,
+            "total": 50,
+            "exact": 0,
+            "oracle_matched": null,
+            "oracle_error": null,
+            "eager_oracle_matched": null,
+            "eager_oracle_error": null
+          }
+        ],
+        "partial_commits": 0,
+        "slice_updates": 0,
+        "journal_snapshots": 200,
+        "journal_spans": 200,
+        "index_checks_valid": 200,
+        "rejected": 3,
+        "error": "AssertionError",
+        "detail": ""
+      }
+    ]
+  }
+}

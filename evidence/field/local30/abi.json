@@ -1,0 +1,155 @@
+{
+  "linked": {
+    "entries": {
+      "second": [
+        [
+          2,
+          16,
+          8
+        ],
+        [
+          1,
+          8,
+          4
+        ],
+        [
+          0,
+          0,
+          8
+        ]
+      ],
+      "first": [
+        [
+          2,
+          16,
+          8
+        ],
+        [
+          1,
+          8,
+          4
+        ],
+        [
+          0,
+          0,
+          8
+        ]
+      ]
+    },
+    "relocations": {},
+    "sha256": "1805df6ff24cf01baceef6ae8fd280dd83cb8ac597a45e707ee9d3fe79e39368",
+    "loader_error": "Unexpected CUDA 12.6 ELF layout"
+  },
+  "relocatable": {
+    "entries": {
+      "adjust": [],
+      "second": [
+        [
+          2,
+          16,
+          8
+        ],
+        [
+          1,
+          8,
+          4
+        ],
+        [
+          0,
+          0,
+          8
+        ]
+      ],
+      "first": [
+        [
+          2,
+          16,
+          8
+        ],
+        [
+          1,
+          8,
+          4
+        ],
+        [
+          0,
+          0,
+          8
+        ]
+      ]
+    },
+    "relocations": {
+      ".rel.text.adjust": [
+        [
+          0,
+          "bias",
+          "R_CUDA_CONST_FIELD19_40"
+        ]
+      ],
+      ".rel.text.second": [
+        [
+          256,
+          "cells",
+          "R_CUDA_ABS24_40"
+        ],
+        [
+          224,
+          "cells",
+          "R_CUDA_ABS24_40"
+        ],
+        [
+          176,
+          "adjust",
+          "R_CUDA_ABS47_34"
+        ]
+      ],
+      ".rela.text.second": [
+        [
+          160,
+          "second",
+          "R_CUDA_ABS32_HI_32",
+          192
+        ],
+        [
+          144,
+          "second",
+          "R_CUDA_ABS32_LO_32",
+          192
+        ]
+      ],
+      ".rel.text.first": [
+        [
+          256,
+          "cells",
+          "R_CUDA_ABS24_40"
+        ],
+        [
+          224,
+          "cells",
+          "R_CUDA_ABS24_40"
+        ],
+        [
+          176,
+          "adjust",
+          "R_CUDA_ABS47_34"
+        ]
+      ],
+      ".rela.text.first": [
+        [
+          160,
+          "first",
+          "R_CUDA_ABS32_HI_32",
+          192
+        ],
+        [
+          144,
+          "first",
+          "R_CUDA_ABS32_LO_32",
+          192
+        ]
+      ]
+    },
+    "sha256": "7932b73eacf42c7b49f50b76b7e6da0e0a36cdad973618756927a4854ba96749",
+    "loader_error": "Unexpected CUDA 12.6 ELF layout"
+  }
+}

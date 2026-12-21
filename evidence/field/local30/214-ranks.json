@@ -1,0 +1,852 @@
+{
+  "torch": "2.14.0",
+  "physical_devices": 1,
+  "transport": "Gloo",
+  "hashes": {
+    "embed": "1a2da74f3bca56a83053a679a83642133002d76d736726bb64427aa77b186930",
+    "qkv": "5c60163c89d4f3276c87873fe99f8b964b81d1b2ec1ed083226248f88ab24fe0",
+    "out": "89792dd63b92d33d79cb3ff35dff34157d63ea5d1e2f04a0eb39ec50e24f10c9"
+  },
+  "unique_bytes": 5632,
+  "replica_overhead": 1536,
+  "ranks": [
+    {
+      "rank": 0,
+      "protocol": {
+        "input": {
+          "shape": [
+            3,
+            4
+          ],
+          "dtype": "torch.float32",
+          "bytes": "AAAAAAAAgD8AAABAAABAQAAAgEAAAKBAAADAQAAA4EAAAABBAAAQQQAAIEEAADBB"
+        },
+        "order": [
+          {
+            "op": "broadcast",
+            "result": {
+              "shape": [
+                3,
+                4
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AACIQQAAkEEAAJhBAACgQQAAqEEAALBBAAC4QQAAwEEAAMhBAADQQQAA2EEAAOBB"
+            }
+          },
+          {
+            "op": "all_reduce",
+            "result": {
+              "shape": [
+                3,
+                4
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AACIQQAAmEEAAKhBAAC4QQAAyEEAANhBAADoQQAA+EEAAARCAAAMQgAAFEIAABxC"
+            }
+          },
+          {
+            "op": "all_gather",
+            "result": {
+              "shape": [
+                2,
+                3,
+                4
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AAAAAAAAgD8AAABAAABAQAAAgEAAAKBAAADAQAAA4EAAAABBAAAQQQAAIEEAADBBAACIQQAAkEEAAJhBAACgQQAAqEEAALBBAAC4QQAAwEEAAMhBAADQQQAA2EEAAOBB"
+            }
+          },
+          {
+            "op": "reduce_scatter",
+            "result": {
+              "shape": [
+                3,
+                4
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AACIQQAAmEEAAKhBAAC4QQAAyEEAANhBAADoQQAA+EEAAARCAAAMQgAAFEIAABxC"
+            }
+          },
+          {
+            "op": "send_recv_host_staged",
+            "result": {
+              "shape": [
+                3,
+                4
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AACIQQAAkEEAAJhBAACgQQAAqEEAALBBAAC4QQAAwEEAAMhBAADQQQAA2EEAAOBB"
+            }
+          }
+        ],
+        "rejected": [
+          "root",
+          "reduction",
+          "overlap",
+          "scatter_size",
+          "peer_size_preflight"
+        ]
+      },
+      "prior": {
+        "valid": 13,
+        "rejected": 7
+      },
+      "decode": {
+        "manifest": {
+          "rank": 0,
+          "replicas": [
+            "embed"
+          ],
+          "owned": {
+            "qkv": [
+              0,
+              1
+            ],
+            "out": [
+              0,
+              1
+            ]
+          },
+          "bytes": 3584
+        },
+        "snapshots": [
+          {
+            "token": 2,
+            "k": {
+              "shape": [
+                1,
+                8
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AADwPQAAfL4AAJg9AADAvAAAQLwAAAi+AAAQvgAAWL4="
+            },
+            "v": {
+              "shape": [
+                1,
+                8
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AADwPQAAsD0AAJA+AAAcPgAAALwAAFC9AAAAAAAAuD0="
+            },
+            "logits": {
+              "shape": [
+                24
+              ],
+              "dtype": "torch.float32",
+              "bytes": "ANAOPgBANL0AMvo+AGBLvQCgwDwAGIc+AGCvPADMCj4A8FS+AKivvQBsEj4A8EK+AMjRvQD8S74AUO09ALAqPgDQYj0A8K+9AFDKPQDA1bwA8CE9AJwDvgAAK74AMGC9"
+            },
+            "reference": {
+              "shape": [
+                24
+              ],
+              "dtype": "torch.float64",
+              "bytes": "AAAAAADawT8AAAAAAIimvwAAAABARt8/AAAAAABsqb8AAAAAABSYPwAAAAAA49A/AAAAAADslT8AAAAAgFnBPwAAAAAAnsq/AAAAAAD1tb8AAAAAgE3CPwAAAAAAXsi/AAAAAAA5ur8AAAAAgH/JvwAAAAAAqr0/AAAAAABWxT8AAAAAAFqsPwAAAAAA/rW/AAAAAABKuT8AAAAAALiavwAAAAAAPqQ/AAAAAIBzwL8AAAAAAGDFvwAAAAAABqy/"
+            },
+            "mps_bytes": 4864,
+            "driver_bytes": 9125888
+          },
+          {
+            "token": 7,
+            "k": {
+              "shape": [
+                2,
+                8
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AADwPQAAfL4AAJg9AADAvAAAQLwAAAi+AAAQvgAAWL4AAOA8AABEvgAAuL0AALi9AACAvQAAwLwAACA9AADovQ=="
+            },
+            "v": {
+              "shape": [
+                2,
+                8
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AADwPQAAsD0AAJA+AAAcPgAAALwAAFC9AAAAAAAAuD0AAMA8AAAQvQAA+D0AALg9AADAPQAAEL0AAKA8AADoPQ=="
+            },
+            "logits": {
+              "shape": [
+                24
+              ],
+              "dtype": "torch.float32",
+              "bytes": "f90gPQhlBT2S3hI+Oss0vcbvxTzgTi+9ZxnCPYpNxT6Id/I9ALeXu3KTQT0oyFu+b6tAPYhvgLyqyP09R70zPjIpkb3A/YG+D2aSO96DgL09sWM+bu+nPSB+q7x/0Mi8"
+            },
+            "reference": {
+              "shape": [
+                24
+              ],
+              "dtype": "torch.float64",
+              "bytes": "EvkIq68bpD+xhaoNoaygP46tAVrSW8I/vvbnKmeZpr/8+GAy+L2YP9qdIhjc6aW/ZoLn3CxDuD/iwG9KsanYP+L9HCDxTr4/2I3lfOP2cr90eEBGbjKoP6Px+w8Fecu/SPAPpW0VqD/ixUtd8Q2QvxgiwVAVub8/KOxr5qh3xj+o8YEhJiWyv1ypSQu4P9C/QDe3b8JMcj83Fs7CexCwv85INbYndsw/TJqgoe39tD+eDbvqw2+Vv6KHn8sPGpm/"
+            },
+            "mps_bytes": 5120,
+            "driver_bytes": 9125888
+          },
+          {
+            "token": 5,
+            "k": {
+              "shape": [
+                3,
+                8
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AADwPQAAfL4AAJg9AADAvAAAQLwAAAi+AAAQvgAAWL4AAOA8AABEvgAAuL0AALi9AACAvQAAwLwAACA9AADovQAAgD0AAAC+AACuPgAAUD0AANA9AACAPQAAUL4AAOi9"
+            },
+            "v": {
+              "shape": [
+                3,
+                8
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AADwPQAAsD0AAJA+AAAcPgAAALwAAFC9AAAAAAAAuD0AAMA8AAAQvQAA+D0AALg9AADAPQAAEL0AAKA8AADoPQAA4D0AAKg9AABwPQAAyD0AACy+AABAPQAAgLsAAIg9"
+            },
+            "logits": {
+              "shape": [
+                24
+              ],
+              "dtype": "torch.float32",
+              "bytes": "QFGYvMBQ5b07PY4+WvH0vcjwKj5z9SU/9P+fPZiDe73i1n2+HKibPSgcX7wGNBQ+PJW8PUHhEL4sO7c8bUA7PtqwFT2828y8EFzUPuxl4TwxaKi90gmlvuD0Pz2A9DG+"
+            },
+            "reference": {
+              "shape": [
+                24
+              ],
+              "dtype": "torch.float64",
+              "bytes": "rDpc8icKk7+gsRgMGKq8v/6DpVqnx9E/b4WrTiuevr89Dmv4GF7FP9Rxv2iuvuQ/IcK6f/7/sz8eX5oyc3Cvv9l6h1Tcus+/4ZajjwN1sz+eunZihOOLvyzcvb2AhsI/jzuGdqeStz8yb8sXKBzCvzx6vDdl55Y/mJXtiQ1oxz8tkg9OG7aiP3B2Adh2m5m/JN/n/YGL2j/UGcJaviycP1S1r0MGDbW/hJsaOTqh1L+yFls4nP6nP5BwHwCQPsa/"
+            },
+            "mps_bytes": 5376,
+            "driver_bytes": 9125888
+          },
+          {
+            "token": 19,
+            "k": {
+              "shape": [
+                4,
+                8
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AADwPQAAfL4AAJg9AADAvAAAQLwAAAi+AAAQvgAAWL4AAOA8AABEvgAAuL0AALi9AACAvQAAwLwAACA9AADovQAAgD0AAAC+AACuPgAAUD0AANA9AACAPQAAUL4AAOi9AACIPgAAUD0AAFA9AACgPAAAQD0AAMA9AAAQvQAAMD0="
+            },
+            "v": {
+              "shape": [
+                4,
+                8
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AADwPQAAsD0AAJA+AAAcPgAAALwAAFC9AAAAAAAAuD0AAMA8AAAQvQAA+D0AALg9AADAPQAAEL0AAKA8AADoPQAA4D0AAKg9AABwPQAAyD0AACy+AABAPQAAgLsAAIg9AADgPAAAuL0AAAAAAADYvQAAoL0AADA9AAAQPQAAkD0="
+            },
+            "logits": {
+              "shape": [
+                24
+              ],
+              "dtype": "torch.float32",
+              "bytes": "ukGZPE1KV72jLtC8fnMUvvYc2z2LCX495kP5PPPckL285P28EKUhO3CTpj1QTm89hm3JPVblcb2I2Dc+KDTYvMgRs7zrnYW8sxDYPURZlj5bX289EARlPNJphD3GLZG9"
+            },
+            "reference": {
+              "shape": [
+                24
+              ],
+              "dtype": "torch.float64",
+              "bytes": "yHIJYTcokz+IuuHhSemqv0xULsXUBZq/2mAKrG+Owr9AiyKynmO7P6j5Ancxwa8/bJ6wnnwonz/ozb2AnhuyvxpZRoWXvJ+/kBglTKU0ZD858Af9bdK0P7ocNvXJ6a0/tEhGzrAtuT/pvlSeqjyuv8BVpA0R+8Y/VWdJHIUGm78QE+zhOGKWvxB+R3C9s5C/bu62XBYCuz84O7KFKMvSP47Dr1vr660/OGTrpYCgjD8BRItAOo2wP+Wb1Z+4JbK/"
+            },
+            "mps_bytes": 5632,
+            "driver_bytes": 9125888
+          },
+          {
+            "token": 17,
+            "k": {
+              "shape": [
+                5,
+                8
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AADwPQAAfL4AAJg9AADAvAAAQLwAAAi+AAAQvgAAWL4AAOA8AABEvgAAuL0AALi9AACAvQAAwLwAACA9AADovQAAgD0AAAC+AACuPgAAUD0AANA9AACAPQAAUL4AAOi9AACIPgAAUD0AAFA9AACgPAAAQD0AAMA9AAAQvQAAMD0AAAAAAADYvQAAuD0AAMC8AACQvQAAcD0AACy+AACgPA=="
+            },
+            "v": {
+              "shape": [
+                5,
+                8
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AADwPQAAsD0AAJA+AAAcPgAAALwAAFC9AAAAAAAAuD0AAMA8AAAQvQAA+D0AALg9AADAPQAAEL0AAKA8AADoPQAA4D0AAKg9AABwPQAAyD0AACy+AABAPQAAgLsAAIg9AADgPAAAuL0AAAAAAADYvQAAoL0AADA9AAAQPQAAkD0AAKi9AABIPgAAED0AADi+AAAcvgAA0L0AAOi9AAAwvg=="
+            },
+            "logits": {
+              "shape": [
+                24
+              ],
+              "dtype": "torch.float32",
+              "bytes": "TKz4vHg2WjxYRY+8226xPMDtNb1chI089q2tvQLCWL4IHGy9o2IbvveDAb2npLw9jywDvQJZIz3d1v29pQNwvYiM7Lvrp70+5SZMvaTVSbxBTDe+McGUvBBUBzwiX/o8"
+            },
+            "reference": {
+              "shape": [
+                24
+              ],
+              "dtype": "torch.float64",
+              "bytes": "SkoBq4kVn7/UG7UCz0aLP3yRkOGr6JG/rPnfydotlj9Mh2HJt72mv4wCZyyLsJE//MD4xr61tb+Q3z8sQBjLvybMcBGBg62/0DlDb1Rsw79u9HT7fjCgv615vgeVlLc/sFb5f5FloL+e8VN0IGukP3HFwXrbur+/FrZ+mnQArr9gAy+LkpF9v1g1lkT9tNc/JpyrP9yEqb+M7HEOtDqJv7obKvOH6ca/Gs3DwSWYkr9YDm+iguqAP7Vuu1HkS58/"
+            },
+            "mps_bytes": 5888,
+            "driver_bytes": 9125888
+          },
+          {
+            "token": 0,
+            "k": {
+              "shape": [
+                6,
+                8
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AADwPQAAfL4AAJg9AADAvAAAQLwAAAi+AAAQvgAAWL4AAOA8AABEvgAAuL0AALi9AACAvQAAwLwAACA9AADovQAAgD0AAAC+AACuPgAAUD0AANA9AACAPQAAUL4AAOi9AACIPgAAUD0AAFA9AACgPAAAQD0AAMA9AAAQvQAAMD0AAAAAAADYvQAAuD0AAMC8AACQvQAAcD0AACy+AACgPAAAMD0AACi+AACYPQAAHD4AABC+AAAMvgAAMD0AABA9"
+            },
+            "v": {
+              "shape": [
+                6,
+                8
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AADwPQAAsD0AAJA+AAAcPgAAALwAAFC9AAAAAAAAuD0AAMA8AAAQvQAA+D0AALg9AADAPQAAEL0AAKA8AADoPQAA4D0AAKg9AABwPQAAyD0AACy+AABAPQAAgLsAAIg9AADgPAAAuL0AAAAAAADYvQAAoL0AADA9AAAQPQAAkD0AAKi9AABIPgAAED0AADi+AAAcvgAA0L0AAOi9AAAwvgAA8D0AAKC9AADwPQAA4DwAAAg+AAAEvgAALL4AANg9"
+            },
+            "logits": {
+              "shape": [
+                24
+              ],
+              "dtype": "torch.float32",
+              "bytes": "wbbXPqBRLrxgdR0+BF42vbtgLD4Cmx68rycKPoBYMj1AMI68jmurvM0eHD00y5O87xmhvQDsfbxGvrw9AXudvb6kPD3AiiO9/FQJPBoI3DwAXys8SYO8PX3GS74Zh+i9"
+            },
+            "reference": {
+              "shape": [
+                24
+              ],
+              "dtype": "torch.float64",
+              "bytes": "9SGdBtj22j/eYvqtM8qFv0BGIhqsrsM/+NyXo8DLpr80f4tkF4zFPw6aAQpg04O/P3Jr4PVEwT/xzlILEEumP5C+ZjIIxpG/oPmfXHJtlb8M2GGP2YOjP4yF4nZmeZK/LC6x6j0jtL/Yv4xCf72Pv4s3orLIl7c/dCT3IWCvs7+7fUXXl5SnP6k/cTVYcaS/6HCop54qgT9QO9TGAoGbP4C42ebga4U/cVsLNWmQtz8t3CKZz3jJv6UO4hbjEL2/"
+            },
+            "mps_bytes": 6144,
+            "driver_bytes": 9125888
+          },
+          {
+            "token": 11,
+            "k": {
+              "shape": [
+                7,
+                8
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AADwPQAAfL4AAJg9AADAvAAAQLwAAAi+AAAQvgAAWL4AAOA8AABEvgAAuL0AALi9AACAvQAAwLwAACA9AADovQAAgD0AAAC+AACuPgAAUD0AANA9AACAPQAAUL4AAOi9AACIPgAAUD0AAFA9AACgPAAAQD0AAMA9AAAQvQAAMD0AAAAAAADYvQAAuD0AAMC8AACQvQAAcD0AACy+AACgPAAAMD0AACi+AACYPQAAHD4AABC+AAAMvgAAMD0AABA9AABwvQAAij4AANg9AABAPQAAsL0AALA9AAAwPQAAID4="
+            },
+            "v": {
+              "shape": [
+                7,
+                8
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AADwPQAAsD0AAJA+AAAcPgAAALwAAFC9AAAAAAAAuD0AAMA8AAAQvQAA+D0AALg9AADAPQAAEL0AAKA8AADoPQAA4D0AAKg9AABwPQAAyD0AACy+AABAPQAAgLsAAIg9AADgPAAAuL0AAAAAAADYvQAAoL0AADA9AAAQPQAAkD0AAKi9AABIPgAAED0AADi+AAAcvgAA0L0AAOi9AAAwvgAA8D0AAKC9AADwPQAA4DwAAAg+AAAEvgAALL4AANg9AADYPQAAEL0AAES+AACGvgAA4D0AAIA7AAAEvgAAYL4="
+            },
+            "logits": {
+              "shape": [
+                24
+              ],
+              "dtype": "torch.float32",
+              "bytes": "sN+ivM4Lar0gcDG+wHZYvd0Kaz5wWPs99znhPbHVZb6o8Em9hLFEPhtrKr5QXgo/l8V8PX+IHT4HINe9vNkvvg8xtT1CKqE93rsqPRjSyzwOhOG94EOZPOYv4T3B/969"
+            },
+            "reference": {
+              "shape": [
+                24
+              ],
+              "dtype": "torch.float64",
+              "bytes": "jL4zBvZblL8njGi/eUGtv0JVoQwELsa/7p6tnNgOq7+62ziUW2HNPzD5vhoOa78/U0on8j4nvD9CBfYdtrrMvzEa1B0VPqm//2shajCWyD/+qeRfY03Fv0DnCAPKS+E/wATT6rKYrz9MDP7kD7HDP5020ewA5Lq/RWVFYzf7xb/wCezjIaa2P2AHoS9IJbQ/Bn5zEXxXpT82Q7BfQ3qZPxYKG92BMLy/QCGBUHwokz/yx8EA/SW8P3lEfUD437u/"
+            },
+            "mps_bytes": 6400,
+            "driver_bytes": 9125888
+          },
+          {
+            "token": 2,
+            "k": {
+              "shape": [
+                8,
+                8
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AADwPQAAfL4AAJg9AADAvAAAQLwAAAi+AAAQvgAAWL4AAOA8AABEvgAAuL0AALi9AACAvQAAwLwAACA9AADovQAAgD0AAAC+AACuPgAAUD0AANA9AACAPQAAUL4AAOi9AACIPgAAUD0AAFA9AACgPAAAQD0AAMA9AAAQvQAAMD0AAAAAAADYvQAAuD0AAMC8AACQvQAAcD0AACy+AACgPAAAMD0AACi+AACYPQAAHD4AABC+AAAMvgAAMD0AABA9AABwvQAAij4AANg9AABAPQAAsL0AALA9AAAwPQAAID4AAPA9AAB8vgAAmD0AAMC8AABAvAAACL4AABC+AABYvg=="
+            },
+            "v": {
+              "shape": [
+                8,
+                8
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AADwPQAAsD0AAJA+AAAcPgAAALwAAFC9AAAAAAAAuD0AAMA8AAAQvQAA+D0AALg9AADAPQAAEL0AAKA8AADoPQAA4D0AAKg9AABwPQAAyD0AACy+AABAPQAAgLsAAIg9AADgPAAAuL0AAAAAAADYvQAAoL0AADA9AAAQPQAAkD0AAKi9AABIPgAAED0AADi+AAAcvgAA0L0AAOi9AAAwvgAA8D0AAKC9AADwPQAA4DwAAAg+AAAEvgAALL4AANg9AADYPQAAEL0AAES+AACGvgAA4D0AAIA7AAAEvgAAYL4AAPA9AACwPQAAkD4AABw+AAAAvAAAUL0AAAAAAAC4PQ=="
+            },
+            "logits": {
+              "shape": [
+                24
+              ],
+              "dtype": "torch.float32",
+              "bytes": "d3ULPkvtHb2FTug+UBSruwBzADsQCI4+0K/aO4i61j0CCWi+UBavvVTn+T1uLzW+fc6uvZyQKL4qNXc9v3UlPrztTT0hMxC9rNTUPXiMEr2wh3a8gt37vdAUQL4lvIu8"
+            },
+            "reference": {
+              "shape": [
+                24
+              ],
+              "dtype": "torch.float64",
+              "bytes": "7+Rw565uwT9CVAkYqb2jvxlz7KDQCd0/IOMWSYpidb8YMOvRYg5gP/k8Dv8BwdE/bLy8aftVez8lp1LAUNe6P5hwxmAgAc2/JoHRD8ritb+M6ZeJ6jy/P1qAIrrtpca/RVkWpM/Ztb9Gr2mGExLFv6qrefmk5q4//HsXyreuxD8Ao5K/t72pPxJcnBRkBqK/sZxwt5Wauj9d5H3vjlGiv2pq/q/20I6/BJf2ZLB7v78YjUL8mQLIv0Y4+YGEd5G/"
+            },
+            "mps_bytes": 6656,
+            "driver_bytes": 9125888
+          },
+          {
+            "token": 23,
+            "k": {
+              "shape": [
+                9,
+                8
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AADwPQAAfL4AAJg9AADAvAAAQLwAAAi+AAAQvgAAWL4AAOA8AABEvgAAuL0AALi9AACAvQAAwLwAACA9AADovQAAgD0AAAC+AACuPgAAUD0AANA9AACAPQAAUL4AAOi9AACIPgAAUD0AAFA9AACgPAAAQD0AAMA9AAAQvQAAMD0AAAAAAADYvQAAuD0AAMC8AACQvQAAcD0AACy+AACgPAAAMD0AACi+AACYPQAAHD4AABC+AAAMvgAAMD0AABA9AABwvQAAij4AANg9AABAPQAAsL0AALA9AAAwPQAAID4AAPA9AAB8vgAAmD0AAMC8AABAvAAACL4AABC+AABYvgAAAL0AAKC8AADovQAAEL0AAOC8AACAPAAA4LwAAOA8"
+            },
+            "v": {
+              "shape": [
+                9,
+                8
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AADwPQAAsD0AAJA+AAAcPgAAALwAAFC9AAAAAAAAuD0AAMA8AAAQvQAA+D0AALg9AADAPQAAEL0AAKA8AADoPQAA4D0AAKg9AABwPQAAyD0AACy+AABAPQAAgLsAAIg9AADgPAAAuL0AAAAAAADYvQAAoL0AADA9AAAQPQAAkD0AAKi9AABIPgAAED0AADi+AAAcvgAA0L0AAOi9AAAwvgAA8D0AAKC9AADwPQAA4DwAAAg+AAAEvgAALL4AANg9AADYPQAAEL0AAES+AACGvgAA4D0AAIA7AAAEvgAAYL4AAPA9AACwPQAAkD4AABw+AAAAvAAAUL0AAAAAAAC4PQAA8L0AAAAAAAAQvQAAUD0AAKi9AADgvQAAqD0AAAi+"
+            },
+            "logits": {
+              "shape": [
+                24
+              ],
+              "dtype": "torch.float32",
+              "bytes": "UuvxvfoWeT30TaG87idTPp8kUb5E8gm+PEe8vWA4GztacHa8Oy5AvW5dfj1fzfa9JKfMvQ+5BD26MdK9RAcyvGo5Zz0WeNE8SGovvobnR70yrAK+BHbfPQbRO7084ZM+"
+            },
+            "reference": {
+              "shape": [
+                24
+              ],
+              "dtype": "torch.float64",
+              "bytes": "xzxWK2o9vr8W9huS3yKvP19gqGy+KZS/EnMWpv1kyj8bbpnMkyTKv8ZWhHtIPsG/qIelcueIt7+4CMIODmdjPyB+tiEKzo6/xKSYwMcFqL9ywPzlrcuvP+rheNOr2b6/QPaViOSUub8Ad3/TIZegP3uc3EA3Rrq/xGykt+hAhr/v4R4mLeesPxe6PRIDL5o/DWYbDUntxb+/pbt+8PyovyTJSUWGVcC/zayBjsDuuz/mNsndIHqnv1sGGWUnfNI/"
+            },
+            "mps_bytes": 7424,
+            "driver_bytes": 9125888
+          }
+        ],
+        "max_rss_bytes": 433242112
+      }
+    },
+    {
+      "rank": 1,
+      "protocol": {
+        "input": {
+          "shape": [
+            3,
+            4
+          ],
+          "dtype": "torch.float32",
+          "bytes": "AACIQQAAkEEAAJhBAACgQQAAqEEAALBBAAC4QQAAwEEAAMhBAADQQQAA2EEAAOBB"
+        },
+        "order": [
+          {
+            "op": "broadcast",
+            "result": {
+              "shape": [
+                3,
+                4
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AACIQQAAkEEAAJhBAACgQQAAqEEAALBBAAC4QQAAwEEAAMhBAADQQQAA2EEAAOBB"
+            }
+          },
+          {
+            "op": "all_reduce",
+            "result": {
+              "shape": [
+                3,
+                4
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AACIQQAAmEEAAKhBAAC4QQAAyEEAANhBAADoQQAA+EEAAARCAAAMQgAAFEIAABxC"
+            }
+          },
+          {
+            "op": "all_gather",
+            "result": {
+              "shape": [
+                2,
+                3,
+                4
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AAAAAAAAgD8AAABAAABAQAAAgEAAAKBAAADAQAAA4EAAAABBAAAQQQAAIEEAADBBAACIQQAAkEEAAJhBAACgQQAAqEEAALBBAAC4QQAAwEEAAMhBAADQQQAA2EEAAOBB"
+            }
+          },
+          {
+            "op": "reduce_scatter",
+            "result": {
+              "shape": [
+                3,
+                4
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AACYQQAAqEEAALhBAADIQQAA2EEAAOhBAAD4QQAABEIAAAxCAAAUQgAAHEIAACRC"
+            }
+          },
+          {
+            "op": "send_recv_host_staged",
+            "result": {
+              "shape": [
+                3,
+                4
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AAAAAAAAgD8AAABAAABAQAAAgEAAAKBAAADAQAAA4EAAAABBAAAQQQAAIEEAADBB"
+            }
+          }
+        ],
+        "rejected": [
+          "root",
+          "reduction",
+          "overlap",
+          "scatter_size",
+          "peer_size_preflight"
+        ]
+      },
+      "prior": {
+        "valid": 13,
+        "rejected": 7
+      },
+      "decode": {
+        "manifest": {
+          "rank": 1,
+          "replicas": [
+            "embed"
+          ],
+          "owned": {
+            "qkv": [
+              1,
+              2
+            ],
+            "out": [
+              1,
+              2
+            ]
+          },
+          "bytes": 3584
+        },
+        "snapshots": [
+          {
+            "token": 2,
+            "k": {
+              "shape": [
+                1,
+                8
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AAAAAAAAFL4AAJi9AABAPAAAuD0AABi+AABgPQAAqD0="
+            },
+            "v": {
+              "shape": [
+                1,
+                8
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AABAPQAAmD0AACC9AABAPAAALL4AAKC9AABgPQAA2L0="
+            },
+            "logits": {
+              "shape": [
+                24
+              ],
+              "dtype": "torch.float32",
+              "bytes": "ANAOPgBANL0AMvo+AGBLvQCgwDwAGIc+AGCvPADMCj4A8FS+AKivvQBsEj4A8EK+AMjRvQD8S74AUO09ALAqPgDQYj0A8K+9AFDKPQDA1bwA8CE9AJwDvgAAK74AMGC9"
+            },
+            "reference": {
+              "shape": [
+                24
+              ],
+              "dtype": "torch.float64",
+              "bytes": "AAAAAADawT8AAAAAAIimvwAAAABARt8/AAAAAABsqb8AAAAAABSYPwAAAAAA49A/AAAAAADslT8AAAAAgFnBPwAAAAAAnsq/AAAAAAD1tb8AAAAAgE3CPwAAAAAAXsi/AAAAAAA5ur8AAAAAgH/JvwAAAAAAqr0/AAAAAABWxT8AAAAAAFqsPwAAAAAA/rW/AAAAAABKuT8AAAAAALiavwAAAAAAPqQ/AAAAAIBzwL8AAAAAAGDFvwAAAAAABqy/"
+            },
+            "mps_bytes": 4864,
+            "driver_bytes": 9125888
+          },
+          {
+            "token": 7,
+            "k": {
+              "shape": [
+                2,
+                8
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AAAAAAAAFL4AAJi9AABAPAAAuD0AABi+AABgPQAAqD0AAEC8AACwPQAAqL0AAEA9AADIvQAAJD4AAEA8AAAQPg=="
+            },
+            "v": {
+              "shape": [
+                2,
+                8
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AABAPQAAmD0AACC9AABAPAAALL4AAKC9AABgPQAA2L0AAKC8AAAUvgAAGL4AAMA8AACAvQAAQL0AAGA9AAD4PQ=="
+            },
+            "logits": {
+              "shape": [
+                24
+              ],
+              "dtype": "torch.float32",
+              "bytes": "f90gPQhlBT2S3hI+Oss0vcbvxTzgTi+9ZxnCPYpNxT6Id/I9ALeXu3KTQT0oyFu+b6tAPYhvgLyqyP09R70zPjIpkb3A/YG+D2aSO96DgL09sWM+bu+nPSB+q7x/0Mi8"
+            },
+            "reference": {
+              "shape": [
+                24
+              ],
+              "dtype": "torch.float64",
+              "bytes": "EvkIq68bpD+xhaoNoaygP46tAVrSW8I/vvbnKmeZpr/8+GAy+L2YP9qdIhjc6aW/ZoLn3CxDuD/iwG9KsanYP+L9HCDxTr4/2I3lfOP2cr90eEBGbjKoP6Px+w8Fecu/SPAPpW0VqD/ixUtd8Q2QvxgiwVAVub8/KOxr5qh3xj+o8YEhJiWyv1ypSQu4P9C/QDe3b8JMcj83Fs7CexCwv85INbYndsw/TJqgoe39tD+eDbvqw2+Vv6KHn8sPGpm/"
+            },
+            "mps_bytes": 5120,
+            "driver_bytes": 9125888
+          },
+          {
+            "token": 5,
+            "k": {
+              "shape": [
+                3,
+                8
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AAAAAAAAFL4AAJi9AABAPAAAuD0AABi+AABgPQAAqD0AAEC8AACwPQAAqL0AAEA9AADIvQAAJD4AAEA8AAAQPgAAADwAACi+AADgvAAAgLwAAEC9AAAQvgAAML0AALC9"
+            },
+            "v": {
+              "shape": [
+                3,
+                8
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AABAPQAAmD0AACC9AABAPAAALL4AAKC9AABgPQAA2L0AAKC8AAAUvgAAGL4AAMA8AACAvQAAQL0AAGA9AAD4PQAAMD4AAHg+AACAvQAARD4AADC9AAC4PQAAALwAAEA8"
+            },
+            "logits": {
+              "shape": [
+                24
+              ],
+              "dtype": "torch.float32",
+              "bytes": "QFGYvMBQ5b07PY4+WvH0vcjwKj5z9SU/9P+fPZiDe73i1n2+HKibPSgcX7wGNBQ+PJW8PUHhEL4sO7c8bUA7PtqwFT2828y8EFzUPuxl4TwxaKi90gmlvuD0Pz2A9DG+"
+            },
+            "reference": {
+              "shape": [
+                24
+              ],
+              "dtype": "torch.float64",
+              "bytes": "rDpc8icKk7+gsRgMGKq8v/6DpVqnx9E/b4WrTiuevr89Dmv4GF7FP9Rxv2iuvuQ/IcK6f/7/sz8eX5oyc3Cvv9l6h1Tcus+/4ZajjwN1sz+eunZihOOLvyzcvb2AhsI/jzuGdqeStz8yb8sXKBzCvzx6vDdl55Y/mJXtiQ1oxz8tkg9OG7aiP3B2Adh2m5m/JN/n/YGL2j/UGcJaviycP1S1r0MGDbW/hJsaOTqh1L+yFls4nP6nP5BwHwCQPsa/"
+            },
+            "mps_bytes": 5376,
+            "driver_bytes": 9125888
+          },
+          {
+            "token": 19,
+            "k": {
+              "shape": [
+                4,
+                8
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AAAAAAAAFL4AAJi9AABAPAAAuD0AABi+AABgPQAAqD0AAEC8AACwPQAAqL0AAEA9AADIvQAAJD4AAEA8AAAQPgAAADwAACi+AADgvAAAgLwAAEC9AAAQvgAAML0AALC9AAAAAAAAMD4AAAC8AAAgPQAA4DwAAIC8AADgvAAAmD0="
+            },
+            "v": {
+              "shape": [
+                4,
+                8
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AABAPQAAmD0AACC9AABAPAAALL4AAKC9AABgPQAA2L0AAKC8AAAUvgAAGL4AAMA8AACAvQAAQL0AAGA9AAD4PQAAMD4AAHg+AACAvQAARD4AADC9AAC4PQAAALwAAEA8AABAvQAAkD0AACA+AACwPQAAYL0AANi9AAAwvgAAiL0="
+            },
+            "logits": {
+              "shape": [
+                24
+              ],
+              "dtype": "torch.float32",
+              "bytes": "ukGZPE1KV72jLtC8fnMUvvYc2z2LCX495kP5PPPckL285P28EKUhO3CTpj1QTm89hm3JPVblcb2I2Dc+KDTYvMgRs7zrnYW8sxDYPURZlj5bX289EARlPNJphD3GLZG9"
+            },
+            "reference": {
+              "shape": [
+                24
+              ],
+              "dtype": "torch.float64",
+              "bytes": "yHIJYTcokz+IuuHhSemqv0xULsXUBZq/2mAKrG+Owr9AiyKynmO7P6j5Ancxwa8/bJ6wnnwonz/ozb2AnhuyvxpZRoWXvJ+/kBglTKU0ZD858Af9bdK0P7ocNvXJ6a0/tEhGzrAtuT/pvlSeqjyuv8BVpA0R+8Y/VWdJHIUGm78QE+zhOGKWvxB+R3C9s5C/bu62XBYCuz84O7KFKMvSP47Dr1vr660/OGTrpYCgjD8BRItAOo2wP+Wb1Z+4JbK/"
+            },
+            "mps_bytes": 5632,
+            "driver_bytes": 9125888
+          },
+          {
+            "token": 17,
+            "k": {
+              "shape": [
+                5,
+                8
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AAAAAAAAFL4AAJi9AABAPAAAuD0AABi+AABgPQAAqD0AAEC8AACwPQAAqL0AAEA9AADIvQAAJD4AAEA8AAAQPgAAADwAACi+AADgvAAAgLwAAEC9AAAQvgAAML0AALC9AAAAAAAAMD4AAAC8AAAgPQAA4DwAAIC8AADgvAAAmD0AANA9AAAgvQAAND4AAHC9AACQPQAAmL0AAJC9AADYvQ=="
+            },
+            "v": {
+              "shape": [
+                5,
+                8
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AABAPQAAmD0AACC9AABAPAAALL4AAKC9AABgPQAA2L0AAKC8AAAUvgAAGL4AAMA8AACAvQAAQL0AAGA9AAD4PQAAMD4AAHg+AACAvQAARD4AADC9AAC4PQAAALwAAEA8AABAvQAAkD0AACA+AACwPQAAYL0AANi9AAAwvgAAiL0AAAg+AAAIPgAAiD0AABi+AACIPQAAgDsAAIA8AADgvA=="
+            },
+            "logits": {
+              "shape": [
+                24
+              ],
+              "dtype": "torch.float32",
+              "bytes": "TKz4vHg2WjxYRY+8226xPMDtNb1chI089q2tvQLCWL4IHGy9o2IbvveDAb2npLw9jywDvQJZIz3d1v29pQNwvYiM7Lvrp70+5SZMvaTVSbxBTDe+McGUvBBUBzwiX/o8"
+            },
+            "reference": {
+              "shape": [
+                24
+              ],
+              "dtype": "torch.float64",
+              "bytes": "SkoBq4kVn7/UG7UCz0aLP3yRkOGr6JG/rPnfydotlj9Mh2HJt72mv4wCZyyLsJE//MD4xr61tb+Q3z8sQBjLvybMcBGBg62/0DlDb1Rsw79u9HT7fjCgv615vgeVlLc/sFb5f5FloL+e8VN0IGukP3HFwXrbur+/FrZ+mnQArr9gAy+LkpF9v1g1lkT9tNc/JpyrP9yEqb+M7HEOtDqJv7obKvOH6ca/Gs3DwSWYkr9YDm+iguqAP7Vuu1HkS58/"
+            },
+            "mps_bytes": 5888,
+            "driver_bytes": 9125888
+          },
+          {
+            "token": 0,
+            "k": {
+              "shape": [
+                6,
+                8
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AAAAAAAAFL4AAJi9AABAPAAAuD0AABi+AABgPQAAqD0AAEC8AACwPQAAqL0AAEA9AADIvQAAJD4AAEA8AAAQPgAAADwAACi+AADgvAAAgLwAAEC9AAAQvgAAML0AALC9AAAAAAAAMD4AAAC8AAAgPQAA4DwAAIC8AADgvAAAmD0AANA9AAAgvQAAND4AAHC9AACQPQAAmL0AAJC9AADYvQAAyD0AAAC9AAAYvgAA8D0AADg+AAAQPQAAAD0AAIA7"
+            },
+            "v": {
+              "shape": [
+                6,
+                8
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AABAPQAAmD0AACC9AABAPAAALL4AAKC9AABgPQAA2L0AAKC8AAAUvgAAGL4AAMA8AACAvQAAQL0AAGA9AAD4PQAAMD4AAHg+AACAvQAARD4AADC9AAC4PQAAALwAAEA8AABAvQAAkD0AACA+AACwPQAAYL0AANi9AAAwvgAAiL0AAAg+AAAIPgAAiD0AABi+AACIPQAAgDsAAIA8AADgvAAAsL0AAIA8AAC4vQAAJL4AAGC9AACAOwAAAAAAAKi9"
+            },
+            "logits": {
+              "shape": [
+                24
+              ],
+              "dtype": "torch.float32",
+              "bytes": "wbbXPqBRLrxgdR0+BF42vbtgLD4Cmx68rycKPoBYMj1AMI68jmurvM0eHD00y5O87xmhvQDsfbxGvrw9AXudvb6kPD3AiiO9/FQJPBoI3DwAXys8SYO8PX3GS74Zh+i9"
+            },
+            "reference": {
+              "shape": [
+                24
+              ],
+              "dtype": "torch.float64",
+              "bytes": "9SGdBtj22j/eYvqtM8qFv0BGIhqsrsM/+NyXo8DLpr80f4tkF4zFPw6aAQpg04O/P3Jr4PVEwT/xzlILEEumP5C+ZjIIxpG/oPmfXHJtlb8M2GGP2YOjP4yF4nZmeZK/LC6x6j0jtL/Yv4xCf72Pv4s3orLIl7c/dCT3IWCvs7+7fUXXl5SnP6k/cTVYcaS/6HCop54qgT9QO9TGAoGbP4C42ebga4U/cVsLNWmQtz8t3CKZz3jJv6UO4hbjEL2/"
+            },
+            "mps_bytes": 6144,
+            "driver_bytes": 9125888
+          },
+          {
+            "token": 11,
+            "k": {
+              "shape": [
+                7,
+                8
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AAAAAAAAFL4AAJi9AABAPAAAuD0AABi+AABgPQAAqD0AAEC8AACwPQAAqL0AAEA9AADIvQAAJD4AAEA8AAAQPgAAADwAACi+AADgvAAAgLwAAEC9AAAQvgAAML0AALC9AAAAAAAAMD4AAAC8AAAgPQAA4DwAAIC8AADgvAAAmD0AANA9AAAgvQAAND4AAHC9AACQPQAAmL0AAJC9AADYvQAAyD0AAAC9AAAYvgAA8D0AADg+AAAQPQAAAD0AAIA7AAAAPAAAUL0AAAAAAADAPAAAgL0AAKi9AACYPQAA6L0="
+            },
+            "v": {
+              "shape": [
+                7,
+                8
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AABAPQAAmD0AACC9AABAPAAALL4AAKC9AABgPQAA2L0AAKC8AAAUvgAAGL4AAMA8AACAvQAAQL0AAGA9AAD4PQAAMD4AAHg+AACAvQAARD4AADC9AAC4PQAAALwAAEA8AABAvQAAkD0AACA+AACwPQAAYL0AANi9AAAwvgAAiL0AAAg+AAAIPgAAiD0AABi+AACIPQAAgDsAAIA8AADgvAAAsL0AAIA8AAC4vQAAJL4AAGC9AACAOwAAAAAAAKi9AACAPQAAQD0AAKg9AADAvAAARD4AAK4+AABYvgAAgDs="
+            },
+            "logits": {
+              "shape": [
+                24
+              ],
+              "dtype": "torch.float32",
+              "bytes": "sN+ivM4Lar0gcDG+wHZYvd0Kaz5wWPs99znhPbHVZb6o8Em9hLFEPhtrKr5QXgo/l8V8PX+IHT4HINe9vNkvvg8xtT1CKqE93rsqPRjSyzwOhOG94EOZPOYv4T3B/969"
+            },
+            "reference": {
+              "shape": [
+                24
+              ],
+              "dtype": "torch.float64",
+              "bytes": "jL4zBvZblL8njGi/eUGtv0JVoQwELsa/7p6tnNgOq7+62ziUW2HNPzD5vhoOa78/U0on8j4nvD9CBfYdtrrMvzEa1B0VPqm//2shajCWyD/+qeRfY03Fv0DnCAPKS+E/wATT6rKYrz9MDP7kD7HDP5020ewA5Lq/RWVFYzf7xb/wCezjIaa2P2AHoS9IJbQ/Bn5zEXxXpT82Q7BfQ3qZPxYKG92BMLy/QCGBUHwokz/yx8EA/SW8P3lEfUD437u/"
+            },
+            "mps_bytes": 6400,
+            "driver_bytes": 9125888
+          },
+          {
+            "token": 2,
+            "k": {
+              "shape": [
+                8,
+                8
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AAAAAAAAFL4AAJi9AABAPAAAuD0AABi+AABgPQAAqD0AAEC8AACwPQAAqL0AAEA9AADIvQAAJD4AAEA8AAAQPgAAADwAACi+AADgvAAAgLwAAEC9AAAQvgAAML0AALC9AAAAAAAAMD4AAAC8AAAgPQAA4DwAAIC8AADgvAAAmD0AANA9AAAgvQAAND4AAHC9AACQPQAAmL0AAJC9AADYvQAAyD0AAAC9AAAYvgAA8D0AADg+AAAQPQAAAD0AAIA7AAAAPAAAUL0AAAAAAADAPAAAgL0AAKi9AACYPQAA6L0AAAAAAAAUvgAAmL0AAEA8AAC4PQAAGL4AAGA9AACoPQ=="
+            },
+            "v": {
+              "shape": [
+                8,
+                8
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AABAPQAAmD0AACC9AABAPAAALL4AAKC9AABgPQAA2L0AAKC8AAAUvgAAGL4AAMA8AACAvQAAQL0AAGA9AAD4PQAAMD4AAHg+AACAvQAARD4AADC9AAC4PQAAALwAAEA8AABAvQAAkD0AACA+AACwPQAAYL0AANi9AAAwvgAAiL0AAAg+AAAIPgAAiD0AABi+AACIPQAAgDsAAIA8AADgvAAAsL0AAIA8AAC4vQAAJL4AAGC9AACAOwAAAAAAAKi9AACAPQAAQD0AAKg9AADAvAAARD4AAK4+AABYvgAAgDsAAEA9AACYPQAAIL0AAEA8AAAsvgAAoL0AAGA9AADYvQ=="
+            },
+            "logits": {
+              "shape": [
+                24
+              ],
+              "dtype": "torch.float32",
+              "bytes": "d3ULPkvtHb2FTug+UBSruwBzADsQCI4+0K/aO4i61j0CCWi+UBavvVTn+T1uLzW+fc6uvZyQKL4qNXc9v3UlPrztTT0hMxC9rNTUPXiMEr2wh3a8gt37vdAUQL4lvIu8"
+            },
+            "reference": {
+              "shape": [
+                24
+              ],
+              "dtype": "torch.float64",
+              "bytes": "7+Rw565uwT9CVAkYqb2jvxlz7KDQCd0/IOMWSYpidb8YMOvRYg5gP/k8Dv8BwdE/bLy8aftVez8lp1LAUNe6P5hwxmAgAc2/JoHRD8ritb+M6ZeJ6jy/P1qAIrrtpca/RVkWpM/Ztb9Gr2mGExLFv6qrefmk5q4//HsXyreuxD8Ao5K/t72pPxJcnBRkBqK/sZxwt5Wauj9d5H3vjlGiv2pq/q/20I6/BJf2ZLB7v78YjUL8mQLIv0Y4+YGEd5G/"
+            },
+            "mps_bytes": 6656,
+            "driver_bytes": 9125888
+          },
+          {
+            "token": 23,
+            "k": {
+              "shape": [
+                9,
+                8
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AAAAAAAAFL4AAJi9AABAPAAAuD0AABi+AABgPQAAqD0AAEC8AACwPQAAqL0AAEA9AADIvQAAJD4AAEA8AAAQPgAAADwAACi+AADgvAAAgLwAAEC9AAAQvgAAML0AALC9AAAAAAAAMD4AAAC8AAAgPQAA4DwAAIC8AADgvAAAmD0AANA9AAAgvQAAND4AAHC9AACQPQAAmL0AAJC9AADYvQAAyD0AAAC9AAAYvgAA8D0AADg+AAAQPQAAAD0AAIA7AAAAPAAAUL0AAAAAAADAPAAAgL0AAKi9AACYPQAA6L0AAAAAAAAUvgAAmL0AAEA8AAC4PQAAGL4AAGA9AACoPQAAQLwAAIA7AACwPQAAwLwAAPi9AABAPAAAuL0AAAw+"
+            },
+            "v": {
+              "shape": [
+                9,
+                8
+              ],
+              "dtype": "torch.float32",
+              "bytes": "AABAPQAAmD0AACC9AABAPAAALL4AAKC9AABgPQAA2L0AAKC8AAAUvgAAGL4AAMA8AACAvQAAQL0AAGA9AAD4PQAAMD4AAHg+AACAvQAARD4AADC9AAC4PQAAALwAAEA8AABAvQAAkD0AACA+AACwPQAAYL0AANi9AAAwvgAAiL0AAAg+AAAIPgAAiD0AABi+AACIPQAAgDsAAIA8AADgvAAAsL0AAIA8AAC4vQAAJL4AAGC9AACAOwAAAAAAAKi9AACAPQAAQD0AAKg9AADAvAAARD4AAK4+AABYvgAAgDsAAEA9AACYPQAAIL0AAEA8AAAsvgAAoL0AAGA9AADYvQAAMD4AAAi+AACgPQAAUD0AACA9AAC4vQAAcD0AAIA8"
+            },
+            "logits": {
+              "shape": [
+                24
+              ],
+              "dtype": "torch.float32",
+              "bytes": "UuvxvfoWeT30TaG87idTPp8kUb5E8gm+PEe8vWA4GztacHa8Oy5AvW5dfj1fzfa9JKfMvQ+5BD26MdK9RAcyvGo5Zz0WeNE8SGovvobnR70yrAK+BHbfPQbRO7084ZM+"
+            },
+            "reference": {
+              "shape": [
+                24
+              ],
+              "dtype": "torch.float64",
+              "bytes": "xzxWK2o9vr8W9huS3yKvP19gqGy+KZS/EnMWpv1kyj8bbpnMkyTKv8ZWhHtIPsG/qIelcueIt7+4CMIODmdjPyB+tiEKzo6/xKSYwMcFqL9ywPzlrcuvP+rheNOr2b6/QPaViOSUub8Ad3/TIZegP3uc3EA3Rrq/xGykt+hAhr/v4R4mLeesPxe6PRIDL5o/DWYbDUntxb+/pbt+8PyovyTJSUWGVcC/zayBjsDuuz/mNsndIHqnv1sGGWUnfNI/"
+            },
+            "mps_bytes": 7424,
+            "driver_bytes": 9125888
+          }
+        ],
+        "max_rss_bytes": 454754304
+      }
+    }
+  ]
+}

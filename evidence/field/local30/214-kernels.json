@@ -1,0 +1,316 @@
+{
+  "bits": {
+    "torch": "2.14.0",
+    "rows": [
+      {
+        "name": "popc32.ptx",
+        "sha256": "64b5f2e11f8f6b91b29ca5bade26ef8f9f479cf37b23199791787d90504c3880",
+        "launches": 6
+      },
+      {
+        "name": "popc32.cubin",
+        "sha256": "7ee6aea60a54c30132a7153458451d5ae0bd7df053e47b7d6586ce5fcd225203",
+        "launches": 6
+      },
+      {
+        "name": "popc32.fatbin",
+        "sha256": "6535ccd9db2b3a66a40be5fada2718ef69157761acc6091eb9f14ed3c19095b5",
+        "launches": 6
+      },
+      {
+        "name": "popc64.ptx",
+        "sha256": "2a0727d22fee746105c6bf2baae3912f190ea5407774d2297af9b7ca176e6c79",
+        "launches": 6
+      },
+      {
+        "name": "popc64.cubin",
+        "sha256": "58caebfdacb51cc6aab3f127644f1ae08323adeecb6bf93a9953522b554b55e7",
+        "launches": 6
+      },
+      {
+        "name": "popc64.fatbin",
+        "sha256": "c73938fd2767742717b82909ecf1d74e3ae43f6f90873b95955ebc02eaf2d3ce",
+        "launches": 6
+      },
+      {
+        "name": "brev32.ptx",
+        "sha256": "09357b3c2935fe799136d9174efae6589584413b159894946582fd074b55ecec",
+        "launches": 6
+      },
+      {
+        "name": "brev32.cubin",
+        "sha256": "d5823b5e2923ebc2776c59b963ffca3d9ae967d7ccff20c9273673d5ea0c6fdc",
+        "launches": 6
+      },
+      {
+        "name": "brev32.fatbin",
+        "sha256": "9285896bc1c359eb11f5e705656fb4bcbd2b2635b913be9fe4de8cc21dfce341",
+        "launches": 6
+      },
+      {
+        "name": "brev64.ptx",
+        "sha256": "90fc886b5d41be52f2ff1d725461323479503e9c792b0c81061f3474ea28d04d",
+        "launches": 6
+      },
+      {
+        "name": "brev64.cubin",
+        "sha256": "c7c11f37c2297f9b5c8292e22bed9705d03227cd839b9eed08b403b0d229549a",
+        "launches": 6
+      },
+      {
+        "name": "brev64.fatbin",
+        "sha256": "a4707385bb6c7a360e79c09d371c90a8408a8b9a47a1e5e94d230839a1257186",
+        "launches": 6
+      },
+      {
+        "name": "clz32.ptx",
+        "sha256": "37272af20a7237f7d86c7479731cdeb361e33dedc9e848c846a6dd53302ad000",
+        "launches": 6
+      },
+      {
+        "name": "clz32.cubin",
+        "sha256": "ede737558c5d125ee20b61cbed99573fa4e574054c3300c701355cbf8777dfae",
+        "launches": 6
+      },
+      {
+        "name": "clz32.fatbin",
+        "sha256": "b291bc0cebad13472821834564fd1896d3adb9687b75e03d418dfc2f85e9e241",
+        "launches": 6
+      },
+      {
+        "name": "clz64.ptx",
+        "sha256": "64c327fc6621078790619c95f4761fa959cbea7db6179de70886b032ff72cbfe",
+        "launches": 6
+      },
+      {
+        "name": "clz64.cubin",
+        "sha256": "a63ae512f74f5d9b8d2e336ef2bdcf7d7f45641497ba2720e73ed1e626e5acfe",
+        "launches": 6
+      },
+      {
+        "name": "clz64.fatbin",
+        "sha256": "bc2952298911233971906e7bba37a568731d8a9d15c1ae13aa35461ad6d3836c",
+        "launches": 6
+      }
+    ]
+  },
+  "tiles": {
+    "torch": "2.14.0",
+    "rows": [
+      {
+        "name": "tail-1.json",
+        "sha256": "37a561c888b950e9378dabf9309fb8a71675b30c61903647bae43774fdfa3403",
+        "launches": 21,
+        "async_ops": 0
+      },
+      {
+        "name": "tail-2.json",
+        "sha256": "96dd6b8e7c86040565af1b1c3956341e5823f52277d305f2812f9c872b8116d6",
+        "launches": 21,
+        "async_ops": 0
+      },
+      {
+        "name": "tail-3.json",
+        "sha256": "b313b393502f8c2d75f183e7399b130db35079972583282f45f24967ef4d7cce",
+        "launches": 21,
+        "async_ops": 0
+      },
+      {
+        "name": "stage-2.json",
+        "sha256": "01ac2ed3520d183aab87f5a76a97d0c72f98d2351e0c2b72196c5177ef8f8725",
+        "launches": 15,
+        "async_ops": 12
+      },
+      {
+        "name": "stage-3.json",
+        "sha256": "90a05e9ec0ade7f19ce585724ebcd7079c9c1131908b661eb4ba6022b6eb3cfb",
+        "launches": 15,
+        "async_ops": 16
+      }
+    ]
+  },
+  "tune": {
+    "torch": "2.14.0",
+    "rows": [
+      {
+        "size": 17,
+        "valid": 2,
+        "applications": 4,
+        "cache_hits": 3,
+        "winner": {
+          "T": 64
+        }
+      },
+      {
+        "size": 64,
+        "valid": 2,
+        "applications": 4,
+        "cache_hits": 3,
+        "winner": {
+          "T": 64
+        }
+      },
+      {
+        "size": 127,
+        "valid": 2,
+        "applications": 4,
+        "cache_hits": 3,
+        "winner": {
+          "T": 64
+        }
+      },
+      {
+        "size": 193,
+        "valid": 2,
+        "applications": 4,
+        "cache_hits": 3,
+        "winner": {
+          "T": 64
+        }
+      }
+    ]
+  },
+  "client": {
+    "torch": "2.14.0",
+    "builds": 8,
+    "checks": 8,
+    "counts": {
+      "cupy/ptx": 1,
+      "cupy/compile_llvm_metal": 2,
+      "cupy/compile_module": 1,
+      "cupy/from_host": 16,
+      "compiler/llvm_metal": 8,
+      "cupy/to_host": 8
+    }
+  },
+  "upsort": {
+    "commit": "dda8a1675580fa218c91ef21d68a8066fe528ed5",
+    "torch": "2.14.0",
+    "files": {
+      "setup.py": "cf5f276d6acb164b308e06326ba1b51c02db36169b5e00f7670dface87525db5",
+      "torchsort/ops.py": "1185e8ede8dc1835462281a2d1f49034899e3efcdf2d3b7591087b5c1bc62250",
+      "torchsort/isotonic_cuda.cu": "d3d089e390620ea09e99382965e02ec065054eb8c4ef6e036f9febc66ba76921",
+      "torchsort/isotonic_cpu.cpp": "4c9d8f68620fec970961d4afedcc459cbdb19e421114e331030d3e05b41a95cd"
+    },
+    "counts": {
+      "compiler/project_extension": 1,
+      "compiler/llvm_metal": 96
+    },
+    "rows": {
+      "soft_sort_l2": {
+        "tests": 12,
+        "passes": 12,
+        "max_abs": 0.0,
+        "misses": []
+      },
+      "soft_rank_l2": {
+        "tests": 12,
+        "passes": 12,
+        "max_abs": 0.0,
+        "misses": []
+      },
+      "isotonic_l2": {
+        "tests": 12,
+        "passes": 12,
+        "max_abs": 0.0,
+        "misses": []
+      },
+      "isotonic_l2_backward": {
+        "tests": 12,
+        "passes": 12,
+        "max_abs": 1.1920928955078125e-07,
+        "misses": []
+      },
+      "soft_sort_kl": {
+        "tests": 12,
+        "passes": 12,
+        "max_abs": 2.384185791015625e-07,
+        "misses": []
+      },
+      "soft_rank_kl": {
+        "tests": 12,
+        "passes": 12,
+        "max_abs": 0.0001068115234375,
+        "misses": []
+      },
+      "isotonic_kl": {
+        "tests": 12,
+        "passes": 12,
+        "max_abs": 9.5367431640625e-07,
+        "misses": []
+      },
+      "isotonic_kl_backward": {
+        "tests": 12,
+        "passes": 12,
+        "max_abs": 4.76837158203125e-07,
+        "misses": []
+      }
+    }
+  },
+  "upstream": [
+    {
+      "repo": "rusty1s/pytorch_spline_conv",
+      "commit": "b2360d5f271490c75f30e633e7da654fe6be0071",
+      "file": "csrc/cuda/basis_cuda.cu",
+      "sha256": "6f2d4ef540d48f55173f351799918ad5322d3fa939449896c00e74680d93f8ae",
+      "entry": "spline_basis_fw_kernel",
+      "launches": [
+        {
+          "line": 126,
+          "arguments": "<<<BLOCKS(basis.numel()), THREADS, 0, stream>>>(\n              pseudo_data, kernel_size_data, is_open_spline_data, basis_data,\n              weight_index_data, E, D, S, basis.numel());"
+        },
+        {
+          "line": 208,
+          "arguments": "<<<BLOCKS(grad_pseudo.numel()), THREADS, 0, stream>>>(\n              grad_basis_data, pseudo_data, kernel_size_data,\n              is_open_spline_data, grad_pseudo_data, E, D, S,\n              grad_pseudo.numel());"
+        }
+      ],
+      "loader": "unrecognized",
+      "project": "Preprocessor directives require a reviewed translation unit",
+      "device": "Preprocessor directives require a reviewed translation unit"
+    },
+    {
+      "repo": "rusty1s/pytorch_cluster",
+      "commit": "e9a855c284b45edcbf0282cf70ac09bee0ce4e49",
+      "file": "csrc/cuda/radius_cuda.cu",
+      "sha256": "631a97e6b20b1a2b0d891bf8e20bf077932810f8d9ae68bb67987cd67d9cd78a",
+      "entry": "radius_kernel",
+      "launches": [
+        {
+          "line": 86,
+          "arguments": "<<<BLOCKS, THREADS, 0, stream>>>(\n            x.data_ptr<scalar_t>(), y.data_ptr<scalar_t>(),\n            ptr_x.value().data_ptr<int64_t>(),\n            ptr_y.value().data_ptr<int64_t>(), row.data_ptr<int64_t>(),\n            col.data_ptr<int64_t>(), r * r, x.size(0), y.size(0), x.size(1),\n            ptr_x.value().numel() - 1, max_num_neighbors, ignore_same_index);"
+        }
+      ],
+      "loader": "unrecognized",
+      "project": "Header escapes the source project",
+      "device": "Preprocessor directives require a reviewed translation unit"
+    },
+    {
+      "repo": "teddykoker/torchsort",
+      "commit": "dda8a1675580fa218c91ef21d68a8066fe528ed5",
+      "file": "torchsort/isotonic_cuda.cu",
+      "sha256": "d3d089e390620ea09e99382965e02ec065054eb8c4ef6e036f9febc66ba76921",
+      "entry": "isotonic_l2_kernel",
+      "launches": [
+        {
+          "line": 319,
+          "arguments": "<<<blocks, threads>>>(\n            y.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            sol.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            sums.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            target.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            c.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            n,\n            batch);"
+        },
+        {
+          "line": 346,
+          "arguments": "<<<blocks, threads>>>(\n            y.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            w.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            sol.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            lse_y_.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            lse_w_.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            target.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            n,\n            batch);"
+        },
+        {
+          "line": 370,
+          "arguments": "<<<blocks, threads>>>(\n            s.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            sol.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            grad_input.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            ret.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            sizes.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            n,\n            batch);"
+        },
+        {
+          "line": 393,
+          "arguments": "<<<blocks, threads>>>(\n            s.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            sol.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            grad_input.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            ret.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            sizes.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            n,\n            batch);"
+        }
+      ],
+      "loader": "accepted",
+      "project": "accepted",
+      "device": "Clang CUDA frontend: <stdin>:455:5: error: use of undeclared identifier 'torch'\n  455 |     torch::PackedTensorAccessor32<scalar_t, 2, torch::RestrictPtrTraits> solution, \n      |     ^\n<stdin>:454:17: error: variable has incomplete type 'void'\n  454 | __device__ void partition(\n      |             "
+    }
+  ]
+}

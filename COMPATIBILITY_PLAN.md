@@ -1,0 +1,161 @@
+# MetalPort compatibility plan
+
+[Status checklist](CHECKLIST.md#partial-items) · [Evidence at the start of this plan](https://github.com/Reasonic/MetalPort/tree/539e39fdd9f2de2e893bdf657e0d10531864c0bc)
+
+**23 of 33 milestones verified, 8 partial, 2 blocked.** The eight partial items have passed **15 of 24** A/B/C milestones. Seven have passed both the working core (A) and the larger test (B). CuPy has passed A. Its last B input also fails NVIDIA compilation. All eight still have broader compatibility work in C.
+
+**24 of 30 local tasks passed their scoped checks.** The [M5 results and reproduction guide](benchmarks/field/LOCAL30.md) link the individual tests, failure cases and [measurements](evidence/field/local30/). U17.1 also passed with the offline assembler, bringing the full plan to **25 of 51**. A checked diagnostic means the failure was reproduced and localized. It does not mean the original compiler failure has disappeared.
+
+## Work at a glance
+
+**51 tasks** grouped by the main resource needed for the stated check. These counts estimate the number of tasks. They do not measure percent complete. A small diagnostic and a large compiler change each count once.
+
+| Area | M5 locally | Other inputs or tools | NVIDIA reference or engine | Two devices | Total |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| U11 · Graphs | 7 | 0 | 0 | 0 | 7 |
+| U07 · Attention | 5 | 1 | 0 | 0 | 6 |
+| U03 · Extensions | 4 | 1 | 0 | 0 | 5 |
+| U01 · CUDA C++ | 2 | 0 | 3 | 0 | 5 |
+| U02 · Triton | 3 | 1 | 1 | 0 | 5 |
+| U04 · CuPy | 3 | 1 | 1 | 0 | 5 |
+| U17 · Binaries | 3 | 1 | 1 | 0 | 5 |
+| U16 · Sharding | 1 | 0 | 0 | 4 | 5 |
+| U12 · TensorRT | 1 | 0 | 3 | 0 | 4 |
+| U15 · NCCL | 1 | 0 | 0 | 3 | 4 |
+| **Total** | **30** | **5** | **9** | **7** | **51** |
+
+The 30 local checks include the native-queue test on the verified PyTorch 2.14 build and two preparation tasks for blocked items. The five other inputs are compiler exports, a reference build, offline tools or upstream clarification. The two-device column includes tests with specific hardware requirements. See each task before arranging access.
+
+## Six local tasks still open
+
+| Task | Next test that could close the gap |
+| --- | --- |
+| U07.2 | Match forced Pythia scores, caches and independent predictions on 2.14 at both original and unseen seeds. Keep auto routing until then. |
+| U03.1 | Validate the optional extension factory and dispatch table with an independent held-out package. Resolve the dynamic graph package loaders. |
+| U17.2 | Drive the remaining 146 diagnostic-only returns with valid inputs or prove paths unreachable. |
+| U17.4 | Load and execute both binary entry points. Offline checks confirm argument offsets and 11 relocations. The loader rejects both images. |
+| U02.3 | Capture a device timeline for staged copies and barriers against a serial Metal implementation. |
+| U11.7 | Extend the command vocabulary beyond tensor programs and compare unsupported capture, alias and lifetime behavior with a CUDA trace. |
+
+### Dependencies and cost
+
+| Resource | What it unlocks | What remains outside that evidence |
+| --- | --- | --- |
+| Current M5 | Compiler changes, inference, accuracy, memory, rollback and failure tests | NVIDIA runtime behavior and independent GPU communication |
+| Linux compiler environment | Fresh Triton exports and offline CUDA compilation where needed | Execution on NVIDIA hardware |
+| Corrected upstream source or authoritative specification | A new valid CuPy solver fixture | The original pinned source remains defective |
+| One compatible NVIDIA GPU with the matching software | CUDA, Triton, CuPy and binary references, TensorRT plans and plugin outputs | NCCL communication between physical GPUs |
+| A second independent accelerator, for example another Mac | U16 transport, sharding, scaling and real peer-loss tests | NCCL-specific behavior |
+| Two compatible NVIDIA GPUs | U15 NCCL references and an additional U16 configuration | A native Apple transport still needs its own validation |
+
+**Small** means a bounded diagnostic, fixture or guard. **Medium** means a focused implementation with tests. **Large** means a subsystem change or a multi-device experiment. These are relative estimates. Hardware access and upstream response times are separate. Each box names where the work can be verified.
+
+## U11 · Graph capture and replay — partial
+
+[Mixed-length results](benchmarks/field/MIXED_REPLAY.md) cover 9,408 exact next-token score vectors. Serial replay remains the default. The [new tests](benchmarks/field/LOCAL30.md) cover guarded equal-length grouping and two unequal unpadded prefixes in one graph. Native event handoff passed 768 comparisons for pure fixed graphs. The [original MPSGraph compiler](benchmarks/field/TRANSFER.md#numerical-limits) has separate precision failures.
+
+- [x] **U11.1 · Small · M5.** Group active rows by live length and compatible cache layout. Restore original output order. Test pauses, duplicates, dropped rows, replacements and rows at capacity against the current serial plan.
+- [x] **U11.2 · Medium · M5.** Execute compatible rows together. Prove a single graph call processes multiple rows, compare every score and live cache against independent unpadded inference, and measure warmed tokens/s, latency and peak memory against serial runs. Keep serial execution when grouping changes arithmetic or loses speed.
+- [x] **U11.3 · Large · M5.** Execute unequal active lengths in the same call. Test interior mask gaps with explicit positions, empty selections and mixed left/right padding. Verify masked cells cannot affect results or receive writes.
+- [x] **U11.4 · Medium · M5.** Add sliding-window cache support. Exercise first eviction, multiple wraps, forks and failed appends. Match logical positions, keys, values and scores to a windowed reference.
+- [x] **U11.5 · Medium · M5.** Reproduce the original compiler's four FP32 prompt failures and reduced-precision misses. Isolate the first divergent operation. Retain the FP64 normalization control and original tolerances. Report nonfinite eager controls separately.
+- [x] **U11.6 · Large · M5 with native queues.** Extend async replay to declared writes, then isolated random generators. Test producer/consumer ordering, failed submissions, seed restoration and buffer lifetime under reuse. Detect accidental host fences.
+- [ ] **U11.7 · Large · M5.** Extend capture to additional data-dependent branches and pool reuse. Check graph reset, aliasing and pool lifetime. Record device commands that still cannot be represented. Compare CUDA-specific behavior with NVIDIA traces before claiming parity.
+
+## U07 · Fused attention — partial
+
+The [200-layout panel](CHECKLIST.md#partial-items) passed. The previous full-fusion build missed [12 ViT cases](benchmarks/field/ATOMIC_REPLAY.md) and [two Pythia choices](benchmarks/field/COMPACT.md#pythia). The [current run](benchmarks/field/LOCAL30.md) passes all 280 conditional replays. Forced Pythia on 2.14 still fails.
+
+- [x] **U07.1 · Medium · M5.** Locate the first ViT divergence and correct the lowering. Pass all 280 full-fusion replays under the existing limits. Record which operations actually fused.
+- [ ] **U07.2 · Medium · M5.** Recover both Pythia choices under forced fusion. Check the same prefixes, logits, cache contents and independent generation. Keep automatic mode as a regression control.
+- [x] **U07.3 · Medium · M5.** Add a new family of score reductions and discrete routing. Compare probabilities, selected indices, tie handling, fully masked rows and empty routes to an independent implementation.
+- [x] **U07.4 · Large · M5.** Combine unfamiliar rotary position layouts with paged or windowed cache updates. Cover page boundaries, duplicate destinations, invalid metadata and unchanged storage after failure. Reuse U11.4 fixtures.
+- [x] **U07.5 · Large · M5.** Extend compiled training to a new fused backward and higher derivative. Check seeded dropout, first and second derivatives against independent high-precision calculations. Prove the compiled path ran.
+- [ ] **U07.6 · Large · M5 plus compiler inputs.** Run previously unseen fused CUDA and Triton attention kernels from unchanged callers. Record compiler rejections separately from numerical failures and eager fallbacks. Feed unsupported operations into U01 and U02.
+
+## U03 · C++ and CUDA extensions — partial
+
+[200 wrapper tests](benchmarks/field/README.md#extensions) passed. A package can still fail during configuration, native linking or object cleanup even when its kernel is supported.
+
+- [ ] **U03.1 · Small · M5.** Install fresh upstream projects using their original loaders. Save the first failure at configuration, preprocessing, compilation, import, dispatch or execution. Keep a separate held-out project for each selected fix.
+- [x] **U03.2 · Medium · M5.** Resolve generated headers, nested macros and build flags across multiple sources. Compare the exported names, argument types and selected overloads with the original build manifest.
+- [x] **U03.3 · Medium · M5.** Cover mutable outputs, views and optional arguments. Check aliases, strides, return identity and unchanged caller storage after exceptions.
+- [x] **U03.4 · Large · M5.** Support one new class that owns device resources. Test repeated construction, sharing, destruction, failures and cleanup with live tensor views.
+- [ ] **U03.5 · Large · M5 and reference build.** Resolve a real native dependency and verify its calling convention and outputs. Distinguish translated host code, a replacement library and an unsupported NVIDIA-only dependency. Use U01.4 for cross-file device symbols.
+
+## U01 · CUDA C++ source translation — partial
+
+[200 builds and a separate 200 numerical cases](benchmarks/field/README.md#cuda-panels) passed. General control flow, device linking and external device functions remain open.
+
+- [x] **U01.1 · Small · M5.** Classify failures from unseen source projects by the first unsupported compiler operation. Preserve original launch arguments. Reduce one failure to a small test and retain the full caller for validation.
+- [ ] **U01.2 · Large · M5 plus NVIDIA reference.** Handle lanes that take different branches and later rejoin. Check partial warps, nested loops, active masks and legal synchronization. Reject unsafe barriers before writes.
+- [ ] **U01.3 · Medium · M5 plus NVIDIA reference.** Extend atomic operations and ordering for one missing type or memory scope. Compare returned old values, final state and allowed outcomes under contention.
+- [x] **U01.4 · Large · M5.** Link device helpers across translation units. Resolve constants and symbols, then reject missing definitions, duplicate symbols and mismatched signatures.
+- [ ] **U01.5 · Large · M5 plus NVIDIA reference.** Implement the most frequent missing device-library call from U01.1. Compare edge values, rounding and exceptional cases, then rerun unchanged callers. List unresolved external SDK requirements.
+
+## U02 · Triton compilation — partial
+
+[200 pointwise exports and 324 reductions](benchmarks/field/README.md#triton-reductions) passed. The [36 pipeline-copy tests](benchmarks/field/TRANSFERS.md#triton-copies) verified correctness. They did not measure overlap.
+
+- [ ] **U02.1 · Medium · M5 and Linux exports.** Run an unseen decorated kernel through specialization, export and launch. Compare its original caller to a frozen export. Verify cache invalidation when constants, strides or dtypes change.
+- [x] **U02.2 · Medium · M5.** Lower a new combination of tile layout, masked tail and loop-carried values. Test odd dimensions, transposes, empty tiles and guard regions around every output.
+- [ ] **U02.3 · Large · M5.** Test staged copies and barriers with changing inputs. Prove overlap with a GPU trace before reporting a pipeline speedup. Keep a serial correctness control.
+- [x] **U02.4 · Medium · M5.** Expand autotuning policies. Isolate candidate writes, reject invalid configurations, restore mutated inputs and validate the winner against a reference after cache reuse.
+- [ ] **U02.5 · Large · M5 plus NVIDIA reference.** Translate a new target-specific operation or inline PTX family. Verify operand widths and outputs against the originating program. Share instruction semantics with U17 where possible.
+
+## U04 · CuPy and RawKernel — partial
+
+[199/200 unedited builds with caller inputs](benchmarks/cupy/RESTORED.md) is a build count. Case 5 failed NVIDIA NVRTC on three targets. Case 104 compiles but attempts a negative array read. The edited 200/200 experiment stays separate.
+
+- [ ] **U04.1 · Small · M5 and upstream.** Preserve case 5's compiler diagnostics and case 104's runtime rejection. Obtain a corrected upstream revision or authoritative solver specification. Test corrected versions under separate IDs. Keep the pinned score visible.
+- [x] **U04.2 · Medium · M5.** Test CuPy array ownership and DLPack transfers across offsets, views, producer deletion and repeated consumption. Verify valid zero-copy aliases and reject stale or incompatible storage.
+- [x] **U04.3 · Medium · M5.** Cross streams with borrowed buffers. Exercise producer events, early release, reuse and concurrent readers. Prove that no consumer reads incomplete data.
+- [x] **U04.4 · Large · M5.** Extend module loading through U17. Test symbol selection, argument packing and dynamic shared memory through an unchanged CuPy caller. Count builds, launches and numerical passes separately.
+- [ ] **U04.5 · Large · NVIDIA reference.** Compare driver pointer attributes, external stream ownership and launch errors. Document which handles MetalPort can represent and reject incompatible foreign pointers. Native CUDA addresses cannot be treated as Metal allocations.
+
+## U17 · PTX and CUDA binaries — partial
+
+[400 distinct kernels on 11 compiler targets](benchmarks/field/ARCHITECTURES.md) passed against CPU references on the M5. This is one corpus recompiled for different targets. The [device-function tests](benchmarks/field/SM89_FINAL.md) also distinguish ordinary execution from diagnostic probes.
+
+- [x] **U17.1 · Small · M5 and offline tools.** Freeze fresh PTX, standalone cubin and machine-only fatbin fixtures. Verify symbols, hashes and target metadata. Report the first unsupported instruction or loader failure by format.
+- [ ] **U17.2 · Medium · M5.** Seek ordinary inputs that reach the 147 return sites previously exercised only by diagnostics. Record natural coverage, diagnostic coverage and proven unreachable sites separately.
+- [x] **U17.3 · Large · M5.** Add support for one new instruction family from U17.1. Test operand widths, predicates, addressing and result values. Require the binary-only run to work with embedded PTX absent.
+- [ ] **U17.4 · Large · M5.** Load a module with multiple entry points, shared constants and linked helpers. Verify relocations, parameter alignment, symbol selection and safe rejection of malformed inputs.
+- [ ] **U17.5 · Large · Compatible NVIDIA GPU.** Run identical supported images and arguments on actual hardware. Compare outputs, write boundaries, driver errors and device-side faults in isolated processes. Keep unmatched architectures listed as unverified.
+
+## U16 · Distributed sharding — partial
+
+[Full DeepSeek-V3 generation](benchmarks/field/STREAMING.md) ran across two local ranks on one M5. [Local communication and recovery](benchmarks/field/TRANSFERS.md#local-gloo-ranks) cannot establish what happens when a physical peer disappears.
+
+- [x] **U16.1 · Small · M5.** Package a repeatable small-model workload with a shard manifest, per-rank memory counters, reference logits and cache snapshots. Require unique ownership and account for deliberately replicated tensors.
+- [ ] **U16.2 · Medium · Two physical accelerators.** Start one rank per device. Verify device identities and disjoint checkpoint loading. Measure peak memory per rank and detect accidental full-model copies.
+- [ ] **U16.3 · Medium · Two physical accelerators.** Run prompt processing and cached generation, then a routed expert workload. Compare per-step scores, token IDs, expert ownership and cache state with the single-device reference.
+- [ ] **U16.4 · Large · Two physical accelerators.** Disconnect a real peer during loading, a collective and decoding. Require bounded failure, clean state and successful restart without stale messages.
+- [ ] **U16.5 · Medium · Two physical accelerators.** Compare one versus two devices at the same model size, precision and prompt lengths. Report time to first token, generation speed, communication time and memory. Separate capacity gains from speed gains.
+
+U16 can progress with two Macs over a supported transport. It does not depend on completing U15.
+
+## U12 · TensorRT engines — blocked
+
+[10/10 ONNX exports](benchmarks/field/INTERCHANGE_VIDEO.md) passed. A serialized TensorRT plan also contains runtime-specific choices. Its behavior has yet to be measured.
+
+- [x] **U12.1 · Small · M5.** Define a fixture with exact input bytes, tensor names, shapes, precision, optimization profiles, plugin versions and expected outputs. Validate the comparison tool with matching and deliberately changed ONNX outputs.
+- [ ] **U12.2 · Medium · NVIDIA GPU with TensorRT.** Build and execute one static engine and one dynamic engine. Save trusted plan hashes, environment versions, outputs at minimum, typical and maximum shapes, and out-of-range errors.
+- [ ] **U12.3 · Large · M5 with those fixtures.** Determine which plan operations and bindings can be recovered. Demonstrate one direct plan-to-Metal execution or document the first opaque dependency. Keep an ONNX re-export path separately labeled.
+- [ ] **U12.4 · Large · Plugin source or specification and NVIDIA reference.** Translate one plugin, compare output and workspace behavior, and reject unknown plugins explicitly. A closed plugin can remain blocked even after obtaining a GPU.
+
+## U15 · Multi-GPU communication and NCCL — blocked
+
+[233,472 local Gloo collectives and 72 recovery checks](benchmarks/field/TRANSFERS.md#local-gloo-ranks) exercised workers sharing one GPU. Real peer communication and NCCL behavior still need independent evidence.
+
+- [x] **U15.1 · Small · M5.** Define identical rank inputs, operation order and error expectations for broadcast, all-reduce, all-gather, reduce-scatter and point-to-point exchange. Reuse the existing local harness.
+- [ ] **U15.2 · Medium · Two NVIDIA GPUs with NCCL.** Capture outputs and completion ordering for each operation, including in-place buffers and concurrent streams. Save versions, topology and rank identities.
+- [ ] **U15.3 · Large · Two independent Apple accelerators.** Run matching workloads through an Apple-compatible transport. Verify results and visibility before reusing buffers. Report CPU staging, copies and synchronization explicitly.
+- [ ] **U15.4 · Large · Both environments.** Compare mismatched calls, timeouts, peer loss and cleanup in isolated workers. Name any unsupported behavior. A compatible transport can cover application semantics while native NCCL remains unavailable on Metal.
+
+## How to record progress
+
+1. Pin inputs, software versions and the reference result **before** changing a compiler or runtime. Reserve fresh upstream callers for the final check.
+2. Keep build success, device execution, numerical agreement and speed as separate measurements. Record skips and fallback paths. For translation tests, keep source unchanged and implicit CPU fallback disabled.
+3. For each completed box, link the original failure, change, regression test and independent rerun. Use the existing numerical thresholds. Preserve exact scores and live caches where the current decoder already matches.
+4. Report progress by task ID and by unresolved dependencies. Keep the 33-item headline until a parent milestone meets its original scope. Any narrower product support contract should be agreed separately.

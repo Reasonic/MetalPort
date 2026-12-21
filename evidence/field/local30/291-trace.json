@@ -1,0 +1,1760 @@
+{
+  "bfloat16": {
+    "torch": "2.9.1",
+    "dtype": "bfloat16",
+    "rows": [
+      {
+        "index": 0,
+        "ops": [
+          {
+            "op": "embedding",
+            "shape": [
+              1,
+              1,
+              768
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "matmul",
+            "shape": [
+              1,
+              8,
+              1
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "cos",
+            "shape": [
+              1,
+              1,
+              16
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              16
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "sin",
+            "shape": [
+              1,
+              1,
+              16
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              16
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "layer_norm",
+            "shape": [
+              1,
+              1,
+              768
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "linear",
+            "shape": [
+              1,
+              1,
+              2304
+            ],
+            "exact": false,
+            "finite": true,
+            "max_abs": 0.0625
+          }
+        ],
+        "measured": 49
+      },
+      {
+        "index": 1,
+        "ops": [
+          {
+            "op": "embedding",
+            "shape": [
+              1,
+              1,
+              768
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "matmul",
+            "shape": [
+              1,
+              8,
+              1
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "cos",
+            "shape": [
+              1,
+              1,
+              16
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              16
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "sin",
+            "shape": [
+              1,
+              1,
+              16
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              16
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "layer_norm",
+            "shape": [
+              1,
+              1,
+              768
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "linear",
+            "shape": [
+              1,
+              1,
+              2304
+            ],
+            "exact": false,
+            "finite": true,
+            "max_abs": 0.0625
+          }
+        ],
+        "measured": 49
+      }
+    ]
+  },
+  "coder-bfloat16": {
+    "torch": "2.9.1",
+    "dtype": "bfloat16",
+    "rows": [
+      {
+        "index": 0,
+        "ops": [
+          {
+            "op": "embedding",
+            "shape": [
+              1,
+              1,
+              896
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "matmul",
+            "shape": [
+              1,
+              32,
+              1
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "cos",
+            "shape": [
+              1,
+              1,
+              64
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              64
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "sin",
+            "shape": [
+              1,
+              1,
+              64
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              64
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "pow",
+            "shape": [
+              1,
+              1,
+              896
+            ],
+            "exact": false,
+            "finite": true,
+            "max_abs": 4.656612873077393e-10
+          }
+        ],
+        "measured": 49
+      },
+      {
+        "index": 1,
+        "ops": [
+          {
+            "op": "embedding",
+            "shape": [
+              1,
+              1,
+              896
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "matmul",
+            "shape": [
+              1,
+              32,
+              1
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "cos",
+            "shape": [
+              1,
+              1,
+              64
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              64
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "sin",
+            "shape": [
+              1,
+              1,
+              64
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              64
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "pow",
+            "shape": [
+              1,
+              1,
+              896
+            ],
+            "exact": false,
+            "finite": true,
+            "max_abs": 4.656612873077393e-10
+          }
+        ],
+        "measured": 49
+      }
+    ]
+  },
+  "coder-float16": {
+    "torch": "2.9.1",
+    "dtype": "float16",
+    "rows": [
+      {
+        "index": 0,
+        "ops": [
+          {
+            "op": "embedding",
+            "shape": [
+              1,
+              1,
+              896
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "matmul",
+            "shape": [
+              1,
+              32,
+              1
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "cos",
+            "shape": [
+              1,
+              1,
+              64
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              64
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "sin",
+            "shape": [
+              1,
+              1,
+              64
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              64
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "pow",
+            "shape": [
+              1,
+              1,
+              896
+            ],
+            "exact": false,
+            "finite": true,
+            "max_abs": 4.656612873077393e-10
+          }
+        ],
+        "measured": 49
+      },
+      {
+        "index": 1,
+        "ops": [
+          {
+            "op": "embedding",
+            "shape": [
+              1,
+              1,
+              896
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "matmul",
+            "shape": [
+              1,
+              32,
+              1
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "cos",
+            "shape": [
+              1,
+              1,
+              64
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              64
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "sin",
+            "shape": [
+              1,
+              1,
+              64
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              64
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "pow",
+            "shape": [
+              1,
+              1,
+              896
+            ],
+            "exact": false,
+            "finite": true,
+            "max_abs": 4.656612873077393e-10
+          }
+        ],
+        "measured": 49
+      }
+    ]
+  },
+  "float16": {
+    "torch": "2.9.1",
+    "dtype": "float16",
+    "rows": [
+      {
+        "index": 0,
+        "ops": [
+          {
+            "op": "embedding",
+            "shape": [
+              1,
+              1,
+              768
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "matmul",
+            "shape": [
+              1,
+              8,
+              1
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "cos",
+            "shape": [
+              1,
+              1,
+              16
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              16
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "sin",
+            "shape": [
+              1,
+              1,
+              16
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              16
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "layer_norm",
+            "shape": [
+              1,
+              1,
+              768
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "linear",
+            "shape": [
+              1,
+              1,
+              2304
+            ],
+            "exact": false,
+            "finite": true,
+            "max_abs": 0.0078125
+          }
+        ],
+        "measured": 49
+      },
+      {
+        "index": 1,
+        "ops": [
+          {
+            "op": "embedding",
+            "shape": [
+              1,
+              1,
+              768
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "matmul",
+            "shape": [
+              1,
+              8,
+              1
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "cos",
+            "shape": [
+              1,
+              1,
+              16
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              16
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "sin",
+            "shape": [
+              1,
+              1,
+              16
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              16
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "layer_norm",
+            "shape": [
+              1,
+              1,
+              768
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "linear",
+            "shape": [
+              1,
+              1,
+              2304
+            ],
+            "exact": false,
+            "finite": true,
+            "max_abs": 0.0078125
+          }
+        ],
+        "measured": 49
+      }
+    ]
+  },
+  "float32": {
+    "torch": "2.9.1",
+    "dtype": "float32",
+    "rows": [
+      {
+        "index": 1,
+        "ops": [
+          {
+            "op": "embedding",
+            "shape": [
+              1,
+              1,
+              1024
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "matmul",
+            "shape": [
+              1,
+              8,
+              1
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "cos",
+            "shape": [
+              1,
+              1,
+              16
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              16
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "sin",
+            "shape": [
+              1,
+              1,
+              16
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              16
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "layer_norm",
+            "shape": [
+              1,
+              1,
+              1024
+            ],
+            "exact": false,
+            "finite": true,
+            "max_abs": 4.76837158203125e-07
+          }
+        ],
+        "measured": 49
+      },
+      {
+        "index": 3,
+        "ops": [
+          {
+            "op": "embedding",
+            "shape": [
+              1,
+              1,
+              1024
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "matmul",
+            "shape": [
+              1,
+              8,
+              1
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "cos",
+            "shape": [
+              1,
+              1,
+              16
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              16
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "sin",
+            "shape": [
+              1,
+              1,
+              16
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              16
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "layer_norm",
+            "shape": [
+              1,
+              1,
+              1024
+            ],
+            "exact": false,
+            "finite": true,
+            "max_abs": 4.76837158203125e-07
+          }
+        ],
+        "measured": 49
+      },
+      {
+        "index": 5,
+        "ops": [
+          {
+            "op": "embedding",
+            "shape": [
+              1,
+              1,
+              1024
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "matmul",
+            "shape": [
+              1,
+              8,
+              1
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "cos",
+            "shape": [
+              1,
+              1,
+              16
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              16
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "sin",
+            "shape": [
+              1,
+              1,
+              16
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              16
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "layer_norm",
+            "shape": [
+              1,
+              1,
+              1024
+            ],
+            "exact": false,
+            "finite": true,
+            "max_abs": 4.76837158203125e-07
+          }
+        ],
+        "measured": 49
+      },
+      {
+        "index": 7,
+        "ops": [
+          {
+            "op": "embedding",
+            "shape": [
+              1,
+              1,
+              1024
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "matmul",
+            "shape": [
+              1,
+              8,
+              1
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "cos",
+            "shape": [
+              1,
+              1,
+              16
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              16
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "sin",
+            "shape": [
+              1,
+              1,
+              16
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              16
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "layer_norm",
+            "shape": [
+              1,
+              1,
+              1024
+            ],
+            "exact": false,
+            "finite": true,
+            "max_abs": 4.76837158203125e-07
+          }
+        ],
+        "measured": 49
+      }
+    ]
+  },
+  "qwen3-bfloat16": {
+    "torch": "2.9.1",
+    "dtype": "bfloat16",
+    "rows": [
+      {
+        "index": 0,
+        "ops": [
+          {
+            "op": "embedding",
+            "shape": [
+              1,
+              1,
+              1024
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "matmul",
+            "shape": [
+              1,
+              64,
+              1
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "cos",
+            "shape": [
+              1,
+              1,
+              128
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              128
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "sin",
+            "shape": [
+              1,
+              1,
+              128
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              128
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "pow",
+            "shape": [
+              1,
+              1,
+              1024
+            ],
+            "exact": false,
+            "finite": true,
+            "max_abs": 4.656612873077393e-10
+          }
+        ],
+        "measured": 49
+      },
+      {
+        "index": 1,
+        "ops": [
+          {
+            "op": "embedding",
+            "shape": [
+              1,
+              1,
+              1024
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "matmul",
+            "shape": [
+              1,
+              64,
+              1
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "cos",
+            "shape": [
+              1,
+              1,
+              128
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              128
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "sin",
+            "shape": [
+              1,
+              1,
+              128
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              128
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "pow",
+            "shape": [
+              1,
+              1,
+              1024
+            ],
+            "exact": false,
+            "finite": true,
+            "max_abs": 4.656612873077393e-10
+          }
+        ],
+        "measured": 49
+      }
+    ]
+  },
+  "qwen3-float16": {
+    "torch": "2.9.1",
+    "dtype": "float16",
+    "rows": [
+      {
+        "index": 0,
+        "ops": [
+          {
+            "op": "embedding",
+            "shape": [
+              1,
+              1,
+              1024
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "matmul",
+            "shape": [
+              1,
+              64,
+              1
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "cos",
+            "shape": [
+              1,
+              1,
+              128
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              128
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "sin",
+            "shape": [
+              1,
+              1,
+              128
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              128
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "pow",
+            "shape": [
+              1,
+              1,
+              1024
+            ],
+            "exact": false,
+            "finite": true,
+            "max_abs": 4.656612873077393e-10
+          }
+        ],
+        "measured": 49
+      },
+      {
+        "index": 1,
+        "ops": [
+          {
+            "op": "embedding",
+            "shape": [
+              1,
+              1,
+              1024
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "matmul",
+            "shape": [
+              1,
+              64,
+              1
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "cos",
+            "shape": [
+              1,
+              1,
+              128
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              128
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "sin",
+            "shape": [
+              1,
+              1,
+              128
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              128
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "pow",
+            "shape": [
+              1,
+              1,
+              1024
+            ],
+            "exact": false,
+            "finite": true,
+            "max_abs": 4.656612873077393e-10
+          }
+        ],
+        "measured": 49
+      }
+    ]
+  },
+  "smol-bfloat16": {
+    "torch": "2.9.1",
+    "dtype": "bfloat16",
+    "rows": [
+      {
+        "index": 0,
+        "ops": [
+          {
+            "op": "embedding",
+            "shape": [
+              1,
+              1,
+              960
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "matmul",
+            "shape": [
+              1,
+              32,
+              1
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "cos",
+            "shape": [
+              1,
+              1,
+              64
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              64
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "sin",
+            "shape": [
+              1,
+              1,
+              64
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              64
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "pow",
+            "shape": [
+              1,
+              1,
+              960
+            ],
+            "exact": false,
+            "finite": true,
+            "max_abs": 5.960464477539063e-08
+          }
+        ],
+        "measured": 49
+      },
+      {
+        "index": 1,
+        "ops": [
+          {
+            "op": "embedding",
+            "shape": [
+              1,
+              1,
+              960
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "matmul",
+            "shape": [
+              1,
+              32,
+              1
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "cos",
+            "shape": [
+              1,
+              1,
+              64
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              64
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "sin",
+            "shape": [
+              1,
+              1,
+              64
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              64
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "pow",
+            "shape": [
+              1,
+              1,
+              960
+            ],
+            "exact": false,
+            "finite": true,
+            "max_abs": 5.960464477539063e-08
+          }
+        ],
+        "measured": 49
+      }
+    ]
+  },
+  "smol-float16": {
+    "torch": "2.9.1",
+    "dtype": "float16",
+    "rows": [
+      {
+        "index": 0,
+        "ops": [
+          {
+            "op": "embedding",
+            "shape": [
+              1,
+              1,
+              960
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "matmul",
+            "shape": [
+              1,
+              32,
+              1
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "cos",
+            "shape": [
+              1,
+              1,
+              64
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              64
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "sin",
+            "shape": [
+              1,
+              1,
+              64
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              64
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "pow",
+            "shape": [
+              1,
+              1,
+              960
+            ],
+            "exact": false,
+            "finite": true,
+            "max_abs": 5.960464477539063e-08
+          }
+        ],
+        "measured": 49
+      },
+      {
+        "index": 1,
+        "ops": [
+          {
+            "op": "embedding",
+            "shape": [
+              1,
+              1,
+              960
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "matmul",
+            "shape": [
+              1,
+              32,
+              1
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "cos",
+            "shape": [
+              1,
+              1,
+              64
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              64
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "sin",
+            "shape": [
+              1,
+              1,
+              64
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "mul",
+            "shape": [
+              1,
+              1,
+              64
+            ],
+            "exact": true,
+            "finite": true,
+            "max_abs": 0.0
+          },
+          {
+            "op": "pow",
+            "shape": [
+              1,
+              1,
+              960
+            ],
+            "exact": false,
+            "finite": true,
+            "max_abs": 5.960464477539063e-08
+          }
+        ],
+        "measured": 49
+      }
+    ]
+  }
+}

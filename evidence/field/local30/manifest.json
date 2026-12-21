@@ -1,0 +1,228 @@
+{
+  "source_commit": "c082421b107c4f609078df4541d4c39e6a8c460d",
+  "wheel_sha256": "08f95d5a622e3f91ae78cc547ab05122ec5e91320df0fc6b937c582e21e0dd36",
+  "runtime_sha256": "9d1069bcb577a5ecc3d36a9da5b42e8f0dbe00dc630fe680fca9545af44e5894",
+  "binary_manifest": [
+    {
+      "stem": "brev32",
+      "arch": "sm_89",
+      "symbol": "unary",
+      "files": {
+        "ptx": {
+          "sha256": "09357b3c2935fe799136d9174efae6589584413b159894946582fd074b55ecec",
+          "kind": "ptx"
+        },
+        "fatbin": {
+          "sha256": "9285896bc1c359eb11f5e705656fb4bcbd2b2635b913be9fe4de8cc21dfce341",
+          "kind": "sass"
+        },
+        "cubin": {
+          "sha256": "d5823b5e2923ebc2776c59b963ffca3d9ae967d7ccff20c9273673d5ea0c6fdc",
+          "kind": "sass"
+        }
+      }
+    },
+    {
+      "stem": "brev64",
+      "arch": "sm_89",
+      "symbol": "unary",
+      "files": {
+        "ptx": {
+          "sha256": "90fc886b5d41be52f2ff1d725461323479503e9c792b0c81061f3474ea28d04d",
+          "kind": "ptx"
+        },
+        "fatbin": {
+          "sha256": "a4707385bb6c7a360e79c09d371c90a8408a8b9a47a1e5e94d230839a1257186",
+          "kind": "sass"
+        },
+        "cubin": {
+          "sha256": "c7c11f37c2297f9b5c8292e22bed9705d03227cd839b9eed08b403b0d229549a",
+          "kind": "sass"
+        }
+      }
+    },
+    {
+      "stem": "clz32",
+      "arch": "sm_89",
+      "symbol": "unary",
+      "files": {
+        "ptx": {
+          "sha256": "37272af20a7237f7d86c7479731cdeb361e33dedc9e848c846a6dd53302ad000",
+          "kind": "ptx"
+        },
+        "fatbin": {
+          "sha256": "b291bc0cebad13472821834564fd1896d3adb9687b75e03d418dfc2f85e9e241",
+          "kind": "sass"
+        },
+        "cubin": {
+          "sha256": "ede737558c5d125ee20b61cbed99573fa4e574054c3300c701355cbf8777dfae",
+          "kind": "sass"
+        }
+      }
+    },
+    {
+      "stem": "clz64",
+      "arch": "sm_89",
+      "symbol": "unary",
+      "files": {
+        "ptx": {
+          "sha256": "64c327fc6621078790619c95f4761fa959cbea7db6179de70886b032ff72cbfe",
+          "kind": "ptx"
+        },
+        "fatbin": {
+          "sha256": "bc2952298911233971906e7bba37a568731d8a9d15c1ae13aa35461ad6d3836c",
+          "kind": "sass"
+        },
+        "cubin": {
+          "sha256": "a63ae512f74f5d9b8d2e336ef2bdcf7d7f45641497ba2720e73ed1e626e5acfe",
+          "kind": "sass"
+        }
+      }
+    },
+    {
+      "stem": "popc32",
+      "arch": "sm_89",
+      "symbol": "unary",
+      "files": {
+        "ptx": {
+          "sha256": "64b5f2e11f8f6b91b29ca5bade26ef8f9f479cf37b23199791787d90504c3880",
+          "kind": "ptx"
+        },
+        "fatbin": {
+          "sha256": "6535ccd9db2b3a66a40be5fada2718ef69157761acc6091eb9f14ed3c19095b5",
+          "kind": "sass"
+        },
+        "cubin": {
+          "sha256": "7ee6aea60a54c30132a7153458451d5ae0bd7df053e47b7d6586ce5fcd225203",
+          "kind": "sass"
+        }
+      }
+    },
+    {
+      "stem": "popc64",
+      "arch": "sm_89",
+      "symbol": "unary",
+      "files": {
+        "ptx": {
+          "sha256": "2a0727d22fee746105c6bf2baae3912f190ea5407774d2297af9b7ca176e6c79",
+          "kind": "ptx"
+        },
+        "fatbin": {
+          "sha256": "c73938fd2767742717b82909ecf1d74e3ae43f6f90873b95955ebc02eaf2d3ce",
+          "kind": "sass"
+        },
+        "cubin": {
+          "sha256": "58caebfdacb51cc6aab3f127644f1ae08323adeecb6bf93a9953522b554b55e7",
+          "kind": "sass"
+        }
+      }
+    }
+  ],
+  "tests": {
+    "291": {
+      "total": 1299,
+      "skipped": 6,
+      "skip_reasons": [
+        "'requires native Metal queues'",
+        "'requires native Metal queues'",
+        "'requires native Metal queues'",
+        "'Requires native stream pools'",
+        "'native streams'",
+        "'requires qualified grouped replay build'"
+      ]
+    },
+    "214": {
+      "total": 1299,
+      "skipped": 18,
+      "skip_reasons": [
+        "'Requires Transformers 4.57'",
+        "'4.57 required'",
+        "'Requires the FastWan environment'",
+        "'Requires the FastWan environment'",
+        "'Requires the FastWan environment'",
+        "'Requires the FastWan environment'",
+        "'Requires the FastWan environment'",
+        "'Requires the FastWan environment'",
+        "'Requires the video test dependencies'",
+        "'Requires the video test dependencies'",
+        "'Requires Transformers 4.57'",
+        "'Requires Transformers 4.57'",
+        "'Requires Transformers 4.57'",
+        "'Requires Transformers 4.57'",
+        "'Requires Transformers 4.57'",
+        "'Requires Transformers 4.57'",
+        "'Requires Transformers 4.57'",
+        "'Requires Transformers 4.57'"
+      ]
+    }
+  },
+  "original_installations": [
+    {
+      "repo": "rusty1s/pytorch_spline_conv",
+      "commit": "b2360d5f271490c75f30e633e7da654fe6be0071",
+      "file": "csrc/cuda/basis_cuda.cu",
+      "sha256": "6f2d4ef540d48f55173f351799918ad5322d3fa939449896c00e74680d93f8ae",
+      "entry": "spline_basis_fw_kernel",
+      "launches": [
+        {
+          "line": 126,
+          "arguments": "<<<BLOCKS(basis.numel()), THREADS, 0, stream>>>(\n              pseudo_data, kernel_size_data, is_open_spline_data, basis_data,\n              weight_index_data, E, D, S, basis.numel());"
+        },
+        {
+          "line": 208,
+          "arguments": "<<<BLOCKS(grad_pseudo.numel()), THREADS, 0, stream>>>(\n              grad_basis_data, pseudo_data, kernel_size_data,\n              is_open_spline_data, grad_pseudo_data, E, D, S,\n              grad_pseudo.numel());"
+        }
+      ],
+      "loader": "unrecognized",
+      "project": "Preprocessor directives require a reviewed translation unit",
+      "device": "Preprocessor directives require a reviewed translation unit",
+      "install": "OSError: CUDA_HOME environment variable is not set. Please set it to your CUDA install root."
+    },
+    {
+      "repo": "rusty1s/pytorch_cluster",
+      "commit": "e9a855c284b45edcbf0282cf70ac09bee0ce4e49",
+      "file": "csrc/cuda/radius_cuda.cu",
+      "sha256": "631a97e6b20b1a2b0d891bf8e20bf077932810f8d9ae68bb67987cd67d9cd78a",
+      "entry": "radius_kernel",
+      "launches": [
+        {
+          "line": 86,
+          "arguments": "<<<BLOCKS, THREADS, 0, stream>>>(\n            x.data_ptr<scalar_t>(), y.data_ptr<scalar_t>(),\n            ptr_x.value().data_ptr<int64_t>(),\n            ptr_y.value().data_ptr<int64_t>(), row.data_ptr<int64_t>(),\n            col.data_ptr<int64_t>(), r * r, x.size(0), y.size(0), x.size(1),\n            ptr_x.value().numel() - 1, max_num_neighbors, ignore_same_index);"
+        }
+      ],
+      "loader": "unrecognized",
+      "project": "Header escapes the source project",
+      "device": "Preprocessor directives require a reviewed translation unit",
+      "install": "OSError: CUDA_HOME environment variable is not set. Please set it to your CUDA install root."
+    },
+    {
+      "repo": "teddykoker/torchsort",
+      "commit": "dda8a1675580fa218c91ef21d68a8066fe528ed5",
+      "file": "torchsort/isotonic_cuda.cu",
+      "sha256": "d3d089e390620ea09e99382965e02ec065054eb8c4ef6e036f9febc66ba76921",
+      "entry": "isotonic_l2_kernel",
+      "launches": [
+        {
+          "line": 319,
+          "arguments": "<<<blocks, threads>>>(\n            y.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            sol.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            sums.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            target.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            c.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            n,\n            batch);"
+        },
+        {
+          "line": 346,
+          "arguments": "<<<blocks, threads>>>(\n            y.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            w.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            sol.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            lse_y_.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            lse_w_.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            target.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            n,\n            batch);"
+        },
+        {
+          "line": 370,
+          "arguments": "<<<blocks, threads>>>(\n            s.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            sol.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            grad_input.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            ret.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            sizes.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            n,\n            batch);"
+        },
+        {
+          "line": 393,
+          "arguments": "<<<blocks, threads>>>(\n            s.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            sol.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            grad_input.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            ret.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            sizes.packed_accessor32<scalar_t, 2, torch::RestrictPtrTraits>(),\n            n,\n            batch);"
+        }
+      ],
+      "loader": "accepted",
+      "project": "accepted",
+      "device": "Clang CUDA frontend: <stdin>:455:5: error: use of undeclared identifier 'torch'\n  455 |     torch::PackedTensorAccessor32<scalar_t, 2, torch::RestrictPtrTraits> solution, \n      |     ^\n<stdin>:454:17: error: variable has incomplete type 'void'\n  454 | __device__ void partition(\n      |             ",
+      "install": "only CPU extension installed"
+    }
+  ]
+}
