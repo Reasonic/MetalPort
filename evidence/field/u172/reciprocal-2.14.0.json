@@ -1,0 +1,26 @@
+{
+  "limit": 67108864,
+  "word": 4294967296,
+  "bias": 268435454,
+  "max_deficits": [
+    67110061,
+    67109557,
+    67109053
+  ],
+  "sha256": [
+    "1db07462f7e1741d524d33b801ec70e594c7fd87f17429089e690f9df46c0cb9",
+    "cab35c9bdffe921d67917ce272d0a3c30390a5617fd257201ebd5969bd347466",
+    "2f65f519eb8929467240363ad7b4b5a381458f1261fe6b4592ec4539e7f5594a"
+  ],
+  "probe": {
+    "torch": "2.14.0",
+    "implicit_fallback": false,
+    "ulp_counts": [
+      0,
+      67108864,
+      0
+    ],
+    "sha256": "62c878e6e822b1c99cd81cecda807db321c3b91506d07a21d2c89701cbfc2612",
+    "source_sha256": "284395d3181680d01a9233c9753d0bdd50d41c7168fd0643e3cd767b639e0e3f"
+  }
+}

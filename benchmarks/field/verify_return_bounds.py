@@ -1,6 +1,6 @@
 """Cross-check the saved solver ledger against the two M5 runs, offline.
 
-This checks provenance, disjointness and counts. Re-run return_bounds with
+This checks provenance, disjointness and counts. Re-run both solvers with
 the original images and Z3 to recheck the actual implications.
 """
 
@@ -10,6 +10,65 @@ from pathlib import Path
 
 from .verify_close6 import load
 from .verify_return_panel import ROOT, audit
+
+
+def verify_division(row, local, root=ROOT):
+    report = json.loads((root / "division.json").read_bytes())
+    for k in ("sha256", "ir_sha256"):
+        assert report[k] == row[k]
+    assert report["z3"] == "4.14.1"
+    assert len(report["excluded"]) == 10
+    assert {("primary", 78, c) for c in report["excluded"]} == local
+    assert report["rejected_mutations"] == [
+        "reciprocal bias",
+        "correction",
+        "tail coefficient",
+        "final high word",
+    ]
+    results = report["reciprocals"]
+    assert (results["limit"], results["word"], results["bias"]) == (
+        1 << 26,
+        1 << 32,
+        (32 << 23) - 2,
+    )
+    assert len(results["max_deficits"]) == 3 and all(
+        0 < v <= 2**27 for v in results["max_deficits"]
+    )
+    assert len(set(results["sha256"])) == 3 and all(
+        re.fullmatch("[0-9a-f]{64}", h) for h in results["sha256"]
+    )
+    probes = []
+    for version in ("2.9.1", "2.14.0"):
+        data = json.loads((root / f"reciprocal-{version}.json").read_bytes())
+        probe = data.pop("probe")
+        assert data == results and probe.pop("torch") == version
+        assert probe["implicit_fallback"] is False
+        assert probe["ulp_counts"] == [0, 2**26, 0]
+        assert all(
+            re.fullmatch("[0-9a-f]{64}", probe[k]) for k in ("source_sha256", "sha256")
+        )
+        probes.append(probe)
+    assert probes[0] == probes[1]
+    for version in ("2.9.1", "2.14.0"):
+        tests = json.loads((root / f"rounding-{version}.json").read_bytes())
+        assert tests["torch"] == version and tests["implicit_fallback"] is False
+        assert tests["sha256"] == row["sha256"] and tests["monitor"] == "%tid.x"
+        assert (
+            tests["seed"] == 7841
+            and tests["errors"] == [0, 0]
+            and tests["hit"] == [False, False]
+        )
+        assert sorted(tests["guards"]) == sorted(row["excluded"] + report["excluded"])
+        for launch, (b, s, n, d, grid) in zip(
+            tests["launches"],
+            [(2, 8193, 17, 121, 16381), (1, 131073, 2, 129, 16384)],
+            strict=True,
+        ):
+            assert launch["args"][3:] == [s, n, d, b * s * n * d]
+            assert launch["args"][0]["shape"] == [b, s, n, d]
+            assert launch["args"][1]["shape"] == [b, n, s, d]
+            assert launch["block"] == [64] and 64 <= min(tests["guards"])
+            assert launch["grid"] == [grid]
 
 
 def verify(path: Path = ROOT / "bounds.json"):
@@ -45,6 +104,7 @@ def verify(path: Path = ROOT / "bounds.json"):
         symbolic.update((*key, c) for c in r["excluded"])
         controls.update((*key, c) for c in r["reachable_controls"])
         if key == ("primary", 78):
+            transpose = r
             extra = []
             for version in ("2.9.1", "2.14.0"):
                 test = json.loads((ROOT / f"transpose-{version}.json").read_bytes())
@@ -80,8 +140,9 @@ def verify(path: Path = ROOT / "bounds.json"):
     }
     assert controls == group & hits and len(controls) == 8
     assert (len(group & symbolic), len(group & local)) == (72, 10)
+    verify_division(transpose, local)
     print(
-        f"148 input-covered. Of 111 diagnostic-only, 101 bounded under caller contracts and 10 bounded only at nine shapes. {loops} loop headers, 8 reachable controls, 2 rejected loop mutations."
+        f"148 input-covered, 111 diagnostic-only with conditional bounds. {loops} loop headers, 8 reachable controls, 6 rejected mutations. 67,108,864 divisors per build."
     )
 
 

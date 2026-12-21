@@ -4,7 +4,7 @@
 
 **23 of 33 milestones verified, 8 partial, 2 blocked.** The eight partial items have passed **15 of 24** A/B/C milestones. Seven have passed both the working core (A) and the larger test (B). CuPy has passed A. Its last B input also fails NVIDIA compilation. All eight still have broader compatibility work in C.
 
-**28 of 30 local tasks passed their scoped checks.** The [follow-up on the six open tasks](benchmarks/field/CLOSE6.md) adds four passes. The [M5 results and reproduction guide](benchmarks/field/LOCAL30.md) link the individual tests, failure cases and [measurements](evidence/field/local30/). U17.1 also passed with the offline assembler, bringing the full plan to **29 of 51**. A checked diagnostic means the failure was reproduced and localized. It does not mean the original compiler failure has disappeared.
+**29 of 30 local tasks passed their scoped checks.** The [M5 runs](benchmarks/field/LOCAL30.md) and [six-task follow-up](benchmarks/field/CLOSE6.md) covered the first 28. [U17.2](benchmarks/field/RETURN_PANEL.md) accounts for all 259 returns within the documented caller bounds. U17.1 passed separately with offline tools, bringing the full plan to **30 of 51**. A checked diagnostic means the failure was reproduced and localized. It does not mean the original compiler failure has disappeared.
 
 ## Work at a glance
 
@@ -26,12 +26,11 @@
 
 The 30 local checks include the native-queue test on the verified PyTorch 2.14 build and two preparation tasks for blocked items. The five other inputs are compiler exports, a reference build, offline tools or upstream clarification. The two-device column includes tests with specific hardware requirements. See each task before arranging access.
 
-## Two local tasks still open
+## One local task still open
 
 | Task | What remains |
 | --- | --- |
 | U11.7 | The explicit copy, zero and graph replay test passed 24 times across three queues. Match CUDA capture and lifetime behavior against NVIDIA traces. General external device commands remain open. |
-| U17.2 | [148/259 returns](benchmarks/field/RETURN_PANEL.md) have input coverage. Of the 111 diagnostic-only sites, 101 are excluded under stated caller bounds. Ten masked transpose guards are excluded at nine shapes only. Prove the reciprocal correction for arbitrary supported dimensions or find a valid input that enters a helper. |
 
 ### Dependencies and cost
 
@@ -114,7 +113,7 @@ The [200-layout panel](CHECKLIST.md#partial-items) passed. The previous full-fus
 [400 distinct kernels on 11 compiler targets](benchmarks/field/ARCHITECTURES.md) passed against CPU references on the M5. This is one corpus recompiled for different targets. The [device-function tests](benchmarks/field/SM89_FINAL.md) also distinguish ordinary execution from diagnostic probes. The [multi-entry loader](benchmarks/field/CLOSE6.md) passed 32 checks on linked and relocatable SM89 modules.
 
 - [x] **U17.1 · Small · M5 and offline tools.** Freeze fresh PTX, standalone cubin and machine-only fatbin fixtures. Verify symbols, hashes and target metadata. Report the first unsupported instruction or loader failure by format.
-- [ ] **U17.2 · Medium · M5.** Of 147 originally diagnostic-only returns, 36 gained input coverage. [Conditional bounds](benchmarks/field/RETURN_PANEL.md#which-guards-can-fire) cover 101 more. Ten need a general proof or a valid witness. Keep conditional exclusions separate from GPU coverage.
+- [x] **U17.2 · Medium · M5.** Of 147 originally diagnostic-only returns, ordinary inputs reached 36 more. [The conditional checks](benchmarks/field/RETURN_PANEL.md#which-guards-can-fire) account for the other 111, including ten masked transpose guards across all 67,108,864 permitted divisors. Execution coverage remains 148/259. The exclusions apply only within the stated caller and arithmetic bounds.
 - [x] **U17.3 · Large · M5.** Add support for one new instruction family from U17.1. Test operand widths, predicates, addressing and result values. Require the binary-only run to work with embedded PTX absent.
 - [x] **U17.4 · Large · M5.** Load a module with multiple entry points, shared constants and linked helpers. Verify relocations, parameter alignment, symbol selection and safe rejection of malformed inputs.
 - [ ] **U17.5 · Large · Compatible NVIDIA GPU.** Run identical supported images and arguments on actual hardware. Compare outputs, write boundaries, driver errors and device-side faults in isolated processes. Keep unmatched architectures listed as unverified.

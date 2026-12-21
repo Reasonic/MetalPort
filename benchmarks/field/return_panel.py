@@ -56,16 +56,17 @@ def residual(folder):
     return remaining
 
 
-def monitor(src, locations, pcs):
+def monitor(src, locations, pcs, *, use_lane=False):
     # Every original launch returns to an aligned offset. Compare with
-    # a dynamic block ID strictly smaller than every monitored address.
+    # a dynamic block or thread ID smaller than every monitored address.
+    index = "%tid.x" if use_lane else "%ctaid.x"
     lines = src.splitlines()
     word = max(int(x) for x in re.findall(r"%r(\d+)", src)) + 1
     assert word < int(re.search(r"%r<(\d+)>", src)[1])
     for pc in pcs:
         j = locations[pc][1]
         assert lines[j].endswith(f", {pc};")
-        lines[j] = f"mov.u32 %r{word}, %ctaid.x;\n" + lines[j].replace(
+        lines[j] = f"mov.u32 %r{word}, {index};\n" + lines[j].replace(
             f", {pc};", f", %r{word};"
         )
     return "\n".join(lines) + "\n"
