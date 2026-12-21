@@ -1,0 +1,36 @@
+{
+  "torch": "2.14.0",
+  "implicit_fallback": false,
+  "rows": [
+    {
+      "store": false,
+      "branch": false,
+      "max_abs": 7.175334046394255e-05
+    },
+    {
+      "store": true,
+      "branch": false,
+      "max_abs": 7.175334046394255e-05
+    },
+    {
+      "store": false,
+      "branch": true,
+      "max_abs": 7.175334046394255e-05
+    },
+    {
+      "store": true,
+      "branch": true,
+      "max_abs": 7.175334046394255e-05
+    },
+    {
+      "store": false,
+      "branch": false,
+      "max_abs": 6.58285176911022e-05
+    }
+  ],
+  "calls": {
+    "device_kwarg": 9,
+    "compiler/triton_blocks_mps": 5
+  },
+  "rejected_length": 1
+}

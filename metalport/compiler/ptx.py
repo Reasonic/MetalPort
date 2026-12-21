@@ -597,16 +597,16 @@ class Translator:
                     addresses.update(v[1:3])
             if len(addresses) == prior:
                 break
-        # Noncoherent loads can omit cvta. Accept an affine offset
+        # Global loads and stores can omit cvta. Accept an affine offset
         # from one unambiguous 64-bit parameter, with a single definition.
         defs = {}
         for op, v, _ in ops:
             if v and not op.startswith(("st.", "red.", "bra")):
                 defs[v[0]] = (op, v[1:]) if v[0] not in defs else None
         for op, v, _ in ops:
-            if not op.startswith(("ld.global.nc.", "ld.global.cg.")) or len(v) != 2:
+            if not op.startswith(("ld.global.", "st.global.")) or len(v) != 2:
                 continue
-            m = re.match(rf"\[({_REG})", v[1])
+            m = re.match(rf"\[({_REG})(?=\]|[ +\-])", v[0 if op.startswith("st.") else 1])
             instr = defs.get(m[1]) if m else None
             if instr and instr[0] == "ld.param.u64":
                 addresses.add(m[1])
@@ -902,6 +902,10 @@ class Translator:
         dot = re.fullmatch(r"dp4a\.([su])32\.([su])32", op)
         if dot and len(v) == 3:
             return "i32", self.call(f"mp_dp4a_{dot[1]}{dot[2]}", "i32", ["i32"] * 3, v)
+        shift = re.fullmatch(r"shf\.([lr])\.(wrap|clamp)\.b32", op)
+        if shift and len(v) == 3:
+            target = f"mp_funnel_{shift[1]}_{shift[2]}"
+            return "i32", self.call(target, "i32", ["i32"] * 3, v)
         if op == "prmt.b32" and len(v) == 3:
             return "i32", self.call("mp_prmt", "i32", ["i32"] * 3, v)
         if op in ("mul.wide.s16", "mul.wide.u16") and len(v) == 2:

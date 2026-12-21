@@ -48,7 +48,19 @@ class Visible(unittest.TestCase):
         with self.assertRaisesRegex(Unsupported, "disjoint"):
             g.replay(y[:3], y, pos)
         with self.assertRaisesRegex(Unsupported, "disjoint"):
-            g.replay(torch.empty(4, 5, device="mps")[1:], y, pos)
+            g.replay(y[1:4], y, pos)
+        # Staged replay supports nonzero offsets when byte ranges are
+        # disjoint. Preserve both guards, including on a failed second write.
+        storage = torch.full((13, 5), -7., device="mps")
+        left, right = storage[1:4], storage[4:12]
+        before = storage.clone()
+        with self.assertRaisesRegex(Unsupported, "index"):
+            g.replay(left, right, pos + 7)
+        self.assertTrue(torch.equal(storage, before))
+        g.replay(left, right, pos)
+        expected = before.clone()
+        expected[1:7] += 1
+        self.assertTrue(torch.equal(storage, expected))
 
     @torch.inference_mode()
     def test_parameter_alias(self):

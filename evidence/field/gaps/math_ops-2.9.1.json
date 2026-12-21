@@ -1,0 +1,36 @@
+{
+  "torch": "2.9.1",
+  "implicit_fallback": false,
+  "rows": [
+    {
+      "case": "empty",
+      "n": 0,
+      "max_abs": 0
+    },
+    {
+      "case": "edges",
+      "n": 11,
+      "max_abs": 3.159911643457747e-08
+    },
+    {
+      "case": "normal",
+      "n": 5001,
+      "max_abs": 7.021913028815163e-08
+    },
+    {
+      "case": "wide",
+      "n": 4095,
+      "max_abs": 6.83260629186222e-08
+    },
+    {
+      "case": "boundaries",
+      "n": 4097,
+      "max_abs": 2.0906516406959952e-08
+    }
+  ],
+  "calls": {
+    "tensor.cuda": 4,
+    "compiler/llvm_metal": 7,
+    "compiler/triton_empty": 2
+  }
+}

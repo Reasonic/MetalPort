@@ -1,0 +1,112 @@
+{
+  "torch": "2.9.1",
+  "implicit_fallback": false,
+  "rows": [
+    {
+      "shape": [
+        16,
+        16
+      ],
+      "stride": 16,
+      "kind": "*fp16",
+      "hit": true,
+      "source": "76a3fa120a3b4353cc531f4741d4936009701b16bfd44274dab0047a11da81d2",
+      "exact": true
+    },
+    {
+      "shape": [
+        16,
+        16
+      ],
+      "stride": 19,
+      "kind": "*fp16",
+      "hit": true,
+      "source": "76a3fa120a3b4353cc531f4741d4936009701b16bfd44274dab0047a11da81d2",
+      "exact": true
+    },
+    {
+      "shape": [
+        16,
+        16
+      ],
+      "stride": 16,
+      "kind": "*fp16",
+      "hit": true,
+      "source": "76a3fa120a3b4353cc531f4741d4936009701b16bfd44274dab0047a11da81d2",
+      "exact": true
+    },
+    {
+      "shape": [
+        32,
+        64
+      ],
+      "stride": 64,
+      "kind": "*fp16",
+      "hit": true,
+      "source": "76a3fa120a3b4353cc531f4741d4936009701b16bfd44274dab0047a11da81d2",
+      "exact": true
+    },
+    {
+      "shape": [
+        32,
+        64
+      ],
+      "stride": 67,
+      "kind": "*fp16",
+      "hit": true,
+      "source": "76a3fa120a3b4353cc531f4741d4936009701b16bfd44274dab0047a11da81d2",
+      "exact": true
+    },
+    {
+      "shape": [
+        32,
+        64
+      ],
+      "stride": 64,
+      "kind": "*fp16",
+      "hit": true,
+      "source": "76a3fa120a3b4353cc531f4741d4936009701b16bfd44274dab0047a11da81d2",
+      "exact": true
+    },
+    {
+      "shape": [
+        16,
+        16
+      ],
+      "stride": 16,
+      "kind": "*fp32",
+      "hit": false,
+      "source": "76a3fa120a3b4353cc531f4741d4936009701b16bfd44274dab0047a11da81d2",
+      "exact": true
+    },
+    {
+      "shape": [
+        16,
+        16
+      ],
+      "stride": 19,
+      "kind": "*fp32",
+      "hit": true,
+      "source": "76a3fa120a3b4353cc531f4741d4936009701b16bfd44274dab0047a11da81d2",
+      "exact": true
+    },
+    {
+      "shape": [
+        16,
+        16
+      ],
+      "stride": 16,
+      "kind": "*fp32",
+      "hit": true,
+      "source": "76a3fa120a3b4353cc531f4741d4936009701b16bfd44274dab0047a11da81d2",
+      "exact": true
+    }
+  ],
+  "calls": {
+    "device_kwarg": 16,
+    "compiler/llvm_metal": 31
+  },
+  "persistent_hit": true,
+  "stale_rejections": 2,
+  "caller_checks": 6
+}

@@ -191,6 +191,15 @@ def route(tree,plan):
             method=parent[p]
             if not isinstance(method,ast.Attribute):
                 return
+            if enabled() and method.attr=='runtime':
+                lookup=parent.get(method)
+                call=parent.get(lookup)
+                if not (isinstance(lookup,ast.Attribute) and lookup.attr=='pointerGetAttributes'
+                        and isinstance(call,ast.Call) and call.func is lookup
+                        and len(call.args)==1 and not call.keywords):
+                    return
+                found=True
+                continue
             if enabled() and method.attr=='Stream' and isinstance(parent[method],ast.Attribute) and parent[method].attr=='null':
                 null=parent[method]
                 sync=parent[null]

@@ -10,11 +10,12 @@ import re
 from types import SimpleNamespace
 
 from ..runtime import Unsupported
+from . import blas
 from .frontend import clang, _source, from_llvm, link_device
-from .ir import require
+from .ir import MAX_DYNAMIC_BYTES, require
 
-_TENSOR_UNARY = ('sqrt','relu','sigmoid','tanh','exp','log','abs','rsqrt')
-_ABI = """
+_TENSOR_UNARY = ('sqrt','relu','sigmoid','tanh','exp','log','abs','rsqrt','clone')
+_ABI = blas.ABI + """
 // Four signed metadata lanes backed by a checked, immutable Metal buffer.
 struct MPVector4 {
     long lanes[4];
@@ -64,7 +65,7 @@ template<class T,int N> struct MPView {
 template<class T,int N,template<class> class Traits=DefaultPtrTraits>
 using PackedTensorAccessor32=MPView<T,N>&;
 enum ScalarType {Float,Int,Double,Half,kBool,kByte,kChar,kInt8,kUInt8,kInt,kInt32,kInt64,kLong,kFloat,kFloat32,kHalf,kFloat16};
-struct Device {int type() const; bool is_cuda() const; operator int() const;};
+struct Device {Device(c10::DeviceType); int type() const; bool is_cuda() const; operator int() const;};
 struct TensorOptions {
     TensorOptions dtype(int) const; TensorOptions dtype(ScalarType) const;
     TensorOptions device(Device) const;
@@ -82,7 +83,7 @@ struct Tensor {
     bool defined() const; Tensor mean() const;
     Tensor mean(std::initializer_list<long long>,bool) const;
     Tensor var(std::initializer_list<long long>,bool,bool) const;
-    """ + " ".join(f"Tensor {fn}() const;" for fn in _TENSOR_UNARY) + """ Tensor clone() const; Tensor& fill_(float); Tensor flatten(int,int) const;
+    """ + " ".join(f"Tensor {fn}() const;" for fn in _TENSOR_UNARY) + """ Tensor& fill_(float); Tensor flatten(int,int) const;
     Tensor view(MPShape) const; Tensor reshape(std::vector<int64_t>) const;
     Tensor transpose(int,int) const; Tensor t() const;
     Tensor permute(std::initializer_list<long long>) const;
@@ -107,6 +108,8 @@ struct Tensor {
 template<class T> T wrap_pybind_function(T f){return f;}
 Tensor operator/(Tensor,Tensor); Tensor operator/(Tensor,int); Tensor operator-(int,Tensor);
 Tensor zeros(int,Device);
+Tensor zeros(std::initializer_list<long long>);
+Tensor full(std::initializer_list<long long>,double);
 Tensor zeros(std::vector<int64_t>,Tensor); Tensor empty(std::vector<int64_t>,Tensor);
 Tensor empty(std::vector<int64_t>,TensorOptions);
 Tensor zeros(std::initializer_list<long long>,ScalarType);
@@ -159,6 +162,8 @@ int cudaMemcpy(float*,const float*,size_t,cudaMemcpyKind);
 int cudaFree(int*);
 int cudaMemset(int*,int,size_t);
 int cudaDeviceSynchronize();
+enum cudaDeviceAttr {cudaDevAttrMaxSharedMemoryPerBlock};
+int cudaDeviceGetAttribute(int*,cudaDeviceAttr,int);
 extern int stderr;
 int fprintf(int, const char*, ...);
 void exit(int);
@@ -243,9 +248,9 @@ def unit(src):
             previous=lines[-1][:-1]
             require((re.match(r'[ \t]*#define [A-Za-z_]\w*\(',previous)
                      or re.fullmatch(r'[ \t\w,*()]+,[ \t]*',previous)
-                     or (previous.rstrip().endswith(('+','|')) and
-                         re.fullmatch(r'[\w. \t+*()\[\]<>|=-]+;?[ \t]*',previous+line.rstrip('\\'))))
-                    and len(previous)+len(line)<=8192 and '//' not in previous
+                     or ((previous.rstrip().endswith(('+','|')) or line.lstrip().startswith(('*','+'))) and
+                         re.fullmatch(r'[\w. \t+*()/\[\]<>|=-]+;?[ \t]*',previous+line.rstrip('\\'))))
+                    and len(previous)+len(line)<=8192 and all(token not in previous+line for token in ('//','/*','*/'))
                     and (not line.lstrip().startswith('#') or previous.lstrip().startswith('#define ')),
                     'Invalid continuation')
             lines[-1]=previous+line
@@ -331,6 +336,12 @@ def expr(n):
     xs=children(n)
     if k=='DeclRefExpr':
         ref=reference(n)
+        if ref['kind']=='EnumConstantDecl' and typ(n)=='CBLAS_TRANSPOSE':
+            require(ref['name'] in ('CblasNoTrans','CblasTrans'))
+            return ('int',111 if ref['name']=='CblasNoTrans' else 112)
+        if ref['kind']=='EnumConstantDecl' and typ(n)=='cublasOperation_t':
+            require(ref['name'] in ('CUBLAS_OP_N','CUBLAS_OP_T'))
+            return ('int',int(ref['name']=='CUBLAS_OP_T'))
         if ref['kind']=='EnumConstantDecl' and typ(n)=='c10::DeviceType' and ref['name']=='kCUDA':
             return ('int',1)
         if 'integer_literal' in n:
@@ -344,6 +355,9 @@ def expr(n):
         values,=children(arr)
         require(values['kind']=='InitListExpr' and 1<=len(children(values))<=32)
         return ('vector' if typ(n)=='std::initializer_list<torch::Tensor>' else 'shape',*map(expr,children(values)))
+    if k=='CXXConstructExpr' and typ(n)=='torch::Device' and len(xs)==1 and typ(xs[0])=='c10::DeviceType':
+        require(reference(xs[0])['name']=='kCUDA')
+        return ('mps_device',)
     if k=='FloatingLiteral' and typ(n) in ('float','double'):
         return ('number',float(n['value']))
     if k=='MemberExpr' and n['name'] in ('x','y','z') and typ(xs[0]) in ('dim3','const dim3'):
@@ -414,7 +428,7 @@ def expr(n):
         return ('truncate',expr(xs[0]))
     if k=='ImplicitCastExpr' and n.get('castKind')=='FloatingToIntegral' and typ(n)=='unsigned int' and typ(xs[0])=='double':
         return ('uint',('truncate',expr(xs[0])))
-    if k in ('ImplicitCastExpr','CXXStaticCastExpr') and n.get('castKind')=='FloatingCast' and typ(n)=='float' and typ(xs[0])=='double':
+    if k in ('ImplicitCastExpr','CXXStaticCastExpr') and n.get('castKind')=='FloatingCast' and typ(n).removeprefix('const ')=='float' and typ(xs[0])=='double':
         return ('f32',expr(xs[0]))
     if k=='ImplicitCastExpr' and n.get('castKind')=='FloatingCast' and typ(n)=='double' and typ(xs[0])=='float':
         return ('f32',expr(xs[0]))
@@ -422,7 +436,7 @@ def expr(n):
         require(n.get('castKind') in (None,'NoOp','LValueToRValue','ConstructorConversion','IntegralCast','UserDefinedConversion'),
                 'Unsupported host conversion')
         if n.get('castKind')=='IntegralCast':
-            if typ(n)=='int' and typ(xs[0]) in ('torch::ScalarType','c10::DeviceType'):
+            if typ(n)=='int' and typ(xs[0]) in ('torch::ScalarType','c10::DeviceType','CBLAS_TRANSPOSE'):
                 return expr(xs[0])
             if typ(n)=='int' and typ(xs[0])=='bool':
                 return ('promote_bool',expr(xs[0]))
@@ -432,7 +446,7 @@ def expr(n):
             return ('uint',expr(xs[0]))
         arg,=xs
         return expr(arg)
-    if k=='ConditionalOperator' and typ(n).removeprefix('const ') in ('int','double','float','float *','half *','_Float16 *','int *'):
+    if k=='ConditionalOperator' and typ(n).removeprefix('const ') in ('CBLAS_TRANSPOSE','cublasOperation_t','int','double','float','float *','half *','_Float16 *','int *'):
         return ('choose',*map(expr,xs))
     if k=='BinaryOperator' and n['opcode']=='&' and all(typ(x)=='int' for x in xs):
         return ('binary','&','int',*map(expr,xs))
@@ -519,6 +533,10 @@ def expr(n):
         return (name,expr(children(member)[0]),*map(expr,args))
     if k=='CallExpr':
         name=reference(xs[0])['name']
+        if name=='getCurrentCUDABlasHandle' and len(xs)==1 and typ(n)=='mp_blas_handle *':
+            return ('blas_handle',)
+        if name=='cublasSgemm':
+            return blas.translate(xs[1:],expr,reference,children,typ)
         if name in ('sum','mean') and len(xs)==2 and typ(n)=='torch::Tensor':
             return (name,expr(xs[1]))
         if name=='make_long4'  and len(xs)==5:
@@ -551,6 +569,14 @@ def expr(n):
             return ('launch_status',)
         if name=='getCurrentCUDAStream' and len(xs)==1 and typ(n)=='at::cuda::CUDAStream':
             return ('current_stream',)
+        if name=='printf' and len(xs)>2 and all(typ(x)=='int' for x in xs[2:]):
+            literal=xs[1]
+            while literal['kind']=='ImplicitCastExpr':
+                literal,=children(literal)
+            if literal['kind']=='StringLiteral':
+                fmt=json.loads(literal['value'])
+                if fmt.count('%d')==len(xs)-2 and '%' not in fmt.replace('%d',''):
+                    return ('print_ints',fmt,*map(expr,xs[2:]))
         if name in ('printf','exit','fprintf'):
             return ('diagnostic',)
         if name in ('pow','sqrt') and typ(n)=='float' and len(xs)==(3 if name=='pow' else 2):
@@ -570,6 +596,23 @@ def expr(n):
             return ('configure','device',('settings',),('mps_device',))
         if name=='device' and typ(n)=='torch::TensorOptions' and len(xs)==2:
             return ('configure','device',('settings',),expr(xs[1]))
+        if name in ('zeros','full') and len(xs)==(2 if name=='zeros' else 3) and typ(n)=='torch::Tensor':
+            require(typ(xs[1])=='std::initializer_list<long long>')
+            spec=(name,expr(xs[1]),('mps_device',))
+            if name=='zeros':
+                return spec
+            # Preserve the infinite sentinel for floating tensor initializers only.
+            fill=xs[2]
+            while fill['kind'] in ('ImplicitCastExpr','ParenExpr'):
+                fill,=children(fill)
+            if fill['kind']=='UnaryOperator' and fill['opcode']=='-':
+                child,=children(fill)
+                while child['kind']=='ParenExpr':
+                    child,=children(child)
+                if child['kind']=='CallExpr' and reference(children(child)[0])['name']=='__builtin_inff':
+                    return (*spec,('number',-math.inf))
+            require(typ(fill) in ('float','double'),'Expected floating full initializer')
+            return (*spec,expr(xs[2]))
         if name=='full' and len(xs)==4 and typ(n)=='torch::Tensor':
             return ('full',expr(xs[1]),expr(xs[3]),expr(xs[2]))
         if name in ('empty','zeros') and typ(n)=='torch::Tensor':
@@ -700,6 +743,14 @@ def statements(nodes, devices, ir, *, void_body=False):
         elif k=='CXXThrowExpr':
             actions.append(('unavailable','Host precondition failed'))
         elif k in ('CallExpr','ExprWithCleanups','CXXOperatorCallExpr','CXXMemberCallExpr'):
+            if k=='CallExpr' and reference(xs[0])['name']=='cudaDeviceGetAttribute':
+                _,addr,attr,index=xs
+                require(addr['kind']=='UnaryOperator' and addr['opcode']=='&'
+                        and reference(addr)['kind']=='VarDecl'
+                        and reference(attr)['name']=='cudaDevAttrMaxSharedMemoryPerBlock'
+                        and expr(index)==('int',0),'Unsupported device attribute query')
+                actions.append(('set',reference(addr)['id'],('int',MAX_DYNAMIC_BYTES)))
+                continue
             op=expr(n)
             target=xs[0] if k=='ExprWithCleanups' and len(xs)==1 else n
             if op[0]=='allocation':
@@ -793,7 +844,7 @@ def make_host(fn, devices, ir, nodes):
         while params and params[0]['kind']=='TemplateArgument':
             params.pop(0)
         require(body['kind']=='CompoundStmt' and all(p['kind']=='ParmVarDecl' and not children(p)
-                and typ(p) in ('std::tuple<int, int>','at::optional<torch::Tensor>','torch::Tensor','const torch::Tensor','torch::Tensor &','const torch::Tensor &',
+                and typ(p) in ('mp_blas_handle *','const CBLAS_TRANSPOSE','CBLAS_TRANSPOSE','std::tuple<int, int>','at::optional<torch::Tensor>','torch::Tensor','const torch::Tensor','torch::Tensor &','const torch::Tensor &',
                                'bool','const bool','int','const int','long long','unsigned int','const unsigned int','float','const float','double','float *','const float *','int *','const int *','long *','const long *','long long *','const long long *','_Float16 *','const _Float16 *','half *','const half *','void *') for p in params))
         indices={n['id']:int(children(n)[0]['value']) for n in nodes if n.get('name')=='get'
                  and children(n) and children(n)[0].get('kind')=='TemplateArgument' and 'value' in children(n)[0]}
@@ -971,6 +1022,12 @@ def make_host(fn, devices, ir, nodes):
                 # committing outputs. A completed synchronous launch succeeded.
                 require(launches>0,'Missing preceding kernel launch')
                 return 0
+            if tag=='print_ints':
+                args=tuple(map(value,xs[1:]))
+                require(all(type(v) is int for v in args))
+                text=xs[0]%args
+                print(text,end='')
+                return len(text)
             if tag=='diagnostic':
                 raise Unsupported('Host diagnostic reached')
             if tag=='get':
@@ -1131,6 +1188,10 @@ def make_host(fn, devices, ir, nodes):
             if tag=='mp_check':
                 require(value(xs[0]),'Tensor precondition failed')
                 return
+            if tag=='blas_handle':
+                return blas.HANDLE
+            if tag=='sgemm':
+                return blas.sgemm(ready,owned,*map(value,xs))
             if tag=='invoke':
                 formal,body=plans[xs[0]]
                 args=list(map(value,xs[1:]))
@@ -1448,7 +1509,7 @@ def build_flags(options):
     require(not options.keys()-{'verbose','extra_cuda_cflags','extra_cflags','with_cuda','extra_ldflags'}
             and options.get('with_cuda',True) is True,'Unsupported build options')
     link=options.get('extra_ldflags',())
-    require(type(link) in (tuple,list) and all(f in ('','-lcudart') for f in link),'No native linking options')
+    require(type(link) in (tuple,list) and all(f in ('','-lcudart','-lcublas') for f in link),'No native linking options')
     from .raw import defines
     flags_by_unit={}
     for key in ('extra_cuda_cflags','extra_cflags'):

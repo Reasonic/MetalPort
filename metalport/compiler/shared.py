@@ -189,7 +189,7 @@ def execution(body, slots):
     // sentinel never selects a continuation or hides a normal exit.
     bool idle=false, touched=false;
     const uint retired=0xffffffffu;
-    uint pc=0, budget=131072;
+    uint pc=0, budget=(groups.x*groups.y*groups.z*count <= 1024u ? 524288u : 131072u);
     for(uint phase=1;phase<=16384;phase++){
         uint next=0;
         while(!idle && budget>0){

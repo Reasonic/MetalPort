@@ -44,6 +44,7 @@ def geometry(value):
 
 
 def run(kernel,grid,block,args,*,full,shared_mem,_trial=False,temporary=None,fresh_outputs=None):
+    kernel, shared_mem = kernel.storage_plan(shared_mem)
     source=kernel.specialized(shared_mem)
     grid,block=geometry(grid),geometry(block)
     require(not torch.is_grad_enabled() and not torch.is_autocast_enabled('mps'),

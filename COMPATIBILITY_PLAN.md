@@ -4,7 +4,7 @@
 
 **23 of 33 milestones verified, 8 partial, 2 blocked.** The eight partial items have passed **15 of 24** A/B/C milestones. Seven have passed both the working core (A) and the larger test (B). CuPy has passed A. Its last B input also fails NVIDIA compilation. All eight still have broader compatibility work in C.
 
-**All 30 M5 checks have passed locally.** The [M5 runs](benchmarks/field/LOCAL30.md) and [six-task follow-up](benchmarks/field/CLOSE6.md) covered the first 28. [U17.2](benchmarks/field/RETURN_PANEL.md) accounts for all 259 returns within the documented caller bounds. [U11.7](benchmarks/field/GRAPH_LIFETIME.md) passed its M5 checks. Its CUDA comparison still needs an NVIDIA device. Counting U17.1, which passed separately with offline tools, **30 of 51 tasks are fully checked**. The 21 open boxes include U11.7. A checked diagnostic means the failure was reproduced and localized. It does not mean the original compiler failure has disappeared.
+**All 30 M5 checks have passed locally.** The [M5 runs](benchmarks/field/LOCAL30.md) and [six-task follow-up](benchmarks/field/CLOSE6.md) covered the first 28. [U17.2](benchmarks/field/RETURN_PANEL.md) accounts for all 259 returns within the documented caller bounds. [U11.7](benchmarks/field/GRAPH_LIFETIME.md) passed its M5 checks. Its CUDA comparison still needs an NVIDIA device. U17.1 passed with offline tools. The [three compiler checks](benchmarks/field/gaps/README.md) closed U07.6, U03.5 and U02.1 on both builds. **33 of 51 tasks are fully checked**. The 18 open boxes include U11.7. A checked diagnostic means the failure was reproduced and localized. It does not mean the original compiler failure has disappeared.
 
 ## Work at a glance
 
@@ -31,7 +31,7 @@ The 30 local checks include the native-queue test on the verified PyTorch 2.14 b
 | Dependency | Open tasks |
 | --- | ---: |
 | NVIDIA traces for [U11.7](benchmarks/field/GRAPH_LIFETIME.md) after the M5 checks | 1 |
-| Other inputs, tools or upstream clarification | 4 |
+| Corrected upstream source or solver specification for U04.1 | 1 |
 | Other NVIDIA references or engines | 9 |
 | Two physical devices | 7 |
 
@@ -69,7 +69,7 @@ The [200-layout panel](CHECKLIST.md#partial-items) passed. The previous full-fus
 - [x] **U07.3 · Medium · M5.** Add a new family of score reductions and discrete routing. Compare probabilities, selected indices, tie handling, fully masked rows and empty routes to an independent implementation.
 - [x] **U07.4 · Large · M5.** Combine unfamiliar rotary position layouts with paged or windowed cache updates. Cover page boundaries, duplicate destinations, invalid metadata and unchanged storage after failure. Reuse U11.4 fixtures.
 - [x] **U07.5 · Large · M5.** Extend compiled training to a new fused backward and higher derivative. Check seeded dropout, first and second derivatives against independent high-precision calculations. Prove the compiled path ran.
-- [ ] **U07.6 · Large · M5 plus compiler inputs.** Run previously unseen fused CUDA and Triton attention kernels from unchanged callers. Record compiler rejections separately from numerical failures and eager fallbacks. Feed unsupported operations into U01 and U02.
+- [x] **U07.6 · Large · M5 plus compiler inputs.** Run previously unseen fused CUDA and Triton attention kernels from unchanged callers. Record compiler rejections separately from numerical failures and eager fallbacks. Feed unsupported operations into U01 and U02.
 
 ## U03 · C++ and CUDA extensions — partial
 
@@ -79,7 +79,7 @@ The [200-layout panel](CHECKLIST.md#partial-items) passed. The previous full-fus
 - [x] **U03.2 · Medium · M5.** Resolve generated headers, nested macros and build flags across multiple sources. Compare the exported names, argument types and selected overloads with the original build manifest.
 - [x] **U03.3 · Medium · M5.** Cover mutable outputs, views and optional arguments. Check aliases, strides, return identity and unchanged caller storage after exceptions.
 - [x] **U03.4 · Large · M5.** Support one new class that owns device resources. Test repeated construction, sharing, destruction, failures and cleanup with live tensor views.
-- [ ] **U03.5 · Large · M5 and reference build.** Resolve a real native dependency and verify its calling convention and outputs. Distinguish translated host code, a replacement library and an unsupported NVIDIA-only dependency. Use U01.4 for cross-file device symbols.
+- [x] **U03.5 · Large · M5 and reference build.** Resolve a real native dependency and verify its calling convention and outputs. Distinguish translated host code, a replacement library and an unsupported NVIDIA-only dependency. Use U01.4 for cross-file device symbols.
 
 ## U01 · CUDA C++ source translation — partial
 
@@ -95,7 +95,7 @@ The [200-layout panel](CHECKLIST.md#partial-items) passed. The previous full-fus
 
 [200 pointwise exports and 324 reductions](benchmarks/field/README.md#triton-reductions) passed. The [36 pipeline-copy tests](benchmarks/field/TRANSFERS.md#triton-copies) verified correctness. The [new GPU timeline](benchmarks/field/CLOSE6.md) shows overlap between batch copies and compute dispatches. In-kernel async copies remain synchronous.
 
-- [ ] **U02.1 · Medium · M5 and Linux exports.** Run an unseen decorated kernel through specialization, export and launch. Compare its original caller to a frozen export. Verify cache invalidation when constants, strides or dtypes change.
+- [x] **U02.1 · Medium · M5 and Linux exports.** Run an unseen decorated kernel through specialization, export and launch. Compare its original caller to a frozen export. Verify cache invalidation when constants, strides or dtypes change.
 - [x] **U02.2 · Medium · M5.** Lower a new combination of tile layout, masked tail and loop-carried values. Test odd dimensions, transposes, empty tiles and guard regions around every output.
 - [x] **U02.3 · Large · M5.** Test staged copies and barriers with changing inputs. Prove overlap with a GPU trace before reporting a pipeline speedup. Keep a serial correctness control.
 - [x] **U02.4 · Medium · M5.** Expand autotuning policies. Isolate candidate writes, reject invalid configurations, restore mutated inputs and validate the winner against a reference after cache reuse.

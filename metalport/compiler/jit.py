@@ -17,7 +17,16 @@ from ..runtime import Unsupported
 
 
 def _validated(payload,source):
+    require(type(payload) is dict and type(payload.get('constants')) is dict,
+            'Malformed Triton export')
+    if 'signature' in source:
+        # Pointer width alone cannot distinguish float from integer storage.
+        # Bind every argument in source order, including scalar strides.
+        fn = _definitions(source['source'])[source['entry']]
+        expected = [[a.arg, k] for a, k in zip(fn.args.args, source['signature'], strict=True)]
+        require(payload.get('args') == expected, 'Stale Triton argument signature')
     require(payload['name']==source['entry'] and payload['constants']==source['constants']
+            and all(type(v) is type(payload['constants'][k]) for k,v in source['constants'].items())
             and payload['warps']==source['warps'] and payload['fusion']==source['fusion']
             and payload.get('stages',3)==source.get('stages',3)
             and payload.get('divisible_by_16',[])==source.get('divisible_by_16',[])
@@ -44,7 +53,7 @@ def _specialize(command,request,location=None):
         if location:
             export_cache.write(path,job.stdout)
         return compiled
-    except (OSError,subprocess.TimeoutExpired,ValueError,KeyError) as exc:
+    except (OSError,subprocess.TimeoutExpired,ValueError,KeyError,TypeError) as exc:
         raise Unsupported('Triton compiler unavailable or invalid result') from exc
 
 

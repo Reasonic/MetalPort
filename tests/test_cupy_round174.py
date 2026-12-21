@@ -52,6 +52,35 @@ def other(op,x):
 @unittest.skipUnless(torch.backends.mps.is_available(), "requires MPS")
 class Interop(unittest.TestCase):
     @torch.inference_mode()
+    def test_borrowed_pointer_attributes(self):
+        with TemporaryDirectory() as root, use_compiler(), metalport.enable("mps"):
+            p = Path(root) / "query.py"
+            p.write_text("""import cupy as cp
+def query(x):
+    return cp.cuda.runtime.pointerGetAttributes(x.data.ptr)
+""")
+            scope = {}
+            exec(transform(p, package_root=Path(root))[0], scope)
+            x = cp.zeros((4,), dtype=cp.float32)
+            attrs = scope["query"](x)
+            self.assertEqual(attrs.device, 0)
+            owner = attrs.devicePointer
+            self.assertIs(owner.tensor, x._value)
+            for field in ("hostPointer", "type"):
+                with self.assertRaises(Unsupported):
+                    getattr(attrs, field)
+            for foreign in (0, x._value.data_ptr(), None, object(), x._value, cp.zeros((0,),dtype=cp.float32).data.ptr):
+                with self.assertRaises(Unsupported):
+                    cp.cuda.runtime.pointerGetAttributes(foreign)
+        with use_compiler(), metalport.enable("mps"):
+            with self.assertRaises(Unsupported):
+                cp.cuda.runtime.pointerGetAttributes(owner)
+            with self.assertRaises(Unsupported):
+                _ = attrs.devicePointer
+            with self.assertRaises(Unsupported):
+                _ = attrs.device
+
+    @torch.inference_mode()
     def test_borrowed_stream_lifetime(self):
         with use_compiler(), metalport.enable("mps") as s:
             q = cp.cuda.ExternalStream(s.current_queue())

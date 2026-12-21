@@ -1,0 +1,74 @@
+{
+  "flash_attn.py": {
+    "repo": "thunlp/TritonBench",
+    "commit": "603e28a5050e8c268f6883a69709d477a272d49a",
+    "path": "data/TritonBench_G_v1/flash_attn.py",
+    "sha256": "fedc0f296ff2f6c4176ee990c1ea4a29129466998c8ac2fc3f6b1ccc5dfc84a1"
+  },
+  "matrix_transpose.py": {
+    "repo": "thunlp/TritonBench",
+    "commit": "603e28a5050e8c268f6883a69709d477a272d49a",
+    "path": "data/TritonBench_G_v1/matrix_transpose.py",
+    "sha256": "6ce458d3d1747881eda61667ee4e71a40c2dd0f3678782ceaebc56c5fa599894"
+  },
+  "matrix_reduction.py": {
+    "repo": "thunlp/TritonBench",
+    "commit": "603e28a5050e8c268f6883a69709d477a272d49a",
+    "path": "data/TritonBench_G_v1/matrix_reduction.py",
+    "sha256": "4b604c85b58623a0f06c47ee4835691ef9fe44bd5de34a006eb9ca55e7192491"
+  },
+  "vector_addition.py": {
+    "repo": "thunlp/TritonBench",
+    "commit": "603e28a5050e8c268f6883a69709d477a272d49a",
+    "path": "data/TritonBench_G_v1/vector_addition.py",
+    "sha256": "c23e69f43343d10f72cebcfc0ef164405655f319db25b3b03a7bda302b354b14"
+  },
+  "sin_kernel.py": {
+    "repo": "thunlp/TritonBench",
+    "commit": "603e28a5050e8c268f6883a69709d477a272d49a",
+    "path": "data/TritonBench_G_v1/sin_kernel.py",
+    "sha256": "7ac0db069efbe54a466bf1da984569d3eb4aad67c9db1435d31ed682e518fb2b"
+  },
+  "attention_fwd_triton1.py": {
+    "repo": "thunlp/TritonBench",
+    "commit": "603e28a5050e8c268f6883a69709d477a272d49a",
+    "path": "data/TritonBench_G_v1/attention_fwd_triton1.py",
+    "sha256": "249646723b9de72ad5d489a34de7be4649d84543699ded14a60cceee12ef78fa"
+  },
+  "flash_example.py": {
+    "repo": "ScalingIntelligence/KernelBench",
+    "commit": "423217d9fda91e0c2d67e4a43bf62f96f6d104f1",
+    "path": "src/kernelbench/prompts/few_shot/model_new_ex_flash_attn.py",
+    "sha256": "6df4c31d7c8e81926c4e9f66728946eb30d578ae6730c4597cb5c95e50cc8bc0"
+  },
+  "bench.py": {
+    "repo": "tspeterkim/flash-attention-minimal",
+    "commit": "00f8f46712d493665c900c32fa3a261c8ef3e20c",
+    "path": "bench.py",
+    "sha256": "8b1dbbc5eb76400248c39e6a17b7e27f6a018a9d9385b775c970a317bdc84148"
+  },
+  "main.cpp": {
+    "repo": "tspeterkim/flash-attention-minimal",
+    "commit": "00f8f46712d493665c900c32fa3a261c8ef3e20c",
+    "path": "main.cpp",
+    "sha256": "bc80e8634dc69e0cdb0e9a0b24b54145b3243a214417d9fb91d57fb23cc2842c"
+  },
+  "flash.cu": {
+    "repo": "tspeterkim/flash-attention-minimal",
+    "commit": "00f8f46712d493665c900c32fa3a261c8ef3e20c",
+    "path": "flash.cu",
+    "sha256": "c4b466beb6030b2fd1eeb2d4a606c81235fe0275b6831a1ac728a82f093c4110"
+  },
+  "math_functions_gpu.cu": {
+    "repo": "NVIDIA/MinkowskiEngine",
+    "commit": "02fc608bea4c0549b0a7b00ca1bf15dee4a0b228",
+    "path": "src/math_functions_gpu.cu",
+    "sha256": "10fd0b70f95ecb7264898b6725a42e45bb14c49a5e4d2acf843209af203dfb83"
+  },
+  "math_functions_cpu.cpp": {
+    "repo": "NVIDIA/MinkowskiEngine",
+    "commit": "02fc608bea4c0549b0a7b00ca1bf15dee4a0b228",
+    "path": "src/math_functions_cpu.cpp",
+    "sha256": "5d2e3eeeef9e1bc34b105179dff950a050fccf46a1c61242b6a87ceab83c1a2e"
+  }
+}

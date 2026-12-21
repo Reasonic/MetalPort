@@ -5,6 +5,7 @@ Each global pointer carries a known allocation identity and a dynamic
 element offset. PHIs are parallel copies on predecessor edges.
 """
 from dataclasses import dataclass, field
+from functools import lru_cache
 import re
 import struct
 
@@ -38,6 +39,17 @@ def _switch_cases(kind, text, operands):
     return zip(keys, operands, strict=True)
 
 
+# Larger extern arrays share the existing checked per-block device arena.
+# Rebuild the full ABI, including the extra scratch argument and barriers.
+MAX_DYNAMIC_BYTES = 32768
+
+
+@lru_cache(maxsize=16)
+def _spill(text, name, words):
+    from .frontend import from_llvm
+    return from_llvm(text, name, _dynamic_words=words)
+
+
 @dataclass(frozen=True)
 class Kernel:
     name: str
@@ -65,6 +77,17 @@ class Kernel:
     snapshot_slots: tuple = ()
     scalar_bounds: tuple = ()
     nullable_ir: str | None = field(default=None, repr=False)
+
+    dynamic_ir: str | None = field(default=None, repr=False)
+
+    def storage_plan(self, size):
+        if (self.dynamic_ir is not None and type(size) is int
+                and self.dynamic_limit < size <= MAX_DYNAMIC_BYTES and size % 4 == 0):
+            plan = _spill(self.dynamic_ir, self.name, size // 4)
+            require(plan.parameters == self.parameters and plan.scratch_words > 0,
+                    'Incompatible shared specialization')
+            return plan, 0
+        return self, size
 
     def for_arguments(self,args):
         """Resolve nullable buffers before binding the final element types."""
@@ -95,10 +118,11 @@ class Kernel:
 
     def compile(self, *, shared_mem=0):
         from .launch import pipeline
-        pipeline(self,self.specialized(shared_mem))
+        plan, size = self.storage_plan(shared_mem)
+        pipeline(plan, plan.specialized(size))
 
 
-_TYPES={'double':'float2','i8':'uchar','{ i32, i1 }':'uint2','{ i64, i1 }':'ulong2','half':'half','bfloat':'bfloat','i16':'ushort','i1':'bool','i32':'uint','i64':'ulong','float':'float','ptr':'long','ptr addrspace(1)':'long'}
+_TYPES={'i33':'ulong','double':'float2','i8':'uchar','{ i32, i1 }':'uint2','{ i64, i1 }':'ulong2','half':'half','bfloat':'bfloat','i16':'ushort','i1':'bool','i32':'uint','i64':'ulong','float':'float','ptr':'long','ptr addrspace(1)':'long'}
 _SIGN={'i8':'char','i16':'short','i32':'int','i64':'long'}
 _BINARY={'add':'+','sub':'-','mul':'*','and':'&','or':'|','xor':'^',
          'fadd':'+','fsub':'-','fmul':'*','fdiv':'/'}
@@ -148,7 +172,7 @@ def _type(v):
 
 
 class _Emitter:
-    def __init__(self,fn,warps,capacity,lifted=False):
+    def __init__(self,fn,warps,capacity,lifted=False,dynamic_words=0):
         self.layouts={s.name:tuple(map(str,s.elements)) for s in fn.module.struct_types
                       if not s.is_opaque_struct}
         self.record_sizes={}
@@ -193,7 +217,12 @@ class _Emitter:
             self.binary=True
         if self.binary:
             from .binary64 import validate
-            require(not warps)
+            if warps:
+                # Libdevice argument reduction can scale an i64 polynomial
+                # through binary64. Only allow local, narrowed temporaries.
+                require(needs_integer_rounding(self.ops) and not any(
+                    _type(i)=='double' and i.opcode not in ('sitofp','fmul','fadd','fsub','fneg')
+                    for i in self.ops), 'Unsupported Triton double arithmetic')
             validate(self.ops)
             self.wide=False
             self.ordered=False
@@ -221,6 +250,15 @@ class _Emitter:
             for ptr,offset in aliases.items():
                 self.ptr[ptr]=j
                 self.env[ptr]=f'{offset}L'
+        self.dynamic_slot = None
+        if dynamic_words:
+            require(not warps and not capacity and len(self.shared) == 1
+                    and 3583 < dynamic_words <= MAX_DYNAMIC_BYTES // 4)
+            slot, = self.shared
+            n, kind = self.shared[slot]
+            require(n == 0 and kind in ('float', 'i32'))
+            self.shared[slot] = (dynamic_words, kind)
+            self.dynamic_slot = slot
         self.storage=[words(s) for s in self.shared.values()]
         # A CUDA bounds guard can return before any communication. Keep
         # such lanes at the physical Metal barriers, with no further work.
@@ -253,8 +291,16 @@ class _Emitter:
                 require(t in ('float','i1','i8','i16','i32','i64') or self.binary and t=='double',
                         'Unsupported scalar parameter')
                 self.env[a]=f'a{j}' if t=='float' else f'{self.types[t]}(a{j})'
+        check_i33=any(_type(i)=='i33' for i in self.ops)
         for j,i in enumerate(self.ops):
             t=_type(i)
+            # Loop strength reduction can introduce a 33-bit triangular
+            # product. Limit this width to internal unsigned arithmetic.
+            if check_i33 and (t=='i33' or any(_type(a)=='i33' for a in i.operands)):
+                require(i.opcode in ('phi','add','sub','mul','lshr','and','or','xor')
+                        or i.opcode=='zext' and t=='i33' and _type(next(i.operands))=='i32'
+                        or i.opcode=='trunc' and t=='i32' and _type(next(i.operands))=='i33',
+                        'Unsupported i33 operation')
             if t!='void':
                 require(t in self.types,'Unsupported LLVM type '+t)
                 self.env[i]=f'r{j}'
@@ -339,7 +385,7 @@ class _Emitter:
             if v not in refs:
                 continue
             match=re.fullmatch(r'\[(\d+) x (?:\[(\d+) x )?(i32|i64)\]\]?',str(v.global_value_type))
-            if not match or not re.search(r' = private (?:unnamed_addr )?constant ',str(v)):
+            if not match or not re.search(r' = (?:private (?:unnamed_addr )?|internal unnamed_addr addrspace\(1\) )constant ',str(v)):
                 continue
             n=int(match[1])*int(match[2] or 1)
             kind=match[3]
@@ -366,7 +412,7 @@ class _Emitter:
                         width=int(re.search(r'uchar([234])',str(i))[1])
                         require(self.layouts.get('struct.uchar'+str(width))==('i8',)*width)
                         spec=(None,str(width),'i8')
-                    require(not warps and i.block==self.blocks[0] and spec and len(xs)==1 and xs[0].is_constant
+                    require(i.block==self.blocks[0] and spec and len(xs)==1 and xs[0].is_constant
                             and xs[0].get_constant_value()==1,'Expected static local array')
                     n=int(spec[1])
                     require(n>0 and n*(2 if spec[2]=='i64' else 1)+sum(a*(2 if k=='i64' else 1) for j,(a,k) in self.private.items() if j not in self.constants)<=4096,'Local array limit')
@@ -596,7 +642,7 @@ class _Emitter:
             return 'uint2('+','.join(f'{int(i)&0xffffffff}u' for i in (pair or splat).groups())+')'
         if kind=='constant_int':
             n=v.get_constant_value()
-            return str(n)+{'i4':'u','i8':'u','i16':'u','i32':'u','i64':'ul','i1':''}[_type(v)]
+            return str(n)+{'i4':'u','i8':'u','i16':'u','i32':'u','i33':'ul','i64':'ul','i1':''}[_type(v)]
         if kind=='constant_fp' and _type(v)=='double':
             if self.binary:
                 return str(struct.unpack('<Q',struct.pack('<d',v.get_constant_value()))[0])+'ul'
@@ -1076,6 +1122,14 @@ class _Emitter:
             value=f'int({value})'
         self.code.append(f'{self.env[i]}=atomic_{op}_explicit(b{slot}+{idx},{value},memory_order_relaxed);')
 
+    def funnel(self,i,args,direction,mode):
+        require(len(args)==3 and _type(i)=='i32' and all(_type(a)=='i32' for a in args))
+        lo,hi,s=map(self.value,args)
+        word=f'((ulong(uint({hi}))<<32ul)|ulong(uint({lo})))'
+        # Widen first so that clamping to 32 cannot shift by the word width.
+        n=f'min(uint({s}),32u)' if mode=='clamp' else f'(uint({s})&31u)'
+        return f'uint(({word}<<{n})>>32ul)' if direction=='l' else f'uint({word}>>{n})'
+
     def call(self,i,args):
         callee=args.pop()
         if callee.value_kind.name=='inline_asm':
@@ -1096,6 +1150,9 @@ class _Emitter:
             if asm=='ptr asm "cvt.f32.f16 $0, $1;", "=f,h"':
                 require(len(args)==1 and _type(i)=='float' and _type(args[0])=='i16')
                 return f'float(as_type<half>(ushort({self.value(args[0])})))'
+            shift=re.fullmatch(r'ptr asm(?: sideeffect)? "shf\.([lr])\.(wrap|clamp)\.b32 \$0, *\$1, *\$2, *\$3;", "=r,r,r,r"',asm)
+            if shift:
+                return self.funnel(i,args,shift[1],shift[2])
             binary=re.fullmatch(r'ptr asm sideeffect "(add|sub|mul|div)\.rn\.f32 \$0, \$1, \$2;", "=f,f,f"',asm)
             if binary:
                 require(len(args)==2 and _type(i)=='float' and all(_type(a)=='float' for a in args))
@@ -1321,6 +1378,17 @@ class _Emitter:
             if '.ftz.' in fn:
                 x=f'mp_flush({x})'
             return f'(isnan({x}) ? 0.f : clamp({x},0.f,1.f))'
+        if fn in ('llvm.nvvm.f2i.rn.ftz','llvm.nvvm.f2i.rn'):
+            require(len(args)==1 and _type(args[0])=='float' and _type(i)=='i32')
+            x=self.value(args[0])
+            # Flushing subnormals cannot change the rounded integer.
+            return (f'(isnan({x}) ? 0u : ({x})>=0x1p31f ? 0x7fffffffu : '
+                    f'({x})<=-0x1p31f ? 0x80000000u : uint(int(rint({x}))))')
+        if fn=='llvm.nvvm.mul.rn.ftz.f':
+            require(len(args)==2 and all(_type(a)=='float' for a in args) and _type(i)=='float')
+            self.directed=True
+            x,y=map(self.value,args)
+            return f'mp_flush(mp_mul_rn(mp_flush({x}),mp_flush({y})))'
         if fn=='llvm.nvvm.mul.rn.f':
             require(len(args)==2 and all(_type(a)=='float' for a in args) and _type(i)=='float')
             self.directed=True
@@ -1406,6 +1474,9 @@ class _Emitter:
             if fn=='llvm.ctlz.i64':
                 return f'ulong({hi} ? clz({hi}) : 32u+clz({lo}))'
             return f'((ulong(reverse_bits({lo}))<<32ul)|ulong(reverse_bits({hi})))'
+        shift=re.fullmatch(r'mp_funnel_([lr])_(wrap|clamp)',fn)
+        if shift:
+            return self.funnel(i,args,shift[1],shift[2])
         if fn=='mp_prmt':
             require(len(args)==3 and _type(i)=='i32' and all(_type(a)=='i32' for a in args))
             a,b,selector=map(self.value,args)
@@ -1661,6 +1732,17 @@ class _Emitter:
             from .reduction import nibble
             out(f'{self.env[i]}={nibble(self,i,args)};')
             return
+        if _type(i)=='i33':
+            if op=='zext':
+                expr=f'ulong({self.value(args[0])})'
+            else:
+                x,y=map(self.value,args)
+                if op=='lshr':
+                    out(f'if({y}>=33ul)'+'{fail(4u);return;}')
+                symbol={'add':'+','sub':'-','mul':'*','lshr':'>>','and':'&','or':'|','xor':'^'}[op]
+                expr=f'(({x} {symbol} {y}) & 0x1fffffffful)'
+            out(f'{self.env[i]}={expr};')
+            return
         if op=='call':
             expr=self.call(i,args)
             if expr is not None:
@@ -1802,6 +1884,9 @@ class _Emitter:
                 return
             if len(args)==3 and (self.ptr[i] in self.shared or self.ptr[i] in self.private):
                 n,elem=(self.shared if self.ptr[i] in self.shared else self.private)[self.ptr[i]]
+                if self.ptr[i] == self.dynamic_slot:
+                    # Extern GEP types still carry the original unsized array.
+                    n = 0
                 # Clang can fold a constant matrix row into the pointer.
                 # The GEP then describes one row of the original allocation.
                 row=re.search(r'getelementptr (?:(?:inbounds|nuw|nusw) )*\[(\d+) x (float|i32|i8|i64|half|i16)\],',text)
@@ -2199,10 +2284,10 @@ def _scalar_bounds(args):
             yield index,(-high if b'signext' in attrs else 0,high-1)
 
 
-def lower(fn,warps,capacity=0,*,lifted=False):
+def lower(fn,warps,capacity=0,*,lifted=False,dynamic_words=0):
     require('ptx_kernel void ' in str(fn).split('{',1)[0] and not fn.is_declaration,
             'Expected a CUDA kernel definition')
-    gen=_Emitter(fn,warps,capacity,lifted)
+    gen=_Emitter(fn,warps,capacity,lifted,dynamic_words)
     abi,msl=gen.generate()
     sizes=gen.storage
     unit=1 if (0,'i8') in gen.shared.values() else 4
@@ -2215,6 +2300,8 @@ def lower(fn,warps,capacity=0,*,lifted=False):
                 require(match[1].isdigit() and 0<int(match[1])<=1024,'Invalid launch bound')
                 max_threads=int(match[1])
     return Kernel(fn.name,abi,msl,len(gen.blocks),len(gen.ops),warps,limit,gen.scratch_words,max_threads,tuple(sorted(gen.dimensions.items())),gen.packed_sizes,
+                  dynamic_ir=(str(fn.module) if limit and not warps and not lifted and not capacity
+                              and list(gen.shared.values()) in ([(0,'float')],[(0,'i32')]) else None),
                   grouped_inputs=gen.grouped,shared_unit=unit,
                   pointer_outputs=tuple(sorted(gen.pointer_outputs.items())),
                   textures=tuple(sorted(gen.textures.items())),

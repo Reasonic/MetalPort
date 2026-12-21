@@ -4,7 +4,7 @@ import re
 from .ir import require, _type
 
 TYPES={'<2 x i16>':'ushort2','i4':'uint','ptr addrspace(3)':'long','<1 x i32>':'uint','<1 x i16>':'ushort',
-       '<2 x float>':'float2','<2 x i1>':'bool2','<2 x i32>':'uint2','{ i32, i32, i32, i32 }':'uint4',
+       '<2 x float>':'float2','<2 x i1>':'bool2','<2 x i32>':'uint2','{ i32, i32 }':'uint2','{ i32, i32, i32, i32 }':'uint4',
        '{ float, float, float, float }':'float4'}
 _LDS='ptr asm sideeffect "@$2 ld.shared.b32 $0, [ $1 + 0 ];", "=r,r,b"'
 _STS='ptr asm sideeffect "@$2 st.shared.b32 [ $0 + 0 ], $1;", "r,r,b"'
@@ -198,6 +198,13 @@ def intrinsic(g,i,asm,args):
     types=[_type(a) for a in args]
     v=g.value
     out=g.code.append
+    # Libdevice range reduction accumulates a 32-bit limb and its carry.
+    if asm==r'ptr asm "{\0A\09mad.lo.cc.u32   $0, $2, $3, $4;\0A\09madc.hi.u32     $1, $2, $3,  0;\0A\09}", "=r,=r,r,r,r"':
+        require(types==['i32']*3 and _type(i)=='{ i32, i32 }')
+        a,b,c=map(v,args)
+        out('{'+f'ulong acc=ulong({a})*ulong({b})+ulong({c});')
+        out(f'{g.env[i]}=uint2(uint(acc),uint(acc>>32ul));'+'}')
+        return True
     if len(g.blocks)>1 and (asm in (_LDM,_TRANS) or asm in _DOT):
         # The outer continuation machine checks block barriers. Each matrix
         # instruction additionally requires all 32 lanes at this program point.

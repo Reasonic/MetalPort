@@ -1,0 +1,29 @@
+{
+  "torch": "2.14.0",
+  "implicit_fallback": false,
+  "rows": [
+    {
+      "direction": "l",
+      "mode": "wrap",
+      "exact": 128
+    },
+    {
+      "direction": "l",
+      "mode": "clamp",
+      "exact": 128
+    },
+    {
+      "direction": "r",
+      "mode": "wrap",
+      "exact": 128
+    },
+    {
+      "direction": "r",
+      "mode": "clamp",
+      "exact": 128
+    }
+  ],
+  "calls": {
+    "compiler/llvm_metal": 4
+  }
+}

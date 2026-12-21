@@ -1,0 +1,537 @@
+{
+  "torch": "2.14.0",
+  "implicit_fallback": false,
+  "rows": [
+    {
+      "dims": [
+        1,
+        7,
+        5
+      ],
+      "ta": false,
+      "tb": false,
+      "beta": 0.0,
+      "max_abs": 1.1920928955078125e-07
+    },
+    {
+      "dims": [
+        1,
+        7,
+        5
+      ],
+      "ta": false,
+      "tb": false,
+      "beta": -0.375,
+      "max_abs": 1.1920928955078125e-07
+    },
+    {
+      "dims": [
+        1,
+        7,
+        5
+      ],
+      "ta": false,
+      "tb": false,
+      "beta": 1.0,
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "dims": [
+        1,
+        7,
+        5
+      ],
+      "ta": false,
+      "tb": true,
+      "beta": 0.0,
+      "max_abs": 1.1920928955078125e-07
+    },
+    {
+      "dims": [
+        1,
+        7,
+        5
+      ],
+      "ta": false,
+      "tb": true,
+      "beta": -0.375,
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "dims": [
+        1,
+        7,
+        5
+      ],
+      "ta": false,
+      "tb": true,
+      "beta": 1.0,
+      "max_abs": 5.960464477539063e-08
+    },
+    {
+      "dims": [
+        1,
+        7,
+        5
+      ],
+      "ta": true,
+      "tb": false,
+      "beta": 0.0,
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "dims": [
+        1,
+        7,
+        5
+      ],
+      "ta": true,
+      "tb": false,
+      "beta": -0.375,
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "dims": [
+        1,
+        7,
+        5
+      ],
+      "ta": true,
+      "tb": false,
+      "beta": 1.0,
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "dims": [
+        1,
+        7,
+        5
+      ],
+      "ta": true,
+      "tb": true,
+      "beta": 0.0,
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "dims": [
+        1,
+        7,
+        5
+      ],
+      "ta": true,
+      "tb": true,
+      "beta": -0.375,
+      "max_abs": 1.1920928955078125e-07
+    },
+    {
+      "dims": [
+        1,
+        7,
+        5
+      ],
+      "ta": true,
+      "tb": true,
+      "beta": 1.0,
+      "max_abs": 2.384185791015625e-07
+    },
+    {
+      "dims": [
+        17,
+        13,
+        9
+      ],
+      "ta": false,
+      "tb": false,
+      "beta": 0.0,
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "dims": [
+        17,
+        13,
+        9
+      ],
+      "ta": false,
+      "tb": false,
+      "beta": -0.375,
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "dims": [
+        17,
+        13,
+        9
+      ],
+      "ta": false,
+      "tb": false,
+      "beta": 1.0,
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "dims": [
+        17,
+        13,
+        9
+      ],
+      "ta": false,
+      "tb": true,
+      "beta": 0.0,
+      "max_abs": 9.5367431640625e-07
+    },
+    {
+      "dims": [
+        17,
+        13,
+        9
+      ],
+      "ta": false,
+      "tb": true,
+      "beta": -0.375,
+      "max_abs": 7.152557373046875e-07
+    },
+    {
+      "dims": [
+        17,
+        13,
+        9
+      ],
+      "ta": false,
+      "tb": true,
+      "beta": 1.0,
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "dims": [
+        17,
+        13,
+        9
+      ],
+      "ta": true,
+      "tb": false,
+      "beta": 0.0,
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "dims": [
+        17,
+        13,
+        9
+      ],
+      "ta": true,
+      "tb": false,
+      "beta": -0.375,
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "dims": [
+        17,
+        13,
+        9
+      ],
+      "ta": true,
+      "tb": false,
+      "beta": 1.0,
+      "max_abs": 9.5367431640625e-07
+    },
+    {
+      "dims": [
+        17,
+        13,
+        9
+      ],
+      "ta": true,
+      "tb": true,
+      "beta": 0.0,
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "dims": [
+        17,
+        13,
+        9
+      ],
+      "ta": true,
+      "tb": true,
+      "beta": -0.375,
+      "max_abs": 9.5367431640625e-07
+    },
+    {
+      "dims": [
+        17,
+        13,
+        9
+      ],
+      "ta": true,
+      "tb": true,
+      "beta": 1.0,
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "dims": [
+        31,
+        33,
+        64
+      ],
+      "ta": false,
+      "tb": false,
+      "beta": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "dims": [
+        31,
+        33,
+        64
+      ],
+      "ta": false,
+      "tb": false,
+      "beta": -0.375,
+      "max_abs": 9.5367431640625e-07
+    },
+    {
+      "dims": [
+        31,
+        33,
+        64
+      ],
+      "ta": false,
+      "tb": false,
+      "beta": 1.0,
+      "max_abs": 0.0
+    },
+    {
+      "dims": [
+        31,
+        33,
+        64
+      ],
+      "ta": false,
+      "tb": true,
+      "beta": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "dims": [
+        31,
+        33,
+        64
+      ],
+      "ta": false,
+      "tb": true,
+      "beta": -0.375,
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "dims": [
+        31,
+        33,
+        64
+      ],
+      "ta": false,
+      "tb": true,
+      "beta": 1.0,
+      "max_abs": 0.0
+    },
+    {
+      "dims": [
+        31,
+        33,
+        64
+      ],
+      "ta": true,
+      "tb": false,
+      "beta": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "dims": [
+        31,
+        33,
+        64
+      ],
+      "ta": true,
+      "tb": false,
+      "beta": -0.375,
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "dims": [
+        31,
+        33,
+        64
+      ],
+      "ta": true,
+      "tb": false,
+      "beta": 1.0,
+      "max_abs": 0.0
+    },
+    {
+      "dims": [
+        31,
+        33,
+        64
+      ],
+      "ta": true,
+      "tb": true,
+      "beta": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "dims": [
+        31,
+        33,
+        64
+      ],
+      "ta": true,
+      "tb": true,
+      "beta": -0.375,
+      "max_abs": 9.5367431640625e-07
+    },
+    {
+      "dims": [
+        31,
+        33,
+        64
+      ],
+      "ta": true,
+      "tb": true,
+      "beta": 1.0,
+      "max_abs": 0.0
+    },
+    {
+      "dims": [
+        67,
+        35,
+        19
+      ],
+      "ta": false,
+      "tb": false,
+      "beta": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "dims": [
+        67,
+        35,
+        19
+      ],
+      "ta": false,
+      "tb": false,
+      "beta": -0.375,
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "dims": [
+        67,
+        35,
+        19
+      ],
+      "ta": false,
+      "tb": false,
+      "beta": 1.0,
+      "max_abs": 0.0
+    },
+    {
+      "dims": [
+        67,
+        35,
+        19
+      ],
+      "ta": false,
+      "tb": true,
+      "beta": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "dims": [
+        67,
+        35,
+        19
+      ],
+      "ta": false,
+      "tb": true,
+      "beta": -0.375,
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "dims": [
+        67,
+        35,
+        19
+      ],
+      "ta": false,
+      "tb": true,
+      "beta": 1.0,
+      "max_abs": 0.0
+    },
+    {
+      "dims": [
+        67,
+        35,
+        19
+      ],
+      "ta": true,
+      "tb": false,
+      "beta": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "dims": [
+        67,
+        35,
+        19
+      ],
+      "ta": true,
+      "tb": false,
+      "beta": -0.375,
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "dims": [
+        67,
+        35,
+        19
+      ],
+      "ta": true,
+      "tb": false,
+      "beta": 1.0,
+      "max_abs": 0.0
+    },
+    {
+      "dims": [
+        67,
+        35,
+        19
+      ],
+      "ta": true,
+      "tb": true,
+      "beta": 0.0,
+      "max_abs": 0.0
+    },
+    {
+      "dims": [
+        67,
+        35,
+        19
+      ],
+      "ta": true,
+      "tb": true,
+      "beta": -0.375,
+      "max_abs": 4.76837158203125e-07
+    },
+    {
+      "dims": [
+        67,
+        35,
+        19
+      ],
+      "ta": true,
+      "tb": true,
+      "beta": 1.0,
+      "max_abs": 0.0
+    }
+  ],
+  "calls": {
+    "compiler/sgemm_mps": 48
+  }
+}

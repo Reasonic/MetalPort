@@ -67,6 +67,14 @@ MP_VEC(uchar)
 MP_VEC(char)
 #undef MP_VEC
 // Carry packed bits unchanged to the same Metal operation used by PTX.
+extern "C" __device__ uint mp_funnel_l_wrap(uint,uint,uint);
+__device__ __forceinline__ uint __funnelshift_l(uint a,uint b,uint c){return mp_funnel_l_wrap(a,b,c);}
+extern "C" __device__ uint mp_funnel_l_clamp(uint,uint,uint);
+__device__ __forceinline__ uint __funnelshift_lc(uint a,uint b,uint c){return mp_funnel_l_clamp(a,b,c);}
+extern "C" __device__ uint mp_funnel_r_wrap(uint,uint,uint);
+__device__ __forceinline__ uint __funnelshift_r(uint a,uint b,uint c){return mp_funnel_r_wrap(a,b,c);}
+extern "C" __device__ uint mp_funnel_r_clamp(uint,uint,uint);
+__device__ __forceinline__ uint __funnelshift_rc(uint a,uint b,uint c){return mp_funnel_r_clamp(a,b,c);}
 extern "C" __device__ uint mp_prmt(uint,uint,uint);
 __device__ __forceinline__ uint __byte_perm(uint a,uint b,uint s){return mp_prmt(a,b,s&0x7777u);}
 extern "C" __device__ int mp_dp4a_ss(int,int,int);
@@ -104,10 +112,6 @@ __device__ __forceinline__ int __hadd(int x,int y){return (x&y)+((x^y)>>1);}
 __device__ __forceinline__ uint __uhadd(uint x,uint y){return (x&y)+((x^y)>>1);}
 __device__ __forceinline__ int __rhadd(int x,int y){return (x|y)-((x^y)>>1);}
 __device__ __forceinline__ uint __urhadd(uint x,uint y){return (x|y)-((x^y)>>1);}
-__device__ __forceinline__ uint __funnelshift_l(uint lo,uint hi,uint n){return uint((((unsigned long long)hi<<32)|lo)>>(32-(n&31)));}
-__device__ __forceinline__ uint __funnelshift_lc(uint lo,uint hi,uint n){return n>=32 ? lo : __funnelshift_l(lo,hi,n);}
-__device__ __forceinline__ uint __funnelshift_r(uint lo,uint hi,uint n){return uint((((unsigned long long)hi<<32)|lo)>>(n&31));}
-__device__ __forceinline__ uint __funnelshift_rc(uint lo,uint hi,uint n){return n>=32 ? hi : __funnelshift_r(lo,hi,n);}
 __device__ __forceinline__ uint __float2uint_rn(float x){return uint(__builtin_nearbyintf(x));}
 __device__ __forceinline__ uint __float2uint_rd(float x){return uint(__builtin_floorf(x));}
 __device__ __forceinline__ uint __float2uint_ru(float x){return uint(__builtin_ceilf(x));}
@@ -176,6 +180,10 @@ __device__ __forceinline__ _Float16 __hmul(_Float16 a,_Float16 b){return a*b;}
 __device__ __forceinline__ _Float16 atomicAdd(_Float16 *p,_Float16 v){return __atomic_fetch_add(p,v,__ATOMIC_RELAXED);}
 __device__ __forceinline__ double atomicAdd(double *p,double v){return __atomic_fetch_add(p,v,__ATOMIC_RELAXED);}
 __device__ __forceinline__ float atomicAdd(float *p,float v){return __atomic_fetch_add(p,v,__ATOMIC_RELAXED);}
+// A relaxed device-scoped RMW also covers each block's participants.
+__device__ __forceinline__ int atomicAdd_block(int *p,int v){return atomicAdd(p,v);}
+__device__ __forceinline__ uint atomicAdd_block(uint *p,uint v){return atomicAdd(p,v);}
+__device__ __forceinline__ float atomicAdd_block(float *p,float v){return atomicAdd(p,v);}
 __device__ __forceinline__ int atomicCAS(int *p,int a,int b){
     __atomic_compare_exchange_n(p,&a,b,false,__ATOMIC_RELAXED,__ATOMIC_RELAXED);
     return a;
@@ -616,7 +624,7 @@ def cuda(source, name, *, _runtime=False):
 
 
 @lru_cache(maxsize=48)
-def from_llvm(text, name, *, triton_warps=None, shared_bytes=0, _lifted=False):
+def from_llvm(text, name, *, triton_warps=None, shared_bytes=0, _lifted=False, _dynamic_words=0):
     """Verify LLVM IR and emit a checked Metal launch plan, without running it."""
     require(type(text) is str and len(text)<=2**20 and type(name) is str,'Invalid LLVM module')
     require(triton_warps is None or type(triton_warps) is int and triton_warps in (1,2,4,8,16,32),
@@ -628,8 +636,8 @@ def from_llvm(text, name, *, triton_warps=None, shared_bytes=0, _lifted=False):
     try:
         with llvm.create_context() as context, llvm.parse_assembly(text,context=context) as module:
             module.verify()
-            plan=lower(module.get_function(name),triton_warps,shared_bytes,lifted=_lifted)
-            if triton_warps is None and not shared_bytes:
+            plan=lower(module.get_function(name),triton_warps,shared_bytes,lifted=_lifted,dynamic_words=_dynamic_words)
+            if triton_warps is None and not shared_bytes and not _dynamic_words:
                 from .specialize import nullable
                 if nullable(text,name):
                     # Keep the verified all-present launch path. A direct

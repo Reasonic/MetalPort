@@ -12,12 +12,18 @@ from .frontend import from_llvm
 from .ir import require
 
 
+_blocks = ContextVar("metalport_triton_blocks",default=False)
 _command = ContextVar('metalport_triton_command',default=None)
 
 
 @contextmanager
-def use_compiler(*artifacts, triton_command=None, transformers_fp32=False, reserve_kv=False):
-    """Enable Clang for trusted projects and register trusted upstream Triton exports."""
+def use_compiler(*artifacts, triton_command=None, triton_blocks=False, transformers_fp32=False, reserve_kv=False):
+    """Enable Clang and trusted Triton exports.
+
+    triton_blocks opts into host-controlled MPS tiles for rectangular block
+    pointer kernels. Frozen exports take precedence over both JIT routes.
+    """
+    require(type(triton_blocks) is bool, 'Expected a Boolean block lowering option')
     require(type(transformers_fp32) is bool,'Expected a Boolean precision option')
     require(type(reserve_kv) is bool, "Expected a Boolean cache reservation option")
     table = {}
@@ -37,6 +43,7 @@ def use_compiler(*artifacts, triton_command=None, transformers_fp32=False, reser
                 group = table[key] = _Variants(group)
             group.add(obj)
     token = _active.set(table)
+    block_token = _blocks.set(triton_blocks)
     config = _command.set(triton_command)
     precision = _fp32.set(transformers_fp32)
     reserve = _reserve_kv.set(reserve_kv)
@@ -45,6 +52,7 @@ def use_compiler(*artifacts, triton_command=None, transformers_fp32=False, reser
     finally:
         _reserve_kv.reset(reserve)
         _fp32.reset(precision)
+        _blocks.reset(block_token)
         _command.reset(config)
         _active.reset(token)
 
@@ -105,6 +113,25 @@ class TritonKernel:
                                 value.storage_offset()*value.element_size()%16==0,
                                 'Triton pointer alignment')
             values = [v for n,v in bound.items() if n not in self.constants]
+            if type(shape) in (tuple,list) and len(shape)==1 and type(shape[0]) is int and shape[0]==0:
+                import torch
+                from ..runtime import record
+                # Avoid submitting a zero-group command. Keep the signature,
+                # placement and no-grad checks even when nothing is written.
+                types={'float':torch.float32,'i32':torch.int32,'i64':torch.int64,
+                       'half':torch.float16,'bfloat':torch.bfloat16}
+                pointers=0
+                require(not torch.is_grad_enabled() and not torch.is_autocast_enabled("mps"))
+                for (role,kind),v in zip(self.kernel.parameters,values,strict=True):
+                    if role=='scalar':
+                        require(kind=='i32' and type(v) is int and -(1<<31)<=v<(1<<31))
+                    else:
+                        require(type(v) is torch.Tensor and v.is_mps and v.dtype==types.get(kind)
+                                and v.is_contiguous() and not v.requires_grad and v.numel()==0)
+                        pointers+=1
+                require(pointers>0)
+                record('compiler/triton_empty')
+                return
             self.kernel.launch(shape, (warps*32,), values)
         return launch
 
@@ -163,19 +190,57 @@ def cdiv(n, d):
 def route(tree, plan, path):
     table = _active.get()
     command = _command.get()
-    if not table and not command:
+    blocks = _blocks.get()
+    from .block_ops import BlockKernel
+    if not table and not command and not blocks:
         return False
     digest = hashlib.sha256(Path(path).read_bytes()).hexdigest()
     names = {n for key,n in table if key==digest}
-    if command and any(isinstance(s,ast.Import) and any(i.name=='triton' for i in s.names) for s in tree.body):
+    if (command or blocks) and any(isinstance(s,ast.Import) and any(i.name=='triton' for i in s.names) for s in tree.body):
         from .jit import compile_triton, _definitions
-        for name in _definitions(Path(path).read_text()):
-            if name not in names:
+        for name,fn in _definitions(Path(path).read_text()).items():
+            if name not in names and blocks and any(isinstance(n,ast.Call) and ast.unparse(n.func)=='tl.make_block_ptr' for n in ast.walk(fn)):
+                table[digest,name]=BlockKernel(fn)
+                names.add(name)
+            if name not in names and command:
                 table[digest,name]=compile_triton(path,name,command=command)
                 names.add(name)
     if not names:
         return False
-    # Replace definitions by symbol. The kernel bodies have already been compiled upstream.
+    # Adapt only positive placement assertions immediately guarding a
+    # routed call. Never rewrite a branch that dispatches on CUDA identity.
+    for fn in tree.body:
+        if not isinstance(fn, ast.FunctionDef):
+            continue
+        for i, stmt in enumerate(fn.body):
+            if not isinstance(stmt, ast.Assert):
+                continue
+            guard = stmt.test
+            tests = guard.values if isinstance(guard, ast.BoolOp) and isinstance(guard.op, ast.And) else [guard]
+            later = fn.body[i+1:i+4]
+            while later and isinstance(later[0],ast.Assign):
+                v=later[0].value
+                if not (isinstance(v,ast.Lambda) or
+                        isinstance(v,ast.Call) and isinstance(v.func,ast.Attribute) and
+                        v.func.attr in ('numel','size') and not v.args and not v.keywords):
+                    break
+                later = later[1:]
+            if not later or not isinstance(later[0],ast.Expr):
+                continue
+            call=later[0].value
+            if not (isinstance(call,ast.Call) and isinstance(call.func,ast.Subscript)
+                    and isinstance(call.func.value,ast.Name) and call.func.value.id in names):
+                continue
+            actual={v.id for v in call.args if isinstance(v,ast.Name)}
+            if all(isinstance(t,ast.Attribute) and t.attr=='is_cuda' and isinstance(t.value,ast.Name)
+                   and t.value.id in actual for t in tests):
+                adapted=[plan.helper_call(t,'kernel_device',[t.value]) for t in tests]
+                if isinstance(guard,ast.BoolOp):
+                    guard.values=adapted
+                else:
+                    stmt.test=adapted[0]
+                plan.note(stmt, "adapter", "Triton input placement assertion")
+    # Bind only the preselected compiler route for each definition.
     body = []
     imported = set()
     for node in tree.body:
@@ -199,7 +264,7 @@ def route(tree, plan, path):
                     'Expected @triton.jit')
             call = ast.Call(ast.Attribute(dec.value,'bind',ast.Load()),
                             [ast.Constant(digest),ast.Constant(node.name)],[])
-            plan.note(node, 'adapter', 'Triton via upstream LLVM and Metal')
+            plan.note(node, 'adapter', 'Triton via MPS tensor blocks' if isinstance(table[digest,node.name],BlockKernel) else 'Triton via upstream LLVM and Metal')
             names.remove(node.name)
             node = ast.copy_location(ast.Assign([ast.Name(node.name,ast.Store())],call),node)
         body.append(node)

@@ -371,7 +371,42 @@ class _LocalDevice:
         pass
 
 
+class _PointerAttributes:
+    """A borrowed Metal owner. Native address and CUDA memory type are unknown."""
+    def __init__(self,owner):
+        self._owner=owner
+
+    @property
+    def devicePointer(self):
+        return self._owner.ptr
+
+    @property
+    def device(self):
+        self._owner.ptr  # recheck the session on every access
+        return 0
+
+    @property
+    def hostPointer(self):
+        raise Unsupported("Metal storage does not expose a CUDA host pointer")
+
+    @property
+    def type(self):
+        raise Unsupported("Metal storage has no CUDA memory type")
+
+
+class _Runtime:
+    @staticmethod
+    def pointerGetAttributes(ptr):
+        from .placement import resident_owner
+        if type(ptr) is not resident_owner or not ptr.ptr.tensor.numel():
+            raise Unsupported("Expected a live nonempty MetalPort allocation")
+        record("cupy/pointer_attributes")
+        return _PointerAttributes(ptr)
+
+
 class _Cuda:
+    runtime = _Runtime()
+
     @staticmethod
     def compile_with_cache(source,options=()):
         if not enabled():

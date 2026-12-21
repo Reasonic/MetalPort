@@ -1,0 +1,126 @@
+{
+  "torch": "2.9.1",
+  "implicit_fallback": false,
+  "rows": [
+    {
+      "mode": "inline",
+      "n": 128,
+      "d": 16,
+      "causal": false,
+      "max_abs": 1.917016684144235e-07
+    },
+    {
+      "mode": "inline",
+      "n": 128,
+      "d": 32,
+      "causal": false,
+      "max_abs": 2.766108343488227e-07
+    },
+    {
+      "mode": "inline",
+      "n": 128,
+      "d": 64,
+      "causal": false,
+      "max_abs": 5.329575633039596e-07
+    },
+    {
+      "mode": "inline",
+      "n": 256,
+      "d": 32,
+      "causal": false,
+      "max_abs": 3.965842604314318e-07
+    },
+    {
+      "mode": "project",
+      "n": 128,
+      "d": 16,
+      "causal": false,
+      "max_abs": 3.287159369702586e-07
+    },
+    {
+      "mode": "project",
+      "n": 128,
+      "d": 32,
+      "causal": false,
+      "max_abs": 2.686949243102532e-07
+    },
+    {
+      "mode": "project",
+      "n": 128,
+      "d": 64,
+      "causal": false,
+      "max_abs": 5.5858779324236e-07
+    },
+    {
+      "mode": "project",
+      "n": 256,
+      "d": 32,
+      "causal": false,
+      "max_abs": 2.5852861457176246e-07
+    },
+    {
+      "mode": "triton",
+      "n": 128,
+      "d": 16,
+      "causal": false,
+      "max_abs": 0.0003016624712602889
+    },
+    {
+      "mode": "triton",
+      "n": 128,
+      "d": 16,
+      "causal": true,
+      "max_abs": 0.000529458967693186
+    },
+    {
+      "mode": "triton",
+      "n": 128,
+      "d": 32,
+      "causal": false,
+      "max_abs": 0.00026122408176360024
+    },
+    {
+      "mode": "triton",
+      "n": 128,
+      "d": 32,
+      "causal": true,
+      "max_abs": 0.0011047703254285501
+    },
+    {
+      "mode": "triton",
+      "n": 128,
+      "d": 64,
+      "causal": false,
+      "max_abs": 0.0003381374701454387
+    },
+    {
+      "mode": "triton",
+      "n": 128,
+      "d": 64,
+      "causal": true,
+      "max_abs": 0.0009398650077054871
+    },
+    {
+      "mode": "triton",
+      "n": 256,
+      "d": 32,
+      "causal": false,
+      "max_abs": 0.0003821639788191833
+    },
+    {
+      "mode": "triton",
+      "n": 256,
+      "d": 32,
+      "causal": true,
+      "max_abs": 0.0006982498810823579
+    }
+  ],
+  "calls": {
+    "device_kwarg": 11,
+    "compiler/triton_blocks_mps": 14,
+    "compiler/llvm_metal": 8,
+    "compiler/shared_spill": 6
+  },
+  "partial_rejected": true,
+  "unchecked_llvm": false
+}
