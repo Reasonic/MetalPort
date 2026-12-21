@@ -4,7 +4,7 @@ The external reports below describe specific machines and releases. Use the [com
 
 ## M5 Ultra and FastWan rotary validation
 
-The [M5 Ultra submission from iMoD](https://github.com/Reasonic/MetalPort/issues/1) covers an 80-core Mac Studio with 256 GB, macOS 27.0, PyTorch 2.9.1 and MetalPort 0.23.0. We read the final ten FP32 JSON reports, checked matching settings and recalculated each median from 21 calls. Medians across those ten runs, in milliseconds, are below. The last digit can differ from the issue's rounded values.
+The [M5 Ultra submission from iMoD](https://github.com/Reasonic/MetalPort/issues/1) covers an 80-core Mac Studio with 256 GB, macOS 27.0, PyTorch 2.9.1 and MetalPort 0.23.0. We read the ten FP32 JSON reports from the 0.23.0 submission, checked matching settings and recalculated each median from 21 calls. Medians across those ten runs, in milliseconds, are below. The last digit can differ from the issue's rounded values.
 
 | Workload | Native MPS | MetalPort | Runs where MetalPort was faster |
 | --- | ---: | ---: | ---: |
@@ -12,7 +12,23 @@ The [M5 Ultra submission from iMoD](https://github.com/Reasonic/MetalPort/issues
 | Feed-forward | 0.8255 | 0.7605 | 9/10 |
 | Dense attention, 1,024 tokens | 0.4750 | 0.5084 | 0/10 |
 
-The ten video reports agree on settings and output hash. Median total time was 13.14 s, with 10.37 s spent denoising. All used unfused rotary. There is no evidence from these runs for a fusion speedup on Ultra.
+The ten original videos used unfused rotary and had the same output hash. Median total time was 13.14 s, including 10.37 s of denoising.
+
+### M5 Ultra follow-up on 0.33.0
+
+[iMoD repeated the benchmark](https://github.com/Reasonic/MetalPort/issues/1#issuecomment-7909894802) on the same Mac Studio at [2d1681e](https://github.com/Reasonic/MetalPort/commit/2d1681efdf6bb2523934d7a6c54ada75a9fcf66d) with PyTorch 2.9.1 and MLX 0.32.5. These are the reported medians of ten run medians. MetalPort was faster in all ten runs for each workload.
+
+| FP32 workload | Native MPS | MetalPort | Speedup |
+| --- | ---: | ---: | ---: |
+| Vision | 0.9007 ms | 0.5060 ms | 1.78× |
+| Feed-forward | 1.4002 ms | 0.7981 ms | 1.75× |
+| Dense attention, 1,024 tokens | 0.4856 ms | 0.3920 ms | 1.24× |
+
+Compare the two paths within this submission. The machine was under some load and native vision and feed-forward times increased substantially since the first submission. MetalPort dense attention improved from 0.5084 to 0.3920 ms across submissions.
+
+The reporter also ran **ten FastWan pairs** in separate processes, alternating order, at 832 × 480 with 81 frames, seed 108 and the tiny decoder. All three latent tensors, all 81 RGB frames and the MP4 bytes matched within every pair. Each fused step made 240 calls. Reported median total time fell from **13.73 to 13.47 s** (about 1.9%), and denoising from **10.82 to 10.63 s**. Denoising improved in all ten pairs and total time in nine. The first reference included a cold start. In pair five, fusion took 0.06 s longer overall and the verifier exited with status 1 despite exact output.
+
+### FastWan comparison across Macs
 
 [Issue #3](https://github.com/Reasonic/MetalPort/issues/3) reports two reference/fused pairs on each of two other chips, with order reversed for the second pair. Each render used 832 × 480, 81 frames, seed 108, three dense steps and the tiny decoder. The reporter matched all three latents, all 81 RGB frames and encoded bytes **within each Mac**. Hashes differed across Macs.
 
@@ -20,7 +36,7 @@ The ten video reports agree on settings and output hash. Median total time was 1
 | --- | --- | --- | --- |
 | M4 Pro, 20 cores | 27.3 | 155.22 → 150.39 and 166.68 → 152.65 | Explicit trial |
 | M5 Max, 40 cores | 27.3 | 30.33 → 22.08 and 24.26 → 25.73 | Explicit trial |
-| M5 Ultra, 80 cores | 27.0 | No paired run | Explicit trial |
+| M5 Ultra, 80 cores | 27.0 | 13.73 → 13.47 (reported medians, ten pairs) | Explicit trial |
 | M5, 10 cores | 26.6.2 | [Local validation](../../RUNNERS.md#fastwan-video-generation) | Automatic for the verified layout |
 
 The trial uses the chip name and exact software versions. Core count and RAM describe the reports. They are not additional controls. The option keeps unrelated MLX kernels on their existing policies. The new probe compares FP16 bits at 1, 144, 8,184 and 8,192 rows. A failed probe prevents explicit activation.
@@ -50,7 +66,18 @@ The [issue #2 reporter](https://github.com/Reasonic/MetalPort/issues/2) verified
 | GQA, 4 × 4,096 | 1.744 / 0.453 | 0.329 / 0.436 |
 | GQA, 1 × 8,192 | 7.220 / 0.629 | 0.687 / 0.687 |
 
-These timings are FP32 and FP16. The separate **BF16** model fault affected 49 of 540 native single-query calls on the reporter's 2.9.1 installation and zero on 2.15.0. Synthetic inputs passed.
+These timings cover FP32 and FP16. The following BF16 test checks numerical correctness separately.
+
+### M4 Pro BF16 correction and verification
+
+[Mega Wiz corrected its original count](https://github.com/Reasonic/MetalPort/issues/6#issuecomment-7914127116) after rerunning Qwen3-VL-8B-Instruct on the same 16-core M4 Pro at [2d1681e](https://github.com/Reasonic/MetalPort/commit/2d1681efdf6bb2523934d7a6c54ada75a9fcf66d). The original script missed nonfinite outputs because `NaN > 0.05` is false. When nonfinite outputs count as failures, **all 540 native decode calls failed in each PyTorch 2.9.1 run**. All 12 synthetic prefill checks passed in every run.
+
+| PyTorch 2.9.1 route | Failed calls, run 1 | Failed calls, run 2 | Maximum finite relative L2 error, runs 1 and 2 |
+| --- | ---: | ---: | ---: |
+| Native MPS | 540/540 | 540/540 | 341% and 227% |
+| MetalPort | 0/540 | 0/540 | 0.192% and 0.192% |
+
+Both MetalPort runs used dense Metal GQA for all 540 calls and matched all 16 token IDs in the [M5 reference](../../evidence/community/issues/qwen3-vl-8b.json). The reporter used fresh processes, disabled MPS fallback, Transformers 4.57.3 and Accelerate 1.16.0. The original report also found no failures with native PyTorch 2.15.0. The first working version remains under investigation.
 
 ### Local reproduction on M5
 
