@@ -273,11 +273,69 @@ class _GraphPool:
     def __init__(self):
         self.thread = get_ident()
         self._handle = None
+        self._stages = {}
+        self._leased = False
+        self._reuses = 0
+
+    def _check_owner(self):
+        if self.thread != get_ident():
+            raise Unsupported("Cross-thread graph pool use")
+
+    @property
+    def stage_bytes(self):
+        """MPS tensor bytes retained for staged dynamic writes."""
+        self._check_owner()
+        return sum(t.nbytes for t in self._stages.values())
+
+    @property
+    def stage_reuses(self):
+        self._check_owner()
+        return self._reuses
+
+    def _run_staged(self, args, slots, run):
+        """Lease one reusable allocation per mutable argument position."""
+        self._check_owner()
+        if self._leased:
+            raise Unsupported("Graph pool is already in use")
+        self._leased = True
+        staged = list(args)
+        try:
+            for k, i in enumerate(slots):
+                src = args[i]
+                buf = self._stages.get(k)
+                if (
+                    buf is None
+                    or buf.shape != src.shape
+                    or buf.dtype != src.dtype
+                    or buf.stride() != src.stride()
+                ):
+                    buf = self._stages[k] = torch.empty_like(src)
+                else:
+                    self._reuses += 1
+                staged[i] = buf.copy_(src)
+            result = run(tuple(staged))
+            # Hand ownership to the caller when a returned tensor or view
+            # aliases scratch. Keep relationships between returned views.
+            escaped = {
+                v.untyped_storage().data_ptr()
+                for v in torch.utils._pytree.tree_leaves(result)
+                if isinstance(v, torch.Tensor)
+            }
+            for k in range(len(slots)):
+                if self._stages[k].untyped_storage().data_ptr() in escaped:
+                    del self._stages[k]
+            return result
+        except BaseException:
+            # A failed program can leave references in a traceback. Never
+            # make those buffers visible to a later replay.
+            self._stages.clear()
+            raise
+        finally:
+            self._leased = False
 
     @property
     def handle(self):
-        if self.thread != get_ident():
-            raise Unsupported("Cross-thread graph pool use")
+        self._check_owner()
         # ATen-only programs use the PyTorch allocator. Load the Objective-C++
         # bridge only if the pool is also passed to an MPSGraph capture.
         if self._handle is None:
@@ -290,8 +348,7 @@ class _GraphPool:
 
     @property
     def scratch_bytes(self):
-        if self.thread != get_ident():
-            raise Unsupported("Cross-thread graph pool use")
+        self._check_owner()
         return 0 if self._handle is None else _library().pool_bytes(self.handle)
 
 
@@ -368,6 +425,18 @@ class CUDAGraph:
             self._pending.marker.done(True)
             self._pending = None
 
+    @staticmethod
+    def _check_writes(cap, writes):
+        expected = {id(cap.bindings[p][0]) for p in cap.written & cap.external}
+        if (
+            type(writes) is not tuple
+            or len(writes) != len(expected)
+            or {id(t) for t in writes} != expected
+        ):
+            raise Unsupported(
+                "Declare exactly the external tensors written by this graph"
+            )
+
     def replay_async(self, stream=None, *, wait_for=(), writes=()):
         """Enqueue a fixed ATen graph on a native MetalPort queue.
 
@@ -386,9 +455,7 @@ class CUDAGraph:
             raise Unsupported("Async replay requires an ATen inference capture")
         if cap.guards or cap.bounds:
             raise Unsupported("Async replay cannot perform host checks")
-        expected = {id(cap.bindings[p][0]) for p in cap.written & cap.external}
-        if type(writes) is not tuple or len(writes) != len(expected) or {id(t) for t in writes} != expected:
-            raise Unsupported("Declare exactly the external tensors written by this graph")
+        self._check_writes(cap, writes)
         rng = None
         if cap.random:
             if cap.explicit_generators or cap.generator_slot is None or cap.args[cap.generator_slot] is None:
@@ -525,6 +592,25 @@ def graph(g, pool=None, stream=None, capture_error_mode="global", *, extended=Fa
         _active.busy = False
 
 
+def cond(predicate, true_fn, false_fn, operands):
+    """Record a device-side conditional inside a fixed MPSGraph capture.
+
+    Supply a one-element Boolean MPS tensor and a tuple of tensor operands.
+    Both pure functions are traced once. Return fresh tensors with matching
+    shapes and dtypes, singly or as a flat tuple. Pass weights as operands. Put any state
+    update after the join. Python side effects are never replayed.
+    """
+    from .graph_ops import InferenceCapture, require
+
+    cap = getattr(_active, "capture", None)
+    require(type(cap) is InferenceCapture, "cond requires extended MPSGraph capture")
+    try:
+        return cap.conditional(predicate, true_fn, false_fn, operands)
+    except BaseException:
+        cap.failed = True
+        raise
+
+
 def capture(function, *args, **kwargs):
     """Capture a tensor-returning inference call. Only its outputs and state escape.
 
@@ -570,7 +656,7 @@ def replay_transaction():
 
 
 def capture_dynamic(module, args, dynamic_shapes, *, fuse_attention=False, mutable_inputs=(),
-                    state_mode="staged", mutable_buffers=()):
+                    state_mode="staged", mutable_buffers=(), pool=None):
     """Export one guarded MPS graph for multiple shapes of an eval module.
 
     Supply tuples of positional tensor inputs and maps from axis to bounded
@@ -593,9 +679,11 @@ def capture_dynamic(module, args, dynamic_shapes, *, fuse_attention=False, mutab
     For exclusive buffers, state_mode="journal" updates in place and
     restores affected rows or supported views on replay errors. Cache aliases in
     the returned result are copied. No concurrent access is allowed.
+    Pass pool=graph_pool_handle() to reuse staging buffers across serial
+    calls. Outputs aliasing a staged buffer take ownership of that buffer.
     """
     from .graph_dynamic import DynamicGraph
-    return DynamicGraph(module, args, dynamic_shapes, fuse_attention, mutable_inputs, state_mode, mutable_buffers)
+    return DynamicGraph(module, args, dynamic_shapes, fuse_attention, mutable_inputs, state_mode, mutable_buffers, pool)
 
 
 def capture_decoder(model, capacity, *, max_batch=1, mixed_lengths=False, grouped=False):

@@ -164,22 +164,29 @@ extern "C" bool seed_graph(Program *p, uint64_t seed) {
     }
 }
 
-static bool build(Program *p, const Node *nodes, int n, Workspace *pool) {
+// The control-flow blocks build their operations synchronously. Keep
+// node numbering stable across both branches, including nested conditions.
+struct Builder {
+    Program *p;
+    const Node *nodes;
+    Workspace *pool;
     MPSGraph *g = [MPSGraph new];
     NSMutableArray<MPSGraphTensor *> *values = [NSMutableArray array];
     NSMutableDictionary *types = [NSMutableDictionary dictionary];
     NSMutableDictionary *feeds = [NSMutableDictionary dictionary];
     NSMutableDictionary *results = [NSMutableDictionary dictionary];
     NSMutableSet *reads = [NSMutableSet set];
-    p->scratch = [NSMutableArray array];
-    p->targets = [NSMutableArray array];
-    p->sizes = [NSMutableArray array];
     id<MTLDevice> device = MTLCreateSystemDefaultDevice();
-    p->queue = pool->queue;
     MPSGraphTensor *rng = nil;
     id<MTLBuffer> nextState = nil;
-    if (!p->queue) return false;
-    for (int i = 0; i < n; ++i) {
+
+    bool emit(int start, int end);
+    bool build(int n);
+};
+
+bool Builder::emit(int start, int end) {
+    for (int i = start; i < end; ++i) {
+        const int index = i;
         const Node &r = nodes[i];
         MPSGraphTensor *a = r.left >= 0 ? values[r.left] : nil;
         MPSGraphTensor *b = r.right >= 0 ? values[r.right] : nil;
@@ -319,6 +326,49 @@ static bool build(Program *p, const Node *nodes, int n, Workspace *pool) {
                 rng = pair[1];
                 break;
             }
+            case 40: {
+                const int first = i + 1, second = r.third, stop = r.axis;
+                if (!a || first >= second || second >= stop || stop > end) return false;
+                int count = 1;
+                while (stop + count - 1 < end && nodes[stop + count - 1].op == 41) ++count;
+                auto resultsFor = ^NSArray<MPSGraphTensor *> *(bool yes) {
+                    int begin = yes ? first : second, limit = yes ? second : stop;
+                    if (!emit(begin, limit)) return @[];
+                    NSMutableArray *list = [NSMutableArray arrayWithCapacity:count];
+                    for (int j = 0; j < count; ++j) {
+                        const Node &output = nodes[j ? stop + j - 1 : index];
+                        int value = yes ? output.offset : output.mask;
+                        if (value < begin || value >= limit) return @[];
+                        [list addObject:values[value]];
+                    }
+                    return list;
+                };
+                auto outputs = [g ifWithPredicateTensor:a thenBlock:^NSArray *{
+                    return resultsFor(true);
+                } elseBlock:^NSArray *{
+                    return resultsFor(false);
+                } name:nil];
+                if (outputs.count != count) return false;
+                t = outputs[0];
+                for (int j = 1; j < count; ++j) values[stop + j - 1] = outputs[j];
+                i = stop - 1;
+                break;
+            }
+            case 41: t = values[i]; break;
+            case 42: {
+                auto flat = [g reshapeTensor:a withShape:@[@(-1)] name:nil];
+                auto flag = [g reductionOrWithTensor:flat axis:0 name:nil];
+                t = [g castTensor:flag toType:MPSDataTypeBool name:nil];
+                break;
+            }
+            case 43: case 44: case 45: case 46: {
+                auto value = [g constantWithScalar:r.scalar dataType:a.dataType];
+                if (r.op == 43) t = [g lessThanWithPrimaryTensor:a secondaryTensor:value name:nil];
+                if (r.op == 44) t = [g lessThanOrEqualToWithPrimaryTensor:a secondaryTensor:value name:nil];
+                if (r.op == 45) t = [g greaterThanWithPrimaryTensor:a secondaryTensor:value name:nil];
+                if (r.op == 46) t = [g greaterThanOrEqualToWithPrimaryTensor:a secondaryTensor:value name:nil];
+                break;
+            }
             default: return false;
         }
         if (!t || ![t.shape isEqualToArray:shape] || t.dataType != dtype) {
@@ -334,7 +384,7 @@ static bool build(Program *p, const Node *nodes, int n, Workspace *pool) {
             t = [g reinterpretCastTensor:bits toType:dtype name:nil];
             if (!t) return false;
         }
-        [values addObject:t];
+        values[index] = t;
         if (!r.ptr) continue;  // Superseded intermediate.
         id<MTLBuffer> buffer = (__bridge id<MTLBuffer>)r.ptr;
         if (buffer.device != device || buffer.length < bytes) return false;
@@ -362,6 +412,17 @@ static bool build(Program *p, const Node *nodes, int n, Workspace *pool) {
         if (r.op == 0) feeds[t] = data;
         else results[t] = data;
     }
+    return true;
+}
+
+bool Builder::build(int n) {
+    p->scratch = [NSMutableArray array];
+    p->targets = [NSMutableArray array];
+    p->sizes = [NSMutableArray array];
+    p->queue = pool->queue;
+    if (!p->queue) return false;
+    for (int i = 0; i < n; ++i) [values addObject:(id)[NSNull null]];
+    if (!emit(0, n)) return false;
     if (rng) results[rng] = [[MPSGraphTensorData alloc] initWithMTLBuffer:nextState
                                 shape:p->stateShape dataType:p->stateType];
     p->executable = [g compileWithDevice:[MPSGraphDevice deviceWithMTLDevice:device]
@@ -380,7 +441,7 @@ extern "C" Program *compile_graph_v2(const Node *nodes, int n, Workspace *pool) 
     @autoreleasepool {
         Program *p = new Program();
         @try {
-            if (pool && build(p, nodes, n, pool)) return p;
+            if (pool && Builder{p, nodes, pool}.build(n)) return p;
         } @catch (NSException *error) {
             NSLog(@"MetalPort graph compilation failed: %@", error.reason);
         }

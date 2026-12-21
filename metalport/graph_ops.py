@@ -48,6 +48,96 @@ class InferenceCapture(_Capture):
         self.static_buffers = {}
         self.predicates = {}
         self.guards = []
+        self._branch_depth = 0
+        self._private = set()
+        self._private_views = set()
+
+    def conditional(self, predicate, true_fn, false_fn, operands):
+        require(
+            type(predicate) is torch.Tensor
+            and predicate.dtype == torch.bool
+            and predicate.numel() == 1
+            and predicate.ndim <= 1
+            and isinstance(operands, tuple)
+            and all(isinstance(v, torch.Tensor) for v in operands)
+            and callable(true_fn)
+            and callable(false_fn),
+            "Expected a scalar Boolean predicate and two pure tensor branches",
+        )
+        pred = self.node(predicate)
+        for v in operands:
+            self.node(v)
+        header = len(self.nodes)
+        self.nodes.append(_Node())  # filled after checking both arms
+        self._branch_depth += 1
+        try:
+
+            def trace(fn):
+                start = len(self.nodes)
+                saved = set(self.written)
+                views = set(self.views) | set(self.transposed)
+                result = fn(*operands)
+                single = type(result) is torch.Tensor
+                items = (result,) if single else result
+                require(
+                    type(items) is tuple
+                    and items
+                    and all(type(t) is torch.Tensor for t in items),
+                    "Branches must return a tensor or flat tuple of tensors",
+                )
+                indices = tuple(self.node(t) for t in items)
+                ptrs = {self.register(t) for t in items}
+                require(
+                    min(indices) >= start
+                    and len(ptrs) == len(items)
+                    and ptrs <= self.written - saved
+                    and not self.guards
+                    and not self.bounds
+                    and all(
+                        n.op not in (0, 26, 27, 30, 31) for n in self.nodes[start:]
+                    ),
+                    "Branches require fresh results, explicit operands and no guards or RNG",
+                )
+                # These values live only in their arm. Never bind them as
+                # graph outputs or let one branch reference the other's data.
+                for n in self.nodes[start:]:
+                    n.ptr = None
+                self._private.update(self.written - saved)
+                self._private_views.update(
+                    (self.views.keys() | self.transposed.keys()) - views
+                )
+                self.written = saved
+                return single, items, indices
+
+            single, yes, left = trace(true_fn)
+            middle = len(self.nodes)
+            other_single, no, right = trace(false_fn)
+        finally:
+            self._branch_depth -= 1
+        require(
+            single == other_single
+            and len(yes) == len(no)
+            and all(x.shape == y.shape and x.dtype == y.dtype for x, y in zip(yes, no)),
+            "Branch output metadata must match",
+        )
+        with torch._C._DisableTorchDispatch():
+            outputs = tuple(allocate(x.shape, x) for x in yes)
+        # The header points to both arms. Additional result descriptors
+        # immediately follow the second arm, outside its execution range.
+        self.emit(
+            outputs[0],
+            40,
+            pred,
+            third=middle,
+            axis=len(self.nodes),
+            offset=left[0],
+            mask=right[0],
+        )
+        self.nodes[header] = self.nodes.pop()
+        self.latest[self.register(outputs[0])] = header
+        for t, a, b in zip(outputs[1:], left[1:], right[1:]):
+            self.emit(t, 41, offset=a, mask=b)
+        return outputs[0] if single else outputs
 
     def retain(self, outputs):
         items = outputs if isinstance(outputs, (tuple, list)) else [outputs]
@@ -57,6 +147,10 @@ class InferenceCapture(_Capture):
         )
         self.returned = {id(t) for t in items}
         self.outputs = {t.untyped_storage().data_ptr() for t in items}
+        require(
+            not (self.outputs & self._private or self.returned & self._private_views),
+            "Branch tensor escaped",
+        )
         require(self.outputs <= self.written, "Graph outputs must be computed tensors")
 
     def finish(self):
@@ -77,11 +171,18 @@ class InferenceCapture(_Capture):
         self.predicates.clear()
 
     def register(self, t):
+        if self._private or self._private_views:
+            require(
+                id(t) not in self._private_views
+                and t.untyped_storage().data_ptr() not in self._private,
+                "Branch tensor escaped",
+            )
         if id(t) in self.views:
             return self.views[id(t)][2]
         return super().register(t)
 
     def node(self, t, op=0, a=-1, b=-1):
+        require(id(t) not in self._private_views, "Branch view escaped")
         if id(t) in self.constants:
             require(not op and t.is_mps)
             if id(t) not in self.static_buffers:
@@ -448,6 +549,15 @@ class InferenceCapture(_Capture):
         return self.nodes[index].op == 0 and id(x) not in self.constants
 
     def record(self, name, args, kwargs):
+        if self._private_views:
+            require(
+                not any(id(x) in self._private_views for x in args),
+                "Branch view escaped",
+            )
+        if self._branch_depth:
+            require(
+                not name.split(".")[1].endswith("_"), "Branch mutations are unsupported"
+            )
         value = self.constant(name, args, kwargs)
         if value is not None:
             return value
@@ -514,6 +624,32 @@ class InferenceCapture(_Capture):
                 self.node(x),
                 self.node(y),
             )
+        if name == "aten.any.default":
+            require(x.dtype == torch.bool and not kwargs)
+            return self.emit(allocate((), x), 42, self.node(x))
+        comparisons = (
+            "aten.lt.Scalar",
+            "aten.le.Scalar",
+            "aten.gt.Scalar",
+            "aten.ge.Scalar",
+        )
+        if name in comparisons:
+            val = args[1]
+            require(
+                not kwargs
+                and x.is_floating_point()
+                and type(val) in (int, float)
+                and math.isfinite(val)
+                and C.c_float(val).value == val
+                and abs(val) <= torch.finfo(x.dtype).max,
+                "Expected a finite FP32 threshold in range",
+            )
+            return self.emit(
+                allocate(x.shape, x, torch.bool),
+                43 + comparisons.index(name),
+                self.node(x),
+                scalar=val,
+            )
         if name == "aten.eq.Scalar":
             val = args[1]
             if x.dtype == torch.int64:
@@ -547,6 +683,7 @@ class InferenceCapture(_Capture):
                 self.predicates[self.node(result)] = (x, 1)
             return result
         if name == "aten.is_nonzero.default":
+            require(not self._branch_depth, "Host guards inside device branches are unsupported")
             idx = self.node(x)
             require(
                 self.nodes[idx].op in (36, 37)

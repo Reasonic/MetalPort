@@ -1,0 +1,91 @@
+test_attention_and_norm (test_native_graph.GraphTests.test_attention_and_norm) ... ok
+test_batched_linear (test_native_graph.GraphTests.test_batched_linear) ... ok
+test_gelu (test_native_graph.GraphTests.test_gelu) ... ok
+test_linears (test_native_graph.GraphTests.test_linears) ... ok
+test_mutation_order (test_native_graph.GraphTests.test_mutation_order) ... ok
+test_refusals (test_native_graph.GraphTests.test_refusals) ... ok
+test_silu_decode_rounding (test_native_graph.GraphTests.test_silu_decode_rounding) ... ok
+test_stable_state_and_inputs (test_native_graph.GraphTests.test_stable_state_and_inputs) ... ok
+test_unchanged_script (test_native_graph.GraphTests.test_unchanged_script) ... ok
+test_cross_stream_ranges (test_command_graph.TestCommands.test_cross_stream_ranges) ... skipped 'verified MPS build'
+test_reject_before_submit (test_command_graph.TestCommands.test_reject_before_submit) ... skipped 'verified MPS build'
+test_wheel_attention (test_command_graph.TestCommands.test_wheel_attention) ... skipped 'verified MPS build'
+test_linked (test_local_runtime.Modules.test_linked) ... ok
+test_malformed (test_local_runtime.Modules.test_malformed) ... ok
+test_borrow (test_local_runtime.Runtime.test_borrow) ... ok
+test_branches (test_local_runtime.Runtime.test_branches) ... ok
+test_masks (test_local_runtime.Runtime.test_masks) ... ok
+test_pool (test_local_runtime.Runtime.test_pool) ... ok
+test_readers (test_local_runtime.Runtime.test_readers) ... skipped 'native streams'
+test_addmm (test_graph_aten.OrderedReplay.test_addmm) ... ok
+test_attention_precision (test_graph_aten.OrderedReplay.test_attention_precision) ... ok
+test_gather_preflight (test_graph_aten.OrderedReplay.test_gather_preflight) ... ok
+test_inputs_and_alias (test_graph_aten.OrderedReplay.test_inputs_and_alias) ... ok
+test_random_state (test_graph_aten.OrderedReplay.test_random_state) ... ok
+test_ranges (test_graph_aten.OrderedReplay.test_ranges) ... ok
+test_rejections (test_graph_aten.OrderedReplay.test_rejections) ... ok
+test_written_inputs_and_intermediates (test_graph_aten.OrderedReplay.test_written_inputs_and_intermediates) ... ok
+test_all_masked_matches_explicit_softmax (test_graph_dynamic.DynamicTests.test_all_masked_matches_explicit_softmax) ... ok
+test_embedding_and_mutation (test_graph_dynamic.DynamicTests.test_embedding_and_mutation) ... ok
+test_flash_dynamic_suffix_and_slopes (test_graph_dynamic.DynamicTests.test_flash_dynamic_suffix_and_slopes) ... ok
+test_guard_before_launch (test_graph_dynamic.DynamicTests.test_guard_before_launch) ... ok
+test_observable_probabilities_and_reductions (test_graph_dynamic.DynamicTests.test_observable_probabilities_and_reductions) ... ok
+test_one_export_new_storage_and_no_python_reentry (test_graph_dynamic.DynamicTests.test_one_export_new_storage_and_no_python_reentry) ... ok
+test_sdpa_and_restore (test_graph_dynamic.DynamicTests.test_sdpa_and_restore) ... ok
+test_declared_async_state (test_graph_async.GraphAsync.test_declared_async_state) ... skipped 'requires native Metal queues'
+test_event_chain (test_graph_async.GraphAsync.test_event_chain) ... skipped 'requires native Metal queues'
+test_reject_unsafe (test_graph_async.GraphAsync.test_reject_unsafe) ... skipped 'requires native Metal queues'
+test_isolated_retry_and_reseed (test_graph_rng.GraphRNG.test_isolated_retry_and_reseed) ... ok
+test_scratch_view_is_fresh (test_graph_rng.GraphRNG.test_scratch_view_is_fresh) ... ok
+test_branch_local_embedding (test_graph_control.ControlFlow.test_branch_local_embedding) ... ok
+test_live_vocabulary (test_graph_control.ControlFlow.test_live_vocabulary) ... ok
+test_loop_checks_later_iterations (test_graph_control.ControlFlow.test_loop_checks_later_iterations) ... ok
+test_nested_sdpa_keeps_decomposed_regions (test_graph_control.ControlFlow.test_nested_sdpa_keeps_decomposed_regions) ... ok
+test_rollback_after_conditional_read (test_graph_control.ControlFlow.test_rollback_after_conditional_read) ... ok
+test_rollback_on_late_loop_error (test_graph_control.ControlFlow.test_rollback_on_late_loop_error) ... ok
+test_sdpa_only_requires_matching_call (test_graph_control.ControlFlow.test_sdpa_only_requires_matching_call) ... ok
+test_buffer_binding_and_rejection (test_graph_transaction.TransactionTests.test_buffer_binding_and_rejection) ... ok
+test_compaction_and_rollback (test_graph_transaction.TransactionTests.test_compaction_and_rollback) ... ok
+test_cross_graph_and_overlaps (test_graph_transaction.TransactionTests.test_cross_graph_and_overlaps) ... ok
+test_only_explicit_inplace_writes (test_graph_transaction.TransactionTests.test_only_explicit_inplace_writes) ... ok
+test_state_and_rng (test_graph_transaction.TransactionTests.test_state_and_rng) ... ok
+test_attention_cache_counter (test_graph_program.ProgramTests.test_attention_cache_counter) ... ok
+test_boolean_count_and_dynamic_gather (test_graph_program.ProgramTests.test_boolean_count_and_dynamic_gather) ... ok
+test_exposed_view_metadata (test_graph_program.ProgramTests.test_exposed_view_metadata) ... ok
+test_failed_capture_cleanup (test_graph_program.ProgramTests.test_failed_capture_cleanup) ... ok
+test_guard_before_write (test_graph_program.ProgramTests.test_guard_before_write) ... ok
+test_high_offset_normalization (test_graph_program.ProgramTests.test_high_offset_normalization) ... ok
+test_masked_rows_and_value_width (test_graph_program.ProgramTests.test_masked_rows_and_value_width) ... ok
+test_modified_index_is_not_a_checked_input (test_graph_program.ProgramTests.test_modified_index_is_not_a_checked_input) ... ok
+test_philox (test_graph_program.ProgramTests.test_philox) ... ok
+test_pool_and_manual_capture (test_graph_program.ProgramTests.test_pool_and_manual_capture) ... ok
+test_rejections (test_graph_program.ProgramTests.test_rejections) ... ok
+test_script_pool (test_graph_program.ProgramTests.test_script_pool) ... ok
+test_stems_and_static_ranges (test_graph_program.ProgramTests.test_stems_and_static_ranges) ... ok
+test_stream_handoff (test_graph_program.ProgramTests.test_stream_handoff) ... skipped 'Requires native stream pools'
+test_token_cache_and_views (test_graph_program.ProgramTests.test_token_cache_and_views) ... ok
+test_nested_output_hook (test_graph_callable.Callables.test_nested_output_hook) ... ok
+test_new_values_and_structure (test_graph_callable.Callables.test_new_values_and_structure) ... ok
+test_no_partial_install (test_graph_callable.Callables.test_no_partial_install) ... ok
+test_unchanged_source (test_graph_callable.Callables.test_unchanged_source) ... ok
+test_abort_multiple_sources (test_graph_generators.GeneratorTests.test_abort_multiple_sources) ... ok
+test_interleaved_draws (test_graph_generators.GeneratorTests.test_interleaved_draws) ... ok
+test_low_precision_like (test_graph_generators.GeneratorTests.test_low_precision_like) ... ok
+test_aborted_capture_and_recapture (test_graph_lifetime.Lifetime.test_aborted_capture_and_recapture) ... ok
+test_alias_dependencies_and_declared_writes (test_graph_lifetime.Lifetime.test_alias_dependencies_and_declared_writes) ... skipped 'verified queue bridge'
+test_multiple_results_and_thresholds (test_graph_lifetime.Lifetime.test_multiple_results_and_thresholds) ... ok
+test_nested_export (test_graph_lifetime.Lifetime.test_nested_export) ... ok
+test_plan_rebind_and_release (test_graph_lifetime.Lifetime.test_plan_rebind_and_release) ... skipped 'verified queue bridge'
+test_pool_shape_change (test_graph_lifetime.Lifetime.test_pool_shape_change) ... ok
+test_pooled_aliases_and_lifetime (test_graph_lifetime.Lifetime.test_pooled_aliases_and_lifetime) ... ok
+test_rejected_conditional_never_leaves_a_capture (test_graph_lifetime.Lifetime.test_rejected_conditional_never_leaves_a_capture) ... ok
+test_stateful_pool_growth_and_recapture (test_graph_lifetime.Lifetime.test_stateful_pool_growth_and_recapture) ... ok
+test_tensor_predicate (test_graph_lifetime.Lifetime.test_tensor_predicate) ... ok
+test_transaction_and_failed_replay (test_graph_lifetime.Lifetime.test_transaction_and_failed_replay) ... ok
+test_shapes (test_graph_products.Products.test_shapes) ... ok
+test_independent_attention_probes (test_graph_calibration.Calibration.test_independent_attention_probes) ... ok
+
+----------------------------------------------------------------------
+Ran 86 tests in 6.344s
+
+OK (skipped=10)

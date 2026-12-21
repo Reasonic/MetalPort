@@ -188,6 +188,15 @@ def _dim(dim):
     return (name, max(1, dim.min), dim.max)
 
 
+def _overlap(a, b):
+    # validate() has already required contiguous, positive-size inputs.
+    if a.untyped_storage().data_ptr() != b.untyped_storage().data_ptr():
+        return False
+    start_a = a.storage_offset() * a.element_size()
+    start_b = b.storage_offset() * b.element_size()
+    return start_a < start_b + b.nbytes and start_b < start_a + a.nbytes
+
+
 def _identities(args):
     seen = {}
     return tuple(seen.setdefault(id(x), i) for i, x in enumerate(args))
@@ -448,6 +457,7 @@ class DynamicGraph:
         mutable_inputs=(),
         state_mode="staged",
         mutable_buffers=(),
+        pool=None,
     ):
         require(
             torch.is_inference_mode_enabled()
@@ -497,6 +507,16 @@ class DynamicGraph:
                 if mutable_inputs
                 else ()
             )
+        if pool is not None:
+            from .graph import _GraphPool
+
+            require(
+                type(pool) is _GraphPool and mutable_inputs and not self.journal,
+                "A shared staging pool requires staged mutable inputs",
+            )
+            pool._check_owner()
+        self._pool = pool
+        self._running = False
         self.mutable_inputs = mutable_inputs
         self.thread = get_ident()
         self.specs = []
@@ -631,9 +651,13 @@ class DynamicGraph:
             ptr = x.untyped_storage().data_ptr()
             require(
                 not x.requires_grad
-                and x.storage_offset() == 0
+                and (not self.journal or x.storage_offset() == 0)
                 and all(
-                    ptr != y.untyped_storage().data_ptr()
+                    (
+                        ptr != y.untyped_storage().data_ptr()
+                        if self.journal
+                        else not _overlap(x, y)
+                    )
                     for j, y in enumerate(args)
                     if j != i
                 )
@@ -710,7 +734,21 @@ class DynamicGraph:
             self._bound.check()
             args += self._bound.values
         self.validate(args)
-        staged = self._stage(args, clone=not self.journal)
+        require(not self._running, "Recursive dynamic graph replay")
+        self._running = True
+        try:
+            staged = self._stage(args, clone=not self.journal and self._pool is None)
+            if self._pool is not None:
+                return self._pool._run_staged(
+                    args,
+                    self.mutable_inputs,
+                    lambda values: self._run(args, values, undo),
+                )
+            return self._run(args, staged, undo)
+        finally:
+            self._running = False
+
+    def _run(self, args, staged, undo):
         if self._rng_state is None:
             result = self._state.run(self.program, args, staged, undo)
         else:
@@ -728,6 +766,12 @@ class DynamicGraph:
 
     def reset(self):
         require(current() is None, "Reset outside a replay transaction")
+        require(
+            self.thread == get_ident() and not self._running,
+            "Reset on the capture thread outside replay",
+        )
+        self._pool = None
+        self._state = None
         self._rng_state = None
         self.program = None
         self._bound = None

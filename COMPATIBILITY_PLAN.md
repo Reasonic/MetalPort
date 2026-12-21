@@ -4,7 +4,7 @@
 
 **23 of 33 milestones verified, 8 partial, 2 blocked.** The eight partial items have passed **15 of 24** A/B/C milestones. Seven have passed both the working core (A) and the larger test (B). CuPy has passed A. Its last B input also fails NVIDIA compilation. All eight still have broader compatibility work in C.
 
-**29 of 30 local tasks passed their scoped checks.** The [M5 runs](benchmarks/field/LOCAL30.md) and [six-task follow-up](benchmarks/field/CLOSE6.md) covered the first 28. [U17.2](benchmarks/field/RETURN_PANEL.md) accounts for all 259 returns within the documented caller bounds. U17.1 passed separately with offline tools, bringing the full plan to **30 of 51**. A checked diagnostic means the failure was reproduced and localized. It does not mean the original compiler failure has disappeared.
+**All 30 M5 checks have passed locally.** The [M5 runs](benchmarks/field/LOCAL30.md) and [six-task follow-up](benchmarks/field/CLOSE6.md) covered the first 28. [U17.2](benchmarks/field/RETURN_PANEL.md) accounts for all 259 returns within the documented caller bounds. [U11.7](benchmarks/field/GRAPH_LIFETIME.md) passed its M5 checks. Its CUDA comparison still needs an NVIDIA device. Counting U17.1, which passed separately with offline tools, **30 of 51 tasks are fully checked**. The 21 open boxes include U11.7. A checked diagnostic means the failure was reproduced and localized. It does not mean the original compiler failure has disappeared.
 
 ## Work at a glance
 
@@ -26,11 +26,14 @@
 
 The 30 local checks include the native-queue test on the verified PyTorch 2.14 build and two preparation tasks for blocked items. The five other inputs are compiler exports, a reference build, offline tools or upstream clarification. The two-device column includes tests with specific hardware requirements. See each task before arranging access.
 
-## One local task still open
+## What remains after the M5 checks
 
-| Task | What remains |
-| --- | --- |
-| U11.7 | The explicit copy, zero and graph replay test passed 24 times across three queues. Match CUDA capture and lifetime behavior against NVIDIA traces. General external device commands remain open. |
+| Dependency | Open tasks |
+| --- | ---: |
+| NVIDIA traces for [U11.7](benchmarks/field/GRAPH_LIFETIME.md) after the M5 checks | 1 |
+| Other inputs, tools or upstream clarification | 4 |
+| Other NVIDIA references or engines | 9 |
+| Two physical devices | 7 |
 
 ### Dependencies and cost
 
@@ -55,7 +58,7 @@ The 30 local checks include the native-queue test on the verified PyTorch 2.14 b
 - [x] **U11.4 · Medium · M5.** Add sliding-window cache support. Exercise first eviction, multiple wraps, forks and failed appends. Match logical positions, keys, values and scores to a windowed reference.
 - [x] **U11.5 · Medium · M5.** Reproduce the original compiler's four FP32 prompt failures and reduced-precision misses. Isolate the first divergent operation. Retain the FP64 normalization control and original tolerances. Report nonfinite eager controls separately.
 - [x] **U11.6 · Large · M5 with native queues.** Extend async replay to declared writes, then isolated random generators. Test producer/consumer ordering, failed submissions, seed restoration and buffer lifetime under reuse. Detect accidental host fences.
-- [ ] **U11.7 · Large · M5.** Extend capture to additional data-dependent branches and pool reuse. Check graph reset, aliasing and pool lifetime. Record device commands that still cannot be represented. Compare CUDA-specific behavior with NVIDIA traces before claiming parity.
+- [ ] **U11.7 · Large · M5 checks passed, NVIDIA comparison pending.** [Native branches, pool reuse and queue lifetimes](benchmarks/field/GRAPH_LIFETIME.md) passed on M5. The report lists unrepresented device commands. Compare capture, alias ordering, reset and pool lifetime with NVIDIA traces before claiming parity.
 
 ## U07 · Fused attention — partial
 
