@@ -1673,7 +1673,7 @@ class _Emitter:
         if self.warps and op in ('ptrtoint','insertelement','extractelement','extractvalue'):
             from . import tile
             return tile.vector(self,i,args)
-        if self.warps and _type(i) in ('<2 x float>','<2 x i32>') and op in ('shufflevector','shl','lshr','ashr','sdiv','srem','udiv','urem'):
+        if self.warps and _type(i) in ('<2 x float>','<2 x i32>','<2 x i16>') and op in ('shufflevector','shl','lshr','ashr','sdiv','srem','udiv','urem'):
             from .tile import pair
             out(f'{self.env[i]}={pair(self,i,args)};')
             return
@@ -1903,7 +1903,7 @@ class _Emitter:
                 x=f'(-int({x}))' if t=='i1' else f'{_SIGN[t]}({x})'
             expr=f'{dst}({x})' if dst!='bool' else f'bool(({x}) & 1u)'
         elif op=='bitcast':
-            require({t,_type(i)} in ({'float','i32'},{'half','i16'},{'bfloat','i16'},{'float','<1 x i32>'},{'<2 x i32>','<2 x float>'}))
+            require({t,_type(i)} in ({'float','i32'},{'<2 x i16>','i32'},{'half','i16'},{'bfloat','i16'},{'float','<1 x i32>'},{'<2 x i32>','<2 x float>'}))
             expr=f'as_type<{dst}>({x})'
         elif op in ('fpext','fptrunc'):
             require({t,_type(i)} in ({'float','half'},{'float','bfloat'}))

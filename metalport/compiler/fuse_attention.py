@@ -220,7 +220,8 @@ class Score:
                     not node.kwargs
                     or (
                         _is(node, aten.gelu.default)
-                        and node.kwargs in ({"approximate": "tanh"}, {"approximate": "none"})
+                        and node.kwargs
+                        in ({"approximate": "tanh"}, {"approximate": "none"})
                     )
                     or (
                         _is(node, aten.addcmul.default)
@@ -340,8 +341,99 @@ class Score:
         )
 
 
-def _run(q, k, v, source, heads, flat_bias, types, *operands):
+def _plain_scale(expr, score):
+    """Recognize a scaled product with at most one additive mask in the IR."""
+    if score.heads or len(score.inputs) > 1:
+        return None
+    if score.inputs:
+        if not (
+            _is(expr, aten.add.Tensor)
+            and not expr.kwargs
+            and len(expr.args) == 2
+            and expr.args[1] is score.inputs[0]
+            and score.inputs[0].meta["val"].dtype == torch.float32
+        ):
+            return None
+        expr = expr.args[0]
+    if not (
+        _is(expr, aten.mul.Tensor, aten.mul.Scalar)
+        and not expr.kwargs
+        and len(expr.args) == 2
+        and expr.args[0] is score.dot
+    ):
+        return None
+    scale = expr.args[1]
+    if (
+        type(scale) in (int, float)
+        and math.isfinite(scale)
+        and math.frexp(scale)[0] == 0.5
+    ):
+        return float(scale)
+    return None
+
+
+def _bounded_product(q, k, v, bias, scale, *, safe=False):
+    """Fuse product, power-of-two scaling and optional bias in one ATen op.
+
+    Preserve ATen softmax and value reduction order. Bound temporary matrices
+    and avoid changing the layout of grouped or long attention.
+    """
+    if not (
+        q.ndim == k.ndim == v.ndim == 4
+        and q.shape[:2] == k.shape[:2] == v.shape[:2]
+        and q.dtype == k.dtype == v.dtype == torch.float32
+        and q.is_mps
+        and k.is_mps
+        and v.is_mps
+        and q.size(-1) == k.size(-1)
+        and k.size(-2) == v.size(-2)
+        and q.numel()
+        and k.numel()
+        and v.numel()
+        and max(
+            q.numel(),
+            k.numel(),
+            v.numel(),
+            q.size(0) * q.size(1) * q.size(2) * k.size(2),
+        )
+        <= 2**20
+        and not torch.is_autocast_enabled("mps")
+    ):
+        return None
+    shape = (*q.shape[:-1], k.size(2))
+    if bias is not None:
+        if not (
+            bias.dtype == torch.float32
+            and bias.is_mps
+            and bias.ndim <= 4
+            and torch.broadcast_shapes(shape, bias.shape) == shape
+        ):
+            return None
+        base = bias.expand(shape).flatten(0, 1)
+    else:
+        base = q.new_zeros((1, 1, 1))
+    scores = torch.baddbmm(
+        base,
+        q.flatten(0, 1),
+        k.flatten(0, 1).transpose(1, 2),
+        beta=int(bias is not None),
+        alpha=scale,
+    )
+    record("compiler/fused_baddbmm")
+    scores = scores.view(shape)
+    probs = scores.softmax(-1)
+    if safe:
+        probs = probs.masked_fill((scores == -math.inf).all(-1, keepdim=True), 0)
+    return probs @ v
+
+
+def _run(q, k, v, source, heads, flat_bias, types, *operands, simple_scale=None):
     check_inference("fused attention", q)
+    if simple_scale is not None:
+        y = _bounded_product(q, k, v, operands[0] if operands else None, simple_scale)
+        if y is not None:
+            record("compiler/fused_region")
+            return y
     if heads:
         require(all(t.ndim == 3 and t.size(0) % heads == 0 for t in (q, k, v)))
         q, k, v = (t.unflatten(0, (-1, heads)) for t in (q, k, v))
@@ -421,7 +513,23 @@ def _sdpa(
     (query, key, value), output = normalize(query, key, value, gqa=enable_gqa)
     if attn_mask is not None:
         attn_mask = operand(attn_mask, (*output[:-1], key.size(2)))
-    out = _kernel(is_causal, 0)(query, key, value, mask=attn_mask, scale=scale)
+    # Only this build passed the masked FP32 SDPA validation, including
+    # independent generation. Decomposed matmul patterns are tested separately.
+    validated = torch.version.git_version == "5811a8d7da873dd699ff6687092c225caffcf1bb"
+    factor = query.size(-1) ** -0.5 if scale is None else scale
+    out = None
+    if (
+        attn_mask is not None
+        and validated
+        and not enable_gqa
+        and type(factor) in (float, int)
+        and math.isfinite(factor)
+        and math.frexp(factor)[0] == 0.5
+    ):
+        check_inference("fused attention", query)
+        out = _bounded_product(query, key, value, attn_mask, factor, safe=True)
+    if out is None:
+        out = _kernel(is_causal, 0)(query, key, value, mask=attn_mask, scale=scale)
     record("compiler/fused_region")
     return out.reshape(output)
 
@@ -533,6 +641,7 @@ def lower(program, *, sdpa_only=False):
             result = graph.call_function(
                 _run,
                 (q, k, v, source, score.heads, score.flat_bias, types, *score.inputs),
+                {"simple_scale": _plain_scale(p.args[0], score)},
             )
             result.meta.update(product.meta)
         product.replace_all_uses_with(result)

@@ -81,6 +81,7 @@ def parse(call, tree):
         body["kind"] == "CompoundStmt" and not children(body),
         "Constructor must only initialize fields",
     )
+    owned = set()
     mapping = {}
     for entry in children(ctor)[len(params) : -1]:
         require(entry["kind"] == "CXXCtorInitializer")
@@ -89,10 +90,24 @@ def parse(call, tree):
         while arg["kind"] in ("CXXConstructExpr", "ImplicitCastExpr"):
             require(arg.get("castKind") in (None, "NoOp", "LValueToRValue"))
             (arg,) = children(arg)
+        clone = arg["kind"] == "CXXMemberCallExpr"
+        if clone:
+            (member,) = children(arg)
+            require(
+                member["kind"] == "MemberExpr"
+                and member["name"] == "clone"
+                and typ(fields[field]) == "torch::Tensor"
+            )
+            (arg,) = children(member)
+            if arg["kind"] == "ImplicitCastExpr":
+                require(arg["castKind"] == "NoOp")
+                (arg,) = children(arg)
         require(arg["kind"] == "DeclRefExpr")
         key = reference(arg)["id"]
         (param,) = [p for p in params if p["id"] == key]
         require(typ(fields[field]) == typ(param))
+        if clone:
+            owned.add(params.index(param))
         mapping[field] = param
     require(
         set(mapping) == set(fields)
@@ -166,7 +181,7 @@ def parse(call, tree):
         fn["inner"] = deepcopy(params) + fn["inner"]
         methods[key] = fn
     require(methods)
-    return label(public), (kinds, methods, setters)
+    return label(public), (kinds, methods, setters, owned)
 
 
 def extract(tree, nodes):
@@ -194,7 +209,7 @@ def extract(tree, nodes):
 def build(plan, devices, ir, nodes):
     from .queues import session
 
-    kinds, methods, setters = plan
+    kinds, methods, setters, owned = plan
     programs = {name: make_host(fn, devices, ir, nodes) for name, fn in methods.items()}
 
     def validate(values):
@@ -220,6 +235,7 @@ def build(plan, devices, ir, nodes):
         state = weakref.ref(session())
         require(len(kinds) == len(args), "Wrong constructor arity")
         validate(args)
+        args = tuple(x.clone() if i in owned else x for i, x in enumerate(args))
 
         def bind(fn):
             def invoke(*values):

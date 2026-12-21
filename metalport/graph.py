@@ -331,6 +331,7 @@ class CUDAGraph:
         self._check()
         if type(seed) is not int or not 0 <= seed < 2**64:
             raise Unsupported("Expected an unsigned 64-bit graph seed")
+        self._finish_pending()
         if self._handle and self._capture.random and not _library().seed_graph(self._handle, seed):
             raise Unsupported("Failed to seed graph RNG")
         if self._backend == "aten" and self._capture is not None:
@@ -367,8 +368,13 @@ class CUDAGraph:
             self._pending.marker.done(True)
             self._pending = None
 
-    def replay_async(self, stream=None, *, wait_for=()):
-        """Enqueue a pure fixed ATen graph on a native MetalPort queue.
+    def replay_async(self, stream=None, *, wait_for=(), writes=()):
+        """Enqueue a fixed ATen graph on a native MetalPort queue.
+
+        Declare every external write by tensor identity. For random graphs
+        use graph.manual_seed first. Synchronous submission errors restore
+        declared tensors and the private generator. Device faults after
+        submission cannot be rolled back.
 
         Pass a tuple of producer events. The returned event orders consumers.
         Output storage is shared across invocations. Before overwriting it,
@@ -378,8 +384,16 @@ class CUDAGraph:
         cap = self._capture
         if self._backend != "aten" or cap is None or torch.is_grad_enabled():
             raise Unsupported("Async replay requires an ATen inference capture")
-        if cap.random or cap.guards or cap.bounds or cap.written & cap.external:
-            raise Unsupported("Async replay requires a pure graph without host checks or RNG")
+        if cap.guards or cap.bounds:
+            raise Unsupported("Async replay cannot perform host checks")
+        expected = {id(cap.bindings[p][0]) for p in cap.written & cap.external}
+        if type(writes) is not tuple or len(writes) != len(expected) or {id(t) for t in writes} != expected:
+            raise Unsupported("Declare exactly the external tensors written by this graph")
+        rng = None
+        if cap.random:
+            if cap.explicit_generators or cap.generator_slot is None or cap.args[cap.generator_slot] is None:
+                raise Unsupported("Seed a graph-private MPS generator before asynchronous replay")
+            rng = cap.args[cap.generator_slot]
         queue = _queue(stream)
         if queue is None or type(wait_for) is not tuple:
             raise Unsupported("Expected a native queue and a tuple of producer events")
@@ -399,14 +413,22 @@ class CUDAGraph:
                 queue.wait_event(previous)
             for event in wait_for:
                 queue.wait_event(event)
+            backup = [(t, t.clone()) for t in writes]
+            state = rng.get_state() if rng is not None else None
             try:
                 cap._execute(synchronize=False)
-                self._pending = queue.record_event()
-                queue._pending.append((self._pending.marker, cap))
+                marker = queue.record_event()
+                completed = queue.record_event()
+                queue._pending.append((marker.marker, cap))
+                self._pending = marker
                 # Return an independent event. Re-recording a public event
                 # cannot redirect the graph's private ordering dependency.
-                return queue.record_event()
+                return completed
             except BaseException:
+                if rng is not None:
+                    rng.set_state(state)
+                for t, saved in backup:
+                    t.copy_(saved)
                 queue.synchronize()
                 raise
 
@@ -514,8 +536,13 @@ def capture(function, *args, **kwargs):
 
 def capture_with_backend(backend, function, /, *args, **kwargs):
     """Capture with either the MPSGraph compiler or a native ATen operator program."""
+    return capture_in_pool(None, backend, function, *args, **kwargs)
+
+
+def capture_in_pool(pool, backend, function, /, *args, **kwargs):
+    """Share transient storage between ordered captures. Outputs stay independent."""
     g = CUDAGraph(backend=backend)
-    with graph(g, extended=True):
+    with graph(g, pool=pool, extended=True):
         result = function(*args, **kwargs)
         # The mode is active only during this synchronous context.
         _active.capture.retain(result)
@@ -571,7 +598,7 @@ def capture_dynamic(module, args, dynamic_shapes, *, fuse_attention=False, mutab
     return DynamicGraph(module, args, dynamic_shapes, fuse_attention, mutable_inputs, state_mode, mutable_buffers)
 
 
-def capture_decoder(model, capacity, *, max_batch=1, mixed_lengths=False):
+def capture_decoder(model, capacity, *, max_batch=1, mixed_lengths=False, grouped=False):
     """Capture a shape-aligned FP32 or BF16 decoder on MPS.
 
     Requires a supported full-attention Transformers causal LM in eval mode
@@ -582,13 +609,17 @@ def capture_decoder(model, capacity, *, max_batch=1, mixed_lengths=False):
     rounding changes.
     Set mixed_lengths=True for independent FP32 or BF16 rows. Pass
     attention_mask to prefill and optionally active_mask to step. These
-    rows reuse the same graphs serially. See benchmarks/field/CAUSAL_REPLAY.md.
+    rows reuse the same graphs serially. Optional grouped=True batches rows
+    of equal length during BF16 steps on the tested 2.14 build. Validate
+    numerics and cost on the intended configuration before opting in.
     """
+    if type(grouped) is not bool or (grouped and not mixed_lengths):
+        raise Unsupported("Grouping requires mixed_lengths=True")
     if type(mixed_lengths) is not bool:
         raise Unsupported("Expected a boolean mixed_lengths setting")
     if mixed_lengths:
         from .mixed_replay import MixedDecoder
-        return MixedDecoder(model, capacity, max_batch)
+        return MixedDecoder(model, capacity, max_batch, grouped=grouped)
     from .causal_replay import CausalReplay
 
     return CausalReplay(model, capacity, max_batch)

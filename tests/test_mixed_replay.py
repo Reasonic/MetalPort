@@ -147,3 +147,67 @@ class MixedTests(TestCase):
         self.check(net, g, rows, g.prefill(x, replace_rows=(3, 2)))
         self.check(net, g, [rows[1]], g.select_rows([1]))
         self.check(net, g, [x[:1], x[1:]], g.prefill(x))
+
+    @torch.inference_mode()
+    def test_schedule_compaction_and_group_rollback(self):
+        from metalport.queue_bridge import _REVISION
+
+        net = models.BatchedReplay.model()
+        supported = torch.version.git_version == _REVISION
+        if not supported:
+            with self.assertRaises(Unsupported):
+                capture_decoder(net, 32, max_batch=4, mixed_lengths=True, grouped=True)
+        g = capture_decoder(net, 32, max_batch=4, mixed_lengths=True, grouped=supported)
+        ids = torch.tensor([[1, -1, 2, 3], [-1, 5, 6, -1], [7, 8, -1, 9]], device="mps")
+        mask = ids != -1
+        pos = mask.long().cumsum(-1) - 1
+        saved = ids.clone()
+        out = g.prefill_compact(ids, mask, pos)
+        rows = [x[m][None] for x, m in zip(ids, mask)]
+        self.check(net, g, rows, out)
+        self.assertTrue(torch.equal(saved, ids))
+        self.assertEqual(g.ready_groups(), ((0, 2), (1,)))
+        self.assertEqual(g.ready_groups(torch.tensor([0, 0, 0])), ())
+        with self.assertRaises(Unsupported):
+            g.prefill_compact(ids, mask, pos + 1)
+        g.select_rows((2, 1, 2, 0))
+        rows = [rows[i] for i in (2, 1, 2, 0)]
+        self.assertEqual(g.ready_groups(), ((0, 2, 3), (1,)))
+        state = [s.bank.clone() for s in g._rows]
+        with self.assertRaises(Unsupported):
+            g.step(torch.tensor([[1], [-1], [3], [4]], device="mps"))
+        self.assertEqual(g.group_calls, 0)
+        for r, b in zip(g._rows, state):
+            self.assertTrue(torch.equal(b, r.bank))
+        tokens = torch.tensor([[4], [-30], [1], [7]], device="mps")
+        out = g.step(tokens, torch.tensor([1, 0, 1, 1]))
+        for i in (0, 2, 3):
+            rows[i] = torch.cat((rows[i], tokens[i : i + 1]), 1)
+        self.check(net, g, rows, out)
+        self.assertEqual(g.group_calls, int(supported))
+
+    @torch.inference_mode()
+    def test_paired_unpadded_graph(self):
+        net = models.BatchedReplay.model()
+        g = capture_decoder(net, 32, max_batch=2, mixed_lengths=True)
+        g.capture_pairs()
+        ids = torch.tensor([[-1, 2, 3, -1], [7, -1, 8, 9]], device="mps")
+        mask = ids != -1
+        rows = [x[m][None] for x, m in zip(ids, mask)]
+        self.check(
+            net, g, rows, g.prefill_compact(ids, mask, mask.long().cumsum(-1) - 1)
+        )
+        for i in range(4):
+            x = torch.tensor([[i + 1], [i + 3]], device="mps")
+            old = g._pair.replays
+            rows = [torch.cat((r, v), 1) for r, v in zip(rows, x.split(1))]
+            self.check(net, g, rows, g.step(x))
+            self.assertEqual(g._pair.replays, old + 1)
+            for row in g._rows:
+                self.assertFalse(row.bank[..., row.ids.size(1) :, :].count_nonzero())
+        old = [r.bank.clone() for r in g._rows]
+        g.step(ids[:, :1], torch.zeros(2, dtype=torch.bool))
+        with self.assertRaises(Unsupported):
+            g.step(torch.tensor([[1], [-1]], device="mps"))
+        for a, r in zip(old, g._rows):
+            self.assertTrue(torch.equal(a, r.bank))

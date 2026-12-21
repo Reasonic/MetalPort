@@ -402,6 +402,7 @@ class _Loader:
                 )
                 return fn(*args, **kwargs)
 
+            state.__dict__.setdefault("_extension_functions", set()).add(invoke)
             return invoke
 
         for key, fn in vars(target).items():

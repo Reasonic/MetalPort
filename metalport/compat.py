@@ -234,6 +234,11 @@ class Plan(ast.NodeTransformer):
         return self.generic_visit(node)
 
     def visit_Subscript(self, node):
+        if (isinstance(node.ctx,ast.Load) and isinstance(node.value,ast.Name)
+                and isinstance(node.slice,ast.Attribute) and node.slice.attr=="type"
+                and isinstance(node.slice.value,ast.Attribute) and node.slice.value.attr=="device"
+                and isinstance(node.slice.value.value,ast.Name)):
+            return self.helper_call(node,"extension_dispatch",[node.value,node.slice.value])
         # Only substitute the projected input result, never manufacture a
         # tuple with a missing grid gradient. Check the callable at runtime.
         call = node.value

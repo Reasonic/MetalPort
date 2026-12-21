@@ -3,7 +3,7 @@ import re
 
 from .ir import require, _type
 
-TYPES={'i4':'uint','ptr addrspace(3)':'long','<1 x i32>':'uint','<1 x i16>':'ushort',
+TYPES={'<2 x i16>':'ushort2','i4':'uint','ptr addrspace(3)':'long','<1 x i32>':'uint','<1 x i16>':'ushort',
        '<2 x float>':'float2','<2 x i1>':'bool2','<2 x i32>':'uint2','{ i32, i32, i32, i32 }':'uint4',
        '{ float, float, float, float }':'float4'}
 _LDS='ptr asm sideeffect "@$2 ld.shared.b32 $0, [ $1 + 0 ];", "=r,r,b"'
@@ -131,6 +131,11 @@ def access(g,offset,expr,size,write=False,cast=False):
 def memory(g,i,ptr,data):
     index=g.value(ptr)
     kind=_type(i if data is None else data)
+    if kind=='<2 x i16>':
+        for lane in range(2):
+            word = f'{g.env[i] if data is None else g.value(data)}[{lane}]'
+            access(g,f'({index})+{2*lane}L',word,2,write=data is not None)
+        return
     if kind in ('<2 x i32>', '<4 x i32>', '<4 x float>'):
         for j in range(int(kind[1])):
             base=f'({index})+{4*j}L'
@@ -177,13 +182,13 @@ def vector(g,i,args):
         require(args[-1].value_kind.name=='constant_int')
         index=args[-1].get_constant_value()
         if op=='extractelement':
-            require(_type(args[0]) in ('<2 x i32>','<2 x float>','<2 x i1>') and index<2)
+            require(_type(args[0]) in ('<2 x i32>','<2 x float>','<2 x i1>','<2 x i16>') and index<2)
             out(f'{dst}={g.value(args[0])}[{index}];')
         elif _type(i) in ('<1 x i16>','<1 x i32>'):
             require(index==0)
             out(f'{dst}={g.value(args[1])};')
         else:
-            require(_type(i) in ('<2 x float>','<2 x i32>','<2 x i1>') and index<2)
+            require(_type(i) in ('<2 x float>','<2 x i32>','<2 x i1>','<2 x i16>') and index<2)
             if args[0].value_kind.name!='poison_value':
                 out(f'{dst}={g.value(args[0])};')
             out(f'{dst}[{index}]={g.value(args[1])};')
@@ -311,6 +316,13 @@ def pair(g,i,args):
     """Two-lane arithmetic emitted by LLVM's straight-line vectorizer."""
     op=i.opcode
     t=_type(i)
+    if t=='<2 x i16>':
+        require(op=='shufflevector' and all(_type(a)==t for a in args))
+        mask=str(i).split('<2 x i32> ')[-1].split(', !')[0].strip()
+        match=re.fullmatch(r'<i32 ([0-3]), i32 ([0-3])>',mask)
+        require(match,'Expected a fully defined shuffle')
+        values=[f'{g.value(args[k//2])}[{k%2}]' for k in map(int,match.groups())]
+        return f'ushort2({values[0]},{values[1]})'
     require(t in ('<2 x i32>','<2 x float>') and _type(args[0])==t)
     x=g.value(args[0])
     if op=='shufflevector':

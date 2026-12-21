@@ -651,6 +651,28 @@ def link_device(units):
         return units[0]
     try:
         from llvmlite import binding as llvm
+        # LLVM may link opaque pointers even when declarations disagree.
+        # Only freeze immutable scalar definitions with matching const externs.
+        signatures = {}
+        readonly = {}
+        with llvm.create_context() as context:
+            for src in units:
+                with llvm.parse_assembly(src, context=context) as part:
+                    part.verify()
+                    for symbol in (*part.functions, *part.global_variables):
+                        if symbol.linkage in (llvm.Linkage.internal, llvm.Linkage.private):
+                            continue
+                        signature = (str(symbol.global_value_type), str(symbol.type))
+                        require(signatures.setdefault(symbol.name,signature)==signature,
+                                "Conflicting device symbol signature: "+symbol.name)
+                        if symbol.is_global and symbol.is_declaration:
+                            readonly[symbol.name] = (readonly.get(symbol.name, True) and
+                                "addrspace(4) constant " in str(symbol))
+        def freeze(match):
+            if readonly.get(match[1]):
+                return match[0].replace("externally_initialized ","")
+            return match[0]
+        units=[re.sub(r"^@([a-zA-Z_.$][\w.$]*) = [^\n]*?addrspace\(4\) externally_initialized constant (?:float|i32) [-+0-9.eE]+,",freeze,src,flags=re.M) for src in units]
         with llvm.create_context() as context, llvm.parse_assembly(units[0],context=context) as module:
             for unit in units[1:]:
                 with llvm.parse_assembly(unit,context=context) as other:

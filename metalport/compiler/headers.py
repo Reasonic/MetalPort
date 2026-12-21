@@ -32,7 +32,7 @@ def expand(path, source, *, root=None, includes=()):
                 parts.pop(0)
             require(len(parts)<=12 and len(name)<=512 and
                     all(re.fullmatch(r'[A-Za-z_][A-Za-z0-9_.-]{0,99}',part) for part in parts)
-                    and name.endswith(('.h','.hpp','.cuh')), 'Expected a project header')
+                    and name.endswith(('.h','.hpp','.cuh','.inc')), 'Expected a project header')
             search = (child,) if name.startswith('../') else (child, *includes)
             for folder in search:
                 child = folder

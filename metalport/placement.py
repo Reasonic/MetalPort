@@ -2,13 +2,22 @@
 from contextlib import ExitStack, contextmanager, nullcontext
 from contextvars import ContextVar
 import re
-from types import BuiltinMethodType, MethodType
+from types import BuiltinMethodType, FunctionType, MethodType
 
 import torch
 from torch.overrides import TorchFunctionMode
 
 from .runtime import Unsupported, session
 from . import sdpa_layout
+
+
+def extension_dispatch(table,device):
+    """Route an MPS device key only to a translated extension in this session."""
+    if type(table) is dict and isinstance(device,_DEVICE) and device.type=="mps" and "mps" not in table:
+        target=table.get("cuda")
+        if type(target) is FunctionType and target in getattr(_active.get(),"_extension_functions",()):
+            return target
+    return table[device.type]
 
 
 def extension_device(device, name, export):

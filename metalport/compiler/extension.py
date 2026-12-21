@@ -30,7 +30,7 @@ struct MPVector4 {
 using long4=const MPVector4&;
 long4 make_long4(int,int,int,int);
 namespace std {
-using ::floor; using ::ceil; float sqrt(float); double sqrt(double); double pow(int,int); double cbrt(double); double log(double); double log2(double); int max(int,int); int min(int,int);
+using ::floor; using ::ceil; using ::abs; using ::exp; float sqrt(float); double sqrt(double); double pow(int,int); double cbrt(double); double log(double); double log2(double); int max(int,int); int min(int,int);
 template<class T> struct initializer_list {const T* ptr; const T* end;};
 template<class T> struct vector {vector(); vector(initializer_list<T>); T& operator[](int); T* begin(); void erase(T*); void push_back(T); int size() const;};
 struct runtime_error { runtime_error(const char*); };
@@ -82,7 +82,7 @@ struct Tensor {
     bool defined() const; Tensor mean() const;
     Tensor mean(std::initializer_list<long long>,bool) const;
     Tensor var(std::initializer_list<long long>,bool,bool) const;
-    """ + " ".join(f"Tensor {fn}() const;" for fn in _TENSOR_UNARY) + """ Tensor& fill_(float); Tensor flatten(int,int) const;
+    """ + " ".join(f"Tensor {fn}() const;" for fn in _TENSOR_UNARY) + """ Tensor clone() const; Tensor& fill_(float); Tensor flatten(int,int) const;
     Tensor view(MPShape) const; Tensor reshape(std::vector<int64_t>) const;
     Tensor transpose(int,int) const; Tensor t() const;
     Tensor permute(std::initializer_list<long long>) const;
@@ -862,11 +862,14 @@ def make_host(fn, devices, ir, nodes):
                 if (void or status) and not parameter and typ(p) in ('torch::Tensor &','torch::Tensor','at::optional<torch::Tensor>'):
                     mutable.add(v)
                 if returned==('get',p['id']) and typ(p)=='torch::Tensor':
-                    require(not parameter and v.is_contiguous(),'Expected contiguous writable output')
+                    pitched=(v.ndim==2 and v.stride(1)==1 and v.stride(0)>=v.size(1)
+                             and v.stride(0)*v.size(0)<=2**26)
+                    require(not parameter and (v.is_contiguous() or pitched),'Expected dense or pitched writable output')
                     require(not any(isinstance(t,torch.Tensor) and t.untyped_storage().data_ptr()==v.untyped_storage().data_ptr()
                                     for i,t in enumerate(values) if params[i] is not p),'Aliased output tensor')
                     original=v
-                    external=v=v.clone()
+                    external=v=(v.clone() if v.is_contiguous() else
+                                torch.empty_strided(v.shape,v.stride(),device=v.device,dtype=v.dtype).copy_(v))
                     owned.add(v)
                 ready.add(v)
             else:

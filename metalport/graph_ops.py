@@ -774,10 +774,11 @@ class InferenceCapture(_Capture):
         if name in (
             "aten.mean.dim",
             "aten.pow.Tensor_Scalar",
+            "aten.square.default",
             "aten.layer_norm.default",
         ):
             require(x.is_floating_point())
-        if name == "aten.pow.Tensor_Scalar" and args[1] == 2:
+        if (name == "aten.pow.Tensor_Scalar" and args[1] == 2) or (name == "aten.square.default" and len(args)==1 and not kwargs):
             return self.emit(allocate(x.shape, x), 32, self.node(x))
         if name == "aten.mean.dim":
             require(len(args) == 3 and args[2] and len(args[1]) == 1 and not kwargs)

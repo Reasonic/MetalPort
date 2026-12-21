@@ -70,9 +70,15 @@ class Autotuner:
             require(len(tensors)==len(set(tensors)),'Autotune requires disjoint inputs')
             # A callable grid can depend on values outside the signature.
             # Resolve its geometry once per configuration, including on hits.
-            grids=tuple(self.jit.geometry(grid,args,{**kwargs,**cfg}) for cfg in self.configs)
+            def geometry(cfg):
+                try:
+                    return self.jit.geometry(grid,args,{**kwargs,**cfg})
+                except Unsupported:
+                    return None
+            grids=tuple(geometry(cfg) for cfg in self.configs)
             key=(key,grids)
             def invoke(index,trial=False):
+                require(grids[index] is not None,'Invalid candidate grid')
                 config=self.configs[index]
                 require(not config.keys() & kwargs.keys(),'Conflicting specialization')
                 opts={**kwargs,**config}
@@ -80,17 +86,25 @@ class Autotuner:
                 if not trial:
                     return compiled[shape](*args,**opts)
                 buffers=[]
+                reset=[]
+                inplace=False
                 for name,(role,_) in zip([n for n in bound if n not in compiled.constants],compiled.kernel.parameters,strict=True):
-                    require(role not in ('atomic','inout'),'Mutating inputs require a reset policy')
-                    if role=='write':
-                        bound[name]=torch.empty_like(bound[name])
+                    require(role!='atomic','Atomic autotuning requires explicit ordering')
+                    if role in ('write','inout'):
+                        inplace |= role=="inout"
+                        source=bound[name]
+                        require(source.is_contiguous(),'Tuning requires contiguous output storage')
+                        bound[name]=torch.empty_like(source)
                         buffers.append(bound[name])
+                        reset.append((bound[name],source))
                 params=[x for n,x in bound.items() if n not in compiled.constants]
                 times=[]
                 for _ in range(4):
+                    for scratch,source in reset:
+                        scratch.copy_(source)
                     torch.mps.synchronize()
                     start=perf_counter()
-                    compiled.kernel.launch(shape,(compiled.kernel.warps*32,),params,full=True)
+                    compiled.kernel.launch(shape,(compiled.kernel.warps*32,),params,full=not inplace)
                     torch.mps.synchronize()
                     times.append(perf_counter()-start)
                 return median(times[1:]),buffers

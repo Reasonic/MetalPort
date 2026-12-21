@@ -15,7 +15,7 @@ from benchmarks.field.routed import LOCK, pretrained
 from metalport.benchmark import runtime_info
 from metalport.graph import capture_dynamic
 from metalport.graph_state import _checked_index
-from metalport.runtime import Unsupported
+from metalport.runtime import Unsupported, session
 
 
 class RoutedPool(torch.nn.Module):
@@ -141,7 +141,12 @@ def main():
         modes.append(True)
     for name in LOCK:
         for fuse in modes:
-            row = check(name, args.root, fuse, args.boundary)
+            with session("mps") as stats:
+                row = check(name, args.root, fuse, args.boundary)
+            row.update(
+                bounded_products=stats["compiler/fused_baddbmm"],
+                fused_calls=stats["compiler/fused_region"],
+            )
             print(row, flush=True)
             rows.append(row)
         torch.mps.empty_cache()

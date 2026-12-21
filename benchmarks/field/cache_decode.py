@@ -229,7 +229,7 @@ def evaluate(net, args, row):
             oracle_error = 0.0
             eager_oracle_matched = 0
             eager_oracle_error = 0.0
-            history = tokens
+            replay_tokens = history = tokens
             for j in range(args.steps + 1):
                 graph = graphs[0 if j == 0 else -1]
                 pos = 0 if j == 0 else prompt + j - 1
@@ -244,7 +244,14 @@ def evaluate(net, args, row):
                         torch.mps.synchronize()
                         eager_ms.append(1000 * (time.perf_counter() - begin))
                     else:
-                        replay = graph.replay(ts, idx, mask, current)
+                        replay = graph.replay(
+                            replay_tokens
+                            if getattr(args, "independent", False)
+                            else ts,
+                            idx,
+                            mask,
+                            current,
+                        )
                         replay_ms.append(1000 * (time.perf_counter() - begin))
                 assert torch.isfinite(reference[0]).all(), "Nonfinite eager logits"
                 assert torch.isfinite(replay[0]).all(), "Nonfinite replay logits"
@@ -253,6 +260,7 @@ def evaluate(net, args, row):
                 pred = replay[0][:, -1, :].argmax(-1)
                 want = reference[0][:, -1, :].argmax(-1)
                 tokens = want[:, None].contiguous()
+                replay_tokens = pred[:, None].contiguous()
                 if args.oracle:
                     # Cross-check the cache harness against the unwrapped LM.
                     plain = net(
@@ -303,6 +311,7 @@ def evaluate(net, args, row):
             )
             print("TRIAL", row["name"], i, matched, total, errors, flush=True)
         row.update(
+            bounded_products=stats["compiler/fused_baddbmm"],
             partial_commits=stats["graph/partial_commit"],
             slice_updates=stats["graph/slice_update"],
             journal_snapshots=stats["graph/journal_snapshot"],
@@ -381,6 +390,9 @@ def main():
         action="store_true",
         help="Slice the cache to the active prefix with separate prefill and decode graphs",
     )
+    p.add_argument(
+        "--independent", action="store_true", help="Feed each decoder its own choices"
+    )
     p.add_argument("--journal", action="store_true")
     p.add_argument(
         "--key-bucket",
@@ -426,6 +438,7 @@ def main():
         scores=a.scores,
         auto=a.auto,
         oracle=a.oracle,
+        independent=a.independent,
         journal=a.journal,
         live=a.live,
         key_bucket=a.key_bucket,

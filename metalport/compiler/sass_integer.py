@@ -267,6 +267,10 @@ class Integer:
             high = ins("shl.b32", self.uniform(extra), count)
             low = ins("shr.u32", self.uniform(src), ins("sub.u32", 32, count))
             self.set_uniform(dst, ins("or.b32", high, low))
+        elif op in (0x7301, 0x7309) and not src and not mod and imm <= 255:
+            # BREV and POPC operate on a single register. The assembler
+            # emits separate instructions for the halves of a wide input.
+            put(dst, ins("brev.b32" if op == 0x7301 else "popc.b32", get(imm)))
         elif op == 0x7300 and not src and mod == 0xE0000:
             put(dst, ins("sub.u32", 31, ins("clz.b32", get(imm))))
         elif op == 0x7890 and mod & ~0x7E003F == 0xF81E100 and condition == 7:

@@ -1,0 +1,68 @@
+.version 8.5
+.target sm_89
+.address_size 64
+.extern .shared .align 4 .b8 cells[];
+.const .align 4 .u32 bias = 13;
+.func (.reg .b32 retv) adjust(.reg .b32 x)
+{
+.reg .b32 tmp;
+ld.const.u32 tmp, [bias];
+add.u32 retv, x, tmp;
+ret;
+}
+.visible .entry first(
+.param .u64 src,
+.param .u32 offset,
+.param .u64 dest
+)
+{
+.reg .b32 %r<7>;
+.reg .b64 %rd<9>;
+ld.param.u64 %rd0,[src];
+ld.param.u32 %r0,[offset];
+ld.param.u64 %rd1,[dest];
+cvta.to.global.u64 %rd2,%rd0;
+cvta.to.global.u64 %rd3,%rd1;
+mov.u32 %r1,%tid.x;
+mul.wide.u32 %rd4,%r1,4;
+add.s64 %rd5,%rd2,%rd4;
+add.s64 %rd6,%rd3,%rd4;
+ld.global.u32 %r2,[%rd5];
+call.uni (%r3), adjust, (%r2);
+add.u32 %r4,%r3,%r0;
+mov.u64 %rd7, cells;
+add.s64 %rd8,%rd7,%rd4;
+st.shared.u32 [%rd8], %r4;
+bar.sync 0;
+ld.shared.u32 %r5,[%rd8];
+st.global.u32 [%rd6],%r5;
+ret;
+}
+.visible .entry second(
+.param .u64 src,
+.param .u32 offset,
+.param .u64 dest
+)
+{
+.reg .b32 %r<7>;
+.reg .b64 %rd<9>;
+ld.param.u64 %rd0,[src];
+ld.param.u32 %r0,[offset];
+ld.param.u64 %rd1,[dest];
+cvta.to.global.u64 %rd2,%rd0;
+cvta.to.global.u64 %rd3,%rd1;
+mov.u32 %r1,%tid.x;
+mul.wide.u32 %rd4,%r1,4;
+add.s64 %rd5,%rd2,%rd4;
+add.s64 %rd6,%rd3,%rd4;
+ld.global.u32 %r2,[%rd5];
+call.uni (%r3), adjust, (%r2);
+sub.u32 %r4,%r3,%r0;
+mov.u64 %rd7, cells;
+add.s64 %rd8,%rd7,%rd4;
+st.shared.u32 [%rd8], %r4;
+bar.sync 0;
+ld.shared.u32 %r5,[%rd8];
+st.global.u32 [%rd6],%r5;
+ret;
+}

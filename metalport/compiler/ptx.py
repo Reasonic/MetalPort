@@ -101,11 +101,83 @@ def load_image(path):
     return kind, (_compile(raw, True),) if kind == "sass" else _entries(raw)
 
 
+def _link_header(header):
+    """Link immutable u32 constants and single-expression register functions.
+
+    Every symbol is resolved inside this PTX module. No pointer arguments,
+    user-supplied relocation offsets or implicit functions are accepted.
+    """
+    prefix = re.match(_HEADER, header)
+    require(prefix, "Invalid module header")
+    pos = prefix.end()
+    symbols = set()
+    constants = {}
+    functions = {}
+    shared = []
+    while pos < len(header):
+        region = re.compile(
+            rf"\.extern\s+\.shared\s+\.align\s+(4|8|16)\s+\.b8\s+({_IDENT})\[\];\s*"
+        ).match(header, pos)
+        value = re.compile(
+            rf"\.const\s+\.align\s+4\s+\.u32\s+({_IDENT})\s*=\s*([0-9]{{1,10}});\s*"
+        ).match(header, pos)
+        if region:
+            name = region[2]
+            require(not shared, "Multiple extern shared buffers")
+            shared.append(f".extern .shared .align {region[1]} .b8 {name}[];\n")
+            pos = region.end()
+        elif value:
+            name = value[1]
+            require(int(value[2]) < 2**32, "Out-of-range PTX constant")
+            constants[name] = str(int(value[2]))
+            pos = value.end()
+        else:
+            function = re.compile(
+                rf"\.func\s*\(\.reg\s+\.b32\s+({_IDENT})\)\s+({_IDENT})\s*\(\.reg\s+\.b32\s+({_IDENT})\)\s*"
+                rf"\{{\s*\.reg\s+\.b32\s+({_IDENT});\s*ld\.const\.u32\s+\4,\s*\[({_IDENT})\];\s*"
+                r"(add\.u32|sub\.u32|xor\.b32|mul\.lo\.u32)\s+\1,\s*\3,\s*\4;\s*ret;\s*\}\s*"
+            ).match(header, pos)
+            require(function, "Unsupported PTX module declaration")
+            result, name, arg, tmp, symbol, op = function.groups()
+            require(
+                len({result, name, arg, tmp, symbol}) == 5 and symbol in constants,
+                "Invalid register helper",
+            )
+            functions[name] = (op, constants[symbol])
+            pos = function.end()
+        require(
+            name not in symbols and len(symbols) < 32,
+            "Duplicate or excessive PTX symbols",
+        )
+        symbols.add(name)
+    return prefix[0] + "".join(shared), symbols, functions
+
+
+def _link_body(body, functions, symbols):
+    def inline(call):
+        dest, name, source = call.groups()
+        require(name in functions, "Unresolved PTX call")
+        op, value = functions[name]
+        return f"{op} {dest}, {source}, {value};"
+
+    # Avoid ambiguous binding when an entry parameter shadows a module symbol.
+    for name in symbols:
+        require(
+            not re.search(rf"\.param\b[^,()]*\s{re.escape(name)}\s*[,)]", body),
+            "PTX symbol shadowing",
+        )
+    return re.sub(
+        rf"(?m)^[ \t]*call\.uni\s+\(({_REG})\),\s*({_IDENT}),\s*\(({_REG})\);[ \t]*$",
+        inline,
+        body,
+    )
+
+
 def _entries(raw):
     """Compile independent entries transactionally under one PTX header.
 
-    Only a common version/target/address header may precede multiple
-    entries. Local labels and registers belong to the containing kernel.
+    A module may share immutable constants and pure register helpers.
+    Local labels and registers belong to the containing kernel.
     The single-entry verifier checks every byte between entry boundaries.
     """
     require("\0" not in raw, "Invalid PTX text")
@@ -115,12 +187,9 @@ def _entries(raw):
         return (compile_module(raw),)
     require(len(starts) <= 64, "Too many PTX entry points")
     header = text[: starts[0].start()]
-    require(
-        re.fullmatch(_HEADER, header),
-        "Multiple PTX entries require a shared header only",
-    )
+    header, symbols, functions = _link_header(header)
     entries = []
-    names = set()
+    names = symbols.copy()
     offsets = [m.start() for m in starts] + [len(text)]
     for start, stop in zip(offsets, offsets[1:]):
         body = text[start:stop].rstrip()
@@ -135,7 +204,7 @@ def _entries(raw):
                     "Unexpected text between PTX entries",
                 )
         require(depth == 0, "Unbalanced PTX entry")
-        entry = compile_module(header + body)
+        entry = compile_module(header + _link_body(body, functions, symbols))
         require(entry[0] not in names, "Duplicate PTX entry")
         entries.append(entry)
         names.add(entry[0])

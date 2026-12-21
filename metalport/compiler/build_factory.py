@@ -65,9 +65,17 @@ def factory(tree, call, requested, *, directory=None):
     require(
         len({k.arg for k in call.keywords}) == len(call.keywords), "Repeated keyword"
     )
+    qualified = any(
+        isinstance(n, ast.ImportFrom)
+        and n.module == "torch.utils"
+        and not n.level
+        and any(a.name == "cpp_extension" and not a.asname for a in n.names)
+        for n in tree.body
+    )
     marker = object()
     env["CUDAExtension"] = marker
-    env["CppExtension"] = object()
+    cpu_marker = object()
+    env["CppExtension"] = cpu_marker
     if directory is not None:
         env["__file__"] = directory / "setup.py"
     budget = 1024
@@ -110,7 +118,27 @@ def factory(tree, call, requested, *, directory=None):
                 del env[g.target.id]
             return items
         if isinstance(node, ast.Call):
-            if isinstance(node.func, ast.Name) and env.get(node.func.id) is marker:
+            ctor = ast.unparse(node.func)
+            if (
+                qualified
+                and ctor == "cpp_extension.CppExtension"
+                and directory is not None
+            ):
+                # Ignore only a separate CPU sibling. Never evaluate its build
+                # flags or silently substitute it for the requested target.
+                require(
+                    len(node.args) == 1
+                    and isinstance(node.args[0], ast.Constant)
+                    and type(node.args[0].value) is str
+                    and node.args[0].value != requested
+                )
+                return (cpu_marker, None)
+            if (
+                isinstance(node.func, ast.Name)
+                and env.get(node.func.id) is marker
+                or qualified
+                and ctor == "cpp_extension.CUDAExtension"
+            ):
                 require(len(node.args) <= 2)
                 opts = dict(zip(("name", "sources"), map(evaluate, node.args)))
                 for k in node.keywords:
@@ -204,8 +232,25 @@ def factory(tree, call, requested, *, directory=None):
             if isinstance(n, ast.If):
                 # Resolve only predicates whose value on the CUDA target is
                 # determined. In particular no environment reads are executed.
-                require(cuda_branch(n.test), "Unknown build condition")
+                require(
+                    cuda_branch(n.test) or _nvcc_probe(tree, n.test),
+                    "Unknown build condition",
+                )
                 statements(n.body)
+            elif (
+                isinstance(n, ast.Expr)
+                and isinstance(n.value, ast.Call)
+                and isinstance(n.value.func, ast.Attribute)
+                and n.value.func.attr == "append"
+                and isinstance(n.value.func.value, ast.Name)
+                and len(n.value.args) == 1
+                and not n.value.keywords
+            ):
+                target = evaluate(n.value.func.value)
+                require(type(target) is list and len(target) < 24)
+                value = evaluate(n.value.args[0])
+                require(type(value) is tuple and value[0] is marker)
+                target.append(value)
             elif isinstance(n, ast.Assign) and len(n.targets) == 1:
                 target = n.targets[0]
                 v = evaluate(n.value)
@@ -242,6 +287,8 @@ def factory(tree, call, requested, *, directory=None):
         )
         matches = []
         for item in result:
+            if type(item) is tuple and item[0] is cpu_marker:
+                continue
             require(type(item) is tuple and len(item) == 2 and item[0] is marker)
             spec = item[1]
             if spec.get("name") != requested:
@@ -300,6 +347,44 @@ def dotted(values):
 def concat(a, b):
     require(type(a) is type(b) is list and len(a) + len(b) <= 64)
     return a + b
+
+
+def _nvcc_probe(tree, test):
+    """Recognize a compiler availability check without executing a subprocess."""
+    if not (
+        isinstance(test, ast.Call)
+        and isinstance(test.func, ast.Name)
+        and not test.args
+        and not test.keywords
+    ):
+        return False
+    probes = [
+        n
+        for n in tree.body
+        if isinstance(n, ast.FunctionDef) and n.name == test.func.id
+    ]
+    if len(probes) != 1 or ast.unparse(probes[0].args) or len(probes[0].body) != 1:
+        return False
+    if [ast.unparse(n) for n in probes[0].decorator_list] not in (
+        [],
+        ["lru_cache(None)"],
+    ):
+        return False
+    imports = {
+        a.name
+        for n in tree.body
+        if isinstance(n, ast.ImportFrom) and n.module == "subprocess" and not n.level
+        for a in n.names
+        if not a.asname
+    }
+    expected = ast.parse("""try:
+    call(["nvcc"], stdout=DEVNULL, stderr=DEVNULL)
+    return True
+except FileNotFoundError:
+    return False""").body[0]
+    return {"call", "DEVNULL"} <= imports and ast.dump(probes[0].body[0]) == ast.dump(
+        expected
+    )
 
 
 def cuda_branch(test):

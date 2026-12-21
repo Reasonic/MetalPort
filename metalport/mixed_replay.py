@@ -15,6 +15,7 @@ class _Row:
     ids: torch.Tensor
     bank: torch.Tensor
     scores: torch.Tensor
+    batch: int = 1
 
 
 def _mask(t, shape):
@@ -34,19 +35,48 @@ def _mask(t, shape):
     return host.bool()
 
 
+class _Pair(torch.nn.Module):
+    def __init__(self, model):
+        super().__init__()
+        import transformers
+        from .causal_replay import _Forward
+
+        self.one = _Forward(model, transformers)
+
+    def forward(self, x, p, m, b, y, q, n, c):
+        return self.one(x, p, m, b), self.one(y, q, n, c)
+
+
 class MixedDecoder:
-    """One pair of exported graphs, independent caches and serial row replay.
+    """One pair of exported graphs, independent caches and optional grouped decode.
 
     Positions start at zero in each row. Masked padding is never embedded.
     Use lengths to inspect current live sizes. Counters count individual row
     appends, excluding prefill and paused rows. Keep exclusive access.
     """
 
-    def __init__(self, model, capacity, max_batch):
+    def __init__(self, model, capacity, max_batch, grouped=False):
         require(
             type(max_batch) is int and max_batch > 0, "Expected a positive batch limit"
         )
-        self._plan = CausalReplay(model, capacity)
+        require(
+            type(grouped) is bool and (not grouped or 1 < max_batch <= 4),
+            "Group two to four BF16 rows",
+        )
+        if grouped:
+            from .queue_bridge import _REVISION
+
+            require(
+                torch.version.git_version == _REVISION,
+                "Grouped decode needs the tested PyTorch 2.14 build",
+            )
+        self._pair = None
+        self._model = model
+        self._plan = CausalReplay(model, capacity, max_batch if grouped else 1)
+        if grouped:
+            self._plan._bank = self._plan._bank[:, :, :1].contiguous()
+        self.grouped = grouped
+        self.group_calls = 0
         self.capacity = capacity
         self.max_batch = max_batch
         self._rows = ()
@@ -124,13 +154,48 @@ class MixedDecoder:
                 n = row.ids.size(1)
                 bank = torch.zeros_like(row.bank)
                 bank[..., :n, :].copy_(row.bank[..., :n, :])
-                row = _Row(row.ids, bank, row.scores)
+                row = _Row(row.ids, bank, row.scores, row.batch)
             taken.add(i)
             rows.append(row)
         result = self._scores(rows)
         self._rows = tuple(rows)
         self._plan._bank = rows[0].bank
         return result
+
+    def prefill_compact(self, ids, attention_mask, position_ids, *, replace_rows=None):
+        """Compact interior holes with explicit zero-based positions on live tokens."""
+        self._check(ids)
+        require(
+            type(position_ids) is torch.Tensor
+            and position_ids.shape == ids.shape
+            and position_ids.dtype == torch.long
+            and position_ids.layout == torch.strided
+            and (position_ids.is_cpu or position_ids.is_mps),
+            "Expected integer positions matching the tokens",
+        )
+        mask = _mask(attention_mask, ids.shape)
+        counts = mask.sum(1).tolist()
+        require(
+            all(0 < n <= self.capacity for n in counts),
+            "Empty or oversized compact prompt",
+        )
+        pos = position_ids.cpu()
+        require(
+            all(
+                torch.equal(pos[i][mask[i]], torch.arange(n, device="cpu"))
+                for i, n in enumerate(counts)
+            ),
+            "Live positions must start at zero and advance by one",
+        )
+        dense = ids.new_zeros((len(counts), max(counts)))
+        for i, n in enumerate(counts):
+            index = mask[i].nonzero().flatten().to(ids.device)
+            dense[i, :n] = ids[i].index_select(0, index)
+        live = (
+            torch.arange(max(counts), device="cpu")[None, :]
+            < torch.tensor(counts, device="cpu")[:, None]
+        )
+        return self.prefill(dense, live, replace_rows=replace_rows)
 
     def prefill(self, ids, attention_mask=None, *, replace_rows=None):
         """Start a batch or replace selected rows. Return scores for the entire batch.
@@ -183,32 +248,125 @@ class MixedDecoder:
         self._rows = tuple(rows)
         return result
 
+    def ready_groups(self, active_mask=None):
+        """Indices of active rows that can share a decode graph shape."""
+        self._owner()
+        b = len(self._rows)
+        require(b > 0, "Prefill before scheduling")
+        flags = [True] * b if active_mask is None else _mask(active_mask, (b,)).tolist()
+        groups = {}
+        for i, (row, active) in enumerate(zip(self._rows, flags)):
+            if not active:
+                continue
+            require(row.ids.size(1) < self.capacity, "Active sequence is at capacity")
+            # The plan owns all banks, hence dtype, layout and device are fixed.
+            groups.setdefault(row.ids.size(1), []).append(i)
+        return tuple(tuple(ids) for ids in groups.values())
+
+    def _batch(self, rows, token, indices):
+        # Private packed bank. A later failure can discard the whole group.
+        batch = len(indices)
+        states = [rows[i] for i in indices]
+        histories = [
+            torch.cat((s.ids, token[i : i + 1]), 1) for s, i in zip(states, indices)
+        ]
+        ids = torch.cat(histories)
+        bank = torch.cat([s.bank for s in states], 2)
+        full = (
+            any(s.batch != batch for s in states)
+            or ids.size(1) in self._plan._alignments[batch - 1].refresh
+        )
+        out = self._forward(ids, bank, full)
+        for j, i in enumerate(indices):
+            rows[i] = _Row(
+                histories[j],
+                bank[:, :, j : j + 1].contiguous(),
+                out.scores[j : j + 1].clone(),
+                batch,
+            )
+        return batch * int(full)
+
+    def capture_pairs(self):
+        """Capture two independent live prefix lengths in one exported call.
+
+        This opt-in correctness path recomputes both unpadded prefixes on
+        a step. It does not combine their matrix operations or assume that
+        padded and unpadded attention have interchangeable rounding.
+        """
+        from .graph import capture_dynamic
+
+        self._owner()
+        require(self.max_batch >= 2 and self._pair is None)
+
+        def example(length, name):
+            dim = torch.export.Dim(name, min=2, max=self.capacity)
+            ids = torch.zeros(1, length, device="mps", dtype=torch.long)
+            return self._pair_inputs(ids, torch.zeros_like(self._plan._bank)), (
+                {1: dim},
+                {0: dim},
+                {2: dim, 3: dim},
+                {},
+            )
+
+        a, sa = example(2, "left")
+        b, sb = example(3, "right")
+        self._pair = capture_dynamic(
+            _Pair(self._model).eval(),
+            a + b,
+            sa + sb,
+            mutable_inputs=(3, 7),
+            state_mode="journal",
+        )
+
+    def _pair_inputs(self, ids, bank):
+        ids, positions, mask, bank = self._plan._inputs(ids, True, bank)
+        return ids, positions.clone(), mask, bank
+
+    def _pair_step(self, rows, token, indices):
+        histories = [torch.cat((rows[i].ids, token[i : i + 1]), 1) for i in indices]
+        args = tuple(
+            x
+            for ids, i in zip(histories, indices)
+            for x in self._pair_inputs(ids, rows[i].bank)
+        )
+        scores = self._pair.replay(*args)
+        for i, ids, score in zip(indices, histories, scores, strict=True):
+            rows[i] = _Row(ids, rows[i].bank, score)
+
     def step(self, token, active_mask=None):
         """Append [batch, 1] IDs. False rows retain their previous scores and cache."""
         self._check(token)
         b = len(self._rows)
         require(token.shape == (b, 1), "Prefill first and append one token per row")
-        flags = [True] * b if active_mask is None else _mask(active_mask, (b,)).tolist()
-        require(
-            all(
-                not active or size < self.capacity
-                for active, size in zip(flags, self.lengths)
-            ),
-            "Active sequence is at capacity",
-        )
+        groups = self.ready_groups(active_mask)
         rows = list(self._rows)
-        refreshes = 0
+        refreshes = packed = 0
         with transaction():
-            for i, active in enumerate(flags):
-                if not active:
+            if (
+                self._pair is not None
+                and len(groups) == 2
+                and all(len(g) == 1 for g in groups)
+            ):
+                self._pair_step(rows, token, (groups[0][0], groups[1][0]))
+                refreshes = 2
+                todo = ()
+            else:
+                todo = groups
+            for indices in todo:
+                if self.grouped and len(indices) > 1:
+                    refreshes += self._batch(rows, token, indices)
+                    packed += 1
                     continue
-                old = rows[i]
-                ids = torch.cat((old.ids, token[i : i + 1]), dim=1)
-                full = ids.size(1) in self._plan.alignment.refresh
-                rows[i] = self._forward(ids, old.bank, full)
-                refreshes += int(full)
+                for i in indices:
+                    old = rows[i]
+                    ids = torch.cat((old.ids, token[i : i + 1]), dim=1)
+                    full = old.batch != 1 or ids.size(1) in self._plan.alignment.refresh
+                    rows[i] = self._forward(ids, old.bank, full)
+                    refreshes += int(full)
             result = self._scores(rows)
         self._rows = tuple(rows)
-        self.incremental += sum(flags) - refreshes
+        self._plan._bank = rows[0].bank
+        self.group_calls += packed
+        self.incremental += sum(map(len, groups)) - refreshes
         self.refreshes += refreshes
         return result
