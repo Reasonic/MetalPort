@@ -1,0 +1,24 @@
+{
+  "device": "Apple M5",
+  "os": "26.6.2",
+  "wheel": "metalport-0.33.0-py3-none-any.whl",
+  "wheel_sha256": "17dead32a0563f92e60b2d7034e5cd87950f6322322e41425c4ae5ba2870c4bf",
+  "runtime_sha256": "d89bef46b80bc667a0576ff4567cb451dd1c580dad7d085c6e4030732ca1f2e3",
+  "suite": {
+    "2.9.1": {
+      "tests": 1306,
+      "skipped": 9,
+      "ok": true
+    },
+    "2.14.0": {
+      "tests": 1306,
+      "skipped": 18,
+      "ok": true
+    }
+  },
+  "model": {
+    "model": "EleutherAI/pythia-160m-deduped",
+    "revision": "582159a2dfe3e712a8d47ae83dec95ae3bde8e7e",
+    "weights_sha256": "bbaae5c00917b163baa499fc8eb64859ee0c850c5fdecfc32f4d70dc07213575"
+  }
+}

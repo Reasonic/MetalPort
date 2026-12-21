@@ -13,7 +13,28 @@ def guarded_body(tree):
             isinstance(stmt, ast.If)
             and ast.unparse(stmt.test) == "__name__ == '__main__'"
         ):
-            yield from stmt.body
+            for call in stmt.body:
+                yield call
+                # A common packaging convention is a zero-argument main
+                # wrapper containing setup(...). Do not evaluate metadata.
+                if (
+                    isinstance(call, ast.Expr)
+                    and isinstance(call.value, ast.Call)
+                    and not (call.value.args or call.value.keywords)
+                ):
+                    defs = [
+                        n
+                        for n in tree.body
+                        if isinstance(n, ast.FunctionDef)
+                        and isinstance(call.value.func, ast.Name)
+                        and n.name == call.value.func.id
+                    ]
+                    if (
+                        len(defs) == 1
+                        and not defs[0].decorator_list
+                        and not ast.unparse(defs[0].args)
+                    ):
+                        yield from defs[0].body
         else:
             yield stmt
 
@@ -120,10 +141,9 @@ def factory(tree, call, requested, *, directory=None):
         if isinstance(node, ast.Call):
             ctor = ast.unparse(node.func)
             if (
-                qualified
-                and ctor == "cpp_extension.CppExtension"
-                and directory is not None
-            ):
+                (qualified and ctor == "cpp_extension.CppExtension")
+                or ctor == "CppExtension"
+            ) and directory is not None:
                 # Ignore only a separate CPU sibling. Never evaluate its build
                 # flags or silently substitute it for the requested target.
                 require(
@@ -154,7 +174,37 @@ def factory(tree, call, requested, *, directory=None):
                         and k.arg not in opts,
                         "Unknown extension option",
                     )
-                    opts[k.arg] = evaluate(k.value)
+                    if (
+                        k.arg == "extra_compile_args"
+                        and directory is not None
+                        and isinstance(k.value, ast.Call)
+                        and isinstance(k.value.func, ast.Name)
+                        and not (k.value.args or k.value.keywords)
+                    ):
+                        # Recognize a zero-argument flag helper whose CUDA
+                        # branch is exactly an empty list. No helper execution.
+                        funcs = [
+                            t
+                            for t in tree.body
+                            if isinstance(t, ast.FunctionDef)
+                            and t.name == k.value.func.id
+                        ]
+                        require(
+                            len(funcs) == 1
+                            and not ast.unparse(funcs[0].args)
+                            and len(funcs[0].body) == 1
+                            and [ast.unparse(t) for t in funcs[0].decorator_list]
+                            in ([], ["lru_cache()"], ["lru_cache(None)"])
+                            and isinstance(funcs[0].body[0], ast.If)
+                            and ast.unparse(funcs[0].body[0].test)
+                            == "torch.cuda.is_available()"
+                            and [ast.unparse(t) for t in funcs[0].body[0].body]
+                            == ["return []"],
+                            "Unknown flag helper",
+                        )
+                        opts[k.arg] = {}
+                    else:
+                        opts[k.arg] = evaluate(k.value)
                 return (marker, opts)
             require(not node.keywords)
             op = ast.unparse(node.func)
@@ -229,6 +279,13 @@ def factory(tree, call, requested, *, directory=None):
 
     def statements(nodes):
         for n in nodes:
+            if (
+                isinstance(n, ast.ImportFrom)
+                and not n.level
+                and n.module == "torch.utils.cpp_extension"
+                and [(a.name, a.asname) for a in n.names] == [("CUDAExtension", None)]
+            ):
+                continue
             if isinstance(n, ast.If):
                 # Resolve only predicates whose value on the CUDA target is
                 # determined. In particular no environment reads are executed.

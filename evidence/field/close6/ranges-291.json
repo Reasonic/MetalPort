@@ -1,0 +1,519 @@
+[
+  {
+    "panel": "primary",
+    "id": 39,
+    "sha256": "db2086f1f2f21da2371ee1281d0b658f4cffe3a3d05a73310ff3041b2286a9c1",
+    "errors": [
+      0.0,
+      0.0
+    ],
+    "probes": [
+      {
+        "continuation": 336,
+        "taken": [
+          false,
+          false
+        ]
+      },
+      {
+        "continuation": 896,
+        "taken": [
+          false,
+          false
+        ]
+      },
+      {
+        "continuation": 1312,
+        "taken": [
+          false,
+          false
+        ]
+      },
+      {
+        "continuation": 1808,
+        "taken": [
+          false,
+          false
+        ]
+      },
+      {
+        "continuation": 2208,
+        "taken": [
+          false,
+          false
+        ]
+      },
+      {
+        "continuation": 2768,
+        "taken": [
+          true,
+          false
+        ]
+      },
+      {
+        "continuation": 3040,
+        "taken": [
+          true,
+          false
+        ]
+      },
+      {
+        "continuation": 3200,
+        "taken": [
+          false,
+          false
+        ]
+      },
+      {
+        "continuation": 3440,
+        "taken": [
+          false,
+          false
+        ]
+      },
+      {
+        "continuation": 3680,
+        "taken": [
+          false,
+          false
+        ]
+      },
+      {
+        "continuation": 5680,
+        "taken": [
+          false,
+          false
+        ]
+      },
+      {
+        "continuation": 8864,
+        "taken": [
+          true,
+          true
+        ]
+      }
+    ],
+    "rejected": []
+  },
+  {
+    "panel": "primary",
+    "id": 62,
+    "sha256": "0069bc87fc0a2b0858e9dadecff587acbf632e65b90248cf150062bf297ba9d6",
+    "errors": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "probes": [
+      {
+        "continuation": 2000,
+        "taken": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      }
+    ],
+    "rejected": []
+  },
+  {
+    "panel": "primary",
+    "id": 68,
+    "sha256": "dfec255bece2a8ebfb9e34bd1c5807e0b01da7e2ab2d3199c2bc68b610dccb91",
+    "errors": [
+      0.0,
+      0.0
+    ],
+    "probes": [
+      {
+        "continuation": 336,
+        "taken": [
+          false,
+          false
+        ]
+      },
+      {
+        "continuation": 896,
+        "taken": [
+          false,
+          false
+        ]
+      },
+      {
+        "continuation": 1312,
+        "taken": [
+          false,
+          false
+        ]
+      },
+      {
+        "continuation": 1808,
+        "taken": [
+          false,
+          false
+        ]
+      },
+      {
+        "continuation": 2224,
+        "taken": [
+          false,
+          false
+        ]
+      },
+      {
+        "continuation": 3328,
+        "taken": [
+          true,
+          false
+        ]
+      },
+      {
+        "continuation": 3792,
+        "taken": [
+          true,
+          false
+        ]
+      }
+    ],
+    "rejected": []
+  },
+  {
+    "panel": "primary",
+    "id": 89,
+    "sha256": "7facba366f7445db0d2c4be1d1f8acba5336409dfcf0e415dd37b91e1084e05d",
+    "errors": [
+      0.0,
+      0.0
+    ],
+    "probes": [
+      {
+        "continuation": 1792,
+        "taken": [
+          true,
+          true
+        ]
+      },
+      {
+        "continuation": 2080,
+        "taken": [
+          true,
+          true
+        ]
+      },
+      {
+        "continuation": 2368,
+        "taken": [
+          true,
+          true
+        ]
+      },
+      {
+        "continuation": 2656,
+        "taken": [
+          true,
+          true
+        ]
+      },
+      {
+        "continuation": 3376,
+        "taken": [
+          true,
+          true
+        ]
+      }
+    ],
+    "rejected": []
+  },
+  {
+    "panel": "primary",
+    "id": 101,
+    "sha256": "450bf26d243a5903ef6e9d35c61a3d48917245b592ef2dfa587033331726a02f",
+    "errors": [
+      0.0,
+      0.0
+    ],
+    "probes": [
+      {
+        "continuation": 1040,
+        "taken": [
+          true,
+          true
+        ]
+      },
+      {
+        "continuation": 1312,
+        "taken": [
+          true,
+          true
+        ]
+      }
+    ],
+    "rejected": []
+  },
+  {
+    "panel": "primary",
+    "id": 105,
+    "sha256": "f85ea6b84f2221338ec5ce5bc13252b4607e6f60104adfbd2a57897a5fb6dc3c",
+    "errors": [
+      0.0
+    ],
+    "probes": [
+      {
+        "continuation": 656,
+        "taken": [
+          false
+        ]
+      }
+    ],
+    "rejected": [
+      [
+        1,
+        "Metal launch rejected: wide arithmetic range"
+      ],
+      [
+        2,
+        "Metal launch rejected: wide arithmetic range"
+      ],
+      [
+        3,
+        "Metal launch rejected: wide arithmetic range"
+      ]
+    ]
+  },
+  {
+    "panel": "primary",
+    "id": 128,
+    "sha256": "a2a01b8f90023a7ceff8bed43388396c1883f396e3b83a7fc93c6ffffb1a4f13",
+    "errors": [
+      0.0,
+      0.0
+    ],
+    "probes": [
+      {
+        "continuation": 2336,
+        "taken": [
+          true,
+          true
+        ]
+      },
+      {
+        "continuation": 2640,
+        "taken": [
+          true,
+          true
+        ]
+      }
+    ],
+    "rejected": []
+  },
+  {
+    "panel": "primary",
+    "id": 134,
+    "sha256": "581a7286f8290854cde67a6587e4373869927577a457ef181644451571b6bc20",
+    "errors": [
+      0.0,
+      9.094947017729282e-13,
+      9.5367431640625e-07,
+      0.0,
+      9.5367431640625e-07
+    ],
+    "probes": [
+      {
+        "continuation": 2928,
+        "taken": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "continuation": 3248,
+        "taken": [
+          false,
+          false,
+          false,
+          true,
+          true
+        ]
+      }
+    ],
+    "rejected": []
+  },
+  {
+    "panel": "primary",
+    "id": 197,
+    "sha256": "c291ac8ab8a2a787481bd49054ff349a593c31c4654f5d42d71e899bf02eb9c5",
+    "errors": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "probes": [
+      {
+        "continuation": 1120,
+        "taken": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      }
+    ],
+    "rejected": []
+  },
+  {
+    "panel": "reserve",
+    "id": 5,
+    "sha256": "850e162e84e84216e3988cca5bd1b23603bc14eaaa606f689cd9983d39c5741c",
+    "errors": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "probes": [
+      {
+        "continuation": 1776,
+        "taken": [
+          true,
+          false,
+          false,
+          false,
+          false
+        ]
+      },
+      {
+        "continuation": 2128,
+        "taken": [
+          false,
+          false,
+          false,
+          true,
+          true
+        ]
+      }
+    ],
+    "rejected": []
+  },
+  {
+    "panel": "reserve",
+    "id": 24,
+    "sha256": "61478f160694df742691959b4036772b2ad2b87734cbbda7fbd50aec8537148a",
+    "errors": [
+      0.0,
+      0.0
+    ],
+    "probes": [
+      {
+        "continuation": 320,
+        "taken": [
+          true,
+          true
+        ]
+      },
+      {
+        "continuation": 544,
+        "taken": [
+          true,
+          true
+        ]
+      }
+    ],
+    "rejected": []
+  },
+  {
+    "panel": "reserve",
+    "id": 87,
+    "sha256": "bc252d773096700b1e7a3b02556408920fa42d7bfac92e12303b3d4a0b993e17",
+    "errors": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "probes": [
+      {
+        "continuation": 368,
+        "taken": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    ],
+    "rejected": []
+  },
+  {
+    "panel": "reserve",
+    "id": 102,
+    "sha256": "1daa6066b96874f3efb6bc2893b9fb947d171f3d1e26537a0aea49fec7b5662e",
+    "errors": [
+      5.960464477539063e-08,
+      5.960464477539063e-08,
+      2.384185791015625e-07,
+      2.384185791015625e-07,
+      2.384185791015625e-07
+    ],
+    "probes": [
+      {
+        "continuation": 1056,
+        "taken": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      }
+    ],
+    "rejected": []
+  },
+  {
+    "panel": "reserve",
+    "id": 137,
+    "sha256": "0c876d1e9eb66d8af043849bc22923a8181dab8701dabece1f097bb714f67937",
+    "errors": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "probes": [
+      {
+        "continuation": 528,
+        "taken": [
+          false,
+          false,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "continuation": 672,
+        "taken": [
+          false,
+          false,
+          false,
+          false,
+          false
+        ]
+      }
+    ],
+    "rejected": []
+  }
+]

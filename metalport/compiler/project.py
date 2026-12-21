@@ -190,6 +190,16 @@ def declaration(path, name):
         constructors.add("CUDAExtension")
     if ("torch.utils", "cpp_extension") in imports:
         constructors.add("cpp_extension.CUDAExtension")
+    if not constructors and any(
+        isinstance(n, ast.ImportFrom)
+        and not n.level
+        and n.module == "torch.utils.cpp_extension"
+        and [(a.name, a.asname) for a in n.names] == [("CUDAExtension", None)]
+        for stmt in tree.body
+        if isinstance(stmt, ast.FunctionDef)
+        for n in ast.walk(stmt)
+    ):
+        constructors.add("CUDAExtension")
     if ("setuptools", "setup") not in imports or not constructors:
         return
     from .build_factory import guarded_body, factory

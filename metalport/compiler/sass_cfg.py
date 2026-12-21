@@ -672,7 +672,7 @@ def lower(
 
     def literal(raw, width):
         pool = getattr(params, "literals", b"")
-        offset = (raw - 0x800000) >> 6
+        offset = (raw - getattr(params, "literal_base", 0x800000)) >> 6
         require(
             raw % 64 == 0 and offset % width == 0 and 0 <= offset <= len(pool) - width,
             "Invalid SASS literal bank address",

@@ -1,0 +1,526 @@
+{
+  "torch": "2.9.1",
+  "cluster": "1.6.3",
+  "spline": "1.2.2",
+  "counts": {
+    "geometry/torch_cluster.grid": 9,
+    "geometry/torch_cluster.radius": 18,
+    "geometry/torch_spline_conv.spline_basis": 54,
+    "geometry/torch_spline_conv.spline_weighting": 27
+  },
+  "rows": [
+    {
+      "op": "grid_cluster",
+      "errors": [
+        0.0
+      ]
+    },
+    {
+      "op": "radius",
+      "errors": [
+        0.0
+      ]
+    },
+    {
+      "op": "radius",
+      "errors": [
+        0.0
+      ]
+    },
+    {
+      "op": "spline_basis",
+      "errors": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "op": "spline_conv",
+      "errors": [
+        4.76837158203125e-07
+      ]
+    },
+    {
+      "op": "spline_basis",
+      "errors": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "op": "spline_conv",
+      "errors": [
+        2.384185791015625e-07
+      ]
+    },
+    {
+      "op": "spline_basis",
+      "errors": [
+        5.960464477539063e-08,
+        0.0
+      ]
+    },
+    {
+      "op": "spline_conv",
+      "errors": [
+        4.76837158203125e-07
+      ]
+    },
+    {
+      "op": "grid_cluster",
+      "errors": [
+        0.0
+      ]
+    },
+    {
+      "op": "radius",
+      "errors": [
+        0.0
+      ]
+    },
+    {
+      "op": "radius",
+      "errors": [
+        0.0
+      ]
+    },
+    {
+      "op": "spline_basis",
+      "errors": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "op": "spline_conv",
+      "errors": [
+        3.5762786865234375e-07
+      ]
+    },
+    {
+      "op": "spline_basis",
+      "errors": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "op": "spline_conv",
+      "errors": [
+        4.76837158203125e-07
+      ]
+    },
+    {
+      "op": "spline_basis",
+      "errors": [
+        8.940696716308594e-08,
+        0.0
+      ]
+    },
+    {
+      "op": "spline_conv",
+      "errors": [
+        4.76837158203125e-07
+      ]
+    },
+    {
+      "op": "grid_cluster",
+      "errors": [
+        0.0
+      ]
+    },
+    {
+      "op": "radius",
+      "errors": [
+        0.0
+      ]
+    },
+    {
+      "op": "radius",
+      "errors": [
+        0.0
+      ]
+    },
+    {
+      "op": "spline_basis",
+      "errors": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "op": "spline_conv",
+      "errors": [
+        4.76837158203125e-07
+      ]
+    },
+    {
+      "op": "spline_basis",
+      "errors": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "op": "spline_conv",
+      "errors": [
+        5.960464477539062e-07
+      ]
+    },
+    {
+      "op": "spline_basis",
+      "errors": [
+        2.9802322387695312e-08,
+        0.0
+      ]
+    },
+    {
+      "op": "spline_conv",
+      "errors": [
+        7.152557373046875e-07
+      ]
+    },
+    {
+      "op": "grid_cluster",
+      "errors": [
+        0.0
+      ]
+    },
+    {
+      "op": "radius",
+      "errors": [
+        0.0
+      ]
+    },
+    {
+      "op": "radius",
+      "errors": [
+        0.0
+      ]
+    },
+    {
+      "op": "spline_basis",
+      "errors": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "op": "spline_conv",
+      "errors": [
+        4.76837158203125e-07
+      ]
+    },
+    {
+      "op": "spline_basis",
+      "errors": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "op": "spline_conv",
+      "errors": [
+        4.76837158203125e-07
+      ]
+    },
+    {
+      "op": "spline_basis",
+      "errors": [
+        7.450580596923828e-08,
+        0.0
+      ]
+    },
+    {
+      "op": "spline_conv",
+      "errors": [
+        7.152557373046875e-07
+      ]
+    },
+    {
+      "op": "grid_cluster",
+      "errors": [
+        0.0
+      ]
+    },
+    {
+      "op": "radius",
+      "errors": [
+        0.0
+      ]
+    },
+    {
+      "op": "radius",
+      "errors": [
+        0.0
+      ]
+    },
+    {
+      "op": "spline_basis",
+      "errors": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "op": "spline_conv",
+      "errors": [
+        4.76837158203125e-07
+      ]
+    },
+    {
+      "op": "spline_basis",
+      "errors": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "op": "spline_conv",
+      "errors": [
+        4.76837158203125e-07
+      ]
+    },
+    {
+      "op": "spline_basis",
+      "errors": [
+        5.960464477539063e-08,
+        0.0
+      ]
+    },
+    {
+      "op": "spline_conv",
+      "errors": [
+        4.76837158203125e-07
+      ]
+    },
+    {
+      "op": "grid_cluster",
+      "errors": [
+        0.0
+      ]
+    },
+    {
+      "op": "radius",
+      "errors": [
+        0.0
+      ]
+    },
+    {
+      "op": "radius",
+      "errors": [
+        0.0
+      ]
+    },
+    {
+      "op": "spline_basis",
+      "errors": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "op": "spline_conv",
+      "errors": [
+        4.76837158203125e-07
+      ]
+    },
+    {
+      "op": "spline_basis",
+      "errors": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "op": "spline_conv",
+      "errors": [
+        7.152557373046875e-07
+      ]
+    },
+    {
+      "op": "spline_basis",
+      "errors": [
+        4.470348358154297e-08,
+        0.0
+      ]
+    },
+    {
+      "op": "spline_conv",
+      "errors": [
+        4.76837158203125e-07
+      ]
+    },
+    {
+      "op": "grid_cluster",
+      "errors": [
+        0.0
+      ]
+    },
+    {
+      "op": "radius",
+      "errors": [
+        0.0
+      ]
+    },
+    {
+      "op": "radius",
+      "errors": [
+        0.0
+      ]
+    },
+    {
+      "op": "spline_basis",
+      "errors": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "op": "spline_conv",
+      "errors": [
+        4.76837158203125e-07
+      ]
+    },
+    {
+      "op": "spline_basis",
+      "errors": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "op": "spline_conv",
+      "errors": [
+        9.5367431640625e-07
+      ]
+    },
+    {
+      "op": "spline_basis",
+      "errors": [
+        5.960464477539063e-08,
+        0.0
+      ]
+    },
+    {
+      "op": "spline_conv",
+      "errors": [
+        4.76837158203125e-07
+      ]
+    },
+    {
+      "op": "grid_cluster",
+      "errors": [
+        0.0
+      ]
+    },
+    {
+      "op": "radius",
+      "errors": [
+        0.0
+      ]
+    },
+    {
+      "op": "radius",
+      "errors": [
+        0.0
+      ]
+    },
+    {
+      "op": "spline_basis",
+      "errors": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "op": "spline_conv",
+      "errors": [
+        4.76837158203125e-07
+      ]
+    },
+    {
+      "op": "spline_basis",
+      "errors": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "op": "spline_conv",
+      "errors": [
+        4.76837158203125e-07
+      ]
+    },
+    {
+      "op": "spline_basis",
+      "errors": [
+        8.940696716308594e-08,
+        0.0
+      ]
+    },
+    {
+      "op": "spline_conv",
+      "errors": [
+        1.430511474609375e-06
+      ]
+    },
+    {
+      "op": "grid_cluster",
+      "errors": [
+        0.0
+      ]
+    },
+    {
+      "op": "radius",
+      "errors": [
+        0.0
+      ]
+    },
+    {
+      "op": "radius",
+      "errors": [
+        0.0
+      ]
+    },
+    {
+      "op": "spline_basis",
+      "errors": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "op": "spline_conv",
+      "errors": [
+        9.5367431640625e-07
+      ]
+    },
+    {
+      "op": "spline_basis",
+      "errors": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "op": "spline_conv",
+      "errors": [
+        7.152557373046875e-07
+      ]
+    },
+    {
+      "op": "spline_basis",
+      "errors": [
+        5.960464477539063e-08,
+        0.0
+      ]
+    },
+    {
+      "op": "spline_conv",
+      "errors": [
+        4.76837158203125e-07
+      ]
+    }
+  ]
+}

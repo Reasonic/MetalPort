@@ -6,11 +6,11 @@ This checklist covers the 0.33 development build, including the [attention and g
 
 ## Latest results on Apple M5
 
-**[30-task compatibility pass](benchmarks/field/LOCAL30.md)** · [24 local checks completed and six open](COMPATIBILITY_PLAN.md). The separate offline binary fixture task also passed. The parent totals above are unchanged.
+**[30-task compatibility follow-up](benchmarks/field/CLOSE6.md)** · [28 local checks completed and two open](COMPATIBILITY_PLAN.md). The separate offline binary fixture task also passed. The parent totals above are unchanged.
 
-- **U11** · Three BF16 decoders processed four equal-length rows in one graph call, with exact scores and live caches. Two Qwen3 models stayed serial after the grouped prototype changed results. Two unequal prefixes can share one graph replay. Sliding-window decoder checks passed all 136 steps.
-- **U07** · All 280 conditional full-fusion replays passed. Automatic Pythia attention remains the verified option on 2.14.
-- **U03, U02 and U17** · 192 torchsort comparisons passed across both builds. New Triton tile and binary bit-operation fixtures passed. Ordinary inputs now cover 113 of 259 device-function returns.
+- **U11** · Three BF16 decoders processed four equal-length rows in one graph call, with exact scores and live caches. Two Qwen3 models stayed serial after the grouped prototype changed results. Two unequal prefixes can share one graph replay. Sliding-window decoder checks passed all 136 steps. Explicit replay with copies and fills passed 24 times across three MPS queues. CUDA comparison is pending.
+- **U07** · All 280 conditional full-fusion replays passed. Forced FP32 Pythia matched all 8,820 choices on two builds with exact logits and caches.
+- **U03, U02 and U17** · 192 torchsort comparisons passed across both builds. Three upstream packages passed targeted inference checks. Batch copy and compute overlapped in all eight staged trials. Both SM89 entry points passed 32 checks across two image formats. Valid inputs now cover 134 of 259 device-function returns.
 
 - [**U11 · Padded prompts and mixed lengths**](benchmarks/field/MIXED_REPLAY.md) · **9,408/9,408** new score vectors matched independent unpadded inference on 12 checkpoints, two precisions and two PyTorch builds. A missed FP32 attention transition initially changed 80 vectors on LLM-jp. All 24 FP32 configurations were retested after the fix. That baseline uses serial replay.
 - [**U11 · Graph capture and rollback**](benchmarks/field/MIXED_REPLAY.md#guarded-callable-capture) · **120/120** changed-input calls matched eager inference on 15 backbones. All 120 injected late failures restored both stages. Two-queue gated MLP replay passed 768 comparisons on the verified 2.14 build.
@@ -65,7 +65,7 @@ This checklist covers the 0.33 development build, including the [attention and g
 
 - [x] **U07** · [100 composed score cases](benchmarks/field/COMPACT.md#attention) passed output, gradient and second derivative checks on two builds and two seeds.
 - [x] **U11** · [100 dynamic state cases](benchmarks/field/COMPACT.md#replay) passed 3,200 valid replays and restored both buffers on 3,200 injected failures across the same builds and seeds.
-- [x] **U11** · [Automatic attention on Pythia](benchmarks/field/COMPACT.md#pythia) matched 1,470/1,470 eager token choices and 784/784 cached steps. Forced fusion still changed two choices.
+- [x] **U11** · [Automatic attention on Pythia](benchmarks/field/COMPACT.md#pythia) matched 1,470/1,470 eager token choices and 784/784 cached steps. The two original forced-fusion misses are [resolved](benchmarks/field/CLOSE6.md).
 
 - [x] **U07** · Compile [16 integer and Boolean masks](benchmarks/field/INDEXED.md#boundaries-and-evidence) against FP64 attention references on two seeds and both PyTorch builds.
 - [x] **U11** · Replay [12 additional pretrained classifiers](benchmarks/field/INDEXED.md#pretrained-models) at three batch sizes with grouped reductions. All 36 injected late failures per build restored both state buffers.
@@ -80,7 +80,7 @@ This checklist covers the 0.33 development build, including the [attention and g
 - [x] **U11** · [Indexed accumulation](benchmarks/field/CONTINUITY.md#indexed-accumulation) recovered both buffers on **1,344** failed replays. [BART and T5](benchmarks/field/CONTINUITY.md#encoder-and-decoder-caches) matched eager cached execution on **18,432** replays. Recomputing the full prefix in BF16 changed 38 choices out of 9,216 for each cache policy, including in eager PyTorch.
 - [x] **U11** · The [installed wheel](benchmarks/field/CONTINUITY.md#installed-wheel) matched Transformers on **96/96** T5 generations. A longer LFM2 run matched **9,312/9,312** choices. The [automatic attention controls](benchmarks/field/CONTINUITY.md#what-went-wrong-with-full-fusion) recovered all 19 full-fusion misses against eager cached inference.
 - [x] **U11** · [BF16 decoder replay](benchmarks/field/BF16_REPLAY.md#additional-inputs) handles unpadded, equal-length batches of one to three. All 96 text trials, 72 boundary trials, 2,880 per-prefix cache comparisons and 36 failure recovery tests passed on the M5.
-- [ ] **U11** · Forced Pythia fusion on 2.14 still changes predictions. Use `fuse_attention="auto"` for the tested cached behavior. General ragged batching, arbitrary mask layouts and general GPU capture remain open.
+- [ ] **U11** · General ragged batching, arbitrary mask layouts and general GPU capture remain open.
 - [ ] **U11** · General GPU command capture, cross-stream and concurrent RNG behavior and unrestricted mutable views remain open. Dynamic inference still uses PyTorch dispatch and host checks.
 
 <a id="seven-partial-items"></a>

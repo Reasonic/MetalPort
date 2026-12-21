@@ -2,6 +2,8 @@
 
 [Plan](../../COMPATIBILITY_PLAN.md) · [Parent checklist](../../CHECKLIST.md) · [Machine-readable evidence](../../evidence/field/local30/) · [Recompute the checks](verify_local30.py)
 
+> Historical run. See the [follow-up on all six open tasks](CLOSE6.md) for current results.
+
 We exercised all 30 local tasks. **24 met their scoped checks, six have remaining work.** We also completed U17.1 with the offline CUDA tools. The broader checklist still has 23 verified milestones, eight partial and two blocked. A diagnostic succeeds when it reproduces and localizes an error. That leaves the underlying error open.
 
 The tests used one Apple M5, macOS 26.6.2, PyTorch 2.9.1 with Transformers 4.57.3 and PyTorch 2.14.0 with Transformers 5.25.1. Implicit MPS CPU fallback was disabled. Explicit CPU references, input validation and Gloo staging are identified below. The [wheel and binary manifest](../../evidence/field/local30/manifest.json) records the tested source, checksums, install outcomes and skips.

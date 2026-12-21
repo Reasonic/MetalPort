@@ -513,7 +513,7 @@ def _sdpa(
     (query, key, value), output = normalize(query, key, value, gqa=enable_gqa)
     if attn_mask is not None:
         attn_mask = operand(attn_mask, (*output[:-1], key.size(2)))
-    # Only this build passed the masked FP32 SDPA validation, including
+    # Only this build passed the bounded product SDPA validation, including
     # independent generation. Decomposed matmul patterns are tested separately.
     validated = torch.version.git_version == "5811a8d7da873dd699ff6687092c225caffcf1bb"
     factor = query.size(-1) ** -0.5 if scale is None else scale
@@ -528,6 +528,11 @@ def _sdpa(
     ):
         check_inference("fused attention", query)
         out = _bounded_product(query, key, value, attn_mask, factor, safe=True)
+    if out is None and attn_mask is not None and not enable_gqa:
+        from .wheel_attention import run
+
+        check_inference("fused attention", query)
+        out = run(query, key, value, attn_mask, factor)
     if out is None:
         out = _kernel(is_causal, 0)(query, key, value, mask=attn_mask, scale=scale)
     record("compiler/fused_region")

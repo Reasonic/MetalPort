@@ -1,0 +1,182 @@
+{
+  "linked": {
+    "entries": {
+      "second": [
+        [
+          2,
+          16,
+          8
+        ],
+        [
+          1,
+          8,
+          4
+        ],
+        [
+          0,
+          0,
+          8
+        ]
+      ],
+      "first": [
+        [
+          2,
+          16,
+          8
+        ],
+        [
+          1,
+          8,
+          4
+        ],
+        [
+          0,
+          0,
+          8
+        ]
+      ]
+    },
+    "relocations": {},
+    "sha256": "1805df6ff24cf01baceef6ae8fd280dd83cb8ac597a45e707ee9d3fe79e39368",
+    "selected": [
+      "first",
+      "second"
+    ],
+    "rejections": {
+      "unaligned parameter": "Invalid kernel parameter offset",
+      "parameter bank": "Invalid CUDA constant bank",
+      "wrong exit": "Mismatched SASS exit table",
+      "entry binding": "Invalid function binding",
+      "register count": "Invalid register count",
+      "program span": "Invalid module program headers",
+      "literal relocation": "Invalid relocation policy"
+    }
+  },
+  "relocatable": {
+    "entries": {
+      "adjust": [],
+      "second": [
+        [
+          2,
+          16,
+          8
+        ],
+        [
+          1,
+          8,
+          4
+        ],
+        [
+          0,
+          0,
+          8
+        ]
+      ],
+      "first": [
+        [
+          2,
+          16,
+          8
+        ],
+        [
+          1,
+          8,
+          4
+        ],
+        [
+          0,
+          0,
+          8
+        ]
+      ]
+    },
+    "relocations": {
+      ".rel.text.adjust": [
+        [
+          0,
+          "bias",
+          "R_CUDA_CONST_FIELD19_40"
+        ]
+      ],
+      ".rel.text.second": [
+        [
+          256,
+          "cells",
+          "R_CUDA_ABS24_40"
+        ],
+        [
+          224,
+          "cells",
+          "R_CUDA_ABS24_40"
+        ],
+        [
+          176,
+          "adjust",
+          "R_CUDA_ABS47_34"
+        ]
+      ],
+      ".rela.text.second": [
+        [
+          160,
+          "second",
+          "R_CUDA_ABS32_HI_32",
+          192
+        ],
+        [
+          144,
+          "second",
+          "R_CUDA_ABS32_LO_32",
+          192
+        ]
+      ],
+      ".rel.text.first": [
+        [
+          256,
+          "cells",
+          "R_CUDA_ABS24_40"
+        ],
+        [
+          224,
+          "cells",
+          "R_CUDA_ABS24_40"
+        ],
+        [
+          176,
+          "adjust",
+          "R_CUDA_ABS47_34"
+        ]
+      ],
+      ".rela.text.first": [
+        [
+          160,
+          "first",
+          "R_CUDA_ABS32_HI_32",
+          192
+        ],
+        [
+          144,
+          "first",
+          "R_CUDA_ABS32_LO_32",
+          192
+        ]
+      ]
+    },
+    "sha256": "7932b73eacf42c7b49f50b76b7e6da0e0a36cdad973618756927a4854ba96749",
+    "selected": [
+      "first",
+      "second"
+    ],
+    "rejections": {
+      "unaligned parameter": "Invalid kernel parameter offset",
+      "parameter bank": "Invalid CUDA constant bank",
+      "wrong exit": "Mismatched SASS exit table",
+      "entry binding": "Invalid function binding",
+      "register count": "Invalid register count",
+      "addend": "Invalid return relocation",
+      "misaligned relocation": "Duplicate or misaligned relocation",
+      "relocation type": "Invalid shared relocation",
+      "helper symbol": "Unsupported helper constant relocation",
+      "missing target": "Invalid call relocation"
+    }
+  }
+}

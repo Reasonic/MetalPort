@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+from metalport.compiler import sass, sass_module
 from metalport.compiler.ptx import load_image
 from metalport.runtime import Unsupported
 
@@ -55,6 +56,52 @@ def check(text, relocatable):
     return dict(entries=entries, relocations=relocations)
 
 
+def reject_invalid(data):
+    elf = sass._ELF.unpack_from(data)
+    h, p, names = sass._payload(data, elf[6], elf[5] or len(data))
+
+    def start(name):
+        return h[1 + names.index(name)][4]
+
+    tests = {
+        "unaligned parameter": start(b".nv.info.first") + 34,
+        "parameter bank": start(b".nv.info.second") + 12,
+        "wrong exit": start(b".nv.info.second") + 80,
+        "entry binding": start(b".symtab")
+        + 24 * (h[1 + names.index(b".text.first")][7] & 0xFFFFFF)
+        + 5,
+        "register count": start(b".nv.info") + 8,
+    }
+    if elf[1] == 1:
+        tests.update(
+            {
+                "addend": start(b".rela.text.first") + 16,
+                "misaligned relocation": start(b".rel.text.second"),
+                "relocation type": start(b".rel.text.first") + 8,
+                "helper symbol": start(b".rel.text.adjust") + 12,
+                "missing target": start(b".rel.text.second") + 44,
+            }
+        )
+    else:
+        tests.update(
+            {
+                "program span": elf[5] + 56 + 32,
+                "literal relocation": start(b".nv.rel.action"),
+            }
+        )
+    errors = {}
+    for name, pos in tests.items():
+        bad = bytearray(data)
+        bad[pos] ^= 1
+        try:
+            sass_module.images(bytes(bad))
+        except Unsupported as exc:
+            errors[name] = str(exc)
+        else:
+            raise AssertionError(name)
+    return errors
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("folder", type=Path)
@@ -66,12 +113,10 @@ def main():
         row = check(text, key == "relocatable")
         path = args.folder / (key + ".cubin")
         row["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
-        try:
-            load_image(str(path))
-        except Unsupported as e:
-            row["loader_error"] = str(e)
-        else:
-            raise AssertionError("Recheck multi-entry binary status")
+        kind, entries = load_image(str(path))
+        row["selected"] = sorted(entry[0] for entry in entries)
+        assert kind == "sass" and row["selected"] == ["first", "second"]
+        row["rejections"] = reject_invalid(path.read_bytes())
         for a, b in (
             [("0xb0    adjust", "0xb1    adjust")]
             if key == "relocatable"

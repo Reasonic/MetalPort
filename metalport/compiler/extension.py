@@ -146,7 +146,7 @@ struct OptionalCUDAGuard {OptionalCUDAGuard(torch::Device);};
 struct CUDAStream {cudaStream_t stream() const; operator cudaStream_t() const;};
 CUDAStream getCurrentCUDAStream();
 }}
-namespace torch {using at::optional;}
+namespace torch {using at::optional; using at::DeviceGuard;}
 namespace c10 {using at::optional; using IntArrayRef=std::vector<int64_t>;}
 torch::Device device_of(torch::Tensor);
 double ceil(double);
@@ -432,7 +432,7 @@ def expr(n):
             return ('uint',expr(xs[0]))
         arg,=xs
         return expr(arg)
-    if k=='ConditionalOperator' and typ(n).removeprefix('const ') in ('int','float *','half *','_Float16 *','int *'):
+    if k=='ConditionalOperator' and typ(n).removeprefix('const ') in ('int','double','float','float *','half *','_Float16 *','int *'):
         return ('choose',*map(expr,xs))
     if k=='BinaryOperator' and n['opcode']=='&' and all(typ(x)=='int' for x in xs):
         return ('binary','&','int',*map(expr,xs))
@@ -448,6 +448,8 @@ def expr(n):
         return ('ratio',*map(expr,xs))
     if k=='BinaryOperator' and n['opcode']=='+' and typ(n).endswith(' *') and typ(xs[1])=='int':
         return ('offset',*map(expr,xs))
+    if k=='BinaryOperator' and n['opcode'] in ('<','>','<=','>=') and all(typ(x)=='double' for x in xs):
+        return ('fp_compare',n['opcode'],*map(expr,xs))
     if k=='BinaryOperator' and n['opcode'] in _OPS:
         require(all(typ(x) in ('int','unsigned int','long','long long','unsigned long','unsigned long long') for x in xs) or n['opcode'] in ('==','!='),'Expected integer host arithmetic')
         return ('binary',n['opcode'],typ(n),*map(expr,xs))
@@ -485,8 +487,8 @@ def expr(n):
         if name in ('value','has_value') and not args and typ(children(member)[0]).removeprefix('const ')=='at::optional<torch::Tensor>':
             return ('optional_'+name,expr(children(member)[0]))
         if name=='packed_accessor32' and not args:
-            spec=re.fullmatch(r'torch::MPView<(float|int), ([1-8])>',typ(n))
-            require(spec,'Expected an FP32 or int32 accessor of rank 1 to 8: '+typ(n))
+            spec=re.fullmatch(r'torch::MPView<(float|int|long long), ([1-8])>',typ(n))
+            require(spec,'Expected an FP32, int32 or int64 accessor of rank 1 to 8: '+typ(n))
             return ('accessor',int(spec[2]),('ptr',spec[1]+' *',expr(children(member)[0])))
         if name in ('stream','operator void *','operator cudaStream_t') and not args and typ(n)=='void *':
             return ('stream_handle',expr(children(member)[0]))
@@ -1089,6 +1091,11 @@ def make_host(fn, devices, ir, nodes):
                 a,b=map(value,xs)
                 require(0<=b<31 and 0<=a and (a<<b)<2**31,'Invalid host shift')
                 return a<<b
+            if tag=='fp_compare':
+                op,a,b=xs
+                l,r=value(a),value(b)
+                require(all(type(t) in (int,float) and math.isfinite(t) for t in (l,r)))
+                return _OPS[op](float(l),float(r))
             if tag=='binary':
                 operator_id,kind,a,b=xs
                 l,r=value(a),value(b)

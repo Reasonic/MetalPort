@@ -4,7 +4,7 @@
 
 **23 of 33 milestones verified, 8 partial, 2 blocked.** The eight partial items have passed **15 of 24** A/B/C milestones. Seven have passed both the working core (A) and the larger test (B). CuPy has passed A. Its last B input also fails NVIDIA compilation. All eight still have broader compatibility work in C.
 
-**24 of 30 local tasks passed their scoped checks.** The [M5 results and reproduction guide](benchmarks/field/LOCAL30.md) link the individual tests, failure cases and [measurements](evidence/field/local30/). U17.1 also passed with the offline assembler, bringing the full plan to **25 of 51**. A checked diagnostic means the failure was reproduced and localized. It does not mean the original compiler failure has disappeared.
+**28 of 30 local tasks passed their scoped checks.** The [follow-up on the six open tasks](benchmarks/field/CLOSE6.md) adds four passes. The [M5 results and reproduction guide](benchmarks/field/LOCAL30.md) link the individual tests, failure cases and [measurements](evidence/field/local30/). U17.1 also passed with the offline assembler, bringing the full plan to **29 of 51**. A checked diagnostic means the failure was reproduced and localized. It does not mean the original compiler failure has disappeared.
 
 ## Work at a glance
 
@@ -26,16 +26,12 @@
 
 The 30 local checks include the native-queue test on the verified PyTorch 2.14 build and two preparation tasks for blocked items. The five other inputs are compiler exports, a reference build, offline tools or upstream clarification. The two-device column includes tests with specific hardware requirements. See each task before arranging access.
 
-## Six local tasks still open
+## Two local tasks still open
 
-| Task | Next test that could close the gap |
+| Task | What remains |
 | --- | --- |
-| U07.2 | Match forced Pythia scores, caches and independent predictions on 2.14 at both original and unseen seeds. Keep auto routing until then. |
-| U03.1 | Validate the optional extension factory and dispatch table with an independent held-out package. Resolve the dynamic graph package loaders. |
-| U17.2 | Drive the remaining 146 diagnostic-only returns with valid inputs or prove paths unreachable. |
-| U17.4 | Load and execute both binary entry points. Offline checks confirm argument offsets and 11 relocations. The loader rejects both images. |
-| U02.3 | Capture a device timeline for staged copies and barriers against a serial Metal implementation. |
-| U11.7 | Extend the command vocabulary beyond tensor programs and compare unsupported capture, alias and lifetime behavior with a CUDA trace. |
+| U11.7 | The explicit copy, zero and graph replay test passed 24 times across three queues. Match CUDA capture and lifetime behavior against NVIDIA traces. General external device commands remain open. |
+| U17.2 | Finite inputs reached 21 more return sites. Of 259 total, 134 have input coverage and 125 have diagnostic coverage only. Find valid callers or prove unreachability for the rest. |
 
 ### Dependencies and cost
 
@@ -64,10 +60,10 @@ The 30 local checks include the native-queue test on the verified PyTorch 2.14 b
 
 ## U07 · Fused attention — partial
 
-The [200-layout panel](CHECKLIST.md#partial-items) passed. The previous full-fusion build missed [12 ViT cases](benchmarks/field/ATOMIC_REPLAY.md) and [two Pythia choices](benchmarks/field/COMPACT.md#pythia). The [current run](benchmarks/field/LOCAL30.md) passes all 280 conditional replays. Forced Pythia on 2.14 still fails.
+The [200-layout panel](CHECKLIST.md#partial-items) passed. The previous full-fusion build missed [12 ViT cases](benchmarks/field/ATOMIC_REPLAY.md) and [two Pythia choices](benchmarks/field/COMPACT.md#pythia). The [current run](benchmarks/field/LOCAL30.md) passes all 280 conditional replays. The [follow-up](benchmarks/field/CLOSE6.md) matched all 8,820 FP32 Pythia choices under forced fusion across both builds, including exact logits and caches. The direct Metal path requires verified PyTorch 2.14 headers.
 
 - [x] **U07.1 · Medium · M5.** Locate the first ViT divergence and correct the lowering. Pass all 280 full-fusion replays under the existing limits. Record which operations actually fused.
-- [ ] **U07.2 · Medium · M5.** Recover both Pythia choices under forced fusion. Check the same prefixes, logits, cache contents and independent generation. Keep automatic mode as a regression control.
+- [x] **U07.2 · Medium · M5.** Recover both Pythia choices under forced fusion. Check the same prefixes, logits, cache contents and independent generation. Keep automatic mode as a regression control.
 - [x] **U07.3 · Medium · M5.** Add a new family of score reductions and discrete routing. Compare probabilities, selected indices, tie handling, fully masked rows and empty routes to an independent implementation.
 - [x] **U07.4 · Large · M5.** Combine unfamiliar rotary position layouts with paged or windowed cache updates. Cover page boundaries, duplicate destinations, invalid metadata and unchanged storage after failure. Reuse U11.4 fixtures.
 - [x] **U07.5 · Large · M5.** Extend compiled training to a new fused backward and higher derivative. Check seeded dropout, first and second derivatives against independent high-precision calculations. Prove the compiled path ran.
@@ -75,9 +71,9 @@ The [200-layout panel](CHECKLIST.md#partial-items) passed. The previous full-fus
 
 ## U03 · C++ and CUDA extensions — partial
 
-[200 wrapper tests](benchmarks/field/README.md#extensions) passed. A package can still fail during configuration, native linking or object cleanup even when its kernel is supported.
+[200 wrapper tests](benchmarks/field/README.md#extensions) passed. [Three upstream packages](benchmarks/field/CLOSE6.md) now exercise registered MPS operators or translated CUDA sources. The two geometry packages require their upstream CPU registration libraries. A package can still fail during configuration, native linking or object cleanup even when its kernel is supported.
 
-- [ ] **U03.1 · Small · M5.** Install fresh upstream projects using their original loaders. Save the first failure at configuration, preprocessing, compilation, import, dispatch or execution. Keep a separate held-out project for each selected fix.
+- [x] **U03.1 · Small · M5.** Install fresh upstream projects using their original loaders. Save the first failure at configuration, preprocessing, compilation, import, dispatch or execution. Keep a separate held-out project for each selected fix.
 - [x] **U03.2 · Medium · M5.** Resolve generated headers, nested macros and build flags across multiple sources. Compare the exported names, argument types and selected overloads with the original build manifest.
 - [x] **U03.3 · Medium · M5.** Cover mutable outputs, views and optional arguments. Check aliases, strides, return identity and unchanged caller storage after exceptions.
 - [x] **U03.4 · Large · M5.** Support one new class that owns device resources. Test repeated construction, sharing, destruction, failures and cleanup with live tensor views.
@@ -95,11 +91,11 @@ The [200-layout panel](CHECKLIST.md#partial-items) passed. The previous full-fus
 
 ## U02 · Triton compilation — partial
 
-[200 pointwise exports and 324 reductions](benchmarks/field/README.md#triton-reductions) passed. The [36 pipeline-copy tests](benchmarks/field/TRANSFERS.md#triton-copies) verified correctness. They did not measure overlap.
+[200 pointwise exports and 324 reductions](benchmarks/field/README.md#triton-reductions) passed. The [36 pipeline-copy tests](benchmarks/field/TRANSFERS.md#triton-copies) verified correctness. The [new GPU timeline](benchmarks/field/CLOSE6.md) shows overlap between batch copies and compute dispatches. In-kernel async copies remain synchronous.
 
 - [ ] **U02.1 · Medium · M5 and Linux exports.** Run an unseen decorated kernel through specialization, export and launch. Compare its original caller to a frozen export. Verify cache invalidation when constants, strides or dtypes change.
 - [x] **U02.2 · Medium · M5.** Lower a new combination of tile layout, masked tail and loop-carried values. Test odd dimensions, transposes, empty tiles and guard regions around every output.
-- [ ] **U02.3 · Large · M5.** Test staged copies and barriers with changing inputs. Prove overlap with a GPU trace before reporting a pipeline speedup. Keep a serial correctness control.
+- [x] **U02.3 · Large · M5.** Test staged copies and barriers with changing inputs. Prove overlap with a GPU trace before reporting a pipeline speedup. Keep a serial correctness control.
 - [x] **U02.4 · Medium · M5.** Expand autotuning policies. Isolate candidate writes, reject invalid configurations, restore mutated inputs and validate the winner against a reference after cache reuse.
 - [ ] **U02.5 · Large · M5 plus NVIDIA reference.** Translate a new target-specific operation or inline PTX family. Verify operand widths and outputs against the originating program. Share instruction semantics with U17 where possible.
 
@@ -115,12 +111,12 @@ The [200-layout panel](CHECKLIST.md#partial-items) passed. The previous full-fus
 
 ## U17 · PTX and CUDA binaries — partial
 
-[400 distinct kernels on 11 compiler targets](benchmarks/field/ARCHITECTURES.md) passed against CPU references on the M5. This is one corpus recompiled for different targets. The [device-function tests](benchmarks/field/SM89_FINAL.md) also distinguish ordinary execution from diagnostic probes.
+[400 distinct kernels on 11 compiler targets](benchmarks/field/ARCHITECTURES.md) passed against CPU references on the M5. This is one corpus recompiled for different targets. The [device-function tests](benchmarks/field/SM89_FINAL.md) also distinguish ordinary execution from diagnostic probes. The [multi-entry loader](benchmarks/field/CLOSE6.md) passed 32 checks on linked and relocatable SM89 modules.
 
 - [x] **U17.1 · Small · M5 and offline tools.** Freeze fresh PTX, standalone cubin and machine-only fatbin fixtures. Verify symbols, hashes and target metadata. Report the first unsupported instruction or loader failure by format.
 - [ ] **U17.2 · Medium · M5.** Seek ordinary inputs that reach the 147 return sites previously exercised only by diagnostics. Record natural coverage, diagnostic coverage and proven unreachable sites separately.
 - [x] **U17.3 · Large · M5.** Add support for one new instruction family from U17.1. Test operand widths, predicates, addressing and result values. Require the binary-only run to work with embedded PTX absent.
-- [ ] **U17.4 · Large · M5.** Load a module with multiple entry points, shared constants and linked helpers. Verify relocations, parameter alignment, symbol selection and safe rejection of malformed inputs.
+- [x] **U17.4 · Large · M5.** Load a module with multiple entry points, shared constants and linked helpers. Verify relocations, parameter alignment, symbol selection and safe rejection of malformed inputs.
 - [ ] **U17.5 · Large · Compatible NVIDIA GPU.** Run identical supported images and arguments on actual hardware. Compare outputs, write boundaries, driver errors and device-side faults in isolated processes. Keep unmatched architectures listed as unverified.
 
 ## U16 · Distributed sharding — partial

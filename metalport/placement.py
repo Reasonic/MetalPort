@@ -165,6 +165,11 @@ class Placement(TorchFunctionMode):
         return t
 
     def __torch_function__(self, func, types, args=(), kwargs=None):
+        if self._mps and isinstance(func,torch._ops.OpOverloadPacket):
+            from .registered_geometry import dispatch
+            result = dispatch(func,args,kwargs)
+            if result is not NotImplemented:
+                return result
         if self._mps and (func is _PIN or func is _PINNED or (
                 kwargs and kwargs.get("pin_memory") is True and func in _PIN_FACTORIES)):
             return self._pin(func,args,kwargs or {})

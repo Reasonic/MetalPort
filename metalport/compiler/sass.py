@@ -71,6 +71,36 @@ def _sections(data):
         sh >= 64 and sh + count * 64 == ph and ph + n * 56 == len(data),
         "Expected a supported single-entry CUDA 12.6 executable",
     )
+    headers, parts, names = _payload(data, sh, ph, modern)
+    if modern:
+        return sass_blackwell.sections(data, headers, parts, names, ph, n)
+    if flags & 255 == 90:
+        return sass_hopper.sections(data, headers, parts, names, ph, n)
+    shared = names[-1].startswith(b".nv.shared.")
+    relocated = names[-1] == b".nv.global.init"
+    text = count - 1 - int(shared or relocated)
+    first = 11 if relocated else 10
+    bank = text - 1
+    literals = bank != first + int(relocated)
+    require(
+        n == 3 + int(shared or relocated)
+        and bank == first + int(relocated) + int(literals),
+        "Unsupported CUDA storage layout",
+    )
+    start = headers[first][4]
+    span = headers[text][4] + headers[text][5] - start
+    program = [(6, 5, ph, 0, 0, n * 56, n * 56, 8), (1, 5, start, 0, 0, span, span, 8)]
+    if shared or relocated:
+        program.append((1, 6, headers[-1][4], 0, 0, len(parts[-1]), headers[-1][5], 8))
+    program.append((1, 5, ph, 0, 0, n * 56, n * 56, 8))
+    require(
+        list(struct.iter_unpack("<IIQQQQQQ", data[ph:])) == program,
+        "Invalid cubin program headers",
+    )
+    return headers, parts, names, text, first, literals, shared, relocated
+
+
+def _payload(data, sh, ph, modern=False):
     headers = list(_SECTION.iter_unpack(data[sh:ph]))
     require(not any(headers[0]), "Invalid null section")
     parts = [b""]
@@ -105,32 +135,7 @@ def _sections(data):
         parts.append(data[start:end])
         last = end
     names = [_string(parts[1], h[0]) for h in headers[1:]]
-    if modern:
-        return sass_blackwell.sections(data, headers, parts, names, ph, n)
-    if flags & 255 == 90:
-        return sass_hopper.sections(data, headers, parts, names, ph, n)
-    shared = names[-1].startswith(b".nv.shared.")
-    relocated = names[-1] == b".nv.global.init"
-    text = count - 1 - int(shared or relocated)
-    first = 11 if relocated else 10
-    bank = text - 1
-    literals = bank != first + int(relocated)
-    require(
-        n == 3 + int(shared or relocated)
-        and bank == first + int(relocated) + int(literals),
-        "Unsupported CUDA storage layout",
-    )
-    start = headers[first][4]
-    span = headers[text][4] + headers[text][5] - start
-    program = [(6, 5, ph, 0, 0, n * 56, n * 56, 8), (1, 5, start, 0, 0, span, span, 8)]
-    if shared or relocated:
-        program.append((1, 6, headers[-1][4], 0, 0, len(parts[-1]), headers[-1][5], 8))
-    program.append((1, 5, ph, 0, 0, n * 56, n * 56, 8))
-    require(
-        list(struct.iter_unpack("<IIQQQQQQ", data[ph:])) == program,
-        "Invalid cubin program headers",
-    )
-    return headers, parts, names, text, first, literals, shared, relocated
+    return headers, parts, names
 
 
 def _relocations(params, headers, parts, symbols, first):
@@ -578,7 +583,14 @@ def _module(data):
             "Invalid CUDA local frame",
         )
         params.frame = records[0][1]
-    info = sass_hopper.entry_info(parts[6]) if hopper else parts[6]
+    return _signature(params, parts[6], parts[text], code, decoded, helpers,
+                      name, bank, len(parts[bank]), symbols, barriers)
+
+
+def _signature(params, info, complete, code, decoded, helpers, name, bank, bank_size, symbols, barriers):
+    arch = params.arch
+    hopper = arch >= 90
+    info = sass_hopper.entry_info(info) if hopper else info
     prefix = ENTRY_PREFIX[params.arch]
     require(info.startswith(prefix), "Invalid CUDA target attributes")
     info = TOOLKIT + info[len(prefix) :]
@@ -631,7 +643,7 @@ def _module(data):
                 "Missing Blackwell barrier resource",
             )
             info = info[:marker] + info[marker + 4 :]
-    info = _entry_records(info, code, params, count, parts[text])
+    info = _entry_records(info, code, params, count, complete)
     size = 32 + 4 * count
     require(
         size < len(info) <= size + 16 * 32 and (len(info) - size) % 16 == 0,
@@ -651,7 +663,7 @@ def _module(data):
         )
         and symbol < len(symbols)
         and symbols[symbol][1:4] == (3, 0, bank)
-        and len(parts[bank]) == base + length
+        and bank_size == base + length
         and info[-8 - 4 * count : -4 * count]
         == struct.pack("<IHH", 0xFF1B03, 0x1C04, 4 * count),
         "Invalid CUDA constant bank",
@@ -693,7 +705,10 @@ def _module(data):
 
 
 def translate(data):
-    name, params, code, exits, limit, helpers = _module(data)
+    return _lift(*_module(data))
+
+
+def _lift(name, params, code, exits, limit, helpers):
     from .sass_cfg import lower
     from ..runtime import Unsupported
 

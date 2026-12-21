@@ -312,6 +312,7 @@ def evaluate(net, args, row):
             print("TRIAL", row["name"], i, matched, total, errors, flush=True)
         row.update(
             bounded_products=stats["compiler/fused_baddbmm"],
+            direct_metal=stats["compiler/direct_metal_sdpa"],
             partial_commits=stats["graph/partial_commit"],
             slice_updates=stats["graph/slice_update"],
             journal_snapshots=stats["graph/journal_snapshot"],

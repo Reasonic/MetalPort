@@ -1,0 +1,13 @@
+{
+  "torch": "2.14.0",
+  "builds": 8,
+  "checks": 8,
+  "counts": {
+    "cupy/sass": 1,
+    "cupy/compile_llvm_metal": 2,
+    "cupy/compile_module": 1,
+    "cupy/from_host": 16,
+    "compiler/llvm_metal": 8,
+    "cupy/to_host": 8
+  }
+}

@@ -51,7 +51,7 @@ _IDENT = r"[a-zA-Z_$][a-zA-Z0-9_$]{0,511}"
 _REG = r"%[A-Za-z]{1,8}[0-9]{1,4}"
 
 
-def _read(path):
+def _read(path, *, multiple=False):
     from . import fatbin
 
     require(
@@ -79,6 +79,11 @@ def _read(path):
         if kind == "cubin":
             from .sass import translate
 
+            if multiple:
+                from .sass_module import images
+                entries = images(data)
+                if entries is not None:
+                    return "sass", entries
             return "sass", translate(data)
         return ("fatbin_ptx" if path.endswith(".fatbin") else "ptx"), data.decode(
             "ascii"
@@ -97,7 +102,9 @@ def load_entries(path):
 
 
 def load_image(path):
-    kind, raw = _read(path)
+    kind, raw = _read(path, multiple=True)
+    if kind == "sass" and isinstance(raw, list):
+        return kind, tuple(_compile(entry, True) for entry in raw)
     return kind, (_compile(raw, True),) if kind == "sass" else _entries(raw)
 
 
