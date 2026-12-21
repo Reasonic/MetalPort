@@ -177,6 +177,8 @@ def probe_model(directory, chars=6000, *, use_metalport=False):
 
     with (
         torch.inference_mode(),
+        # This audit certifies the Metal kernel, even on builds with native GQA.
+        patch.dict(os.environ, METALPORT_AUTOTUNE="0") if use_metalport else nullcontext(),
         context as state,
         patch.object(F, "scaled_dot_product_attention", checked),
     ):

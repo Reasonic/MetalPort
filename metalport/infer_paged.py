@@ -173,7 +173,58 @@ def _choose_heads(q, k, v, mask, scale, keys, values, bits, strides, parts, coun
     )
 
 
-def dense_decode(q,k,v,mask,scale,*,modifier=None,buffers=(),aux=False):
+def _native_gqa_version(version):
+    # Only stable releases. Older MPS builds failed real decode in issue #6.
+    parts = version.split("+", 1)[0].split(".")
+    return (len(parts) == 3 and all(p.isdecimal() for p in parts)
+            and parts[0] == "2" and int(parts[1]) >= 11)
+
+
+def _can_compare_gqa(q, k, v, mask, scale, parts):
+    from .autotune import mps_ready
+
+    b, h, m, d = q.shape
+    n = k.size(2)
+    return (
+        q.is_mps and q.dtype in (torch.float16, torch.bfloat16)
+        and _native_gqa_version(str(torch.__version__))
+        and scale is None and d == v.size(3) and d in (64, 96, 128)
+        and mask is not None and mask.dtype == torch.bool and mask.shape == (m, n)
+        and all(t.is_contiguous() and not t.storage_offset() for t in (q, k, v, mask))
+        # Bound expanded native K/V to 128 MiB and keep probes in one scratch tile.
+        and b * h * n * d <= 32 * 1024**2
+        and b * h * m * parts * (d + 3) <= 4 * 1024**2
+        and mps_ready()
+    )
+
+
+def _compare_gqa(q, k, v, mask, tile, metal, native):
+    from .autotune import select, torch_exact
+
+    def run_native(query=q, key=k, value=v, visible=mask):
+        return native(query, key, value, attn_mask=visible, enable_gqa=True)
+
+    def confirm(_winner):
+        # Degenerate inputs (e.g. zero values or an empty mask) can hide a
+        # reduction difference. Check a second input without advancing user RNG.
+        gen = torch.Generator(device="cpu").manual_seed(108)
+        inputs = [torch.randn(t.shape, generator=gen, device="cpu").to(t)
+                  for t in (q, k, v)]
+        visible = torch.ones(mask.shape, dtype=torch.bool, device="cpu")
+        visible[:, ::7] = False
+        visible = visible.to(mask.device)
+        return torch_exact(metal(*inputs, visible), run_native(*inputs, visible))
+
+    signature = (str(q.dtype), *q.shape, k.size(1), k.size(2), tile)
+    winner = select("gqa_backend", signature, {"metal": metal, "native": run_native},
+                    torch.mps.synchronize, torch_exact, confirm=confirm)
+    if winner == "native":
+        record("attention/dense_gqa_native")
+        return run_native()
+    return None
+
+
+def dense_decode(q,k,v,mask,scale,*,modifier=None,buffers=(),aux=False,native=None):
     """Read grouped KV directly, including padded and interleaved cache views."""
     from .spatial import _base
     if (q.layout!=torch.strided or q.is_conj() or q.is_neg() or k.shape[:3]!=v.shape[:3]
@@ -200,6 +251,9 @@ def dense_decode(q,k,v,mask,scale,*,modifier=None,buffers=(),aux=False):
         shape=(1,)*(4-mask.ndim)+tuple(mask.shape)
         if any(x not in (1,y) for x,y in zip(shape,(b,h,m,n))):
             return None
+    compare = (native is not None and modifier is None and not aux and not buffers
+               and _can_compare_gqa(q, k, v, mask, scale, (n+127)//128))
+    original_mask = mask
     scale=d**-.5 if scale is None else scale
     if type(scale) not in (int,float) or not -3.4e38<=scale<=3.4e38:
         return None
@@ -226,17 +280,28 @@ def dense_decode(q,k,v,mask,scale,*,modifier=None,buffers=(),aux=False):
                 count = _choose_heads(q,k,v,mask,scale,keys,values,bits,strides,parts,tile[0])
                 tile = (count,d)
             effective_heads=h//tile[0]
-            record('attention/shared_kv_heads')
     if tile:
         tile=(*tile,dv)
     # With a single interval the numerator and denominator are already
     # final. Write them directly unless the caller also needs score stats.
     direct=parts==1 and not aux and tile is None
     lib=_library(q.dtype,bits,not direct,True,parts>32,tile,modifier,aux)
-    out=torch.empty((b,h,m,dv),dtype=q.dtype,device=q.device)
     masks=() if mask is None else (mask,)
     args=(*masks,k.storage_offset(),v.storage_offset(),effective_heads,g,dv,n,float(scale),m,*strides,d,
           *keys[1],*values[1])
+    if compare:
+        def metal(query=q, key=k, value=v, visible=original_mask):
+            result = torch.empty((b,h,m,dv),dtype=q.dtype,device=q.device)
+            _split(lib, (query,key,value), (visible,*args[1:]), (result,dv,n),
+                   rows, parts, dv, tile[0] if tile else 1)
+            return result
+
+        selected = _compare_gqa(q,k,v,original_mask,tile,metal,native)
+        if selected is not None:
+            return selected
+    if effective_heads != h:
+        record('attention/shared_kv_heads')
+    out=torch.empty((b,h,m,dv),dtype=q.dtype,device=q.device)
     stats=torch.empty((b,h,m,3 if aux==2 else 2),dtype=torch.float32,device=q.device) if aux else None
     merge=(out,stats,dv,n) if aux else (out,dv,n)
     src=(_base(q),keys[0],values[0])

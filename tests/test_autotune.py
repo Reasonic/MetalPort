@@ -127,3 +127,25 @@ class DeviceTests(TestCase):
                 )
             self.assertEqual(len(tune.reports()), 1)
             self.assertEqual(tune.reports()[0]["rejected"], {})
+
+    @torch.no_grad()
+    def test_packed_rejection_keeps_native_output(self):
+        import metalport
+        from metalport.linear_cache import LinearCache
+
+        # Same projection as hardware._packed. Some PyTorch builds reduce it
+        # differently. Exercise the public fallback on two fresh activations.
+        gen = torch.Generator(device="cpu").manual_seed(108)
+        w = torch.randn(1024, 1024, generator=gen, device="cpu").mul_(0.02)
+        weight = torch.nn.Parameter(w.bfloat16().float().to("mps"))
+        cache = LinearCache()
+        for _ in range(3):
+            x = torch.randn(1, 1024, generator=gen, device="cpu").to("mps")
+            expected = torch.nn.functional.linear(x, weight)
+            with metalport.enable(
+                "mps", placement="dynamic", pack_linear=cache
+            ) as state:
+                actual = torch.nn.functional.linear(x, weight)
+            self.assertTrue(tune.torch_exact(expected, actual))
+            if state.counts["linear/reduction_mismatch"]:
+                self.assertEqual(cache.nbytes, 0)

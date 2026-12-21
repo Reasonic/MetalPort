@@ -103,7 +103,8 @@ def checked(*args,**kwargs):
             from .infer_paged import dense_decode
             unbatched=q.ndim==3
             tensors=(q.unsqueeze(0),k.unsqueeze(0),v.unsqueeze(0)) if unbatched else (q,k,v)
-            result=dense_decode(*tensors,mask,kwargs.get('scale'))
+            native = SDPA if grouped and not unbatched and mask is not None else None
+            result=dense_decode(*tensors,mask,kwargs.get('scale'),native=native)
             if result is not None:
                 if unbatched:
                     record('attention/unbatched_short')

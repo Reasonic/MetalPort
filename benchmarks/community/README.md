@@ -1,8 +1,10 @@
 # Compare your machine
 
-[M5 on PyTorch 2.9.1](../../evidence/community/hardware/m5.md) · [M5 on PyTorch 2.14.0](../../evidence/community/hardware/m5-2.14.0.md) · [Side-by-side timings](../../PERFORMANCE.md#current-m5-benchmark) · [Benchmark code](../../metalport/benchmark.py)
+[M5 on PyTorch 2.9.1](../../evidence/community/selection/m5.md) · [M5 on PyTorch 2.14.0](../../evidence/community/selection/m5-2.14.0.md) · [M5 on PyTorch 2.15.0](../../evidence/community/selection/m5-2.15.0.md) · [Side-by-side timings](../../PERFORMANCE.md#current-m5-benchmark) · [Benchmark code](../../metalport/benchmark.py)
 
-The comparison tool matches both the MetalPort runtime SHA-256 and the PyTorch version. The current 0.33 development build has [2.9.1](../../evidence/community/hardware/m5.json) and [2.14.0](../../evidence/community/hardware/m5-2.14.0.json) references for the quick and grouped attention tests. FastWan was measured in the 2.9.1 environment. When a matching video reference is unavailable, the tool still compares the other workloads.
+The comparison tool matches both the MetalPort runtime SHA-256 and the PyTorch version. The current 0.33 development build has [2.9.1](../../evidence/community/selection/m5.json), [2.14.0](../../evidence/community/selection/m5-2.14.0.json) and [2.15.0](../../evidence/community/selection/m5-2.15.0.json) references for the quick and grouped attention tests. FastWan was measured in the 2.9.1 environment. When a matching video reference is unavailable, the tool still compares the other workloads.
+
+The version label now follows the imported checkout even if a different wheel is installed. Use the runtime hash to distinguish revisions with the same version label. The archived v0.28 and v0.29 reports preserve their original stale labels of 0.27.0 and 0.28.0. Their runtime hashes match the linked release tags.
 
 Earlier references include the [previous full benchmark](../../evidence/ptx/full-community.md), an [earlier 0.33 development build](../../evidence/round134/m5.md), [v0.32](../../evidence/round133/m5.md), the [v0.31 benchmark wheel](../../evidence/round132/m5.md), [v0.30](../../evidence/round131/m5.md), [v0.29](../../evidence/round130/m5.md), [v0.28](../../evidence/round129/m5.md), [v0.27](../../evidence/round128/m5.md), [v0.26](../../evidence/round127/m5.md), [v0.25](../../evidence/round126/m5.md), the [previous development build](../../evidence/round125/m5.md), [v0.24](../../evidence/round124/m5.md) and [v0.23](../../evidence/community/m5.md).
 
@@ -42,11 +44,11 @@ On Apple silicon, each row compares native PyTorch MPS with the MetalPort compat
 
 ### Reproduce the official reports
 
-The full 2.9.1 run requires the [FastWan setup](#fastwan-on-apple-silicon). Run the second command in the 2.14.0 environment. The six synthetic tests use identical inputs on their native and MetalPort paths.
+The full 2.9.1 run requires the [FastWan setup](#fastwan-on-apple-silicon). Run the second command in a 2.14.0 or 2.15.0 environment with the optional MLX extra installed. The six synthetic tests use identical inputs on their native and MetalPort paths.
 
 ```sh
-python -m metalport benchmark --decode --fastwan --output m5-full.json
-python -m metalport benchmark --decode --output m5-quick.json
+python -m metalport benchmark --validate-hardware --fastwan --output m5-full.json
+python -m metalport benchmark --validate-hardware --output m5-quick.json
 ```
 
 Run `python benchmarks/community/compare.py` with either JSON file to compare individual timings. The CLI rejects reports from a different PyTorch build or runtime hash if no matching reference is available.
@@ -64,6 +66,8 @@ python benchmarks/community/compare.py decode.json
 
 This adds three download-free FP16 grouped-query attention cases. The labels give the number of queries × cached tokens, query heads / KV heads and head width. The native and MetalPort calls use the same boolean mask aligned to the last queries. Every warmup and timed output must pass a relative L2 check against CPU FP64 within 0.001. A failed check stops the report. These are single attention calls. [The model tests](../../validation/round124/README.md) also measure all layers during eight decode steps.
 
+The JSON field `decode[].metalport_backend` identifies the path that ran. The [optimizer](HARDWARE.md#automatic-selection) checks exact equality before timing either candidate for selection. Passing the benchmark tolerance alone cannot switch the backend. For real Qwen3-VL FP16/BF16 inference, [check the version sweep](REPORTS.md#m4-pro-native-decode-by-pytorch-version) and use PyTorch 2.11 or newer on native MPS.
+
 ## FastWan on Apple silicon
 
 Complete the [FastWan installation and weights setup](../../RUNNERS.md#fastwan-video-generation) first. From that checkout and environment, run the following command.
@@ -75,7 +79,7 @@ python benchmarks/community/compare.py video.json
 
 This adds one fresh 832×480 render, 81 frames at 16 fps, seed 108, the fixed sailboat prompt, three denoising steps, full FP16 MLX attention and the lightweight TAEHV decoder. Each run keeps a video and a detailed local log in `outputs/` and three latents in `.cache/ports/community-*/`. Share just `video.md` and `video.json`. The latter includes a prompt hash and video checksum. Hardware and encoder versions can change output bytes.
 
-The [current M5 sample](../../evidence/community/hardware/m5.json) took **88.35 seconds** in total, including **71.90 seconds** for denoising. The video timer starts after imports. It includes text encoding without prompt reuse, model loading, all three steps, checkpoint writes, decoding and video export. Verification and the synthetic suite are separate. Compare denoising time to isolate GPU-heavy work from startup and disk effects. Check the MLX version and fused rotary flag too. The fused path has a [device-specific validation gate](../../metalport/mlx_rotary.py). An M5 Max may take a different path than this M5.
+The [current M5 sample](../../evidence/community/selection/m5.json) took **94.94 seconds** in total, including **71.57 seconds** for denoising. The video timer starts after imports. It includes text encoding without prompt reuse, model loading, all three steps, checkpoint writes, decoding and video export. Verification and the synthetic suite are separate. Compare denoising time to isolate GPU-heavy work from startup and disk effects. Check the MLX version and fused rotary flag too. The fused path has a [device-specific validation gate](../../metalport/mlx_rotary.py). An M5 Max may take a different path than this M5.
 
 ### Comparing video results
 

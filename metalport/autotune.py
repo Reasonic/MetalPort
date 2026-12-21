@@ -75,7 +75,7 @@ def _race(runs, sync, equal, burst=1):
     return result
 
 
-def select(family, signature, runs, sync, equal):
+def select(family, signature, runs, sync, equal, *, confirm=None):
     default = next(iter(runs))
     if not enabled() or len(runs) < 2:
         return default
@@ -94,9 +94,15 @@ def select(family, signature, runs, sync, equal):
                     "decode_norm": 16,
                     "decode_rotary": 16,
                     "gqa_heads": 3,
+                    "gqa_backend": 3,
                     "packed_threads": 4,
                 }.get(family, 1)
-                _cache[key] = _race(runs, sync, equal, burst)
+                result = _race(runs, sync, equal, burst)
+                winner = result["selected"]
+                if winner != default and confirm is not None and not confirm(winner):
+                    result["rejected"][winner] = "independent input mismatch"
+                    result["selected"] = default
+                _cache[key] = result
             except _ERRORS as error:
                 _cache[key] = dict(
                     selected=default,

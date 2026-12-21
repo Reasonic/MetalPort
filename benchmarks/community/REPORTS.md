@@ -77,7 +77,42 @@ These timings cover FP32 and FP16. The following BF16 test checks numerical corr
 | Native MPS | 540/540 | 540/540 | 341% and 227% |
 | MetalPort | 0/540 | 0/540 | 0.192% and 0.192% |
 
-Both MetalPort runs used dense Metal GQA for all 540 calls and matched all 16 token IDs in the [M5 reference](../../evidence/community/issues/qwen3-vl-8b.json). The reporter used fresh processes, disabled MPS fallback, Transformers 4.57.3 and Accelerate 1.16.0. The original report also found no failures with native PyTorch 2.15.0. The first working version remains under investigation.
+Both MetalPort runs used dense Metal GQA for all 540 calls and matched all 16 token IDs in the [M5 reference](../../evidence/community/issues/qwen3-vl-8b.json). The reporter used fresh processes, disabled MPS fallback, Transformers 4.57.3 and Accelerate 1.16.0.
+
+### M4 Pro native decode by PyTorch version
+
+**For Qwen3-VL-8B-Instruct on native MPS, start with PyTorch 2.11 or newer and check your own build.** In the [reporter's follow-up](https://github.com/Reasonic/MetalPort/issues/6#issuecomment-7916568204), 2.11.0 was the earliest tested build to pass both FP16 and BF16. This applies to a text-only prompt of 1,601 tokens with 16 greedy output tokens. The upstream code change is unknown.
+
+| Native PyTorch | BF16 failed calls | BF16 max finite relative L2 | FP16 failed calls | All 16 IDs matched in tested precisions |
+| --- | ---: | ---: | ---: | --- |
+| 2.9.1 | 540/540 twice | 341%, 227% | 540/540 | No |
+| 2.10.0 | 540/540 | 184% | 540/540 | No |
+| 2.11.0 | 0/540 | 0.247% | 0/540 | Yes |
+| 2.12.0 | 0/540 | 0.247% | 0/540 | Yes |
+| 2.13.0 | 0/540 | 0.259% | Unmeasured | Yes, BF16 only |
+| 2.14.1 | 0/540 | 0.249% | Unmeasured | Yes, BF16 only |
+| 2.15.0 | 0/540 | 0.262% | Unmeasured | Yes, BF16 only |
+
+The reporter ran the repository's BF16 audit once per version except for two runs on 2.9.1. All 12 prefill checks passed on every build. BF16 diverged at the third generated token on both affected builds. The FP16 tests used the reporter's own script once per version. The last three FP16 attempts ran out of memory during loading.
+
+On a BF16 recount on 2.9.1, **49 failed calls received finite inputs**. The other **491** already had nonfinite inputs. These counts include propagation of earlier errors. The reporter also counted 49 failures with finite inputs on each affected FP16 build.
+
+### M4 Pro performance follow-up
+
+The same reporter interleaved five runs per revision on the same day. Each cell gives the median of five native MPS time / MetalPort time ratios. Above 1× favors MetalPort. The two runtime hashes match [v0.28](https://github.com/Reasonic/MetalPort/tree/v0.28) (`1dd99b1c`) and [2d1681e](https://github.com/Reasonic/MetalPort/commit/2d1681efdf6bb2523934d7a6c54ada75a9fcf66d) (`2e0f1a6b`). The older benchmark used installed metadata and labeled both as 0.28.0. The [full ranges](https://github.com/Reasonic/MetalPort/issues/6#issuecomment-7916568204) show how much the runs varied.
+
+| Workload | 2.9.1 · 0.28 | 2.9.1 · 0.33 | 2.15.0 · 0.28 | 2.15.0 · 0.33 |
+| --- | ---: | ---: | ---: | ---: |
+| Vision | 0.98× | 0.99× | 0.98× | 1.02× |
+| Feed-forward | 1.00× | 1.00× | 1.00× | 1.00× |
+| Dense attention, 1,024 tokens | 1.61× | 1.61× | 0.64× | 0.97× |
+| GQA, 1 × 4,096 | 4.62× | 4.75× | 0.71× | 0.70× |
+| GQA, 4 × 4,096 | 3.85× | 3.75× | 0.80× | 0.79× |
+| GQA, 1 × 8,192 | 11.48× | 11.55× | 1.30× | 1.06× |
+
+On 2.15.0 the newer build approached parity for dense attention. Native MPS remained faster at 4,096 cached tokens. At 8,192 tokens the newer build ranged from 0.61× to 1.60×, so there is no clear winner. These measurements predate [automatic backend selection](HARDWARE.md#automatic-selection).
+
+For the separate generation study, replies spanned 39–637 tokens overall and 39–598 on PyTorch. The original route counts covered the first request. Across 40 runs per mode on 2.15.0 the reporter counted 197,640 Metal GQA calls per mode, with 1,800 KV reservations and 195,840 KV reuses in compiler mode.
 
 ### Local reproduction on M5
 
@@ -89,7 +124,7 @@ The [recorded checks](../../evidence/community/issues/qwen3-vl-8b.json) used Qwe
 | MetalPort on PyTorch 2.9.1 | 0/540 | 0/540 |
 | Native PyTorch 2.15.0 | 0/540 | 0/540 |
 
-Both MetalPort runs used the dense Metal GQA kernel on every decode call. Their 16 IDs matched the recorded native 2.15.0 sequence exactly. Native 2.9.1 repeated punctuation. The maximum relative error was 0.189% for MetalPort and 0.258% for native 2.15.0. This establishes an affected build and a working build on this input. The first fixed release and the upstream cause remain unknown.
+Both MetalPort runs used the dense Metal GQA kernel on every decode call. Their 16 IDs matched the recorded native 2.15.0 sequence exactly. Native 2.9.1 repeated punctuation. The maximum relative error was 0.189% for MetalPort and 0.258% for native 2.15.0. The M5 audit covers these two native builds. The broader version sweep above was on M4 Pro.
 
 The test requires about 17.6 GB of model files. Our 32 GB M5 used MPS high and low watermark ratios of 1.0 and 0.82. The reporter used 0.5 and 0.4 on a 64 GB Mac. Use a fresh environment per PyTorch build with the matching torchvision if installed. Run each command independently. The native command exits nonzero on a bad result. Only the explicit download command accesses the model host.
 

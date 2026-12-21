@@ -9,7 +9,8 @@ from statistics import median
 if __package__:
     from . import causal_check, decode_check
 else:
-    import causal_check, decode_check
+    import causal_check
+    import decode_check
 
 EVIDENCE = Path(__file__).resolve().parents[2] / "evidence"
 
@@ -48,6 +49,8 @@ def quick(local):
     software = local["software"]
     runtime_found = False
     for path in (
+        "community/selection/m5.json", "community/selection/m5-2.14.0.json",
+        "community/selection/m5-2.15.0.json",
         "community/hardware/m5.json", "community/hardware/m5-2.14.0.json",
         "field/gaps/m5.json", "field/gaps/m5-2.14.0.json",
         "field/continuity/m5.json",

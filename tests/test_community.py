@@ -11,6 +11,25 @@ from metalport.__main__ import main
 
 
 class CommunityTests(unittest.TestCase):
+    def test_version_follows_imported_code(self):
+        with TemporaryDirectory() as tmp, patch.object(benchmark, "distribution") as lookup:
+            root = Path(tmp).resolve() / "metalport"
+            installed = lookup.return_value
+            installed.version = "0.28.0"
+            installed.locate_file.return_value = root.parent / "elsewhere" / "metalport"
+            config = root.parent / "pyproject.toml"
+            config.write_text('[project]\nname="metalport"\nversion="0.33.0"')
+            self.assertEqual(benchmark._runtime_version(root), "0.33.0")
+            lookup.assert_not_called()
+            for text in ('[project]\nname="other"\nversion="1"', '[broken'):
+                config.write_text(text)
+                self.assertEqual(benchmark._runtime_version(root), "source")
+            config.unlink()
+            installed.locate_file.return_value = root
+            self.assertEqual(benchmark._runtime_version(root), "0.28.0")
+            lookup.side_effect = benchmark.PackageNotFoundError()
+            self.assertEqual(benchmark._runtime_version(root), "source")
+
     def test_timer_excludes_warmup_and_waits_for_every_sample(self):
         sync = Mock()
         iterator = iter(range(26))
@@ -98,6 +117,7 @@ class CommunityTests(unittest.TestCase):
             rows = benchmark.decode_cases(torch)
         self.assertEqual(len(rows), 3)
         for case in rows:
+            self.assertIn(case["metalport_backend"], ("native", "metal"))
             self.assertEqual(set(case["timings"]), {"native", "metalport"})
             for timing in case["timings"].values():
                 self.assertLessEqual(timing["relative_l2"], 0.001)

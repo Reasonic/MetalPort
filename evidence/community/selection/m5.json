@@ -1,0 +1,763 @@
+{
+  "suite": "metalport-community-v1",
+  "software": {
+    "metalport": "0.33.0",
+    "runtime_sha256": "1a8c69717b4cad2a9a01e933ef657da755d269b6804fd56af5ddbd7db663085d",
+    "os": "macOS",
+    "os_version": "26.6.2",
+    "python": "3.13.9",
+    "torch": "2.9.1",
+    "mlx": "0.32.5"
+  },
+  "hardware": {
+    "device": "mps",
+    "chip": "Apple M5",
+    "gpu_cores": 10,
+    "unified_memory_gib": 32
+  },
+  "precision": "float32",
+  "seed": 108,
+  "warmups": 5,
+  "repeats": 21,
+  "tiled_attention": "auto",
+  "fastwan": {
+    "model": "FastVideo/FastWan2.1-T2V-1.3B-Diffusers",
+    "settings": {
+      "width": 832,
+      "height": 480,
+      "frames": 81,
+      "seed": 108,
+      "steps": 3,
+      "fps": 16,
+      "decoder": "taew2_1",
+      "head_chunk": 1
+    },
+    "runner_sha256": "7c1ea3bba4fb7c8668c3f7dbf8989da9c02cc75ef8186cdb915cf4d94903976d",
+    "video_sha256": "9328b29f2484d9ff53e296524139320012223654c73c98edf561ddb936af3abc",
+    "join_queries": false,
+    "prompt_sha256": "0c53d1aa034bdf6b083fbd6b4a7b4c5083dbf8afad16d609068c5847ba32d803",
+    "recipe": "fastwan-480p-81-dense-taehv-v1",
+    "mlx": "0.32.5",
+    "fused_rotary": true,
+    "total_s": 94.93630608264357,
+    "denoise_s": 71.56566579081118,
+    "stages_s": {
+      "text": 11.972506833262742,
+      "load": 7.185445290990174,
+      "1000": 24.643116124905646,
+      "757": 23.282864249311388,
+      "522": 23.639685416594148,
+      "decode": 3.4307662080973387,
+      "export": 0.5502150831744075
+    },
+    "peak_mlx_bytes": 3902892080
+  },
+  "cases": [
+    {
+      "name": "Vision \u00b7 residual convolutions",
+      "shapes": [
+        [
+          1,
+          64,
+          128,
+          128
+        ],
+        [
+          64,
+          64,
+          3,
+          3
+        ]
+      ],
+      "timings": {
+        "native": {
+          "median_ms": 1.397791,
+          "p90_ms": 1.465125,
+          "samples_ms": [
+            1.465125,
+            1.404083,
+            1.473833,
+            1.397459,
+            1.426709,
+            1.400291,
+            1.393792,
+            1.393416,
+            1.392291,
+            1.388666,
+            1.397791,
+            1.403208,
+            1.390958,
+            1.385584,
+            1.397125,
+            1.427,
+            1.453167,
+            1.413667,
+            1.47025,
+            1.378833,
+            1.396125
+          ],
+          "relative_l2": 3.484229296191188e-07
+        },
+        "metalport": {
+          "median_ms": 1.40925,
+          "p90_ms": 1.443333,
+          "samples_ms": [
+            1.443333,
+            1.471625,
+            1.421459,
+            1.404625,
+            1.420458,
+            1.421125,
+            1.450542,
+            1.407542,
+            1.409125,
+            1.438708,
+            1.409958,
+            1.40925,
+            1.399625,
+            1.409292,
+            1.409583,
+            1.40475,
+            1.407709,
+            1.400208,
+            1.407125,
+            1.40125,
+            1.404917
+          ],
+          "relative_l2": 3.484229296191188e-07
+        }
+      }
+    },
+    {
+      "name": "Transformer \u00b7 feed-forward",
+      "shapes": [
+        [
+          512,
+          1536
+        ],
+        [
+          1536,
+          4096
+        ],
+        [
+          4096,
+          1536
+        ]
+      ],
+      "timings": {
+        "native": {
+          "median_ms": 3.874084,
+          "p90_ms": 3.913625,
+          "samples_ms": [
+            3.914125,
+            3.89375,
+            3.913625,
+            3.874084,
+            3.885167,
+            3.880208,
+            3.885833,
+            3.857709,
+            3.841084,
+            3.852625,
+            3.837125,
+            3.845166,
+            3.872166,
+            3.853375,
+            3.930458,
+            3.864,
+            3.892917,
+            3.886458,
+            3.90525,
+            3.872833,
+            3.857666
+          ],
+          "relative_l2": 2.0718530890917464e-07
+        },
+        "metalport": {
+          "median_ms": 3.891166,
+          "p90_ms": 3.905042,
+          "samples_ms": [
+            3.908292,
+            3.857917,
+            3.867083,
+            3.899417,
+            3.876958,
+            3.892458,
+            3.907708,
+            3.903334,
+            3.905042,
+            3.882041,
+            3.895542,
+            3.8585,
+            3.872958,
+            3.8615,
+            3.891166,
+            3.877583,
+            3.894833,
+            3.887708,
+            3.894167,
+            3.884167,
+            3.90325
+          ],
+          "relative_l2": 2.0718530890917464e-07
+        }
+      }
+    },
+    {
+      "name": "Dense attention \u00b7 1024 tokens",
+      "shapes": [
+        [
+          1,
+          1024,
+          8,
+          64
+        ],
+        [
+          1,
+          1024,
+          8,
+          64
+        ],
+        [
+          1,
+          1024,
+          8,
+          64
+        ]
+      ],
+      "timings": {
+        "native": {
+          "median_ms": 2.744958,
+          "p90_ms": 2.78375,
+          "samples_ms": [
+            2.735667,
+            2.889292,
+            2.828917,
+            2.750208,
+            2.720334,
+            2.7455,
+            2.78375,
+            2.759292,
+            2.724125,
+            2.747208,
+            2.685166,
+            2.756083,
+            2.732917,
+            2.730833,
+            2.705042,
+            2.67575,
+            2.744958,
+            2.695042,
+            2.778708,
+            2.712834,
+            2.758458
+          ],
+          "relative_l2": 7.997509214874299e-07
+        },
+        "metalport": {
+          "median_ms": 1.559375,
+          "p90_ms": 1.58025,
+          "samples_ms": [
+            1.554667,
+            1.599917,
+            1.534625,
+            1.57825,
+            1.562166,
+            1.58025,
+            1.549416,
+            1.611875,
+            1.542584,
+            1.568542,
+            1.555542,
+            1.565167,
+            1.559375,
+            1.566,
+            1.535167,
+            1.567208,
+            1.531875,
+            1.536375,
+            1.540875,
+            1.5605,
+            1.544542
+          ],
+          "relative_l2": 7.997509214874299e-07
+        }
+      }
+    }
+  ],
+  "decode": [
+    {
+      "name": "GQA \u00b7 1 \u00d7 4096 \u00b7 16/4 heads \u00b7 dim 64",
+      "shapes": [
+        [
+          1,
+          16,
+          1,
+          64
+        ],
+        [
+          1,
+          4,
+          4096,
+          64
+        ],
+        [
+          1,
+          4,
+          4096,
+          64
+        ]
+      ],
+      "timings": {
+        "native": {
+          "median_ms": 1.388334,
+          "p90_ms": 1.586459,
+          "samples_ms": [
+            1.644,
+            1.605542,
+            1.586459,
+            1.405625,
+            1.388334,
+            1.383917,
+            1.374583,
+            1.431959,
+            1.377708,
+            1.369458,
+            1.369542,
+            1.353583,
+            1.421709,
+            1.388834,
+            1.396,
+            1.391875,
+            1.371917,
+            1.372084,
+            1.373417,
+            1.429583,
+            1.37825
+          ],
+          "relative_l2": 0.0006815770716767982
+        },
+        "metalport": {
+          "median_ms": 0.270083,
+          "p90_ms": 0.282834,
+          "samples_ms": [
+            0.282333,
+            0.286625,
+            0.253625,
+            0.283208,
+            0.282834,
+            0.262125,
+            0.263666,
+            0.276167,
+            0.259917,
+            0.274291,
+            0.264542,
+            0.264083,
+            0.252583,
+            0.276458,
+            0.245209,
+            0.273042,
+            0.257417,
+            0.270083,
+            0.271125,
+            0.270333,
+            0.266833
+          ],
+          "relative_l2": 0.00019408210312841847
+        }
+      },
+      "metalport_backend": "metal"
+    },
+    {
+      "name": "GQA \u00b7 4 \u00d7 4096 \u00b7 16/4 heads \u00b7 dim 64",
+      "shapes": [
+        [
+          1,
+          16,
+          4,
+          64
+        ],
+        [
+          1,
+          4,
+          4096,
+          64
+        ],
+        [
+          1,
+          4,
+          4096,
+          64
+        ]
+      ],
+      "timings": {
+        "native": {
+          "median_ms": 1.442208,
+          "p90_ms": 1.477083,
+          "samples_ms": [
+            1.539667,
+            1.443583,
+            1.477083,
+            1.495709,
+            1.456042,
+            1.442667,
+            1.462375,
+            1.447291,
+            1.439541,
+            1.440292,
+            1.421458,
+            1.442208,
+            1.421667,
+            1.437875,
+            1.444083,
+            1.440083,
+            1.439083,
+            1.441208,
+            1.428792,
+            1.450209,
+            1.440792
+          ],
+          "relative_l2": 0.0005804740006803577
+        },
+        "metalport": {
+          "median_ms": 0.421208,
+          "p90_ms": 0.445542,
+          "samples_ms": [
+            0.470584,
+            0.4305,
+            0.443917,
+            0.432167,
+            0.417084,
+            0.445542,
+            0.45375,
+            0.426,
+            0.410584,
+            0.44,
+            0.414333,
+            0.414916,
+            0.405583,
+            0.408292,
+            0.40375,
+            0.417875,
+            0.440834,
+            0.4165,
+            0.421208,
+            0.423334,
+            0.416875
+          ],
+          "relative_l2": 0.00020302589913166784
+        }
+      },
+      "metalport_backend": "metal"
+    },
+    {
+      "name": "GQA \u00b7 1 \u00d7 8192 \u00b7 32/4 heads \u00b7 dim 128",
+      "shapes": [
+        [
+          1,
+          32,
+          1,
+          128
+        ],
+        [
+          1,
+          4,
+          8192,
+          128
+        ],
+        [
+          1,
+          4,
+          8192,
+          128
+        ]
+      ],
+      "timings": {
+        "native": {
+          "median_ms": 8.633417,
+          "p90_ms": 8.65475,
+          "samples_ms": [
+            8.651667,
+            8.673834,
+            8.590084,
+            8.661916,
+            8.629959,
+            8.63525,
+            8.625875,
+            8.63275,
+            8.65475,
+            8.640833,
+            8.572625,
+            8.633417,
+            8.589458,
+            8.535708,
+            8.571708,
+            8.650584,
+            8.637417,
+            8.6265,
+            8.640583,
+            8.633917,
+            8.627416
+          ],
+          "relative_l2": 0.0005396440443967564
+        },
+        "metalport": {
+          "median_ms": 0.569583,
+          "p90_ms": 0.689375,
+          "samples_ms": [
+            0.587959,
+            0.550666,
+            0.707125,
+            0.605,
+            0.569417,
+            0.562333,
+            0.689375,
+            0.589625,
+            0.539833,
+            0.594834,
+            0.569583,
+            0.551958,
+            0.548417,
+            0.581292,
+            0.581875,
+            0.694458,
+            0.653167,
+            0.540792,
+            0.533792,
+            0.551375,
+            0.552458
+          ],
+          "relative_l2": 0.00020562116354877282
+        }
+      },
+      "metalport_backend": "metal"
+    }
+  ],
+  "autotune": true,
+  "validation": {
+    "packed projection": "pass",
+    "FP32 normalization and rotary": "pass",
+    "tiled torch.float32 32 plain": "pass",
+    "tiled torch.float32 32 window": "pass",
+    "tiled torch.float32 32 masked": "pass",
+    "tiled torch.float32 32 sparse": "pass",
+    "tiled torch.float32 64 plain": "pass",
+    "tiled torch.float32 64 window": "pass",
+    "tiled torch.float32 64 masked": "pass",
+    "tiled torch.float32 64 sparse": "pass",
+    "tiled torch.float16 32 plain": "pass",
+    "tiled torch.float16 32 window": "pass",
+    "tiled torch.float16 32 masked": "pass",
+    "tiled torch.float16 32 sparse": "pass",
+    "tiled torch.float16 64 plain": "pass",
+    "tiled torch.float16 64 window": "pass",
+    "tiled torch.float16 64 masked": "pass",
+    "tiled torch.float16 64 sparse": "pass",
+    "tiled torch.bfloat16 32 plain": "pass",
+    "tiled torch.bfloat16 32 window": "pass",
+    "tiled torch.bfloat16 32 masked": "pass",
+    "tiled torch.bfloat16 32 sparse": "pass",
+    "tiled torch.bfloat16 64 plain": "pass",
+    "tiled torch.bfloat16 64 window": "pass",
+    "tiled torch.bfloat16 64 masked": "pass",
+    "tiled torch.bfloat16 64 sparse": "pass",
+    "rotary cache append torch.float16": "pass",
+    "rotary cache append torch.float32": "pass",
+    "FastWan rotary": "pass"
+  },
+  "kernel_choices": [
+    {
+      "family": "dense_fp32",
+      "signature": [
+        1,
+        8,
+        1024,
+        1024,
+        64,
+        [
+          524288,
+          64,
+          512,
+          1
+        ],
+        [
+          524288,
+          64,
+          512,
+          1
+        ],
+        [
+          524288,
+          64,
+          512,
+          1
+        ]
+      ],
+      "reference": "native",
+      "selected": "split",
+      "rejected": {},
+      "median_ms": {
+        "native": 2.6666255000000003,
+        "split": 1.4919790000000002
+      }
+    },
+    {
+      "family": "gqa_heads",
+      "signature": [
+        "torch.float16",
+        1,
+        16,
+        4,
+        64,
+        8,
+        5,
+        64,
+        64,
+        1,
+        1
+      ],
+      "reference": 4,
+      "selected": 4,
+      "rejected": {},
+      "median_ms": {
+        "4": 0.4900416666666667,
+        "2": 0.493257
+      }
+    },
+    {
+      "family": "gqa_heads",
+      "signature": [
+        "torch.float16",
+        1,
+        32,
+        4,
+        128,
+        8,
+        6,
+        128,
+        128,
+        1,
+        1
+      ],
+      "reference": 8,
+      "selected": 8,
+      "rejected": {},
+      "median_ms": {
+        "8": 0.42602783333333333,
+        "4": 0.4296388333333333,
+        "2": 0.46872233333333335
+      }
+    },
+    {
+      "family": "packed_threads",
+      "signature": [
+        "torch.uint8",
+        1024,
+        1024,
+        1,
+        false
+      ],
+      "reference": 128,
+      "selected": 128,
+      "rejected": {},
+      "median_ms": {
+        "128": 0.057874999999999996,
+        "64": 0.057323,
+        "256": 0.055546874999999996
+      }
+    },
+    {
+      "family": "decode_norm",
+      "signature": [
+        [
+          1,
+          1,
+          1024
+        ],
+        1e-06
+      ],
+      "reference": "torch",
+      "selected": "torch",
+      "rejected": {},
+      "median_ms": {
+        "torch": 0.049418000000000004,
+        "metal": 0.0478450625
+      }
+    },
+    {
+      "family": "decode_rotary",
+      "signature": [
+        14,
+        2,
+        64
+      ],
+      "reference": "torch",
+      "selected": "metal",
+      "rejected": {},
+      "median_ms": {
+        "torch": 0.07173825,
+        "metal": 0.015841156250000002
+      }
+    },
+    {
+      "family": "gqa_heads",
+      "signature": [
+        "torch.float16",
+        1,
+        4,
+        1,
+        64,
+        0,
+        5,
+        64,
+        64,
+        1,
+        1
+      ],
+      "reference": 4,
+      "selected": 4,
+      "rejected": {},
+      "median_ms": {
+        "4": 0.09086816666666667,
+        "2": 0.09122216666666666
+      }
+    },
+    {
+      "family": "gqa_heads",
+      "signature": [
+        "torch.float32",
+        1,
+        4,
+        1,
+        64,
+        0,
+        5,
+        64,
+        64,
+        1,
+        1
+      ],
+      "reference": 4,
+      "selected": 2,
+      "rejected": {},
+      "median_ms": {
+        "4": 0.18079166666666668,
+        "2": 0.08611816666666666
+      }
+    },
+    {
+      "family": "fastwan_rotary",
+      "signature": [
+        8192,
+        1536
+      ],
+      "reference": "separate",
+      "selected": "fused",
+      "rejected": {},
+      "median_ms": {
+        "separate": 6.2592915,
+        "fused": 0.7435210000000001
+      }
+    }
+  ]
+}

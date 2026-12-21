@@ -7,7 +7,21 @@ from benchmarks.community import compare
 
 
 class ComparisonTests(unittest.TestCase):
-    def test_current_m5_references(self):
+    def test_gqa_selection_references(self):
+        root = compare.EVIDENCE / "community/selection"
+        reports = [compare.read(root / name) for name in (
+            "m5.json", "m5-2.14.0.json", "m5-2.15.0.json"
+        )]
+        self.assertEqual(len({r["software"]["runtime_sha256"] for r in reports}), 1)
+        for r, version in zip(reports, ("2.9.1", "2.14.0", "2.15.0"), strict=True):
+            self.assertEqual(r["software"]["torch"], version)
+            self.assertTrue(all("same time" in row for row in compare.quick(r)))
+            trials = [t for t in r["kernel_choices"] if t["family"] == "gqa_backend"]
+            self.assertEqual(len(trials), 0 if version == "2.9.1" else 3)
+            for trial, row in zip(trials, r["decode"]):
+                self.assertEqual(trial["selected"], row["metalport_backend"])
+
+    def test_previous_m5_references(self):
         root = compare.EVIDENCE / "field/gaps"
         full = compare.read(root / "m5.json")
         quick = compare.read(root / "m5-2.14.0.json")

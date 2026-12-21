@@ -2,7 +2,7 @@
 
 from contextlib import nullcontext
 import hashlib
-from importlib.metadata import PackageNotFoundError, version
+from importlib.metadata import PackageNotFoundError, distribution, version
 import json
 import math
 import os
@@ -11,6 +11,7 @@ import platform
 import statistics
 import subprocess
 import sys
+import tomllib
 from time import perf_counter_ns
 import uuid
 
@@ -71,12 +72,27 @@ def hardware(torch, device):
     return dict(device="cpu", chip=platform.machine())
 
 
-def runtime_info(torch):
+def _runtime_version(root):
+    """A checkout can shadow a different installed distribution."""
     try:
-        release = version("metalport")
-    except PackageNotFoundError:
-        release = "source"
+        project = tomllib.loads((root.parent / "pyproject.toml").read_text("utf-8"))["project"]
+        if (project["name"] == "metalport" and isinstance(project["version"], str)
+                and project["version"].strip()):
+            return project["version"]
+    except (OSError, KeyError, TypeError, ValueError):
+        pass
+    try:
+        dist = distribution("metalport")
+        if Path(dist.locate_file("metalport")).resolve() == root:
+            return dist.version
+    except (PackageNotFoundError, OSError):
+        pass
+    return "source"
+
+
+def runtime_info(torch):
     root = Path(__file__).resolve().parent
+    release = _runtime_version(root)
     digest = hashlib.sha256()
     for p in sorted(root.rglob("*")):
         if p.suffix in (".py", ".metal", ".cu", ".mm"):
@@ -227,11 +243,12 @@ def decode_cases(torch):
 
             with enable("mps") if route == "metalport" else nullcontext() as state:
                 _, timing = measure(call, torch.mps.synchronize)
-                if (
-                    state is not None
-                    and state.counts["attention/dense_gqa_metal"] != WARMUPS + TRIALS
-                ):
-                    raise RuntimeError("Unexpected decode path")
+                if state is not None:
+                    counts = {name: state.counts[f"attention/dense_gqa_{name}"]
+                              for name in ("metal", "native")}
+                    if sorted(counts.values()) != [0, WARMUPS + TRIALS]:
+                        raise RuntimeError("Unexpected or changing decode path")
+                    row["metalport_backend"] = max(counts, key=counts.get)
             if any(y.shape != q.shape or not y.is_mps or y.dtype != q.dtype for y in outputs):
                 raise ValueError(f"{name} returned an unexpected output")
             results = torch.stack(outputs).cpu().double()
@@ -381,7 +398,14 @@ def markdown(result):
         lines.extend(f"- {k} · {v}" for k, v in checks.items() if v != "pass")
         lines += ["", "Local kernel decisions (warm probes)", ""]
         for trial in result["kernel_choices"]:
-            lines.append(f"- {trial['family']} · {trial['reference']} → {trial['selected']}")
+            family = trial["family"]
+            if family == "gqa_backend":
+                _, _, _, queries, _, _, length, _ = trial["signature"]
+                family += f" ({queries} × {length})"
+            line = f"- {family} · {trial['reference']} → {trial['selected']}"
+            for name, reason in trial.get("rejected", {}).items():
+                line += f" · {name} rejected ({reason})"
+            lines.append(line)
     return "\n".join(lines) + "\n"
 
 
