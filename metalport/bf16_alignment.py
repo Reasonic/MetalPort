@@ -19,6 +19,7 @@ from .graph_ops import require
 class BFloatAlignment(Alignment):
     projection_boundaries: tuple[int, ...]
     tiles: tuple[int, ...]
+    per_head_normalization: bool
 
 
 def _context(mask):
@@ -270,6 +271,7 @@ def align_bfloat(program, capacity, heads, dim, depth, max_batch):
             0,
             tuple(sorted(boundaries)),
             tuple(sorted(tiles)),
+            any(len(shape) == 2 for shape in norms),
         )
         for changes in schedules
     )

@@ -75,7 +75,13 @@ class MixedDecoder:
         self._plan = CausalReplay(model, capacity, max_batch if grouped else 1)
         if grouped:
             self._plan._bank = self._plan._bank[:, :, :1].contiguous()
-        self.grouped = grouped
+        # Per-head reductions can round differently even when the batch
+        # size and all live lengths match. Keep those graphs serial.
+        self.group_fallback = None
+        if grouped and self._plan.alignment.per_head_normalization:
+            self.group_fallback = "per-head normalization"
+        self.grouped = grouped and self.group_fallback is None
+        self._validated_batches = set()
         self.group_calls = 0
         self.capacity = capacity
         self.max_batch = max_batch
@@ -277,6 +283,22 @@ class MixedDecoder:
             or ids.size(1) in self._plan._alignments[batch - 1].refresh
         )
         out = self._forward(ids, bank, full)
+        if batch not in self._validated_batches:
+            # Qualify the first packed step of each batch size before
+            # committing any result. Reference banks never alias live rows.
+            width = ids.size(1)
+            for j, history in enumerate(histories):
+                ref = self._forward(history, torch.zeros_like(states[j].bank), True)
+                if not (
+                    torch.equal(ref.scores, out.scores[j : j + 1])
+                    and torch.equal(
+                        ref.bank[..., :width, :], bank[:, :, j : j + 1, ..., :width, :]
+                    )
+                ):
+                    self.grouped = False
+                    self.group_fallback = "score or live cache mismatch"
+                    return None
+            self._validated_batches.add(batch)
         for j, i in enumerate(indices):
             rows[i] = _Row(
                 histories[j],
@@ -354,9 +376,11 @@ class MixedDecoder:
                 todo = groups
             for indices in todo:
                 if self.grouped and len(indices) > 1:
-                    refreshes += self._batch(rows, token, indices)
-                    packed += 1
-                    continue
+                    updated = self._batch(rows, token, indices)
+                    if updated is not None:
+                        refreshes += updated
+                        packed += 1
+                        continue
                 for i in indices:
                     old = rows[i]
                     ids = torch.cat((old.ids, token[i : i + 1]), dim=1)

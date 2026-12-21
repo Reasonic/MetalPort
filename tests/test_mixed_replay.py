@@ -211,3 +211,40 @@ class MixedTests(TestCase):
             g.step(torch.tensor([[1], [-1]], device="mps"))
         for a, r in zip(old, g._rows):
             self.assertTrue(torch.equal(a, r.bank))
+
+    @torch.inference_mode()
+    def test_grouping_fails_closed_on_cache_drift(self):
+        from metalport.queue_bridge import _REVISION
+
+        if torch.version.git_version != _REVISION:
+            self.skipTest("requires qualified grouped replay build")
+        net = models.BatchedReplay.model()
+        g = capture_decoder(net, 32, max_batch=2, mixed_lengths=True, grouped=True)
+        ids = torch.tensor([[1, 3, 5], [2, 4, 6]], device="mps")
+        tokens = torch.tensor([[7], [8]], device="mps")
+        g.prefill(ids)
+        original = g._forward
+
+        def drift(t, bank, full):
+            row = original(t, bank, full)
+            if t.size(0) > 1:
+                row.bank[..., 0, :].fill_(101)
+            return row
+
+        with patch.object(g, "_forward", side_effect=drift):
+            out = g.step(tokens)
+        self.assertFalse(g.grouped)
+        self.assertEqual(g.group_calls, 0)
+        self.assertEqual(g.group_fallback, "score or live cache mismatch")
+        self.check(net, g, torch.cat((ids, tokens), dim=1).split(1), out)
+        for row in g._rows:
+            self.assertFalse((row.bank[..., 0, :] == 101).all())
+        guarded = capture_decoder(
+            models.BatchedReplay.model("qwen"),
+            32,
+            max_batch=2,
+            mixed_lengths=True,
+            grouped=True,
+        )
+        self.assertFalse(guarded.grouped)
+        self.assertEqual(guarded.group_fallback, "per-head normalization")

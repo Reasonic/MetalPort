@@ -35,8 +35,9 @@ def run(net, grouped, steps):
         if repeat:
             times.append(time.perf_counter() - start)
         calls = plan._plan._decode.replays + plan._plan._prefill.replays - calls
-        assert calls == steps * (1 if grouped else 4)
-        assert plan.group_calls - packed == steps * int(grouped)
+        if repeat:
+            assert calls == steps * (1 if plan.grouped else 4)
+            assert plan.group_calls - packed == steps * int(plan.grouped)
     rows = list(tokens.split(1))
     exact = 0
     caches = []
@@ -50,7 +51,9 @@ def run(net, grouped, steps):
         exact += int((live == ref).all(-1).sum())
         caches.append(inspect_cache(net, plan, rows))
     return dict(
-        grouped=grouped,
+        requested_grouping=grouped,
+        grouped=plan.grouped,
+        fallback=plan.group_fallback,
         times=times,
         throughput=4 * steps / statistics.median(times),
         calls=calls,
