@@ -127,3 +127,170 @@ python -m validation.gguf.transfer_dense "$q35" "$release" "$work/context" "$wor
 ```
 
 The layout reports record changed tensors under `failures`. The experimental early cast is expected to fail. The validation-only context build requests three rollback slots on both modified backends. This exercises recurrent state handling with one model while keeping the stock control unchanged.
+
+### Target-only verification and short projections
+
+This diagnostic uses the [b13044 build](../../docs/QWEN4_METALPORT.md#build-once) on Apple silicon. Set `root` to the build containing `source`, `packed` and `stock`, and `model` to the first model shard. Use a new output directory. The fixture generator writes IDs to local files. Share only the reports, which contain hashes and timings.
+
+```sh
+set -e
+work=.cache/target-check
+mkdir "$work"
+python3 -m validation.gguf.verification_fixture "$root" "$model" "$work/packed"
+python3 -m validation.gguf.verification_fixture "$root" "$model" "$work/stock" --variant stock
+cmp "$work/packed/ids.txt" "$work/stock/ids.txt"
+lib="$(cd "$root/packed" && pwd)"
+clang++ -std=c++17 -O3 -I "$root/source/ggml/include" -I "$root/source/include" \
+  validation/gguf/verify_blocks.cpp -L "$lib" -lllama -lggml -lggml-base -lggml-cpu \
+  -Xlinker -rpath -Xlinker "$lib" -o "$work/probe"
+sysctl vm.swapusage
+"$work/probe" "$model" "$work/packed/ids.txt" 1 4 2 8 3 6 -2 -3 -4 -6 -8 4 \
+  > "$work/blocks.jsonl" 2> "$work/blocks.log"
+sysctl vm.swapusage
+# Optional repeat once the GPU is otherwise idle. The first screen omitted it.
+"$work/probe" "$model" "$work/packed/ids.txt" 6 8 8 6 \
+  > "$work/repeat.jsonl" 2> "$work/repeat.log"
+python3 -m validation.gguf.verify_blocks "$work" "$lib" "$work/report.json"
+```
+
+The two server controls generate answers. The C++ probe checks them against the same model through the b13044 library. A block of width W consumes one pending token and W−1 known guesses. A full hit yields W tokens including the new target prediction. Each trial starts with empty memory and the same rollback capacity. The first token comes from prefill. The remaining 191 tokens include the short final block. The probe checks every greedy decision against the recorded stream. It does not charge for a proposer. Timing includes dispatch, synchronization, full-vocabulary CPU selection and position checks. Synchronization includes waiting for GPU work. These phases cannot isolate kernel execution time.
+
+Negative widths substitute a wrong guess at positions 1 through W−1 in successive blocks. The probe removes the rejected suffix, checks the committed position, and continues with the correct replacement pending. Any divergent decision disqualifies the width even if only the rejection test failed. Continuing with recorded tokens after divergence provides diagnostic information only. Equal subsequent IDs and cache positions do not prove bit-identical internal state.
+
+For the isolated projection screen use the **original unmodified** b13044 source tree in `src`. Each mode has an independent library. The control and candidates use the same build process. All modes must reproduce the packed FP32 tensor hashes.
+
+```sh
+python3 -m validation.gguf.build_short_blocks --source "$src" --release "$root/stock" --out "$work/tiling"
+python3 -m validation.gguf.screen_schedules short-blocks "$work/tiling" "$work/tiles.json" --rounds 4
+```
+
+The screen compares 8, 16 and 32 independent output rows per threadgroup on eligible Q5_K and Q8_0 operations with 2–8 input columns. It preserves the K split, weight format, activation precision and arithmetic order. Tensor shapes include full tiles and row tails, with widths 1 and 2,048 as controls. A faster isolated operation needs a complete model check before use.
+
+### Replay long answers and audit projections
+
+Keep the server log and `ids.txt.ends` next to the local fixture. The last 4,096 tokens of a 16K prompt are split around server checkpoints. Replacing that tail with a uniform batch can change an answer even at width one. Never pool results from different schedules.
+
+```sh
+python3 -m validation.gguf.verification_fixture "$root" "$model" "$work/orders" --count 1024
+python3 -m validation.gguf.verification_fixture "$root" "$model" "$work/code" \
+  --count 1024 --length 32768 --source "$src/ggml/src/ggml.c"
+python3 -m validation.gguf.suffix_probe "$work/suffix.json" "$work/packed" "$work/orders" "$work/code"
+for task in orders code; do
+  watch=674
+  if [ "$task" = code ]; then watch=382; fi
+  for mode in direct four eight reject split; do
+    case "$mode" in
+      direct) width=1 ;;
+      four) width=4 ;;
+      eight) width=8 ;;
+      reject|split) width=-8 ;;
+    esac
+    (
+      unset MP_CLEAN_SPLIT
+      if [ "$mode" = split ]; then export MP_CLEAN_SPLIT=1; fi
+      MP_AUDIT_TOKEN="$watch" "$work/probe" "$model" "$work/$task/ids.txt" "$width"
+    ) > "$work/$task-$mode.out" 2> "$work/$task-$mode.log" || exit 1
+  done
+  python3 -m validation.gguf.verify_state "$work/$task" "$work/$task-{mode}" "$watch" "$work/$task.json"
+done
+```
+
+The audit writes the report and returns a nonzero status on a changed decision. Each invocation reserves the maximum requested width minus one rollback slots. A single width of one uses none. The split control submits just the accepted prefix at each simulated rejection. Its positions match the rejected arm, but the GPU may choose other kernels. Serialization includes backend history, so differing digests alone cannot diagnose incorrect state. Audit passes include serialization overhead and are excluded from timing.
+
+Use fresh build directories for additional isolated checks.
+
+```sh
+for experiment in long_blocks decode_rows verify_candidate direct_math; do
+  python3 -m "validation.gguf.build_$experiment" --source "$src" --release "$root/stock" --out "$work/$experiment"
+done
+python3 -m validation.gguf.screen_schedules long-blocks "$work/long_blocks" "$work/long.json"
+python3 -m validation.gguf.screen_schedules decode-rows "$work/decode_rows" "$work/decode.json"
+lib="$(cd "$work/direct_math/diagnostic" && pwd)"
+clang++ -std=c++17 -O3 -DMP_DIRECT_MATH -I "$root/source/ggml/include" -I "$root/source/include" \
+  validation/gguf/verify_blocks.cpp -L "$lib" -lllama -lggml -lggml-base -lggml-cpu -lggml-metal \
+  -Xlinker -rpath -Xlinker "$lib" -o "$work/math"
+for mask in 0 31; do
+  MP_AUDIT_TOKEN=674 MP_DIRECT_MASK="$mask" "$work/math" "$model" "$work/orders/ids.txt" 8 \
+    > "$work/math-$mask.out" 2> "$work/math-$mask.log"
+done
+```
+
+The last binary has an isolated single-context debug switch. Mask zero retains replay with the usual short projections. Bits 1, 2, 4, 8 and 16 select the matrix-vector path for Q5_K, Q8_0, Q6_K, BF16 and FP32 respectively after prefill only. This leaves the prompt tail unchanged. Never install the diagnostic library.
+
+### Check score equality and real MTP generation
+
+```sh
+python3 -m validation.gguf.build_shared_mv --source "$src" --release "$root/stock" --out "$work/share"
+python3 -m validation.gguf.screen_schedules shared-mv "$work/share" "$work/columns.json" --rounds 4
+python3 -m validation.gguf.build_exact_verify --source "$src" --release "$root/stock" --out "$work/server"
+MP_TRACE_VERIFY=1 python3 -m validation.gguf.check_verified_mtp "$work/server/scalar" "$model" "$work/orders" "$work/orders-mtp.json" --depth 3
+MP_TRACE_VERIFY=1 python3 -m validation.gguf.check_verified_mtp "$work/server/scalar" "$model" "$work/code" "$work/code-mtp.json" --depth 3
+```
+
+The scalar control uses the existing matrix-vector reduction independently for each verification column. The shared-weight experiment compares two or four columns per workgroup. Inspect the `failures` object before interpreting any timing. The broad pair and quad experiments changed Q5_K and Q6_K results on M5 and are excluded from the server build. Additional Q8-only variants are experimental. Keep the installed backend as the control.
+
+To replicate the full-logit gate, link the ordinary probe against the installed packed backend as above. Link the diagnostic binary with `-DMP_DIRECT_MATH` and `-lggml-metal` using `lib="$work/share/scalar"` resolved to an absolute path. For each 1,024-token fixture run the ordinary binary with width 1 and the diagnostic binary twice with widths 8 and −8 in separate processes. Set `MP_AUDIT_TOKEN` as above and use `MP_DIRECT_MASK=31` for the diagnostic. The `MP_LOGITS` lines must match in all three logs. Each hashes the raw FP32 vocabulary scores for every retained prediction in order, including the first token and the replacement at a rejection. Require zero first mismatch as well. Rerun the positive width without `MP_AUDIT_TOKEN` for a target-only timing.
+
+The server experiment has no global mask. The graph must expose a b13044 output called `result_output` with two to eight logit vectors. This differentiates a verification block from an ordinary prompt tail with a single output. Graphs without this signal retain the original dispatch. Compare the generated token IDs and text with a matching direct fixture. The checker saves a diagnostic even on changed output and fails if tracing was requested but no verification graph was seen. Traced requests are single-pass checks, not release benchmarks.
+
+To repeat the Q8-only two-column server comparison, repeat both `check_verified_mtp` commands with `"$work/server/q8pair"` and new output filenames. Server logs are written alongside the reports with a `.server.log` suffix. Compare completed request time as well as the two throughput measurements. No experimental build here replaces the installed runner.
+
+### Draft vocabulary and recent prompt history
+
+These b13044 experiments use an isolated server, one greedy, fresh, text-only sequence, a separate single-layer MTP head and the current Q8 two-column verifier. Leave the installed backend intact. The local `orders` and `code` controls must be the 1,024-token fixtures described above.
+
+```sh
+python3 -m validation.gguf.build_k_locality --source "$src" --release "$root/stock" --out "$work/locality"
+python3 -m validation.gguf.screen_schedules k-locality "$work/locality" "$work/locality.json" --rounds 2
+python3 -m validation.gguf.build_draft_rows --source "$src" --release "$root/stock" --out "$work/rows"
+lib="$(cd "$work/rows/draft" && pwd)"
+clang++ -std=c++17 -O2 -I "$work/rows/source/ggml/include" validation/gguf/draft_rows_probe.cpp \
+  -L "$lib" -lggml-base -lggml-metal -Xlinker -rpath -Xlinker "$lib" -o "$work/row-check"
+"$work/row-check"
+python3 -m validation.gguf.build_draft_history --source "$src" --server "$lib" --out "$work/window"
+```
+
+The last command rebuilds only the draft driver's library for use in the copied server. Its build directory also contains local compilation dependencies. Use the same copied server for the control and candidate.
+
+```sh
+(
+  unset MP_DRAFT_START MP_DRAFT_ROWS
+  export MP_TRACE_VERIFY=1
+  for name in orders code; do
+    lib="$work/window/history"
+    python3 -m validation.gguf.check_verified_mtp "$lib" "$model" "$work/$name" "$work/$name-direct.json" --depth 0
+    python3 -m validation.gguf.check_verified_mtp "$lib" "$model" "$work/$name" "$work/$name-full.json" --depth 3
+    MP_DRAFT_ROWS=65536 python3 -m validation.gguf.check_verified_mtp "$lib" "$model" "$work/$name" "$work/$name-64k.json" --depth 3
+    read -r length rest < "$work/$name/ids.txt"
+    MP_DRAFT_ROWS=65536 MP_DRAFT_START=$((length-256)) python3 -m validation.gguf.check_verified_mtp \
+      "$lib" "$model" "$work/$name" "$work/$name-256.json" --depth 3
+  done
+)
+```
+
+`MP_DRAFT_ROWS` keeps the first 16,384, 32,768, 65,536 or 131,072 rows of a recognized Q6_K draft output. Other proposal logits become negative infinity. This relies on vocabulary order, so test each tokenizer and language. The separate target graph scores its full vocabulary. `MP_DRAFT_START` gives the first absolute token position the draft head should consume. Only initial text tokens without requested output can be skipped. The target still reads the entire prompt. Supply the start for a single known-length prompt, never a persistent server. Do not combine this test with prefix reuse, simultaneous requests, multimodal inputs or probabilistic sampling.
+
+The checker requires an exact trace of the skipped prefix and compares every generated token and the text digest with direct generation. A timing from a mismatching run cannot support a speed claim. `draft_ms` is b13044's reported time for proposal generation. It excludes verification and catch-up. Exclude model loading and weight checks from request timings.
+
+To test other proposal widths, change `--depth` to 1, 2 or 5 with a fresh output filename. For a width-three head try `MP_DRAFT_ROWS=16384` and `32768` separately. For the 2,048-token draft history use `MP_DRAFT_START=$((length-2048))`. Pass the successful JSON files from one experiment, in acquisition order, to the report tool.
+
+```sh
+python3 -m validation.gguf.draft_report "$work/results.json" "$work/orders-direct.json" "$work/orders-full.json" "$work/orders-64k.json" "$work/orders-256.json"
+```
+
+For a repeat test, warm both modes first, then run five fresh pairs per fixture, swapping order after each pair. Use `--pairs` with the ten timed files in acquisition order. The report checks the build, input and answer hashes and rejects comparisons across different settings for the same candidate. Each paired saving is relative to that pair's direct wall time. The macOS CLI records the child process peak resident set across its lifetime, including model load. Use one invocation per trial. This is a process measurement and includes mapped pages.
+
+For the separate multilingual test, use the same model and the following fresh fixture. It combines fictional Thai, Japanese and Chinese support tickets. The output counter counts all generated IDs greater than or equal to 65,536, including the first token. A high count can make the prefix ineffective as a source of guesses.
+
+```sh
+python3 -m validation.gguf.verification_fixture "$root" "$model" "$work/tickets" --length 4096 --count 192 --tickets
+(
+  unset MP_DRAFT_START MP_DRAFT_ROWS
+  export MP_TRACE_VERIFY=1
+  lib="$work/window/history"
+  python3 -m validation.gguf.check_verified_mtp "$lib" "$model" "$work/tickets" "$work/tickets-direct.json" --depth 0
+  MP_DRAFT_ROWS=65536 python3 -m validation.gguf.check_verified_mtp "$lib" "$model" "$work/tickets" "$work/tickets-64k.json" --depth 3
+  python3 -m validation.gguf.check_verified_mtp "$lib" "$model" "$work/tickets" "$work/tickets-full.json" --depth 3
+  MP_DRAFT_ROWS=131072 python3 -m validation.gguf.check_verified_mtp "$lib" "$model" "$work/tickets" "$work/tickets-128k.json" --depth 3
+)
+```

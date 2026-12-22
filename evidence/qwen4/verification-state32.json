@@ -1,0 +1,316 @@
+{
+  "protocol": "Teacher-forced target decisions. No timing. Partial-state digests include backend history.",
+  "prompt_n": 32768,
+  "predicted_n": 1024,
+  "prompt_ends": [
+    4096,
+    8192,
+    12288,
+    16384,
+    20480,
+    24576,
+    28672,
+    30716,
+    32764,
+    32768
+  ],
+  "model_sha256": [
+    "9ac1d6d207656af457571f7acd06896f0af1a71c40cd14ea1c99d2c1d2bd1832",
+    "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+  ],
+  "metal_sha256": "5782470ec442ea62edadd8bfaa8db3f6e17af884959de3e585b959e4c0d314fd",
+  "server_sha256": "4f93ed7028b726f0df2db407d81621d939c7afff92625abd48ae1bba8f74bed6",
+  "input_sha256": "98b485f8651462915c364f63b23e46ee446c497b000756a06831c60d6218299f",
+  "tokens_sha256": "0b0ac12f8cfb465c05c79679aab23b47f458b43567beaccb18eae3e1a685c62d",
+  "output_sha256": "1cc97f2339cca61c9c2461386a56f85aacb02690228b86bac2724aacfb31a11d",
+  "trials": {
+    "direct": {
+      "width": 1,
+      "forced": 0,
+      "clean_split": false,
+      "cycles": 1023,
+      "first_mismatch_1based": 0,
+      "states": {
+        "0": {
+          "size": 66159348,
+          "sha256": "8b205651a4749c400008237d667ab7575c0f561bf6a48d6bdc5d6e3ba8773dbf"
+        },
+        "1023": {
+          "size": 66159348,
+          "sha256": "77dfbac026f2746988b944df2d42a35a097dbc7658c9c558ec3472bd04c39a2e"
+        }
+      },
+      "decisions": {
+        "381": {
+          "index": 0,
+          "top": 26.500164,
+          "reference": 26.500164,
+          "margin": 9.65558243,
+          "exact": true
+        },
+        "382": {
+          "index": 0,
+          "top": 20.9265213,
+          "reference": 20.9265213,
+          "margin": 0.0828018188,
+          "exact": true
+        },
+        "383": {
+          "index": 0,
+          "top": 23.2721004,
+          "reference": 23.2721004,
+          "margin": 1.47609901,
+          "exact": true
+        }
+      }
+    },
+    "four": {
+      "width": 4,
+      "forced": 0,
+      "clean_split": false,
+      "cycles": 256,
+      "first_mismatch_1based": 382,
+      "states": {
+        "0": {
+          "size": 73203144,
+          "sha256": "3cf035b390205178cdfc52c4c3f441f2fe975e0711c765e156fc77ca7d499b4f"
+        },
+        "1023": {
+          "size": 73203144,
+          "sha256": "5f90d8934083bcc6d336aa2892ae238d3c15a609a42ff324c71ae64a2949bf8c"
+        }
+      },
+      "decisions": {
+        "381": {
+          "index": 3,
+          "top": 26.5002975,
+          "reference": 26.5002975,
+          "margin": 9.65182114,
+          "exact": true
+        },
+        "382": {
+          "index": 0,
+          "top": 20.8516159,
+          "reference": 20.7538891,
+          "margin": 0.096698761,
+          "exact": false
+        },
+        "383": {
+          "index": 1,
+          "top": 23.1978493,
+          "reference": 23.1978493,
+          "margin": 1.43033791,
+          "exact": true
+        }
+      }
+    },
+    "eight": {
+      "width": 8,
+      "forced": 0,
+      "clean_split": false,
+      "cycles": 128,
+      "first_mismatch_1based": 760,
+      "states": {
+        "0": {
+          "size": 80246216,
+          "sha256": "bc7a088ba99ba58dfc2c5d4f50c00bdd768726d1a8bfbf5c2c5cdc0f77952b63"
+        },
+        "1023": {
+          "size": 80246216,
+          "sha256": "46da8d8f678b29e3f0e7a46d85d5e3490871b04e36d4c79a8f1feac47d04584c"
+        }
+      },
+      "decisions": {
+        "381": {
+          "index": 3,
+          "top": 26.4955063,
+          "reference": 26.4955063,
+          "margin": 9.63480568,
+          "exact": true
+        },
+        "382": {
+          "index": 4,
+          "top": 20.918232,
+          "reference": 20.918232,
+          "margin": 0.0840110779,
+          "exact": true
+        },
+        "383": {
+          "index": 5,
+          "top": 23.2741203,
+          "reference": 23.2741203,
+          "margin": 1.47886276,
+          "exact": true
+        },
+        "760": {
+          "index": 6,
+          "top": 22.3159409,
+          "reference": 22.2430038,
+          "margin": 0.0729370117,
+          "exact": false
+        }
+      }
+    },
+    "reject": {
+      "width": 8,
+      "forced": 7,
+      "clean_split": false,
+      "cycles": 132,
+      "first_mismatch_1based": 760,
+      "states": {
+        "0": {
+          "size": 80246216,
+          "sha256": "bc7a088ba99ba58dfc2c5d4f50c00bdd768726d1a8bfbf5c2c5cdc0f77952b63"
+        },
+        "1": {
+          "size": 80246216,
+          "sha256": "f1a05f441508559882fd587b1d0828f8b597e0ab8ca18c71f12181b0d8fc45a7"
+        },
+        "3": {
+          "size": 80246216,
+          "sha256": "6b6d700a51695fe5eb067f9c987dfca54c9c20d3da9c20d1800d092580c74fc1"
+        },
+        "6": {
+          "size": 80246216,
+          "sha256": "4380fd1072d01efca741e4f11887614f7a2302ba893961d558e54df98a89e1b1"
+        },
+        "10": {
+          "size": 80246216,
+          "sha256": "d19afc19c76c9676a01e90d30d647617c36321b8c9447a0d5c4e978049f6d0cc"
+        },
+        "15": {
+          "size": 80246216,
+          "sha256": "449fa2fa11110f7c578c124fe243367e05b83fd8d8e76c79c802c5ad3cd47e3a"
+        },
+        "21": {
+          "size": 80246216,
+          "sha256": "024313923a984942a6a89d54395a295f42ba717fc890dc0df7a7656c1fa1401b"
+        },
+        "28": {
+          "size": 80246216,
+          "sha256": "8e31aa5f1b3536451d4a277a00f50549c798ea11465632c74eb9ccd8eceaa5d2"
+        },
+        "1023": {
+          "size": 80246216,
+          "sha256": "3997dcd8ab866511ec8af6bb503663f92bbd13d0afba04e37184b55225812a37"
+        }
+      },
+      "decisions": {
+        "381": {
+          "index": 7,
+          "top": 26.4955063,
+          "reference": 26.4955063,
+          "margin": 9.63480568,
+          "exact": true
+        },
+        "382": {
+          "index": 0,
+          "top": 20.918232,
+          "reference": 20.918232,
+          "margin": 0.0840110779,
+          "exact": true
+        },
+        "383": {
+          "index": 1,
+          "top": 23.2741203,
+          "reference": 23.2741203,
+          "margin": 1.47886276,
+          "exact": true
+        },
+        "760": {
+          "index": 2,
+          "top": 22.3159409,
+          "reference": 22.2430038,
+          "margin": 0.0729370117,
+          "exact": false
+        }
+      }
+    },
+    "split": {
+      "width": 8,
+      "forced": 7,
+      "clean_split": true,
+      "cycles": 132,
+      "first_mismatch_1based": 441,
+      "states": {
+        "0": {
+          "size": 80246216,
+          "sha256": "bc7a088ba99ba58dfc2c5d4f50c00bdd768726d1a8bfbf5c2c5cdc0f77952b63"
+        },
+        "1": {
+          "size": 80246216,
+          "sha256": "433c89e36443740f62c695fda13292a320999ba8a915c8d3b814769538e0b803"
+        },
+        "3": {
+          "size": 80246216,
+          "sha256": "de79d4df510b8555433657c859ffbd6dd1e98b4310761311c73f7a172514f162"
+        },
+        "6": {
+          "size": 80246216,
+          "sha256": "14df28ca05daa8a21344ef8e18f56580dfef1e4fd310a10f3085302796683ec5"
+        },
+        "10": {
+          "size": 80246216,
+          "sha256": "a9bae05d16c3da41518e081fcf7d6d13c7a9eff505321f04b6fc1cc518f907ac"
+        },
+        "15": {
+          "size": 80246216,
+          "sha256": "d0a12c57ce72f9bb7598ccc96c6004ba9ebc61265f9f77d354d17bb1e64a0856"
+        },
+        "21": {
+          "size": 80246216,
+          "sha256": "d831c12b7f3eae2499e686f1104ed587cbb8f6926737781e74d84f4fed9cc0b9"
+        },
+        "28": {
+          "size": 80246216,
+          "sha256": "0d828c9cf1b709230f39d394ed94c7a2e92d770f684268ea889af3748b58ec14"
+        },
+        "1023": {
+          "size": 80246216,
+          "sha256": "af118d0884e7384992b827a96c4af6a5fb21e337e7af094aecda9096ebe92168"
+        }
+      },
+      "decisions": {
+        "381": {
+          "index": 7,
+          "top": 26.50144,
+          "reference": 26.50144,
+          "margin": 9.6543045,
+          "exact": true
+        },
+        "382": {
+          "index": 0,
+          "top": 20.9273415,
+          "reference": 20.9273415,
+          "margin": 0.0837879181,
+          "exact": true
+        },
+        "383": {
+          "index": 1,
+          "top": 23.2715816,
+          "reference": 23.2715816,
+          "margin": 1.47605896,
+          "exact": true
+        },
+        "441": {
+          "index": 3,
+          "top": 21.7839222,
+          "reference": 21.6838055,
+          "margin": 0.10011673,
+          "exact": false
+        }
+      }
+    }
+  },
+  "reject_and_split_bytes_equal": {
+    "0": true,
+    "1": false,
+    "3": false,
+    "6": false,
+    "10": false,
+    "15": false,
+    "21": false,
+    "28": false,
+    "1023": false
+  }
+}

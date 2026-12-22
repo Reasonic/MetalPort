@@ -105,6 +105,83 @@ static bool batched_dense(ggml_backend_t gpu) {
 }
 
 int main(int argc, char ** argv) {
+    if (argc == 2 && !strcmp(argv[1], "k-locality")) {
+        auto * gpu = ggml_backend_metal_init();
+        if (!gpu) return 1;
+        Trial::sustained = true;
+        bool ok = true;
+        for (int n : {1, 2, 3, 4, 6, 8}) {
+            // Unique rows catch a wrong grid permutation. The very large
+            // vocabulary case repeats packed rows to bound host setup.
+            char name[48];
+            auto project = [&](const char * label, ggml_type type, int k, int m, bool unique=true) {
+                snprintf(name, sizeof(name), "%s_%d", label, n);
+                return dense(gpu, name, type, k, m, n, unique);
+            };
+            ok = project("q5", GGML_TYPE_Q5_K, 2048, 12288) &&
+                 project("q6", GGML_TYPE_Q6_K, 1024, 8192) &&
+                 project("q5_tail", GGML_TYPE_Q5_K, 768, 514) &&
+                 project("q6_tail", GGML_TYPE_Q6_K, 512, 516);
+            if (ok && (n == 4 || n == 8)) {
+                ok = project("vocab", GGML_TYPE_Q6_K, 2048, 248320, false);
+            }
+            if (!ok) break;
+        }
+        ggml_backend_free(gpu);
+        return ok ? 0 : 1;
+    }
+    if (argc == 2 && !strcmp(argv[1], "decode-rows")) {
+        auto * gpu = ggml_backend_metal_init();
+        if (!gpu) return 1;
+        Trial::sustained = true;
+        bool ok = dense(gpu, "q5_large", GGML_TYPE_Q5_K, 2048, 12288, 1, true)
+               && dense(gpu, "q5_mid", GGML_TYPE_Q5_K, 2048, 4096, 1, true)
+               && dense(gpu, "q5_tail", GGML_TYPE_Q5_K, 1024, 514, 1, true)
+               && dense(gpu, "q6_vocab", GGML_TYPE_Q6_K, 2048, 65536, 1, true)
+               && dense(gpu, "q6_short", GGML_TYPE_Q6_K, 256, 8192, 1, true)
+               && dense(gpu, "q6_tail", GGML_TYPE_Q6_K, 512, 516, 1, true)
+               && dense(gpu, "q8_large", GGML_TYPE_Q8_0, 4096, 2048, 1, true)
+               && dense(gpu, "q8_wide", GGML_TYPE_Q8_0, 2048, 8192, 1, true)
+               && dense(gpu, "q8_narrow", GGML_TYPE_Q8_0, 8192, 260, 1, true)
+               && dense(gpu, "q8_small", GGML_TYPE_Q8_0, 2048, 512, 1, true)
+               && dense(gpu, "q8_tail", GGML_TYPE_Q8_0, 1024, 518, 1, true);
+        ggml_backend_free(gpu);
+        return ok ? 0 : 1;
+    }
+    const bool shared = argc == 2 && !strcmp(argv[1], "shared-mv");
+    if (shared || (argc == 2 && !strcmp(argv[1], "short-blocks"))) {
+        auto * gpu = ggml_backend_metal_init();
+        if (!gpu) return 1;
+        bool ok = true;
+        for (int width : {1, 2, 3, 4, 5, 6, 7, 8, 2048}) {
+            if (shared && width > 8) continue;
+            // Each output row has distinct quantized weights. Include partial
+            // threadgroups and both neighbors of the specialized widths.
+            char name[32];
+            auto test = [&](const char * label, ggml_type type, int k, int m) {
+                snprintf(name, sizeof(name), "%s_%d", label, width);
+                return dense(gpu, name, type, k, m, width, true);
+            };
+            if (shared) {
+                ok = test("q5", GGML_TYPE_Q5_K, 2048, 12288) &&
+                     test("q6", GGML_TYPE_Q6_K, 2048, 32768) &&
+                     test("q8", GGML_TYPE_Q8_0, 4096, 2048) &&
+                     test("q8_mid", GGML_TYPE_Q8_0, 2048, 512) &&
+                     test("q8_tail", GGML_TYPE_Q8_0, 8192, 260);
+                if (!ok) break;
+                continue;
+            }
+            if (!(test("q5", GGML_TYPE_Q5_K, 2048, 12288) &&
+                  test("q8", GGML_TYPE_Q8_0, 4096, 2048) &&
+                  test("q5_tail", GGML_TYPE_Q5_K, 768, 513) &&
+                  test("q8_tail", GGML_TYPE_Q8_0, 1152, 779))) {
+                ok = false;
+                break;
+            }
+        }
+        ggml_backend_free(gpu);
+        return ok ? 0 : 1;
+    }
     if (argc == 2 && (!strcmp(argv[1], "tiles") || !strcmp(argv[1], "tiles-quick"))) {
         if (unsetenv("GGML_METAL_FUSION_DEBUG")) return 1;
         Trial::sustained = !strcmp(argv[1], "tiles");

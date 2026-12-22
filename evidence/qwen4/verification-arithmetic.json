@@ -1,0 +1,232 @@
+{
+  "protocol": "After prefill, force direct matrix-vector dispatch for short Q5_K, Q6_K, Q8_0, BF16 and F32 dense projections with mask 31. Mask 0 retains normal dispatch. Replay enabled, 7 rollback slots, known perfect guesses, no forced rejections.",
+  "model_sha256": [
+    "9ac1d6d207656af457571f7acd06896f0af1a71c40cd14ea1c99d2c1d2bd1832",
+    "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+  ],
+  "results": {
+    "math-16-0-8": {
+      "width": 8,
+      "forced": 0,
+      "clean_split": false,
+      "cycles": 128,
+      "first_mismatch_1based": 674,
+      "states": {
+        "0": {
+          "size": 80246216,
+          "sha256": "44651c7c87b26b7b1242a1943e6fd6b1b24fe7f1199053fc5cb328dcb99a48da"
+        },
+        "1023": {
+          "size": 80246216,
+          "sha256": "1a7641a7d8b746051bf0a36bc4721139ddcc1a12400fb2d82c50a52b89e48ec0"
+        }
+      },
+      "decisions": {
+        "673": {
+          "index": 7,
+          "top": 28.7078953,
+          "reference": 28.7078953,
+          "margin": 13.5538187,
+          "exact": true
+        },
+        "674": {
+          "index": 0,
+          "top": 25.3716316,
+          "reference": 25.317318,
+          "margin": 0.0543136597,
+          "exact": false
+        },
+        "675": {
+          "index": 1,
+          "top": 26.2011795,
+          "reference": 26.2011795,
+          "margin": 8.52718925,
+          "exact": true
+        }
+      },
+      "mask": 0,
+      "metal_sha256": "1cef22dc7f87771f0ed7673ebedd15bddf7c351536003f9811324342ca44e1b6",
+      "input_sha256": "db82731ed0987be9e7404e371d0a8c3808d7bd3c163ec8d1c4077f225ed75ef2",
+      "tokens_sha256": "d2e548fc5314c3148852ed5669a8c93361706db55106eb0ae67a8951f796d866",
+      "prompt_ends": [
+        4096,
+        8192,
+        12288,
+        14332,
+        16380,
+        16384
+      ]
+    },
+    "math-16-31-8": {
+      "width": 8,
+      "forced": 0,
+      "clean_split": false,
+      "cycles": 128,
+      "first_mismatch_1based": 0,
+      "states": {
+        "0": {
+          "size": 80246216,
+          "sha256": "44651c7c87b26b7b1242a1943e6fd6b1b24fe7f1199053fc5cb328dcb99a48da"
+        },
+        "1023": {
+          "size": 80246216,
+          "sha256": "35cb762676e95b21958d94da7da015e67638bb782afa7e303b5616ae01238a28"
+        }
+      },
+      "decisions": {
+        "673": {
+          "index": 7,
+          "top": 28.7428818,
+          "reference": 28.7428818,
+          "margin": 13.6923313,
+          "exact": true
+        },
+        "674": {
+          "index": 0,
+          "top": 25.3685741,
+          "reference": 25.3685741,
+          "margin": 0.00605010986,
+          "exact": true
+        },
+        "675": {
+          "index": 1,
+          "top": 26.2193298,
+          "reference": 26.2193298,
+          "margin": 8.51986313,
+          "exact": true
+        }
+      },
+      "mask": 31,
+      "metal_sha256": "1cef22dc7f87771f0ed7673ebedd15bddf7c351536003f9811324342ca44e1b6",
+      "input_sha256": "db82731ed0987be9e7404e371d0a8c3808d7bd3c163ec8d1c4077f225ed75ef2",
+      "tokens_sha256": "d2e548fc5314c3148852ed5669a8c93361706db55106eb0ae67a8951f796d866",
+      "prompt_ends": [
+        4096,
+        8192,
+        12288,
+        14332,
+        16380,
+        16384
+      ]
+    },
+    "math-32-0-8": {
+      "width": 8,
+      "forced": 0,
+      "clean_split": false,
+      "cycles": 128,
+      "first_mismatch_1based": 760,
+      "states": {
+        "0": {
+          "size": 80246216,
+          "sha256": "bc7a088ba99ba58dfc2c5d4f50c00bdd768726d1a8bfbf5c2c5cdc0f77952b63"
+        },
+        "1023": {
+          "size": 80246216,
+          "sha256": "46da8d8f678b29e3f0e7a46d85d5e3490871b04e36d4c79a8f1feac47d04584c"
+        }
+      },
+      "decisions": {
+        "381": {
+          "index": 3,
+          "top": 26.4955063,
+          "reference": 26.4955063,
+          "margin": 9.63480568,
+          "exact": true
+        },
+        "382": {
+          "index": 4,
+          "top": 20.918232,
+          "reference": 20.918232,
+          "margin": 0.0840110779,
+          "exact": true
+        },
+        "383": {
+          "index": 5,
+          "top": 23.2741203,
+          "reference": 23.2741203,
+          "margin": 1.47886276,
+          "exact": true
+        },
+        "760": {
+          "index": 6,
+          "top": 22.3159409,
+          "reference": 22.2430038,
+          "margin": 0.0729370117,
+          "exact": false
+        }
+      },
+      "mask": 0,
+      "metal_sha256": "1cef22dc7f87771f0ed7673ebedd15bddf7c351536003f9811324342ca44e1b6",
+      "input_sha256": "98b485f8651462915c364f63b23e46ee446c497b000756a06831c60d6218299f",
+      "tokens_sha256": "0b0ac12f8cfb465c05c79679aab23b47f458b43567beaccb18eae3e1a685c62d",
+      "prompt_ends": [
+        4096,
+        8192,
+        12288,
+        16384,
+        20480,
+        24576,
+        28672,
+        30716,
+        32764,
+        32768
+      ]
+    },
+    "math-32-31-8": {
+      "width": 8,
+      "forced": 0,
+      "clean_split": false,
+      "cycles": 128,
+      "first_mismatch_1based": 0,
+      "states": {
+        "0": {
+          "size": 80246216,
+          "sha256": "bc7a088ba99ba58dfc2c5d4f50c00bdd768726d1a8bfbf5c2c5cdc0f77952b63"
+        },
+        "1023": {
+          "size": 80246216,
+          "sha256": "09a0b259027970b044676bb435c17754c914c846e36ab5bcc59483796a1a7028"
+        }
+      },
+      "decisions": {
+        "381": {
+          "index": 3,
+          "top": 26.500164,
+          "reference": 26.500164,
+          "margin": 9.65558243,
+          "exact": true
+        },
+        "382": {
+          "index": 4,
+          "top": 20.9265213,
+          "reference": 20.9265213,
+          "margin": 0.0828018188,
+          "exact": true
+        },
+        "383": {
+          "index": 5,
+          "top": 23.2721004,
+          "reference": 23.2721004,
+          "margin": 1.47609901,
+          "exact": true
+        }
+      },
+      "mask": 31,
+      "metal_sha256": "1cef22dc7f87771f0ed7673ebedd15bddf7c351536003f9811324342ca44e1b6",
+      "input_sha256": "98b485f8651462915c364f63b23e46ee446c497b000756a06831c60d6218299f",
+      "tokens_sha256": "0b0ac12f8cfb465c05c79679aab23b47f458b43567beaccb18eae3e1a685c62d",
+      "prompt_ends": [
+        4096,
+        8192,
+        12288,
+        16384,
+        20480,
+        24576,
+        28672,
+        30716,
+        32764,
+        32768
+      ]
+    }
+  }
+}

@@ -21,6 +21,44 @@ LONG = {"long", "short", "boundary", "odd_strided"}
 
 
 def results(suite, binary, first):
+    if suite == "k-locality":
+        cases = {
+            f"{name}_{n}"
+            for name in ("q5", "q6", "q5_tail", "q6_tail")
+            for n in (1, 2, 3, 4, 6, 8)
+        }
+        return parse_results(first.stdout.decode(), cases | {"vocab_4", "vocab_8"})
+    if suite == "decode-rows":
+        return parse_results(
+            first.stdout.decode(),
+            {
+                "q5_large",
+                "q5_mid",
+                "q5_tail",
+                "q6_vocab",
+                "q6_short",
+                "q6_tail",
+                "q8_large",
+                "q8_wide",
+                "q8_narrow",
+                "q8_small",
+                "q8_tail",
+            },
+        )
+    if suite == "shared-mv":
+        cases = {
+            f"{name}_{width}"
+            for name in ("q5", "q6", "q8", "q8_mid", "q8_tail")
+            for width in range(1, 9)
+        }
+        return parse_results(first.stdout.decode(), cases)
+    if suite == "short-blocks":
+        cases = {
+            f"{name}_{width}"
+            for name in ("q5", "q8", "q5_tail", "q8_tail")
+            for width in (*range(1, 9), 2048)
+        }
+        return parse_results(first.stdout.decode(), cases)
     if suite == "replay":
         cases = {
             "fresh",
@@ -69,7 +107,43 @@ def results(suite, binary, first):
 def screen(root, suite, rounds, *, modes_override=None):
     if rounds < 2 or rounds % 2:
         raise ValueError("Use an even number of rounds")
-    if suite == "replay":
+    if suite == "decode-rows":
+        from .build_decode_rows import MODES
+
+        modes, probe, args, focus = (
+            tuple(MODES),
+            "prefill_probe.cpp",
+            ["decode-rows"],
+            ("q5_large", "q6_vocab", "q8_large", "q8_narrow"),
+        )
+    elif suite == "k-locality":
+        from .build_k_locality import MODES
+
+        modes, probe, args, focus = (
+            MODES,
+            "prefill_probe.cpp",
+            ["k-locality"],
+            ("q5_4", "vocab_4", "q5_8", "vocab_8"),
+        )
+    elif suite == "shared-mv":
+        from .build_shared_mv import MODES, Q8_MODES
+
+        modes, probe, args, focus = (
+            (*MODES, *Q8_MODES[1:]),
+            "prefill_probe.cpp",
+            ["shared-mv"],
+            ("q5_8", "q6_8", "q8_8", "q8_mid_8"),
+        )
+    elif suite == "short-blocks":
+        from .build_short_blocks import MODES
+
+        modes, probe, args, focus = (
+            MODES,
+            "prefill_probe.cpp",
+            ["short-blocks"],
+            ("q5_6", "q5_8", "q8_6", "q8_8"),
+        )
+    elif suite == "replay":
         modes, probe, args, focus = (
             ("packed", "replay", "parallel"),
             "prefill_probe.cpp",
@@ -173,8 +247,10 @@ def screen(root, suite, rounds, *, modes_override=None):
 
 if __name__ == "__main__":
     from .build_bulk import SIZES
+    from .build_long_blocks import MODES as LONG_BLOCKS
 
     experiments = {"bulk": ("staged", *SIZES), "reorder": ("staged", "reorder", "cast")}
+    experiments["long-blocks"] = LONG_BLOCKS
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument(
         "suite",
@@ -185,6 +261,10 @@ if __name__ == "__main__":
             "dense",
             "attention",
             "replay",
+            "short-blocks",
+            "decode-rows",
+            "shared-mv",
+            "k-locality",
             *experiments,
         ],
     )

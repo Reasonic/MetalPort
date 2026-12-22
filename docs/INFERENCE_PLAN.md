@@ -1,6 +1,6 @@
 # A plan for faster local inference in MetalPort
 
-**Proposed next step** — The [fresh M5 profile and longer-answer checks](INFERENCE_BOTTLENECKS.md) point to quantized projections as the first shared optimization. Measure how fast the main model can check several recorded tokens at once before investing in a predictor. Keep direct generation enabled while longer answers diverge.
+**Next step** — Profile the [shortlist verifier](QWEN4_VERIFIER.md#reducing-draft-cost-while-keeping-full-target-scores) on real accepted and rejected guesses. Time dense projections, expert routing, state correction and draft catch-up separately. The 65,536-row draft reduced the cost of proposing tokens on both long inputs. The full target still dominates generation time. Keep direct generation as the default while testing more workloads and improving fresh prefill.
 
 [Compatibility checkpoint](../COMPATIBILITY_PLAN.md#what-remains-after-the-rtx-4070-tests) · [Research and sources](INFERENCE_RESEARCH.md) · [Existing runner](QWEN4_METALPORT.md) · [Recurrent replay experiment](QWEN4_REPLAY.md)
 
@@ -20,11 +20,17 @@ The estimate uses 16,384 / 1,600 plus 191 / 90 seconds, excluding loading, token
 
 Keep the same b13044 server, weight hashes, input IDs, flash attention, embedding placement, 4,096-token batches and 2,048-token microbatches. Start on fresh 16K orders with 192 generated tokens.
 
-- [ ] Record stock and packed direct generation. Compare the packed backend with Qwen's native multi-token prediction (MTP) head at depths 1, 2, 3 and 5, with and without the validated recurrent replay path. Depth 0 is direct generation.
-- [ ] Feed previously recorded correct continuations to the target at block sizes 1, 2, 3, 4, 6 and 8. Include scoring, synchronization, state updates and commit. Report this as an idealized, zero-proposal-cost bound only. Force rejection at every offset in separate correctness runs.
-- [ ] Measure prompt setup, first-token latency, actual draft cost, verification, state restoration, synchronization, committed tokens per cycle, peak memory, swap and end-to-end time. Capture a new GPU trace of the packed prompt path.
+- [x] Record stock and packed direct generation. [Native multi-token prediction (MTP)](INFERENCE_BOTTLENECKS.md) covered depths 1, 2, 3 and 5, with recurrent replay checked separately at depth 3.
+- [x] Restore both long greedy answers with depth-three MTP in the experimental server.
+- [x] Check replay depths 1, 2, 3 and 5 on orders and code with the 65,536-row draft. All eight greedy answers matched direct generation for 1,024 tokens.
+- [x] Check direct fallback on three smaller models with the draft options set.
+- [ ] Repeat speculative generation on held-out models and workloads before changing any defaults.
+- [x] [Check recorded continuations](QWEN4_VERIFIER.md) at block sizes 1, 2, 3, 4, 6 and 8. Include scoring, synchronization, state updates and commit. Force rejection at every guess position in separate correctness runs.
+- [x] Capture the [packed prompt trace](INFERENCE_BOTTLENECKS.md#where-the-gpu-spends-time), direct request latency, native draft counters, target cycle times, peak process memory and system swap.
+- [x] Reproduce both long-answer divergences without a predictor, replay the original prompt boundaries and compare every retained vocabulary score after seven forced rejections on each fixture.
+- [ ] Isolate recurrent state restoration from subsequent GPU execution. Check internal state at each rejection before testing longer continuations and additional models.
 
-**Decision rule** — At 90 tokens/s the cycle budget is 11.11 ms per committed token. With four committed tokens that allows 44.44 ms for everything. In the [older stock run](../evidence/qwen4/native-mtp-budget.json) the 16K cycle took 81.75 ms, of which 25.17 ms was drafting. The other 56.58 ms already exceeded that run's 45.15 ms budget. Recompute on the packed backend before using these figures to choose a design.
+**Decision rule** — At 90 tokens/s the cycle budget is 11.11 ms per committed token. With four committed tokens that allows 44.44 ms for everything. In the [older stock run](../evidence/qwen4/native-mtp-budget.json) the 16K cycle took 81.75 ms, of which 25.17 ms was drafting. The other 56.58 ms already exceeded that run's 45.15 ms budget. The [updated real-request estimates](QWEN4_VERIFIER.md#screening-on-fresh-requests) include the Q8 pair verifier and draft-only shortlist. At the observed acceptance and proposal cost, remaining work would need to run about 2.09× faster on orders and 2.93× faster on code.
 
 If even perfect proposals miss 90, fix verification first. If verification fits and drafting dominates, reduce proposal cost. If acceptance is low, test alternative proposals. If setup consumes the savings, keep direct generation for that workload.
 
@@ -40,8 +46,11 @@ Dispatch by device capabilities, model features, tensor layout and measured shap
 ## 3. Add interchangeable proposal sources
 
 - [ ] Give each source a common interface to propose token IDs, commit a prefix and discard the rest. Only the main model may accept a token. Start greedy. Always score the full target vocabulary.
-- [ ] Try the native MTP head first. Test 16K, 32K and 64K draft-only vocabulary shortlists, including selection and gather time. Measure delayed or bounded draft history independently. The main model reads every prompt token.
-- [ ] Add a training-free suffix lookup over the current request for code edits, repeated tool calls and models without an MTP head. Benchmark on repetitive and nonrepetitive data.
+- [x] Test native MTP with 16K, 32K and 64K draft-only vocabulary prefixes. A contiguous prefix avoids a gather. Measure the effect of delayed draft history independently with the 64K prefix. The main model reads every prompt token.
+- [x] Repeat the orders result in [five alternating pairs](QWEN4_VERIFIER.md#five-alternating-pairs-on-16k-orders) and check a [separate multilingual request](QWEN4_VERIFIER.md#a-multilingual-check). Median paired savings were 10.1% on orders, and direct generation finished first on the multilingual task.
+- [ ] Check whether a prompt-selected shortlist pays off across languages and output lengths. Count tokens outside the draft prefix. Never use recorded continuation IDs to select a shortlist for a request.
+- [x] Screen a causal suffix lookup on orders and code. The best coverage on these fixtures was 1.31 committed tokens per cycle.
+- [ ] Check suffix lookup on highly repetitive edits and tool calls before considering an opt-in path.
 - [ ] Select depth, including zero, from observed time per committed token and expected remaining answer length. Reset on workload changes. Charge misses, retries, setup and rollback to the candidate.
 - [ ] Consider training an independent parallel predictor only if the measured verifier has room and both simpler approaches fail to use it. Require a documented training-data license and separate validation per target family. Exclude Splash code, DFlash2, its weights and its services.
 
@@ -56,4 +65,4 @@ Offer opt-in, memory-capped prefix reuse. Match exact token IDs, model and adapt
 3. **Speed** — Alternate candidate and control order after warmup. Collect at least five timed pairs per reported workload. Report medians, spread, first-token latency, generation speed, total time and memory. Propose a default only for a validated workload class with at least 3% median end-to-end savings beyond run variation and no repeatable regression above 5% on a covered case. Retest noisy results. Otherwise keep the baseline.
 4. **Reproducibility** — Save settings, build and weight hashes, prompt IDs for redistributable fixtures, output digests, per-run timings and fallback reasons. Label synthetic bounds, kernel timings, warm reuse and fresh model results separately. Publish measured gains only for tested hardware.
 
-The first deliverable is a table of verified tokens per cycle and time spent in each phase, plus the packed prompt trace. That table determines the next implementation task.
+See the [matched verification sweep](QWEN4_VERIFIER.md#verification-budget-with-the-servers-prompt-batches) and [packed prompt profile](INFERENCE_BOTTLENECKS.md#where-the-gpu-spends-time).

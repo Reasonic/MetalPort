@@ -1,0 +1,898 @@
+{
+  "protocol": "Offline causal lookup. One mandatory target token per cycle. No timing or model accuracy claim.",
+  "trials": [
+    {
+      "input_sha256": "db82731ed0987be9e7404e371d0a8c3808d7bd3c163ec8d1c4077f225ed75ef2",
+      "output_ids_sha256": "cb427a537eb15ec6b5eccf68f387f3e1df8c52da8a7c28718be6af6461341236",
+      "length": 16384,
+      "answer_length": 192,
+      "results": [
+        {
+          "minimum": 2,
+          "width": 4,
+          "proposed": 221,
+          "accepted": 25,
+          "cycles": 166,
+          "verified_widths": {
+            "1": 91,
+            "2": 2,
+            "4": 73
+          },
+          "accepted_histogram": {
+            "0": 145,
+            "1": 18,
+            "2": 2,
+            "3": 1
+          },
+          "committed_per_cycle": 1.1506024096385543
+        },
+        {
+          "minimum": 2,
+          "width": 6,
+          "proposed": 356,
+          "accepted": 26,
+          "cycles": 165,
+          "verified_widths": {
+            "1": 91,
+            "2": 2,
+            "4": 3,
+            "6": 69
+          },
+          "accepted_histogram": {
+            "0": 145,
+            "1": 17,
+            "2": 2,
+            "5": 1
+          },
+          "committed_per_cycle": 1.1575757575757575
+        },
+        {
+          "minimum": 2,
+          "width": 8,
+          "proposed": 491,
+          "accepted": 26,
+          "cycles": 165,
+          "verified_widths": {
+            "1": 91,
+            "2": 2,
+            "4": 3,
+            "7": 3,
+            "8": 66
+          },
+          "accepted_histogram": {
+            "0": 145,
+            "1": 17,
+            "2": 2,
+            "5": 1
+          },
+          "committed_per_cycle": 1.1575757575757575
+        },
+        {
+          "minimum": 3,
+          "width": 4,
+          "proposed": 96,
+          "accepted": 9,
+          "cycles": 182,
+          "verified_widths": {
+            "1": 149,
+            "2": 1,
+            "3": 1,
+            "4": 31
+          },
+          "accepted_histogram": {
+            "0": 176,
+            "1": 4,
+            "2": 1,
+            "3": 1
+          },
+          "committed_per_cycle": 1.0494505494505495
+        },
+        {
+          "minimum": 3,
+          "width": 6,
+          "proposed": 156,
+          "accepted": 10,
+          "cycles": 181,
+          "verified_widths": {
+            "1": 149,
+            "2": 1,
+            "6": 31
+          },
+          "accepted_histogram": {
+            "0": 175,
+            "1": 4,
+            "2": 1,
+            "4": 1
+          },
+          "committed_per_cycle": 1.0552486187845305
+        },
+        {
+          "minimum": 3,
+          "width": 8,
+          "proposed": 217,
+          "accepted": 10,
+          "cycles": 181,
+          "verified_widths": {
+            "1": 149,
+            "2": 1,
+            "7": 1,
+            "8": 30
+          },
+          "accepted_histogram": {
+            "0": 175,
+            "1": 4,
+            "2": 1,
+            "4": 1
+          },
+          "committed_per_cycle": 1.0552486187845305
+        },
+        {
+          "minimum": 4,
+          "width": 4,
+          "proposed": 15,
+          "accepted": 4,
+          "cycles": 187,
+          "verified_widths": {
+            "1": 182,
+            "4": 5
+          },
+          "accepted_histogram": {
+            "0": 185,
+            "1": 1,
+            "3": 1
+          },
+          "committed_per_cycle": 1.0213903743315509
+        },
+        {
+          "minimum": 4,
+          "width": 6,
+          "proposed": 25,
+          "accepted": 4,
+          "cycles": 187,
+          "verified_widths": {
+            "1": 182,
+            "6": 5
+          },
+          "accepted_histogram": {
+            "0": 185,
+            "1": 1,
+            "3": 1
+          },
+          "committed_per_cycle": 1.0213903743315509
+        },
+        {
+          "minimum": 4,
+          "width": 8,
+          "proposed": 33,
+          "accepted": 4,
+          "cycles": 187,
+          "verified_widths": {
+            "1": 182,
+            "6": 1,
+            "8": 4
+          },
+          "accepted_histogram": {
+            "0": 185,
+            "1": 1,
+            "3": 1
+          },
+          "committed_per_cycle": 1.0213903743315509
+        },
+        {
+          "minimum": 6,
+          "width": 4,
+          "proposed": 3,
+          "accepted": 1,
+          "cycles": 190,
+          "verified_widths": {
+            "1": 189,
+            "4": 1
+          },
+          "accepted_histogram": {
+            "0": 189,
+            "1": 1
+          },
+          "committed_per_cycle": 1.0052631578947369
+        },
+        {
+          "minimum": 6,
+          "width": 6,
+          "proposed": 3,
+          "accepted": 1,
+          "cycles": 190,
+          "verified_widths": {
+            "1": 189,
+            "4": 1
+          },
+          "accepted_histogram": {
+            "0": 189,
+            "1": 1
+          },
+          "committed_per_cycle": 1.0052631578947369
+        },
+        {
+          "minimum": 6,
+          "width": 8,
+          "proposed": 3,
+          "accepted": 1,
+          "cycles": 190,
+          "verified_widths": {
+            "1": 189,
+            "4": 1
+          },
+          "accepted_histogram": {
+            "0": 189,
+            "1": 1
+          },
+          "committed_per_cycle": 1.0052631578947369
+        },
+        {
+          "minimum": 8,
+          "width": 4,
+          "proposed": 0,
+          "accepted": 0,
+          "cycles": 191,
+          "verified_widths": {
+            "1": 191
+          },
+          "accepted_histogram": {
+            "0": 191
+          },
+          "committed_per_cycle": 1.0
+        },
+        {
+          "minimum": 8,
+          "width": 6,
+          "proposed": 0,
+          "accepted": 0,
+          "cycles": 191,
+          "verified_widths": {
+            "1": 191
+          },
+          "accepted_histogram": {
+            "0": 191
+          },
+          "committed_per_cycle": 1.0
+        },
+        {
+          "minimum": 8,
+          "width": 8,
+          "proposed": 0,
+          "accepted": 0,
+          "cycles": 191,
+          "verified_widths": {
+            "1": 191
+          },
+          "accepted_histogram": {
+            "0": 191
+          },
+          "committed_per_cycle": 1.0
+        }
+      ]
+    },
+    {
+      "input_sha256": "db82731ed0987be9e7404e371d0a8c3808d7bd3c163ec8d1c4077f225ed75ef2",
+      "output_ids_sha256": "d2e548fc5314c3148852ed5669a8c93361706db55106eb0ae67a8951f796d866",
+      "length": 16384,
+      "answer_length": 1024,
+      "results": [
+        {
+          "minimum": 2,
+          "width": 4,
+          "proposed": 1566,
+          "accepted": 220,
+          "cycles": 803,
+          "verified_widths": {
+            "1": 279,
+            "2": 3,
+            "4": 521
+          },
+          "accepted_histogram": {
+            "0": 674,
+            "1": 75,
+            "2": 17,
+            "3": 37
+          },
+          "committed_per_cycle": 1.273972602739726
+        },
+        {
+          "minimum": 2,
+          "width": 6,
+          "proposed": 2509,
+          "accepted": 238,
+          "cycles": 785,
+          "verified_widths": {
+            "1": 279,
+            "2": 3,
+            "4": 4,
+            "5": 1,
+            "6": 498
+          },
+          "accepted_histogram": {
+            "0": 665,
+            "1": 72,
+            "2": 14,
+            "3": 10,
+            "4": 12,
+            "5": 12
+          },
+          "committed_per_cycle": 1.3031847133757961
+        },
+        {
+          "minimum": 2,
+          "width": 8,
+          "proposed": 3445,
+          "accepted": 243,
+          "cycles": 780,
+          "verified_widths": {
+            "1": 279,
+            "2": 3,
+            "4": 4,
+            "5": 1,
+            "6": 5,
+            "7": 15,
+            "8": 473
+          },
+          "accepted_histogram": {
+            "0": 662,
+            "1": 70,
+            "2": 14,
+            "3": 11,
+            "4": 12,
+            "5": 5,
+            "6": 3,
+            "7": 3
+          },
+          "committed_per_cycle": 1.3115384615384615
+        },
+        {
+          "minimum": 3,
+          "width": 4,
+          "proposed": 818,
+          "accepted": 144,
+          "cycles": 879,
+          "verified_widths": {
+            "1": 605,
+            "2": 2,
+            "4": 272
+          },
+          "accepted_histogram": {
+            "0": 807,
+            "1": 30,
+            "2": 12,
+            "3": 30
+          },
+          "committed_per_cycle": 1.1638225255972696
+        },
+        {
+          "minimum": 3,
+          "width": 6,
+          "proposed": 1311,
+          "accepted": 154,
+          "cycles": 869,
+          "verified_widths": {
+            "1": 605,
+            "2": 2,
+            "5": 1,
+            "6": 261
+          },
+          "accepted_histogram": {
+            "0": 804,
+            "1": 26,
+            "2": 11,
+            "3": 15,
+            "4": 4,
+            "5": 9
+          },
+          "committed_per_cycle": 1.1772151898734178
+        },
+        {
+          "minimum": 3,
+          "width": 8,
+          "proposed": 1813,
+          "accepted": 156,
+          "cycles": 867,
+          "verified_widths": {
+            "1": 605,
+            "2": 2,
+            "5": 1,
+            "7": 6,
+            "8": 253
+          },
+          "accepted_histogram": {
+            "0": 802,
+            "1": 26,
+            "2": 11,
+            "3": 16,
+            "4": 5,
+            "5": 4,
+            "6": 1,
+            "7": 2
+          },
+          "committed_per_cycle": 1.179930795847751
+        },
+        {
+          "minimum": 4,
+          "width": 4,
+          "proposed": 234,
+          "accepted": 98,
+          "cycles": 925,
+          "verified_widths": {
+            "1": 847,
+            "4": 78
+          },
+          "accepted_histogram": {
+            "0": 875,
+            "1": 17,
+            "2": 18,
+            "3": 15
+          },
+          "committed_per_cycle": 1.105945945945946
+        },
+        {
+          "minimum": 4,
+          "width": 6,
+          "proposed": 350,
+          "accepted": 106,
+          "cycles": 917,
+          "verified_widths": {
+            "1": 847,
+            "6": 70
+          },
+          "accepted_histogram": {
+            "0": 871,
+            "1": 15,
+            "2": 17,
+            "3": 4,
+            "4": 5,
+            "5": 5
+          },
+          "committed_per_cycle": 1.1155943293347874
+        },
+        {
+          "minimum": 4,
+          "width": 8,
+          "proposed": 490,
+          "accepted": 106,
+          "cycles": 917,
+          "verified_widths": {
+            "1": 847,
+            "8": 70
+          },
+          "accepted_histogram": {
+            "0": 871,
+            "1": 15,
+            "2": 18,
+            "3": 5,
+            "4": 4,
+            "5": 2,
+            "7": 2
+          },
+          "committed_per_cycle": 1.1155943293347874
+        },
+        {
+          "minimum": 6,
+          "width": 4,
+          "proposed": 120,
+          "accepted": 35,
+          "cycles": 988,
+          "verified_widths": {
+            "1": 948,
+            "4": 40
+          },
+          "accepted_histogram": {
+            "0": 970,
+            "1": 8,
+            "2": 3,
+            "3": 7
+          },
+          "committed_per_cycle": 1.035425101214575
+        },
+        {
+          "minimum": 6,
+          "width": 6,
+          "proposed": 180,
+          "accepted": 39,
+          "cycles": 984,
+          "verified_widths": {
+            "1": 948,
+            "6": 36
+          },
+          "accepted_histogram": {
+            "0": 968,
+            "1": 6,
+            "2": 4,
+            "3": 2,
+            "4": 1,
+            "5": 3
+          },
+          "committed_per_cycle": 1.0396341463414633
+        },
+        {
+          "minimum": 6,
+          "width": 8,
+          "proposed": 252,
+          "accepted": 39,
+          "cycles": 984,
+          "verified_widths": {
+            "1": 948,
+            "8": 36
+          },
+          "accepted_histogram": {
+            "0": 969,
+            "1": 7,
+            "2": 3,
+            "3": 1,
+            "4": 1,
+            "5": 1,
+            "7": 2
+          },
+          "committed_per_cycle": 1.0396341463414633
+        },
+        {
+          "minimum": 8,
+          "width": 4,
+          "proposed": 33,
+          "accepted": 17,
+          "cycles": 1006,
+          "verified_widths": {
+            "1": 995,
+            "4": 11
+          },
+          "accepted_histogram": {
+            "0": 999,
+            "1": 1,
+            "2": 2,
+            "3": 4
+          },
+          "committed_per_cycle": 1.0168986083499005
+        },
+        {
+          "minimum": 8,
+          "width": 6,
+          "proposed": 55,
+          "accepted": 17,
+          "cycles": 1006,
+          "verified_widths": {
+            "1": 995,
+            "6": 11
+          },
+          "accepted_histogram": {
+            "0": 1000,
+            "1": 2,
+            "2": 1,
+            "3": 1,
+            "5": 2
+          },
+          "committed_per_cycle": 1.0168986083499005
+        },
+        {
+          "minimum": 8,
+          "width": 8,
+          "proposed": 63,
+          "accepted": 19,
+          "cycles": 1004,
+          "verified_widths": {
+            "1": 995,
+            "8": 9
+          },
+          "accepted_histogram": {
+            "0": 999,
+            "1": 1,
+            "2": 1,
+            "3": 1,
+            "6": 1,
+            "7": 1
+          },
+          "committed_per_cycle": 1.0189243027888446
+        }
+      ]
+    },
+    {
+      "input_sha256": "98b485f8651462915c364f63b23e46ee446c497b000756a06831c60d6218299f",
+      "output_ids_sha256": "0b0ac12f8cfb465c05c79679aab23b47f458b43567beaccb18eae3e1a685c62d",
+      "length": 32768,
+      "answer_length": 1024,
+      "results": [
+        {
+          "minimum": 2,
+          "width": 4,
+          "proposed": 915,
+          "accepted": 176,
+          "cycles": 847,
+          "verified_widths": {
+            "1": 542,
+            "4": 305
+          },
+          "accepted_histogram": {
+            "0": 724,
+            "1": 85,
+            "2": 23,
+            "3": 15
+          },
+          "committed_per_cycle": 1.2077922077922079
+        },
+        {
+          "minimum": 2,
+          "width": 6,
+          "proposed": 1474,
+          "accepted": 183,
+          "cycles": 840,
+          "verified_widths": {
+            "1": 542,
+            "4": 6,
+            "5": 4,
+            "6": 288
+          },
+          "accepted_histogram": {
+            "0": 719,
+            "1": 84,
+            "2": 22,
+            "3": 8,
+            "4": 4,
+            "5": 3
+          },
+          "committed_per_cycle": 1.2178571428571427
+        },
+        {
+          "minimum": 2,
+          "width": 8,
+          "proposed": 2027,
+          "accepted": 184,
+          "cycles": 839,
+          "verified_widths": {
+            "1": 542,
+            "4": 6,
+            "5": 4,
+            "6": 5,
+            "7": 6,
+            "8": 276
+          },
+          "accepted_histogram": {
+            "0": 718,
+            "1": 84,
+            "2": 24,
+            "3": 7,
+            "4": 3,
+            "5": 1,
+            "7": 2
+          },
+          "committed_per_cycle": 1.2193087008343266
+        },
+        {
+          "minimum": 3,
+          "width": 4,
+          "proposed": 546,
+          "accepted": 98,
+          "cycles": 925,
+          "verified_widths": {
+            "1": 743,
+            "4": 182
+          },
+          "accepted_histogram": {
+            "0": 859,
+            "1": 42,
+            "2": 16,
+            "3": 8
+          },
+          "committed_per_cycle": 1.105945945945946
+        },
+        {
+          "minimum": 3,
+          "width": 6,
+          "proposed": 888,
+          "accepted": 105,
+          "cycles": 918,
+          "verified_widths": {
+            "1": 740,
+            "5": 2,
+            "6": 176
+          },
+          "accepted_histogram": {
+            "0": 854,
+            "1": 40,
+            "2": 16,
+            "3": 2,
+            "4": 3,
+            "5": 3
+          },
+          "committed_per_cycle": 1.1143790849673203
+        },
+        {
+          "minimum": 3,
+          "width": 8,
+          "proposed": 1231,
+          "accepted": 105,
+          "cycles": 918,
+          "verified_widths": {
+            "1": 740,
+            "5": 2,
+            "6": 3,
+            "7": 3,
+            "8": 170
+          },
+          "accepted_histogram": {
+            "0": 854,
+            "1": 41,
+            "2": 17,
+            "3": 1,
+            "4": 2,
+            "5": 1,
+            "7": 2
+          },
+          "committed_per_cycle": 1.1143790849673203
+        },
+        {
+          "minimum": 4,
+          "width": 4,
+          "proposed": 270,
+          "accepted": 53,
+          "cycles": 970,
+          "verified_widths": {
+            "1": 880,
+            "4": 90
+          },
+          "accepted_histogram": {
+            "0": 934,
+            "1": 26,
+            "2": 3,
+            "3": 7
+          },
+          "committed_per_cycle": 1.054639175257732
+        },
+        {
+          "minimum": 4,
+          "width": 6,
+          "proposed": 440,
+          "accepted": 60,
+          "cycles": 963,
+          "verified_widths": {
+            "1": 875,
+            "6": 88
+          },
+          "accepted_histogram": {
+            "0": 928,
+            "1": 25,
+            "2": 4,
+            "4": 3,
+            "5": 3
+          },
+          "committed_per_cycle": 1.0623052959501558
+        },
+        {
+          "minimum": 4,
+          "width": 8,
+          "proposed": 610,
+          "accepted": 60,
+          "cycles": 963,
+          "verified_widths": {
+            "1": 875,
+            "6": 2,
+            "7": 2,
+            "8": 84
+          },
+          "accepted_histogram": {
+            "0": 929,
+            "1": 25,
+            "2": 4,
+            "4": 2,
+            "5": 1,
+            "7": 2
+          },
+          "committed_per_cycle": 1.0623052959501558
+        },
+        {
+          "minimum": 6,
+          "width": 4,
+          "proposed": 45,
+          "accepted": 23,
+          "cycles": 1000,
+          "verified_widths": {
+            "1": 985,
+            "4": 15
+          },
+          "accepted_histogram": {
+            "0": 990,
+            "1": 2,
+            "2": 3,
+            "3": 5
+          },
+          "committed_per_cycle": 1.023
+        },
+        {
+          "minimum": 6,
+          "width": 6,
+          "proposed": 70,
+          "accepted": 26,
+          "cycles": 997,
+          "verified_widths": {
+            "1": 983,
+            "6": 14
+          },
+          "accepted_histogram": {
+            "0": 989,
+            "1": 1,
+            "2": 2,
+            "3": 2,
+            "5": 3
+          },
+          "committed_per_cycle": 1.0260782347041124
+        },
+        {
+          "minimum": 6,
+          "width": 8,
+          "proposed": 91,
+          "accepted": 27,
+          "cycles": 996,
+          "verified_widths": {
+            "1": 983,
+            "8": 13
+          },
+          "accepted_histogram": {
+            "0": 988,
+            "1": 2,
+            "2": 2,
+            "3": 1,
+            "5": 1,
+            "6": 1,
+            "7": 1
+          },
+          "committed_per_cycle": 1.0271084337349397
+        },
+        {
+          "minimum": 8,
+          "width": 4,
+          "proposed": 15,
+          "accepted": 8,
+          "cycles": 1015,
+          "verified_widths": {
+            "1": 1010,
+            "4": 5
+          },
+          "accepted_histogram": {
+            "0": 1011,
+            "1": 2,
+            "3": 2
+          },
+          "committed_per_cycle": 1.0078817733990149
+        },
+        {
+          "minimum": 8,
+          "width": 6,
+          "proposed": 25,
+          "accepted": 9,
+          "cycles": 1014,
+          "verified_widths": {
+            "1": 1009,
+            "6": 5
+          },
+          "accepted_histogram": {
+            "0": 1010,
+            "1": 2,
+            "3": 1,
+            "4": 1
+          },
+          "committed_per_cycle": 1.0088757396449703
+        },
+        {
+          "minimum": 8,
+          "width": 8,
+          "proposed": 35,
+          "accepted": 9,
+          "cycles": 1014,
+          "verified_widths": {
+            "1": 1009,
+            "8": 5
+          },
+          "accepted_histogram": {
+            "0": 1010,
+            "1": 2,
+            "3": 1,
+            "4": 1
+          },
+          "committed_per_cycle": 1.0088757396449703
+        }
+      ]
+    }
+  ]
+}

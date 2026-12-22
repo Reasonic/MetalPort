@@ -1,0 +1,190 @@
+# How fast can the M5 verify a block of Qwen4 tokens?
+
+**Qwen4 finished a 16K orders request 10.1% sooner** with three guesses and a smaller draft vocabulary. [Five alternating pairs](#five-alternating-pairs-on-16k-orders) matched every output ID and the text. The first token arrived later and [32K code](#screening-on-fresh-requests) showed no end-to-end gain. Direct generation remains the default.
+
+The target-only experiment asks how much time the model has left for guessing after it checks a block. The [overnight profile](INFERENCE_BOTTLENECKS.md) measured native multi-token prediction. Here we supply correct guesses for free. This removes drafting, real misses and most recovery costs. **These rates cannot be quoted as generation performance.**
+
+## Setup
+
+The [local probe](../validation/gguf/verify_blocks.cpp) uses b13044's C API with the packed Metal library, identical UD-IQ4_XS shards, CPU-mapped per-layer embeddings, Flash Attention, a 4,096-token batch and 2,048-token microbatches on one 10-core M5 with 32 GB. The [reproduction steps](../validation/gguf/README.md#target-only-verification-and-short-projections) include both direct controls. Model loading and prompt preparation are excluded. No model, predictor or weights were added.
+
+Fresh stock and packed server controls produced matching input IDs, 192 output IDs and text on the 16,384-token synthetic orders task. They took 41.83 and 23.75 seconds respectively in a single control pass. Use the [paired benchmark](QWEN4_METALPORT.md#results-on-m5) for published performance comparisons.
+
+For each trial we cleared the model's memory, processed the entire prompt and checked the first token. The short sweep reserved seven rollback slots even at width one to keep the state machinery fixed. Each block of width W scores one pending token and up to W−1 known guesses. Target selection uses all vocabulary logits. The last block is shortened to end at exactly 192 tokens. Time per cycle includes host dispatch, synchronization, greedy selection and a check on the committed position. The wait includes GPU computation, so it cannot be counted separately as avoidable synchronization overhead.
+
+## Decision criteria
+
+A 90 token/s decoder has 2,122.22 ms to emit 191 tokens after the first. Subtract the measured target time and divide by the actual cycle count. Positive time is the most that remains for a proposal source and any additional work at perfect acceptance. A negative result means this block size already misses the budget.
+
+A useful predictor would need to fit inside that budget **and** supply enough correct guesses. Use measured accepted tokens per cycle and full answer time when comparing real candidates. The overhead of preparing speculative state matters even if the target scores quickly. The [earlier long-answer failure](INFERENCE_BOTTLENECKS.md#longer-answers-and-the-quality-gate) motivates the exact score checks below. The speed and transfer gates still apply.
+
+## Verification budget with the server's prompt batches
+
+The [matched sweep](../evidence/qwen4/verification-aligned.json) accounts for 191 post-first tokens per trial. Width four was timed twice. Other widths had one timed trial each. Rates use median time and include the short final block. This is the packed control with free known guesses on a short answer. Its longer answers fail the quality gate below.
+
+| Width | Cycles | Tokens per cycle | Target time per cycle | Target-only tokens/s | Balance at 90 tokens/s |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 191 | 1.00 | 29.41 ms | 34.01 | −18.30 ms |
+| 2 | 96 | 1.99 | 36.24 ms | 54.90 | −14.13 ms |
+| 3 | 64 | 2.98 | 41.68 ms | 71.60 | −8.52 ms |
+| 4 | 48 | 3.98 | 46.84 ms | 84.95 | −2.63 ms |
+| 6 | 32 | 5.97 | 57.08 ms | 104.56 | +9.24 ms |
+| 8 | 24 | 7.96 | 68.41 ms | 116.34 | +20.02 ms |
+
+Width eight requires 6.16 committed tokens per cycle with free proposals or 6.61 with 5 ms of extra work. The earlier native head took 15.21 ms to draft just three guesses. It cannot be assumed to supply seven for the same cost. Width eight also took 23.11 s to process the prompt, bringing its target-only duration to about 24.75 s. This is already longer than the fresh direct control at 23.75 s. The four-row replay experiment addresses part of this setup cost.
+
+## Rejection checks
+
+All **18 of 18** rejection positions across widths 2, 3, 4, 6 and 8 passed. For each width the probe replaced a guess with a different token at each possible offset in successive cycles. It discarded the rejected suffix, verified the cache's last committed position, and checked the replacement and every subsequent greedy ID against direct generation. No mismatches occurred across the 12 matched trials. This tests continued behavior on a short fixture. It does not prove equality of internal tensors, repeated rejection at arbitrary positions, or correctness past the earlier long-answer divergences.
+
+Peak process RSS in the [older uniform-batch sweep](../evidence/qwen4/verification-target.json) was 18.04 GiB. System-wide swap used went from 13,179 to 16,360 MiB. These numbers cover different resources and other processes were active. The forced width-four request took 46.34 s for prefill, roughly twice the usual 23 s in rollback mode. Its timing and those of every other forced trial are excluded from the idealized budget. The first width-six sample overlapped a local CPU build. The [6, 8, 8, 6 repeat](../evidence/qwen4/verification-post-sweep.json) after the first render matched 192 IDs each time. The two width-eight passes reached 118.2 and 116.9 target-only tokens/s. Both this repeat and the original sweep used uniform 4,096-token prompt batches. They are historical measurements. The current probe requires the server’s exact boundaries after the long-answer check exposed a difference.
+
+## Projection layout experiment
+
+The M5 dispatch log showed the short Q5_K and Q8_0 projections already use a matrix kernel that shares weight loads across up to eight tokens. The [experimental builder](../validation/gguf/build_short_blocks.py) instead varies how many output rows share the activation reads. It requests 8, 16 or 32 rows per group, retaining the existing reduction split and the original dispatch if the thread or shared-memory limit would be exceeded.
+
+All three builds produced the same FP32 hashes as the packed control for **36 shapes in four alternating rounds**. This includes unmodified fallback shapes. Another renderer overlapped the screen. The control alone ranged from 1.09 to 2.98 ms on the large width-eight Q5_K case and 0.49 to 1.85 ms on Q8_0. The [raw screen](../evidence/qwen4/verification-projections.json) supports correctness only. No layout was promoted.
+
+
+## Results after the render
+
+All three [short projection candidates](../evidence/qwen4/verification-post-short.json) matched the packed reference on all 36 shapes across four rounds, including tails. The 16-row layout reduced the large Q5_K projection from 1.339 to 1.170 ms at width six and from 1.317 to 1.194 ms at width eight. It was slower on the corresponding Q8_0 projections. We restricted that experiment to eligible Q5_K operations.
+
+The [long prompt screen](../evidence/qwen4/verification-post-long.json) matched all 14 shapes in all four rounds. Increasing Q5_K depth from 64 to 128 raised the large projection from 8.14 to 8.52 ms. A 64-element Q8_0 slice reduced two narrow projections from 0.867 to 0.658 ms and 1.321 to 1.131 ms. The [combined build](../validation/gguf/build_verify_candidate.py) tests only narrow Q8_0 projections, the short Q5_K change and four-row recurrent replay. These numbers are isolated kernel medians.
+
+## Long-answer quality gate
+
+A first attempt at replaying the 16K prompt in uniform 4,096-token batches changed token 245 **even in direct mode**. The actual server ended batches at 4,096, 8,192, 12,288, 14,332, 16,380 and 16,384. Recording and replaying these positions restored all 1,024 direct decisions. The quality audit rejects different batch boundaries. It records scores around the known divergence and at the first changed decision. After a mismatch it feeds recorded tokens solely for diagnosis.
+
+On [16K orders](../evidence/qwen4/verification-state16.json) the direct decision at output position 674 had a margin of only 0.00605. Four- and eight-token blocks picked a different winner by 0.02122 and 0.05431 respectively. Both had perfect guesses and zero rejections. Forced rejections at all seven positions still produced the width-eight decision at 674. Scoring just the retained prefixes without any rejection moved the first failure to 694. The backend serialized different bytes after these two paths. They process different block widths and can retain different history, so this alone cannot establish a rollback bug.
+
+The [32K code audit](../evidence/qwen4/verification-state32.json) confirms that checking one known failure position is insufficient. Each cell below shows the **first changed token** against the server's direct 1,024-token answer. The direct C++ probes also matched the earlier server answer hashes. A fresh direct 32K code control ran at 863.36 prompt and 34.02 generated tokens/s in one pass. We excluded the timing of the 16K server control because it coincided with other work.
+
+| Input | Direct | Width 4 | Width 8 | Width 8 with rejections | Retained prefixes only |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 16K orders | All exact | 674 | 674 | 674 | 694 |
+| 32K code | All exact | 382 | 760 | 760 | 441 |
+
+Direct mode reserves zero rollback slots. The other passes reserve three or seven. The width-eight trials with and without rejections diverged at the same position on each workload. This reproduces the failures without an active proposer. It leaves multiple possible contributors, including state layout, floating-point reductions and the changing batch dimensions. Only direct generation passes both long controls with the original projection dispatch.
+
+## Can the prompt itself supply guesses?
+
+A [causal suffix lookup](../validation/gguf/suffix_probe.py) indexed only previously seen tokens, starting with the prompt and the first answer token. It tested five minimum match lengths and three maximum block widths. The [offline coverage test](../evidence/qwen4/verification-suffix.json) gave the following best observed results over those settings.
+
+| Input | Answer length | Committed tokens per cycle, including one target prediction |
+| --- | ---: | ---: |
+| 16K orders | 192 | 1.16 |
+| 16K orders | 1,024 | 1.31 |
+| 32K code | 1,024 | 1.22 |
+
+At 1.31 tokens per cycle, all work would need to fit in about 14.6 ms to reach 90 tokens/s. Even the single-token path took about 28 ms in the [earlier direct profile](INFERENCE_BOTTLENECKS.md). These prompts provide too little repetition to justify integrating that lookup by default. Highly repetitive edits remain untested. This simulation measures coverage only.
+
+## Single-token generation and other models
+
+All three [row schedules](../evidence/qwen4/verification-decode.json) matched the packed reference across 11 single-token shapes in four alternating rounds. The large Q5_K median was 0.329 ms for the control and 0.331–0.335 ms on the variants. The 65,536-row Q6_K proxy took 1.023 ms on the control and 1.026–1.053 ms otherwise. Q8_0 results varied widely. There was no consistent reason to change the direct schedule.
+
+The combined build passed [14 long](../evidence/qwen4/verification-mix-dense.json) and [36 short](../evidence/qwen4/verification-mix-short-blocks.json) tensor checks in each of two rounds. [Transfer checks](../evidence/qwen4/verification-transfer.json) covered Qwen2.5-1.5B, Qwen3.5-0.8B and SmolLM2-360M at 512 and 2,048 prompt tokens with 64 outputs. The combined build matched stock IDs and text on all 24 requests including warmups. Packed also matched all 24. These are direct regressions and include fallback paths. They do not test multi-token generation on those models.
+
+## Matching direct-generation arithmetic
+
+Keeping the same prompts, weights, replay path and eight-token blocks, the [projection experiment](../evidence/qwen4/verification-arithmetic.json) switched short dense operations to the matrix-vector implementation used by direct generation. Normal short-block dispatch changed positions 674 and 760. The direct path matched every decision on both inputs. The switch covers Q5_K, Q6_K, Q8_0, BF16 and FP32 together. This experiment cannot identify a single responsible type.
+
+The stronger [full-logit check](../evidence/qwen4/verification-logits.json) used the installed packed library for direct generation. It hashed all 248,320 FP32 scores at each of 1,024 positions, including the first prediction. The score digest matched in each case, including the trial that forced a rejection at each of seven positions. This covers 254,279,680 scores per answer. It establishes equality of the retained score streams for these inputs. It does not establish identical internal caches or guarantee correctness for other models or sampling.
+
+| Fresh input | Exact block IDs | Exact after seven rejections | Prompt tokens/s | Target-only tokens/s | Time per cycle |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 16K orders | 1,024/1,024 | 1,024/1,024 | 821.74 | 65.86 | 121.36 ms |
+| 32K code | 1,024/1,024 | 1,024/1,024 | 791.83 | 65.87 | 121.34 ms |
+
+Each timing is one separate uninstrumented run with perfect guesses. An average cycle retained 1,023 / 128 tokens. At 90 tokens/s the budget is 88.80 ms. That requires about **1.37× faster verification** even when guesses are free. With 15 ms of proposal work it would require about 1.64× at perfect acceptance. Fewer accepted guesses require more. A faster predictor alone cannot deliver the target with this verifier.
+
+The [two- and four-column prototypes](../evidence/qwen4/verification-shared.json) move the loop over input columns inside the reduction over weights. Both changed FP32 outputs on Q5_K and Q6_K shapes. We stopped each on its first failed round and excluded those variants from the server. On the [full-model projection checks](../evidence/qwen4/verification-candidates.json), the narrow Q8 prefill candidate matched the 1,024-token answer but took 17.84 s for the prompt versus 17.72 s for packed. The combined build matched the short answer but changed token 674 on the longer one. Neither replaces the installed backend.
+
+## Real generation with Qwen's native MTP head
+
+The [server experiment](../validation/gguf/build_exact_verify.py) selects direct-style projections on short graphs that return multiple logit vectors. Ordinary prefill ends in a single logit vector even if the last batch is short. This distinction preserved the prompt tail on the fixtures. The [Q8-only screen](../evidence/qwen4/verification-q8-columns.json) kept Q5_K and Q6_K on their original matrix-vector schedule. Both Q8 variants matched the scalar control across all 40 shapes in two rounds. Sharing two columns reduced the large Q8 projection at width four from 0.291 to 0.262 ms. Sharing four took 0.487 ms. We used the two-column variant for real depth-three MTP.
+
+The [actual server runs](../evidence/qwen4/verification-server.json) used greedy decoding and fresh prompts with 1,024 generated tokens each. Tracing confirmed that the verification graph ran. The [earlier direct results](../evidence/qwen4/bottlenecks/long-answers.json) use the same input, model, server and output hashes. They are historical context. Each new row is one traced request, with no alternating pairs or claim of a repeatable speedup. Time excludes loading the model.
+
+| Fixture | Mode | Prompt tokens/s | Generated tokens/s | First token | Complete request |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 16K orders | Earlier direct | 902.40 | 35.93 | 18.16 s | 46.63 s |
+| 16K orders | Direct-style verification | 778.09 | 42.45 | 21.06 s | 45.16 s |
+| 16K orders | Same, shared Q8 pairs | 777.53 | **44.02** | 21.08 s | **44.32 s** |
+| 32K code | Earlier direct | 867.84 | 34.71 | 37.77 s | **67.32 s** |
+| 32K code | Direct-style verification | 759.66 | 34.12 | 43.15 s | 73.13 s |
+| 32K code | Same, shared Q8 pairs | 761.15 | **35.63** | 43.06 s | 71.77 s |
+
+All four experimental requests matched every direct output ID and the final text. The paired Q8 variant and scalar control accepted the same number of guesses, 718 of 911 on orders and 652 of 1,110 on code. Its generation rates were 3.7% and 4.4% higher than the scalar verifier in these runs. The complete requests took about 1.9% less time on each. Both 16K variants logged a compute-buffer size warning at shutdown (481.4 MiB allocated, 455.9 MiB expected). Earlier b13044 MTP runs showed it too. Neither 32K run logged this warning. The separate bitwise score comparison above covers the scalar block probe. The live server checks cover IDs and text.
+
+**Decision.** Keep direct mode enabled. Code lost more time before the first token than generation recovered. The two-column change alone fell short of the 3% end-to-end gate, even before repeatability and transfer requirements. At these observed rates, 16K needs about 2.06× the prompt throughput and 2.04× the generation throughput. Code needs 2.10× and 2.53× respectively. The next useful experiment is to reuse Q5_K and Q6_K weights while retaining the single-token reduction order. Reject the first mismatch against the scalar oracle. In parallel, measure the extra prompt work introduced by the native MTP head separately from direct prefill. Never charge cached tokens as fresh work.
+
+## Reducing draft cost while keeping full target scores
+
+The [draft projection](../validation/gguf/build_draft_rows.py) can score a prefix of the vocabulary for **proposals only**. For example, 65,536 rows out of 248,320 avoid about 74% of the output weight rows on each guess. Contiguous rows avoid a gather. One Metal dispatch computes those dot products and writes negative infinity for the other proposal scores. The target still evaluates every score, reads the full prompt and decides every token. This experiment is greedy and specific to the identified b13044 single-token Q6_K draft graph. Vocabulary order can favor certain languages. The result needs testing on more tokenizers and scripts.
+
+Ten [GPU checks](../validation/gguf/draft_rows_probe.cpp) covered the bitwise scores of retained rows, the end of the masked region, and cases where the optimization must stay off. They include missing graph markers, a multi-column target, unrelated tensor names, a small vocabulary and disabled or invalid limits. The [history experiment](../validation/gguf/build_draft_history.py) can also delay the start of the draft prompt for one fresh text request. It preserves absolute positions. This only limits the initial draft history, with no rolling window during generation.
+
+### Screening on fresh requests
+
+The [individual requests](../evidence/qwen4/verification-draft.json) use one isolated build for both direct and speculative runs, including the Q8 pair verifier. Each starts with an empty cache and generates 1,024 tokens. Timings exclude loading and hashing. All rates are tokens per second. Draft time comes from the server counter for proposal generation, already included in wall time. The integer after MTP is the maximum number of guesses. All draft history is retained unless indicated. Each row is **one exploratory measurement**.
+
+| Input | Mode | Draft rows | Prompt | Generation | First token | Wall | Draft time | Accepted / proposed |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 16K orders | Direct | — | 895.55 | 35.13 | 18.30 s | 47.43 s | — | — |
+| 16K orders | MTP 3 | All | 779.83 | 44.06 | 21.02 s | 44.23 s | 4.64 s | 718 / 911 |
+| 16K orders | MTP 3 | 16,384 | 776.54 | 45.36 | 21.11 s | 43.66 s | 2.12 s | 697 / 974 |
+| 16K orders | MTP 3 | 32,768 | 772.81 | 45.74 | 21.21 s | 43.57 s | 2.29 s | 701 / 962 |
+| 16K orders | MTP 3 | 65,536 | 778.24 | 48.63 | 21.06 s | 42.09 s | 2.52 s | 717 / 914 |
+| 16K orders | MTP 3, last 2,048 | 65,536 | 823.37 | 45.85 | 19.91 s | 42.22 s | 2.58 s | 705 / 951 |
+| 16K orders | MTP 3, last 256 | 65,536 | 829.51 | 46.22 | 19.76 s | 41.89 s | 2.50 s | 701 / 962 |
+| 16K orders | MTP 1 | 65,536 | 770.66 | 46.25 | 21.26 s | 43.38 s | 1.80 s | 492 / 530 |
+| 16K orders | MTP 2 | 65,536 | 758.72 | 46.14 | 21.60 s | 43.77 s | 2.29 s | 644 / 756 |
+| 16K orders | MTP 5 | 65,536 | 776.61 | 40.07 | 21.10 s | 46.63 s | 3.30 s | 779 / 1,211 |
+| 32K code | Direct | — | 862.60 | 34.18 | 37.99 s | 67.93 s | — | — |
+| 32K code | MTP 3 | All | 766.49 | 35.35 | 42.77 s | 71.70 s | 5.86 s | 652 / 1,110 |
+| 32K code | MTP 3 | 65,536 | 764.28 | 38.07 | 42.89 s | 69.76 s | 3.31 s | 650 / 1,116 |
+| 32K code | MTP 3, last 256 | 65,536 | 792.58 | 32.35 | 41.35 s | 72.98 s | 3.61 s | 572 / 1,350 |
+| 32K code | MTP 1 | 65,536 | 750.86 | 41.92 | 43.62 s | 68.01 s | 2.07 s | 447 / 576 |
+| 32K code | MTP 2 | 65,536 | 761.61 | 39.00 | 43.04 s | 69.27 s | 2.94 s | 581 / 883 |
+| 32K code | MTP 5 | 65,536 | 761.07 | 29.68 | 43.07 s | 77.53 s | 4.69 s | 693 / 1,641 |
+
+All 17 requests matched their packed direct reference on output IDs and text, including all four depths on both prompts. The traces confirmed the number of guesses scored across the target graphs. A separate run interrupted by a render restart was discarded. These results are from after the render and encoders finished.
+
+**The shortlist saves proposal work.** At depth three, 65,536 rows cut proposal time by 2.12 s on orders and 2.55 s on code. Complete requests improved by 2.14 s and 1.95 s relative to full-vocabulary drafting. Going smaller reduced acceptance on orders. Limiting initial draft history to 256 tokens shaved 1.30 s off the first token on orders, but the 0.20 s difference in total time is too small to select it. It cost 3.22 s overall on code. For repeated testing we selected three guesses and full history for its orders decode rate and lower risk of losing prompt context.
+
+**Where the time goes.** For 1,023 tokens after the first, depth three with 65,536 rows took 21.04 s on orders and 26.87 s on code. Subtracting the measured proposal time leaves 18.52 s and 23.56 s for verification, catch-up, state, sampling and synchronization together. If proposals were free at the same acceptance rates, that would yield **55.25 and 43.42 tokens/s**. Holding proposal cost fixed, reaching 90 would require speeding up the remaining work by **2.09× and 2.93×** respectively. These are estimates based on single requests. A different proposal distribution changes the calculation.
+
+**Q5 and Q6 scheduling.** The [locality experiment](../evidence/qwen4/verification-k-locality.json) changed the order of workgroups or evaluated two adjacent columns in one group while keeping the same dot products. The four variants matched all 26 shapes in both rounds, 3,496,080 FP32 values per screen. The two-column variant took 0.578 vs 0.587 ms for the large Q5_K case at width four and 0.955 vs 0.977 ms at width eight. The 248,320-row Q6_K proxy at width four took 7.128 vs 7.131 ms. It uses repeated weight rows. No scheduling change was promoted.
+
+The [other-model controls](../evidence/qwen4/verification-draft-transfer.json) cover 24 direct requests including warmups across Qwen2.5-1.5B, Qwen3.5-0.8B and SmolLM2-360M. The candidate server matched the stock output IDs and text with draft environment variables set and MTP disabled. These checks cover direct fallback only.
+
+### Five alternating pairs on 16K orders
+
+The [ten additional requests](../evidence/qwen4/verification-draft-pairs.json) followed the exploratory runs. We alternated which mode ran first in each pair and started a fresh server for every request. Both modes used the same experimental libraries. Each request generated 1,024 tokens and matched the installed packed direct reference on every ID and the text digest. The orders task was also used for tuning, so this measures repeatability on that input.
+
+| Mode | Prompt tokens/s | Generated tokens/s | First token | Wall | Wall range | Peak RSS |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Direct | 891.84 | 34.64 | 18.38 s | 47.91 s | 47.61–48.75 s | 19.89 GiB |
+| Three guesses, 65,536 rows, full history | 769.67 | 47.14 | 21.29 s | 43.01 s | 42.76–43.88 s | 19.88 GiB |
+
+Values are medians except for the wall ranges. RSS covers the child process including loading and mapped pages. **Median paired wall savings were 10.10%**, with individual savings of 9.97–10.75%. Median generation throughput rose 36.1%. The first token took 2.92 s longer. If those rates held at other output lengths, the time saved after the first token would cover the extra setup near 382 output tokens. This estimate should not be used as a routing rule without other prompts.
+
+Every draft request accepted the same 717 of 914 guesses. The five draft servers each warned on shutdown that a Metal compute buffer used 481.41 MiB versus 455.90 MiB reserved. The direct servers did not. The warning comes from the b13044 context destructor comparing the scheduler's final buffer size with its reservation. The cause of the growth is unresolved. No timing excludes a request because it logged this warning.
+
+The measured draft path still needs about 2.08× the prompt throughput and 1.91× the generation throughput to reach 1,600 and 90 tokens/s. Across the five repeats the median estimated rate with free proposals was 53.44 tokens/s. At current proposal cost the remaining generation work needs a 2.17× speedup. Profile the multi-output verification graphs and draft catch-up separately before attempting a more complex predictor.
+
+### A multilingual check
+
+The [held-out test](../evidence/qwen4/verification-draft-tickets.json) used 4,096 input tokens of fictional Thai, Japanese and Chinese support tickets with a Thai instruction. The [fixture generator](../validation/gguf/verification_fixture.py) creates it locally. All four completions matched the packed direct reference on all 192 IDs and the text. These are single requests. The test measures equivalence to greedy generation, without rating the model's language skills.
+
+| Mode | Prompt tokens/s | Generated tokens/s | First token | Wall | Accepted / proposed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Direct | 920.58 | 36.54 | 4.45 s | **9.68 s** | — |
+| Three guesses, 65,536 rows | 813.99 | 28.69 | 5.03 s | 11.69 s | 93 / 292 |
+| Three guesses, 131,072 rows | 791.29 | 31.65 | 5.18 s | 11.22 s | 105 / 256 |
+| Three guesses, all rows | 796.46 | 40.03 | 5.15 s | 9.92 s | 127 / 192 |
+
+The 65,536-row prefix excluded 51 of 192 output tokens here, compared with 7 of 1,024 on orders and 14 of 1,024 on code. Even the larger prefix excluded 33. The full draft recovered acceptance, but setup erased its generation advantage. All three speculative runs logged a buffer size warning on shutdown.
+
+**Decision.** Keep the [experiments](../validation/gguf/README.md#draft-vocabulary-and-recent-prompt-history) isolated. Direct generation won on this shorter request and effectively tied the best code variant. Test a draft vocabulary selected from prompt IDs and recently committed tokens, including its gather cost. Choose direct mode if setup cannot be amortized. Evaluate that policy on separate workloads with no access to future IDs. The buffer growth, first-token penalty and performance on other architectures are unresolved.

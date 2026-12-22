@@ -1,0 +1,171 @@
+{
+  "suite": "dense",
+  "rounds": 2,
+  "metal_sha256": {
+    "packed": "fa1b59956972a24fd601fa3d2ba6085e1e23822a4b945f345ae09ffd12c107fe",
+    "combined": "cb56113308a0edd1622b8d09e6a1de9ea8e2625e2920b19cb1c2cfb723fbc8d4"
+  },
+  "outputs": {
+    "q5_large": [
+      25165824,
+      "179d7ad04087b8546d37b53f362f5d8074193d80b862f68d705008d7e5c923ca"
+    ],
+    "q5_mid": [
+      4194304,
+      "d1dfa4ebe340c23533f283ef806ddb77e8b876fcff332b643f5932ade094044c"
+    ],
+    "q5_tail": [
+      1048572,
+      "1d1f1319a5bc4f0d0489870f902fec44b2f86aa34940c2018954f9ec603a33e2"
+    ],
+    "q5_odd": [
+      394497,
+      "47f1331b43a5ded968a7026c83dc6c6c90d423f7158301f14a62ffbb06592477"
+    ],
+    "q5_small": [
+      262144,
+      "5d8dfa727eced1dd168da4edca3c5b020c6a54ba82290d4338e5d11397b5d1e0"
+    ],
+    "q8_large": [
+      4194304,
+      "cf0eb318c3ec9806ad6ace90a1d285db03e4b67c28ba0a8b596f24228cf67b12"
+    ],
+    "q8_wide": [
+      16777216,
+      "0f95e5698e484ca488d310b13d46cd47da3f05c56d09599377df5ff4eef3627e"
+    ],
+    "q8_mid": [
+      1048576,
+      "8b96206ee15142da645ffa6cf5abe732a3a7c7bbbd2220463346f8519df2b74d"
+    ],
+    "q8_narrow": [
+      532480,
+      "c110aa6a0bda46853bc480f738e590232e0ca558116825c3295ad7b7009e7fb6"
+    ],
+    "q8_tail": [
+      261632,
+      "4fac97953f179cd06ba2d1a28c5933015386283f9e4923bbba86d638e605fc23"
+    ],
+    "q8_short": [
+      261632,
+      "03631a1c8ee1b036de33d70bdae2b5fa9ba4ce3c533a3caa7064e770a588be9a"
+    ],
+    "q8_odd": [
+      398601,
+      "37f883f1f207645171365a3687d3d30d7b7f4d6c680e7fbc14527fcdd1743fe9"
+    ],
+    "q8_small": [
+      262144,
+      "510431e22f4d385d661cf4822d0cc4dd62594c16823933117d9ef309a0891407"
+    ],
+    "q8_batched": [
+      536646,
+      "3785e2c8a34b2f9e4934eb871077ff8b24fc148a49a0747cba479711d2f1d546"
+    ]
+  },
+  "failures": {},
+  "median_ms": {
+    "packed": {
+      "q5_large": 8.13348,
+      "q5_mid": 1.58544,
+      "q5_tail": 0.42742,
+      "q5_odd": 0.5467500000000001,
+      "q5_small": 0.24804500000000002,
+      "q8_large": 3.01179,
+      "q8_wide": 5.756625,
+      "q8_mid": 0.78125,
+      "q8_narrow": 1.1912699999999998,
+      "q8_tail": 0.266435,
+      "q8_short": 0.256065,
+      "q8_odd": 0.31196,
+      "q8_small": 0.25477,
+      "q8_batched": 0.347895
+    },
+    "combined": {
+      "q5_large": 8.162915,
+      "q5_mid": 1.58194,
+      "q5_tail": 0.57623,
+      "q5_odd": 0.88246,
+      "q5_small": 0.250335,
+      "q8_large": 4.00898,
+      "q8_wide": 6.14325,
+      "q8_mid": 0.659065,
+      "q8_narrow": 1.812455,
+      "q8_tail": 0.27056,
+      "q8_short": 0.26095999999999997,
+      "q8_odd": 0.31771,
+      "q8_small": 0.26358499999999996,
+      "q8_batched": 0.733895
+    }
+  },
+  "samples_ms": {
+    "packed": [
+      {
+        "q5_large": 8.13333,
+        "q5_mid": 1.60775,
+        "q5_tail": 0.42163,
+        "q5_odd": 0.36792,
+        "q5_small": 0.24863,
+        "q8_large": 3.009,
+        "q8_wide": 5.74217,
+        "q8_mid": 0.68725,
+        "q8_narrow": 1.25596,
+        "q8_tail": 0.26354,
+        "q8_short": 0.25842,
+        "q8_odd": 0.31167,
+        "q8_small": 0.25771,
+        "q8_batched": 0.34733
+      },
+      {
+        "q5_large": 8.13363,
+        "q5_mid": 1.56313,
+        "q5_tail": 0.43321,
+        "q5_odd": 0.72558,
+        "q5_small": 0.24746,
+        "q8_large": 3.01458,
+        "q8_wide": 5.77108,
+        "q8_mid": 0.87525,
+        "q8_narrow": 1.12658,
+        "q8_tail": 0.26933,
+        "q8_short": 0.25371,
+        "q8_odd": 0.31225,
+        "q8_small": 0.25183,
+        "q8_batched": 0.34846
+      }
+    ],
+    "combined": [
+      {
+        "q5_large": 8.20379,
+        "q5_mid": 1.62192,
+        "q5_tail": 0.726,
+        "q5_odd": 0.70767,
+        "q5_small": 0.251,
+        "q8_large": 3.17004,
+        "q8_wide": 5.94717,
+        "q8_mid": 0.64742,
+        "q8_narrow": 2.33883,
+        "q8_tail": 0.26875,
+        "q8_short": 0.25854,
+        "q8_odd": 0.31921,
+        "q8_small": 0.26492,
+        "q8_batched": 1.11058
+      },
+      {
+        "q5_large": 8.12204,
+        "q5_mid": 1.54196,
+        "q5_tail": 0.42646,
+        "q5_odd": 1.05725,
+        "q5_small": 0.24967,
+        "q8_large": 4.84792,
+        "q8_wide": 6.33933,
+        "q8_mid": 0.67071,
+        "q8_narrow": 1.28608,
+        "q8_tail": 0.27237,
+        "q8_short": 0.26338,
+        "q8_odd": 0.31621,
+        "q8_small": 0.26225,
+        "q8_batched": 0.35721
+      }
+    ]
+  }
+}
