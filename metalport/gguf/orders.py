@@ -260,6 +260,11 @@ def main():
     log_path = args.out.with_suffix(".log")
     if args.out == log_path or args.out.exists() or log_path.exists():
         p.error("Use a fresh output path")
+    run_panel(args, source, options, log_path)
+
+
+def run_panel(args, source, options, log_path):
+    speculative = "--spec-type" in options
     info = subprocess.run(
         [str(args.server.resolve()), "--version"],
         check=True,
@@ -321,6 +326,7 @@ def main():
             result["panels"].append(panel)
             args.out.write_text(json.dumps(result, indent=2, allow_nan=False) + "\n")
             print("Median", n, panel["median"], flush=True)
+    return result
 
 
 if __name__ == "__main__":

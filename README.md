@@ -26,14 +26,16 @@ We tested both paths on the same 10-core Apple M5 with 32 GB of memory. Each tes
 
 ## Qwen4-35B-A3B on a 32 GB MacBook Pro
 
-On the 10-core M5, Qwen4 read a 16K-token prompt at **894 tokens/s** and generated its answer at **35.7 tokens/s**. We used our experimental llama.cpp Metal build with UD-IQ4_XS weights. This benchmark runs separately from MetalPort’s PyTorch runtime.
+**About twice as fast at reading long prompts.** On a 10-core M5, MetalPort’s optional GGUF backend cut the wait for the first token from **76 to 38 seconds** on 32K tokens of source code. Once the answer started, both builds generated about 35 tokens/s.
 
-| Fresh prompt | Prompt processing | Time to first token | Generation |
-| --- | ---: | ---: | ---: |
-| 16,384 tokens · Order analysis | 894 tokens/s | 18.32 s | 35.7 tokens/s |
-| 32,768 tokens · Source code | 868 tokens/s | 37.77 s | 34.8 tokens/s |
+| Fresh prompt | Stock llama.cpp | MetalPort GGUF | Prompt speedup | First token, stock → optimized |
+| --- | ---: | ---: | ---: | ---: |
+| 16K · Order analysis | 450 tokens/s | **886 tokens/s** | **1.97×** | 36.4 → 18.5 s |
+| 32K · Source code | 432 tokens/s | **860 tokens/s** | **1.99×** | 75.9 → 38.1 s |
 
-Each row shows the median of six runs with no prompt reuse. All 192 generated tokens matched the reference on every run. [See the results](docs/QWEN4_SPARSE.md#fresh-prompts) · [Reproduce the benchmark](docs/QWEN4_SPARSE.md#reproduce)
+Both builds used the same llama.cpp b13044 server, UD-IQ4_XS weights, prompts and batch settings. Only the Metal library changed. All 192 generated tokens matched stock on every request. These are medians of three runs per prompt with no prompt reuse. This backend runs separately from PyTorch.
+
+[Build and run Qwen4](docs/QWEN4_METALPORT.md) · [Reproduce the comparison](docs/QWEN4_METALPORT.md#run-the-paired-benchmark) · [Full results](docs/QWEN4_METALPORT.md#results-on-m5)
 
 ## What else we tested
 

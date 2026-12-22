@@ -39,7 +39,7 @@ The [M5 server log excerpt](../evidence/qwen4/iq4-placement.txt) confirms that M
 
 ### Running the 4K and 16K test
 
-Download both UD-IQ4_XS shards (32.04 GB total) and extract the b13044 release for your platform. From the repository root, adjust the two paths below. The [runner](../validation/gguf/orders.py) uses Python 3.11+ and the standard library. Choose a fresh output filename for each run. It also writes a server log beside the JSON file.
+Download both UD-IQ4_XS shards (32.04 GB total) and extract the b13044 release for your platform. From the repository root, adjust the two paths below. The [runner](../metalport/gguf/orders.py) uses Python 3.11+ and the standard library. Choose a fresh output filename for each run. It also writes a server log beside the JSON file.
 
 ```bash
 python3 -m validation.gguf.orders \

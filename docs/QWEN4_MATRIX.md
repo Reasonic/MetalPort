@@ -18,10 +18,10 @@ Three measured runs per build are insufficient to establish a consistent end-to-
 
 ## Kernel changes
 
-The [opt-in builder](../validation/gguf/build_matrix_v6.py) uses a clean llama.cpp b13044 tree. The control is the [fused Metal backend](QWEN4_FUSION.md). Only the matrix build changes these two paths.
+The [opt-in builder](../metalport/gguf/build_matrix_v6.py) uses a clean llama.cpp b13044 tree. The control is the [fused Metal backend](QWEN4_FUSION.md). Only the matrix build changes these two paths.
 
-- The [Q5_K dense kernel](../validation/gguf/dense_pair.metal) unpacks adjacent 32-value groups together. Both groups share packed bytes. The tensor unit receives 64 values per step, halving the number of synchronizations in the accumulation loop. Threadgroup storage for weights rises from 4 to 8 KiB. This path needs FP32 activations, at least 512 input features, 128 output features and 256 tokens in a batch. Other shapes use the previous kernel.
-- The [Q4_K expert kernel](../validation/gguf/expert_q4.metal) extracts four numbers from each 32-bit load. It retains the original half-precision division for the high nibble and uses FP32 scaling before conversion to the weight tile format. Routing, active experts, output slots and accumulation order are unchanged. It inherits the [64-assignment expert path](QWEN4_MOE.md). IQ4_XS expert weights keep the previous implementation.
+- The [Q5_K dense kernel](../metalport/gguf/dense_pair.metal) unpacks adjacent 32-value groups together. Both groups share packed bytes. The tensor unit receives 64 values per step, halving the number of synchronizations in the accumulation loop. Threadgroup storage for weights rises from 4 to 8 KiB. This path needs FP32 activations, at least 512 input features, 128 output features and 256 tokens in a batch. Other shapes use the previous kernel.
+- The [Q4_K expert kernel](../metalport/gguf/expert_q4.metal) extracts four numbers from each 32-bit load. It retains the original half-precision division for the high nibble and uses FP32 scaling before conversion to the weight tile format. Routing, active experts, output slots and accumulation order are unchanged. It inherits the [64-assignment expert path](QWEN4_MOE.md). IQ4_XS expert weights keep the previous implementation.
 
 Neither change depends on the model name. Both require the Metal tensor API. The normal MetalPort defaults and installed server are unchanged.
 

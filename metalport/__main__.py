@@ -15,6 +15,8 @@ def main(argv=None):
         cmd.add_argument("path")
         cmd.add_argument("--json", action="store_true", help="Machine-readable findings")
         cmd.add_argument("--strict", action="store_true", help="Fail on unresolved findings or zero scanned files")
+    from .gguf import cli as gguf
+    gguf.arguments(commands.add_parser("gguf", help="Build, run and compare the optional Qwen4 Metal backend"))
     from . import benchmark
     benchmark.arguments(commands.add_parser("benchmark", help="Benchmark local inference and print a shareable summary"))
     cmd = commands.add_parser("run", help="Execute a trusted inference script with in-memory CUDA compatibility")
@@ -46,6 +48,8 @@ def main(argv=None):
     cmd.add_argument("path")
     cmd.add_argument("arguments", nargs=argparse.REMAINDER, help="Arguments passed to the script")
     args = p.parse_args(argv)
+    if args.mode == "gguf":
+        return gguf.main(args)
     if args.mode == "benchmark":
         import os
         import subprocess

@@ -6,7 +6,7 @@ These tests use the same [verified UD-IQ4_XS weights and llama.cpp b13044 releas
 
 ## Rounds 31–36. Metal mixture-of-experts routing
 
-The [experimental Metal code](../validation/gguf/route.metal) changes the step that groups token assignments by expert. The original b13044 kernel scans the assignments separately for every expert. The experimental version counts assignments in shared memory and uses atomic increments to place each input row in the chosen expert's range. The order of independent rows may vary. Each row retains its original token and slot index. The code leaves expert weights and model arithmetic unchanged.
+The [experimental Metal code](../metalport/gguf/route.metal) changes the step that groups token assignments by expert. The original b13044 kernel scans the assignments separately for every expert. The experimental version counts assignments in shared memory and uses atomic increments to place each input row in the chosen expert's range. The order of independent rows may vary. Each row retains its original token and slot index. The code leaves expert weights and model arithmetic unchanged.
 
 We also varied how the kernel calculates offsets, the order of threadgroups in the matrix multiplication, and the number of rows per tile. The smaller tiles use a matching bound for the descriptor buffer and dispatch grid. The [GPU tests](../tests/test_gguf_route.py) cover 54 combinations across three map implementations, six shapes and three routing patterns. They compare assignment multisets to a CPU reference, including skipped and duplicate assignments, padded input strides and guard values around outputs.
 
@@ -120,7 +120,7 @@ For faster follow-ups try `--microbatch 256`. Add `--verify` for new workloads. 
 
 ## Reproduce the trials
 
-The experimental Metal build is optional. Using a clean copy of the [b13044 source](https://github.com/ggml-org/llama.cpp/tree/b13044), set `source_dir` to its root and `release` to the directory containing the official ARM64 binaries. The [builder](../validation/gguf/build_moe.py) needs macOS command line tools, CMake and Ninja. It verifies the source files it changes and builds only the Metal backend in an isolated copy. Use a new output directory each time. Run from the MetalPort root.
+The experimental Metal build is optional. Using a clean copy of the [b13044 source](https://github.com/ggml-org/llama.cpp/tree/b13044), set `source_dir` to its root and `release` to the directory containing the official ARM64 binaries. The [builder](../metalport/gguf/build_moe.py) needs macOS command line tools, CMake and Ninja. It verifies the source files it changes and builds only the Metal backend in an isolated copy. Use a new output directory each time. Run from the MetalPort root.
 
 ```sh
 set -e

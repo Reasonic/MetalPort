@@ -1,0 +1,465 @@
+{
+ "suite": "recurrent",
+ "rounds": 4,
+ "metal_sha256": {
+  "staged": "6b2248c127b8cdc80179dec39c9ad271733d72085c6f0f36565ce3155278d04c",
+  "rows2": "693560396f7c0effca0b9425f9403c2694265e32dc5ad46f3c11d60ff90b0077",
+  "rows8": "0d53394f943e2ce4bc6483beeea5db8d69e8403199c2c8b3c048393e7ea680fc",
+  "vector": "9618521f4a68f2f7566a32cb288b407f38b9e6906ed27b90bb0185a021cf44ec",
+  "unroll": "1fda41047e48b910826b8bf8235f97328e46db6c46b9055e94e48815ca0b75c2",
+  "prefetch": "84bed746e501ee9fe74a53a549e2ca35c9342b620bb0f43ff6deac8cbc980c38"
+ },
+ "outputs": {
+  "long": [
+   8912896,
+   "403a640e58c96f53a0f36f2c19a61efdf1f0d92307c4cc51311028ae18e81644"
+  ],
+  "short": [
+   2621440,
+   "d55bdb907233fcc7710d5a4c346b32e9f3a48ca29b724dc99d4a6164a819c072"
+  ],
+  "boundary": [
+   81920,
+   "79b28fe588ffc4b98de1e8133ed4da7d0709955b5bdf799a692c13ae1d060e72"
+  ],
+  "odd_strided": [
+   1052672,
+   "76a42eae429b97fa08ac26bf05b7a99d5df80728b2eb2d4b4b67eadd025f05cc"
+  ],
+  "delta": [
+   4718592,
+   "6ecde17819f64d1b4e1e76551f4b6b6b60238c65b45f69afbba7fddd1217e35c"
+  ],
+  "below": [
+   162816,
+   "2c81ca599d307f1714c1d7f72aec05f3639828ceadf5167f85d30aafb7c75b6b"
+  ],
+  "strided": [
+   327680,
+   "c0591948fc57ad50df8eca50fd71b3fff50bb7c4bc554a2d5bccf93022090b24"
+  ],
+  "odd": [
+   1576960,
+   "5021aec1ea13ce418b51904c39ebef628d46a080f357f0c57f700f626ccf94a4"
+  ],
+  "small": [
+   98816,
+   "a01293c91156d016eeda1213b7cfc53b44506e2b8c1b4bb1a4f036fbc2d3a3f3"
+  ],
+  "channel": [
+   197632,
+   "c979f3a068103969849ee1720df87f9132193d815b216da67f5cf667c2d20726"
+  ],
+  "decode": [
+   132096,
+   "8c9a18ea20999cf41787a87297bb52576342d74b190700da7eaccfe5271882dc"
+  ]
+ },
+ "failures": {},
+ "median_ms": {
+  "staged": {
+   "long": 5.845065,
+   "short": 1.658625,
+   "boundary": 0.216065,
+   "odd_strided": 0.59477,
+   "delta": 3.078355,
+   "below": 0.231185,
+   "strided": 0.259,
+   "odd": 0.93106,
+   "small": 0.258355,
+   "channel": 0.28573000000000004,
+   "decode": 0.19899499999999998
+  },
+  "rows2": {
+   "long": 6.239875,
+   "short": 1.721835,
+   "boundary": 0.215375,
+   "odd_strided": 0.5884400000000001,
+   "delta": 3.20129,
+   "below": 0.23723,
+   "strided": 0.25348,
+   "odd": 0.9516450000000001,
+   "small": 0.38039500000000004,
+   "channel": 0.397145,
+   "decode": 0.20181
+  },
+  "rows8": {
+   "long": 6.176875,
+   "short": 1.6959149999999998,
+   "boundary": 0.226375,
+   "odd_strided": 0.650435,
+   "delta": 3.192815,
+   "below": 0.23726999999999998,
+   "strided": 0.25875000000000004,
+   "odd": 0.96648,
+   "small": 0.254645,
+   "channel": 0.28708500000000003,
+   "decode": 0.203545
+  },
+  "vector": {
+   "long": 5.36308,
+   "short": 1.4721899999999999,
+   "boundary": 0.21139999999999998,
+   "odd_strided": 0.524625,
+   "delta": 2.713895,
+   "below": 0.235685,
+   "strided": 0.24906499999999998,
+   "odd": 0.8431,
+   "small": 0.25895999999999997,
+   "channel": 0.39208,
+   "decode": 0.32048
+  },
+  "unroll": {
+   "long": 5.361269999999999,
+   "short": 1.47804,
+   "boundary": 0.21051999999999998,
+   "odd_strided": 0.52675,
+   "delta": 2.7404349999999997,
+   "below": 0.234395,
+   "strided": 0.24996,
+   "odd": 0.84175,
+   "small": 0.5118750000000001,
+   "channel": 0.27393500000000004,
+   "decode": 0.20198
+  },
+  "prefetch": {
+   "long": 5.5908549999999995,
+   "short": 1.5533350000000001,
+   "boundary": 0.21194000000000002,
+   "odd_strided": 0.54521,
+   "delta": 2.89196,
+   "below": 0.235355,
+   "strided": 0.25043499999999996,
+   "odd": 0.875105,
+   "small": 0.382645,
+   "channel": 0.39594,
+   "decode": 0.20083
+  }
+ },
+ "samples_ms": {
+  "staged": [
+   {
+    "long": 5.91108,
+    "short": 1.69287,
+    "boundary": 0.22317,
+    "odd_strided": 0.59529,
+    "delta": 3.27408,
+    "below": 0.228,
+    "strided": 0.25712,
+    "odd": 0.96637,
+    "small": 0.49279,
+    "channel": 0.51575,
+    "decode": 0.19987
+   },
+   {
+    "long": 5.83467,
+    "short": 1.65712,
+    "boundary": 0.21638,
+    "odd_strided": 0.64013,
+    "delta": 3.08871,
+    "below": 0.23312,
+    "strided": 0.25604,
+    "odd": 0.92554,
+    "small": 0.25429,
+    "channel": 0.29696,
+    "decode": 0.21379
+   },
+   {
+    "long": 5.85546,
+    "short": 1.66004,
+    "boundary": 0.21575,
+    "odd_strided": 0.59425,
+    "delta": 3.0625,
+    "below": 0.23908,
+    "strided": 0.26088,
+    "odd": 0.93137,
+    "small": 0.25262,
+    "channel": 0.2745,
+    "decode": 0.19812
+   },
+   {
+    "long": 5.83021,
+    "short": 1.65721,
+    "boundary": 0.2075,
+    "odd_strided": 0.59283,
+    "delta": 3.068,
+    "below": 0.22925,
+    "strided": 0.26404,
+    "odd": 0.93075,
+    "small": 0.26242,
+    "channel": 0.27254,
+    "decode": 0.19583
+   }
+  ],
+  "rows2": [
+   {
+    "long": 6.24333,
+    "short": 1.71296,
+    "boundary": 0.20438,
+    "odd_strided": 0.57675,
+    "delta": 3.20108,
+    "below": 0.23513,
+    "strided": 0.25521,
+    "odd": 0.94833,
+    "small": 0.50933,
+    "channel": 0.51929,
+    "decode": 0.20429
+   },
+   {
+    "long": 6.23287,
+    "short": 1.72546,
+    "boundary": 0.21683,
+    "odd_strided": 0.59446,
+    "delta": 3.19946,
+    "below": 0.23717,
+    "strided": 0.25342,
+    "odd": 0.95496,
+    "small": 0.25279,
+    "channel": 0.52008,
+    "decode": 0.19933
+   },
+   {
+    "long": 6.23642,
+    "short": 1.73346,
+    "boundary": 0.21554,
+    "odd_strided": 0.58675,
+    "delta": 3.2015,
+    "below": 0.23729,
+    "strided": 0.2525,
+    "odd": 0.93942,
+    "small": 0.25054,
+    "channel": 0.27425,
+    "decode": 0.194
+   },
+   {
+    "long": 6.41171,
+    "short": 1.71821,
+    "boundary": 0.21521,
+    "odd_strided": 0.59013,
+    "delta": 3.33029,
+    "below": 0.24004,
+    "strided": 0.25354,
+    "odd": 0.95862,
+    "small": 0.508,
+    "channel": 0.275,
+    "decode": 0.20733
+   }
+  ],
+  "rows8": [
+   {
+    "long": 6.24867,
+    "short": 1.69762,
+    "boundary": 0.22246,
+    "odd_strided": 0.61875,
+    "delta": 3.24508,
+    "below": 0.23483,
+    "strided": 0.26033,
+    "odd": 0.96767,
+    "small": 0.25717,
+    "channel": 0.2745,
+    "decode": 0.20463
+   },
+   {
+    "long": 6.15738,
+    "short": 1.71129,
+    "boundary": 0.227,
+    "odd_strided": 0.65183,
+    "delta": 3.19,
+    "below": 0.2375,
+    "strided": 0.25717,
+    "odd": 0.96988,
+    "small": 0.24967,
+    "channel": 0.274,
+    "decode": 0.20246
+   },
+   {
+    "long": 6.14525,
+    "short": 1.69421,
+    "boundary": 0.22575,
+    "odd_strided": 0.64904,
+    "delta": 3.19563,
+    "below": 0.23967,
+    "strided": 0.26208,
+    "odd": 0.96529,
+    "small": 0.25212,
+    "channel": 0.29967,
+    "decode": 0.19783
+   },
+   {
+    "long": 6.19637,
+    "short": 1.67629,
+    "boundary": 0.2465,
+    "odd_strided": 0.65875,
+    "delta": 3.18679,
+    "below": 0.23704,
+    "strided": 0.25121,
+    "odd": 0.96329,
+    "small": 0.26133,
+    "channel": 0.51963,
+    "decode": 0.20642
+   }
+  ],
+  "vector": [
+   {
+    "long": 5.41896,
+    "short": 1.50846,
+    "boundary": 0.20967,
+    "odd_strided": 0.52517,
+    "delta": 2.73471,
+    "below": 0.23554,
+    "strided": 0.24813,
+    "odd": 0.84137,
+    "small": 0.51954,
+    "channel": 0.53163,
+    "decode": 0.19821
+   },
+   {
+    "long": 5.34883,
+    "short": 1.47392,
+    "boundary": 0.21313,
+    "odd_strided": 0.52029,
+    "delta": 2.71396,
+    "below": 0.23583,
+    "strided": 0.24754,
+    "odd": 0.84879,
+    "small": 0.26021,
+    "channel": 0.26663,
+    "decode": 0.19942
+   },
+   {
+    "long": 5.37733,
+    "short": 1.47046,
+    "boundary": 0.20946,
+    "odd_strided": 0.52408,
+    "delta": 2.71225,
+    "below": 0.23629,
+    "strided": 0.25075,
+    "odd": 0.84483,
+    "small": 0.25221,
+    "channel": 0.51483,
+    "decode": 0.44154
+   },
+   {
+    "long": 5.33521,
+    "short": 1.46404,
+    "boundary": 0.21346,
+    "odd_strided": 0.53425,
+    "delta": 2.71383,
+    "below": 0.23212,
+    "strided": 0.25,
+    "odd": 0.83483,
+    "small": 0.25771,
+    "channel": 0.26933,
+    "decode": 0.44162
+   }
+  ],
+  "unroll": [
+   {
+    "long": 5.44412,
+    "short": 1.47287,
+    "boundary": 0.2135,
+    "odd_strided": 0.52438,
+    "delta": 2.72579,
+    "below": 0.23667,
+    "strided": 0.24971,
+    "odd": 0.84642,
+    "small": 0.25138,
+    "channel": 0.27454,
+    "decode": 0.20242
+   },
+   {
+    "long": 5.27825,
+    "short": 1.48792,
+    "boundary": 0.21004,
+    "odd_strided": 0.52829,
+    "delta": 2.70142,
+    "below": 0.23525,
+    "strided": 0.24904,
+    "odd": 0.85325,
+    "small": 0.51954,
+    "channel": 0.27325,
+    "decode": 0.19937
+   },
+   {
+    "long": 5.54012,
+    "short": 1.47858,
+    "boundary": 0.20508,
+    "odd_strided": 0.527,
+    "delta": 2.75508,
+    "below": 0.2285,
+    "strided": 0.25662,
+    "odd": 0.83708,
+    "small": 0.50858,
+    "channel": 0.51542,
+    "decode": 0.20154
+   },
+   {
+    "long": 5.27842,
+    "short": 1.4775,
+    "boundary": 0.211,
+    "odd_strided": 0.5265,
+    "delta": 2.89517,
+    "below": 0.23354,
+    "strided": 0.25021,
+    "odd": 0.82488,
+    "small": 0.51517,
+    "channel": 0.27333,
+    "decode": 0.20404
+   }
+  ],
+  "prefetch": [
+   {
+    "long": 5.59229,
+    "short": 1.54992,
+    "boundary": 0.21042,
+    "odd_strided": 0.54892,
+    "delta": 2.87054,
+    "below": 0.22967,
+    "strided": 0.25438,
+    "odd": 0.87708,
+    "small": 0.50929,
+    "channel": 0.51471,
+    "decode": 0.20121
+   },
+   {
+    "long": 5.58942,
+    "short": 1.55675,
+    "boundary": 0.21346,
+    "odd_strided": 0.53738,
+    "delta": 2.90529,
+    "below": 0.23533,
+    "strided": 0.25083,
+    "odd": 0.87221,
+    "small": 0.256,
+    "channel": 0.27717,
+    "decode": 0.20112
+   },
+   {
+    "long": 5.60412,
+    "short": 1.56713,
+    "boundary": 0.21508,
+    "odd_strided": 0.54479,
+    "delta": 2.88142,
+    "below": 0.23971,
+    "strided": 0.25004,
+    "odd": 0.87313,
+    "small": 0.52417,
+    "channel": 0.52625,
+    "decode": 0.19925
+   },
+   {
+    "long": 5.58725,
+    "short": 1.54775,
+    "boundary": 0.20742,
+    "odd_strided": 0.54563,
+    "delta": 2.9025,
+    "below": 0.23538,
+    "strided": 0.24842,
+    "odd": 0.87854,
+    "small": 0.25038,
+    "channel": 0.27525,
+    "decode": 0.20054
+   }
+  ]
+ }
+}

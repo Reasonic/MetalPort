@@ -1,5 +1,7 @@
 # Testing a local GGUF model on Metal
 
+For the installed commands and the Python API, start with [Qwen4 on the MetalPort GGUF backend](../../docs/QWEN4_METALPORT.md). The historical validation commands below still work from the repository root.
+
 [Measurements on M5](../../docs/QWEN4_TUNING.md) · [Baseline and file hashes](../../docs/QWEN4_BENCHMARK.md#reproduction)
 
 The [joint Q5 and attention experiment](../../docs/QWEN4_JOINT.md) measured 888 tokens/s at 16K and 887 at 32K. The small changes went in opposite directions across prompts.

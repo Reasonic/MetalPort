@@ -8,7 +8,7 @@ version = "0.33.0"
 description = "Inspect and run supported CUDA-dependent PyTorch inference scripts on Apple silicon"
 readme = "README.md"
 license = "MIT"
-license-files = ["LICENSE", "MLX-LICENSE"]
+license-files = ["LICENSE", "MLX-LICENSE", "LLAMA-CPP-LICENSE"]
 requires-python = ">=3.11"
 dependencies = ["torch>=2.9"]
 
@@ -31,7 +31,8 @@ sparse = ["numpy>=1.26"]
 metalport = "metalport.__main__:main"
 
 [tool.setuptools]
-packages = ["metalport", "metalport.compiler"]
+packages = ["metalport", "metalport.compiler", "metalport.gguf"]
 
 [tool.setuptools.package-data]
+"metalport.gguf" = ["*.metal"]
 metalport = ["*.metal","*.cu","*.mm"]

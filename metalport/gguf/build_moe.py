@@ -73,12 +73,15 @@ def build_variants(variants, hashes, patch):
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("source", "release", "out"):
         parser.add_argument("--" + name, type=Path, required=True)
-    args = parser.parse_args()
+    build(parser.parse_args(), variants, hashes, patch)
+
+
+def build(args, variants, hashes, patch):
     out = args.out.resolve()
     if out.is_relative_to(args.source.resolve()) or out.is_relative_to(
         args.release.resolve()
     ):
-        parser.error("Use a separate build directory")
+        raise ValueError("Use a separate build directory")
     out.mkdir(parents=True, exist_ok=False)
     root = out / "source"
     shutil.copytree(args.source, root, ignore=shutil.ignore_patterns(".git", "build"))

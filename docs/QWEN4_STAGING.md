@@ -51,10 +51,10 @@ We also logged the encodes in the four preceding graphs (3, 7, 11 and 15) with n
 
 ## What changed
 
-The [experimental builder](../validation/gguf/build_stage_v10.py) modifies only the b13044 llama.cpp Metal backend. It uses shapes, layouts and graph relationships to select the kernels. This experiment is separate from automatic PyTorch compatibility in MetalPort.
+The [experimental builder](../metalport/gguf/build_stage_v10.py) modifies only the b13044 llama.cpp Metal backend. It uses shapes, layouts and graph relationships to select the kernels. This experiment is separate from automatic PyTorch compatibility in MetalPort.
 
 * **Routed expert projections.** The previous IQ4_XS kernel read the same FP32 activations and converted them to half precision for every output tile. The new kernel converts them once alongside the route map and reads the result after the existing barrier. For a 2,048 × 2,048 input this stage uses 8 MiB of otherwise unused gate storage. The path requires a contiguous shared input, sufficient aligned scratch space and no overlaps. The matrix inputs retain the same half values, and the accumulators remain FP32. Q4_K keeps its previous path.
-* **Sigmoid gates.** A [single kernel](../validation/gguf/sigmoid_product.metal) reads a dense or row-padded gate projection and multiplies the sigmoid by the activation. A gate with 8,388,608 values avoids a 32 MiB write and subsequent 32 MiB read. An independent intervening sigmoid still produces its own output. If the intermediate is visible, has another consumer, or the layout is unsafe, the original operations run.
+* **Sigmoid gates.** A [single kernel](../metalport/gguf/sigmoid_product.metal) reads a dense or row-padded gate projection and multiplies the sigmoid by the activation. A gate with 8,388,608 values avoids a 32 MiB write and subsequent 32 MiB read. An independent intervening sigmoid still produces its own output. If the intermediate is visible, has another consumer, or the layout is unsafe, the original operations run.
 
 Changing expert tile traversal slowed the isolated operation. Enabling the gate fusion during graph planning caused repeated graph reallocations in the first full-model experiment. The retained implementation only fuses within an existing command buffer after allocation. Profiling and rejected builds are excluded from the throughput results.
 

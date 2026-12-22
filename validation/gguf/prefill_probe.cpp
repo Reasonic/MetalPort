@@ -130,6 +130,16 @@ int main(int argc, char ** argv) {
         ggml_backend_free(gpu);
         return ok ? 0 : 1;
     }
+    if (argc==2 && !strcmp(argv[1], "delta_schedule")) {
+        auto * gpu = ggml_backend_metal_init();
+        if (!gpu) return 1;
+        const bool ok = recurrent(gpu, "long", 2048, 32, 128, 1)
+            && recurrent(gpu, "short", 512, 32, 128, 1)
+            && recurrent(gpu, "boundary", 32, 4, 128, 1)
+            && recurrent(gpu, "odd_strided", 129, 16, 128, 2, 1, true);
+        ggml_backend_free(gpu);
+        return ok ? 0 : 1;
+    }
     const bool projection = argc == 2 && !strcmp(argv[1], "projection");
     const bool extended = projection || (argc == 2 && !strcmp(argv[1], "extended"));
     if (argc > 2 || (argc == 2 && strcmp(argv[1], "delta") &&

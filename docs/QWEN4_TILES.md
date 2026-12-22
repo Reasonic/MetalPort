@@ -19,10 +19,10 @@ The 16K row pools the six timed samples per build before taking medians. Both ru
 
 ## How it works
 
-The [opt-in builder](../validation/gguf/build_tiles_v8.py) starts with the [paired expert backend](QWEN4_EXPERT_PAIR.md) and changes the dense matrix multiplication shader in a source-verified llama.cpp b13044 tree. Both builds use the same expert routing, attention, precision and checkpoint. Two changes apply by tensor type and shape, independently of the model name.
+The [opt-in builder](../metalport/gguf/build_tiles_v8.py) starts with the [paired expert backend](QWEN4_EXPERT_PAIR.md) and changes the dense matrix multiplication shader in a source-verified llama.cpp b13044 tree. Both builds use the same expert routing, attention, precision and checkpoint. Two changes apply by tensor type and shape, independently of the model name.
 
 - **Tile order.** Neighboring threadgroups work across output features for one tile of input tokens. This gives the GPU more opportunity to reuse the same activations from cache. The new order covers Q5_K and Q8_0 weights with FP32 input on the Metal tensor path, at least 1,024 input features, 512 output features and 512 tokens. The shader converts the original grid to a linear index, then uses quotient and remainder to visit every output tile exactly once. It keeps the original order for grids exceeding a 32-bit index. The grid size, batch indexing, accumulation order and bounds checks stay the same.
-- **Q5_K unpacking.** The compiler can see all four 64-weight slices of a 256-weight block together. Each slice still feeds the same multiply and FP32 accumulator in order. This applies to the existing [paired loader](../validation/gguf/dense_pair.metal) at 512 or more input features, 128 or more output features and 256 or more tokens. It needs no additional threadgroup storage.
+- **Q5_K unpacking.** The compiler can see all four 64-weight slices of a 256-weight block together. Each slice still feeds the same multiply and FP32 accumulator in order. This applies to the existing [paired loader](../metalport/gguf/dense_pair.metal) at 512 or more input features, 128 or more output features and 256 or more tokens. It needs no additional threadgroup storage.
 
 ## Isolated results
 

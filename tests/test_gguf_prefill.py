@@ -351,7 +351,9 @@ class PrefillTests(unittest.TestCase):
     def test_tiles_require_pinned_loop(self):
         from textwrap import indent
 
-        body = Path(check_prefill.__file__).with_name("dense_pair.metal").read_text()
+        from metalport import gguf
+
+        body = Path(gguf.__file__).with_name("dense_pair.metal").read_text()
         snippet = OFFSETS + "\n" + indent(body, "    ")
         changed = dense_tiles(snippet)
         self.assertEqual(changed.count("mm.run("), 1)
