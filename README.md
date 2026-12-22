@@ -24,6 +24,17 @@ We tested both paths on the same 10-core Apple M5 with 32 GB of memory. Each tes
 
 [Reproduce the Qwen and HunyuanVideo tests](benchmarks/community/README.md#reproduce-the-readme-highlights)
 
+## Qwen4-35B-A3B on a 32 GB MacBook Pro
+
+On the 10-core M5, Qwen4 read a 16K-token prompt at **894 tokens/s** and generated its answer at **35.7 tokens/s**. We used our experimental llama.cpp Metal build with UD-IQ4_XS weights. This benchmark runs separately from MetalPort’s PyTorch runtime.
+
+| Fresh prompt | Prompt processing | Time to first token | Generation |
+| --- | ---: | ---: | ---: |
+| 16,384 tokens · Order analysis | 894 tokens/s | 18.32 s | 35.7 tokens/s |
+| 32,768 tokens · Source code | 868 tokens/s | 37.77 s | 34.8 tokens/s |
+
+Each row shows the median of six runs with no prompt reuse. All 192 generated tokens matched the reference on every run. [See the results](docs/QWEN4_SPARSE.md#fresh-prompts) · [Reproduce the benchmark](docs/QWEN4_SPARSE.md#reproduce)
+
 ## What else we tested
 
 | On the same M5 | What we measured |
