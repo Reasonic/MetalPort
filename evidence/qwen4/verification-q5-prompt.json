@@ -1,0 +1,81 @@
+{
+ "suite": "q5-prompt",
+ "rounds": 4,
+ "metal_sha256": {
+  "eight": "a410869fd4dbe658c4b594f9a63ed22a010d8338511ef681a45fcd7ce71cd5d6",
+  "selected": "08c5892be78389f0535dcc8f9d85837592c1d63993b4678c5ea1596d16a10bf8"
+ },
+ "outputs": {
+  "full": [
+   25165824,
+   "179d7ad04087b8546d37b53f362f5d8074193d80b862f68d705008d7e5c923ca"
+  ],
+  "partial": [
+   25116672,
+   "7bc1691c3c7301dd727a0b9a7a48783d3ccbe78a5109b90b5f87a7c285948784"
+  ],
+  "medium": [
+   4194304,
+   "d1dfa4ebe340c23533f283ef806ddb77e8b876fcff332b643f5932ade094044c"
+  ]
+ },
+ "failures": {},
+ "median_ms": {
+  "eight": {
+   "full": 8.137855,
+   "partial": 8.14052,
+   "medium": 1.55081
+  },
+  "selected": {
+   "full": 7.97994,
+   "partial": 8.020335,
+   "medium": 1.5425200000000001
+  }
+ },
+ "samples_ms": {
+  "eight": [
+   {
+    "full": 8.13775,
+    "partial": 8.14183,
+    "medium": 1.55271
+   },
+   {
+    "full": 8.13862,
+    "partial": 8.13687,
+    "medium": 1.55129
+   },
+   {
+    "full": 8.13796,
+    "partial": 8.14596,
+    "medium": 1.55008
+   },
+   {
+    "full": 8.13121,
+    "partial": 8.13921,
+    "medium": 1.55033
+   }
+  ],
+  "selected": [
+   {
+    "full": 7.9765,
+    "partial": 8.1865,
+    "medium": 1.55117
+   },
+   {
+    "full": 7.98575,
+    "partial": 7.97371,
+    "medium": 1.53921
+   },
+   {
+    "full": 7.97817,
+    "partial": 8.06696,
+    "medium": 1.54425
+   },
+   {
+    "full": 7.98171,
+    "partial": 7.97308,
+    "medium": 1.54079
+   }
+  ]
+ }
+}

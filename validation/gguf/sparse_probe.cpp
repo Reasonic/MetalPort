@@ -9,6 +9,8 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <cstdlib>
+#include <numeric>
 #include <random>
 #include <vector>
 
@@ -16,7 +18,7 @@ static bool sustained = false;
 
 static bool probe(ggml_backend_t gpu, int queries, int keys, int heads, int kv_heads,
                   int selected, int masks, int streams, bool interleaved = false, float cap = 0,
-                  bool clustered = false, bool blocks = false) {
+                  bool clustered = false, bool blocks = false, bool causal = false) {
     constexpr int dim = 256;
     auto * ctx = ggml_init({8 << 20, nullptr, true});
     auto * q = ggml_new_tensor_4d(ctx, GGML_TYPE_F32, dim, interleaved ? heads : queries,
@@ -47,6 +49,22 @@ static bool probe(ggml_backend_t gpu, int queries, int keys, int heads, int kv_h
     }
     half.assign(ggml_nelements(mask), ggml_fp32_to_fp16(-INFINITY));
     for (int row = 0; row < queries*masks*streams; ++row) {
+        if (causal) {
+            // A synthetic causal mask at the observed prompt dimensions.
+            // Keep 128 recent keys and sample older positions without replacement.
+            const int end = keys - queries + row + 1;
+            const int recent = std::min(128, end);
+            const auto zero = ggml_fp32_to_fp16(0.f);
+            std::fill_n(half.data() + row*keys + end - recent, recent, zero);
+            const int count = std::min(selected, end) - recent;
+            std::vector<int> older(end - recent);
+            std::iota(older.begin(), older.end(), 0);
+            for (int i = 0; i < count; ++i) {
+                std::swap(older[i], older[i + rng() % (older.size() - i)]);
+                half[row*keys + older[i]] = zero;
+            }
+            continue;
+        }
         if (blocks) {
             // Neighboring queries share four-key blocks. Vary the last
             // block and additive biases independently for every row.
@@ -97,10 +115,21 @@ static bool probe(ggml_backend_t gpu, int queries, int keys, int heads, int kv_h
 int main(int argc, char ** argv) {
     const bool packed = argc == 2 && !strcmp(argv[1], "packed");
     const bool blocks = argc == 2 && !strcmp(argv[1], "blocks");
-    sustained = blocks || (argc == 2 && !strcmp(argv[1], "timing"));
+    const bool causal = argc == 2 && !strcmp(argv[1], "causal");
+    if (causal && setenv("MP_TRACE_VERIFY", "1", 1)) return 1;
+    sustained = causal || blocks || (argc == 2 && !strcmp(argv[1], "timing"));
     if (argc > 2 || (argc == 2 && !packed && !sustained && strcmp(argv[1], "extended"))) return 2;
     auto * gpu = ggml_backend_metal_init();
     if (!gpu) return 1;
+    if (causal) {
+        bool ok = true;
+        for (int keys : {2048, 8192, 16384, 30720, 32768}) {
+            const int queries = keys == 30720 ? 2044 : 2048;
+            ok = ok && probe(gpu, queries, keys, 16, 2, 2051, 1, 1, true, 0, false, false, true);
+        }
+        ggml_backend_free(gpu);
+        return ok && fflush(stdout) == 0 ? 0 : 1;
+    }
     if (blocks) {
         bool ok = probe(gpu, 1025, 8192, 16, 2, 2051, 1, 1, true, 0, false, true)
                && probe(gpu, 512, 32768, 16, 2, 2048, 1, 1, false, 0, false, true)

@@ -21,7 +21,23 @@ LONG = {"long", "short", "boundary", "odd_strided"}
 
 
 def results(suite, binary, first):
-    if suite == "expert-reuse":
+    if suite in ("expert-block", "ordered-block"):
+        cases = {
+            "mixed",
+            "distinct",
+            "shared",
+            "holes",
+            "fractional",
+            "narrow",
+            "deep",
+            "top4",
+            "short",
+            "down_mixed",
+            "down_shared",
+            "down_holes",
+        }
+        return parse_results(first.stdout.decode(), cases)
+    if suite in ("expert-reuse", "short-swiglu"):
         cases = {
             "distinct",
             "mixed",
@@ -39,6 +55,8 @@ def results(suite, binary, first):
             "top4",
             "long",
         }
+        if suite == "short-swiglu":
+            cases |= {"visible", "geglu"}
         return parse_results(first.stdout.decode(), cases)
     if suite == "replay-conv":
         cases = {
@@ -141,10 +159,13 @@ def results(suite, binary, first):
             "small",
         }
         return parse_results(first.stdout.decode(), cases)
-    if suite == "attention":
+    if suite in ("attention", "attention-sustained", "joint-causal"):
         from .check_sparse import parse_attention
 
-        times, hashes = parse_attention(first, 24)
+        if suite == "joint-causal":
+            check_causal(first.stderr.decode(errors="replace"))
+        ncases = {"attention": 24, "attention-sustained": 4, "joint-causal": 5}
+        times, hashes = parse_attention(first, ncases[suite])
         rows = {}
         for config, ms in times.items():
             nq, _, heads, _, _, _, streams = map(int, config.split()[:7])
@@ -154,6 +175,8 @@ def results(suite, binary, first):
                 median_ms=ms,
             )
         return rows
+    if suite == "q5-prompt":
+        return parse_results(first.stdout.decode(), {"full", "partial", "medium"})
     if suite == "dense":
         from .check_prefill import TILE_CASES
 
@@ -173,6 +196,58 @@ def results(suite, binary, first):
     }
 
 
+def check_causal(stderr):
+    from collections import Counter
+
+    expected = {
+        f"MP_PROMPT_HEADS {2044 if k == 30720 else 2048} {k} 16 2 2051 1": 19
+        for k in (2048, 8192, 16384, 30720, 32768)
+    }
+    actual = Counter(line for line in stderr.splitlines() if "MP_PROMPT_HEADS" in line)
+    if actual != expected:
+        raise ValueError(f"Unexpected causal prompt dispatches {actual}")
+
+
+def check_block(mode, stderr):
+    from collections import Counter
+    from .build_down_rows import CONFIG
+
+    counts = Counter(line for line in stderr.splitlines() if "MP_SHORT_GLU" in line)
+    expected = (
+        {}
+        if mode == "eight"
+        else {
+            "MP_SHORT_GLU 2048 512 8 4": 30,
+            "MP_SHORT_GLU 768 512 8 4": 1,
+            "MP_SHORT_GLU 2048 768 8 4": 1,
+        }
+    )
+    if counts != expected or ("loaded kernel_mul_mv_id_q4_K_f32_down" in stderr) != (
+        mode in CONFIG or mode == "selected"
+    ):
+        raise ValueError(f"Missing pipeline or wrong block trace {counts}")
+
+
+def check_glu(mode, stderr):
+    from collections import Counter
+    from .build_short_swiglu import CONFIG
+    from .build_gate_rows import CONFIG as ROWS
+
+    if mode == "selected":
+        from .build_glu_attention import GATE
+
+        mode = GATE
+    counts = Counter(line for line in stderr.splitlines() if "MP_SHORT_GLU" in line)
+    expected = {}
+    if mode != "eight":
+        rows, batch = (CONFIG | ROWS)[mode]
+        for k, m, n in [(2048, 512, 8 * 8), (768, 260, 1), (512, 258, 1)]:
+            if m % (rows * batch) == 0:
+                expected[f"MP_SHORT_GLU {k} {m} 8 4"] = 49 * n
+    if counts != expected:
+        raise ValueError(f"Unexpected gate fusion counts {counts}, expected {expected}")
+
+
 def check_replay_dispatches(mode, stderr):
     from collections import Counter
 
@@ -190,7 +265,27 @@ def check_replay_dispatches(mode, stderr):
 def screen(root, suite, rounds, *, modes_override=None):
     if rounds < 2 or rounds % 2:
         raise ValueError("Use an even number of rounds")
-    if suite == "expert-reuse":
+    if suite in ("expert-block", "ordered-block"):
+        from .build_down_rows import MODES
+
+        modes, probe, args, focus = (
+            MODES,
+            "expert_reuse_probe.cpp",
+            ["block"],
+            ("mixed", "shared", "down_mixed"),
+        )
+        if suite == "ordered-block":
+            modes, args = ("eight", "glu", "pair4", "plain8"), ["ordered"]
+    elif suite == "short-swiglu":
+        from .build_short_swiglu import MODES
+
+        modes, probe, args, focus = (
+            MODES,
+            "expert_reuse_probe.cpp",
+            ["swiglu"],
+            ("distinct", "mixed", "shared", "fractional"),
+        )
+    elif suite == "expert-reuse":
         from .build_expert_banks import MODES
 
         modes, probe, args, focus = (
@@ -278,8 +373,25 @@ def screen(root, suite, rounds, *, modes_override=None):
             ["replay"],
             ("fresh", "chunk", "verify"),
         )
+    elif suite == "joint-causal":
+        from .build_glu_attention import MODES
+
+        modes, probe, args, focus = MODES, "sparse_probe.cpp", ["causal"], ()
+    elif suite == "attention-sustained":
+        from .build_attention_index import MODES
+
+        modes, probe, args, focus = MODES, "sparse_probe.cpp", ["timing"], ()
     elif suite == "attention":
         modes, probe, args, focus = ATTENTION, "sparse_probe.cpp", ["packed"], ()
+    elif suite == "q5-prompt":
+        from .build_block_selected import MODES
+
+        modes, probe, args, focus = (
+            MODES,
+            "prefill_probe.cpp",
+            ["q5-prompt"],
+            ("full", "partial", "medium"),
+        )
     elif suite == "dense":
         modes, probe, args, focus = (
             DENSE,
@@ -333,6 +445,17 @@ def screen(root, suite, rounds, *, modes_override=None):
                         proc = subprocess.run(
                             [binary, *args], capture_output=True, check=True
                         )
+                    if suite in ("expert-block", "ordered-block"):
+                        log = proc.stderr.decode(errors="replace")
+                        check_block(mode, log)
+                        if (
+                            suite == "ordered-block"
+                            and "loaded kernel_moe_reduce_f32_n_expert_used=8"
+                            not in log
+                        ):
+                            raise ValueError("Missing weighted expert reduction")
+                    if suite == "short-swiglu":
+                        check_glu(mode, proc.stderr.decode(errors="replace"))
                     if suite == "replay-conv":
                         check_replay_dispatches(
                             mode, proc.stderr.decode(errors="replace")
@@ -382,11 +505,29 @@ if __name__ == "__main__":
     from .build_long_blocks import MODES as LONG_BLOCKS
 
     experiments = {"bulk": ("staged", *SIZES), "reorder": ("staged", "reorder", "cast")}
+    from .build_dense_reuse import MODES as DENSE_REUSE
+    from .build_dense_pitch import MODES as DENSE_PITCH
+
+    experiments["dense-pitch"] = DENSE_PITCH
+    from .build_block_selected import MODES as BLOCK_SELECTED
+
+    experiments["selected-block"] = experiments["selected-dense"] = BLOCK_SELECTED
+    experiments["dense-reuse"] = DENSE_REUSE
     experiments["long-blocks"] = LONG_BLOCKS
     from .build_prompt_reuse import MODES as PROMPT_REUSE
     from .build_expert_banks import WIDE
+    from .build_prompt_heads import MODES as PROMPT_HEADS
 
+    from .build_gate_rows import MODES as GATE_ROWS
+    from .build_attention_index import MODES as INDEX
+    from .build_glu_attention import MODES as COMBINED
+
+    experiments["joint-glu"] = experiments["joint-attention"] = COMBINED
     experiments["prompt-reuse"] = PROMPT_REUSE
+    experiments["gate-rows"] = GATE_ROWS
+
+    experiments["attention-index"] = INDEX
+    experiments["prompt-heads"] = PROMPT_HEADS
     experiments["expert-widths"] = WIDE
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument(
@@ -397,6 +538,8 @@ if __name__ == "__main__":
             "streams",
             "dense",
             "attention",
+            "attention-sustained",
+            "joint-causal",
             "replay",
             "short-blocks",
             "decode-rows",
@@ -407,6 +550,10 @@ if __name__ == "__main__":
             "routes",
             "replay-conv",
             "expert-reuse",
+            "expert-block",
+            "ordered-block",
+            "q5-prompt",
+            "short-swiglu",
             *experiments,
         ],
     )
@@ -419,9 +566,16 @@ if __name__ == "__main__":
     override = experiments.get(args.suite)
     data = screen(
         args.root.resolve(),
-        {"prompt-reuse": "experts", "expert-widths": "expert-reuse"}.get(
-            args.suite, "dense" if override else args.suite
-        ),
+        {
+            "selected-block": "ordered-block",
+            "joint-glu": "short-swiglu",
+            "joint-attention": "attention",
+            "attention-index": "attention",
+            "gate-rows": "short-swiglu",
+            "prompt-heads": "attention",
+            "prompt-reuse": "experts",
+            "expert-widths": "expert-reuse",
+        }.get(args.suite, "dense" if override else args.suite),
         args.rounds,
         modes_override=override,
     )

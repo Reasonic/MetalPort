@@ -438,3 +438,122 @@ python3 -m validation.gguf.expert_report evidence/qwen4/verification-logits.json
 ```
 
 For the multilingual check, repeat the server pair with the 4K tickets fixture and append its two paths using another `--pair`. The report identifies which prompts have full-score checks. The remaining prompts must still match all direct IDs and text. Keep the logs alongside the JSON files until reporting finishes.
+
+### Measure fused SwiGLU and prompt attention
+
+Use the [expert reuse setup](#measure-iq4-expert-weight-reuse) and a fresh work directory with the orders and code fixtures. Each build starts from the pinned upstream source and the same isolated runtime. These are experimental libraries. No installed backend changes.
+
+```sh
+for spec in short_swiglu:short-swiglu gate_rows:gate-rows prompt_heads:prompt-heads attention_index:attention-index; do
+  build=${spec%:*}
+  suite=${spec#*:}
+  python3 -m "validation.gguf.build_$build" --source "$src" --release "$runtime" --out "$work/$build"
+  python3 -m validation.gguf.screen_schedules "$suite" "$work/$build" "$work/$suite.json" --rounds 2
+done
+python3 -m validation.gguf.screen_schedules attention-sustained "$work/attention_index" "$work/sustained.json" --rounds 4
+python3 -m validation.gguf.build_glu_attention --source "$src" --release "$runtime" --out "$work/joint"
+for suite in joint-glu joint-attention; do
+  python3 -m validation.gguf.screen_schedules "$suite" "$work/joint" "$work/$suite.json" --rounds 2
+done
+python3 -m validation.gguf.screen_schedules joint-causal "$work/joint" "$work/joint-causal.json" --rounds 4
+```
+
+Inspect each file for failures. The joint screens use the same two library hashes as the server comparison. The control is the paired eight-row implementation. The candidate uses interleaved two-row gate and up projections for eligible four-token graphs and a 32-query grid for grouped sparse attention.
+
+```sh
+lib="$(cd "$work/joint/selected" && pwd)"
+clang++ -std=c++17 -O3 -I "$work/joint/source/ggml/include" -I "$work/joint/source/include" \
+  validation/gguf/verify_blocks.cpp -L "$lib" -lllama -lggml -lggml-base -lggml-cpu \
+  -Xlinker -rpath -Xlinker "$lib" -o "$work/joint/probe"
+(
+  unset MP_DRAFT_START MP_DRAFT_ROWS
+  export MP_TRACE_VERIFY=1
+  for name in orders code; do
+    watch=674
+    if [ "$name" = code ]; then watch=382; fi
+    MP_AUDIT_TOKEN=$watch "$work/joint/probe" "$model" "$work/$name/ids.txt" -4 \
+      > "$work/$name-joint.json" 2> "$work/$name-joint.log"
+  done
+  export MP_TRACE_COPY=1 MP_DRAFT_ROWS=65536
+  for name in orders code; do
+    set -- eight selected
+    if [ "$name" = code ]; then set -- selected eight; fi
+    for variant in "$@"; do
+      python3 -m validation.gguf.check_verified_mtp "$work/joint/$variant" "$model" "$work/$name" \
+        "$work/$name-joint-$variant.json" --depth 3
+    done
+  done
+)
+python3 -m validation.gguf.glu_report evidence/qwen4/verification-logits.json \
+  evidence/qwen4/verification-replay-scores.json "$work/joint" "$work/joint-report.json" \
+  --screens "$work/joint-glu.json" "$work/joint-attention.json" \
+  --case "$work/orders" "$work/orders-joint.json" "$work/orders-joint.log" \
+  --case "$work/code" "$work/code-joint.json" "$work/code-joint.log" \
+  --pair "$work/orders-joint-eight.json" "$work/orders-joint-selected.json" \
+  --pair "$work/code-joint-eight.json" "$work/code-joint-selected.json"
+```
+
+For the third workload include the 4K tickets fixture in the server loop only and append its pair to the report command. Preserve the server logs. The report checks the recorded Qwen4 prompt sizes, target and draft work, active kernel counts, scores, rollback states, token IDs and text. These dispatch counts are specific to the measured fixtures and batching settings.
+
+### Measure the expert block and dense prompt projections
+
+Start with the pinned runtime and direct fixtures from the [IQ4 setup](#measure-iq4-expert-weight-reuse). Use fresh build and result paths. The first expert probe constructs the weighted sum incrementally. The ordered probe expands the views before the additions as in the model and requires the eight-expert reduction pipeline. Both include a separate down-only graph. The route IDs and weights are synthetic. Each probe hashes complete outputs.
+
+```sh
+python3 -m validation.gguf.build_down_rows --source "$src" --release "$runtime" --out "$work/down"
+python3 -m validation.gguf.screen_schedules expert-block "$work/down" "$work/block.json" --rounds 2
+python3 -m validation.gguf.screen_schedules ordered-block "$work/down" "$work/ordered.json" --rounds 4
+for name in reuse pitch; do
+  python3 -m "validation.gguf.build_dense_$name" --source "$src" --release "$runtime" --out "$work/dense-$name"
+  python3 -m validation.gguf.screen_schedules "dense-$name" "$work/dense-$name" "$work/dense-$name.json" --rounds 2
+done
+python3 -m validation.gguf.build_block_selected --source "$src" --release "$runtime" --out "$work/block-pair"
+for suite in selected-block selected-dense; do
+  python3 -m validation.gguf.screen_schedules "$suite" "$work/block-pair" "$work/$suite.json" --rounds 2
+done
+python3 -m validation.gguf.screen_schedules q5-prompt "$work/block-pair" "$work/q5-prompt.json" --rounds 4
+```
+
+Inspect each file for failures. The Q5 prompt probe uses full and partial batches of 2,048 and 2,044 columns, plus a smaller projection. Use 16 warmups and 65 timed samples per shape. Both libraries use the previous eight-query attention schedule. Only the candidate changes the routed expert block and the shared-memory stride for Q5 weights.
+
+```sh
+lib="$(cd "$work/block-pair/selected" && pwd)"
+clang++ -std=c++17 -O3 -I "$work/block-pair/source/ggml/include" -I "$work/block-pair/source/include" \
+  validation/gguf/verify_blocks.cpp -L "$lib" -lllama -lggml -lggml-base -lggml-cpu \
+  -Xlinker -rpath -Xlinker "$lib" -o "$work/block-pair/probe"
+(
+  unset MP_DRAFT_START MP_DRAFT_ROWS MP_TRACE_COPY
+  export MP_TRACE_VERIFY=1
+  for name in orders code; do
+    watch=674
+    if [ "$name" = code ]; then watch=382; fi
+    MP_AUDIT_TOKEN=$watch "$work/block-pair/probe" "$model" "$work/$name/ids.txt" -4 \
+      > "$work/$name-block.json" 2> "$work/$name-block.log"
+  done
+  export MP_TRACE_COPY=1 MP_DRAFT_ROWS=65536
+  for name in orders code; do
+    set -- eight selected
+    if [ "$name" = code ]; then set -- selected eight; fi
+    for variant in "$@"; do
+      python3 -m validation.gguf.check_verified_mtp "$work/block-pair/$variant" "$model" "$work/$name" \
+        "$work/$name-block-$variant.json" --depth 3
+    done
+  done
+)
+python3 -m validation.gguf.glu_report --block evidence/qwen4/verification-logits.json \
+  evidence/qwen4/verification-replay-scores.json "$work/block-pair" "$work/block-report.json" \
+  --screens "$work/selected-block.json" "$work/selected-dense.json" \
+  --case "$work/orders" "$work/orders-block.json" "$work/orders-block.log" \
+  --case "$work/code" "$work/code-block.json" "$work/code-block.log" \
+  --pair "$work/orders-block-eight.json" "$work/orders-block-selected.json" \
+  --pair "$work/code-block-eight.json" "$work/code-block-selected.json"
+```
+
+To include multilingual results add the tickets fixture to the server loop and append its pair. Leave `MP_TRACE_COPY` unset for the score audit so each fusion is logged. Enable it on both server builds for symmetric logging. One line per down projection records its row count and whether that encoder has seen a fusion since the previous down projection. A boundary between command encoders can clear this flag. Use only the separate diagnostic for exact gate counts.
+
+Check other model families using the same stock b13044 runtime. Run the following once per GGUF with a unique output path. The test covers direct generation with speculation disabled. It does not establish support for draft verification on the other models.
+
+```sh
+MP_TRACE_VERIFY=1 MP_DRAFT_ROWS=65536 MP_DRAFT_START=256 \
+  python3 -m validation.gguf.transfer_dense "$other_model" "$stock" "$work/block-pair" "$output" selected
+```

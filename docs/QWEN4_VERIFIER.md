@@ -337,3 +337,113 @@ The three paired runs matched all 2,240 direct IDs and the text. Both builds acc
 Generation took 0.50, 0.36 and 0.26 seconds less respectively. The unchanged prompt phase varied by more than two seconds on code. Wall time fell by 0.24% on orders, rose by 2.64% on code and fell by 3.65% on multilingual. The previous direct multilingual run was faster at 9.68 s. These single pairs do not establish a reliable end-to-end speedup. Keep the paired kernel experimental.
 
 **Distance to the targets.** On orders, the measured 20.19 s prompt phase would need to fall to 10.24 s for 1,600 tokens/s. Generating the remaining 1,023 tokens would need to fall from 19.94 s to 11.37 s for 90 tokens/s. Pairing affects only a fraction of verification and cannot close the prompt gap. Measure the gate, up, SwiGLU and down operations together before attempting a larger fusion. [Reproduction instructions](../validation/gguf/README.md#measure-iq4-expert-weight-reuse).
+
+## Fusing short SwiGLU and scheduling prompt attention
+
+### Four-token expert verification
+
+The [new four-token path](../validation/gguf/build_gate_rows.py) reads the input for both projections, accumulates the gate and up values independently in FP32 and writes only the SwiGLU result. It keeps the routed expert and token pairing. The change removes two intermediate tensors from the computation, but the graph allocator can still reserve space for them. The [eligibility check](../validation/gguf/build_short_swiglu.py) requires matching contiguous IQ4_XS weights, aligned strides, shared FP32 inputs, eight routes per token, depth 512–2,048 in whole 256-element blocks and complete output tiles. A visible intermediate, other consumer, incompatible layout or different activation keeps the normal path.
+
+Each [probe](../validation/gguf/expert_reuse_probe.cpp) uses eight independent pairs of projection banks for the main shapes. Across two alternating rounds of eight warmups and 41 timed iterations, the 12 alternatives matched the control on 17 output digests each, including skipped experts, odd sizes, a visible intermediate and GEGLU. The probe counts fused calls as well as checking outputs. Times below are medians in milliseconds for the whole synthetic graph.
+
+| Schedule | Mixed routes | All shared | Fractional inputs |
+| --- | ---: | ---: | ---: |
+| Paired eight-row control | 1.742 | 1.456 | 1.782 |
+| Serial, two rows | 1.663 | 1.592 | 1.679 |
+| Interleaved, two rows | 1.684 | 1.416 | 1.676 |
+
+[Separate SIMD groups](../evidence/qwen4/verification-short-swiglu.json) required a barrier to exchange the results. Even their fastest mixed case took 1.725 ms against a 1.724 ms control in that sweep. [Keeping both values private](../evidence/qwen4/verification-private-glu.json) avoided that exchange. Interleaving two rows improved all eight main medians, with a 3.3% reduction on mixed routes. Serial execution was faster on mixed routes but slower on shared routes.
+
+### Prompt query locality
+
+[Splitting eight attention heads](../evidence/qwen4/verification-prompt-heads.json) into two groups of four cost extra reads. At 512 queries and 32,768 keys it took 21.83 ms against 13.91 ms. [Changing query order](../evidence/qwen4/verification-attention-index.json) gave a better result. The selected grid schedules 32 consecutive queries for a head group instead of eight. The same keys, masks, reduction order and output positions are used. All variants matched all 24 output digests, covering 30,737,920 FP32 values per pass.
+
+[Four alternating rounds](../evidence/qwen4/verification-attention-sustained.json) used four warmups and 15 timed iterations per case per round. Each entry is the median of the four round medians.
+
+| Queries × cache positions | Original grid | 32-query grid | Less time |
+| --- | ---: | ---: | ---: |
+| 1,024 × 16,384 | 23.172 ms | 22.691 ms | 2.1% |
+| 2,048 × 12,288 | 43.239 ms | 41.114 ms | 4.9% |
+| 257 × 2,048, two streams | 9.541 ms | 9.494 ms | 0.5% |
+| 512 × 32,768 | 13.853 ms | 12.228 ms | 11.7% |
+
+The two largest relative improvements held in all four rounds. These are sparse attention timings. A fresh prompt also runs projections, routing, recurrent layers and other work.
+
+### Attention at the observed batch sizes
+
+The largest isolated gain above used 512 queries. The actual requests mostly used 2,048. A [second four-round test](../evidence/qwen4/verification-joint-causal.json) used the combined server libraries and the observed query sizes, 16 query heads, two KV heads and capacity for 2,051 keys. The synthetic causal mask keeps the latest 128 available keys and samples older keys without replacement. Actual model-selected keys may have different locality. All five FP32 output digests matched.
+
+| Queries × cache positions | Original grid | 32-query grid |
+| --- | ---: | ---: |
+| 2,048 × 2,048 | 21.331 ms | 21.348 ms |
+| 2,048 × 8,192 | 45.726 ms | 45.432 ms |
+| 2,048 × 16,384 | 50.867 ms | 50.967 ms |
+| 2,044 × 30,720 | 59.855 ms | 59.996 ms |
+| 2,048 × 32,768 | 62.192 ms | 61.825 ms |
+
+Every median changed by less than 0.7%. At 32K the candidate won two rounds and lost two. The 11.7% reduction for the smaller batch does not predict the effect on these prompts. A better next attention experiment would measure actual mask overlap before reusing key and value tiles across queries.
+
+### Combined Qwen4 server comparison
+
+The [combined build](../validation/gguf/build_glu_attention.py) adds both selected changes to the paired eight-row verifier. It retains the same quantized weights, full target vocabulary, draft history, 65,536 draft rows, depth three and replay convolution. The [report](../evidence/qwen4/verification-glu-server.json) links the Metal library hashes to [17 SwiGLU cases](../evidence/qwen4/verification-joint-glu.json) and [24 attention cases](../evidence/qwen4/verification-joint-attention.json). We measured one fresh pair per workload on the 10-core M5, alternating the order across workloads. Loading is excluded. No prompt tokens came from a reused prefix.
+
+| Input / output tokens | Prompt tokens/s, paired → combined | Generated tokens/s, paired → combined | Wall seconds, paired → combined |
+| --- | ---: | ---: | ---: |
+| Orders 16,384 / 1,024 | 812.92 → 803.20 | 52.48 → 50.96 | 39.65 → 40.48 |
+| Code 32,768 / 1,024 | 782.23 → 785.91 | 42.15 → 42.15 | 66.17 → 65.97 |
+| Multilingual 4,096 / 192 | 858.12 → 861.69 | 31.42 → 31.17 | 10.86 → 10.88 |
+
+The combined libraries reduced the isolated mixed-route median from 1.734 to 1.668 ms. Both sides reproduced the direct output text and all 2,240 generated token IDs. Accepted drafts were unchanged at 717/914, 650/1,116 and 93/292. On each long prompt, the combined verifier also matched every direct FP32 vocabulary score for 1,024 retained predictions and all five reference state hashes after three forced rejections. That covers 508,559,360 scores and ten checkpoints in total. The multilingual check covered IDs and text only. Both builds logged the existing buffer-size warning on shutdown for orders and multilingual.
+
+The two sides ran the same 88, 176 and 22 grouped prompt attention calls on the respective inputs, including draft replay. The candidate logged 12,200, 14,880 and 3,920 fused gate calls. The trace adds a line per fusion to the candidate. Its cost is included in the timings. Code saved 0.20 s, orders took 0.83 s longer and multilingual took 0.03 s longer. With one pair per input, neither change has established a reliable end-to-end advantage. Both remain experimental.
+
+Orders would need to reduce prompt time from 20.40 s to 10.24 s and generation time from 20.07 s to 11.37 s to reach 1,600 prompt and 90 generated tokens/s. A [previous direct profile](INFERENCE_BOTTLENECKS.md#where-the-gpu-spends-time) attributed about 21% of orders prompt time to attention and indexing. Even a 12% reduction across that entire group would save about 2.5% of prompt time at those proportions. The next comparison should separate the changes, equalize logging cost and include the routed down projection. [Reproduction instructions](../validation/gguf/README.md#measure-fused-swiglu-and-prompt-attention).
+
+## Routed expert blocks and dense prompt projections
+
+The previous SwiGLU and attention experiment produced little change in request time. This experiment keeps the original attention grid on both sides. It tests the expert feed-forward block through its final weighted sum and a different shared-memory layout for Q5 prompt weights. The library changes are isolated from the packaged backend.
+
+### Measuring the complete routed path
+
+The [probe](../validation/gguf/expert_reuse_probe.cpp) supplies fixed route IDs and weights. It measures two IQ4_XS projections, SwiGLU, the Q4_K down projection, multiplication by the route weights and summation across experts. It excludes router selection. Six independent weight banks amortize the submission cost on the main shapes. A separate down-only graph measures the same projection dimensions with synthetic activations. Its time includes its own submission overhead.
+
+The [first sweep](../evidence/qwen4/verification-expert-block.json) used a graph with interleaved views and additions. The [ordered sweep](../evidence/qwen4/verification-ordered-block.json) built every view before the additions, as llama.cpp does, and required its fused eight-expert reduction. Each schedule passed all 12 output checks, including skipped experts, different dimensions and shorter batches. The ordered sweep compared 1,443,840 FP32 values per pass in four alternating rounds. Each round recorded the median of 41 runs after eight warmups, excluding the instrumentation pass.
+
+| Ordered graph | Mixed routes | All distinct | All shared | Mixed down alone |
+| --- | ---: | ---: | ---: | ---: |
+| Published paired verifier | 1.993 ms | 2.790 ms | 1.793 ms | 0.856 ms |
+| Fused SwiGLU only | 1.951 ms | 2.737 ms | 1.757 ms | 0.851 ms |
+| Fused plus paired four-row down | **1.901 ms** | 2.757 ms | 1.699 ms | 0.824 ms |
+| Fused plus unpaired eight-row down | 1.942 ms | 2.792 ms | **1.652 ms** | 0.848 ms |
+
+Mixed routing selects 21 different experts across 32 slots. The [paired four-row version](../validation/gguf/build_down_rows.py) won that case in all four rounds, reducing the median by 4.6% relative to the published verifier. It gives two independent SIMD groups neighboring tokens that chose the same expert. Each half of a SIMD group computes four rows, keeping the original reduction order. The dispatcher requires four tokens, eight selections per token, 512-element Q4_K rows, contiguous FP32 inputs and complete output tiles. Missing routes write zero. Other shapes retain their existing dispatch.
+
+### Dense Q5 prompt layout
+
+The [first dense sweep](../evidence/qwen4/verification-dense-reuse.json) tested reusing the unpacked weights for two output tiles, fixing the tensor operation depth, padding the rows, changing lane placement and vectorizing unpacking. Sharing weights across two accumulators increased the median for the largest Q5 projection from 8.146 to 13.808 ms. Padding the rows to 80 values reduced it to 7.941 ms.
+
+In a [separate sweep of six row spacings](../evidence/qwen4/verification-dense-pitch.json), 72 values per row gave the lowest median on the largest projection, 7.978 ms against 8.125 ms. The [layout](../validation/gguf/build_dense_pitch.py) retains the 64 active elements and adds eight unused half values between adjacent rows. This increases scratch space from 8 to 9 KiB per threadgroup, with no change to model storage, element precision or reduction order. Both two-round sweeps matched all 14 complete tensor digests, including partial tiles and Q8 controls.
+
+The [sustained test](../evidence/qwen4/verification-q5-prompt.json) used the two server libraries with 16 warmups and 65 timed runs per shape in each of four alternating rounds. For 2,048 inputs and 12,288 outputs, the full 2,048-token projection fell from 8.138 to 7.980 ms in the median, winning all four rounds. At 2,044 tokens the median fell from 8.141 to 8.020 ms, winning three rounds. Multiplying those isolated differences by the 210 full calls and 30 partial calls on orders gives **about 37 ms** of potential savings in those target projections. This estimate excludes draft projections, scheduling and other operations.
+
+### Matched server results for the expert block and Q5 layout
+
+The [candidate](../validation/gguf/build_block_selected.py) combines the interleaved gate and up projections with SwiGLU, the paired Q4 down projection and 72-value Q5 weight spacing. Both sides use the same eight-query attention grid, MTP depth three, full draft history, 65,536 draft rows and complete target vocabulary. The [server report](../evidence/qwen4/verification-block-server.json) checks the two library hashes against the [expert](../evidence/qwen4/verification-selected-block.json) and [dense](../evidence/qwen4/verification-selected-dense.json) probes. One fresh pair per input, control first for orders and multilingual, candidate first for code. Wall time excludes loading.
+
+| Prompt / generated tokens | Prompt tokens/s, control → candidate | Generated tokens/s, control → candidate | Wall seconds, control → candidate |
+| --- | ---: | ---: | ---: |
+| Orders 16,384 / 1,024 | 823.93 → 819.90 | 53.05 → 53.45 | 39.17 → 39.13 |
+| Code 32,768 / 1,024 | 814.08 → 801.48 | 41.80 → 42.58 | 64.74 → 64.92 |
+| Multilingual 4,096 / 192 | 878.09 → 867.28 | 31.74 → 31.71 | 10.69 → 10.75 |
+
+Generation saved 143 ms on orders and 451 ms on code. The prompt cost an additional 98 ms and 633 ms respectively. Both phases were slightly slower on multilingual. All three prompt rates fell. Total request time changed by at most 0.6% in either direction. These single pairs cannot establish a reliable performance improvement. Keep the candidate experimental.
+
+Both builds logged one record per eligible down projection and one per Q5 prompt projection. The respective counts were 12,200 and 320 on orders, 14,880 and 640 on code, and 3,920 and 80 on multilingual. Each large prompt batch runs 30 large Q5 projections in the target model and ten additional Q5 projections during draft replay. This is why the server trace includes shapes absent from the target-only audit.
+
+All 2,240 direct token IDs and the output text matched. Both sides accepted 717/914, 650/1,116 and 93/292 guesses respectively. In the separate diagnostics on orders and code, each of the 10,319 short gate fusions per prompt had a corresponding down projection. Across both prompts, every one of the 508,559,360 retained FP32 scores matched direct generation bit for bit. All ten serialized checkpoint hashes matched the previous verified states, including the forced rejections. Multilingual has token and text checks only. Both builds retained the shutdown buffer-size warning on orders and multilingual.
+
+For 16K orders, prompt time would have to fall from 19.98 to 10.24 seconds and generation from 19.14 to 11.37 seconds to hit 1,600 and 90 tokens/s. Isolate the two changes in separate repeated pairs before considering either for a default. [Reproduce the experiment](../validation/gguf/README.md#measure-the-expert-block-and-dense-prompt-projections).
+
+### Direct generation on other models
+
+The [transfer checks](../evidence/qwen4/verification-block-transfer.json) compared the same candidate library with stock llama.cpp on Qwen2.5-1.5B, Qwen3.5-0.8B and SmolLM2-360M. Each model used 512- and 2,048-token prompts, one warmup and three measured requests per length, with 64 generated tokens per request. All 24 candidate requests matched the corresponding stock IDs and text, with zero cached prompt tokens. Speculative decoding was disabled, so these checks establish direct fallback only.

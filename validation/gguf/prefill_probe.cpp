@@ -105,6 +105,16 @@ static bool batched_dense(ggml_backend_t gpu) {
 }
 
 int main(int argc, char ** argv) {
+    if (argc == 2 && !strcmp(argv[1], "q5-prompt")) {
+        auto * gpu = ggml_backend_metal_init();
+        if (!gpu) return 1;
+        Trial::sustained = true;
+        const bool ok = dense(gpu, "full", GGML_TYPE_Q5_K, 2048, 12288, 2048, true)
+                     && dense(gpu, "partial", GGML_TYPE_Q5_K, 2048, 12288, 2044, true)
+                     && dense(gpu, "medium", GGML_TYPE_Q5_K, 2048, 4096, 1024, true);
+        ggml_backend_free(gpu);
+        return ok ? 0 : 1;
+    }
     if (argc == 2 && !strcmp(argv[1], "k-locality")) {
         auto * gpu = ggml_backend_metal_init();
         if (!gpu) return 1;

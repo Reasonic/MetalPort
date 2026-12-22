@@ -1,0 +1,353 @@
+{
+ "suite": "ordered-block",
+ "rounds": 4,
+ "metal_sha256": {
+  "eight": "49b1778e84c770e45ce546ef3c018e2e4830699682bf65848c50af6ec8450e2e",
+  "glu": "c3eee08d3c7a5b5baf85d445406d6fbdc637be282a7f0fe18d481996c87d8430",
+  "pair4": "b50375591c11ae96f78c6bcc493ad591d63d48a862ad731e442fca053fdca93d",
+  "plain8": "8be3fb2e376f89d638691570e28316eb4f7453a08fe071fd9b7e4e48506a98ab"
+ },
+ "outputs": {
+  "mixed": [
+   49152,
+   "90bbf864ea470122eaa4e403af6ee0a4684abc80559f80c9033a32fe1259bdf2"
+  ],
+  "distinct": [
+   49152,
+   "c14c63b7ac3f2e2243aa6de54ba83ad278a5b2b0ccc013b09e852a43286f229a"
+  ],
+  "shared": [
+   49152,
+   "b37bb0df591852808babf12a22e0ae36facdb2d24fa4855224bcc8fc59e2c6a0"
+  ],
+  "holes": [
+   49152,
+   "b611210c0473c48e4684c7de3f9ed489e1a6d1e292e03885f4e68984eedb5b28"
+  ],
+  "fractional": [
+   49152,
+   "1b567b515d396c4cf1269e85e620a42df5579d7c2623c11ce6cedf298c269f10"
+  ],
+  "narrow": [
+   3072,
+   "71a67cd75bd7a26f3075717c32a869f73be7a0bce7df1c115780d608282f6855"
+  ],
+  "deep": [
+   8192,
+   "dee9557d0f5be1b29346d88f11fd179bd386f185900208ad98af521486a0a2f2"
+  ],
+  "top4": [
+   4096,
+   "59373c3d6e066b4b65a8f6145b5f15cb8827eb4e37de617f99726455c97a4b13"
+  ],
+  "short": [
+   3072,
+   "27f97160832240e6b1b311969df1b8f3a4614f89a92ad9c8fe72c521e5d5de0e"
+  ],
+  "down_mixed": [
+   393216,
+   "71f6fa7aff9c79cd2f79fd0ff217e2c4f1c19c87f7492777ccbd6fe58e7846f4"
+  ],
+  "down_shared": [
+   393216,
+   "acc68cf6b0074f67f98d77d739957a532cd27ad5391141a05bf0f0890855ed20"
+  ],
+  "down_holes": [
+   393216,
+   "d8bfabf618183cfa0c001c4cac93dd59dcd4e80e54845a0908ee79eee39be7f1"
+  ]
+ },
+ "failures": {},
+ "median_ms": {
+  "eight": {
+   "mixed": 1.9931245,
+   "distinct": 2.7903335,
+   "shared": 1.793208,
+   "holes": 1.7697915,
+   "fractional": 1.9857915,
+   "narrow": 0.355792,
+   "deep": 0.8727914999999999,
+   "top4": 0.3026045,
+   "short": 0.3520205,
+   "down_mixed": 0.856271,
+   "down_shared": 0.8169375,
+   "down_holes": 0.7722915
+  },
+  "glu": {
+   "mixed": 1.9510830000000001,
+   "distinct": 2.737125,
+   "shared": 1.7569795,
+   "holes": 1.720479,
+   "fractional": 1.944375,
+   "narrow": 0.3559165,
+   "deep": 0.8473335,
+   "top4": 0.302625,
+   "short": 0.351938,
+   "down_mixed": 0.850604,
+   "down_shared": 0.8069379999999999,
+   "down_holes": 0.7453544999999999
+  },
+  "pair4": {
+   "mixed": 1.9008545,
+   "distinct": 2.7572495,
+   "shared": 1.699437,
+   "holes": 1.6653955,
+   "fractional": 1.9017295,
+   "narrow": 0.358437,
+   "deep": 0.8719795,
+   "top4": 0.30093749999999997,
+   "short": 0.35150000000000003,
+   "down_mixed": 0.823729,
+   "down_shared": 0.772271,
+   "down_holes": 0.7283124999999999
+  },
+  "plain8": {
+   "mixed": 1.9420000000000002,
+   "distinct": 2.7921455,
+   "shared": 1.6522915,
+   "holes": 1.688417,
+   "fractional": 1.9339585000000001,
+   "narrow": 0.3623335,
+   "deep": 0.8714795,
+   "top4": 0.3018545,
+   "short": 0.35360400000000003,
+   "down_mixed": 0.848042,
+   "down_shared": 0.6973335,
+   "down_holes": 0.7410209999999999
+  }
+ },
+ "samples_ms": {
+  "eight": [
+   {
+    "mixed": 1.995291,
+    "distinct": 2.793875,
+    "shared": 1.790542,
+    "holes": 1.771292,
+    "fractional": 1.984667,
+    "narrow": 0.361417,
+    "deep": 0.86825,
+    "top4": 0.303125,
+    "short": 0.351916,
+    "down_mixed": 0.853625,
+    "down_shared": 0.807833,
+    "down_holes": 0.775
+   },
+   {
+    "mixed": 1.990958,
+    "distinct": 2.801625,
+    "shared": 1.794875,
+    "holes": 1.770333,
+    "fractional": 1.986833,
+    "narrow": 0.356917,
+    "deep": 0.886833,
+    "top4": 0.302459,
+    "short": 0.350875,
+    "down_mixed": 0.860959,
+    "down_shared": 0.826667,
+    "down_holes": 0.789416
+   },
+   {
+    "mixed": 1.989208,
+    "distinct": 2.78175,
+    "shared": 1.791541,
+    "holes": 1.760375,
+    "fractional": 1.98475,
+    "narrow": 0.354667,
+    "deep": 0.847791,
+    "top4": 0.30275,
+    "short": 0.354125,
+    "down_mixed": 0.822291,
+    "down_shared": 0.823,
+    "down_holes": 0.740584
+   },
+   {
+    "mixed": 2.000458,
+    "distinct": 2.786792,
+    "shared": 1.798958,
+    "holes": 1.76925,
+    "fractional": 1.994334,
+    "narrow": 0.353083,
+    "deep": 0.877333,
+    "top4": 0.300917,
+    "short": 0.352125,
+    "down_mixed": 0.858917,
+    "down_shared": 0.810875,
+    "down_holes": 0.769583
+   }
+  ],
+  "glu": [
+   {
+    "mixed": 1.94525,
+    "distinct": 2.734333,
+    "shared": 1.759042,
+    "holes": 1.7125,
+    "fractional": 1.939292,
+    "narrow": 0.357208,
+    "deep": 0.842,
+    "top4": 0.300958,
+    "short": 0.349834,
+    "down_mixed": 0.848708,
+    "down_shared": 0.812292,
+    "down_holes": 0.752917
+   },
+   {
+    "mixed": 1.956125,
+    "distinct": 2.735083,
+    "shared": 1.790417,
+    "holes": 1.760125,
+    "fractional": 2.0235,
+    "narrow": 0.366291,
+    "deep": 0.868708,
+    "top4": 0.303625,
+    "short": 0.360875,
+    "down_mixed": 0.8845,
+    "down_shared": 0.798667,
+    "down_holes": 0.767542
+   },
+   {
+    "mixed": 1.949583,
+    "distinct": 2.740208,
+    "shared": 1.754917,
+    "holes": 1.713833,
+    "fractional": 1.937333,
+    "narrow": 0.354625,
+    "deep": 0.849959,
+    "top4": 0.301625,
+    "short": 0.352542,
+    "down_mixed": 0.84825,
+    "down_shared": 0.81275,
+    "down_holes": 0.737792
+   },
+   {
+    "mixed": 1.952583,
+    "distinct": 2.739167,
+    "shared": 1.753042,
+    "holes": 1.727125,
+    "fractional": 1.949458,
+    "narrow": 0.352209,
+    "deep": 0.844708,
+    "top4": 0.304916,
+    "short": 0.351334,
+    "down_mixed": 0.8525,
+    "down_shared": 0.801584,
+    "down_holes": 0.735834
+   }
+  ],
+  "pair4": [
+   {
+    "mixed": 1.927209,
+    "distinct": 2.776417,
+    "shared": 1.702792,
+    "holes": 1.6625,
+    "fractional": 1.896625,
+    "narrow": 0.358208,
+    "deep": 0.868584,
+    "top4": 0.304084,
+    "short": 0.351875,
+    "down_mixed": 0.824625,
+    "down_shared": 0.765958,
+    "down_holes": 0.726125
+   },
+   {
+    "mixed": 1.901792,
+    "distinct": 2.766333,
+    "shared": 1.699583,
+    "holes": 1.664708,
+    "fractional": 1.900584,
+    "narrow": 0.361792,
+    "deep": 0.875375,
+    "top4": 0.301666,
+    "short": 0.350708,
+    "down_mixed": 0.822833,
+    "down_shared": 0.748125,
+    "down_holes": 0.730292
+   },
+   {
+    "mixed": 1.899917,
+    "distinct": 2.748166,
+    "shared": 1.699291,
+    "holes": 1.667291,
+    "fractional": 1.903125,
+    "narrow": 0.358666,
+    "deep": 0.880875,
+    "top4": 0.300209,
+    "short": 0.353334,
+    "down_mixed": 0.822,
+    "down_shared": 0.784125,
+    "down_holes": 0.728625
+   },
+   {
+    "mixed": 1.897292,
+    "distinct": 2.746875,
+    "shared": 1.698334,
+    "holes": 1.666083,
+    "fractional": 1.902875,
+    "narrow": 0.352292,
+    "deep": 0.852875,
+    "top4": 0.299,
+    "short": 0.351125,
+    "down_mixed": 0.82525,
+    "down_shared": 0.778584,
+    "down_holes": 0.728
+   }
+  ],
+  "plain8": [
+   {
+    "mixed": 1.941875,
+    "distinct": 2.795333,
+    "shared": 1.655667,
+    "holes": 1.695042,
+    "fractional": 1.932917,
+    "narrow": 0.359708,
+    "deep": 0.878167,
+    "top4": 0.300459,
+    "short": 0.352333,
+    "down_mixed": 0.827292,
+    "down_shared": 0.726667,
+    "down_holes": 0.73975
+   },
+   {
+    "mixed": 1.937459,
+    "distinct": 2.784416,
+    "shared": 1.648125,
+    "holes": 1.692125,
+    "fractional": 1.935,
+    "narrow": 0.362708,
+    "deep": 0.872167,
+    "top4": 0.301042,
+    "short": 0.354291,
+    "down_mixed": 0.849125,
+    "down_shared": 0.690292,
+    "down_holes": 0.742292
+   },
+   {
+    "mixed": 1.94225,
+    "distinct": 2.791041,
+    "shared": 1.653916,
+    "holes": 1.684709,
+    "fractional": 1.941209,
+    "narrow": 0.362375,
+    "deep": 0.870792,
+    "top4": 0.302667,
+    "short": 0.353833,
+    "down_mixed": 0.847042,
+    "down_shared": 0.695917,
+    "down_holes": 0.744125
+   },
+   {
+    "mixed": 1.942125,
+    "distinct": 2.79325,
+    "shared": 1.650667,
+    "holes": 1.677584,
+    "fractional": 1.932125,
+    "narrow": 0.362292,
+    "deep": 0.839583,
+    "top4": 0.302791,
+    "short": 0.353375,
+    "down_mixed": 0.849042,
+    "down_shared": 0.69875,
+    "down_holes": 0.719709
+   }
+  ]
+ }
+}

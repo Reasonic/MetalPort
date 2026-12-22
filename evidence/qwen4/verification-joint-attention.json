@@ -1,0 +1,271 @@
+{
+ "suite": "attention",
+ "rounds": 2,
+ "metal_sha256": {
+  "eight": "3b01522552de6b6efc5381d639e427f344d8ef11d9dbc36e60514ab90c2f8b10",
+  "selected": "2babeec2f8b156ec17234cf3d694f79a16a5d2b563b834b6199697d107445390"
+ },
+ "outputs": {
+  "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": [
+   4194304,
+   "3f98dc5d6f13719105073797500c71a6fed7cff9112ee3aebe0ad71fb943c99e"
+  ],
+  "133 4096 8 2 781 1 2 interleaved 0 cap 0.0": [
+   544768,
+   "448c53612532baf90a08be2975453f229d0ad0f2394a1dcaa610d607aff74fc7"
+  ],
+  "97 1024 12 2 127 1 1 interleaved 0 cap 0.0": [
+   297984,
+   "972763eadb053fa10c108d29fc117bf92dd95830e0a833a0974b714078065964"
+  ],
+  "65 512 6 2 99 1 1 interleaved 0 cap 0.0": [
+   99840,
+   "b072055a36ad2543c3ac21b3b904abdeeb1cf2cb528d1f4cd3fbefc694d70a69"
+  ],
+  "39 512 8 2 256 2 1 interleaved 0 cap 0.0": [
+   79872,
+   "b886b80cd3ab6133990baddcfcddc7f083cf137bd2df53ccf04fb6ad784d14bd"
+  ],
+  "33 512 4 1 32 1 1 interleaved 1 cap 0.0": [
+   33792,
+   "91c0ea1fad085cefe4879aa5501792b8eabdac64678128890e575f9b32dd704d"
+  ],
+  "513 8192 16 2 2051 1 1 interleaved 1 cap 0.0": [
+   2101248,
+   "22b74f840bb7a7b3db33700018c6135ff5a85fac77e13bc16a17e41354ae2aa2"
+  ],
+  "96 1024 8 2 0 1 1 interleaved 1 cap 0.0": [
+   196608,
+   "63d75ec56574703ca12ba5554c7faca40a9479a435eb45312d15eaec8eca7e1d"
+  ],
+  "91 1024 8 2 323 1 1 interleaved 1 cap 12.0": [
+   186368,
+   "6cceebfdb048f7f20b771827d1902f9e031e68e3ee8b605c3bec300005c676ad"
+  ],
+  "4 512 8 2 254 1 1 interleaved 0 cap 0.0": [
+   8192,
+   "5087ad55e3baaaa51eabb4aa40ffcce857b9a2593d1a64cbaf529432a33b792f"
+  ],
+  "33 512 8 1 32 1 1 interleaved 0 cap 0.0": [
+   67584,
+   "b625f6eba6f9bc388f3bab5e8d57a6ea9d714e397e732f82fe5c82e7f90a6d62"
+  ],
+  "73 1024 16 2 95 1 2 interleaved 1 cap 0.0": [
+   598016,
+   "dc92aa3e082caf776ef887ece73c7084f06783c899ca8571c30228bf837930c6"
+  ],
+  "137 1024 16 2 640 1 1 interleaved 0 cap 0.0": [
+   561152,
+   "2862b6e274ede633a687de7c6e54891722c57527429f4dfabfe1f39f98e0d138"
+  ],
+  "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": [
+   4210688,
+   "bcd1e834900ec7eddf5c6ba59e31d01f41f07d93606fa0eefb5702bf4d124400"
+  ],
+  "127 2048 24 2 513 1 1 interleaved 1 cap 0.0": [
+   780288,
+   "390d2b58f7ad7ca4080255bb8dbcb9274ff39c9c86678526cf59e2fc51f17c08"
+  ],
+  "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": [
+   8388608,
+   "b804e4ec65a046b2eb383e5945ce5ee4a87f000188c16ceb521197a54fc2e465"
+  ],
+  "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": [
+   2097152,
+   "831fe2c33b67c486e2da3552409e408da0c4295b343974aa5873b14c2297b1bb"
+  ],
+  "256 65535 8 1 1024 1 1 interleaved 0 cap 0.0": [
+   524288,
+   "07a4b56172c81591592647695844dcd26c077563c777cb2565d8608e899036fa"
+  ],
+  "256 65536 8 1 1024 1 1 interleaved 0 cap 0.0": [
+   524288,
+   "b5da4e46dd0684688c4171cdf98137c64f9b714751e0d44e47df30d005c472f9"
+  ],
+  "255 4096 16 2 1024 1 1 interleaved 1 cap 0.0": [
+   1044480,
+   "4cfa9f5bd04b69335c8e6fafcc63c6030684a890801474d623f72a299b2d1195"
+  ],
+  "256 4096 16 2 1023 1 1 interleaved 0 cap 0.0": [
+   1048576,
+   "11aec014d59d4c105ee504a958607ceec8bf7baedc52bbc8569fcb29916be135"
+  ],
+  "257 16384 8 1 4096 1 2 interleaved 1 cap 0.0": [
+   1052672,
+   "12dad87bf580321e9c54f31698db06d919bca8af2cd21719201922cbb735bde5"
+  ],
+  "256 4096 16 2 1024 2 1 interleaved 0 cap 0.0": [
+   1048576,
+   "b70fbd186afe8e59a1df63736ed6c9c9801b5a2825c66fa0a7089a9d1b02e1f3"
+  ],
+  "256 4096 16 2 1024 1 1 interleaved 1 cap 12.0": [
+   1048576,
+   "41160541330b3c2a90dcf308c90bc948759a6986f622f20a70e732e2941978f6"
+  ]
+ },
+ "failures": {},
+ "median_ms": {
+  "eight": {
+   "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 22.98305,
+   "133 4096 8 2 781 1 2 interleaved 0 cap 0.0": 1.42985,
+   "97 1024 12 2 127 1 1 interleaved 0 cap 0.0": 0.385,
+   "65 512 6 2 99 1 1 interleaved 0 cap 0.0": 0.25505,
+   "39 512 8 2 256 2 1 interleaved 0 cap 0.0": 0.30705,
+   "33 512 4 1 32 1 1 interleaved 1 cap 0.0": 0.21275,
+   "513 8192 16 2 2051 1 1 interleaved 1 cap 0.0": 10.12605,
+   "96 1024 8 2 0 1 1 interleaved 1 cap 0.0": 0.6948,
+   "91 1024 8 2 323 1 1 interleaved 1 cap 12.0": 0.63,
+   "4 512 8 2 254 1 1 interleaved 0 cap 0.0": 0.39285000000000003,
+   "33 512 8 1 32 1 1 interleaved 0 cap 0.0": 0.3642,
+   "73 1024 16 2 95 1 2 interleaved 1 cap 0.0": 0.5479499999999999,
+   "137 1024 16 2 640 1 1 interleaved 0 cap 0.0": 1.08035,
+   "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.31325,
+   "127 2048 24 2 513 1 1 interleaved 1 cap 0.0": 1.1686,
+   "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 43.01245,
+   "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 13.296199999999999,
+   "256 65535 8 1 1024 1 1 interleaved 0 cap 0.0": 1.32965,
+   "256 65536 8 1 1024 1 1 interleaved 0 cap 0.0": 1.3555,
+   "255 4096 16 2 1024 1 1 interleaved 1 cap 0.0": 2.9564,
+   "256 4096 16 2 1023 1 1 interleaved 0 cap 0.0": 2.9749,
+   "257 16384 8 1 4096 1 2 interleaved 1 cap 0.0": 3.6167499999999997,
+   "256 4096 16 2 1024 2 1 interleaved 0 cap 0.0": 11.57825,
+   "256 4096 16 2 1024 1 1 interleaved 1 cap 12.0": 10.2724
+  },
+  "selected": {
+   "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 22.8112,
+   "133 4096 8 2 781 1 2 interleaved 0 cap 0.0": 1.63075,
+   "97 1024 12 2 127 1 1 interleaved 0 cap 0.0": 0.5360499999999999,
+   "65 512 6 2 99 1 1 interleaved 0 cap 0.0": 0.2543,
+   "39 512 8 2 256 2 1 interleaved 0 cap 0.0": 0.30255,
+   "33 512 4 1 32 1 1 interleaved 1 cap 0.0": 0.3831,
+   "513 8192 16 2 2051 1 1 interleaved 1 cap 0.0": 10.34405,
+   "96 1024 8 2 0 1 1 interleaved 1 cap 0.0": 0.5465,
+   "91 1024 8 2 323 1 1 interleaved 1 cap 12.0": 0.4974,
+   "4 512 8 2 254 1 1 interleaved 0 cap 0.0": 0.24035,
+   "33 512 8 1 32 1 1 interleaved 0 cap 0.0": 0.2197,
+   "73 1024 16 2 95 1 2 interleaved 1 cap 0.0": 0.56965,
+   "137 1024 16 2 640 1 1 interleaved 0 cap 0.0": 1.0892,
+   "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.620249999999999,
+   "127 2048 24 2 513 1 1 interleaved 1 cap 0.0": 1.2941,
+   "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 41.7424,
+   "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 12.348199999999999,
+   "256 65535 8 1 1024 1 1 interleaved 0 cap 0.0": 1.3143500000000001,
+   "256 65536 8 1 1024 1 1 interleaved 0 cap 0.0": 1.2465000000000002,
+   "255 4096 16 2 1024 1 1 interleaved 1 cap 0.0": 3.109,
+   "256 4096 16 2 1023 1 1 interleaved 0 cap 0.0": 3.106,
+   "257 16384 8 1 4096 1 2 interleaved 1 cap 0.0": 3.6143,
+   "256 4096 16 2 1024 2 1 interleaved 0 cap 0.0": 11.5342,
+   "256 4096 16 2 1024 1 1 interleaved 1 cap 12.0": 10.198550000000001
+  }
+ },
+ "samples_ms": {
+  "eight": [
+   {
+    "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 22.6455,
+    "133 4096 8 2 781 1 2 interleaved 0 cap 0.0": 1.423,
+    "97 1024 12 2 127 1 1 interleaved 0 cap 0.0": 0.3868,
+    "65 512 6 2 99 1 1 interleaved 0 cap 0.0": 0.2587,
+    "39 512 8 2 256 2 1 interleaved 0 cap 0.0": 0.305,
+    "33 512 4 1 32 1 1 interleaved 1 cap 0.0": 0.2116,
+    "513 8192 16 2 2051 1 1 interleaved 1 cap 0.0": 10.1053,
+    "96 1024 8 2 0 1 1 interleaved 1 cap 0.0": 0.8459,
+    "91 1024 8 2 323 1 1 interleaved 1 cap 12.0": 0.7592,
+    "4 512 8 2 254 1 1 interleaved 0 cap 0.0": 0.5533,
+    "33 512 8 1 32 1 1 interleaved 0 cap 0.0": 0.51,
+    "73 1024 16 2 95 1 2 interleaved 1 cap 0.0": 0.7187,
+    "137 1024 16 2 640 1 1 interleaved 0 cap 0.0": 1.0896,
+    "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.2859,
+    "127 2048 24 2 513 1 1 interleaved 1 cap 0.0": 1.1768,
+    "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 42.8366,
+    "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 13.3293,
+    "256 65535 8 1 1024 1 1 interleaved 0 cap 0.0": 1.3958,
+    "256 65536 8 1 1024 1 1 interleaved 0 cap 0.0": 1.2788,
+    "255 4096 16 2 1024 1 1 interleaved 1 cap 0.0": 2.9486,
+    "256 4096 16 2 1023 1 1 interleaved 0 cap 0.0": 2.9869,
+    "257 16384 8 1 4096 1 2 interleaved 1 cap 0.0": 3.6327,
+    "256 4096 16 2 1024 2 1 interleaved 0 cap 0.0": 11.5091,
+    "256 4096 16 2 1024 1 1 interleaved 1 cap 12.0": 10.3196
+   },
+   {
+    "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 23.3206,
+    "133 4096 8 2 781 1 2 interleaved 0 cap 0.0": 1.4367,
+    "97 1024 12 2 127 1 1 interleaved 0 cap 0.0": 0.3832,
+    "65 512 6 2 99 1 1 interleaved 0 cap 0.0": 0.2514,
+    "39 512 8 2 256 2 1 interleaved 0 cap 0.0": 0.3091,
+    "33 512 4 1 32 1 1 interleaved 1 cap 0.0": 0.2139,
+    "513 8192 16 2 2051 1 1 interleaved 1 cap 0.0": 10.1468,
+    "96 1024 8 2 0 1 1 interleaved 1 cap 0.0": 0.5437,
+    "91 1024 8 2 323 1 1 interleaved 1 cap 12.0": 0.5008,
+    "4 512 8 2 254 1 1 interleaved 0 cap 0.0": 0.2324,
+    "33 512 8 1 32 1 1 interleaved 0 cap 0.0": 0.2184,
+    "73 1024 16 2 95 1 2 interleaved 1 cap 0.0": 0.3772,
+    "137 1024 16 2 640 1 1 interleaved 0 cap 0.0": 1.0711,
+    "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.3406,
+    "127 2048 24 2 513 1 1 interleaved 1 cap 0.0": 1.1604,
+    "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 43.1883,
+    "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 13.2631,
+    "256 65535 8 1 1024 1 1 interleaved 0 cap 0.0": 1.2635,
+    "256 65536 8 1 1024 1 1 interleaved 0 cap 0.0": 1.4322,
+    "255 4096 16 2 1024 1 1 interleaved 1 cap 0.0": 2.9642,
+    "256 4096 16 2 1023 1 1 interleaved 0 cap 0.0": 2.9629,
+    "257 16384 8 1 4096 1 2 interleaved 1 cap 0.0": 3.6008,
+    "256 4096 16 2 1024 2 1 interleaved 0 cap 0.0": 11.6474,
+    "256 4096 16 2 1024 1 1 interleaved 1 cap 12.0": 10.2252
+   }
+  ],
+  "selected": [
+   {
+    "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 22.406,
+    "133 4096 8 2 781 1 2 interleaved 0 cap 0.0": 1.6437,
+    "97 1024 12 2 127 1 1 interleaved 0 cap 0.0": 0.688,
+    "65 512 6 2 99 1 1 interleaved 0 cap 0.0": 0.2614,
+    "39 512 8 2 256 2 1 interleaved 0 cap 0.0": 0.3022,
+    "33 512 4 1 32 1 1 interleaved 1 cap 0.0": 0.5499,
+    "513 8192 16 2 2051 1 1 interleaved 1 cap 0.0": 10.3353,
+    "96 1024 8 2 0 1 1 interleaved 1 cap 0.0": 0.5481,
+    "91 1024 8 2 323 1 1 interleaved 1 cap 12.0": 0.5017,
+    "4 512 8 2 254 1 1 interleaved 0 cap 0.0": 0.2357,
+    "33 512 8 1 32 1 1 interleaved 0 cap 0.0": 0.2174,
+    "73 1024 16 2 95 1 2 interleaved 1 cap 0.0": 0.7453,
+    "137 1024 16 2 640 1 1 interleaved 0 cap 0.0": 1.1015,
+    "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.5527,
+    "127 2048 24 2 513 1 1 interleaved 1 cap 0.0": 1.4352,
+    "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 41.3945,
+    "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 12.1221,
+    "256 65535 8 1 1024 1 1 interleaved 0 cap 0.0": 1.4065,
+    "256 65536 8 1 1024 1 1 interleaved 0 cap 0.0": 1.3398,
+    "255 4096 16 2 1024 1 1 interleaved 1 cap 0.0": 3.1086,
+    "256 4096 16 2 1023 1 1 interleaved 0 cap 0.0": 3.1005,
+    "257 16384 8 1 4096 1 2 interleaved 1 cap 0.0": 3.646,
+    "256 4096 16 2 1024 2 1 interleaved 0 cap 0.0": 11.5029,
+    "256 4096 16 2 1024 1 1 interleaved 1 cap 12.0": 10.138
+   },
+   {
+    "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 23.2164,
+    "133 4096 8 2 781 1 2 interleaved 0 cap 0.0": 1.6178,
+    "97 1024 12 2 127 1 1 interleaved 0 cap 0.0": 0.3841,
+    "65 512 6 2 99 1 1 interleaved 0 cap 0.0": 0.2472,
+    "39 512 8 2 256 2 1 interleaved 0 cap 0.0": 0.3029,
+    "33 512 4 1 32 1 1 interleaved 1 cap 0.0": 0.2163,
+    "513 8192 16 2 2051 1 1 interleaved 1 cap 0.0": 10.3528,
+    "96 1024 8 2 0 1 1 interleaved 1 cap 0.0": 0.5449,
+    "91 1024 8 2 323 1 1 interleaved 1 cap 12.0": 0.4931,
+    "4 512 8 2 254 1 1 interleaved 0 cap 0.0": 0.245,
+    "33 512 8 1 32 1 1 interleaved 0 cap 0.0": 0.222,
+    "73 1024 16 2 95 1 2 interleaved 1 cap 0.0": 0.394,
+    "137 1024 16 2 640 1 1 interleaved 0 cap 0.0": 1.0769,
+    "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.6878,
+    "127 2048 24 2 513 1 1 interleaved 1 cap 0.0": 1.153,
+    "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 42.0903,
+    "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 12.5743,
+    "256 65535 8 1 1024 1 1 interleaved 0 cap 0.0": 1.2222,
+    "256 65536 8 1 1024 1 1 interleaved 0 cap 0.0": 1.1532,
+    "255 4096 16 2 1024 1 1 interleaved 1 cap 0.0": 3.1094,
+    "256 4096 16 2 1023 1 1 interleaved 0 cap 0.0": 3.1115,
+    "257 16384 8 1 4096 1 2 interleaved 1 cap 0.0": 3.5826,
+    "256 4096 16 2 1024 2 1 interleaved 0 cap 0.0": 11.5655,
+    "256 4096 16 2 1024 1 1 interleaved 1 cap 12.0": 10.2591
+   }
+  ]
+ }
+}

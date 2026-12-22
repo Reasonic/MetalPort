@@ -1,0 +1,421 @@
+{
+ "suite": "expert-block",
+ "rounds": 2,
+ "metal_sha256": {
+  "eight": "49b1778e84c770e45ce546ef3c018e2e4830699682bf65848c50af6ec8450e2e",
+  "glu": "c3eee08d3c7a5b5baf85d445406d6fbdc637be282a7f0fe18d481996c87d8430",
+  "plain2": "2f1bf963258b8fa6164bca8e7a4829d7dc2884e44d2e50e6369419f436e6e37f",
+  "plain4": "194503d71d61eb35f83f1ef6f15c70d4dc820cb7a2c7fdb5bb1400b587497d85",
+  "plain8": "8be3fb2e376f89d638691570e28316eb4f7453a08fe071fd9b7e4e48506a98ab",
+  "pair2": "241ac3f2d5049fa6182b9cc5e684b24ff0b1584a8dccd0472482878fee6195ff",
+  "pair4": "b50375591c11ae96f78c6bcc493ad591d63d48a862ad731e442fca053fdca93d",
+  "pair8": "203a1832ffe18e19b3480f2092842ae40c091febe5867fc437deecaf78c4bdcf"
+ },
+ "outputs": {
+  "mixed": [
+   49152,
+   "05d21057c918bb3913d4aabfd1c1d4b04176ffdcc66771fa3d5d9e226f383dea"
+  ],
+  "distinct": [
+   49152,
+   "54451dc9205fe142569decd953677f6a33bbc90ef9b3d7744544ff22b0d5539e"
+  ],
+  "shared": [
+   49152,
+   "4eb67f453d96149ecb0cb9e40a0d8089eccba889fe1432769fbf43cfa065be55"
+  ],
+  "holes": [
+   49152,
+   "15d6069b2f59cae0a4abade3765d022b9820361350d2c1f8941250cec11eddfd"
+  ],
+  "fractional": [
+   49152,
+   "c6397ef2eb58b0c734a2a852da05acf750b5e4beda8ecc9aa667c0d09171cefa"
+  ],
+  "narrow": [
+   3072,
+   "65dd0a4f7966c0ff4c38db82f5e1ace16895e50ca57c35599337249ce5640a24"
+  ],
+  "deep": [
+   8192,
+   "fa7a4d108c52bcb7f4fc1913f59445f8d572bd08c61317573a3d2d30328b0e2b"
+  ],
+  "top4": [
+   4096,
+   "ca27644a9f299529b229a8fb9372bc84043bbd0d93180975aeb2c35f19829b97"
+  ],
+  "short": [
+   3072,
+   "0222981acd8366c40336e71992681660d0ba8ae5e7f3cb99596b0400394192be"
+  ],
+  "down_mixed": [
+   393216,
+   "71f6fa7aff9c79cd2f79fd0ff217e2c4f1c19c87f7492777ccbd6fe58e7846f4"
+  ],
+  "down_shared": [
+   393216,
+   "acc68cf6b0074f67f98d77d739957a532cd27ad5391141a05bf0f0890855ed20"
+  ],
+  "down_holes": [
+   393216,
+   "d8bfabf618183cfa0c001c4cac93dd59dcd4e80e54845a0908ee79eee39be7f1"
+  ]
+ },
+ "failures": {},
+ "median_ms": {
+  "eight": {
+   "mixed": 2.0488955,
+   "distinct": 2.8343545,
+   "shared": 1.8258334999999999,
+   "holes": 1.8037079999999999,
+   "fractional": 2.0303955,
+   "narrow": 0.3599375,
+   "deep": 0.8908335000000001,
+   "top4": 0.30433299999999996,
+   "short": 0.3541455,
+   "down_mixed": 0.8515625,
+   "down_shared": 0.827312,
+   "down_holes": 0.7634795
+  },
+  "glu": {
+   "mixed": 1.9860835,
+   "distinct": 2.769292,
+   "shared": 1.7892915,
+   "holes": 1.7601460000000002,
+   "fractional": 1.9860829999999998,
+   "narrow": 0.3628125,
+   "deep": 0.8674795,
+   "top4": 0.307396,
+   "short": 0.36314599999999997,
+   "down_mixed": 0.816021,
+   "down_shared": 0.8075,
+   "down_holes": 0.7492915
+  },
+  "plain2": {
+   "mixed": 1.9866875,
+   "distinct": 2.794937,
+   "shared": 1.7837290000000001,
+   "holes": 1.7101454999999999,
+   "fractional": 1.9857084999999999,
+   "narrow": 0.3615415,
+   "deep": 0.8564165,
+   "top4": 0.3082915,
+   "short": 0.3617705,
+   "down_mixed": 0.845479,
+   "down_shared": 0.817271,
+   "down_holes": 0.72125
+  },
+  "plain4": {
+   "mixed": 1.990396,
+   "distinct": 2.815771,
+   "shared": 1.712104,
+   "holes": 1.713354,
+   "fractional": 1.9840835,
+   "narrow": 0.36647949999999996,
+   "deep": 0.8538125000000001,
+   "top4": 0.3036875,
+   "short": 0.357375,
+   "down_mixed": 0.8580415,
+   "down_shared": 0.7269165,
+   "down_holes": 0.7256465
+  },
+  "plain8": {
+   "mixed": 2.000813,
+   "distinct": 2.8462085,
+   "shared": 1.6794164999999999,
+   "holes": 1.7269795000000001,
+   "fractional": 1.9746455,
+   "narrow": 0.3663955,
+   "deep": 0.866875,
+   "top4": 0.3082915,
+   "short": 0.352708,
+   "down_mixed": 0.821979,
+   "down_shared": 0.724458,
+   "down_holes": 0.7223124999999999
+  },
+  "pair2": {
+   "mixed": 2.0303959999999996,
+   "distinct": 2.807292,
+   "shared": 1.8313329999999999,
+   "holes": 1.7493545,
+   "fractional": 2.0218955000000003,
+   "narrow": 0.36218700000000004,
+   "deep": 0.8490415,
+   "top4": 0.30604200000000004,
+   "short": 0.35804199999999997,
+   "down_mixed": 0.8665415000000001,
+   "down_shared": 0.8603959999999999,
+   "down_holes": 0.7362715
+  },
+  "pair4": {
+   "mixed": 1.954791,
+   "distinct": 2.8284374999999997,
+   "shared": 1.7346255,
+   "holes": 1.709333,
+   "fractional": 1.9522085,
+   "narrow": 0.367729,
+   "deep": 0.8676875,
+   "top4": 0.3033125,
+   "short": 0.3560625,
+   "down_mixed": 0.828875,
+   "down_shared": 0.7497914999999999,
+   "down_holes": 0.7081455000000001
+  },
+  "pair8": {
+   "mixed": 2.0072710000000002,
+   "distinct": 2.8804584999999996,
+   "shared": 1.6838125000000002,
+   "holes": 1.7646035000000002,
+   "fractional": 1.9922705,
+   "narrow": 0.3727705,
+   "deep": 0.8728955,
+   "top4": 0.3049375,
+   "short": 0.362271,
+   "down_mixed": 0.8217289999999999,
+   "down_shared": 0.716646,
+   "down_holes": 0.7465415
+  }
+ },
+ "samples_ms": {
+  "eight": [
+   {
+    "mixed": 2.05725,
+    "distinct": 2.82825,
+    "shared": 1.82525,
+    "holes": 1.805416,
+    "fractional": 2.035875,
+    "narrow": 0.36075,
+    "deep": 0.897292,
+    "top4": 0.306375,
+    "short": 0.351083,
+    "down_mixed": 0.851958,
+    "down_shared": 0.840333,
+    "down_holes": 0.758417
+   },
+   {
+    "mixed": 2.040541,
+    "distinct": 2.840459,
+    "shared": 1.826417,
+    "holes": 1.802,
+    "fractional": 2.024916,
+    "narrow": 0.359125,
+    "deep": 0.884375,
+    "top4": 0.302291,
+    "short": 0.357208,
+    "down_mixed": 0.851167,
+    "down_shared": 0.814291,
+    "down_holes": 0.768542
+   }
+  ],
+  "glu": [
+   {
+    "mixed": 1.986167,
+    "distinct": 2.775125,
+    "shared": 1.79275,
+    "holes": 1.752042,
+    "fractional": 1.984333,
+    "narrow": 0.36325,
+    "deep": 0.855459,
+    "top4": 0.305042,
+    "short": 0.361333,
+    "down_mixed": 0.813833,
+    "down_shared": 0.81625,
+    "down_holes": 0.746625
+   },
+   {
+    "mixed": 1.986,
+    "distinct": 2.763459,
+    "shared": 1.785833,
+    "holes": 1.76825,
+    "fractional": 1.987833,
+    "narrow": 0.362375,
+    "deep": 0.8795,
+    "top4": 0.30975,
+    "short": 0.364959,
+    "down_mixed": 0.818209,
+    "down_shared": 0.79875,
+    "down_holes": 0.751958
+   }
+  ],
+  "plain2": [
+   {
+    "mixed": 1.9885,
+    "distinct": 2.790083,
+    "shared": 1.773375,
+    "holes": 1.709291,
+    "fractional": 1.994584,
+    "narrow": 0.363667,
+    "deep": 0.863083,
+    "top4": 0.305292,
+    "short": 0.364625,
+    "down_mixed": 0.835333,
+    "down_shared": 0.823375,
+    "down_holes": 0.733375
+   },
+   {
+    "mixed": 1.984875,
+    "distinct": 2.799791,
+    "shared": 1.794083,
+    "holes": 1.711,
+    "fractional": 1.976833,
+    "narrow": 0.359416,
+    "deep": 0.84975,
+    "top4": 0.311291,
+    "short": 0.358916,
+    "down_mixed": 0.855625,
+    "down_shared": 0.811167,
+    "down_holes": 0.709125
+   }
+  ],
+  "plain4": [
+   {
+    "mixed": 1.997042,
+    "distinct": 2.831417,
+    "shared": 1.713208,
+    "holes": 1.717958,
+    "fractional": 1.980375,
+    "narrow": 0.368334,
+    "deep": 0.851083,
+    "top4": 0.307042,
+    "short": 0.360416,
+    "down_mixed": 0.85375,
+    "down_shared": 0.728583,
+    "down_holes": 0.722084
+   },
+   {
+    "mixed": 1.98375,
+    "distinct": 2.800125,
+    "shared": 1.711,
+    "holes": 1.70875,
+    "fractional": 1.987792,
+    "narrow": 0.364625,
+    "deep": 0.856542,
+    "top4": 0.300333,
+    "short": 0.354334,
+    "down_mixed": 0.862333,
+    "down_shared": 0.72525,
+    "down_holes": 0.729209
+   }
+  ],
+  "plain8": [
+   {
+    "mixed": 2.021542,
+    "distinct": 2.860792,
+    "shared": 1.678458,
+    "holes": 1.725667,
+    "fractional": 1.97825,
+    "narrow": 0.365958,
+    "deep": 0.873875,
+    "top4": 0.311375,
+    "short": 0.353958,
+    "down_mixed": 0.822167,
+    "down_shared": 0.7235,
+    "down_holes": 0.715583
+   },
+   {
+    "mixed": 1.980084,
+    "distinct": 2.831625,
+    "shared": 1.680375,
+    "holes": 1.728292,
+    "fractional": 1.971041,
+    "narrow": 0.366833,
+    "deep": 0.859875,
+    "top4": 0.305208,
+    "short": 0.351458,
+    "down_mixed": 0.821791,
+    "down_shared": 0.725416,
+    "down_holes": 0.729042
+   }
+  ],
+  "pair2": [
+   {
+    "mixed": 2.043084,
+    "distinct": 2.845334,
+    "shared": 1.832958,
+    "holes": 1.753375,
+    "fractional": 2.020791,
+    "narrow": 0.363041,
+    "deep": 0.855458,
+    "top4": 0.30625,
+    "short": 0.355709,
+    "down_mixed": 0.862708,
+    "down_shared": 0.86225,
+    "down_holes": 0.736459
+   },
+   {
+    "mixed": 2.017708,
+    "distinct": 2.76925,
+    "shared": 1.829708,
+    "holes": 1.745334,
+    "fractional": 2.023,
+    "narrow": 0.361333,
+    "deep": 0.842625,
+    "top4": 0.305834,
+    "short": 0.360375,
+    "down_mixed": 0.870375,
+    "down_shared": 0.858542,
+    "down_holes": 0.736084
+   }
+  ],
+  "pair4": [
+   {
+    "mixed": 1.969666,
+    "distinct": 2.802,
+    "shared": 1.725834,
+    "holes": 1.709083,
+    "fractional": 1.944,
+    "narrow": 0.373625,
+    "deep": 0.862208,
+    "top4": 0.301542,
+    "short": 0.353708,
+    "down_mixed": 0.829292,
+    "down_shared": 0.742333,
+    "down_holes": 0.715416
+   },
+   {
+    "mixed": 1.939916,
+    "distinct": 2.854875,
+    "shared": 1.743417,
+    "holes": 1.709583,
+    "fractional": 1.960417,
+    "narrow": 0.361833,
+    "deep": 0.873167,
+    "top4": 0.305083,
+    "short": 0.358417,
+    "down_mixed": 0.828458,
+    "down_shared": 0.75725,
+    "down_holes": 0.700875
+   }
+  ],
+  "pair8": [
+   {
+    "mixed": 1.989125,
+    "distinct": 2.825042,
+    "shared": 1.672792,
+    "holes": 1.732166,
+    "fractional": 1.947541,
+    "narrow": 0.371833,
+    "deep": 0.845583,
+    "top4": 0.303667,
+    "short": 0.356542,
+    "down_mixed": 0.82875,
+    "down_shared": 0.7235,
+    "down_holes": 0.743791
+   },
+   {
+    "mixed": 2.025417,
+    "distinct": 2.935875,
+    "shared": 1.694833,
+    "holes": 1.797041,
+    "fractional": 2.037,
+    "narrow": 0.373708,
+    "deep": 0.900208,
+    "top4": 0.306208,
+    "short": 0.368,
+    "down_mixed": 0.814708,
+    "down_shared": 0.709792,
+    "down_holes": 0.749292
+   }
+  ]
+ }
+}

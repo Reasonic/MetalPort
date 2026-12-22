@@ -1,6 +1,6 @@
 # A plan for faster local inference in MetalPort
 
-**Next step** — Measure how much time remains in the two short IQ4 projections, the activation between them and the routed down projection. The [paired expert test](QWEN4_VERIFIER.md#sharing-iq4-expert-weights-during-verification) found a small gain in isolation. Check whether fusing the two projections and SwiGLU saves more than placement alone before changing defaults. For fresh prompts, retain 64-token expert groups and profile attention with the replay convolution enabled.
+**Next step** — Separate prompt and generation changes on [fresh server requests](QWEN4_VERIFIER.md#routed-expert-blocks-and-dense-prompt-projections). Test the fused expert block with the previous dense layout, then the new Q5 layout alone. Compare repeated pairs, keeping both builds on the same attention grid. Measure draft prompt replay separately because the server runs additional dense projections that the target-only diagnostic omits.
 
 [Compatibility checkpoint](../COMPATIBILITY_PLAN.md#what-remains-after-the-rtx-4070-tests) · [Research and sources](INFERENCE_RESEARCH.md) · [Existing runner](QWEN4_METALPORT.md) · [Recurrent replay experiment](QWEN4_REPLAY.md)
 
@@ -33,6 +33,11 @@ Keep the same b13044 server, weight hashes, input IDs, flash attention, embeddin
 - [x] Record actual expert overlap on all three fixtures. Test output-row scheduling and using idle lanes for Q4. Reject the Q5 unroll that changed scores.
 - [x] Skip eligible replay transposes in the convolution, preserve history and verify all retained vocabulary scores at width four on the two long inputs.
 - [x] Separate expert pairing from row width. Compare all long-prompt scores to direct generation and ten saved state hashes to the prior verifier.
+- [x] Compare twelve gate, up and SwiGLU schedules. Check all retained scores and ten state hashes for the interleaved candidate with the 32-query attention grid.
+- [x] Compare grouped prompt grids, mask compaction and head scheduling. Repeat four larger attention cases in alternating order.
+- [x] Test gate, up, SwiGLU, down and weighted summation together in the model’s graph order. Measure the down projection separately.
+- [x] Compare dense prompt weight reuse and six shared-memory row spacings. Test the combined build against every retained long-prompt score, with matching server trace volume.
+- [ ] Time each change independently across repeated fresh requests. Require the release criteria below before enabling either change by default.
 - [x] Screen longer prompt groups of 80, 96 and 128 tokens on both uniform and skewed routing. Retain 64 for the live comparison.
 - [ ] Repeat the combined verifier on independent prompts and measure state correction separately. Resolve the compute-buffer warning before considering a new default.
 - [ ] Isolate recurrent state restoration from subsequent GPU execution. Check internal state at each rejection before testing longer continuations and additional models.

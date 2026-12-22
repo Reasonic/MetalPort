@@ -1,0 +1,260 @@
+{
+ "suite": "attention-sustained",
+ "rounds": 4,
+ "metal_sha256": {
+  "eight": "4e80d943c07b45a7d3014366e538045883a8ac9cd9b14bee2c19984e5e1512eb",
+  "rolled": "c3466b2b798b90df4f661bdbb6e9dc9967faea2d461b6454348d548033d5bbf8",
+  "bits": "babaddcf59957f4faf1870e345d86bc8b4169644856870f910eefdf7f6b1627a",
+  "bits_rolled": "be20a276e012bd30bf2b49677c4c8488448ca83bfcac47c45f6bf2b9de0ecff3",
+  "tile32": "902214e18fe0e62f4e517d6b577e086c1ba019c3bd35f43016acad10a255f296",
+  "tile64": "ade5ba7bf50e94e6cfef086fb82d0c6da8135d6f880a57eceddbfdbca617fa6f",
+  "tile1": "4cba8e394fc827bebdfb3075f6c7ae186a189d4e2d6e34ef95e44c2f0dd7fa40"
+ },
+ "outputs": {
+  "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": [
+   4194304,
+   "3f98dc5d6f13719105073797500c71a6fed7cff9112ee3aebe0ad71fb943c99e"
+  ],
+  "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": [
+   8388608,
+   "b804e4ec65a046b2eb383e5945ce5ee4a87f000188c16ceb521197a54fc2e465"
+  ],
+  "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": [
+   4210688,
+   "bcd1e834900ec7eddf5c6ba59e31d01f41f07d93606fa0eefb5702bf4d124400"
+  ],
+  "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": [
+   2097152,
+   "831fe2c33b67c486e2da3552409e408da0c4295b343974aa5873b14c2297b1bb"
+  ]
+ },
+ "failures": {},
+ "median_ms": {
+  "eight": {
+   "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 23.17225,
+   "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 43.2394,
+   "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.541250000000002,
+   "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 13.85265
+  },
+  "rolled": {
+   "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 23.22415,
+   "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 43.4878,
+   "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.409749999999999,
+   "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 13.36795
+  },
+  "bits": {
+   "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 22.9344,
+   "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 42.8882,
+   "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.731950000000001,
+   "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 13.805599999999998
+  },
+  "bits_rolled": {
+   "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 22.756050000000002,
+   "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 42.8204,
+   "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.28525,
+   "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 13.27685
+  },
+  "tile32": {
+   "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 22.6906,
+   "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 41.1145,
+   "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.494150000000001,
+   "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 12.2278
+  },
+  "tile64": {
+   "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 22.74615,
+   "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 42.535849999999996,
+   "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.62085,
+   "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 12.43555
+  },
+  "tile1": {
+   "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 26.5806,
+   "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 49.13735,
+   "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.4784,
+   "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 15.82825
+  }
+ },
+ "samples_ms": {
+  "eight": [
+   {
+    "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 23.2865,
+    "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 43.4412,
+    "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.5859,
+    "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 14.1319
+   },
+   {
+    "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 22.7173,
+    "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 43.0376,
+    "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.5173,
+    "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 13.7622
+   },
+   {
+    "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 23.058,
+    "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 42.772,
+    "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.3089,
+    "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 13.3324
+   },
+   {
+    "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 23.4163,
+    "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 43.7884,
+    "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.5652,
+    "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 13.9431
+   }
+  ],
+  "rolled": [
+   {
+    "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 23.5365,
+    "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 44.0635,
+    "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.4737,
+    "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 13.518
+   },
+   {
+    "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 22.7863,
+    "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 42.5157,
+    "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.3407,
+    "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 13.0993
+   },
+   {
+    "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 22.9118,
+    "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 42.9121,
+    "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.3458,
+    "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 13.2179
+   },
+   {
+    "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 24.2164,
+    "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 51.984,
+    "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 10.971,
+    "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 15.3935
+   }
+  ],
+  "bits": [
+   {
+    "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 22.7694,
+    "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 42.8267,
+    "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.8192,
+    "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 13.8205
+   },
+   {
+    "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 23.6166,
+    "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 44.2223,
+    "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.8355,
+    "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 13.3565
+   },
+   {
+    "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 22.7609,
+    "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 42.7616,
+    "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.6447,
+    "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 13.7907
+   },
+   {
+    "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 23.0994,
+    "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 42.9497,
+    "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.335,
+    "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 15.1849
+   }
+  ],
+  "bits_rolled": [
+   {
+    "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 22.8461,
+    "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 42.641,
+    "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.2875,
+    "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 13.3617
+   },
+   {
+    "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 22.666,
+    "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 42.9597,
+    "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.2783,
+    "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 13.192
+   },
+   {
+    "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 23.0486,
+    "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 42.7275,
+    "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.3407,
+    "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 13.3761
+   },
+   {
+    "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 22.6625,
+    "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 42.9133,
+    "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.283,
+    "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 13.1903
+   }
+  ],
+  "tile32": [
+   {
+    "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 22.8329,
+    "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 41.7857,
+    "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.4977,
+    "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 12.1732
+   },
+   {
+    "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 23.078,
+    "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 40.8378,
+    "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.4945,
+    "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 12.2531
+   },
+   {
+    "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 22.5483,
+    "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 41.208,
+    "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.4706,
+    "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 12.2025
+   },
+   {
+    "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 22.5387,
+    "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 41.021,
+    "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.4938,
+    "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 12.7848
+   }
+  ],
+  "tile64": [
+   {
+    "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 22.7643,
+    "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 42.4723,
+    "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.6489,
+    "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 12.5321
+   },
+   {
+    "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 22.728,
+    "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 42.5994,
+    "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.6187,
+    "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 12.4687
+   },
+   {
+    "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 22.621,
+    "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 42.4712,
+    "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.623,
+    "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 12.3923
+   },
+   {
+    "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 22.854,
+    "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 42.6425,
+    "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.5961,
+    "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 12.4024
+   }
+  ],
+  "tile1": [
+   {
+    "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 27.5753,
+    "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 49.6223,
+    "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.512,
+    "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 16.1913
+   },
+   {
+    "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 27.2407,
+    "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 48.7126,
+    "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.4446,
+    "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 15.8758
+   },
+   {
+    "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 25.879,
+    "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 48.6628,
+    "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.4448,
+    "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 14.804
+   },
+   {
+    "1024 16384 16 2 2051 1 1 interleaved 0 cap 0.0": 25.9205,
+    "2048 12288 16 2 2048 1 1 interleaved 1 cap 0.0": 49.5621,
+    "257 2048 32 2 1025 1 2 interleaved 0 cap 0.0": 9.6789,
+    "512 32768 16 2 2048 1 1 interleaved 1 cap 0.0": 15.7807
+   }
+  ]
+ }
+}
