@@ -31,14 +31,19 @@ def summarize(pairs):
     )
 
 
-def compare(engine, ids, count, mode, repeats):
+def compare(engine, ids, count, mode, repeats, *, depth=None):
     if repeats < 1 or mode not in ("adaptive", "lookup", "mtp") or engine.cache_mb:
         raise ValueError("Use fresh pairs, positive repeats and a proposal source")
 
     def one(predictor, audit=False):
         t = perf_counter()
         row = engine.generate_ids(
-            ids, max_tokens=count, predictor=predictor, stop_eos=False, audit=audit
+            ids,
+            max_tokens=count,
+            predictor=predictor,
+            stop_eos=False,
+            audit=audit,
+            **({"depth": depth} if depth is not None else {}),
         )
         elapsed = (perf_counter() - t) * 1000
         stats = row["stats"]
@@ -70,6 +75,8 @@ def compare(engine, ids, count, mode, repeats):
             {key: checked(mode if key == "candidate" else "direct")[1] for key in order}
         )
     active = all(p["candidate"]["draft_n"] > 0 for p in pairs)
+    if depth is not None:
+        active = active and all(p["candidate"]["depth"] == depth for p in pairs)
     summary = summarize(pairs)
     return dict(
         workload=direct["stats"]["workload"],
@@ -82,6 +89,7 @@ def compare(engine, ids, count, mode, repeats):
         candidate_scores_sha256=warm.get("scores_sha256"),
         active=active,
         mode=mode,
+        depth=depth,
         output_n=count,
         summary=summary,
         pairs=pairs,
@@ -101,6 +109,26 @@ def qualify(reports):
         and len({r["mode"] for r in rows}) == 1
         and all(r["eligible"] for r in rows)
     }
+
+
+def qualify_depths(reports):
+    """Maximize the worst paired saving across the same independent prompts."""
+    groups = {}
+    for row in reports:
+        groups.setdefault(row["workload"], {}).setdefault(row["depth"], []).append(row)
+    routes, depths = {}, {}
+    for key, by_depth in groups.items():
+        prompts = {r["input_sha256"] for rows in by_depth.values() for r in rows}
+        candidates = []
+        for depth, rows in by_depth.items():
+            if {r["input_sha256"] for r in rows} != prompts or key not in qualify(rows):
+                continue
+            worst = min(r["summary"]["median_savings_pct"] for r in rows)
+            candidates.append((worst, -depth, rows[0]["mode"]))
+        if candidates:
+            _, negative_depth, routes[key] = max(candidates)
+            depths[key] = -negative_depth
+    return routes, depths
 
 
 def run(args):

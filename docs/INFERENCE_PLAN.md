@@ -2,7 +2,9 @@
 
 [Native engine implementation, examples and tests](NATIVE_ENGINE.md) · [Current engineering checklist](NATIVE_ENGINE.md#engineering-checklist)
 
-**Next step** — Reduce target cost per accepted token. The [draft replay and Q5 trials](QWEN4_VERIFIER.md#four-row-q5-on-the-full-model) saved time on both long prompts. Removing the entire measured proposal cost at fixed acceptance would still leave the two runs below 64 generated tokens/s. Profile the remaining time by verification width, including target projections, sparse attention, recurrent state and rollback. Keep the same full-vocabulary target, direct answers and forced rejection checks.
+**Next step** — Reduce target cost per accepted token. [Wider verification and session reuse](ENGINE_REUSE.md) show where extra work pays off. With free perfect proposals, the 16K diagnostic reached 88.0 generated tokens/s. Wider blocks slowed the 4K check. Prioritize reducing expert and projection time at widths four and eight before investing in a new predictor.
+
+**Earlier results** — The [Q6 and Q8 verification tests](VERIFICATION_SCHEDULES.md) measured shape-based weight sharing and fewer barriers on four models. Keep the changes opt-in while collecting more complete-request timings. The [draft replay and Q5 trials](QWEN4_VERIFIER.md#four-row-q5-on-the-full-model) saved time on both long prompts. Removing the entire measured proposal cost at fixed acceptance would still leave the two runs below 64 generated tokens/s. Profile the remaining time by verification width, including target projections, sparse attention, recurrent state and rollback. Keep the same full-vocabulary target, direct answers and forced rejection checks.
 
 [Compatibility checkpoint](../COMPATIBILITY_PLAN.md#what-remains-after-the-rtx-4070-tests) · [Research and sources](INFERENCE_RESEARCH.md) · [Existing runner](QWEN4_METALPORT.md) · [Recurrent replay experiment](QWEN4_REPLAY.md)
 
@@ -68,13 +70,18 @@ Dispatch by device capabilities, model features, tensor layout and measured shap
 - [x] Repeat the orders result in [five alternating pairs](QWEN4_VERIFIER.md#five-alternating-pairs-on-16k-orders) and check a [separate multilingual request](QWEN4_VERIFIER.md#a-multilingual-check). Median paired savings were 10.1% on orders, and direct generation finished first on the multilingual task.
 - [ ] Check whether a prompt-selected shortlist pays off across languages and output lengths. Count tokens outside the draft prefix. Never use recorded continuation IDs to select a shortlist for a request.
 - [x] Screen a causal suffix lookup on orders and code. The best coverage on these fixtures was 1.31 committed tokens per cycle.
-- [ ] Check suffix lookup on highly repetitive edits and tool calls before considering an opt-in path.
+- [x] Check suffix lookup on [repeated tool-call text and edited endings](ENGINE_REUSE.md) on three models. The lookup path is opt-in. These tests cover text generation, excluding execution of tools.
+- [x] Add [measured proposal depth selection](NATIVE_ENGINE.md#choosing-a-faster-path) for fresh requests. Keep direct as the fallback when no depth qualifies.
 - [ ] Select depth, including zero, from observed time per committed token and expected remaining answer length. Reset on workload changes. Charge misses, retries, setup and rollback to the candidate.
 - [ ] Consider training an independent parallel predictor only if the measured verifier has room and both simpler approaches fail to use it. Require a documented training-data license and separate validation per target family. Exclude Splash code, DFlash2, its weights and its services.
 
 ## 4. Make repeated work faster without inflating prompt numbers
 
-Offer opt-in, memory-capped prefix reuse. Match exact token IDs, model and adapter hashes, runtime configuration, positions and session identity. Save all state needed to resume hybrid models. Invalidate incompatible entries. Check full hits, partial hits, eviction, cancellation, branching and isolation across sessions. Validate reuse plus speculation independently because [prior combined tests](QWEN4_30_ROUNDS.md#rounds-5360-repeated-questions) showed mismatches. Report fresh tokens, reused tokens and wall time separately.
+- [x] Implement a private session cache with exact token and batch-boundary matching, an explicit byte budget and separate fresh and reused token counts.
+- [x] Check [reuse during verification](ENGINE_REUSE.md) on dense, hybrid and mixture-of-experts models. Compare retained scores, text and token IDs on empty and warm requests.
+- [x] Check edited endings, session reset, mode changes, insufficient budget, direct cache eviction and cancellation.
+- [ ] Test deeper edits that change batch boundaries and mixed multi-turn workloads with frequent evictions. Measure first-use costs and the fraction of requests that benefit.
+- [ ] Require complete state and independent validation for each new proposal plugin. Keep shared-service prefix caching disabled.
 
 ## 5. Proposed release criteria
 

@@ -10,7 +10,7 @@ from unittest.mock import Mock
 from metalport import Engine
 from metalport.gguf import cli
 from metalport.gguf.engine import _messages
-from metalport.gguf.engine_benchmark import compare, qualify, summarize
+from metalport.gguf.engine_benchmark import compare, qualify, qualify_depths, summarize
 from metalport.gguf.service import fields, serve_local
 
 
@@ -24,6 +24,7 @@ def fake(*events):
     worker._log = io.BytesIO()
     worker._lock = threading.Lock()
     worker._routes = {}
+    worker._route_depths = {}
     worker.capabilities = {"vocab": 8}
     worker.context = 32
     worker.plugin = "none"
@@ -111,9 +112,48 @@ class WorkerTests(unittest.TestCase):
                 engine.calibrate([[1]], max_tokens=1)
             engine.cache_mb = 1
             with self.assertRaises(ValueError):
-                engine.generate("a", max_tokens=1, predictor="lookup")
+                engine.calibrate([[1]], max_tokens=1)
             with self.assertRaises(ValueError):
                 serve_local(engine, 0)
+
+    def test_explicit_speculation_can_use_private_snapshots(self):
+        with fake() as engine:
+            engine.cache_mb = 256
+            engine.plugin = "qwen4-mtp"
+            for mode in ("lookup", "adaptive", "mtp"):
+                req = engine._request([1], 4, mode, ids=True, audit=True)
+                self.assertEqual(req["cache_mb"], 256)
+                self.assertEqual(req["predictor"], mode)
+            engine._routes["shared"] = "lookup"
+            self.assertFalse(engine._request([1], 4, "auto", ids=True)["routes"])
+            with self.assertRaises(ValueError):
+                engine.calibrate([[1]], max_tokens=4)
+            with self.assertRaises(ValueError):
+                compare(engine, [1], 4, "lookup", 1)
+
+    def test_multiple_depths_require_worker_support(self):
+        with fake({"reset": True}) as engine:
+            with self.assertRaisesRegex(ValueError, "Rebuild"):
+                engine.calibrate([], max_tokens=4, depths=(1, 3))
+            engine.capabilities.update(route_depths=True, max_depth=3)
+            for depths in [(), (1, 1), (0,), (True,), (4,)]:
+                with self.assertRaises(ValueError):
+                    engine.calibrate([], max_tokens=4, depths=depths)
+            for depth in (0, True, 4):
+                with self.assertRaises(ValueError):
+                    engine.generate_ids([1], max_tokens=4, depth=depth)
+            with self.assertRaises(ValueError):
+                engine.generate_ids([1], max_tokens=4, predictor="auto", depth=2)
+            engine._routes["s"] = "lookup"
+            engine._route_depths["s"] = 2
+            engine.route_depths.clear()
+            self.assertEqual(
+                engine._request([1], 4, "auto", ids=True)["route_depths"], {"s": 2}
+            )
+            engine.cache_mb = 1
+            self.assertNotIn("route_depths", engine._request([1], 4, "auto", ids=True))
+            engine.reset()
+            self.assertFalse(engine.route_depths)
 
     def test_options_require_explicit_plugin(self):
         for config in (
@@ -189,6 +229,34 @@ class BenchmarkTests(unittest.TestCase):
         ):
             self.assertEqual(qualify([a, other]), {})
         self.assertFalse(qualify([a, b, dict(b, eligible=False)]))
+
+    def test_depth_choice_requires_the_same_prompts_and_prefers_consistent_savings(
+        self,
+    ):
+        def result(depth, prompt, savings, eligible=True):
+            return dict(
+                input_sha256=prompt,
+                workload="copy",
+                mode="lookup",
+                depth=depth,
+                eligible=eligible,
+                summary=dict(median_savings_pct=savings),
+            )
+
+        a = result(3, "a", 10)
+        b = result(3, "b", 9)
+        long = [result(7, "a", 60), result(7, "b", 8)]
+        self.assertEqual(
+            qualify_depths([a, b, *long]), ({"copy": "lookup"}, {"copy": 3})
+        )
+        self.assertEqual(
+            qualify_depths([a, b, *long, result(3, "a", 12, False)])[1], {"copy": 7}
+        )
+        self.assertEqual(qualify_depths([a, b, *long, result(1, "c", 11)]), ({}, {}))
+        self.assertEqual(
+            qualify_depths([a, b, result(1, "a", 9), result(1, "b", 10)])[1],
+            {"copy": 1},
+        )
 
     def test_reject_output_and_cache_drift(self):
         for delta in (

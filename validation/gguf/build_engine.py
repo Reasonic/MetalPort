@@ -7,7 +7,7 @@ import tempfile
 
 from metalport.gguf import backend, build_moe
 from metalport.gguf.engine import build_engine, PLUGINS
-from . import build_replay_prune, build_verify_teams
+from . import build_replay_prune, build_verify_teams, build_short_q6
 from .build_prefill import HOST
 
 
@@ -23,7 +23,39 @@ def patch_sources(raw, mode):
     return src
 
 
-def build(source, release, out, plugin="none"):
+def short_q6_sources(raw, mode):
+    return build_short_q6.apply(patch_sources(raw, mode))
+
+
+def shared_sources(raw, mode):
+    from .build_verify_q8 import apply
+
+    return apply(short_q6_sources(raw, mode), "four")
+
+
+VERIFICATION = {
+    "standard": (build_verify_teams.HASHES, patch_sources),
+    "q6": (build_short_q6.HASHES, short_q6_sources),
+    "q6-q8": (build_short_q6.HASHES, shared_sources),
+}
+
+
+def build(
+    source, release, out, plugin="none", *, verification="standard", gate_step=32
+):
+    if verification not in VERIFICATION:
+        raise ValueError("Unknown verifier configuration")
+    if gate_step not in (32, 128):
+        raise ValueError("Choose the standard or experimental gate step")
+    hashes, transform = VERIFICATION[verification]
+    if gate_step == 128:
+        from .build_gate_tiles import apply
+
+        original = transform
+
+        def transform(raw, mode):
+            return apply(original(raw, mode), "k128")
+
     source, release, out = map(Path.resolve, (source, release, out))
     if plugin not in PLUGINS or any(out.is_relative_to(p) for p in (source, release)):
         raise ValueError("Use a supported plugin and a separate output directory")
@@ -34,8 +66,8 @@ def build(source, release, out, plugin="none"):
         build_moe.build(
             args,
             ("q5four",),
-            build_verify_teams.HASHES,
-            patch_sources,
+            hashes,
+            transform,
         )
         base = args.out / "q5four"
         if plugin == "qwen4-mtp":
@@ -62,4 +94,17 @@ if __name__ == "__main__":
     for name in ("source", "release", "out"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--plugin", choices=PLUGINS, default="none")
+    parser.add_argument(
+        "--verification",
+        choices=tuple(VERIFICATION),
+        default="standard",
+        help="Opt in to shared Q6_K weights and optionally a single Q8_0 reduction barrier",
+    )
+    parser.add_argument(
+        "--gate-step",
+        type=int,
+        choices=(32, 128),
+        default=32,
+        help="Experimental K tile for eligible four-stream Q6_K prompt gates",
+    )
     print(build(**vars(parser.parse_args())))

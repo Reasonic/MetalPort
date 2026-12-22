@@ -34,7 +34,11 @@ with Engine(model, backend=backend, context=4096, cache_mb=256) as engine:
 
 Model and backend are local paths. Pass text, a list of role/content messages, or use `generate_ids` with token IDs. Only one request can run at a time. Consume a stream fully. Closing an unfinished Python stream terminates the worker to discard pending data. Reopen an engine to resume. A reset clears model state, host checkpoints and measured routes.
 
-Prefix reuse is off by default. Set a budget of 1–1,024 MiB to retain up to four sequence snapshots in memory. The budget covers retained snapshot data. Total process memory also includes model weights, runtime state and scratch buffers. The worker checks exact IDs and batch boundaries and restores the longest eligible checkpoint. Hybrid checkpoints may leave a short tail to recompute. No persistent snapshots, cross-worker reuse or mixed caching and speculation. Reusing a prefix makes fresh prompt throughput incomparable, so cache hits report a null prompt rate.
+Prefix reuse is off by default. Set a budget of 1–1,024 MiB to retain up to four sequence snapshots in memory. The budget covers retained snapshot data. Total process memory also includes model weights, runtime state and scratch buffers. The worker checks exact IDs and batch boundaries and restores the longest eligible checkpoint. Hybrid checkpoints may leave a short tail to recompute. Snapshots stay in this worker. You can combine the cache with an explicit predictor on a verification build. Reusing a prefix makes fresh prompt throughput incomparable, so cache hits report a null prompt rate.
+
+For example, set `predictor="lookup", cache_mb=256` on the same Python instance. Lookup rebuilds its index from committed IDs on each request. A stateful predictor must save and restore its own state alongside the target. The Qwen4 plugin stores the draft sequence and the previous hidden row. The two histories share one budget. A request evaluates the prefix again when a checkpoint is too large, incompatible or incomplete. The local HTTP service keeps caching disabled.
+
+Use `first_ms` and `wall_ms` to compare complete requests. `save_ms` includes any pending work the host has to wait for. `restore_ms` covers checkpoint lookup and restoration. See [fresh and repeated M5 requests](ENGINE_REUSE.md) for the measured costs and limits.
 
 ### Serve a local application
 
@@ -51,23 +55,27 @@ The loopback API implements text-only chat completions and `GET /v1/models`. It 
 
 ## Choosing a faster path
 
+See [Q6 and Q8 verification experiments](VERIFICATION_SCHEDULES.md) for optional builds, paired M5 timings, and cases where faster kernels had little effect on request time.
+
 The default `direct` path uses the target alone. `lookup` searches the prompt and committed output for an earlier suffix and proposes the tokens that followed it. `adaptive` is experimental. It varies depth using observed time and acceptance in 16-cycle windows and can stop proposing. The target scores the full vocabulary and emits its own greedy decisions. A mismatch commits the corrected token and discards unused state. Batch math can still change scores on an untested graph.
 
 Use `auto` from Python to qualify a route on the actual machine. Supply two or more independent, representative prompts in each workload class. Time calibration separately. It can cost more than a short session saves.
 
 ```python
-with Engine(model, backend=backend, context=4096, predictor="auto") as engine:
+with Engine(model, backend=backend, context=4096, predictor="auto", depth=7) as engine:
     samples = []
     for prompt in training_prompts:
         engine.generate(prompt, max_tokens=1, predictor="direct")
         samples.append(engine.last_result["input_ids"])
-    reports = engine.calibrate(samples, max_tokens=64, predictor="lookup")
-    print(engine.routes)
+    reports = engine.calibrate(samples, max_tokens=64, predictor="lookup", depths=(3, 7))
+    print(engine.routes, engine.route_depths)
     print(engine.generate(new_prompt, max_tokens=64))
     print(engine.last_result["stats"])
 ```
 
 A class uses power-of-two prompt and output length ranges and whether more than half the last 512 adjacent token pairs repeat. Classes are local to the resident model and configuration. Each prompt needs matching token IDs, text and a SHA-256 digest of every retained FP32 vocabulary score during the untimed audit. Five or more fresh, alternating timed pairs must agree on text and token IDs. The candidate must actually propose tokens, win a majority, and save at least 3% at the median and more than twice the median absolute deviation. A miss disqualifies the class. An unqualified class stays direct. Calibration provides evidence on similar work, never a guarantee for every new input. GPU selection cannot qualify a route because it skips the host score audit.
+
+Supply `depths` to measure multiple proposal lengths with one loaded worker. Use distinct positive integers up to the worker’s configured depth. Rebuild older workers for this option. The engine compares every depth with direct generation, reverses the order across prompts, then picks the qualifying depth with the best worst-case median savings. Ties favor fewer proposals. Omit `depths` for a single fixed-depth calibration. The `depth` statistic reports the starting limit. Zero means direct generation. Keep the cache off during calibration. A cached session ignores fresh-request routes and stays direct in `auto` mode.
 
 ### Model-specific plugins
 
@@ -84,7 +92,7 @@ metalport gguf run --engine native --backend "$plugin_backend" --model "$model" 
 
 The shortlist affects only draft predictions. An incompatible model gets no active plugin. Check `engine.capabilities` and the reported fallback reason. `--gpu-select` requests backend greedy selection and remains experimental. The default host selector allows full-score audits.
 
-For another model, implement `ProposalSource` in a separate header, register a metadata check and factory in [engine_plugins.h](../metalport/gguf/engine_plugins.h) and expose the name in the Python plugin choices. Keep model-specific state, prefill and replay in that plugin. Propose from committed history, rewind speculative state before returning and replay only the prefix passed to `commit`. Keep target acceptance and rollback in [engine.cpp](../metalport/gguf/engine.cpp). Add positive and incompatible-model tests.
+For another model, implement `ProposalSource` in a separate header, register a metadata check and factory in [engine_plugins.h](../metalport/gguf/engine_plugins.h) and expose the name in the Python plugin choices. Keep model-specific state, prefill and replay in that plugin. Implement `checkpoint_size`, `save_checkpoint` and `load_checkpoint` to opt into reuse. A plugin without those hooks always starts fresh. Propose from committed history, rewind speculative state before returning and replay only the prefix passed to `commit`. Keep target acceptance and rollback in [engine.cpp](../metalport/gguf/engine.cpp). Add positive and incompatible-model tests.
 
 ## Reproduce the checks
 
@@ -158,12 +166,12 @@ python -m validation.gguf.engine_fixture --backend "$plugin_backend" --model "$m
 | Implemented | Persistent native worker, build manifest, CLI, Python API, streaming and local chat endpoint |
 | Implemented | Full-vocabulary greedy selection, retained-score audits, per-stage timing, proposal counters and rollback |
 | Implemented | Shared suffix lookup, opt-in adaptive depth, measured per-worker selection and direct fallback |
-| Implemented | Bounded in-memory prompt reuse for direct generation and session reset |
+| Implemented | Bounded session reuse with direct generation, lookup or a checkpoint-capable plugin |
 | Implemented | Explicit plugin registry, model capability checks and Qwen4 single-layer draft adapter |
 | Implemented | Reproducible verification builds, paired benchmarks, synthetic verifier and forced rejection tests |
 | In progress | Broader 4K, 16K and 32K transfer grid, more model families, hardware beyond M5 and repeat runs for defaults |
 | In progress | Faster target projections, attention and recurrent verification, independent state inspection and memory profiling |
-| In progress | Combining reuse with speculation and validating candidate routes across more than coarse workload classes |
+| In progress | Validating measured depth selection beyond coarse workload classes and testing new stateful plugins |
 | Deferred | Independent trained predictor pending verifier throughput, training-data rights and separate evaluations |
 | Outside current coverage | Stochastic sampling, concurrent batching and an independent model loader and graph backend |
 

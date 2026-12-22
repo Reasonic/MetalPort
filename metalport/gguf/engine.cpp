@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstring>
 #include <iomanip>
 #include <iostream>
 #include <list>
@@ -122,6 +123,10 @@ struct Context {
 struct ProposalSource {
     virtual ~ProposalSource() = default;
     virtual void reset(bool enabled) = 0;
+    // Stateful plugins opt in by providing a complete, worker-local checkpoint.
+    virtual size_t checkpoint_size() { return 0; }
+    virtual bool save_checkpoint(std::vector<uint8_t> &) { return false; }
+    virtual bool load_checkpoint(const std::vector<uint8_t> &, int) { return false; }
     virtual double prefill(const Ids & input,int pos,int end) = 0;
     virtual Ids propose(const Ids & history,int pos,int depth) = 0;
     virtual void commit(const llama_token * tokens,int pos,int count) = 0;
@@ -170,16 +175,21 @@ struct Snapshot {
     int first = -1;
     bool audited = false;
     Digest digest;
-    std::vector<uint8_t> data;
+    std::vector<uint8_t> data, proposal;
     size_t bytes() const {
-        return data.capacity()+prefix.capacity()*sizeof(llama_token)+boundaries.capacity()*sizeof(int);
+        return data.capacity()+proposal.capacity()+prefix.capacity()*sizeof(llama_token)+boundaries.capacity()*sizeof(int);
     }
-    int restore(Context & target, const Ids & ids, const std::vector<int> & ends,bool audit) {
+    int restore(Context & target, ProposalSource * plugin, const Ids & ids, const std::vector<int> & ends,bool audit) {
         int n = int(prefix.size());
-        if (!n || n > int(ids.size()) || (n==int(ids.size()) && (first<0 || (audit && !audited))) || !std::equal(boundaries.begin(),boundaries.end(),ends.begin(),std::upper_bound(ends.begin(),ends.end(),n)) ||
+        // A checkpoint from direct generation or lookup lacks draft history.
+        if ((plugin != nullptr) != !proposal.empty() || !n || n > int(ids.size())) return 0;
+        if (n==int(ids.size()) && (first<0 || (audit && !audited))) return 0;
+        if (!std::equal(boundaries.begin(),boundaries.end(),ends.begin(),std::upper_bound(ends.begin(),ends.end(),n)) ||
             !std::equal(prefix.begin(), prefix.end(), ids.begin())) return 0;
         if (llama_state_seq_set_data(target.ctx.get(), data.data(), data.size(), 0) == data.size() &&
-            llama_memory_seq_pos_max(target.memory(), 0) == n-1) return n;
+            llama_memory_seq_pos_max(target.memory(), 0) == n-1 &&
+            (!plugin || plugin->load_checkpoint(proposal,n))) return n;
+        if (plugin) plugin->reset(true);
         target.clear();
         *this = Snapshot{};
         return 0;
@@ -198,7 +208,7 @@ struct PrefixCache {
     void trim(size_t budget) {
         while (!entries.empty() && bytes()>budget) entries.pop_back();
     }
-    Snapshot * restore(Context & target, const Ids & ids, const std::vector<int> & ends,bool audit) {
+    Snapshot * restore(Context & target, ProposalSource * plugin, const Ids & ids, const std::vector<int> & ends,bool audit) {
         // Prefer the most reusable prefix. Snapshot::restore also checks
         // boundaries, so token equality alone never changes batch shapes.
         std::vector<std::list<Snapshot>::iterator> eligible;
@@ -207,24 +217,31 @@ struct PrefixCache {
             return x->prefix.size()>y->prefix.size();
         });
         for (auto i:eligible) {
-            if (i->restore(target,ids,ends,audit)) {
+            if (i->restore(target,plugin,ids,ends,audit)) {
                 entries.splice(entries.begin(),entries,i);
                 return &entries.front();
             }
         }
         return nullptr;
     }
-    void save(Context & target, const Ids & ids, int pos, size_t budget, const std::vector<int> & ends,
+    void save(Context & target, ProposalSource * plugin, const Ids & ids, int pos, size_t budget, const std::vector<int> & ends,
               int first=-1, const Digest * scores=nullptr) {
         auto * ctx=target.ctx.get();
         size_t n=llama_state_seq_get_size(ctx,0);
-        size_t need=n+pos*sizeof(llama_token)+ends.size()*sizeof(int);
-        if (!n || need>budget) return;
+        if (!n || n>budget) return;
+        size_t extra=plugin ? plugin->checkpoint_size() : 0;
+        if (plugin && (!extra || extra>budget-n)) return;
+        size_t need=n+extra+pos*sizeof(llama_token)+ends.size()*sizeof(int);
+        if (need>budget) return;
         while (entries.size()>=4) entries.pop_back();
         trim(budget-need);
         Snapshot snap;
         snap.data.resize(n);
         if (llama_state_seq_get_data(ctx,snap.data.data(),n,0)!=n) return;
+        if (plugin) {
+            snap.proposal.resize(extra);
+            if (!plugin->save_checkpoint(snap.proposal)) return;
+        }
         snap.prefix.assign(ids.begin(),ids.begin()+pos);
         snap.boundaries.assign(ends.begin(),std::upper_bound(ends.begin(),ends.end(),pos));
         snap.first=first;
@@ -325,6 +342,7 @@ Json Runtime::run(const Json & req) {
     // Calibration belongs to this worker only. Separate length buckets and
     // repetitive inputs without inspecting model names or prompt contents.
     std::string workload;
+    int depth = req.value("depth",max_depth);
     if (mode == "auto" || req.value("classify",false)) {
         const int start = std::max(1,n-512);
         std::unordered_map<uint64_t,int> seen;
@@ -335,12 +353,13 @@ Json Runtime::run(const Json & req) {
                    (repeats * 2 > n-start ? "/repeat" : "/general");
         if (mode == "auto") {
             mode = req.at("routes").value(workload,"direct");
+            if (req.contains("route_depths"))
+                depth=std::min(depth,req.at("route_depths").value(workload,depth));
             if (mode == "direct") fallback = "no qualified route for workload";
         }
     }
     bool automatic = mode == "adaptive", audit = req.value("audit",false);
     bool stream = req.value("stream",false), eos = req.value("stop_eos",true);
-    int depth = req.value("depth",max_depth);
     check(depth >= 0 && depth <= 7, "invalid proposal depth");
     depth = std::min(max_depth,depth);
     if (automatic) mode = mtp && limit >= 512 ? "mtp" : "lookup";
@@ -363,7 +382,10 @@ Json Runtime::run(const Json & req) {
         ends.push_back(end);
         i=end;
     }
-    Snapshot * hit=cap && !head ? cache.restore(target,input,ends,audit) : nullptr;
+    ProposalSource * stateful = head ? plugin.get() : nullptr;
+    auto restoring=Clock::now();
+    Snapshot * hit=cap ? cache.restore(target,stateful,input,ends,audit) : nullptr;
+    double restore_ms=cap ? ms(restoring) : 0, save_ms=0;
     int cached=hit ? int(hit->prefix.size()) : 0;
     int pos = cached;
     int checkpoint = ends.size() > 1 ? ends[ends.size()-2] : 0;
@@ -373,7 +395,11 @@ Json Runtime::run(const Json & req) {
         if (end <= pos) continue;
         if (head) replay_ms+=plugin->prefill(input,pos,end);
         else target.submit(input.data()+pos,pos,end-pos,end==n);
-        if (cap && !head && end == checkpoint) cache.save(target,input,end,cap,ends);
+        if (cap && end == checkpoint) {
+            auto saving=Clock::now();
+            cache.save(target,stateful,input,end,cap,ends);
+            save_ms=ms(saving);
+        }
         pos=end;
     }
     Digest scores;
@@ -384,8 +410,12 @@ Json Runtime::run(const Json & req) {
         if (audit) scores=hit->digest;
     } else {
         first=target.choose(-1,size,digest);
-        if (cap && !head && !checkpoint) {
-            cache.save(target,input,n,cap,ends,first,digest);
+        // A plugin can switch output masks in its final batch. Only resume
+        // stateful predictors from a pre-tail boundary, never a final row.
+        if (cap && !checkpoint && !head) {
+            auto saving=Clock::now();
+            cache.save(target,stateful,input,n,cap,ends,first,digest);
+            save_ms=ms(saving);
         }
     }
     double prompt_ms=ms(prefill), first_ms=ms(started);
@@ -483,8 +513,8 @@ Json Runtime::run(const Json & req) {
         {"text",text},{"input_ids",input},{"tokens",Ids(history.begin()+n,history.end())},
         {"finish_reason",stopped ? "stop" : "length"},
         {"stats",{
-            {"workload",workload},{"predictor",mode},{"fallback",fallback},{"prompt_n",n},{"cache_n",cached},
-            {"cache_bytes",cache.bytes()},
+            {"workload",workload},{"depth",mode=="direct" ? 0 : depth},{"predictor",mode},{"fallback",fallback},{"prompt_n",n},{"cache_n",cached},
+            {"cache_bytes",cache.bytes()},{"restore_ms",restore_ms},{"save_ms",save_ms},
             {"draft_n",proposed},{"accepted_n",accepted},{"rejections",rejected},
             {"widths",counts},{"prompt_ends",ends},{"prompt_ms",prompt_ms},{"first_ms",first_ms},
             {"fresh_n",n-cached},{"predicted_n",history.size()-n},
@@ -512,7 +542,7 @@ int main(int argc, char ** argv) try {
     {
         auto t=Clock::now();
         Runtime runtime(argv[1],std::stoi(argv[2]),std::stoi(argv[3]),argv[4]);
-        send({{"protocol",2},{"architecture",runtime.arch},{"hybrid",runtime.hybrid},
+        send({{"protocol",2},{"route_depths",true},{"architecture",runtime.arch},{"hybrid",runtime.hybrid},
               {"experts",runtime.meta(runtime.arch+".expert_count")},{"vocab",runtime.size},
               {"plugin",runtime.plugin ? argv[4] : "none"},{"mtp",runtime.mtp},{"max_depth",runtime.max_depth},{"load_ms",ms(t)}});
         std::string line;

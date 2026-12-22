@@ -68,7 +68,11 @@ static bool test_residual(ggml_backend_t gpu, const char * name, int width, int 
 
 int main(int argc, char ** argv) {
     // Dispatch counters change command scheduling. Use them only for coverage.
-    if (argc == 1) {
+    const bool tiles = argc == 2 && !strcmp(argv[1], "gate-tiles");
+    if (tiles) {
+        Trial::sustained = true;
+        if (unsetenv("GGML_METAL_FUSION_DEBUG")) return 1;
+    } else if (argc == 1) {
         if (setenv("GGML_METAL_FUSION_DEBUG", "1", 1)) return 1;
     } else if (argc == 2 && (!strcmp(argv[1], "timing") || !strcmp(argv[1], "quick"))) {
         Trial::sustained = !strcmp(argv[1], "timing");
@@ -78,6 +82,17 @@ int main(int argc, char ** argv) {
     }
     auto * gpu = ggml_backend_metal_init();
     if (!gpu) return 1;
+    if (tiles) {
+        const bool ok = test_gate(gpu, "project", 256, 2048, 2048)
+                     && test_gate(gpu, "end", 256, 2048, 2044)
+                     && test_gate(gpu, "middle", 512, 1024, 1024)
+                     && test_gate(gpu, "odd", 512, 1024, 257)
+                     && test_gate(gpu, "deep", 1024, 1024, 64)
+                     && test_gate(gpu, "below", 256, 512, 63)
+                     && test_gate(gpu, "live", 256, 512, 129, true);
+        ggml_backend_free(gpu);
+        return ok ? 0 : 1;
+    }
     bool ok = test_stream(gpu, "conv", 8192, 2048, 4096)
            && test_stream(gpu, "partial", 131, 67, 5)
            && test_stream(gpu, "short", 256, 4, 0)

@@ -126,6 +126,34 @@ def results(suite, binary, first):
                 "straight",
             },
         )
+    if suite == "verify-depths":
+        cases = {f"q6_k{k}" for k in (256, 512, 768, 1024, 1536, 2048, 4096, 8192)}
+        return parse_results(first.stdout.decode(), cases | {"q6_down", "q6_narrow"})
+    if suite == "verify-q8":
+        return parse_results(
+            first.stdout.decode(),
+            {"small", "gate", "up", "down", "narrow", "wide", "pair", "odd", "tail"},
+        )
+    if suite == "verify-batch":
+        return parse_results(
+            first.stdout.decode(), {"q5four", "q5deep", "q6four", "q6wide", "q6small"}
+        )
+    if suite == "verify-locality":
+        return parse_results(
+            first.stdout.decode(),
+            {
+                "q5four",
+                "q5deep",
+                "q5wide",
+                "q6four",
+                "q6wide",
+                "q6small",
+                "q6tail",
+                "q5tail",
+                "q5short",
+                "q6one",
+            },
+        )
     if suite == "verify-teams":
         return parse_results(
             first.stdout.decode(),
@@ -213,6 +241,12 @@ def results(suite, binary, first):
         from .check_prefill import TILE_CASES
 
         return parse_results(first.stdout.decode(), TILE_CASES)
+    if suite == "gate-tiles":
+        return parse_results(
+            first.stdout.decode(),
+            {"project", "end", "middle", "odd", "deep", "below", "live", "live_mm"},
+            {"live_mm"},
+        )
     if suite == "streams":
         from .check_prefill import FUSION_CASES, SIDE_OUTPUTS
 
@@ -362,6 +396,42 @@ def screen(root, suite, rounds, *, modes_override=None):
             ["decode-rows"],
             ("q5_large", "q6_vocab", "q8_large", "q8_narrow"),
         )
+    elif suite == "verify-depths":
+        from .build_verify_depths import MODES
+
+        modes, probe, args, focus = (
+            MODES,
+            "verify_batch_probe.cpp",
+            ["depths"],
+            ("q6_k256", "q6_down", "q6_narrow"),
+        )
+    elif suite == "verify-q8":
+        from .build_verify_q8 import MODES
+
+        modes, probe, args, focus = (
+            MODES,
+            "verify_batch_probe.cpp",
+            ["q8"],
+            ("small", "gate", "up", "down", "narrow"),
+        )
+    elif suite == "verify-batch":
+        from .build_verify_locality import MODES
+
+        modes, probe, args, focus = (
+            MODES,
+            "verify_batch_probe.cpp",
+            [],
+            ("q5four", "q6four"),
+        )
+    elif suite == "verify-locality":
+        from .build_verify_locality import MODES
+
+        modes, probe, args, focus = (
+            MODES,
+            "prefill_probe.cpp",
+            ["locality"],
+            ("q5four", "q6four"),
+        )
     elif suite == "verify-teams":
         from .build_verify_teams import MODES
 
@@ -440,6 +510,15 @@ def screen(root, suite, rounds, *, modes_override=None):
             ["tiles-quick"],
             ("q5_large", "q5_mid", "q8_large", "q8_wide"),
         )
+    elif suite == "gate-tiles":
+        from .build_gate_tiles import MODES
+
+        modes, probe, args, focus = (
+            MODES,
+            "fusion_probe.cpp",
+            ["gate-tiles"],
+            ("project", "end", "middle"),
+        )
     elif suite == "streams":
         modes, probe, args, focus = (
             STREAMS,
@@ -495,6 +574,24 @@ def screen(root, suite, rounds, *, modes_override=None):
                             not in log
                         ):
                             raise ValueError("Missing weighted expert reduction")
+                    if (
+                        suite == "gate-tiles"
+                        and b"loaded kernel_mp_gated_projection" not in proc.stderr
+                    ):
+                        raise ValueError("Fused gate projection did not run")
+                    if suite == "verify-q8":
+                        active = (
+                            b"loaded kernel_mul_mv_q8_0_f32_columns_sync_"
+                            in proc.stderr
+                        )
+                        if active != (mode != "control"):
+                            raise ValueError("Unexpected Q8 verification pipeline")
+                    if suite in ("verify-locality", "verify-batch"):
+                        log = proc.stderr.decode(errors="replace")
+                        if "loaded kernel_mul_mv_q5_K_f32_team_" not in log or (
+                            "loaded kernel_mul_mv_q6_K_f32_tokens_short_" in log
+                        ) != (mode != "baseline"):
+                            raise ValueError("Unexpected short projection dispatch")
                     if suite == "verify-teams":
                         check_teams(mode, proc.stderr.decode(errors="replace"))
                     if suite == "short-swiglu":
@@ -579,6 +676,7 @@ if __name__ == "__main__":
             "recurrent",
             "experts",
             "streams",
+            "gate-tiles",
             "dense",
             "attention",
             "attention-sustained",
@@ -590,6 +688,10 @@ if __name__ == "__main__":
             "k-locality",
             "tile-copy",
             "verify-teams",
+            "verify-locality",
+            "verify-batch",
+            "verify-q8",
+            "verify-depths",
             "verify-columns",
             "routes",
             "replay-conv",

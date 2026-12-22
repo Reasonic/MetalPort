@@ -166,6 +166,7 @@ class Engine:
                 raise ValueError("This build has no draft replay support")
             env["MP_DRAFT_REPLAY"] = "all"
         self._routes = {}
+        self._route_depths = {}
         self.plugin = plugin
         self.context = context
         self.predictor = predictor
@@ -271,10 +272,10 @@ class Engine:
             req["routes"] = (
                 self._routes if self.can_verify and not self.cache_mb else {}
             )
+            if req["routes"] and self._route_depths:
+                req["route_depths"] = self._route_depths
         if mode not in ("direct", "auto") and not self.can_verify:
             raise ValueError("Speculation requires the dedicated verification backend")
-        if self.cache_mb and mode not in ("direct", "auto"):
-            raise ValueError("Use fresh inputs for speculative generation")
         req["ids" if ids else "messages"] = prompt if ids else _messages(prompt)
         return req
 
@@ -285,22 +286,37 @@ class Engine:
         return result["text"]
 
     def generate_ids(
-        self, ids, *, max_tokens=512, predictor=None, audit=False, stop_eos=True
+        self,
+        ids,
+        *,
+        max_tokens=512,
+        predictor=None,
+        audit=False,
+        stop_eos=True,
+        depth=None,
     ):
         """Return token IDs, timings and optionally the digest of retained scores."""
         if type(audit) is not bool or type(stop_eos) is not bool:
             raise ValueError("Expected boolean audit and stop_eos options")
         req = self._request(ids, max_tokens, predictor, audit=audit, ids=True)
+        if depth is not None:
+            if not _positive(depth, self.depth) or req["predictor"] == "auto":
+                raise ValueError(
+                    "Use a positive depth within the worker limit for an explicit predictor"
+                )
+            req["depth"] = depth
         req["stop_eos"] = stop_eos
         req["classify"] = True
         result = {}
         list(self._exchange(req, result))
         return result
 
-    def calibrate(self, samples, *, max_tokens, predictor="lookup", repeats=5):
+    def calibrate(
+        self, samples, *, max_tokens, predictor="lookup", repeats=5, depths=None
+    ):
         """Measure independent token prompts on the resident model. Only
         qualifying workload classes can be used by predictor='auto'."""
-        from .engine_benchmark import compare, qualify
+        from .engine_benchmark import compare, qualify, qualify_depths
 
         if (
             self.cache_mb
@@ -312,15 +328,39 @@ class Engine:
         if type(repeats) is not int or repeats < 5:
             raise ValueError("Calibration requires at least five pairs")
         self._routes = {}
-        reports = [
-            compare(self, ids, max_tokens, predictor, repeats) for ids in samples
-        ]
-        self._routes = qualify(reports)
+        self._route_depths = {}
+        if depths is None:
+            reports = [
+                compare(self, ids, max_tokens, predictor, repeats) for ids in samples
+            ]
+            self._routes = qualify(reports)
+            return reports
+        if not self.capabilities.get("route_depths"):
+            raise ValueError("Rebuild the worker to calibrate multiple depths")
+        choices = tuple(depths)
+        if (
+            not choices
+            or not all(_positive(d, self.capabilities["max_depth"]) for d in choices)
+            or len(set(choices)) != len(choices)
+        ):
+            raise ValueError("Choose distinct positive depths within the worker limit")
+        reports = []
+        for i, ids in enumerate(samples):
+            for depth in choices[::-1] if i % 2 else choices:
+                reports.append(
+                    compare(self, ids, max_tokens, predictor, repeats, depth=depth)
+                )
+        self._routes, self._route_depths = qualify_depths(reports)
         return reports
 
     @property
     def routes(self):
         return self._routes.copy()
+
+    @property
+    def route_depths(self):
+        """Measured proposal limits per workload. Absent routes use direct generation."""
+        return self._route_depths.copy()
 
     def stream(self, prompt, *, max_tokens=512, predictor=None):
         req = self._request(prompt, max_tokens, predictor)
@@ -330,6 +370,7 @@ class Engine:
     def reset(self):
         list(self._exchange({"reset": True}))
         self._routes = {}
+        self._route_depths = {}
 
     def close(self):
         proc, self._proc = self._proc, None

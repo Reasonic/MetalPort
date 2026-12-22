@@ -27,6 +27,26 @@ struct Qwen4Mtp final : ProposalSource {
         std::fill(previous.begin(),previous.end(),0.f);
     }
 
+    // The shifted draft input needs the preceding target row as well as
+    // the draft sequence. Only complete prompt batches may be checkpointed.
+    size_t checkpoint_size() override {
+        size_t n=llama_state_seq_get_size(draft.ctx.get(),0);
+        return n ? n+dim*sizeof(float) : 0;
+    }
+    bool save_checkpoint(std::vector<uint8_t> & bytes) override {
+        size_t n=bytes.size()-dim*sizeof(float);
+        std::memcpy(bytes.data()+n,previous.data(),dim*sizeof(float));
+        return llama_state_seq_get_data(draft.ctx.get(),bytes.data(),n,0)==n;
+    }
+    bool load_checkpoint(const std::vector<uint8_t> & bytes,int pos) override {
+        if (bytes.size()<=dim*sizeof(float)) return false;
+        size_t n=bytes.size()-dim*sizeof(float);
+        if (llama_state_seq_set_data(draft.ctx.get(),bytes.data(),n,0)!=n ||
+            llama_memory_seq_pos_max(draft.memory(),0)!=pos-1) return false;
+        std::memcpy(previous.data(),bytes.data()+n,dim*sizeof(float));
+        return true;
+    }
+
     // The unmasked hidden rows needed by the predictor change the final
     // FFN shape. Re-evaluate the last prompt batch with normal target
     // output selection to preserve the direct first-token score vector.
