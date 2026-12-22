@@ -188,3 +188,61 @@ The [held-out test](../evidence/qwen4/verification-draft-tickets.json) used 4,09
 The 65,536-row prefix excluded 51 of 192 output tokens here, compared with 7 of 1,024 on orders and 14 of 1,024 on code. Even the larger prefix excluded 33. The full draft recovered acceptance, but setup erased its generation advantage. All three speculative runs logged a buffer size warning on shutdown.
 
 **Decision.** Keep the [experiments](../validation/gguf/README.md#draft-vocabulary-and-recent-prompt-history) isolated. Direct generation won on this shorter request and effectively tied the best code variant. Test a draft vocabulary selected from prompt IDs and recently committed tokens, including its gather cost. Choose direct mode if setup cannot be amortized. Evaluate that policy on separate workloads with no access to future IDs. The buffer growth, first-token penalty and performance on other architectures are unresolved.
+
+## Where the verifier spends time
+
+A [sampled trace](../evidence/qwen4/verification-phases.json) covers three parts of the 16K orders request with three guesses, 65,536 draft rows, full history and the Q8 pair verifier. The 1,024 generated IDs and text matched direct generation. We sampled four graphs per phase, checked the attention query length and verified that the command ranges covered each graph exactly once. The draft projection has four streams per token. A projection width of 8,192 therefore represents 2,048 tokens in these draft prompt graphs.
+
+| Phase | Mean sampled GPU time | Largest intervals |
+| --- | ---: | --- |
+| Main prompt, 2,048 tokens | 2,473.35 ms | Experts 482.42 ms, attention 446.05 ms, large Q5 projection 261.52 ms |
+| Draft prompt, 2,048 tokens | 133.51 ms | Attention 44.66 ms, Q5 input projection 24.42 ms, experts 19.75 ms |
+| Verification, four tokens | 62.28 ms | Experts 16.46 ms, large Q5 projection 11.20 ms, Q6 stream projection and neighbors 7.03 ms, Q6 output projection 6.97 ms |
+
+Times are sums of GPU command-buffer durations. Splitting the buffers perturbs scheduling. Each interval is attributed to its first encoded operator, so fused neighbors can contribute to a projection's time. The verification samples include all four scores, regardless of which guesses were accepted. They omit CPU handling, draft generation and state restoration outside that graph. The trace did not capture individual draft steps. Use the server's proposal counter for that cost.
+
+### Tiled transpose for prompt processing
+
+One FP32 layout conversion accounted for 154.61 ms per sampled main prompt graph. Recurrent replay stores convolution history by channel for rollback. It transposes the combined history and input before the convolution. Direct generation usually takes an already fused path here.
+
+The [new kernel](../metalport/gguf/tile_copy.metal) moves 32-bit words through a padded threadgroup tile. It handles incomplete tiles and padded or batched input. The [dispatcher](../metalport/gguf/build_tiled.py) selects it only for same-shape FP32 materialization of a transpose with compatible strides and at least 64 entries per inner axis. Other layouts use the existing copy. No change to the checkpoint, quantization, computation order or cache policy is required.
+
+Both tile sizes matched the original library and a CPU index calculation on [nine shapes in four alternating rounds](../evidence/qwen4/verification-tile-copy.json). The 8,192 × 2,051 case took 5.35 ms originally, 1.47 ms with a 16 × 16 tile and 1.59 ms with a 32 × 32 tile. We selected 16 for this workload. The 32 tile did better on the square matrix. Each round used 16 warmups and 65 measured dispatches per shape.
+
+These [fresh comparisons](../evidence/qwen4/verification-copy-server.json) changed only the Metal library inside the isolated experimental server. Each request matched all 1,024 IDs and the text. Each mode has **one trial**, without the five pairs used for the earlier draft comparison.
+
+| Workload | Tile dispatches | Prompt tokens/s, original → tiled | Generation tokens/s, original → tiled | Wall seconds, original → tiled |
+| --- | ---: | ---: | ---: | ---: |
+| 16K orders, three guesses | 256 | 772.10 → 812.44 | 48.25 → 48.00 | 42.43 → 41.48 |
+| 16K orders, direct | 8 | 895.45 → 891.97 | 35.32 → 35.36 | 47.27 → 47.30 |
+| 32K code, direct | 16 | 830.04 → 851.05 | 30.70 → 32.90 | 72.82 → 69.61 |
+
+The speculative request gained 5.2% in prompt throughput. Both modes of that comparison accepted 717 of 914 proposals and still issued the shutdown buffer warning. The direct runs used few eligible copies. The 32K generation rate also changed despite no eligible copy on the single-token path. Treat that pair as inconclusive. Keep packed direct generation as the default.
+
+The [packaged CLI check](../evidence/qwen4/verification-copy-cli.json) used the standard b13044 runtime and a clean backend build. The new opt-in `tiled` variant ran 16K orders at 892.40 prompt tokens/s, compared with 890.86 for packed. The 1,024-token responses matched. The [transfer tests](../evidence/qwen4/verification-copy-transfer.json) matched all IDs and text on 24 stock comparisons across Qwen2.5-1.5B, Qwen3.5-0.8B and SmolLM2-360M. This covers fallback behavior, without establishing a speedup or guaranteeing use of the tiled operation on all models.
+
+### Vector accumulators for the full Q6 vocabulary
+
+The previous attempt at sharing quantized weights across columns changed some FP32 scores. The [new generator](../validation/gguf/build_verify_columns.py) puts one token in each component of a vector accumulator. It keeps the K loop, quantized coefficients and reduction within each token. A single weight load can contribute to several tokens. The [screen](../evidence/qwen4/verification-vector-columns.json) compared five alternatives against the Q8-pair verifier on 26 shapes in two alternating rounds. Every output digest matched the control, including the smaller and fallback shapes.
+
+| Schedule | Q6 vocabulary, 4 tokens | Q6 vocabulary, 8 tokens | Large Q5, 4 tokens |
+| --- | ---: | ---: | ---: |
+| Q8 pair control | 7.15 ms | 14.11 ms | 0.574 ms |
+| Two-component vectors | 5.31 ms | 10.45 ms | 0.576 ms |
+| Four-component vectors | **4.47 ms** | **8.57 ms** | 2.238 ms |
+
+These are synthetic kernel medians, including dispatch. The vocabulary proxy repeats quantized rows to limit setup time. The four-component version slowed Q5 substantially. The [selected verifier](../validation/gguf/build_verify_selected.py) enables it only on a large, compatible Q6_K output with four or eight columns. Q5 stays on its original path. The draft still uses a separate, single-column graph. All target IDs remain eligible.
+
+**Full-score audit.** On both long inputs, the selected library matched the packed direct reference bit for bit across all 248,320 FP32 scores at each of 1,024 retained predictions. We forced three rejections at [width four](../evidence/qwen4/verification-q6-scores-four.json) and seven at [width eight](../evidence/qwen4/verification-q6-scores.json) per prompt. The four passes covered 1,017,118,720 score comparisons, with the same two continuations checked at both widths. This covers greedy scoring and recovery on these fixtures. Live MTP checks below compare the IDs and text. Neither check proves cache equality on arbitrary prompts or equivalence for sampling.
+
+The [server experiment](../evidence/qwen4/verification-q6-server.json) holds the tiled copy, Q8 pairs, draft depth of three, full draft history and 65,536 proposal rows fixed. Only the Q6 projection changes. The trace confirmed 304, 371 and 97 vector dispatches respectively, each covering the full target vocabulary. Both builds matched the packed direct output on every ID and the text. Each pair had identical proposal counts, accepted guesses, verification widths and transpose counts.
+
+| Input / output tokens | Prompt tokens/s, tiled → tiled + Q6 | Generated tokens/s, tiled → tiled + Q6 | Wall seconds, tiled → tiled + Q6 |
+| --- | ---: | ---: | ---: |
+| Orders 16,384 / 1,024 | 812.44 → 809.20 | 48.00 → 48.54 | 41.48 → 41.33 |
+| Code 32,768 / 1,024 | 799.74 → 797.45 | 38.30 → 40.09 | 67.69 → 66.61 |
+| Multilingual 4,096 / 192 | 777.53 → 845.12 | 27.56 → 29.75 | 12.20 → 11.27 |
+
+These are single exploratory pairs. The orders control was collected earlier in this session. The new kernel is off during prefill, so the multilingual prompt speed difference shows the variability of these measurements. The first two trials produced less than 3% end-to-end savings from the vector projection alone. The earlier direct multilingual request took 9.68 seconds. Both speculative builds retained the shutdown buffer warning on orders and the multilingual request.
+
+**Remaining gap.** The combined orders run would need 1.98× the prompt rate and 1.85× the generation rate for 1,600 and 90 tokens/s. Code needs 2.01× and 2.24× respectively. At unchanged acceptance, subtracting the measured proposal time would give only 55.84 tokens/s on orders and 46.01 on code. The largest remaining opportunities include reusing routed expert weights across tokens and improving Q5 projections without changing their reduction order. Keep the new verifier experimental. [Reproduction steps](../validation/gguf/README.md#check-the-selected-q6-output-projection) include full-score and dispatch checks.

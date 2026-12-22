@@ -19,7 +19,7 @@ backend="$HOME/Library/Caches/MetalPort/qwen4-b13044"
 metalport gguf build --source "$src" --release "$release" --out "$backend"
 ```
 
-Choose a new output directory outside both input directories. The build creates a stock copy, the [packed sparse attention backend](QWEN4_SPARSE.md) and two experimental variants. Use `--variant staged` for [staged expert inputs](QWEN4_STAGING.md) or `--variant vector` for staging plus vectorized recurrent updates. Packed is the default for the GGUF commands. Ordinary `metalport run` scripts are unaffected.
+Choose a new output directory outside both input directories. The build creates a stock copy, the [packed sparse attention backend](QWEN4_SPARSE.md) and three experimental variants. Use `--variant staged` for [staged expert inputs](QWEN4_STAGING.md) or `--variant vector` for staging plus vectorized recurrent updates. The new `--variant tiled` uses a [tiled transpose](QWEN4_VERIFIER.md#tiled-transpose-for-prompt-processing) on eligible strided FP32 copies. Build a fresh backend directory to try it. The [packaged 16K check](../evidence/qwen4/verification-copy-cli.json) found little difference in direct generation. The larger benefit occurred during speculative prompt processing in a separate experimental server. The CLI keeps direct generation and the packed backend as defaults. Ordinary `metalport run` scripts are unaffected.
 
 ## Ask a question
 

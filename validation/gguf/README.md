@@ -294,3 +294,63 @@ python3 -m validation.gguf.verification_fixture "$root" "$model" "$work/tickets"
   MP_DRAFT_ROWS=131072 python3 -m validation.gguf.check_verified_mtp "$lib" "$model" "$work/tickets" "$work/tickets-128k.json" --depth 3
 )
 ```
+
+### Profiling the verifier and testing tiled copies
+
+Start with the previous section's isolated server and reference fixtures. The following commands also work with a fresh copy of the stock release as the library source if the draft driver is left unmodified. Keep that choice fixed between variants.
+
+```sh
+runtime="$work/window/history"
+python3 -m validation.gguf.build_verify_trace --source "$src" --release "$runtime" --out "$work/phase"
+MP_TRACE_VERIFY=1 MP_DRAFT_ROWS=65536 python3 -m validation.gguf.check_verified_mtp \
+  "$work/phase/sample" "$model" "$work/orders" "$work/trace.json" --depth 3
+python3 -m validation.gguf.verify_phase_report "$work/trace.json" "$work/phases.json"
+python3 -m validation.gguf.build_tiled_copy --source "$src" --release "$runtime" --out "$work/tile"
+python3 -m validation.gguf.screen_schedules tile-copy "$work/tile" "$work/tile-check.json" --rounds 4
+python3 -m validation.gguf.build_verify_columns --source "$src" --release "$runtime" --out "$work/columns"
+python3 -m validation.gguf.screen_schedules verify-columns "$work/columns" "$work/column-check.json" --rounds 2
+```
+
+The profiler splits sampled command buffers at fusion boundaries. It assigns each duration to the first operation in that interval and checks that the ranges cover each sampled graph exactly once. Interpret the query length from attention, since the draft projection can have several streams per token. The diagnostic changes command scheduling. Use the uninstrumented build to measure request latency. Inspect the `failures` object of each kernel screen and exclude any variant with changed FP32 scores.
+
+```sh
+(
+  unset MP_DRAFT_START MP_DRAFT_ROWS
+  export MP_TRACE_VERIFY=1 MP_TRACE_COPY=1
+  for variant in tile16 baseline; do
+    MP_DRAFT_ROWS=65536 python3 -m validation.gguf.check_verified_mtp \
+      "$work/tile/$variant" "$model" "$work/orders" "$work/mtp-$variant.json" --depth 3
+  done
+  python3 -m validation.gguf.tiled_report "$work/mtp-copy.json" --trace \
+    --pair "$work/mtp-baseline.json" "$work/mtp-tile16.json"
+)
+```
+
+For a direct control, repeat both trials with `--depth 0`, no `MP_DRAFT_ROWS` and new output files. For 32K code use the code fixture. Each pair requires identical inference settings, target ID and text digests, draft counts, verifier widths and runtime libraries except for the Metal library under test. The trace flag checks actual copy dispatches in the isolated experimental builds. Omit `--trace` for direct comparisons of the packaged packed and tiled libraries.
+
+### Check the selected Q6 output projection
+
+The isolated `verified` build uses the 16 × 16 tiled copy and only the four-column Q6_K vocabulary projection from the vector experiment. Keep the Q5_K implementation unchanged. The two recorded fixtures must match [the packed direct score reference](../../evidence/qwen4/verification-logits.json). The negative width forces one rejection at each position from one through seven. The audit hashes the full vocabulary at every retained position. It rejects missing or masked Q6 target dispatches.
+
+```sh
+python3 -m validation.gguf.build_verify_selected --source "$src" --release "$runtime" --out "$work/selected"
+lib="$(cd "$work/selected/verified" && pwd)"
+clang++ -std=c++17 -O3 -I "$work/selected/source/ggml/include" -I "$work/selected/source/include" \
+  validation/gguf/verify_blocks.cpp -L "$lib" -lllama -lggml -lggml-base -lggml-cpu \
+  -Xlinker -rpath -Xlinker "$lib" -o "$work/selected/probe"
+(
+  unset MP_DRAFT_START MP_DRAFT_ROWS
+  export MP_TRACE_VERIFY=1 MP_TRACE_COPY=1
+  for name in orders code; do
+    watch=674
+    if [ "$name" = code ]; then watch=382; fi
+    MP_AUDIT_TOKEN=$watch "$work/selected/probe" "$model" "$work/$name/ids.txt" -8 \
+      > "$work/$name-scores.json" 2> "$work/$name-scores.log"
+  done
+)
+python3 -m validation.gguf.verify_selected_report evidence/qwen4/verification-logits.json "$lib" "$work/checked.json" \
+  --case "$work/orders" "$work/orders-scores.json" "$work/orders-scores.log" \
+  --case "$work/code" "$work/code-scores.json" "$work/code-scores.log"
+```
+
+Use `check_verified_mtp` at depth three with the same 65,536-row draft on both `$work/tile/tile16` and `$lib` to measure generation. The draft projection is separate from the full vocabulary evaluated by the target. Use fresh filenames and compare successful runs with `tiled_report --q6`. The comparison checks that the tiled copies are identical, that only the candidate uses the Q6 vector projection, and that its dispatch count matches the actual graph widths. To repeat the full-score audit at the live block size, substitute `-4` for `-8` and use new output files.

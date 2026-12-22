@@ -6,12 +6,12 @@ import shutil
 from argparse import Namespace
 from pathlib import Path
 import tempfile
-from . import build_moe, benchmark, build_vector
+from . import build_moe, benchmark, build_tiled
 
 SERVER = "4f93ed7028b726f0df2db407d81621d939c7afff92625abd48ae1bba8f74bed6"
 STOCK = "178f2857317a35509ebbb61cb0faa7db91cb395f778b16cbddf3d244f6db446c"
 PROFILE = "b4096+ub2048"
-VARIANTS = build_vector.VARIANTS
+VARIANTS = build_tiled.VARIANTS
 
 
 def sha(path):
@@ -34,7 +34,7 @@ def check_binary(directory, *, stock):
 
 def build(args):
     check_binary(args.release, stock=True)
-    build_moe.build(args, VARIANTS, build_vector.HASHES, build_vector.patch_sources)
+    build_moe.build(args, VARIANTS, build_tiled.HASHES, build_tiled.patch_sources)
     stock = args.out / "stock"
     shutil.copytree(
         args.release,

@@ -1,0 +1,96 @@
+{
+  "protocol": "Individual fresh greedy comparisons. Direct reference hashes must match. Only the Metal library changes within a pair. Wall time excludes loading.",
+  "pairs": [
+    {
+      "prompt_ratio": 1.0017301203916291,
+      "decode_ratio": 1.0050430523706357,
+      "wall_saved_s": 0.17725537437945604,
+      "control": {
+        "input_sha256": "db82731ed0987be9e7404e371d0a8c3808d7bd3c163ec8d1c4077f225ed75ef2",
+        "model_sha256": [
+          "9ac1d6d207656af457571f7acd06896f0af1a71c40cd14ea1c99d2c1d2bd1832",
+          "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+        ],
+        "server_sha256": "4f93ed7028b726f0df2db407d81621d939c7afff92625abd48ae1bba8f74bed6",
+        "metal_sha256": "be0e42dff59b9b73e3af6429810690de7943a128012b9643e5c6d1ab43c399de",
+        "direct_metal_sha256": "5782470ec442ea62edadd8bfaa8db3f6e17af884959de3e585b959e4c0d314fd",
+        "direct_tokens_sha256": "d2e548fc5314c3148852ed5669a8c93361706db55106eb0ae67a8951f796d866",
+        "direct_output_sha256": "e0e92c45246073ede27c1d72112c411dd528f1b8f3b32d7386bec4bfc83f772d",
+        "context": 18432,
+        "profile": "b4096+ub2048",
+        "sample": {
+          "first_s": 18.399876999668777,
+          "wall_s": 47.45606237463653,
+          "output_sha256": "e0e92c45246073ede27c1d72112c411dd528f1b8f3b32d7386bec4bfc83f772d",
+          "tokens_sha256": "d2e548fc5314c3148852ed5669a8c93361706db55106eb0ae67a8951f796d866",
+          "prompt_n": 16384,
+          "predicted_n": 1024,
+          "cache_n": 0,
+          "draft_n": 0,
+          "draft_n_accepted": 0,
+          "prompt_ms": 18391.18,
+          "predicted_ms": 29055.467,
+          "prompt_tps": 890.8618152831955,
+          "decode_tps": 35.20852031048064
+        },
+        "first_mismatch_1based": 0,
+        "output_ids_outside_65536": 7,
+        "text_exact": true,
+        "graph_trace_requested": true,
+        "graph_widths": {},
+        "draft_rows_requested": 0,
+        "draft_head_calls": 0,
+        "draft_head_shapes": [],
+        "draft_start": 0,
+        "draft_ms": null,
+        "common_sha256": "2cde7ce749e9edbf44251c546ccbb43cba1a46f05c3bd8f0a4dea3e592badb5e",
+        "llama_sha256": "b9fa1b3c3925f13749371cc6a27db19da6e581cb5a234eb11d1238cbd2d1dbb4",
+        "child_peak_rss_bytes": 20094304256,
+        "buffer_size_warning": false
+      },
+      "candidate": {
+        "input_sha256": "db82731ed0987be9e7404e371d0a8c3808d7bd3c163ec8d1c4077f225ed75ef2",
+        "model_sha256": [
+          "9ac1d6d207656af457571f7acd06896f0af1a71c40cd14ea1c99d2c1d2bd1832",
+          "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+        ],
+        "server_sha256": "4f93ed7028b726f0df2db407d81621d939c7afff92625abd48ae1bba8f74bed6",
+        "metal_sha256": "015ed6c3536ed212e47c1a22ae8993f6766adc343fa4d76d0940720705578069",
+        "direct_metal_sha256": "5782470ec442ea62edadd8bfaa8db3f6e17af884959de3e585b959e4c0d314fd",
+        "direct_tokens_sha256": "d2e548fc5314c3148852ed5669a8c93361706db55106eb0ae67a8951f796d866",
+        "direct_output_sha256": "e0e92c45246073ede27c1d72112c411dd528f1b8f3b32d7386bec4bfc83f772d",
+        "context": 18432,
+        "profile": "b4096+ub2048",
+        "sample": {
+          "first_s": 18.36228262539953,
+          "wall_s": 47.278807000257075,
+          "output_sha256": "e0e92c45246073ede27c1d72112c411dd528f1b8f3b32d7386bec4bfc83f772d",
+          "tokens_sha256": "d2e548fc5314c3148852ed5669a8c93361706db55106eb0ae67a8951f796d866",
+          "prompt_n": 16384,
+          "predicted_n": 1024,
+          "cache_n": 0,
+          "draft_n": 0,
+          "draft_n_accepted": 0,
+          "prompt_ms": 18359.416,
+          "predicted_ms": 28909.674,
+          "prompt_tps": 892.4031134759406,
+          "decode_tps": 35.38607872229898
+        },
+        "first_mismatch_1based": 0,
+        "output_ids_outside_65536": 7,
+        "text_exact": true,
+        "graph_trace_requested": true,
+        "graph_widths": {},
+        "draft_rows_requested": 0,
+        "draft_head_calls": 0,
+        "draft_head_shapes": [],
+        "draft_start": 0,
+        "draft_ms": null,
+        "common_sha256": "2cde7ce749e9edbf44251c546ccbb43cba1a46f05c3bd8f0a4dea3e592badb5e",
+        "llama_sha256": "b9fa1b3c3925f13749371cc6a27db19da6e581cb5a234eb11d1238cbd2d1dbb4",
+        "child_peak_rss_bytes": 18989596672,
+        "buffer_size_warning": false
+      }
+    }
+  ]
+}

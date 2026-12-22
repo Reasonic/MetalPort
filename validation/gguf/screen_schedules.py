@@ -21,7 +21,22 @@ LONG = {"long", "short", "boundary", "odd_strided"}
 
 
 def results(suite, binary, first):
-    if suite == "k-locality":
+    if suite == "tile-copy":
+        return parse_results(
+            first.stdout.decode(),
+            {
+                "history",
+                "square",
+                "tail",
+                "padding",
+                "batch",
+                "boundary",
+                "small",
+                "short",
+                "straight",
+            },
+        )
+    if suite in ("k-locality", "verify-columns"):
         cases = {
             f"{name}_{n}"
             for name in ("q5", "q6", "q5_tail", "q6_tail")
@@ -107,7 +122,16 @@ def results(suite, binary, first):
 def screen(root, suite, rounds, *, modes_override=None):
     if rounds < 2 or rounds % 2:
         raise ValueError("Use an even number of rounds")
-    if suite == "decode-rows":
+    if suite == "tile-copy":
+        from .build_tiled_copy import MODES
+
+        modes, probe, args, focus = (
+            MODES,
+            "tile_copy_probe.cpp",
+            [],
+            ("history", "square", "padding"),
+        )
+    elif suite == "decode-rows":
         from .build_decode_rows import MODES
 
         modes, probe, args, focus = (
@@ -115,6 +139,15 @@ def screen(root, suite, rounds, *, modes_override=None):
             "prefill_probe.cpp",
             ["decode-rows"],
             ("q5_large", "q6_vocab", "q8_large", "q8_narrow"),
+        )
+    elif suite == "verify-columns":
+        from .build_verify_columns import MODES
+
+        modes, probe, args, focus = (
+            MODES,
+            "prefill_probe.cpp",
+            ["k-locality"],
+            ("q5_4", "vocab_4", "q5_8", "vocab_8"),
         )
     elif suite == "k-locality":
         from .build_k_locality import MODES
@@ -265,6 +298,8 @@ if __name__ == "__main__":
             "decode-rows",
             "shared-mv",
             "k-locality",
+            "tile-copy",
+            "verify-columns",
             *experiments,
         ],
     )

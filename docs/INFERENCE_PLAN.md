@@ -1,6 +1,6 @@
 # A plan for faster local inference in MetalPort
 
-**Next step** — Profile the [shortlist verifier](QWEN4_VERIFIER.md#reducing-draft-cost-while-keeping-full-target-scores) on real accepted and rejected guesses. Time dense projections, expert routing, state correction and draft catch-up separately. The 65,536-row draft reduced the cost of proposing tokens on both long inputs. The full target still dominates generation time. Keep direct generation as the default while testing more workloads and improving fresh prefill.
+**Next step** — Reduce repeated expert-weight reads on short verification blocks. The [measured four-token graphs](QWEN4_VERIFIER.md#where-the-verifier-spends-time) spent about 16.46 ms in expert operations and 11.20 ms in the largest Q5 projection. Group only tokens that chose the same expert, keep the original expert sum order and measure the cost of grouping. Test the IQ4 gate/up projection and Q4 down projection independently. For fresh prompts, compare a fused convolution that reads the replay layout directly with the new tiled copy. Keep all cached history needed to recover from a rejected proposal.
 
 [Compatibility checkpoint](../COMPATIBILITY_PLAN.md#what-remains-after-the-rtx-4070-tests) · [Research and sources](INFERENCE_RESEARCH.md) · [Existing runner](QWEN4_METALPORT.md) · [Recurrent replay experiment](QWEN4_REPLAY.md)
 
@@ -28,6 +28,9 @@ Keep the same b13044 server, weight hashes, input IDs, flash attention, embeddin
 - [x] [Check recorded continuations](QWEN4_VERIFIER.md) at block sizes 1, 2, 3, 4, 6 and 8. Include scoring, synchronization, state updates and commit. Force rejection at every guess position in separate correctness runs.
 - [x] Capture the [packed prompt trace](INFERENCE_BOTTLENECKS.md#where-the-gpu-spends-time), direct request latency, native draft counters, target cycle times, peak process memory and system swap.
 - [x] Reproduce both long-answer divergences without a predictor, replay the original prompt boundaries and compare every retained vocabulary score after seven forced rejections on each fixture.
+- [x] Attribute the [prompt, draft catch-up and verification graphs](QWEN4_VERIFIER.md#where-the-verifier-spends-time). Check CPU indexing and FP32 hashes for tiled copies.
+- [x] Screen five alternatives for sharing quantized weights across verification columns. Check the selected Q6 projection against all retained scores after seven forced rejections on each long input.
+- [ ] Repeat the combined verifier on independent prompts and measure state correction separately. Resolve the compute-buffer warning before considering a new default.
 - [ ] Isolate recurrent state restoration from subsequent GPU execution. Check internal state at each rejection before testing longer continuations and additional models.
 
 **Decision rule** — At 90 tokens/s the cycle budget is 11.11 ms per committed token. With four committed tokens that allows 44.44 ms for everything. In the [older stock run](../evidence/qwen4/native-mtp-budget.json) the 16K cycle took 81.75 ms, of which 25.17 ms was drafting. The other 56.58 ms already exceeded that run's 45.15 ms budget. The [updated real-request estimates](QWEN4_VERIFIER.md#screening-on-fresh-requests) include the Q8 pair verifier and draft-only shortlist. At the observed acceptance and proposal cost, remaining work would need to run about 2.09× faster on orders and 2.93× faster on code.
