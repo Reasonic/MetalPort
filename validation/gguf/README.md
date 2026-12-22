@@ -354,3 +354,36 @@ python3 -m validation.gguf.verify_selected_report evidence/qwen4/verification-lo
 ```
 
 Use `check_verified_mtp` at depth three with the same 65,536-row draft on both `$work/tile/tile16` and `$lib` to measure generation. The draft projection is separate from the full vocabulary evaluated by the target. Use fresh filenames and compare successful runs with `tiled_report --q6`. The comparison checks that the tiled copies are identical, that only the candidate uses the Q6 vector projection, and that its dispatch count matches the actual graph widths. To repeat the full-score audit at the live block size, substitute `-4` for `-8` and use new output files.
+
+### Check short expert dispatches and the replay convolution
+
+These builds use the isolated runtime above. The trace splits Metal commands and copies route IDs to the CPU. Keep its logs private and use it only for counts. Run one request per server. The report requires 40 layer records on every fifth four-token graph starting at graph one, eight distinct selections per token, and an exact direct answer.
+
+```sh
+python3 -m validation.gguf.build_route_trace --source "$src" --release "$runtime" --out "$work/trace"
+python3 -m validation.gguf.build_verify_routes --source "$src" --release "$runtime" --out "$work/expert"
+python3 -m validation.gguf.build_replay_conv --source "$src" --release "$runtime" --out "$work/replay"
+python3 -m validation.gguf.screen_schedules routes "$work/expert" "$work/expert.json" --rounds 2
+python3 -m validation.gguf.screen_schedules replay-conv "$work/replay" "$work/conv.json" --rounds 4
+```
+
+Inspect `failures` before testing any candidate on a model. The fixed-depth Q5 unroll failed on M5. The `lanes` variant leaves Q5 untouched. The `fused` build adds the prompt operation to `lanes`. Link the full-score probe separately against `$work/expert/lanes` and `$work/replay/fused` as above, using each build's own headers and fresh paths. Use width `-4` for both.
+
+```sh
+(
+  unset MP_DRAFT_START
+  export MP_TRACE_COPY=1 MP_TRACE_VERIFY=1 MP_DRAFT_ROWS=65536
+  for name in orders code; do
+    for backend in trace/routes expert/verified replay/fused; do
+      python3 -m validation.gguf.check_verified_mtp "$work/$backend" "$model" "$work/$name" \
+        "$work/$name-${backend##*/}.json" --depth 3
+    done
+  done
+)
+python3 -m validation.gguf.route_report "$work/overlap.json" "$work/orders-routes.json" "$work/code-routes.json"
+python3 -m validation.gguf.tiled_report "$work/combined.json" --replay \
+  --pair "$work/orders-verified.json" "$work/orders-fused.json" \
+  --pair "$work/code-verified.json" "$work/code-fused.json"
+```
+
+The replay comparison checks that each missing tiled copy is accounted for by a convolution of the corresponding shape, including the three history positions. Both sides must also have complete Q6 coverage, equal proposal and acceptance counts, matching direct tokens and text, and no prompt-cache hits. Alternate run order for repetitions and use fresh file names.

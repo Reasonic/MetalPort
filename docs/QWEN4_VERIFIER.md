@@ -246,3 +246,43 @@ The [server experiment](../evidence/qwen4/verification-q6-server.json) holds the
 These are single exploratory pairs. The orders control was collected earlier in this session. The new kernel is off during prefill, so the multilingual prompt speed difference shows the variability of these measurements. The first two trials produced less than 3% end-to-end savings from the vector projection alone. The earlier direct multilingual request took 9.68 seconds. Both speculative builds retained the shutdown buffer warning on orders and the multilingual request.
 
 **Remaining gap.** The combined orders run would need 1.98× the prompt rate and 1.85× the generation rate for 1,600 and 90 tokens/s. Code needs 2.01× and 2.24× respectively. At unchanged acceptance, subtracting the measured proposal time would give only 55.84 tokens/s on orders and 46.01 on code. The largest remaining opportunities include reusing routed expert weights across tokens and improving Q5 projections without changing their reduction order. Keep the new verifier experimental. [Reproduction steps](../validation/gguf/README.md#check-the-selected-q6-output-projection) include full-score and dispatch checks.
+
+### Expert reuse and short Q4 projections
+
+How often can four tokens share weights? We [sampled the selected experts](../validation/gguf/build_route_trace.py) on the first four-token verification graph and every fifth such graph thereafter. Each of 40 layers selected eight experts per token. A GPU copy saved the 32 indices while they were still live. This alters the command stream, so the trace supplies counts only. The [aggregated evidence](../evidence/qwen4/verification-route-profile.json) excludes raw route IDs and timings. Each request matched the direct token IDs and text.
+
+| Prompt | Four-token graphs sampled | Mean distinct experts out of 32 | Repeated selections | Selections potentially saved by pairing |
+| --- | ---: | ---: | ---: | ---: |
+| Orders 16K | 61 / 304 | 21.32 | 33.4% | 25.1% |
+| Code 32K | 75 / 371 | 20.02 | 37.4% | 27.4% |
+| Multilingual 4K | 20 / 97 | 21.23 | 33.7% | 25.1% |
+
+For an expert chosen three times, two calls could share a weight read and the third would run separately. This saves one read, while perfect reuse across all three could save two. The fractions count opportunities before hardware caching, index handling and the cost of two independent activation streams. They cannot predict a throughput gain on their own.
+
+The [kernel screen](../evidence/qwen4/verification-route-kernels.json) tested 25 synthetic shapes and routing patterns in two opposite orders. Dispatching narrow strips of output rows across all 32 selections barely changed the Q4 mixed case. IQ4 gate timing varied substantially even between control runs. The fixed-depth Q5 loop gave no reliable improvement. **Fully unrolling it changed FP32 outputs at widths 2, 3, 4, 6 and 8.** We excluded that build from model tests.
+
+The [selected Q4_K change](../validation/gguf/build_verify_routes.py) uses lanes 16–31 for extra rows when K is 512. These lanes normally have no weight block to process. A shuffle returns the second set of contributions to the same lane positions as the original before each reduction. This keeps all experts and the original summation order. The path requires row divisibility and two to eight input tokens. The four-token mixed case, with 21 distinct experts, went from **0.393 to 0.308 ms** including dispatch. All 25 digests matched, including fallback paths. The [Q4 score audit](../evidence/qwen4/verification-route-scores.json) matched each direct score on both long prompts.
+
+### Convolution without a prompt transpose
+
+The [experimental fusion](../validation/gguf/build_replay_conv.py) reads the three history columns and new prompt directly in channel-first storage. Each thread evaluates up to eight successive four-tap windows and applies SiLU. The graph still stores the original history for rollback. Fusion requires a single sequence, compatible FP32 strides, safe buffer ranges and no other use of the intermediate outputs. Short inputs, other filter lengths and separately requested intermediate values retain the existing operations.
+
+In [four alternating rounds](../evidence/qwen4/verification-replay-conv.json) the 8,192-channel, 2,048-token case took **1.30 ms** versus **2.78 ms** with the tiled transpose. All ten output tensors, ten history copies and one retained intermediate matched by digest. We checked the actual dispatch counts on four eligible shapes and six fallback cases. Each round used 16 warmups and 65 measurements per shape. The timings include saving history.
+
+The [combined audit](../evidence/qwen4/verification-replay-scores.json) used the new convolution and Q4 path together. Both long prompts matched the direct reference across all 248,320 FP32 vocabulary scores at 1,024 retained positions each, including three forced rejection positions per prompt. These 508,559,360 score checks repeat the two Q4 audit prompts. They do not establish equivalence on arbitrary prompts or sampling.
+
+### Live requests with both changes
+
+The [paired results](../evidence/qwen4/verification-replay-server.json) compare the tiled Q6 verifier with the same build settings plus the two changes above. We used the M5, the same UD-IQ4_XS files, full history, depth three and 65,536 draft rows. Loading is excluded. The orders candidate ran first followed immediately by a fresh control. Code and multilingual use the earlier Q6 controls. There is only one comparison per workload. This is a screen for regressions and promising changes. The effects of each kernel on full requests have yet to be isolated.
+
+| Input / output tokens | Copies replaced | Prompt tokens/s, previous → combined | Generated tokens/s, previous → combined | Wall seconds, previous → combined |
+| --- | ---: | ---: | ---: | ---: |
+| Orders 16,384 / 1,024 | 240 | 804.65 → 832.16 | 49.74 → 52.43 | 40.94 → 39.20 |
+| Code 32,768 / 1,024 | 480 | 797.45 → 808.35 | 40.09 → 41.34 | 66.61 → 65.29 |
+| Multilingual 4,096 / 192 | 60 | 845.12 → 855.93 | 29.75 → 31.41 | 11.27 → 10.87 |
+
+All 2,240 generated IDs and all three text responses matched the direct references. Both sides had identical verification widths, full Q6 coverage and accepted proposal counts. For orders, the 1.73 seconds saved split into 0.67 seconds of prompt processing and 1.06 seconds of generation. The three wall-time reductions were 4.23%, 1.98% and 3.56%. The earlier 9.68-second direct multilingual result still beats this speculative run.
+
+**Buffer warning.** Both builds reported the same expected and actual Metal sizes at shutdown on orders (455.90 and 481.41 MiB) and multilingual (451.70 and 469.33 MiB). Code reported no mismatch. The expected sizes match the smaller graph reservations in the server logs. Instrument the draft context separately to identify the allocation that grows before changing buffer sizing.
+
+**Decision.** Keep both changes experimental and packed direct generation as the default. Orders would still require 1.92× the prompt throughput and 1.72× the generation throughput to meet the goals. Even eliminating the measured 2.54 seconds of proposal time outright would yield about 60 generated tokens/s at the same acceptance rate. Next, test explicit pairing of repeated experts in the IQ4 projections, measure the scheduling cost and repeat the full comparison on independent prompts. [Reproduction steps](../validation/gguf/README.md#check-short-expert-dispatches-and-the-replay-convolution).

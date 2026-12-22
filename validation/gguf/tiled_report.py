@@ -51,9 +51,70 @@ def counts(log):
     return rows
 
 
-def read_pair(a, b, trace, *, q6=False):
+def replacements(log):
+    shapes = Counter()
+    for line in log.splitlines():
+        if "MP_REPLAY_CONV" not in line:
+            continue
+        match = re.fullmatch(r"MP_REPLAY_CONV (\d+) (\d+) (\d+)", line)
+        if not match:
+            raise ValueError("Malformed replay dispatch")
+        channels, tokens, stride = map(int, match.groups())
+        if min(channels, tokens) < 64 or stride < channels:
+            raise ValueError("Unexpected replay shape")
+        shapes[f"{tokens + 3}x{channels}x1x1"] += 1
+    return shapes
+
+
+def replay_counts(control, candidate):
+    before = counts(control.splitlines())
+    after = counts(candidate.splitlines())
+    fused = replacements(candidate)
+    if replacements(control) or not fused or before != after + fused:
+        raise ValueError("Missing or extra prompt operations")
+    return dict(control_copies=before, remaining_copies=after, replaced_copies=fused)
+
+
+def reservations(log):
+    """Keep allocator diagnostics separate from the timed request."""
+    number = r"(\d+\.\d+)"
+    reserved = [
+        float(x)
+        for x in re.findall(
+            r"sched_reserve:\s+MTL0 compute buffer size =\s+" + number + " MiB", log
+        )
+    ]
+    warnings = re.findall(
+        r"~llama_context:\s+MTL0 compute buffer size of\s+"
+        + number
+        + r" MiB, does not match expectation of\s+"
+        + number
+        + " MiB",
+        log,
+    )
+    return dict(
+        reserved_mib=reserved,
+        shutdown=[
+            dict(actual_mib=float(actual), expected_mib=float(expected))
+            for actual, expected in warnings
+        ],
+    )
+
+
+def read_pair(a, b, trace, *, q6=False, replay=False):
     r = compare(json.loads(a.read_text()), json.loads(b.read_text()))
-    if trace or q6:
+    if replay:
+        from .verify_selected_report import server_count
+
+        logs = [p.with_suffix(".server.log").read_text() for p in (a, b)]
+        r.update(replay_counts(*logs))
+        r["metal_reservations"] = {
+            k: reservations(log) for k, log in zip(("control", "candidate"), logs)
+        }
+        r["vector_targets"] = server_count(r["control"], logs[0])
+        if server_count(r["candidate"], logs[1]) != r["vector_targets"]:
+            raise ValueError("Changed target coverage")
+    elif trace or q6:
         logs = [p.with_suffix(".server.log").read_text() for p in (a, b)]
         control, candidate = [counts(log.splitlines()) for log in logs]
         if not candidate or (control != candidate if q6 else bool(control)):
@@ -81,8 +142,16 @@ if __name__ == "__main__":
         action="store_true",
         help="Same tiled copies in both runs, Q6 vectors only in candidate",
     )
+    trace.add_argument(
+        "--replay",
+        action="store_true",
+        help="Check replacement of tiled copies by replay convolutions with Q6 active on both sides",
+    )
     args = parser.parse_args()
-    pairs = [read_pair(a, b, args.trace, q6=args.q6) for a, b in args.pair]
+    pairs = [
+        read_pair(a, b, args.trace, q6=args.q6, replay=args.replay)
+        for a, b in args.pair
+    ]
     with args.out.open("x") as f:
         json.dump(
             dict(

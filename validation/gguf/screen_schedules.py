@@ -21,6 +21,41 @@ LONG = {"long", "short", "boundary", "odd_strided"}
 
 
 def results(suite, binary, first):
+    if suite == "replay-conv":
+        cases = {
+            "history",
+            "padded",
+            "tail",
+            "minimum",
+            "short",
+            "single",
+            "keep",
+            "raw",
+            "wide",
+            "batch",
+        }
+        side = {k + "_cache" for k in cases} | {"keep_copy"}
+        return parse_results(first.stdout.decode(), cases | side, side)
+    if suite == "routes":
+        cases = {
+            f"{kind}_{pattern}"
+            for kind in ("down", "gate")
+            for pattern in (
+                "distinct",
+                "mixed",
+                "shared",
+                "padded",
+                "holes",
+                "short",
+                "single",
+                "long",
+                "tail",
+            )
+        }
+        return parse_results(
+            first.stdout.decode(),
+            cases | {f"q5_{n}" for n in (1, 2, 3, 4, 6, 8, "tail")},
+        )
     if suite == "tile-copy":
         return parse_results(
             first.stdout.decode(),
@@ -119,10 +154,42 @@ def results(suite, binary, first):
     }
 
 
+def check_replay_dispatches(mode, stderr):
+    from collections import Counter
+
+    observed = Counter(x for x in stderr.splitlines() if "MP_REPLAY_CONV" in x)
+    expected = {
+        "MP_REPLAY_CONV 8192 2048 8192": 81,
+        "MP_REPLAY_CONV 1024 512 1027": 81,
+        "MP_REPLAY_CONV 137 77 137": 81,
+        "MP_REPLAY_CONV 64 64 64": 81,
+    }
+    if observed != (expected if mode == "fused" else {}):
+        raise ValueError(f"Unexpected replay dispatch counts {observed}")
+
+
 def screen(root, suite, rounds, *, modes_override=None):
     if rounds < 2 or rounds % 2:
         raise ValueError("Use an even number of rounds")
-    if suite == "tile-copy":
+    if suite == "replay-conv":
+        from .build_replay_conv import MODES
+
+        modes, probe, args, focus = (
+            MODES,
+            "replay_conv_probe.cpp",
+            [],
+            ("history", "padded", "tail"),
+        )
+    elif suite == "routes":
+        from .build_verify_routes import MODES
+
+        modes, probe, args, focus = (
+            MODES,
+            "route_probe.cpp",
+            [],
+            ("down_mixed", "gate_mixed", "q5_4", "q5_8"),
+        )
+    elif suite == "tile-copy":
         from .build_tiled_copy import MODES
 
         modes, probe, args, focus = (
@@ -238,6 +305,10 @@ def screen(root, suite, rounds, *, modes_override=None):
                         proc = subprocess.run(
                             [binary, *args], capture_output=True, check=True
                         )
+                    if suite == "replay-conv":
+                        check_replay_dispatches(
+                            mode, proc.stderr.decode(errors="replace")
+                        )
                     measures = results(suite, binary, proc)
                     outputs = {
                         k: [v["output_floats"], v["tensor_sha256"]]
@@ -300,6 +371,8 @@ if __name__ == "__main__":
             "k-locality",
             "tile-copy",
             "verify-columns",
+            "routes",
+            "replay-conv",
             *experiments,
         ],
     )

@@ -1,6 +1,6 @@
 # A plan for faster local inference in MetalPort
 
-**Next step** — Reduce repeated expert-weight reads on short verification blocks. The [measured four-token graphs](QWEN4_VERIFIER.md#where-the-verifier-spends-time) spent about 16.46 ms in expert operations and 11.20 ms in the largest Q5 projection. Group only tokens that chose the same expert, keep the original expert sum order and measure the cost of grouping. Test the IQ4 gate/up projection and Q4 down projection independently. For fresh prompts, compare a fused convolution that reads the replay layout directly with the new tiled copy. Keep all cached history needed to recover from a rejected proposal.
+**Next step** — Pair IQ4 gate and up projections for tokens that select the same expert. [Measured routes](QWEN4_VERIFIER.md#expert-reuse-and-short-q4-projections) allow at most 25–27% fewer logical weight reads with pairs. Keep the original output order and include the cost of matching routes. For prompt processing, profile the remaining expert and attention work with the [fused convolution](QWEN4_VERIFIER.md#convolution-without-a-prompt-transpose) active. Repeat full requests before promoting either kernel.
 
 [Compatibility checkpoint](../COMPATIBILITY_PLAN.md#what-remains-after-the-rtx-4070-tests) · [Research and sources](INFERENCE_RESEARCH.md) · [Existing runner](QWEN4_METALPORT.md) · [Recurrent replay experiment](QWEN4_REPLAY.md)
 
@@ -30,6 +30,8 @@ Keep the same b13044 server, weight hashes, input IDs, flash attention, embeddin
 - [x] Reproduce both long-answer divergences without a predictor, replay the original prompt boundaries and compare every retained vocabulary score after seven forced rejections on each fixture.
 - [x] Attribute the [prompt, draft catch-up and verification graphs](QWEN4_VERIFIER.md#where-the-verifier-spends-time). Check CPU indexing and FP32 hashes for tiled copies.
 - [x] Screen five alternatives for sharing quantized weights across verification columns. Check the selected Q6 projection against all retained scores after seven forced rejections on each long input.
+- [x] Record actual expert overlap on all three fixtures. Test output-row scheduling and using idle lanes for Q4. Reject the Q5 unroll that changed scores.
+- [x] Skip eligible replay transposes in the convolution, preserve history and verify all retained vocabulary scores at width four on the two long inputs.
 - [ ] Repeat the combined verifier on independent prompts and measure state correction separately. Resolve the compute-buffer warning before considering a new default.
 - [ ] Isolate recurrent state restoration from subsequent GPU execution. Check internal state at each rejection before testing longer continuations and additional models.
 

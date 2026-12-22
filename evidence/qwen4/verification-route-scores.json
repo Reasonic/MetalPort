@@ -1,0 +1,138 @@
+[
+  {
+    "input_sha256": "db82731ed0987be9e7404e371d0a8c3808d7bd3c163ec8d1c4077f225ed75ef2",
+    "prompt_n": 16384,
+    "model_sha256": [
+      "9ac1d6d207656af457571f7acd06896f0af1a71c40cd14ea1c99d2c1d2bd1832",
+      "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+    ],
+    "metal_sha256": "a769bcd0b44184eb0dde96fc923103df02014c44730f188bbb46368e03777a7d",
+    "target_calls": {
+      "4": 257
+    },
+    "direct_logits_sha256": "1dc220dcd6bbe34580197a56c06863b66fb584e3a655327745db51af31ca7b46",
+    "all_logits_bitwise": true,
+    "diagnostic": {
+      "width": 4,
+      "forced": 3,
+      "clean_split": false,
+      "cycles": 258,
+      "first_mismatch_1based": 0,
+      "states": {
+        "0": {
+          "size": 73203144,
+          "sha256": "54cef161686aa7058aa186cc550cabd07efce23fcc4c39866c728217f7e19bd1"
+        },
+        "1": {
+          "size": 73203144,
+          "sha256": "76a485c4f7a1beec394de66a49b7ec39c47326ef40312bc75acb4bfcfe9ccec3"
+        },
+        "3": {
+          "size": 73203144,
+          "sha256": "0add04b3efb1457c30750e0c72dc91c04a28c8211c51769991628f39177ea788"
+        },
+        "6": {
+          "size": 73203144,
+          "sha256": "5ccf9ec1c02ac3828029eca69bd094b4f88a0e3f9440fa73d88ee8eb4641493b"
+        },
+        "1023": {
+          "size": 73203144,
+          "sha256": "04c4072f20866a2955254a3a86dc38d9d84697f0ec262b8f554c79dbd1f624e8"
+        }
+      },
+      "decisions": {
+        "673": {
+          "index": 1,
+          "top": 28.7428818,
+          "reference": 28.7428818,
+          "margin": 13.6923313,
+          "exact": true
+        },
+        "674": {
+          "index": 2,
+          "top": 25.3685741,
+          "reference": 25.3685741,
+          "margin": 0.00605010986,
+          "exact": true
+        },
+        "675": {
+          "index": 3,
+          "top": 26.2193298,
+          "reference": 26.2193298,
+          "margin": 8.51986313,
+          "exact": true
+        }
+      },
+      "logits_sha256": "1dc220dcd6bbe34580197a56c06863b66fb584e3a655327745db51af31ca7b46",
+      "vocab": 248320
+    }
+  },
+  {
+    "input_sha256": "98b485f8651462915c364f63b23e46ee446c497b000756a06831c60d6218299f",
+    "prompt_n": 32768,
+    "model_sha256": [
+      "9ac1d6d207656af457571f7acd06896f0af1a71c40cd14ea1c99d2c1d2bd1832",
+      "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+    ],
+    "metal_sha256": "a769bcd0b44184eb0dde96fc923103df02014c44730f188bbb46368e03777a7d",
+    "target_calls": {
+      "4": 257
+    },
+    "direct_logits_sha256": "a0db554035706b6fe7a84879da5bfbf0580781f0066cb4eb6765cb2f4e4cbf6b",
+    "all_logits_bitwise": true,
+    "diagnostic": {
+      "width": 4,
+      "forced": 3,
+      "clean_split": false,
+      "cycles": 258,
+      "first_mismatch_1based": 0,
+      "states": {
+        "0": {
+          "size": 73203144,
+          "sha256": "3cf035b390205178cdfc52c4c3f441f2fe975e0711c765e156fc77ca7d499b4f"
+        },
+        "1": {
+          "size": 73203144,
+          "sha256": "d91c788fdbe86261bf0cdcff40c2f97899d51345baaabbfaa7d1100c04179ec7"
+        },
+        "3": {
+          "size": 73203144,
+          "sha256": "0ad726707c1674a11039451805ca8abc04cd2b9fc1246825417048132f1e13d4"
+        },
+        "6": {
+          "size": 73203144,
+          "sha256": "46428d0c580094936fa407a92560d7ff56fab8391481921e479b810291b33ed0"
+        },
+        "1023": {
+          "size": 73203144,
+          "sha256": "78181bd188a4dea622f92015c666982324fb5aecdf974f7578724d16acf3c6c6"
+        }
+      },
+      "decisions": {
+        "381": {
+          "index": 1,
+          "top": 26.500164,
+          "reference": 26.500164,
+          "margin": 9.65558243,
+          "exact": true
+        },
+        "382": {
+          "index": 2,
+          "top": 20.9265213,
+          "reference": 20.9265213,
+          "margin": 0.0828018188,
+          "exact": true
+        },
+        "383": {
+          "index": 3,
+          "top": 23.2721004,
+          "reference": 23.2721004,
+          "margin": 1.47609901,
+          "exact": true
+        }
+      },
+      "logits_sha256": "a0db554035706b6fe7a84879da5bfbf0580781f0066cb4eb6765cb2f4e4cbf6b",
+      "vocab": 248320
+    }
+  }
+]
