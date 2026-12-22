@@ -10,7 +10,7 @@ from .expert_report import compare_states, pair
 from .verify_selected_report import check
 
 
-def coverage(log, prompt_n, targets, *, fused, server):
+def coverage(log, prompt_n, targets, *, fused, server, draft_attention=True):
     """Check the exact dispatch mix of the depth-three b4096+ub2048 fixtures."""
     if (
         prompt_n not in (4096, 16384, 32768)
@@ -21,7 +21,7 @@ def coverage(log, prompt_n, targets, *, fused, server):
     # The last two large microbatches have 2044 and 2048 queries, then
     # four more tokens finish the prompt. There are ten attention layers.
     # The server replays each large prompt batch through the draft layer.
-    layers = 11 if server else 10
+    layers = 11 if server and draft_attention else 10
     expected = Counter()
     for end in range(2048, prompt_n + 1, 2048):
         q = 2044 if end == prompt_n - 2048 else 2048
@@ -46,30 +46,53 @@ def coverage(log, prompt_n, targets, *, fused, server):
     )
 
 
-def block_coverage(log, prompt_n, targets, *, fused, server):
-    """Check exact row schedules with the same trace volume on both timed builds."""
+def block_coverage(
+    log, prompt_n, targets, *, fused, server, dense_enabled=None, replay="off"
+):
+    """Check the expert and Q5 schedules independently, including replay omissions."""
     from .build_block_selected import PITCH
+    from .build_replay_prune import STAGES
 
-    stats = coverage(log, prompt_n, targets, fused=fused and not server, server=server)
+    if replay not in ("off", *STAGES) or (not server and replay != "off"):
+        raise ValueError("Invalid replay stage")
+    stats = coverage(
+        log,
+        prompt_n,
+        targets,
+        fused=fused and not server,
+        server=server,
+        draft_attention=replay in ("off", "ffn"),
+    )
     if server:
         # A new command encoder can start between the gate and down nodes.
         # The diagnostic gate count is exact only in the separate audit.
         del stats["fused_calls"]
-    pitch = PITCH if fused else 64
+    if dense_enabled is None:
+        dense_enabled = fused
+    pitch = PITCH if dense_enabled else 64
     expected = Counter()
     for width, n in ((2044, 1), (2048, prompt_n // 2048 - 1)):
         expected[f"MP_DENSE_STEP 2048 12288 {width} {pitch * 64 * 2}"] = 30 * n
         # The draft layer replays the prompt in the server only. One
         # projection packs four times as many columns as the batch width.
         if server:
-            for k, m, cols, repeats in (
+            projections = [
                 (2048, 512, width, 4),
                 (2048, 8192, width, 1),
                 (4096, 2048, width, 1),
                 (4096, 2048, 4 * width, 1),
                 (512, 2048, width, 1),
                 (8192, 260, width, 2),
-            ):
+            ]
+            if replay != "off":
+                projections = [
+                    (2048, 512, width, 2),
+                    (4096, 2048, 4 * width, 1),
+                    (8192, 260, width, 1),
+                ]
+                if replay in ("ffn", "attention"):
+                    projections.append((2048, 8192, width, 1))
+            for k, m, cols, repeats in projections:
                 expected[f"MP_DENSE_STEP {k} {m} {cols} {pitch * 64 * 2}"] = n * repeats
     dense = Counter(line for line in log.splitlines() if "MP_DENSE_STEP" in line)
     if dense != expected:

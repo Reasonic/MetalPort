@@ -20,6 +20,24 @@ SHORT = {"delta", "below", "strided", "odd", "small", "channel", "decode"}
 LONG = {"long", "short", "boundary", "odd_strided"}
 
 
+def check_teams(mode, log):
+    from collections import Counter
+    from .build_verify_teams import MODES
+
+    if mode not in MODES:
+        raise ValueError("Unknown verification schedule")
+    actual = Counter(line for line in log.splitlines() if "MP_Q6_TARGET " in line)
+    expected = {
+        f"MP_Q6_TARGET {k} {m} {n} 0": 81
+        for k, m, n in ((2048, 248320, 4), (1024, 8192, 4), (1024, 8192, 8))
+    }
+    if actual != expected:
+        raise ValueError(f"Incomplete full-vocabulary coverage {actual}")
+    for prefix, kernel in (("q5", "q5_K_f32_team"), ("q6", "q6_K_f32_tokens_team")):
+        if mode.startswith(prefix) != ("loaded kernel_mul_mv_" + kernel + "_" in log):
+            raise ValueError("Unexpected active Metal pipeline for " + mode)
+
+
 def results(suite, binary, first):
     if suite in ("expert-block", "ordered-block"):
         cases = {
@@ -106,6 +124,20 @@ def results(suite, binary, first):
                 "small",
                 "short",
                 "straight",
+            },
+        )
+    if suite == "verify-teams":
+        return parse_results(
+            first.stdout.decode(),
+            {
+                "q5four",
+                "q6four",
+                "q6small",
+                "q6hidden",
+                "q5tail",
+                "q6tail",
+                "q5short",
+                "q6wide",
             },
         )
     if suite in ("k-locality", "verify-columns"):
@@ -330,6 +362,15 @@ def screen(root, suite, rounds, *, modes_override=None):
             ["decode-rows"],
             ("q5_large", "q6_vocab", "q8_large", "q8_narrow"),
         )
+    elif suite == "verify-teams":
+        from .build_verify_teams import MODES
+
+        modes, probe, args, focus = (
+            MODES,
+            "prefill_probe.cpp",
+            ["teams"],
+            ("q5four", "q6four"),
+        )
     elif suite == "verify-columns":
         from .build_verify_columns import MODES
 
@@ -454,6 +495,8 @@ def screen(root, suite, rounds, *, modes_override=None):
                             not in log
                         ):
                             raise ValueError("Missing weighted expert reduction")
+                    if suite == "verify-teams":
+                        check_teams(mode, proc.stderr.decode(errors="replace"))
                     if suite == "short-swiglu":
                         check_glu(mode, proc.stderr.decode(errors="replace"))
                     if suite == "replay-conv":
@@ -546,6 +589,7 @@ if __name__ == "__main__":
             "shared-mv",
             "k-locality",
             "tile-copy",
+            "verify-teams",
             "verify-columns",
             "routes",
             "replay-conv",

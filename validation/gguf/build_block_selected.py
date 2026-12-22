@@ -29,9 +29,14 @@ DENSE = r"""
 def patch_sources(raw, mode):
     if mode not in MODES:
         raise ValueError(mode)
-    src = block(raw, "pair4" if mode == "selected" else "eight")
-    if mode == "selected":
+    return compose(raw, expert=mode == "selected", dense=mode == "selected")
+
+
+def compose(raw, *, expert, dense):
+    src = block(raw, "pair4" if expert else "eight")
+    if dense:
         pad(src, PITCH)
+    if expert:
         src[HOST] = replace_once(
             src[HOST],
             'if (std::getenv("MP_TRACE_VERIFY")) std::fprintf(stderr, "MP_SHORT_GLU',

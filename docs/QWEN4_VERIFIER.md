@@ -447,3 +447,96 @@ For 16K orders, prompt time would have to fall from 19.98 to 10.24 seconds and g
 ### Direct generation on other models
 
 The [transfer checks](../evidence/qwen4/verification-block-transfer.json) compared the same candidate library with stock llama.cpp on Qwen2.5-1.5B, Qwen3.5-0.8B and SmolLM2-360M. Each model used 512- and 2,048-token prompts, one warmup and three measured requests per length, with 64 generated tokens per request. All 24 candidate requests matched the corresponding stock IDs and text, with zero cached prompt tokens. Speculative decoding was disabled, so these checks establish direct fallback only.
+
+## Draft replay and four-token verification
+
+**Skipping unused draft work saved 1.19 seconds on orders and 1.49 seconds on code.** Almost all the saving came before the first token. The test used the 10-core M5, 32 GB of unified memory, the same UD-IQ4_XS weights, b13044, three guesses and full prompt history. The draft head could propose from 65,536 rows. The target continued to score all 248,320 rows. Each long request generated 1,024 tokens with no cached prompt tokens. These are traced experiments. The installed defaults are unchanged.
+
+### What replay can skip
+
+During prompt ingestion and after verification the draft layer receives tokens and hidden states from the target. Some calls request no output. The next proposal needs the updated keys, values and sparse index, including freshly pooled keys. It does not consume the attention result, feed-forward result or logits of those calls. The [experimental builder](../validation/gguf/build_replay_prune.py) retains the original operations for all persistent writes. It applies only to the pinned single-block Qwen4 draft graph with one sequence, token input, masked hidden outputs and zero output rows. Target graphs and actual proposal calls take their original paths.
+
+A first implementation completed 4K but failed during the second consecutive 2,048-token draft batch at 16K. The input writer still fills the attention selection buffers even when attention is omitted. The allocator checked growth on node sources and missed growing standalone inputs. All 2,048 embedding indices differed from the input before execution, including 604 invalid indices. Synchronizing between batches did not help. The fix exposes the four selection buffers to allocation planning through zero-copy views. The corrected run covered seven full batches plus a 2,044-token batch on orders, and fifteen full batches plus a 2,044-token batch on code. Failed builds are excluded from timing results.
+
+### Matched replay results
+
+Both sides use the expert-only Metal library, the same rebuilt llama library and the original dense layout. The only switch is `MP_DRAFT_REPLAY=all`. Orders ran with replay pruning first. Code ran with the control first. Each row is a single fresh request, so small differences can be run variation.
+
+| Prompt | Replay | Prompt tokens/s | Generated tokens/s | First token | Wall time |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 16K orders | Original | 827.22 | 53.05 | 19.81 s | 39.10 s |
+| 16K orders | Cache writes only | 878.56 | 53.12 | 18.65 s | 37.91 s |
+| 32K code | Original | 813.66 | 42.50 | 40.28 s | 64.36 s |
+| 32K code | Cache writes only | 844.09 | 42.57 | 38.84 s | 62.86 s |
+
+Prompt rates rose 6.21% and 3.74%. The large Q5 projection count dropped from 320 to 272 on orders and 640 to 544 on code. All 80 and 160 target prompt attention calls remained. Both pairs matched the direct answer IDs and text, verification widths, proposal counts and acceptance totals (717/914 and 650/1,116). These checks do not establish identical draft logits or untested sampling behavior.
+
+The server reported 2.27 s and 3.06 s of proposal time with pruning. Subtracting that entire time while holding proposal acceptance and the remaining work fixed gives 60.23 and 48.78 generated tokens/s. These are estimates. At 90 tokens/s the 1,023 timed tokens get 11.37 s in total. Reaching that goal requires cheaper target verification per accepted token, more accepted tokens per pass, or both. At 1,600 prompt tokens/s the corresponding prompt budgets are 10.24 and 20.48 s.
+
+[Replay and verification commands](../validation/gguf/README.md#separate-the-expert-block-dense-layout-and-draft-replay)
+
+### Which replay changes helped?
+
+The 4K multilingual input isolated each step. Each stage includes the preceding changes. The first three apply only to large output-free draft batches. The last also handles short catch-up batches during generation.
+
+| Draft work removed | Prompt tokens/s | Generated tokens/s | Wall time | Large Q5 calls |
+| --- | ---: | ---: | ---: | ---: |
+| None | 854.61 | 32.03 | 10.76 s | 80 |
+| Unused feed-forward and output work | 885.60 | 32.15 | 10.57 s | 70 |
+| Sparse selection and attention | 901.26 | 31.83 | 10.55 s | 70 |
+| Query projection | 918.07 | 31.65 | 10.50 s | 68 |
+| Same pruning on short catch-up batches | 915.22 | 32.48 | 10.36 s | 68 |
+
+Every stage matched all 192 direct IDs and the text, with 93/292 proposals accepted. The original draft graph produced the known compute-buffer size warning at shutdown on 4K and 16K. The pruned runs did not. The 4K test has no separate full-score audit. The table reports one measurement per stage in order, with tracing enabled. Different trace volumes and warm caches can affect small differences.
+
+### Verification kernel screen
+
+The [four-round screen](../evidence/qwen4/verification-teams.json) varies the output rows owned by each SIMD group and the number of SIMD groups per threadgroup. The K traversal, quantized weights, accumulator and reduction order stay fixed. Each schedule ran 16 warmups and 65 timed samples per shape, with the schedule order reversed every other round. All eight output tensors matched the control byte for byte, including smaller projections, short widths and row tails.
+
+| Four-token projection | Rows per SIMD group | SIMD groups | Median time | Change in time |
+| --- | ---: | ---: | ---: | ---: |
+| Q5, 2,048 × 12,288 | 1 | 2 | 0.582 ms | Control |
+| Q5 | 2 | 2 | 0.566 ms | −2.7% |
+| Q5 | 4 | 2 | 0.543 ms | −6.7% |
+| Q5 | 1 | 4 | 0.588 ms | +1.0% |
+| Q6, 2,048 × 248,320 | 2 | 2 | 4.474 ms | Control |
+| Q6 | 1 | 2 | 4.735 ms | +5.8% |
+| Q6 | 4 | 2 | 5.156 ms | +15.2% |
+| Q6 | 2 | 4 | 4.459 ms | −0.3% |
+| Q6 | 2 | 1 | 4.547 ms | +1.6% |
+
+The four-row Q5 schedule saved 6.2–7.3% in each round. The large Q6 head used all 248,320 output rows with 32 deterministic weight rows repeated. The smaller 8,192-row head used unique weights. The best large-head Q6 variant lost one round and slowed the smaller head. Keep the existing Q6 schedule.
+
+### Direct fallback checks
+
+With the replay switch enabled and speculative decoding disabled, [Qwen2.5-1.5B, Qwen3.5-0.8B and SmolLM2-360M](../evidence/qwen4/verification-prune-transfer.json) matched stock b13044 on all 24 candidate requests. Each used 512- and 2,048-token prompts, 64 outputs, one warmup and three measured requests per length. No request reused a cached prompt. This checks the expert-only build with replay support on other architectures. It does not test draft execution on those architectures or the later four-row Q5 candidate.
+
+### Expert block versus dense layout
+
+The [split experiment and replay audits](../evidence/qwen4/verification-draft-replay.json) start from the same eight-query attention schedule. Four fresh 16K orders requests ran in the order shown, followed later by the reverse order. Every request matched all 1,024 direct IDs and the output text and accepted 717/914 guesses. The table averages the two reported rates and times for each configuration.
+
+| Change | Prompt tokens/s | Generated tokens/s | First run | Reverse run | Mean wall time |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Control | 829.17 | 52.83 | 38.99 s | 39.27 s | 39.13 s |
+| Fused expert block only | 830.17 | 53.26 | 38.73 s | 39.17 s | 38.95 s |
+| Q5 prompt layout only | 822.05 | 52.99 | 39.25 s | 39.23 s | 39.24 s |
+| Both | 826.00 | 53.49 | 38.89 s | 39.07 s | 38.98 s |
+
+The expert block saved 0.18 seconds on average. Its two wall times differed by 0.45 seconds. The dense layout reduced prompt throughput in both orders. The replay experiment uses the expert block with the original dense layout to isolate the cost of replay. It has its own control because rebuilding the draft graph also changes the llama library. All eight split runs logged the shutdown buffer-size warning.
+
+### Four-row Q5 on the full model
+
+The [live comparison and target checks](../evidence/qwen4/verification-four-row.json) use the same rebuilt llama library, cache-only replay, draft limit, expert block and original Q5 prompt layout. Only the Metal library changes. The four-row kernel schedules independent Q5 output rows together when checking four tokens. The full Q6 vocabulary projection is unchanged. The replay-only controls were recorded earlier in the session. These are single runs per configuration, so the size of the effect is uncertain.
+
+| Prompt | Verification | Prompt tokens/s | Generated tokens/s | First token | Wall time |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 16K orders | Original Q5 | 878.56 | 53.12 | 18.65 s | 37.91 s |
+| 16K orders | Four-row Q5 | 883.73 | 55.63 | 18.54 s | 36.93 s |
+| 32K code | Original Q5 | 844.09 | 42.57 | 38.84 s | 62.86 s |
+| 32K code | Four-row Q5 | 835.68 | 43.82 | 39.22 s | 62.57 s |
+
+Generation rose 4.72% on orders and 2.94% on code. Code prompt throughput fell 1.00%, reducing the wall-time saving to 0.29 seconds on that request. Against the earlier expert-only control with the original draft graph, the two changes together saved 5.54% and 2.77% of wall time. No run reached 1,600 prompt or 90 generated tokens/s.
+
+Each build passed both long target audits. Per build, all 508,559,360 retained FP32 scores matched direct generation bit for bit. Ten serialized state hashes matched the verified reference across the two forced-rejection tests. The new pipeline loaded in both four-row audits. All live output IDs, text and proposal acceptance totals matched the replay controls. The audit does not compare draft logits. Neither four-row run logged the shutdown buffer warning.
+
+With the four-row kernel, even free proposals would yield only 63.08 and 49.97 tokens/s at measured acceptance. Holding proposal time fixed, the rest of generation would need to run 1.76× and 2.41× faster to reach 90. Repeat the paired server tests with reversed order before making a default change.

@@ -557,3 +557,116 @@ Check other model families using the same stock b13044 runtime. Run the followin
 MP_TRACE_VERIFY=1 MP_DRAFT_ROWS=65536 MP_DRAFT_START=256 \
   python3 -m validation.gguf.transfer_dense "$other_model" "$stock" "$work/block-pair" "$output" selected
 ```
+
+### Separate the expert block, dense layout and draft replay
+
+This experiment needs the clean b13044 source tree, CMake, Ninja, and the [draft runtime](#draft-vocabulary-and-recent-prompt-history). Use the same direct fixtures as above, with 1,024 outputs for orders and code and 192 for the 4K multilingual tickets fixture. Use fresh output paths on a Mac with enough memory. The builders copy the source into separate directories. They leave the installed backend alone.
+
+```sh
+runtime="$work/window/history"
+python3 -m validation.gguf.build_split_paths --source "$src" --release "$runtime" --out "$work/split"
+python3 -m validation.gguf.build_replay_prune --source "$src" --base "$work/split/expert" --out "$work/replay"
+python3 -m validation.gguf.build_verify_teams --source "$src" --release "$runtime" --out "$work/teams"
+python3 -m validation.gguf.screen_schedules verify-teams "$work/teams" "$work/teams.json" --rounds 4
+```
+
+Inspect the screen for failures. It checks all output bytes on eight shapes, the selected Metal pipelines, and unmasked Q6 dispatches. The large vocabulary probe cycles 32 deterministic weight rows to limit setup time. The smaller head uses distinct rows. All schedules use the same expert path and the original Q5 prompt stride.
+
+```sh
+lib="$(cd "$work/replay/runtime" && pwd)"
+(
+  set -e
+  unset MP_DRAFT_START MP_DRAFT_REPLAY
+  export MP_TRACE_VERIFY=1 MP_TRACE_COPY=1 MP_DRAFT_ROWS=65536
+  for variant in eight expert dense selected; do
+    python3 -m validation.gguf.check_verified_mtp "$work/split/$variant" "$model" \
+      "$work/orders" "$work/split-$variant.json" --depth 3
+  done
+  for variant in selected dense expert eight; do
+    python3 -m validation.gguf.check_verified_mtp "$work/split/$variant" "$model" \
+      "$work/orders" "$work/reverse-$variant.json" --depth 3
+  done
+  for name in orders code tickets; do
+    case "$name" in
+      orders) set -- all off ;;
+      code) set -- off all ;;
+      tickets) set -- off ffn attention cache all ;;
+    esac
+    for mode in "$@"; do
+      unset MP_DRAFT_REPLAY
+      if [ "$mode" != off ]; then export MP_DRAFT_REPLAY="$mode"; fi
+      python3 -m validation.gguf.check_verified_mtp "$lib" "$model" "$work/$name" \
+        "$work/$name-replay-$mode.json" --depth 3
+    done
+  done
+)
+```
+
+Each mode applies to a fresh process. The first three modes require at least 256 draft tokens and zero requested outputs. The `ffn` mode stops after attention, `attention` keeps the query projection and persistent writes, and `cache` keeps only work needed for those writes. The `all` mode extends cache-only execution to short catch-up batches. Target verification and proposal steps that need outputs retain their normal graph. Leave `MP_DRAFT_REPLAY` unset for the control.
+
+For the separate target check, force three rejections and compare retained scores and serialized states with the recorded direct fixtures. This probe never exercises the draft head. Keep the server logs next to their JSON files for the replay check.
+
+```sh
+clang++ -std=c++17 -O3 -I "$work/replay/source/ggml/include" -I "$work/replay/source/include" \
+  validation/gguf/verify_blocks.cpp -L "$lib" -lllama -lggml -lggml-base -lggml-cpu \
+  -Xlinker -rpath -Xlinker "$lib" -o "$work/replay/probe"
+(
+  unset MP_TRACE_COPY MP_DRAFT_REPLAY MP_DRAFT_ROWS MP_DRAFT_START
+  for name in orders code; do
+    watch=674
+    if [ "$name" = code ]; then watch=382; fi
+    MP_TRACE_VERIFY=1 MP_AUDIT_TOKEN=$watch "$work/replay/probe" "$model" "$work/$name/ids.txt" -4 \
+      > "$work/$name-target.json" 2> "$work/$name-target.log"
+  done
+)
+python3 -m validation.gguf.replay_prune_report "$work/split" "$lib" "$work/replay.json" \
+  --split "$work/split-eight.json" "$work/split-expert.json" "$work/split-dense.json" "$work/split-selected.json" \
+  --reverse "$work/reverse-selected.json" "$work/reverse-dense.json" "$work/reverse-expert.json" "$work/reverse-eight.json" \
+  --short "$work/tickets-replay-off.json" "$work/tickets-replay-ffn.json" "$work/tickets-replay-attention.json" \
+    "$work/tickets-replay-cache.json" "$work/tickets-replay-all.json" \
+  --long "$work/orders-replay-off.json" "$work/orders-replay-all.json" \
+  --long "$work/code-replay-off.json" "$work/code-replay-all.json" \
+  --audit "$work/orders" "$work/orders-target.json" "$work/orders-target.log" \
+  --audit "$work/code" "$work/code-target.json" "$work/code-target.log"
+```
+
+To exercise direct fallback with the replay switch enabled, use a new output filename for each additional model. This only tests the non-speculative path.
+
+```sh
+MP_DRAFT_REPLAY=all MP_TRACE_VERIFY=1 MP_DRAFT_ROWS=65536 MP_DRAFT_START=256 \
+  python3 -m validation.gguf.transfer_dense "$other_model" "$stock" "$work/replay" "$output" runtime
+```
+
+To test the four-row Q5 kernel on the same replay build, combine the selected Metal library with the existing llama build. Use the previous cache-only server results as controls. The microbenchmark control was independently compiled from the same expert-only sources. The report checks the candidate binary against the screen, requires its pipeline in the target audit and verifies a matching live workload.
+
+```sh
+python3 - "$work" <<'PY'
+from pathlib import Path
+import sys
+from validation.gguf.build_replay_prune import install
+root = Path(sys.argv[1])
+install(root / "teams/q5four", root / "replay/build", root / "four-row")
+PY
+lib="$(cd "$work/four-row" && pwd)"
+clang++ -std=c++17 -O3 -I "$work/replay/source/ggml/include" -I "$work/replay/source/include" \
+  validation/gguf/verify_blocks.cpp -L "$lib" -lllama -lggml -lggml-base -lggml-cpu \
+  -Xlinker -rpath -Xlinker "$lib" -o "$work/four-row-probe"
+(
+  set -e
+  unset MP_TRACE_COPY MP_DRAFT_START MP_DRAFT_ROWS MP_DRAFT_REPLAY
+  export MP_TRACE_VERIFY=1
+  for name in orders code; do
+    watch=674
+    if [ "$name" = code ]; then watch=382; fi
+    MP_AUDIT_TOKEN=$watch "$work/four-row-probe" "$model" "$work/$name/ids.txt" -4 \
+      > "$work/$name-four-target.json" 2> "$work/$name-four-target.log"
+  done
+  for name in orders code; do
+    MP_TRACE_COPY=1 MP_DRAFT_ROWS=65536 MP_DRAFT_REPLAY=all \
+      python3 -m validation.gguf.check_verified_mtp "$lib" "$model" "$work/$name" "$work/$name-four.json" --depth 3
+  done
+)
+python3 -m validation.gguf.verify_teams_report "$work/teams.json" "$work/replay/runtime" "$lib" "$work/four.json" \
+  --case "$work/orders" "$work/orders-replay-all.json" "$work/orders-four.json" "$work/orders-four-target.json" "$work/orders-four-target.log" \
+  --case "$work/code" "$work/code-replay-all.json" "$work/code-four.json" "$work/code-four-target.json" "$work/code-four-target.log"
+```

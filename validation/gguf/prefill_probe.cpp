@@ -66,11 +66,15 @@ static bool experts(ggml_backend_t gpu, const char * name, int n, int k, int m,
 }
 
 static bool dense(ggml_backend_t gpu, const char * name, ggml_type type,
-                  int k, int m, int n, bool unique = false) {
+                  int k, int m, int n, bool unique = false, bool target = false) {
     Trial t;
     auto * a = ggml_new_tensor_2d(t.ctx, type, k, m);
     auto * x = ggml_new_tensor_2d(t.ctx, GGML_TYPE_F32, k, n);
     auto * out = ggml_mul_mat(t.ctx, a, x);
+    if (target) {
+        ggml_set_name(out, "result_output");
+        ggml_set_output(out);
+    }
     t.buf = ggml_backend_alloc_ctx_tensors(t.ctx, gpu);
     if (!t.buf) return false;
     const int chunk = unique ? m : 32;
@@ -105,6 +109,22 @@ static bool batched_dense(ggml_backend_t gpu) {
 }
 
 int main(int argc, char ** argv) {
+    if (argc == 2 && !strcmp(argv[1], "teams")) {
+        setenv("MP_TRACE_VERIFY", "1", 1);
+        auto * gpu = ggml_backend_metal_init();
+        if (!gpu) return 1;
+        Trial::sustained = true;
+        const bool ok = dense(gpu, "q5four", GGML_TYPE_Q5_K, 2048, 12288, 4, true, true)
+                     && dense(gpu, "q6four", GGML_TYPE_Q6_K, 2048, 248320, 4, false, true)
+                     && dense(gpu, "q6small", GGML_TYPE_Q6_K, 1024, 8192, 4, true, true)
+                     && dense(gpu, "q6hidden", GGML_TYPE_Q6_K, 1024, 8192, 4, true)
+                     && dense(gpu, "q5tail", GGML_TYPE_Q5_K, 1024, 8194, 4, true, true)
+                     && dense(gpu, "q6tail", GGML_TYPE_Q6_K, 1024, 8194, 4, true, true)
+                     && dense(gpu, "q5short", GGML_TYPE_Q5_K, 2048, 12288, 3, true, true)
+                     && dense(gpu, "q6wide", GGML_TYPE_Q6_K, 1024, 8192, 8, true, true);
+        ggml_backend_free(gpu);
+        return ok ? 0 : 1;
+    }
     if (argc == 2 && !strcmp(argv[1], "q5-prompt")) {
         auto * gpu = ggml_backend_metal_init();
         if (!gpu) return 1;

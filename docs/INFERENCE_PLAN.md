@@ -1,6 +1,6 @@
 # A plan for faster local inference in MetalPort
 
-**Next step** — Separate prompt and generation changes on [fresh server requests](QWEN4_VERIFIER.md#routed-expert-blocks-and-dense-prompt-projections). Test the fused expert block with the previous dense layout, then the new Q5 layout alone. Compare repeated pairs, keeping both builds on the same attention grid. Measure draft prompt replay separately because the server runs additional dense projections that the target-only diagnostic omits.
+**Next step** — Reduce target cost per accepted token. The [draft replay and Q5 trials](QWEN4_VERIFIER.md#four-row-q5-on-the-full-model) saved time on both long prompts. Removing the entire measured proposal cost at fixed acceptance would still leave the two runs below 64 generated tokens/s. Profile the remaining time by verification width, including target projections, sparse attention, recurrent state and rollback. Keep the same full-vocabulary target, direct answers and forced rejection checks.
 
 [Compatibility checkpoint](../COMPATIBILITY_PLAN.md#what-remains-after-the-rtx-4070-tests) · [Research and sources](INFERENCE_RESEARCH.md) · [Existing runner](QWEN4_METALPORT.md) · [Recurrent replay experiment](QWEN4_REPLAY.md)
 
@@ -37,7 +37,11 @@ Keep the same b13044 server, weight hashes, input IDs, flash attention, embeddin
 - [x] Compare grouped prompt grids, mask compaction and head scheduling. Repeat four larger attention cases in alternating order.
 - [x] Test gate, up, SwiGLU, down and weighted summation together in the model’s graph order. Measure the down projection separately.
 - [x] Compare dense prompt weight reuse and six shared-memory row spacings. Test the combined build against every retained long-prompt score, with matching server trace volume.
-- [ ] Time each change independently across repeated fresh requests. Require the release criteria below before enabling either change by default.
+- [x] Separate the expert and dense changes in two orders on fresh servers. The expert-only mean saving was under 0.5%.
+- [x] Test output-free draft graph pruning, fix allocation growth across consecutive batches, and verify the direct fallback on three other model families.
+- [x] Screen seven Q5 and Q6 row schedules and verify fallback shapes and unmasked target coverage.
+- [x] Run the four-row Q5 kernel through both long score audits and live server requests.
+- [ ] Repeat the replay and four-row Q5 pairs in reverse order. Meet the release criteria below before changing defaults.
 - [x] Screen longer prompt groups of 80, 96 and 128 tokens on both uniform and skewed routing. Retain 64 for the live comparison.
 - [ ] Repeat the combined verifier on independent prompts and measure state correction separately. Resolve the compute-buffer warning before considering a new default.
 - [ ] Isolate recurrent state restoration from subsequent GPU execution. Check internal state at each rejection before testing longer continuations and additional models.
