@@ -1,6 +1,6 @@
 # A plan for faster local inference in MetalPort
 
-**Next step** — Pair IQ4 gate and up projections for tokens that select the same expert. [Measured routes](QWEN4_VERIFIER.md#expert-reuse-and-short-q4-projections) allow at most 25–27% fewer logical weight reads with pairs. Keep the original output order and include the cost of matching routes. For prompt processing, profile the remaining expert and attention work with the [fused convolution](QWEN4_VERIFIER.md#convolution-without-a-prompt-transpose) active. Repeat full requests before promoting either kernel.
+**Next step** — Measure how much time remains in the two short IQ4 projections, the activation between them and the routed down projection. The [paired expert test](QWEN4_VERIFIER.md#sharing-iq4-expert-weights-during-verification) found a small gain in isolation. Check whether fusing the two projections and SwiGLU saves more than placement alone before changing defaults. For fresh prompts, retain 64-token expert groups and profile attention with the replay convolution enabled.
 
 [Compatibility checkpoint](../COMPATIBILITY_PLAN.md#what-remains-after-the-rtx-4070-tests) · [Research and sources](INFERENCE_RESEARCH.md) · [Existing runner](QWEN4_METALPORT.md) · [Recurrent replay experiment](QWEN4_REPLAY.md)
 
@@ -32,6 +32,8 @@ Keep the same b13044 server, weight hashes, input IDs, flash attention, embeddin
 - [x] Screen five alternatives for sharing quantized weights across verification columns. Check the selected Q6 projection against all retained scores after seven forced rejections on each long input.
 - [x] Record actual expert overlap on all three fixtures. Test output-row scheduling and using idle lanes for Q4. Reject the Q5 unroll that changed scores.
 - [x] Skip eligible replay transposes in the convolution, preserve history and verify all retained vocabulary scores at width four on the two long inputs.
+- [x] Separate expert pairing from row width. Compare all long-prompt scores to direct generation and ten saved state hashes to the prior verifier.
+- [x] Screen longer prompt groups of 80, 96 and 128 tokens on both uniform and skewed routing. Retain 64 for the live comparison.
 - [ ] Repeat the combined verifier on independent prompts and measure state correction separately. Resolve the compute-buffer warning before considering a new default.
 - [ ] Isolate recurrent state restoration from subsequent GPU execution. Check internal state at each rejection before testing longer continuations and additional models.
 

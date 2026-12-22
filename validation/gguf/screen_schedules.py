@@ -21,6 +21,25 @@ LONG = {"long", "short", "boundary", "odd_strided"}
 
 
 def results(suite, binary, first):
+    if suite == "expert-reuse":
+        cases = {
+            "distinct",
+            "mixed",
+            "shared",
+            "twice",
+            "random",
+            "holes",
+            "repeat",
+            "fractional",
+            "odd_depth",
+            "short_depth",
+            "tail",
+            "expanded",
+            "single",
+            "top4",
+            "long",
+        }
+        return parse_results(first.stdout.decode(), cases)
     if suite == "replay-conv":
         cases = {
             "history",
@@ -171,7 +190,16 @@ def check_replay_dispatches(mode, stderr):
 def screen(root, suite, rounds, *, modes_override=None):
     if rounds < 2 or rounds % 2:
         raise ValueError("Use an even number of rounds")
-    if suite == "replay-conv":
+    if suite == "expert-reuse":
+        from .build_expert_banks import MODES
+
+        modes, probe, args, focus = (
+            MODES,
+            "expert_reuse_probe.cpp",
+            [],
+            ("distinct", "mixed", "shared", "twice"),
+        )
+    elif suite == "replay-conv":
         from .build_replay_conv import MODES
 
         modes, probe, args, focus = (
@@ -355,6 +383,11 @@ if __name__ == "__main__":
 
     experiments = {"bulk": ("staged", *SIZES), "reorder": ("staged", "reorder", "cast")}
     experiments["long-blocks"] = LONG_BLOCKS
+    from .build_prompt_reuse import MODES as PROMPT_REUSE
+    from .build_expert_banks import WIDE
+
+    experiments["prompt-reuse"] = PROMPT_REUSE
+    experiments["expert-widths"] = WIDE
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument(
         "suite",
@@ -373,6 +406,7 @@ if __name__ == "__main__":
             "verify-columns",
             "routes",
             "replay-conv",
+            "expert-reuse",
             *experiments,
         ],
     )
@@ -385,7 +419,9 @@ if __name__ == "__main__":
     override = experiments.get(args.suite)
     data = screen(
         args.root.resolve(),
-        "dense" if override else args.suite,
+        {"prompt-reuse": "experts", "expert-widths": "expert-reuse"}.get(
+            args.suite, "dense" if override else args.suite
+        ),
         args.rounds,
         modes_override=override,
     )

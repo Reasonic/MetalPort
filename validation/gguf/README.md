@@ -387,3 +387,54 @@ python3 -m validation.gguf.tiled_report "$work/combined.json" --replay \
 ```
 
 The replay comparison checks that each missing tiled copy is accounted for by a convolution of the corresponding shape, including the three history positions. Both sides must also have complete Q6 coverage, equal proposal and acceptance counts, matching direct tokens and text, and no prompt-cache hits. Alternate run order for repetitions and use fresh file names.
+
+### Measure IQ4 expert weight reuse
+
+Use the same source, isolated runtime, model and fresh server fixtures as the Q6 check. Build in new directories. The prompt experiment uses the long projection harness. The other two builds exercise four-token dispatches with eight selected experts per token.
+
+```sh
+python3 -m validation.gguf.build_expert_banks --source "$src" --release "$runtime" --out "$work/banks"
+python3 -m validation.gguf.build_expert_widths --source "$src" --release "$runtime" --out "$work/widths"
+python3 -m validation.gguf.build_prompt_reuse --source "$src" --release "$runtime" --out "$work/prompt"
+python3 -m validation.gguf.screen_schedules expert-reuse "$work/banks" "$work/banks.json" --rounds 2
+python3 -m validation.gguf.screen_schedules expert-widths "$work/widths" "$work/widths.json" --rounds 2
+python3 -m validation.gguf.screen_schedules prompt-reuse "$work/prompt" "$work/prompt.json" --rounds 2
+```
+
+Check `failures` in each output before comparing timings. The selected `eight` variant places two tokens that chose the same expert on adjacent SIMD groups, with eight independent output rows per group. The `plain8` variant uses the same row count with the original token placement. The `fused` control uses the existing two-row gate and up projections and the replay convolution. All three keep the same complete target vocabulary. The prompt tile experiment stays separate.
+
+Compile the audit against the selected library. Use the direct token fixtures that produced the recorded reference. The old verifier's serialized state hashes are an additional check on these exact fixtures and runtime version.
+
+```sh
+lib="$(cd "$work/widths/eight" && pwd)"
+clang++ -std=c++17 -O3 -I "$work/widths/source/ggml/include" -I "$work/widths/source/include" \
+  validation/gguf/verify_blocks.cpp -L "$lib" -lllama -lggml -lggml-base -lggml-cpu \
+  -Xlinker -rpath -Xlinker "$lib" -o "$work/widths/probe"
+(
+  unset MP_DRAFT_START MP_DRAFT_ROWS
+  export MP_TRACE_VERIFY=1
+  for name in orders code; do
+    watch=674
+    if [ "$name" = code ]; then watch=382; fi
+    MP_AUDIT_TOKEN=$watch "$work/widths/probe" "$model" "$work/$name/ids.txt" -4 \
+      > "$work/$name-eight-scores.json" 2> "$work/$name-eight-scores.log"
+  done
+  export MP_TRACE_COPY=1 MP_DRAFT_ROWS=65536
+  for name in orders code; do
+    set -- fused eight
+    if [ "$name" = code ]; then set -- eight fused; fi
+    for variant in "$@"; do
+      python3 -m validation.gguf.check_verified_mtp "$work/widths/$variant" "$model" "$work/$name" \
+        "$work/$name-width-$variant.json" --depth 3
+    done
+  done
+)
+python3 -m validation.gguf.expert_report evidence/qwen4/verification-logits.json "$work/widths.json" \
+  "$lib" "$work/expert-report.json" --states evidence/qwen4/verification-replay-scores.json \
+  --case "$work/orders" "$work/orders-eight-scores.json" "$work/orders-eight-scores.log" \
+  --case "$work/code" "$work/code-eight-scores.json" "$work/code-eight-scores.log" \
+  --pair "$work/orders-width-fused.json" "$work/orders-width-eight.json" \
+  --pair "$work/code-width-fused.json" "$work/code-width-eight.json"
+```
+
+For the multilingual check, repeat the server pair with the 4K tickets fixture and append its two paths using another `--pair`. The report identifies which prompts have full-score checks. The remaining prompts must still match all direct IDs and text. Keep the logs alongside the JSON files until reporting finishes.

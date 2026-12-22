@@ -286,3 +286,54 @@ All 2,240 generated IDs and all three text responses matched the direct referenc
 **Buffer warning.** Both builds reported the same expected and actual Metal sizes at shutdown on orders (455.90 and 481.41 MiB) and multilingual (451.70 and 469.33 MiB). Code reported no mismatch. The expected sizes match the smaller graph reservations in the server logs. Instrument the draft context separately to identify the allocation that grows before changing buffer sizing.
 
 **Decision.** Keep both changes experimental and packed direct generation as the default. Orders would still require 1.92× the prompt throughput and 1.72× the generation throughput to meet the goals. Even eliminating the measured 2.54 seconds of proposal time outright would yield about 60 generated tokens/s at the same acceptance rate. Next, test explicit pairing of repeated experts in the IQ4 projections, measure the scheduling cost and repeat the full comparison on independent prompts. [Reproduction steps](../validation/gguf/README.md#check-short-expert-dispatches-and-the-replay-convolution).
+
+### Sharing IQ4 expert weights during verification
+
+The [route sample](#expert-reuse-and-short-q4-projections) suggested pairing tokens that use the same expert. We first tried decoding the packed weights once into registers and applying them to two activation vectors. That implementation changed FP32 digests, including a case without shared experts. Moving the branch outside the arithmetic loop fixed the no-overlap case but left mismatches on actual pairs. We rejected those prototypes before model evaluation.
+
+The [new placement](../validation/gguf/build_expert_banks.py) keeps the existing dot product intact. Each lane reads one of the 32 expert IDs. A bit mask identifies the first and second occurrences of each expert, then the third and fourth, and so on. For each pair, two SIMD groups read the same weight rows for different tokens. Each original slot covers half the rows for both tokens, preserving the destination slots. Unmatched tokens use both groups for their own rows. Negative skip IDs retain the zero path. This lets the cache serve neighboring reads. We did not measure physical DRAM traffic.
+
+The dispatcher requires four tokens with eight selected experts each, one shared activation per token, contiguous IQ4_XS weights and FP32 activations, and whole row tiles. The selected schedule requires a multiple of 16 output rows and K from 256 to 2,048 in whole 256-element blocks. Single-token decoding, the expanded down projection, and large prompt graphs keep their existing paths.
+
+The [first screen](../evidence/qwen4/verification-expert-banks.json) compared pairing, placement and row widths. Explicitly copying weights to threadgroup memory took 1.125 ms on mixed routing versus 1.017 ms for the previous path. The [second screen](../evidence/qwen4/verification-expert-widths.json) separated pairing from output width. The following times cover a graph of **eight independent IQ4 projections** with disjoint weight banks. Each projection has 2,048 inputs, 512 outputs and four tokens. Each round warms up eight times and measures 41 graph executions. Values are medians of two rounds run in opposite orders.
+
+| Synthetic routing | Previous, 2 rows | 8 rows alone | 8 rows with pairing |
+| --- | ---: | ---: | ---: |
+| 21 distinct experts, including two triples | 1.021 ms | 0.990 ms | **0.945 ms** |
+| Same counts with fractional input scaling | 1.023 ms | 0.993 ms | **0.951 ms** |
+| 16 experts, each used twice | 1.059 ms | 1.008 ms | **0.832 ms** |
+| 8 experts, each used four times | 1.007 ms | 0.856 ms | **0.811 ms** |
+| All 32 distinct | 1.398 ms | **1.360 ms** | 1.365 ms |
+
+All schedules in these two screens matched all 15 tensor digests, including missing slots, padded route storage and smaller fallback shapes. In the mixed case, the paired schedule took 7.5% less time than the previous kernel and 4.6% less than the equal-width control. With no overlap, pairing offered no advantage at equal width.
+
+### Sharing weights across longer prompt groups
+
+The existing gate and up projection shares unpacked weights across up to 64 routed tokens. The [prompt experiment](../validation/gguf/build_prompt_reuse.py) combines the first two adjacent groups of each expert when both fit the chosen capacity. It writes results in two passes to keep the existing 16 KiB scratch allocation. All 16 output checks passed across [two alternating rounds](../evidence/qwen4/verification-prompt-reuse.json).
+
+| Maximum combined tokens | Uniform routing | Skewed routing |
+| --- | ---: | ---: |
+| 64, previous | 7.734 ms | **8.282 ms** |
+| 80 | **7.571 ms** | 8.429 ms |
+| 96 | 7.611 ms | 8.750 ms |
+| 128 | 8.542 ms | 9.801 ms |
+
+A capacity of 80 helped uniform routing by 2.1% and cost 1.8% on skewed routing. The larger accumulator sets also affect groups with no usable partner. These are isolated timings. We retained the 64-token implementation in both live builds.
+
+### Live test of paired expert placement
+
+The [matched server and score report](../evidence/qwen4/verification-expert-server.json) uses the same M5, weights, runtime, replay convolution, Q6 verifier, full draft history, depth three and 65,536 draft rows. Both long prompts loaded the paired IQ4 pipeline and matched direct generation on every FP32 score across 1,024 retained predictions and 248,320 vocabulary entries per prompt. The serialized state digests at positions 0, 1, 3, 6 and 1,023 matched the [previous verifier](../evidence/qwen4/verification-replay-scores.json) on each input. These checks include three forced rejections. They cover the tested greedy continuations and checkpoints only.
+
+One fresh pair per workload, with the control first on orders and multilingual and the candidate first on code. The comparison checks library hashes against the kernel screen, identical prompt dispatch counts, equal draft acceptance and complete target coverage. Loading is excluded. Only the short IQ4 gate and up projections differ between the builds. The prompt path is unchanged, so prompt rate differences show run variation.
+
+| Input / output tokens | Prompt tokens/s, previous → paired | Generated tokens/s, previous → paired | Wall seconds, previous → paired |
+| --- | ---: | ---: | ---: |
+| Orders 16,384 / 1,024 | 828.57 → 811.69 | 50.05 → 51.32 | 40.22 → 40.12 |
+| Code 32,768 / 1,024 | 770.27 → 733.01 | 39.20 → 39.76 | 68.65 → 70.45 |
+| Multilingual 4,096 / 192 | 803.51 → 830.75 | 28.77 → 29.94 | 11.74 → 11.31 |
+
+The three paired runs matched all 2,240 direct IDs and the text. Both builds accepted 717 of 914 guesses on orders, 650 of 1,116 on code and 93 of 292 on multilingual. Only the two long inputs have the full-score and state checks. Both builds retained the shutdown buffer warning on orders and multilingual.
+
+Generation took 0.50, 0.36 and 0.26 seconds less respectively. The unchanged prompt phase varied by more than two seconds on code. Wall time fell by 0.24% on orders, rose by 2.64% on code and fell by 3.65% on multilingual. The previous direct multilingual run was faster at 9.68 s. These single pairs do not establish a reliable end-to-end speedup. Keep the paired kernel experimental.
+
+**Distance to the targets.** On orders, the measured 20.19 s prompt phase would need to fall to 10.24 s for 1,600 tokens/s. Generating the remaining 1,023 tokens would need to fall from 19.94 s to 11.37 s for 90 tokens/s. Pairing affects only a fraction of verification and cannot close the prompt gap. Measure the gate, up, SwiGLU and down operations together before attempting a larger fusion. [Reproduction instructions](../validation/gguf/README.md#measure-iq4-expert-weight-reuse).
