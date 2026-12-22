@@ -1,0 +1,172 @@
+{
+ "torch": "2.14.0",
+ "rows": [
+  {
+   "name": "chunk_global_cumsum_scalar",
+   "shape": [
+    1,
+    2,
+    64
+   ],
+   "error": 0.0
+  },
+  {
+   "name": "chunk_global_cumsum_scalar",
+   "shape": [
+    1,
+    2,
+    128
+   ],
+   "error": 0.0
+  },
+  {
+   "name": "chunk_global_cumsum_scalar",
+   "shape": [
+    1,
+    2,
+    64
+   ],
+   "error": 0.0
+  },
+  {
+   "name": "chunk_global_cumsum_vector",
+   "shape": [
+    1,
+    2,
+    64,
+    32
+   ],
+   "error": 0.0
+  },
+  {
+   "name": "chunk_global_cumsum_vector",
+   "shape": [
+    1,
+    2,
+    128,
+    32
+   ],
+   "error": 0.0
+  },
+  {
+   "name": "chunk_global_cumsum_vector",
+   "shape": [
+    1,
+    2,
+    64,
+    32
+   ],
+   "error": 0.0
+  },
+  {
+   "name": "chunk_global_reversed_cumsum_vector",
+   "shape": [
+    1,
+    2,
+    64,
+    32
+   ],
+   "error": 0.0
+  },
+  {
+   "name": "chunk_global_reversed_cumsum_vector",
+   "shape": [
+    1,
+    2,
+    128,
+    32
+   ],
+   "error": 0.0
+  },
+  {
+   "name": "chunk_global_reversed_cumsum_vector",
+   "shape": [
+    1,
+    2,
+    64,
+    32
+   ],
+   "error": 0.0
+  },
+  {
+   "name": "chunk_global_reversed_cumsum_scalar",
+   "shape": [
+    1,
+    2,
+    64
+   ],
+   "error": 0.0
+  },
+  {
+   "name": "chunk_global_reversed_cumsum_scalar",
+   "shape": [
+    1,
+    2,
+    128
+   ],
+   "error": 0.0
+  },
+  {
+   "name": "chunk_global_reversed_cumsum_scalar",
+   "shape": [
+    1,
+    2,
+    64
+   ],
+   "error": 0.0
+  },
+  {
+   "name": "square",
+   "shape": [
+    3,
+    61
+   ],
+   "error": 0.0
+  },
+  {
+   "name": "square",
+   "shape": [
+    3,
+    125
+   ],
+   "error": 0.0
+  },
+  {
+   "name": "square",
+   "shape": [
+    3,
+    61
+   ],
+   "error": 0.0
+  },
+  {
+   "name": "softmax",
+   "shape": [
+    3,
+    61
+   ],
+   "error": 1.862645149230957e-09
+  },
+  {
+   "name": "softmax",
+   "shape": [
+    3,
+    125
+   ],
+   "error": 9.313225746154785e-10
+  },
+  {
+   "name": "softmax",
+   "shape": [
+    3,
+    61
+   ],
+   "error": 1.862645149230957e-09
+  }
+ ],
+ "stats": {
+  "compiler/triton_blocks_mps": 242,
+  "compiler/tuning_trial": 56,
+  "compiler/tuning_hit": 4
+ }
+}

@@ -1,0 +1,57 @@
+{
+  "swiglu_triton.py": {
+    "repo": "thunlp/TritonBench",
+    "commit": "603e28a5050e8c268f6883a69709d477a272d49a",
+    "path": "data/TritonBench_G_v1/swiglu_triton.py",
+    "sha256": "337e309dc5d53e1962073c5d464d43a47fda8371016bc424c2fda72445c92221",
+    "entries": [
+      "_swiglu_forward_kernel",
+      "_swiglu_backward_kernel"
+    ]
+  },
+  "gelu_forward.cu": {
+    "repo": "karpathy/llm.c",
+    "commit": "f1e2ace651495b74ae22d45d1723443fd00ecd3a",
+    "path": "dev/cuda/gelu_forward.cu",
+    "sha256": "8bb3661d3a24f1c7f4f071bd581be604e249947094d2ba18c590c2fcbb64397c",
+    "entries": [
+      "gelu_forward_kernel1"
+    ]
+  },
+  "gelu_backward.cu": {
+    "repo": "karpathy/llm.c",
+    "commit": "f1e2ace651495b74ae22d45d1723443fd00ecd3a",
+    "path": "dev/cuda/gelu_backward.cu",
+    "sha256": "657cc0fcf305ee20fd1eae082dfd8061c67e57822469d3819d96c572ccdf0dcf",
+    "entries": [
+      "gelu_backward1"
+    ]
+  },
+  "encoder_forward.cu": {
+    "repo": "karpathy/llm.c",
+    "commit": "f1e2ace651495b74ae22d45d1723443fd00ecd3a",
+    "path": "dev/cuda/encoder_forward.cu",
+    "sha256": "cfa029e2005618cc499cc8cc280199b1778b26d29fed382e2e35f1dc5649beb9",
+    "entries": [
+      "encoder_forward_kernel1"
+    ]
+  },
+  "residual_forward.cu": {
+    "repo": "karpathy/llm.c",
+    "commit": "f1e2ace651495b74ae22d45d1723443fd00ecd3a",
+    "path": "dev/cuda/residual_forward.cu",
+    "sha256": "9e55dc9854a546147974e1fb9db8c1a39f43bf39c4c60f5e049ad903c6111073",
+    "entries": [
+      "residual_forward_kernel1"
+    ]
+  },
+  "matmul_backward_bias.cu": {
+    "repo": "karpathy/llm.c",
+    "commit": "f1e2ace651495b74ae22d45d1723443fd00ecd3a",
+    "path": "dev/cuda/matmul_backward_bias.cu",
+    "sha256": "38294acb8f1d15d4a2661d8149bc1647e6c4a3cb4099d53dc7facef62f730723",
+    "entries": [
+      "matmul_backward_bias_kernel1"
+    ]
+  }
+}

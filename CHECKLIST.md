@@ -6,6 +6,13 @@ This checklist covers the 0.33 development build, including the [attention and g
 
 ## Latest results on Apple M5 and RTX 4070 Laptop GPU
 
+**[184/184 new paired cases](benchmarks/field/compiler_pair/README.md)** · 46 upstream kernel entries, four inputs each. Both PyTorch builds on one M5 matched the RTX 4070 Laptop GPU and CPU references. Maximum absolute M5–CUDA difference was 4.77 × 10⁻⁷. This is a correctness comparison.
+
+| Area | Verified on each M5 build | Remaining limit |
+| --- | --- | --- |
+| U02 · Triton | 68/68 using MPS tensor blocks, including in-place SwiGLU gradients. Native Metal also passed 60/60 overlapping LLVM cases, up from 44. | Arbitrary JIT functions, synchronization, tuning policies and target-specific operations |
+| U01 · CUDA C++ | 116/116 from llm.c, including forward and backward kernels, cooperative group ranks and bias reductions | General CUDA language support, device linking and external SDKs |
+
 **[Attention, graph replay and two-rank tests](benchmarks/field/two_devices/README.md)** · Results per PyTorch build on the same M5, with implicit MPS fallback disabled.
 
 | Area | Checked against the RTX 4070 | Remaining limit |
@@ -390,6 +397,7 @@ Work in numerical order. Record the old failure, implement a shared route, test 
 - [ ] **U01 CUDA C++ translation** — Build a validated compiler path for source, memory spaces, launch geometry, barriers and numerical semantics. Expand conformance toward arbitrary kernels. File fingerprints alone do not qualify.
   - [x] **U01-A** · Translate the reviewed CUDA C++ kernels and verify both input sizes.
   - [x] **U01-B** · Build all 200 device entries on Metal and verify 40 reviewed executions.
+  - [x] [29 upstream CUDA C++ entries](benchmarks/field/compiler_pair/README.md) passed 116/116 paired cases on each Mac build.
   - [ ] **U01-C** · Handle arbitrary CUDA language features, external SDK calls and device linking.
   - [x] [Size and stride vectors, shared views and boolean launch arguments](validation/round138/README.md)
   - [x] [Compatibility benchmark](benchmarks/compatibility/README.md) · 100/100 on the M5 from source and wheel.
@@ -409,6 +417,7 @@ Work in numerical order. Record the old failure, implement a shared route, test 
 - [ ] **U02 General Triton compilation** — Support intermediate representation, control flow, autotuning, memory and synchronization semantics beyond selected AST patterns. Run unseen packages.
   - [x] **U02-A** · Execute the original Triton reference suite.
   - [x] **U02-B** · Match all 200 additional exported pointwise programs to independent references.
+  - [x] [17 upstream Triton entries](benchmarks/field/compiler_pair/README.md) passed 68/68 paired cases. The native LLVM path also passed the 60 primary cases.
   - [ ] **U02-C** · Support general Triton JIT, arbitrary synchronization, autotuning and target-specific operations.
   - [x] [Liger GeGLU and tiled SwiGLU with padded strides](validation/round138/README.md)
   - [x] [Compatibility benchmark](benchmarks/compatibility/README.md) · 100/100 on the M5 from source and wheel.

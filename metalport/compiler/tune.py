@@ -82,6 +82,10 @@ class Autotuner:
                 config=self.configs[index]
                 require(not config.keys() & kwargs.keys(),'Conflicting specialization')
                 opts={**kwargs,**config}
+                if hasattr(self.jit, "tile_trial"):
+                    if trial:
+                        return self.jit.tile_trial(grids[index], args, opts)
+                    return self.jit[grids[index]](*args, **opts)
                 compiled,shape,bound=self.jit.prepare(grids[index],args,opts)
                 if not trial:
                     return compiled[shape](*args,**opts)

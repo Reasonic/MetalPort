@@ -1,0 +1,202 @@
+{
+ "torch": "2.14.0",
+ "device": "mps",
+ "rows": [
+  {
+   "name": "_swiglu_forward_kernel",
+   "step": 0,
+   "inputs": "e2564c16ce282ea2ba90c2ece988cad5298826cb066df971fc885e45f28ae814",
+   "cpu": 1.0653716464581464e-07,
+   "cuda": 2.9802322387695312e-08
+  },
+  {
+   "name": "_swiglu_forward_kernel",
+   "step": 1,
+   "inputs": "3dd257ebb61c3a9929b08f27a34ec80a929d1c4ddb7eeb12768b89edf729b19f",
+   "cpu": 2.5143904514024484e-07,
+   "cuda": 2.384185791015625e-07
+  },
+  {
+   "name": "_swiglu_forward_kernel",
+   "step": 2,
+   "inputs": "37eb2bd1f5d572d6aa6e7053e15af15c7622685fd6c6cc69daccf8deb3598558",
+   "cpu": 3.2993569654138355e-07,
+   "cuda": 4.76837158203125e-07
+  },
+  {
+   "name": "_swiglu_forward_kernel",
+   "step": 3,
+   "inputs": "d0cb2e2451db8330691e1d302a0630ce2941c308cbe128325acf946a924dfe3a",
+   "cpu": 3.7175490641416786e-07,
+   "cuda": 4.76837158203125e-07
+  },
+  {
+   "name": "_swiglu_backward_kernel",
+   "step": 0,
+   "inputs": "7aa91c670c7e9979d9eceabe69ee2bfcbd225d66d49407019ee17a5c5f658b33",
+   "cpu": 7.526370049415476e-08,
+   "cuda": 8.940696716308594e-08
+  },
+  {
+   "name": "_swiglu_backward_kernel",
+   "step": 1,
+   "inputs": "2ce1e14d3a38fb5d3fdf634336e07f71b5e09d5405deab93c6c7d32c954e9de2",
+   "cpu": 2.5315670448833316e-07,
+   "cuda": 4.76837158203125e-07
+  },
+  {
+   "name": "_swiglu_backward_kernel",
+   "step": 2,
+   "inputs": "5d5cc779e1302f0c3ba8bd601bcf7c4dedc718c11141304546dc3a861ef75989",
+   "cpu": 4.354788147864497e-07,
+   "cuda": 4.76837158203125e-07
+  },
+  {
+   "name": "_swiglu_backward_kernel",
+   "step": 3,
+   "inputs": "ce166133739e45d18db0f139d9d5f163c45ab09d9c20cc487e163b60292c1bc0",
+   "cpu": 5.505215678880404e-07,
+   "cuda": 4.76837158203125e-07
+  },
+  {
+   "name": "gelu_forward_kernel1",
+   "step": 0,
+   "inputs": "0bf08da29b4acfab4ea1365aa6954c5a8555d58562254c5c79437add0bfdee71",
+   "cpu": 8.311371413327606e-08,
+   "cuda": 5.960464477539063e-08
+  },
+  {
+   "name": "gelu_forward_kernel1",
+   "step": 1,
+   "inputs": "78fd19305b9e7ebd42ee3e500a81c66cdcdaf4f9a78f782b551b3ea88a4e4756",
+   "cpu": 1.8360911147041747e-07,
+   "cuda": 1.1920928955078125e-07
+  },
+  {
+   "name": "gelu_forward_kernel1",
+   "step": 2,
+   "inputs": "dfa5b1e5efa72a787a993534e52e2e906eb353ff84e1491fb8cb83cc339f4f85",
+   "cpu": 1.8360911147041747e-07,
+   "cuda": 1.1920928955078125e-07
+  },
+  {
+   "name": "gelu_forward_kernel1",
+   "step": 3,
+   "inputs": "2eb20ec144e41eae1bd486b4cd9d55210e10ef6e1e2297ef1532fedca43b7052",
+   "cpu": 1.8360911147041747e-07,
+   "cuda": 1.1920928955078125e-07
+  },
+  {
+   "name": "gelu_backward1",
+   "step": 0,
+   "inputs": "ee34db5553d1263ee7a2d19afbf089ad3a0385a400972e8158882bb249c1a72e",
+   "cpu": 1.199204566759704e-07,
+   "cuda": 1.1920928955078125e-07
+  },
+  {
+   "name": "gelu_backward1",
+   "step": 1,
+   "inputs": "98af0492f69adac8b892034bacd44b93b325db81a51ee87c8b7e3bb92bf6675a",
+   "cpu": 1.822106017179692e-07,
+   "cuda": 2.384185791015625e-07
+  },
+  {
+   "name": "gelu_backward1",
+   "step": 2,
+   "inputs": "cc9b9b0ba635d53de151096c2f5e59b8b2cb8135f54a553eda8759e6c257acb1",
+   "cpu": 2.857310690274062e-07,
+   "cuda": 2.384185791015625e-07
+  },
+  {
+   "name": "gelu_backward1",
+   "step": 3,
+   "inputs": "3bf4630018d480c0e70c525ec4edb0315ab3e0ee8025e59575ed16c1229f514c",
+   "cpu": 2.847814180029218e-07,
+   "cuda": 2.384185791015625e-07
+  },
+  {
+   "name": "encoder_forward_kernel1",
+   "step": 0,
+   "inputs": "aca54dbdf1b471ef902a8f0ccf6a1a72121ee25603dc067451a9bca75f899b1a",
+   "cpu": 0.0,
+   "cuda": 0.0
+  },
+  {
+   "name": "encoder_forward_kernel1",
+   "step": 1,
+   "inputs": "372abab9db5e597a0ca95f5865c2875e14a50b0006c98a2ba280c9ae4b6f011e",
+   "cpu": 0.0,
+   "cuda": 0.0
+  },
+  {
+   "name": "encoder_forward_kernel1",
+   "step": 2,
+   "inputs": "c0b30e970e381bb5552ac9da94fe3ced04c046ac043e9f56544138174db7b4b2",
+   "cpu": 0.0,
+   "cuda": 0.0
+  },
+  {
+   "name": "encoder_forward_kernel1",
+   "step": 3,
+   "inputs": "02fa87518e45295825fd5a43c4c24534b1e857fd8d7c18e2958e218f288bae68",
+   "cpu": 0.0,
+   "cuda": 0.0
+  },
+  {
+   "name": "residual_forward_kernel1",
+   "step": 0,
+   "inputs": "7643f875a33db660b6925331487921b1cdb23dc819f0728a7049180111234e60",
+   "cpu": 0.0,
+   "cuda": 0.0
+  },
+  {
+   "name": "residual_forward_kernel1",
+   "step": 1,
+   "inputs": "64e61b1818cf27b135a7c338aff2d9acc71d34d50c3524c6491ae43b13248d20",
+   "cpu": 0.0,
+   "cuda": 0.0
+  },
+  {
+   "name": "residual_forward_kernel1",
+   "step": 2,
+   "inputs": "b8a5b344b1cfce23b6fb6e0003807ed90937c065e5c5ef649cbda738d66f9189",
+   "cpu": 0.0,
+   "cuda": 0.0
+  },
+  {
+   "name": "residual_forward_kernel1",
+   "step": 3,
+   "inputs": "d2455d64dbfc2776b93fb0bc30991861bdb7d2515a8c5be566b5fe6099cf919d",
+   "cpu": 0.0,
+   "cuda": 0.0
+  },
+  {
+   "name": "matmul_backward_bias_kernel1",
+   "step": 0,
+   "inputs": "935569bae4a63ef64252a41b87457fab507de64e42300997613058d6351d9623",
+   "cpu": 0.0,
+   "cuda": 0.0
+  },
+  {
+   "name": "matmul_backward_bias_kernel1",
+   "step": 1,
+   "inputs": "b053c0390aed18af0dc10cf53a380a58b05390eee554cc990d426bf4e752fac3",
+   "cpu": 0.0,
+   "cuda": 0.0
+  },
+  {
+   "name": "matmul_backward_bias_kernel1",
+   "step": 2,
+   "inputs": "51193bc64a34a700c6c7fc35e452bfa544fca2d775422f4991b8df927f1b95bd",
+   "cpu": 0.0,
+   "cuda": 0.0
+  },
+  {
+   "name": "matmul_backward_bias_kernel1",
+   "step": 3,
+   "inputs": "be6dc57399de518e4e2091639be1e4f9d3917e677570606de1d46454ddce0091",
+   "cpu": 0.0,
+   "cuda": 0.0
+  }
+ ]
+}

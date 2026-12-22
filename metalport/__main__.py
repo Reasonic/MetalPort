@@ -37,6 +37,8 @@ def main(argv=None):
                      help="Load supported half-precision Transformers FlashAttention models in FP32 (requires --compiler)")
     cmd.add_argument("--triton-exports", type=Path,
                      help="Trusted JSON list from the upstream Triton exporter (requires --compiler)")
+    cmd.add_argument("--triton-blocks", action="store_true",
+                     help="Run supported Triton tile operations through MPS (requires --compiler)")
     cmd.add_argument("--triton-worker", type=Path,
                      help="Trusted local executable for Triton JIT specialization (requires --compiler)")
     cmd.add_argument("--root", help="Project import root (default is the script directory)")
@@ -62,7 +64,7 @@ def main(argv=None):
             p.error("--reserve-kv requires --compiler")
         if args.transformers_fp32 and not args.compiler:
             p.error("--transformers-fp32 requires --compiler")
-        if (args.triton_exports or args.triton_worker) and not args.compiler:
+        if (args.triton_exports or args.triton_worker or args.triton_blocks) and not args.compiler:
             p.error("Triton compiler options require --compiler")
         if args.compiler and args.device!="mps":
             p.error("--compiler requires MPS")
@@ -75,7 +77,8 @@ def main(argv=None):
                 if not isinstance(artifacts,list):
                     raise ValueError("Expected a list of trusted Triton exports")
                 worker = [str(args.triton_worker.resolve(strict=True))] if args.triton_worker else None
-                compiler = use_compiler(*artifacts,triton_command=worker,transformers_fp32=args.transformers_fp32,
+                compiler = use_compiler(*artifacts,triton_command=worker,triton_blocks=args.triton_blocks,
+                                        transformers_fp32=args.transformers_fp32,
                                         reserve_kv=args.reserve_kv)
             with compiler:
                 record = run_script(args.path, args.arguments, args.device, args.root,

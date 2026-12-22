@@ -87,6 +87,8 @@ The [200-layout panel](CHECKLIST.md#partial-items) passed. The previous full-fus
 
 ## U01 · CUDA C++ source translation — partial
 
+[The llm.c comparison](benchmarks/field/compiler_pair/README.md) passed 116/116 cases on each M5 build. These use original CUDA C++ entry bodies with supplied launchers, including cooperative groups, gradients, reductions and bounded math macros. General external SDK and linking support remains open.
+
 [The CUDA C++ panel](benchmarks/field/thousand/README.md) adds 1,000 generated functions and 168 reserved cases. Explicit fused multiply-add now handles eligible single-use FP32 products. The stress check preserves both numerical exceptions against FP64.
 
 [200 builds and a separate 200 numerical cases](benchmarks/field/README.md#cuda-panels) passed. General control flow, device linking and external device functions remain open.
@@ -98,6 +100,8 @@ The [200-layout panel](CHECKLIST.md#partial-items) passed. The previous full-fus
 - [x] **U01.5 · Large · M5 plus NVIDIA reference.** Implement the most frequent missing device-library call from U01.1. Compare edge values, rounding and exceptional cases, then rerun unchanged callers. List unresolved external SDK requirements. [Results](benchmarks/field/rtx/README.md#compiler-and-callers)
 
 ## U02 · Triton compilation — partial
+
+[The TritonBench comparison](benchmarks/field/compiler_pair/README.md) passed 68/68 cases through bounded MPS tensor operations. The same 60 primary cases passed the native LLVM route. In-place updates require isolated per-program spans. The compiler still needs broader JIT, synchronization and autotuning support.
 
 [200 pointwise exports and 324 reductions](benchmarks/field/README.md#triton-reductions) passed. The [36 pipeline-copy tests](benchmarks/field/TRANSFERS.md#triton-copies) verified correctness. The [new GPU timeline](benchmarks/field/CLOSE6.md) shows overlap between batch copies and compute dispatches. In-kernel async copies remain synchronous.
 

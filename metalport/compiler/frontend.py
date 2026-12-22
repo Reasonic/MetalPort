@@ -270,13 +270,30 @@ MP_SHFL_DOUBLE(idx)
 MP_SHFL_DOUBLE(xor)
 #undef MP_SHFL_DOUBLE
 #define __shfl_sync __shfl_idx_sync
+// CUDA cache streaming hints do not change scalar memory semantics.
+__device__ __forceinline__ float __ldcs(const float* p){return *p;}
+__device__ __forceinline__ void __stcs(float* p,float value){*p=value;}
 namespace cooperative_groups {
-struct thread_block {};
-template<int N> struct thread_block_tile {};
+struct thread_block {
+    __device__ __forceinline__ unsigned thread_rank() const {
+        return threadIdx.x+blockDim.x*(threadIdx.y+blockDim.y*threadIdx.z);
+    }
+    __device__ __forceinline__ unsigned size() const {
+        return blockDim.x*blockDim.y*blockDim.z;
+    }
+};
+template<int N> struct thread_block_tile {
+    static_assert(N==32,"Only a full warp can be tiled");
+    __device__ __forceinline__ unsigned thread_rank() const {return thread_block{}.thread_rank()%N;}
+    __device__ __forceinline__ unsigned size() const {return N;}
+    __device__ __forceinline__ unsigned meta_group_rank() const {return thread_block{}.thread_rank()/N;}
+    __device__ __forceinline__ unsigned meta_group_size() const {return thread_block{}.size()/N;}
+};
 template<class T> struct plus {};
 __device__ __forceinline__ thread_block this_thread_block(){return {};}
-template<int N> __device__ __forceinline__ thread_block_tile<N> tiled_partition(thread_block){
-    static_assert(N==32,"Only a full warp can be tiled");return {};
+template<int N> __device__ __forceinline__ thread_block_tile<N> tiled_partition(thread_block block){
+    mp_assert(int(block.size()%N==0));
+    return {};
 }
 __device__ __forceinline__ float reduce(thread_block_tile<32>,float value,plus<float>){
     value+=__shfl_xor_sync(0xffffffffu,value,16);
@@ -504,7 +521,7 @@ def _source(source):
             if lines and lines[-1].endswith('\\'):
                 prev=lines[-1][:-1]
                 require((re.match(r'[ \t]*#define [A-Za-z_]\w*\(',prev)
-                         or (prev.rstrip().endswith(('*','+','-','/')) and
+                         or (prev.rstrip().endswith(('*','+','-','/','=')) and
                              re.fullmatch(r'[\w. ,()\[\]*+<=>-]+',prev)))
                         and len(prev)+len(line)<=8192 and '//' not in prev
                         and '#' not in line,'Invalid macro continuation')
@@ -536,6 +553,12 @@ def _source(source):
                 lambda m:'' if m[1] in defined else m[0],rest,flags=re.M)
     # Empty feature switches, scalar typedefs and cast numeric constants.
     rest=re.sub(r'^[ \t]*#define[ \t]+[A-Za-z_]\w*(?:[ \t]+(?:float|half|int|\(float\)[ \t]*\(\d+\.\d+\)))?[ \t]*$','',rest,flags=re.M)
+    # Constant math macros with a single arithmetic operation. Let Clang
+    # preserve the original literal types, promotion and rounding.
+    number=r'(?:M_PI|\d{1,16}(?:\.\d{0,16}(?:[eE][+-]?\d{1,3})?[fF]?)?)'
+    rest=re.sub(r'^[ \t]*#define[ \t]+[A-Za-z_]\w*[ \t]+(?:sqrtf|expf|logf)\([ \t]*'
+                +number+r'(?:[ \t]*[-+*/][ \t]*'+number+r')?[ \t]*\)[ \t]*$',
+                '',rest,flags=re.M)
     # Numeric object macros and unroll hints cannot introduce file access.
     rest=re.sub(r'^[ \t]*#[ \t]*define[ \t]+[A-Za-z_]\w*[ \t]+[0-9]{1,10}[uU]?[ \t]*$','',rest,flags=re.M)
     rest=re.sub(r'^[ \t]*#define[ \t]+\w+[ \t]+\([-+]?\d+(?:\.\d+)?(?:[Ee][+-]?\d+)?[fF]?\)[ \t]*$','',rest,flags=re.M)
@@ -671,7 +694,7 @@ def cuda(source, name, *, _runtime=False):
 
 
 @lru_cache(maxsize=48)
-def from_llvm(text, name, *, triton_warps=None, shared_bytes=0, _lifted=False, _dynamic_words=0):
+def from_llvm(text, name, *, triton_warps=None, shared_bytes=0, _lifted=False, _dynamic_words=0, _tile32=()):
     """Verify LLVM IR and emit a checked Metal launch plan, without running it."""
     require(type(text) is str and len(text)<=2**20 and type(name) is str,'Invalid LLVM module')
     require(triton_warps is None or type(triton_warps) is int and triton_warps in (1,2,4,8,16,32),
@@ -683,7 +706,7 @@ def from_llvm(text, name, *, triton_warps=None, shared_bytes=0, _lifted=False, _
     try:
         with llvm.create_context() as context, llvm.parse_assembly(text,context=context) as module:
             module.verify()
-            plan=lower(module.get_function(name),triton_warps,shared_bytes,lifted=_lifted,dynamic_words=_dynamic_words)
+            plan=lower(module.get_function(name),triton_warps,shared_bytes,lifted=_lifted,dynamic_words=_dynamic_words,tile32=_tile32)
             if triton_warps is None and not shared_bytes and not _dynamic_words:
                 from .specialize import nullable
                 if nullable(text,name):

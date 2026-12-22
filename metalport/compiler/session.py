@@ -20,7 +20,7 @@ _command = ContextVar('metalport_triton_command',default=None)
 def use_compiler(*artifacts, triton_command=None, triton_blocks=False, transformers_fp32=False, reserve_kv=False):
     """Enable Clang and trusted Triton exports.
 
-    triton_blocks opts into host-controlled MPS tiles for rectangular block
+    triton_blocks opts into host-controlled MPS tiles for checked range and block
     pointer kernels. Frozen exports take precedence over both JIT routes.
     """
     require(type(triton_blocks) is bool, 'Expected a Boolean block lowering option')
@@ -60,7 +60,11 @@ def use_compiler(*artifacts, triton_command=None, triton_blocks=False, transform
 class TritonKernel:
     def __init__(self, export):
         require(export['version']=='3.5.1' and type(export['warps']) is int, 'Unsupported Triton ABI')
-        self.kernel = from_llvm(export['llvm'], export['name'], triton_warps=export['warps'],
+        # A cp.async byte count alone cannot identify the scalar width
+        # of an opaque LLVM source pointer. Keep the ordered Triton ABI.
+        types = [kind for _,kind in export['args'] if kind!='constexpr']
+        tile32 = tuple(i for i,kind in enumerate(types) if kind in ('*fp32','*i32'))
+        self.kernel = from_llvm(export['llvm'], export['name'], triton_warps=export['warps'], _tile32=tile32,
                                 shared_bytes=export.get('shared',0))
         self.signature = inspect.Signature(
             inspect.Parameter(name, inspect.Parameter.POSITIONAL_OR_KEYWORD)
@@ -79,7 +83,6 @@ class TritonKernel:
         require(all(type(x) in (int,float,bool) for x in self.constants.values()),'Invalid constexpr')
         kinds = {'fp32':'float', 'i32':'i32','i64':'i64','fp16':'half','bf16':'bfloat'}
         params=[]
-        types=[k for n,k in export['args'] if k!='constexpr']
         require(len(types)==len(self.kernel.parameters) and
                 set(self.constants)=={n for n,k in export['args'] if k=='constexpr'},
                 'Wrong Triton export signature')
@@ -187,6 +190,11 @@ def cdiv(n, d):
     return (n+d-1)//d
 
 
+def next_power_of_2(n):
+    require(type(n) is int and 0 < n <= 2**30, "Invalid Triton tile size")
+    return 1 << (n - 1).bit_length()
+
+
 def route(tree, plan, path):
     table = _active.get()
     command = _command.get()
@@ -198,10 +206,19 @@ def route(tree, plan, path):
     names = {n for key,n in table if key==digest}
     if (command or blocks) and any(isinstance(s,ast.Import) and any(i.name=='triton' for i in s.names) for s in tree.body):
         from .jit import compile_triton, _definitions
-        for name,fn in _definitions(Path(path).read_text()).items():
-            if name not in names and blocks and any(isinstance(n,ast.Call) and ast.unparse(n.func)=='tl.make_block_ptr' for n in ast.walk(fn)):
-                table[digest,name]=BlockKernel(fn)
-                names.add(name)
+        from .block_ops import device_helpers
+        definitions = _definitions(Path(path).read_text())
+        helpers = device_helpers(definitions) if blocks and not command else {}
+        for name,fn in definitions.items():
+            if name not in names and blocks:
+                calls = {ast.unparse(n.func) for n in ast.walk(fn) if isinstance(n, ast.Call)}
+                if name in helpers:
+                    table[digest, name] = helpers[name]
+                    names.add(name)
+                elif 'tl.make_block_ptr' in calls or (not command and 'tl.arange' in calls):
+                    from .block_ops import bind_tiles
+                    table[digest, name] = bind_tiles(fn, helpers)
+                    names.add(name)
             if name not in names and command:
                 table[digest,name]=compile_triton(path,name,command=command)
                 names.add(name)
@@ -257,14 +274,17 @@ def route(tree, plan, path):
             count=2 if isinstance(table[digest,node.name],Autotuner) else 1
             require(len(node.decorator_list)==count, 'Unexpected Triton decorators')
             dec = node.decorator_list[-1]
-            if command and isinstance(dec,ast.Call):
+            if (command or blocks) and isinstance(dec,ast.Call):
                 dec=dec.func
             require(isinstance(dec,ast.Attribute) and dec.attr=='jit'
                     and isinstance(dec.value,ast.Name) and dec.value.id in imported,
                     'Expected @triton.jit')
             call = ast.Call(ast.Attribute(dec.value,'bind',ast.Load()),
                             [ast.Constant(digest),ast.Constant(node.name)],[])
-            plan.note(node, 'adapter', 'Triton via MPS tensor blocks' if isinstance(table[digest,node.name],BlockKernel) else 'Triton via upstream LLVM and Metal')
+            target = table[digest,node.name]
+            if isinstance(target,Autotuner):
+                target = target.jit
+            plan.note(node, 'adapter', 'Triton via MPS tensor blocks' if isinstance(target,BlockKernel) else 'Triton via upstream LLVM and Metal')
             names.remove(node.name)
             node = ast.copy_location(ast.Assign([ast.Name(node.name,ast.Store())],call),node)
         body.append(node)

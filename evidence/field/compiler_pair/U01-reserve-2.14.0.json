@@ -1,0 +1,260 @@
+{
+ "device": "mps",
+ "torch": "2.14.0",
+ "area": "U01",
+ "phase": "reserve",
+ "rows": [
+  {
+   "file": "attention_forward.cu",
+   "name": "attention_value_kernel1",
+   "group": "reserve",
+   "step": 0,
+   "inputs": "0c486f214f9bb1a91cc4a62aa15dac308f6c01afb39e51aa50ca6275e294155e",
+   "cpu": 1.30385160446167e-08,
+   "cuda": 1.4901161193847656e-08
+  },
+  {
+   "file": "attention_forward.cu",
+   "name": "attention_value_kernel1",
+   "group": "reserve",
+   "step": 1,
+   "inputs": "b3d462557eb032d2ff6e2967154e1d89c09dca4e328c2d4b07b7aab8bb9682e5",
+   "cpu": 2.9336661100387573e-08,
+   "cuda": 2.9802322387695312e-08
+  },
+  {
+   "file": "attention_forward.cu",
+   "name": "attention_value_kernel1",
+   "group": "reserve",
+   "step": 2,
+   "inputs": "6b065d91911dc11f02a0bdb0e0d1479e70ad5f6a9f83798dd2a6b348364da95e",
+   "cpu": 2.3050233721733093e-08,
+   "cuda": 2.9802322387695312e-08
+  },
+  {
+   "file": "attention_forward.cu",
+   "name": "attention_value_kernel1",
+   "group": "reserve",
+   "step": 3,
+   "inputs": "97ff85f699d194019dbbe75939c60be7b8c3c275d61ad575c950035a6e86353a",
+   "cpu": 3.1315721571445465e-08,
+   "cuda": 4.470348358154297e-08
+  },
+  {
+   "file": "attention_forward.cu",
+   "name": "unpermute_kernel",
+   "group": "reserve",
+   "step": 0,
+   "inputs": "bb6f8f089ed118cf1ae6c227bf699a7927ca8b5e8e904b3f0676ff5988388f3d",
+   "cpu": 0.0,
+   "cuda": 0.0
+  },
+  {
+   "file": "attention_forward.cu",
+   "name": "unpermute_kernel",
+   "group": "reserve",
+   "step": 1,
+   "inputs": "844a2b61ca87a2ca3dba2560cc943fdb11a63642b2fa8811815a724bd0f32d06",
+   "cpu": 0.0,
+   "cuda": 0.0
+  },
+  {
+   "file": "attention_forward.cu",
+   "name": "unpermute_kernel",
+   "group": "reserve",
+   "step": 2,
+   "inputs": "f81432590f0bab7248a238d563234e28775ffe2245df2e9ad85d26680aba9717",
+   "cpu": 0.0,
+   "cuda": 0.0
+  },
+  {
+   "file": "attention_forward.cu",
+   "name": "unpermute_kernel",
+   "group": "reserve",
+   "step": 3,
+   "inputs": "15354dc56eafbd881ae0a6c68c9b6bce3e380ae2d0be961b7bb5e3c7506b534e",
+   "cpu": 0.0,
+   "cuda": 0.0
+  },
+  {
+   "file": "softmax_forward.cu",
+   "name": "softmax_forward_online_kernel1",
+   "group": "reserve",
+   "step": 0,
+   "inputs": "00d60ac6d9fdf43ea4af7b39463edc8350285fedd3c7c2483903768b02511ca2",
+   "cpu": 9.244908227845627e-09,
+   "cuda": 1.4901161193847656e-08
+  },
+  {
+   "file": "softmax_forward.cu",
+   "name": "softmax_forward_online_kernel1",
+   "group": "reserve",
+   "step": 1,
+   "inputs": "64bae975e99652e5d622d8ebb98bca0d09750600a68c73eb2439040c2c1a5630",
+   "cpu": 3.32448210071945e-08,
+   "cuda": 2.9802322387695312e-08
+  },
+  {
+   "file": "softmax_forward.cu",
+   "name": "softmax_forward_online_kernel1",
+   "group": "reserve",
+   "step": 2,
+   "inputs": "1367db1e84a17a161703ae052bc8caa412d270a52cdd0a8cf17640bbbb7b54e9",
+   "cpu": 3.5924015873156634e-08,
+   "cuda": 2.9802322387695312e-08
+  },
+  {
+   "file": "softmax_forward.cu",
+   "name": "softmax_forward_online_kernel1",
+   "group": "reserve",
+   "step": 3,
+   "inputs": "a177347a90be73129df8ec7986443be14c11691bbc04c8cd3b3d7122dbcd4646",
+   "cpu": 1.32522929852108e-08,
+   "cuda": 2.9802322387695312e-08
+  },
+  {
+   "file": "layernorm_forward.cu",
+   "name": "layernorm_forward_kernel4",
+   "group": "reserve",
+   "step": 0,
+   "inputs": "8b3e482003f793eef5f2b1a9415f7e683498bb2698c1d5d1fed9244e1d693bf5",
+   "cpu": 9.501802011868676e-08,
+   "cuda": 2.384185791015625e-07
+  },
+  {
+   "file": "layernorm_forward.cu",
+   "name": "layernorm_forward_kernel4",
+   "group": "reserve",
+   "step": 1,
+   "inputs": "997f8b6b88df789aa28cc1712f0664543f8e40cc15c5ae8cc7677fed28eb79e6",
+   "cpu": 2.4119736741212705e-07,
+   "cuda": 2.384185791015625e-07
+  },
+  {
+   "file": "layernorm_forward.cu",
+   "name": "layernorm_forward_kernel4",
+   "group": "reserve",
+   "step": 2,
+   "inputs": "9a970b48cc4c1cc1c3add79603e699928a1e7b4a4bdb35742884359d08bfb805",
+   "cpu": 3.7831408983279857e-07,
+   "cuda": 4.76837158203125e-07
+  },
+  {
+   "file": "layernorm_forward.cu",
+   "name": "layernorm_forward_kernel4",
+   "group": "reserve",
+   "step": 3,
+   "inputs": "58c45ac8ed9c8199b2b1b82be00e601695905a6bef83f02c4d6416caa9fcbb93",
+   "cpu": 2.845948898766437e-07,
+   "cuda": 2.384185791015625e-07
+  },
+  {
+   "file": "layernorm_backward.cu",
+   "name": "layernorm_backward_kernel1",
+   "group": "reserve",
+   "step": 0,
+   "inputs": "f14e73c0cbe3e65b970ef00ad7d5eb972341a6f734c7f62b29cbaa553323d704",
+   "cpu": 7.952862129956273e-08,
+   "cuda": 7.450580596923828e-09
+  },
+  {
+   "file": "layernorm_backward.cu",
+   "name": "layernorm_backward_kernel1",
+   "group": "reserve",
+   "step": 1,
+   "inputs": "4fd5baba2186127cedfc83d0a02b9d2bde8710dac581e632b9489eae69e2dc3c",
+   "cpu": 1.4255102787075202e-07,
+   "cuda": 1.1920928955078125e-07
+  },
+  {
+   "file": "layernorm_backward.cu",
+   "name": "layernorm_backward_kernel1",
+   "group": "reserve",
+   "step": 2,
+   "inputs": "6608155645907af82edbad296bc57f4736f400c1d540f7df9d652ea16dc1cb1d",
+   "cpu": 9.645523668666556e-08,
+   "cuda": 1.1920928955078125e-07
+  },
+  {
+   "file": "layernorm_backward.cu",
+   "name": "layernorm_backward_kernel1",
+   "group": "reserve",
+   "step": 3,
+   "inputs": "cbf82f9d03d70eb8ed229c883f342607acd90c40847c6ba1648e4f98a2fe75e6",
+   "cpu": 2.8478569857881553e-07,
+   "cuda": 4.76837158203125e-07
+  },
+  {
+   "file": "crossentropy_softmax_backward.cu",
+   "name": "crossentropy_softmax_backward_kernel1",
+   "group": "reserve",
+   "step": 0,
+   "inputs": "827ce39739dd634e6665fbf56ae114f23b71cc894e29691eb10c5fd7abe847c9",
+   "cpu": 1.2689270079135895e-08,
+   "cuda": 0.0
+  },
+  {
+   "file": "crossentropy_softmax_backward.cu",
+   "name": "crossentropy_softmax_backward_kernel1",
+   "group": "reserve",
+   "step": 1,
+   "inputs": "9a0e932fa932b57af292ec155dad76de53a2cc67ea93ab09d2d1a392664a73a5",
+   "cpu": 1.5657860785722733e-08,
+   "cuda": 0.0
+  },
+  {
+   "file": "crossentropy_softmax_backward.cu",
+   "name": "crossentropy_softmax_backward_kernel1",
+   "group": "reserve",
+   "step": 2,
+   "inputs": "96382226c7e6df5fc23841f3a921b19a2c75f07a08c17c5787168848eed63abe",
+   "cpu": 5.50062395632267e-09,
+   "cuda": 0.0
+  },
+  {
+   "file": "crossentropy_softmax_backward.cu",
+   "name": "crossentropy_softmax_backward_kernel1",
+   "group": "reserve",
+   "step": 3,
+   "inputs": "fc1e4ef66f47188e9f69f78efe38e5d02fcd002475a22f76397eb18ebe06c256",
+   "cpu": 2.1733285393565893e-08,
+   "cuda": 0.0
+  },
+  {
+   "file": "matmul_forward.cu",
+   "name": "add_bias",
+   "group": "reserve",
+   "step": 0,
+   "inputs": "b73ee585e0bc5bec17eca701b09bcb9a2767f6f7018dfb6b08345748a06b9bca",
+   "cpu": 0.0,
+   "cuda": 0.0
+  },
+  {
+   "file": "matmul_forward.cu",
+   "name": "add_bias",
+   "group": "reserve",
+   "step": 1,
+   "inputs": "a52d8f4882e18c1e1ecdb4de9afc99a2dc65c1638a888fc95e23ee316ffcfa99",
+   "cpu": 0.0,
+   "cuda": 0.0
+  },
+  {
+   "file": "matmul_forward.cu",
+   "name": "add_bias",
+   "group": "reserve",
+   "step": 2,
+   "inputs": "3ffa2579e1091f59a1afa18c53c63025e7461b4ea3016cd14ec65721ed773bfc",
+   "cpu": 0.0,
+   "cuda": 0.0
+  },
+  {
+   "file": "matmul_forward.cu",
+   "name": "add_bias",
+   "group": "reserve",
+   "step": 3,
+   "inputs": "5c88e635bfbec379b5d9ad6ea37ee8f5069f7c620bf9c02a1709c113a8a4d83e",
+   "cpu": 0.0,
+   "cuda": 0.0
+  }
+ ]
+}

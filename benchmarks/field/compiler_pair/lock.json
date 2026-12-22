@@ -1,0 +1,232 @@
+{
+  "chunk_cumsum_kernel.py": {
+    "repo": "thunlp/TritonBench",
+    "commit": "603e28a5050e8c268f6883a69709d477a272d49a",
+    "path": "data/TritonBench_G_v1/chunk_cumsum_kernel.py",
+    "sha256": "570e219e5ac810a8a3af0bf6c8a2aa3f76039b654cd2121f0b67a8d420bd1093",
+    "entries": {
+      "chunk_global_cumsum_scalar_kernel": "main"
+    }
+  },
+  "chunk_cumsum_vector.py": {
+    "repo": "thunlp/TritonBench",
+    "commit": "603e28a5050e8c268f6883a69709d477a272d49a",
+    "path": "data/TritonBench_G_v1/chunk_cumsum_vector.py",
+    "sha256": "8d950d2926bc0bd4104fea18222921537556e83c6fb4e6571dea4fd04f9d00b8",
+    "entries": {
+      "chunk_global_cumsum_vector_kernel": "main"
+    }
+  },
+  "reversed_cumsum.py": {
+    "repo": "thunlp/TritonBench",
+    "commit": "603e28a5050e8c268f6883a69709d477a272d49a",
+    "path": "data/TritonBench_G_v1/reversed_cumsum.py",
+    "sha256": "28e2c4e324b0098cac1aec32d11a0883dbebc491564f20674f6f08f1939fe314",
+    "entries": {
+      "chunk_global_reversed_cumsum_vector_kernel": "reserve"
+    }
+  },
+  "reversed_cumsum_scalar.py": {
+    "repo": "thunlp/TritonBench",
+    "commit": "603e28a5050e8c268f6883a69709d477a272d49a",
+    "path": "data/TritonBench_G_v1/reversed_cumsum_scalar.py",
+    "sha256": "e145461bdb74f2d5ae5de59275181e6e22d39f0b0b133cd191d214ec5ab4f40a",
+    "entries": {
+      "chunk_global_reversed_cumsum_scalar_kernel": "main"
+    }
+  },
+  "square_matrix.py": {
+    "repo": "thunlp/TritonBench",
+    "commit": "603e28a5050e8c268f6883a69709d477a272d49a",
+    "path": "data/TritonBench_G_v1/square_matrix.py",
+    "sha256": "4c4e59cb436501783f20c47874ba936c76c608e519f35c3c1cf1260faabffb4c",
+    "entries": {
+      "square_kernel": "main"
+    }
+  },
+  "softmax_triton1.py": {
+    "repo": "thunlp/TritonBench",
+    "commit": "603e28a5050e8c268f6883a69709d477a272d49a",
+    "path": "data/TritonBench_G_v1/softmax_triton1.py",
+    "sha256": "5bb66c338b8626ea1abb130bcf62c97c6d347cdc90c0e39689317dfedabd0be4",
+    "entries": {
+      "softmax_kernel": "main"
+    }
+  },
+  "softmax_triton3.py": {
+    "repo": "thunlp/TritonBench",
+    "commit": "603e28a5050e8c268f6883a69709d477a272d49a",
+    "path": "data/TritonBench_G_v1/softmax_triton3.py",
+    "sha256": "35319b17855a19c2cc7a8d39be0cbb4ee8f8cebb94d080dd17f59f04f583020d",
+    "entries": {
+      "softmax_kernel": "reserve"
+    }
+  },
+  "rms_norm_triton.py": {
+    "repo": "thunlp/TritonBench",
+    "commit": "603e28a5050e8c268f6883a69709d477a272d49a",
+    "path": "data/TritonBench_G_v1/rms_norm_triton.py",
+    "sha256": "dce88560afff1c21715628bab92d4ed89d0070ce6d3f343aa31e7c47c643498c",
+    "entries": {
+      "rms_norm_kernel": "main"
+    }
+  },
+  "swiglu_fwd.py": {
+    "repo": "thunlp/TritonBench",
+    "commit": "603e28a5050e8c268f6883a69709d477a272d49a",
+    "path": "data/TritonBench_G_v1/swiglu_fwd.py",
+    "sha256": "fd3c5c22224f7d23f1b663668cc6ee6158737bb0bd11828ed7119fd621bf4c92",
+    "entries": {
+      "_swiglu_fwd_kernel": "main"
+    }
+  },
+  "swiglu_backward.py": {
+    "repo": "thunlp/TritonBench",
+    "commit": "603e28a5050e8c268f6883a69709d477a272d49a",
+    "path": "data/TritonBench_G_v1/swiglu_backward.py",
+    "sha256": "200ed953ccba95204354af876f888bb5a23df59bda8dc9eb63a7975abc82fbba",
+    "entries": {
+      "_swiglu_bwd_kernel": "reserve"
+    }
+  },
+  "fast_layernorm.py": {
+    "repo": "thunlp/TritonBench",
+    "commit": "603e28a5050e8c268f6883a69709d477a272d49a",
+    "path": "data/TritonBench_G_v1/fast_layernorm.py",
+    "sha256": "88893ebaf54a50b2b6d06841628e5a00a27f8200b026740ed6ad536deb83f6ef",
+    "entries": {
+      "layernorm_forward": "main"
+    }
+  },
+  "diag_ssm_triton.py": {
+    "repo": "thunlp/TritonBench",
+    "commit": "603e28a5050e8c268f6883a69709d477a272d49a",
+    "path": "data/TritonBench_G_v1/diag_ssm_triton.py",
+    "sha256": "16dc1d5cb7873fc80012775864139b929a24bc8252b55edbe8d5f87744e5a3de",
+    "entries": {
+      "diag_ssm_forward_kernel": "main",
+      "diag_ssm_backward_kernel": "reserve"
+    }
+  },
+  "l2_norm_triton2.py": {
+    "repo": "thunlp/TritonBench",
+    "commit": "603e28a5050e8c268f6883a69709d477a272d49a",
+    "path": "data/TritonBench_G_v1/l2_norm_triton2.py",
+    "sha256": "386a7d3abb4c3960d6af1ff90cb29c0733c0ac6e9ed51319bd22309568947c12",
+    "entries": {
+      "_l2_norm_fwd_1pass_kernel": "main",
+      "_l2_norm_bwd_kernel": "reserve"
+    }
+  },
+  "attention_forward.cu": {
+    "repo": "karpathy/llm.c",
+    "commit": "f1e2ace651495b74ae22d45d1723443fd00ecd3a",
+    "path": "dev/cuda/attention_forward.cu",
+    "sha256": "ed6c8170cc350ac358ab473ee354b3f227e714ca4ac10fd0857e3940c450486e",
+    "entries": {
+      "attention_query_key_kernel1": "main",
+      "attention_softmax_kernel1": "main",
+      "attention_value_kernel1": "reserve",
+      "permute_kernel": "main",
+      "unpermute_kernel": "reserve",
+      "scale_kernel": "main"
+    }
+  },
+  "attention_backward.cu": {
+    "repo": "karpathy/llm.c",
+    "commit": "f1e2ace651495b74ae22d45d1723443fd00ecd3a",
+    "path": "dev/cuda/attention_backward.cu",
+    "sha256": "f97d80a1dd74533817c9c5c0d89998f663863d257e324fb4218bb6d73292e623",
+    "entries": {
+      "softmax_autoregressive_backward_kernel1": "main"
+    }
+  },
+  "softmax_forward.cu": {
+    "repo": "karpathy/llm.c",
+    "commit": "f1e2ace651495b74ae22d45d1723443fd00ecd3a",
+    "path": "dev/cuda/softmax_forward.cu",
+    "sha256": "5bc29aae3b655fbccdb40a9dc3a071e64f9b9f53e2c98d0fb0c82e346990013e",
+    "entries": {
+      "softmax_forward_kernel1": "main",
+      "softmax_forward_kernel2": "main",
+      "softmax_forward_kernel3": "main",
+      "softmax_forward_online_kernel1": "reserve"
+    }
+  },
+  "layernorm_forward.cu": {
+    "repo": "karpathy/llm.c",
+    "commit": "f1e2ace651495b74ae22d45d1723443fd00ecd3a",
+    "path": "dev/cuda/layernorm_forward.cu",
+    "sha256": "f17d02e245e9f133e9658f1d3a9e05986f95d6e0471ebd0f1ac48bdea6e544d0",
+    "entries": {
+      "layernorm_forward_kernel1": "main",
+      "mean_kernel": "main",
+      "rstd_kernel": "main",
+      "normalization_kernel": "main",
+      "layernorm_forward_kernel3": "main",
+      "layernorm_forward_kernel4": "reserve"
+    }
+  },
+  "layernorm_backward.cu": {
+    "repo": "karpathy/llm.c",
+    "commit": "f1e2ace651495b74ae22d45d1723443fd00ecd3a",
+    "path": "dev/cuda/layernorm_backward.cu",
+    "sha256": "af6b5ced78a7e0d3230aac5e429e90370f56912456aec973ec686f2013e6b2a7",
+    "entries": {
+      "layernorm_backward_kernel1": "reserve"
+    }
+  },
+  "crossentropy_forward.cu": {
+    "repo": "karpathy/llm.c",
+    "commit": "f1e2ace651495b74ae22d45d1723443fd00ecd3a",
+    "path": "dev/cuda/crossentropy_forward.cu",
+    "sha256": "bd2f6db35e07170173faa00b76d543709dcc9eca90b30c978bb98b242dfe4867",
+    "entries": {
+      "crossentropy_forward_kernel1": "main"
+    }
+  },
+  "crossentropy_softmax_backward.cu": {
+    "repo": "karpathy/llm.c",
+    "commit": "f1e2ace651495b74ae22d45d1723443fd00ecd3a",
+    "path": "dev/cuda/crossentropy_softmax_backward.cu",
+    "sha256": "b1825fd7b498f28851df5c5bbf380877b32a1ca627234278c627974981e5a660",
+    "entries": {
+      "crossentropy_softmax_backward_kernel1": "reserve"
+    }
+  },
+  "matmul_forward.cu": {
+    "repo": "karpathy/llm.c",
+    "commit": "f1e2ace651495b74ae22d45d1723443fd00ecd3a",
+    "path": "dev/cuda/matmul_forward.cu",
+    "sha256": "264b6feb706ce36ce30871e2096ea02c20a2ad1c47f4582206d78b2eb41b98fb",
+    "entries": {
+      "matmul_forward_kernel1": "main",
+      "add_bias": "reserve"
+    }
+  },
+  "encoder_backward.cu": {
+    "repo": "karpathy/llm.c",
+    "commit": "f1e2ace651495b74ae22d45d1723443fd00ecd3a",
+    "path": "dev/cuda/encoder_backward.cu",
+    "sha256": "4ef9806989d911fccce2631cb9420b786a86b355283d7f743a9fb16ee957c033",
+    "entries": {
+      "encoder_backward_kernel1": "main"
+    }
+  },
+  "adamw.cu": {
+    "repo": "karpathy/llm.c",
+    "commit": "f1e2ace651495b74ae22d45d1723443fd00ecd3a",
+    "path": "dev/cuda/adamw.cu",
+    "sha256": "93efbc8828167136721311388a9cf612954bfe8ec9827b75a67ef0152a3834eb",
+    "entries": {
+      "adamw_kernel1": "main"
+    }
+  },
+  "common.h": {
+    "repo": "karpathy/llm.c",
+    "commit": "f1e2ace651495b74ae22d45d1723443fd00ecd3a",
+    "path": "dev/cuda/common.h",
+    "sha256": "cf73117df76f26ce18ba03a5c67c4de96478fb627c0467675c316ad9b05bcfed",
+    "entries": {}
+  }
+}

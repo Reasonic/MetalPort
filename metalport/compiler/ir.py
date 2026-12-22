@@ -196,7 +196,13 @@ class _Emitter:
         self.ops=[i for b in self.blocks for i in b.instructions]
         # Extra space for cloned SM89 callees. The execution and memory
         # limits remain independent of this compile-time budget.
+        # Triton unrolls regular dot products into long runs of scalar
+        # FMAs. Charge those against a separate, bounded linear allowance.
         instruction_limit=16384 if lifted else 4096
+        if warps and len(self.blocks)<=8 and 4096<len(self.ops)<=8192:
+            products=sum(op.opcode=='call' and list(op.operands)[-1].name in
+                         ('llvm.fmuladd.f32','llvm.fma.f32') for op in self.ops)
+            instruction_limit+=min(products,4096)
         require(0<len(self.blocks)<=(1280 if lifted else 224) and len(self.ops)<=instruction_limit and 1<=len(self.args)<=64,
                 'Kernel exceeds compiler resource bounds')
         # Contract only two explicitly eligible FP32 operations. Requiring
@@ -644,6 +650,12 @@ class _Emitter:
             from . import vectors
             if _type(v) in vectors.TYPES:
                 return vectors.constant(v)
+        if self.warps and _type(v)=='<1 x i32>' and v.is_constant:
+            if kind=='constant_aggregate_zero':
+                return '0u'
+            single=re.fullmatch(r'<1 x i32> (?:splat \(i32 (-?\d+)\)|<i32 (-?\d+)>)',str(v))
+            require(single, 'Unsupported one-lane constant')
+            return f'{int(single[1] or single[2]) & 0xffffffff}u'
         if self.warps and _type(v)=='<2 x float>' and v.is_constant:
             if str(v).endswith(' zeroinitializer'):
                 return 'float2(0.f)'
@@ -1566,14 +1578,29 @@ class _Emitter:
             self.code.append('if(!(active_bits&(1u<<target_lane))){fail(64u);return;}')
             self.code.append(f'{self.env[i]}=simd_shuffle({v},ushort(target_lane));'+'}')
             return
-        if fn=='llvm.nvvm.shfl.sync.bfly.i32':
-            require(self.warps and len(args)==4
-                    and all(args[j].is_constant for j in (0,2,3))
-                    and args[0].get_constant_value()==0xffffffff and args[3].get_constant_value()==31
+        nv_shuffle=re.fullmatch(r'llvm\.nvvm\.shfl\.sync\.(up|down|idx|bfly)\.i32',fn)
+        if nv_shuffle:
+            mode=nv_shuffle[1]
+            require(self.warps and len(args)==4 and _type(i)=='i32'
+                    and all(_type(v)=='i32' for v in args)
+                    and all(args[j].value_kind.name=='constant_int' for j in (0,2,3))
+                    and args[0].get_constant_value()==0xffffffff
+                    and args[3].get_constant_value()==(0 if mode=='up' else 31)
                     and args[2].get_constant_value()<32, 'Only convergent full-warp shuffles')
             if len(self.blocks)>1:
                 self.code.append('if(simd_sum(1u)!=32u){fail(64u);return;}')
-            return f'simd_shuffle_xor({self.value(args[1])},ushort({self.value(args[2])}))'
+            delta=args[2].get_constant_value()
+            value=self.value(args[1])
+            if mode=='bfly':
+                return f'simd_shuffle_xor({value},ushort({delta}))'
+            # Outside the clamp the source is the calling lane itself.
+            # The Triton launcher requires 1D threadgroups of 32 * warps.
+            lane='(lane.x%32u)'
+            dest={'idx':f'{delta}u','up':f'{lane}-{delta}u','down':f'{lane}+{delta}u'}[mode]
+            return f'simd_shuffle({value},ushort(({dest})<32u ? ({dest}):{lane}))'
+        if fn=='llvm.fmuladd.f32':
+            require(len(args)==3 and _type(i)=='float' and all(_type(v)=='float' for v in args))
+            return 'fma('+','.join(map(self.value,args))+')'
         reg=re.fullmatch(r'llvm\.nvvm\.read\.ptx\.sreg\.(tid|ctaid|ntid|nctaid)\.([xyz])',fn)
         if reg:
             return f'{_BUILTIN[reg[1]]}.{reg[2]}'
@@ -2280,13 +2307,13 @@ class _Emitter:
                   'mp_ordered('+','.join(names)+',uint3(a,b,c),uint3(x,y,z),size,groups,budget);',
                   'if(atomic_load_explicit(errors,memory_order_relaxed))return;',
                   f'}}atomic_fetch_or_explicit(errors,{ORDERED_COMPLETE}u,memory_order_relaxed);}}']
-        from .tile import matrix_source
+        from .tile import matrix_source,scratch_source
         from . import wide,textures,binary64,elementary,directed,exponential
         return tuple(abi),'\n'.join(['#include <metal_stdlib>','using namespace metal;',
            '#pragma METAL fp math_mode(safe)','#pragma METAL fp contract(off)',
            '#define fail(e) atomic_fetch_or_explicit(errors,e,memory_order_relaxed)',
            'inline float mp_flush(float x){return abs(x)<0x1p-126f ? copysign(0.f,x) : x;}',
-           _CLAIM if self.outline_checks else '',
+           _CLAIM if self.outline_checks else '',scratch_source(self),
            directed.SOURCE if self.directed else '',
            exponential.SOURCE if self.ex2_ftz else '',
            binary64.SOURCE if self.binary else '',elementary.SOURCE if self.elementary else '',
@@ -2324,10 +2351,13 @@ def _scalar_bounds(args):
             yield index,(-high if b'signext' in attrs else 0,high-1)
 
 
-def lower(fn,warps,capacity=0,*,lifted=False,dynamic_words=0):
+def lower(fn,warps,capacity=0,*,lifted=False,dynamic_words=0,tile32=()):
     require('ptx_kernel void ' in str(fn).split('{',1)[0] and not fn.is_declaration,
             'Expected a CUDA kernel definition')
     gen=_Emitter(fn,warps,capacity,lifted,dynamic_words)
+    require(type(tile32) is tuple and all(warps and type(j) is int and
+            0<=j<len(gen.args) and gen.args[j].type.is_pointer for j in tile32))
+    gen.tile32=frozenset(tile32)
     abi,msl=gen.generate()
     sizes=gen.storage
     unit=1 if (0,'i8') in gen.shared.values() else 4

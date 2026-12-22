@@ -1,0 +1,188 @@
+{
+ "device": "mps",
+ "torch": "2.9.1",
+ "area": "U02",
+ "phase": "reserve",
+ "rows": [
+  {
+   "file": "reversed_cumsum.py",
+   "name": "chunk_global_reversed_cumsum_vector_kernel",
+   "group": "reserve",
+   "step": 0,
+   "inputs": "9524d089eda4a79faea78ac728a81d6a3c433861ed06c9c6b7e6e4361c87ae1c",
+   "cpu": 0.0,
+   "cuda": 0.0
+  },
+  {
+   "file": "reversed_cumsum.py",
+   "name": "chunk_global_reversed_cumsum_vector_kernel",
+   "group": "reserve",
+   "step": 1,
+   "inputs": "cc296b52c8eddab128084c51eb15bcb575408bfa213fb9f5481a10d9194462f8",
+   "cpu": 0.0,
+   "cuda": 0.0
+  },
+  {
+   "file": "reversed_cumsum.py",
+   "name": "chunk_global_reversed_cumsum_vector_kernel",
+   "group": "reserve",
+   "step": 2,
+   "inputs": "cb1b683529257e761191f7912bb6c2da033108806322b8646e7b6421f203a856",
+   "cpu": 0.0,
+   "cuda": 0.0
+  },
+  {
+   "file": "reversed_cumsum.py",
+   "name": "chunk_global_reversed_cumsum_vector_kernel",
+   "group": "reserve",
+   "step": 3,
+   "inputs": "075fe7e69ce9d3b68a4690069d9e461e154ad5265619b5e46561b5b7b1492151",
+   "cpu": 0.0,
+   "cuda": 0.0
+  },
+  {
+   "file": "softmax_triton3.py",
+   "name": "softmax_kernel",
+   "group": "reserve",
+   "step": 0,
+   "inputs": "7077c90960825113e25643dab09613b2f36c11bf975af2350d1cfd65e8b48861",
+   "cpu": 1.4901161193847656e-08,
+   "cuda": 2.9802322387695312e-08
+  },
+  {
+   "file": "softmax_triton3.py",
+   "name": "softmax_kernel",
+   "group": "reserve",
+   "step": 1,
+   "inputs": "258ba6c0dfafb6aa3f5acf8e8ff120863f0d553fa63fa972e69dae49e5abe5c3",
+   "cpu": 7.450580596923828e-09,
+   "cuda": 1.4901161193847656e-08
+  },
+  {
+   "file": "softmax_triton3.py",
+   "name": "softmax_kernel",
+   "group": "reserve",
+   "step": 2,
+   "inputs": "8f4f2ba4777c0d4fd1d8627a61bde387de6e1ab01ef3168348fda6368932955b",
+   "cpu": 3.725290298461914e-09,
+   "cuda": 3.725290298461914e-09
+  },
+  {
+   "file": "softmax_triton3.py",
+   "name": "softmax_kernel",
+   "group": "reserve",
+   "step": 3,
+   "inputs": "2d1b23766310d7310ff78f12cd223210c5afb3c10e89354041224ec8f011a3b6",
+   "cpu": 3.725290298461914e-09,
+   "cuda": 5.587935447692871e-09
+  },
+  {
+   "file": "swiglu_backward.py",
+   "name": "_swiglu_bwd_kernel",
+   "group": "reserve",
+   "step": 0,
+   "inputs": "46f100aaccfcf9f89394e31677793e3273e51cecb0a07b965ae9b7ddb0e4d391",
+   "cpu": 7.450580596923828e-09,
+   "cuda": 7.450580596923828e-09
+  },
+  {
+   "file": "swiglu_backward.py",
+   "name": "_swiglu_bwd_kernel",
+   "group": "reserve",
+   "step": 1,
+   "inputs": "2788798732b4fcdc479af173d93a4e67996bfe1e313b2b47ba09d6b8e283fd6a",
+   "cpu": 1.4901161193847656e-08,
+   "cuda": 1.1175870895385742e-08
+  },
+  {
+   "file": "swiglu_backward.py",
+   "name": "_swiglu_bwd_kernel",
+   "group": "reserve",
+   "step": 2,
+   "inputs": "875d2a9528fdfd04077305c4d338ae248a549dde0f1c0e023958995e01147de0",
+   "cpu": 1.4901161193847656e-08,
+   "cuda": 2.2351741790771484e-08
+  },
+  {
+   "file": "swiglu_backward.py",
+   "name": "_swiglu_bwd_kernel",
+   "group": "reserve",
+   "step": 3,
+   "inputs": "10dc8f6227f7dd01b6236f0bd3236ad98498c9f1309bc4bc6c4281803a44cb07",
+   "cpu": 1.4901161193847656e-08,
+   "cuda": 2.9802322387695312e-08
+  },
+  {
+   "file": "diag_ssm_triton.py",
+   "name": "diag_ssm_backward_kernel",
+   "group": "reserve",
+   "step": 0,
+   "inputs": "a60513f203a306661616f98b6220acd16609742d6265416b445d8e384eff498f",
+   "cpu": 0.0,
+   "cuda": 0.0
+  },
+  {
+   "file": "diag_ssm_triton.py",
+   "name": "diag_ssm_backward_kernel",
+   "group": "reserve",
+   "step": 1,
+   "inputs": "7042b2f8518ac6ced3072acca22c95b26d69f7e2d8e2f72e760676de9e8e049c",
+   "cpu": 1.4901161193847656e-08,
+   "cuda": 1.4901161193847656e-08
+  },
+  {
+   "file": "diag_ssm_triton.py",
+   "name": "diag_ssm_backward_kernel",
+   "group": "reserve",
+   "step": 2,
+   "inputs": "f8d0ceeb7346672502e617a84c7acab0c03059b1711562ff55d44c6f0ca4f080",
+   "cpu": 6.332993507385254e-08,
+   "cuda": 3.725290298461914e-08
+  },
+  {
+   "file": "diag_ssm_triton.py",
+   "name": "diag_ssm_backward_kernel",
+   "group": "reserve",
+   "step": 3,
+   "inputs": "2074ecb70cc480bc3a45fc59984bf5ec1f886f8c37c443eefa5f45c7d341fcf1",
+   "cpu": 6.781942829547916e-08,
+   "cuda": 8.940696716308594e-08
+  },
+  {
+   "file": "l2_norm_triton2.py",
+   "name": "_l2_norm_bwd_kernel",
+   "group": "reserve",
+   "step": 0,
+   "inputs": "80918092fd0e0f307aa3e9dc7a124ab6b59daee2672d677cb3fbd628a1dd0b68",
+   "cpu": 5.960464477539063e-08,
+   "cuda": 2.9802322387695312e-08
+  },
+  {
+   "file": "l2_norm_triton2.py",
+   "name": "_l2_norm_bwd_kernel",
+   "group": "reserve",
+   "step": 1,
+   "inputs": "d2c7e9d489a44199b6bc95a568414d7fd1a254c5bd5f517d0e32ee1c379c0bdc",
+   "cpu": 2.9802322387695312e-08,
+   "cuda": 5.960464477539063e-08
+  },
+  {
+   "file": "l2_norm_triton2.py",
+   "name": "_l2_norm_bwd_kernel",
+   "group": "reserve",
+   "step": 2,
+   "inputs": "f8894dc962ffa2676e0fae1e89eb80892428a2003704e1aaaad1b274a1c80c4e",
+   "cpu": 2.9802322387695312e-08,
+   "cuda": 2.9802322387695312e-08
+  },
+  {
+   "file": "l2_norm_triton2.py",
+   "name": "_l2_norm_bwd_kernel",
+   "group": "reserve",
+   "step": 3,
+   "inputs": "076b66dac88d1ee8ab8537cadd0ea423414e6982ca845f3f053b70c63e8989c1",
+   "cpu": 1.4901161193847656e-08,
+   "cuda": 2.9802322387695312e-08
+  }
+ ]
+}
