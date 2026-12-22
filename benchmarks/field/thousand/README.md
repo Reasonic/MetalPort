@@ -38,6 +38,9 @@ A separate seed negates alternating input elements. For 20 kernels the interpret
 | 281 · GuideFormer | Subtracting nearly equal products scaled by 600 magnified FP32 rounding. The generated Metal C++ route initially exceeded the CUDA allowance by a factor of 2.42. Opting in to fused multiply-add brought the results into exact agreement with CUDA. Both still exceeded the FP64 allowance. |
 | 526 · mmaction2 | Four signed values can sum to a small divisor. The weighted sum then amplifies rounding. Both GPUs exceeded the FP64 allowance by a factor of 1.52 at the worst element. |
 
+[Reproduce the rounding check](rounding.py) with `python benchmarks/field/thousand/rounding.py`. An independent NumPy calculation on the pinned inputs reproduces both maximum absolute errors and both worst tolerance ratios for all 12 device, build and route combinations per case. For GuideFormer the two fused operations give −0.44897175 at element 110 versus −0.44903198 with FP64 intermediates. For mmaction2 the small denominator gives −2738.44824 at element 193 versus −2738.57349. The calculation matches 12/12 full output hashes for GuideFormer and 2/12 for mmaction2. It explains the largest discrepancies without implying bitwise equivalence across division implementations.
+
+
 ## What changed
 
 - U17 reads NVPTX pointer metadata, enforces required block dimensions and translates guarded memory operations. It handles additional integer widths, packed registers, bit extraction and address arithmetic. SM89 translation verifies the CUDA 12.8 metadata and cache policy definitions, and handles more predicated schedules and floating-point instructions.

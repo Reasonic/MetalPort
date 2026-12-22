@@ -6,6 +6,15 @@ This checklist covers the 0.33 development build, including the [attention and g
 
 ## Latest results on Apple M5 and RTX 4070 Laptop GPU
 
+**[Attention, graph replay and two-rank tests](benchmarks/field/two_devices/README.md)** · Results per PyTorch build on the same M5, with implicit MPS fallback disabled.
+
+| Area | Checked against the RTX 4070 | Remaining limit |
+| --- | --- | --- |
+| U02 and U07 · Triton and attention | 84/84, including 36 rectangular and 24 streaming cases | Tensor operations on MPS. Arbitrary fused programs remain open. |
+| U04 · CuPy | 26/26 on two explicitly edited sources | Original builds remain 199/200. Both upstream revisions are unchanged. |
+| U11 and U12 · Replay | 57/57 byte-identical outputs across static, dynamic and plugin cases | The Mac requires ONNX and reviewed plugin source. Opaque plans remain blocked. |
+| U15 · Communication | 54 successful calls and 7 expected failures on physical M5 and RTX ranks | Host staging. The separate M5 loopback covers one physical GPU. Two GPUs of each family are still needed for the comparison. |
+
 **[1,000 new CUDA kernels and 168 held-out cases](benchmarks/field/thousand/README.md)** · Both M5 builds matched the RTX 4070 and CPU reference on every main and held-out case. The same workloads ran through two original NVIDIA formats and two generated C++ interfaces.
 
 | Area | New coverage per Mac build | Still open |

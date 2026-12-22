@@ -17,7 +17,7 @@ import uuid
 def pack(x):
     import torch
 
-    if x.dtype != torch.float32 or x.numel() > 12000:
+    if x.dtype != torch.float32 or x.numel() > 12000 or x.layout != torch.strided:
         raise ValueError("Expected a small float32 payload")
     return base64.b64encode(
         x.detach().cpu().contiguous().numpy().astype("<f4").tobytes()
@@ -43,13 +43,29 @@ def unpack(data, shape, device):
     return torch.from_numpy(a).to(device)
 
 
+def _packet(line):
+    def unique(pairs):
+        obj = dict(pairs)
+        if len(obj) != len(pairs):
+            raise ValueError("Duplicate peer field")
+        return obj
+
+    obj = json.loads(line, object_pairs_hook=unique)
+    # This also rejects non-finite numbers produced by exponent overflow.
+    json.dumps(obj, allow_nan=False)
+    return obj
+
+
 class Link:
     """Sequence-checked request/reply. An interrupted stream requires a new process."""
 
-    def __init__(self, command, timeout=20):
+    def __init__(self, command, timeout=20, *, frame_bytes=4096):
         if (
             not isinstance(command, (tuple, list))
             or not command
+            or type(frame_bytes) is not int
+            or not 256 <= frame_bytes <= 65536
+            or type(timeout) not in (int, float)
             or not math.isfinite(timeout)
             or timeout <= 0
         ):
@@ -59,6 +75,8 @@ class Link:
         self.p = subprocess.Popen(
             command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0
         )
+        self.frame_bytes = frame_bytes
+        os.set_blocking(self.p.stdin.fileno(), False)
         self.timeout = timeout
         self.seq = 0
         self.tag = uuid.uuid4().hex
@@ -73,15 +91,26 @@ class Link:
             json.dumps(dict(op=op, seq=self.seq, tag=self.tag, **data), allow_nan=False)
             + "\n"
         ).encode()
-        if len(line) > 4096:
+        if len(line) > self.frame_bytes:
             raise ValueError("Request too large")
         self.state = "failed"
         start = time.perf_counter()
-        if not select.select([], [self.p.stdin], [], self.timeout)[1]:
-            raise TimeoutError("Peer send")
-        if self.p.stdin.write(line) != len(line):
-            raise EOFError("Incomplete send")
-        self.size += len(line)
+        pending = memoryview(line)
+        while pending:
+            remaining = self.timeout - (time.perf_counter() - start)
+            if (
+                remaining <= 0
+                or not select.select([], [self.p.stdin], [], remaining)[1]
+            ):
+                raise TimeoutError("Peer send")
+            try:
+                written = os.write(self.p.stdin.fileno(), pending)
+            except BlockingIOError:
+                continue
+            if not written:
+                raise EOFError("Incomplete send")
+            self.size += written
+            pending = pending[written:]
         self.wait += time.perf_counter() - start
         self.state = "waiting"
 
@@ -106,7 +135,7 @@ class Link:
                 raise ValueError("Oversized peer response")
         self.size += len(buf)
         self.wait += time.perf_counter() - start
-        obj = json.loads(buf)
+        obj = _packet(buf)
         if (
             type(obj) is not dict
             or set(obj) != {"tag", "seq", "value"}
@@ -118,6 +147,20 @@ class Link:
         self.seq += 1
         self.state = "ready"
         return obj["value"]
+
+    def abort(self):
+        """Discard the channel and reap a stalled local transport process."""
+        self.state = "closed"
+        self.p.stdin.close()
+        if self.p.poll() is None:
+            self.p.terminate()
+        try:
+            return self.p.wait(timeout=1)
+        except subprocess.TimeoutExpired:
+            self.p.kill()
+            return self.p.wait()
+        finally:
+            self.p.stdout.close()
 
     def close(self):
         self.state = "closed"

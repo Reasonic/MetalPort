@@ -1,0 +1,64 @@
+{
+  "torch": "2.9.1",
+  "controller": "mps",
+  "responder": "mps",
+  "host_staged": true,
+  "rows": [
+    {
+      "mode": "wrong_op",
+      "completed": 2,
+      "maximum": 2,
+      "wire_bytes": 1194,
+      "rejection": "ValueError"
+    },
+    {
+      "mode": "wrong_root",
+      "completed": 2,
+      "maximum": 2,
+      "wire_bytes": 1194,
+      "rejection": "ValueError"
+    },
+    {
+      "mode": "wrong_shape",
+      "completed": 2,
+      "maximum": 2,
+      "wire_bytes": 1194,
+      "rejection": "ValueError"
+    },
+    {
+      "mode": "stall",
+      "completed": 2,
+      "maximum": 2,
+      "wire_bytes": 1129,
+      "rejection": "TimeoutError"
+    },
+    {
+      "mode": "disconnect",
+      "completed": 2,
+      "maximum": 2,
+      "wire_bytes": 1129,
+      "rejection": "EOFError"
+    },
+    {
+      "mode": "dropped_ack",
+      "completed": 2,
+      "maximum": 2,
+      "wire_bytes": 1434,
+      "rejection": "EOFError"
+    },
+    {
+      "mode": "wrong_digest",
+      "completed": 2,
+      "maximum": 2,
+      "wire_bytes": 1230,
+      "rejection": "ValueError"
+    },
+    {
+      "mode": "healthy",
+      "completed": 40,
+      "maximum": 12000,
+      "wire_bytes": 1532456,
+      "rejection": null
+    }
+  ]
+}

@@ -484,12 +484,22 @@ def _run(op, a, args):
 class ONNXGraph:
     """Load a trusted, single-input, single-output ONNX model for MPS inference."""
 
-    def __init__(self, path):
+    def __init__(self, path, *, expected_sha256=None):
         import onnx
 
         path = Path(path)
         require(path.suffix == ".onnx", "Expected an ONNX graph")
-        model = onnx.load(path, load_external_data=False)
+        if expected_sha256 is None:
+            model = onnx.load(path, load_external_data=False)
+        else:
+            import hashlib
+
+            data = path.read_bytes()
+            require(
+                hashlib.sha256(data).hexdigest() == expected_sha256,
+                "ONNX source mismatch",
+            )
+            model = onnx.load_model_from_string(data)
         g = model.graph
         require(
             [(o.domain, o.version) for o in model.opset_import]

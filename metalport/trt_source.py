@@ -31,12 +31,17 @@ class LinearPlugin:
             raise Unsupported("Plugin source mismatch")
         self.stages = (cuda(code, first), cuda(code, second))
 
+        expected = (("read", "float"), ("write", "float"), ("scalar", "i32"))
+        if any(k.parameters != expected for k in self.stages):
+            raise Unsupported("Unexpected plugin stage ABI")
+
     def __call__(self, x, workspace):
         if torch.is_grad_enabled() or torch.is_autocast_enabled("mps"):
             raise Unsupported("Use inference mode without autocast")
         for t in (x, workspace):
             if (
-                not isinstance(t, torch.Tensor)
+                type(t) is not torch.Tensor
+                or t.is_neg()
                 or not t.is_mps
                 or t.dtype != torch.float32
                 or not t.is_contiguous()
@@ -47,8 +52,187 @@ class LinearPlugin:
                 raise Unsupported("Expected dense MPS FP32 storage")
         if x.shape != workspace.shape or x.data_ptr() == workspace.data_ptr():
             raise Unsupported("Expected a separate full-sized plugin workspace")
+        # Never publish the scratch buffer from an incomplete plugin call.
+        if workspace.is_inference() and not torch.is_inference_mode_enabled():
+            raise Unsupported("Expected inference mode for an inference workspace")
+        staged = torch.empty_like(x)
         output = torch.empty_like(x)
         n = x.numel()
-        for kernel, src, dst in zip(self.stages, (x, workspace), (workspace, output)):
-            kernel.launch(((n + 31) // 32,), (32,), (src, dst, n))
+        for kernel, src, dst in zip(self.stages, (x, staged), (staged, output)):
+            kernel.launch(((n + 31) // 32,), (32,), (src, dst, n), full=True)
+        workspace.copy_(staged)
         return output
+
+
+def _shape(binding, mode):
+    if (
+        type(binding) is not dict
+        or binding.get("mode") != "TensorIOMode." + mode
+        or binding.get("dtype") != "DataType.FLOAT"
+    ):
+        raise Unsupported("Expected a named FP32 binding")
+    dims = binding.get("shape")
+    if (
+        type(dims) is not list
+        or not 1 <= len(dims) <= 8
+        or any(type(x) is not int for x in dims)
+        or any(x <= 0 for x in dims[1:])
+        or (dims[0] != -1 and dims[0] <= 0)
+    ):
+        raise Unsupported("Only the batch dimension may be dynamic")
+    return tuple(dims)
+
+
+class SourceEngine:
+    """Apply a trusted single-input TensorRT build contract to its exact ONNX source.
+
+    A supplied plugin must be a reviewed shape-preserving final stage. The
+    report is caller-provided metadata. No serialized plan is interpreted.
+    """
+
+    def __init__(self, path, report, *, sources=None):
+        from .onnx_graph import ONNXGraph
+
+        if (
+            type(report) is not dict
+            or type(report.get("source")) is not str
+            or "plugin" not in report
+        ):
+            raise Unsupported("Missing source engine metadata")
+        graph = ONNXGraph(path, expected_sha256=report["source"])
+        bindings = report.get("bindings")
+        if (
+            graph.tokens
+            or graph.input == graph.output
+            or type(bindings) is not dict
+            or set(bindings) != {graph.input, graph.output}
+        ):
+            raise Unsupported("Source and engine names disagree")
+        self.input = graph.input
+        self.output = graph.output
+        self.in_shape = _shape(bindings[self.input], "INPUT")
+        self.out_shape = _shape(bindings[self.output], "OUTPUT")
+        original = graph.shapes
+        if self.in_shape[0] != self.out_shape[0] or any(
+            tuple(-1 if type(d) is str else d for d in src) != dest
+            for src, dest in zip(original, (self.in_shape, self.out_shape), strict=True)
+        ):
+            raise Unsupported("Source and engine dimensions disagree")
+        if self.in_shape[0] == -1:
+            profile = report.get("profile")
+            if (
+                type(profile) is not list
+                or len(profile) != 3
+                or any(
+                    type(row) is not list
+                    or len(row) != len(self.in_shape)
+                    or any(type(d) is not int for d in row)
+                    or tuple(row[1:]) != self.in_shape[1:]
+                    for row in profile
+                )
+                or not 0 < profile[0][0] <= profile[1][0] <= profile[2][0]
+            ):
+                raise Unsupported("Invalid dynamic engine profile")
+            self.minimum, self.maximum = profile[0][0], profile[-1][0]
+        else:
+            if report.get("profile") != []:
+                raise Unsupported("Unexpected static engine profile")
+            self.minimum = self.maximum = self.in_shape[0]
+        self.plugin = (
+            None
+            if report["plugin"] is None
+            else LinearPlugin(
+                report["plugin"], sources={} if sources is None else sources
+            )
+        )
+        self._graph = graph
+
+    def _input(self, inputs):
+        if (
+            not torch.is_inference_mode_enabled()
+            or torch.is_autocast_enabled("mps")
+            or type(inputs) is not dict
+            or set(inputs) != {self.input}
+        ):
+            raise Unsupported("Expected one named input under FP32 inference")
+        x = inputs[self.input]
+        if (
+            type(x) is not torch.Tensor
+            or not x.is_mps
+            or x.dtype != torch.float32
+            or not x.is_contiguous()
+            or x.storage_offset()
+            or x.requires_grad
+            or x.is_neg()
+            or x.ndim != len(self.in_shape)
+            or x.shape[1:] != self.in_shape[1:]
+            or not self.minimum <= x.shape[0] <= self.maximum
+        ):
+            raise Unsupported("Input outside engine profile")
+        return x
+
+    def _finish(self, x, y, workspace):
+        if y.shape != (x.size(0), *self.out_shape[1:]):
+            raise Unsupported("Output outside engine profile")
+        if self.plugin is None:
+            if workspace is not None:
+                raise Unsupported("Unexpected workspace")
+            result = y.clone()
+        else:
+            if (
+                type(workspace) is not torch.Tensor
+                or not workspace.is_mps
+                or workspace.untyped_storage().data_ptr()
+                == x.untyped_storage().data_ptr()
+            ):
+                raise Unsupported("Expected independent plugin workspace")
+            result = self.plugin(y, workspace)
+        return {self.output: result}
+
+    def __call__(self, inputs, *, workspace=None):
+        x = self._input(inputs)
+        return self._finish(x, self._graph(x), workspace)
+
+    def capture(self, inputs):
+        """Bind one shape and input allocation. Replay the ONNX portion via ATen."""
+        return _Bound(self, self._input(inputs))
+
+
+class _Bound:
+    def __init__(self, engine, x):
+        from .graph import capture_with_backend
+
+        self.engine = engine
+        self.x = x
+        # Keep the native graph's full-allocation invariant for sliced inputs.
+        self.signature = self._signature()
+        self.bound = (
+            x.clone()
+            if x._base is not None or x.untyped_storage().nbytes() != x.nbytes
+            else x
+        )
+        self.graph, self.y = capture_with_backend("aten", engine._graph, self.bound)
+
+    def _signature(self):
+        return (
+            tuple(self.x.shape),
+            self.x.stride(),
+            self.x.untyped_storage()._cdata,
+            self.x.data_ptr(),
+        )
+
+    def __call__(self, *, workspace=None):
+        if self.graph is None:
+            raise Unsupported("Binding released")
+        self.engine._input({self.engine.input: self.x})
+        if self._signature() != self.signature:
+            raise Unsupported("Engine binding changed")
+        if self.bound is not self.x:
+            self.bound.copy_(self.x)
+        self.graph.replay()
+        return self.engine._finish(self.x, self.y, workspace)
+
+    def close(self):
+        if self.graph is not None:
+            self.graph.reset()
+            self.graph = self.bound = self.x = self.y = None

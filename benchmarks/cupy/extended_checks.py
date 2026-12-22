@@ -27,7 +27,6 @@ def uniforms(seed):
 
 def extra(mode):
     n = 11 if mode else 7
-    I = torch.int32
     f = torch.randn(2, n)
     d = torch.randn(2, n, dtype=torch.float64)
     table = (
@@ -65,7 +64,7 @@ def extra(mode):
         0,
     )
     ff = torch.cat((f, torch.full((1, n), 1.5)))
-    ii = torch.cat((d.int(), torch.full((1, n), 45, dtype=I)))
+    ii = torch.cat((d.int(), torch.full((1, n), 45, dtype=torch.int32)))
     yield (
         0,
         {},
@@ -82,14 +81,14 @@ def extra(mode):
         prob[1, 0] = 2 if mode else 1
         mass = torch.full((28,), 10.0)
         mass[:2] = torch.tensor([0.0, 1.0])
-        locks = torch.zeros(2, 3, dtype=I)
+        locks = torch.zeros(2, 3, dtype=torch.int32)
         locks[0] = 1
         final = locks.clone()
         final[1, 1:] = 1
         dp = torch.zeros(2, 3)
         dp[1, 1:] = torch.tensor([3.0, 4.0 + mode])
         dp_mass = (dp > 0).float()
-        ans = torch.zeros(2, 3, 3, dtype=I)
+        ans = torch.zeros(2, 3, 3, dtype=torch.int32)
         ans[1, 1:, 1] = 1
         args = [
             prob,
@@ -184,8 +183,8 @@ def extra(mode):
     yield 84, {}, inputs, (16, 17, 18), ref, (1,), (32,)
 
     seed = (1 << 36) + 521 if mode else 11
-    walks = torch.empty(n, 12, dtype=I)
-    links = torch.randint(0, n, (n, 4), dtype=I)
+    walks = torch.empty(n, 12, dtype=torch.int32)
+    links = torch.randint(0, n, (n, 4), dtype=torch.int32)
     for tid in range(n):
         node = tid
         walks[tid, 0] = node
@@ -196,7 +195,7 @@ def extra(mode):
         105,
         {},
         [
-            torch.arange(n + 1, dtype=I) * 4,
+            torch.arange(n + 1, dtype=torch.int32) * 4,
             links,
             torch.ones(n, 4),
             torch.zeros_like(links),
@@ -240,7 +239,7 @@ def extra(mode):
     )
 
 
-def wide_launches(mode):
+def wide_launches(mode, *, solver_vectors=None):
     import numpy as np
 
     def buffers(pattern, size):
@@ -307,8 +306,12 @@ def wide_launches(mode):
 
     # Separate repair experiment, diagonal unit pressure, nonconstant density.
     n = 6 if mode else 4
-    rho = torch.rand(n, n, n) + 1.0
-    q = torch.randn(n, n, n, 4)
+    if solver_vectors is None:
+        rho = torch.rand(n, n, n) + 1.0
+        q = torch.randn(n, n, n, 4)
+    else:
+        rho, q = solver_vectors
+        assert rho.shape == (n, n, n) and q.shape == (n, n, n, 4)
     pressure = torch.zeros(n, n, n, 6)
     pressure[..., [0, 3, 5]] = 1.0
     r = torch.full_like(rho, -80.0 if mode else 80.0)

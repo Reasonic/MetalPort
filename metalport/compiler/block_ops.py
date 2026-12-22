@@ -64,22 +64,38 @@ class Block:
             and all(not d & (d - 1) for d in self.block_shape)
         )
 
-    def view(self):
+    def window(self, checked):
+        """Map just the explicitly bounded part of a block into storage."""
         require(
-            all(
-                0 <= o and o + b <= s
-                for o, b, s in zip(self.offsets, self.block_shape, self.shape)
-            ),
-            "Unmasked partial Triton block",
+            type(checked) is tuple
+            and all(type(x) is int and x in (0, 1) for x in checked)
+            and len(set(checked)) == len(checked),
+            "Invalid boundary dimensions",
         )
-        offset = self.base.offset + sum(
-            o * s for o, s in zip(self.offsets, self.strides)
-        )
-        top = offset + sum((b - 1) * s for b, s in zip(self.block_shape, self.strides))
+        slices = []
+        offset = self.base.offset
+        extent = []
+        for axis, (o, n, s, stride) in enumerate(
+            zip(self.offsets, self.block_shape, self.shape, self.strides)
+        ):
+            lo, hi = max(0, -o), min(n, s - o)
+            require(
+                axis in checked or (lo == 0 and hi == n),
+                "Unmasked partial Triton block",
+            )
+            offset += (o + lo) * stride
+            extent.append(hi - lo)
+            slices.append(slice(lo, hi))
+        if min(extent) <= 0:
+            return None, tuple(slices)
+        top = offset + sum((n - 1) * step for n, step in zip(extent, self.strides))
         require(0 <= offset <= top < self.base.tensor.numel(), "Block outside tensor")
         return torch.as_strided(
-            self.base.tensor, self.block_shape, self.strides, offset
-        )
+            self.base.tensor, tuple(extent), self.strides, offset
+        ), tuple(slices)
+
+    def view(self):
+        return self.window(())[0]
 
 
 def view(p):
@@ -109,6 +125,9 @@ def binary(op, x, y):
         ast.Mult: operator.mul,
         ast.Div: operator.truediv,
         ast.GtE: operator.ge,
+        ast.Lt: operator.lt,
+        ast.LtE: operator.le,
+        ast.Gt: operator.gt,
         ast.Eq: operator.eq,
     }.get(type(op))
     require(fn and all(type(a) in (int, float, torch.Tensor) for a in (x, y)))
@@ -120,6 +139,7 @@ def binary(op, x, y):
 class Grid:
     def __init__(self):
         self.writes = {}
+        self.masked_store = False
         self.reads = set()
         self.remaining = 1_000_000
         self.output_size = 0
@@ -127,8 +147,18 @@ class Grid:
     def call(self, name, args, kw):
         if name == "tl.make_block_ptr":
             return Block(*args, **kw)
-        if name == "tl.zeros":
-            (shape,) = args
+        if name in ("tl.zeros", "tl.full"):
+            if name == "tl.zeros":
+                (shape,) = args
+                value = 0.0
+            else:
+                if len(args) == 3:
+                    require(not kw)
+                    shape, value, dtype = args
+                    kw = {"dtype": dtype}
+                else:
+                    shape, value = args
+                require(type(value) in (int, float))
             require(
                 type(shape) in (list, tuple)
                 and 1 <= len(shape) <= 2
@@ -136,12 +166,56 @@ class Grid:
                 and math.prod(shape) <= 65536
             )
             require(set(kw) == {"dtype"} and kw["dtype"] is torch.float32)
-            return torch.zeros(shape, dtype=torch.float32, device="mps")
+            return torch.full(shape, value, dtype=torch.float32, device="mps")
         if name in ("tl.sum", "tl.max") and len(args) == 1 and set(kw) == {"axis"}:
             args.append(kw.pop("axis"))
-        ieee = name == "tl.dot" and "allow_tf32" in kw
-        if ieee:
-            require(kw.pop("allow_tf32") is False)
+        if name in ("tl.load", "tl.store") and args and type(args[0]) is Block:
+            block = args[0]
+            checked = kw.pop("boundary_check", ())
+            padding = kw.pop("padding_option", "") if name == "tl.load" else ""
+            require(
+                not kw and padding in ("", "zero", "nan"),
+                "Unsupported block access options",
+            )
+            tile, area = block.window(checked)
+            if name == "tl.load":
+                require(len(args) == 1)
+                key = block.base.tensor.untyped_storage().data_ptr()
+                require(key not in self.writes, "Read after block store")
+                self.reads.add(key)
+                if tile is not None and tile.shape == block.block_shape:
+                    return tile
+                require(padding, "Partial block needs explicit padding")
+                result = block.base.tensor.new_full(
+                    block.block_shape, 0 if padding == "zero" else float("nan")
+                )
+                if tile is not None:
+                    result[area].copy_(tile)
+                return result
+            require(
+                len(args) == 2
+                and torch.is_tensor(args[1])
+                and args[1].shape == block.block_shape
+            )
+            if tile is not None:
+                self.stage(tile, args[1][area])
+            else:
+                # An explicitly checked store can have no active lanes.
+                self.masked_store = True
+            return None
+        ieee = False
+        if name == "tl.dot":
+            if "input_precision" in kw:
+                require(
+                    kw.pop("input_precision") == "ieee", "Expected IEEE input precision"
+                )
+                ieee = True
+            elif "allow_tf32" in kw:
+                require(kw.pop("allow_tf32") is False)
+                ieee = True
+            if "acc" in kw:
+                require(len(args) == 2)
+                args = [*args, kw.pop("acc")]
         require(not kw)
         if name == "tl.cdiv":
             x, y = args
@@ -185,23 +259,19 @@ class Grid:
             return v
         if name == "tl.store":
             p, t = args
-            v = view(p)
-            key = v.untyped_storage().data_ptr()
-            require(
-                key not in self.reads
-                and v.is_contiguous()
-                and torch.is_tensor(t)
-                and v.shape == t.shape,
-                "Expected an independent contiguous output tile",
-            )
-            self.output_size += v.numel()
-            require(self.output_size <= 2**24)
-            self.writes.setdefault(key, []).append(
-                (v.storage_offset(), v, t.to(v.dtype))
-            )
+            self.stage(view(p), t)
             return None
+        if name == "tl.trans":
+            (x,) = args
+            require(torch.is_tensor(x) and x.ndim == 2)
+            return x.T
+        if name == "tl.exp":
+            (x,) = args
+            require(torch.is_tensor(x) and x.dtype == torch.float32)
+            return torch.exp(x)
         if name == "tl.dot":
-            a, b = args
+            require(len(args) in (2, 3))
+            a, b = args[:2]
             require(
                 a.ndim == b.ndim == 2
                 and a.dtype == b.dtype
@@ -209,6 +279,15 @@ class Grid:
                 and a.shape[1] == b.shape[0]
                 and a.shape[0] * b.shape[1] <= 65536
             )
+            if len(args) == 3:
+                acc = args[2]
+                require(
+                    type(acc) is torch.Tensor
+                    and acc.dtype == torch.float32
+                    and acc.shape == (a.size(0), b.size(1)),
+                    "Expected matching FP32 accumulator",
+                )
+                return torch.addmm(acc, a.float(), b.float())
             return a.float() @ b.float()
         if name in ("tl.sum", "tl.max"):
             x, dim = args
@@ -231,7 +310,7 @@ class Grid:
             condition, a, b = args
             require(
                 condition.dtype == torch.bool
-                and a.shape == condition.shape
+                and torch.broadcast_shapes(a.shape, condition.shape) == a.shape
                 and type(b) in (int, float)
             )
             return torch.where(condition, a, b)
@@ -348,8 +427,31 @@ class Grid:
             else:
                 raise Unsupported("Unsupported Triton statement")
 
+    def stage(self, v, t):
+        key = v.untyped_storage().data_ptr()
+        require(
+            key not in self.reads and torch.is_tensor(t) and v.shape == t.shape,
+            "Expected an independent output tile",
+        )
+        self.output_size += v.numel()
+        require(self.output_size <= 2**24)
+        items = self.writes.setdefault(key, [])
+        result = t.to(v.dtype)
+        # Track the physical spans independently of logical axis order.
+        # Pitched and transposed tiles can alias across program instances.
+        if v.is_contiguous():
+            items.append((v.storage_offset(), v, result))
+            return
+        require(v.ndim == 2 and 1 in v.stride(), "Expected a contiguous tile axis")
+        if v.stride(1) != 1:
+            v, result = v.T, result.T
+        self.remaining -= v.size(0)
+        require(self.remaining > 0, "Too many tile spans")
+        for row, source in zip(v.unbind(0), result.unbind(0)):
+            items.append((row.storage_offset(), row, source))
+
     def commit(self):
-        require(self.writes, "No output tiles")
+        require(self.writes or self.masked_store, "No output tiles")
         for items in self.writes.values():
             end = 0
             for off, v, _ in sorted(items, key=lambda p: p[0]):

@@ -1,0 +1,1098 @@
+{
+ "torch": "2.9.1",
+ "device": "mps",
+ "rows": [
+  {
+   "case": [
+    "flash",
+    128,
+    128,
+    16,
+    false,
+    false
+   ],
+   "inputs": "72c12337cf8192774a973cdf40580b569de53b3da9b0f5f3978ec9f360073dd9",
+   "cpu": 2.5328160611882977e-05,
+   "cuda": 3.0517578125e-05
+  },
+  {
+   "case": [
+    "flash",
+    128,
+    128,
+    16,
+    true,
+    false
+   ],
+   "inputs": "f53b69562975500e21b2483c86016d64a978d239efdb9f8ce16b88113f0f56c2",
+   "cpu": 0.0001526342139061554,
+   "cuda": 7.62939453125e-06
+  },
+  {
+   "case": [
+    "flash",
+    128,
+    128,
+    64,
+    false,
+    false
+   ],
+   "inputs": "bd0deb7055228bdd7ff71ca9c51a3de7b53aeadf34a0fa82a314ccd17738d61a",
+   "cpu": 3.7120582393773693e-05,
+   "cuda": 3.0517578125e-05
+  },
+  {
+   "case": [
+    "flash",
+    128,
+    128,
+    64,
+    true,
+    false
+   ],
+   "inputs": "72151b3509e47cf9a6a669a63177e03d3601c3eba4e0b3da068c32985845e6a4",
+   "cpu": 0.0001494078936497556,
+   "cuda": 6.103515625e-05
+  },
+  {
+   "case": [
+    "flash",
+    256,
+    256,
+    32,
+    false,
+    false
+   ],
+   "inputs": "973052741c9e96ea9acb0bfffd22adda7364bcb91d2a2ef34053e0fffdfc1a81",
+   "cpu": 2.6917458284876628e-05,
+   "cuda": 3.0517578125e-05
+  },
+  {
+   "case": [
+    "flash",
+    256,
+    256,
+    32,
+    true,
+    false
+   ],
+   "inputs": "12235a7f900069d0eb5d9e3a235817777f8b39512c4259aa1cd1e7a35c8e50ef",
+   "cpu": 0.00016987585859079557,
+   "cuda": 6.103515625e-05
+  },
+  {
+   "case": [
+    "flash",
+    256,
+    256,
+    128,
+    false,
+    false
+   ],
+   "inputs": "65cdf01c08cb002e5fd35637cbf75dfde3bd69a959d918c6216df8ca83d2ea97",
+   "cpu": 3.35789139848941e-05,
+   "cuda": 3.0517578125e-05
+  },
+  {
+   "case": [
+    "flash",
+    256,
+    256,
+    128,
+    true,
+    false
+   ],
+   "inputs": "9801725e858223645129958fd68873e9d257b48acf42e6c88f297740de2e4bd4",
+   "cpu": 0.00015244729324798145,
+   "cuda": 6.103515625e-05
+  },
+  {
+   "case": [
+    "state",
+    32,
+    32,
+    16,
+    false,
+    false
+   ],
+   "inputs": "e120e69ebad650f55dc6dafd4e938c2a78eb835c283976f226b04622e62175fc",
+   "cpu": 1.0759979929275687e-07,
+   "cuda": 0.0
+  },
+  {
+   "case": [
+    "state",
+    32,
+    32,
+    16,
+    true,
+    false
+   ],
+   "inputs": "613008e38f42dab4facf6be2d7f0a6befdff4628b16a3725f67ff77b0905f82e",
+   "cpu": 8.82495231335767e-08,
+   "cuda": 0.0
+  },
+  {
+   "case": [
+    "state",
+    32,
+    32,
+    16,
+    false,
+    true
+   ],
+   "inputs": "db6e1ebeddd4ed1fd19240c2a1ab9b0b2ac2d6586cabf2e7ca75097f56475e81",
+   "cpu": 1.0100831349113548e-07,
+   "cuda": 0.0
+  },
+  {
+   "case": [
+    "state",
+    32,
+    32,
+    16,
+    true,
+    true
+   ],
+   "inputs": "70c30ad0f86609888530c6de4c802e517d7aa8337db61f019f4ce2a1365fb4af",
+   "cpu": 5.769845856651301e-08,
+   "cuda": 0.0
+  },
+  {
+   "case": [
+    "state",
+    96,
+    96,
+    32,
+    false,
+    false
+   ],
+   "inputs": "5cb98242617019577f2f2b45177a2d0b0813293bfca081cad74ba450d608e0b6",
+   "cpu": 1.418668448271987e-07,
+   "cuda": 2.682209014892578e-07
+  },
+  {
+   "case": [
+    "state",
+    96,
+    96,
+    32,
+    true,
+    false
+   ],
+   "inputs": "4ea306acafea4a75e053ea77c6fd735254d591f8cf930395fd0b51d8c5343985",
+   "cpu": 1.7890687731281218e-07,
+   "cuda": 1.7881393432617188e-07
+  },
+  {
+   "case": [
+    "state",
+    96,
+    96,
+    32,
+    false,
+    true
+   ],
+   "inputs": "d37d1c2fc7d25bf8ef124dd84fb149f98454c8a2d21e6de6825b154950fecad8",
+   "cpu": 3.823057390661688e-07,
+   "cuda": 5.960464477539062e-07
+  },
+  {
+   "case": [
+    "state",
+    96,
+    96,
+    32,
+    true,
+    true
+   ],
+   "inputs": "7b8244643af14248b6392131746bd0b6a457f2d1b655f42c0b8d34256241de2c",
+   "cpu": 3.6104042733242636e-07,
+   "cuda": 7.152557373046875e-07
+  },
+  {
+   "case": [
+    "state",
+    256,
+    256,
+    64,
+    false,
+    false
+   ],
+   "inputs": "11a9b3be305d5152a754903f2d0f3add3a595718e60718f0343cae381a2ef4de",
+   "cpu": 5.378606184880397e-07,
+   "cuda": 7.152557373046875e-07
+  },
+  {
+   "case": [
+    "state",
+    256,
+    256,
+    64,
+    true,
+    false
+   ],
+   "inputs": "33cc6efed01690759e85a6ce74b8e227b084089603447626b8a0af76d9ccd32e",
+   "cpu": 4.038777547954453e-07,
+   "cuda": 5.960464477539062e-07
+  },
+  {
+   "case": [
+    "state",
+    256,
+    256,
+    64,
+    false,
+    true
+   ],
+   "inputs": "5c01c9ca4d13d4af08007bd3664085af7735bc3876072d8eadfb0ec768bad882",
+   "cpu": 8.229666947912051e-07,
+   "cuda": 2.86102294921875e-06
+  },
+  {
+   "case": [
+    "state",
+    256,
+    256,
+    64,
+    true,
+    true
+   ],
+   "inputs": "e81c8dc40b0ae608fd621e4e560fee2de7ca27efbb0f934d62441a47780429d1",
+   "cpu": 8.067618084695027e-07,
+   "cuda": 2.384185791015625e-06
+  },
+  {
+   "case": [
+    "state",
+    512,
+    512,
+    128,
+    false,
+    false
+   ],
+   "inputs": "e21e0e85e52b7699bc0cb76014bc2016c781b73e1076c38d87b4bdb34703f8b7",
+   "cpu": 8.073655265450341e-07,
+   "cuda": 1.1920928955078125e-06
+  },
+  {
+   "case": [
+    "state",
+    512,
+    512,
+    128,
+    true,
+    false
+   ],
+   "inputs": "3854dc2be6ea6d42bdfefe0f9152d11a557855b42ba0261c92533685b7ef2762",
+   "cpu": 1.0202299383088587e-06,
+   "cuda": 1.1920928955078125e-06
+  },
+  {
+   "case": [
+    "state",
+    512,
+    512,
+    128,
+    false,
+    true
+   ],
+   "inputs": "5301fdda38df67ccbd677ae2176e4e7e39e691e18539a2394657c0f7efd788d5",
+   "cpu": 1.3153162985446443e-06,
+   "cuda": 6.198883056640625e-06
+  },
+  {
+   "case": [
+    "state",
+    512,
+    512,
+    128,
+    true,
+    true
+   ],
+   "inputs": "194d0ec39f44451e38186f56db424b86c507dd774d7641ce858ec91fcd490e01",
+   "cpu": 1.4885274444154106e-06,
+   "cuda": 7.152557373046875e-06
+  },
+  {
+   "case": [
+    "edge",
+    1,
+    1,
+    16,
+    false,
+    false
+   ],
+   "inputs": "544d6b67bc693ecd98f52e44ebaf41505897034a842ffb7d10e27bae1758c558",
+   "cpu": 0.0,
+   "cuda": 0.0
+  },
+  {
+   "case": [
+    "edge",
+    1,
+    1,
+    16,
+    true,
+    false
+   ],
+   "inputs": "544d3321bddf0c5fd2b38ae1e626c69ff9082722bf05544b63dfece0e530e4db",
+   "cpu": 0.0,
+   "cuda": 0.0
+  },
+  {
+   "case": [
+    "edge",
+    1,
+    1,
+    32,
+    false,
+    false
+   ],
+   "inputs": "60118ff055bd6299a75a08ded87d27c657f4bf3741f069633d4c6737d640caf4",
+   "cpu": 0.0,
+   "cuda": 0.0
+  },
+  {
+   "case": [
+    "edge",
+    1,
+    1,
+    32,
+    true,
+    false
+   ],
+   "inputs": "62b06f499c25acd653907a82cf2b6f928f52e5a40d3579bf506dce8b9c74ee7a",
+   "cpu": 0.0,
+   "cuda": 0.0
+  },
+  {
+   "case": [
+    "edge",
+    1,
+    1,
+    64,
+    false,
+    false
+   ],
+   "inputs": "88bf6bde0cba728e4da0cdd3a391609f2c67ab93e2fa1109eeef8d20a18fca5f",
+   "cpu": 0.0,
+   "cuda": 0.0
+  },
+  {
+   "case": [
+    "edge",
+    1,
+    1,
+    64,
+    true,
+    false
+   ],
+   "inputs": "50772eaf5bbb59153353faa4f7a9f6228b10e0f7bc0ae9d6ded5dc4ed042ec72",
+   "cpu": 0.0,
+   "cuda": 0.0
+  },
+  {
+   "case": [
+    "edge",
+    15,
+    19,
+    16,
+    false,
+    false
+   ],
+   "inputs": "84e3077d412da33797bfacdf3454ff5893517c867037758f849b2a58a3a8a39a",
+   "cpu": 2.1666203648892934e-08,
+   "cuda": 2.9802322387695312e-08
+  },
+  {
+   "case": [
+    "edge",
+    15,
+    19,
+    16,
+    true,
+    false
+   ],
+   "inputs": "50c1c175fc929866d1d549e4a80af4293f6791a8d8f2f9fde819173af27a8ec0",
+   "cpu": 3.35607940327165e-08,
+   "cuda": 2.9802322387695312e-08
+  },
+  {
+   "case": [
+    "edge",
+    15,
+    19,
+    32,
+    false,
+    false
+   ],
+   "inputs": "c966aba7f07b067849ca34fd8907d8948e5fca440d6ba6c9b260a5655e5444c5",
+   "cpu": 3.159424680210243e-08,
+   "cuda": 2.9802322387695312e-08
+  },
+  {
+   "case": [
+    "edge",
+    15,
+    19,
+    32,
+    true,
+    false
+   ],
+   "inputs": "fbbb4ed3a83f480b4361c128c6ffdc50ba27d10c7709d6b2742598b3ce12f333",
+   "cpu": 2.722648170805364e-08,
+   "cuda": 4.470348358154297e-08
+  },
+  {
+   "case": [
+    "edge",
+    15,
+    19,
+    64,
+    false,
+    false
+   ],
+   "inputs": "511e3a434912a810689af8cfafe6667f1ff88ba3242cbfd1a5e452c735c35a0d",
+   "cpu": 3.020773867157267e-08,
+   "cuda": 2.9802322387695312e-08
+  },
+  {
+   "case": [
+    "edge",
+    15,
+    19,
+    64,
+    true,
+    false
+   ],
+   "inputs": "b0c14c7882d00f18db723d6012e4ba78c4ad8465ccd3e1cece586c1d3a0af065",
+   "cpu": 4.5998219733167645e-08,
+   "cuda": 5.960464477539063e-08
+  },
+  {
+   "case": [
+    "edge",
+    16,
+    64,
+    16,
+    false,
+    false
+   ],
+   "inputs": "0727f28ff474dfdd4374bf484d409206c2192d9a9ba540c6f1c7f102788dece5",
+   "cpu": 2.594431736807623e-08,
+   "cuda": 1.862645149230957e-08
+  },
+  {
+   "case": [
+    "edge",
+    16,
+    64,
+    16,
+    true,
+    false
+   ],
+   "inputs": "f160d4f1b64edbbebcda423d3c08bf4a431b7b3f2d73a386116422665c4baf6d",
+   "cpu": 3.667226511350208e-08,
+   "cuda": 2.9802322387695312e-08
+  },
+  {
+   "case": [
+    "edge",
+    16,
+    64,
+    32,
+    false,
+    false
+   ],
+   "inputs": "68b9f4666a70ce50780902e112f99e16a9eae4f1c538e2b8fca79090bde71c3a",
+   "cpu": 2.2060246879229695e-08,
+   "cuda": 1.4901161193847656e-08
+  },
+  {
+   "case": [
+    "edge",
+    16,
+    64,
+    32,
+    true,
+    false
+   ],
+   "inputs": "2868ff880a3ec7ffad0753a897c876bb9c258d32b42684c3ff0b4e9527f1be06",
+   "cpu": 2.552053696147638e-08,
+   "cuda": 5.960464477539063e-08
+  },
+  {
+   "case": [
+    "edge",
+    16,
+    64,
+    64,
+    false,
+    false
+   ],
+   "inputs": "f588482844808512761c0f1e30284244be8e956fa9331881e8f35481499d4a4a",
+   "cpu": 2.345559879657344e-08,
+   "cuda": 2.2351741790771484e-08
+  },
+  {
+   "case": [
+    "edge",
+    16,
+    64,
+    64,
+    true,
+    false
+   ],
+   "inputs": "ba332537660daa603db890f5072512f302f5ddaa0d4235a68dec9767b109e11b",
+   "cpu": 4.2440337633120606e-08,
+   "cuda": 5.960464477539063e-08
+  },
+  {
+   "case": [
+    "edge",
+    17,
+    63,
+    16,
+    false,
+    false
+   ],
+   "inputs": "dc365ec9a247b90ac3bed2a9452d0a303f99ba9a8a48acc5a4855128c39fa029",
+   "cpu": 1.7255946414829193e-08,
+   "cuda": 2.2351741790771484e-08
+  },
+  {
+   "case": [
+    "edge",
+    17,
+    63,
+    16,
+    true,
+    false
+   ],
+   "inputs": "5bfea9241222e396745a3063917c6a7b908df7bebd4f912722d3cbd24aa64e62",
+   "cpu": 2.581057418184554e-08,
+   "cuda": 2.9802322387695312e-08
+  },
+  {
+   "case": [
+    "edge",
+    17,
+    63,
+    32,
+    false,
+    false
+   ],
+   "inputs": "65301cadb857df9fbce0d63b484cced80226305cd1dc4719951efd601a8de07a",
+   "cpu": 3.335915108038101e-08,
+   "cuda": 2.2351741790771484e-08
+  },
+  {
+   "case": [
+    "edge",
+    17,
+    63,
+    32,
+    true,
+    false
+   ],
+   "inputs": "075e634600f5d97a4d6fec246e6c223c609c6a0c4c2b035736469fd4a8035019",
+   "cpu": 3.0055608668533296e-08,
+   "cuda": 4.470348358154297e-08
+  },
+  {
+   "case": [
+    "edge",
+    17,
+    63,
+    64,
+    false,
+    false
+   ],
+   "inputs": "e31c63f05255bca6a33f7adc53048389c5ca1272d08de73e296ebafaafc6d682",
+   "cpu": 2.2718294800938565e-08,
+   "cuda": 2.9802322387695312e-08
+  },
+  {
+   "case": [
+    "edge",
+    17,
+    63,
+    64,
+    true,
+    false
+   ],
+   "inputs": "acbaed65b736e5ca4d6174a15f6775d140da2481574bf594fdc29b15198d0554",
+   "cpu": 3.901916206805467e-08,
+   "cuda": 4.470348358154297e-08
+  },
+  {
+   "case": [
+    "edge",
+    33,
+    7,
+    16,
+    false,
+    false
+   ],
+   "inputs": "3e68355c752b06b875ecf895a442b1afdba7e2642d54cad3e38a805ccdf2049f",
+   "cpu": 3.9886710545555815e-08,
+   "cuda": 5.960464477539063e-08
+  },
+  {
+   "case": [
+    "edge",
+    33,
+    7,
+    16,
+    true,
+    false
+   ],
+   "inputs": "1c3326c3fef4f2828a4d1ec80eb2140825d72f43ba93f80dc5d2bbaa2b408273",
+   "cpu": 3.646717477989725e-08,
+   "cuda": 2.9802322387695312e-08
+  },
+  {
+   "case": [
+    "edge",
+    33,
+    7,
+    32,
+    false,
+    false
+   ],
+   "inputs": "3ff5f5886298ccee04e6fa297f003233b9cde0d4e51933d374b57b0b94b79603",
+   "cpu": 4.788511370756865e-08,
+   "cuda": 5.960464477539063e-08
+  },
+  {
+   "case": [
+    "edge",
+    33,
+    7,
+    32,
+    true,
+    false
+   ],
+   "inputs": "cb6b84f7bb42aca562f31213f4935c8f69c4e03105d1a7c6332bc47705761162",
+   "cpu": 2.814865476818973e-08,
+   "cuda": 5.960464477539063e-08
+  },
+  {
+   "case": [
+    "edge",
+    33,
+    7,
+    64,
+    false,
+    false
+   ],
+   "inputs": "68722b25fcf51dd0af10c08550b37ed7e051a5767e20f8e3ebc4d359c11ef4b2",
+   "cpu": 3.512619864420863e-08,
+   "cuda": 4.470348358154297e-08
+  },
+  {
+   "case": [
+    "edge",
+    33,
+    7,
+    64,
+    true,
+    false
+   ],
+   "inputs": "4eb3a3ba1337c0b1671ee3fb211e6d3882c3799b21fcdf9da9c9a2152d83e66a",
+   "cpu": 4.152758284470259e-08,
+   "cuda": 5.960464477539063e-08
+  },
+  {
+   "case": [
+    "edge",
+    65,
+    53,
+    16,
+    false,
+    false
+   ],
+   "inputs": "c98d730715ad3ace44ce07ed3e524467bed7075dcfcc7f9802162db71ca0af1f",
+   "cpu": 1.7781997138643924e-08,
+   "cuda": 2.2351741790771484e-08
+  },
+  {
+   "case": [
+    "edge",
+    65,
+    53,
+    16,
+    true,
+    false
+   ],
+   "inputs": "c6692b722bd895353d5cb58a7bf057eda7ba0b8897fe55e95cfa04c30a4f8849",
+   "cpu": 3.9823766811997174e-08,
+   "cuda": 5.960464477539063e-08
+  },
+  {
+   "case": [
+    "edge",
+    65,
+    53,
+    32,
+    false,
+    false
+   ],
+   "inputs": "018d41a929eb7279b789dc0eac77d93e0e85d3da24db494293dd6f29965104ce",
+   "cpu": 2.8408984567573903e-08,
+   "cuda": 3.725290298461914e-08
+  },
+  {
+   "case": [
+    "edge",
+    65,
+    53,
+    32,
+    true,
+    false
+   ],
+   "inputs": "2b46d700929ba7ac1269d6eb62d2eda93f20769e63b098ca4f885a6c6019aa74",
+   "cpu": 3.284625630511906e-08,
+   "cuda": 4.470348358154297e-08
+  },
+  {
+   "case": [
+    "edge",
+    65,
+    53,
+    64,
+    false,
+    false
+   ],
+   "inputs": "afe93813d1304bb9365b24bcc9cfadb1b3a07b1298ef6f48b04ca0f78beb3a46",
+   "cpu": 3.30420622390859e-08,
+   "cuda": 3.725290298461914e-08
+  },
+  {
+   "case": [
+    "edge",
+    65,
+    53,
+    64,
+    true,
+    false
+   ],
+   "inputs": "d9ed87798e11703f45a1102c342dde8a062258dacacbd0ba65a7e2894a419816",
+   "cpu": 4.53619570239816e-08,
+   "cuda": 4.470348358154297e-08
+  },
+  {
+   "case": [
+    "stream",
+    1,
+    65,
+    16,
+    false,
+    false
+   ],
+   "inputs": "2512dba2c9c8bafdd446f997448441943282974a4eb336e3ef60b8ce7e262214",
+   "cpu": 1.1386010204117447e-08,
+   "cuda": 1.4901161193847656e-08
+  },
+  {
+   "case": [
+    "stream",
+    1,
+    65,
+    16,
+    true,
+    false
+   ],
+   "inputs": "bead76155be86c496686b2e6a9a30221a6c1b528dc584dc21790a1bdb5065fcb",
+   "cpu": 0.0,
+   "cuda": 0.0
+  },
+  {
+   "case": [
+    "stream",
+    1,
+    65,
+    32,
+    false,
+    false
+   ],
+   "inputs": "754aa4246bc9541cd402e6aa47214593d679dcc9ea8ef560253eacbd892ac1cb",
+   "cpu": 1.985010497640438e-08,
+   "cuda": 1.4901161193847656e-08
+  },
+  {
+   "case": [
+    "stream",
+    1,
+    65,
+    32,
+    true,
+    false
+   ],
+   "inputs": "c696005e7f88b6626a09b0098faebe2cd03aa743a8f2e7a75d8ab013a42e8829",
+   "cpu": 0.0,
+   "cuda": 0.0
+  },
+  {
+   "case": [
+    "stream",
+    1,
+    65,
+    64,
+    false,
+    false
+   ],
+   "inputs": "ad5b9e27de2e2407ea8141964035216d322f8120de4baf0c32a1acd4e0243fc3",
+   "cpu": 1.6963931294411427e-08,
+   "cuda": 1.1175870895385742e-08
+  },
+  {
+   "case": [
+    "stream",
+    1,
+    65,
+    64,
+    true,
+    false
+   ],
+   "inputs": "f6a1d28a04ea75308654040c5b761f21830c1b716866015f042c16ddeb1c8a4c",
+   "cpu": 0.0,
+   "cuda": 0.0
+  },
+  {
+   "case": [
+    "stream",
+    17,
+    128,
+    16,
+    false,
+    false
+   ],
+   "inputs": "ca426acce229047d3e70d85d76c767721c7d9a74f7b8789f200f56d9ceec2524",
+   "cpu": 9.297496474103273e-09,
+   "cuda": 1.6763806343078613e-08
+  },
+  {
+   "case": [
+    "stream",
+    17,
+    128,
+    16,
+    true,
+    false
+   ],
+   "inputs": "d7617ab73e1db8bec6b00d027e6e8d0f70465df802d415dd59e96ca38b4b05f7",
+   "cpu": 2.932907366970383e-08,
+   "cuda": 2.9802322387695312e-08
+  },
+  {
+   "case": [
+    "stream",
+    17,
+    128,
+    32,
+    false,
+    false
+   ],
+   "inputs": "5580277bab5c8ad082a4fafab300a56dfdc098c9f1ff10eec8fb5966e9967a73",
+   "cpu": 2.400238516275799e-08,
+   "cuda": 2.60770320892334e-08
+  },
+  {
+   "case": [
+    "stream",
+    17,
+    128,
+    32,
+    true,
+    false
+   ],
+   "inputs": "dac420f7b75bb48fd8aac7d681386424b5f98d77067f92dd1d3fc76284fe14ca",
+   "cpu": 3.5855829916275894e-08,
+   "cuda": 2.9802322387695312e-08
+  },
+  {
+   "case": [
+    "stream",
+    17,
+    128,
+    64,
+    false,
+    false
+   ],
+   "inputs": "a55c5ae2b788b97be7fa9a3abf1197a9c1c13575146402c59f0d3de2a7655211",
+   "cpu": 1.8561668715944002e-08,
+   "cuda": 3.3527612686157227e-08
+  },
+  {
+   "case": [
+    "stream",
+    17,
+    128,
+    64,
+    true,
+    false
+   ],
+   "inputs": "e6cf541e95804d4cb66f6084d1af6bfcb3ada0da59c1abd5e9d7f8d280320b27",
+   "cpu": 3.949997251506687e-08,
+   "cuda": 3.725290298461914e-08
+  },
+  {
+   "case": [
+    "stream",
+    65,
+    129,
+    16,
+    false,
+    false
+   ],
+   "inputs": "1ffceb21103bf0b03a6af1b2cb24f027aa34e727fac17514e017dcdcc98caa5c",
+   "cpu": 2.4485457009171263e-08,
+   "cuda": 2.9802322387695312e-08
+  },
+  {
+   "case": [
+    "stream",
+    65,
+    129,
+    16,
+    true,
+    false
+   ],
+   "inputs": "5d8bf5091715f849dfb768ab1c436193e3fa268e494218d3954de454efb7a108",
+   "cpu": 2.8677296676216102e-08,
+   "cuda": 2.9802322387695312e-08
+  },
+  {
+   "case": [
+    "stream",
+    65,
+    129,
+    32,
+    false,
+    false
+   ],
+   "inputs": "89dbaa11b909594202723e5711cd90689640c3f6a26cdf3f80315d4d306dbd5a",
+   "cpu": 2.642751222026174e-08,
+   "cuda": 4.470348358154297e-08
+  },
+  {
+   "case": [
+    "stream",
+    65,
+    129,
+    32,
+    true,
+    false
+   ],
+   "inputs": "840d97fa66fbebf5f1bb733ca09afe9bb72eddd6fb2392097b42b76259917f9b",
+   "cpu": 3.2214773029726196e-08,
+   "cuda": 2.9802322387695312e-08
+  },
+  {
+   "case": [
+    "stream",
+    65,
+    129,
+    64,
+    false,
+    false
+   ],
+   "inputs": "981a04c1c08205ce353ad4ae3e2780bda5abe8e7a8ffe374703a82cf56c11976",
+   "cpu": 2.5996584447629534e-08,
+   "cuda": 3.3527612686157227e-08
+  },
+  {
+   "case": [
+    "stream",
+    65,
+    129,
+    64,
+    true,
+    false
+   ],
+   "inputs": "dea5b7b11d6e9b2c0fc8174b40aca895a0bc459bd251c7c6744a1b07be4351ae",
+   "cpu": 4.731094893628551e-08,
+   "cuda": 4.470348358154297e-08
+  },
+  {
+   "case": [
+    "stream",
+    127,
+    513,
+    16,
+    false,
+    false
+   ],
+   "inputs": "d80615180d583daaa22ca7b7419a8ee179f1a0a065dd153164b0a9700f713732",
+   "cpu": 1.1404719141294706e-08,
+   "cuda": 5.587935447692871e-08
+  },
+  {
+   "case": [
+    "stream",
+    127,
+    513,
+    16,
+    true,
+    false
+   ],
+   "inputs": "57fb94907fb121e9bb23c92c65fd2d77055d53e59d5c096f52558562e50c3d7b",
+   "cpu": 2.550951638813359e-08,
+   "cuda": 2.2351741790771484e-08
+  },
+  {
+   "case": [
+    "stream",
+    127,
+    513,
+    32,
+    false,
+    false
+   ],
+   "inputs": "6674ae08cf7c53006464707b47dc44c80e063fa808856e56677194491e3f9fcd",
+   "cpu": 1.067772815999124e-08,
+   "cuda": 3.166496753692627e-08
+  },
+  {
+   "case": [
+    "stream",
+    127,
+    513,
+    32,
+    true,
+    false
+   ],
+   "inputs": "9492e6e5c1ac23fcbd27cfab369ae6ee5c74c36b51f12321ad68df20e2011bc3",
+   "cpu": 4.2705952982280415e-08,
+   "cuda": 5.960464477539063e-08
+  },
+  {
+   "case": [
+    "stream",
+    127,
+    513,
+    64,
+    false,
+    false
+   ],
+   "inputs": "539d59abc19d2cbc9f83ffbffec6a07a46c23decf16201607815080d3cd23725",
+   "cpu": 1.3832051871942586e-08,
+   "cuda": 5.960464477539063e-08
+  },
+  {
+   "case": [
+    "stream",
+    127,
+    513,
+    64,
+    true,
+    false
+   ],
+   "inputs": "2679a74b927a46844cdc135503b82d7b9f5a93f43ab4d91ee73318eb471869c1",
+   "cpu": 4.091716551690716e-08,
+   "cuda": 4.470348358154297e-08
+  }
+ ]
+}

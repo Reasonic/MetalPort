@@ -28,6 +28,8 @@ The 30 local checks include the native-queue test on the verified PyTorch 2.14 b
 
 ## What remains after the RTX 4070 tests
 
+[Additional checks on the M5 and 4070](benchmarks/field/two_devices/README.md) covered 84 attention cases, 26 edited CuPy cases and 57 source replays per Mac build. The two physical ranks verified five staged operations and seven failure conditions. The [second-Mac runner](benchmarks/field/two_devices/ranks.py) also passed a single-M5 loopback. None of these checks supplies the missing upstream decisions or independent same-family GPUs.
+
 | Task | Dependency | Remaining check |
 | --- | --- | --- |
 | U04.1 | Corrected upstream source or authoritative solver specification | Keep original cases 5 and 104 pinned. Validate a correction under a new ID. |
