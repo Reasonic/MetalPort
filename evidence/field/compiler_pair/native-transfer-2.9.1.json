@@ -1,0 +1,79 @@
+{
+ "torch": "2.9.1",
+ "device": "mps",
+ "archive": "6b940f575044b61361b900ae699989332377cc650935072b7137d696e49dfb93",
+ "rows": [
+  {
+   "name": "_swiglu_forward_kernel",
+   "step": 0,
+   "warps": 4,
+   "width": 8,
+   "inputs": "e2564c16ce282ea2ba90c2ece988cad5298826cb066df971fc885e45f28ae814",
+   "cpu": 1.0653716464581464e-07,
+   "cuda": 2.9802322387695312e-08
+  },
+  {
+   "name": "_swiglu_forward_kernel",
+   "step": 1,
+   "warps": 4,
+   "width": 32,
+   "inputs": "3dd257ebb61c3a9929b08f27a34ec80a929d1c4ddb7eeb12768b89edf729b19f",
+   "cpu": 2.5143904514024484e-07,
+   "cuda": 2.384185791015625e-07
+  },
+  {
+   "name": "_swiglu_forward_kernel",
+   "step": 2,
+   "warps": 4,
+   "width": 64,
+   "inputs": "37eb2bd1f5d572d6aa6e7053e15af15c7622685fd6c6cc69daccf8deb3598558",
+   "cpu": 3.2993569654138355e-07,
+   "cuda": 4.76837158203125e-07
+  },
+  {
+   "name": "_swiglu_forward_kernel",
+   "step": 3,
+   "warps": 4,
+   "width": 256,
+   "inputs": "d0cb2e2451db8330691e1d302a0630ce2941c308cbe128325acf946a924dfe3a",
+   "cpu": 3.7175490641416786e-07,
+   "cuda": 4.76837158203125e-07
+  },
+  {
+   "name": "_swiglu_backward_kernel",
+   "step": 0,
+   "warps": 4,
+   "width": 8,
+   "inputs": "7aa91c670c7e9979d9eceabe69ee2bfcbd225d66d49407019ee17a5c5f658b33",
+   "cpu": 7.526370049415476e-08,
+   "cuda": 5.960464477539063e-08
+  },
+  {
+   "name": "_swiglu_backward_kernel",
+   "step": 1,
+   "warps": 4,
+   "width": 32,
+   "inputs": "2ce1e14d3a38fb5d3fdf634336e07f71b5e09d5405deab93c6c7d32c954e9de2",
+   "cpu": 2.5315670448833316e-07,
+   "cuda": 4.76837158203125e-07
+  },
+  {
+   "name": "_swiglu_backward_kernel",
+   "step": 2,
+   "warps": 4,
+   "width": 64,
+   "inputs": "5d5cc779e1302f0c3ba8bd601bcf7c4dedc718c11141304546dc3a861ef75989",
+   "cpu": 4.354788147864497e-07,
+   "cuda": 4.76837158203125e-07
+  },
+  {
+   "name": "_swiglu_backward_kernel",
+   "step": 3,
+   "warps": 4,
+   "width": 256,
+   "inputs": "ce166133739e45d18db0f139d9d5f163c45ab09d9c20cc487e163b60292c1bc0",
+   "cpu": 5.505215678880404e-07,
+   "cuda": 4.76837158203125e-07
+  }
+ ]
+}

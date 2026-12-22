@@ -637,8 +637,9 @@ class _Emitter:
 
         self.clamps=clamp_stores(self,self.mixed-self.double_add)
         self.mixed.update(self.double_add)
-        from .reduction import snapshots, first_warp_only
+        from .reduction import snapshots, first_warp_only, replica_limit
         self.first_warp=first_warp_only(self)
+        self.live_lanes=32 if self.first_warp else replica_limit(self)
         self.snapshot_slots=snapshots(self)
 
     def value(self,v):
@@ -2322,7 +2323,7 @@ class _Emitter:
            matrix_source(self.matrix_kind) if hasattr(self,'matrix_kind') else '',
            *getattr(self,'ordered_source',[]),
            'kernel void mp_run('+', '.join(self.signature)+'){',*self.declarations,
-           *(['if(lane.x>=32u) return;'] if self.first_warp else []),*body])
+           *([f'if(lane.x>={self.live_lanes}u) return;'] if self.live_lanes else []),*body])
 
 
 _CLAIM = '''

@@ -147,6 +147,52 @@ def shfl(mode, limit):
 )
 class Native(unittest.TestCase):
     @torch.inference_mode()
+    def test_replicated_triton_lanes(self):
+        from metalport.compiler.frontend import from_llvm
+
+        ir = r"""
+        declare i32 @llvm.nvvm.read.ptx.sreg.tid.x()
+        define ptx_kernel void @increment(ptr addrspace(1) %x, ptr addrspace(1) %tmp, ptr addrspace(1) %prof) {
+          %tid = call i32 @llvm.nvvm.read.ptx.sreg.tid.x()
+          %lo = and i32 %tid, 15
+          %p = getelementptr float, ptr addrspace(1) %x, i32 %lo
+          %v = call i32 asm sideeffect "mov.u32 $0, $1;\0A\09@$3 ld.global.b32 { $0 }, [ $2 + 0 ];", "=r,r,l,b"(i32 0, ptr addrspace(1) %p, i1 true)
+          %x0 = bitcast i32 %v to float
+          %x1 = fadd float %x0, 1.0
+          %out = bitcast float %x1 to i32
+          %hi = and i32 %tid, 112
+          %live = icmp eq i32 %hi, 0
+          %valid = icmp ult i32 %lo, 13
+          %write = and i1 %valid, %live
+          call void asm sideeffect "@$2 st.global.b32 [ $1 + 0 ], { $0 };", "r,l,b"(i32 %out, ptr addrspace(1) %p, i1 %write)
+          ret void
+        }"""
+
+        def compile_ir(text):
+            return from_llvm(text, "increment", triton_warps=4)
+
+        op = compile_ir(ir)
+        self.assertIn("if(lane.x>=16u) return;", op.source)
+        x = torch.arange(16, device="mps", dtype=torch.float32)
+        expected = x.cpu()
+        expected[:13] += 1
+        op.launch((1,), (128,), (x,))
+        self.assertTrue(torch.equal(x.cpu(), expected))
+        # Neither duplicate writers nor inter-program aliases are safe.
+        duplicate = compile_ir(ir.replace("%tid, 112", "%tid, 96"))
+        for candidate, grid in ((duplicate, 1), (op, 2)):
+            with self.assertRaisesRegex(Unsupported, "overlapping writes"):
+                candidate.launch((grid,), (128,), (x,))
+            self.assertTrue(torch.equal(x.cpu(), expected))
+        # Reading a non-replicated address may fault even on a nonwriting lane.
+        dependent = compile_ir(ir.replace("%x, i32 %lo", "%x, i32 %tid"))
+        with self.assertRaisesRegex(Unsupported, "out of bounds"):
+            dependent.launch((1,), (128,), (x,))
+        self.assertTrue(torch.equal(x.cpu(), expected))
+        for bad in (ir.replace("%tid, 15", "%tid, 31"), ir.replace("and i1", "or i1")):
+            self.assertNotIn("if(lane.x>=16u) return;", compile_ir(bad).source)
+
+    @torch.inference_mode()
     def test_ranks(self):
         fn = cuda(COOP, "ranks")
         x = torch.arange(128, device="mps", dtype=torch.float32)

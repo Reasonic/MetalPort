@@ -2,7 +2,7 @@
 
 For the installed commands and the Python API, start with [Qwen4 on the MetalPort GGUF backend](../../docs/QWEN4_METALPORT.md). The historical validation commands below still work from the repository root.
 
-[Measurements on M5](../../docs/QWEN4_TUNING.md) · [Baseline and file hashes](../../docs/QWEN4_BENCHMARK.md#reproduction)
+[Recurrent replay on M5](../../docs/QWEN4_REPLAY.md) · [Reproduce kernel checks](#replay-and-layout-checks) · [Measurements on M5](../../docs/QWEN4_TUNING.md) · [Baseline and file hashes](../../docs/QWEN4_BENCHMARK.md#reproduction)
 
 The [joint Q5 and attention experiment](../../docs/QWEN4_JOINT.md) measured 888 tokens/s at 16K and 887 at 32K. The small changes went in opposite directions across prompts.
 
@@ -107,3 +107,23 @@ python3 -B -m validation.gguf.score_cache "$dir/document" "$dir/document.json"
 ```
 
 The document command accepts `--mtp` as a separate opt-in for one-token speculative decoding. The model must have its own compatible prediction head. This is a different optimization from `--reuse`. Test the exact model and prompts first. The command keeps the modes separate because the combination was not evaluated.
+
+## Replay and layout checks
+
+Use the [GGUF setup](../../docs/QWEN4_METALPORT.md#build-once) and run these from the repository root. Set `q35` to [Qwen3.5-0.8B Q8_0](https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/tree/6ab461498e2023f6e3c1baea90a8f0fe38ab64d0). Each build needs a new directory. The diagnostic variants stay outside the installed backend.
+
+```sh
+work=$(mktemp -d)
+python -m validation.gguf.build_replay --source "$src" --release "$release" --out "$work/replay"
+python -m validation.gguf.screen_schedules replay "$work/replay" "$work/replay.json"
+for trial in bulk reorder; do
+  python -m "validation.gguf.build_$trial" --source "$src" --release "$release" --out "$work/$trial"
+  python -m validation.gguf.screen_schedules "$trial" "$work/$trial" "$work/$trial.json" --rounds 2
+done
+
+python -m validation.gguf.transfer_dense "$q35" "$release" "$work/replay" "$work/q35.json" packed parallel
+python -m validation.gguf.build_replay_context "$src" "$work/replay/packed" "$work/context"
+python -m validation.gguf.transfer_dense "$q35" "$release" "$work/context" "$work/context.json" packed parallel --require-replay
+```
+
+The layout reports record changed tensors under `failures`. The experimental early cast is expected to fail. The validation-only context build requests three rollback slots on both modified backends. This exercises recurrent state handling with one model while keeping the stock control unchanged.

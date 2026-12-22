@@ -81,6 +81,40 @@ class Backend(unittest.TestCase):
             with self.assertRaises(ValueError):
                 build_vector.patch_sources({key: source}, "unroll")
 
+    def test_replay_and_layout_checks(self):
+        root = Path(__file__).resolve().parents[1] / "evidence/qwen4"
+        layouts = json.loads((root / "metalport-layouts.json").read_text())
+        self.assertEqual(layouts["replay"]["failures"], {})
+        self.assertEqual(len(layouts["replay"]["outputs"]), 9)
+        self.assertEqual(set(layouts["reorder"]["failures"]), {"cast"})
+
+    def test_transfer_evidence(self):
+        root = Path(__file__).resolve().parents[1] / "evidence/qwen4"
+        data = json.loads((root / "metalport-transfer.json").read_text())
+        count = 0
+        for name, runs in data.items():
+            builds = runs["builds"]
+            self.assertEqual(builds["stock"]["metal_sha256"], backend.STOCK)
+            for variant, build in builds.items():
+                self.assertEqual(
+                    build["replay"],
+                    name.endswith("-replay-context") and variant != "stock",
+                )
+                for n in ("512", "2048"):
+                    panel = build["panels"][n]
+                    ref = builds["stock"]["panels"][n]
+                    self.assertEqual(panel["input_sha256"], ref["input_sha256"])
+                    self.assertEqual(len(panel["samples"]), 3)
+                    for row in [panel["warmup"], *panel["samples"]]:
+                        for key in ("tokens_sha256", "output_sha256"):
+                            self.assertEqual(row[key], ref["warmup"][key])
+                        self.assertEqual(row["prompt_n"], int(n))
+                        self.assertEqual(row["predicted_n"], 64)
+                        self.assertFalse(row["cache_n"])
+                        if variant != "stock":
+                            count += 1
+        self.assertEqual(count, 80)
+
     def test_packaged_evidence(self):
         root = Path(__file__).resolve().parents[1] / "evidence/qwen4"
         for name, mode in (

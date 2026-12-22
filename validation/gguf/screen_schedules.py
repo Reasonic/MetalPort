@@ -21,6 +21,19 @@ LONG = {"long", "short", "boundary", "odd_strided"}
 
 
 def results(suite, binary, first):
+    if suite == "replay":
+        cases = {
+            "fresh",
+            "chunk",
+            "mixed",
+            "verify",
+            "single",
+            "full",
+            "keep",
+            "kda",
+            "small",
+        }
+        return parse_results(first.stdout.decode(), cases)
     if suite == "attention":
         from .check_sparse import parse_attention
 
@@ -53,10 +66,17 @@ def results(suite, binary, first):
     }
 
 
-def screen(root, suite, rounds):
+def screen(root, suite, rounds, *, modes_override=None):
     if rounds < 2 or rounds % 2:
         raise ValueError("Use an even number of rounds")
-    if suite == "attention":
+    if suite == "replay":
+        modes, probe, args, focus = (
+            ("packed", "replay", "parallel"),
+            "prefill_probe.cpp",
+            ["replay"],
+            ("fresh", "chunk", "verify"),
+        )
+    elif suite == "attention":
         modes, probe, args, focus = ATTENTION, "sparse_probe.cpp", ["packed"], ()
     elif suite == "dense":
         modes, probe, args, focus = (
@@ -86,6 +106,8 @@ def screen(root, suite, rounds):
             ["delta_schedule"],
             ("long", "short", "delta"),
         )
+    if modes_override is not None:
+        modes = modes_override
     samples = {mode: [] for mode in modes}
     reference = {}
     failures = {}
@@ -150,9 +172,21 @@ def screen(root, suite, rounds):
 
 
 if __name__ == "__main__":
+    from .build_bulk import SIZES
+
+    experiments = {"bulk": ("staged", *SIZES), "reorder": ("staged", "reorder", "cast")}
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument(
-        "suite", choices=["recurrent", "experts", "streams", "dense", "attention"]
+        "suite",
+        choices=[
+            "recurrent",
+            "experts",
+            "streams",
+            "dense",
+            "attention",
+            "replay",
+            *experiments,
+        ],
     )
     p.add_argument("root", type=Path)
     p.add_argument("out", type=Path)
@@ -160,7 +194,13 @@ if __name__ == "__main__":
     args = p.parse_args()
     if args.out.exists():
         p.error("Use a fresh path")
-    data = screen(args.root.resolve(), args.suite, args.rounds)
+    override = experiments.get(args.suite)
+    data = screen(
+        args.root.resolve(),
+        "dense" if override else args.suite,
+        args.rounds,
+        modes_override=override,
+    )
     with args.out.open("x") as f:
         json.dump(data, f, indent=1, allow_nan=False)
         f.write("\n")

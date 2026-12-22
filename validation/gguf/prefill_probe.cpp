@@ -3,7 +3,8 @@
 #include <cstdlib>
 
 static bool recurrent(ggml_backend_t gpu, const char * name, int n, int heads,
-                      int dim, int batches, int gates = 1, bool transpose = false) {
+                      int dim, int batches, int gates = 1, bool transpose = false,
+                      int history = 0, bool keep = false, int accepted = 0) {
     Trial t;
     auto input = [&](int h) {
         return ggml_new_tensor_4d(t.ctx, GGML_TYPE_F32, dim,
@@ -18,8 +19,15 @@ static bool recurrent(ggml_backend_t gpu, const char * name, int n, int heads,
     auto * gate = ggml_new_tensor_4d(t.ctx, GGML_TYPE_F32, gates, heads, n, batches);
     auto * beta = ggml_new_tensor_4d(t.ctx, GGML_TYPE_F32, 1, heads, n, batches);
     auto * state = ggml_new_tensor_4d(t.ctx, GGML_TYPE_F32, dim, dim, heads, batches);
+    auto mem = [&](int width, int h, int n_steps) {
+        return history ? ggml_new_tensor_4d(t.ctx, GGML_TYPE_F32, width, h, n_steps, batches) : nullptr;
+    };
+    auto * pk = mem(dim, heads/2, history);
+    auto * pv = mem(dim, heads, history);
+    auto * pg = mem(gates, heads, 2*history);
+    auto * count = history ? ggml_new_tensor_1d(t.ctx, GGML_TYPE_I32, batches) : nullptr;
     auto * out = ggml_gated_delta_net_ext(t.ctx, view(q), view(k), view(v), gate, beta, state,
-                                         nullptr, nullptr, nullptr, nullptr, false);
+                                         pk, pv, pg, count, keep);
     t.buf = ggml_backend_alloc_ctx_tensors(t.ctx, gpu);
     if (!t.buf) return false;
     t.fill(q, 0.2f);
@@ -28,6 +36,14 @@ static bool recurrent(ggml_backend_t gpu, const char * name, int n, int heads,
     t.fill(gate, 0.2f,-0.21f);
     t.fill(beta, 0.4f, 0.5f);
     t.fill(state, 0.5f);
+    if (history) {
+        t.fill(pk, 0.125f);
+        t.fill(pv, 1);
+        t.fill(pg, 0.2f, -0.21f);
+        std::vector<int32_t> counts(batches);
+        for (int i=0; i<batches; ++i) counts[i]=(accepted + i) % (history + 1);
+        ggml_backend_tensor_set(count, counts.data(), 0, batches*sizeof(int32_t));
+    }
     return t.run(gpu, out, name);
 }
 
@@ -127,6 +143,21 @@ int main(int argc, char ** argv) {
                && experts(gpu, "q4_uniform", 2048, 512, 2048, 256, 8, false, Routing::uniform, true)
                && experts(gpu, "q4_ragged", 511, 768, 257, 32, 4, true, Routing::boundary, true, true)
                && experts(gpu, "iq4_control", 2048, 2048, 512, 256, 8, true, Routing::skew);
+        ggml_backend_free(gpu);
+        return ok ? 0 : 1;
+    }
+    if (argc==2 && !strcmp(argv[1], "replay")) {
+        auto * gpu = ggml_backend_metal_init();
+        if (!gpu) return 1;
+        const bool ok = recurrent(gpu, "fresh", 2048, 32, 128, 1, 1, false, 4)
+            && recurrent(gpu, "chunk", 1024, 32, 128, 1, 1, false, 8, false, 7)
+            && recurrent(gpu, "mixed", 257, 8, 128, 4, 1, true, 3, false, 3)
+            && recurrent(gpu, "verify", 4, 32, 128, 1, 1, false, 4, true, 2)
+            && recurrent(gpu, "single", 1, 16, 128, 3, 1, false, 3, true, 3)
+            && recurrent(gpu, "full", 8, 16, 128, 1, 1, false, 8, false, 8)
+            && recurrent(gpu, "keep", 31, 4, 128, 2, 1, true, 1, true, 0)
+            && recurrent(gpu, "kda", 256, 4, 128, 2, 128, false, 4, true, 1)
+            && recurrent(gpu, "small", 8, 8, 64, 2, 1, false, 2, false, 2);
         ggml_backend_free(gpu);
         return ok ? 0 : 1;
     }

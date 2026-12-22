@@ -1,0 +1,182 @@
+{
+  "device": "Apple M5 and RTX 4070 Laptop GPU, SM89, WSL2",
+  "cuda_jobs": 40,
+  "checks": {
+    "verify-compiler": [
+      "U02-cuda 60/60  max CPU 1.95e-07  max CUDA 0",
+      "native-cuda 60/60  max CPU 1.95e-07  max CUDA 0",
+      "U02-main-2.9.1 40/40  max CPU 3.95e-07  max CUDA 4.77e-07",
+      "U02-reserve-2.9.1 20/20  max CPU 6.78e-08  max CUDA 8.94e-08",
+      "native-2.9.1 60/60  max CPU 1.58e-07  max CUDA 2.38e-07",
+      "callers-2.9.1 18/18",
+      "U02-main-2.14.0 40/40  max CPU 3.95e-07  max CUDA 4.77e-07",
+      "U02-reserve-2.14.0 20/20  max CPU 6.78e-08  max CUDA 8.94e-08",
+      "native-2.14.0 60/60  max CPU 1.58e-07  max CUDA 2.38e-07",
+      "callers-2.14.0 18/18",
+      "U01-cuda 96/96  max CPU 1.56e-06  max CUDA 0",
+      "U01-main-2.9.1 68/68  max CPU 1.54e-06  max CUDA 4.77e-07",
+      "U01-reserve-2.9.1 28/28  max CPU 3.78e-07  max CUDA 4.77e-07",
+      "U01-main-2.14.0 68/68  max CPU 1.54e-06  max CUDA 4.77e-07",
+      "U01-reserve-2.14.0 28/28  max CPU 3.78e-07  max CUDA 4.77e-07",
+      "transfer-cuda 28/28  max CUDA 0",
+      "transfer-2.9.1 28/28  max CUDA 4.77e-07",
+      "transfer-2.14.0 28/28  max CUDA 4.77e-07",
+      "native-transfer-cuda 8/8  max CUDA 0",
+      "native-transfer-2.9.1 8/8  max CUDA 4.77e-07",
+      "native-transfer-2.14.0 8/8  max CUDA 4.77e-07"
+    ],
+    "verify-devices": [
+      "2.9.1 tiles 84 max |MPS - CUDA| 6.103515625e-05",
+      "2.9.1 repairs 26 max |MPS - CUDA| 2.384185791015625e-07",
+      "2.9.1 57 exact replays, 54 rank calls and 7 failures per transport run",
+      "2.14.0 tiles 84 max |MPS - CUDA| 6.103515625e-05",
+      "2.14.0 repairs 26 max |MPS - CUDA| 2.384185791015625e-07",
+      "2.14.0 57 exact replays, 54 rank calls and 7 failures per transport run"
+    ],
+    "verify-thousand": [
+      "lock 1000 paired GPU matches per interface on each M5 build",
+      "holdout 168 paired GPU matches per interface on each M5 build",
+      "signed 1000 paired GPU matches per interface on each M5 build",
+      "rtx4070 also within FP64 tolerance {'ptx': 998, 'cubin': 998, 'extension': 998, 'source': 998}",
+      "m5-2.9.1 also within FP64 tolerance {'ptx': 998, 'cubin': 998, 'extension': 998, 'source': 998}",
+      "m5-2.14.0 also within FP64 tolerance {'ptx': 998, 'cubin': 998, 'extension': 998, 'source': 998}"
+    ],
+    "audit": [
+      "15 architectures and formats, 12090 launches, 11460 equal, max diff 1.9073486328125e-06",
+      "Confirmed sharding and exchanges"
+    ]
+  },
+  "extra": {
+    "description": "Six additional seeds, same 1000 kernels through PTX, cubin, generated CUDA source and generated extension. 29 and 214 are PyTorch 2.9.1 and 2.14.0 on the same Mac. Positive inputs on odd sets. Even sets used signed inputs where defined. An exception lists a kernel whose four routes failed the FP64 tolerance on both GPUs.",
+    "gpu_matches": 48000,
+    "matching_output_hashes": 28794,
+    "trials": [
+      {
+        "trial": 1,
+        "mac": "29",
+        "seed": 1010000,
+        "compared": 4000,
+        "exact": 2121,
+        "shared_cpu_exceptions": [],
+        "peak_gpu_ratio": 0.7398014668783485
+      },
+      {
+        "trial": 1,
+        "mac": "214",
+        "seed": 1010000,
+        "compared": 4000,
+        "exact": 2121,
+        "shared_cpu_exceptions": [],
+        "peak_gpu_ratio": 0.7398014668783485
+      },
+      {
+        "trial": 2,
+        "mac": "29",
+        "seed": 1020000,
+        "compared": 4000,
+        "exact": 2663,
+        "shared_cpu_exceptions": [
+          281
+        ],
+        "peak_gpu_ratio": 0.04650027010014032
+      },
+      {
+        "trial": 2,
+        "mac": "214",
+        "seed": 1020000,
+        "compared": 4000,
+        "exact": 2663,
+        "shared_cpu_exceptions": [
+          281
+        ],
+        "peak_gpu_ratio": 0.04650027010014032
+      },
+      {
+        "trial": 3,
+        "mac": "29",
+        "seed": 1030000,
+        "compared": 4000,
+        "exact": 2149,
+        "shared_cpu_exceptions": [],
+        "peak_gpu_ratio": 0.6812427381416455
+      },
+      {
+        "trial": 3,
+        "mac": "214",
+        "seed": 1030000,
+        "compared": 4000,
+        "exact": 2149,
+        "shared_cpu_exceptions": [],
+        "peak_gpu_ratio": 0.6812427381416455
+      },
+      {
+        "trial": 4,
+        "mac": "29",
+        "seed": 1040000,
+        "compared": 4000,
+        "exact": 2666,
+        "shared_cpu_exceptions": [
+          281,
+          361
+        ],
+        "peak_gpu_ratio": 0.21694957024408348
+      },
+      {
+        "trial": 4,
+        "mac": "214",
+        "seed": 1040000,
+        "compared": 4000,
+        "exact": 2666,
+        "shared_cpu_exceptions": [
+          281,
+          361
+        ],
+        "peak_gpu_ratio": 0.21694957024408348
+      },
+      {
+        "trial": 5,
+        "mac": "29",
+        "seed": 1050000,
+        "compared": 4000,
+        "exact": 2134,
+        "shared_cpu_exceptions": [
+          539
+        ],
+        "peak_gpu_ratio": 0.5967538647529388
+      },
+      {
+        "trial": 5,
+        "mac": "214",
+        "seed": 1050000,
+        "compared": 4000,
+        "exact": 2134,
+        "shared_cpu_exceptions": [
+          539
+        ],
+        "peak_gpu_ratio": 0.5967538647529388
+      },
+      {
+        "trial": 6,
+        "mac": "29",
+        "seed": 1060000,
+        "compared": 4000,
+        "exact": 2664,
+        "shared_cpu_exceptions": [
+          281
+        ],
+        "peak_gpu_ratio": 0.04282981743362021
+      },
+      {
+        "trial": 6,
+        "mac": "214",
+        "seed": 1060000,
+        "compared": 4000,
+        "exact": 2664,
+        "shared_cpu_exceptions": [
+          281
+        ],
+        "peak_gpu_ratio": 0.04282981743362021
+      }
+    ]
+  }
+}

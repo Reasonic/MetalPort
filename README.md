@@ -35,7 +35,7 @@ We tested both paths on the same 10-core Apple M5 with 32 GB of memory. Each tes
 
 Both builds used the same llama.cpp b13044 server, UD-IQ4_XS weights, prompts and batch settings. Only the Metal library changed. All 192 generated tokens matched stock on every request. These are medians of three runs per prompt with no prompt reuse. This backend runs separately from PyTorch.
 
-[Build and run Qwen4](docs/QWEN4_METALPORT.md) · [Reproduce the comparison](docs/QWEN4_METALPORT.md#run-the-paired-benchmark) · [Full results](docs/QWEN4_METALPORT.md#results-on-m5)
+[Build and run Qwen4](docs/QWEN4_METALPORT.md) · [Reproduce the comparison](docs/QWEN4_METALPORT.md#run-the-paired-benchmark) · [Full results](docs/QWEN4_METALPORT.md#results-on-m5) · [Where inference spends time](docs/INFERENCE_BOTTLENECKS.md)
 
 ## What else we tested
 

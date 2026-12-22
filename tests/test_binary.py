@@ -423,6 +423,37 @@ class Binary(unittest.TestCase):
         with self.assertRaises(Unsupported):
             fatbin.unpack(envelope(image(compress=True)), 20)
 
+    def test_linked_entry_abi(self):
+        # A linked entry builds its own Arguments and calls the shared
+        # signature reader without the single-entry version assignment.
+        current = sass._module(cubin(required_block=(32, 1, 1)))[1]
+        self.assertEqual(current.required_block, (32, 1, 1))
+        args = sass.Arguments()
+        args.arch = 89
+        args.register_count = 8
+        _, parts, _, text, *_ = sass._sections(cubin())
+        symbols = list(sass._SYMBOL.iter_unpack(parts[3]))
+
+        def signature(info):
+            return sass._signature(
+                args,
+                info,
+                parts[text],
+                parts[text],
+                parts[text],
+                (),
+                b"put",
+                text - 1,
+                len(parts[text - 1]),
+                symbols,
+                False,
+            )
+
+        with self.assertRaisesRegex(Unsupported, "target attributes"):
+            signature(sass._sections(cubin(required_block=(32, 1, 1)))[1][6])
+        self.assertEqual(signature(parts[6])[0], "put")
+        self.assertFalse(hasattr(args, "required_block"))
+
     def test_records_and_exit_table(self):
         data = cubin(record=True, early=True)
         asm = sass.translate(data)

@@ -29,6 +29,9 @@ def _string(table, index):
 class Arguments(dict):
     """Parameter offsets plus the validated storage owned by this entry."""
 
+    # Linked modules require CUDA 12.6. The single-entry reader opts into
+    # the 12.8 parameter records only after validating the ELF header.
+    cuda128 = False
     literals = b""
     shared = None
     assertion = None

@@ -191,6 +191,93 @@ def first_warp_only(gen):
     return writes > 0
 
 
+def replica_limit(gen):
+    """Find the live prefix in a replicated, lane-local Triton program.
+
+    All data and addresses must depend only on the low bits of tid.x.
+    High bits may only guard stores, and *every* store must require those
+    bits to be zero. Thus the discarded lanes only repeat the same reads
+    as their low-bit counterparts. Keep all ordinary ownership checks on
+    the remaining lanes. Never apply this to reductions or shared state.
+    """
+    if not gen.warps or not gen.mixed or gen.shared or len(gen.blocks) != 1:
+        return None
+    from .ir import _LD, _ST, _ZERO_LD, cache_asm
+
+    full = gen.warps * 32 - 1
+    tids = set()
+    masks = {}
+    guards = {}
+    used = 0
+    required = full
+    stores = 0
+    for inst in gen.ops:
+        args = list(inst.operands)
+        op = inst.opcode
+        if op in ("load", "store", "atomicrmw", "cmpxchg", "fence"):
+            return None
+        if op == "call":
+            fn = args[-1]
+            if fn.value_kind.name == "inline_asm":
+                asm = cache_asm(fn)
+                if asm == _ST and len(args) == 4:
+                    # Only the predicate may depend on the replica ID.
+                    required &= guards.get(args[2], 0)
+                    stores += 1
+                    args = args[:2]
+                elif asm not in (_LD, _ZERO_LD):
+                    return None
+            elif fn.name == "llvm.nvvm.read.ptx.sreg.tid.x":
+                tids.add(inst)
+                continue
+            elif not fn.name.startswith(
+                (
+                    "llvm.nvvm.read.ptx.sreg.ctaid.",
+                    "llvm.nvvm.ex2.approx.f",
+                    "llvm.nvvm.div.full",
+                    "llvm.fma.",
+                    "llvm.fabs.",
+                    "llvm.exp2.",
+                    "llvm.maxnum.",
+                    "llvm.minnum.",
+                )
+            ):
+                return None
+        if (
+            op == "and"
+            and args[0] in tids
+            and args[1].value_kind.name == "constant_int"
+        ):
+            masks[inst] = args[1].get_constant_value() & full
+            continue
+        if (
+            op == "icmp"
+            and "icmp eq " in str(inst)
+            and args[0] in masks
+            and args[1].value_kind.name == "constant_int"
+            and args[1].get_constant_value() == 0
+        ):
+            guards[inst] = masks[args[0]]
+            continue
+        if op == "and" and _type(inst) == "i1" and any(a in guards for a in args):
+            guards[inst] = guards.get(args[0], 0) | guards.get(args[1], 0)
+            continue
+        for arg in args:
+            if arg in tids:
+                return None
+            used |= masks.get(arg, 0) | guards.get(arg, 0)
+    width = (full ^ required) + 1
+    if (
+        stores
+        and required
+        and width > 1
+        and not width & (width - 1)
+        and not used & required
+    ):
+        return width
+    return None
+
+
 def snapshots(gen):
     """Prove a phase of broadcast reads followed by one reduced write.
 

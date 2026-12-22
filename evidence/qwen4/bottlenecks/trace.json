@@ -1,0 +1,811 @@
+{
+  "source": "Direct generation, diagnostic Metal build. Complete graphs captured in warmup. Groups include adjacent operations in the same command buffers. Milliseconds in the summary are per sampled graph.",
+  "orders": [
+    {
+      "graph": 4,
+      "query_width": 2048,
+      "nodes": 5386,
+      "ms": 2273.611522,
+      "groups_ms": {
+        "other": 379.617972,
+        "MUL_MAT": 700.361146,
+        "SSM_CONV": 54.684455,
+        "GATED_DELTA_NET": 187.390084,
+        "expert_gate_up": 316.289083,
+        "MUL_MAT_ID": 190.821039,
+        "LIGHTNING_INDEXER": 16.43833,
+        "TOP_K": 5.287499,
+        "TOP_K_MASK": 4.10229,
+        "FLASH_ATTN_EXT": 418.619624
+      },
+      "largest_intervals": [
+        {
+          "group": "FLASH_ATTN_EXT",
+          "ops": "FLASH_ATTN_EXT",
+          "shape": "256x16x2048x1/f32:256x2048x16x1/f16:256x4096x2x1/f16:256x4096x2x1",
+          "ms": 418.619624
+        },
+        {
+          "group": "expert_gate_up",
+          "ops": "MUL_MAT_ID~MUL_MAT_ID~SWIGLU",
+          "shape": "512x8x2048x1/iq4_xs:2048x512x256x1/f32:2048x1x2048x1/i32:8x2048x1x1",
+          "ms": 316.289083
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT",
+          "shape": "12288x2048x1x1/q5_K:2048x12288x1x1/f32:2048x2048x1x1",
+          "ms": 250.243546
+        },
+        {
+          "group": "MUL_MAT_ID",
+          "ops": "MUL_MAT_ID",
+          "shape": "2048x8x2048x1/q4_K:512x2048x256x1/f32:512x8x2048x1/i32:8x2048x1x1",
+          "ms": 190.821039
+        },
+        {
+          "group": "GATED_DELTA_NET",
+          "ops": "GATED_DELTA_NET~CPY+RMS_NORM~MUL",
+          "shape": "4096x2176x1x1/f32:128x16x2048x1/f32:128x16x2048x1/f32:128x32x2048x1",
+          "ms": 187.390084
+        },
+        {
+          "group": "other",
+          "ops": "DSV4_HC_POST~RMS_NORM~MUL",
+          "shape": "2048x4x2048x1/f32:2048x2048x1x1/f32:2048x4x2048x1/f32:4x2048x1x1",
+          "ms": 125.530667
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT",
+          "shape": "2048x2048x1x1/q8_0:4096x2048x1x1/f32:4096x2048x1x1",
+          "ms": 118.337668
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT",
+          "shape": "260x2048x1x1/q8_0:8192x260x1x1/f32:8192x2048x1x1",
+          "ms": 87.963087
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT~DSV4_HC_PRE+MUL_MAT",
+          "shape": "8192x2048x1x1/q6_K:256x8192x1x1/f32:256x2048x1x1",
+          "ms": 67.8115
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT",
+          "shape": "8192x2048x1x1/q8_0:2048x8192x1x1/f32:2048x2048x1x1",
+          "ms": 58.658458
+        },
+        {
+          "group": "SSM_CONV",
+          "ops": "SSM_CONV~SILU+RMS_NORM~SCALE+RMS_NORM~SCALE",
+          "shape": "8192x2048x1x1/f32:2051x8192x1x1/f32:4x8192x1x1",
+          "ms": 54.684455
+        },
+        {
+          "group": "other",
+          "ops": "CONCAT",
+          "shape": "2051x8192x1x1/f32:3x8192x1x1/f32:2048x8192x1x1",
+          "ms": 49.261
+        }
+      ]
+    },
+    {
+      "graph": 8,
+      "query_width": 2048,
+      "nodes": 5386,
+      "ms": 2361.429247,
+      "groups_ms": {
+        "other": 379.073822,
+        "MUL_MAT": 708.812554,
+        "SSM_CONV": 54.551707,
+        "GATED_DELTA_NET": 187.183622,
+        "expert_gate_up": 319.96863,
+        "MUL_MAT_ID": 192.654875,
+        "LIGHTNING_INDEXER": 46.65554,
+        "TOP_K": 9.090415,
+        "TOP_K_MASK": 11.253456,
+        "FLASH_ATTN_EXT": 452.184626
+      },
+      "largest_intervals": [
+        {
+          "group": "FLASH_ATTN_EXT",
+          "ops": "FLASH_ATTN_EXT",
+          "shape": "256x16x2048x1/f32:256x2048x16x1/f16:256x12288x2x1/f16:256x12288x2x1",
+          "ms": 452.184626
+        },
+        {
+          "group": "expert_gate_up",
+          "ops": "MUL_MAT_ID~MUL_MAT_ID~SWIGLU",
+          "shape": "512x8x2048x1/iq4_xs:2048x512x256x1/f32:2048x1x2048x1/i32:8x2048x1x1",
+          "ms": 319.96863
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT",
+          "shape": "12288x2048x1x1/q5_K:2048x12288x1x1/f32:2048x2048x1x1",
+          "ms": 257.729252
+        },
+        {
+          "group": "MUL_MAT_ID",
+          "ops": "MUL_MAT_ID",
+          "shape": "2048x8x2048x1/q4_K:512x2048x256x1/f32:512x8x2048x1/i32:8x2048x1x1",
+          "ms": 192.654791
+        },
+        {
+          "group": "GATED_DELTA_NET",
+          "ops": "GATED_DELTA_NET~CPY+RMS_NORM~MUL",
+          "shape": "4096x2176x1x1/f32:128x16x2048x1/f32:128x16x2048x1/f32:128x32x2048x1",
+          "ms": 187.183622
+        },
+        {
+          "group": "other",
+          "ops": "DSV4_HC_POST~RMS_NORM~MUL",
+          "shape": "2048x4x2048x1/f32:2048x2048x1x1/f32:2048x4x2048x1/f32:4x2048x1x1",
+          "ms": 125.271459
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT",
+          "shape": "2048x2048x1x1/q8_0:4096x2048x1x1/f32:4096x2048x1x1",
+          "ms": 118.507667
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT",
+          "shape": "260x2048x1x1/q8_0:8192x260x1x1/f32:8192x2048x1x1",
+          "ms": 87.330789
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT~DSV4_HC_PRE+MUL_MAT",
+          "shape": "8192x2048x1x1/q6_K:256x8192x1x1/f32:256x2048x1x1",
+          "ms": 67.594711
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT",
+          "shape": "8192x2048x1x1/q8_0:2048x8192x1x1/f32:2048x2048x1x1",
+          "ms": 59.890376
+        },
+        {
+          "group": "SSM_CONV",
+          "ops": "SSM_CONV~SILU+RMS_NORM~SCALE+RMS_NORM~SCALE",
+          "shape": "8192x2048x1x1/f32:2051x8192x1x1/f32:4x8192x1x1",
+          "ms": 54.551707
+        },
+        {
+          "group": "other",
+          "ops": "CONCAT",
+          "shape": "2051x8192x1x1/f32:3x8192x1x1/f32:2048x8192x1x1",
+          "ms": 48.945085
+        }
+      ]
+    },
+    {
+      "graph": 12,
+      "query_width": 1,
+      "nodes": 5386,
+      "ms": 30.115048,
+      "groups_ms": {
+        "other": 4.024621,
+        "MUL_MAT": 18.424176,
+        "SSM_CONV": 0.286129,
+        "GATED_DELTA_NET": 0.664747,
+        "expert_gate_up": 3.059792,
+        "MUL_MAT_ID": 2.051126,
+        "LIGHTNING_INDEXER": 0.2985,
+        "TOP_K": 0.103249,
+        "TOP_K_MASK": 0.073873,
+        "FLASH_ATTN_EXT": 1.128835
+      },
+      "largest_intervals": [
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT",
+          "shape": "12288x1x1x1/q5_K:2048x12288x1x1/f32:2048x1x1x1",
+          "ms": 4.089167
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT",
+          "shape": "2048x1x1x1/q8_0:4096x2048x1x1/f32:4096x1x1x1",
+          "ms": 3.318414
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT",
+          "shape": "248320x1x1x1/q6_K:2048x248320x1x1/f32:2048x1x1x1",
+          "ms": 3.17825
+        },
+        {
+          "group": "expert_gate_up",
+          "ops": "MUL_MAT_ID+MUL_MAT_ID+SWIGLU",
+          "shape": "512x8x1x1/iq4_xs:2048x512x256x1/f32:2048x1x1x1/i32:8x1x1x1",
+          "ms": 3.059792
+        },
+        {
+          "group": "MUL_MAT_ID",
+          "ops": "MUL_MAT_ID",
+          "shape": "2048x8x1x1/q4_K:512x2048x256x1/f32:512x8x1x1/i32:8x1x1x1",
+          "ms": 2.051126
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT+DSV4_HC_PRE+MUL_MAT",
+          "shape": "8192x1x1x1/q6_K:256x8192x1x1/f32:256x1x1x1",
+          "ms": 1.912506
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT",
+          "shape": "260x1x1x1/q8_0:8192x260x1x1/f32:8192x1x1x1",
+          "ms": 1.684459
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT",
+          "shape": "8192x1x1x1/q8_0:2048x8192x1x1/f32:2048x1x1x1",
+          "ms": 1.39446
+        },
+        {
+          "group": "FLASH_ATTN_EXT",
+          "ops": "FLASH_ATTN_EXT",
+          "shape": "256x16x1x1/f32:256x1x16x1/f16:256x16640x2x1/f16:256x16640x2x1",
+          "ms": 1.128835
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT+MUL_MAT+MUL_MAT",
+          "shape": "512x1x1x1/q8_0:2048x512x1x1/f32:2048x1x1x1",
+          "ms": 0.807624
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT+DSV4_HC_PRE",
+          "shape": "8192x1x1x1/q6_K:256x8192x1x1/f32:256x1x1x1",
+          "ms": 0.687957
+        },
+        {
+          "group": "GATED_DELTA_NET",
+          "ops": "GATED_DELTA_NET~CPY+RMS_NORM~MUL",
+          "shape": "4096x129x1x1/f32:128x16x1x1/f32:128x16x1x1/f32:128x32x1x1",
+          "ms": 0.664747
+        }
+      ]
+    },
+    {
+      "graph": 16,
+      "query_width": 1,
+      "nodes": 5386,
+      "ms": 29.686624,
+      "groups_ms": {
+        "other": 3.659386,
+        "MUL_MAT": 18.358116,
+        "SSM_CONV": 0.28788,
+        "GATED_DELTA_NET": 0.668373,
+        "expert_gate_up": 3.057084,
+        "MUL_MAT_ID": 2.058539,
+        "LIGHTNING_INDEXER": 0.287455,
+        "TOP_K": 0.09246,
+        "TOP_K_MASK": 0.072,
+        "FLASH_ATTN_EXT": 1.145331
+      },
+      "largest_intervals": [
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT",
+          "shape": "12288x1x1x1/q5_K:2048x12288x1x1/f32:2048x1x1x1",
+          "ms": 4.083791
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT",
+          "shape": "2048x1x1x1/q8_0:4096x2048x1x1/f32:4096x1x1x1",
+          "ms": 3.309374
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT",
+          "shape": "248320x1x1x1/q6_K:2048x248320x1x1/f32:2048x1x1x1",
+          "ms": 3.176
+        },
+        {
+          "group": "expert_gate_up",
+          "ops": "MUL_MAT_ID+MUL_MAT_ID+SWIGLU",
+          "shape": "512x8x1x1/iq4_xs:2048x512x256x1/f32:2048x1x1x1/i32:8x1x1x1",
+          "ms": 3.057084
+        },
+        {
+          "group": "MUL_MAT_ID",
+          "ops": "MUL_MAT_ID",
+          "shape": "2048x8x1x1/q4_K:512x2048x256x1/f32:512x8x1x1/i32:8x1x1x1",
+          "ms": 2.058539
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT+DSV4_HC_PRE+MUL_MAT",
+          "shape": "8192x1x1x1/q6_K:256x8192x1x1/f32:256x1x1x1",
+          "ms": 1.915246
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT",
+          "shape": "260x1x1x1/q8_0:8192x260x1x1/f32:8192x1x1x1",
+          "ms": 1.665287
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT",
+          "shape": "8192x1x1x1/q8_0:2048x8192x1x1/f32:2048x1x1x1",
+          "ms": 1.373917
+        },
+        {
+          "group": "FLASH_ATTN_EXT",
+          "ops": "FLASH_ATTN_EXT",
+          "shape": "256x16x1x1/f32:256x1x16x1/f16:256x16640x2x1/f16:256x16640x2x1",
+          "ms": 1.145331
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT+MUL_MAT+MUL_MAT",
+          "shape": "512x1x1x1/q8_0:2048x512x1x1/f32:2048x1x1x1",
+          "ms": 0.804129
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT+DSV4_HC_PRE",
+          "shape": "8192x1x1x1/q6_K:256x8192x1x1/f32:256x1x1x1",
+          "ms": 0.682498
+        },
+        {
+          "group": "GATED_DELTA_NET",
+          "ops": "GATED_DELTA_NET~CPY+RMS_NORM~MUL",
+          "shape": "4096x129x1x1/f32:128x16x1x1/f32:128x16x1x1/f32:128x32x1x1",
+          "ms": 0.668373
+        }
+      ]
+    }
+  ],
+  "code": [
+    {
+      "graph": 4,
+      "query_width": 2048,
+      "nodes": 5386,
+      "ms": 2317.895795,
+      "groups_ms": {
+        "other": 389.441598,
+        "MUL_MAT": 707.882328,
+        "SSM_CONV": 56.537126,
+        "GATED_DELTA_NET": 189.820746,
+        "expert_gate_up": 330.775291,
+        "MUL_MAT_ID": 196.420873,
+        "LIGHTNING_INDEXER": 16.539708,
+        "TOP_K": 5.402541,
+        "TOP_K_MASK": 3.707749,
+        "FLASH_ATTN_EXT": 421.367835
+      },
+      "largest_intervals": [
+        {
+          "group": "FLASH_ATTN_EXT",
+          "ops": "FLASH_ATTN_EXT",
+          "shape": "256x16x2048x1/f32:256x2048x16x1/f16:256x4096x2x1/f16:256x4096x2x1",
+          "ms": 421.367835
+        },
+        {
+          "group": "expert_gate_up",
+          "ops": "MUL_MAT_ID~MUL_MAT_ID~SWIGLU",
+          "shape": "512x8x2048x1/iq4_xs:2048x512x256x1/f32:2048x1x2048x1/i32:8x2048x1x1",
+          "ms": 330.775291
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT",
+          "shape": "12288x2048x1x1/q5_K:2048x12288x1x1/f32:2048x2048x1x1",
+          "ms": 251.876207
+        },
+        {
+          "group": "MUL_MAT_ID",
+          "ops": "MUL_MAT_ID",
+          "shape": "2048x8x2048x1/q4_K:512x2048x256x1/f32:512x8x2048x1/i32:8x2048x1x1",
+          "ms": 196.420873
+        },
+        {
+          "group": "GATED_DELTA_NET",
+          "ops": "GATED_DELTA_NET~CPY+RMS_NORM~MUL",
+          "shape": "4096x2176x1x1/f32:128x16x2048x1/f32:128x16x2048x1/f32:128x32x2048x1",
+          "ms": 189.820746
+        },
+        {
+          "group": "other",
+          "ops": "DSV4_HC_POST~RMS_NORM~MUL",
+          "shape": "2048x4x2048x1/f32:2048x2048x1x1/f32:2048x4x2048x1/f32:4x2048x1x1",
+          "ms": 127.818753
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT",
+          "shape": "2048x2048x1x1/q8_0:4096x2048x1x1/f32:4096x2048x1x1",
+          "ms": 119.496747
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT",
+          "shape": "260x2048x1x1/q8_0:8192x260x1x1/f32:8192x2048x1x1",
+          "ms": 89.315587
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT~DSV4_HC_PRE+MUL_MAT",
+          "shape": "8192x2048x1x1/q6_K:256x8192x1x1/f32:256x2048x1x1",
+          "ms": 68.302914
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT",
+          "shape": "8192x2048x1x1/q8_0:2048x8192x1x1/f32:2048x2048x1x1",
+          "ms": 59.445043
+        },
+        {
+          "group": "SSM_CONV",
+          "ops": "SSM_CONV~SILU+RMS_NORM~SCALE+RMS_NORM~SCALE",
+          "shape": "8192x2048x1x1/f32:2051x8192x1x1/f32:4x8192x1x1",
+          "ms": 56.537126
+        },
+        {
+          "group": "other",
+          "ops": "CONCAT",
+          "shape": "2051x8192x1x1/f32:3x8192x1x1/f32:2048x8192x1x1",
+          "ms": 49.858377
+        }
+      ]
+    },
+    {
+      "graph": 8,
+      "query_width": 2048,
+      "nodes": 5386,
+      "ms": 2343.80406,
+      "groups_ms": {
+        "other": 380.552562,
+        "MUL_MAT": 699.865002,
+        "SSM_CONV": 55.067292,
+        "GATED_DELTA_NET": 187.53154,
+        "expert_gate_up": 328.832867,
+        "MUL_MAT_ID": 196.175505,
+        "LIGHTNING_INDEXER": 46.674334,
+        "TOP_K": 8.976374,
+        "TOP_K_MASK": 8.614292,
+        "FLASH_ATTN_EXT": 431.514292
+      },
+      "largest_intervals": [
+        {
+          "group": "FLASH_ATTN_EXT",
+          "ops": "FLASH_ATTN_EXT",
+          "shape": "256x16x2048x1/f32:256x2048x16x1/f16:256x12288x2x1/f16:256x12288x2x1",
+          "ms": 431.514292
+        },
+        {
+          "group": "expert_gate_up",
+          "ops": "MUL_MAT_ID~MUL_MAT_ID~SWIGLU",
+          "shape": "512x8x2048x1/iq4_xs:2048x512x256x1/f32:2048x1x2048x1/i32:8x2048x1x1",
+          "ms": 328.832867
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT",
+          "shape": "12288x2048x1x1/q5_K:2048x12288x1x1/f32:2048x2048x1x1",
+          "ms": 250.096918
+        },
+        {
+          "group": "MUL_MAT_ID",
+          "ops": "MUL_MAT_ID",
+          "shape": "2048x8x2048x1/q4_K:512x2048x256x1/f32:512x8x2048x1/i32:8x2048x1x1",
+          "ms": 196.175505
+        },
+        {
+          "group": "GATED_DELTA_NET",
+          "ops": "GATED_DELTA_NET~CPY+RMS_NORM~MUL",
+          "shape": "4096x2176x1x1/f32:128x16x2048x1/f32:128x16x2048x1/f32:128x32x2048x1",
+          "ms": 187.53154
+        },
+        {
+          "group": "other",
+          "ops": "DSV4_HC_POST~RMS_NORM~MUL",
+          "shape": "2048x4x2048x1/f32:2048x2048x1x1/f32:2048x4x2048x1/f32:4x2048x1x1",
+          "ms": 126.22451
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT",
+          "shape": "2048x2048x1x1/q8_0:4096x2048x1x1/f32:4096x2048x1x1",
+          "ms": 118.13946
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT",
+          "shape": "260x2048x1x1/q8_0:8192x260x1x1/f32:8192x2048x1x1",
+          "ms": 87.83758
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT~DSV4_HC_PRE+MUL_MAT",
+          "shape": "8192x2048x1x1/q6_K:256x8192x1x1/f32:256x2048x1x1",
+          "ms": 67.681416
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT",
+          "shape": "8192x2048x1x1/q8_0:2048x8192x1x1/f32:2048x2048x1x1",
+          "ms": 58.55679
+        },
+        {
+          "group": "SSM_CONV",
+          "ops": "SSM_CONV~SILU+RMS_NORM~SCALE+RMS_NORM~SCALE",
+          "shape": "8192x2048x1x1/f32:2051x8192x1x1/f32:4x8192x1x1",
+          "ms": 55.067292
+        },
+        {
+          "group": "other",
+          "ops": "CONCAT",
+          "shape": "2051x8192x1x1/f32:3x8192x1x1/f32:2048x8192x1x1",
+          "ms": 48.434916
+        }
+      ]
+    },
+    {
+      "graph": 12,
+      "query_width": 2048,
+      "nodes": 5386,
+      "ms": 2404.128494,
+      "groups_ms": {
+        "other": 381.747748,
+        "MUL_MAT": 706.171582,
+        "SSM_CONV": 55.143416,
+        "GATED_DELTA_NET": 187.46554,
+        "expert_gate_up": 328.566669,
+        "MUL_MAT_ID": 195.359998,
+        "LIGHTNING_INDEXER": 76.885664,
+        "TOP_K": 12.455291,
+        "TOP_K_MASK": 11.888584,
+        "FLASH_ATTN_EXT": 448.444002
+      },
+      "largest_intervals": [
+        {
+          "group": "FLASH_ATTN_EXT",
+          "ops": "FLASH_ATTN_EXT",
+          "shape": "256x16x2048x1/f32:256x2048x16x1/f16:256x20480x2x1/f16:256x20480x2x1",
+          "ms": 448.444002
+        },
+        {
+          "group": "expert_gate_up",
+          "ops": "MUL_MAT_ID~MUL_MAT_ID~SWIGLU",
+          "shape": "512x8x2048x1/iq4_xs:2048x512x256x1/f32:2048x1x2048x1/i32:8x2048x1x1",
+          "ms": 328.566669
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT",
+          "shape": "12288x2048x1x1/q5_K:2048x12288x1x1/f32:2048x2048x1x1",
+          "ms": 255.192208
+        },
+        {
+          "group": "MUL_MAT_ID",
+          "ops": "MUL_MAT_ID",
+          "shape": "2048x8x2048x1/q4_K:512x2048x256x1/f32:512x8x2048x1/i32:8x2048x1x1",
+          "ms": 195.359998
+        },
+        {
+          "group": "GATED_DELTA_NET",
+          "ops": "GATED_DELTA_NET~CPY+RMS_NORM~MUL",
+          "shape": "4096x2176x1x1/f32:128x16x2048x1/f32:128x16x2048x1/f32:128x32x2048x1",
+          "ms": 187.46554
+        },
+        {
+          "group": "other",
+          "ops": "DSV4_HC_POST~RMS_NORM~MUL",
+          "shape": "2048x4x2048x1/f32:2048x2048x1x1/f32:2048x4x2048x1/f32:4x2048x1x1",
+          "ms": 126.407953
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT",
+          "shape": "2048x2048x1x1/q8_0:4096x2048x1x1/f32:4096x2048x1x1",
+          "ms": 118.220126
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT",
+          "shape": "260x2048x1x1/q8_0:8192x260x1x1/f32:8192x2048x1x1",
+          "ms": 88.112413
+        },
+        {
+          "group": "LIGHTNING_INDEXER",
+          "ops": "LIGHTNING_INDEXER",
+          "shape": "5184x2048x1x1/f32:128x4x2048x1/f32:128x1x5184x1/f32:4x2048x1x1",
+          "ms": 76.885664
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT~DSV4_HC_PRE+MUL_MAT",
+          "shape": "8192x2048x1x1/q6_K:256x8192x1x1/f32:256x2048x1x1",
+          "ms": 67.610415
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT",
+          "shape": "8192x2048x1x1/q8_0:2048x8192x1x1/f32:2048x2048x1x1",
+          "ms": 59.272709
+        },
+        {
+          "group": "SSM_CONV",
+          "ops": "SSM_CONV~SILU+RMS_NORM~SCALE+RMS_NORM~SCALE",
+          "shape": "8192x2048x1x1/f32:2051x8192x1x1/f32:4x8192x1x1",
+          "ms": 55.143416
+        }
+      ]
+    },
+    {
+      "graph": 16,
+      "query_width": 2048,
+      "nodes": 5386,
+      "ms": 2502.803981,
+      "groups_ms": {
+        "other": 388.486188,
+        "MUL_MAT": 721.680961,
+        "SSM_CONV": 56.347166,
+        "GATED_DELTA_NET": 188.789581,
+        "expert_gate_up": 336.22546,
+        "MUL_MAT_ID": 199.385585,
+        "LIGHTNING_INDEXER": 107.246165,
+        "TOP_K": 16.259001,
+        "TOP_K_MASK": 15.834458,
+        "FLASH_ATTN_EXT": 472.549416
+      },
+      "largest_intervals": [
+        {
+          "group": "FLASH_ATTN_EXT",
+          "ops": "FLASH_ATTN_EXT",
+          "shape": "256x16x2048x1/f32:256x2048x16x1/f16:256x28672x2x1/f16:256x28672x2x1",
+          "ms": 472.549416
+        },
+        {
+          "group": "expert_gate_up",
+          "ops": "MUL_MAT_ID~MUL_MAT_ID~SWIGLU",
+          "shape": "512x8x2048x1/iq4_xs:2048x512x256x1/f32:2048x1x2048x1/i32:8x2048x1x1",
+          "ms": 336.22546
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT",
+          "shape": "12288x2048x1x1/q5_K:2048x12288x1x1/f32:2048x2048x1x1",
+          "ms": 263.677998
+        },
+        {
+          "group": "MUL_MAT_ID",
+          "ops": "MUL_MAT_ID",
+          "shape": "2048x8x2048x1/q4_K:512x2048x256x1/f32:512x8x2048x1/i32:8x2048x1x1",
+          "ms": 199.385585
+        },
+        {
+          "group": "GATED_DELTA_NET",
+          "ops": "GATED_DELTA_NET~CPY+RMS_NORM~MUL",
+          "shape": "4096x2176x1x1/f32:128x16x2048x1/f32:128x16x2048x1/f32:128x32x2048x1",
+          "ms": 188.789581
+        },
+        {
+          "group": "other",
+          "ops": "DSV4_HC_POST~RMS_NORM~MUL",
+          "shape": "2048x4x2048x1/f32:2048x2048x1x1/f32:2048x4x2048x1/f32:4x2048x1x1",
+          "ms": 128.970881
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT",
+          "shape": "2048x2048x1x1/q8_0:4096x2048x1x1/f32:4096x2048x1x1",
+          "ms": 120.307336
+        },
+        {
+          "group": "LIGHTNING_INDEXER",
+          "ops": "LIGHTNING_INDEXER",
+          "shape": "7232x2048x1x1/f32:128x4x2048x1/f32:128x1x7232x1/f32:4x2048x1x1",
+          "ms": 107.246165
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT",
+          "shape": "260x2048x1x1/q8_0:8192x260x1x1/f32:8192x2048x1x1",
+          "ms": 88.970838
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT~DSV4_HC_PRE+MUL_MAT",
+          "shape": "8192x2048x1x1/q6_K:256x8192x1x1/f32:256x2048x1x1",
+          "ms": 68.200087
+        },
+        {
+          "group": "MUL_MAT",
+          "ops": "MUL_MAT",
+          "shape": "8192x2048x1x1/q8_0:2048x8192x1x1/f32:2048x2048x1x1",
+          "ms": 61.321458
+        },
+        {
+          "group": "SSM_CONV",
+          "ops": "SSM_CONV~SILU+RMS_NORM~SCALE+RMS_NORM~SCALE",
+          "shape": "8192x2048x1x1/f32:2051x8192x1x1/f32:4x8192x1x1",
+          "ms": 56.347166
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "orders_prompt": {
+      "dense": {
+        "ms": 704.5868499999999,
+        "fraction": 0.3040261715549108
+      },
+      "experts": {
+        "ms": 509.8668135,
+        "fraction": 0.22000531987122202
+      },
+      "attention": {
+        "ms": 481.81588999999997,
+        "fraction": 0.2079014679752
+      },
+      "recurrent": {
+        "ms": 241.90493400000003,
+        "fraction": 0.10438093041938463
+      },
+      "other": {
+        "ms": 379.34589700000004,
+        "fraction": 0.16368611017928245
+      }
+    },
+    "orders_decode": {
+      "dense": {
+        "ms": 18.391146,
+        "fraction": 0.6150712976720785
+      },
+      "experts": {
+        "ms": 5.1132705,
+        "fraction": 0.17100760995445077
+      },
+      "attention": {
+        "ms": 1.6008515,
+        "fraction": 0.053538687011961815
+      },
+      "recurrent": {
+        "ms": 0.9535645,
+        "fraction": 0.031890897632427403
+      },
+      "other": {
+        "ms": 3.8420034999999997,
+        "fraction": 0.12849150772908155
+      }
+    },
+    "code_prompt": {
+      "dense": {
+        "ms": 708.89996825,
+        "fraction": 0.29634327824570095
+      },
+      "experts": {
+        "ms": 527.935562,
+        "fraction": 0.22069426174722714
+      },
+      "attention": {
+        "ms": 526.0899265,
+        "fraction": 0.219922725988992
+      },
+      "recurrent": {
+        "ms": 244.17560175000003,
+        "fraction": 0.10207335524198159
+      },
+      "other": {
+        "ms": 385.057024,
+        "fraction": 0.1609663787760983
+      }
+    }
+  }
+}

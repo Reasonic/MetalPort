@@ -144,6 +144,34 @@ def check_transfer(regenerate):
         peak = max(r["cuda"] for r in doc["rows"])
         print(f"transfer-{build} 28/28  max CUDA {peak:.3g}")
 
+    # These are a second implementation of the eight existing cases.
+    # Compare with the original launchers and never count the inputs twice.
+    expected = {
+        (name, i)
+        for name in json.loads(raw)["swiglu_triton.py"]["entries"]
+        for i in range(4)
+    }
+    assert len(expected) == 8
+    archive = load("native-transfer-cuda")["archive"]
+    assert digest(archive)
+    for build in ("cuda", "2.9.1", "2.14.0"):
+        doc = load("native-transfer-" + build)
+        assert doc["device"] == ("cuda" if build == "cuda" else "mps")
+        assert doc["torch"] == ("2.9.1+cu128" if build == "cuda" else build)
+        assert doc["archive"] == archive
+        pending = expected.copy()
+        for row in doc["rows"]:
+            key = row["name"], row["step"]
+            pending.remove(key)
+            assert hashes[key] == row["inputs"]
+            assert row["warps"] == 4 and row["width"] == (8, 32, 64, 256)[key[1]]
+            assert "error" not in row and 0 <= row["cpu"] <= 3e-5
+            assert 0 <= row["cuda"] <= 3e-5
+        assert not pending
+        print(
+            f"native-transfer-{build} 8/8  max CUDA {max(r['cuda'] for r in doc['rows']):.3g}"
+        )
+
 
 if __name__ == "__main__":
     if not __debug__:
@@ -169,6 +197,10 @@ if __name__ == "__main__":
         assert (
             hashlib.sha256((DATA / "llvm.json.gz").read_bytes()).hexdigest()
             == load("native-cuda")["archive"]
+        )
+        assert (
+            hashlib.sha256((DATA / "transfer-llvm.json.gz").read_bytes()).hexdigest()
+            == load("native-transfer-cuda")["archive"]
         )
         for area in ("U01", "U02", "transfer"):
             with np.load(DATA / (area + ".npz"), allow_pickle=False) as refs:

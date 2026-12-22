@@ -1,0 +1,87 @@
+{
+  "source": "Archived llama.cpp b13044 M5 UD-IQ4_XS runs. No new GPU measurements.",
+  "profile": "ub1024+mtp5+p25",
+  "native_head": {
+    "name": "output.weight",
+    "type": "Q6_K",
+    "shape": [
+      2048,
+      248320
+    ],
+    "bytes": 417177600,
+    "source": "GGUFReader on pinned trace10 shards. Output matrix shared by main and native MTP graphs."
+  },
+  "panels": {
+    "4": {
+      "reference": "iq4-60-4k.json",
+      "input_sha256": "ea81494a278224d4f039ad8330a6cc93d7078294e817e50480a1e562facc7893",
+      "samples": [
+        {
+          "cycles": 37,
+          "decode_ms": 3025.714,
+          "draft_ms": 917.489,
+          "accepted": 153,
+          "proposed": 185,
+          "tokens_sha256": "05d38ef5d2f8953924f552dd694a5480634d6527bd762a07a2a42eb62b0402dc"
+        },
+        {
+          "cycles": 37,
+          "decode_ms": 2999.656,
+          "draft_ms": 905.312,
+          "accepted": 153,
+          "proposed": 185,
+          "tokens_sha256": "05d38ef5d2f8953924f552dd694a5480634d6527bd762a07a2a42eb62b0402dc"
+        },
+        {
+          "cycles": 37,
+          "decode_ms": 2988.811,
+          "draft_ms": 904.17,
+          "accepted": 153,
+          "proposed": 185,
+          "tokens_sha256": "05d38ef5d2f8953924f552dd694a5480634d6527bd762a07a2a42eb62b0402dc"
+        }
+      ],
+      "mean_cycle_ms": 81.20883783783785,
+      "draft_per_cycle_ms": 24.567306306306307,
+      "other_per_cycle_ms": 56.64153153153154,
+      "cycle_budget_at_90_ms": 57.35735735735736,
+      "median_tps": 63.673967948324744
+    },
+    "16": {
+      "reference": "iq4-60-16k.json",
+      "input_sha256": "db82731ed0987be9e7404e371d0a8c3808d7bd3c163ec8d1c4077f225ed75ef2",
+      "samples": [
+        {
+          "cycles": 47,
+          "decode_ms": 3813.99,
+          "draft_ms": 1178.06,
+          "accepted": 144,
+          "proposed": 231,
+          "tokens_sha256": "cb427a537eb15ec6b5eccf68f387f3e1df8c52da8a7c28718be6af6461341236"
+        },
+        {
+          "cycles": 47,
+          "decode_ms": 3901.988,
+          "draft_ms": 1192.539,
+          "accepted": 144,
+          "proposed": 231,
+          "tokens_sha256": "cb427a537eb15ec6b5eccf68f387f3e1df8c52da8a7c28718be6af6461341236"
+        },
+        {
+          "cycles": 47,
+          "decode_ms": 3811.455,
+          "draft_ms": 1178.956,
+          "accepted": 144,
+          "proposed": 231,
+          "tokens_sha256": "cb427a537eb15ec6b5eccf68f387f3e1df8c52da8a7c28718be6af6461341236"
+        }
+      ],
+      "mean_cycle_ms": 81.7548439716312,
+      "draft_per_cycle_ms": 25.174148936170212,
+      "other_per_cycle_ms": 56.580695035460984,
+      "cycle_budget_at_90_ms": 45.153664302600475,
+      "median_tps": 50.07878887988695
+    }
+  },
+  "method": "Subtract successive cumulative draft-mtp #gen drafts and dur(b,g,a) middle fields, excluding warmup. The budget uses 191 timed tokens after the first per sample. Other time is a residual, not an isolated GPU measurement."
+}

@@ -6,11 +6,15 @@ This checklist covers the 0.33 development build, including the [attention and g
 
 ## Latest results on Apple M5 and RTX 4070 Laptop GPU
 
+**[Overnight validation](evidence/field/overnight-1221.json)** · All 48,000 additional M5–4070 comparisons stayed within tolerance across six input sets, four routes and two PyTorch builds on the same 1,000 kernels. Five input and kernel combinations exceeded the FP64 threshold on both GPUs. All 15 architecture and format replays passed.
+
+**[47/47 tasks possible with the available inputs and hardware](COMPATIBILITY_PLAN.md#what-remains-after-the-rtx-4070-tests)** · 47/51 overall. One task needs upstream clarification. Three need independent same-family GPU pairs. These counts include diagnostic work. The [inference roadmap](docs/INFERENCE_PLAN.md) is a separate proposal.
+
 **[184/184 new paired cases](benchmarks/field/compiler_pair/README.md)** · 46 upstream kernel entries, four inputs each. Both PyTorch builds on one M5 matched the RTX 4070 Laptop GPU and CPU references. Maximum absolute M5–CUDA difference was 4.77 × 10⁻⁷. This is a correctness comparison.
 
 | Area | Verified on each M5 build | Remaining limit |
 | --- | --- | --- |
-| U02 · Triton | 68/68 using MPS tensor blocks, including in-place SwiGLU gradients. Native Metal also passed 60/60 overlapping LLVM cases, up from 44. | Arbitrary JIT functions, synchronization, tuning policies and target-specific operations |
+| U02 · Triton | 68/68 using MPS tensor blocks, including in-place SwiGLU gradients. Native Metal now passes the same 68/68 via LLVM, including all eight four-warp cases. | Arbitrary JIT functions, synchronization, tuning policies and target-specific operations |
 | U01 · CUDA C++ | 116/116 from llm.c, including forward and backward kernels, cooperative group ranks and bias reductions | General CUDA language support, device linking and external SDKs |
 
 **[Attention, graph replay and two-rank tests](benchmarks/field/two_devices/README.md)** · Results per PyTorch build on the same M5, with implicit MPS fallback disabled.
@@ -417,7 +421,7 @@ Work in numerical order. Record the old failure, implement a shared route, test 
 - [ ] **U02 General Triton compilation** — Support intermediate representation, control flow, autotuning, memory and synchronization semantics beyond selected AST patterns. Run unseen packages.
   - [x] **U02-A** · Execute the original Triton reference suite.
   - [x] **U02-B** · Match all 200 additional exported pointwise programs to independent references.
-  - [x] [17 upstream Triton entries](benchmarks/field/compiler_pair/README.md) passed 68/68 paired cases. The native LLVM path also passed the 60 primary cases.
+  - [x] [17 upstream Triton entries](benchmarks/field/compiler_pair/README.md) passed 68/68 paired cases. The native LLVM path passed all 60 primary cases and all eight additional SwiGLU cases.
   - [ ] **U02-C** · Support general Triton JIT, arbitrary synchronization, autotuning and target-specific operations.
   - [x] [Liger GeGLU and tiled SwiGLU with padded strides](validation/round138/README.md)
   - [x] [Compatibility benchmark](benchmarks/compatibility/README.md) · 100/100 on the M5 from source and wheel.

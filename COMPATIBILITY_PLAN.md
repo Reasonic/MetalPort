@@ -28,6 +28,10 @@ The 30 local checks include the native-queue test on the verified PyTorch 2.14 b
 
 ## What remains after the RTX 4070 tests
 
+**47/47 checks feasible with the current devices and sources are complete.** Four tasks still depend on external inputs, listed below. This is the boundary of this 51-task plan. Broader compiler and runtime support remains [partial](CHECKLIST.md#partial-items).
+
+The [latest verification](benchmarks/field/two_devices/README.md#verification-scope) repeated the live two-rank tests, extended the native Triton path to 68/68 and reran the Mac panels. The [upstream review](benchmarks/field/rtx/README.md#cupy-and-binary-execution) found no source correction for the pinned CuPy cases.
+
 [Additional checks on the M5 and 4070](benchmarks/field/two_devices/README.md) covered 84 attention cases, 26 edited CuPy cases and 57 source replays per Mac build. The two physical ranks verified five staged operations and seven failure conditions. The [second-Mac runner](benchmarks/field/two_devices/ranks.py) also passed a single-M5 loopback. None of these checks supplies the missing upstream decisions or independent same-family GPUs.
 
 | Task | Dependency | Remaining check |
@@ -101,7 +105,7 @@ The [200-layout panel](CHECKLIST.md#partial-items) passed. The previous full-fus
 
 ## U02 · Triton compilation — partial
 
-[The TritonBench comparison](benchmarks/field/compiler_pair/README.md) passed 68/68 cases through bounded MPS tensor operations. The same 60 primary cases passed the native LLVM route. In-place updates require isolated per-program spans. The compiler still needs broader JIT, synchronization and autotuning support.
+[The TritonBench comparison](benchmarks/field/compiler_pair/README.md) passed 68/68 cases through bounded MPS tensor operations. The same 68 passed the native LLVM route, including eight four-warp forward and backward cases. In-place updates require isolated per-program spans. The compiler still needs broader JIT, synchronization and autotuning support.
 
 [200 pointwise exports and 324 reductions](benchmarks/field/README.md#triton-reductions) passed. The [36 pipeline-copy tests](benchmarks/field/TRANSFERS.md#triton-copies) verified correctness. The [new GPU timeline](benchmarks/field/CLOSE6.md) shows overlap between batch copies and compute dispatches. In-kernel async copies remain synchronous.
 

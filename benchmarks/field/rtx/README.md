@@ -46,6 +46,8 @@ A separate [20-image panel](images.py) passed all 124 checks exactly. A delibera
 
 **U04.1 stays open.** The [most recent revisions checked](../../../evidence/field/rtx/upstream.json) matched the pinned source. [NVRTC on SM89](../../../evidence/field/rtx/nvidia.json) reported three undefined async operations and three invalid assignments in case 5. Case 104 compiled but its invalid negative read was excluded from CUDA execution. The [unedited build score](../../cupy/RESTORED.md) remains 199/200. A corrected revision or authoritative solver specification is still needed.
 
+A follow-up checked the latest commit for each file and the [eight related solver files](https://github.com/aladinibz/AladinEquationVinfinity/tree/09fa820d677b098821d27dc325318592b2350ecd/Sims). The MEP file is byte-identical to case 5. SOTA01 reads a packed vector and writes separate components. V6 uses separate arrays. None specifies how to write the fourth component or handle the original halo. The [overlap routine](https://github.com/NVIDIA-TAO/tao-deploy/blob/afaddd09e8182c9f6964da12a60976a855d6fb0e/nvidia_tao_deploy/cv/pointpillars/utils/rotate_iou_pycuda.py) is also unchanged. The [review record](../../../evidence/field/rtx/solver-review.json) records the tree revisions and solver digests. This was a source review only.
+
 ## TensorRT
 
 **U12.2–4** used TensorRT 10.9.0.34 on the 4070. The [static engine](../../../evidence/field/rtx/static.json) accepted four rows and rejected 1 and 9. The [dynamic engine](../../../evidence/field/rtx/dynamic.json) and [plugin engine](../../../evidence/field/rtx/plugin.json) accepted 1, 4 and 9 rows and rejected 0 and 10. Each report retains the plan hash, binding metadata, inspector layers, output bytes and runtime versions.

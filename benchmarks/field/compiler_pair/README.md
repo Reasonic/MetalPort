@@ -16,9 +16,10 @@ The maximum absolute difference from the 4070 was **4.77 × 10⁻⁷**. The larg
 | --- | ---: | ---: |
 | U02 · MPS tensor blocks, development only | 0/40 | 40/40 |
 | U02 · native Metal from Triton LLVM, primary set | 44/60 | 60/60 |
+| U02 · native Metal from Triton LLVM, additional set | Stopped on first backward case | 8/8 |
 | U01 · CUDA C++ to Metal, development only | 60/68 | 68/68 |
 
-The first column records different stages of development. The original tensor-block executor rejected the new development cases. The native baseline came later and already passed 44. The 60 native cases repeat the same inputs as the primary Triton panel. They contribute **zero** extra cases to 184. The additional SwiGLU calls use the tensor-block path only.
+The first column records different stages of development. The original tensor-block executor rejected the new development cases. The native baseline came later and already passed 44. Both Triton paths now pass all 68 inputs. Running the same inputs twice contributes **zero** extra cases to 184.
 
 ### U02 · Triton
 
@@ -27,6 +28,7 @@ The [TritonBench sources](https://github.com/thunlp/TritonBench/tree/603e28a5050
 * **Tensor blocks.** MetalPort evaluates bounded scalar control and addresses on the host. PyTorch executes the tensor work on MPS. The new path handles prefix masks, strided and wrapped addresses, 1D blocks, cumulative sums and selected reductions. Unpadded scan kernels run on full blocks. The harness rejects missing fill values on partial loads. Separate tests use odd widths and padding.
 * **Device functions and updates.** A later [SwiGLU test](transfer.py) calls the original Python forward and backward wrappers, including their launch settings, on both GPUs. A leaf JIT function computes the activation. The backward caller overwrites two inputs. MetalPort checks unique storage, matching contiguous reads and writes per program, and disjoint writes across the grid. It snapshots aliased results before committing. The test checks buffer identity and both gradients.
 * **Native Metal.** The 4070 compiled and ran 60 matching Triton 3.5.1 specializations for SM89 with one warp, three stages and FP fusion enabled. Both Mac runs consumed the same exported LLVM archive. Full-warp shuffles now honor boundary lanes. Typed shared copies preserve 32-bit storage, including zero-filled copies. Packed tiles track initialization within the threadgroup memory budget. Large unrolled kernels share checked memory routines. This reduced the largest forward scan shader from 989,014 to 365,406 bytes. Copies remain synchronous.
+* **Four-warp specializations.** The [additional native test](native_transfer.py) runs the underlying upstream JIT functions on the RTX 4070 at widths 7, 32, 63 and 129. It compares against the original wrapper controls and exports the actual LLVM and alignment requirements. On M5, the first backward launch used to fail the overlap check because some lanes repeated reads from a buffer that another lane updated. The compiler now drops repeated lanes only for straight-line programs where the lane bits used for addresses and values are independent of the replica index, every store excludes the replicas and no synchronization or shared state is involved. [Negative tests](../../../tests/test_compiler_pair.py) exercise duplicate writers, cross-program conflicts, non-replicated addresses and malformed guards. The reference tolerances are unchanged.
 * **Callers.** Six more original Python wrappers ran three times each on M5 against PyTorch CPU results. The run recorded 56 tuning trials and four cache hits per build. Trials use isolated buffers and require bitwise agreement. These 18 calls are separate from the paired GPU count.
 
 Try `python -m metalport run --compiler --triton-blocks benchmarks/field/compiler_pair/example.py` with the [included script](example.py). The Python equivalent is `use_compiler(triton_blocks=True)` inside a MetalPort-enabled inference session. See the [compiler options](../../../COMPATIBILITY.md).
@@ -72,9 +74,10 @@ python "$b/panel.py" U02 cuda all "$d/U02-cuda.json"
 python "$b/native.py" cuda "$d/native-cuda.json"
 python "$b/panel.py" U01 cuda all "$d/U01-cuda.json"
 python "$b/transfer.py" cuda "$d/transfer-cuda.json"
+python "$b/native_transfer.py" cuda "$d/native-transfer-cuda.json"
 ```
 
-Copy `U02.npz`, `U01.npz`, `transfer.npz`, `llvm.json.gz` and the four CUDA reports from that directory to the same relative directory on the Mac. Compare the archive hash with the freshly generated native report. Run once per Mac environment.
+Copy `U02.npz`, `U01.npz`, `transfer.npz`, `llvm.json.gz`, `transfer-llvm.json.gz` and the five CUDA reports from that directory to the same relative directory on the Mac. Check both archive hashes against the corresponding native reports. Run once per Mac environment.
 
 ```sh
 set -e
@@ -87,6 +90,7 @@ done
 python "$b/native.py" mps "$d/native-$v.json"
 python "$b/callers.py" "$d/callers-$v.json"
 python "$b/transfer.py" mps "$d/transfer-$v.json"
+python "$b/native_transfer.py" mps "$d/native-transfer-$v.json"
 ```
 
 After both builds finish, run `python "$b/verify.py" --inputs --run-dir "$d"` to check the new reports against each other and the local archives. Historical baselines are excluded in this mode.

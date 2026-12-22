@@ -1,0 +1,70 @@
+{
+  "5": {
+    "tree": "09fa820d677b098821d27dc325318592b2350ecd",
+    "source": "Sims/ct_entropy_solver_14momentKurtisis.py",
+    "latest_file_commit": "0ae78ada75a1725649fadb84a10e6aff809345e3",
+    "variants": [
+      {
+        "path": "Sims/ct_entropy_solver_14moment.py",
+        "sha256": "aa45c1f7e49ad6e3277005b09096f06dc8297dae1829f69703823de5e075160d",
+        "async_helper": true,
+        "packed_q_read": false,
+        "scalar_q_stores": false
+      },
+      {
+        "path": "Sims/ct_entropy_solver_14momentKurtisis.py",
+        "sha256": "1c2648757ac54208c6c53fa6a0160a812a88127064fd25473c3af1fdf34bafeb",
+        "async_helper": true,
+        "packed_q_read": true,
+        "scalar_q_stores": true
+      },
+      {
+        "path": "Sims/ct_entropy_solver_14momentMEP.py",
+        "sha256": "1c2648757ac54208c6c53fa6a0160a812a88127064fd25473c3af1fdf34bafeb",
+        "async_helper": true,
+        "packed_q_read": true,
+        "scalar_q_stores": true
+      },
+      {
+        "path": "Sims/ct_entropy_solver_14momentML.py",
+        "sha256": "e6263bb12ff1fba59b4997779a836731d651d5656239aa2fed2877ef17b7d2e6",
+        "async_helper": true,
+        "packed_q_read": false,
+        "scalar_q_stores": false
+      },
+      {
+        "path": "Sims/ct_entropy_solver_14momentSOTA.py",
+        "sha256": "1e80f7605c58a771dc3247f0908092d250aae08996d3ce2e92c020b05570e4c9",
+        "async_helper": true,
+        "packed_q_read": false,
+        "scalar_q_stores": false
+      },
+      {
+        "path": "Sims/ct_entropy_solver_14momentSOTA01.py",
+        "sha256": "9235939966b9ad87c49c3f40ba9a987618959be734b83dd15481ad4996d0e670",
+        "async_helper": true,
+        "packed_q_read": true,
+        "scalar_q_stores": false
+      },
+      {
+        "path": "Sims/ct_entropy_solver_14momentSOTA02.py",
+        "sha256": "e6263bb12ff1fba59b4997779a836731d651d5656239aa2fed2877ef17b7d2e6",
+        "async_helper": true,
+        "packed_q_read": false,
+        "scalar_q_stores": false
+      },
+      {
+        "path": "Sims/ct_entropy_solver_14momentV6.py",
+        "sha256": "939dff7c129e7bd696c506c6af85e9d5df12b07fea98fb775b0a31cadfcb9dde",
+        "async_helper": false,
+        "packed_q_read": false,
+        "scalar_q_stores": false
+      }
+    ]
+  },
+  "104": {
+    "tree": "afaddd09e8182c9f6964da12a60976a855d6fb0e",
+    "source": "nvidia_tao_deploy/cv/pointpillars/utils/rotate_iou_pycuda.py",
+    "latest_file_commit": "de8b04c1c45f1b9398599ae8556672393c4d26de"
+  }
+}

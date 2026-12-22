@@ -22,6 +22,14 @@ The same M5 ran PyTorch 2.9.1 and 2.14.0 with implicit MPS fallback disabled. We
 - At head size 128 the deeper CUDA schedules exceeded the laptop's shared-memory limit. Both devices use two stages for FlashAttention and eight warps with one stage for recurrent attention at that size.
 - `boundary_check` clips only the named axes. A partial load requires explicit zero or NaN padding. Fully masked stores are allowed. Unchecked partial blocks, out-of-allocation access, overlapping rows and cross-program write conflicts reject before any store is published.
 
+## Verification scope
+
+The follow-up used the same physical M5 and RTX 4070 Laptop GPU. Each Mac build reproduced all 54 live rank calls and seven failure paths. We also ran [eight new native Triton specializations](../compiler_pair/README.md) on both machines. These share inputs with the existing 184 cases.
+
+We replayed the 184 compiler cases, 84 attention cases, 26 edited CuPy cases and 57 source graph outputs on each Mac build against saved CUDA references. For the [1,000-kernel panel and 168 holdouts](../thousand/README.md), we reran the evidence verifier and rounding analysis only. The separate signed run still has two FP64 exceptions on both GPUs.
+
+On PyTorch 2.9.1 the full suite passed 1,396 tests and skipped 18. The targeted 2.14.0 run with the optional solver passed 215 tests, including all 18 previously skipped. Its single skip required Transformers 4.57 and passed in the full run. We matched test names across logs. These are overlapping runs on one Mac.
+
 ## CuPy
 
 [The cross-device experiment](repairs.py) runs the [two earlier source edits](../../cupy/recovery.py) under separate hashes. Eight solver probes vary the density, heat flux and sign of the fourth moment. Eighteen overlap checks include rotated squares, disjoint boxes, four output conventions and a 65-query tail. Both GPU paths check CPU expectations with absolute and relative tolerance 0.00003. Integer sampling with power-of-two scaling keeps the solver inputs identical across processor architectures. The Mac checks each CUDA input digest before launch.
