@@ -4,6 +4,8 @@
 
 **Keep the existing defaults.** Q5_K token pairs reduced isolated projection time by up to 16.6%. On Qwen2.5 the measured request savings were 0.8–1.6%. Both long Qwen4 requests finished later with the candidate. Expert sharing helped only with favorable routing. None of the new paths cleared the release criteria.
 
+The [follow-up experiment](JOINT_EXPERTS.md) shares the routing plan and changes the private activation layout across both projections.
+
 ## Fresh model requests
 
 The control used the earlier `q6-q8` verifier on a 10-core Apple M5 with 32 GB and llama.cpp b13044. The candidate added Q5_K token pairs. Both workers used the same executable and libraries except for the Metal library. These are greedy tests. The target always scores the full vocabulary. They provide no sampling or cross-device guarantee.

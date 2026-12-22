@@ -1,6 +1,7 @@
 """Check tensor outputs and time Metal schedules in alternating order."""
 
 import argparse
+from collections import Counter
 import hashlib
 import json
 from pathlib import Path
@@ -16,12 +17,14 @@ from .build_streams_v15 import MODES as STREAMS
 from .check_prefill import parse_results, PAIR_CASES, PAIR_SIDE
 from .check_sparse import run_probe
 
+ORDERED_BLOCKS = {"ordered-block", "verify-experts", "verify-down", "joint-experts"}
+BLOCK_SUITES = ORDERED_BLOCKS | {"expert-block"}
+
 SHORT = {"delta", "below", "strided", "odd", "small", "channel", "decode"}
 LONG = {"long", "short", "boundary", "odd_strided"}
 
 
 def check_teams(mode, log):
-    from collections import Counter
     from .build_verify_teams import MODES
 
     if mode not in MODES:
@@ -39,7 +42,7 @@ def check_teams(mode, log):
 
 
 def results(suite, binary, first):
-    if suite in ("expert-block", "ordered-block", "verify-experts", "verify-down"):
+    if suite in BLOCK_SUITES:
         cases = {
             "mixed",
             "distinct",
@@ -54,6 +57,8 @@ def results(suite, binary, first):
             "down_shared",
             "down_holes",
         }
+        if suite == "joint-experts":
+            cases |= {"random", "repeat", "twice", "exposed", "separate"}
         return parse_results(first.stdout.decode(), cases)
     if suite in ("expert-reuse", "short-swiglu"):
         cases = {
@@ -258,6 +263,11 @@ def results(suite, binary, first):
         return parse_results(
             first.stdout.decode(), FUSION_CASES | SIDE_OUTPUTS, SIDE_OUTPUTS
         )
+    if suite == "joint-prompt":
+        return parse_results(
+            first.stdout.decode(),
+            {"uniform", "skew", "boundary", "empty", "single", "visible", "short"},
+        )
     if suite == "experts":
         return parse_results(first.stdout.decode(), PAIR_CASES | PAIR_SIDE, PAIR_SIDE)
     extra = subprocess.run([binary, "delta"], capture_output=True, check=True)
@@ -268,8 +278,6 @@ def results(suite, binary, first):
 
 
 def check_causal(stderr):
-    from collections import Counter
-
     expected = {
         f"MP_PROMPT_HEADS {2044 if k == 30720 else 2048} {k} 16 2 2051 1": 19
         for k in (2048, 8192, 16384, 30720, 32768)
@@ -279,8 +287,54 @@ def check_causal(stderr):
         raise ValueError(f"Unexpected causal prompt dispatches {actual}")
 
 
+def check_joint_prompt(mode, log):
+    from .build_joint_prompt import MODES
+
+    counts = Counter(
+        line for line in log.splitlines() if line.startswith("MP_COMPACT ")
+    )
+    expected = (
+        {}
+        if mode == "control"
+        else {
+            "MP_COMPACT 2048 512 8 2048": 2,
+            "MP_COMPACT 1024 768 4 513": 1,
+            "MP_COMPACT 768 512 2 256": 1,
+            "MP_COMPACT 768 512 2 257": 1,
+        }
+    )
+    if mode not in MODES or counts != expected:
+        raise ValueError(f"Unexpected prompt dispatches {counts}")
+
+
+def check_joint(mode, log):
+    from .build_joint_experts import MODES
+
+    actual = Counter(
+        line
+        for line in log.splitlines()
+        if line.startswith(("MP_SHORT_GLU ", "MP_JOINT "))
+    )
+    expected = Counter({"MP_SHORT_GLU 2048 768 8 4": 1, "MP_SHORT_GLU 1024 512 8 4": 2})
+    for width, count in [(2048, 30), (768, 1), (1024, 3)]:
+        key = (
+            f"MP_SHORT_GLU {width} 512 8 4"
+            if mode == "control"
+            else f"MP_JOINT {width} 512 {width}"
+        )
+        expected[key] += count
+    if mode not in MODES or actual != expected:
+        raise ValueError(f"Wrong joint dispatches {actual}")
+    for name, active in (
+        ("plan", mode in ("sorted", "striped")),
+        ("joint_glu", mode != "control"),
+        ("joint_down", mode != "control"),
+    ):
+        if ("loaded kernel_mp_" + name in log) != active:
+            raise ValueError(f"Wrong pipeline {name} for {mode}")
+
+
 def check_block(mode, stderr, *, uses_down=False):
-    from collections import Counter
     from .build_down_rows import CONFIG
 
     counts = Counter(line for line in stderr.splitlines() if "MP_SHORT_GLU" in line)
@@ -300,7 +354,6 @@ def check_block(mode, stderr, *, uses_down=False):
 
 
 def check_glu(mode, stderr):
-    from collections import Counter
     from .build_short_swiglu import CONFIG
     from .build_gate_rows import CONFIG as ROWS
 
@@ -320,8 +373,6 @@ def check_glu(mode, stderr):
 
 
 def check_replay_dispatches(mode, stderr):
-    from collections import Counter
-
     observed = Counter(x for x in stderr.splitlines() if "MP_REPLAY_CONV" in x)
     expected = {
         "MP_REPLAY_CONV 8192 2048 8192": 81,
@@ -336,7 +387,7 @@ def check_replay_dispatches(mode, stderr):
 def screen(root, suite, rounds, *, modes_override=None):
     if rounds < 2 or rounds % 2:
         raise ValueError("Use an even number of rounds")
-    if suite in ("expert-block", "ordered-block", "verify-experts", "verify-down"):
+    if suite in BLOCK_SUITES:
         from .build_down_rows import MODES
 
         modes, probe, args, focus = (
@@ -345,6 +396,10 @@ def screen(root, suite, rounds, *, modes_override=None):
             ["block"],
             ("mixed", "shared", "down_mixed"),
         )
+        if suite == "joint-experts":
+            from .build_joint_experts import MODES
+
+            modes, args, focus = MODES, ["joint"], ("mixed", "shared", "distinct")
         if suite == "verify-down":
             from .build_verify_down import MODES
 
@@ -557,6 +612,15 @@ def screen(root, suite, rounds, *, modes_override=None):
             ["quick"],
             ("streams", "shared"),
         )
+    elif suite == "joint-prompt":
+        from .build_joint_prompt import MODES
+
+        modes, probe, args, focus = (
+            MODES,
+            "joint_prompt_probe.cpp",
+            [],
+            ("uniform", "skew", "boundary"),
+        )
     elif suite == "experts":
         modes, probe, args, focus = (
             EXPERTS,
@@ -596,20 +660,20 @@ def screen(root, suite, rounds, *, modes_override=None):
                         proc = subprocess.run(
                             [binary, *args], capture_output=True, check=True
                         )
-                    if suite in (
-                        "expert-block",
-                        "ordered-block",
-                        "verify-experts",
-                        "verify-down",
-                    ):
+                    if suite == "joint-prompt":
+                        check_joint_prompt(mode, proc.stderr.decode(errors="replace"))
+                    if suite in BLOCK_SUITES:
                         log = proc.stderr.decode(errors="replace")
-                        check_block(
-                            mode,
-                            log,
-                            uses_down=suite in ("verify-experts", "verify-down"),
-                        )
+                        if suite == "joint-experts":
+                            check_joint(mode, log)
+                        else:
+                            check_block(
+                                mode,
+                                log,
+                                uses_down=suite in ("verify-experts", "verify-down"),
+                            )
                         if (
-                            suite in ("ordered-block", "verify-experts", "verify-down")
+                            suite in ORDERED_BLOCKS
                             and "loaded kernel_moe_reduce_f32_n_expert_used=8"
                             not in log
                         ):
@@ -748,6 +812,8 @@ if __name__ == "__main__":
             "ordered-block",
             "verify-experts",
             "verify-down",
+            "joint-experts",
+            "joint-prompt",
             "q5-prompt",
             "short-swiglu",
             *experiments,

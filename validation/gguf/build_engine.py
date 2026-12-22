@@ -39,7 +39,14 @@ def paired_sources(raw, mode):
     return apply(shared_sources(raw, mode), "pair4")
 
 
+def joint_sources(raw, mode):
+    from .build_joint_prompt import apply
+
+    return apply(shared_sources(raw, mode), "compact16", short=True)
+
+
 VERIFICATION = {
+    "q6-q8-joint": (build_short_q6.HASHES, joint_sources),
     "standard": (build_verify_teams.HASHES, patch_sources),
     "q6": (build_short_q6.HASHES, short_q6_sources),
     "q6-q8": (build_short_q6.HASHES, shared_sources),
@@ -105,7 +112,7 @@ if __name__ == "__main__":
         "--verification",
         choices=tuple(VERIFICATION),
         default="standard",
-        help="Choose optional Q6_K reuse, Q8_0 barrier reduction and Q5_K token pairs",
+        help="Choose optional Q6_K and Q8_0 reuse, Q5_K token pairs or joint expert scheduling",
     )
     parser.add_argument(
         "--gate-step",

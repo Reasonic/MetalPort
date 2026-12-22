@@ -128,6 +128,10 @@ python -m validation.gguf.transfer_dense "$q35" "$release" "$work/context" "$wor
 
 The layout reports record changed tensors under `failures`. The experimental early cast is expected to fail. The validation-only context build requests three rollback slots on both modified backends. This exercises recurrent state handling with one model while keeping the stock control unchanged.
 
+### Joint expert schedules
+
+See [joint expert scheduling](../../docs/JOINT_EXPERTS.md#reproduce) to build the optional `q6-q8-joint` backend, compare it with `q6-q8` one worker at a time and run the prompt and verification tensor screens.
+
 ### Target-only verification and short projections
 
 This diagnostic uses the [b13044 build](../../docs/QWEN4_METALPORT.md#build-once) on Apple silicon. Set `root` to the build containing `source`, `packed` and `stock`, and `model` to the first model shard. Use a new output directory. The fixture generator writes IDs to local files. Share only the reports, which contain hashes and timings.

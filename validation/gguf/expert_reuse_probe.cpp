@@ -29,7 +29,10 @@ static bool probe(ggml_backend_t gpu, int k, int m, int n, int top, int banks,
             y = patterns.front()=="geglu" ? ggml_geglu_split(t.ctx, y, up) : ggml_swiglu_split(t.ctx, y, up);
         }
         if (block) {
-            auto * projected = ggml_mul_mat_id(t.ctx, down, y, ids);
+            if (patterns.front()=="exposed") ggml_set_output(y);
+            auto * selected = patterns.front()=="separate" ?
+                ggml_view_2d(t.ctx, storage, top, n, storage->nb[1], sizeof(int32_t)) : ids;
+            auto * projected = ggml_mul_mat_id(t.ctx, down, y, selected);
             if (down_only) {
                 y = projected;
             } else {
@@ -116,7 +119,8 @@ int main(int argc,char ** argv) {
     if (swiglu && setenv("MP_TRACE_VERIFY","1",1)) return 1;
     auto * gpu = ggml_backend_metal_init();
     if (!gpu) return 1;
-    ordered = argc==2 && !strcmp(argv[1],"ordered");
+    const bool joint = argc==2 && !strcmp(argv[1],"joint");
+    ordered = joint || (argc==2 && !strcmp(argv[1],"ordered"));
     block = ordered || (argc==2 && !strcmp(argv[1],"block"));
     if (block) {
         swiglu = true;
@@ -125,6 +129,11 @@ int main(int argc,char ** argv) {
                && probe(gpu,2048,768,4,8,1,{"deep"})
                && probe(gpu,1024,512,4,4,1,{"top4"})
                && probe(gpu,1024,512,3,8,1,{"short"});
+        if (joint) {
+            ok = ok && probe(gpu,1024,512,4,8,1,{"random","repeat","twice"})
+                    && probe(gpu,1024,512,4,8,1,{"exposed"})
+                    && probe(gpu,1024,512,4,8,1,{"separate"});
+        }
         down_only = true;
         ok = ok && probe(gpu,2048,512,4,8,6,{"mixed","shared","holes"},true);
         ggml_backend_free(gpu);

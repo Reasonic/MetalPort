@@ -57,6 +57,7 @@ If even perfect proposals miss 90, fix verification first. If verification fits 
 ## 2. Build two reusable execution paths
 
 - [x] Measure [Q5_K token pairs, IQ4_XS gate sharing, Q4_K two-way and four-way down projections and Q6_K load order](WEIGHT_REUSE.md). Keep the measured Q5 candidate opt-in and retain the existing default.
+- [x] Test [shared routing across gate, up, SwiGLU and down](JOINT_EXPERTS.md) for prompt processing and short verification. Keep the combined schedule experimental.
 - [ ] Profile mixed expert routing and dense projection costs together under sustained load. Require an end-to-end gain on representative fresh requests before enabling a new schedule.
 
 | Work | First experiment | How to decide |
