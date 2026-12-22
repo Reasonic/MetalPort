@@ -39,7 +39,7 @@ def check_teams(mode, log):
 
 
 def results(suite, binary, first):
-    if suite in ("expert-block", "ordered-block"):
+    if suite in ("expert-block", "ordered-block", "verify-experts", "verify-down"):
         cases = {
             "mixed",
             "distinct",
@@ -126,6 +126,11 @@ def results(suite, binary, first):
                 "straight",
             },
         )
+    if suite == "verify-q5":
+        return parse_results(
+            first.stdout.decode(),
+            {"large", "deep", "shallow", "odd_k", "eight", "tail", "three"},
+        )
     if suite == "verify-depths":
         cases = {f"q6_k{k}" for k in (256, 512, 768, 1024, 1536, 2048, 4096, 8192)}
         return parse_results(first.stdout.decode(), cases | {"q6_down", "q6_narrow"})
@@ -154,7 +159,7 @@ def results(suite, binary, first):
                 "q6one",
             },
         )
-    if suite == "verify-teams":
+    if suite in ("verify-teams", "verify-stream"):
         return parse_results(
             first.stdout.decode(),
             {
@@ -274,7 +279,7 @@ def check_causal(stderr):
         raise ValueError(f"Unexpected causal prompt dispatches {actual}")
 
 
-def check_block(mode, stderr):
+def check_block(mode, stderr, *, uses_down=False):
     from collections import Counter
     from .build_down_rows import CONFIG
 
@@ -289,7 +294,7 @@ def check_block(mode, stderr):
         }
     )
     if counts != expected or ("loaded kernel_mul_mv_id_q4_K_f32_down" in stderr) != (
-        mode in CONFIG or mode == "selected"
+        uses_down or mode in CONFIG or mode == "selected"
     ):
         raise ValueError(f"Missing pipeline or wrong block trace {counts}")
 
@@ -331,7 +336,7 @@ def check_replay_dispatches(mode, stderr):
 def screen(root, suite, rounds, *, modes_override=None):
     if rounds < 2 or rounds % 2:
         raise ValueError("Use an even number of rounds")
-    if suite in ("expert-block", "ordered-block"):
+    if suite in ("expert-block", "ordered-block", "verify-experts", "verify-down"):
         from .build_down_rows import MODES
 
         modes, probe, args, focus = (
@@ -340,6 +345,14 @@ def screen(root, suite, rounds, *, modes_override=None):
             ["block"],
             ("mixed", "shared", "down_mixed"),
         )
+        if suite == "verify-down":
+            from .build_verify_down import MODES
+
+            modes, args = MODES, ["ordered"]
+        if suite == "verify-experts":
+            from .build_verify_experts import MODES
+
+            modes, args = MODES, ["ordered"]
         if suite == "ordered-block":
             modes, args = ("eight", "glu", "pair4", "plain8"), ["ordered"]
     elif suite == "short-swiglu":
@@ -396,6 +409,15 @@ def screen(root, suite, rounds, *, modes_override=None):
             ["decode-rows"],
             ("q5_large", "q6_vocab", "q8_large", "q8_narrow"),
         )
+    elif suite == "verify-q5":
+        from .build_verify_q5 import MODES
+
+        modes, probe, args, focus = (
+            MODES,
+            "verify_batch_probe.cpp",
+            ["q5"],
+            ("large", "deep", "shallow", "eight"),
+        )
     elif suite == "verify-depths":
         from .build_verify_depths import MODES
 
@@ -431,6 +453,15 @@ def screen(root, suite, rounds, *, modes_override=None):
             "prefill_probe.cpp",
             ["locality"],
             ("q5four", "q6four"),
+        )
+    elif suite == "verify-stream":
+        from .build_verify_stream import MODES
+
+        modes, probe, args, focus = (
+            MODES,
+            "prefill_probe.cpp",
+            ["teams"],
+            ("q6four", "q6small", "q6wide"),
         )
     elif suite == "verify-teams":
         from .build_verify_teams import MODES
@@ -565,11 +596,20 @@ def screen(root, suite, rounds, *, modes_override=None):
                         proc = subprocess.run(
                             [binary, *args], capture_output=True, check=True
                         )
-                    if suite in ("expert-block", "ordered-block"):
+                    if suite in (
+                        "expert-block",
+                        "ordered-block",
+                        "verify-experts",
+                        "verify-down",
+                    ):
                         log = proc.stderr.decode(errors="replace")
-                        check_block(mode, log)
+                        check_block(
+                            mode,
+                            log,
+                            uses_down=suite in ("verify-experts", "verify-down"),
+                        )
                         if (
-                            suite == "ordered-block"
+                            suite in ("ordered-block", "verify-experts", "verify-down")
                             and "loaded kernel_moe_reduce_f32_n_expert_used=8"
                             not in log
                         ):
@@ -579,6 +619,10 @@ def screen(root, suite, rounds, *, modes_override=None):
                         and b"loaded kernel_mp_gated_projection" not in proc.stderr
                     ):
                         raise ValueError("Fused gate projection did not run")
+                    if suite == "verify-q5" and (
+                        b"loaded kernel_mul_mv_q5_K_f32_reuse_" in proc.stderr
+                    ) != (mode != "control"):
+                        raise ValueError("Unexpected Q5 verification pipeline")
                     if suite == "verify-q8":
                         active = (
                             b"loaded kernel_mul_mv_q8_0_f32_columns_sync_"
@@ -592,6 +636,8 @@ def screen(root, suite, rounds, *, modes_override=None):
                             "loaded kernel_mul_mv_q6_K_f32_tokens_short_" in log
                         ) != (mode != "baseline"):
                             raise ValueError("Unexpected short projection dispatch")
+                    if suite == "verify-stream":
+                        check_teams("q5four", proc.stderr.decode(errors="replace"))
                     if suite == "verify-teams":
                         check_teams(mode, proc.stderr.decode(errors="replace"))
                     if suite == "short-swiglu":
@@ -688,16 +734,20 @@ if __name__ == "__main__":
             "k-locality",
             "tile-copy",
             "verify-teams",
+            "verify-stream",
             "verify-locality",
             "verify-batch",
             "verify-q8",
             "verify-depths",
+            "verify-q5",
             "verify-columns",
             "routes",
             "replay-conv",
             "expert-reuse",
             "expert-block",
             "ordered-block",
+            "verify-experts",
+            "verify-down",
             "q5-prompt",
             "short-swiglu",
             *experiments,

@@ -54,6 +54,17 @@ static bool measure(ggml_backend_t gpu, const char * label, ggml_type type,
 int main(int argc, char ** argv) {
     auto * gpu = ggml_backend_metal_init();
     if (!gpu) return 1;
+    if (argc == 2 && !strcmp(argv[1], "q5")) {
+        const bool ok = measure(gpu,"large",GGML_TYPE_Q5_K,2048,12288,4,8)
+                     && measure(gpu,"deep",GGML_TYPE_Q5_K,4096,8192,4,6)
+                     && measure(gpu,"shallow",GGML_TYPE_Q5_K,1024,4096,4,16)
+                     && measure(gpu,"odd_k",GGML_TYPE_Q5_K,1280,2048,4,16)
+                     && measure(gpu,"eight",GGML_TYPE_Q5_K,2048,4096,8,8)
+                     && measure(gpu,"tail",GGML_TYPE_Q5_K,1024,1031,4,8)
+                     && measure(gpu,"three",GGML_TYPE_Q5_K,1536,4096,3,8);
+        ggml_backend_free(gpu);
+        return ok ? 0 : 1;
+    }
     if (argc == 2 && !strcmp(argv[1], "q8")) {
         bool ok = measure(gpu, "small", GGML_TYPE_Q8_0, 960, 960, 4, 48)
                && measure(gpu, "gate", GGML_TYPE_Q8_0, 2048, 512, 4, 40)

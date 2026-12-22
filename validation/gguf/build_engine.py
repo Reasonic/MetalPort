@@ -33,10 +33,17 @@ def shared_sources(raw, mode):
     return apply(short_q6_sources(raw, mode), "four")
 
 
+def paired_sources(raw, mode):
+    from .build_verify_q5 import apply
+
+    return apply(shared_sources(raw, mode), "pair4")
+
+
 VERIFICATION = {
     "standard": (build_verify_teams.HASHES, patch_sources),
     "q6": (build_short_q6.HASHES, short_q6_sources),
     "q6-q8": (build_short_q6.HASHES, shared_sources),
+    "q5-q6-q8": (build_short_q6.HASHES, paired_sources),
 }
 
 
@@ -98,7 +105,7 @@ if __name__ == "__main__":
         "--verification",
         choices=tuple(VERIFICATION),
         default="standard",
-        help="Opt in to shared Q6_K weights and optionally a single Q8_0 reduction barrier",
+        help="Choose optional Q6_K reuse, Q8_0 barrier reduction and Q5_K token pairs",
     )
     parser.add_argument(
         "--gate-step",

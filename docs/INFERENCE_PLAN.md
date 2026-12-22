@@ -56,6 +56,9 @@ If even perfect proposals miss 90, fix verification first. If verification fits 
 
 ## 2. Build two reusable execution paths
 
+- [x] Measure [Q5_K token pairs, IQ4_XS gate sharing, Q4_K two-way and four-way down projections and Q6_K load order](WEIGHT_REUSE.md). Keep the measured Q5 candidate opt-in and retain the existing default.
+- [ ] Profile mixed expert routing and dense projection costs together under sustained load. Require an end-to-end gain on representative fresh requests before enabling a new schedule.
+
 | Work | First experiment | How to decide |
 | --- | --- | --- |
 | Fresh prompts | Use the trace to select dense projections, routed experts or attention. Pack the existing quantized bits and scales once in bounded, memory-mapped tiles. Group work by actual expert load and avoid intermediate copies. | Count conversion, cold start and steady-state cost separately. Reject extra swap, changed quantization or slower complete requests. |

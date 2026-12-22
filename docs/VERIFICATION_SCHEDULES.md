@@ -12,6 +12,8 @@ These experiments change how Metal reads quantized weights when verifying severa
 
 The selectors use tensor and graph properties. They do not inspect a model name, prompt, expected continuation or layer number. The Qwen4 head remains a separate, explicitly selected plugin.
 
+See [weight reuse during verification](WEIGHT_REUSE.md) for the optional Q5_K pair build and the routed expert experiments.
+
 ## Build and reproduce
 
 Use the [pinned source and binaries](QWEN4_METALPORT.md#build-once). Choose a new directory for each build. Omit the plugin on ordinary models. For the optional Qwen4 tests, add `--plugin qwen4-mtp` to each build and use the [long fixture check](NATIVE_ENGINE.md#optional-qwen4-plugin).
