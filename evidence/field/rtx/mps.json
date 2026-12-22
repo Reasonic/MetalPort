@@ -1,0 +1,20 @@
+{
+  "stage_bytes_and_reuses": [
+    [
+      128,
+      0
+    ],
+    [
+      128,
+      1
+    ],
+    [
+      128,
+      2
+    ]
+  ],
+  "last_reset_freed_pool": true,
+  "output_preserved": true,
+  "torch": "2.14.0",
+  "device": "mps"
+}

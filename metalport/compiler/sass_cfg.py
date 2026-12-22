@@ -227,6 +227,8 @@ def guarded_word(words, incoming, writes, use, reg, kind="word", sites=None):
                     invalid = True
             elif not invalid and reg in writes[prev]:
                 if writes[prev][reg] == kind:
+                    if sites is not None:
+                        sites.add(prev)
                     found = True
                     continue
                 # The conflicting definition poisons this path. Only
@@ -341,6 +343,8 @@ def verify(
                     and reg < 255
                     or kind == "predicate"
                     and 512 <= reg < 519
+                    or kind in ("cache-low", "cache-high")
+                    and 256 <= reg < 318
                 )
                 and len(proven) < 64
             ):
@@ -448,7 +452,7 @@ def lower(
     raw = list(struct.iter_unpack("<QQ", code))
     require(all(b >> 62 == 0 for a, b in raw), "Unknown SASS control flags")
     words = [(a, b & ((1 << 41) - 1)) for a, b in raw]
-    from .sass_targets import resolve_yields
+    from .sass_targets import resolve_yields, is_trap
 
     stop = resolve_yields(
         words, getattr(params, "arch", 89), limit, exits[-1] // 16 + 1
@@ -494,7 +498,9 @@ def lower(
             from .sass_calls import expand, unpredicate
 
             words, edges, targets, returns, guards = unpredicate(
-                *expand(words, {}, entry_graph), grouped=grouped
+                *expand(words, {}, entry_graph),
+                grouped=grouped,
+                separate=getattr(params, "cuda128", False) and not grouped,
             )
     labels = set(targets.values())
     if getattr(params, "arch", 89) >= 90:
@@ -569,7 +575,8 @@ def lower(
     direct = getattr(params, "arch", 89) <= 75
     hopper = getattr(params, "arch", 89) >= 90
     blackwell = getattr(params, "arch", 89) >= 100
-    parents = predecessors(words, edges) if hopper else None
+    cuda128 = getattr(params, "cuda128", False)
+    parents = predecessors(words, edges) if hopper or cuda128 else None
 
     def check_descriptor(desc):
         if direct and desc == 62:
@@ -1299,6 +1306,9 @@ def lower(
                 (f"@{ok} bra resume{pc};", "trap;", "bra done;", f"resume{pc}:")
             )
             continue
+        if is_trap(params, a, mod):
+            lines.append("trap;")
+            continue
         trap_width = 16 if hopper else 19
         if (
             getattr(params, "traps", None)
@@ -1325,11 +1335,42 @@ def lower(
             need(src, hints[src])
             writes[pc][256 + dst] = hints[src]
             continue
+        if (
+            cuda128
+            and op == 0x7882
+            and not src
+            and not mod
+            and dst < 62
+            and condition == 7
+            and imm == (0x14F00000 if dst % 2 else 0)
+        ):
+            writes[pc][256 + dst] = "cache-high" if dst % 2 else "cache-low"
+            continue
         if (op == 0x73C2 or hopper and op == 0x72CA) and helpers is not None:
             # R2UR broadcasts one active lane. For an uninterrupted
             # sequence of pure scalar operations on parameters and
             # uniform registers every lane computes the same word.
             require(not imm and condition == 7 and mod == 0xE0000 and src < limit)
+            if cuda128 and dst < 62:
+                # A cache hint consists of two exact constant words, sometimes
+                # initialized under the same guard in disjoint basic blocks.
+                # Track these only as policy tags, never as addresses.
+                sites = set()
+                bits = 0x14F00000 if dst % 2 else 0
+                if (
+                    guarded_word(words, parents, writes, pc, src, "word", sites)
+                    and sites
+                    and all(
+                        words[j]
+                        in (
+                            (bits << 32 | src << 16 | 0x7802, 0xF00),
+                            (bits << 32 | 0xFF000000 | src << 16 | 0x7424, 0x78E00FF),
+                        )
+                        for j in sites
+                    )
+                ):
+                    writes[pc][256 + dst] = "cache-high" if dst % 2 else "cache-low"
+                    continue
             pending = {src}
             skip_until = pc
             for j in range(pc - 1, max(-1, pc - 129), -1):
@@ -1384,6 +1425,7 @@ def lower(
                         0x7836,
                         0x7802,
                         0x7624,
+                        0x7424,
                         0x7C10,
                         0x7423,
                         0x7C02,
@@ -3271,7 +3313,7 @@ def lower(
                             )
                         )
                     )
-                    for v, m in words[pc + 1 : pc + 20]
+                    for v, m in words[pc + 1 : pc + (128 if cuda128 else 20)]
                 )
             if low_lea and condition == 7:
                 flag = mod >> 17 & 7
@@ -3854,7 +3896,13 @@ def lower(
                     delta = integer.join(uniform(desc), uniform(desc + 1))
                 address = emit("d", ("add.s64", f"{base}, {delta}"))
             else:
-                check_descriptor(desc)
+                if cuda128 and op == 0x7981 and mod == 0x200C2E1900:
+                    require(desc < 62 and not desc % 2)
+                    need(256 + desc, "cache-low")
+                    need(257 + desc, "cache-high")
+                    mod = 0xC1E1900
+                else:
+                    check_descriptor(desc)
                 address = ptr(src)
             offset = imm >> 8
             byte = (
@@ -4215,4 +4263,5 @@ def lower(
     return [
         f"mov.u32 %r{i}, 0;" if i < 255 else f"setp.ne.u32 %p{i - 512}, 0, 0;"
         for i in sorted(guarded)
+        if i < 255 or i >= 512
     ] + lines

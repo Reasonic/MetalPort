@@ -1,0 +1,9 @@
+{
+  "commit": "dda8a1675580fa218c91ef21d68a8066fe528ed5",
+  "files": {
+    "setup.py": "cf5f276d6acb164b308e06326ba1b51c02db36169b5e00f7670dface87525db5",
+    "torchsort/ops.py": "1185e8ede8dc1835462281a2d1f49034899e3efcdf2d3b7591087b5c1bc62250",
+    "torchsort/isotonic_cuda.cu": "d3d089e390620ea09e99382965e02ec065054eb8c4ef6e036f9febc66ba76921",
+    "torchsort/isotonic_cpu.cpp": "4c9d8f68620fec970961d4afedcc459cbdb19e421114e331030d3e05b41a95cd"
+  }
+}

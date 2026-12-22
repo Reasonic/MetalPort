@@ -1,0 +1,12 @@
+{
+ "error": "Unsupported",
+ "status": null,
+ "image": "82718569e9c27a8e07abe1ef7203fba88a0fea296e2214863a205c5fc7a43ed6",
+ "calls": {
+  "cupy/sass": 1,
+  "cupy/from_host": 1,
+  "compiler/llvm_metal": 1,
+  "cupy/to_host": 2
+ },
+ "version": "2.14.0"
+}

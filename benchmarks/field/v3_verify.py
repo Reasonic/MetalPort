@@ -1,4 +1,4 @@
-"""Check rank reports against the pinned V3 layout and compare a repeat run."""
+"""Check rank reports against the pinned V3 or R1 layout and compare a repeat run."""
 
 import argparse
 import json
@@ -7,7 +7,7 @@ import re
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from .v3_ranges import REVISION, Checkpoint, digest, verify
+from .v3_ranges import Checkpoint, add_model, digest, verify
 
 
 def pair(directory):
@@ -31,7 +31,7 @@ def describe(ckpt, ranks):
     active = []
     for rank, info in enumerate(ranks):
         verify(
-            (info["rank"], info["world"], info["revision"]) == (rank, 2, REVISION),
+            (info["rank"], info["world"], info["revision"]) == (rank, 2, ckpt.revision),
             "Wrong rank or revision",
         )
         verify(info["layers"] == expected[1], "Missing layer execution")
@@ -110,7 +110,7 @@ def describe(ckpt, ranks):
         ranges.update(needed)
         active.append(local_calls)
     summary = dict(
-        revision=REVISION,
+        revision=ckpt.revision,
         torch=primary["torch"],
         prompt=prompt,
         tokens=tokens,
@@ -121,17 +121,42 @@ def describe(ckpt, ranks):
         range_count=len(ranges),
         seconds=max(i["seconds"] for i in ranks),
     )
+    if any("step_seconds" in i for i in ranks):
+        for info in ranks:
+            values = info["step_seconds"]
+            verify(
+                len(values) == steps
+                and all(math.isfinite(v) and v > 0 for v in values)
+                and sum(values) <= info["seconds"],
+                "Invalid per-step timing",
+            )
+        summary["step_seconds"] = [
+            max(i["step_seconds"][step] for i in ranks) for step in range(steps)
+        ]
     return summary, sorted(ranges)
+
+
+def compare_repeat(ckpt, original, fresh):
+    summary, ranges = describe(ckpt, original)
+    other, names = describe(ckpt, fresh)
+    verify(summary["torch"] == other["torch"], "Repeat changed PyTorch build")
+    verify(names == ranges, "Repeat touched different weights")
+    for old, new in zip(original, fresh, strict=True):
+        for k in ("routes", "tokens", "cache", "top", "local_fields", "prompt"):
+            verify(old[k] == new[k], f"Repeat mismatch in {k}")
+        verify(new["prefix_preserved"], "Missing prefix check")
+    return other
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("cache", type=Path)
     p.add_argument("run", type=Path)
+    add_model(p)
     p.add_argument("--write-lock", type=Path)
     p.add_argument("--repeat", type=Path)
     args = p.parse_args()
-    ckpt = Checkpoint(args.cache)
+    ckpt = Checkpoint(args.cache, model=args.model)
     original = pair(args.run)
     summary, ranges = describe(ckpt, original)
     if args.write_lock:
@@ -139,7 +164,7 @@ def main():
             hashes = dict(
                 zip(
                     ranges,
-                    pool.map(digest, (args.cache / name for name in ranges)),
+                    pool.map(digest, (ckpt.root / name for name in ranges)),
                     strict=True,
                 )
             )
@@ -147,15 +172,10 @@ def main():
             json.dump(hashes, f, indent=1)
             f.write("\n")
     if args.repeat:
-        fresh = pair(args.repeat)
-        other, names = describe(ckpt, fresh)
-        verify(summary["torch"] == other["torch"], "Repeat changed PyTorch build")
-        verify(names == ranges, "Repeat touched different weights")
-        for old, new in zip(original, fresh, strict=True):
-            for k in ("routes", "tokens", "cache", "top", "local_fields", "prompt"):
-                verify(old[k] == new[k], f"Repeat mismatch in {k}")
-            verify(new["prefix_preserved"], "Missing prefix check")
+        other = compare_repeat(ckpt, original, pair(args.repeat))
         summary["repeat_seconds"] = other["seconds"]
+        if "step_seconds" in other:
+            summary["repeat_step_seconds"] = other["step_seconds"]
         summary["repeat_exact"] = True
     print(json.dumps(summary, indent=2))
 

@@ -1,4 +1,4 @@
-"""Audit the committed M5 branch panel, unittest logs and queue fingerprints offline."""
+"""Audit the M5 branch panel, unittest logs and M5/RTX queue fingerprints offline."""
 
 import hashlib
 import json
@@ -63,7 +63,20 @@ def events(revision):
                 hashlib.sha256(struct.pack("<64f", *state, *dst)).hexdigest()
             )
     assert expected == result["replay_sha256"]
-    print("48 event completions and matching snapshots across two captures")
+    cuda = json.loads((DATA / "ordered-rtx4070.json").read_bytes())
+    assert cuda["device"] == "cuda"
+    assert cuda["hardware"] == "NVIDIA GeForce RTX 4070 Laptop GPU"
+    assert cuda["torch"] == "2.9.1+cu128"
+    for key in (
+        "schema",
+        "stable_bindings",
+        "queues",
+        "completed_events",
+        "reset_after",
+        "replay_sha256",
+    ):
+        assert result[key] == cuda[key], key
+    print("M5 and RTX 4070 Laptop GPU matched all 48 snapshots across two captures")
 
 
 def tests(version, skipped):

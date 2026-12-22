@@ -79,6 +79,7 @@ class Kernel:
     nullable_ir: str | None = field(default=None, repr=False)
 
     dynamic_ir: str | None = field(default=None, repr=False)
+    required_block: tuple = ()
 
     def storage_plan(self, size):
         if (self.dynamic_ir is not None and type(size) is int
@@ -198,6 +199,22 @@ class _Emitter:
         instruction_limit=16384 if lifted else 4096
         require(0<len(self.blocks)<=(1280 if lifted else 224) and len(self.ops)<=instruction_limit and 1<=len(self.args)<=64,
                 'Kernel exceeds compiler resource bounds')
+        # Contract only two explicitly eligible FP32 operations. Requiring
+        # one local use avoids changing a rounded product shared by a second
+        # consumer, or reading an operand from a previous loop iteration.
+        self.contractions = {}
+        products = {i: i for i in self.ops if i.opcode == "fmul" and "fmul contract float " in str(i)}
+        if products:
+            from collections import Counter
+            uses = Counter(v for inst in self.ops for v in inst.operands if v in products)
+            for inst in self.ops:
+                if inst.opcode not in ("fadd","fsub") or " contract float " not in str(inst):
+                    continue
+                for side, operand in enumerate(inst.operands):
+                    product = products.get(operand)
+                    if product is not None and uses[operand] == 1 and product.block == inst.block:
+                        self.contractions[inst] = (side, tuple(product.operands))
+                        break
         self.byte_packets=set()
         self.elementary=False
         self.directed=False
@@ -1122,6 +1139,19 @@ class _Emitter:
             value=f'int({value})'
         self.code.append(f'{self.env[i]}=atomic_{op}_explicit(b{slot}+{idx},{value},memory_order_relaxed);')
 
+    def permute_bytes(self,i,args):
+        require(len(args)==3 and _type(i)=='i32' and all(_type(a)=='i32' for a in args))
+        a,b,selector=map(self.value,args)
+        # PTX uses bit 3 of each selector to replicate the sign bit.
+        # CUDA __byte_perm clears those bits before reaching this op.
+        parts=[]
+        for j in range(4):
+            sel=f'(uint({selector})>>{4*j}u)'
+            word=f'(({sel}&4u) ? uint({b}) : uint({a}))'
+            byte=f'(({word}>>(({sel}&3u)*8u))&255u)'
+            parts.append(f'((({sel}&8u) ? 255u*({byte}>>7u) : {byte})<<{8*j}u)')
+        return '('+'|'.join(parts)+')'
+
     def funnel(self,i,args,direction,mode):
         require(len(args)==3 and _type(i)=='i32' and all(_type(a)=='i32' for a in args))
         lo,hi,s=map(self.value,args)
@@ -1150,6 +1180,8 @@ class _Emitter:
             if asm=='ptr asm "cvt.f32.f16 $0, $1;", "=f,h"':
                 require(len(args)==1 and _type(i)=='float' and _type(args[0])=='i16')
                 return f'float(as_type<half>(ushort({self.value(args[0])})))'
+            if re.fullmatch(r'ptr asm(?: sideeffect)? "prmt\.b32 \$0, *\$1, *\$2, *\$3;", "=r,r,r,r"',asm):
+                return self.permute_bytes(i,args)
             shift=re.fullmatch(r'ptr asm(?: sideeffect)? "shf\.([lr])\.(wrap|clamp)\.b32 \$0, *\$1, *\$2, *\$3;", "=r,r,r,r"',asm)
             if shift:
                 return self.funnel(i,args,shift[1],shift[2])
@@ -1297,10 +1329,12 @@ class _Emitter:
             self.code.append(f'if(!({self.value(args[0])}))'+'{fail(512u);return;}')
             return
         if fn=='mp_syncwarp':
-            # A full warp in a single-warp block can reuse the checked
-            # block rendezvous, including shared-memory phase changes.
-            require(len(args)==1 and args[0].is_constant and args[0].get_constant_value()==0xffffffff)
-            self.code.append('if(size.x*size.y*size.z!=32u){fail(64u);return;}')
+            # One block of at most 32 lanes can rendezvous at a checked block
+            # barrier only when every live lane names the whole launch mask.
+            require(len(args)==1 and _type(args[0])=='i32')
+            mask=self.value(args[0])
+            self.code.append('{uint participants=size.x*size.y*size.z;')
+            self.code.append('if(participants>32u || uint('+mask+')!=(0xffffffffu>>(32u-participants))){fail(64u);return;}}')
             self.barrier()
             return
         if fn in ('mp_sinpi','mp_cospi'):
@@ -1478,17 +1512,7 @@ class _Emitter:
         if shift:
             return self.funnel(i,args,shift[1],shift[2])
         if fn=='mp_prmt':
-            require(len(args)==3 and _type(i)=='i32' and all(_type(a)=='i32' for a in args))
-            a,b,selector=map(self.value,args)
-            # PTX uses bit 3 of each selector to replicate the sign bit.
-            # CUDA __byte_perm clears those bits before reaching this op.
-            parts=[]
-            for j in range(4):
-                sel=f'(uint({selector})>>{4*j}u)'
-                word=f'(({sel}&4u) ? uint({b}) : uint({a}))'
-                byte=f'(({word}>>(({sel}&3u)*8u))&255u)'
-                parts.append(f'((({sel}&8u) ? 255u*({byte}>>7u) : {byte})<<{8*j}u)')
-            return '('+'|'.join(parts)+')'
+            return self.permute_bytes(i,args)
         dot = re.fullmatch(r'mp_dp4a_([su])([su])', fn)
         if dot:
             require(len(args)==3 and _type(i)=='i32' and all(_type(a)=='i32' for a in args))
@@ -1559,6 +1583,12 @@ class _Emitter:
             power=args[1].get_constant_value()
             if power in (2.,3.,4.):
                 return '('+'*'.join([self.value(args[0])]*int(power))+')'
+        if fn=='llvm.exp.f32':
+            # Metal exp flushes subnormals. Shift the argument exactly by 64
+            # and round in units of 2^-149 before constructing the float bits.
+            x=self.value(args[0])
+            return (f'(({x})<=-87.33655f ? as_type<float>(uint(rint('
+                    f'precise::exp(({x})+64.f)*1.1445176965361171e17f))) : precise::exp({x}))')
         if math and math[1] in _MATH:
             return f'{_MATH[math[1]]}('+','.join(map(self.value,args))+')'
         if fn in ('llvm.fshl.i64','llvm.fshr.i64'):
@@ -1977,6 +2007,16 @@ class _Emitter:
             expr=f'({x}).x'
         elif op in _BINARY and t=='double':
             expr=f'mp_{op}({x},{xs[1]})'
+        elif i in self.contractions:
+            side, terms = self.contractions[i]
+            left, right = map(self.value, terms)
+            addend = xs[1-side]
+            if op == "fsub":
+                if side:
+                    left = f"-({left})"
+                else:
+                    addend = f"-({addend})"
+            expr = f"fma({left},{right},{addend})"
         elif op in _BINARY:
             expr=f'({x} {_BINARY[op]} {xs[1]})'
         elif op=='freeze':
@@ -2031,7 +2071,7 @@ class _Emitter:
         elif op in ('sitofp','uitofp'):
             expr=f'float({_SIGN[t]}({x}))' if op=='sitofp' else f'float({x})'
         elif op in ('icmp','fcmp'):
-            cond=re.search(r'\b[if]cmp (?:samesign )?(\w+) ',text)[1]
+            cond=re.search(r'\b[if]cmp (?:(?:samesign|contract) )?(\w+) ',text)[1]
             y=xs[1]
             if op=='icmp':
                 require(t in ('i1','i8','i16','i32','i64'))

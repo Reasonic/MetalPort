@@ -1,4 +1,4 @@
-"""Check one actual routed expert per V3 MoE layer against PyTorch CPU."""
+"""Check one actual routed expert per DeepSeek-V3 or R1 MoE layer against CPU."""
 
 import argparse
 import json
@@ -13,14 +13,16 @@ import metalport
 from benchmarks.frontier.fetch import deepseek
 from metalport.rank_stream import resident
 
-from .v3_ranges import Checkpoint, verify
+from .v3_ranges import Checkpoint, add_model, verify
 from .v3_stream import Reader, name
 from .v3_verify import describe, pair
 
 
 @torch.inference_mode()
 def check(args):
-    ckpt = Checkpoint(args.cache, lock=json.loads(args.lock.read_text()))
+    ckpt = Checkpoint(
+        args.cache, lock=json.loads(args.lock.read_text()), model=args.model
+    )
     ranks = pair(args.run)
     summary, paths = describe(ckpt, ranks)
     verify(
@@ -77,12 +79,18 @@ def check(args):
                 rows.append(dict(layer=layer, expert=expert, relative=error))
         verify(ctx.counts["e4m3.unpack/metal"] == 174, "Missing Metal decodes")
     return dict(
-        torch=torch.__version__, seed=7361, matrices=174, exact_bf16=True, rows=rows
+        torch=torch.__version__,
+        revision=ckpt.revision,
+        seed=7361,
+        matrices=174,
+        exact_bf16=True,
+        rows=rows,
     )
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
+    add_model(p)
     for arg in ("cache", "run", "lock", "out"):
         p.add_argument(arg, type=Path)
     args = p.parse_args()

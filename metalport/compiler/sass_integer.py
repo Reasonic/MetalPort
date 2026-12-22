@@ -702,6 +702,16 @@ class Integer:
             lo, hi = self.split(product)
             put(dst, lo)
             put(dst + 1, hi)
+        elif op == 0x781A and not mod and 1 <= imm <= 32:
+            put(dst, ins("and.b32", get(src), (1 << imm) - 1))
+        elif op == 0x781A and mod == 0x200 and 1 <= imm <= 32:
+            shift = 32 - imm
+            put(dst, ins("shr.s32", ins("shl.b32", get(src), shift), shift))
+        elif op == 0x7827 and mod >> 8 == 0x78E02:
+            product = ins("mul.wide.s32", get(src), imm, kind="d")
+            if extra != 255:
+                product = ins("add.u64", product, self.pair(extra), kind="d")
+            put(dst, self.split(product)[1])
         elif (
             op in (0x7225, 0x7A25, 0x7C25, 0x7825, 0x7227, 0x7A27, 0x7C27)
             and mod & ~0xE00FF == 0x7800000

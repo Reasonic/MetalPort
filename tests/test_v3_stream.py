@@ -111,3 +111,134 @@ class RangeReads(unittest.TestCase):
         self.assertEqual(old, cache_hashes(m, 1))
         block.attn.pe_cache[:, 0] = 3
         self.assertNotEqual(old, cache_hashes(m, 1))
+
+
+class ModelIdentity(unittest.TestCase):
+    def test_r1_has_separate_cache_and_downloads(self):
+        import hashlib
+        from benchmarks.field import v3_ranges as vr
+
+        # The two upstream checkpoints actually share index and header hashes.
+        # Provide identical headers but different bytes at the same offset.
+        def sha(data):
+            return hashlib.sha256(data).hexdigest()
+
+        header = (2).to_bytes(8, "little") + b"{}"
+        index = b'{"weight_map":{}}'
+        base = (
+            f"https://huggingface.co/deepseek-ai/DeepSeek-R1/resolve/{vr.R1_REVISION}/"
+        )
+
+        def fetch(path, name, limit, span=None, *, base):
+            if name == "model.safetensors.index.json":
+                data = index
+            elif name in ("tokenizer.json", "config.json"):
+                data = name.encode()
+            elif span == (0, 1048576):
+                data = header
+            else:
+                self.assertEqual(span, (10, 13))
+                data = b"one"
+            path.write_bytes(data)
+
+        with (
+            tempfile.TemporaryDirectory() as temp,
+            patch.multiple(
+                vr,
+                INDEX_SHA=sha(index),
+                R1_TOKENIZER_SHA=sha(b"tokenizer.json"),
+                R1_CONFIG_SHA=sha(b"config.json"),
+                HEADER_SHA=sha(header * 163),
+            ),
+            patch.object(vr, "download", side_effect=fetch) as download,
+        ):
+            root = Path(temp)
+            v3 = root / "1-10-13"
+            v3.write_bytes(b"old")
+            r1 = Checkpoint(root, online=True, model="r1")
+            self.assertEqual(r1.revision, vr.R1_REVISION)
+            self.assertEqual(r1.root, root / vr.R1_REVISION)
+            self.assertEqual(r1.fetch((1, 10, 13)).read_bytes(), b"one")
+            self.assertEqual(v3.read_bytes(), b"old")
+            self.assertEqual(download.call_count, 167)
+            self.assertTrue(
+                all(c.kwargs["base"] == base for c in download.call_args_list)
+            )
+            download.reset_mock()
+            offline = Checkpoint(root, model="r1")
+            with self.assertRaises(FileNotFoundError):
+                offline.fetch((1, 13, 16))
+            with self.assertRaisesRegex(ValueError, "Wrong checkpoint"):
+                Checkpoint(offline.root, model="v3")
+            (offline.root / "config.json").write_bytes(b"invalid")
+            with self.assertRaisesRegex(ValueError, "Wrong checkpoint"):
+                Checkpoint(root, model="r1")
+            download.assert_not_called()
+
+    def test_revision_must_match_both_ranks(self):
+        from benchmarks.field.v3_ranges import R1_REVISION, REVISION
+        from benchmarks.field.v3_verify import describe
+        from types import SimpleNamespace
+
+        rank = dict(rank=0, world=2, revision=REVISION, prompt=[0], tokens=[14])
+        with self.assertRaisesRegex(ValueError, "Wrong rank or revision"):
+            describe(SimpleNamespace(revision=R1_REVISION), [rank, dict(rank, rank=1)])
+
+
+class GenerationBenchmark(unittest.TestCase):
+    def test_distinct_ranges_per_step_and_across_prompt_positions(self):
+        from benchmarks.field.v3_benchmark import step_weights
+
+        class Weights:
+            def spans(self, group):
+                layer, expert = group
+                if expert is None:
+                    return [(0, 0, 5)] if layer == -1 else []
+                return [(layer, expert * 10, expert * 10 + 10)]
+
+        prompt = [(i, [[1, 2], [2, 3]], []) for i in range(3, 61)]
+        decode = [(i, [[1, 4]], []) for i in range(3, 61)]
+        rank = dict(tokens=[14, 342], routes=prompt + decode)
+        self.assertEqual(
+            step_weights(Weights(), rank),
+            [
+                dict(active_bytes=1745, new_bytes=1745),
+                dict(active_bytes=1165, new_bytes=580),
+            ],
+        )
+
+    def test_first_prediction_excluded_from_decode_rate(self):
+        from benchmarks.field.v3_benchmark import timing
+
+        row = timing(dict(seconds=13, step_seconds=[8, 1, 3]), 15)
+        self.assertEqual(row["prefill_s"], 8)
+        self.assertEqual(row["decode_tokens_per_s"], 0.5)
+        self.assertEqual(row["decode_s_per_token"], 2)
+        self.assertEqual(row["worker_s"], 13)
+        self.assertEqual(row["process_wall_s"], 15)
+        with self.assertRaisesRegex(ValueError, "cached token"):
+            timing(dict(seconds=10, step_seconds=[8]), 12)
+        with self.assertRaisesRegex(ValueError, "wall time"):
+            timing(dict(seconds=10, step_seconds=[5, 4]), 9)
+
+    def test_repeat_requires_logits_caches_and_routes(self):
+        from benchmarks.field.v3_verify import compare_repeat
+
+        item = dict(
+            routes=[3],
+            tokens=[14],
+            cache=["original"],
+            top=["first"],
+            local_fields=4,
+            prompt=[0],
+            prefix_preserved=True,
+        )
+        with patch(
+            "benchmarks.field.v3_verify.describe",
+            return_value=({"torch": "test"}, ["a"]),
+        ):
+            for key in item:
+                changed = dict(item)
+                changed[key] = False if key == "prefix_preserved" else ["different"]
+                with self.subTest(key=key), self.assertRaises(ValueError):
+                    compare_repeat(None, [item, item], [item, changed])

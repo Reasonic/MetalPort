@@ -2,16 +2,30 @@
 
 This checklist covers the 0.33 development build, including the [attention and generation tests](validation/round126/README.md), [model transfer checks](benchmarks/transfer/README.md), [competitor comparisons](benchmarks/comparison/README.md) and the [compiler benchmark](benchmarks/compatibility/README.md). The [25-script baseline](PERFORMANCE.md#cuda-extensions-and-block-fp8) measures selected examples. Passing one script does not certify a package, a compiler or a hardware feature.
 
-**23 of 33 scoped milestones verified locally.** All 33 have had a first pass. Eight are partial and two are blocked. U10 and U14 require the [tested opt-in build](COMPATIBILITY.md#native-queues-and-allocator). Eleven of 12 model groups have a scoped end-to-end pass, including two native Apple backends. A checked row covers only the stated behavior and linked inputs. It does not certify the entire library.
+**24 of 33 scoped milestones verified.** Seven are partial and two are blocked. U10 and U14 require the [tested opt-in build](COMPATIBILITY.md#native-queues-and-allocator). [All 12 model groups](#model-validation-queue) have a scoped end-to-end pass, including two native Apple backends. A checked row covers only the stated behavior and linked inputs. It does not certify the entire library.
 
-## Latest results on Apple M5
+## Latest results on Apple M5 and RTX 4070 Laptop GPU
 
-**[All 30 M5 checks passed](COMPATIBILITY_PLAN.md)** · The full plan has 33 of 51 boxes checked, including a separate offline binary fixture. U11.7 has passed its local checks and still needs an NVIDIA trace. The parent totals above are unchanged.
+**[1,000 new CUDA kernels and 168 held-out cases](benchmarks/field/thousand/README.md)** · Both M5 builds matched the RTX 4070 and CPU reference on every main and held-out case. The same workloads ran through two original NVIDIA formats and two generated C++ interfaces.
+
+| Area | New coverage per Mac build | Still open |
+| --- | --- | --- |
+| U17 · CUDA binaries | 0 to 1,000/1,000 each for standalone PTX and SM89 cubins | Wider instruction coverage, device linking and driver behavior |
+| U03 · Extensions | 1,000/1,000 generated PyTorch tensor wrappers | Arbitrary project builds, host objects and external libraries |
+| U01 · CUDA C++ | 1,000/1,000 generated device functions | General control flow, synchronization and device libraries |
+
+A second input run included negative values in 980 cases. Both GPUs agreed on 1,000/1,000 per interface and passed **998/1,000** against FP64. [Two numerical exceptions](benchmarks/field/thousand/README.md#second-input-check) remain visible. The sample covers FP32 pointwise workloads. All three parent areas remain partial.
+
+**[47 of 51 tasks checked](COMPATIBILITY_PLAN.md)** · [The RTX 4070 tests](benchmarks/field/rtx/README.md) added 14 checks. Four remain open. CuPy needs corrected sources and the NCCL comparison needs two NVIDIA GPUs and two Apple GPUs.
+
+- **U11.7** · All 48 replay snapshots matched. Three-stream traces confirmed event order and exposed a CUDA pool recapture failure without a surviving owner.
+- **U16** · The M5 and 4070 ran a complete small sharded decoder. Tokens, expert choices and cache snapshots matched the reference. Six worker exits were detected and recovered across two runs. The M5 alone was faster.
+- **U01–U04, U07 and U17** · New translation covers partial-warp barriers, block compare-exchange, FP32 math, Triton byte permutation and an SM89 trap. Both M5 builds passed 96 torchsort and 12 FlashAttention comparisons each. All **12,090 matched calls** passed across 400 distinct kernels in 15 target and format combinations on driver 610.74.
 
 - [**U07.6, U03.5 and U02.1**](benchmarks/field/gaps/README.md) · Both builds passed 16 attention comparisons, 48 native-library comparisons and nine live versus frozen transpose checks each. Five additional recurrent attention calls passed. A sixth made an unsafe partial read and was rejected. Triton block execution is opt-in.
 - **U11** · Three BF16 decoders processed four equal-length rows in one graph call, with exact scores and live caches. Two Qwen3 models stayed serial after the grouped prototype changed results. Two unequal prefixes can share one graph replay. Sliding-window decoder checks passed all 136 steps. [Native conditional replay](benchmarks/field/GRAPH_LIFETIME.md) matched straight-line capture for 160 of 160 pretrained layer outputs across five checkpoints. All 48 three-queue snapshots passed through reset and recapture. CUDA comparison is pending.
 - **U07** · All 280 conditional full-fusion replays passed. Forced FP32 Pythia matched all 8,820 choices on two builds with exact logits and caches.
-- **U03, U02 and U17** · 192 torchsort comparisons passed across both builds. Three upstream packages passed targeted inference checks. Batch copy and compute overlapped in all eight staged trials. Both SM89 entry points passed 32 checks across two image formats. Valid inputs now cover [148 of 259 device-function returns](benchmarks/field/RETURN_PANEL.md). [U17.2 passed under the documented caller bounds](benchmarks/field/RETURN_PANEL.md#which-guards-can-fire). The other 111 sites remain diagnostic-only and were ruled out for those callers. U17 still needs NVIDIA reference checks.
+- **U03, U02 and U17** · 192 torchsort comparisons passed across both builds. Three upstream packages passed targeted inference checks. Batch copy and compute overlapped in all eight staged trials. Both SM89 entry points passed 32 checks across two image formats. Valid inputs now cover [148 of 259 device-function returns](benchmarks/field/RETURN_PANEL.md). [U17.2 passed under the documented caller bounds](benchmarks/field/RETURN_PANEL.md#which-guards-can-fire). The other 111 sites remain diagnostic-only and were ruled out for those callers.
 
 - [**U11 · Padded prompts and mixed lengths**](benchmarks/field/MIXED_REPLAY.md) · **9,408/9,408** new score vectors matched independent unpadded inference on 12 checkpoints, two precisions and two PyTorch builds. A missed FP32 attention transition initially changed 80 vectors on LLM-jp. All 24 FP32 configurations were retested after the fix. That baseline uses serial replay.
 - [**U11 · Graph capture and rollback**](benchmarks/field/MIXED_REPLAY.md#guarded-callable-capture) · **120/120** changed-input calls matched eager inference on 15 backbones. All 120 injected late failures restored both stages. Two-queue gated MLP replay passed 768 comparisons on the verified 2.14 build.
@@ -21,15 +35,15 @@ This checklist covers the 0.33 development build, including the [attention and g
 - [**U11 · Additional prompts and longer sequences**](benchmarks/field/CAUSAL_REPLAY.md#four-additional-prompts) · **104/104** runs on four more prompts passed across seven checkpoints. All **16/16** runs extending two original prompts to 256 steps passed.
 - [**U01–U04 and U17**](benchmarks/field/ATOMIC_REPLAY.md#cuda-ptx-and-triton-atomics) · **45/45** masked Triton exports and **143/143** additional CUDA binaries per build passed on Metal. The binaries cover 13 atomic programs on 11 targets. Reading an old 64-bit value can require a bounded ordered launch.
 - [**U07 and U11**](benchmarks/field/ATOMIC_REPLAY.md) · **36,864/36,864** CPU FP32 Gaussian cases passed with the optional ARM mode. Explicit SDPA fusion passed **280/280** conditional replays across seven pretrained encoders. The 12 ViT misses in that run are resolved in the newer panel above. The earlier report retains the original cached and full-prefix controls.
-- [**U17**](benchmarks/field/ARCHITECTURES.md) · Both builds ran **400/400** fixed kernels on **11 targets** from standalone cubins and machine-only fatbins. The ordered-grid fix reduced failures from **71 to 0** on 98,304 repeated checks. Execution and error handling on NVIDIA remain unverified.
+- [**U17**](benchmarks/field/ARCHITECTURES.md) · Both builds ran **400/400** fixed kernels on **11 targets** from standalone cubins and machine-only fatbins. The ordered-grid fix reduced failures from **71 to 0** on 98,304 repeated checks.
 - [**U01, U02, U03 and U04**](benchmarks/field/TRANSFERS.md) · CUDA counters, C++ wrappers and CuPy calls passed the new checks. **36 additional Triton exports** ran with checked shared-memory copies. Copy overlap remains unverified. The original CuPy panel stays at [199/200](benchmarks/cupy/RESTORED.md) because one CUDA source is incomplete.
 - [**U07 and U11**](benchmarks/field/ATTENTION_REPLAY.md) · **65,536/65,536** streaming derivative cases passed. [Growing-cache replay](benchmarks/field/ATTENTION_REPLAY.md#growing-cache-on-the-installed-wheel) matched **57,456/57,456** eager steps on seven models. Six of 28 shorter configurations with the original cache missed the uncached logit limit. The default Gaussian calculation differs from CPU FP32 in eight original cases and passes the double-precision control. [Packed projections](benchmarks/field/CACHE_LAYOUTS.md) reproduced 24,576 generated tokens on Qwen2.5, Qwen3 and Gemma 3.
-- [**U12**](benchmarks/field/INTERCHANGE_VIDEO.md) · **10/10 pretrained ONNX exports** passed on seeded image and video inputs. Real TensorRT engines and reference outputs are still required.
-- [**U15 and U16**](benchmarks/field/TRANSFERS.md#local-gloo-ranks) · **233,472** local Gloo collectives and **72** recovery checks passed. This Mac has one GPU, so independent GPU communication and NCCL remain unverified.
+- [**U12**](benchmarks/field/INTERCHANGE_VIDEO.md) · **10/10 pretrained ONNX exports** passed on seeded image and video inputs. Three TensorRT engines now have reference results. Only their source paths run here.
+- [**U15 and U16**](benchmarks/field/TRANSFERS.md#local-gloo-ranks) · **233,472** local Gloo collectives and **72** recovery checks passed. A separate physical pair passed 200 host-staged operations. Multi-GPU NCCL remains unverified.
 
 ### Earlier field checks
 
-- [U17-B passed on M5](benchmarks/field/SM89_FINAL.md). Both PyTorch builds ran **400/400** standalone SM89 cubins and **400/400** machine-only fatbins. All 78 images with internal functions passed. A separate timestep stress test still shows [rounding differences](benchmarks/field/SM89_FINAL.md#timestep-precision). U17-C requires an NVIDIA comparison.
+- [U17-B passed on M5](benchmarks/field/SM89_FINAL.md). Both PyTorch builds ran **400/400** standalone SM89 cubins and **400/400** machine-only fatbins. All 78 images with internal functions passed. A separate timestep stress test still shows [rounding differences](benchmarks/field/SM89_FINAL.md#timestep-precision).
 - [SM89 storage and control flow](benchmarks/field/SM89_STORAGE.md) previously added 91 kernels and brought the same panel to 394/400. Targeted inputs reached all eight newly tested return sites.
 - [The previous 22 kernels with device functions](benchmarks/field/SM89_HELPERS.md) passed on both builds. The same changes enabled four other kernels, bringing U17 to **303 of 400** on the M5. All 277 previous passes were retained.
 - [Device functions and conditional execution](benchmarks/field/SM89_CALLS.md) raised U17 machine-code coverage from 201 to **277 of 400** on both PyTorch builds. The 76 additions include 36 kernels containing internal functions. All 201 earlier passes were retained.
@@ -50,9 +64,9 @@ This checklist covers the 0.33 development build, including the [attention and g
 - [Returned attention maps and cache updates](benchmarks/field/VISIBLE.md) passed another 50 cases on both PyTorch builds, including 80 replays across eight new pretrained checkpoints. All 120 invalid cache reads left the caller's buffers unchanged.
 - [Dynamic routing and attention](benchmarks/field/ROUTED.md) passed 50/50 selected cases per PyTorch build. Seven new pretrained backbones plus a retrieval head matched all selected IDs in 70 replays. The isolated top-k stage ran 1.20–1.42× faster with fusion on M5.
 - The [three-expert review and 50 follow-up cases](benchmarks/field/REVIEW.md) resolved 50 targeted failures across eight partial items on both tested PyTorch builds. Seven pretrained classifiers now replay top-five ranking and gather exactly. The [remaining work](benchmarks/field/REVIEW.md#what-could-unblock-the-remaining-work) still includes the full DeepSeek checkpoint and hardware-specific tests.
-- Partial implementations cover U01–U04, U07, U11, U16 and U17. [Dynamic replay and attention fusion](benchmarks/field/DYNAMIC.md) passed on ten additional checkpoints on Apple M5. The open C milestones include arbitrary GPU commands and arbitrary fused kernels.
+- Partial implementations cover U01–U04, U07, U11 and U17. [Dynamic replay and attention fusion](benchmarks/field/DYNAMIC.md) passed on ten additional checkpoints on Apple M5. The open C milestones include arbitrary GPU commands and arbitrary fused kernels.
 - [MiniMax H3 text-to-video with stereo audio](benchmarks/h3/README.md#apple-m5-results) passed end to end as a specialized runner. The M5 produced 124 frames at 864×480 in a median of 355.00 s versus 370.42 s previously, with identical video and audio in all four pairs. All 800 large 4-bit projections and [200 dense attention calls](benchmarks/h3/README.md#tiled-attention-and-decoder-results) used the optimized paths. [FastWan and Qwen operator checks](benchmarks/h3/README.md#4-bit-projection-results) passed. Compiler milestones are unchanged.
-- U12 needs TensorRT engines and reference outputs. U15 needs independent GPUs and NCCL. [U17 is partial](benchmarks/field/BINARY.md) because NVIDIA execution and fault parity remain unverified. [Model prerequisites](#remaining-model-prerequisites) are tracked separately.
+- U12 needs direct plan execution. U15 needs both hardware pairs. [U17](benchmarks/field/rtx/README.md#cupy-and-binary-execution) still has instruction, module and driver limits. [Model prerequisites](#remaining-model-prerequisites) are tracked separately.
 - The [round 123 validation](validation/round123/README.md) runs 13 inputs that the v0.20 compiler rejected across all five open software items. CUDA execution and independent GPUs remain unavailable on this host.
 
 ## Latest U07 and U11 checks
@@ -88,7 +102,7 @@ This checklist covers the 0.33 development build, including the [attention and g
 
 ## Partial items
 
-Each row has three milestones. **A** covers the working core. **B** is a larger, reproducible test on one Mac. **C** describes the final capability. **18 of 27 subitems passed** across the original nine rows. P15 passed all three. The eight remaining partial rows have passed 15 of their 24 milestones. The original denominator stays at 33. The U11 and U07 checks below are parts of C and add no points to A or B.
+Each row has three milestones. **A** covers the working core. **B** is a larger, reproducible test on one Mac. **C** describes the final capability. **19 of 27 subitems passed** across the original nine rows. P15 and U16 passed all three. The seven remaining partial rows have passed 13 of their 21 milestones. The original denominator stays at 33. The U11 and U07 checks below are parts of C and add no points to A or B.
 
 | Item | A · Core | B · Extended test | C · Final milestone |
 | --- | --- | --- | --- |
@@ -99,8 +113,8 @@ Each row has three milestones. **A** covers the working core. **B** is a larger,
 | U04 · CuPy | ✓ Inference kernels | [**199/200** with caller inputs](benchmarks/cupy/RESTORED.md) · 192/200 literal builds · 20/20 classifiers per placement | NVIDIA runtime and general binary support |
 | U07 · Attention | ✓ Reviewed layouts | ✓ 200/200 numerical cases plus [gradient checks](benchmarks/field/README.md#attention) | [Top-k routing](benchmarks/field/ROUTED.md) and [learned score gradients](benchmarks/field/DECODE.md#learned-attention-scores) · Arbitrary fused kernels remain open |
 | U11 · Graphs | ✓ Fixed buffers and state | ✓ [Native replay with Qwen2.5 and Qwen3 weights](benchmarks/field/REPLAY.md) | [Mixed lengths and guarded callables](benchmarks/field/MIXED_REPLAY.md), [dynamic replay](benchmarks/field/DYNAMIC.md), [guarded routing](benchmarks/field/ROUTED.md) and [cache rollback](benchmarks/field/DECODE.md#dynamic-caches) · General GPU capture remains open |
-| U16 · Sharding | ✓ Local partitions | ✓ 200 collectives and peer recovery plus [token exchange](benchmarks/field/README.md#local-ranks) | Independent accelerators |
-| U17 · CUDA binaries | ✓ [400/400 embedded PTX](benchmarks/field/BINARY.md) | ✓ [400/400 in both layouts on 11 targets](benchmarks/field/ARCHITECTURES.md) | Broader instruction coverage and NVIDIA driver comparison |
+| U16 · Sharding | ✓ Local partitions | ✓ 200 collectives and peer recovery plus [token exchange](benchmarks/field/README.md#local-ranks) | ✓ [Two physical GPUs with peer recovery](benchmarks/field/rtx/README.md#physical-sharding) |
+| U17 · CUDA binaries | ✓ [400/400 embedded PTX](benchmarks/field/BINARY.md) | ✓ [400/400 in both layouts on 11 targets](benchmarks/field/ARCHITECTURES.md) | [NVIDIA comparison](benchmarks/field/rtx/README.md#cupy-and-binary-execution) complete for the panel. Wider module, instruction and driver coverage remains open. |
 
 [CuPy caller profiles and remaining failures](benchmarks/cupy/RESTORED.md) · [Previous extended benchmark](benchmarks/frontier/NEXT.md) · [CuPy selection and failures](benchmarks/cupy/README.md)
 
@@ -114,7 +128,7 @@ Each row has three milestones. **A** covers the working core. **B** is a larger,
 
 ### Textual PTX on M5
 
-The [CuPy PTX loader](benchmarks/field/PTX.md) passed **400 of 400** NVIDIA-generated assembly files, up from 240. On the same 128 seeds, 51,584 numerical launches passed and all 930 truncated-output tests preserved storage. One color conversion matched NVIDIA's fused instruction order exactly. Five output bytes differed by one level from the earlier unfused CPU calculation. The [source and wheel suites](evidence/ptx/full-validation.json) each passed 780 tests. U04-B uses a separate panel. U17 still needs wider machine-code coverage and NVIDIA driver comparisons.
+The [CuPy PTX loader](benchmarks/field/PTX.md) passed **400 of 400** NVIDIA-generated assembly files, up from 240. On the same 128 seeds, 51,584 numerical launches passed and all 930 truncated-output tests preserved storage. One color conversion matched NVIDIA's fused instruction order exactly. Five output bytes differed by one level from the earlier unfused CPU calculation. The [source and wheel suites](evidence/ptx/full-validation.json) each passed 780 tests. U04-B uses a separate panel. U17 still needs wider machine-code coverage. See the [driver comparison](benchmarks/field/rtx/README.md#cupy-and-binary-execution).
 
 ### Fresh CUDA tests on M5
 
@@ -131,7 +145,7 @@ U03 now has output checks across every wrapper in its fixed 200-entry panel. Som
 - [x] **U04** · Verify 12 SpikingJelly neuron configurations, then run eight complete network configurations across five architectures. Check spikes, membrane voltages and output votes in source and dynamic placement.
 - [x] **U03** · Exercise four DirectVoxGO extensions through their upstream loaders. Check three Adam variants, dense and sparse total variation, ray masks and four density conversion exports.
 - [x] **U03** · [Replace tensor and scalar fields together](tests/test_round204.py) on a session-owned object. Reject malformed updates before changing any field.
-- [ ] **U03 and U04** · General C++ object lifetimes, build scripts and external libraries remain open. No CUDA device was available for foreign stream, driver pointer or NVIDIA execution checks.
+- [ ] **U03 and U04** · General C++ object lifetimes, build scripts and external libraries remain open. The later [RTX 4070 comparison](benchmarks/field/rtx/README.md#cupy-and-binary-execution) covers borrowed streams, pointer attributes and selected NVIDIA executions.
 
 ### Rounds 174–203 on M5
 
@@ -318,19 +332,19 @@ The [native stream and allocator tests](validation/round123/native.py) remain se
 
 | Item | State | Latest verified behavior | Remaining boundary |
 | --- | --- | --- | --- |
-| P15 | Verified | [Full 671B V3 generation on two local ranks](benchmarks/field/STREAMING.md) | Tested short prompts. Independent devices remain under U16. |
-| U01 | Target met · broader support partial | [Global and shared CUDA counters](benchmarks/field/TRANSFERS.md#cuda-counters-and-ptx-atomics), [64-bit global and shared reductions](benchmarks/field/ATOMIC_REPLAY.md#cuda-ptx-and-triton-atomics) | Independent rejoining of divergent threads, device libraries, wider atomics and NVIDIA parity |
+| P15 | Verified | [Full 671B V3 generation on two local ranks](benchmarks/field/STREAMING.md) | Tested short prompts. U16 used a smaller model on independent devices. |
+| U01 | Target met · broader support partial | [1,000 generated CUDA calls](benchmarks/field/thousand/README.md) · [Global and shared CUDA counters](benchmarks/field/TRANSFERS.md#cuda-counters-and-ptx-atomics), [64-bit global and shared reductions](benchmarks/field/ATOMIC_REPLAY.md#cuda-ptx-and-triton-atomics) | Independent rejoining of divergent threads, device libraries, wider atomics and NVIDIA parity |
 | U02 | Target met · broader support partial | [Checked Triton pipeline copies](benchmarks/field/TRANSFERS.md#triton-copies), [Masked Triton atomics](benchmarks/field/ATOMIC_REPLAY.md#cuda-ptx-and-triton-atomics) | Copy overlap, general PTX, additional layouts and unrestricted tuning policies |
-| U03 | Target met · broader support partial | [C++ counter wrappers and checked unsigned casts](benchmarks/field/TRANSFERS.md#cuda-counters-and-ptx-atomics), [64-bit C++ wrappers](benchmarks/field/ATOMIC_REPLAY.md#cuda-ptx-and-triton-atomics) | Arbitrary mutation and resource-owning classes, generated builds, general host code, external libraries and complex macros |
+| U03 | Target met · broader support partial | [1,000 generated tensor wrappers](benchmarks/field/thousand/README.md) · [C++ counter wrappers and checked unsigned casts](benchmarks/field/TRANSFERS.md#cuda-counters-and-ptx-atomics), [64-bit C++ wrappers](benchmarks/field/ATOMIC_REPLAY.md#cuda-ptx-and-triton-atomics) | Arbitrary mutation and resource-owning classes, generated builds, general host code, external libraries and complex macros |
 | U04 | Target met · broader support partial | [CuPy counter guards](benchmarks/field/TRANSFERS.md) and [caller profiles](benchmarks/cupy/RESTORED.md), [64-bit CuPy updates](benchmarks/field/ATOMIC_REPLAY.md#cuda-ptx-and-triton-atomics) | CUDA driver pointers, foreign streams, general binary modules, unrestricted DLPack and NVIDIA execution parity |
 | U07 | Target met · broader support partial | [Streaming gradients and Gaussian scores](benchmarks/field/ATTENTION_REPLAY.md), [ARM FP32 peak gradients](benchmarks/field/ATOMIC_REPLAY.md#gaussian-peak-gradients) | Arbitrary fused layouts, general higher derivatives on the compiled path, discrete routes and general cache mutation |
 | U10 | Verified | [Two native worker queues and events](COMPATIBILITY.md#native-queues-and-allocator) | Opt-in PyTorch 2.14 revision only |
-| U11 | Partial | [Device branches and graph pools](benchmarks/field/GRAPH_LIFETIME.md), [strided state and packed projections](benchmarks/field/CACHE_LAYOUTS.md), [growing caches and variable batches](benchmarks/field/ATTENTION_REPLAY.md#variable-batch-sizes), [nested branch and loop guards](benchmarks/field/ATOMIC_REPLAY.md#choosing-an-attention-mode), [aligned FP32 decoding](benchmarks/field/CAUSAL_REPLAY.md), [batched BF16 decoding](benchmarks/field/BF16_REPLAY.md), [mixed lengths, transactions and event handoff](benchmarks/field/MIXED_REPLAY.md) | CUDA lifetime traces, other dtypes and layouts, parallel mixed batches, arbitrary commands, general stream and RNG dependencies |
-| U12 | Blocked | [Image and video ONNX inference](benchmarks/field/INTERCHANGE_VIDEO.md) | TensorRT plans, plugins and NVIDIA reference outputs |
+| U11 | Partial | [Device branches and graph pools](benchmarks/field/GRAPH_LIFETIME.md), [strided state and packed projections](benchmarks/field/CACHE_LAYOUTS.md), [growing caches and variable batches](benchmarks/field/ATTENTION_REPLAY.md#variable-batch-sizes), [nested branch and loop guards](benchmarks/field/ATOMIC_REPLAY.md#choosing-an-attention-mode), [aligned FP32 decoding](benchmarks/field/CAUSAL_REPLAY.md), [batched BF16 decoding](benchmarks/field/BF16_REPLAY.md), [mixed lengths, transactions and event handoff](benchmarks/field/MIXED_REPLAY.md) | Other dtypes and layouts, parallel mixed batches, arbitrary commands, general stream and RNG dependencies |
+| U12 | Blocked | [Three real TensorRT references and one reviewed plugin](benchmarks/field/rtx/README.md#tensorrt) | Direct plan execution and opaque plugins |
 | U14 | Verified | [Native counters, default pool and pinned transfers](PERFORMANCE.md#native-queues-and-held-out-kernels) | Opt-in build, no custom CUDA pools |
-| U15 | Blocked | [Single-device Gloo controls](benchmarks/field/TRANSFERS.md#local-gloo-ranks) | Independent GPUs and NCCL |
-| U16 | Partial | [Coalesced Gloo and rank recovery](benchmarks/field/TRANSFERS.md#local-gloo-ranks) | Independent accelerators and peer failures on those devices |
-| U17 | Partial | [400/400 from machine code on 11 targets](benchmarks/field/ARCHITECTURES.md), [143 atomic images](benchmarks/field/ATOMIC_REPLAY.md#cuda-ptx-and-triton-atomics) | NVIDIA results, device-side failures, driver behavior and wider instruction support |
+| U15 | Blocked | [Two-device host staging and single-rank NCCL](benchmarks/field/rtx/README.md#physical-sharding) | Two NVIDIA GPUs, two Macs and cross-environment fault comparisons |
+| U16 | Verified | [Physical sharding and recovery on M5 and 4070](benchmarks/field/rtx/README.md#physical-sharding) | Small two-rank model. The 671B result used local ranks |
+| U17 | Partial | [1,000 new PTX and cubin pairs](benchmarks/field/thousand/README.md) · [400 kernels compared on the 4070, driver checks and isolated traps](benchmarks/field/rtx/README.md#cupy-and-binary-execution) | Broader code generation, instruction, linking and driver behavior |
 
 ## How to work this list
 
@@ -487,6 +501,7 @@ Work in numerical order. Record the old failure, implement a shared route, test 
   - [x] [Repeated timing pairs](PERFORMANCE.md#repeated-timing-and-storage-release) and reclamation at untimed fences.
 - [ ] **U11 CUDA graph capture and replay** — Preserve addresses, mutable inputs, state and replay behavior. The opt-in [MPSGraph bridge](benchmarks/field/REPLAY.md) handles fixed inference graphs.
   - [x] **U11-A** · Replay on native buffers with stable addresses, new input values and ordered state updates. Reject changed storage.
+  - [x] **U11.7** · [Compare stream ordering, aliases and pool lifetimes](benchmarks/field/rtx/README.md#graph-lifetime) with CUDA.
   - [x] **U11-B** · Check 12,288 replays using [first-layer Qwen weights](evidence/field/graph-replay.json) at six lengths in FP16 and FP32 against eager inference.
   - [x] [Qwen generation with replayed feed-forward layers](benchmarks/field/REPLAY.md#token-generation-with-decode-layer-replay) · 96 sequences matched eager MPS. Prompt processing, attention and KV updates stayed in PyTorch. [Gemma 3](benchmarks/field/REPLAY.md#transfer-to-gemma-3) needed a narrower replay path for BF16 on the earlier build. Its eager FP16 control failed.
   - [ ] **U11-C** · Cover full decoder capture, RNG, graph pools, stream ordering and arbitrary device operations.
@@ -517,10 +532,10 @@ Work in numerical order. Record the old failure, implement a shared route, test 
   - [x] [M5 verification](PERFORMANCE.md#native-queues-and-held-out-kernels) — Default MPS caching pool, eight byte counters and pinned asynchronous round trips on the opt-in build.
   - [x] [Checked host pinning](PERFORMANCE.md#pinned-host-transfers) on a capable allocator and explicit synchronization for round trips.
 - [ ] **U15 Multi-GPU and NCCL** — Validate real communication, collectives and peer ordering across devices. A single M5 cannot verify this.
-- [ ] **U16 Distributed sharding** — Verify multi-rank checkpoint loading, partitioned inference, communication and failure handling on multiple devices.
+- [x] **U16 Distributed sharding** — Verify multi-rank checkpoint loading, partitioned inference, communication and failure handling on multiple devices.
   - [x] **U16-A** · Partition weights and execute the reviewed rank-local paths.
   - [x] **U16-B** · Verify 200 collectives, invalid operations and peer-loss recovery in each placement on one GPU.
-  - [ ] **U16-C** · Demonstrate recovery, sharding and performance across independent physical accelerators.
+  - [x] **U16-C** · Demonstrate recovery, sharding and performance across independent physical accelerators.
   - [x] [Round 120](PERFORMANCE.md#two-rank-deepseek) — Two rank-local state dictionaries, 603 sums and 32 gathers per worker, plus three-rank peer loss tests.
   - [x] [Round 119](PERFORMANCE.md#sharing-one-m5) — Disjoint Qwen files, owner-routed packed experts and peer disconnects on a single GPU.
   - [x] [Round 118](PERFORMANCE.md#separate-checkpoint-files) — Separate rank-local Qwen files, whole-expert dispatch, callback recovery and rejection after peer loss.
@@ -528,7 +543,7 @@ Work in numerical order. Record the old failure, implement a shared route, test 
   - [x] [M5 verification](PERFORMANCE.md#native-queues-and-held-out-kernels) — Multi-file block-scaled experts across Gloo CPU and MPS ranks.
   - [x] [Two-rank CPU and MPS inference](PERFORMANCE.md#qwen-across-two-local-processes) with separate checkpoint slices, Gloo broadcast and reduction, cached Qwen generation and failure handling.
   - [x] [Every Qwen gated MLP](PERFORMANCE.md#splitting-all-qwen-feed-forward-layers) across local CPU and MPS ranks.
-  - [ ] Verify whole-model sharded loading and execution on independent accelerators with real peer failures.
+  - [x] Verify [whole-model loading, inference and real worker exits](benchmarks/field/rtx/README.md#physical-sharding) on independent accelerators for the small decoder.
 - [ ] **U17 CUDA binaries and PTX** — Test PTX and binary execution separately, including ABI and driver behavior. Source translation does not qualify.
   - [x] [Load textual PTX via CuPy](benchmarks/field/PTX.md) and verify the supported subset on M5 without CUDA source at launch.
   - [x] Run all 400 pinned PTX files against CPU references on M5, including the 160 previously rejected at import.
@@ -542,15 +557,15 @@ Work in numerical order. Record the old failure, implement a shared route, test 
   - [x] **U17-B** · [Run all 400 fixed kernels without embedded PTX](benchmarks/field/SM89_FINAL.md) in both machine-code layouts on both PyTorch builds. Independently replay the 394 prior passes and test the six additions on 512 more pairs of seeds.
   - [x] Probe all 259 return sites across 78 images. Inputs alone reached 112, including all seven in the newly passing images. The other 147 required diagnostic copies that forced a branch.
     - [x] [Run the same 400 kernels on ten additional targets](benchmarks/field/ARCHITECTURES.md) and require completion before committing ordered-grid writes.
-  - [ ] **U17-C** · Compare numerical results and device-side failures with a real NVIDIA GPU. Broader PTX modules, instruction coverage and driver interactions remain open.
-  - [ ] Exercise compiled binary modules with driver-level checks for arguments, memory and launch behavior.
+  - [ ] **U17-C** · Cover broader PTX modules, machine instructions and driver interactions. The numerical and device fault comparison passed for the fixed panel.
+  - [x] [Exercise compiled binary modules](benchmarks/field/rtx/README.md#cupy-and-binary-execution) with driver-level checks for arguments, memory, launches and device faults.
 - [x] **U18 Training and backpropagation** — Build separate autograd-capable paths. Verify gradients, optimizer states, mixed precision, checkpoint resumption and convergence.
 
 ## Model validation queue
 
 These are independent end-to-end tests. Use them as transfer cases for the items above. Only mark a model complete after a real upstream inference path passes with pretrained weights. Record dependency and hardware limits separately.
 
-- [ ] DeepSeek-V3 and R1 — [Pretrained layer 3](PERFORMANCE.md#deepseek-v3-and-r1-expert-residency) passed for both. [Full-model V3 generation passed](benchmarks/field/STREAMING.md). Full R1 generation remains unverified.
+- [x] DeepSeek-V3 and R1 — Both original 671B checkpoints generated two tokens through all 61 layers using on-demand weight reads. See [V3](benchmarks/field/STREAMING.md), [R1](benchmarks/field/R1.md) and [layer 3 controls](PERFORMANCE.md#deepseek-v3-and-r1-expert-residency). Long-form reasoning and NVIDIA parity remain unverified.
 - [x] FLUX — [FLUX.2 Klein 4B](COMPATIBILITY.md#flux2-klein-inference-setup) text-to-image only. Prompt encoding on CPU, BF16 generation on MPS. Editing, larger variants and FLUX.1 remain unverified.
 - [x] Wan 2.2 — [TI2V 5B text generation with Euler](PERFORMANCE.md#wan-22-with-flow-match-euler), 640 × 384, 17 frames. Independent CPU UMT5 prompts and a shared untiled MPS decode. Default UniPC, high resolution and image conditioning remain unverified or failed.
 - [x] HunyuanVideo — [1.5 text to video](PERFORMANCE.md#hunyuanvideo-text-to-video), Q4_K_M transformer, 384 × 224 and 17 frames. CPU prompt encoding, 20 guided steps and an untiled MPS decode. Directional prompt adherence was imperfect. Full resolution, longer clips, glyphs and image conditioning remain unverified.

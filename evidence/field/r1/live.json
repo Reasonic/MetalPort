@@ -1,0 +1,25 @@
+{
+  "revision": "56d4cbbb4d29f4355bab4b9a39ccb717a14ad5ad",
+  "torch": "2.9.1",
+  "prompt": [
+    0,
+    19923
+  ],
+  "tokens": [
+    14,
+    342
+  ],
+  "cache_layers": 61,
+  "ranks": 2,
+  "local_expert_calls": [
+    670,
+    706
+  ],
+  "sizes": 75159047008,
+  "range_count": 1666,
+  "seconds": 741.1904809586704,
+  "step_seconds": [
+    473.2968804165721,
+    266.7749067079276
+  ]
+}

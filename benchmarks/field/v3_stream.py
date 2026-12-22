@@ -1,4 +1,4 @@
-"""Generate from all 61 DeepSeek-V3 layers using two local MPS ranks."""
+"""Generate from all 61 DeepSeek-V3 or R1 layers using two local MPS ranks."""
 
 import argparse
 import concurrent.futures
@@ -21,7 +21,7 @@ from benchmarks.frontier.fetch import deepseek
 from metalport.collectives import staged_gloo
 from metalport.rank_stream import partition, stream_parameters
 
-from .v3_ranges import REVISION, Checkpoint, verify
+from .v3_ranges import Checkpoint, add_model, verify
 
 DT = {"F8_E4M3": torch.float8_e4m3fn, "F32": torch.float32, "BF16": torch.bfloat16}
 ALIASES = {
@@ -231,12 +231,16 @@ def worker(rank, path, args):
     torch.set_default_dtype(torch.bfloat16)
     root = deepseek()
     lock = json.loads(args.lock.read_text()) if args.lock else None
-    ckpt = Checkpoint(args.cache, args.download, lock=lock)
+    ckpt = Checkpoint(args.cache, args.download, lock=lock, model=args.model)
     report = dict(
         rank=rank,
         world=2,
         torch=torch.__version__,
-        revision=REVISION,
+        revision=ckpt.revision,
+        model=args.model,
+        downloads_enabled=args.download,
+        locked=lock is not None,
+        step_seconds=[],
         layers=[],
         tokens=[],
         routes=[],
@@ -289,6 +293,7 @@ def worker(rank, path, args):
             ids = args.prompt
             pos = 0
             for turn in range(args.steps):
+                start = time.monotonic()
                 logits = (
                     net(torch.tensor([ids], device="mps", dtype=torch.int64), pos)
                     .float()
@@ -314,6 +319,7 @@ def worker(rank, path, args):
                         hashlib.sha256(logits.numpy().tobytes()).hexdigest(),
                     ]
                 )
+                report["step_seconds"].append(time.monotonic() - start)
                 print("generated", rank, turn, ids, flush=True)
                 report.setdefault("cache", []).append(cache_history)
             report["prefix_preserved"] = True
@@ -333,6 +339,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cache", type=Path)
     parser.add_argument("out", type=Path)
+    add_model(parser)
     parser.add_argument("--download", action="store_true")
     parser.add_argument(
         "--lock",

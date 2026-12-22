@@ -1,0 +1,59 @@
+{
+  "model": "r1",
+  "revision": "56d4cbbb4d29f4355bab4b9a39ccb717a14ad5ad",
+  "torch": "2.9.1",
+  "prompt_ids": [
+    0,
+    19923
+  ],
+  "prompt": "<\uff5cbegin\u2581of\u2581sentence\uff5c>Hello",
+  "generated_ids": [
+    14,
+    342
+  ],
+  "generated": ", I",
+  "sha256_lock": "f8c24d22bef01b528eefe559b7739b666ca36af44d1d0ed927e82bcf34801a3f",
+  "active_bytes": 75159047008,
+  "step_weights": [
+    {
+      "active_bytes": 59256656224,
+      "new_bytes": 59256656224
+    },
+    {
+      "active_bytes": 39521833312,
+      "new_bytes": 15902390784
+    }
+  ],
+  "ranges": 1666,
+  "trials": [
+    {
+      "process_wall_s": 98.09947566594929,
+      "worker_s": 95.95713975001127,
+      "prefill_s": 57.927596624940634,
+      "decode_s_per_token": 36.847702875733376,
+      "decode_tokens_per_s": 0.0271387338139487
+    },
+    {
+      "process_wall_s": 95.96869941614568,
+      "worker_s": 93.9234579578042,
+      "prefill_s": 58.04985566716641,
+      "decode_s_per_token": 34.706592082977295,
+      "decode_tokens_per_s": 0.028812970101160542
+    },
+    {
+      "process_wall_s": 93.87718933355063,
+      "worker_s": 91.83521908242255,
+      "prefill_s": 55.70873337518424,
+      "decode_s_per_token": 34.98429524991661,
+      "decode_tokens_per_s": 0.028584254530677835
+    }
+  ],
+  "medians": {
+    "process_wall_s": 95.96869941614568,
+    "worker_s": 93.9234579578042,
+    "prefill_s": 57.927596624940634,
+    "decode_s_per_token": 34.98429524991661,
+    "decode_tokens_per_s": 0.028584254530677835
+  },
+  "all_exact": true
+}

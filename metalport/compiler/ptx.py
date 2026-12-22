@@ -23,6 +23,8 @@ _APPROX = {
     "sin.approx.f32": "llvm.sin.f32",
     "cos.approx.f32": "llvm.cos.f32",
     "tanh.approx.f32": "llvm.tanh.f32",
+    "rsqrt.approx.ftz.f32": "llvm.nvvm.rsqrt.approx.ftz.f",
+    "sqrt.approx.ftz.f32": "llvm.nvvm.sqrt.approx.ftz.f",
     "rsqrt.approx.f32": "llvm.nvvm.rsqrt.approx.f",
     "rcp.approx.ftz.f32": "llvm.nvvm.rcp.approx.ftz.f",
 }
@@ -81,6 +83,7 @@ def _read(path, *, multiple=False):
 
             if multiple:
                 from .sass_module import images
+
                 entries = images(data)
                 if entries is not None:
                     return "sass", entries
@@ -350,6 +353,14 @@ def parse(text, *, lifted=False):
         r"pack.b64 \1, \2, \3;",
         text,
     )
+    text = re.sub(
+        rf"mov\.b64\s+\{{_,\s*({_REG})\}},\s*({_REG});",
+        r"unpack.high.b32 \1, \2;",
+        text,
+    )
+    text = re.sub(
+        rf"mov\.b64\s+\{{({_REG}),\s*_\}},\s*({_REG});", r"unpack.low.b32 \1, \2;", text
+    )
     # NVRTC 12.8 prints negative byte offsets as [reg+-n].
     text = re.sub(rf"\[({_REG})\+-(\d{{1,8}})\]", r"[\1-\2]", text)
 
@@ -606,7 +617,9 @@ class Translator:
         for op, v, _ in ops:
             if not op.startswith(("ld.global.", "st.global.")) or len(v) != 2:
                 continue
-            m = re.match(rf"\[({_REG})(?=\]|[ +\-])", v[0 if op.startswith("st.") else 1])
+            m = re.match(
+                rf"\[({_REG})(?=\]|[ +\-])", v[0 if op.startswith("st.") else 1]
+            )
             instr = defs.get(m[1]) if m else None
             if instr and instr[0] == "ld.param.u64":
                 addresses.add(m[1])
@@ -682,6 +695,8 @@ class Translator:
 
     def read(self, value, kind):
         if value.startswith("%"):
+            if kind == "float" and self.native(value) == "i32":
+                return self.emit(f"bitcast i32 {self.read(value, 'i32')} to float")
             addr = self.slot(value, kind)
             return self.emit(f"load {kind}, ptr {addr}")
         if kind == "double" and re.fullmatch("0[dD][0-9a-fA-F]{16}", value):
@@ -735,7 +750,11 @@ class Translator:
         if op.startswith(("ld.global.nc.", "ld.global.cg.")):
             op = op.replace(".nc.", ".").replace(".cg.", ".")
         if op in ("unpack.high.b32", "unpack.low.b32") and len(v) == 1:
-            data = self.emit(f"bitcast double {self.read(v[0], 'double')} to i64")
+            data = (
+                self.read(v[0], "i64")
+                if self.native(v[0]) == "i64"
+                else self.emit(f"bitcast double {self.read(v[0], 'double')} to i64")
+            )
             if op == "unpack.high.b32":
                 data = self.emit(f"lshr i64 {data}, 32")
             return "i32", self.emit(f"trunc i64 {data} to i32")
@@ -743,6 +762,8 @@ class Translator:
             a, b = [self.emit(f"zext i32 {self.read(x, 'i32')} to i64") for x in v]
             b = self.emit(f"shl i64 {b}, 32")
             bits = self.emit(f"or i64 {a}, {b}")
+            if self.native(dest) == "i64":
+                return "i64", bits
             return "double", self.emit(f"bitcast i64 {bits} to double")
         if op == "rcp.approx.ftz.f64" and len(v) == 1:
             # 1.11.20 reciprocal in the checked, normal binary64 domain.
@@ -893,6 +914,8 @@ class Translator:
                 and self.native(v[0]) == "float"
             ):
                 return k, self.emit(f"bitcast float {self.read(v[0], 'float')} to i32")
+            if op == "mov.b32" and re.fullmatch(r"0[fF][0-9A-Fa-f]{8}", v[0]):
+                return k, str(int(v[0][2:], 16))
             if op == "mov.u32" and v[0] == "WARP_SZ":
                 return k, "32"
             axis = re.fullmatch(r"%(ctaid|nctaid|tid|ntid)\.([xyz])", v[0])
@@ -915,6 +938,17 @@ class Translator:
         if op in ("add.s16", "add.u16", "sub.s16", "sub.u16") and len(v) == 2:
             left, right = [self.read(arg, "i16") for arg in v]
             return "i16", self.emit(f"{op[:3]} i16 {left}, {right}")
+        if (
+            op in ("mul.hi.s16", "mul.hi.u16", "mul.lo.s16", "mul.lo.u16")
+            and len(v) == 2
+        ):
+            _, prod = self.value("mul.wide." + op[-3:], v, dest)
+            if ".hi." in op:
+                prod = self.emit(f"lshr i32 {prod}, 16")
+            return "i16", self.emit(f"trunc i32 {prod} to i16")
+        if op in ("mad.wide.s16", "mad.wide.u16") and len(v) == 3:
+            _, prod = self.value("mul.wide." + op[-3:], v[:2], dest)
+            return "i32", self.emit(f"add i32 {prod}, {self.read(v[2], 'i32')}")
         if op in ("mul.hi.s32", "mul.hi.u32") and len(v) == 2:
             _, product = self.value("mul.wide." + op[-3:], v, dest)
             shifted = self.emit(f"lshr i64 {product}, 32")
@@ -962,7 +996,18 @@ class Translator:
                 return k, self.emit(f"xor {k} {a}, -1")
             return k, self.emit(f"{code} {k} {a}, {self.read(v[1], k)}")
         if (
-            op in ("shl.b32", "shl.b64", "shr.u32", "shr.u64", "shr.s32", "shr.s64")
+            op
+            in (
+                "shr.u16",
+                "shr.s16",
+                "shl.b16",
+                "shl.b32",
+                "shl.b64",
+                "shr.u32",
+                "shr.u64",
+                "shr.s32",
+                "shr.s64",
+            )
             and len(v) == 2
         ):
             if v[1].startswith("%") and op in ("shl.b32", "shr.u32"):
@@ -983,6 +1028,7 @@ class Translator:
             "cvt.rn.f32.s16": ("sitofp", "i16", "float"),
             "cvt.rn.f64.s64": ("sitofp", "i64", "double"),
             "cvt.rn.f64.u16": ("uitofp", "i16", "double"),
+            "cvt.s32.s16": ("sext", "i16", "i32"),
             "cvt.u32.u16": ("zext", "i16", "i32"),
             "cvt.rn.f32.u16": ("uitofp", "i16", "float"),
             "cvt.rn.f32.u64": ("uitofp", "i64", "float"),
@@ -1005,9 +1051,24 @@ class Translator:
         if op == "cvt.rzi.s32.f32" and len(v) == 1:
             # PTX clamps on overflow. A plain LLVM fptosi can be poison.
             return "i32", self.call("llvm.fptosi.sat.i32.f32", "i32", ["float"], v)
-        if op == "mad.wide.u32" and len(v) == 3:
-            a, b = [self.emit(f"zext i32 {self.read(x, 'i32')} to i64") for x in v[:2]]
+        if op in ("bfe.s32", "bfe.u32") and len(v) == 3:
+            require(all(s.isdigit() and len(s) <= 2 for s in v[1:]))
+            pos, width = map(int, v[1:])
+            require(width > 0 and pos + width <= 32)
+            a = self.read(v[0], "i32")
+            b = self.emit(f"shl i32 {a}, {32 - pos - width}")
+            code = "ashr" if op == "bfe.s32" else "lshr"
+            return "i32", self.emit(f"{code} i32 {b}, {32 - width}")
+        if op in ("mad.wide.u32", "mad.wide.s32") and len(v) == 3:
+            cast = "sext" if op.endswith(".s32") else "zext"
+            a, b = [
+                self.emit(f"{cast} i32 {self.read(x, 'i32')} to i64") for x in v[:2]
+            ]
             mul = self.emit(f"mul i64 {a}, {b}")
+            if self.slots.get(v[2], (None,))[0] == "ptr":
+                return "ptr", self.emit(
+                    f"getelementptr i8, ptr {self.read(v[2], 'ptr')}, i64 {mul}"
+                )
             return "i64", self.emit(f"add i64 {mul}, {self.read(v[2], 'i64')}")
         if op == "cvt.rni.s32.f32" and len(v) == 1:
             rounded = self.call("llvm.rint.f32", "float", ["float"], v)
@@ -1023,6 +1084,10 @@ class Translator:
             byte = self.emit(f"trunc i32 {self.read(v[0], 'i32')} to i8")
             extend = "sext" if op == "cvt.s8.s32" else "zext"
             return "i16", self.emit(f"{extend} i8 {byte} to i16")
+        if op in ("cvt.s32.s8", "cvt.s8.s32") and len(v) == 1:
+            byte = self.emit(f"trunc i32 {self.read(v[0], 'i32')} to i8")
+            target = "i32" if op == "cvt.s32.s8" else "i16"
+            return target, self.emit(f"sext i8 {byte} to {target}")
         if op == "cvt.s16.s8" and len(v) == 1:
             byte = self.emit(f"trunc i16 {self.read(v[0], 'i16')} to i8")
             return "i16", self.emit(f"sext i8 {byte} to i16")
@@ -1097,7 +1162,10 @@ class Translator:
             return k, self.emit(f"call float @llvm.minnum.f32(float {lo}, float 1.0)")
         if op in ("min.f32", "max.f32") and len(v) == 2:
             return k, self.call("llvm." + op[:3] + "num.f32", k, [k, k], v)
-        if op in ("add.f32", "sub.f32", "mul.f32", "div.rn.f32") and len(v) == 2:
+        if (
+            op in ("add.f32", "sub.f32", "mul.f32", "div.rn.f32", "div.full.f32")
+            and len(v) == 2
+        ):
             code = "f" + op.split(".")[0]
             a, b = [self.read(x, k) for x in v]
             return k, self.emit(f"{code} {k} {a}, {b}")
@@ -1360,6 +1428,9 @@ class Translator:
                         for line in self.lines[start:]
                         if " = load " in line and ", align " in line
                     )
+                if kind == "float" and self.native(v[0]) == "i32":
+                    val = self.emit(f"bitcast float {val} to i32")
+                    kind = "i32"
                 if op == "mov.b32" and self.native(v[0]) == "float":
                     val = self.emit(f"bitcast i32 {val} to float")
                     kind = "float"
@@ -1410,6 +1481,19 @@ def compile_module(text):
 
 @lru_cache(maxsize=32)
 def _compile(text, lifted=False):
+    from .ptx_nvvm import normalize, required
+    from dataclasses import replace
+
+    block = ()
+    if (
+        type(text) is str
+        and len(text) <= (5 * _LIMIT if lifted else _LIMIT)
+        and ".reqntid" in text
+    ):
+        plain = re.sub(r"//[^\n]*", "", text)
+        block = required(plain)
+        if block:
+            text = normalize(plain)
     # Only validated machine images can use the expanded inlining budget.
     # Keep their cache entries separate from user-provided PTX.
     name, *args = parse(text, lifted=lifted)
@@ -1422,6 +1506,12 @@ def _compile(text, lifted=False):
         # register. Reverify all accesses with a common raw 32-bit ABI.
         kernel = _lower(args, True, lifted)
     sizes = {j: size for j, size in enumerate(args[0].values()) if type(size) is int}
+    if block:
+        require(
+            kernel.dynamic_ir is None and kernel.nullable_ir is None,
+            "Specialized PTX geometry",
+        )
+        kernel = replace(kernel, required_block=block)
     return name, kernel, tuple(sizes.items())
 
 

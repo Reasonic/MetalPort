@@ -188,6 +188,8 @@ __device__ __forceinline__ int atomicCAS(int *p,int a,int b){
     __atomic_compare_exchange_n(p,&a,b,false,__ATOMIC_RELAXED,__ATOMIC_RELAXED);
     return a;
 }
+__device__ __forceinline__ int atomicCAS_block(int *p,int a,int b){return atomicCAS(p,a,b);}
+__device__ __forceinline__ uint atomicCAS_block(uint *p,uint a,uint b){return atomicCAS(p,a,b);}
 __device__ __forceinline__ int atomicExch(int *p,int v){return __atomic_exchange_n(p,v,__ATOMIC_RELAXED);}
 __device__ __forceinline__ int atomicMax(int *p,int v){return __atomic_fetch_max(p,v,__ATOMIC_RELAXED);}
 __device__ __forceinline__ int atomicMin(int *p,int v){return __atomic_fetch_min(p,v,__ATOMIC_RELAXED);}
@@ -366,6 +368,15 @@ __device__ __forceinline__ float abs(float x){return fabsf(x);}
 __device__ __forceinline__ float fabs(float x){return fabsf(x);}
 __device__ __forceinline__ float sqrt(float x){return sqrtf(x);}
 __device__ __forceinline__ float exp(float x){return expf(x);}
+namespace std {
+using ::abs; using ::exp;
+// Let Clang parse unselected extension specializations. Unresolved calls
+// are rejected at lowering instead of narrowing integers or doubles.
+template<class T> __device__ T abs(T);
+template<class T> __device__ T exp(T);
+__device__ __forceinline__ float abs(half v){return ::abs(float(v));}
+__device__ __forceinline__ float exp(half v){return ::exp(float(v));}
+}
 __device__ __forceinline__ float log(float x){return logf(x);}
 __device__ __forceinline__ float tanh(float x){return tanhf(x);}
 __device__ __forceinline__ float sin(float x){return sinf(x);}
@@ -547,23 +558,59 @@ def _source(source):
     return source
 
 
-def clang(source, *, ast=False, inline=False,standard=17):
+def _retain_accesses(text):
+    """Promote local variables without eliminating identity stores."""
+    try:
+        from llvmlite import binding as llvm
+
+        with (
+            llvm.create_context() as context,
+            llvm.parse_assembly(text, context=context) as module,
+            llvm.create_pipeline_tuning_options() as tuning,
+            llvm.create_pass_builder(None, tuning) as builder,
+            llvm.create_new_module_pass_manager() as passes,
+        ):
+            module.verify()
+            passes.add_always_inliner_pass()
+            passes.add_sroa_pass()
+            passes.add_simplify_cfg_pass()
+            passes.run(module, builder)
+            module.verify()
+            return str(module)
+    except (ImportError, RuntimeError) as exc:
+        raise Unsupported("Cannot preserve CUDA memory operations") from exc
+
+
+def clang(source, *, ast=False, inline=False,standard=17, preserve=False):
     require(standard in (14,17))
     compiler=shutil.which('clang++')
     require(compiler is not None,'Install Clang with a CUDA frontend')
     flags=['--cuda-device-only' if ast=='device' else '--cuda-host-only','-Xclang','-ast-dump=json','-fsyntax-only'] if ast else [
         '--cuda-device-only','-O1','-fno-unroll-loops','-fno-vectorize','-fno-slp-vectorize',
         '-ffp-contract=off','-S','-emit-llvm','-o','-']
+    prelude = _PRELUDE
+    if preserve:
+        flags.extend(["-Xclang", "-disable-llvm-passes"])
+        prelude = prelude.replace("static unsigned read_##axis", "__forceinline__ static unsigned read_##axis")
     if inline:
         flags.extend(['-mllvm','-inline-threshold=2400'])
     cmd=[compiler,'-x','cuda',f'-std=c++{standard}','-nocudainc','-nocudalib','-nostdinc','-fno-modules',
          '-ferror-limit=3','-ftemplate-depth=64',*flags,'-']
     try:
-        result=subprocess.run(cmd,input=_PRELUDE+source,capture_output=True,text=True,timeout=15,
+        result=subprocess.run(cmd,input=prelude+source,capture_output=True,text=True,timeout=15,
                               env={'PATH':os.defpath,'LC_ALL':'C'})
     except (OSError,subprocess.TimeoutExpired) as exc:
         raise Unsupported('CUDA frontend did not complete') from exc
     require(result.returncode==0,'Clang CUDA frontend: '+result.stderr[:650])
+    if preserve:
+        return _retain_accesses(result.stdout)
+    if not ast and result.stdout.count("ptx_kernel void ") == 1 and re.search(
+        r"^define [^\n]*ptx_kernel void [^\n]*\{\s*ret void\s*\}", result.stdout, re.M
+    ):
+        # Optimizing an in-place identity operation may erase every access.
+        # Rebuild from source so normal bounds, output and alias checks run.
+        # A genuinely empty kernel still fails the writable ABI check.
+        return clang(source, standard=standard, preserve=True)
     # Address-taken reference arguments often leave private pointer slots.
     # Retry only those kernels with a larger device inlining budget.
     if not ast and not inline and ('alloca ptr,' in result.stdout or

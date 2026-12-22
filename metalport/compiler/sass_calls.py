@@ -232,7 +232,7 @@ def schedule_addresses(words, edges, labels, returns, *, grouped=True):
     return words
 
 
-def unpredicate(words, edges, jumps, returns, *, grouped=False):
+def unpredicate(words, edges, jumps, returns, *, grouped=False, separate=False):
     """Turn predicated instruction runs into conditional basic blocks.
 
     Permit interleaved zero moves by replaying just these on the skipped
@@ -311,6 +311,8 @@ def unpredicate(words, edges, jumps, returns, *, grouped=False):
             ):
                 break
             if gate == 7:
+                if separate:
+                    break
                 if grouped:
                     # Keep a scheduled pointer computation inside one arm
                     # even when independent unguarded instructions intervene.
@@ -329,7 +331,18 @@ def unpredicate(words, edges, jumps, returns, *, grouped=False):
                             x >> 12 & 15 != 7
                             or x & 4095 in (0x22A, 0xE2A, 0x62A)
                             or (
-                                x & 4095 in (0x20C, 0x80C, 0xA0C, 0x20B, 0x81C, 0xC0C)
+                                x & 4095
+                                in (
+                                    0x20C,
+                                    0x80C,
+                                    0xA0C,
+                                    0x20B,
+                                    0x80B,
+                                    0xA0B,
+                                    0xC0B,
+                                    0x81C,
+                                    0xC0C,
+                                )
                                 and y >> 17 & 7 == cond & 7
                             )
                         ):

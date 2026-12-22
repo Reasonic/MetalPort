@@ -1,6 +1,6 @@
-# U11.7 on Apple M5
+# U11.7 on Apple M5 and RTX 4070 Laptop GPU
 
-**All local checks passed. The CUDA comparison is open.** The [previous test](CLOSE6.md#u117--explicit-replay-passes-cuda-comparison-open) replayed copies, fills and a pure computation. This round adds device conditionals, shared staged state, ordered mutations, reset and recapture. The M5 exposed zero CUDA devices. See the [plan](../../COMPATIBILITY_PLAN.md) for how local checks are counted.
+**All 48 replay snapshots matched on M5 and CUDA.** The [previous test](CLOSE6.md#u117--explicit-replay-passes-cuda-comparison-open) replayed copies, fills and a pure computation. This round adds device conditionals, shared staged state, ordered mutations, reset and recapture. The [stream and allocator comparison](rtx/README.md#graph-lifetime) now includes two CUDA driver versions, a failed unanchored recapture and an independent MPS storage test. See the [plan](../../COMPATIBILITY_PLAN.md) for how local checks are counted.
 
 ## What changed
 
@@ -32,6 +32,8 @@ On 2.14.0, exporting both DistilBERT blocks in one torch.cond failed in Dynamo w
 The [lifetime regressions](../../tests/test_graph_lifetime.py) include FP32, FP16 and BF16 branches, failed capture cleanup, escaped views, stale bindings, graph and pool release, shared scratch growth from 128 to 4,096 floats, two mutable slices at lengths 2 through 256, recursive leases and transaction rollback. A queue test rejects explicit host waits during submission. Fixed MPSGraph replay itself is synchronous.
 
 The [three-queue run](../../evidence/field/u117/ordered.json) completed 48 events and matched every value against a CPU rule. A device predicate selects a vector, a second queue adds a bias, a copy reads a slice and a fill overwrites a partially overlapping slice. The check includes untouched sentinel elements. After 24 calls the harness resets the graph and plan, reuses the pool and recaptures with a different bias. Both the queue report and the [2.9.1](../../evidence/field/u117/branches-2.9.1.json) and [2.14.0](../../evidence/field/u117/branches-2.14.0.json) model reports reproduced byte for byte in separate processes.
+
+The [RTX 4070 Laptop GPU report](../../evidence/field/u117/ordered-rtx4070.json) reproduced byte for byte in two separate processes on Ubuntu 24.04 under WSL2, Windows driver 576.83 and PyTorch 2.9.1+cu128. All 48 output hashes matched the M5 report on PyTorch 2.14.0. Both runs reported stable tensor addresses, 48 completed events and resets after replays 24 and 48. This checks the three-queue example across different builds. It does not compare speed or run the five-model branch panel on CUDA.
 
 ## Try a fixed conditional
 
@@ -84,6 +86,6 @@ python -m benchmarks.field.graph_lifetime cuda cuda.json --compare evidence/fiel
 
 ## Remaining limits
 
-The CUDA path is untested here. The comparator checks output bytes, completed event counts, stable bindings and reset boundaries. Before claiming parity, retain the NVIDIA stream timeline and allocator observations across capture, both replay phases, resets and final pool release. Compare event ordering and storage lifetimes with the M5 behavior. Equal output hashes alone cannot establish these.
+The comparator checks output bytes, completed event counts, stable bindings and reset boundaries. The [separate trace harness](rtx/lifetimes.py) records NVIDIA event timestamps and allocator observations across capture, both replay phases, resets and final pool release. MPS staging and CUDA allocator segments have different lifetime rules.
 
 Fixed branches require one Boolean decision and matching fresh tensor results, singly or in a flat tuple. Branch-local mutations, escaping aliases, random draws and host checks are rejected. Keep Python side effects out of capture. Opaque driver calls, arbitrary foreign kernel launches, external stream dependencies, host callbacks, general CUDA allocator capture and rollback of already submitted device work remain outside this implementation.

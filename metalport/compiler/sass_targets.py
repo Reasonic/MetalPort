@@ -351,3 +351,12 @@ def resolve_yields(words, arch, limit, last_exit):
         ):
             stop = retry + 1
     return stop
+
+
+def is_trap(params, word, modifier):
+    """Verified SM89 encoding of unconditional BPT.TRAP 0x1."""
+    return (
+        getattr(params, "arch", None) == 89
+        and word == 0x000000040000795C
+        and modifier == 0x00300000
+    )

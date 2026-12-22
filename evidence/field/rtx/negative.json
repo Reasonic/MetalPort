@@ -1,0 +1,50 @@
+{
+  "recapture_error": "it->second->use_count > 0 INTERNAL ASSERT FAILED",
+  "pool": [
+    {
+      "phase": "initial",
+      "segments": 0,
+      "allocated": 0,
+      "reserved": 0
+    },
+    {
+      "phase": "warm",
+      "segments": 0,
+      "allocated": 0,
+      "reserved": 0
+    },
+    {
+      "phase": "captured",
+      "segments": 1,
+      "allocated": 512,
+      "reserved": 2097152
+    },
+    {
+      "phase": "first",
+      "segments": 1,
+      "allocated": 512,
+      "reserved": 2097152
+    },
+    {
+      "phase": "last",
+      "segments": 1,
+      "allocated": 512,
+      "reserved": 2097152
+    },
+    {
+      "phase": "reset",
+      "segments": 1,
+      "allocated": 512,
+      "reserved": 2097152
+    },
+    {
+      "phase": "warm",
+      "segments": 1,
+      "allocated": 512,
+      "reserved": 2097152
+    }
+  ],
+  "first_phase": 24,
+  "torch": "2.9.1+cu128",
+  "device": "cuda"
+}

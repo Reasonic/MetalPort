@@ -1,5 +1,6 @@
-"""Read the unmodified 671B inference checkpoint one contiguous range at a time."""
+"""Read DeepSeek-V3 or DeepSeek-R1 671B one contiguous range at a time."""
 
+import argparse
 import hashlib
 import json
 import os
@@ -14,6 +15,18 @@ BASE = f"https://huggingface.co/deepseek-ai/DeepSeek-V3/resolve/{REVISION}/"
 HEADER_SHA = "dfe1c48786738c41022fd7ede15e8153e39f7d2464a55c479f1d0c3cecdd719d"
 INDEX_SHA = "a2c5d238ab1e8301a117336e9797e0d3551cb8f6dc9dc787318b23d8f54c9248"
 TOKENIZER_SHA = "621ac2e32d0dba658404412318818aaa8ce8cda492e59830109d8da6b517fb41"
+R1_REVISION = "56d4cbbb4d29f4355bab4b9a39ccb717a14ad5ad"
+R1_TOKENIZER_SHA = "ecb6f9fc369894346f0511f4074ca75cee5cd5f3b06d02f1ba35fcd39f8e121d"
+R1_CONFIG_SHA = "79ddea672a62e95d3f0be27be434375538e1988975971cffcf87c96c1de84a65"
+
+
+def add_model(parser):
+    parser.add_argument(
+        "--model",
+        choices=("v3", "r1"),
+        default="v3",
+        help="Use the original 671B checkpoint. R1 stores data in CACHE/<revision>.",
+    )
 
 
 def verify(condition, message):
@@ -33,7 +46,7 @@ def shard(k):
     return f"model-{k:05d}-of-000163.safetensors"
 
 
-def download(path, name, limit, span=None):
+def download(path, name, limit, span=None, *, base=BASE):
     with tempfile.TemporaryDirectory(dir=path.parent) as td:
         tmp = Path(td) / "part"
         headers = Path(td) / "headers"
@@ -57,7 +70,7 @@ def download(path, name, limit, span=None):
             "-o",
             str(tmp),
         ]
-        url = BASE + name
+        url = base + name
         if span:
             start, end = span
             cmd.extend(["--range", f"{start}-{end - 1}"])
@@ -79,8 +92,18 @@ def download(path, name, limit, span=None):
 
 
 class Checkpoint:
-    def __init__(self, root, online=False, lock=None):
+    def __init__(self, root, online=False, lock=None, *, model="v3"):
+        verify(model in ("v3", "r1"), "Unknown 671B model")
+        self.revision = REVISION if model == "v3" else R1_REVISION
+        self.base = BASE
         self.root = Path(root)
+        tokenizer_sha = TOKENIZER_SHA
+        # These revisions have byte-identical indexes and tensor headers.
+        # Range names alone cannot distinguish their actual parameter values.
+        if model == "r1":
+            self.root /= self.revision
+            self.base = f"https://huggingface.co/deepseek-ai/DeepSeek-R1/resolve/{self.revision}/"
+            tokenizer_sha = R1_TOKENIZER_SHA
         self.online = online
         self.root.mkdir(parents=True, exist_ok=True)
         self.lock = lock
@@ -90,18 +113,20 @@ class Checkpoint:
 
         def init(path, name, sha):
             if online and not path.exists():
-                download(path, name, 10000000)
+                download(path, name, 16000000, base=self.base)
             verify(digest(path) == sha, "Wrong checkpoint file")
 
         ip = self.root / "index.json"
         init(ip, "model.safetensors.index.json", INDEX_SHA)
-        init(self.root / "tokenizer.json", "tokenizer.json", TOKENIZER_SHA)
+        init(self.root / "tokenizer.json", "tokenizer.json", tokenizer_sha)
+        if model == "r1":
+            init(self.root / "config.json", "config.json", R1_CONFIG_SHA)
         index = json.loads(ip.read_bytes())["weight_map"]
 
         def header(k):
             path = self.root / f"h{k}.bin"
             if online and not path.exists():
-                download(path, shard(k), 1048576, (0, 1048576))
+                download(path, shard(k), 1048576, (0, 1048576), base=self.base)
             verify(path.stat().st_size <= 1048576, "Oversized header")
             data = path.read_bytes()
             end = 8 + int.from_bytes(data[:8], "little")
@@ -163,7 +188,7 @@ class Checkpoint:
         if not path.exists():
             if not self.online:
                 raise FileNotFoundError(path)
-            download(path, shard(k), b - a, (a, b))
+            download(path, shard(k), b - a, (a, b), base=self.base)
         verify(path.stat().st_size == b - a, "Truncated checkpoint range")
         if self.lock is not None:
             state = path.stat()
@@ -182,6 +207,8 @@ class Checkpoint:
 
 
 if __name__ == "__main__":
-    import sys
-
-    Checkpoint(sys.argv[1], online=True).prefetch()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("cache", type=Path)
+    add_model(parser)
+    args = parser.parse_args()
+    Checkpoint(args.cache, online=True, model=args.model).prefetch()

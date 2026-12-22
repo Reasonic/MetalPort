@@ -1616,6 +1616,8 @@ The nonblocking flag lowered elapsed time in this sequence. Every trial synchron
 
 ### DeepSeek-V3 and R1 expert residency
 
+For all 61 layers, see the separate [V3 generation results](benchmarks/field/STREAMING.md) and [R1 generation benchmark](benchmarks/field/R1.md). The timings below cover a single layer.
+
 On the 32 GB M5, an eight-entry [expert cache](COMPATIBILITY.md#demand-loading-for-routed-experts) reduced the live MPS allocation increase for each tested layer from **4.49 to 2.23 GiB**. Both placements returned bit-identical outputs to the eager control. Loading new routes was expensive. The first decode after prefill took **416–454 ms**, compared with about **26 ms** when the control already had all participating experts.
 
 Each checkpoint ran the unchanged upstream layer 3 forward path on three synthetic hidden states, with two positions of prefill and one cached decode. Both runs used the original absorbed MLA implementation, shared branch and full-width routed experts. FP8 weights were decoded into FP32. The eager control used host scale expansion and a list of the 22 active experts from the preceding run. The bounded path took its requests directly from the router, with no such list supplied to the loader. Its reader had only verified local slices. A request for an absent expert failed explicitly.
@@ -2430,7 +2432,7 @@ The [two-rank test](validation/round120/transformer120.py) runs the original ups
 | R1 source | 72.83 | 45.77 | 1,330.18 | 721.54 |
 | R1 dynamic | 72.48 | 45.62 | 1,198.20 | 712.86 |
 
-Rank-zero times cover a two-token prefill followed by one cached decode. Warm figures are medians of five repetitions after all selected experts were loaded. The first call includes expert cache misses. Checkpoint preparation and the rest of the layer setup were excluded. An eager control ran before the expanded and packed variants, so first calls may benefit from filesystem caching. Routes agreed exactly. The packed outputs differed from the eager reference by less than 3.5 × 10⁻⁹ relative L2. Full pretrained V3 or R1 generation remains untested.
+Rank-zero times cover a two-token prefill followed by one cached decode. Warm figures are medians of five repetitions after all selected experts were loaded. The first call includes expert cache misses. Checkpoint preparation and the rest of the layer setup were excluded. An eager control ran before the expanded and packed variants, so first calls may benefit from filesystem caching. Routes agreed exactly. The packed outputs differed from the eager reference by less than 3.5 × 10⁻⁹ relative L2. Later full-model tests cover [V3](benchmarks/field/STREAMING.md) and [R1](benchmarks/field/R1.md).
 
 The [three-rank failure probe](validation/round120/failures.py) rejected six incompatible collective calls without writing to the output buffers, then successfully gathered and summed the data. After rank one left the group, the two surviving ranks failed at the configured eight-second timeout, rejected reuse and restored the original PyTorch functions. This covers loopback behavior on one host.
 

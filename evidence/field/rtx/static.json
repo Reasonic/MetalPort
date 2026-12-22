@@ -1,0 +1,77 @@
+{
+  "sha256": "ab02074895c8d3eedc9413f781d433bcf68e6e6bd7c55ac577e12f964b03206e",
+  "size": 351196,
+  "source": "3668d6f2ee2262a144a42d27970546a9f15aa8ca0086581fb84753bb56073f02",
+  "bindings": {
+    "features": {
+      "shape": [
+        4,
+        3
+      ],
+      "mode": "TensorIOMode.INPUT",
+      "dtype": "DataType.FLOAT"
+    },
+    "scores": {
+      "shape": [
+        4,
+        2
+      ],
+      "mode": "TensorIOMode.OUTPUT",
+      "dtype": "DataType.FLOAT"
+    }
+  },
+  "profile": [],
+  "layers": [
+    {
+      "Name": "node_of_z_myl0_0",
+      "LayerType": "gemm",
+      "Inputs": [
+        {
+          "Name": "features",
+          "Dimensions": [
+            4,
+            3
+          ],
+          "Format/Datatype": "Float"
+        }
+      ],
+      "Outputs": [
+        {
+          "Name": "scores",
+          "Dimensions": [
+            4,
+            2
+          ],
+          "Format/Datatype": "Float"
+        }
+      ],
+      "TacticName": "sm80_xmma_gemm_f32f32_f32f32_f32_nn_n_tilesize64x128x8_stage3_warpsize1x4x1_ffma_aligna4_alignc4",
+      "StreamId": 0,
+      "Metadata": "[ONNX Layer: node_of_z]\u001f[ONNX Layer: node_of_scores]"
+    }
+  ],
+  "cases": [
+    {
+      "n": 4,
+      "output": {
+        "shape": [
+          4,
+          2
+        ],
+        "dtype": "<f4",
+        "bytes": "AAAAAAAAoD8AAAAAAABgPwAAgD8AAAA/AABQQAAAAD4="
+      },
+      "workspace": []
+    }
+  ],
+  "rejected": [
+    1,
+    9
+  ],
+  "plugin": null,
+  "tensorrt": "10.9.0.34",
+  "torch": "2.9.1+cu128",
+  "device": "NVIDIA GeForce RTX 4070 Laptop GPU",
+  "cuda": "12.8",
+  "fixture": "668ae2c3458bed54b395d9ba52e0b038c9110162dd647f3c7dd1ba03f2883a8d"
+}

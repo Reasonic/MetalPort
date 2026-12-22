@@ -1,0 +1,19 @@
+.version 8.5
+.target sm_89
+.address_size 64
+.visible .entry verify(.param .u64 dst, .param .u32 valid)
+{
+.reg .pred %p<1>;
+.reg .b32 %r<2>;
+.reg .b64 %rd<2>;
+ld.param.u64 %rd0,[dst];
+cvta.to.global.u64 %rd1,%rd0;
+ld.param.u32 %r0,[valid];
+setp.ne.u32 %p0,%r0,0;
+@%p0 bra PASS;
+trap;
+PASS:
+mov.u32 %r1,42;
+st.global.u32 [%rd1],%r1;
+ret;
+}

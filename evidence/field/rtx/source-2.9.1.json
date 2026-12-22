@@ -1,0 +1,31 @@
+{
+  "static": {
+    "matched": [
+      4
+    ],
+    "plan": "ab02074895c8d3eedc9413f781d433bcf68e6e6bd7c55ac577e12f964b03206e"
+  },
+  "dynamic": {
+    "matched": [
+      1,
+      4,
+      9
+    ],
+    "plan": "379e485482dcb2618fdb18c65ad316fe4b7bf4fa1b4eb4693351d4afe31343c4"
+  },
+  "plugin": {
+    "matched": [
+      1,
+      4,
+      9
+    ],
+    "plan": "1521e543873d454ad9668f16ce00734660eec7e54ca3737373c539ac5be742ca"
+  },
+  "calls": {
+    "onnx/MatMul": 7,
+    "onnx/Relu": 7,
+    "compiler/llvm_metal": 6
+  },
+  "torch": "2.9.1",
+  "direct_plan": false
+}

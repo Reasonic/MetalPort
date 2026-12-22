@@ -1,0 +1,12 @@
+{
+ "error": "Unsupported",
+ "status": null,
+ "image": "39ec36ca0b03bc2c54da64dd7c9928793ab35a317d88b309ae5e5802ff4a02b3",
+ "calls": {
+  "cupy/ptx": 1,
+  "cupy/from_host": 1,
+  "compiler/llvm_metal": 1,
+  "cupy/to_host": 2
+ },
+ "version": "2.14.0"
+}

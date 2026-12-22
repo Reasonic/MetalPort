@@ -1,0 +1,36 @@
+{
+ "torch": "2.9.1+cu128",
+ "source": "7ac0db069efbe54a466bf1da984569d3eb4aad67c9db1435d31ed682e518fb2b",
+ "rows": [
+  {
+   "name": "empty",
+   "n": 0,
+   "inputs": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "cpu": 0.0
+  },
+  {
+   "name": "edges",
+   "n": 11,
+   "inputs": "91faf753c92012f6f9380e4f180d47ba95127eaa0381a510baa00fa0780b84f3",
+   "cpu": 3.159911643457747e-08
+  },
+  {
+   "name": "normal",
+   "n": 5001,
+   "inputs": "64a5f8de19daf7918715362ef1df35ac0dad6eaf6e6dabdd48d6054a34cd2954",
+   "cpu": 7.021913028815163e-08
+  },
+  {
+   "name": "wide",
+   "n": 4095,
+   "inputs": "f3517a4d51b1e8f78784340a08adb8c6c5b8779e6a7822da646ab25534371970",
+   "cpu": 6.83260629186222e-08
+  },
+  {
+   "name": "boundaries",
+   "n": 4097,
+   "inputs": "f0bf476b6e13aa8a077e8d032bdb6505f860ea91ace2662b18985f6ca1dd69a6",
+   "cpu": 2.0906516406959952e-08
+  }
+ ]
+}

@@ -51,6 +51,7 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False,temporary=None,fre
             'Use inference mode without autocast')
     require(prod(block)<=kernel.max_threads and block[2]<=64 and prod(grid)*prod(block)<=2**26
             and max(grid[1:])<=65535 and len(args)==len(kernel.parameters),'Invalid launch')
+    require(not kernel.required_block or block==kernel.required_block,"PTX required block size mismatch")
     require(not kernel.warps or block==(kernel.warps*32,1,1),'Triton launch warp mismatch')
     metadata,scatter=[],[]
     if kernel.grouped_inputs:

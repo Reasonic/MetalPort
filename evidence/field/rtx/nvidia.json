@@ -1,0 +1,36 @@
+{
+  "devices": 1,
+  "nccl": [
+    2,
+    27,
+    5
+  ],
+  "nvrtc": [
+    12,
+    8
+  ],
+  "cases": [
+    {
+      "id": 5,
+      "compiled": false,
+      "errors": [
+        "identifier \"__cp_async_ca\" is undefined",
+        "identifier \"__cp_async_commit_group\" is undefined",
+        "identifier \"__cp_async_wait_group\" is undefined",
+        "no operator \"=\" matches these operands",
+        "no operator \"=\" matches these operands",
+        "no operator \"=\" matches these operands"
+      ]
+    },
+    {
+      "id": 104,
+      "compiled": true
+    }
+  ],
+  "single_rank_only": [
+    "broadcast",
+    "all_reduce",
+    "all_gather",
+    "reduce_scatter"
+  ]
+}

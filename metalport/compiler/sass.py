@@ -1,4 +1,4 @@
-"""Lift a checked SASS subset from CUDA 12.6 ELF64 to the PTX IR.
+"""Lift a checked SASS subset from CUDA ELF64 to the PTX IR.
 
 Single-entry programs use checked Metal memory accesses and validated
 stores. Direct calls require validated helper bodies and checked returns.
@@ -10,7 +10,7 @@ import struct
 
 from .ir import require
 from . import sass_hopper, sass_blackwell
-from .sass_targets import ENTRY_PREFIX, TOOLKIT, decode
+from .sass_targets import ENTRY_PREFIX, TOOLKIT, decode, is_trap
 from .sass_flow import stride_loop
 from .sass_alu import scalar as scalar_alu
 
@@ -55,7 +55,8 @@ def _sections(data):
     else:
         require(
             ident == b"\x7fELF\x02\x01\x013\x07".ljust(16, b"\0")
-            and (kind, machine, toolkit, entry) == (2, 190, 126, 0)
+            and (kind, machine, entry) == (2, 190, 0)
+            and (toolkit == 126 or (toolkit == 128 and flags & 255 == 89))
             and flags & 255 in ENTRY_PREFIX
             and flags & 255 <= 90
             and flags == ((flags & 255) * 0x10001 | 0x500)
@@ -65,11 +66,11 @@ def _sections(data):
                 if flags & 255 == 90
                 else (n in (3, 4) and 12 <= count <= 16)
             ),
-            "Unexpected CUDA 12.6 ELF layout",
+            "Unexpected CUDA ELF layout",
         )
     require(
         sh >= 64 and sh + count * 64 == ph and ph + n * 56 == len(data),
-        "Expected a supported single-entry CUDA 12.6 executable",
+        "Expected a supported single-entry CUDA executable",
     )
     headers, parts, names = _payload(data, sh, ph, modern)
     if modern:
@@ -403,6 +404,7 @@ def _module(data):
     code = parts[text]
     params = Arguments()
     params.arch = arch
+    params.cuda128 = data[20] == 128
     params.register_count = headers[text][7] >> 24
     require(
         len(code) % 128 == 0 and 0 < len(code) <= 32768,
@@ -583,15 +585,42 @@ def _module(data):
             "Invalid CUDA local frame",
         )
         params.frame = records[0][1]
-    return _signature(params, parts[6], parts[text], code, decoded, helpers,
-                      name, bank, len(parts[bank]), symbols, barriers)
+    return _signature(
+        params,
+        parts[6],
+        parts[text],
+        code,
+        decoded,
+        helpers,
+        name,
+        bank,
+        len(parts[bank]),
+        symbols,
+        barriers,
+    )
 
 
-def _signature(params, info, complete, code, decoded, helpers, name, bank, bank_size, symbols, barriers):
+def _signature(
+    params,
+    info,
+    complete,
+    code,
+    decoded,
+    helpers,
+    name,
+    bank,
+    bank_size,
+    symbols,
+    barriers,
+):
     arch = params.arch
     hopper = arch >= 90
     info = sass_hopper.entry_info(info) if hopper else info
-    prefix = ENTRY_PREFIX[params.arch]
+    prefix = (
+        bytes.fromhex("0437040080000000")
+        if params.cuda128
+        else ENTRY_PREFIX[params.arch]
+    )
     require(info.startswith(prefix), "Invalid CUDA target attributes")
     info = TOOLKIT + info[len(prefix) :]
     if info.endswith(bytes.fromhex("041e040000000000")):
@@ -604,6 +633,18 @@ def _signature(params, info, complete, code, decoded, helpers, name, bank, bank_
             ),
             "Missing SASS control branch",
         )
+    if params.cuda128:
+        require(
+            len(info) >= 16 and info[-16:-12] == bytes.fromhex("04100c00"),
+            "Missing CUDA block dimensions",
+        )
+        x, y, z = struct.unpack("<III", info[-12:])
+        require(
+            x and y and 0 < z <= 64 and x * y * z <= 1024,
+            "Invalid CUDA block dimensions",
+        )
+        params.required_block = (x, y, z)
+        info = info[:-16]
     if info.endswith(bytes.fromhex("01040000")):
         require(
             any(
@@ -683,7 +724,10 @@ def _signature(params, info, complete, code, decoded, helpers, name, bank, bank_
             tag == 0xC1704
             and not index
             and ordinal == j
-            and desc in (0x5F000, 0x11F000, 0x21F000, 0x31F000),
+            and (
+                desc in (0x5F000, 0x11F000, 0x21F000, 0x31F000)
+                or (params.cuda128 and desc == 0x21F400)
+            ),
             "Unknown kernel parameter layout",
         )
         width = desc >> 18
@@ -705,7 +749,13 @@ def _signature(params, info, complete, code, decoded, helpers, name, bank, bank_
 
 
 def translate(data):
-    return _lift(*_module(data))
+    module = _module(data)
+    text = _lift(*module)
+    if module[1].cuda128:
+        dims = ", ".join(map(str, module[1].required_block))
+        text, n = re.subn(r"\)\s*\{", f")\n.reqntid {dims}\n{{", text, count=1)
+        require(n == 1, "Missing lifted CUDA entry")
+    return text
 
 
 def _lift(name, params, code, exits, limit, helpers):
@@ -714,6 +764,7 @@ def _lift(name, params, code, exits, limit, helpers):
 
     if (
         not helpers
+        and not getattr(params, "cuda128", False)
         and params.arch < 90
         and not (
             params.arch <= 75
@@ -857,6 +908,7 @@ def _lift(name, params, code, exits, limit, helpers):
                     if params.arch >= 100
                     else ()
                 ),
+                "Conditional R2UR input",
                 "Split SASS pointer crosses a block",
                 "Nonadjacent selected address halves",
                 "Conditional split address",
@@ -2198,6 +2250,8 @@ def _translate(name, params, code, exits, limit):
             else:
                 lines.append(f"st.global.u32 [{get(src)}{suffix}], {value};")
             stored = True
+        elif is_trap(params, low, mod):
+            lines.append("trap;")
         else:
             require(False, f"Unsupported SM89 instruction 0x{op:04x}")
     require(

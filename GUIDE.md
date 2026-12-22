@@ -4,7 +4,7 @@
 
 ## Feature support
 
-The [eight partially supported areas](CHECKLIST.md#partial-items) now separate working features, larger tests on one Mac and remaining limits. The [CuPy follow-up](benchmarks/cupy/RESTORED.md) covers 199 builds with caller inputs. The [extended results](benchmarks/frontier/NEXT.md) distinguish building a kernel from running a model and checking its output.
+The [seven partially supported areas](CHECKLIST.md#partial-items) now separate working features, larger tests on one Mac and remaining limits. The [CuPy follow-up](benchmarks/cupy/RESTORED.md) covers 199 builds with caller inputs. The [extended results](benchmarks/frontier/NEXT.md) distinguish building a kernel from running a model and checking its output.
 
 **All five [compiler benchmark targets](benchmarks/compatibility/README.md) passed on M5.** MetalPort v0.22 passed 400 of 400 cases with implicit CPU fallback disabled. The same cases passed from a built wheel with different input values. These scores cover selected programs and configurations. They do not predict whether an arbitrary model will run.
 
@@ -16,7 +16,7 @@ The [eight partially supported areas](CHECKLIST.md#partial-items) now separate w
 | PyTorch extensions · **50/50** | Selected inline CUDA wrappers, [JIT extensions and typed setters](validation/round204/README.md), allocation and views | Arbitrary C++ host code, external libraries and custom build systems |
 | CuPy · **50/50** | Sparse and image kernels, [generated spiking neurons](validation/round204/README.md) and their argument packers | Driver pointers, foreign streams and general binary modules |
 | Attention · **100/100** | Dense and grouped heads, custom masks and biases, FP32, FP16 and BF16 | Arbitrary fused layouts, gradients and fully fused cache writes |
-| Quantized inference | Selected NF4, FP4, INT8, GPTQ, AWQ, Marlin and FP8 paths, including [streamed DeepSeek-V3](benchmarks/field/STREAMING.md) | Full pretrained R1 generation |
+| Quantized inference | Selected NF4, FP4, INT8, GPTQ, AWQ, Marlin and FP8 paths, including two-token runs of [DeepSeek-V3](benchmarks/field/STREAMING.md) and [DeepSeek-R1](benchmarks/field/R1.md) | Long-form R1 reasoning and full-model agreement with CUDA |
 | NVIDIA runtime | Single-device inference on MPS, [selected PTX files](benchmarks/field/PTX.md), [CUDA binaries](benchmarks/field/BINARY.md) and selected [native queue operations](COMPATIBILITY.md#native-queues-and-allocator) | TensorRT engines, arbitrary PTX or CUDA binaries, multi-GPU NCCL |
 
 The five scored rows use the [opt-in compiler](#experimental-compiler). CUDA and extension fixtures come from generated KernelBench submissions. The CuPy and Triton tests exercise individual kernels. See [all case results](evidence/conformance/after.json) and the [compatibility guide](COMPATIBILITY.md) for exact limits.
@@ -55,13 +55,13 @@ These [separate power measurements](PERFORMANCE.md#energy-efficiency-on-apple-m5
 
 ## What ran on one Apple M5
 
-**MetalPort v0.22** passed [563 regression tests from source](evidence/transfer/results.json) and [563 from the extracted wheel](evidence/transfer/comparison.json). The [compatibility checklist](CHECKLIST.md) tracks 22 verified milestones, eight partial and three blocked. It distinguishes unchanged applications from model tests that use hooks, native backends and individual operator checks.
+**MetalPort v0.22** passed [563 regression tests from source](evidence/transfer/results.json) and [563 from the extracted wheel](evidence/transfer/comparison.json). The [compatibility checklist](CHECKLIST.md) tracks 24 verified milestones, seven partial and two blocked. It distinguishes unchanged applications from model tests that use hooks, native backends and individual operator checks.
 
 | Result | What we measured |
 | :--- | :--- |
 | **13 newly supported compiler cases** | [Compiler mode](PERFORMANCE.md#compiler-extensions-on-m5) ran seven upstream Triton variants, three CUDA kernels, linked device code, a CuPy template module and an attention modifier that v0.19 rejected. |
 | **32,768 keys** | [Dense and paged attention](PERFORMANCE.md#long-context-attention) matched bit for bit on the tested layouts. Across ten matched attention cases, source mode was 2.38× faster than mpsify and 2.28× faster than TorchDevice at the median. |
-| **75% smaller expert cache** | [DeepSeek V3 and R1](PERFORMANCE.md#packed-experts-on-m5) used 352 MB for eight packed experts instead of 1,409 MB. The layer 3 test covers warm decode and cache replacement. Full R1 generation remains unverified. |
+| **75% smaller expert cache** | [DeepSeek V3 and R1](PERFORMANCE.md#packed-experts-on-m5) used 352 MB for eight packed experts instead of 1,409 MB. The layer 3 test covers warm decode and cache replacement. The [R1 generation benchmark](benchmarks/field/R1.md) covers all 61 layers. |
 | **Four Triton kernels** | [Liger softmax](PERFORMANCE.md#compiling-liger-softmax) ran unchanged in both directions. Both placements agreed with the Triton interpreter within 1.48 × 10⁻⁷ relative L2 error. |
 | **156/156** | [Long-cache grouped attention](PERFORMANCE.md#dense-grouped-query-decode) passed the FP64 accuracy check in each placement. The previous adapter missed 52 cases. |
 | **Two CUDA exports** | The unchanged [KernelBench GELU module](PERFORMANCE.md#kernelbench-gelu-and-siglip) ran with both allocating and caller-provided output buffers. The two paths matched exactly on seven sizes. |
@@ -284,7 +284,7 @@ For project imports, pass `root="."` and import the project inside the context. 
 | FlashAttention, Mamba or MMCV | Selected attention, selective scan, state update, normalization, [Mamba-2](COMPATIBILITY.md#local-precision-and-state-updates) and [MMCV detection](COMPATIBILITY.md#local-mmcv-detection-operators) signatures |
 | Masked Triton vectors and xFormers attention | [Local source translation](COMPATIBILITY.md#masked-triton-kernels) and [attention routing](COMPATIBILITY.md#dense-xformers-attention) for supported imports |
 | Quantized checkpoints | [NF4, FP4 and row INT8](COMPATIBILITY.md#quantized-checkpoint-subset) plus [GPTQ v1, AWQ GEMM and Marlin](COMPATIBILITY.md#packed-weight-conversion) with explicit loading. Both placements matched the [quantized nanoGPT controls](PERFORMANCE.md#quantized-nanogpt). GPTQ and AWQ passed full Qwen generation. Marlin covered projections only. |
-| Block FP8 and compiled extensions | [E4M3FN and E5M2 storage and reviewed CUDA loaders](COMPATIBILITY.md#block-fp8-and-extension-loaders) for inference. The [DeepSeek-V3 tests](PERFORMANCE.md#deepseek-v3-component-results) cover linear operations, a real router and a small synthetic transformer. The [671B generation test](benchmarks/field/STREAMING.md) loads active weights on demand. |
+| Block FP8 and compiled extensions | [E4M3FN and E5M2 storage and reviewed CUDA loaders](COMPATIBILITY.md#block-fp8-and-extension-loaders) for inference. The [DeepSeek-V3 tests](PERFORMANCE.md#deepseek-v3-component-results) cover linear operations, a real router and a small synthetic transformer. The [V3](benchmarks/field/STREAMING.md) and [R1](benchmarks/field/R1.md) generation tests load active weights on demand. |
 | Custom CUDA, CuPy or Triton kernels | [Reviewed adapters](COMPATIBILITY.md#new-in-v015) for filtered Snake activation and Mamba operations, [stereo sampling](PERFORMANCE.md#stereo-correlation-sampling) and [CuPy adapters](COMPATIBILITY.md#local-vision-adapters) for correlation, forward warping and frame interpolation. MetalPort also handles [checked CUDA source](COMPATIBILITY.md#restricted-cuda-source-compilation), [generated PyTorch bindings](COMPATIBILITY.md#generated-tensor-bindings) and [Triton branch selection](COMPATIBILITY.md#triton-constexpr-choices) |
 | NumPy float64 prompt coordinates | Opt-in `--exact-fp32-inputs` for exactly representable values. [SAM reproduced all three reference masks](PERFORMANCE.md#three-more-vision-projects) pixel for pixel. |
 

@@ -1,0 +1,27 @@
+{
+ "device": 0,
+ "owner_after_release": true,
+ "unchanged_after_error": true,
+ "errors": {
+  "symbol": [
+   "Unsupported",
+   null
+  ],
+  "block": [
+   "Unsupported",
+   null
+  ]
+ },
+ "rejected_foreign": true,
+ "calls": {
+  "stream/native_pool": 1,
+  "cupy/stream_context": 3,
+  "cupy/from_host": 2,
+  "cupy/borrowed_queue": 1,
+  "cupy/pointer_attributes": 1,
+  "cupy/sass": 1,
+  "cupy/to_host": 2,
+  "compiler/llvm_metal": 1
+ },
+ "version": "2.14.0"
+}

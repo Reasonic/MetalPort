@@ -65,6 +65,7 @@ def cubin(
     early=False,
     nested=False,
     helper=None,
+    required_block=None,
 ):
     """Minimal ELF fixture. SASS stores an immediate at each in-bounds index."""
     words = [
@@ -156,6 +157,10 @@ def cubin(
         info = info.replace(bytes.fromhex("00f01100"), bytes.fromhex("00f03100"))
     if early:
         info = info[:-12] + struct.pack("<HHIII", 0x1C04, 12, 80, 160, 208)
+    if required_block is not None:
+        info = info[:4] + struct.pack("<I", 128) + info[8:]
+        info = info.replace(bytes.fromhex("00f02100"), bytes.fromhex("00f42100"))
+        info += struct.pack("<HHIII", 0x1004, 12, *required_block)
     if loop:
         info += bytes.fromhex("041e040000000000")
     names = b"\0.shstrtab\0.strtab\0.symtab\0.debug_frame\0.nv.info\0.nv.info.put\0.nv.callgraph\0.nv.rel.action\0.rel.debug_frame\0.nv.constant0.put\0.text.put\0"
@@ -202,7 +207,7 @@ def cubin(
         b"\x7fELF\x02\x01\x013\x07",
         2,
         190,
-        126,
+        126 if required_block is None else 128,
         0,
         ph,
         len(blob),
@@ -243,6 +248,17 @@ SAT_EXP = (
 
 
 class Binary(unittest.TestCase):
+    def test_trap_in_linear_and_branch_paths(self):
+        trap = (0x40000795C, 0x300000)
+        for branch in ([], [(0x1000000947, 0x3800000)]):
+            def module(word):
+                return cubin(arithmetic=branch + [word, (0x2A00057802, 0xF00)])
+
+            self.assertIn("trap;", sass.translate(module(trap)))
+            for bad in ((trap[0] ^ 1, trap[1]), (trap[0], trap[1] ^ 1)):
+                with self.assertRaises(Unsupported):
+                    sass.translate(module(bad))
+
     def test_exponential_operations(self):
         program = sass.translate(cubin(arithmetic=SAT_EXP))
         self.assertIn("cvt.sat.f32.f32", program)

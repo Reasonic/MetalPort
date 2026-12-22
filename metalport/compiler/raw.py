@@ -9,9 +9,11 @@ from .ir import require
 def defines(options):
     require(type(options) is tuple and len(options)<=32,'Invalid compiler options')
     definitions={}
+    modes=[f for f in options if type(f) is str and f in ("--fmad=true","--fmad=false")]
+    require(len(modes)<=1,"Conflicting multiply-add options")
     for flag in options:
         require(type(flag) is str,'Expected string options')
-        if flag in ('--std=c++14','-std=c++14','--std=c++17','-std=c++17','--fmad=false'):
+        if flag in ('--std=c++14','-std=c++14','--std=c++17','-std=c++17','--fmad=false','--fmad=true'):
             continue
         if flag in ('-D__CUDA_NO_HALF_OPERATORS__','-D__CUDA_NO_HALF_CONVERSIONS__','-D__CUDA_NO_HALF2_OPERATORS__'):
             require(flag[2:] not in definitions,'Repeated compiler option')
@@ -20,7 +22,8 @@ def defines(options):
         m=re.fullmatch(r'(?:-D|--define-macro=)([A-Za-z][A-Za-z_0-9]{0,62})(?:=(float|half|int|-?(?:0|[1-9][0-9]{0,8})(?:[.][0-9]{1,9}[fF]?)?))?',flag)
         require(m and m[1] not in definitions,'Unsupported or repeated compiler options')
         definitions[m[1]]=m[2] or '1'
-    return ''.join(f'#define {key} {value}\n' for key,value in definitions.items())
+    pragma = "#pragma clang fp contract(fast)\n" if modes==["--fmad=true"] else ""
+    return pragma+''.join(f'#define {key} {value}\n' for key,value in definitions.items())
 
 
 def preprocess(code,options):

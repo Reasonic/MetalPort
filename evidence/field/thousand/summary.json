@@ -1,0 +1,324 @@
+{
+  "lock": {
+    "count": 1000,
+    "repositories": 829,
+    "lock": "78c9cdd81b08744097462b1dabe29353bc10a1aadb3ee36c4df32c187cf56f2c",
+    "rtx4070": {
+      "ptx": {
+        "passed": 1000,
+        "max_abs_cpu": 0.0107421875
+      },
+      "cubin": {
+        "passed": 1000,
+        "max_abs_cpu": 0.0107421875
+      },
+      "extension": {
+        "passed": 1000,
+        "max_abs_cpu": 0.0087890625
+      },
+      "source": {
+        "passed": 1000,
+        "max_abs_cpu": 0.0087890625
+      }
+    },
+    "m5-2.9.1": {
+      "ptx": {
+        "passed": 1000,
+        "max_abs_cpu": 0.0107421875,
+        "cuda_matches": 1000,
+        "exact": 555,
+        "max_fraction": 0.047314180947170756,
+        "max_fraction_case": 999
+      },
+      "cubin": {
+        "passed": 1000,
+        "max_abs_cpu": 0.01171875,
+        "cuda_matches": 1000,
+        "exact": 582,
+        "max_fraction": 0.034403985357663834,
+        "max_fraction_case": 151
+      },
+      "extension": {
+        "passed": 1000,
+        "max_abs_cpu": 0.0087890625,
+        "cuda_matches": 1000,
+        "exact": 490,
+        "max_fraction": 0.6938533549765118,
+        "max_fraction_case": 281
+      },
+      "source": {
+        "passed": 1000,
+        "max_abs_cpu": 0.0087890625,
+        "cuda_matches": 1000,
+        "exact": 490,
+        "max_fraction": 0.6938533549765118,
+        "max_fraction_case": 281
+      }
+    },
+    "m5-2.14.0": {
+      "ptx": {
+        "passed": 1000,
+        "max_abs_cpu": 0.0107421875,
+        "cuda_matches": 1000,
+        "exact": 555,
+        "max_fraction": 0.047314180947170756,
+        "max_fraction_case": 999
+      },
+      "cubin": {
+        "passed": 1000,
+        "max_abs_cpu": 0.01171875,
+        "cuda_matches": 1000,
+        "exact": 582,
+        "max_fraction": 0.034403985357663834,
+        "max_fraction_case": 151
+      },
+      "extension": {
+        "passed": 1000,
+        "max_abs_cpu": 0.0087890625,
+        "cuda_matches": 1000,
+        "exact": 490,
+        "max_fraction": 0.6938533549765118,
+        "max_fraction_case": 281
+      },
+      "source": {
+        "passed": 1000,
+        "max_abs_cpu": 0.0087890625,
+        "cuda_matches": 1000,
+        "exact": 490,
+        "max_fraction": 0.6938533549765118,
+        "max_fraction_case": 281
+      }
+    }
+  },
+  "holdout": {
+    "count": 168,
+    "repositories": 101,
+    "lock": "fdfa64ab57674527a80dfdaf3b4f0381b2b75336b928453b33c8bcc794ad0af0",
+    "rtx4070": {
+      "ptx": {
+        "passed": 168,
+        "max_abs_cpu": 0.015625
+      },
+      "cubin": {
+        "passed": 168,
+        "max_abs_cpu": 0.015625
+      },
+      "extension": {
+        "passed": 168,
+        "max_abs_cpu": 0.015625
+      },
+      "source": {
+        "passed": 168,
+        "max_abs_cpu": 0.015625
+      }
+    },
+    "m5-2.9.1": {
+      "ptx": {
+        "passed": 168,
+        "max_abs_cpu": 0.015625,
+        "cuda_matches": 168,
+        "exact": 88,
+        "max_fraction": 0.005802106901672884,
+        "max_fraction_case": 158
+      },
+      "cubin": {
+        "passed": 168,
+        "max_abs_cpu": 0.015625,
+        "cuda_matches": 168,
+        "exact": 91,
+        "max_fraction": 0.00852066440051076,
+        "max_fraction_case": 123
+      },
+      "extension": {
+        "passed": 168,
+        "max_abs_cpu": 0.015625,
+        "cuda_matches": 168,
+        "exact": 77,
+        "max_fraction": 0.0057370485197396496,
+        "max_fraction_case": 79
+      },
+      "source": {
+        "passed": 168,
+        "max_abs_cpu": 0.015625,
+        "cuda_matches": 168,
+        "exact": 77,
+        "max_fraction": 0.0057370485197396496,
+        "max_fraction_case": 79
+      }
+    },
+    "m5-2.14.0": {
+      "ptx": {
+        "passed": 168,
+        "max_abs_cpu": 0.015625,
+        "cuda_matches": 168,
+        "exact": 88,
+        "max_fraction": 0.005802106901672884,
+        "max_fraction_case": 158
+      },
+      "cubin": {
+        "passed": 168,
+        "max_abs_cpu": 0.015625,
+        "cuda_matches": 168,
+        "exact": 91,
+        "max_fraction": 0.00852066440051076,
+        "max_fraction_case": 123
+      },
+      "extension": {
+        "passed": 168,
+        "max_abs_cpu": 0.015625,
+        "cuda_matches": 168,
+        "exact": 77,
+        "max_fraction": 0.0057370485197396496,
+        "max_fraction_case": 79
+      },
+      "source": {
+        "passed": 168,
+        "max_abs_cpu": 0.015625,
+        "cuda_matches": 168,
+        "exact": 77,
+        "max_fraction": 0.0057370485197396496,
+        "max_fraction_case": 79
+      }
+    }
+  },
+  "signed": {
+    "count": 1000,
+    "repositories": 829,
+    "lock": "78c9cdd81b08744097462b1dabe29353bc10a1aadb3ee36c4df32c187cf56f2c",
+    "signed": 980,
+    "rtx4070": {
+      "ptx": {
+        "passed": 998,
+        "max_abs_cpu": 0.125244140625,
+        "fp64_exceptions": [
+          281,
+          526
+        ]
+      },
+      "cubin": {
+        "passed": 998,
+        "max_abs_cpu": 0.125244140625,
+        "fp64_exceptions": [
+          281,
+          526
+        ]
+      },
+      "extension": {
+        "passed": 998,
+        "max_abs_cpu": 0.125244140625,
+        "fp64_exceptions": [
+          281,
+          526
+        ]
+      },
+      "source": {
+        "passed": 998,
+        "max_abs_cpu": 0.125244140625,
+        "fp64_exceptions": [
+          281,
+          526
+        ]
+      }
+    },
+    "m5-2.9.1": {
+      "ptx": {
+        "passed": 998,
+        "max_abs_cpu": 0.125244140625,
+        "fp64_exceptions": [
+          281,
+          526
+        ],
+        "cuda_matches": 1000,
+        "exact": 559,
+        "max_fraction": 0.04411916435025297,
+        "max_fraction_case": 151
+      },
+      "cubin": {
+        "passed": 998,
+        "max_abs_cpu": 0.125244140625,
+        "fp64_exceptions": [
+          281,
+          526
+        ],
+        "cuda_matches": 1000,
+        "exact": 586,
+        "max_fraction": 0.033399138542699394,
+        "max_fraction_case": 999
+      },
+      "extension": {
+        "passed": 998,
+        "max_abs_cpu": 0.125244140625,
+        "fp64_exceptions": [
+          281,
+          526
+        ],
+        "cuda_matches": 1000,
+        "exact": 762,
+        "max_fraction": 0.013613724878219104,
+        "max_fraction_case": 918
+      },
+      "source": {
+        "passed": 998,
+        "max_abs_cpu": 0.125244140625,
+        "fp64_exceptions": [
+          281,
+          526
+        ],
+        "cuda_matches": 1000,
+        "exact": 762,
+        "max_fraction": 0.013613724878219104,
+        "max_fraction_case": 918
+      }
+    },
+    "m5-2.14.0": {
+      "ptx": {
+        "passed": 998,
+        "max_abs_cpu": 0.125244140625,
+        "fp64_exceptions": [
+          281,
+          526
+        ],
+        "cuda_matches": 1000,
+        "exact": 559,
+        "max_fraction": 0.04411916435025297,
+        "max_fraction_case": 151
+      },
+      "cubin": {
+        "passed": 998,
+        "max_abs_cpu": 0.125244140625,
+        "fp64_exceptions": [
+          281,
+          526
+        ],
+        "cuda_matches": 1000,
+        "exact": 586,
+        "max_fraction": 0.033399138542699394,
+        "max_fraction_case": 999
+      },
+      "extension": {
+        "passed": 998,
+        "max_abs_cpu": 0.125244140625,
+        "fp64_exceptions": [
+          281,
+          526
+        ],
+        "cuda_matches": 1000,
+        "exact": 762,
+        "max_fraction": 0.013613724878219104,
+        "max_fraction_case": 918
+      },
+      "source": {
+        "passed": 998,
+        "max_abs_cpu": 0.125244140625,
+        "fp64_exceptions": [
+          281,
+          526
+        ],
+        "cuda_matches": 1000,
+        "exact": 762,
+        "max_fraction": 0.013613724878219104,
+        "max_fraction_case": 918
+      }
+    }
+  }
+}

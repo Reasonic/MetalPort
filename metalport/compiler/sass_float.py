@@ -105,6 +105,9 @@ class Floating(Integer):
                 "setp.gt.f32", self.f(get(src)), self.f(self.uniform(imm)), kind="p"
             )
             put(dst, ins("selp.u32", 0x3F800000, 0, test))
+        elif op == 0x720A and mod == 0x380D000:
+            test = ins("setp.eq.f32", self.f(get(src)), self.f(get(imm)), kind="p")
+            put(dst, ins("selp.u32", 0, 0x3F800000, test))
         elif op == 0x720A and mod in (0x3802000, 0x3803000, 0x3804000, 0x3806000):
             rel = {2: "eq", 3: "le", 4: "gt", 6: "ge"}[mod >> 12 & 7]
             test = ins(f"setp.{rel}.f32", self.f(get(src)), self.f(get(imm)), kind="p")
@@ -267,11 +270,13 @@ class Floating(Integer):
                 kind="f",
             )
             put(dst, ins("cvt.rzi.s32.f32", x))
+        elif op == 0x7308 and not src and mod == 0x2000:
+            put(dst, self.bits(ins("sqrt.approx.ftz.f32", self.f(get(imm)), kind="f")))
         elif op == 0x7308 and not src and mod == 0x800:
             put(dst, self.bits(ins("ex2.approx.ftz.f32", self.f(get(imm)), kind="f")))
         elif (
             op in (0x7208, 0x7A08, 0x7808, 0x7209, 0x7A09, 0x7809, 0x7C08, 0x7C09)
-            and mod & ~0x7800300 == 0
+            and mod & ~(0x7820300 if op & 1 else 0x7800300) == 0
         ):
             lhs = get(src)
             if mod & 512:
@@ -288,7 +293,11 @@ class Floating(Integer):
             if op & 1:
                 require(gate in (7, 15))
                 fn = "max.f32" if gate == 15 else "min.f32"
-                put(dst, self.bits(ins(fn, self.f(lhs), self.f(rhs), kind="f")))
+                result = self.bits(ins(fn, self.f(lhs), self.f(rhs), kind="f"))
+                if mod & 0x20000:
+                    nan = ins("setp.nan.f32", self.f(lhs), self.f(rhs), kind="p")
+                    result = ins("selp.u32", 0x7FFFFFFF, result, nan)
+                put(dst, result)
             else:
                 if gate & 8:
                     lhs, rhs = rhs, lhs
@@ -299,20 +308,32 @@ class Floating(Integer):
         elif op in (0x7245, 0x7A45) and mod in (0x201400, 0x201000) and not src:
             cast = "cvt.rn.f32.s32" if mod & 1024 else "cvt.rn.f32.u32"
             put(dst, self.bits(ins(cast, self.operand(op, imm), kind="f")))
-        elif op in (0x7220, 0x7820, 0x7A20, 0x7C20) and mod & ~0x10300 == 0x400000:
+        elif op in (0x7220, 0x7820, 0x7A20, 0x7C20) and mod & ~0x10300 in (
+            0x200000,
+            0x300000,
+            0x400000,
+            0x600000,
+        ):
             lhs = get(src)
             if mod & 512:
                 lhs = ins("and.b32", lhs, 0x7FFFFFFF)
             if mod & 256:
                 lhs = ins("xor.b32", lhs, 0x80000000)
-            neg = op in (0x7C20, 0x7220) and imm >> 31
-            rhs = self.operand(op, imm & 0x7FFFFFFF if neg else imm)
+            register = op in (0x7C20, 0x7220)
+            neg = register and imm >> 31
+            rhs = self.operand(op, imm & 0x3FFFFFFF if register else imm)
+            if register and imm & 0x40000000:
+                rhs = ins("and.b32", rhs, 0x7FFFFFFF)
             if neg:
                 rhs = ins("xor.b32", rhs, 0x80000000)
             if mod & 0x10000:
                 lhs, rhs = self.flush(lhs), self.flush(rhs)
             product = "mul.f32" if mod & 0x10000 else "mul.rn.f32"
-            bits = self.bits(ins(product, self.f(lhs), self.f(rhs), kind="f"))
+            value = ins(product, self.f(lhs), self.f(rhs), kind="f")
+            if mod >> 20 in (2, 3, 6):
+                scale = {2: "0f3E800000", 3: "0f3F000000", 6: "0f40800000"}[mod >> 20]
+                value = ins(product, value, scale, kind="f")
+            bits = self.bits(value)
             put(dst, self.flush(bits) if mod & 0x10000 else bits)
         elif op in (0x7B08, 0x7308, 0x7908) and not src and mod in (0x1000, 0x1400):
             x = self.f(self.operand(op - 0x100, imm))

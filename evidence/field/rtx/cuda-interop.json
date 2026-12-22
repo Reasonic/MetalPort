@@ -1,0 +1,18 @@
+{
+ "device": 0,
+ "owner_after_release": true,
+ "unchanged_after_error": true,
+ "errors": {
+  "symbol": [
+   "CUDADriverError",
+   500
+  ],
+  "block": [
+   "CUDADriverError",
+   1
+  ]
+ },
+ "memory_type": 2,
+ "host_pointer": false,
+ "version": "13.6.0"
+}
