@@ -1,5 +1,7 @@
 # A plan for faster local inference in MetalPort
 
+[Native engine implementation, examples and tests](NATIVE_ENGINE.md) · [Current engineering checklist](NATIVE_ENGINE.md#engineering-checklist)
+
 **Next step** — Reduce target cost per accepted token. The [draft replay and Q5 trials](QWEN4_VERIFIER.md#four-row-q5-on-the-full-model) saved time on both long prompts. Removing the entire measured proposal cost at fixed acceptance would still leave the two runs below 64 generated tokens/s. Profile the remaining time by verification width, including target projections, sparse attention, recurrent state and rollback. Keep the same full-vocabulary target, direct answers and forced rejection checks.
 
 [Compatibility checkpoint](../COMPATIBILITY_PLAN.md#what-remains-after-the-rtx-4070-tests) · [Research and sources](INFERENCE_RESEARCH.md) · [Existing runner](QWEN4_METALPORT.md) · [Recurrent replay experiment](QWEN4_REPLAY.md)
@@ -61,7 +63,7 @@ Dispatch by device capabilities, model features, tensor layout and measured shap
 
 ## 3. Add interchangeable proposal sources
 
-- [ ] Give each source a common interface to propose token IDs, commit a prefix and discard the rest. Only the main model may accept a token. Start greedy. Always score the full target vocabulary.
+- [x] Give each source a common interface to propose token IDs, commit a prefix and discard the rest. Only the main model may accept a token. Start greedy. Always score the full target vocabulary.
 - [x] Test native MTP with 16K, 32K and 64K draft-only vocabulary prefixes. A contiguous prefix avoids a gather. Measure the effect of delayed draft history independently with the 64K prefix. The main model reads every prompt token.
 - [x] Repeat the orders result in [five alternating pairs](QWEN4_VERIFIER.md#five-alternating-pairs-on-16k-orders) and check a [separate multilingual request](QWEN4_VERIFIER.md#a-multilingual-check). Median paired savings were 10.1% on orders, and direct generation finished first on the multilingual task.
 - [ ] Check whether a prompt-selected shortlist pays off across languages and output lengths. Count tokens outside the draft prefix. Never use recorded continuation IDs to select a shortlist for a request.

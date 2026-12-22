@@ -1,0 +1,272 @@
+"""Exercise the engine protocol, selection policy and timing gate without a GPU."""
+
+import argparse
+import io
+import json
+import threading
+import unittest
+from unittest.mock import Mock
+
+from metalport import Engine
+from metalport.gguf import cli
+from metalport.gguf.engine import _messages
+from metalport.gguf.engine_benchmark import compare, qualify, summarize
+from metalport.gguf.service import fields, serve_local
+
+
+def fake(*events):
+    worker = Engine.__new__(Engine)
+    worker._proc = Mock()
+    worker._proc.stdout = io.BytesIO(
+        b"".join(json.dumps(e).encode() + b"\n" for e in events)
+    )
+    worker._proc.stdin = io.BytesIO()
+    worker._log = io.BytesIO()
+    worker._lock = threading.Lock()
+    worker._routes = {}
+    worker.capabilities = {"vocab": 8}
+    worker.context = 32
+    worker.plugin = "none"
+    worker.can_verify = True
+    worker.gpu_select = False
+    worker.cache_mb = 0
+    worker.predictor = "direct"
+    worker.depth = 3
+    return worker
+
+
+class WorkerTests(unittest.TestCase):
+    def test_text_stream_handles_partial_characters(self):
+        with fake({"bytes": [226]}, {"bytes": [130, 172]}, {"text": "€"}) as engine:
+            stream = engine.stream("a", max_tokens=2)
+            self.assertEqual(next(stream), "€")
+            with self.assertRaisesRegex(RuntimeError, "busy"):
+                engine.generate("b", max_tokens=1)
+            self.assertEqual(list(stream), [])
+            self.assertEqual(engine.last_result["text"], "€")
+
+    def test_cancellation_closes_unread_pipe(self):
+        with fake({"bytes": [97]}, {"text": "abc"}) as engine:
+            pieces = engine.stream("x", max_tokens=2)
+            next(pieces)
+            pieces.close()
+            self.assertIsNone(engine._proc)
+            with self.assertRaisesRegex(RuntimeError, "closed"):
+                engine.generate("x", max_tokens=1)
+
+    def test_recover_validation_error(self):
+        with fake({"invalid": "too long"}, {"text": "ok"}, {"reset": True}) as engine:
+            with self.assertRaisesRegex(ValueError, "too long"):
+                engine.generate("long text", max_tokens=5)
+            self.assertEqual(engine.generate("x", max_tokens=2), "ok")
+            engine.reset()
+            self.assertIsNone(engine.last_result)
+
+    def test_fatal_error_and_eof_close(self):
+        for events in ([], [{"error": "invalid backend"}]):
+            with fake(*events) as engine:
+                with self.assertRaises(RuntimeError):
+                    engine.generate("x", max_tokens=1)
+                self.assertIsNone(engine._proc)
+
+    def test_conservative_defaults(self):
+        with fake({"text": "answer"}, {"text": "answer"}) as engine:
+            engine.generate("hello", max_tokens=2)
+            engine.generate_ids([0, 1], max_tokens=2, predictor="auto")
+            first, second = map(json.loads, engine._proc.stdin.getvalue().splitlines())
+            self.assertEqual(first["predictor"], "direct")
+            self.assertEqual(second["routes"], {})
+            self.assertNotIn("reference", second)
+            self.assertEqual(first["cache_mb"], 0)
+            with self.assertRaises(ValueError):
+                engine.generate_ids([0], max_tokens=2, predictor="mtp")
+
+    def test_regular_build_falls_back_without_verifier(self):
+        with fake({"text": "answer"}) as engine:
+            engine.can_verify = False
+            engine._routes["a"] = "lookup"
+            engine.generate("x", max_tokens=4, predictor="auto")
+            self.assertEqual(json.loads(engine._proc.stdin.getvalue())["routes"], {})
+            with self.assertRaises(ValueError):
+                engine.generate("x", max_tokens=4, predictor="lookup")
+
+    def test_calibration_is_per_worker_and_reset(self):
+        with fake({"reset": True}) as x, fake() as y:
+            x._routes["a"] = "lookup"
+            self.assertFalse(y.routes)
+            x.routes.clear()
+            self.assertTrue(x.routes)
+            x.reset()
+            self.assertFalse(x.routes)
+
+    def test_reject_invalid_tokens_and_audits(self):
+        with fake() as engine:
+            for ids in ([], [-1], [8], [True], [0] * 32, "prompt"):
+                with self.assertRaises(ValueError):
+                    engine.generate_ids(ids, max_tokens=1)
+            engine.gpu_select = True
+            with self.assertRaises(ValueError):
+                engine.generate_ids([1], max_tokens=1, audit=True)
+            with self.assertRaises(ValueError):
+                engine.calibrate([[1]], max_tokens=1)
+            engine.cache_mb = 1
+            with self.assertRaises(ValueError):
+                engine.generate("a", max_tokens=1, predictor="lookup")
+            with self.assertRaises(ValueError):
+                serve_local(engine, 0)
+
+    def test_options_require_explicit_plugin(self):
+        for config in (
+            dict(predictor="mtp"),
+            dict(replay=True),
+            dict(draft_rows=65536),
+            dict(plugin="arbitrary"),
+            dict(cache_mb=1025),
+            dict(context=True),
+            dict(depth=8),
+            dict(variant="../other"),
+        ):
+            with self.assertRaisesRegex(ValueError, "settings"):
+                Engine("missing", backend="missing", **config)
+
+    def test_api_rejects_ignored_fields(self):
+        args = dict(messages=_messages("hello"), max_tokens=5)
+        self.assertEqual(fields(args, 10), (args["messages"], 5, False))
+        for change in (
+            dict(stream=1),
+            dict(n=2),
+            dict(temperature=0.1),
+            dict(max_completion_tokens=1),
+            dict(messages=[dict(role="developer", content="x")]),
+            dict(model="unloaded"),
+            dict(seed=4),
+            dict(max_tokens=True),
+            dict(messages=[]),
+            dict(messages="invalid"),
+        ):
+            with self.assertRaises(ValueError):
+                fields({**args, **change}, 10)
+
+    def test_cli_requires_native_opt_in(self):
+        parser = argparse.ArgumentParser()
+        cli.arguments(parser)
+        args = parser.parse_args(
+            "run --backend abc --model model --prompt hey --stats".split()
+        )
+        self.assertEqual(args.engine, "server")
+        with self.assertRaises(ValueError):
+            cli.run(args)
+        args.engine = "native"
+        args.verify = args.stream = True
+        with self.assertRaises(ValueError):
+            cli.run(args)
+
+
+class BenchmarkTests(unittest.TestCase):
+    def test_robust_paired_gate(self):
+        def gate(*values):
+            return summarize(
+                [
+                    dict(direct=dict(request_ms=100), candidate=dict(request_ms=x))
+                    for x in values
+                ]
+            )["clears_timing_gate"]
+
+        self.assertTrue(gate(91, 90, 90, 89, 99))
+        self.assertFalse(gate(80, 80, 80, 80))
+        self.assertFalse(gate(98, 98, 98, 98, 98))
+        self.assertFalse(gate(60, 75, 90, 105, 120))
+
+    def test_calibration_requires_independent_consistent_wins(self):
+        a = dict(workload="small", input_sha256="a", eligible=True, mode="lookup")
+        b = dict(a, input_sha256="b")
+        self.assertEqual(qualify([a, b]), {"small": "lookup"})
+        for other in (
+            a,
+            dict(b, eligible=False),
+            dict(b, mode="adaptive"),
+            dict(b, workload="long"),
+        ):
+            self.assertEqual(qualify([a, other]), {})
+        self.assertFalse(qualify([a, b, dict(b, eligible=False)]))
+
+    def test_reject_output_and_cache_drift(self):
+        for delta in (
+            dict(tokens=[2]),
+            dict(text="change"),
+            dict(input_ids=[0]),
+            dict(stats={"cache_n": 1}),
+        ):
+            base = dict(
+                tokens=[1],
+                input_ids=[1],
+                text="text",
+                scores_sha256="abc",
+                stats={"prompt_n": 1, "cache_n": 0},
+            )
+            engine = Mock(cache_mb=0, gpu_select=False)
+            engine.generate_ids.side_effect = [base, dict(base, **delta)]
+            with self.assertRaises(ValueError):
+                compare(engine, [1], 1, "lookup", 5)
+
+    def test_score_drift_and_unmeasured_scores_disqualify(self):
+        base = dict(
+            tokens=[1],
+            input_ids=[1],
+            text="text",
+            scores_sha256="abc",
+            stats={"prompt_n": 1, "cache_n": 0, "draft_n": 1, "workload": "a"},
+        )
+        for gpu in (True, False):
+            engine = Mock(cache_mb=0, gpu_select=gpu)
+            engine.generate_ids.side_effect = [
+                base,
+                dict(base, scores_sha256="abc2"),
+            ] + [base] * 10
+            r = compare(engine, [1], 1, "lookup", 5)
+            self.assertIs(r["scores_equal"], None if gpu else False)
+            self.assertFalse(r["eligible"])
+
+
+class ChatTests(unittest.TestCase):
+    @staticmethod
+    def handler(engine):
+        from email.message import Message
+        from metalport.gguf.service import ChatHandler
+
+        handler = ChatHandler.__new__(ChatHandler)
+        handler.server = Mock(engine=engine)
+        handler.path = "/v1/chat/completions"
+        body = json.dumps(
+            dict(messages=_messages("hello"), max_tokens=4, stream=True)
+        ).encode()
+        handler.headers = Message()
+        handler.headers["Content-Type"] = "application/json"
+        handler.headers["Content-Length"] = str(len(body))
+        handler.rfile = io.BytesIO(body)
+        handler.wfile = io.BytesIO()
+        handler.send_response = Mock()
+        handler.send_header = Mock()
+        handler.end_headers = Mock()
+        return handler
+
+    def test_chat_stream(self):
+        with fake({"bytes": [120]}, {"finish_reason": "stop"}) as engine:
+            handler = self.handler(engine)
+            handler.do_POST()
+            output = handler.wfile.getvalue()
+            self.assertIn(b'"content": "x"', output)
+            self.assertTrue(output.endswith(b"data: [DONE]\n\n"))
+            self.assertIsNone(engine.last_result)
+
+    def test_disconnect_drains_events(self):
+        with fake(
+            {"bytes": [120]},
+            {"bytes": [121]},
+            {"finish_reason": "stop"},
+            {"text": "next"},
+        ) as engine:
+            handler = self.handler(engine)
+            handler.end_headers.side_effect = BrokenPipeError()
+            handler.do_POST()
+            self.assertEqual(engine.generate("hello", max_tokens=4), "next")

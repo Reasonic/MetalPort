@@ -26,12 +26,61 @@ def arguments(parser):
         help="Extracted b13044 macOS arm64 release",
     )
     build.add_argument("--out", type=Path, required=True, help="New build directory")
+    from .engine import PREDICTORS, PLUGINS
+
+    worker = commands.add_parser(
+        "build-engine", help="Compile a persistent native worker in an existing backend"
+    )
+    worker.add_argument("--source", type=Path, required=True)
+    worker.add_argument("--backend", type=Path, required=True)
+    worker.add_argument("--variant", choices=backend.VARIANTS, default="packed")
+    serve = commands.add_parser("serve", help="Local text-only native chat completions")
+    serve.add_argument("--port", type=int, default=8080)
+    serve.add_argument("--context", type=int, default=18432)
     run = commands.add_parser("run", help="Generate a greedy response locally")
     test = commands.add_parser(
         "benchmark",
         help="Compare against stock with identical inputs and greedy token checks",
     )
-    for cmd in (run, test):
+    run.add_argument("--engine", choices=("server", "native"), default="server")
+    run.add_argument("--stream", action="store_true")
+    run.add_argument(
+        "--stats", action="store_true", help="Write native timing data to stderr"
+    )
+    panel = commands.add_parser(
+        "benchmark-engine", help="Compare a predictor against native direct generation"
+    )
+    panel.add_argument("--context", type=int, default=18432)
+    panel.add_argument("--tokens", type=int, default=192)
+    panel.add_argument("--repeats", type=int, default=5)
+    panel.add_argument("--file", type=Path, required=True)
+    panel.add_argument("--output", type=Path, required=True)
+    for cmd in (run, serve, panel):
+        cmd.add_argument(
+            "--predictor",
+            choices=[
+                p
+                for p in PREDICTORS
+                if p != "auto" and (cmd is not panel or p != "direct")
+            ],
+            default="direct",
+        )
+        cmd.add_argument("--plugin", choices=PLUGINS, default="none")
+        cmd.add_argument("--depth", type=int, choices=range(1, 8), default=3)
+        cmd.add_argument("--gpu-select", action="store_true")
+        cmd.add_argument(
+            "--draft-rows",
+            type=int,
+            choices=(0, 16384, 32768, 65536, 131072),
+            default=0,
+        )
+        cmd.add_argument(
+            "--replay",
+            action="store_true",
+            help="Use a replay-enabled draft plugin build",
+        )
+    panel.set_defaults(predictor="adaptive")
+    for cmd in (run, test, serve, panel):
         cmd.add_argument(
             "--backend",
             type=Path,
@@ -39,7 +88,7 @@ def arguments(parser):
             help="Trusted directory created by gguf build",
         )
         cmd.add_argument(
-            "--model", type=Path, required=True, help="First Qwen4 GGUF shard"
+            "--model", type=Path, required=True, help="GGUF model or its first shard"
         )
         cmd.add_argument("--variant", choices=backend.VARIANTS, default="packed")
     prompt = run.add_mutually_exclusive_group(required=True)
@@ -67,8 +116,83 @@ def binary(args, name):
     return backend.check_binary(args.backend / name, stock=name == "stock")
 
 
+def native(args):
+    from .engine import Engine
+
+    return Engine(
+        args.model,
+        backend=args.backend,
+        context=args.context,
+        variant=args.variant,
+        predictor=args.predictor,
+        depth=args.depth,
+        plugin=args.plugin,
+        gpu_select=args.gpu_select,
+        draft_rows=args.draft_rows,
+        replay=args.replay,
+    )
+
+
+def serve(args):
+    from .service import serve_local
+
+    with native(args) as engine:
+        serve_local(engine, args.port)
+
+
 def run(args):
     text = args.file.read_text(encoding="utf-8") if args.file else args.prompt
+    if getattr(args, "engine", "server") == "native":
+        if args.verify and args.stream:
+            raise ValueError(
+                "Verification withholds the answer until completion. Disable streaming."
+            )
+        reference = (
+            backend._complete(
+                args.model, args.backend, "stock", text, args.context, args.tokens
+            )
+            if args.verify
+            else None
+        )
+        with native(args) as engine:
+            if args.stream:
+                for piece in engine.stream(text, max_tokens=args.tokens):
+                    print(piece, end="", flush=True)
+                print()
+            else:
+                answer = engine.generate(text, max_tokens=args.tokens)
+                r = engine.last_result
+                if reference is not None and reference != (
+                    r["input_ids"],
+                    r["tokens"],
+                    answer,
+                ):
+                    raise ValueError(
+                        "Native answer differs from stock. Response withheld."
+                    )
+                print(answer)
+            if args.stats:
+                print(
+                    json.dumps(
+                        dict(
+                            capabilities=engine.capabilities,
+                            **engine.last_result["stats"],
+                        )
+                    ),
+                    file=sys.stderr,
+                )
+        return
+    if hasattr(args, "engine") and (
+        args.predictor != "direct"
+        or args.plugin != "none"
+        or args.depth != 3
+        or args.gpu_select
+        or args.stream
+        or args.stats
+        or args.replay
+        or args.draft_rows
+    ):
+        raise ValueError("Select --engine native to use native execution options")
     print(
         backend.generate(
             args.model,
@@ -204,9 +328,21 @@ def paired(args):
 
 def main(args):
     try:
+        if args.action == "build-engine":
+            from .engine import build_engine
+
+            print(build_engine(args.source, args.backend, variant=args.variant))
+            return
         if args.action != "build" and not args.model.is_file():
             raise ValueError("Missing model file")
-        {"build": backend.build, "run": run, "benchmark": paired}[args.action](args)
+        if args.action == "benchmark-engine":
+            from .engine_benchmark import run as engine_benchmark
+
+            engine_benchmark(args)
+            return
+        {"build": backend.build, "run": run, "benchmark": paired, "serve": serve}[
+            args.action
+        ](args)
     except (
         ValueError,
         KeyError,

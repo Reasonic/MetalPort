@@ -34,5 +34,5 @@ metalport = "metalport.__main__:main"
 packages = ["metalport", "metalport.compiler", "metalport.gguf"]
 
 [tool.setuptools.package-data]
-"metalport.gguf" = ["*.metal"]
+"metalport.gguf" = ["*.metal", "*.cpp", "*.h"]
 metalport = ["*.metal","*.cu","*.mm"]

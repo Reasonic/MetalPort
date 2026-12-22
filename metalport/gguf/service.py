@@ -1,0 +1,177 @@
+"""Serial loopback chat endpoint for a local greedy Engine."""
+
+import json
+import time
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from uuid import uuid4
+
+from .engine import _messages, _positive
+
+
+def fields(body, context):
+    if (
+        not isinstance(body, dict)
+        or not isinstance(body.get("messages"), list)
+        or set(body)
+        - {
+            "model",
+            "messages",
+            "max_tokens",
+            "max_completion_tokens",
+            "stream",
+            "temperature",
+            "n",
+        }
+    ):
+        raise ValueError(
+            "Only text chat, greedy selection and one completion are supported"
+        )
+    if (
+        body.get("model", "metalport") != "metalport"
+        or type(body.get("temperature", 0)) not in (float, int)
+        or body.get("temperature", 0) != 0
+        or type(body.get("n", 1)) is not int
+        or body.get("n", 1) != 1
+    ):
+        raise ValueError("Use model metalport, temperature 0 and n=1")
+    if "max_tokens" in body and "max_completion_tokens" in body:
+        raise ValueError("Specify one output limit")
+    count = body.get("max_tokens", body.get("max_completion_tokens", 512))
+    if not _positive(count, context - 1) or type(body.get("stream", False)) is not bool:
+        raise ValueError("Invalid token limit or streaming option")
+    return _messages(body.get("messages")), count, body.get("stream", False)
+
+
+class ChatHandler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def reply(self, code, payload):
+        data = json.dumps(payload).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self):
+        if self.path == "/v1/models":
+            self.reply(
+                200,
+                dict(
+                    object="list",
+                    data=[
+                        dict(
+                            id="metalport", object="model", owned_by="local", created=0
+                        )
+                    ],
+                ),
+            )
+        else:
+            self.send_error(404)
+
+    def do_POST(self):
+        if self.path != "/v1/chat/completions":
+            self.send_error(404)
+            return
+        if "Origin" in self.headers or "Transfer-Encoding" in self.headers:
+            self.send_error(403)
+            return
+        engine = self.server.engine
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if (
+                not 0 < size <= 8 * 1024 * 1024
+                or self.headers.get_content_type() != "application/json"
+            ):
+                raise ValueError("Expected JSON up to 8 MiB")
+            messages, count, stream = fields(
+                json.loads(self.rfile.read(size)), engine.context
+            )
+        except (ValueError, TypeError) as exc:
+            self.reply(
+                400, dict(error=dict(message=str(exc), type="invalid_request_error"))
+            )
+            return
+        info = dict(
+            id="chatcmpl-" + uuid4().hex, created=int(time.time()), model="metalport"
+        )
+        started = False
+        try:
+            if stream:
+                pieces = engine.stream(messages, max_tokens=count)
+                first = next(pieces, None)
+
+                def send(delta, finish=None):
+                    data = dict(
+                        **info,
+                        object="chat.completion.chunk",
+                        choices=[dict(index=0, delta=delta, finish_reason=finish)],
+                    )
+                    self.wfile.write(("data: " + json.dumps(data) + "\n\n").encode())
+
+                try:
+                    started = True
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/event-stream")
+                    self.send_header("Cache-Control", "no-store")
+                    self.end_headers()
+                    send(dict(role="assistant"))
+                    if first is not None:
+                        send(dict(content=first))
+                    for piece in pieces:
+                        send(dict(content=piece))
+                    send({}, engine.last_result["finish_reason"])
+                    self.wfile.write(b"data: [DONE]\n\n")
+                finally:
+                    # Keep framing aligned if a client disconnects mid-response.
+                    for _ in pieces:
+                        pass
+            else:
+                text = engine.generate(messages, max_tokens=count)
+                result = engine.last_result
+                n, m = len(result["input_ids"]), len(result["tokens"])
+                self.reply(
+                    200,
+                    dict(
+                        **info,
+                        object="chat.completion",
+                        choices=[
+                            dict(
+                                index=0,
+                                message=dict(role="assistant", content=text),
+                                finish_reason=result["finish_reason"],
+                            )
+                        ],
+                        usage=dict(
+                            prompt_tokens=n, completion_tokens=m, total_tokens=n + m
+                        ),
+                    ),
+                )
+        except (BrokenPipeError, ConnectionResetError):
+            return
+        except ValueError as exc:
+            if not started:
+                self.reply(400, dict(error=dict(message=str(exc))))
+        except RuntimeError:
+            if not started:
+                self.reply(500, dict(error=dict(message="Local generation failed")))
+        finally:
+            engine.last_result = None
+
+
+def serve_local(engine, port):
+    if engine.cache_mb:
+        raise ValueError("Disable prefix reuse on the shared endpoint")
+    if not _positive(port, 65535):
+        raise ValueError("Choose a valid port")
+    with HTTPServer(("127.0.0.1", port), ChatHandler) as server:
+        server.engine = engine
+        print(
+            "Local greedy API at http://127.0.0.1:%d/v1" % server.server_port,
+            flush=True,
+        )
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass

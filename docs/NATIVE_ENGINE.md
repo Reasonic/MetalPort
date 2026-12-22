@@ -1,0 +1,170 @@
+# MetalPort Engine
+
+A local, single-user engine for greedy text generation from decoder-only GGUF models on Apple silicon. It keeps the model resident, streams text, reuses prompt state within a session and can verify several proposed tokens in one target pass. Each instance owns one model, one worker and one request at a time.
+
+MetalPort owns the request loop, proposal policy, verification, rollback, caching and metrics. It still uses llama.cpp b13044 for the GGUF loader, tokenizer, chat templates, graph execution and state operations. The regular GGUF server remains the default. Existing CUDA compatibility and PyTorch code paths are unchanged.
+
+## Build and try it
+
+Use a checkout, Python 3.11+, CMake, Ninja, Apple command line tools and the [pinned b13044 source and macOS ARM64 release](QWEN4_METALPORT.md#build-once). Use trusted local source trees, libraries and models. The commands below assume that `src`, `release` and `model` point to the extracted source tree, directory containing the official server and libraries, and your GGUF file or first shard. The build needs a new directory outside both input trees. Tested on a 10-core M5 with 32 GB.
+
+```sh
+python -m pip install .
+backend="$HOME/Library/Caches/MetalPort/engine-b13044"
+python -m validation.gguf.build_engine --source "$src" --release "$release" --out "$backend"
+metalport gguf run --engine native --backend "$backend" --model "$model" \
+    --prompt "Give me two ways to use fresh basil." --tokens 64 --verify --stats
+```
+
+Verification runs the stock server separately and checks input IDs, output IDs and text before printing. Use `--stream` without `--verify` for incremental output. To add a worker to an existing `gguf build` directory, use `metalport gguf build-engine --source "$src" --backend "$backend"`. For speculation, use the dedicated verification build above. Ordinary packed kernels changed some scores during multi-token evaluation.
+
+### Keep the model in memory
+
+```python
+from metalport import Engine
+
+with Engine(model, backend=backend, context=4096, cache_mb=256) as engine:
+    for _ in range(2):
+        for piece in engine.stream("Summarize what a compiler does.", max_tokens=64):
+            print(piece, end="", flush=True)
+        stats = engine.last_result["stats"]
+        print(stats["first_ms"], stats["fresh_n"], stats["cache_n"])
+    engine.reset()
+```
+
+Model and backend are local paths. Pass text, a list of role/content messages, or use `generate_ids` with token IDs. Only one request can run at a time. Consume a stream fully. Closing an unfinished Python stream terminates the worker to discard pending data. Reopen an engine to resume. A reset clears model state, host checkpoints and measured routes.
+
+Prefix reuse is off by default. Set a budget of 1–1,024 MiB to retain up to four sequence snapshots in memory. The budget covers retained snapshot data. Total process memory also includes model weights, runtime state and scratch buffers. The worker checks exact IDs and batch boundaries and restores the longest eligible checkpoint. Hybrid checkpoints may leave a short tail to recompute. No persistent snapshots, cross-worker reuse or mixed caching and speculation. Reusing a prefix makes fresh prompt throughput incomparable, so cache hits report a null prompt rate.
+
+### Serve a local application
+
+```sh
+metalport gguf serve --backend "$backend" --model "$model" --context 4096 --port 8080
+```
+
+```sh
+curl http://127.0.0.1:8080/v1/chat/completions -H 'Content-Type: application/json' \
+    -d '{"model":"metalport","messages":[{"role":"user","content":"Explain gravity briefly."}],"temperature":0,"max_tokens":64,"stream":true}'
+```
+
+The loopback API implements text-only chat completions and `GET /v1/models`. It is unauthenticated, serial and intended for a trusted local client. The server disables prefix sharing. Sampling, tools, images, parallel requests and remote deployment are outside this version.
+
+## Choosing a faster path
+
+The default `direct` path uses the target alone. `lookup` searches the prompt and committed output for an earlier suffix and proposes the tokens that followed it. `adaptive` is experimental. It varies depth using observed time and acceptance in 16-cycle windows and can stop proposing. The target scores the full vocabulary and emits its own greedy decisions. A mismatch commits the corrected token and discards unused state. Batch math can still change scores on an untested graph.
+
+Use `auto` from Python to qualify a route on the actual machine. Supply two or more independent, representative prompts in each workload class. Time calibration separately. It can cost more than a short session saves.
+
+```python
+with Engine(model, backend=backend, context=4096, predictor="auto") as engine:
+    samples = []
+    for prompt in training_prompts:
+        engine.generate(prompt, max_tokens=1, predictor="direct")
+        samples.append(engine.last_result["input_ids"])
+    reports = engine.calibrate(samples, max_tokens=64, predictor="lookup")
+    print(engine.routes)
+    print(engine.generate(new_prompt, max_tokens=64))
+    print(engine.last_result["stats"])
+```
+
+A class uses power-of-two prompt and output length ranges and whether more than half the last 512 adjacent token pairs repeat. Classes are local to the resident model and configuration. Each prompt needs matching token IDs, text and a SHA-256 digest of every retained FP32 vocabulary score during the untimed audit. Five or more fresh, alternating timed pairs must agree on text and token IDs. The candidate must actually propose tokens, win a majority, and save at least 3% at the median and more than twice the median absolute deviation. A miss disqualifies the class. An unqualified class stays direct. Calibration provides evidence on similar work, never a guarantee for every new input. GPU selection cannot qualify a route because it skips the host score audit.
+
+### Model-specific plugins
+
+Plugins are compiled into the worker and explicitly selected for an engine instance. GGUF metadata can disqualify a plugin. It cannot supply executable code or activate a plugin on its own. The default is `none`. The first optional plugin, `qwen4-mtp`, requires the matching architecture and one next-token prediction layer. It replays target hidden states for its draft history. The target always retains all experts, tokens and vocabulary rows.
+
+```sh
+plugin_backend="$HOME/Library/Caches/MetalPort/engine-mtp-b13044"
+python -m validation.gguf.build_engine --source "$src" --release "$release" \
+    --out "$plugin_backend" --plugin qwen4-mtp
+metalport gguf run --engine native --backend "$plugin_backend" --model "$model" \
+    --plugin qwen4-mtp --predictor mtp --depth 3 --draft-rows 65536 --replay \
+    --file prompt.txt --tokens 1024 --context 18432 --verify --stats
+```
+
+The shortlist affects only draft predictions. An incompatible model gets no active plugin. Check `engine.capabilities` and the reported fallback reason. `--gpu-select` requests backend greedy selection and remains experimental. The default host selector allows full-score audits.
+
+For another model, implement `ProposalSource` in a separate header, register a metadata check and factory in [engine_plugins.h](../metalport/gguf/engine_plugins.h) and expose the name in the Python plugin choices. Keep model-specific state, prefill and replay in that plugin. Propose from committed history, rewind speculative state before returning and replay only the prefix passed to `commit`. Keep target acceptance and rollback in [engine.cpp](../metalport/gguf/engine.cpp). Add positive and incompatible-model tests.
+
+## Reproduce the checks
+
+```sh
+metalport gguf benchmark-engine --backend "$backend" --model "$model" \
+    --predictor lookup --file prompt.txt --tokens 64 --context 4096 --repeats 5 --output pair.json
+python -m validation.gguf.engine_transfer --model "$model" --backend "$backend" --output transfer.json
+python -m validation.gguf.engine_cache --model "$model" --backend "$backend" --output cache.json
+python -m validation.gguf.engine_diverse --model "$model" --backend "$backend" --output diverse.json
+python -m validation.gguf.engine_ceiling --source "$src" --model "$model" \
+    --backend "$backend" --file prompt.txt --tokens 64 --output synthetic.json
+```
+
+The cache and diverse scripts intentionally request an incompatible plugin. Run them with one of the three smaller models below. The paired benchmark checks an official stock answer outside timing. It measures complete fresh token-ID requests inside one loaded worker, including IPC, prefill, drafting, verification and rollback. Loading, chat formatting, tokenization, calibration and score hashing are separate. A single qualifying prompt cannot enable a route. The transfer check trains no weights. It calibrates on two prompts, then checks another copy task and unrelated prose. The ceiling check compiles a separate temporary diagnostic binary, feeds known correct guesses, and forces one incorrect guess at each position. Production builds omit reference injection.
+
+## M5 results
+
+**Fresh requests.** For each model, two calibration prompts qualified suffix lookup for repetitive input. A third copying prompt used different content with the same instruction. The automatic policy selected lookup there and direct generation for the gardening question. Each pair below times lookup explicitly against direct generation in the same worker, with 64 output tokens, a 4,096-token context, host selection and no cache. The table gives the median time on each path and median of the five paired savings. All timed answers matched the stock IDs and text. The untimed score audits matched native direct generation.
+
+| Model | Copy prompt tokens | Direct | Lookup | Paired time saved | Forced lookup on prose |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| SmolLM2 360M Instruct Q8_0 | 544 | 310 ms | 183 ms | 40.9% | 5.1% slower |
+| Qwen2.5 1.5B Instruct Q5_K_M | 543 | 807 ms | 688 ms | 14.7% | 0.5% faster |
+| Qwen3.5 0.8B Q8_0 | 523 | 594 ms | 495 ms | 16.9% | 24.8% faster |
+
+SmolLM2 uses a Llama-style graph. Qwen2.5 is a dense transformer and Qwen3.5 is a hybrid. These tests cover three specific weights and a small set of inputs. Lookup has little to work with when no earlier suffix predicts the continuation. The untrained prose class illustrates both a regression avoided and a missed gain. The initial regular packed backend produced the same greedy tokens but changed scores on copying. The dedicated verification build uses direct-style short projections and passed the repeat checks. The measurements above use the latter build.
+
+**Independent workloads.** All nine combinations of structured conversion, multilingual text and code refactoring across the three smaller models matched the stock answers and native direct score digests. Each exercised lookup and the fallback for a deliberately incompatible plugin. These are correctness checks. We did not time five pairs for these inputs.
+
+The first multi-token build changed some code scores even when given perfect proposals. On the two dense graphs, matching the single-query Metal attention tuning during verification resolved the drift. Short verification blocks also stop at dense KV padding boundaries. The regular prompt graph retains its original tuning. A separate fix retains the terminal token ID in the result, so ended sequences match stock without printing a special token.
+
+**Recovery.** A separate diagnostic on each model forced one rejection at every position from 1 to 7, then continued to 32 tokens. All 21 answers and FP32 score digests matched native direct generation. Fully accepted verification blocks at widths 4, 6 and 8 also matched. The diagnostic's synthetic rates exclude the cost of producing real guesses.
+
+**Repeated requests.** The next table reports median worker time to first token over three fresh and three warm runs with a 256 MiB snapshot budget, an 8,192-token context and 32 requested output tokens. Input IDs were already tokenized. The repeated requests reused earlier model state. These timings do not measure fresh prompt processing speed.
+
+| Model | Prompt tokens | Fresh | Repeated | Reused on a separate 4,608-token branch |
+| --- | ---: | ---: | ---: | ---: |
+| SmolLM2 | 536 | 53.31 ms | 3.36 ms | 4,096 |
+| Qwen2.5 | 534 | 169.23 ms | 2.09 ms | 4,096 |
+| Qwen3.5 | 515 | 95.79 ms | 11.79 ms | 4,604 |
+
+Repeated outputs, scores after eviction, and the changed long endings matched freshly evaluated inputs. The cache preserves batch boundaries to keep the same reduction order. The extra hybrid boundary near the end of Qwen3.5 allowed more reuse.
+
+### Optional Qwen4 plugin
+
+Single fresh requests on the same M5, using Qwen4-35B-A3B UD-IQ4_XS, depth 3, draft-only 65,536-row shortlist, output-free replay, 1,024 output tokens, 4,096-token batches and 2,048-token microbatches. The model was already loaded. Each run used a fresh context with 2,048 tokens of headroom.
+
+| Prompt | Selection | Prompt tokens/s | Generated tokens/s | Worker time | Check against [direct](../evidence/qwen4/verification-logits.json) |
+| --- | --- | ---: | ---: | ---: | --- |
+| 16K orders | Host with score audit | 850.1 | 54.2 | 38.14 s | Text, every ID and FP32 score digest |
+| 32K code | Host with score audit | 809.6 | 44.8 | 63.32 s | Text, every ID and FP32 score digest |
+| 16K orders | GPU selection requested | 863.3 | 55.5 | 37.41 s | Text and every ID, scores unmeasured |
+
+These are functional checks. The host measurements include hashing and cannot isolate the benefit of GPU selection. The 16K plugin accepted 717 out of 914 draft tokens and the 32K plugin accepted 650 out of 1,116.
+
+**Why delay a new small predictor?** On 16K orders, a separate diagnostic supplied perfect guesses for free. Uninstrumented verification reached 76.4, 74.1 and 78.2 generated tokens/s at widths 4, 6 and 8. Separate instrumented runs matched the direct score digest. The fastest measured configuration still takes about 12.8 ms per emitted token. The 90 tokens/s goal allows 11.1 ms including drafting. Reduce target cost and repeat the bound before budgeting for training. A 105 tokens/s verification threshold would leave about 1.6 ms per token for a predictor. This bound applies to the tested path and widths only.
+
+To reproduce the 16K check, use a new local fixture directory and the same weights as the saved reference. The [fixture instructions](../validation/gguf/README.md#target-only-verification-and-short-projections) also cover the 32K source input. Do not pass the recorded continuation into the runtime. The validation script uses it only after generation.
+
+```sh
+python -m validation.gguf.verification_fixture "$plugin_backend" "$model" orders-control --count 1024
+python -m validation.gguf.engine_fixture --backend "$plugin_backend" --model "$model" \
+    --folder orders-control --gold evidence/qwen4/verification-logits.json \
+    --plugin qwen4-mtp --predictor mtp --depth 3 --draft-rows 65536 --replay --output replay.json
+```
+
+### Engineering checklist
+
+| Status | Work |
+| --- | --- |
+| Implemented | Persistent native worker, build manifest, CLI, Python API, streaming and local chat endpoint |
+| Implemented | Full-vocabulary greedy selection, retained-score audits, per-stage timing, proposal counters and rollback |
+| Implemented | Shared suffix lookup, opt-in adaptive depth, measured per-worker selection and direct fallback |
+| Implemented | Bounded in-memory prompt reuse for direct generation and session reset |
+| Implemented | Explicit plugin registry, model capability checks and Qwen4 single-layer draft adapter |
+| Implemented | Reproducible verification builds, paired benchmarks, synthetic verifier and forced rejection tests |
+| In progress | Broader 4K, 16K and 32K transfer grid, more model families, hardware beyond M5 and repeat runs for defaults |
+| In progress | Faster target projections, attention and recurrent verification, independent state inspection and memory profiling |
+| In progress | Combining reuse with speculation and validating candidate routes across more than coarse workload classes |
+| Deferred | Independent trained predictor pending verifier throughput, training-data rights and separate evaluations |
+| Outside current coverage | Stochastic sampling, concurrent batching and an independent model loader and graph backend |
+
+[Machine-readable M5 results](../evidence/engine/m5.json) include per-pair timings, exactness hashes, diagnostic widths, model hashes and worker manifests. Raw prompts for the smaller-model tests are in the [transfer](../validation/gguf/engine_transfer.py), [cache](../validation/gguf/engine_cache.py) and [additional workload](../validation/gguf/engine_diverse.py) scripts.

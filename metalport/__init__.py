@@ -13,3 +13,10 @@ def disable():
     """End the current compatibility session, if any."""
     from .placement import disable as stop
     stop()
+
+
+def __getattr__(name):
+    if name == "Engine":
+        from .gguf.engine import Engine
+        return Engine
+    raise AttributeError(name)

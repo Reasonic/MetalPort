@@ -1,0 +1,353 @@
+"""One long-lived native greedy worker per local Engine instance."""
+
+import codecs
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import threading
+
+from . import backend as gguf
+
+HEADERS = {
+    "include/llama.h": "c959c06ffe64453f92101420bcd152dae5874a7751232b84679bb637322580a0",
+    "common/chat.h": "03ed13cee4fe7e69fd6e4a8c878ab9ebc8a4b2e7a4957084d8974a9e29a3d531",
+}
+PLUGINS = ("none", "qwen4-mtp")
+PREDICTORS = ("direct", "auto", "adaptive", "lookup", "mtp")
+LIBS = (
+    "libllama.1.dylib",
+    "libllama-common.1.dylib",
+    "libggml-metal.1.dylib",
+    "libggml-base.1.dylib",
+    "libggml-cpu.1.dylib",
+    "libggml.1.dylib",
+)
+WORKER = "metalport-engine"
+
+
+def build_engine(source, backend, *, variant="packed"):
+    """Build against trusted local b13044 headers and an isolated variant."""
+    src = Path(source).resolve()
+    root = Path(backend).resolve()
+    if variant not in gguf.VARIANTS:
+        raise ValueError("Unknown backend variant")
+    for name, digest in HEADERS.items():
+        if gguf.sha(src / name) != digest:
+            raise ValueError("Expected b13044 headers")
+    lib = root / variant
+    gguf.check_binary(lib, stock=False)
+    hashes = {name: gguf.sha(lib / name) for name in LIBS}
+    with tempfile.TemporaryDirectory(dir=lib) as tmp:
+        out = Path(tmp) / WORKER
+        subprocess.run(
+            [
+                "clang++",
+                "-O3",
+                "-std=c++17",
+                "-Wno-deprecated-declarations",
+                *[
+                    f"-I{src / p}"
+                    for p in (
+                        "include",
+                        "common",
+                        "vendor",
+                        "vendor/sheredom",
+                        "ggml/include",
+                    )
+                ],
+                Path(__file__).with_suffix(".cpp"),
+                "-L",
+                lib,
+                "-lllama-common",
+                "-lllama",
+                "-lggml",
+                "-lggml-base",
+                "-lggml-cpu",
+                "-Wl,-rpath,@loader_path",
+                "-o",
+                out,
+            ],
+            check=True,
+        )
+        hashes[WORKER] = gguf.sha(out)
+        manifest = out.with_suffix(".json")
+        manifest.write_text(json.dumps(hashes, sort_keys=True))
+        out.replace(lib / WORKER)
+        manifest.replace(lib / (WORKER + ".json"))
+    return lib / WORKER
+
+
+def _positive(value, maximum=2**31 - 1):
+    return type(value) is int and 0 < value <= maximum
+
+
+def _messages(prompt):
+    if isinstance(prompt, str):
+        prompt = [dict(role="user", content=prompt)]
+    if (
+        not isinstance(prompt, list)
+        or not prompt
+        or any(
+            not isinstance(m, dict)
+            or set(m) != {"role", "content"}
+            or m["role"] not in ("user", "assistant", "system")
+            or not isinstance(m["content"], str)
+            or not m["content"].strip()
+            for m in prompt
+        )
+    ):
+        raise ValueError("Expected a nonempty prompt or text messages")
+    return prompt
+
+
+class Engine:
+    """Local single-sequence inference. Each instance owns one isolated session."""
+
+    def __init__(
+        self,
+        model,
+        *,
+        backend,
+        variant="packed",
+        context=18432,
+        predictor="direct",
+        depth=3,
+        cache_mb=0,
+        gpu_select=False,
+        plugin="none",
+        draft_rows=0,
+        replay=False,
+    ):
+        if (
+            variant not in gguf.VARIANTS
+            or predictor not in PREDICTORS
+            or plugin not in PLUGINS
+            or ((draft_rows or replay or predictor == "mtp") and plugin == "none")
+            or not _positive(context)
+            or context < 2
+            or not _positive(depth, 7)
+            or type(cache_mb) is not int
+            or not 0 <= cache_mb <= 1024
+            or type(draft_rows) is not int
+            or draft_rows not in (0, 16384, 32768, 65536, 131072)
+            or type(gpu_select) is not bool
+            or type(replay) is not bool
+        ):
+            raise ValueError("Invalid native engine settings")
+        path = Path(model).absolute()
+        if not path.is_file():
+            raise ValueError("Missing model")
+        root = Path(backend).resolve() / variant
+        gguf.check_binary(root, stock=False)
+        manifest = root / (WORKER + ".json")
+        if not manifest.is_file():
+            raise ValueError("Run metalport gguf build-engine for this variant first")
+        if json.loads(manifest.read_text()) != {
+            name: gguf.sha(root / name) for name in (*LIBS, WORKER)
+        }:
+            raise ValueError("Engine library mismatch, rebuild the worker")
+        env = {
+            k: v for k, v in os.environ.items() if not k.startswith(("MP_", "LLAMA_"))
+        }
+        if gpu_select:
+            env["MP_ENGINE_GPU_SELECT"] = "1"
+        # The b13044 verification builds expose this diagnostic string at
+        # the multi-output dispatch site. Ordinary packed builds omit it.
+        metal = (root / "libggml-metal.1.dylib").read_bytes()
+        self.can_verify = b"MP_VERIFY_WIDTH" in metal
+        if draft_rows:
+            if b"MP_DRAFT_ROWS" not in metal:
+                raise ValueError("This build has no draft head shortlist")
+            env["MP_DRAFT_ROWS"] = str(draft_rows)
+        if replay:
+            if b"MP_DRAFT_REPLAY" not in (root / "libllama.1.dylib").read_bytes():
+                raise ValueError("This build has no draft replay support")
+            env["MP_DRAFT_REPLAY"] = "all"
+        self._routes = {}
+        self.plugin = plugin
+        self.context = context
+        self.predictor = predictor
+        self.cache_mb = cache_mb
+        self.depth = depth
+        self.gpu_select = gpu_select
+        self.last_result = None
+        self._lock = threading.Lock()
+        self._log = tempfile.TemporaryFile()
+        self._proc = None
+        try:
+            self._proc = subprocess.Popen(
+                [root / WORKER, path, str(context), str(depth), plugin],
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=self._log,
+                env=env,
+            )
+            self.capabilities = self._read()
+            if self.capabilities.get("protocol") != 2:
+                raise RuntimeError("Incompatible native engine")
+        except BaseException:
+            self.close()
+            raise
+
+    def _read(self):
+        line = self._proc.stdout.readline()
+        if not line:
+            self._log.seek(0, os.SEEK_END)
+            self._log.seek(max(0, self._log.tell() - 1024))
+            raise RuntimeError(
+                "Worker exited early. " + self._log.read().decode(errors="replace")
+            )
+        data = json.loads(line)
+        if "error" in data:
+            raise RuntimeError(data["error"])
+        return data
+
+    def _exchange(self, req, result=None):
+        if not self._lock.acquire(blocking=False):
+            raise RuntimeError("Engine is busy")
+        completed = False
+        try:
+            self.last_result = None
+            if self._proc is None:
+                raise RuntimeError("Engine is closed")
+            self._proc.stdin.write(json.dumps(req).encode() + b"\n")
+            self._proc.stdin.flush()
+            decoder = codecs.getincrementaldecoder("utf-8")("replace")
+            while True:
+                event = self._read()
+                if "bytes" not in event:
+                    completed = True
+                    if "invalid" in event:
+                        raise ValueError(event["invalid"])
+                    if not req.get("reset"):
+                        if result is not None:
+                            result.update(event)
+                        self.last_result = event
+                        tail = decoder.decode(b"", final=True)
+                        if tail:
+                            yield tail
+                    break
+                piece = decoder.decode(bytes(event["bytes"]))
+                if piece:
+                    yield piece
+        finally:
+            try:
+                if not completed:
+                    self.close()
+            finally:
+                self._lock.release()
+
+    def _request(self, prompt, max_tokens, predictor, *, audit=False, ids=False):
+        mode = self.predictor if predictor is None else predictor
+        if (
+            mode not in PREDICTORS
+            or not _positive(max_tokens, self.context - 1)
+            or (audit and self.gpu_select)
+        ):
+            raise ValueError("Invalid generation settings or GPU score audit")
+        if ids:
+            if (
+                not isinstance(prompt, list)
+                or not prompt
+                or len(prompt) + max_tokens > self.context
+                or any(
+                    type(i) is not int or not 0 <= i < self.capabilities["vocab"]
+                    for i in prompt
+                )
+            ):
+                raise ValueError("Invalid token input")
+        req = dict(
+            max_tokens=max_tokens,
+            predictor=mode,
+            cache_mb=self.cache_mb,
+            audit=audit,
+            depth=self.depth,
+        )
+        if mode == "mtp" and self.plugin == "none":
+            raise ValueError("Explicitly select a compatible draft plugin")
+        if mode == "auto":
+            req["routes"] = (
+                self._routes if self.can_verify and not self.cache_mb else {}
+            )
+        if mode not in ("direct", "auto") and not self.can_verify:
+            raise ValueError("Speculation requires the dedicated verification backend")
+        if self.cache_mb and mode not in ("direct", "auto"):
+            raise ValueError("Use fresh inputs for speculative generation")
+        req["ids" if ids else "messages"] = prompt if ids else _messages(prompt)
+        return req
+
+    def generate(self, prompt, *, max_tokens=512, predictor=None):
+        req = self._request(prompt, max_tokens, predictor)
+        result = {}
+        list(self._exchange(req, result))
+        return result["text"]
+
+    def generate_ids(
+        self, ids, *, max_tokens=512, predictor=None, audit=False, stop_eos=True
+    ):
+        """Return token IDs, timings and optionally the digest of retained scores."""
+        if type(audit) is not bool or type(stop_eos) is not bool:
+            raise ValueError("Expected boolean audit and stop_eos options")
+        req = self._request(ids, max_tokens, predictor, audit=audit, ids=True)
+        req["stop_eos"] = stop_eos
+        req["classify"] = True
+        result = {}
+        list(self._exchange(req, result))
+        return result
+
+    def calibrate(self, samples, *, max_tokens, predictor="lookup", repeats=5):
+        """Measure independent token prompts on the resident model. Only
+        qualifying workload classes can be used by predictor='auto'."""
+        from .engine_benchmark import compare, qualify
+
+        if (
+            self.cache_mb
+            or not self.can_verify
+            or self.gpu_select
+            or predictor not in ("lookup", "mtp", "adaptive")
+        ):
+            raise ValueError("Use host selection, fresh inputs and a proposal source")
+        if type(repeats) is not int or repeats < 5:
+            raise ValueError("Calibration requires at least five pairs")
+        self._routes = {}
+        reports = [
+            compare(self, ids, max_tokens, predictor, repeats) for ids in samples
+        ]
+        self._routes = qualify(reports)
+        return reports
+
+    @property
+    def routes(self):
+        return self._routes.copy()
+
+    def stream(self, prompt, *, max_tokens=512, predictor=None):
+        req = self._request(prompt, max_tokens, predictor)
+        req["stream"] = True
+        return self._exchange(req)
+
+    def reset(self):
+        list(self._exchange({"reset": True}))
+        self._routes = {}
+
+    def close(self):
+        proc, self._proc = self._proc, None
+        if proc is not None:
+            try:
+                proc.stdin.close()
+            except BrokenPipeError:
+                pass
+            try:
+                proc.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+            proc.stdout.close()
+        self._log.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()

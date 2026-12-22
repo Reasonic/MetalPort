@@ -37,6 +37,10 @@ Both builds used the same llama.cpp b13044 server, UD-IQ4_XS weights, prompts an
 
 [Build and run Qwen4](docs/QWEN4_METALPORT.md) · [Reproduce the comparison](docs/QWEN4_METALPORT.md#run-the-paired-benchmark) · [Full results](docs/QWEN4_METALPORT.md#results-on-m5) · [Where inference spends time](docs/INFERENCE_BOTTLENECKS.md)
 
+## Keep a local model ready
+
+The experimental [MetalPort Engine](docs/NATIVE_ENGINE.md) keeps a GGUF model in memory, streams replies and can reuse prompt state. On an M5, **repetitive copy requests took 14.7–40.9% less time** across SmolLM2, Qwen2.5 and Qwen3.5 with verified token lookup. We compared five pairs per model in the same loaded engine with fresh prompts and 64 output tokens. Ordinary prose results varied. [See the measurements and limits](docs/NATIVE_ENGINE.md#m5-results).
+
 ## What else we tested
 
 | On the same M5 | What we measured |
