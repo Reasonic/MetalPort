@@ -7,7 +7,7 @@ import subprocess
 from textwrap import indent
 
 from .build_moe import replace_once
-from . import backend
+from . import backend, portable
 
 SOURCE = "src/models/qwen4exp.cpp"
 SHA = "5a7b41cc694ac1f5af1798f91f363c53f60e5a2d68e00552b107f19257a4a2a9"
@@ -176,9 +176,12 @@ def build(source, base, out, jobs=4):
             "-DLLAMA_OPENSSL=OFF",
         ],
         check=True,
+        env=portable.environment(),
     )
     subprocess.run(
-        ["cmake", "--build", dest, "--target", "llama", "-j", str(jobs)], check=True
+        ["cmake", "--build", dest, "--target", "llama", "-j", str(jobs)],
+        check=True,
+        env=portable.environment(),
     )
     install(base, dest, out / "runtime")
 

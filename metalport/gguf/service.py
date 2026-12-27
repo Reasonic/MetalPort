@@ -168,7 +168,8 @@ def serve_local(engine, port):
     with HTTPServer(("127.0.0.1", port), ChatHandler) as server:
         server.engine = engine
         print(
-            "Local greedy API at http://127.0.0.1:%d/v1" % server.server_port,
+            "Local greedy API at http://127.0.0.1:%d/v1, %s mode"
+            % (server.server_port, engine.mode),
             flush=True,
         )
         try:

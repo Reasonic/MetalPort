@@ -10,7 +10,7 @@ from pathlib import Path
 import shutil
 import subprocess
 from tempfile import TemporaryDirectory
-from metalport.gguf import backend, engine
+from metalport.gguf import backend, engine, portable
 from .build_moe import replace_once
 
 MODES = ("drafttrace", "draftgate")
@@ -102,7 +102,7 @@ def build(source, control, dest, mode):
         subprocess.run(["clang++", "-O3", "-std=c++17", "-Wno-deprecated-declarations",
             *[f"-I{source / p}" for p in ("include", "common", "vendor", "vendor/sheredom", "ggml/include")],
             root / "engine.cpp", "-L", lib, "-lllama-common", "-lllama", "-lggml", "-lggml-base", "-lggml-cpu",
-            "-Wl,-rpath,@loader_path", "-o", exe], check=True)
+            "-Wl,-rpath,@loader_path", "-o", exe], check=True, env=portable.environment())
         manifest[engine.WORKER] = backend.sha(exe)
         (lib / (engine.WORKER + ".json")).write_text(json.dumps(manifest, sort_keys=True))
         (root / "worker").rename(dest)

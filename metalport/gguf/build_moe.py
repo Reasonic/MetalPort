@@ -6,6 +6,8 @@ from pathlib import Path
 import shutil
 import subprocess
 
+from . import portable
+
 
 VARIANTS = ("stock", "hist", "scan", "local", "scan-local", "half", "half-local")
 LIBRARY = "libggml-metal.1.2.0.dylib"
@@ -116,14 +118,17 @@ def build(args, variants, hashes, patch):
             "-DLLAMA_OPENSSL=OFF",
         ],
         check=True,
+        env=portable.environment(),
     )
     for mode in variants:
-        for file, contents in patch(original, mode).items():
+        for file, contents in portable.guard_all(patch(original, mode)).items():
             target = metal / file
             if target.read_text() != contents:
                 target.write_text(contents)
         subprocess.run(
-            ["cmake", "--build", build, "--target", "ggml-metal", "-j", "6"], check=True
+            ["cmake", "--build", build, "--target", "ggml-metal", "-j", "6"],
+            check=True,
+            env=portable.environment(),
         )
         binary = out / mode
         shutil.copytree(

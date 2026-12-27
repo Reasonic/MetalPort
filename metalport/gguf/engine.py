@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 import threading
 
-from . import backend as gguf
+from . import backend as gguf, modes, portable
 
 HEADERS = {
     "include/llama.h": "c959c06ffe64453f92101420bcd152dae5874a7751232b84679bb637322580a0",
@@ -72,6 +72,7 @@ def build_engine(source, backend, *, variant="packed"):
                 out,
             ],
             check=True,
+            env=portable.environment(),
         )
         hashes[WORKER] = gguf.sha(out)
         manifest = out.with_suffix(".json")
@@ -105,7 +106,13 @@ def _messages(prompt):
 
 
 class Engine:
-    """Local single-sequence inference. Each instance owns one isolated session."""
+    """Local single-sequence inference. Each instance owns one isolated session.
+
+    mode="exact" keeps the reference scores. mode="fast" uses rounded arithmetic,
+    so answers can differ. It is limited to tested models unless allow_untested.
+    """
+
+    mode = "exact"
 
     def __init__(
         self,
@@ -122,6 +129,8 @@ class Engine:
         draft_rows=0,
         replay=False,
         retain_first=False,
+        mode="exact",
+        allow_untested=False,
     ):
         if (
             variant not in gguf.VARIANTS
@@ -144,7 +153,39 @@ class Engine:
         path = Path(model).absolute()
         if not path.is_file():
             raise ValueError("Missing model")
-        root = Path(backend).resolve() / variant
+        self._routes = {}
+        self._route_depths = {}
+        self._settings = dict(
+            backend=backend,
+            variant=variant,
+            context=context,
+            predictor=predictor,
+            depth=depth,
+            cache_mb=cache_mb,
+            gpu_select=gpu_select,
+            plugin=plugin,
+            draft_rows=draft_rows,
+            replay=replay,
+            retain_first=retain_first,
+        )
+        self.model = path
+        self.plugin = plugin
+        self.context = context
+        self.predictor = predictor
+        self.cache_mb = cache_mb
+        self.depth = depth
+        self.gpu_select = gpu_select
+        self.last_result = None
+        self._lock = threading.Lock()
+        self._proc = None
+        self._start(mode, self._prepare(mode, allow_untested))
+
+    def _prepare(self, mode, allow_untested=False):
+        """Check the library of a mode against all settings. Starts nothing."""
+        opt = self._settings
+        root = modes.resolve(
+            opt["backend"], opt["variant"], mode, self.model, allow_untested
+        )
         gguf.check_binary(root, stock=False)
         manifest = root / (WORKER + ".json")
         if not manifest.is_file():
@@ -156,45 +197,49 @@ class Engine:
         env = {
             k: v for k, v in os.environ.items() if not k.startswith(("MP_", "LLAMA_"))
         }
-        if gpu_select:
+        if opt["gpu_select"]:
             env["MP_ENGINE_GPU_SELECT"] = "1"
         # The b13044 verification builds expose this diagnostic string at
         # the multi-output dispatch site. Ordinary packed builds omit it.
         metal = (root / "libggml-metal.1.dylib").read_bytes()
-        self.can_verify = b"MP_VERIFY_WIDTH" in metal
+        can_verify = b"MP_VERIFY_WIDTH" in metal
         if b"MP_LIVE_PLANES" in metal:
             env["MP_LIVE_PLANES"] = "1"
         if b"mp_prepare_q8" in metal:
             if b"MP_LOAD_PLANES" not in (root / WORKER).read_bytes():
                 raise ValueError("Rebuild the worker with Q8 plane support")
             env["MP_LOAD_PLANES"] = "1"
-        if draft_rows:
+        if opt["draft_rows"]:
             if b"MP_DRAFT_ROWS" not in metal:
                 raise ValueError("This build has no draft head shortlist")
-            env["MP_DRAFT_ROWS"] = str(draft_rows)
-        if replay:
+            env["MP_DRAFT_ROWS"] = str(opt["draft_rows"])
+        if opt["replay"]:
             if b"MP_DRAFT_REPLAY" not in (root / "libllama.1.dylib").read_bytes():
                 raise ValueError("This build has no draft replay support")
             env["MP_DRAFT_REPLAY"] = "all"
-        if retain_first:
+        if opt["retain_first"]:
             if b"MP_MTP_RETAIN_FIRST" not in (root / WORKER).read_bytes():
                 raise ValueError("Rebuild the worker to retain the first draft row")
             env["MP_MTP_RETAIN_FIRST"] = "1"
-        self._routes = {}
-        self._route_depths = {}
-        self.plugin = plugin
-        self.context = context
-        self.predictor = predictor
-        self.cache_mb = cache_mb
-        self.depth = depth
-        self.gpu_select = gpu_select
-        self.last_result = None
-        self._lock = threading.Lock()
+        return root, env, can_verify
+
+    def _start(self, mode, prepared):
+        """Load the model in a new worker."""
+        root, env, self.can_verify = prepared
         self._log = tempfile.TemporaryFile()
         self._proc = None
+        self.mode = mode
+        self._routes = {}
+        self._route_depths = {}
         try:
             self._proc = subprocess.Popen(
-                [root / WORKER, path, str(context), str(depth), plugin],
+                [
+                    root / WORKER,
+                    self.model,
+                    str(self.context),
+                    str(self.depth),
+                    self.plugin,
+                ],
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=self._log,
@@ -203,6 +248,7 @@ class Engine:
             self.capabilities = self._read()
             if self.capabilities.get("protocol") != 2:
                 raise RuntimeError("Incompatible native engine")
+            self.capabilities["mode"] = mode
         except BaseException:
             self.close()
             raise
@@ -344,6 +390,8 @@ class Engine:
         qualifying workload classes can be used by predictor='auto'."""
         from .engine_benchmark import compare, qualify, qualify_depths
 
+        if self.mode != "exact":
+            raise ValueError("Calibration compares exact answers. Use exact mode")
         if (
             self.cache_mb
             or not self.can_verify
@@ -392,6 +440,24 @@ class Engine:
         req = self._request(prompt, max_tokens, predictor)
         req["stream"] = True
         return self._exchange(req)
+
+    def set_mode(self, mode, *, allow_untested=False):
+        """Reload the model in the other mode. Drops saved prompts and routes.
+
+        The new library is checked before the running worker stops. The old
+        worker must release its memory before the new one loads the model.
+        """
+        if not self._lock.acquire(blocking=False):
+            raise RuntimeError("Engine is busy")
+        try:
+            if self._proc is None:
+                raise RuntimeError("Engine is closed")
+            prepared = self._prepare(mode, allow_untested)
+            if mode != self.mode:
+                self.close()
+                self._start(mode, prepared)
+        finally:
+            self._lock.release()
 
     def reset(self):
         list(self._exchange({"reset": True}))

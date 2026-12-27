@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 
-from . import backend, benchmark, orders
+from . import backend, benchmark, modes, orders
 
 
 def arguments(parser):
@@ -34,6 +34,13 @@ def arguments(parser):
     worker.add_argument("--source", type=Path, required=True)
     worker.add_argument("--backend", type=Path, required=True)
     worker.add_argument("--variant", choices=backend.VARIANTS, default="packed")
+    both = commands.add_parser(
+        "install-modes", help="Combine an exact and a fast worker build in one backend"
+    )
+    both.add_argument("--exact", type=Path, required=True, help="Exact build")
+    both.add_argument("--fast", type=Path, required=True, help="Rounded build")
+    both.add_argument("--stock", type=Path, help="Official release, for --verify")
+    both.add_argument("--out", type=Path, required=True, help="New backend directory")
     serve = commands.add_parser("serve", help="Local text-only native chat completions")
     serve.add_argument("--port", type=int, default=8080)
     serve.add_argument("--context", type=int, default=18432)
@@ -85,6 +92,18 @@ def arguments(parser):
             help="Experimentally reuse the first verified draft row with --replay",
         )
     panel.set_defaults(predictor="adaptive")
+    for cmd in (run, serve):
+        cmd.add_argument(
+            "--mode",
+            choices=modes.MODES,
+            default="exact",
+            help="fast trades identical output for speed on tested models",
+        )
+        cmd.add_argument(
+            "--allow-untested",
+            action="store_true",
+            help="Let fast mode run a model without a quality test",
+        )
     for cmd in (run, test, serve, panel):
         cmd.add_argument(
             "--backend",
@@ -136,6 +155,8 @@ def native(args):
         draft_rows=args.draft_rows,
         replay=args.replay,
         retain_first=args.retain_first,
+        mode=getattr(args, "mode", "exact"),
+        allow_untested=getattr(args, "allow_untested", False),
     )
 
 
@@ -149,6 +170,8 @@ def serve(args):
 def run(args):
     text = args.file.read_text(encoding="utf-8") if args.file else args.prompt
     if getattr(args, "engine", "server") == "native":
+        if args.verify and args.mode != "exact":
+            raise ValueError("Only exact mode can be verified against stock")
         if args.verify and args.stream:
             raise ValueError(
                 "Verification withholds the answer until completion. Disable streaming."
@@ -198,6 +221,8 @@ def run(args):
         or args.replay
         or args.retain_first
         or args.draft_rows
+        or args.mode != "exact"
+        or args.allow_untested
     ):
         raise ValueError("Select --engine native to use native execution options")
     print(
@@ -339,6 +364,9 @@ def main(args):
             from .engine import build_engine
 
             print(build_engine(args.source, args.backend, variant=args.variant))
+            return
+        if args.action == "install-modes":
+            print(modes.install(args.exact, args.fast, args.out, stock=args.stock))
             return
         if args.action != "build" and not args.model.is_file():
             raise ValueError("Missing model file")

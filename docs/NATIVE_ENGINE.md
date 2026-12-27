@@ -77,6 +77,40 @@ A class uses power-of-two prompt and output length ranges and whether more than 
 
 Supply `depths` to measure multiple proposal lengths with one loaded worker. Use distinct positive integers up to the worker’s configured depth. Rebuild older workers for this option. The engine compares every depth with direct generation, reverses the order across prompts, then picks the qualifying depth with the best worst-case median savings. Ties favor fewer proposals. Omit `depths` for a single fixed-depth calibration. The `depth` statistic reports the starting limit. Zero means direct generation. Keep the cache off during calibration. A cached session ignores fresh-request routes and stays direct in `auto` mode.
 
+### Exact and fast mode
+
+`exact` is the default and keeps the reference scores. `fast` rounds intermediate values to gain speed, so its scores differ and an answer can differ too. Choose it when you start, or switch a running engine:
+
+```sh
+metalport gguf install-modes --exact "$exact_build" --fast "$fast_build" --stock "$release" --out "$backend"
+metalport gguf run --engine native --backend "$backend" --model "$model" --file prompt.txt --mode fast
+metalport gguf serve --backend "$backend" --model "$model" --mode fast
+```
+
+```python
+with Engine(model, backend=backend, mode="fast") as engine:
+    engine.generate("Summarize what a compiler does.")
+    engine.set_mode("exact")     # reloads the model
+```
+
+- `python -m validation.gguf.build_modes --source "$src" --release "$release" --out "$backend"` builds both modes from source. `install-modes` combines two builds you already have. `--stock` is only needed for `--verify`.
+- Fast mode only runs architectures that passed a quality test. That is Qwen4 (`qwen4exp`) today. For another model use exact mode, or accept the risk with `--allow-untested`.
+- The two modes are separate libraries. Exact mode refuses a library labelled fast, and fast mode never falls back to exact silently. The label holds the hashes of the files it belongs to.
+- `set_mode` checks the new library first, then reloads the model and drops saved prompts and measured routes. The mode cannot change per request.
+- `--verify` and `calibrate` compare exact answers, so they refuse fast mode.
+- On the M5 Max, fast mode read a 16K prompt at 5,899 tokens/s and exact mode at 4,221. See [the M5 Max results](M5_MAX_FINAL.md) for quality and complete request times. The flag itself has only been tested with stand-in workers, not with these two builds.
+
+### Which Macs
+
+| Chip | Exact mode | Fast mode |
+|---|---|---|
+| M5 family | Full speed: uses the GPU matrix unit | Full speed |
+| M1 to M4 | Shaders compile on an M2 with macOS 15.7. Runs on a GPU are pending | Its 60 extra kernels need the matrix unit and stay off. The remaining gain is not measured |
+
+Builds target macOS 13.3, the same minimum as the official llama.cpp release. ggml compiles every shader file on every Mac, so a single kernel that names the matrix unit outside `GGML_METAL_HAS_TENSOR` stops the engine on M1 to M4. That was the case for both M5 Max builds of 27 December and for the optional `q6-q8-joint` build before this fix. [portable.py](../metalport/gguf/portable.py) now guards such kernels in every build and refuses what it cannot guard. The default verification build was not affected.
+
+Check a Mac with [t_older_chips.mm](../validation/gguf/t_older_chips.mm) (compiler only) and [t_older_chips.py](../validation/gguf/t_older_chips.py) (tokens and speed against official llama.cpp). Set `GGML_METAL_TENSOR_DISABLE=1` to imitate an older GPU on an M5.
+
 ### Model-specific plugins
 
 Plugins are compiled into the worker and explicitly selected for an engine instance. GGUF metadata can disqualify a plugin. It cannot supply executable code or activate a plugin on its own. The default is `none`. The first optional plugin, `qwen4-mtp`, requires the matching architecture and one next-token prediction layer. It replays target hidden states for its draft history. When replay is enabled, the experimental [retained first row](SHARED_PROJECTIONS.md) option (`--retain-first` or `retain_first=True`) lets the plugin reuse the first draft input of each matching commit. It is off by default. The target always retains all experts, tokens and vocabulary rows.

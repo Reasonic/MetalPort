@@ -1,0 +1,152 @@
+"""Exact and fast execution modes of one installed backend.
+
+exact: the default. The library in <backend>/<variant> must reproduce the reference scores.
+fast:  the library in <backend>/fast. Its arithmetic is rounded, so scores and sometimes text differ.
+       A label next to it names the architectures whose quality was tested.
+The label binds the library by hash, and exact mode refuses any labelled library.
+"""
+
+import json
+from pathlib import Path
+import shutil
+import struct
+import tempfile
+
+from . import backend as gguf
+
+MODES = ("exact", "fast")
+FAST = "fast"
+LABEL = "metalport-mode.json"
+BOUND = ("libggml-metal.1.dylib", "libllama.1.dylib", "metalport-engine")
+# Fixed-size GGUF value types: 0-7 integers, FP32 and bool, 10-12 64-bit.
+SIZES = {0: 1, 1: 1, 2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 1, 10: 8, 11: 8, 12: 8}
+
+
+def architecture(model):
+    """Read general.architecture without loading the model."""
+    with Path(model).open("rb") as f:
+
+        def take(n):
+            data = f.read(n)
+            if len(data) != n:
+                raise ValueError("Invalid GGUF")
+            return data
+
+        def number(kind="<Q"):
+            return struct.unpack(kind, take(struct.calcsize(kind)))[0]
+
+        def text(limit=1 << 20):
+            n = number()
+            if n > limit:
+                raise ValueError("Invalid GGUF")
+            return take(n)
+
+        def skip(kind, depth=0):
+            if kind in SIZES:
+                f.seek(SIZES[kind], 1)
+            elif kind == 8:
+                f.seek(number(), 1)
+            elif kind == 9 and depth < 2:
+                item, count = number("<I"), number()
+                if item in SIZES:
+                    f.seek(SIZES[item] * count, 1)
+                else:
+                    for _ in range(count):
+                        skip(item, depth + 1)
+            else:
+                raise ValueError("Invalid GGUF")
+
+        if take(4) != b"GGUF" or number("<I") not in (2, 3):
+            raise ValueError("Expected a GGUF model")
+        number()
+        for _ in range(number()):
+            key, kind = text(), number("<I")
+            if key == b"general.architecture":
+                if kind != 8:
+                    raise ValueError("Invalid GGUF")
+                return text().decode()
+            skip(kind)
+    raise ValueError("GGUF model has no architecture")
+
+
+def label(root):
+    """The fast label of a library folder, or None for an unlabelled one."""
+    file = Path(root) / LABEL
+    if not file.is_file():
+        return None
+    data = json.loads(file.read_text())
+    if (
+        not isinstance(data, dict)
+        or data.get("mode") != FAST
+        or not isinstance(data.get("architectures"), list)
+        or data.get("sha256") != {n: gguf.sha(Path(root) / n) for n in BOUND}
+    ):
+        raise ValueError("Fast mode label does not match its libraries")
+    return data
+
+
+def resolve(backend, variant, mode, model, allow_untested=False):
+    """Pick the library folder for a mode. Never falls back to the other mode."""
+    if mode not in MODES or type(allow_untested) is not bool:
+        raise ValueError("Choose mode exact or fast")
+    root = Path(backend).resolve()
+    if mode == "exact":
+        if allow_untested:
+            raise ValueError("allow_untested applies to fast mode only")
+        if label(root / variant) is not None:
+            raise ValueError("This library is not exact. Select fast mode to use it")
+        return root / variant
+    if variant != "packed":
+        raise ValueError("Fast mode has its own library. Do not select a variant")
+    data = label(root / FAST) if (root / FAST).is_dir() else None
+    if data is None:
+        raise ValueError(
+            "This backend has no fast mode. Install one with metalport gguf install-modes"
+        )
+    arch = architecture(model)
+    if arch not in data["architectures"] and not allow_untested:
+        raise ValueError(
+            f"Fast mode has no quality test for {arch}. Use exact mode, "
+            "or allow untested models explicitly"
+        )
+    return root / FAST
+
+
+def install(exact, fast, out, *, stock=None, architectures=("qwen4exp",)):
+    """Copy two built workers into one backend. Links and hashes stay as they were."""
+    from .engine import LIBS, WORKER
+
+    def library(path):
+        path = Path(path)
+        path = path / "packed" if (path / "packed").is_dir() else path
+        gguf.check_binary(path, stock=False)
+        if json.loads((path / (WORKER + ".json")).read_text()) != {
+            n: gguf.sha(path / n) for n in (*LIBS, WORKER)
+        }:
+            raise ValueError("Engine library mismatch, rebuild the worker")
+        return path
+
+    exact, fast, out = library(exact), library(fast), Path(out)
+    if label(exact) is not None:
+        raise ValueError("The exact build is labelled fast")
+    if gguf.sha(exact / BOUND[0]) == gguf.sha(fast / BOUND[0]):
+        raise ValueError("Both modes would use the same Metal library")
+    if stock is not None:
+        gguf.check_binary(Path(stock), stock=True)
+    if out.exists():
+        raise ValueError("Use a new output directory")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
+        root = Path(tmp) / "backend"
+        shutil.copytree(exact, root / "packed", symlinks=True)
+        shutil.copytree(fast, root / FAST, symlinks=True)
+        if stock is not None:
+            shutil.copytree(stock, root / "stock", symlinks=True)
+        data = dict(
+            mode=FAST,
+            architectures=sorted(architectures),
+            sha256={n: gguf.sha(root / FAST / n) for n in BOUND},
+        )
+        (root / FAST / LABEL).write_text(json.dumps(data, indent=2, sort_keys=True))
+        root.rename(out)
+    return out

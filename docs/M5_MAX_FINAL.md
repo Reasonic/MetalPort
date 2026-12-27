@@ -21,6 +21,8 @@ Same prompts, same model file, one job, two rounds in rotated order, no score ha
 
 ## The two builds
 
+Both can be installed in one backend and chosen with `--mode exact` (default) or `--mode fast`, see [Exact and fast mode](NATIVE_ENGINE.md#exact-and-fast-mode).
+
 | | Exact | Optional |
 |---|---|---|
 | Name | `t_exact_prompt:exactAllRelease` | `t_decode_release:fastTileChain` |
