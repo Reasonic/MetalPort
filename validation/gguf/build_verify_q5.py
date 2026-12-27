@@ -25,18 +25,24 @@ def apply(src, mode):
         return src
     rows = int(mode[-1])
     cols = 1 if mode.startswith("scalar") else 2
+    return schedule(src, rows, cols, packed=not mode.startswith("pair"))
+
+
+def schedule(src, rows, cols, *, packed=False):
+    if rows not in (1, 2, 4, 8) or cols not in (1, 2, 4) or (cols == 4 and packed):
+        raise ValueError("Unsupported Q5 schedule")
     s = src[MV]
     name = "kernel_mul_mv_q5_K_f32"
-    # A float2 carries two independent token accumulators. The weight
+    # A vector carries independent token accumulators. The weight
     # loop, per-token arithmetic and SIMD reduction come from b13044.
-    if cols == 2:
+    if cols > 1:
         s = vector_kernel(s, "q5_K", cols)
         name += "_tokens"
     start = s.rindex("template<", 0, s.index("void " + name + "_impl("))
     end = s.index("\n}", s.index(f'[[host_name("{name}")]]')) + 2
     body = s[start:end].replace(name, "kernel_mul_mv_q5_K_f32_reuse")
     body = replace_once(body, "<N_R0_Q5_K,", f"<{rows},")
-    if not mode.startswith("pair"):
+    if packed:
         # Negative controls only. Explicitly packed loads changed FP32
         # results on the M5. The engine builder never selects these modes.
         body = replace_once(

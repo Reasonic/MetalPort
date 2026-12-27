@@ -1,15 +1,17 @@
 // Independent weights and inputs in one command graph. Synchronize once per
 // graph and hash every result, so short projections aren't dominated by IPC.
 #include "prefill_trial.h"
+#include <cstdlib>
+#include <dlfcn.h>
 
 static bool measure(ggml_backend_t gpu, const char * label, ggml_type type,
-                    int k, int m, int columns, int count) {
+                    int k, int m, int columns, int count, bool paired=false) {
     Trial t;
     auto * graph = ggml_new_graph(t.ctx);
     std::vector<ggml_tensor *> weights, inputs, outputs;
     for (int i = 0; i < count; ++i) {
         auto * w = ggml_new_tensor_2d(t.ctx, type, k, m);
-        auto * x = ggml_new_tensor_2d(t.ctx, GGML_TYPE_F32, k, columns);
+        auto * x = paired && i%2 ? inputs.back() : ggml_new_tensor_2d(t.ctx, GGML_TYPE_F32, k, columns);
         auto * y = ggml_mul_mat(t.ctx, w, x);
         if (i == count-1) ggml_set_name(y, "result_output");
         ggml_set_output(y);
@@ -28,7 +30,20 @@ static bool measure(ggml_backend_t gpu, const char * label, ggml_type type,
         for (size_t pos = 0; pos < ggml_nbytes(weights[i]); pos += rows.size()) {
             ggml_backend_tensor_set(weights[i], rows.data(), pos, std::min(rows.size(), ggml_nbytes(weights[i])-pos));
         }
-        t.fill(inputs[i], 1);
+        if (!paired || i%2==0) t.fill(inputs[i], 1);
+    }
+    if (type==GGML_TYPE_Q5_K && getenv("MP_SYNTHETIC_Q5")) {
+        ggml_backend_buffer_set_usage(t.buf,GGML_BACKEND_BUFFER_USAGE_WEIGHTS);
+        if (setenv("MP_LIVE_PLANES","1",1) || setenv("MP_TRACE_VERIFY","1",1)) return false;
+    }
+    if (paired) {
+        using pack_fn=size_t (*)(const ggml_tensor *,size_t);
+        const auto pack=reinterpret_cast<pack_fn>(dlsym(RTLD_DEFAULT,"mp_prepare_q8"));
+        if (pack) {
+            ggml_backend_buffer_set_usage(t.buf,GGML_BACKEND_BUFFER_USAGE_WEIGHTS);
+            for (auto * w:weights) if (pack(w,ggml_nbytes(w))!=ggml_nbytes(w)) return false;
+        }
+        if (setenv("MP_TRACE_VERIFY","1",1)) return false;
     }
     using clock = std::chrono::steady_clock;
     std::vector<double> times;
@@ -36,6 +51,7 @@ static bool measure(ggml_backend_t gpu, const char * label, ggml_type type,
         auto start = clock::now();
         if (ggml_backend_graph_compute(gpu, graph) != GGML_STATUS_SUCCESS) return false;
         ggml_backend_synchronize(gpu);
+        if ((paired || getenv("MP_SYNTHETIC_Q5")) && i==-8 && unsetenv("MP_TRACE_VERIFY")) return false;
         if (i >= 0) times.push_back(std::chrono::duration<double, std::milli>(clock::now()-start).count());
     }
     std::sort(times.begin(), times.end());
@@ -54,6 +70,24 @@ static bool measure(ggml_backend_t gpu, const char * label, ggml_type type,
 int main(int argc, char ** argv) {
     auto * gpu = ggml_backend_metal_init();
     if (!gpu) return 1;
+    if (argc == 2 && !strcmp(argv[1], "shared8")) {
+        const bool ok = measure(gpu,"narrow",GGML_TYPE_Q8_0,2048,512,4,64,true)
+                     && measure(gpu,"full",GGML_TYPE_Q8_0,1024,3584,4,24,true)
+                     && measure(gpu,"short",GGML_TYPE_Q8_0,960,320,4,128,true)
+                     && measure(gpu,"eight",GGML_TYPE_Q8_0,1536,768,8,64,true)
+                     && measure(gpu,"deep",GGML_TYPE_Q8_0,4096,512,4,32,true);
+        ggml_backend_free(gpu);
+        return ok ? 0 : 1;
+    }
+    if (argc == 2 && !strcmp(argv[1], "q5-transfer")) {
+        // Amortize submission overhead on the two independent test widths.
+        const bool ok = measure(gpu,"four",GGML_TYPE_Q5_K,1536,11008,4,8)
+                     && measure(gpu,"eight",GGML_TYPE_Q5_K,1280,5632,8,16)
+                     && measure(gpu,"eight_aligned",GGML_TYPE_Q5_K,2048,5632,8,12)
+                     && measure(gpu,"four_odd",GGML_TYPE_Q5_K,1280,5632,4,16);
+        ggml_backend_free(gpu);
+        return ok ? 0 : 1;
+    }
     if (argc == 2 && !strcmp(argv[1], "q5")) {
         const bool ok = measure(gpu,"large",GGML_TYPE_Q5_K,2048,12288,4,8)
                      && measure(gpu,"deep",GGML_TYPE_Q5_K,4096,8192,4,6)

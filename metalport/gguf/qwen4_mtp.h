@@ -9,6 +9,11 @@ struct Qwen4Mtp final : ProposalSource {
     int size;
     size_t dim;
     std::vector<float> previous;
+    // Only the first proposal is conditioned on a verified target row.
+    // Later positions depend on draft hidden states and must be rebuilt.
+    const bool retain_first = std::getenv("MP_MTP_RETAIN_FIRST") != nullptr;
+    int pending = -1;
+    llama_token pending_token = -1;
 
     Qwen4Mtp(Context & main, llama_model * m, llama_context_params cp, bool gpu)
         : target(main), vocab(llama_model_get_vocab(m)), size(llama_vocab_n_tokens(vocab)),
@@ -23,6 +28,7 @@ struct Qwen4Mtp final : ProposalSource {
 
     void reset(bool enabled) override {
         llama_set_embeddings_nextn(target.ctx.get(),enabled,false);
+        pending = -1;
         draft.clear();
         std::fill(previous.begin(),previous.end(),0.f);
     }
@@ -105,12 +111,30 @@ struct Qwen4Mtp final : ProposalSource {
             row = llama_get_embeddings_nextn_ith(draft.ctx.get(),0);
             check(row, "missing proposal state");
         }
-        draft.trim(pos);
+        if (retain_first) {
+            pending = pos;
+            pending_token = history.back();
+            draft.trim(pos+1);
+        } else {
+            draft.trim(pos);
+        }
         return guesses;
     }
 
     void commit(const llama_token * tokens,int pos,int count) override {
-        replay(tokens,pos,count);
+        if (pending == pos && count > 0 && tokens[0] == pending_token) {
+            const float * h = llama_get_embeddings_nextn(target.ctx.get());
+            check(h, "missing retained target state");
+            if (count > 1)
+                draft.submit(tokens+1,pos+1,count-1,0,h,h+dim,dim);
+            std::copy_n(h+(count-1)*dim,dim,previous.data());
+            if (std::getenv("MP_TRACE_VERIFY"))
+                std::fprintf(stderr,"MP_RETAIN %d\n", count);
+        } else {
+            if (pending>=0) draft.trim(pending);
+            replay(tokens,pos,count);
+        }
+        pending=-1;
         llama_synchronize(draft.ctx.get());
     }
 };

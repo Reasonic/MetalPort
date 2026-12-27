@@ -22,10 +22,11 @@ class ExpertBank(nn.Module):
     Reads use global expert IDs. Nonlocal calls fail before touching the cache.
     packed_swiglu explicitly replaces expert.forward with down(silu(gate(x))*up(x)).
     Declare the three weight keys in gate, up, down order only for this exact math.
+    With packed_swiglu, reuse_fp8 shares decoded weights across routed tokens.
     """
 
     def __init__(self, experts, read, *, capacity, device, dtype, fp8_specs=None,
-                 packed_swiglu=None, local_indices=None):
+                 packed_swiglu=None, local_indices=None, reuse_fp8=False):
         super().__init__()
         if (not isinstance(experts, nn.ModuleList) or type(capacity) is not int
                 or not 1 <= capacity <= len(experts) or not callable(read)):
@@ -56,6 +57,9 @@ class ExpertBank(nn.Module):
                 raise Unsupported("Expected a separate scale name, layout and tile size")
             scales.add(spec[0])
         self._packed = packed_swiglu
+        if type(reuse_fp8) is not bool or (reuse_fp8 and packed_swiglu is None):
+            raise Unsupported("FP8 reuse requires a packed SwiGLU bank")
+        self._reuse_fp8 = reuse_fp8
         if packed_swiglu is not None:
             if (target.type != 'mps' or dtype != torch.float32
                     or not isinstance(packed_swiglu, tuple) or len(packed_swiglu) != 3
@@ -166,7 +170,8 @@ class ExpertBank(nn.Module):
             self.peak = max(self.peak, len(self._cache))
             record("expert_cache/load")
         try:
-            out = self._cache[index](x)
+            expert = self._cache[index]
+            out = expert(x, reuse=True) if self._reuse_fp8 else expert(x)
             if not isinstance(out, torch.Tensor) or out.device != x.device or out.dtype != x.dtype:
                 raise Unsupported("Expected an expert tensor on the input device and dtype")
             return out
@@ -177,7 +182,7 @@ class ExpertBank(nn.Module):
 
 def load_expert_block(template, get_tensor, prefix, device, dtype, *, path, read_expert,
                       capacity, expert_specs=None, fp8_specs=None, zero_buffers=(),
-                      packed_swiglu=None, local_indices=None):
+                      packed_swiglu=None, local_indices=None, reuse_fp8=False):
     """Load a meta block, deferring only the named ModuleList to read_expert(index).
 
     The ordinary tensor reader, FP8 specs and zero buffers describe the eager
@@ -192,7 +197,8 @@ def load_expert_block(template, get_tensor, prefix, device, dtype, *, path, read
     owner = block.get_submodule(parent)
     bank = ExpertBank(owner.get_submodule(name), read_expert, capacity=capacity,
                       device=device, dtype=dtype, fp8_specs=expert_specs,
-                      packed_swiglu=packed_swiglu, local_indices=local_indices)
+                      packed_swiglu=packed_swiglu, local_indices=local_indices,
+                      reuse_fp8=reuse_fp8)
     setattr(owner, name, nn.ModuleList().eval())
     block = load_block(block, get_tensor, prefix, device, dtype, fp8_specs=fp8_specs,
                        zero_buffers=zero_buffers)

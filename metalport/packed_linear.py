@@ -15,6 +15,22 @@ def _kernel(e5):
     return torch.mps.compile_shader(f'#define E5 {int(e5)}\n'+text).project
 
 
+@lru_cache(maxsize=4)
+def _reuse_kernel(e5, width):
+    text = Path(__file__).with_name("packed_reuse.metal").read_text()
+    config = f"#define E5 {int(e5)}\n#define REUSE {width}\n"
+    return torch.mps.compile_shader(config + text).project
+
+
+def _tile(tokens, rows, reuse):
+    """Keep row pairs in a single scale block and cap each lane at eight float4 sums."""
+    if type(reuse) is not bool:
+        raise Unsupported("Expected a Boolean FP8 reuse option")
+    if not reuse or tokens == 1 or rows % 2:
+        return 1
+    return 2 if tokens == 2 else 4
+
+
 class BlockFP8Linear:
     """FP32 inference with multiplicative scales on 128-by-128 FP8 tiles."""
     def __init__(self, weight, scale, device='mps'):
@@ -43,7 +59,8 @@ class BlockFP8Linear:
     def nbytes(self):
         return self.codes.nbytes+self.scale.nbytes
 
-    def __call__(self,x):
+    def __call__(self, x, *, reuse=False):
+        """Set reuse=True to share decoded weights and activations across a tile."""
         rows,width=self.codes.shape
         if (not isinstance(x,torch.Tensor) or x.device!=self.codes.device or x.dtype!=torch.float32
                 or x.ndim!=2 or x.shape[1]!=width or x.layout!=torch.strided or x.is_neg()
@@ -51,9 +68,18 @@ class BlockFP8Linear:
                 or torch.is_autocast_enabled('mps')):
             raise Unsupported("Expected a matching FP32 activation matrix on MPS")
         check_inference('fp8/packed_linear',x)
-        out=x.new_empty((x.size(0),rows))
-        _kernel(self.e5)(_base(x),self.codes,self.scale,out,rows,width//128,
-                         threads=out.numel()*32,group_size=32)
+        tokens = x.size(0)
+        group = _tile(tokens, rows, reuse)
+        out = x.new_empty((tokens, rows))
+        args = (_base(x), self.codes, self.scale, out, rows, width // 128)
+        if group == 1:
+            _kernel(self.e5)(*args, threads=out.numel()*32, group_size=32)
+        else:
+            groups = (tokens + group - 1) // group
+            _reuse_kernel(self.e5, group)(
+                *args, tokens, threads=groups*(rows//2)*32, group_size=32
+            )
+            record('fp8/packed_reuse')
         record('fp8/packed_linear')
         return out
 
@@ -86,6 +112,6 @@ class PackedGatedMLP:
     def nbytes(self):
         return sum(t.nbytes for t in self.layers)
 
-    def __call__(self,x):
+    def __call__(self, x, *, reuse=False):
         gate,up,down=self.layers
-        return down(F.silu(gate(x))*up(x))
+        return down(F.silu(gate(x, reuse=reuse)) * up(x, reuse=reuse), reuse=reuse)

@@ -18,7 +18,19 @@ def data(i, rank, device):
         .reshape(cols, rows)
         .T
     )
-    return a.mul_(rank + 1).add_(i * 5 - 31 * rank)
+    a.mul_(rank + 1).add_(i * 5 - 31 * rank)
+    if i >= 40:
+        # Alternate types without reconnecting. Keep both sums well within
+        # FP16 range, including the largest strided payload.
+        dtype = torch.float16 if (i + i // 40) % 2 else torch.bfloat16
+        out = a.mul_(0.125).to(dtype)
+        if OPS[i % len(OPS)] == "send_recv":
+            # Check signed zero and subnormals without relying on device casts.
+            tiny = torch.tensor([-32768, 1, -32767, 0], dtype=torch.int16)
+            out[0, 0] = tiny[2 * rank:2 * rank + 1].view(dtype).to(device)[0]
+            out[1, 0] = tiny[2 * rank + 1:2 * rank + 2].view(dtype).to(device)[0]
+        return out
+    return a
 
 
 def expected(i, rank):
@@ -40,7 +52,10 @@ def step(pair, i, rank, device):
     answer = pair.run(op, x, root=(i // 5) % 2 if op == "broadcast" else 0)
     assert torch.equal(x.cpu(), before) and answer.device.type == device
     x.fill_(0)
-    assert torch.equal(answer.cpu(), expected(i, rank))
+    reference = expected(i, rank)
+    assert answer.dtype == reference.dtype and torch.equal(answer.cpu(), reference)
+    if i >= 40 and op == "send_recv":
+        assert torch.equal(answer.cpu().view(torch.int16), reference.view(torch.int16))
     return x.numel()
 
 
@@ -62,9 +77,9 @@ def peer(mode, device):
     else:
         assert device == "mps" and torch.backends.mps.is_available()
         assert os.environ["PYTORCH_ENABLE_MPS_FALLBACK"] == "0"
-    for i in range(2 if mode in ERRORS else 40):
+    for i in range(2 if mode in ERRORS else 120 if mode == "mixed" else 40):
         step(p, i, 1, device)
-    if mode == "healthy":
+    if mode in ("healthy", "mixed"):
         return
     x = data(0, 1, device)
     if mode == "stall":
@@ -99,14 +114,14 @@ def peer(mode, device):
         raise AssertionError("Mismatched operation accepted")
 
 
-def controller(path, device, command):
+def controller(path, device, command, *, mixed=False):
     assert os.environ["PYTORCH_ENABLE_MPS_FALLBACK"] == "0"
     assert device in ("mps", "cuda") and command
     rows = []
-    for mode in (*ERRORS, "healthy"):
+    for mode in (*ERRORS, "mixed" if mixed else "healthy"):
         pair = Pair([*command, device, mode], timeout=30)
         try:
-            n = 2 if mode in ERRORS else 40
+            n = 2 if mode in ERRORS else 120 if mode == "mixed" else 40
             sizes = [step(pair, i, 0, "mps") for i in range(n)]
             if mode in ERRORS:
                 x = data(0, 0, "mps")
@@ -166,4 +181,5 @@ if __name__ == "__main__":
         if sys.argv[1] == "peer":
             peer(sys.argv[3], sys.argv[2])
         else:
-            controller(sys.argv[1], sys.argv[2], sys.argv[3:])
+            controller(sys.argv[1], sys.argv[2], sys.argv[3:],
+                       mixed=os.environ.get("METALPORT_TEST_MIXED_RANKS") == "1")

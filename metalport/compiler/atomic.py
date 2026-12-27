@@ -81,6 +81,16 @@ def independent_lanes(gen, memory):
     return True
 
 
+def read_word(address):
+    """Read a writable atomic word without changing its bits.
+
+    The M2 Metal compiler can fail or stall on adjacent 32-bit atomic
+    loads used to reconstruct a 64-bit value. OR with zero returns the
+    same word. Only use this on the staged, writable atomic buffers.
+    """
+    return f"atomic_fetch_or_explicit({address},0u,memory_order_relaxed)"
+
+
 def ordered_update(slot, offset, value, prior, op):
     """Only the ordered grid's single physical lane accesses either half."""
     expression = {
@@ -97,8 +107,8 @@ def ordered_update(slot, offset, value, prior, op):
         f"ulong pos=ulong({offset})/8ul;",
         f"if(ulong({offset})%8ul || pos>=ulong(n{slot}))" + "{fail(1u);return;}",
         f"device atomic_uint* words=b{slot}+2ul*pos;",
-        "ulong old=ulong(atomic_load_explicit(words,memory_order_relaxed)) | "
-        "(ulong(atomic_load_explicit(words+1,memory_order_relaxed))<<32);",
+        f"ulong old=ulong({read_word('words')}) | "
+        f"(ulong({read_word('words+1')})<<32);",
         f"ulong operand={value}, updated={expression};",
         f"{prior}=old;",
         "atomic_store_explicit(words,uint(updated),memory_order_relaxed);",

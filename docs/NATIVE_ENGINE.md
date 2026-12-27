@@ -79,7 +79,7 @@ Supply `depths` to measure multiple proposal lengths with one loaded worker. Use
 
 ### Model-specific plugins
 
-Plugins are compiled into the worker and explicitly selected for an engine instance. GGUF metadata can disqualify a plugin. It cannot supply executable code or activate a plugin on its own. The default is `none`. The first optional plugin, `qwen4-mtp`, requires the matching architecture and one next-token prediction layer. It replays target hidden states for its draft history. The target always retains all experts, tokens and vocabulary rows.
+Plugins are compiled into the worker and explicitly selected for an engine instance. GGUF metadata can disqualify a plugin. It cannot supply executable code or activate a plugin on its own. The default is `none`. The first optional plugin, `qwen4-mtp`, requires the matching architecture and one next-token prediction layer. It replays target hidden states for its draft history. When replay is enabled, the experimental [retained first row](SHARED_PROJECTIONS.md) option (`--retain-first` or `retain_first=True`) lets the plugin reuse the first draft input of each matching commit. It is off by default. The target always retains all experts, tokens and vocabulary rows.
 
 ```sh
 plugin_backend="$HOME/Library/Caches/MetalPort/engine-mtp-b13044"

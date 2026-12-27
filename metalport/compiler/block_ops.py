@@ -240,15 +240,26 @@ class Grid:
             return torch.full(shape, value, dtype=torch.float32, device="mps")
         if name == "tl.program_id" and not args and set(kw) == {"axis"}:
             args = [kw.pop("axis")]
-        if name in ("tl.sum", "tl.max", "tl.cumsum") and len(args) == 1 and not kw:
-            require(name == "tl.sum" and args[0].ndim == 1)
-            args.append(0)
-        if (
-            name in ("tl.sum", "tl.max", "tl.cumsum")
-            and len(args) == 1
-            and set(kw) == {"axis"}
-        ):
-            args.append(kw.pop("axis"))
+        if name in ("tl.sum", "tl.max", "tl.min", "tl.cumsum"):
+            keep = False if name == "tl.cumsum" else kw.pop("keep_dims", False)
+            require(type(keep) is bool and len(args) in (1, 2))
+            x = args[0]
+            require(type(x) is torch.Tensor and 1 <= x.ndim <= 2)
+            if len(args) == 2:
+                dim = args[1]
+            elif "axis" in kw:
+                dim = kw.pop("axis")
+            else:
+                require(name != "tl.cumsum" and x.ndim == 1)
+                dim = 0
+            require(not kw and type(dim) is int and -x.ndim <= dim < x.ndim)
+            if name == "tl.cumsum":
+                require(x.dtype == torch.float32)
+                return torch.cumsum(x, dim)
+            require(x.dtype == torch.float32 or
+                    (name != "tl.sum" and x.dtype == torch.float16))
+            reduce = {"tl.sum": torch.sum, "tl.max": torch.amax, "tl.min": torch.amin}
+            return reduce[name](x, dim, keepdim=keep)
         if name in ("tl.load", "tl.store") and args and type(args[0]) is Block:
             block = args[0]
             checked = kw.pop("boundary_check", ())
@@ -370,20 +381,9 @@ class Grid:
                 )
                 return torch.addmm(acc, a.float(), b.float())
             return a.float() @ b.float()
-        if name in ("tl.sum", "tl.max", "tl.cumsum"):
-            x, dim = args
-            require(
-                type(dim) is int
-                and 0 <= dim < x.ndim
-                and x.dtype in (torch.float16, torch.float32)
-            )
-            require(name == "tl.max" or x.dtype == torch.float32)
-            if name == "tl.cumsum":
-                return torch.cumsum(x, dim)
-            return (torch.sum if name == "tl.sum" else torch.amax)(x, dim)
-        if name in ("tl.math.exp2", "tl.math.log2"):
+        if name in ("tl.math.exp2", "tl.math.log2", "tl.exp2", "tl.log2"):
             (x,) = args
-            require(x.dtype == torch.float32)
+            require(type(x) is torch.Tensor and x.dtype == torch.float32)
             return (torch.exp2 if name.endswith("exp2") else torch.log2)(x)
         if name == "tl.maximum":
             a, b = args

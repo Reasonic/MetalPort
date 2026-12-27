@@ -3704,6 +3704,24 @@ def lower(
             )
         if op in (0x7207, 0x7807):
             pred(mod >> 23 & 7)
+        if op in (0x7226, 0x7214) and getattr(params, "arch", 0) == 89:
+            # Register-only IDP.2A, IDP.4A and VABSDIFF forms observed on SM89.
+            # Reject other encodings, including lane and source modifiers.
+            require(condition == 7 and imm < 256, "Invalid packed operands")
+            if op == 0x7226:
+                forms = {0: "dp4a", 0x1000: "dp2a.lo", 0x3000: "dp2a.hi"}
+                mode = mod & ~0x6FF
+                require(mode in forms, "Unknown IDP mode")
+                left = "s32" if mod & 0x200 else "u32"
+                right = "s32" if mod & 0x400 else "u32"
+                ins = f"{forms[mode]}.{left}.{right}"
+            else:
+                require(mod & ~0x2FF == 0xE0000, "Unknown SAD mode")
+                ins = "sad.s32" if mod & 0x200 else "sad.u32"
+            args = [get(reg) for reg in (src, imm, mod & 255)]
+            require(all(v.isdecimal() or v.startswith("%r") for v in args))
+            put(dst, emit("r", (ins, ", ".join(args))))
+            continue
         value = scalar(
             op, src, imm, mod, get, constant, emit, {i: f"%p{i}" for i in range(7)}
         )

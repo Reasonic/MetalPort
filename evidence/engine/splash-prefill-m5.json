@@ -1,0 +1,113 @@
+{
+  "description": "Archived Qwen4 M5 timings, 1 warmup and 3 timed requests per mode. Splash used speculation. MetalPort direct. Different outputs.",
+  "results": {
+    "mp-16384": {
+      "ids_sha256": "db82731ed0987be9e7404e371d0a8c3808d7bd3c163ec8d1c4077f225ed75ef2",
+      "first_s": [
+        18.957766458392143,
+        19.172174124978483,
+        19.138973041437566
+      ],
+      "wall_s": [
+        24.622462708503008,
+        24.886800416745245,
+        24.773243040777743
+      ],
+      "output_hashes": [
+        "e23eb66ce79777949ff2dc5a3d8e1fbd05aa7d730cca3c8cadc0ab4c267b5eb9",
+        "e23eb66ce79777949ff2dc5a3d8e1fbd05aa7d730cca3c8cadc0ab4c267b5eb9",
+        "e23eb66ce79777949ff2dc5a3d8e1fbd05aa7d730cca3c8cadc0ab4c267b5eb9"
+      ]
+    },
+    "splash-16384": {
+      "ids_sha256": "db82731ed0987be9e7404e371d0a8c3808d7bd3c163ec8d1c4077f225ed75ef2",
+      "first_s": [
+        9.83107129111886,
+        9.901353708468378,
+        9.824673375114799
+      ],
+      "wall_s": [
+        11.895735249854624,
+        12.050897458568215,
+        11.779520915821195
+      ],
+      "output_hashes": [
+        "26424f5444564d30c98267453c88b0d84bdca40c3705fab13bc4bffa7d2b3d89",
+        "d9d0a692cafe4fcb870890b86e37302ce1ba79d115fccb4a8b8a3acd7a4b9252",
+        "cbd91f4b131e6293fc5c17a1ec2eeed5bf2a6c3bc294727539d3722506090109"
+      ]
+    },
+    "bf16-16384": {
+      "ids_sha256": "db82731ed0987be9e7404e371d0a8c3808d7bd3c163ec8d1c4077f225ed75ef2",
+      "first_s": [
+        10.303388750180602,
+        10.46379241719842,
+        10.54413962457329
+      ],
+      "wall_s": [
+        12.256578207947314,
+        12.563827125355601,
+        12.385222999379039
+      ],
+      "output_hashes": [
+        "e23eb66ce79777949ff2dc5a3d8e1fbd05aa7d730cca3c8cadc0ab4c267b5eb9",
+        "05d6656cf85c32dffcf2e9672f2a39ac100e3a1ae5e57ed407a8b8f4cb46d1f2",
+        "d0a7a415ee78bf4a063508e522d9376adb5052f6c23dd859403b34d2c9514adc"
+      ]
+    },
+    "mp-32768": {
+      "ids_sha256": "98b485f8651462915c364f63b23e46ee446c497b000756a06831c60d6218299f",
+      "first_s": [
+        39.553307542577386,
+        39.27025279216468,
+        39.01690595783293
+      ],
+      "wall_s": [
+        45.65018058381975,
+        45.12020166683942,
+        44.78675441630185
+      ],
+      "output_hashes": [
+        "5daeb4d6d9877eb3f08049eef497c5c023428fda39e6c09de16ee8658d317460",
+        "5daeb4d6d9877eb3f08049eef497c5c023428fda39e6c09de16ee8658d317460",
+        "5daeb4d6d9877eb3f08049eef497c5c023428fda39e6c09de16ee8658d317460"
+      ]
+    },
+    "splash-32768": {
+      "ids_sha256": "98b485f8651462915c364f63b23e46ee446c497b000756a06831c60d6218299f",
+      "first_s": [
+        20.95035216677934,
+        20.775565749965608,
+        20.378896833397448
+      ],
+      "wall_s": [
+        23.53659224975854,
+        23.635656708851457,
+        23.300647917203605
+      ],
+      "output_hashes": [
+        "4339d474694b8fe00e8236636041f32a9739bac01cc3d75f609bf02e384a1285",
+        "d95b2c558541d71fc0a46ef02110d1b6e79dacccf574c288979038c5d8ca1c23",
+        "c35181f4e9837eafeedd890d2f2ea3aef285b5ac2519ac9251158e26ebeb6adc"
+      ]
+    },
+    "bf16-32768": {
+      "ids_sha256": "98b485f8651462915c364f63b23e46ee446c497b000756a06831c60d6218299f",
+      "first_s": [
+        21.55581249948591,
+        21.292650250717998,
+        21.119112875312567
+      ],
+      "wall_s": [
+        24.44271508231759,
+        24.344859834760427,
+        24.00698750000447
+      ],
+      "output_hashes": [
+        "5ff22daaff1781c90c7982f518c4990d9ef209f2f014a059010e012243e7134c",
+        "f442f7cd52fba7997a9baae85468ae56aa5dfc064eb36dcd643b0a1841da533f",
+        "2d62d202be1a91d64fe2e094900e823ae99e7f6c7970dfedb77779fffad74006"
+      ]
+    }
+  }
+}

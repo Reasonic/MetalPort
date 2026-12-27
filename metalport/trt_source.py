@@ -5,7 +5,9 @@ Only a caller-provided allowlist selects source. Serialized engines and their
 embedded code are never loaded here.
 """
 
+from collections import OrderedDict
 import hashlib
+import threading
 import torch
 from .runtime import Unsupported
 
@@ -196,6 +198,68 @@ class SourceEngine:
     def capture(self, inputs):
         """Bind one shape and input allocation. Replay the ONNX portion via ATen."""
         return _Bound(self, self._input(inputs))
+
+    def capture_profile(self, *, max_cached_shapes=4):
+        """Lazily capture leading-batch sizes with privately owned input buffers."""
+        return _Profile(self, max_cached_shapes)
+
+
+class _Profile:
+    """Thread-local bindings for one verified source engine and build profile."""
+
+    def __init__(self, engine, limit):
+        if type(limit) is not int or not 1 <= limit <= 32:
+            raise Unsupported("Expected a cache capacity between 1 and 32")
+        self._limit = limit
+        self._engine = engine
+        self._owner = threading.get_ident()
+        self._cache = OrderedDict()
+
+    @property
+    def cached_batches(self):
+        return tuple(self._cache)
+
+    def _check(self):
+        if threading.get_ident() != self._owner:
+            raise Unsupported("Cross-thread engine profile use")
+
+    def __call__(self, inputs, *, workspace=None):
+        self._check()
+        engine = self._engine
+        if engine is None:
+            raise Unsupported("Engine profile released")
+        x = engine._input(inputs)
+        # The private staging copy must not bypass the caller's alias check.
+        if engine.plugin is not None and (
+            type(workspace) is not torch.Tensor or not workspace.is_mps
+            or workspace.untyped_storage().data_ptr() == x.untyped_storage().data_ptr()
+        ):
+            raise Unsupported("Expected independent plugin workspace")
+        n = x.shape[0]
+        bound = self._cache.get(n)
+        fresh = bound is None
+        if fresh:
+            bound = engine.capture({engine.input: torch.empty_like(x)})
+        try:
+            bound.x.copy_(x)
+            outputs = bound(workspace=workspace)
+        except BaseException:
+            # Discard a potentially partially executed graph. A failed new
+            # shape must never evict another valid binding.
+            self._cache.pop(n, None)
+            bound.close()
+            raise
+        if fresh and len(self._cache) == self._limit:
+            self._cache.popitem(last=False)[1].close()
+        self._cache[n] = bound
+        self._cache.move_to_end(n)
+        return outputs
+
+    def close(self):
+        self._check()
+        while self._cache:
+            self._cache.popitem()[1].close()
+        self._engine = None
 
 
 class _Bound:

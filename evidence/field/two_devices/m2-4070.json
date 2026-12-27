@@ -1,0 +1,262 @@
+{
+  "environment": {
+    "mac": "Apple M2, 16 GB, macOS 15.7.9",
+    "cuda": "RTX 4070 Laptop GPU, WSL2, torch 2.9.1+cu128",
+    "implicit_mps_fallback": false,
+    "pointwise_seed": 12512026,
+    "pointwise_workloads": 1168,
+    "pointwise_atol": 3e-05,
+    "pointwise_rtol": 3e-05
+  },
+  "upstream": {
+    "5": "1c2648757ac54208c6c53fa6a0160a812a88127064fd25473c3af1fdf34bafeb",
+    "104": "ee522729b46adcfe0be622c4592302a66b94b03ae6cf04b6fb1252cc0a3506fd"
+  },
+  "matrix": {
+    "n": 56,
+    "exact": 0,
+    "max_error": 4.76837158203125e-06
+  },
+  "2.9.1": {
+    "tiles": {
+      "n": 84,
+      "max_error": 0.0001220703125
+    },
+    "repairs": {
+      "n": 26,
+      "max_error": 2.384185791015625e-07
+    },
+    "replay": 57,
+    "pair": {
+      "calls": 54,
+      "rejected": 7
+    },
+    "mixed": {
+      "calls": 134,
+      "rejected": 7
+    },
+    "cached": 57,
+    "packed": 84,
+    "packed-sm89": 42,
+    "retained": {
+      "n": 30,
+      "max_error": 8.940696716308594e-08
+    },
+    "holdout": {
+      "ptx": {
+        "within_tolerance": 168,
+        "exact": 87,
+        "max_abs_difference": 1.9073486328125e-06
+      },
+      "cubin": {
+        "within_tolerance": 168,
+        "exact": 88,
+        "max_abs_difference": 2.86102294921875e-06
+      },
+      "source": {
+        "within_tolerance": 168,
+        "exact": 74,
+        "max_abs_difference": 0.015625
+      },
+      "extension": {
+        "within_tolerance": 168,
+        "exact": 74,
+        "max_abs_difference": 0.015625
+      }
+    },
+    "main": {
+      "ptx": {
+        "within_tolerance": 1000,
+        "exact": 558,
+        "max_abs_difference": 0.00390625
+      },
+      "cubin": {
+        "within_tolerance": 1000,
+        "exact": 579,
+        "max_abs_difference": 0.00390625
+      },
+      "source": {
+        "within_tolerance": 1000,
+        "exact": 491,
+        "max_abs_difference": 0.00439453125
+      },
+      "extension": {
+        "within_tolerance": 1000,
+        "exact": 491,
+        "max_abs_difference": 0.00439453125
+      }
+    },
+    "compatibility": {
+      "U01": 100,
+      "U02": 100,
+      "U03": 50,
+      "U04": 50,
+      "U07": 100
+    },
+    "vision": {
+      "squeezenet1_1": 24,
+      "mobilenet_v2": 24,
+      "shufflenet_v2_x0_5": 24,
+      "mnasnet0_5": 24,
+      "resnet18": 24,
+      "efficientnet_b0": 24,
+      "mobilenet_v3_small": 24
+    },
+    "suite": {
+      "total": 1527,
+      "passed": 1510,
+      "skipped": 16,
+      "failures": [
+        "test_stems_and_static_ranges (test_graph_program.ProgramTests.test_stems_and_static_ranges)"
+      ]
+    },
+    "stems": {
+      "inputs": "8f1028d592b6082c28b12bbff9b80f44d2cb84771d609a45e719db0e364e5f05",
+      "replays": 78,
+      "max_paired": 3.767572343349457e-05,
+      "max_cuda_fp64": 1.5981178417834307e-05,
+      "max_graph_fp64": 3.0184135352379418e-05,
+      "max_eager_fp64": 0.001085709822048475,
+      "eager_mismatch_replays": 3
+    },
+    "focused_final": {
+      "passed": 27,
+      "skipped": 0
+    },
+    "vision_speedups": {
+      "squeezenet1_1": 0.850078090417596,
+      "mobilenet_v2": 0.9530327153380305,
+      "shufflenet_v2_x0_5": 1.0160638608631853,
+      "mnasnet0_5": 1.005669770770014,
+      "resnet18": 0.9611515526592713,
+      "efficientnet_b0": 0.985803555639974,
+      "mobilenet_v3_small": 1.0004358004830471
+    },
+    "grouped_case_29135_2_2": {
+      "graph_fp64": 7.794624180490484e-06,
+      "eager_fp64": 0.0003140432890364475,
+      "graph_eager": 0.00030624866485595703,
+      "mismatches": 2
+    }
+  },
+  "2.14.0": {
+    "tiles": {
+      "n": 84,
+      "max_error": 0.0001220703125
+    },
+    "repairs": {
+      "n": 26,
+      "max_error": 2.384185791015625e-07
+    },
+    "replay": 57,
+    "pair": {
+      "calls": 54,
+      "rejected": 7
+    },
+    "mixed": {
+      "calls": 134,
+      "rejected": 7
+    },
+    "cached": 57,
+    "packed": 84,
+    "packed-sm89": 42,
+    "retained": {
+      "n": 30,
+      "max_error": 5.960464477539063e-08
+    },
+    "holdout": {
+      "ptx": {
+        "within_tolerance": 168,
+        "exact": 87,
+        "max_abs_difference": 1.9073486328125e-06
+      },
+      "cubin": {
+        "within_tolerance": 168,
+        "exact": 88,
+        "max_abs_difference": 2.86102294921875e-06
+      },
+      "source": {
+        "within_tolerance": 168,
+        "exact": 74,
+        "max_abs_difference": 0.015625
+      },
+      "extension": {
+        "within_tolerance": 168,
+        "exact": 74,
+        "max_abs_difference": 0.015625
+      }
+    },
+    "main": {
+      "ptx": {
+        "within_tolerance": 1000,
+        "exact": 558,
+        "max_abs_difference": 0.00390625
+      },
+      "cubin": {
+        "within_tolerance": 1000,
+        "exact": 579,
+        "max_abs_difference": 0.00390625
+      },
+      "source": {
+        "within_tolerance": 1000,
+        "exact": 491,
+        "max_abs_difference": 0.00439453125
+      },
+      "extension": {
+        "within_tolerance": 1000,
+        "exact": 491,
+        "max_abs_difference": 0.00439453125
+      }
+    },
+    "compatibility": {
+      "U01": 100,
+      "U02": 100,
+      "U03": 50,
+      "U04": 50,
+      "U07": 100
+    },
+    "vision": {
+      "squeezenet1_1": 24,
+      "mobilenet_v2": 24,
+      "shufflenet_v2_x0_5": 24,
+      "mnasnet0_5": 24,
+      "resnet18": 24,
+      "efficientnet_b0": 24,
+      "mobilenet_v3_small": 24
+    },
+    "suite": {
+      "total": 1527,
+      "passed": 1522,
+      "skipped": 5,
+      "failures": []
+    },
+    "stems": {
+      "inputs": "8f1028d592b6082c28b12bbff9b80f44d2cb84771d609a45e719db0e364e5f05",
+      "replays": 78,
+      "max_paired": 3.767572343349457e-05,
+      "max_cuda_fp64": 1.5981178417834307e-05,
+      "max_graph_fp64": 3.0184135352379418e-05,
+      "max_eager_fp64": 3.0188791965252496e-05,
+      "eager_mismatch_replays": 0
+    },
+    "focused_final": {
+      "passed": 27,
+      "skipped": 0
+    },
+    "vision_speedups": {
+      "squeezenet1_1": 0.9748631422758287,
+      "mobilenet_v2": 0.9498138613766404,
+      "shufflenet_v2_x0_5": 0.997671055260303,
+      "mnasnet0_5": 0.9770892192393397,
+      "resnet18": 1.0024842605348838,
+      "efficientnet_b0": 0.9461622038369474,
+      "mobilenet_v3_small": 0.9668572008414014
+    },
+    "grouped_case_29135_2_2": {
+      "graph_fp64": 7.794624180490484e-06,
+      "eager_fp64": 7.854228825265874e-06,
+      "graph_eager": 1.1920928955078125e-07,
+      "mismatches": 0
+    }
+  }
+}

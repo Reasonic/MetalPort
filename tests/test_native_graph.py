@@ -201,6 +201,37 @@ for i in range(1, 7):
                 f()
 
     @torch.inference_mode()
+    @patch("metalport.graph._stage_input_silu", return_value=True)
+    def test_input_silu_snapshot(self, _):
+        from metalport.graph import capture
+
+        for dtype in (torch.float16, torch.float32, torch.bfloat16):
+            x = torch.zeros(173, dtype=dtype, device="mps")
+            def step():
+                a = torch.nn.functional.silu(x)
+                b = torch.nn.functional.silu(x)
+                return a, a + b
+
+            g, (y, z) = capture(step)
+            self.assertEqual(len(g._capture.silu_inputs), 1)
+            for _ in range(3):
+                x.normal_()
+                g.replay()
+                expected = torch.nn.functional.silu(x)
+                self.assertTrue(torch.equal(y, expected))
+                self.assertTrue(torch.equal(z, expected + expected))
+            g.reset()
+            # A post-write activation must read the new value.
+            shift = torch.ones_like(x)
+            with graph(g):
+                x.add_(shift)
+                after = torch.nn.functional.silu(x)
+            self.assertFalse(g._capture.silu_inputs)
+            x.zero_()
+            g.replay()
+            torch.testing.assert_close(after, torch.nn.functional.silu(x))
+
+    @torch.inference_mode()
     def test_silu_decode_rounding(self):
         for dtype in (torch.float32, torch.float16, torch.bfloat16):
             x = torch.empty((1, 1, 3072), device="mps", dtype=dtype)

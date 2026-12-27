@@ -925,6 +925,19 @@ class Translator:
         dot = re.fullmatch(r"dp4a\.([su])32\.([su])32", op)
         if dot and len(v) == 3:
             return "i32", self.call(f"mp_dp4a_{dot[1]}{dot[2]}", "i32", ["i32"] * 3, v)
+        dot = re.fullmatch(r"dp2a\.(lo|hi)\.([su])32\.([su])32", op)
+        if dot and len(v) == 3:
+            fn = f"mp_dp2a_{dot[1]}_{dot[2]}{dot[3]}"
+            return "i32", self.call(fn, "i32", ["i32"] * 3, v)
+        if op in ("sad.s32", "sad.u32") and len(v) == 3:
+            a, b, acc = [self.read(x, "i32") for x in v]
+            pred = "sge" if op == "sad.s32" else "uge"
+            ge = self.emit(f"icmp {pred} i32 {a}, {b}")
+            # Plain LLVM sub/add wrap even at opposite signed extrema.
+            ab = self.emit(f"sub i32 {a}, {b}")
+            ba = self.emit(f"sub i32 {b}, {a}")
+            diff = self.emit(f"select i1 {ge}, i32 {ab}, i32 {ba}")
+            return "i32", self.emit(f"add i32 {diff}, {acc}")
         shift = re.fullmatch(r"shf\.([lr])\.(wrap|clamp)\.b32", op)
         if shift and len(v) == 3:
             target = f"mp_funnel_{shift[1]}_{shift[2]}"

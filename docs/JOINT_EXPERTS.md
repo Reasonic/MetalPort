@@ -35,6 +35,8 @@ All 12 runs matched the direct controls for tokens, text, prompt boundaries and 
 
 The first output is counted with the prompt, leaving 1,023 timed decode tokens. Even free drafting and rollback would leave target scoring over budget. Assuming the other decode costs stay fixed, target time would have to fall by about 43% at 16K and 56% at 32K. The most useful next test is to time dense projections, attention and expert computation together on a real verification batch. That would show how much of the target budget is available to save in each component.
 
+The [component profile and Q5_K experiments](COMPONENT_PROFILE.md) measure which operations dominate the same verification graph.
+
 ## Performance by routing pattern
 
 Four rounds alternated forward and reverse build order. Times are medians of per-round medians, in milliseconds. The verification graph includes the weighted sum and six independent weight banks. Each token selects eight routes. With four tokens the mixed pattern selects 21 different experts, shared selects eight and distinct selects 32.

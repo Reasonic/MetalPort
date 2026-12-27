@@ -70,6 +70,23 @@ class WorkerTests(unittest.TestCase):
                     engine.generate("x", max_tokens=1)
                 self.assertIsNone(engine._proc)
 
+    def test_metal_memory_failure_is_diagnosed_and_closes_worker(self):
+        with fake({"error": "graph execution failed"}) as engine:
+            engine._log.write(
+                b"unrelated private path "
+                + b"x" * 8500
+                + b"Insufficient Memory (00000008:kIOGPUCommandBufferCallbackErrorOutOfMemory)"
+            )
+            with self.assertRaisesRegex(RuntimeError, "out of unified memory") as error:
+                engine.generate("x", max_tokens=1)
+            self.assertNotIn("private", str(error.exception))
+            self.assertIsNone(engine._proc)
+            self.assertIsNone(engine.last_result)
+        with fake({"error": "graph execution failed"}) as engine:
+            engine._log.write(b"unrelated graph error")
+            with self.assertRaisesRegex(RuntimeError, "^graph execution failed$"):
+                engine.generate("x", max_tokens=1)
+
     def test_conservative_defaults(self):
         with fake({"text": "answer"}, {"text": "answer"}) as engine:
             engine.generate("hello", max_tokens=2)
@@ -159,6 +176,8 @@ class WorkerTests(unittest.TestCase):
         for config in (
             dict(predictor="mtp"),
             dict(replay=True),
+            dict(retain_first=True, plugin="qwen4-mtp"),
+            dict(retain_first=1, replay=True, plugin="qwen4-mtp"),
             dict(draft_rows=65536),
             dict(plugin="arbitrary"),
             dict(cache_mb=1025),

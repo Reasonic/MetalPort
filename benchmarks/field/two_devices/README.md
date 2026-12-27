@@ -1,6 +1,6 @@
 # What one M5 and one RTX 4070 can check together
 
-[Checklist](../../../CHECKLIST.md) · [Results](../../../evidence/field/two_devices) · [Hardware setup](../rtx/README.md) · [Offline checks](verify.py)
+[Checklist](../../../CHECKLIST.md) · [M2 and 4070 results and instructions](M2.md) · [Results](../../../evidence/field/two_devices) · [Hardware setup](../rtx/README.md) · [Offline checks](verify.py)
 
 The same M5 ran PyTorch 2.9.1 and 2.14.0 with implicit MPS fallback disabled. We used one RTX 4070 Laptop GPU with PyTorch 2.9.1+cu128 in WSL2. Counts below are per Mac build. This measures correctness. It does not measure throughput.
 
@@ -48,7 +48,7 @@ The [original 199/200 score](../../cupy/RESTORED.md) stands. We rechecked both [
 
 [The runner](ranks.py) checks broadcast from either root, sum all-reduce, all-gather, sum reduce-scatter and exchange. Each isolated failure follows two successful calls. Tests vary the operation, root, shape, timeout, peer exit, missing acknowledgement and result digest. Rank zero checks its original input, discards the channel and reaps the launcher. A fresh channel then completes 40 calls, including immediate input reuse. This gives 14 + 40 successes per run.
 
-The `pair` files cover M5 and RTX 4070. The `loopback` files repeat the test on two processes on the **same M5**. Testing two independent Apple GPUs still requires another Mac. Comparing NCCL behavior requires two CUDA GPUs.
+The `pair` files cover M5 and RTX 4070. The `loopback` files repeat the test on two processes on the **same M5**. The M2 can serve as a second physical Apple rank once both Macs are free. Comparing NCCL behavior requires two CUDA GPUs.
 
 ## Regression coverage
 

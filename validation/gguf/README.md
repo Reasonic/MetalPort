@@ -2,7 +2,7 @@
 
 For the installed commands and the Python API, start with [Qwen4 on the MetalPort GGUF backend](../../docs/QWEN4_METALPORT.md). The historical validation commands below still work from the repository root.
 
-[Recurrent replay on M5](../../docs/QWEN4_REPLAY.md) · [Reproduce kernel checks](#replay-and-layout-checks) · [Measurements on M5](../../docs/QWEN4_TUNING.md) · [Baseline and file hashes](../../docs/QWEN4_BENCHMARK.md#reproduction)
+[Q5 layout search](../../docs/PROJECTION_SEARCH.md#reproduce) · [Shared projection experiments](../../docs/SHARED_PROJECTIONS.md#reproduce) · [Recurrent replay on M5](../../docs/QWEN4_REPLAY.md) · [Reproduce kernel checks](#replay-and-layout-checks) · [Measurements on M5](../../docs/QWEN4_TUNING.md) · [Baseline and file hashes](../../docs/QWEN4_BENCHMARK.md#reproduction)
 
 The [joint Q5 and attention experiment](../../docs/QWEN4_JOINT.md) measured 888 tokens/s at 16K and 887 at 32K. The small changes went in opposite directions across prompts.
 
@@ -127,6 +127,12 @@ python -m validation.gguf.transfer_dense "$q35" "$release" "$work/context" "$wor
 ```
 
 The layout reports record changed tensors under `failures`. The experimental early cast is expected to fail. The validation-only context build requests three rollback slots on both modified backends. This exercises recurrent state handling with one model while keeping the stock control unchanged.
+
+### Profile dense projections, attention and experts
+
+The [component profiling guide](../../docs/COMPONENT_PROFILE.md#reproduce) covers the diagnostic builds, interval checks, uninstrumented comparison and independent shape tests. Profiling changes command-buffer scheduling. Use the separate regular builds for speed measurements.
+
+See the [dense preprocessing experiments](../../docs/DENSE_PANELS.md#reproduce) for weight panels, repeated products and the experimental `q8-narrow` build. The `reuse8` benchmark library executes eight serial multiplies per eligible operation. Keep it out of inference runs.
 
 ### Joint expert schedules
 

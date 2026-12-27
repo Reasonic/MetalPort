@@ -1,0 +1,68 @@
+# MetalPort and other local inference engines
+
+27 December 2026 · Qwen4-35B-A3B · Single requests
+
+On the M5 Max, MetalPort finished long requests sooner than stock llama.cpp and later than Splash 1.9.2. Splash also had the fastest time to first text in our older base M5 comparison. The tests below use different configurations. Read across each row within a comparison, without ranking engines from different tests.
+
+## M5 Max, 40 GPU cores and 128 GB
+
+The [five-pair comparison per length](M5_MAX_TRIALS.md#fresh-stock-and-native-mtp-comparison) tested stock llama.cpp b13044 direct generation and the earlier MetalPort engine with Qwen4's native multi-token prediction (MTP). They used the same UD-IQ4_XS model, fresh prompts and 1,024 generated tokens. Text and token IDs matched. The server includes streaming overhead and the native engine uses worker time. These results describe complete configurations.
+
+| Prompt | Stock prompt / generation, tokens/s | MetalPort prompt / generation, tokens/s | Stock → MetalPort time | Less time |
+|---|---:|---:|---:|---:|
+| 16K orders | 2,339 / 93.9 | 3,292 / 148.3 | 17.90 → 11.88 s | 33.6% |
+| 32K code | 2,299 / 91.2 | 3,224 / 120.8 | 25.47 → 18.64 s | 26.8% |
+
+Two [experimental builds](M5_MAX_REUSE.md) ran separately against MetalPort GitHub `0e98f4b`. Each matched output tokens, text, retained scores and prediction work in ten pairs. The compact input build reached **3,476 / 155.8 tokens/s** at 16K and **3,404 / 127.2 tokens/s** at 32K. Request time fell by 4.77% and 5.08%. The short convolution build reached **3,419 / 158.6 tokens/s** and **3,351 / 128.5 tokens/s**, saving 5.03% and 5.05%. Combining both changes slowed the independent Qwen2.5 code workload in all five pairs. That build remains on hold and has no GitHub comparison. Neither build has a matched comparison against Splash or Inferrax on the Max.
+
+[Muse Glimmer 1.5](M5_MAX_TRIALS.md#muse-glimmer-compatibility-check) showed just 0.07–0.25% savings with scheduling changes alone in 15 matched pairs. The general optimized Metal library changed retained scores, so its timings are excluded.
+
+### Current standing on the 40-core M5 Max
+
+Updated 27 December 2026, 16:45 UTC. Qwen4-35B-A3B at about 4 bits, one request at a time.
+
+**Measured on the rented M5 Max.** Same UD-IQ4_XS file, prompts and 1,024 output tokens. The MetalPort and Splash rows ran in one job, two rounds in rotated order. Stock llama.cpp ran in an earlier session without speculative drafting, five requests per length. The llama.cpp and Splash times include HTTP.
+
+| Engine | 16K prompt / generation, tokens/s | 16K total | 32K prompt / generation, tokens/s | 32K total |
+|---|---:|---:|---:|---:|
+| llama.cpp b13044, direct | 2,339 / 93.9 | 17.90 s | 2,299 / 91.2 | 25.47 s |
+| MetalPort public `0e98f4b` | 3,294 / 155.2 | 11.58 s | 3,225 / 125.0 | 18.36 s |
+| MetalPort exact (experimental) | 4,221 / 200.5 | 9.00 s | 4,142 / 161.5 | 14.26 s |
+| MetalPort optional (experimental, not exact) | 5,899 / 231.1 | 7.21 s | 5,809 / 172.0 | 11.60 s |
+| Splash 1.9.2, default options, DFlash2 draft | 9,121 / 352.1 | 4.72 s | 8,961 / 225.1 | 8.22 s |
+
+Texts differ between the exact builds, the optional build and Splash, so generation rates also depend on how many drafted tokens each text accepts. Builds, checks, short prompts and the reasons for the gap: [M5_MAX_FINAL.md](M5_MAX_FINAL.md).
+
+**Other fast engines, measured 18:00 UTC through a chat interface.** uzu 0.7.16 equals Splash: 9,236 / 397 tokens/s and 4.36 s at 16K, 9,311 / 212 and 8.36 s at 32K. Inferrax 0.1.1 took 7.39 to 7.90 s and 11.17 to 12.11 s. Each uses its own weights. Full tables, power, quality and lessons: [COMPETITORS_M5_MAX.md](COMPETITORS_M5_MAX.md).
+
+**Published by competitors for a 40-core M5 Max.** Different prompts, settings and sometimes weights. We have not reproduced these.
+
+| Engine | Published result | Differences |
+|---|---|---|
+| Splash 1.9.2 (25 December) | [7,609 tokens/s](https://github.com/incoai/splash/blob/1.9.2/docs/performance.md) prompt at 32K, 7,500 at 8K. 328 tokens/s writing code | M5 Max with 32 GPU cores (ours has 40), over HTTP, UD-Q4_K_M weights with a trained DFlash2 draft, default options. Reading is the median of long prompts that repeat coding prompts; text without repeats read 2–5% slower. Writing is the mean of 16 coding prompts. |
+| Splash, 7 December | [32K prompt in 6.70 s](https://github.com/incoai/splash/pull/1043), about 4,890 tokens/s | Same UD-IQ4_XS name, older version. The report does not state its activation format. |
+| Splash 1.8.0 | 15K: [4,350 / 178.8](https://github.com/erfanzar/inferrax/blob/main/BENCHMARKS.md) prompt / generation, tokens/s. 30K: 4,231 / 223.5 | Run by Inferrax's author through LM Studio, trained DFlash2 draft |
+| Inferrax 0.1.1 with DFlash2 | 15K: [4,777 / 161.5](https://github.com/erfanzar/inferrax/blob/main/BENCHMARKS.md). 30K: 4,646 / 214.7 | Same test as the row above, MLX 4-bit weights |
+| Apple MLX | 15K: [1,935 / 44.6](https://github.com/erfanzar/inferrax/blob/main/BENCHMARKS.md). 30K: 1,985 / 53.9 | Same test, no draft |
+| Splash 1.8.0, Inferrax 0.1.0 and MLX 0.32.5, short prompt | [258, 178–183 and 81.5 tokens/s](https://github.com/erfanzar/inferrax/blob/73e865941808c9824c820388ad6aa9ae50ac0fb4/BENCHMARKS.md) generation | 41-token coding prompt, 128 output tokens |
+
+The published Splash rate of 7,609 tokens/s comes from a 32-core chip with other weights. On our machine and file it reached 8,961. With INT8 prompt inputs switched off it reached 7,456.
+
+## Base M5, 10 GPU cores and 32 GB
+
+### Splash 1.9.1
+
+[Archived same-M5 comparison](SPLASH_DENSE.md#archived-same-m5-context). Median of three requests after warmup with identical GGUF shards and prompt IDs. Each generated 192 tokens. MetalPort used direct generation and FP16 KV. Splash used speculative generation and INT8 KV. The outputs differed. First text means the first nonempty streamed response.
+
+| Prompt | First text, MetalPort → Splash | Generation, MetalPort → Splash, tokens/s | Total, MetalPort → Splash |
+|---|---:|---:|---:|
+| 16K orders | 19.14 → 9.83 s | 33.7 → 92.5 | 24.77 → 11.90 s |
+| 32K code | 39.27 → 20.78 s | 32.6 → 66.8 | 45.12 → 23.54 s |
+
+Splash also reached first text in 10.46 and 21.29 seconds with BF16 KV. Cache precision alone cannot explain the gap. The most useful follow-up is to compare first text and completion separately with the current MetalPort engine.
+
+### Inferrax and MLX
+
+[Changing prompts, cache sensitivity and answer checks](INFERRAX_M5.md). Direct generation, one request per task, 192 output tokens. MetalPort used GGUF and Inferrax used MLX 4-bit weights with its 8 GiB expert cache. MetalPort finished all six changing prompts sooner. The long cases took **26.48 vs 53.32 seconds at 16K** and **48.49 vs 120.09 seconds at 32K**.
+
+On repeated short prompts with a 12 GiB cache, Inferrax generated 55.8–56.9 tokens/s against 32.1–33.5 for MetalPort direct. The larger cache ran into memory pressure on the long test. Fully resident MLX also hit memory pressure. With 8 GiB expert offload MLX finished 16K in 113 seconds and the guard stopped 32K. These are specific to a 32 GB machine and the tested formats.

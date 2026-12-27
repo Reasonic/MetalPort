@@ -1069,13 +1069,14 @@ class _Emitter:
                 require(self.reductions.setdefault(slot,'ticket')=='ticket'
                         and self.access.setdefault(slot,('atomic','i64'))==('atomic','i64'),
                         'Mixed 64-bit counter operations')
+                from .atomic import read_word
                 off=self.value(ptr)
                 self.code.extend(['{',f'ulong pos=ulong({off})/8ul;',
                     f'if(ulong({off})%8ul || pos>=ulong(n{slot}))'+'{fail(1u);return;}',
                     f'device atomic_uint* words=b{slot}+2ul*pos;',
                     'uint lo=atomic_fetch_add_explicit(words,1u,memory_order_relaxed);',
                     'if(lo==0xffffffffu){fail(4u);return;}',
-                    'uint hi=atomic_load_explicit(words+1,memory_order_relaxed);',
+                    f'uint hi={read_word("words+1")};',
                     f'{self.env[i]}=(ulong(hi)<<32)|lo;', '}'])
                 return
             # A pure reduction never observes the intermediate value. Split a
@@ -1526,17 +1527,21 @@ class _Emitter:
             return self.funnel(i,args,shift[1],shift[2])
         if fn=='mp_prmt':
             return self.permute_bytes(i,args)
-        dot = re.fullmatch(r'mp_dp4a_([su])([su])', fn)
+        dot = re.fullmatch(r'mp_(?:dp4a|dp2a_(lo|hi))_([su])([su])', fn)
         if dot:
             require(len(args)==3 and _type(i)=='i32' and all(_type(a)=='i32' for a in args))
             a,b,c = map(self.value,args)
-            def lanes(value, sign):
-                kind = 'char4' if sign == 's' else 'uchar4'
+            def lanes(value, sign, kind):
+                if sign == 'u':
+                    kind = 'u' + kind
                 return f'as_type<{kind}>(uint({value}))'
-            left,right = lanes(a,dot[1]),lanes(b,dot[2])
-            # All four products fit in a signed int. Accumulate the last
-            # add modulo 2^32, including overflowing signed accumulators.
-            parts = '+'.join(f'int({left}.{k})*int({right}.{k})' for k in 'xyzw')
+            left = lanes(a, dot[2], 'short2' if dot[1] else 'char4')
+            right = lanes(b, dot[3], 'char4')
+            # DP2A always uses both halfwords, selecting one pair of bytes.
+            # The product sum fits in int. Only the accumulator can wrap.
+            pairs = {None: 'xyzw', 'lo': 'xy', 'hi': 'zw'}[dot[1]]
+            parts = '+'.join(f'int({left}.{k})*int({right}.{j})'
+                             for k, j in zip('xyzw', pairs))
             return f'(uint({c})+uint({parts}))'
         if fn in ('llvm.ctpop.i32','llvm.cttz.i32','llvm.ctlz.i32','llvm.bitreverse.i32'):
             op={'ctpop':'popcount','cttz':'ctz','ctlz':'clz','bitreverse':'reverse_bits'}[fn.split('.')[1]]
@@ -1953,7 +1958,7 @@ class _Emitter:
                         'Invalid shared offset')
                 out(f'{self.env[i]}=long(ulong({x})+ulong({_SIGN[_type(args[2])]}({xs[2]})));')
                 return
-            vector=re.search(r'getelementptr (?:(?:inbounds|nuw|nusw) )*%struct\.(float|uint|int|uchar|char)([234]),',text)
+            vector=re.search(r'getelementptr (?:(?:inbounds|nuw|nusw) )*%struct\.(float|uint|int|uchar|char|ushort|short)([234]),',text)
             pair=re.search(r'getelementptr (?:(?:inbounds|nuw|nusw) )*%struct\.complex,',text)
             if vector and vector[1]=='float' and vector[2]=='2' and self.ptr[i] in self.shared:
                 pair=vector
@@ -1973,12 +1978,13 @@ class _Emitter:
                 return
             if vector and 0<=self.ptr[i]<len(self.args):
                 width=int(vector[2])
-                elem={'float':'float','uchar':'i8','char':'i8'}.get(vector[1],'i32')
+                elem={'float':'float','uchar':'i8','char':'i8',
+                      'short':'i16','ushort':'i16'}.get(vector[1],'i32')
                 require(self.layouts.get('struct.'+vector[1]+vector[2])==(elem,)*width,
                         'Invalid vector layout')
                 if elem=='i8' and width==4:
                     self.byte_packets.add(self.ptr[i])
-                unit=1 if elem=='i8' else 4
+                unit={'i8':1,'i16':2}.get(elem,4)
                 require(len(args) in (2,3) and _type(args[1]) in _SIGN)
                 field=0
                 if len(args)==3:

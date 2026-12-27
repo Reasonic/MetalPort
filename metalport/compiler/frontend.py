@@ -63,6 +63,9 @@ __device__ __forceinline__ T##4 make_##T##4(T x,T y,T z,T w){return {x,y,z,w};}
 MP_VEC(float)
 MP_VEC(uint)
 MP_VEC(int)
+typedef unsigned short ushort;
+MP_VEC(short)
+MP_VEC(ushort)
 MP_VEC(uchar)
 MP_VEC(char)
 #undef MP_VEC
@@ -79,6 +82,17 @@ extern "C" __device__ uint mp_prmt(uint,uint,uint);
 __device__ __forceinline__ uint __byte_perm(uint a,uint b,uint s){return mp_prmt(a,b,s&0x7777u);}
 extern "C" __device__ int mp_dp4a_ss(int,int,int);
 extern "C" __device__ uint mp_dp4a_uu(uint,uint,uint);
+#define MP_DP2A(H, S, T, A, B) \
+extern "C" __device__ T mp_dp2a_##H##_##S(T,T,T); \
+__device__ __forceinline__ T __dp2a_##H(T a,T b,T c){return mp_dp2a_##H##_##S(a,b,c);} \
+__device__ __forceinline__ T __dp2a_##H(A a,B b,T c){ \
+    return mp_dp2a_##H##_##S(__builtin_bit_cast(T,a),__builtin_bit_cast(T,b),c); \
+}
+MP_DP2A(lo,ss,int,short2,char4)
+MP_DP2A(hi,ss,int,short2,char4)
+MP_DP2A(lo,uu,uint,ushort2,uchar4)
+MP_DP2A(hi,uu,uint,ushort2,uchar4)
+#undef MP_DP2A
 __device__ __forceinline__ int __dp4a(int a,int b,int c){return mp_dp4a_ss(a,b,c);}
 __device__ __forceinline__ uint __dp4a(uint a,uint b,uint c){return mp_dp4a_uu(a,b,c);}
 __device__ __forceinline__ int __dp4a(char4 a,char4 b,int c){
@@ -604,6 +618,20 @@ def _retain_accesses(text):
         raise Unsupported("Cannot preserve CUDA memory operations") from exc
 
 
+def _canonical_cuda_ir(text):
+    """Let LLVM upgrade legacy NVVM kernel annotations before ABI inspection."""
+    if '!nvvm.annotations =' not in text:
+        return text
+    require(len(text) <= 2**20, 'Invalid LLVM module')
+    try:
+        from llvmlite import binding as llvm
+        with llvm.create_context() as context, llvm.parse_assembly(text, context=context) as module:
+            module.verify()
+            return str(module)
+    except (ImportError, RuntimeError) as exc:
+        raise Unsupported('Cannot normalize legacy CUDA annotations') from exc
+
+
 def clang(source, *, ast=False, inline=False,standard=17, preserve=False):
     require(standard in (14,17))
     compiler=shutil.which('clang++')
@@ -627,8 +655,11 @@ def clang(source, *, ast=False, inline=False,standard=17, preserve=False):
     require(result.returncode==0,'Clang CUDA frontend: '+result.stderr[:650])
     if preserve:
         return _retain_accesses(result.stdout)
-    if not ast and result.stdout.count("ptx_kernel void ") == 1 and re.search(
-        r"^define [^\n]*ptx_kernel void [^\n]*\{\s*ret void\s*\}", result.stdout, re.M
+    if ast:
+        return result.stdout
+    text = _canonical_cuda_ir(result.stdout)
+    if text.count("ptx_kernel void ") == 1 and re.search(
+        r"^define [^\n]*ptx_kernel void [^\n]*\{\s*ret void\s*\}", text, re.M
     ):
         # Optimizing an in-place identity operation may erase every access.
         # Rebuild from source so normal bounds, output and alias checks run.
@@ -636,14 +667,14 @@ def clang(source, *, ast=False, inline=False,standard=17, preserve=False):
         return clang(source, standard=standard, preserve=True)
     # Address-taken reference arguments often leave private pointer slots.
     # Retry only those kernels with a larger device inlining budget.
-    if not ast and not inline and ('alloca ptr,' in result.stdout or
-            re.search(r'\bcall [^\n]*@_Z\d+',result.stdout)):
+    if not inline and ('alloca ptr,' in text or
+            re.search(r'\bcall [^\n]*@_Z\d+',text)):
         # Ask Clang to inline plain device helper definitions on retry.
         # Only ordinary definitions are eligible, never kernel entries.
         source=re.sub(r'^([ \t]*__device__ )(?=(?:long long|float|int|void) \w+\s*\([\w\s,*]*\)\s*\{)',
                       r'\1__forceinline__ ',source,flags=re.M)
         return clang(source,inline=True,standard=standard)
-    return result.stdout
+    return text
 
 
 @lru_cache(maxsize=16)

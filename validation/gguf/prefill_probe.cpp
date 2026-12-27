@@ -77,6 +77,10 @@ static bool dense(ggml_backend_t gpu, const char * name, ggml_type type,
     }
     t.buf = ggml_backend_alloc_ctx_tensors(t.ctx, gpu);
     if (!t.buf) return false;
+    if (type==GGML_TYPE_Q5_K && getenv("MP_SYNTHETIC_Q5")) {
+        ggml_backend_buffer_set_usage(t.buf,GGML_BACKEND_BUFFER_USAGE_WEIGHTS);
+        if (setenv("MP_LIVE_PLANES","1",1)) return false;
+    }
     const int chunk = unique ? m : 32;
     std::vector<float> values(chunk*k);
     for (float & v : values) v = (int(t.rng()%8193)-4096)/4096.f;
@@ -139,6 +143,101 @@ int main(int argc, char ** argv) {
                      && dense(gpu, "q6tail", GGML_TYPE_Q6_K, 1024, 8194, 4, true, true)
                      && dense(gpu, "q5short", GGML_TYPE_Q5_K, 2048, 12288, 3, true, true)
                      && dense(gpu, "q6wide", GGML_TYPE_Q6_K, 1024, 8192, 8, true, true);
+        ggml_backend_free(gpu);
+        return ok ? 0 : 1;
+    }
+    if (argc == 2 && !strcmp(argv[1], "panels")) {
+        auto * gpu = ggml_backend_metal_init();
+        if (!gpu || setenv("MP_TRACE_VERIFY", "1", 1)) return 1;
+        Trial::sustained = true;
+        const bool ok = dense(gpu, "hold1", GGML_TYPE_Q8_0, 3584, 256, 3072, true)
+                     && dense(gpu, "hold2", GGML_TYPE_Q8_0, 7168, 448, 2048, true)
+                     && dense(gpu, "hold3", GGML_TYPE_Q8_0, 5120, 324, 4096, true)
+                     && dense(gpu, "hold4", GGML_TYPE_Q8_0, 4096, 192, 8192, true)
+                     && dense(gpu, "hold5", GGML_TYPE_Q8_0, 6144, 256, 2560, true)
+                     && dense(gpu, "hold6", GGML_TYPE_Q8_0, 10240, 384, 2048, true)
+                     && dense(gpu, "target", GGML_TYPE_Q8_0, 8192, 260, 2048, true)
+                     && dense(gpu, "long", GGML_TYPE_Q8_0, 6144, 384, 4096, true)
+                     && dense(gpu, "partial", GGML_TYPE_Q8_0, 8192, 260, 2044, true)
+                     && dense(gpu, "wide", GGML_TYPE_Q8_0, 4096, 512, 2048, true)
+                     && dense(gpu, "below", GGML_TYPE_Q8_0, 2048, 256, 2048, true);
+        ggml_backend_free(gpu);
+        return ok ? 0 : 1;
+    }
+    if (argc == 2 && !strcmp(argv[1], "slender")) {
+        auto * gpu = ggml_backend_metal_init();
+        if (!gpu || setenv("MP_TRACE_VERIFY", "1", 1)) return 1;
+        const bool ok = dense(gpu, "m128", GGML_TYPE_Q8_0, 4096, 128, 2048, true)
+                     && dense(gpu, "m192", GGML_TYPE_Q8_0, 5120, 192, 4096, true)
+                     && dense(gpu, "m256", GGML_TYPE_Q8_0, 8192, 256, 2048, true)
+                     && dense(gpu, "m260", GGML_TYPE_Q8_0, 8192, 260, 2048, true)
+                     && dense(gpu, "m320", GGML_TYPE_Q8_0, 6144, 320, 3072, true)
+                     && dense(gpu, "m384", GGML_TYPE_Q8_0, 3072, 384, 4096, true)
+                     && dense(gpu, "m512", GGML_TYPE_Q8_0, 4096, 512, 4096, true)
+                     && dense(gpu, "m640", GGML_TYPE_Q8_0, 4096, 640, 2048, true)
+                     && dense(gpu, "odd", GGML_TYPE_Q8_0, 4608, 300, 2051, true)
+                     && dense(gpu, "tail", GGML_TYPE_Q8_0, 8192, 260, 2044, true)
+                     && dense(gpu, "short", GGML_TYPE_Q8_0, 8192, 260, 1024, true);
+        ggml_backend_free(gpu);
+        return ok ? 0 : 1;
+    }
+    if (argc == 2 && !strcmp(argv[1], "stream8")) {
+        auto * gpu = ggml_backend_metal_init();
+        if (!gpu || setenv("MP_TRACE_VERIFY", "1", 1)) return 1;
+        const bool ok = dense(gpu, "down", GGML_TYPE_Q8_0, 4096, 2048, 2048, true)
+                     && dense(gpu, "narrow", GGML_TYPE_Q8_0, 8192, 260, 2048, true)
+                     && dense(gpu, "up", GGML_TYPE_Q8_0, 2048, 8192, 2048, true)
+                     && dense(gpu, "gate", GGML_TYPE_Q8_0, 2048, 512, 2048, true)
+                     && dense(gpu, "tail", GGML_TYPE_Q8_0, 1536, 388, 1031, true)
+                     && dense(gpu, "long", GGML_TYPE_Q8_0, 6144, 384, 4096, true)
+                     && dense(gpu, "small", GGML_TYPE_Q8_0, 512, 2048, 2048, true)
+                     && dense(gpu, "skip", GGML_TYPE_Q8_0, 1056, 512, 512, true);
+        ggml_backend_free(gpu);
+        return ok ? 0 : 1;
+    }
+    if (argc == 2 && !strcmp(argv[1], "stage")) {
+        auto * gpu = ggml_backend_metal_init();
+        if (!gpu || setenv("MP_TRACE_VERIFY", "1", 1)) return 1;
+        const bool ok = dense(gpu, "large", GGML_TYPE_Q5_K, 2048, 12288, 2048, true)
+                     && dense(gpu, "down", GGML_TYPE_Q8_0, 4096, 2048, 2048, true)
+                     && dense(gpu, "narrow", GGML_TYPE_Q8_0, 8192, 260, 2048, true)
+                     && dense(gpu, "up", GGML_TYPE_Q8_0, 2048, 8192, 2048, true)
+                     && dense(gpu, "medium", GGML_TYPE_Q5_K, 1280, 5632, 1024, true)
+                     && dense(gpu, "tail", GGML_TYPE_Q5_K, 1024, 1032, 519, true)
+                     && dense(gpu, "short", GGML_TYPE_Q5_K, 1024, 2048, 256, true)
+                     && dense(gpu, "unaligned", GGML_TYPE_Q8_0, 1056, 4096, 512, true);
+        ggml_backend_free(gpu);
+        return ok ? 0 : 1;
+    }
+    if (argc == 2 && !strcmp(argv[1], "q5-transfer")) {
+        auto * gpu = ggml_backend_metal_init();
+        if (!gpu || setenv("MP_TRACE_VERIFY","1",1)) return 1;
+        // Independent widths and unique weight rows, including two half-tile
+        // tails, a one-token tail, a smaller grid and multi-output graphs.
+        const bool ok = dense(gpu, "expand", GGML_TYPE_Q5_K, 1536, 11008, 1024, true)
+                     && dense(gpu, "mid", GGML_TYPE_Q5_K, 1280, 5632, 2048, true)
+                     && dense(gpu, "both_edges", GGML_TYPE_Q5_K, 1024, 8256, 1088, true)
+                     && dense(gpu, "one_tail", GGML_TYPE_Q5_K, 1024, 8704, 1025, true)
+                     && dense(gpu, "below", GGML_TYPE_Q5_K, 1024, 4096, 1536, true)
+                     && dense(gpu, "long", GGML_TYPE_Q5_K, 2048, 1536, 6144, true)
+                     && dense(gpu, "four", GGML_TYPE_Q5_K, 1536, 11008, 4, true, true)
+                     && dense(gpu, "eight", GGML_TYPE_Q5_K, 1280, 5632, 8, true, true)
+                     && dense(gpu, "unaligned", GGML_TYPE_Q5_K, 1024, 2051, 4, true, true)
+                     && dense(gpu, "tail", GGML_TYPE_Q5_K, 2048, 1536, 4, true);
+        ggml_backend_free(gpu);
+        return ok ? 0 : 1;
+    }
+    if (argc == 2 && !strcmp(argv[1], "q5-edges")) {
+        auto * gpu = ggml_backend_metal_init();
+        if (!gpu) return 1;
+        if (setenv("MP_TRACE_VERIFY","1",1)) return 1;
+        const bool ok = dense(gpu, "full", GGML_TYPE_Q5_K, 2048, 12288, 2048, true)
+                     && dense(gpu, "partial", GGML_TYPE_Q5_K, 2048, 12288, 2044, true)
+                     && dense(gpu, "medium", GGML_TYPE_Q5_K, 2048, 4096, 1024, true)
+                     && dense(gpu,"ragged",GGML_TYPE_Q5_K,1280,777,513,true)
+                     && dense(gpu,"minimum",GGML_TYPE_Q5_K,1024,512,512,true)
+                     && dense(gpu,"short",GGML_TYPE_Q5_K,1024,512,511,true)
+                     && dense(gpu,"small_k",GGML_TYPE_Q5_K,768,1024,768,true);
         ggml_backend_free(gpu);
         return ok ? 0 : 1;
     }

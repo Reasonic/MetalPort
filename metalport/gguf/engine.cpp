@@ -16,6 +16,14 @@
 #include <sys/resource.h>
 #include <unordered_map>
 
+#ifdef MP_LOAD_Q8
+// Validation-only b13044 worker. The model and its buffers live for this
+// worker's lifetime. Only immutable weights are eligible for this layout.
+extern const std::vector<std::pair<std::string, ggml_tensor *>> &
+    llama_internal_get_tensor_map(const llama_model *);
+extern "C" size_t mp_prepare_q8(const ggml_tensor *, size_t);
+#endif
+
 namespace {
 using Json = nlohmann::json;
 using Ids = std::vector<llama_token>;
@@ -143,6 +151,16 @@ struct Lookup final : ProposalSource {
 
     std::unordered_map<uint64_t, int> last;
     std::vector<int> prior;
+    int matched=0, endpoint=-1;
+    bool corroborated(const Ids & history, const Ids & guess, int minimum) const {
+        int n=int(history.size()), probes=0;
+        for (int i=prior.back(); i>=minimum-1 && probes++<64; i=prior[i]) {
+            if (i==endpoint || i+1+int(guess.size())>n) continue;
+            if (std::equal(history.end()-minimum,history.end(),history.begin()+i+1-minimum) &&
+                std::equal(guess.begin(),guess.end(),history.begin()+i+1)) return true;
+        }
+        return false;
+    }
     static uint64_t key(const Ids & ids, int i) {
         return uint64_t(uint32_t(ids[i-1])) << 32 | uint32_t(ids[i]);
     }
@@ -164,10 +182,14 @@ struct Lookup final : ProposalSource {
             while (k <= i && k < 32 && history[i-k] == history[n-1-k]) ++k;
             if (k > best) { best = k; at = i+1; }
         }
+        matched=at ? best : 0;
+        endpoint=at-1;
         if (!at) return {};
         return Ids(history.begin()+at, history.begin()+std::min(n,at+limit));
     }
 };
+
+#include "proposal_route.h"
 
 struct Snapshot {
     std::vector<int> boundaries;
@@ -283,6 +305,19 @@ struct Runtime {
         model.reset(llama_model_load_from_file(path, params));
         check(bool(model), "failed to load GGUF model");
         auto * m = model.get();
+#ifdef MP_LOAD_Q8
+        if (std::getenv("MP_LOAD_PLANES")) {
+            auto start=Clock::now();
+            size_t bytes=0, matrices=0;
+            constexpr size_t cap=128u<<20;
+            for (const auto & entry : llama_internal_get_tensor_map(m)) {
+                size_t added=mp_prepare_q8(entry.second,cap-bytes);
+                if (added) { ++matrices; bytes+=added; }
+            }
+            if (std::getenv("MP_TRACE_VERIFY"))
+                std::fprintf(stderr,"MP_PACK %zu %zu %.3f\n",matrices,bytes,ms(start));
+        }
+#endif
         arch = meta("general.architecture");
         hybrid = llama_model_is_hybrid(m) || llama_model_is_recurrent(m);
         vocab = llama_model_get_vocab(m);
@@ -367,6 +402,7 @@ Json Runtime::run(const Json & req) {
     if (!depth || limit == 1) { mode = "direct"; fallback = "no speculation budget"; }
     check(mode == "direct" || mode == "mtp" || mode == "lookup", "unknown predictor");
     const bool head = mode == "mtp";
+    ProposalRoute route(req);
     const int cache_mb = req.value("cache_mb",0);
     check(cache_mb >= 0 && cache_mb <= 1024, "invalid cache limit");
     size_t cap = size_t(cache_mb) << 20;
@@ -446,7 +482,15 @@ Json Runtime::run(const Json & req) {
         // inside one block can select a different reduction for earlier rows.
         if (!hybrid) width = std::min(width, 255 - pos % 256);
         Ids guesses;
-        if (width>0) guesses = source->propose(history,pos,width);
+        // A retrieval hit avoids draft inference. The target scores the
+        // entire block and the stateful plugin still replays the kept prefix.
+        bool retrieved=false;
+        if (width>0 && route.minimum) {
+            guesses=route.select(lookup,history,pos,width);
+            retrieved=!guesses.empty();
+            if (!retrieved && head)
+                guesses=source->propose(history,pos,std::min(width,route.cap));
+        } else if (width>0) guesses = source->propose(history,pos,width);
 #ifdef MP_ENGINE_DIAGNOSTICS
         if (!oracle.empty()) {
             int offset=int(history.size())-n;
@@ -472,6 +516,7 @@ Json Runtime::run(const Json & req) {
             emit(id);
             if (j==k || id!=guesses[j] || done) break;
             ++accepted;
+            if (retrieved) ++route.accepted;
         }
         select_ms+=ms(t);
         t=Clock::now();
@@ -525,6 +570,7 @@ Json Runtime::run(const Json & req) {
             {"peak_rss_bytes",usage.ru_maxrss},{"wall_ms",ms(started)}
         }}
     };
+    if (route.minimum) result["stats"]["proposal_route"]=route.stats();
     if (audit) result["scores_sha256"]=scores.finish();
 #ifdef MP_ENGINE_DIAGNOSTICS
     if (audit) result["rows"]=scores.rows;

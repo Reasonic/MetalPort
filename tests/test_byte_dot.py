@@ -40,34 +40,7 @@ class Packed(unittest.TestCase):
 
     @torch.inference_mode()
     def test_ptx(self):
-        source = """.version 8.5
-.target sm_89
-.address_size 64
-.visible .entry op(.param .u64 x,.param .u64 y,.param .u64 z,.param .u64 out){
-.reg .b64 %rd<14>;
-.reg .b32 %r<6>;
-ld.param.u64 %rd10, [x];
-ld.param.u64 %rd11, [y];
-ld.param.u64 %rd12, [z];
-ld.param.u64 %rd13, [out];
-mov.u32 %r1, %tid.x;
-mul.wide.u32 %rd5, %r1, 4;
-cvta.to.global.u64 %rd1, %rd10;
-add.u64 %rd6, %rd1, %rd5;
-cvta.to.global.u64 %rd2, %rd11;
-add.u64 %rd7, %rd2, %rd5;
-cvta.to.global.u64 %rd3, %rd12;
-add.u64 %rd8, %rd3, %rd5;
-cvta.to.global.u64 %rd4, %rd13;
-add.u64 %rd9, %rd4, %rd5;
-ld.global.u32 %r2, [%rd6];
-ld.global.u32 %r3, [%rd7];
-ld.global.u32 %r4, [%rd8];
-OPCODE %r5, %r2, %r3, %r4;
-st.global.u32 [%rd9], %r5;
-ret;
-}
-"""
+        from benchmarks.field.two_devices.packed import PTX as source
         with tempfile.TemporaryDirectory() as folder, use_compiler(), metalport.enable("mps"):
             path = Path(folder) / "test.ptx"
             for flags in ("ss", "su", "us", "uu", "perm"):

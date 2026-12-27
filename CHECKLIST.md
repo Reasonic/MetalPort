@@ -4,6 +4,22 @@ This checklist covers the 0.33 development build, including the [attention and g
 
 **24 of 33 scoped milestones verified.** Seven are partial and two are blocked. U10 and U14 require the [tested opt-in build](COMPATIBILITY.md#native-queues-and-allocator). [All 12 model groups](#model-validation-queue) have a scoped end-to-end pass, including two native Apple backends. A checked row covers only the stated behavior and linked inputs. It does not certify the entire library.
 
+## Apple M2 and RTX 4070 Laptop GPU
+
+[Run details and reproduction](benchmarks/field/two_devices/M2.md) · [Machine-readable summary](evidence/field/two_devices/m2-4070.json)
+
+Both M2 builds passed **400/400** compatibility cases and **4,672/4,672** comparisons with fresh 4070 results. The latter repeat 1,168 existing workloads through four interfaces. The partial and blocked counts are unchanged. The [51-task plan](COMPATIBILITY_PLAN.md#what-remains-after-the-rtx-4070-tests) has four open checks.
+
+| Area | Verified scope | Remaining gap |
+| --- | --- | --- |
+| U01, U03, U17 | CUDA source, generated wrappers, PTX and SM89 binary replay. Added packed dot products and absolute differences. | General project builds, linking, instruction and driver coverage |
+| U02, U07 | 84 attention cases and 30 more with retained reduction dimensions | Arbitrary JIT and fused attention |
+| U04 | 26 checks on explicitly edited sources. Original panel stays at 199/200. | Correct upstream source or an authoritative solver specification |
+| U11, U12 | 57 byte-exact source replays with a bounded cache for changing batches and input buffers | General graph capture and opaque plan import |
+| U15 | 134 successful calls and seven expected failures per mixed-precision run | M2 and M5 together, two NVIDIA GPUs with NCCL, then comparison of both pairs |
+
+The full M2 suite on PyTorch 2.14.0 passed 1,522 tests with five skips. On 2.9.1 it passed 1,510 with 16 skips and one eager MPS parity failure. The [grouped convolution diagnostic](benchmarks/field/two_devices/M2.md#regression-results) matched native CUDA graphs and CPU FP64 on all 78 replays per build. All 27 focused tests passed again on each final build.
+
 ## Latest results on Apple M5 and RTX 4070 Laptop GPU
 
 **[Overnight validation](evidence/field/overnight-1221.json)** · All 48,000 additional M5–4070 comparisons stayed within tolerance across six input sets, four routes and two PyTorch builds on the same 1,000 kernels. Five input and kernel combinations exceeded the FP64 threshold on both GPUs. All 15 architecture and format replays passed.

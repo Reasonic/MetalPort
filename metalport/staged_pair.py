@@ -1,4 +1,4 @@
-"""Two-device FP32 collectives over a trusted, ordered host channel.
+"""Two-device FP32, FP16 and BF16 collectives over an ordered host channel.
 
 Both ranks provide the operation and the local input independently. A caller
 owns its input and receives a fresh result only after both sides checked the
@@ -26,7 +26,7 @@ def _spec(op, x, root):
         raise ValueError("Invalid two-rank operation or broadcast root")
     if (
         type(x) is not torch.Tensor
-        or x.dtype != torch.float32
+        or x.dtype not in (torch.float32, torch.float16, torch.bfloat16)
         or x.requires_grad
         or x.layout != torch.strided
         or x.ndim < 1
@@ -34,12 +34,34 @@ def _spec(op, x, root):
         or not 0 < x.numel() <= 12000
         or (op == "reduce_scatter" and x.size(0) % 2)
     ):
-        raise ValueError("Expected a bounded FP32 tensor with a valid split")
-    return [op, list(x.shape), root]
+        raise ValueError("Expected a bounded floating tensor with a valid split")
+    # Keep the original FP32 contract. A peer must explicitly agree to any
+    # narrower arithmetic before either rank interprets the payload.
+    spec = [op, list(x.shape), root]
+    if x.dtype != torch.float32:
+        spec.append(str(x.dtype))
+    return spec
+
+
+def _pack(x):
+    # Widen on the host so GPU arithmetic cannot flush tiny BF16 values.
+    return pack(x.detach().cpu().float())
+
+
+def _unpack(data, like):
+    # Finite FP16/BF16 values are exactly representable on the FP32 wire.
+    # Reject malformed values instead of silently rounding a peer's input.
+    x = unpack(data, list(like.shape), "cpu")
+    if like.dtype == torch.float32:
+        return x.to(like.device)
+    narrow = x.to(like.dtype)
+    if not torch.equal(x.view(torch.int32), narrow.float().view(torch.int32)):
+        raise ValueError("Peer input outside agreed precision")
+    return narrow.to(like.device)
 
 
 def _outputs(spec, a, b):
-    op, _, root = spec
+    op, _, root = spec[:3]
     if op == "broadcast":
         return ((a, b)[root],) * 2
     if op == "all_reduce":
@@ -54,7 +76,7 @@ def _outputs(spec, a, b):
 
 
 def _check(t):
-    data = t.detach().contiguous().cpu().numpy().astype("<f4")
+    data = t.detach().contiguous().cpu().float().numpy().astype("<f4")
     import numpy as np
 
     if not np.isfinite(data).all():
@@ -78,11 +100,11 @@ class Pair:
         a = x.contiguous().clone()
         _check(a)
         try:
-            self.link.send("prepare", spec=spec, input=pack(a))
+            self.link.send("prepare", spec=spec, input=_pack(a))
             result = self.link.read()
             if type(result) is not dict or set(result) != {"input", "digest"}:
                 raise ValueError("Peer contract mismatch")
-            b = unpack(result["input"], spec[1], a.device)
+            b = _unpack(result["input"], a)
             left, right = _outputs(spec, a, b)
             if result["digest"] != _check(right):
                 raise ValueError("Peer result mismatch")
@@ -155,9 +177,9 @@ class Responder:
             raise ValueError("Peer contract mismatch")
         b = x.contiguous().clone()
         _check(b)
-        a = unpack(msg["input"], spec[1], b.device)
+        a = _unpack(msg["input"], b)
         left, right = _outputs(spec, a, b)
-        self._reply(dict(input=pack(b), digest=_check(right)))
+        self._reply(dict(input=_pack(b), digest=_check(right)))
         if self._read("ack", "digest")["digest"] != _check(left):
             self._reply(False)
             raise ValueError("Peer result mismatch")

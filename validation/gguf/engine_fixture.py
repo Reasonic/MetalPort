@@ -4,6 +4,7 @@ from argparse import ArgumentParser
 from pathlib import Path
 import hashlib
 import json
+import os
 
 from metalport.gguf import backend
 from metalport.gguf.benchmark import digest
@@ -11,7 +12,9 @@ from metalport.gguf.engine import Engine, PLUGINS
 from .verify_blocks import validate_control
 
 
-def measure(model, root, folder, gold, *, gpu_select=False, **options):
+def measure(
+    model, root, folder, gold, *, gpu_select=False, diagnostics=None, **options
+):
     control = validate_control(folder)
     n, count, *ids = map(int, (folder / "ids.txt").read_text().split())
     if control["model_sha256"] != gold["model_sha256"]:
@@ -50,6 +53,15 @@ def measure(model, root, folder, gold, *, gpu_select=False, **options):
             raise ValueError("Retained target scores changed")
         if options.get("predictor") == "mtp" and row["stats"]["draft_n"] == 0:
             raise ValueError("Draft plugin inactive")
+        if diagnostics is not None:
+            # Read only profiling records, without changing the worker's log offset.
+            fd = engine._log.fileno()
+            log = os.pread(fd, os.fstat(fd).st_size, 0)
+            diagnostics.extend(
+                line.decode()
+                for line in log.splitlines()
+                if line.startswith((b"MPPHASE ", b"MPTRACE "))
+            )
         return dict(
             capabilities=engine.capabilities,
             gpu_selection=gpu_select,
@@ -72,6 +84,7 @@ if __name__ == "__main__":
     parser.add_argument("--depth", type=int, default=3)
     parser.add_argument("--draft-rows", type=int, default=0)
     parser.add_argument("--replay", action="store_true")
+    parser.add_argument("--retain-first", action="store_true")
     parser.add_argument("--gpu-select", action="store_true")
     args = parser.parse_args()
     if args.output.exists():
@@ -90,6 +103,7 @@ if __name__ == "__main__":
         depth=args.depth,
         draft_rows=args.draft_rows,
         replay=args.replay,
+        retain_first=args.retain_first,
     )
     with args.output.open("x") as f:
         json.dump(result, f, indent=2)

@@ -16,6 +16,7 @@ from .build_moe import LIBRARY
 from .build_streams_v15 import MODES as STREAMS
 from .check_prefill import parse_results, PAIR_CASES, PAIR_SIDE
 from .check_sparse import run_probe
+from .projection_checks import SLENDER, PANELS, check_projection_dispatch
 
 ORDERED_BLOCKS = {"ordered-block", "verify-experts", "verify-down", "joint-experts"}
 BLOCK_SUITES = ORDERED_BLOCKS | {"expert-block"}
@@ -42,6 +43,28 @@ def check_teams(mode, log):
 
 
 def results(suite, binary, first):
+    if suite == "mixed-projection":
+        names = {"query", "kv", "gate", "unequal", "both", "short", "tail", "distinct"}
+        extra = {key + "_left" for key in names}
+        return parse_results(first.stdout.decode(), names | extra, extra)
+    if suite == "shared8-batch":
+        return parse_results(
+            first.stdout.decode(), {"narrow", "full", "short", "eight", "deep"}
+        )
+    if suite == "shared8":
+        names = {
+            "narrow",
+            "full",
+            "unaligned",
+            "eight",
+            "tail",
+            "independent",
+            "odd",
+            "three",
+            "one_pack",
+        }
+        side = {name + "_left" for name in names}
+        return parse_results(first.stdout.decode(), names | side, side)
     if suite in BLOCK_SUITES:
         cases = {
             "mixed",
@@ -131,6 +154,26 @@ def results(suite, binary, first):
                 "straight",
             },
         )
+    if suite == "panels":
+        return parse_results(
+            first.stdout.decode(), set(PANELS) | {"partial", "wide", "below"}
+        )
+    if suite == "slender":
+        return parse_results(first.stdout.decode(), set(SLENDER))
+    if suite == "stream8":
+        return parse_results(
+            first.stdout.decode(),
+            {"down", "narrow", "up", "gate", "tail", "long", "small", "skip"},
+        )
+    if suite in ("stage", "reuse8"):
+        return parse_results(
+            first.stdout.decode(),
+            {"large", "down", "narrow", "up", "medium", "tail", "short", "unaligned"},
+        )
+    if suite == "q5-repeat":
+        return parse_results(
+            first.stdout.decode(), {"four", "eight", "eight_aligned", "four_odd"}
+        )
     if suite == "verify-q5":
         return parse_results(
             first.stdout.decode(),
@@ -139,12 +182,12 @@ def results(suite, binary, first):
     if suite == "verify-depths":
         cases = {f"q6_k{k}" for k in (256, 512, 768, 1024, 1536, 2048, 4096, 8192)}
         return parse_results(first.stdout.decode(), cases | {"q6_down", "q6_narrow"})
-    if suite == "verify-q8":
+    if suite in ("verify-q8", "verify-stripes"):
         return parse_results(
             first.stdout.decode(),
             {"small", "gate", "up", "down", "narrow", "wide", "pair", "odd", "tail"},
         )
-    if suite == "verify-batch":
+    if suite in ("verify-batch", "verify-halves"):
         return parse_results(
             first.stdout.decode(), {"q5four", "q5deep", "q6four", "q6wide", "q6small"}
         )
@@ -245,6 +288,27 @@ def results(suite, binary, first):
                 median_ms=ms,
             )
         return rows
+    if suite == "q5-transfer":
+        return parse_results(
+            first.stdout.decode(),
+            {
+                "expand",
+                "mid",
+                "both_edges",
+                "one_tail",
+                "below",
+                "long",
+                "four",
+                "eight",
+                "unaligned",
+                "tail",
+            },
+        )
+    if suite == "q5-edges":
+        return parse_results(
+            first.stdout.decode(),
+            {"full", "partial", "medium", "ragged", "minimum", "short", "small_k"},
+        )
     if suite == "q5-prompt":
         return parse_results(first.stdout.decode(), {"full", "partial", "medium"})
     if suite == "dense":
@@ -285,6 +349,46 @@ def check_causal(stderr):
     actual = Counter(line for line in stderr.splitlines() if "MP_PROMPT_HEADS" in line)
     if actual != expected:
         raise ValueError(f"Unexpected causal prompt dispatches {actual}")
+
+
+def check_q5_tiles(mode, log, *, transfer):
+    from .build_projection_fan import MODES as FAN
+    from .build_q5_tiles import MODES, PITCHES
+    from .build_q5_transfer import MODES as CHECKS
+    from .build_q5_joint_layout import MODES as JOINT5
+
+    shapes = (
+        ("1536 11008 1024", "1280 5632 2048", "1024 8256 1088", "2048 1536 6144")
+        if transfer
+        else (
+            "2048 12288 2048",
+            "2048 12288 2044",
+            "2048 4096 1024",
+            "1280 777 513",
+            "1024 512 512",
+        )
+    )
+    if mode.startswith("joint5_") and transfer:
+        shapes += ("1024 8704 1025", "1024 4096 1536")
+    counts = Counter(line for line in log.splitlines() if line.startswith("MP_EDGE "))
+    expected = {} if mode == "control" else {"MP_EDGE " + shape: 13 for shape in shapes}
+    if (
+        mode not in JOINT5 + (CHECKS if transfer else MODES + PITCHES + FAN)
+        or counts != expected
+    ):
+        raise ValueError(f"Wrong dense dispatches {counts}")
+    if mode.startswith("joint5_"):
+        packed = Counter(
+            line.replace("MP_PANEL5 ", "MP_EDGE ")
+            for line in log.splitlines()
+            if line.startswith("MP_PANEL5 ")
+        )
+        if packed != expected:
+            raise ValueError(f"Incomplete packed prompt coverage {packed}")
+    if transfer and ("loaded kernel_mul_mv_q5_K_f32_reuse_" in log) != (
+        mode != "control"
+    ):
+        raise ValueError("Unexpected transfer verification pipeline")
 
 
 def check_joint_prompt(mode, log):
@@ -464,6 +568,83 @@ def screen(root, suite, rounds, *, modes_override=None):
             ["decode-rows"],
             ("q5_large", "q6_vocab", "q8_large", "q8_narrow"),
         )
+    elif suite == "mixed-projection":
+        from .build_mixed_projection import MODES
+
+        modes, probe, args, focus = (
+            MODES,
+            "mixed_projection_probe.cpp",
+            [],
+            ("query", "kv", "gate", "unequal", "both"),
+        )
+    elif suite == "shared8-batch":
+        from .build_shared_projection import MODES
+
+        modes, probe, args, focus = (
+            MODES,
+            "verify_batch_probe.cpp",
+            ["shared8"],
+            ("narrow", "full", "short", "eight", "deep"),
+        )
+    elif suite == "shared8":
+        from .build_shared_projection import MODES
+
+        modes, probe, args, focus = (
+            MODES,
+            "shared_projection_probe.cpp",
+            [],
+            ("narrow", "full", "unaligned", "eight", "tail"),
+        )
+    elif suite == "panels":
+        modes, probe, args, focus = (
+            ("control", "select8"),
+            "prefill_probe.cpp",
+            ["panels"],
+            tuple(PANELS),
+        )
+    elif suite == "slender":
+        modes, probe, args, focus = (
+            ("control", "stream64", "stream2"),
+            "prefill_probe.cpp",
+            ["slender"],
+            tuple(SLENDER),
+        )
+    elif suite == "stream8":
+        from .build_projection_stream import MODES
+
+        modes, probe, args, focus = (
+            MODES,
+            "prefill_probe.cpp",
+            ["stream8"],
+            ("down", "narrow", "up", "gate", "tail", "long", "small"),
+        )
+    elif suite == "reuse8":
+        from .build_projection_reuse import MODES
+
+        modes, probe, args, focus = (
+            MODES,
+            "prefill_probe.cpp",
+            ["stage"],
+            ("large", "down", "narrow", "up", "medium"),
+        )
+    elif suite == "stage":
+        from .build_projection_stage import MODES
+
+        modes, probe, args, focus = (
+            MODES,
+            "prefill_probe.cpp",
+            ["stage"],
+            ("large", "down", "narrow", "up", "medium"),
+        )
+    elif suite == "q5-repeat":
+        from .build_q5_transfer import MODES
+
+        modes, probe, args, focus = (
+            MODES,
+            "verify_batch_probe.cpp",
+            ["q5-transfer"],
+            ("four", "eight", "eight_aligned", "four_odd"),
+        )
     elif suite == "verify-q5":
         from .build_verify_q5 import MODES
 
@@ -482,7 +663,7 @@ def screen(root, suite, rounds, *, modes_override=None):
             ["depths"],
             ("q6_k256", "q6_down", "q6_narrow"),
         )
-    elif suite == "verify-q8":
+    elif suite in ("verify-q8", "verify-stripes"):
         from .build_verify_q8 import MODES
 
         modes, probe, args, focus = (
@@ -491,7 +672,7 @@ def screen(root, suite, rounds, *, modes_override=None):
             ["q8"],
             ("small", "gate", "up", "down", "narrow"),
         )
-    elif suite == "verify-batch":
+    elif suite in ("verify-batch", "verify-halves"):
         from .build_verify_locality import MODES
 
         modes, probe, args, focus = (
@@ -580,6 +761,24 @@ def screen(root, suite, rounds, *, modes_override=None):
         modes, probe, args, focus = MODES, "sparse_probe.cpp", ["timing"], ()
     elif suite == "attention":
         modes, probe, args, focus = ATTENTION, "sparse_probe.cpp", ["packed"], ()
+    elif suite == "q5-transfer":
+        from .build_q5_transfer import MODES
+
+        modes, probe, args, focus = (
+            MODES,
+            "prefill_probe.cpp",
+            ["q5-transfer"],
+            ("expand", "mid", "both_edges", "long"),
+        )
+    elif suite == "q5-edges":
+        from .build_q5_tiles import MODES
+
+        modes, probe, args, focus = (
+            MODES,
+            "prefill_probe.cpp",
+            ["q5-edges"],
+            ("full", "partial", "medium"),
+        )
     elif suite == "q5-prompt":
         from .build_block_selected import MODES
 
@@ -683,17 +882,82 @@ def screen(root, suite, rounds, *, modes_override=None):
                         and b"loaded kernel_mp_gated_projection" not in proc.stderr
                     ):
                         raise ValueError("Fused gate projection did not run")
-                    if suite == "verify-q5" and (
+                    if suite == "mixed-projection":
+                        trace = Counter(
+                            line
+                            for line in proc.stderr.decode(
+                                errors="replace"
+                            ).splitlines()
+                            if line.startswith("MP_MIXED ")
+                        )
+                        expected = Counter()
+                        if mode not in ("control", "plan"):
+                            for shape in (
+                                "1536 1536 4 256 5 6",
+                                "1536 256 4 256 6 5",
+                                "1536 8960 4 8960 5 5",
+                                "1280 512 8 2560 6 5",
+                                "2048 1032 8 520 6 6",
+                            ):
+                                expected["MP_MIXED " + shape] = 81
+                        if trace != expected:
+                            raise ValueError(
+                                f"Unexpected mixed projection trace {trace}"
+                            )
+                    if suite == "shared8-batch":
+                        trace = Counter(
+                            line
+                            for line in proc.stderr.decode(
+                                errors="replace"
+                            ).splitlines()
+                            if line.startswith("MP_TWIN ")
+                        )
+                        expected = Counter()
+                        if mode not in ("control", "plan"):
+                            expected.update(
+                                {
+                                    "MP_TWIN 2048 512 4": 32,
+                                    "MP_TWIN 1024 3584 4": 12,
+                                    "MP_TWIN 960 320 4": 64,
+                                    "MP_TWIN 1536 768 8": 32,
+                                    "MP_TWIN 4096 512 4": 16,
+                                }
+                            )
+                        if trace != expected:
+                            raise ValueError(f"Missing batched pairs {trace}")
+                    if suite == "shared8":
+                        from .build_shared_projection import check_dispatch
+
+                        check_dispatch(
+                            "twin2" if mode == "combined-projections" else mode,
+                            proc.stderr.decode(errors="replace"),
+                        )
+                    if suite in ("q5-edges", "q5-transfer"):
+                        check_q5_tiles(
+                            "densefinal" if mode == "combined-projections" else mode,
+                            proc.stderr.decode(errors="replace"),
+                            transfer=suite == "q5-transfer",
+                        )
+                    if suite in ("stream8", "slender", "panels", "reuse8", "stage"):
+                        check_projection_dispatch(
+                            suite, mode, proc.stderr.decode(errors="replace")
+                        )
+                    if mode.startswith("split") and suite in ("verify-q5", "q5-repeat"):
+                        if b"MP_DEMAND " not in proc.stderr:
+                            raise ValueError("Missing packed Q5 dispatch")
+                    if suite in ("verify-q5", "q5-repeat") and (
                         b"loaded kernel_mul_mv_q5_K_f32_reuse_" in proc.stderr
                     ) != (mode != "control"):
                         raise ValueError("Unexpected Q5 verification pipeline")
-                    if suite == "verify-q8":
+                    if suite in ("verify-q8", "verify-stripes"):
                         active = (
                             b"loaded kernel_mul_mv_q8_0_f32_columns_sync_"
                             in proc.stderr
                         )
-                        if active != (mode != "control"):
+                        if active != (suite == "verify-stripes" or mode != "control"):
                             raise ValueError("Unexpected Q8 verification pipeline")
+                    if suite == "verify-halves" and (b"loaded kernel_mul_mv_q6_K_f32_tokens_halves_" in proc.stderr) != (mode != "control"):
+                        raise ValueError("Unexpected Q6 single-block dispatch")
                     if suite in ("verify-locality", "verify-batch"):
                         log = proc.stderr.decode(errors="replace")
                         if "loaded kernel_mul_mv_q5_K_f32_team_" not in log or (
@@ -779,6 +1043,25 @@ if __name__ == "__main__":
     experiments["attention-index"] = INDEX
     experiments["prompt-heads"] = PROMPT_HEADS
     experiments["expert-widths"] = WIDE
+    from .build_q5_lanes import MODES as LANES, EXPANDED
+    from .build_q5_tiles import PITCHES
+
+    from .build_projection_stage import SLABS, LOCAL, CODES
+    from .build_projection_stream import DEPTHS
+    from .build_projection_fan import MODES as FAN
+
+    experiments.update(
+        {
+            "stage-slab": SLABS,
+            "stage-local": LOCAL,
+            "stage-codes": CODES,
+            "stream-depth": DEPTHS,
+            "q5-fan": FAN,
+        }
+    )
+    experiments["q5-lanes"] = LANES
+    experiments["q5-widths"] = EXPANDED
+    experiments["q5-pitches"] = PITCHES
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument(
         "suite",
@@ -804,6 +1087,15 @@ if __name__ == "__main__":
             "verify-q8",
             "verify-depths",
             "verify-q5",
+            "stage",
+            "reuse8",
+            "stream8",
+            "slender",
+            "shared8",
+            "shared8-batch",
+            "mixed-projection",
+            "panels",
+            "q5-repeat",
             "verify-columns",
             "routes",
             "replay-conv",
@@ -815,6 +1107,8 @@ if __name__ == "__main__":
             "joint-experts",
             "joint-prompt",
             "q5-prompt",
+            "q5-edges",
+            "q5-transfer",
             "short-swiglu",
             *experiments,
         ],
@@ -829,6 +1123,14 @@ if __name__ == "__main__":
     data = screen(
         args.root.resolve(),
         {
+            "stage-slab": "stage",
+            "stage-local": "stage",
+            "stage-codes": "stage",
+            "stream-depth": "stream8",
+            "q5-fan": "q5-edges",
+            "q5-lanes": "verify-q5",
+            "q5-widths": "verify-q5",
+            "q5-pitches": "q5-edges",
             "selected-block": "ordered-block",
             "joint-glu": "short-swiglu",
             "joint-attention": "attention",

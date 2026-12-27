@@ -45,7 +45,7 @@ def profile(doc):
         assert list(iterator) == []
 
 
-def ranks(doc):
+def ranks(doc, mixed=False):
     expected = dict(
         wrong_op="ValueError",
         wrong_root="ValueError",
@@ -54,12 +54,12 @@ def ranks(doc):
         disconnect="EOFError",
         dropped_ack="EOFError",
         wrong_digest="ValueError",
-        healthy=None,
     )
+    expected["mixed" if mixed else "healthy"] = None
     assert doc["host_staged"] is True
     for r, (name, status) in zip(doc["rows"], expected.items(), strict=True):
         assert (r["mode"], r["rejection"]) == (name, status)
-        assert (r["completed"], r["maximum"]) == ((2, 2) if status else (40, 12000))
+        assert (r["completed"], r["maximum"]) == ((2, 2) if status else (120 if mixed else 40, 12000))
         assert r["wire_bytes"] > 0
 
 

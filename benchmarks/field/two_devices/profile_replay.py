@@ -76,6 +76,7 @@ def metal(kind, report, folder):
     path.write_bytes(payload)
     sources = {("metalport", "ShiftSquare", "1"): (CODE, "shift", "square")}
     engine = SourceEngine(path, report, sources=sources)
+    profile = engine.capture_profile(max_cached_shapes=2)
     for n in report["rejected"]:
         try:
             engine({"features": torch.zeros((n, 3), device="mps")})
@@ -93,6 +94,11 @@ def metal(kind, report, folder):
             eager = engine({"features": x}, workspace=scratch)["scores"]
             y = bound(workspace=scratch)["scores"]
             assert torch.equal(original, x) and torch.equal(eager, y)
+            # This binding uses a different allocation on each invocation.
+            changed = x.clone()
+            z = profile({"features": changed}, workspace=scratch)["scores"]
+            assert torch.equal(changed, original) and torch.equal(z, y)
+            assert profile.cached_batches[-1] == n and len(profile.cached_batches) <= 2
             yield dict(n=n, source=encode(a), output=encode(y.cpu().numpy()))
         bound.close()
         try:
@@ -101,6 +107,8 @@ def metal(kind, report, folder):
             pass
         else:
             raise AssertionError("Released graph replayed")
+    profile.close()
+    assert not profile.cached_batches
 
 
 @torch.inference_mode()

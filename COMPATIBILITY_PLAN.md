@@ -28,7 +28,7 @@ The 30 local checks include the native-queue test on the verified PyTorch 2.14 b
 
 ## What remains after the RTX 4070 tests
 
-**47/47 checks feasible with the current devices and sources are complete.** Four tasks still depend on external inputs, listed below. This is the boundary of this 51-task plan. Broader compiler and runtime support remains [partial](CHECKLIST.md#partial-items).
+**47 of 51 tasks are complete.** Two Macs are now available for U15.3 when both GPUs are free. The [M2 and 4070 results](benchmarks/field/two_devices/M2.md) cover two physical ranks from different GPU families. Broader compiler and runtime support remains [partial](CHECKLIST.md#partial-items).
 
 The [latest verification](benchmarks/field/two_devices/README.md#verification-scope) repeated the live two-rank tests, extended the native Triton path to 68/68 and reran the Mac panels. The [upstream review](benchmarks/field/rtx/README.md#cupy-and-binary-execution) found no source correction for the pinned CuPy cases.
 
@@ -38,7 +38,7 @@ The [latest verification](benchmarks/field/two_devices/README.md#verification-sc
 | --- | --- | --- |
 | U04.1 | Corrected upstream source or authoritative solver specification | Keep original cases 5 and 104 pinned. Validate a correction under a new ID. |
 | U15.2 | Two NVIDIA GPUs with working multi-rank NCCL | Compare outputs, completion order and stream behavior. The laptop has one CUDA device. |
-| U15.3 | Two physical Apple GPUs | Run the ordered exchange on M5 and M2 with host staging and buffer reuse checks. |
+| U15.3 | A free window on both M5 and M2 | Run the ordered exchange with host staging, mixed precision, buffer reuse and fault checks. |
 | U15.4 | Both pairs above | Compare mismatches, timeout handling, peer loss and cleanup. |
 
 ### Dependencies and cost

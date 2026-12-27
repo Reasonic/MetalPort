@@ -160,6 +160,7 @@ def run(args):
         gpu_select=args.gpu_select,
         draft_rows=args.draft_rows,
         replay=args.replay,
+        retain_first=args.retain_first,
     ) as engine:
         result = compare(engine, ref[0], len(ref[1]), args.predictor, args.repeats)
         if result["output_sha256"] != digest(ref[1]) or result["text_sha256"] != digest(
@@ -186,6 +187,7 @@ def run(args):
                 gpu_select=args.gpu_select,
                 draft_rows=args.draft_rows,
                 replay=args.replay,
+                retain_first=args.retain_first,
             ),
         )
         with args.output.open("x") as f:

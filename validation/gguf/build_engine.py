@@ -9,6 +9,7 @@ from metalport.gguf import backend, build_moe
 from metalport.gguf.engine import build_engine, PLUGINS
 from . import build_replay_prune, build_verify_teams, build_short_q6
 from .build_prefill import HOST
+from . import build_projection_plan as planning, build_shared_projection as shared
 
 
 def patch_sources(raw, mode):
@@ -45,12 +46,96 @@ def joint_sources(raw, mode):
     return apply(shared_sources(raw, mode), "compact16", short=True)
 
 
+def coalesced_sources(raw, mode):
+    from .build_q5_lanes import apply
+
+    return apply(shared_sources(raw, mode), "reorder4")
+
+
+def tiled_sources(raw, mode):
+    from .build_q5_tiles import apply
+
+    return apply(coalesced_sources(raw, mode), "pitch128", large_only=True)
+
+
+def narrow_sources(raw, mode):
+    from .build_projection_stream import apply
+
+    return apply(shared_sources(raw, mode), "select8")
+
+
+def diagnostic_sources(raw, mode):
+    from .build_component_trace import instrument
+
+    return instrument(shared_sources(raw, mode))
+
+
+def tiled_diagnostic_sources(raw, mode):
+    from .build_component_trace import instrument
+
+    return instrument(tiled_sources(raw, mode))
+
+
+def graph_sources(raw, mode):
+    return planning.apply(shared_sources(raw, mode), "plan")
+
+
+def twin_sources(raw, mode):
+    return shared.patch_sources(raw, "twin2")
+
+
+def plane_sources(raw, mode):
+    return shared.patch_sources(raw, "planes2")
+
+
+def live_sources(raw, mode):
+    return shared.patch_sources(raw, "active2")
+
+
+def survey_sources(raw, mode):
+    return planning.apply(shared_sources(raw, mode), "survey")
+
+
+def combined_projection_sources(raw, mode):
+    from .build_mixed_projection import apply as mixed
+    from .build_q5_lanes import apply as lanes
+    from .build_q5_tiles import apply as tiles
+
+    sources = shared.patch_sources(raw, "twin2")
+    mixed(sources, "alternating")
+    lanes(sources, "reorder4")
+    return tiles(sources, "pitch128", large_only=True)
+
+
+def projection_sources(name):
+    from . import build_mixed_projection, build_q5_planes, build_q5_joint_layout
+
+    for module in (build_mixed_projection, build_q5_planes, build_q5_joint_layout):
+        if name in module.MODES and name not in ("control", "plan"):
+            return module.HASHES, lambda raw, mode: module.patch_sources(raw, name)
+    raise ValueError(name)
+
+
 VERIFICATION = {
+    "combined-projections": (shared.HASHES, combined_projection_sources),
+    "mixed-56": projection_sources("alternating"),
+    "packed-q5": projection_sources("split16_reorder4"),
+    "joint-q5": projection_sources("joint5_128_k_96_normal"),
+    "survey": (planning.HASHES, survey_sources),
+    "active-q8": (shared.HASHES, live_sources),
+    "graph-plan": (planning.HASHES, graph_sources),
+    "shared-q8": (shared.HASHES, twin_sources),
+    "planes-q8": (shared.HASHES, plane_sources),
     "q6-q8-joint": (build_short_q6.HASHES, joint_sources),
     "standard": (build_verify_teams.HASHES, patch_sources),
     "q6": (build_short_q6.HASHES, short_q6_sources),
     "q6-q8": (build_short_q6.HASHES, shared_sources),
     "q5-q6-q8": (build_short_q6.HASHES, paired_sources),
+    "q8-narrow": (build_short_q6.HASHES, narrow_sources),
+    "q5-lanes": (build_short_q6.HASHES, coalesced_sources),
+    "q5-tiles": (build_short_q6.HASHES, tiled_sources),
+    "trace-components": (build_short_q6.HASHES, diagnostic_sources),
+    "trace-q5-tiles": (build_short_q6.HASHES, tiled_diagnostic_sources),
 }
 
 
@@ -112,7 +197,7 @@ if __name__ == "__main__":
         "--verification",
         choices=tuple(VERIFICATION),
         default="standard",
-        help="Choose optional Q6_K and Q8_0 reuse, Q5_K token pairs or joint expert scheduling",
+        help="Choose an experimental schedule or trace-components for profiling only",
     )
     parser.add_argument(
         "--gate-step",

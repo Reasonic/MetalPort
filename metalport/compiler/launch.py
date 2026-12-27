@@ -37,6 +37,25 @@ def pipeline(kernel,source):
     return result
 
 
+def fit_threadgroup(op, source, block):
+    """Ask Metal to budget registers for the original CUDA block if needed."""
+    lanes = prod(block)
+    limit = getattr(op, 'max_threads_per_threadgroup', None)
+    if not isinstance(limit, int) or lanes <= limit:
+        return op
+    # Reducing physical dimensions would change lane IDs and barrier semantics.
+    # Recompile before dispatch, leaving the ordinary pipeline available for
+    # smaller blocks. shader() caches the variant by source and lane count.
+    entry = 'kernel void mp_run('
+    require(source.count(entry) == 1, 'Missing or ambiguous Metal entry point')
+    attribute = f'[[max_total_threads_per_threadgroup({lanes})]] '
+    tuned = shader(source.replace(entry, attribute + entry, 1))
+    require(lanes <= tuned.max_threads_per_threadgroup,
+            'Requested block exceeds the specialized Metal pipeline limit')
+    record('compiler/threadgroup_specialization')
+    return tuned
+
+
 def geometry(value):
     require(type(value) in (list,tuple) and 1<=len(value)<=3
             and all(type(x) is int and 0<x<2**31 for x in value),'Invalid launch geometry')
@@ -232,7 +251,7 @@ def run(kernel,grid,block,args,*,full,shared_mem,_trial=False,temporary=None,fre
         params.append(torch.tensor([*block,*grid],dtype=torch.int32,device='mps'))
         grid=block=(1,1,1)
         record('compiler/ordered_grid')
-    op=pipeline(kernel,source)
+    op=fit_threadgroup(pipeline(kernel,source),source,block)
     op(*params,flag,threads=tuple(a*b for a,b in zip(grid,block)),group_size=block)
     error=flag.item()
     if kernel.ordered_grid:

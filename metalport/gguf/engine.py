@@ -39,6 +39,7 @@ def build_engine(source, backend, *, variant="packed"):
     lib = root / variant
     gguf.check_binary(lib, stock=False)
     hashes = {name: gguf.sha(lib / name) for name in LIBS}
+    planes = b"mp_prepare_q8" in (lib / "libggml-metal.1.dylib").read_bytes()
     with tempfile.TemporaryDirectory(dir=lib) as tmp:
         out = Path(tmp) / WORKER
         subprocess.run(
@@ -65,6 +66,7 @@ def build_engine(source, backend, *, variant="packed"):
                 "-lggml",
                 "-lggml-base",
                 "-lggml-cpu",
+                *(["-DMP_LOAD_Q8", "-lggml-metal"] if planes else []),
                 "-Wl,-rpath,@loader_path",
                 "-o",
                 out,
@@ -119,6 +121,7 @@ class Engine:
         plugin="none",
         draft_rows=0,
         replay=False,
+        retain_first=False,
     ):
         if (
             variant not in gguf.VARIANTS
@@ -134,6 +137,8 @@ class Engine:
             or draft_rows not in (0, 16384, 32768, 65536, 131072)
             or type(gpu_select) is not bool
             or type(replay) is not bool
+            or type(retain_first) is not bool
+            or (retain_first and not replay)
         ):
             raise ValueError("Invalid native engine settings")
         path = Path(model).absolute()
@@ -157,6 +162,12 @@ class Engine:
         # the multi-output dispatch site. Ordinary packed builds omit it.
         metal = (root / "libggml-metal.1.dylib").read_bytes()
         self.can_verify = b"MP_VERIFY_WIDTH" in metal
+        if b"MP_LIVE_PLANES" in metal:
+            env["MP_LIVE_PLANES"] = "1"
+        if b"mp_prepare_q8" in metal:
+            if b"MP_LOAD_PLANES" not in (root / WORKER).read_bytes():
+                raise ValueError("Rebuild the worker with Q8 plane support")
+            env["MP_LOAD_PLANES"] = "1"
         if draft_rows:
             if b"MP_DRAFT_ROWS" not in metal:
                 raise ValueError("This build has no draft head shortlist")
@@ -165,6 +176,10 @@ class Engine:
             if b"MP_DRAFT_REPLAY" not in (root / "libllama.1.dylib").read_bytes():
                 raise ValueError("This build has no draft replay support")
             env["MP_DRAFT_REPLAY"] = "all"
+        if retain_first:
+            if b"MP_MTP_RETAIN_FIRST" not in (root / WORKER).read_bytes():
+                raise ValueError("Rebuild the worker to retain the first draft row")
+            env["MP_MTP_RETAIN_FIRST"] = "1"
         self._routes = {}
         self._route_depths = {}
         self.plugin = plugin
@@ -202,6 +217,17 @@ class Engine:
             )
         data = json.loads(line)
         if "error" in data:
+            # The native graph API only reports a generic status. Metal writes
+            # the specific failure to stderr before the worker exits. Avoid
+            # surfacing unrelated log contents or retrying a partial stream.
+            if data["error"] == "graph execution failed":
+                self._log.seek(0, os.SEEK_END)
+                self._log.seek(max(0, self._log.tell() - 8192))
+                if b"kIOGPUCommandBufferCallbackErrorOutOfMemory" in self._log.read():
+                    raise RuntimeError(
+                        "Metal ran out of unified memory during graph execution. "
+                        "Free memory before starting a new engine or use a smaller context."
+                    )
             raise RuntimeError(data["error"])
         return data
 

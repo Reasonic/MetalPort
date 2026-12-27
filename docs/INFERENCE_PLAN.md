@@ -8,6 +8,21 @@
 
 [Compatibility checkpoint](../COMPATIBILITY_PLAN.md#what-remains-after-the-rtx-4070-tests) · [Research and sources](INFERENCE_RESEARCH.md) · [Existing runner](QWEN4_METALPORT.md) · [Recurrent replay experiment](QWEN4_REPLAY.md)
 
+[Whole-request comparisons including Inferrax](../benchmarks/comparison/INFERENCE.md) · [Rust and Metal layer benchmark](../validation/rust_layer/README.md)
+
+**Current focus** — Reduce dense projection and MoE expert time with original implementations. Measure both full requests and the operations they exercise. The [paired FP8 results on M2](../validation/fp8_reuse/README.md) cover dense and routed operations with DeepSeek-R1 and V3 weights. The [M5 Qwen4 trials and fresh profiles](DENSE_EXPERT_TRIALS.md) measure whole requests separately.
+
+## Muse Glimmer 1.5
+
+**Required for benchmarking and advertising.** Use [Meta’s 30B dense model](https://research.meta.ai/blog/muse-glimmer-1-5) alongside Qwen4 to check whether improvements transfer beyond mixture-of-experts workloads. The [M5 Max scheduling-only comparison](M5_MAX_TRIALS.md#muse-glimmer-15-direct-generation) matched stock scores, text and tokens in 15/15 pairs. Savings of 0.11%, 0.07% and 0.25% at 2K, 16K and 32K fell below the 3% threshold. Hold all performance claims for Muse. Keep the existing Qwen4 targets and cross-model quality checks in place.
+
+- [x] **Pin the text checkpoint on the M5 Max.** Verified [INT4 Q4_K revision 916bf4e](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/tree/916bf4e6737f6e99751310a7d4c569f21da516aa) at 15,686,273,440 bytes with SHA-256 `ded20b3bb3e98b9872a53e6e4c59b4b2e4c77d793c9559ac5c534d415addeb91`. The [direct benchmark](../validation/gguf/muse_direct.py) checks the stock server prefix, then runs identical workers against stock and lab libraries. Timing uses fresh 2K coding, 16K order analysis and 32K source prompts. No draft checkpoint is needed.
+- [x] **Isolate numerical compatibility.** The [library swap test](M5_MAX_TRIALS.md#component-isolation-on-the-coding-input) reproduced the first-row score difference with the optimized Metal library alone. Replacing the graph runtime alone matched stock. The scheduling-only build changed the first command buffer boundary while retaining the original shader source. It matched the first score row, all retained scores and the generated text and tokens on the coding fixture. Exclude the combined Qwen4 library from Muse timing claims until the responsible operation is identified and corrected.
+
+- [ ] **Verify the setup.** Use the [official GGUF release](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/tree/main) and pin the revision and checksum of `Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf`. Confirm that both MetalPort and an unmodified llama.cpp build support it. Record the exact builds, active kernels and any fallback. Disable speculative decoding on both sides. If either runtime cannot run the same checkpoint, record the blocker.
+- [ ] **Measure the same work.** On the same Mac, match the input tokens, chat template, reasoning effort, KV precision, output length and cache state. Start with a coding task, then run fresh 16K and 32K prompts. Use at least five alternating pairs per workload. Record median time to first token, prompt and generation tokens/s, total seconds, variation and peak memory. Check greedy output and reference scores before claiming a gain. Keep image and video workloads separate from text results.
+- [ ] **Prepare the public comparison.** Draft a short README entry and a promotional graphic using the verified results. Show both absolute times, the baseline, Mac chip and memory, model precision, workload size and a link to reproducible results with quality checks. Label each model separately. Claim a speedup only where paired timings exceed noise and pass the project’s quality checks. Keep drafts local until publication is authorized.
+
 ## Goals on the 10-core M5 with 32 GB
 
 Use Qwen4-35B-A3B UD-IQ4_XS as the first test. The goal is a faster complete answer with the same model and output. These are [archived direct-generation measurements](QWEN4_METALPORT.md#results-on-m5) and engineering targets. The targets are unproven.
@@ -58,7 +73,12 @@ If even perfect proposals miss 90, fix verification first. If verification fits 
 
 - [x] Measure [Q5_K token pairs, IQ4_XS gate sharing, Q4_K two-way and four-way down projections and Q6_K load order](WEIGHT_REUSE.md). Keep the measured Q5 candidate opt-in and retain the existing default.
 - [x] Test [shared routing across gate, up, SwiGLU and down](JOINT_EXPERTS.md) for prompt processing and short verification. Keep the combined schedule experimental.
-- [ ] Profile mixed expert routing and dense projection costs together under sustained load. Require an end-to-end gain on representative fresh requests before enabling a new schedule.
+- [x] [Profile dense projections, attention and routed experts](COMPONENT_PROFILE.md) on a fresh long request and test Q5_K lane and tile layouts.
+- [x] Compare [lossless Q5 layouts, mixed Q5/Q6 dispatch and joint scheduling](PROJECTION_SEARCH.md) across prompt and verification shapes and real requests.
+- [x] Test [shared activations, lossless weight layouts, graph planning and first-row reuse](SHARED_PROJECTIONS.md) with full score checks. Keep these paths experimental.
+- [x] Test [precomputed weight panels, eight-way reuse and on-chip Q8_0 streaming](DENSE_PANELS.md) on independent matrix shapes and paired model requests.
+- [x] Compare [Rust command replay and fused K/V conversion](../validation/rust_layer/README.md) against the packed b13044 backend. All 15 cases matched exactly. Only two SmolLM2 cases cleared the speed screen.
+- [ ] Require repeatable end-to-end gains on independent fresh requests before enabling a dense schedule by default.
 
 | Work | First experiment | How to decide |
 | --- | --- | --- |
@@ -77,7 +97,7 @@ Dispatch by device capabilities, model features, tensor layout and measured shap
 - [x] Check suffix lookup on [repeated tool-call text and edited endings](ENGINE_REUSE.md) on three models. The lookup path is opt-in. These tests cover text generation, excluding execution of tools.
 - [x] Add [measured proposal depth selection](NATIVE_ENGINE.md#choosing-a-faster-path) for fresh requests. Keep direct as the fallback when no depth qualifies.
 - [ ] Select depth, including zero, from observed time per committed token and expected remaining answer length. Reset on workload changes. Charge misses, retries, setup and rollback to the candidate.
-- [ ] Consider training an independent parallel predictor only if the measured verifier has room and both simpler approaches fail to use it. Require a documented training-data license and separate validation per target family. Exclude Splash code, DFlash2, its weights and its services.
+- [ ] Consider training an independent parallel predictor only if the measured verifier has room and both simpler approaches fail to use it. Require a documented training-data license and separate validation per target family. Exclude Splash code and services. The Apache-2.0 [DFlash2 draft](DFLASH2.md) is approved for an optional trial.
 
 ## 4. Make repeated work faster without inflating prompt numbers
 

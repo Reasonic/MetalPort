@@ -79,6 +79,11 @@ def arguments(parser):
             action="store_true",
             help="Use a replay-enabled draft plugin build",
         )
+        cmd.add_argument(
+            "--retain-first",
+            action="store_true",
+            help="Experimentally reuse the first verified draft row with --replay",
+        )
     panel.set_defaults(predictor="adaptive")
     for cmd in (run, test, serve, panel):
         cmd.add_argument(
@@ -130,6 +135,7 @@ def native(args):
         gpu_select=args.gpu_select,
         draft_rows=args.draft_rows,
         replay=args.replay,
+        retain_first=args.retain_first,
     )
 
 
@@ -190,6 +196,7 @@ def run(args):
         or args.stream
         or args.stats
         or args.replay
+        or args.retain_first
         or args.draft_rows
     ):
         raise ValueError("Select --engine native to use native execution options")

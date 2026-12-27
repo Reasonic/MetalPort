@@ -59,3 +59,29 @@ def stream_attention(
         k = tl.advance(k, (64, 0))
         v = tl.advance(v, (64, 0))
     tl.store(dst, acc / denom[:, None], boundary_check=(0,))
+
+
+@triton.jit
+def retained_attention(
+    Q, K, V, Output, M, N, D: tl.constexpr, S: tl.constexpr, scale, CAUSAL: tl.constexpr
+):
+    start = tl.program_id(0) * 16
+    q = tl.make_block_ptr(Q, (M, D), (D, 1), (start, 0), (16, D), (1, 0))
+    k = tl.make_block_ptr(K, (N, D), (D, 1), (0, 0), (64, D), (1, 0))
+    v = tl.make_block_ptr(V, (N, D), (D, 1), (0, 0), (64, D), (1, 0))
+    dst = tl.make_block_ptr(Output, (M, D), (S, 1), (start, 0), (16, D), (1, 0))
+    x = tl.load(q, boundary_check=(0,), padding_option="zero")
+    y = tl.load(k, boundary_check=(0,), padding_option="zero")
+    z = tl.load(v, boundary_check=(0,), padding_option="zero")
+    scores = tl.dot(x, tl.trans(y), allow_tf32=False) * scale
+    cols = tl.arange(0, 64)
+    rows = start + tl.arange(0, 16)
+    scores = tl.where(cols[None, :] < N, scores, float("-inf"))
+    if CAUSAL:
+        scores = tl.where(rows[:, None] >= cols[None, :], scores, float("-inf"))
+    # Keep singleton axes throughout the softmax. The online path uses exp2.
+    peak = tl.max(scores, axis=-1, keep_dims=True)
+    u = tl.exp2((scores - peak) * 1.4426950408889634)
+    p = u / tl.sum(u, axis=1, keep_dims=True)
+    out = tl.dot(p, z, input_precision="ieee")
+    tl.store(dst, out, boundary_check=(0,))

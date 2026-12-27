@@ -7,6 +7,7 @@ seed generation use PyTorch before launching the native executable.
 from contextlib import contextmanager, nullcontext
 import ctypes as C
 from functools import lru_cache
+import platform
 from pathlib import Path
 import subprocess
 import sys
@@ -36,6 +37,14 @@ _OPS = {
 
 _KINDS = {torch.float32: 0, torch.bfloat16: 1, torch.int64: 2, torch.int32: 3,
           torch.float16: 0, torch.bool: 4}
+
+
+@lru_cache(maxsize=1)
+def _stage_input_silu():
+    # On macOS 15 the tested 2.14 MPS SiLU differs from MPSGraph's exp/div.
+    # Round externally supplied activations once before graph consumers.
+    return (torch.version.git_version == "08187d9e0fba026dc8217405802ab5381dc88d90"
+            and platform.mac_ver()[0].split(".")[0] == "15")
 
 
 class _Node(C.Structure):
@@ -110,6 +119,7 @@ class _Capture(TorchDispatchMode):
         self.written = set()
         self.failed = False
         self.dense_outputs = set()
+        self.silu_inputs = {}
 
     extended = False
     random = False
@@ -238,7 +248,7 @@ class _Capture(TorchDispatchMode):
                 or (kwargs and not (op in (1, 2) and kwargs == {"alpha": 1}))):
             raise Unsupported(f"Unsupported graph operation {name}")
         x = args[0]
-        self.register(x)
+        ptr = self.register(x)
         shape = x.shape
         b = -1
         if len(args) == 2:
@@ -254,6 +264,21 @@ class _Capture(TorchDispatchMode):
         if op == 7:
             self.node(x, op, b)
             return x
+        if (op == 9 and _stage_input_silu() and not getattr(self, "_branch_depth", 0)
+                and id(x) not in getattr(self, "views", {})
+                and id(x) not in getattr(self, "constants", {})
+                and ptr not in self.written and x.is_contiguous()):
+            # Stage only pre-replay values. A view, a branch, or an input
+            # written earlier in the graph must stay in its original order.
+            if self.extended:
+                self.inputs.add(ptr)
+            if ptr not in self.silu_inputs:
+                with torch.inference_mode(False), torch.no_grad():
+                    self.silu_inputs[ptr] = (x, torch.empty_like(x))
+            staged = self.silu_inputs[ptr][1]
+            out = torch.empty_like(x)
+            self.node(out, 7, self.node(staged))
+            return out
         a = self.node(x)
         out = x if name.split(".")[1].endswith("_") else torch.empty(shape, dtype=x.dtype, device=x.device)
         self.node(out, op, a, b)
@@ -511,6 +536,8 @@ class CUDAGraph:
         if self._backend == "aten":
             self._capture.run()
             return
+        for src, dst in self._capture.silu_inputs.values():
+            torch.ops.aten.silu.out(src, out=dst)
         if self._capture.random and self._seed is None:
             # Give each unseeded replay its own stream without consuming a
             # seed during capture or for an invalid replay.
