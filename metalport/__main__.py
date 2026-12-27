@@ -7,7 +7,7 @@ from .audit import audit
 
 def main(argv=None):
     p = argparse.ArgumentParser(description="Inspect or run PyTorch inference code on one device")
-    commands = p.add_subparsers(dest="mode", required=True)
+    commands = p.add_subparsers(dest="command_name", required=True)
     for mode, help_text in (("audit", "Inspect source without importing it"),
                             ("diff", "Print proposed source changes"),
                             ("prepare", "Plan in-memory routes and flag dependencies for review")):
@@ -48,9 +48,9 @@ def main(argv=None):
     cmd.add_argument("path")
     cmd.add_argument("arguments", nargs=argparse.REMAINDER, help="Arguments passed to the script")
     args = p.parse_args(argv)
-    if args.mode == "gguf":
+    if args.command_name == "gguf":
         return gguf.main(args)
-    if args.mode == "benchmark":
+    if args.command_name == "benchmark":
         import os
         import subprocess
         os.environ["PYTORCH_ENABLE_MPS_FALLBACK"]="0"
@@ -59,7 +59,7 @@ def main(argv=None):
         except (OSError, ValueError, RuntimeError, ImportError, subprocess.CalledProcessError) as error:
             p.exit(1, f"metalport benchmark: {error}\n")
         return
-    if args.mode == "run":
+    if args.command_name == "run":
         from .compat import run_script
         from .runtime import Unsupported
         if args.report and args.report.exists():
@@ -97,14 +97,14 @@ def main(argv=None):
             p.exit(1, f"metalport run: {error}\n")
         return
     try:
-        if args.mode == "prepare":
+        if args.command_name == "prepare":
             from .compat import prepare
             report = prepare(args.path)
         else:
             report, patch = audit(args.path)
     except OSError as error:
         p.error(str(error))
-    if args.mode == "diff":
+    if args.command_name == "diff":
         print(patch, end="")
         print(f'{len(report["findings"])} findings. Review the full audit before use.', file=sys.stderr)
     elif args.json:
@@ -112,7 +112,7 @@ def main(argv=None):
     else:
         for row in report["findings"]:
             print(f'{row["file"]}:{row["line"] or "-"} [{row["kind"]}] {row["action"]}')
-        if args.mode == "prepare":
+        if args.command_name == "prepare":
             print(f'{report["files_checked"]} files, {report["review_count"]} findings need review. Static plan only.')
         else:
             print(f'{report["files_checked"]} files, {len(report["findings"])} findings. Static hints only.')

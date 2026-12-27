@@ -8,6 +8,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
+
 from metalport import Engine
 from metalport.gguf import backend, cli, modes
 from metalport.gguf.engine import LIBS, WORKER
@@ -179,3 +181,18 @@ class ModeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@pytest.mark.parametrize("action", ["run", "serve"])
+@pytest.mark.parametrize("extra", [[], ["--mode", "exact"], ["--mode", "fast"]])
+def test_the_real_command_line_reaches_the_gguf_command(monkeypatch, action, extra):
+    """--mode once overwrote the variable that names the command, so run and serve crashed at start."""
+    from metalport import __main__ as entry
+    from metalport.gguf import cli
+
+    seen = []
+    monkeypatch.setattr(cli, "main", seen.append)
+    words = ["metalport", "gguf", action, "--backend", "b", "--model", "m", *extra]
+    monkeypatch.setattr("sys.argv", words + (["--prompt", "hi"] if action == "run" else []))
+    entry.main()
+    assert [(a.action, a.mode) for a in seen] == [(action, extra[1] if extra else "exact")]
