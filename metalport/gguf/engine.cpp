@@ -24,6 +24,12 @@ extern const std::vector<std::pair<std::string, ggml_tensor *>> &
 extern "C" size_t mp_prepare_q8(const ggml_tensor *, size_t);
 #endif
 
+// llm_arch_from_string and llm_arch_supports_rs_rollback of the pinned libllama. They are exported but not in
+// its public header. Bound by symbol name, because some builds include the header that defines the enum.
+unsigned mp_arch_id(const std::string &)
+    __asm__("__Z20llm_arch_from_stringRKNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEE");
+bool mp_arch_rolls_back(const unsigned &) __asm__("__Z29llm_arch_supports_rs_rollbackRK8llm_arch");
+
 namespace {
 using Json = nlohmann::json;
 using Ids = std::vector<llama_token>;
@@ -284,12 +290,28 @@ struct Runtime {
     const llama_vocab * vocab;
     int size, capacity, max_depth;
     bool hybrid, mtp;
+    // Set while the context has no rollback rows although speculation may ask for them.
+    bool late = false, select_on_gpu = false;
+    llama_context_params settings;
     std::string arch;
 
     std::string meta(const std::string & name) {
         char buf[256];
         int len = llama_model_meta_val_str(model.get(), name.c_str(), buf, sizeof(buf));
         return len > 0 && len < int(sizeof(buf)) ? std::string(buf,len) : "";
+    }
+
+    // Rollback rows slow down every recurrent step, also without speculation. The first
+    // speculative request gets a new context with them. Direct scores are the same either way.
+    void reserve_rollback() {
+        if (!late) return;
+        late = false;
+        cache = PrefixCache{};   // saved from the other memory layout
+        target.batch.reset();
+        target.ctx.reset();      // release first, both may not fit
+        settings.n_rs_seq = max_depth;
+        target.init(model.get(), settings, select_on_gpu);
+        check(int(llama_n_rs_seq(target.ctx.get())) == max_depth, "rollback unsupported");
     }
 
     Runtime(const char * path, int context, int depth, const std::string & name): capacity(context), max_depth(depth) {
@@ -329,12 +351,17 @@ struct Runtime {
         cp.n_ubatch = 2048;
         cp.n_threads = cp.n_threads_batch = 4;
         cp.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED;
-        cp.n_rs_seq = hybrid ? depth : 0;
+        // Qwen4 keeps its rows: its kernels were only measured with them.
+        late = hybrid && depth && !params.load_mtp && arch != "qwen4exp" &&
+               mp_arch_rolls_back(mp_arch_id(arch));
+        cp.n_rs_seq = hybrid && !late ? depth : 0;
         cp.kv_unified = false;
         cp.n_outputs_max = cp.n_outputs_max_per_seq = std::max(depth+1,4);
         bool gpu = std::getenv("MP_ENGINE_GPU_SELECT") != nullptr;
+        settings = cp;
+        select_on_gpu = gpu;
         target.init(m, cp, gpu);
-        if (hybrid) max_depth = std::min(depth, int(llama_n_rs_seq(target.ctx.get())));
+        if (hybrid && !late) max_depth = std::min(depth, int(llama_n_rs_seq(target.ctx.get())));
         if (params.load_mtp && max_depth) plugin=make_plugin(name, target, m, cp, gpu);
         mtp = bool(plugin);
     }
@@ -402,6 +429,7 @@ Json Runtime::run(const Json & req) {
     if (!depth || limit == 1) { mode = "direct"; fallback = "no speculation budget"; }
     check(mode == "direct" || mode == "mtp" || mode == "lookup", "unknown predictor");
     const bool head = mode == "mtp";
+    if (mode != "direct") reserve_rollback();
     ProposalRoute route(req);
     const int cache_mb = req.value("cache_mb",0);
     check(cache_mb >= 0 && cache_mb <= 1024, "invalid cache limit");

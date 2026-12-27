@@ -105,9 +105,35 @@ with Engine(model, backend=backend, mode="fast") as engine:
 | Chip | Exact mode | Fast mode |
 |---|---|---|
 | M5 family | Full speed: uses the GPU matrix unit | Full speed |
-| M1 to M4 | Shaders compile on an M2 with macOS 15.7. Runs on a GPU are pending | Its 60 extra kernels need the matrix unit and stay off. The remaining gain is not measured |
+| M1 to M4 | Runs on an M2 (16 GB, macOS 15.7) on five models, with the tokens of official llama.cpp and the score bits of its Metal library. M1, M3 and M4 are not tested | No use on the M2: its 60 extra kernels need the matrix unit and stay off, and the score bits equal exact mode |
 
 Builds target macOS 13.3, the same minimum as the official llama.cpp release. ggml compiles every shader file on every Mac, so a single kernel that names the matrix unit outside `GGML_METAL_HAS_TENSOR` stops the engine on M1 to M4. That was the case for both M5 Max builds of 27 December and for the optional `q6-q8-joint` build before this fix. [portable.py](../metalport/gguf/portable.py) now guards such kernels in every build and refuses what it cannot guard. The default verification build was not affected.
+
+On the M2, exact mode reads prompts 1 to 9% faster than official llama.cpp on Qwen3.5. On Qwen2.5 and SmolLM2 the difference is below 1%. Generation differs by at most 2%. Tokens/s, median of three rounds, [raw data](../evidence/gguf/m2-modes):
+
+| Model | Prompt tokens | Prompt, llama.cpp | Prompt, exact | Generation, llama.cpp | Generation, exact |
+|---|---|---|---|---|---|
+| Qwen3.5 9B Q4_K_M | 41 | 83.2 | 84.6 | 16.2 | 16.2 |
+| Qwen3.5 9B Q4_K_M | 663 | 161.9 | 163.8 | 16.1 | 16.2 |
+| Qwen3.5 9B Q4_K_M | 2,850 | 166.4 | 169.2 | 15.9 | 15.9 |
+| Qwen3.5 0.8B Q4_K_M | 41 | 690.9 | 742.2 | 108.1 | 109.6 |
+| Qwen3.5 0.8B Q4_K_M | 663 | 1,650.6 | 1,730.3 | 107.1 | 108.8 |
+| Qwen3.5 0.8B Q4_K_M | 2,850 | 1,659.4 | 1,770.3 | 102.7 | 104.6 |
+| Qwen3.5 0.8B, own conversion | 41 | 751.8 | 818.3 | 81.4 | 82.9 |
+| Qwen3.5 0.8B, own conversion | 663 | 1,833.8 | 1,929.1 | 80.9 | 82.0 |
+| Qwen3.5 0.8B, own conversion | 2,850 | 1,834.3 | 1,976.7 | 78.6 | 79.7 |
+| Qwen2.5 | 41 | 473.8 | 474.0 | 56.3 | 56.0 |
+| Qwen2.5 | 663 | 802.2 | 800.9 | 54.8 | 55.1 |
+| Qwen2.5 | 2,850 | 758.0 | 757.8 | 52.0 | 52.3 |
+| SmolLM2 | 41 | 1,891.8 | 1,888.0 | 145.2 | 147.5 |
+| SmolLM2 | 663 | 3,409.7 | 3,405.9 | 139.0 | 141.1 |
+| SmolLM2 | 2,850 | 2,716.0 | 2,715.5 | 122.7 | 124.0 |
+
+Tokens are compared up to the first end token, at most 64. For SmolLM2 at 663 and 2,850 tokens that is only one token, so the equal score bits of all 64 rows are the stronger check there. Except for SmolLM2, the speeds come from a worker build that linked two library functions differently from the current source, with the same logic.
+
+The worker reserves its rollback rows for recurrent models such as Qwen3.5 at the first speculative request, not at start. On the M2 this made direct generation 4 to 8% faster than the previous worker. It has not been run on an M5. Qwen4 keeps its rows from the start.
+
+This holds for direct generation, the default. Lookup speculation on Qwen3.5 0.8B Q4_K_M gave the same tokens but other score bits, also with the Metal library of llama.cpp. Calibration does not accept such a route.
 
 Check a Mac with [t_older_chips.mm](../validation/gguf/t_older_chips.mm) (compiler only) and [t_older_chips.py](../validation/gguf/t_older_chips.py) (tokens and speed against official llama.cpp). Set `GGML_METAL_TENSOR_DISABLE=1` to imitate an older GPU on an M5.
 
