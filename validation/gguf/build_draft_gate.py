@@ -75,6 +75,11 @@ def sources(mode):
     return cpp, header
 
 
+def headers(mode):
+    """The combined worker, mode "release", can draft from a separate GGUF. engine_plugins.h leaves that out where dflash2.h is missing."""
+    return ("proposal_route.h", "engine_plugins.h") + (("dflash2.h", "draft_depth.h") if mode == "release" else ())
+
+
 def build(source, control, dest, mode):
     source, dest = Path(source).resolve(), Path(dest)
     if any(backend.sha(source / k) != sha for k, sha in engine.HEADERS.items()):
@@ -97,7 +102,7 @@ def build(source, control, dest, mode):
             raise ValueError("Expected a regular worker")
         (root / "engine.cpp").write_text(cpp)
         (root / "qwen4_mtp.h").write_text(header)
-        for name in ("proposal_route.h", "engine_plugins.h"):
+        for name in headers(mode):
             shutil.copy2(Path(engine.__file__).with_name(name), root)
         subprocess.run(["clang++", "-O3", "-std=c++17", "-Wno-deprecated-declarations",
             *[f"-I{source / p}" for p in ("include", "common", "vendor", "vendor/sheredom", "ggml/include")],

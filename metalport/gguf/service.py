@@ -1,11 +1,12 @@
 """Serial loopback chat endpoint for a local greedy Engine."""
 
+import ipaddress
 import json
 import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from uuid import uuid4
 
-from .engine import _messages, _positive
+from .engine import REASONING, _messages, _positive
 
 
 def fields(body, context):
@@ -77,7 +78,7 @@ class ChatHandler(BaseHTTPRequestHandler):
         if "Origin" in self.headers or "Transfer-Encoding" in self.headers:
             self.send_error(403)
             return
-        engine = self.server.engine
+        engine, reasoning = self.server.engine, self.server.reasoning
         try:
             size = int(self.headers.get("Content-Length", "0"))
             if (
@@ -99,7 +100,7 @@ class ChatHandler(BaseHTTPRequestHandler):
         started = False
         try:
             if stream:
-                pieces = engine.stream(messages, max_tokens=count)
+                pieces = engine.stream(messages, max_tokens=count, reasoning=reasoning)
                 first = next(pieces, None)
 
                 def send(delta, finish=None):
@@ -118,9 +119,9 @@ class ChatHandler(BaseHTTPRequestHandler):
                     self.end_headers()
                     send(dict(role="assistant"))
                     if first is not None:
-                        send(dict(content=first))
+                        send(dict([first]))
                     for piece in pieces:
-                        send(dict(content=piece))
+                        send(dict([piece]))
                     send({}, engine.last_result["finish_reason"])
                     self.wfile.write(b"data: [DONE]\n\n")
                 finally:
@@ -128,8 +129,9 @@ class ChatHandler(BaseHTTPRequestHandler):
                     for _ in pieces:
                         pass
             else:
-                text = engine.generate(messages, max_tokens=count)
+                text = engine.generate(messages, max_tokens=count, reasoning=reasoning)
                 result = engine.last_result
+                message = result.get("message", dict(content=text))
                 n, m = len(result["input_ids"]), len(result["tokens"])
                 self.reply(
                     200,
@@ -139,12 +141,24 @@ class ChatHandler(BaseHTTPRequestHandler):
                         choices=[
                             dict(
                                 index=0,
-                                message=dict(role="assistant", content=text),
+                                message=dict(
+                                    role="assistant",
+                                    **{
+                                        k: v
+                                        for k, v in message.items()
+                                        if v or k == "content"
+                                    },
+                                ),
                                 finish_reason=result["finish_reason"],
                             )
                         ],
                         usage=dict(
-                            prompt_tokens=n, completion_tokens=m, total_tokens=n + m
+                            prompt_tokens=n,
+                            completion_tokens=m,
+                            total_tokens=n + m,
+                            prompt_tokens_details=dict(
+                                cached_tokens=result["stats"]["cache_n"]
+                            ),
                         ),
                     ),
                 )
@@ -160,18 +174,44 @@ class ChatHandler(BaseHTTPRequestHandler):
             engine.last_result = None
 
 
-def serve_local(engine, port):
+# The address the server listens on.
+HOST = "127.0.0.1"
+
+
+def only_this_computer():
+    """Whether nobody else can reach the server."""
+    return ipaddress.ip_address(HOST).is_loopback
+
+
+def make_server(engine, port, reasoning="auto"):
+    """A server for one engine that does not run yet. Port 0 takes a free one.
+
+    reasoning is an Engine.stream option. Parts go to reasoning_content and content.
+    """
+    if reasoning not in REASONING:
+        raise ValueError("Unknown reasoning option")
     if engine.cache_mb:
         raise ValueError("Disable prefix reuse on the shared endpoint")
+    if engine.shared_mb and not only_this_computer():
+        # Answer times show whether somebody used the same system prompt before.
+        raise ValueError("Share prompt beginnings only on a server for this computer")
+    server = HTTPServer((HOST, port), ChatHandler)
+    server.engine = engine
+    server.reasoning = reasoning
+    return server
+
+
+def serve_local(engine, port, reasoning="auto"):
     if not _positive(port, 65535):
         raise ValueError("Choose a valid port")
-    with HTTPServer(("127.0.0.1", port), ChatHandler) as server:
-        server.engine = engine
+    with make_server(engine, port, reasoning) as server:
         print(
-            "Local greedy API at http://127.0.0.1:%d/v1, %s mode"
-            % (server.server_port, engine.mode),
+            "Local greedy API at http://%s:%d/v1, %s mode"
+            % (HOST, server.server_port, engine.mode),
             flush=True,
         )
+        for line in engine.notices:
+            print(line, flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:

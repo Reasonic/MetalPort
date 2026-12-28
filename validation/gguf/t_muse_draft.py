@@ -4,18 +4,22 @@ python t_muse_draft.py OUT.json --model TARGET.gguf --draft DRAFT.gguf --worker 
 
 --worker DIR   folder with metalport-engine and its libraries
 --stock DIR    folder with the official llama-server. Adds the server arms
---arms LIST    of direct, draft, fixed (always the full depth), server, server-draft. Default: all that can run
+--arms LIST    of direct (a worker without the draft model, if asked for alone), draft, fixed (always the full depth), server, server-draft. Default: all that can run
 --prompts LIST of code, extract, summary, reason, story, source. Default: all
---tokens 160 --rounds 1 --depth 15 --context 4096 --batch 0 --sure 0 --costs "draft,feed,one row,..."
+--tokens 160 --rounds 1 --depth 15 --block 0 --context 4096 --batch 0 --sure 0 --costs "draft,feed,one row,..."
+               --block is the rows of one draft pass, 0 = as trained
+--steady -1    1: check all of up to 7 tokens, 0: the depth rule chooses, -1: as the chip's default
+--repeat 1     ask each prompt this many times in a row, to see slow repeats
+--trace        record every draft with its probabilities
 --audit        also compare the hash of all scores with direct generation (slower, not timed)
 --swap 1000    stop when swap grows by this many MB
 --limit 0      stop after this many seconds, 0 = never
 --wait         start once nobody used this Mac for five minutes and the GPU was quiet for 15 s
 
-Results are added to OUT.json, so arms can run in separate short jobs. Speed is (n - 1) tokens over generation time as
+Results are added to OUT.json, so arms and rounds can run in separate short jobs. --show only prints OUT.json. Speed is (n - 1) tokens over generation time as
 each engine reports it. Energy is the GPU's own counter over the whole request, prompt included.
 """
-import argparse, ctypes, ctypes.util, json, os, re, signal, socket, subprocess, sys, threading, time, urllib.request
+import argparse, ctypes, ctypes.util, json, os, re, signal, socket, statistics, subprocess, sys, threading, time, urllib.request
 from pathlib import Path
 
 PROMPTS = dict(
@@ -100,14 +104,25 @@ class Energy:
 
 
 class Worker:
-    def __init__(self, a, fixed=False):
+    def __init__(self, a, group):
+        fixed, plugin = "fixed" in group, "none" if group == ["direct"] and not a.audit else "dflash2"
         env = {k: v for k, v in os.environ.items() if not k.startswith(("MP_", "LLAMA_"))}
         env.update(MP_DRAFT_MODEL=str(a.draft), MP_DRAFT_SURE=str(a.sure), MP_DRAFT_FIXED=str(int(fixed)))
+        metal = (a.worker / "libggml-metal.1.dylib").read_bytes() if (a.worker / "libggml-metal.1.dylib").exists() else b""
+        for mark, name in ((b"MP_LIVE_PLANES", "MP_LIVE_PLANES"), (b"mp_prepare_q8", "MP_LOAD_PLANES")):
+            if mark in metal:       # as metalport.gguf.engine does
+                env[name] = "1"
+        if a.block:
+            env["MP_DRAFT_BLOCK"] = str(a.block)
+        if a.steady >= 0:
+            env["MP_DRAFT_STEADY"] = str(a.steady)
+        if a.trace:
+            env["MP_DRAFT_TRACE"] = "1"
         if a.costs:
             env["MP_DRAFT_COSTS"] = a.costs
         if a.batch:
             env["MP_ENGINE_BATCH"] = str(a.batch)
-        self.p = subprocess.Popen([a.worker / "metalport-engine", a.model, str(a.context), str(a.depth), "dflash2"],
+        self.p = subprocess.Popen([a.worker / "metalport-engine", a.model, str(a.context), str(a.depth), plugin],
                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=a.log, env=env)
         a.live.append(self.p)
         self.info = self.read()
@@ -122,7 +137,7 @@ class Worker:
         return d
 
     def ask(self, n, predictor, audit=False, **prompt):
-        self.p.stdin.write(json.dumps(dict(prompt, max_tokens=n, predictor=predictor, audit=audit)).encode() + b"\n")
+        self.p.stdin.write(json.dumps(dict(prompt, max_tokens=n, predictor=predictor, audit=audit, rounded=not audit)).encode() + b"\n")
         self.p.stdin.flush()
         r = self.read()
         s = r["stats"]
@@ -182,18 +197,21 @@ def same_until_end(a, b, ends):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    if "--show" in sys.argv:
+        return report(json.loads(Path(sys.argv[1]).read_text()), {200001, 200008})
     p.add_argument("out", type=Path)
     for name in ("model", "draft", "worker"):
         p.add_argument("--" + name, type=lambda s: Path(s).resolve(), required=True)
     p.add_argument("--stock", type=lambda s: Path(s).resolve())
     p.add_argument("--arms")
     p.add_argument("--prompts", default=",".join(PROMPTS))
-    for name, value in dict(tokens=160, rounds=1, depth=15, context=4096, batch=0, swap=1000, limit=0).items():
+    for name, value in dict(tokens=160, rounds=1, depth=15, context=4096, batch=0, block=0, swap=1000, limit=0, steady=-1, repeat=1).items():
         p.add_argument("--" + name, type=int, default=value)
     p.add_argument("--sure", type=float, default=0)
     p.add_argument("--costs")
     p.add_argument("--ends", default="200001,200008", help="End token IDs, for comparing answers")
     p.add_argument("--audit", action="store_true")
+    p.add_argument("--trace", action="store_true")
     p.add_argument("--wait", action="store_true")
     a = p.parse_args()
     arms = (a.arms or "direct,draft,fixed" + (",server,server-draft" if a.stock else "")).split(",")
@@ -225,7 +243,7 @@ def main():
         for group in filter(None, groups):
             if over:
                 break
-            engine = Server(a, group == ["server-draft"]) if "server" in group[0] else Worker(a, group == ["fixed"])
+            engine = Server(a, group == ["server-draft"]) if "server" in group[0] else Worker(a, group)
             served = isinstance(engine, Server)
             for n in names:      # the chat template runs once, then every arm gets the same IDs
                 if n not in done["ids"]:
@@ -237,12 +255,12 @@ def main():
                     engine.ask(8, "direct" if arm == "direct" else "mtp", ids=done["ids"][names[0]])
             for r in range(a.rounds):
                 for n in names:
-                    for arm in group if r % 2 == 0 else group[::-1]:
+                    for arm in [x for x in (group if r % 2 == 0 else group[::-1]) for _ in range(a.repeat)]:
                         ids = done["ids"][n]
                         x, t = energy.read(), time.perf_counter()
                         row = engine.ask(a.tokens, ids) if served else engine.ask(a.tokens, "direct" if arm == "direct" else "mtp", ids=ids)
                         row.pop("ids", None)
-                        row.update(arm=arm, prompt=n, round=r, prompt_n=len(ids), wall_ms=1e3 * (time.perf_counter() - t), joules=energy.between(x, energy.read()), swap_mb=swap_mb() - first_swap, depth=a.depth, worker=None if served else a.worker.name)
+                        row.update(arm=arm, prompt=n, round=r, prompt_n=len(ids), wall_ms=1e3 * (time.perf_counter() - t), joules=energy.between(x, energy.read()), swap_mb=swap_mb() - first_swap, depth=a.depth, block=a.block, sure=a.sure, steady=a.steady, worker=None if served else a.worker.name)
                         done["rows"].append(row)
                         a.out.write_text(json.dumps(done))
             if a.audit and not served:
@@ -267,25 +285,42 @@ def main():
 
 
 def report(done, ends):
+    """One line per arm and prompt: median and range over the rounds."""
+    def key(r):
+        return ("direct" if r["arm"] == "direct" else r["arm"], r["worker"], 0 if r["arm"] == "direct" else r["depth"], r.get("block", 0), r.get("sure", 0), r.get("steady", -1))
+
     rows = done["rows"]
     base = {r["prompt"]: r["tokens"] for r in reversed(rows) if r["arm"] == "direct"}
-    for arm in dict.fromkeys((r["arm"], r["worker"], r["depth"]) for r in rows):
-        mine = [r for r in rows if (r["arm"], r["worker"], r["depth"]) == arm]
-        print(f"\n{arm[0]} ({arm[1] or 'official'}, depth {arm[2]})")
-        for r in mine:
-            n, cycles = len(r["tokens"]), sum(r.get("widths", {}).values())
-            line = f"  {r['prompt']:8s} {r['tps'] or 0:6.1f} tokens/s  accepted {r['accepted']}/{r['drafted']}"
-            line += f"  {(n - 1) / cycles:4.1f} per check" if cycles else ""
-            line += f"  {r['joules'] / n:5.2f} J/token" if r["joules"] else ""
-            if r["prompt"] in base:
-                same, at = same_until_end(base[r["prompt"]], r["tokens"], ends)
-                line += "  same as direct" if same else f"  differs from direct at token {at}"
+    for arm in dict.fromkeys(map(key, rows)):
+        mine = [r for r in rows if key(r) == arm]
+        print(f"\n{arm[0]} ({arm[1] or 'official'}, depth {arm[2]}, block {arm[3] or 'full'}, sure {arm[4]:g}{', rule' if arm[5] == 0 else ', all' if arm[5] == 1 else ''})")
+        total = []
+        for name in dict.fromkeys(r["prompt"] for r in mine):
+            some = [r for r in mine if r["prompt"] == name and r["tps"]]
+            if not some:
+                continue
+            speed = sorted(r["tps"] for r in some)
+            mid = statistics.median(speed)
+            total.append((statistics.median(len(r["tokens"]) - 1 for r in some), mid))
+            x, joules = some[0], [r["joules"] / len(r["tokens"]) for r in some if r["joules"]]
+            line = f"  {name:8s} {mid:6.1f} tokens/s ({speed[0]:.1f}-{speed[-1]:.1f}, {len(some)}x)  accepted {x['accepted']}/{x['drafted']}"
+            cycles = sum(v for k, v in x.get("widths", {}).items() if k != "1")
+            line += f"  drafted cycles {cycles}, single {x['widths'].get('1', 0)}" if x.get("widths") and arm[0] != "direct" else ""
+            line += f"  {statistics.median(joules):5.2f} J/token" if joules else ""
+            line += f"  request {statistics.median(r['wall_ms'] for r in some) / 1e3:.1f} s, slowest {max(r['wall_ms'] for r in some) / 1e3:.1f}"
+            if name in base:
+                same = [same_until_end(base[name], r["tokens"], ends) for r in some]
+                line += "" if arm[0] == "direct" else "  same as direct" if all(x[0] for x in same) else f"  differs from direct at token {min(x[1] for x in same if not x[0])}"
             print(line)
-        time_ = sum((len(r["tokens"]) - 1) / r["tps"] for r in mine if r["tps"])
-        print(f"  all      {sum(len(r['tokens']) - 1 for r in mine if r['tps']) / max(time_, 1e-9):6.1f} tokens/s")
-        costs = next((r["draft"]["costs_ms"] for r in mine if r.get("draft")), None)
-        if costs:
+        if total:
+            print(f"  all      {sum(n for n, _ in total) / sum(n / v for n, v in total):6.1f} tokens/s")
+        drafts = [r["draft"] for r in mine if r.get("draft")]
+        if drafts:
+            costs = drafts[0]["costs_ms"]
             print("  costs ms: draft %.1f, feed %.1f, rows" % tuple(costs[:2]), " ".join(f"{i + 1}:{c:.0f}" for i, c in enumerate(costs[2:])))
+            if "reached" in drafts[0]:
+                n, k = ([sum(d[x][i] for d in drafts) for i in range(len(drafts[0][x]))] for x in ("reached", "right"))
+                print("  right at each position:", " ".join(f"{100 * b // a}%({a})" for a, b in zip(n, k) if a))
 
 
 if __name__ == "__main__":

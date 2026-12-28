@@ -15,9 +15,14 @@ HEADERS = {
     "common/chat.h": "03ed13cee4fe7e69fd6e4a8c878ab9ebc8a4b2e7a4957084d8974a9e29a3d531",
 }
 PLUGINS = ("none", "qwen4-mtp", "dflash2")
+# How chat requests can return a model's reasoning, see Engine.stream.
+REASONING = ("auto", "split", "raw")
 PREDICTORS = ("direct", "auto", "adaptive", "lookup", "mtp", "draft")
 # Exact kernels cover checks of up to 8 rows. Wider checks round differently.
 EXACT_DEPTH, FAST_DEPTH = 7, 15
+# Prompt batch for a separate draft model on M2 chips: as fast as the full batch there, with less memory.
+# The fast library's prompt kernels for these chips need 384 rows.
+DRAFT_BATCH = 512
 LIBS = (
     "libllama.1.dylib",
     "libllama-common.1.dylib",
@@ -96,10 +101,12 @@ def _messages(prompt):
         or not prompt
         or any(
             not isinstance(m, dict)
-            or set(m) != {"role", "content"}
+            or set(m) - {"reasoning_content"} != {"role", "content"}
             or m["role"] not in ("user", "assistant", "system")
             or not isinstance(m["content"], str)
-            or not m["content"].strip()
+            or not isinstance(m.get("reasoning_content", ""), str)
+            or ("reasoning_content" in m and m["role"] != "assistant")
+            or not (m["content"].strip() or m.get("reasoning_content", "").strip())
             for m in prompt
         )
     ):
@@ -107,16 +114,35 @@ def _messages(prompt):
     return prompt
 
 
+def _chip_is_m2():
+    chip = subprocess.run(
+        ["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True
+    ).stdout
+    return chip.split()[:2] == ["Apple", "M2"]
+
+
 class Engine:
     """Local single-sequence inference. Each instance owns one isolated session.
 
-    mode="exact" keeps the reference scores. mode="fast" uses rounded arithmetic,
+    mode="exact" keeps the reference scores. It drafts only with weight formats that are
+    known to keep them, see drafting_off, and else generates directly
+    and reports a "fallback" in the stats. mode="fast" uses rounded arithmetic,
     so answers can differ. It is limited to tested models unless allow_untested.
 
     plugin="dflash2" with draft_model=PATH and predictor="draft" proposes tokens
     from a separate DFlash2 GGUF. draft_sure is an optional minimum probability.
+    depth is the most tokens of one draft. Without it that is 3, and for dflash2
+    7 in exact and 15 in fast mode, where the plugin picks a depth up to it.
     draft_costs repeats an earlier run's depth choices, see its "draft" stats.
-    batch lowers the prompt batch, and with it memory. 0 keeps the default.
+    batch lowers the prompt batch, and with it memory. 0 keeps the default, which is
+    512 for dflash2 in fast mode on an M2, because the draft copies data of every row.
+
+    cache_mb keeps whole prompts for repeats. shared_mb keeps only what comes before
+    the first user message, so different chats read the same system prompt once.
+    Both are limits in MiB. With shared_mb every chat prompt stops at that point,
+    restored or not, so both ways compute the same scores. A model with a sliding
+    window cannot restore a longer prefix than that window with the same last bits,
+    so only fast mode keeps those.
     """
 
     mode = "exact"
@@ -129,8 +155,9 @@ class Engine:
         variant="packed",
         context=18432,
         predictor="direct",
-        depth=3,
+        depth=None,
         cache_mb=0,
+        shared_mb=0,
         gpu_select=False,
         plugin="none",
         draft_rows=0,
@@ -152,13 +179,18 @@ class Engine:
             or (draft_model is None) != (plugin != "dflash2")
             or not _positive(context)
             or context < 2
-            or not _positive(depth, FAST_DEPTH if plugin == "dflash2" else EXACT_DEPTH)
+            or not (
+                depth is None
+                or _positive(depth, FAST_DEPTH if plugin == "dflash2" else EXACT_DEPTH)
+            )
             or type(draft_sure) not in (int, float)
             or not 0 <= draft_sure <= 1
             or type(batch) is not int
             or (batch and not 32 <= batch <= 2048)
             or type(cache_mb) is not int
             or not 0 <= cache_mb <= 1024
+            or type(shared_mb) is not int
+            or not 0 <= shared_mb <= 1024
             or type(draft_rows) is not int
             or draft_rows not in (0, 16384, 32768, 65536, 131072)
             or type(gpu_select) is not bool
@@ -183,6 +215,7 @@ class Engine:
             predictor=predictor,
             depth=depth,
             cache_mb=cache_mb,
+            shared_mb=shared_mb,
             gpu_select=gpu_select,
             plugin=plugin,
             draft_rows=draft_rows,
@@ -198,7 +231,8 @@ class Engine:
         self.context = context
         self.predictor = predictor
         self.cache_mb = cache_mb
-        self.depth = depth
+        self.shared_mb = shared_mb
+        self._depth = depth  # as the user set it
         self.gpu_select = gpu_select
         self.last_result = None
         self._lock = threading.Lock()
@@ -208,7 +242,7 @@ class Engine:
     def _prepare(self, mode, allow_untested=False):
         """Check the library of a mode against all settings. Starts nothing."""
         opt = self._settings
-        if mode == "exact" and opt["depth"] > EXACT_DEPTH:
+        if mode == "exact" and (opt["depth"] or 0) > EXACT_DEPTH:
             raise ValueError("Exact mode checks at most 7 drafted tokens at a time")
         root = modes.resolve(
             opt["backend"], opt["variant"], mode, self.model, allow_untested
@@ -230,6 +264,8 @@ class Engine:
         # the multi-output dispatch site. Ordinary packed builds omit it.
         metal = (root / "libggml-metal.1.dylib").read_bytes()
         can_verify = b"MP_VERIFY_WIDTH" in metal
+        # What the library does with a check of drafted rows. Without it exact mode does not draft.
+        env["MP_ENGINE_ROUTES"] = "rows" if can_verify else ""
         if b"MP_LIVE_PLANES" in metal:
             env["MP_LIVE_PLANES"] = "1"
         if b"mp_prepare_q8" in metal:
@@ -248,8 +284,11 @@ class Engine:
             if b"MP_MTP_RETAIN_FIRST" not in (root / WORKER).read_bytes():
                 raise ValueError("Rebuild the worker to retain the first draft row")
             env["MP_MTP_RETAIN_FIRST"] = "1"
-        if opt["batch"]:
-            env["MP_ENGINE_BATCH"] = str(opt["batch"])
+        batch = opt["batch"]
+        if not batch and mode == "fast" and self.plugin == "dflash2" and _chip_is_m2():
+            batch = DRAFT_BATCH
+        if batch:
+            env["MP_ENGINE_BATCH"] = str(batch)
         if opt["draft_model"]:
             if b"MP_DRAFT_MODEL" not in (root / WORKER).read_bytes():
                 raise ValueError("Rebuild the worker to use a separate draft model")
@@ -265,6 +304,11 @@ class Engine:
         self._log = tempfile.TemporaryFile()
         self._proc = None
         self.mode = mode
+        # The most tokens of one draft. A separate draft model picks the depth itself up to this limit.
+        usual = 3
+        if self.plugin == "dflash2":
+            usual = EXACT_DEPTH if mode == "exact" else FAST_DEPTH
+        self.depth = self._depth or usual
         self._routes = {}
         self._route_depths = {}
         try:
@@ -313,6 +357,22 @@ class Engine:
             raise RuntimeError(data["error"])
         return data
 
+    @property
+    def drafting_off(self):
+        """Why this engine generates directly although a predictor is set, or None."""
+        why = self.capabilities.get("unproven_drafting")
+        if self.mode != "exact" or self.predictor == "direct" or not why:
+            return None
+        return (
+            f"Drafting is off: exact scores are not proven for it with {why}. "
+            "--mode fast allows drafting."
+        )
+
+    @property
+    def notices(self):
+        """What a user should read at start: parts of this mode that are off here."""
+        return [n for n in (self.capabilities.get("notice"), self.drafting_off) if n]
+
     def _exchange(self, req, result=None):
         if not self._lock.acquire(blocking=False):
             raise RuntimeError("Engine is busy")
@@ -336,11 +396,15 @@ class Engine:
                         self.last_result = event
                         tail = decoder.decode(b"", final=True)
                         if tail:
-                            yield tail
+                            yield ("content", tail) if req.get("reasoning") else tail
                     break
+                if "parts" in event:
+                    # reasoning_content comes before content.
+                    yield from sorted(event["parts"].items(), reverse=True)
+                    continue
                 piece = decoder.decode(bytes(event["bytes"]))
                 if piece:
-                    yield piece
+                    yield ("content", piece) if req.get("reasoning") else piece
         finally:
             try:
                 if not completed:
@@ -348,7 +412,9 @@ class Engine:
             finally:
                 self._lock.release()
 
-    def _request(self, prompt, max_tokens, predictor, *, audit=False, ids=False):
+    def _request(
+        self, prompt, max_tokens, predictor, *, audit=False, ids=False, reasoning=None
+    ):
         mode = self.predictor if predictor is None else predictor
         if mode == "draft":
             mode = "mtp"  # the worker's name for its draft plugin
@@ -356,6 +422,7 @@ class Engine:
             mode not in PREDICTORS
             or not _positive(max_tokens, self.context - 1)
             or (audit and self.gpu_select)
+            or reasoning not in (None, *REASONING)
         ):
             raise ValueError("Invalid generation settings or GPU score audit")
         if ids:
@@ -373,9 +440,13 @@ class Engine:
             max_tokens=max_tokens,
             predictor=mode,
             cache_mb=self.cache_mb,
+            shared_mb=self.shared_mb,
+            rounded=self.mode == "fast",
+            exact=self.mode == "exact",
             audit=audit,
-            depth=self.depth,
         )
+        if self._depth:
+            req["depth"] = self._depth
         if mode == "mtp" and self.plugin == "none":
             raise ValueError("Explicitly select a compatible draft plugin")
         if mode == "auto":
@@ -391,10 +462,14 @@ class Engine:
         ):
             raise ValueError("Speculation requires the dedicated verification backend")
         req["ids" if ids else "messages"] = prompt if ids else _messages(prompt)
+        if reasoning:
+            req["reasoning"] = reasoning
         return req
 
-    def generate(self, prompt, *, max_tokens=512, predictor=None):
-        req = self._request(prompt, max_tokens, predictor)
+    def generate(self, prompt, *, max_tokens=512, predictor=None, reasoning=None):
+        """Return the raw text. With reasoning set, last_result["message"] may hold
+        the reasoning and the answer apart, see stream."""
+        req = self._request(prompt, max_tokens, predictor, reasoning=reasoning)
         result = {}
         list(self._exchange(req, result))
         return result["text"]
@@ -479,8 +554,16 @@ class Engine:
         """Measured proposal limits per workload. Absent routes use direct generation."""
         return self._route_depths.copy()
 
-    def stream(self, prompt, *, max_tokens=512, predictor=None):
-        req = self._request(prompt, max_tokens, predictor)
+    def stream(self, prompt, *, max_tokens=512, predictor=None, reasoning=None):
+        """Yield pieces of the raw text.
+
+        With reasoning set, yield ("reasoning_content" or "content", text) instead.
+        "auto" separates the two for models whose chat template supports reasoning,
+        such as Muse Glimmer and Qwen3.5. "split" also reads the answers of all
+        other models with their chat format. "raw" never does. A worker built before
+        this option existed returns raw text as content.
+        """
+        req = self._request(prompt, max_tokens, predictor, reasoning=reasoning)
         req["stream"] = True
         return self._exchange(req)
 

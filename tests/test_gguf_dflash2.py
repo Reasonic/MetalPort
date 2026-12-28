@@ -89,10 +89,8 @@ def test_minimum_probability_and_limits(rule):
     assert rule[4][0] == 2 and rule[4][1] >= 2 and rule[4][2] == 1 and rule[4][3] == 0
 
 
-@pytest.fixture(scope="module")
-def tiny(tmp_path_factory):
+def build_worker(folder):
     """A worker that uses one CPU thread. More threads sum one query and many queries in another order."""
-    folder = tmp_path_factory.mktemp("tiny")
     text = (FOLDER / "engine.cpp").read_text()
     threads = "cp.n_threads = cp.n_threads_batch = 4;"
     assert text.count(threads) == 1
@@ -101,8 +99,42 @@ def tiny(tmp_path_factory):
         (folder / name).write_bytes((FOLDER / name).read_bytes())
     include = [f"-I{PIN / d}" for d in ("include", "common", "vendor", "vendor/sheredom", "ggml/include")]
     subprocess.run(["clang++", "-O1", "-std=c++17", "-Wno-deprecated-declarations", *include, folder / "engine.cpp", f"-L{LIBS}", "-lllama-common",
-                    "-lllama", "-lggml", "-lggml-base", "-lggml-cpu", f"-Wl,-rpath,{LIBS}", "-o", folder / "worker"], check=True)
-    for name, known in (("sure", "6"), ("unsure", "0.5"), ("start", "6")):       # start: a model that wants a start token
+                    "-lllama", "-lggml", "-lggml-base", "-lggml-cpu", f"-Wl,-rpath,{LIBS}", "-o", folder / "metalport-engine"], check=True)
+    return folder
+
+
+class LlamaServer:
+    """The pinned llama-server on a free port."""
+
+    def __init__(self, model, *options):
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            self.port = s.getsockname()[1]
+        self.p = subprocess.Popen([LIBS / "llama-server", "-m", model, *options, "-c", "2048", "-t", "1", "-np", "1", "--host", "127.0.0.1", "--port", str(self.port)],
+                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def __enter__(self):
+        for _ in range(100):
+            try:
+                urllib.request.urlopen(f"http://127.0.0.1:{self.port}/health", timeout=1)
+                break
+            except OSError:
+                time.sleep(.1)
+        return self
+
+    def __exit__(self, *_):
+        self.p.terminate()
+        self.p.wait(10)
+
+    def post(self, path, **body):
+        q = urllib.request.Request(f"http://127.0.0.1:{self.port}{path}", json.dumps(body).encode(), {"Content-Type": "application/json"})
+        return json.load(urllib.request.urlopen(q, timeout=60))
+
+
+@pytest.fixture(scope="module")
+def tiny(tmp_path_factory):
+    folder = build_worker(tmp_path_factory.mktemp("tiny"))
+    for name, known in (("sure", "6"), ("unsure", "0.5"), ("start", "6"), ("half", "6")):       # start: a model that wants a start token. half: FP16 layers
         (folder / name).mkdir()
         subprocess.run([sys.executable, "-B", ROOT / "validation/gguf/t_draft_tiny.py", PIN / "gguf-py", folder / name / "target.gguf", folder / name / "draft.gguf", known, name], check=True)
     return folder
@@ -111,7 +143,7 @@ def tiny(tmp_path_factory):
 class Worker:
     def __init__(self, folder, pair="sure", context=2048, **env):
         env = {"MP_DRAFT_MODEL": folder / pair / "draft.gguf", "MP_DRAFT_COSTS": COSTS, **env}
-        self.p = subprocess.Popen([folder / "worker", folder / pair / "target.gguf", str(context), "15", "dflash2"], stdin=subprocess.PIPE,
+        self.p = subprocess.Popen([folder / "metalport-engine", folder / pair / "target.gguf", str(context), "15", "dflash2"], stdin=subprocess.PIPE,
                                   stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env={**os.environ, **{k: str(v) for k, v in env.items() if v is not None}})
         self.info = json.loads(self.p.stdout.readline())
 
@@ -139,29 +171,10 @@ IDS = [(i * i * i + i // 5 + 3) % 7 for i in range(1500)]
 def test_chat_has_the_same_start_as_llama_cpp(tiny, pair):
     """The chat helper drops a start token from the text, and the tokenizer has to add it again."""
     messages = [dict(role="user", content="ab<|end|>ab")]
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        port = s.getsockname()[1]
-    server = subprocess.Popen([LIBS / "llama-server", "-m", tiny / pair / "target.gguf", "-c", "2048", "-t", "1", "-np", "1", "--jinja", "--host", "127.0.0.1",
-                               "--port", str(port)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-
-    def post(path, **body):
-        q = urllib.request.Request(f"http://127.0.0.1:{port}{path}", json.dumps(body).encode(), {"Content-Type": "application/json"})
-        return json.load(urllib.request.urlopen(q, timeout=60))
-
-    try:
-        for _ in range(100):
-            try:
-                urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=1)
-                break
-            except OSError:
-                time.sleep(.1)
-        theirs = post("/v1/chat/completions", messages=messages, max_tokens=4, temperature=0)["usage"]["prompt_tokens"]
-        text = post("/apply-template", messages=messages)["prompt"]
-        want = post("/tokenize", content=text, add_special=True, parse_special=True)["tokens"]
-    finally:
-        server.terminate()
-        server.wait(10)
+    with LlamaServer(tiny / pair / "target.gguf", "--jinja") as server:
+        theirs = server.post("/v1/chat/completions", messages=messages, max_tokens=4, temperature=0)["usage"]["prompt_tokens"]
+        text = server.post("/apply-template", messages=messages)["prompt"]
+        want = server.post("/tokenize", content=text, add_special=True, parse_special=True)["tokens"]
     with Worker(tiny, pair) as w:
         w.p.stdin.write(json.dumps(dict(messages=messages, max_tokens=4, predictor="direct", stop_eos=False)).encode() + b"\n")
         w.p.stdin.flush()
@@ -184,6 +197,20 @@ def test_drafting_keeps_tokens_and_every_score(tiny):
 
 
 @needs_libs
+def test_only_fast_mode_drafts_across_a_cache_page(tiny):
+    """250 tokens leave room for 5 drafted ones in the first page of 256 positions. Only fast mode checks 8 rows there."""
+    with Worker(tiny, MP_DRAFT_FIXED=1) as w:
+        got = {}
+        for name, extra in dict(exact={}, fast=dict(rounded=True, audit=False), compared=dict(rounded=True)).items():
+            w.p.stdin.write(json.dumps({**dict(ids=IDS[:250], max_tokens=9, predictor="mtp", depth=7, stop_eos=False, audit=True), **extra}).encode() + b"\n")
+            w.p.stdin.flush()
+            got[name] = json.loads(w.p.stdout.readline())
+        assert got["fast"]["tokens"] == got["exact"]["tokens"] == got["compared"]["tokens"]
+        rows = {name: r["stats"]["widths"] for name, r in got.items()}
+        assert "8" in rows["fast"] and "8" not in rows["exact"] and rows["compared"] == rows["exact"]
+
+
+@needs_libs
 def test_depths_repeat_and_follow_the_table(tiny):
     with Worker(tiny) as a, Worker(tiny) as b, Worker(tiny, MP_DRAFT_COSTS="30,3," + ",".join(str(100 * i) for i in range(1, 17))) as dear:
         first, again, other = a(IDS[:90], 300)[2], a(IDS[:90], 300)[2], b(IDS[:90], 300)[2]
@@ -199,15 +226,43 @@ def test_saved_prefix_restores_the_draft(tiny):
     with Worker(tiny, MP_ENGINE_BATCH=64) as w:
         want = {n: w(IDS[:n], 200, "direct") for n in (700, 650)}
         for n, cached in ((700, 0), (700, 640), (650, 640), (650, 640), (700, 640)):
-            got = w(IDS[:n], 200, cache_mb=64)
+            got = w(IDS[:n], 200, cache_mb=64, rounded=True)        # longer than the target's window, see the next test
             assert got[:2] == want[n][:2] and got[2]["cache_n"] == cached and got[2]["accepted_n"] > 0
 
 
 @needs_libs
+def test_a_prefix_beyond_the_window_is_not_restored_in_exact_mode(tiny):
+    """The saved state has no rows older than the window. The others move in the cache, and longer batches then round differently."""
+    with Worker(tiny, MP_ENGINE_BATCH=64) as w:
+        want = w(IDS[:1000], 60, "direct")
+        for rounded in (False, True):
+            w(IDS[:700], 5, "direct", cache_mb=64, rounded=rounded)
+            tokens, scores, stats = w(IDS[:1000], 60, "direct", cache_mb=64, rounded=rounded)
+            assert tokens == want[0] and stats["cache_n"] == (640 if rounded else 0)
+            assert rounded or scores == want[1]
+
+
+@needs_libs
+@pytest.mark.parametrize("pair, routes, why", [("sure", "rows", ""), ("sure", "", "a library without one-row checks"), ("half", "rows", "f16")])
+def test_exact_requests_draft_only_where_the_scores_are_proven(tiny, pair, routes, why):
+    """On Metal a check of several rows uses other kernels than one row. The exact library prevents that for some formats."""
+    with Worker(tiny, pair, MP_ENGINE_ROUTES=routes) as w:
+        assert w.info["unproven_drafting"] == why
+        want = w(IDS[:90], 60, "direct", exact=True)
+        assert not want[2]["fallback"]
+        for mode in ("lookup", "mtp"):
+            got = w(IDS[:90], 60, mode, exact=True)
+            assert got[:2] == want[:2] and got[2]["predictor"] == ("direct" if why else mode)
+            assert bool(got[2]["draft_n"]) != bool(why) and why in got[2]["fallback"] and bool(got[2]["fallback"]) == bool(why)
+            assert w(IDS[:90], 60, mode)[2]["draft_n"]          # fast mode may always draft
+
+
+@needs_libs
 def test_costs_are_measured_at_load(tiny):
+    """Draft pass, feeding it, one check per row count, and the shorter draft pass."""
     with Worker(tiny, MP_DRAFT_COSTS=None) as w:
         report = w(IDS[:20], 30)[2]["draft"]
-        assert len(report["costs_ms"]) == 18 and all(x > 0 for x in report["costs_ms"])
+        assert len(report["costs_ms"]) == 2 + 16 + 1 and all(x > 0 for x in report["costs_ms"])
 
 
 @needs_libs
@@ -228,29 +283,13 @@ def test_a_target_is_not_a_draft(tiny):
 @pytest.mark.parametrize("pair", ["sure", "unsure"])
 def test_same_drafts_as_llama_cpp(tiny, pair):
     """Same target tokens, and the same number of drafted and accepted tokens as the pinned llama-server."""
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        port = s.getsockname()[1]
-    server = subprocess.Popen([LIBS / "llama-server", "-m", tiny / pair / "target.gguf", "-md", tiny / pair / "draft.gguf", "--spec-type", "draft-dflash2",
-                               "--spec-draft-n-max", "15", "-c", "2048", "-t", "1", "-np", "1", "--host", "127.0.0.1", "--port", str(port)],
-                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    try:
-        for _ in range(100):
-            try:
-                urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=1)
-                break
-            except OSError:
-                time.sleep(.1)
-        with Worker(tiny, pair, MP_DRAFT_FIXED=1) as w:
-            for n in (10, 60, 150):
-                body = dict(prompt=IDS[:n], n_predict=90, temperature=0, top_k=1, ignore_eos=True, return_tokens=True, cache_prompt=False)
-                r = json.load(urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{port}/completion", json.dumps(body).encode(), {"Content-Type": "application/json"}), timeout=60))
-                tokens, _, stats = w(IDS[:n], 90)
-                assert tokens == r["tokens"]
-                assert (stats["draft_n"], stats["accepted_n"]) == (r["timings"]["draft_n"], r["timings"]["draft_n_accepted"])
-    finally:
-        server.terminate()
-        server.wait(10)
+    with LlamaServer(tiny / pair / "target.gguf", "-md", tiny / pair / "draft.gguf", "--spec-type", "draft-dflash2", "--spec-draft-n-max", "15") as server, \
+            Worker(tiny, pair, MP_DRAFT_FIXED=1) as w:
+        for n in (10, 60, 150):
+            r = server.post("/completion", prompt=IDS[:n], n_predict=90, temperature=0, top_k=1, ignore_eos=True, return_tokens=True, cache_prompt=False)
+            tokens, _, stats = w(IDS[:n], 90)
+            assert tokens == r["tokens"]
+            assert (stats["draft_n"], stats["accepted_n"]) == (r["timings"]["draft_n"], r["timings"]["draft_n_accepted"])
 
 
 def test_python_settings():

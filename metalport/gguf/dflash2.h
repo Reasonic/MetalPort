@@ -8,25 +8,37 @@
 // Worker settings, all read once at load:
 //   MP_DRAFT_MODEL  path of the draft GGUF (required)
 //   MP_DRAFT_SURE   stop before the first token below this probability, 0 to 1 (default 0: depth rule only)
-//   MP_DRAFT_COSTS  "draft,feed,one row,two rows,..." in ms. Replaces the measurement at load, so a run
-//                   can be repeated with the same depths. The report of a request lists the values in use.
+//   MP_DRAFT_COSTS  "draft,feed,one row,two rows,...[,short draft]" in ms. Replaces the measurement at load, so a
+//                   run can be repeated with the same depths. The report of a request lists the values in use.
 //   MP_DRAFT_FIXED  1: always check the full depth. For measurements only.
+//   MP_DRAFT_BLOCK  rows of every draft pass, 2 to the trained block. Default: the rule picks BRIEF rows or the
+//                   trained block each time. Fewer rows are faster, but the draft was not trained on them.
+//   MP_DRAFT_STEADY 1: check all of up to 7 tokens from a short pass, 0: let the depth rule choose. Default: 1 on
+//                   the M2 family, where that was the fastest for six kinds of text, 0 elsewhere.
+//   MP_DRAFT_TRACE  1: the report lists every draft as [position, tokens, probabilities]. For measurements only.
 #include "draft_depth.h"
+#include <sys/sysctl.h>
 
 struct DFlash2 final : ProposalSource {
     static constexpr const char * name = "dflash2";
-    static constexpr int CHUNK = 512;       // most rows given to the draft in one pass
+    static constexpr int CHUNK = 64;        // most rows given to the draft in one pass. llama.cpp reserves scores for all of them
+    static constexpr int BRIEF = 8;         // rows of a short draft pass, one tile of the few-row kernels
 
     Context & target;
     llama_model_ptr model;                  // before the context that uses it
     Context draft;
     DraftDepth rule;
-    int dim, choices, block, mask, window;
-    bool causal, fixed = false;
+    int dim, choices, block, mask, window;  // block: rows of one draft pass
+    bool causal, fixed = false, steady = false;
     std::vector<int> layers;                // the draft reads the inputs of these target layers
     const llama_vocab * vocab;
     // Verified target rows the draft has not read yet. They wait here while drafting pauses.
     std::vector<float> rows;
+    // Per position of a check, in this request: how often it was reached, and how often the guess was right.
+    std::vector<int> reached, right;
+    int asked = 0;
+    bool tracing = false;
+    Json trace = Json::array();
     int rows_at = 0, waiting = 0;
 
     static int number(const llama_model * m, const char * key, int missing) {
@@ -34,12 +46,24 @@ struct DFlash2 final : ProposalSource {
         return llama_model_meta_val_str(m,key,text,sizeof(text))>0 ? std::atoi(text) : missing;
     }
 
+    static bool m2_family() {
+        char text[128] = {};
+        size_t n = sizeof(text)-1;
+        return !sysctlbyname("machdep.cpu.brand_string",text,&n,nullptr,0) && !std::strncmp(text,"Apple M2",8);
+    }
+    // Depth of a request that names none. A request that asks for more than this gets the depth rule.
+    int usual_depth(int most) const override { return steady ? std::min(most,BRIEF-1) : most; }
+
     DFlash2(Context & main, llama_context_params cp) : target(main) {
         const char * path = std::getenv("MP_DRAFT_MODEL");
         check(path,"the dflash2 plugin needs a draft model");
         const auto * big = llama_get_model(target.ctx.get());
         auto mp = llama_model_default_params();
         mp.n_gpu_layers = 99;
+        // A pass reads a few hundred rows of these two tables. On the CPU side they stay in the file cache.
+        llama_model_tensor_buft_override tables[] = {
+            {"selector_(predecessor|successor)", ggml_backend_cpu_buffer_type()}, {nullptr,nullptr}};
+        mp.tensor_buft_overrides = tables;
         model.reset(llama_model_load_from_file(path,mp));
         check(bool(model),"failed to load the draft model");
         auto * m = model.get();
@@ -55,6 +79,11 @@ struct DFlash2 final : ProposalSource {
         check(dim==llama_model_n_embd(big) && llama_vocab_n_tokens(vocab)==llama_vocab_n_tokens(llama_model_get_vocab(big)),
               "the draft belongs to another model");
         check(block>=2 && block<=CHUNK && choices>0 && mask>=0 && mask<llama_vocab_n_tokens(vocab),"incomplete draft model");
+        if (const char * s = std::getenv("MP_DRAFT_BLOCK")) {
+            const int rows = std::atoi(s);
+            check(rows>=2 && rows<=block,"invalid MP_DRAFT_BLOCK");
+            block = rows;
+        }
         for (uint32_t i=0; i<llama_model_target_layer_ids_n(m); ++i) {
             layers.push_back(llama_model_target_layer_ids(m)[i]);
             // Past this point the target drops prompt rows it does not score.
@@ -63,6 +92,7 @@ struct DFlash2 final : ProposalSource {
         check(!layers.empty(),"incomplete draft model");
 
         const int most = std::min(int(cp.n_outputs_max),block);    // rows of the widest check
+        const bool both = !causal && !std::getenv("MP_DRAFT_BLOCK") && block>BRIEF;
         cp.n_rs_seq = 0;
         cp.ctx_other = target.ctx.get();    // the draft shares the target's embeddings and output head
         cp.n_ctx += 256;                    // a full block may reach past the last token of the target
@@ -73,11 +103,15 @@ struct DFlash2 final : ProposalSource {
         llama_set_embeddings_nextn(draft.ctx.get(),true,false);
         llama_set_causal_attn(draft.ctx.get(),causal);
 
+        reached.assign(block,0); right.assign(block,0);
         if (const char * s = std::getenv("MP_DRAFT_SURE")) rule.sure = std::stod(s);
         if (const char * s = std::getenv("MP_DRAFT_FIXED")) fixed = std::atoi(s)!=0;
+        steady = m2_family();
+        if (const char * s = std::getenv("MP_DRAFT_STEADY")) steady = std::atoi(s)!=0;
+        if (const char * s = std::getenv("MP_DRAFT_TRACE")) tracing = std::atoi(s)!=0;
         check(rule.sure>=0 && rule.sure<=1,"invalid draft probability");
         if (const char * s = std::getenv("MP_DRAFT_COSTS")) read_costs(s,most);
-        else measure(most);
+        else measure(most,both);
         reset(false);
     }
 
@@ -85,22 +119,23 @@ struct DFlash2 final : ProposalSource {
         std::vector<double> v;
         std::stringstream in(text);
         for (std::string part; std::getline(in,part,',');) v.push_back(std::stod(part));
-        check(int(v.size())==most+2,"MP_DRAFT_COSTS needs two values and one per row");
+        check(int(v.size())==most+2 || int(v.size())==most+3,"MP_DRAFT_COSTS needs two values and one per row");
         for (double x : v) check(std::isfinite(x) && x>=0,"invalid MP_DRAFT_COSTS");
         check(v[2]>0,"invalid MP_DRAFT_COSTS");
         rule.draft = v[0]; rule.feed = v[1];
-        rule.check.assign(v.begin()+1,v.end());     // check[0] is unused
+        rule.check.assign(v.begin()+1,v.begin()+most+2);    // check[0] is unused
+        if (int(v.size())==most+3 && block>BRIEF) { rule.brief = BRIEF-1; rule.brief_draft = v.back(); }
     }
 
     // Time every width once per round, on an empty context, and keep the faster round. The first round also
     // compiles kernels. Kernels change with the width, so widths up to nine are all measured.
-    void measure(int most) {
+    void measure(int most, bool both) {
         extract(true);
         const int size = llama_vocab_n_tokens(vocab);
         Ids ids(most);
         for (int i=0; i<most; ++i) ids[i] = (7919*(i+1))%size;
         rule.check.assign(most+1,0.);
-        rule.draft = rule.feed = INFINITY;
+        rule.draft = rule.feed = rule.brief_draft = INFINITY;
         std::vector<int> widths;
         for (int r=1; r<=most; ++r) if (r<=9 || r==most || r%4==0) widths.push_back(r);
         for (int round=0; round<2; ++round) {
@@ -120,11 +155,17 @@ struct DFlash2 final : ProposalSource {
             flush();
             llama_synchronize(draft.ctx.get());
             rule.feed = std::min(rule.feed,ms(t));
-            t = Clock::now();
-            run_block(ids[0],std::min(4,most),block-1);
-            check(llama_get_embeddings_nextn(draft.ctx.get()),"missing draft scores");
-            rule.draft = std::min(rule.draft,ms(t));
+            for (int rows : {block,BRIEF}) {
+                if (rows!=block && !both) continue;
+                t = Clock::now();
+                run_block(ids[0],std::min(4,most),rows-1);
+                check(llama_get_embeddings_nextn(draft.ctx.get()),"missing draft scores");
+                double & cost = rows==block ? rule.draft : rule.brief_draft;
+                cost = std::min(cost,ms(t));
+                draft.trim(std::min(4,most));
+            }
         }
+        rule.brief = both && rule.brief_draft<rule.draft ? BRIEF-1 : 0;
         for (size_t i=1; i<widths.size(); ++i)
             for (int a=widths[i-1], b=widths[i], r=a+1; r<b; ++r)
                 rule.check[r] = rule.check[a]+(rule.check[b]-rule.check[a])*(r-a)/(b-a);
@@ -140,6 +181,9 @@ struct DFlash2 final : ProposalSource {
         rows.clear();
         rows_at = waiting = 0;
         rule.reset();
+        std::fill(reached.begin(),reached.end(),0); std::fill(right.begin(),right.end(),0);
+        asked = 0;
+        trace = Json::array();
     }
 
     // Keep rows [first, first+count) of the target's last batch. The first of them has position pos.
@@ -204,17 +248,19 @@ struct DFlash2 final : ProposalSource {
     }
 
     Ids propose(const Ids & history,int pos,int depth) override {
+        asked = 0;
         if (!fixed && !rule.wanted()) return {};
         flush();
-        // Inside a non-causal block every position sees all others, so its length must stay as trained.
-        const int count = causal ? std::min(depth,block-1) : block-1;
+        // Inside a non-causal block every position sees all others, so a cut at depth would change the guesses.
+        rule.all = steady && depth<BRIEF;
+        const int count = causal ? std::min(depth,block-1) : fixed ? block-1 : rule.size(block-1,depth);
         run_block(history.back(),pos,count);
         // Row i holds the candidates for position i, then their scores after each candidate of position i-1.
         const float * lattice = llama_get_embeddings_nextn(draft.ctx.get());
         check(lattice,"missing draft scores");
         Ids guesses;
         std::vector<double> chance;
-        for (int i=1, from=0; i<=std::min(depth,count); ++i) {
+        for (int i=1, from=0; i<=(tracing ? count : std::min(depth,count)); ++i) {
             const float * row = lattice+size_t(i)*dim, * s = row+choices+from*choices;
             from = int(std::max_element(s,s+choices)-s);
             double sum = 0;
@@ -226,12 +272,16 @@ struct DFlash2 final : ProposalSource {
             if (llama_vocab_is_eog(vocab,id)) break;
         }
         draft.trim(pos);
-        guesses.resize(fixed ? guesses.size() : rule.choose(chance,depth));
+        if (tracing) trace.push_back({pos,guesses,chance});
+        guesses.resize(fixed ? std::min(guesses.size(),size_t(depth)) : rule.choose(chance,depth));
+        asked = int(guesses.size());
         return guesses;
     }
 
     void commit(const llama_token *,int pos,int count) override {
         if (!fixed) rule.learn(count);
+        for (int i=0; i<asked && i<count; ++i) { ++reached[i]; right[i] += i+1<count; }
+        asked = 0;
         collect(pos,0,count);
         if (waiting>=CHUNK) flush();
     }
@@ -258,7 +308,10 @@ struct DFlash2 final : ProposalSource {
     Json report() const override {
         Json costs = {rule.draft,rule.feed};
         for (size_t r=1; r<rule.check.size(); ++r) costs.push_back(rule.check[r]);
-        return {{"costs_ms",costs},{"can_pay",rule.possible()},{"cycles",rule.cycles},{"pauses",rule.rests},
-                {"sure",rule.sure},{"fixed",fixed},{"planned_ms",rule.planned},{"block",block}};
+        if (rule.brief) costs.push_back(rule.brief_draft);
+        Json out = {{"costs_ms",costs},{"can_pay",rule.possible()},{"cycles",rule.cycles},{"pauses",rule.rests},
+                {"sure",rule.sure},{"fixed",fixed},{"steady",steady},{"planned_ms",rule.planned},{"block",block},{"short_passes",rule.briefs},{"reached",reached},{"right",right}};
+        if (tracing) out["trace"] = trace;
+        return out;
     }
 };

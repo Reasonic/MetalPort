@@ -2,7 +2,8 @@
 
 The target mostly follows a fixed successor map over seven words. Random attention and dense layers bend it, so the next
 token depends on the text before it. The draft knows the map only. It is right often, not always.
-Both use a sliding window of 32 tokens, so a short test already wraps the cache.
+Both use a sliding window of 32 tokens, so a short test already wraps the cache. A last argument sets another window.
+The word half in place of start stores the target's layers as FP16.
 """
 import sys
 
@@ -22,7 +23,7 @@ def vocabulary():
     return tokens, [1] * 257 + [3] * 3
 
 
-def common(w, tokens, kinds, start=False):
+def common(w, tokens, kinds, start=False, template=None):
     w.add_tokenizer_model("gpt2")
     w.add_tokenizer_pre("default")
     w.add_token_list(tokens)
@@ -32,10 +33,52 @@ def common(w, tokens, kinds, start=False):
     w.add_eos_token_id(258)
     w.add_mask_token_id(259)
     w.add_add_bos_token(start)
-    w.add_chat_template(("{{ bos_token }}" if start else "") + "{% for m in messages %}ab{{ m['content'] }}{% endfor %}")
+    w.add_chat_template(template or ("{{ bos_token }}" if start else "") + "{% for m in messages %}ab{{ m['content'] }}{% endfor %}")
 
 
-def write(gguf, target, draft, seed=1, known=6, start=False):
+def write_script(gguf, target, template, script, special=()):
+    """A target that recites a script. The chat template is a real one, so the answer can use that model's own markup.
+
+    script lists [piece, next piece] pairs. The first piece is the last byte of the prompt. Every piece is one token, and
+    the tokenizer cannot make the longer ones from plain text, so the prompt never contains them. Layers add nothing.
+    """
+    tokens, kinds = vocabulary()
+    tokens, kinds = tokens[:256] + ["ab", *special], [1] * 257 + [3] * len(special)
+    letters = dict(zip(range(256), tokens))
+
+    def spelled(piece):
+        return piece if piece in special else "".join(letters[b] for b in (bytes.fromhex(piece[2:]) if piece.startswith("0x") else piece.encode()))
+
+    pairs = [(spelled(a), spelled(b)) for a, b in script]
+    for piece in (x for pair in pairs for x in pair):
+        if piece not in tokens:
+            tokens.append(piece); kinds.append(1)
+    n, dim = len(tokens), max(DIM, 2 * (len(pairs) + 1))
+    dim += dim % 2
+    embd, head = np.zeros((n, dim), "f4"), np.zeros((n, dim), "f4")
+    embd[:, 0] = 4
+    for i, (a, b) in enumerate(pairs, 1):
+        embd[tokens.index(a)] = 0
+        embd[tokens.index(a), i] = 4
+        head[tokens.index(b), i] = 2
+    w = gguf.GGUFWriter(target, "muse-glimmer")
+    w.add_block_count(1); w.add_context_length(4096); w.add_embedding_length(dim); w.add_feed_forward_length(8)
+    w.add_head_count(1); w.add_head_count_kv(1); w.add_key_length(HEAD); w.add_value_length(HEAD)
+    w.add_rope_freq_base(1e4); w.add_layer_norm_rms_eps(1e-5)
+    w.add_float32("muse-glimmer.final_logit_softcapping", 20.0); w.add_float32("muse-glimmer.logit_scale", 1.0)
+    w.add_sliding_window(2048); w.add_array("muse-glimmer.attention.sliding_window_pattern", [True])
+    w.add_tokenizer_model("gpt2"); w.add_tokenizer_pre("default"); w.add_token_list(tokens); w.add_token_types(kinds); w.add_token_merges(["a b"])
+    start, end = tokens.index(special[0]), tokens.index(special[1])
+    w.add_bos_token_id(start); w.add_eos_token_id(end); w.add_eot_token_id(end); w.add_add_bos_token(True); w.add_chat_template(template)
+    w.add_tensor("token_embd.weight", embd); w.add_tensor("output.weight", head); w.add_tensor("output_norm.weight", np.ones(dim, "f4"))
+    for name, shape in dict(attn_q=(HEAD, dim), attn_k=(HEAD, dim), attn_v=(HEAD, dim), attn_gate=(HEAD, dim), attn_output=(dim, HEAD), ffn_gate=(8, dim),
+                            ffn_up=(8, dim), ffn_down=(dim, 8), attn_norm=(dim,), ffn_norm=(dim,), post_attention_norm=(dim,), post_ffw_norm=(dim,),
+                            attn_q_norm=(HEAD,), attn_k_norm=(HEAD,)).items():
+        w.add_tensor(f"blk.0.{name}.weight", np.zeros(shape, "f4"))
+    w.write_header_to_file(); w.write_kv_data_to_file(); w.write_tensors_to_file(); w.close()
+
+
+def write(gguf, target, draft, seed=1, known=6, start=False, template=None, window=32, half=False):
     rng = np.random.default_rng(seed)
     tokens, kinds = vocabulary()
     n = len(tokens)
@@ -60,8 +103,8 @@ def write(gguf, target, draft, seed=1, known=6, start=False):
     w.add_head_count(HEADS); w.add_head_count_kv(KV); w.add_key_length(HEAD); w.add_value_length(HEAD)
     w.add_rope_freq_base(1e4); w.add_layer_norm_rms_eps(1e-5)
     w.add_float32("muse-glimmer.final_logit_softcapping", 20.0); w.add_float32("muse-glimmer.logit_scale", 1.0)
-    w.add_sliding_window(32); w.add_array("muse-glimmer.attention.sliding_window_pattern", [i % 4 != 3 for i in range(LAYERS)])
-    common(w, tokens, kinds, start)
+    w.add_sliding_window(window); w.add_array("muse-glimmer.attention.sliding_window_pattern", [i % 4 != 3 for i in range(LAYERS)])
+    common(w, tokens, kinds, start, template)
     w.add_tensor("token_embd.weight", embd)
     w.add_tensor("output.weight", head)
     w.add_tensor("output_norm.weight", ones(DIM, "f4"))
@@ -75,7 +118,7 @@ def write(gguf, target, draft, seed=1, known=6, start=False):
             "attn_norm": ones(DIM, "f4"), "ffn_norm": ones(DIM, "f4"), "post_attention_norm": bend, "post_ffw_norm": bend[::-1] * (np.arange(DIM) > 0),
             "attn_q_norm": ones(HEAD, "f4"), "attn_k_norm": ones(HEAD, "f4"),
         }.items():
-            w.add_tensor(f"blk.{i}.{name}.weight", np.ascontiguousarray(value, "f4"))
+            w.add_tensor(f"blk.{i}.{name}.weight", np.ascontiguousarray(value, "f2" if half and np.ndim(value) == 2 else "f4"))
     w.write_header_to_file(); w.write_kv_data_to_file(); w.write_tensors_to_file(); w.close()
 
     w = gguf.GGUFWriter(draft, "dflash")
@@ -86,8 +129,8 @@ def write(gguf, target, draft, seed=1, known=6, start=False):
     for key, value in dict(block_size=BLOCK, conv_kernel_size=2, conv_group_size=GROUP, selector_rank=RANK, selector_top_k=TOPK).items():
         w.add_uint32("dflash." + key, value)
     w.add_array("dflash.target_layers", taps)
-    w.add_sliding_window(32); w.add_array("dflash.attention.sliding_window_pattern", [True, True])
-    common(w, tokens, kinds, start)
+    w.add_sliding_window(window); w.add_array("dflash.attention.sliding_window_pattern", [True, True])
+    common(w, tokens, kinds, start, template)
     before = np.zeros((n, RANK), "f4")
     before[np.arange(WORDS), np.arange(WORDS)] = known
     after = np.zeros((n, RANK), "f4")
@@ -118,5 +161,11 @@ def write(gguf, target, draft, seed=1, known=6, start=False):
 if __name__ == "__main__":
     sys.dont_write_bytecode = True
     sys.path.insert(0, sys.argv[1])
+    from pathlib import Path
     import gguf
-    write(gguf, sys.argv[2], sys.argv[3], known=float(sys.argv[4]) if len(sys.argv) > 4 else 6, start="start" in sys.argv[5:])
+    if sys.argv[2] == "script":         # script OUT.gguf TEMPLATE.jinja JSON: {"script": [[a, b], ...], "special": [start, end, ...]}
+        import json
+        write_script(gguf, sys.argv[3], Path(sys.argv[4]).read_text(), **json.loads(sys.argv[5]))
+        raise SystemExit
+    write(gguf, sys.argv[2], sys.argv[3], known=float(sys.argv[4]) if len(sys.argv) > 4 else 6, start="start" in sys.argv[5:], half="half" in sys.argv[5:],
+          template=Path(sys.argv[6]).read_text() if len(sys.argv) > 6 else None, window=int(sys.argv[7]) if len(sys.argv) > 7 else 32)

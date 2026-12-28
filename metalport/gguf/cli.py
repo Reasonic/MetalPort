@@ -26,7 +26,7 @@ def arguments(parser):
         help="Extracted b13044 macOS arm64 release",
     )
     build.add_argument("--out", type=Path, required=True, help="New build directory")
-    from .engine import PREDICTORS, PLUGINS
+    from .engine import PREDICTORS, PLUGINS, REASONING
 
     worker = commands.add_parser(
         "build-engine", help="Compile a persistent native worker in an existing backend"
@@ -44,6 +44,18 @@ def arguments(parser):
     serve = commands.add_parser("serve", help="Local text-only native chat completions")
     serve.add_argument("--port", type=int, default=8080)
     serve.add_argument("--context", type=int, default=18432)
+    serve.add_argument(
+        "--reasoning",
+        choices=REASONING,
+        default="auto",
+        help="Return reasoning in its own field: auto for models that reason, split always, raw never",
+    )
+    serve.add_argument(
+        "--shared-mb",
+        type=int,
+        help="Memory in MiB to keep the part before the first user message, which different chats share. "
+        "Default 64 on a server for this computer only, else 0, and 0 for Qwen4",
+    )
     run = commands.add_parser("run", help="Generate a greedy response locally")
     test = commands.add_parser(
         "benchmark",
@@ -76,7 +88,7 @@ def arguments(parser):
         cmd.add_argument("--draft-model", type=Path, help="DFlash2 GGUF, for --plugin dflash2 --predictor draft")
         cmd.add_argument("--draft-sure", type=float, default=0.0, help="Stop a draft below this probability")
         cmd.add_argument("--batch", type=int, default=0, help="Prompt batch. A smaller one needs less memory")
-        cmd.add_argument("--depth", type=int, choices=range(1, 16), default=3, help="Above 7 only with dflash2 in fast mode")
+        cmd.add_argument("--depth", type=int, choices=range(1, 16), help="Most tokens of one draft. Default 3, for dflash2 its own choice. Above 7 only with dflash2 in fast mode")
         cmd.add_argument("--gpu-select", action="store_true")
         cmd.add_argument(
             "--draft-rows",
@@ -146,7 +158,7 @@ def binary(args, name):
 def native(args):
     from .engine import Engine
 
-    return Engine(
+    engine = Engine(
         args.model,
         backend=args.backend,
         context=args.context,
@@ -161,16 +173,28 @@ def native(args):
         draft_model=args.draft_model,
         draft_sure=args.draft_sure,
         batch=args.batch,
+        shared_mb=getattr(args, "shared_mb", 0),
         mode=getattr(args, "mode", "exact"),
         allow_untested=getattr(args, "allow_untested", False),
     )
+    if args.action != "serve":  # the server prints them itself
+        for line in engine.notices:
+            print(line, file=sys.stderr, flush=True)
+    return engine
+
+
+SHARED_MB = 64  # default of a server that only this computer can reach
 
 
 def serve(args):
-    from .service import serve_local
+    from .service import only_this_computer, serve_local
 
+    if args.shared_mb is None:
+        # Not tested with Qwen4, whose memory differs from that of all other models.
+        untested = modes.architecture(args.model) == "qwen4exp"
+        args.shared_mb = SHARED_MB if only_this_computer() and not untested else 0
     with native(args) as engine:
-        serve_local(engine, args.port)
+        serve_local(engine, args.port, args.reasoning)
 
 
 def run(args):
@@ -220,7 +244,7 @@ def run(args):
     if hasattr(args, "engine") and (
         args.predictor != "direct"
         or args.plugin != "none"
-        or args.depth != 3
+        or args.depth
         or args.gpu_select
         or args.stream
         or args.stats

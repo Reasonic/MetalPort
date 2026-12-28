@@ -5,7 +5,7 @@ import io
 import json
 import threading
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from metalport import Engine
 from metalport.gguf import cli
@@ -31,8 +31,10 @@ def fake(*events):
     worker.can_verify = True
     worker.gpu_select = False
     worker.cache_mb = 0
+    worker.shared_mb = 0
     worker.predictor = "direct"
     worker.depth = 3
+    worker._depth = None
     return worker
 
 
@@ -181,6 +183,8 @@ class WorkerTests(unittest.TestCase):
             dict(draft_rows=65536),
             dict(plugin="arbitrary"),
             dict(cache_mb=1025),
+            dict(shared_mb=1025),
+            dict(shared_mb=True),
             dict(context=True),
             dict(depth=8),
             dict(variant="../other"),
@@ -219,6 +223,42 @@ class WorkerTests(unittest.TestCase):
         args.verify = args.stream = True
         with self.assertRaises(ValueError):
             cli.run(args)
+
+
+class NoticeTests(unittest.TestCase):
+    def test_a_user_reads_at_start_what_is_off(self):
+        with fake() as engine:
+            engine.mode, engine.predictor = "exact", "lookup"
+            self.assertEqual(engine.notices, [])  # an older worker reports neither
+            engine.capabilities.update(notice=None, unproven_drafting="")
+            self.assertEqual(engine.notices, [])
+            engine.capabilities.update(notice="Told.", unproven_drafting="q2_K")
+            self.assertEqual(engine.notices, ["Told.", engine.drafting_off])
+            self.assertIn("q2_K", engine.drafting_off)
+            self.assertIn("--mode fast", engine.drafting_off)
+            parser = argparse.ArgumentParser()
+            cli.arguments(parser)
+            for action, lines in (("run --prompt hey", 2), ("serve", 0)):
+                args = parser.parse_args(
+                    (action + " --backend abc --model model").split()
+                )
+                with (
+                    patch("metalport.gguf.engine.Engine", return_value=engine),
+                    patch("sys.stderr", io.StringIO()) as err,
+                ):
+                    cli.native(args)
+                self.assertEqual(len(err.getvalue().splitlines()), lines)
+            with (
+                patch("metalport.gguf.service.make_server") as server,
+                patch("sys.stdout", io.StringIO()) as out,
+            ):
+                server.return_value.__enter__.return_value.server_port = 1
+                serve_local(engine, 1)
+            self.assertEqual(out.getvalue().splitlines()[1:], engine.notices)
+            engine.predictor = "direct"
+            self.assertEqual(engine.notices, ["Told."])
+            engine.mode, engine.predictor = "fast", "lookup"
+            self.assertIsNone(engine.drafting_off)
 
 
 class BenchmarkTests(unittest.TestCase):
@@ -322,7 +362,7 @@ class ChatTests(unittest.TestCase):
         from metalport.gguf.service import ChatHandler
 
         handler = ChatHandler.__new__(ChatHandler)
-        handler.server = Mock(engine=engine)
+        handler.server = Mock(engine=engine, reasoning="auto")
         handler.path = "/v1/chat/completions"
         body = json.dumps(
             dict(messages=_messages("hello"), max_tokens=4, stream=True)

@@ -11,7 +11,7 @@ from unittest.mock import patch
 import pytest
 
 from metalport import Engine
-from metalport.gguf import backend, cli, modes
+from metalport.gguf import backend, cli, modes, service
 from metalport.gguf.engine import LIBS, WORKER
 
 SCRIPT = """#!/bin/sh
@@ -109,6 +109,54 @@ class ModeTests(unittest.TestCase):
         engine.close()
         with self.assertRaisesRegex(RuntimeError, "closed"):
             engine.set_mode("fast")
+
+    def test_defaults_for_a_separate_draft(self):
+        """Depth and prompt batch follow the mode and the chip. A setting by the user wins."""
+        with self.engine() as engine:
+            self.assertNotIn("depth", engine._request("x", 4, "lookup"))
+            self.assertEqual((engine.depth, engine.drafting_off), (3, None))
+            engine.plugin = "dflash2"
+            for m2, mode, batch, want in (
+                (True, "fast", 0, "512"), (True, "exact", 0, None), (False, "fast", 0, None), (True, "fast", 64, "64"), (False, "exact", 64, "64"),
+            ):
+                engine._settings["batch"] = batch
+                with patch("metalport.gguf.engine._chip_is_m2", return_value=m2):
+                    _, env, _ = engine._prepare(mode)
+                self.assertEqual(env.get("MP_ENGINE_BATCH"), want)
+                self.assertEqual(env["MP_ENGINE_ROUTES"], "rows")
+            for mode, depth in (("fast", 15), ("exact", 7)):
+                engine.set_mode(mode)
+                self.assertEqual(engine.depth, depth)
+        with self.engine(depth=2) as engine:
+            self.assertEqual((engine.depth, engine._request("x", 4, "lookup")["depth"]), (2, 2))
+
+    def test_the_server_shares_beginnings_by_default(self):
+        parser = argparse.ArgumentParser()
+        cli.arguments(parser)
+        base = f"serve --backend {self.root} --model {self.model}"
+        for arch, extra, want in ((b"other", "", 64), (b"other", " --shared-mb 0", 0), (b"qwen4exp", "", 0), (b"qwen4exp", " --shared-mb 8", 8)):
+            gguf(self.model, arch)
+            with patch("metalport.gguf.service.serve_local") as server:
+                cli.serve(parser.parse_args((base + extra).split()))
+            engine = server.call_args.args[0]
+            self.assertEqual((engine.shared_mb, engine._request("x", 4, None)["shared_mb"]), (want, want))
+
+    def test_only_a_server_for_this_computer_shares_beginnings(self):
+        """Answer times could show others which system prompts were used before."""
+        parser = argparse.ArgumentParser()
+        cli.arguments(parser)
+        args = f"serve --backend {self.root} --model {self.model}"
+        gguf(self.model, b"other")
+        self.assertTrue(service.only_this_computer())
+        with service.make_server(self.engine(shared_mb=8), 0) as server:
+            self.assertEqual(server.server_address[0], "127.0.0.1")
+        with patch.object(service, "HOST", "192.0.2.1"), patch.object(service, "HTTPServer") as http:
+            with patch("metalport.gguf.service.serve_local") as serve:
+                cli.serve(parser.parse_args(args.split()))
+            self.assertEqual(serve.call_args.args[0].shared_mb, 0)
+            with self.assertRaisesRegex(ValueError, "this computer"):
+                service.make_server(self.engine(shared_mb=8), 0)
+            http.assert_not_called()
 
     def test_untested_model_needs_consent(self):
         gguf(self.model, b"other")

@@ -1,0 +1,103 @@
+"""The depth rule with the times measured for Muse Glimmer on an M2. Needs a C++ compiler, no model and no GPU."""
+
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+CXX = shutil.which("clang++") or shutil.which("g++")
+MAIN = r"""
+#include "draft_depth.h"
+#include <cstdio>
+#include <string>
+// ms for 1 to 16 rows. From row 9 the kernels need a second pass over the weights, unless wide is given.
+static DraftDepth m2(double wide = 766) {
+    DraftDepth d;
+    d.check = {0,164,295,300,303,305,307,310,313};
+    for (int i=0; i<8; ++i) d.check.push_back(wide+5*i);
+    d.draft = 109; d.feed = 5; d.brief = 7; d.brief_draft = 52;
+    d.reset();
+    return d;
+}
+static void cycle(DraftDepth & d, double p, bool right) {
+    if (!d.wanted()) return;
+    const int k = d.choose(std::vector<double>(d.size(15,15),p),15);
+    d.learn(right ? k+1 : 1);
+}
+int main(int, char ** v) {
+    const std::string what = v[1];
+    if (what == "hard") {               // an easy passage, then a draft that is only half sure
+        auto d = m2();
+        for (int i=0; i<20; ++i) cycle(d,.999,true);
+        d.wanted(); d.size(15,15);
+        std::printf("%d",d.choose({.6,.5,.5,.4,.4,.4,.4},15));
+    } else if (what == "hopeless") {    // nothing worth checking
+        auto d = m2(); d.wanted(); d.size(15,15);
+        std::printf("%d",d.choose({.05,.05,.05,.05,.05,.05,.05},15));
+    } else if (what == "all") {         // the same draft and a half sure one with all set, then nothing but misses
+        auto d = m2(); d.all = true; d.wanted(); d.size(15,7);
+        std::printf("%d ",d.choose({.05,.05,.05,.05,.05,.05,.05},7));
+        d.learn(1); int plain = 0;
+        for (int i=0; i<200; ++i) { if (!d.wanted()) { ++plain; continue; } d.choose(std::vector<double>(d.size(15,7),.9),7); d.learn(1); }
+        std::printf("%d",plain > 150);
+    } else if (what == "sizes") {       // start, after misses, after hits, and after hits where 9 rows are cheap
+        auto a = m2(), b = m2(), c = m2(), e = m2(430);
+        for (int i=0; i<20; ++i) { cycle(b,.5,false); cycle(c,.999,true); cycle(e,.999,true); }
+        std::printf("%d %d %d %d",a.size(15,15),b.size(15,15),c.size(15,15),e.size(15,15));
+    } else if (what == "one") {         // no short pass, a limit below it, and a request that checks at most 7
+        auto a = m2(), b = m2(), e = m2(430); a.brief = 0; for (int i=0; i<20; ++i) cycle(e,.999,true);
+        std::printf("%d %d %d",a.size(15,15),b.size(5,5),e.size(15,7));
+    } else if (what == "pause") {       // always wrong: most tokens must be made without a draft
+        auto d = m2(); int plain = 0;
+        for (int i=0; i<200; ++i) { if (!d.wanted()) { ++plain; continue; } d.choose(std::vector<double>(d.size(15,15),.9),15); d.learn(1); }
+        std::printf("%d",plain > 150);
+    } else {                            // the same history gives the same depths, also in a used worker
+        auto run = [](DraftDepth & d) { std::string s; d.reset(); for (int i=0; i<60; ++i) {
+            if (!d.wanted()) { s += "."; continue; }
+            const int n = d.size(15,15), k = d.choose(std::vector<double>(n,i%3 ? .95 : .4),15); s += char('a'+k); d.learn(1+(i*7)%(k+1)); } return s; };
+        auto a = m2(), b = m2(); run(b); std::printf("%d",run(a) == run(b));
+    }
+}
+"""
+
+
+@pytest.fixture(scope="module")
+def rule(tmp_path_factory):
+    if not CXX:
+        pytest.skip("no C++ compiler")
+    out = tmp_path_factory.mktemp("rule")
+    (out / "main.cpp").write_text(MAIN)
+    subprocess.run([CXX, "-std=c++17", "-I", ROOT / "metalport/gguf", out / "main.cpp", "-o", out / "main"], check=True)
+    return lambda what: subprocess.run([out / "main", what], check=True, capture_output=True, text=True).stdout
+
+
+def test_a_half_sure_draft_is_checked_after_an_easy_passage(rule):
+    # The rule once priced time at the recent speed, so it threw such drafts away: 7.7 instead of 9 tokens/s on code.
+    assert int(rule("hard")) >= 3
+
+
+def test_a_hopeless_draft_is_not_checked(rule):
+    assert rule("hopeless") == "0"
+
+
+def test_checking_all_still_pauses(rule):
+    assert rule("all") == "7 1"
+
+
+def test_the_pass_fits_the_text_and_the_chip(rule):
+    start, misses, hits, cheap = map(int, rule("sizes").split())
+    assert (start, misses, hits, cheap) == (7, 7, 7, 15)
+
+
+def test_without_a_short_pass_the_limit_is_kept(rule):
+    assert rule("one") == "15 5 7"
+
+
+def test_a_useless_draft_pauses(rule):
+    assert rule("pause") == "1"
+
+
+def test_the_same_history_gives_the_same_depths(rule):
+    assert rule("same") == "1"

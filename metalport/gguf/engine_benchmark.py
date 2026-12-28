@@ -182,7 +182,7 @@ def run(args):
             ),
             config=dict(
                 context=args.context,
-                depth=args.depth,
+                depth=engine.depth,
                 plugin=args.plugin,
                 gpu_select=args.gpu_select,
                 draft_rows=args.draft_rows,
