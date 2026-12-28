@@ -2,6 +2,7 @@
 
 import ipaddress
 import json
+import sys
 import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from uuid import uuid4
@@ -44,6 +45,9 @@ def fields(body, context):
 
 
 class ChatHandler(BaseHTTPRequestHandler):
+    # One request runs at a time, so a client that connects and stays silent blocks the others.
+    timeout = 30
+
     def log_message(self, *args):
         pass
 
@@ -54,6 +58,18 @@ class ChatHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
+
+    def failed(self, exc, code, message, started=False):
+        """The reason goes to the terminal of the server, not to the client."""
+        print(message + ": " + str(exc), file=sys.stderr, flush=True)
+        error = dict(error=dict(message=message, type="server_error"))
+        try:
+            if started:  # the status line is gone, so the stream ends with an error and no [DONE]
+                self.wfile.write(("data: " + json.dumps(error) + "\n\n").encode())
+            else:
+                self.reply(code, error)
+        except OSError:
+            pass
 
     def do_GET(self):
         if self.path == "/v1/models":
@@ -93,6 +109,12 @@ class ChatHandler(BaseHTTPRequestHandler):
             self.reply(
                 400, dict(error=dict(message=str(exc), type="invalid_request_error"))
             )
+            return
+        try:
+            if engine.reopen():
+                print("The engine had stopped and was started again", file=sys.stderr)
+        except (RuntimeError, ValueError, OSError) as exc:
+            self.failed(exc, 503, "The engine stopped and could not start again")
             return
         info = dict(
             id="chatcmpl-" + uuid4().hex, created=int(time.time()), model="metalport"
@@ -167,9 +189,8 @@ class ChatHandler(BaseHTTPRequestHandler):
         except ValueError as exc:
             if not started:
                 self.reply(400, dict(error=dict(message=str(exc))))
-        except RuntimeError:
-            if not started:
-                self.reply(500, dict(error=dict(message="Local generation failed")))
+        except RuntimeError as exc:
+            self.failed(exc, 500, "Local generation failed", started)
         finally:
             engine.last_result = None
 

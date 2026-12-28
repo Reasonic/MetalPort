@@ -51,11 +51,13 @@ curl http://127.0.0.1:8080/v1/chat/completions -H 'Content-Type: application/jso
     -d '{"model":"metalport","messages":[{"role":"user","content":"Explain gravity briefly."}],"temperature":0,"max_tokens":64,"stream":true}'
 ```
 
-The loopback API implements text-only chat completions and `GET /v1/models`. It is unauthenticated, serial and intended for a trusted local client. The server reuses only the part before the first user message, see below. Sampling, tools, images, parallel requests and remote deployment are outside this version.
+The loopback API implements text-only chat completions and `GET /v1/models`. It is unauthenticated, serial and intended for a trusted local client. Requests that arrive together wait for each other. Sampling, tools, images, parallel requests and remote deployment are outside this version.
 
 **Reasoning.** `--reasoning auto` returns the reasoning of models that think in its own field, `reasoning_content`. `split` always tries to, `raw` leaves the text as the model wrote it. The split uses llama.cpp's parser for the model's chat template.
 
-**Shared beginnings.** Chats with the same system prompt read it once. `--shared-mb` limits the memory for this: 64 MiB on a server that only this computer can reach, otherwise 0, and 0 for Qwen4. The default holds one beginning of 365 tokens on Qwen3.5 9B (64.7 of 67.1 MB), so give larger models more. Equal score digests are shown only on an M2 with Qwen3.5 0.8B and a 2-bit Muse Glimmer.
+**Shared beginnings.** `--shared-mb 64` lets chats with the same system prompt read it once. The number limits the memory for this. It is off by default, because equal score digests are shown only on an M2 with Qwen3.5 0.8B and a 2-bit Muse Glimmer. It only works on a server that nobody else can reach. 64 MiB hold one beginning of 365 tokens on Qwen3.5 9B (64.7 of 67.1 MB), so give larger models more. Not tested with Qwen4.
+
+**After a failure.** If the engine stops, for example because memory runs out, the running request gets an error. A broken stream ends with an `error` event and no `[DONE]`. The next request loads the model again. The reason appears in the terminal of the server and not in the answer, because it can hold local paths. A client that stays silent for 30 seconds is disconnected.
 
 ## Choosing a faster path
 

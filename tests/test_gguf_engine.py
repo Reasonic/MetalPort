@@ -17,6 +17,7 @@ from metalport.gguf.service import fields, serve_local
 def fake(*events):
     worker = Engine.__new__(Engine)
     worker._proc = Mock()
+    worker._proc.poll.return_value = None
     worker._proc.stdout = io.BytesIO(
         b"".join(json.dumps(e).encode() + b"\n" for e in events)
     )

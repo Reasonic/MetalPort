@@ -237,6 +237,7 @@ class Engine:
         self.last_result = None
         self._lock = threading.Lock()
         self._proc = None
+        self._allow_untested = allow_untested
         self._start(mode, self._prepare(mode, allow_untested))
 
     def _prepare(self, mode, allow_untested=False):
@@ -381,8 +382,13 @@ class Engine:
             self.last_result = None
             if self._proc is None:
                 raise RuntimeError("Engine is closed")
-            self._proc.stdin.write(json.dumps(req).encode() + b"\n")
-            self._proc.stdin.flush()
+            try:
+                self._proc.stdin.write(json.dumps(req).encode() + b"\n")
+                self._proc.stdin.flush()
+            except OSError:
+                # The worker stopped since the last request. Its log says why.
+                self._read()
+                raise RuntimeError("Worker exited early") from None
             decoder = codecs.getincrementaldecoder("utf-8")("replace")
             while True:
                 event = self._read()
@@ -582,6 +588,23 @@ class Engine:
             if mode != self.mode:
                 self.close()
                 self._start(mode, prepared)
+            self._allow_untested = allow_untested
+        finally:
+            self._lock.release()
+
+    def reopen(self):
+        """Load the model again if the worker stopped. Returns whether it had to.
+
+        Checks the library again. Drops saved prompts and measured routes.
+        """
+        if not self._lock.acquire(blocking=False):
+            raise RuntimeError("Engine is busy")
+        try:
+            if self._proc is not None and self._proc.poll() is None:
+                return False
+            self.close()
+            self._start(self.mode, self._prepare(self.mode, self._allow_untested))
+            return True
         finally:
             self._lock.release()
 

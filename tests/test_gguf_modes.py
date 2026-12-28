@@ -130,12 +130,12 @@ class ModeTests(unittest.TestCase):
         with self.engine(depth=2) as engine:
             self.assertEqual((engine.depth, engine._request("x", 4, "lookup")["depth"]), (2, 2))
 
-    def test_the_server_shares_beginnings_by_default(self):
+    def test_the_server_shares_beginnings_only_on_request(self):
+        """Equal scores with sharing are shown for few models and chips."""
         parser = argparse.ArgumentParser()
         cli.arguments(parser)
         base = f"serve --backend {self.root} --model {self.model}"
-        for arch, extra, want in ((b"other", "", 64), (b"other", " --shared-mb 0", 0), (b"qwen4exp", "", 0), (b"qwen4exp", " --shared-mb 8", 8)):
-            gguf(self.model, arch)
+        for extra, want in (("", 0), (" --shared-mb 8", 8)):
             with patch("metalport.gguf.service.serve_local") as server:
                 cli.serve(parser.parse_args((base + extra).split()))
             engine = server.call_args.args[0]
@@ -143,17 +143,10 @@ class ModeTests(unittest.TestCase):
 
     def test_only_a_server_for_this_computer_shares_beginnings(self):
         """Answer times could show others which system prompts were used before."""
-        parser = argparse.ArgumentParser()
-        cli.arguments(parser)
-        args = f"serve --backend {self.root} --model {self.model}"
-        gguf(self.model, b"other")
         self.assertTrue(service.only_this_computer())
         with service.make_server(self.engine(shared_mb=8), 0) as server:
             self.assertEqual(server.server_address[0], "127.0.0.1")
         with patch.object(service, "HOST", "192.0.2.1"), patch.object(service, "HTTPServer") as http:
-            with patch("metalport.gguf.service.serve_local") as serve:
-                cli.serve(parser.parse_args(args.split()))
-            self.assertEqual(serve.call_args.args[0].shared_mb, 0)
             with self.assertRaisesRegex(ValueError, "this computer"):
                 service.make_server(self.engine(shared_mb=8), 0)
             http.assert_not_called()

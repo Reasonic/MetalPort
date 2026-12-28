@@ -53,8 +53,9 @@ def arguments(parser):
     serve.add_argument(
         "--shared-mb",
         type=int,
+        default=0,
         help="Memory in MiB to keep the part before the first user message, which different chats share. "
-        "Default 64 on a server for this computer only, else 0, and 0 for Qwen4",
+        "Off by default. Only for a server that nobody else can reach. Not tested with Qwen4",
     )
     run = commands.add_parser("run", help="Generate a greedy response locally")
     test = commands.add_parser(
@@ -183,16 +184,9 @@ def native(args):
     return engine
 
 
-SHARED_MB = 64  # default of a server that only this computer can reach
-
-
 def serve(args):
-    from .service import only_this_computer, serve_local
+    from .service import serve_local
 
-    if args.shared_mb is None:
-        # Not tested with Qwen4, whose memory differs from that of all other models.
-        untested = modes.architecture(args.model) == "qwen4exp"
-        args.shared_mb = SHARED_MB if only_this_computer() and not untested else 0
     with native(args) as engine:
         serve_local(engine, args.port, args.reasoning)
 
