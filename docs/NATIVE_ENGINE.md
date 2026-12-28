@@ -51,7 +51,11 @@ curl http://127.0.0.1:8080/v1/chat/completions -H 'Content-Type: application/jso
     -d '{"model":"metalport","messages":[{"role":"user","content":"Explain gravity briefly."}],"temperature":0,"max_tokens":64,"stream":true}'
 ```
 
-The loopback API implements text-only chat completions and `GET /v1/models`. It is unauthenticated, serial and intended for a trusted local client. The server disables prefix sharing. Sampling, tools, images, parallel requests and remote deployment are outside this version.
+The loopback API implements text-only chat completions and `GET /v1/models`. It is unauthenticated, serial and intended for a trusted local client. The server reuses only the part before the first user message, see below. Sampling, tools, images, parallel requests and remote deployment are outside this version.
+
+**Reasoning.** `--reasoning auto` returns the reasoning of models that think in its own field, `reasoning_content`. `split` always tries to, `raw` leaves the text as the model wrote it. The split uses llama.cpp's parser for the model's chat template.
+
+**Shared beginnings.** Chats with the same system prompt read it once. `--shared-mb` limits the memory for this: 64 MiB on a server that only this computer can reach, otherwise 0, and 0 for Qwen4. The default holds one beginning of 365 tokens on Qwen3.5 9B (64.7 of 67.1 MB), so give larger models more. Equal score digests are shown only on an M2 with Qwen3.5 0.8B and a 2-bit Muse Glimmer.
 
 ## Choosing a faster path
 
@@ -100,14 +104,27 @@ with Engine(model, backend=backend, mode="fast") as engine:
 - `--verify` and `calibrate` compare exact answers, so they refuse fast mode.
 - On the M5 Max, fast mode read a 16K prompt at 5,899 tokens/s and exact mode at 4,221. See [the M5 Max results](M5_MAX_FINAL.md) for quality and complete request times. The flag itself has only been tested with stand-in workers, not with these two builds.
 
+### Drafting with a second model
+
+`--plugin dflash2 --draft-model FILE --predictor draft` drafts with a DFlash2 GGUF, up to 7 tokens at a time in exact mode and 15 in fast mode.
+
+- **Exact mode** drafts only where equal scores are proven, and otherwise generates directly and says so. Proven: Qwen3.5 0.8B Q4_K_M on an M2, at depths 1, 3 and 7. Muse Glimmer Q4_K on the M5 stays direct until its digest test has run.
+- **Fast mode** can write a different text with drafting than without. A 2-bit Muse Glimmer did so from token 75 on one of six prompts.
+
 ### Which Macs
 
 | Chip | Exact mode | Fast mode |
 |---|---|---|
-| M5 family | Full speed: uses the GPU matrix unit | Full speed |
+| M5 family | Full speed: uses the GPU matrix unit. With macOS 26, Q4_K prompts of 512 tokens or more are read by a faster exact method: 53, 55 and 57% more tokens/s with Muse Glimmer at 2K (three rounds against stock llama.cpp). `MP_PAIR_WALK=0` turns it off | Full speed |
 | M1 to M4 | Runs on an M2 (16 GB, macOS 15.7) on five models, with the tokens of official llama.cpp and the score bits of its Metal library. M1, M3 and M4 are not tested | No use on the M2: its 60 extra kernels need the matrix unit and stay off, and the score bits equal exact mode |
 
 Builds target macOS 13.3, the same minimum as the official llama.cpp release. ggml compiles every shader file on every Mac, so a single kernel that names the matrix unit outside `GGML_METAL_HAS_TENSOR` stops the engine on M1 to M4. That was the case for both M5 Max builds of 27 December and for the optional `q6-q8-joint` build before this fix. [portable.py](../metalport/gguf/portable.py) now guards such kernels in every build and refuses what it cannot guard. The default verification build was not affected.
+
+**M2 kernels added on 27 December.** Both modes have faster kernels for prompts and single tokens. They are on by themselves only on the M2, in exact mode only with macOS 15, where the score bits were compared. `MP_M2_UNIT=1` turns them on for a test on another chip. The table below was measured before them.
+
+**M4.** Not tested on an M4 yet. An M5 with its matrix unit turned off stands in for ordinary GPU cores: with `MP_M2_UNIT=1`, Qwen3.5 9B reached its first token 12% faster than stock after 1,927 prompt tokens, and whole requests took 7% less time. At 394 tokens and in generation the difference is within about 1%. All tokens were equal.
+
+**Known limit on the M2.** With short prompts and a small model, some requests take about 1.6 times as long. macOS then runs the engine's CPU thread on efficiency cores and the GPU waits for it. A higher thread priority did not help. Qwen3.5 0.8B speeds measured on the M2 may contain such requests.
 
 On the M2, exact mode reads prompts 1 to 9% faster than official llama.cpp on Qwen3.5. On Qwen2.5 and SmolLM2 the difference is below 1%. Generation differs by at most 2%. Tokens/s, median of three rounds, [raw data](../evidence/gguf/m2-modes):
 

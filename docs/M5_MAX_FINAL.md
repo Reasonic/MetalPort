@@ -136,6 +136,7 @@ Repeat the map on another Mac with `python validation/gguf/t_atlas_map.py run OU
 | 4 | Drafting depth by text: 2 on prose, 5 to 7 on mathematics | 0 to +6% on prose, +6 to +22% on mathematics, calculated only | Exact |
 | 5 | `nextAll`: faster score sums in attention and recurrent layers | −2.2 to −2.3% prompt time, hashes equal. Not run through full requests or the order check | Exact |
 | 6 | Prompt speed of the optional build: 16-bit streams, then dense layers and experts nearer to the chip's limit | About 67, 87 and 54 of 657 ms per 4,096 tokens (calculated) | Optional |
+| 6a | First part of 6, built after the rental: [`t_fast_streams:rows16`](../validation/gguf/build_t_fast_streams.py) keeps the residual streams as 16-bit integers with one scale per row | **Not run on a GPU with a model yet.** Kernels compile. About 28 of 657 ms per 4,096 tokens, calculated from the kernel test 171527 and the trace 170822. Made-up streams: rounding after 80 layers stays at or below 56% of the block input's own | Optional |
 | 7 | Muse-Glimmer: `exactStack` and the control differ from official llama.cpp in scores, depending on context size | Older fault, text equal (140429, 162117) | Repair |
 
 Two directions came from the last hour's test of [uzu, Inferrax and Splash](COMPETITORS_M5_MAX.md): a plain-integer 4-bit weight format, and a check whether IQ4_XS weights cost recall in long texts.

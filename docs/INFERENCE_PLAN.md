@@ -16,6 +16,55 @@
 
 **Required for benchmarking and advertising.** Use [Meta’s 30B dense model](https://research.meta.ai/blog/muse-glimmer-1-5) alongside Qwen4 to check whether improvements transfer beyond mixture-of-experts workloads. The [M5 Max scheduling-only comparison](M5_MAX_TRIALS.md#muse-glimmer-15-direct-generation) matched stock scores, text and tokens in 15/15 pairs. Savings of 0.11%, 0.07% and 0.25% at 2K, 16K and 32K fell below the 3% threshold. Hold all performance claims for Muse. Keep the existing Qwen4 targets and cross-model quality checks in place.
 
+**Goal, set 27 December 2026: as fast as Splash or uzu on the M2 and M5 MacBooks.**
+
+| Mac | Compared with | Done when |
+|---|---|---|
+| M5, 32 GB | Splash 1.9.2 on this Mac, same Q4_K file and prompts. uzu needs macOS 27 | Prompt reading, generation and whole requests are at least equal, at 2K, 16K and on five everyday prompts |
+| M2, 16 GB | Neither runs there today: Splash needs an M3, uzu needs macOS 27. The Q4_K file does not fit, a 2-bit file should | At least as fast as every engine that runs there. Add uzu if it can run |
+
+Two gaps to close: prompt arithmetic (dense layers) and drafting. Without drafting, memory speed limits generation to roughly 10 tokens/s on either Mac (calculated).
+
+State on the evening of 27 December 2026, M5 with the Q4_K file, one run each unless noted, tokens/s:
+
+| | Splash 1.9.2 | MetalPort | llama.cpp |
+|---|---:|---:|---:|
+| Prompt of 2K | 583 | 124 | 121 |
+| Prompt of 16K | 544 | 123 | 121 |
+| Generation after 2K, with drafting | 29.9 | 16.2 | 13.8 (default depth 3, not its best setting) |
+
+- **Prompts:** `pair_walk()` in [`build_t_muse_prompt`](../validation/gguf/build_t_muse_prompt.py) reads 2K at 210 tokens/s (three runs in a row, prompt calculation only). It is exact: no differing bit in single products of 11 shapes, and equal score digests at 1, 33, 500, 2,048 and 4,101 tokens. It needs the matrix unit of the M5 and is on by itself only with macOS 26.
+- **Drafting:** on the three prompts where both write the same text, MetalPort's draft needs about as many cycles as Splash's (20 against 20, 33 against 30, 17 against 18). The gap is time per cycle: about 180 ms or more against 126 to 138.
+
+M2 with a 2-bit file: level with llama.cpp without drafting (three rounds). With drafting at the same depth of 7 it stays level: 11.1 against 11.2 tokens/s over six prompts (three passes, five runs each), whole requests 1.1% shorter in MetalPort, and the same tokens. Without drafting MetalPort reaches 6.1 tokens/s. Drafting changed the text from token 75 on one of the six prompts, so it belongs to fast mode with this file.
+
+Decided on 27 December 2026:
+
+- [x] Lossless one-token changes in exact and fast mode.
+- [ ] The ranked output head in fast mode. Taken out again: repeated requests were often about 1.7 times slower. Exact mode shows the same slow state less often, so the cause is still open. The earlier gain of 19 to 23% on the M2 must not be quoted.
+- [x] GPU prompt tiles in both modes on the M2. The version that also uses the CPU stays out of exact mode, because its exactness rests on undocumented behaviour. `build_modes --pair` puts it into a fast build, off by default until three rounds show at least 8% on the 9B and nothing slower (one round so far: 12% faster).
+- [x] `pair_walk()` in both modes on the M5: 53, 57 and 55% more prompt tokens/s than stock at 2K in three rounds, whole requests of 23 to 24 s now take 17 to 18 s.
+- [ ] Checks of 9 to 16 drafted rows: exact on the M2, in fast mode on the M5. The M5 kernel reads the packed weights with half-precision inputs: 0.02% error, 264 to about 171 ms calculated, whole model still to be measured. For 3 to 8 rows on the M5 no kernel beat stock.
+- [x] Clean chat output, and reuse of the beginning that all chats share. Open: a larger default than 64 MiB.
+
+Tried and dropped on 27 December 2026, M5 with Muse Glimmer Q4_K:
+
+| Idea | Why not |
+|---|---|
+| Flat 4-bit weights (`build_t_muse_flat`) | 27 and 25 ms against 45 and 41 for 16 rows, but 2 to 10% error against 0.7 to 2.4% |
+| Fewer stages (`build_t_muse_lean`) | 66 and 61 ms against 45 and 41 |
+| New kernels for checks of 3 to 8 rows | Best 0.78 and 0.75 ms against stock's 0.72 and 0.75 |
+| INT8 with one scale per weight row, 16 rows | As fast as half inputs, but 0.5% error against 0.02% |
+| Packed weights with half inputs for long prompts | 65 and 76 ms against stock's 57 and 61 |
+| Skipping gated rows | At most 0.22% of the rows |
+| Raising the CPU priority against slow requests on the M2 | Slow workers: 6 of 7 with it, 5 of 7 without |
+
+**Neural Engine for long prompts, open.** Handing work over takes 0.15 ms on the M5. 8-bit weights with one scale per row and half inputs pass on accuracy (0.55 to 0.96% error against 0.75 to 2.1% for fast mode's own method). Still to show: 3 T products/s beside the GPU, and why a whole layer is wrong at some sizes on the M2.
+
+**M4 is a target too, set 27 December 2026: at least on par with competitors.** MetalPort has not run on an M4 yet. On an M5 with its matrix unit turned off, our M2 kernels bring the first token 12% earlier at 1,927 tokens and are level at 394 (9B). The M4 has no matrix unit, so the M5 gains do not carry over, and Splash runs on M3 and newer. Needed first: a switch for every kernel that is limited to the M2 without a measured reason, and a test plan of under an hour.
+
+Every new path stays off on chips where it has not been tested.
+
 - [x] **Pin the text checkpoint on the M5 Max.** Verified [INT4 Q4_K revision 916bf4e](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/tree/916bf4e6737f6e99751310a7d4c569f21da516aa) at 15,686,273,440 bytes with SHA-256 `ded20b3bb3e98b9872a53e6e4c59b4b2e4c77d793c9559ac5c534d415addeb91`. The [direct benchmark](../validation/gguf/muse_direct.py) checks the stock server prefix, then runs identical workers against stock and lab libraries. Timing uses fresh 2K coding, 16K order analysis and 32K source prompts. No draft checkpoint is needed.
 - [x] **Isolate numerical compatibility.** The [library swap test](M5_MAX_TRIALS.md#component-isolation-on-the-coding-input) reproduced the first-row score difference with the optimized Metal library alone. Replacing the graph runtime alone matched stock. The scheduling-only build changed the first command buffer boundary while retaining the original shader source. It matched the first score row, all retained scores and the generated text and tokens on the coding fixture. Exclude the combined Qwen4 library from Muse timing claims until the responsible operation is identified and corrected.
 
