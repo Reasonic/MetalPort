@@ -1,0 +1,49 @@
+{
+ "chip": "Apple M2",
+ "macos": "15.7.9",
+ "model": "Qwen3.5-9B-Q4_K_M.gguf",
+ "metal": "0d079771a2262e936629a119b8bff6eadf0b6a000ad435445d1f4330df532d9f",
+ "worker": "b2944a36df1135219d789eb36b2abc5e4d90be164b957b75b37a8cdcac93b0b5",
+ "steps": {
+  "scores": {
+   "ok": true,
+   "rows": [
+    {
+     "prompt": 40,
+     "same_scores": true,
+     "same_tokens": true,
+     "prompt_speed": 1.523,
+     "write_speed": 1.019
+    },
+    {
+     "prompt": 700,
+     "same_scores": true,
+     "same_tokens": true,
+     "prompt_speed": 1.249,
+     "write_speed": 1.232
+    },
+    {
+     "prompt": 2100,
+     "same_scores": true,
+     "same_tokens": true,
+     "prompt_speed": 1.234,
+     "write_speed": 1.136
+    }
+   ]
+  },
+  "tokens": {
+   "ok": false,
+   "error": "RuntimeError: (500, {'error': {'code': 500, 'message': 'Compute error.', 'type': 'server_error'}})"
+  },
+  "server": {
+   "ok": true,
+   "streamed": true,
+   "after_crash": true
+  },
+  "pytorch": {
+   "ok": true,
+   "code": 0
+  }
+ },
+ "ok": false
+}

@@ -1,6 +1,6 @@
 """Does this version work on this Mac? Exact mode against official llama.cpp, the local server, and the PyTorch side.
 
-python -m validation.gguf.beta_check --backend BACKEND --model MODEL.gguf --out NEW.json --use-gpu [--soak MINUTES]
+python -m validation.gguf.beta_check --backend BACKEND --model MODEL.gguf --out NEW.json --use-gpu [--soak MINUTES] [--steps STEP ...]
 
 BACKEND comes from build_modes, with its stock folder. Uses the GPU for about two minutes with a 0.8B model. Without --use-gpu it only says
 what it would do. Every step must pass:
@@ -31,6 +31,7 @@ ROOT = Path(__file__).resolve().parents[2]
 LENGTHS = (40, 700, 2100)       # below and above the length from which prompts use their own kernels
 QUESTION = "Name three uses of fresh basil, one short sentence each."
 COUNT = 48
+STEPS = ("scores", "tokens", "server", "pytorch")
 CUDA = """import torch
 x = torch.arange(12, dtype=torch.float32).reshape(3, 4).cuda()
 layer = torch.nn.Linear(4, 2).cuda()
@@ -74,10 +75,13 @@ def scores(root, model):
     return dict(ok=all(r["same_scores"] and r["same_tokens"] for r in rows), rows=rows)
 
 
-def tokens(engine, root, model):
-    text = engine.generate(QUESTION, max_tokens=COUNT)
-    r = engine.last_result
-    return dict(ok=gguf._complete(model, root, "stock", QUESTION, engine.context, COUNT) == (r["input_ids"], r["tokens"], text), written=len(r["tokens"]))
+def tokens(root, model):
+    """One after the other. Two copies of a 9B model do not fit on a 16 GB Mac, and then llama-server reports a compute error."""
+    want = gguf._complete(model, root, "stock", QUESTION, 4096, COUNT)
+    with Engine(model, backend=root, context=4096) as engine:
+        text = engine.generate(QUESTION, max_tokens=COUNT)
+        r = engine.last_result
+    return dict(ok=want == (r["input_ids"], r["tokens"], text), written=len(r["tokens"]))
 
 
 def chat(port, stream=False):
@@ -140,12 +144,15 @@ def main(argv=None):
     for name in ("backend", "model", "out"):
         p.add_argument("--" + name, type=Path, required=True)
     p.add_argument("--use-gpu", action="store_true")
+    p.add_argument("--steps", nargs="+", choices=STEPS, default=STEPS, help="to repeat a part of the check")
     p.add_argument("--soak", type=float, default=0, metavar="MINUTES")
     a = p.parse_args(argv)
+    if a.soak and "server" not in a.steps:
+        p.error("--soak belongs to the server step")
     if a.out.exists():
         p.error("Choose a new --out file")
     if not a.use_gpu:
-        print("This would run scores, tokens, server" + (", soak" if a.soak else "") + " and pytorch on the GPU. Add --use-gpu to start.")
+        print("This would run " + ", ".join([*a.steps] + ["soak"]*bool(a.soak)) + " on the GPU. Add --use-gpu to start.")
         return 2
     root, model = a.backend.resolve(), a.model.resolve()
     res = dict(chip=subprocess.check_output(["sysctl", "-n", "machdep.cpu.brand_string"], text=True).strip(), macos=platform.mac_ver()[0], model=model.name,
@@ -162,15 +169,15 @@ def main(argv=None):
             steps[key] = value
         print(name, "passed" if steps[name]["ok"] else "FAILED", f"{time.monotonic() - start:.0f} s", flush=True)
 
-    step("scores", lambda: scores(root, model))
-    try:
+    def serve():
         with Engine(model, backend=root, context=4096) as engine:
-            step("tokens", lambda: tokens(engine, root, model))
-            step("server", lambda: server(engine, a.soak))
-    except Exception as exc:
-        steps["server"] = dict(ok=False, error=f"{type(exc).__name__}: {str(exc)[-300:]}")
-    step("pytorch", pytorch)
-    needed = ["scores", "tokens", "server", "pytorch"] + ["soak"]*bool(a.soak)
+            return server(engine, a.soak)
+
+    runs = dict(scores=lambda: scores(root, model), tokens=lambda: tokens(root, model), server=serve, pytorch=pytorch)
+    for name in STEPS:
+        if name in a.steps:
+            step(name, runs[name])
+    needed = [*a.steps] + ["soak"]*bool(a.soak)
     res["ok"] = all(steps.get(n, {}).get("ok") for n in needed)
     a.out.write_text(json.dumps(res, indent=1) + "\n")
     print("PASSED" if res["ok"] else "FAILED")

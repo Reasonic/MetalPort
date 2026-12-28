@@ -1,0 +1,14 @@
+{
+ "chip": "Apple M2",
+ "macos": "15.7.9",
+ "model": "Qwen3.5-9B-Q4_K_M.gguf",
+ "metal": "0d079771a2262e936629a119b8bff6eadf0b6a000ad435445d1f4330df532d9f",
+ "worker": "b2944a36df1135219d789eb36b2abc5e4d90be164b957b75b37a8cdcac93b0b5",
+ "steps": {
+  "tokens": {
+   "ok": true,
+   "written": 48
+  }
+ },
+ "ok": true
+}

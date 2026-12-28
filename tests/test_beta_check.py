@@ -61,5 +61,10 @@ def test_another_answer_than_llama_cpp_fails(run, monkeypatch):
     assert code == 1 and not res["steps"]["tokens"]["ok"]
 
 
+def test_a_part_can_be_repeated(run):
+    code, res = run("exact", "--use-gpu", "--steps", "tokens")
+    assert code == 0 and set(res["steps"]) == {"tokens"}
+
+
 def test_the_cuda_script_runs_on_the_cpu():
     assert beta_check.pytorch("cpu")["ok"]
