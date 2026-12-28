@@ -102,9 +102,9 @@ def tiny(tmp_path_factory):
     include = [f"-I{PIN / d}" for d in ("include", "common", "vendor", "vendor/sheredom", "ggml/include")]
     subprocess.run(["clang++", "-O1", "-std=c++17", "-Wno-deprecated-declarations", *include, folder / "engine.cpp", f"-L{LIBS}", "-lllama-common",
                     "-lllama", "-lggml", "-lggml-base", "-lggml-cpu", f"-Wl,-rpath,{LIBS}", "-o", folder / "worker"], check=True)
-    for name, known in (("sure", "6"), ("unsure", "0.5")):
+    for name, known in (("sure", "6"), ("unsure", "0.5"), ("start", "6")):       # start: a model that wants a start token
         (folder / name).mkdir()
-        subprocess.run([sys.executable, "-B", ROOT / "validation/gguf/t_draft_tiny.py", PIN / "gguf-py", folder / name / "target.gguf", folder / name / "draft.gguf", known], check=True)
+        subprocess.run([sys.executable, "-B", ROOT / "validation/gguf/t_draft_tiny.py", PIN / "gguf-py", folder / name / "target.gguf", folder / name / "draft.gguf", known, name], check=True)
     return folder
 
 
@@ -131,6 +131,43 @@ class Worker:
 
 COSTS = "30,3," + ",".join(str(100 + 8 * i) for i in range(16))
 IDS = [(i * i * i + i // 5 + 3) % 7 for i in range(1500)]
+
+
+@needs_libs
+@pytest.mark.skipif(not (LIBS / "llama-server").exists(), reason="official server missing")
+@pytest.mark.parametrize("pair", ["sure", "start"])
+def test_chat_has_the_same_start_as_llama_cpp(tiny, pair):
+    """The chat helper drops a start token from the text, and the tokenizer has to add it again."""
+    messages = [dict(role="user", content="ab<|end|>ab")]
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    server = subprocess.Popen([LIBS / "llama-server", "-m", tiny / pair / "target.gguf", "-c", "2048", "-t", "1", "-np", "1", "--jinja", "--host", "127.0.0.1",
+                               "--port", str(port)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def post(path, **body):
+        q = urllib.request.Request(f"http://127.0.0.1:{port}{path}", json.dumps(body).encode(), {"Content-Type": "application/json"})
+        return json.load(urllib.request.urlopen(q, timeout=60))
+
+    try:
+        for _ in range(100):
+            try:
+                urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=1)
+                break
+            except OSError:
+                time.sleep(.1)
+        theirs = post("/v1/chat/completions", messages=messages, max_tokens=4, temperature=0)["usage"]["prompt_tokens"]
+        text = post("/apply-template", messages=messages)["prompt"]
+        want = post("/tokenize", content=text, add_special=True, parse_special=True)["tokens"]
+    finally:
+        server.terminate()
+        server.wait(10)
+    with Worker(tiny, pair) as w:
+        w.p.stdin.write(json.dumps(dict(messages=messages, max_tokens=4, predictor="direct", stop_eos=False)).encode() + b"\n")
+        w.p.stdin.flush()
+        stats = json.loads(w.p.stdout.readline())["stats"]
+    assert want.count(257) == (pair == "start")
+    assert stats["prompt_n"] == len(want) == theirs
 
 
 @needs_libs

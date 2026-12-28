@@ -380,7 +380,7 @@ struct Runtime {
             msg.content = entry.at("content").get<std::string>();
             inputs.messages.push_back(std::move(msg));
         }
-        return common_tokenize(vocab, common_chat_templates_apply(chat.get(),inputs).prompt.str(),false,true);
+        return common_tokenize(vocab, common_chat_templates_apply(chat.get(),inputs).prompt.str(),true,true);
     }
 
     Json run(const Json & req);

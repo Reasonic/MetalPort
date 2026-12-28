@@ -22,7 +22,7 @@ def vocabulary():
     return tokens, [1] * 257 + [3] * 3
 
 
-def common(w, tokens, kinds):
+def common(w, tokens, kinds, start=False):
     w.add_tokenizer_model("gpt2")
     w.add_tokenizer_pre("default")
     w.add_token_list(tokens)
@@ -31,10 +31,11 @@ def common(w, tokens, kinds):
     w.add_bos_token_id(257)
     w.add_eos_token_id(258)
     w.add_mask_token_id(259)
-    w.add_add_bos_token(False)
+    w.add_add_bos_token(start)
+    w.add_chat_template(("{{ bos_token }}" if start else "") + "{% for m in messages %}ab{{ m['content'] }}{% endfor %}")
 
 
-def write(gguf, target, draft, seed=1, known=6):
+def write(gguf, target, draft, seed=1, known=6, start=False):
     rng = np.random.default_rng(seed)
     tokens, kinds = vocabulary()
     n = len(tokens)
@@ -60,7 +61,7 @@ def write(gguf, target, draft, seed=1, known=6):
     w.add_rope_freq_base(1e4); w.add_layer_norm_rms_eps(1e-5)
     w.add_float32("muse-glimmer.final_logit_softcapping", 20.0); w.add_float32("muse-glimmer.logit_scale", 1.0)
     w.add_sliding_window(32); w.add_array("muse-glimmer.attention.sliding_window_pattern", [i % 4 != 3 for i in range(LAYERS)])
-    common(w, tokens, kinds)
+    common(w, tokens, kinds, start)
     w.add_tensor("token_embd.weight", embd)
     w.add_tensor("output.weight", head)
     w.add_tensor("output_norm.weight", ones(DIM, "f4"))
@@ -86,7 +87,7 @@ def write(gguf, target, draft, seed=1, known=6):
         w.add_uint32("dflash." + key, value)
     w.add_array("dflash.target_layers", taps)
     w.add_sliding_window(32); w.add_array("dflash.attention.sliding_window_pattern", [True, True])
-    common(w, tokens, kinds)
+    common(w, tokens, kinds, start)
     before = np.zeros((n, RANK), "f4")
     before[np.arange(WORDS), np.arange(WORDS)] = known
     after = np.zeros((n, RANK), "f4")
@@ -118,4 +119,4 @@ if __name__ == "__main__":
     sys.dont_write_bytecode = True
     sys.path.insert(0, sys.argv[1])
     import gguf
-    write(gguf, sys.argv[2], sys.argv[3], known=float(sys.argv[4]) if len(sys.argv) > 4 else 6)
+    write(gguf, sys.argv[2], sys.argv[3], known=float(sys.argv[4]) if len(sys.argv) > 4 else 6, start="start" in sys.argv[5:])
