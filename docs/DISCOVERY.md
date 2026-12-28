@@ -11,7 +11,7 @@ Find work we can remove from a whole request. Prove the change once before tunin
 | Principal AI engineer | Implement one original, portable change and fallback | A standalone builder, pinned source tests and a check for actual execution |
 | Evidence reviewer | Independently check coverage, quality, timing and regressions | A decision to drop, investigate, qualify or defer |
 
-One PM assigns the specialist roles when needed. Keep CPU work ahead of GPU work. Do not launch competing GPU workers. Leave the MacBook hold, resource monitor, GPU lock and the rental deadline intact. The operator guide governs the local Mac. The [retest list](M5_MAX_RETEST.md) separates rented Max evidence from MacBook evidence.
+One PM assigns the specialist roles when needed. Keep CPU work ahead of GPU work. Do not launch competing GPU workers. Leave the MacBook hold, resource monitor and GPU lock intact. The M5 Max rental ended on 27 December 2026. The operator guide governs the local Mac. The [retest list](M5_MAX_RETEST.md) separates rented Max evidence from MacBook evidence.
 
 ## Market research and first decisions
 

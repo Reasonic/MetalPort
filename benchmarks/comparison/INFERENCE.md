@@ -1,6 +1,6 @@
 # Local inference comparisons
 
-[MetalPort engine plan](../../docs/INFERENCE_PLAN.md) · [Layer experiment](../../validation/rust_layer/README.md)
+[Latest results against other engines](../../docs/INFERENCE_COMPARISONS.md) · [MetalPort engine plan](../../docs/INFERENCE_PLAN.md) · [Layer experiment](../../validation/rust_layer/README.md)
 
 | Candidate | Question | Status |
 | --- | --- | --- |
@@ -10,7 +10,7 @@
 
 [Splash 1.9.1 dense projection study](../../docs/SPLASH_DENSE.md)
 
-**Required model coverage** includes Qwen4 and [Muse Glimmer 1.5 30B](../../docs/INFERENCE_PLAN.md#muse-glimmer-15). The Muse comparison against unmodified llama.cpp is pending. Keep its results separate from Qwen4 when preparing public comparisons.
+**Required model coverage** includes Qwen4 and [Muse Glimmer 1.5 30B](../../docs/INFERENCE_PLAN.md#muse-glimmer-15). The [first Muse results on the M5](../../docs/INFERENCE_COMPARISONS.md#muse-glimmer-15-30b) are in. The full comparison with five pairs per workload is still open. Keep its results separate from Qwen4 when preparing public comparisons.
 
 ## Reproduce the short Qwen4 comparison
 

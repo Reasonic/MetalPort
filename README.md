@@ -6,7 +6,7 @@
 metalport run inference.py
 ```
 
-[Get Started](#get-started) · [Benchmark your Mac](#benchmark-your-mac) · [Use your own model](#use-your-own-model) · [What works](#what-works) · [Developer guide](GUIDE.md)
+[Get Started](#get-started) · [Local language models](#keep-a-local-model-ready) · [Benchmark your Mac](#benchmark-your-mac) · [Use your own model](#use-your-own-model) · [What works](#what-works) · [Developer guide](GUIDE.md)
 
 ## Where MetalPort beats native PyTorch MPS
 
@@ -39,9 +39,24 @@ Both builds used the same llama.cpp b13044 server, UD-IQ4_XS weights, prompts an
 
 ## Keep a local model ready
 
-**Beta 0.34.0b1.** [Install the engine and check it on your own Mac](docs/BETA.md). Tested on an M2 and an M5.
+**The MetalPort Engine is in beta (0.34.0b1).** It runs a GGUF model on your Mac, streams replies and offers a local chat address for your own apps. It is for one user on one Mac and answers one request at a time.
 
-The experimental [MetalPort Engine](docs/NATIVE_ENGINE.md) keeps a GGUF model in memory, streams replies and can reuse prompt state. On an M5, **repetitive copy requests took 14.7–40.9% less time** across SmolLM2, Qwen2.5 and Qwen3.5 with verified token lookup. We compared five pairs per model in the same loaded engine with fresh prompts and 64 output tokens. Ordinary prose results varied. [See the measurements and limits](docs/NATIVE_ENGINE.md#m5-results).
+[Install the beta](docs/BETA.md) · [What is new](docs/RELEASE_0.34.0b1.md) · [All options](docs/NATIVE_ENGINE.md)
+
+| Mode | What you get | Use it for |
+| --- | --- | --- |
+| **Exact** (default) | Made to give the same scores as llama.cpp b13044 | Any supported model. Check yours with `--verify` |
+| **Fast** (experimental) | Rounds numbers to save time, so answers can differ | Qwen4 on the M5 family |
+
+| Mac | Checked before the beta |
+| --- | --- |
+| M5, 10 GPU cores, 32 GB | Qwen3.5 9B: [same scores, tokens and text as llama.cpp](evidence/beta/README.md) |
+| M2, 16 GB | Qwen3.5 0.8B and 9B: [same scores, tokens and text as llama.cpp](evidence/beta/README.md) |
+| M1, M3, M4 | Not tested yet |
+
+**How fast is it?** On the M5 with macOS 26, exact mode read a 2,048-token Muse Glimmer 30B prompt **53–57% faster** than llama.cpp in three rounds. On the M2 it is [about as fast as llama.cpp](docs/NATIVE_ENGINE.md#which-macs). Splash and uzu finished long Qwen4 requests sooner than MetalPort on an M5 Max. [See the comparison](docs/INFERENCE_COMPARISONS.md).
+
+**Text that repeats.** On an M5, **repetitive copy requests took 14.7–40.9% less time** across SmolLM2, Qwen2.5 and Qwen3.5 with verified token lookup. We compared five pairs per model in an earlier build of the engine with fresh prompts and 64 output tokens. Ordinary prose results varied. [See the measurements and limits](docs/NATIVE_ENGINE.md#m5-results).
 
 ## What else we tested
 
@@ -80,7 +95,9 @@ Replace `dog.jpg` with your own photo, [read the classifier](examples/classify/c
 
 ## Which Macs can run MetalPort?
 
-On **M1 through M4**, MetalPort can now test compatible kernels on your Mac and pick a faster one when the results match. We have earlier community results on M4 Pro and full local validation on M5. We still need reports from M1, M2, M3 and base M4. [See the hardware matrix](benchmarks/community/HARDWARE.md).
+This section covers PyTorch projects. For GGUF models, see [the engine](#keep-a-local-model-ready).
+
+On **M1 through M4**, MetalPort can now test compatible kernels on your Mac and pick a faster one when the results match. We have [compatibility tests on an M2](benchmarks/field/two_devices/M2.md), earlier community results on M4 Pro and full local validation on M5. We still need benchmark reports from M1, M2, M3 and base M4. [See the hardware matrix](benchmarks/community/HARDWARE.md).
 
 ## Benchmark your Mac
 

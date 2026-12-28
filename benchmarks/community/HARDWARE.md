@@ -5,7 +5,8 @@ MetalPort tests the GPU in the current process. The chip label appears in the re
 | Apple silicon | Physical evidence | Current device checks |
 | --- | --- | --- |
 | M1 family | Awaiting a report | Pending |
-| M2 family | Awaiting a report | Pending |
+| M2, 16 GB | [Compatibility and kernel tests](../field/two_devices/M2.md) | Pending |
+| Other M2 variants | Awaiting a report | Pending |
 | M3 family | Awaiting a report | Pending |
 | M4 base and Max | Awaiting a report | Pending |
 | M4 Pro | [16-core attention](REPORTS.md#m4-pro-timings-and-bf16-decode) and [20-core FastWan](REPORTS.md#m5-ultra-and-fastwan-rotary-validation) on earlier builds | Pending |

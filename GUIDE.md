@@ -25,6 +25,12 @@ The five scored rows use the [opt-in compiler](#experimental-compiler). CUDA and
 
 [Five projects](benchmarks/transfer/README.md) that stopped on v0.21 now pass the tested inference paths in this checkout. The tests cover RWKV, Ladder, SSN, Neighborhood Attention Transformer and Pythia. A second pretrained checkpoint, SmolLM, passed with the same full-precision option. The report distinguishes trained checkpoints from small configurations with initialized weights.
 
+## Run a GGUF language model
+
+The MetalPort Engine is separate from the PyTorch commands in this guide. It runs GGUF models from the command line, from Python or through a local chat address. Version 0.34.0b1 is a beta.
+
+[Install it](docs/BETA.md) · [Commands and Python API](docs/NATIVE_ENGINE.md) · [Compared with other engines](docs/INFERENCE_COMPARISONS.md)
+
 ## How fast is it?
 
 [Same-Mac tests in v0.22](benchmarks/comparison/README.md) cover Pythia, SmolLM and YOLOv8n. All four runtimes produced identical outputs on the timed inputs.

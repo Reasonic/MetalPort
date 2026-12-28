@@ -17,6 +17,8 @@ A beta of the MetalPort Engine for one user on one Mac. [Install it](BETA.md)
 - M5, Qwen3.5 9B, and M2, Qwen3.5 0.8B and 9B: equal scores, tokens and text, server, recovery and a small CUDA script. [Results](../evidence/beta/README.md)
 - Not checked: hours of use, M1, M3 and M4, and the larger PyTorch models with this version.
 
+- Each push to `main` starts the CPU tests on GitHub. They do not use a GPU.
+
 ## Changed
 
 - The server no longer shares prompt beginnings between chats unless you ask with `--shared-mb`.

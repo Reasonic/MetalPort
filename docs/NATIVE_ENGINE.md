@@ -1,12 +1,16 @@
 # MetalPort Engine
 
+**Beta 0.34.0b1.** New here? Start with the [install guide](BETA.md). This page lists every option and the measurements. [What is new](RELEASE_0.34.0b1.md)
+
 A local, single-user engine for greedy text generation from decoder-only GGUF models on Apple silicon. It keeps the model resident, streams text, reuses prompt state within a session and can verify several proposed tokens in one target pass. Each instance owns one model, one worker and one request at a time.
 
 MetalPort owns the request loop, proposal policy, verification, rollback, caching and metrics. It still uses llama.cpp b13044 for the GGUF loader, tokenizer, chat templates, graph execution and state operations. The regular GGUF server remains the default. Existing CUDA compatibility and PyTorch code paths are unchanged.
 
 ## Build and try it
 
-Use a checkout, Python 3.11+, CMake, Ninja, Apple command line tools and the [pinned b13044 source and macOS ARM64 release](QWEN4_METALPORT.md#build-once). Use trusted local source trees, libraries and models. The commands below assume that `src`, `release` and `model` point to the extracted source tree, directory containing the official server and libraries, and your GGUF file or first shard. The build needs a new directory outside both input trees. Tested on a 10-core M5 with 32 GB.
+Use a checkout, Python 3.11+, CMake, Ninja, Apple command line tools and the [pinned b13044 source and macOS ARM64 release](QWEN4_METALPORT.md#build-once). Use trusted local source trees, libraries and models. The commands below assume that `src`, `release` and `model` point to the extracted source tree, directory containing the official server and libraries, and your GGUF file or first shard. The build needs a new directory outside both input trees. The commands on this page ran on a 10-core M5 with 32 GB. The beta was also [checked on an M2](../evidence/beta/README.md).
+
+**Two builds.** The commands here make the verification build, for drafting tests and the older measurements below. The beta uses `build_modes`, which makes [exact and fast mode](#exact-and-fast-mode) together.
 
 ```sh
 python -m pip install .
@@ -32,7 +36,7 @@ with Engine(model, backend=backend, context=4096, cache_mb=256) as engine:
     engine.reset()
 ```
 
-Model and backend are local paths. Pass text, a list of role/content messages, or use `generate_ids` with token IDs. Only one request can run at a time. Consume a stream fully. Closing an unfinished Python stream terminates the worker to discard pending data. Reopen an engine to resume. A reset clears model state, host checkpoints and measured routes.
+Model and backend are local paths. Pass text, a list of role/content messages, or use `generate_ids` with token IDs. Only one request can run at a time. Consume a stream fully. Closing an unfinished Python stream terminates the worker to discard pending data. Call `engine.reopen()` to load the model again. It returns `False` if the worker is still running. A reset clears model state, host checkpoints and measured routes.
 
 Prefix reuse is off by default. Set a budget of 1–1,024 MiB to retain up to four sequence snapshots in memory. The budget covers retained snapshot data. Total process memory also includes model weights, runtime state and scratch buffers. The worker checks exact IDs and batch boundaries and restores the longest eligible checkpoint. Hybrid checkpoints may leave a short tail to recompute. Snapshots stay in this worker. You can combine the cache with an explicit predictor on a verification build. Reusing a prefix makes fresh prompt throughput incomparable, so cache hits report a null prompt rate.
 
@@ -104,7 +108,7 @@ with Engine(model, backend=backend, mode="fast") as engine:
 - The two modes are separate libraries. Exact mode refuses a library labelled fast, and fast mode never falls back to exact silently. The label holds the hashes of the files it belongs to.
 - `set_mode` checks the new library first, then reloads the model and drops saved prompts and measured routes. The mode cannot change per request.
 - `--verify` and `calibrate` compare exact answers, so they refuse fast mode.
-- On the M5 Max, fast mode read a 16K prompt at 5,899 tokens/s and exact mode at 4,221. See [the M5 Max results](M5_MAX_FINAL.md) for quality and complete request times. The flag itself has only been tested with stand-in workers, not with these two builds.
+- On the M5 Max, fast mode read a 16K prompt at 5,899 tokens/s and exact mode at 4,221. See [the M5 Max results](M5_MAX_FINAL.md) for quality and complete request times. Those numbers come from separate builds. The [check before the beta](../evidence/beta/README.md) used exact mode only.
 
 ### Drafting with a second model
 
@@ -248,7 +252,11 @@ python -m validation.gguf.engine_fixture --backend "$plugin_backend" --model "$m
 | Implemented | Bounded session reuse with direct generation, lookup or a checkpoint-capable plugin |
 | Implemented | Explicit plugin registry, model capability checks and Qwen4 single-layer draft adapter |
 | Implemented | Reproducible verification builds, paired benchmarks, synthetic verifier and forced rejection tests |
-| In progress | Broader 4K, 16K and 32K transfer grid, more model families, hardware beyond M5 and repeat runs for defaults |
+| Implemented | Exact and fast mode from one build, chosen when starting or with `set_mode` |
+| Implemented | Server recovery after a stopped worker and a time limit for silent clients |
+| Implemented | [One check of a finished build](../validation/gguf/README.md#check-a-finished-build) for each Mac, and CPU tests on GitHub |
+| In progress | Runs of several hours, and fast mode with models other than Qwen4 |
+| In progress | Broader 4K, 16K and 32K transfer grid, more model families, hardware beyond the M2 and M5 and repeat runs for defaults |
 | In progress | Faster target projections, attention and recurrent verification, independent state inspection and memory profiling |
 | In progress | Validating measured depth selection beyond coarse workload classes and testing new stateful plugins |
 | Deferred | Independent trained predictor pending verifier throughput, training-data rights and separate evaluations |

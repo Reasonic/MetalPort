@@ -12,6 +12,8 @@
 
 **Current focus** — Reduce dense projection and MoE expert time with original implementations. Measure both full requests and the operations they exercise. The [paired FP8 results on M2](../validation/fp8_reuse/README.md) cover dense and routed operations with DeepSeek-R1 and V3 weights. The [M5 Qwen4 trials and fresh profiles](DENSE_EXPERT_TRIALS.md) measure whole requests separately.
 
+**In the 0.34.0b1 beta** — Exact and fast mode, the faster exact prompt method for the M5, the M2 kernels, reasoning in its own field and server recovery. [Release notes](RELEASE_0.34.0b1.md)
+
 ## Muse Glimmer 1.5
 
 **Required for benchmarking and advertising.** Use [Meta’s 30B dense model](https://research.meta.ai/blog/muse-glimmer-1-5) alongside Qwen4 to check whether improvements transfer beyond mixture-of-experts workloads. The [M5 Max scheduling-only comparison](M5_MAX_TRIALS.md#muse-glimmer-15-direct-generation) matched stock scores, text and tokens in 15/15 pairs. Savings of 0.11%, 0.07% and 0.25% at 2K, 16K and 32K fell below the 3% threshold. Hold all performance claims for Muse. Keep the existing Qwen4 targets and cross-model quality checks in place.
@@ -45,7 +47,7 @@ Decided on 27 December 2026:
 - [x] GPU prompt tiles in both modes on the M2. The version that also uses the CPU stays out of exact mode, because its exactness rests on undocumented behaviour. `build_modes --pair` puts it into a fast build, off by default until three rounds show at least 8% on the 9B and nothing slower (one round so far: 12% faster).
 - [x] `pair_walk()` in both modes on the M5: 53, 57 and 55% more prompt tokens/s than stock at 2K in three rounds, whole requests of 23 to 24 s now take 17 to 18 s.
 - [ ] Checks of 9 to 16 drafted rows: exact on the M2, in fast mode on the M5. The M5 kernel reads the packed weights with half-precision inputs: 0.02% error, 264 to about 171 ms calculated, whole model still to be measured. For 3 to 8 rows on the M5 no kernel beat stock.
-- [x] Clean chat output, and reuse of the beginning that all chats share. Open: a larger default than 64 MiB.
+- [x] Clean chat output, and reuse of the beginning that all chats share. Sharing is off by default since 0.34.0b1. Open: prove equal scores on more models and chips, then turn it on.
 
 Tried and dropped on 27 December 2026, M5 with Muse Glimmer Q4_K:
 

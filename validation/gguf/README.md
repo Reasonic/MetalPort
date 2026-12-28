@@ -28,6 +28,16 @@ The [next 30 rounds](../../docs/QWEN4_30_ROUNDS.md) introduce `--chain` in `vali
 
 These Python 3.11+ utilities use the standard library and a separately downloaded llama.cpp server. Use [b13044](https://github.com/ggml-org/llama.cpp/releases/tag/b13044) for the orders benchmark and [b13005](https://github.com/ggml-org/llama.cpp/releases/tag/b13005) for the earlier IQ1 and IQ2 tests. Run from the project root. No packages are installed. They start a temporary authenticated loopback server with one slot, offline mode and the web UI disabled. Use a trusted binary and model. The runner shuts down after each configuration. Model data stays on the machine.
 
+## Check a finished build
+
+Run this on each Mac before a release. It compares scores, tokens and text with llama.cpp, stops the engine on purpose to see whether the server recovers, and runs a small CUDA script. It takes one to three minutes and needs the GPU:
+
+```sh
+python -m validation.gguf.beta_check --backend "$backend" --model "$model" --out check.json --use-gpu
+```
+
+`--soak 30` keeps the server busy for half an hour. `--steps tokens` repeats one part. Without `--use-gpu` the command only prints its plan. `$backend` comes from `validation.gguf.build_modes`, see the [install guide](../../docs/BETA.md#install). [Results on an M2 and an M5](../../evidence/beta/README.md)
+
 ## Tune a fresh request
 
 Set `server` to the path of the b13044 llama-server binary and `model` to the first verified UD-IQ4_XS shard. Use a new directory for each test. Start with the default settings and run an identical control again at the end. The following example tests two changes. Omit `--cpu-ple` for models without a per-layer embedding table.
