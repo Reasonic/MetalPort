@@ -1,0 +1,105 @@
+{
+  "device": "mps",
+  "placement": "dynamic",
+  "tune_metal": false,
+  "python": "3.13.9",
+  "wheel_sha256": "e9617b76db5feb2466471e11e6cb5a0559ee7db57096afd67b253c3fef650022",
+  "lock_sha256": "e2762ab8019c29d8071746d59499491c9e80ac8a96f91d4281928c107fff0087",
+  "models": {
+    "sepconv": {
+      "review_items": [],
+      "placement_check": {
+        "mps_input_weight_output": {
+          "Conv2d/torch.float32": 47
+        },
+        "implicit_fallback": false,
+        "synchronized": true,
+        "live_driver_bytes": 1227603968
+      },
+      "calls": {
+        "hub_load": 1,
+        "tensor.cuda": 96,
+        "adaptive_separable/tiled": 2
+      },
+      "checks": {
+        "psnr_db": 35.54035568237305,
+        "average_frames_psnr_db": 23.27912139892578,
+        "shape": [
+          480,
+          640,
+          3
+        ]
+      },
+      "output_sha256": "4844c94594f8a5d84ec46d79c676e0d33f41038caa441e9798297b2360c78553",
+      "source_unchanged": true
+    },
+    "hed": {
+      "review_items": [],
+      "placement_check": {
+        "mps_input_weight_output": {
+          "Conv2d/torch.float32": 19
+        },
+        "implicit_fallback": false,
+        "synchronized": true,
+        "live_driver_bytes": 1160462336
+      },
+      "calls": {
+        "hub_load": 1,
+        "tensor.cuda": 39
+      },
+      "checks": {
+        "shape": [
+          320,
+          480
+        ],
+        "pixel_std": 81.98351287841797
+      },
+      "output_sha256": "6b826247dd86b1371232b8cf6ab2168e1d0dbbf0cc88e47030bf642b8067ad4f",
+      "source_unchanged": true
+    },
+    "nano": {
+      "review_items": [
+        {
+          "file": "sample.py",
+          "line": 21,
+          "kind": "review",
+          "action": "Native CUDA capability guard remains unchanged"
+        },
+        {
+          "file": "sample.py",
+          "line": 21,
+          "kind": "review",
+          "action": "Unsupported runtime call torch.cuda.is_bf16_supported"
+        }
+      ],
+      "placement_check": {
+        "mps_input_weight_output": {
+          "Embedding/torch.float32": 200,
+          "Linear/torch.float16": 2500
+        },
+        "implicit_fallback": false,
+        "synchronized": true,
+        "live_driver_bytes": 284622848
+      },
+      "first_logits": {
+        "relative_l2": 0.0003438084853384104,
+        "max_abs": 0.0028285980224609375,
+        "same_top_token": true
+      },
+      "calls": {
+        "cuda_seed": 1,
+        "autocast/mps": 1,
+        "load": 1,
+        "to": 1,
+        "device_kwarg": 1
+      },
+      "checks": {
+        "characters_generated": 100,
+        "native_cpu_match": false
+      },
+      "output_sha256": "b11bd0c126ddd25e82e3edfccd265011ab3367768dfb25ce94a6177715245c24",
+      "source_unchanged": true
+    }
+  },
+  "torch": "2.9.1"
+}

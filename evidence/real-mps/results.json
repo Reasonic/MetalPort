@@ -1,0 +1,83 @@
+{
+  "device": "mps",
+  "placement": "dynamic",
+  "tune_metal": false,
+  "python": "3.13.9",
+  "wheel_sha256": "e9617b76db5feb2466471e11e6cb5a0559ee7db57096afd67b253c3fef650022",
+  "lock_sha256": "e2762ab8019c29d8071746d59499491c9e80ac8a96f91d4281928c107fff0087",
+  "models": {
+    "pwc": {
+      "review_items": [
+        {
+          "file": "run.py",
+          "line": 12,
+          "kind": "review",
+          "action": "Verify package context for relative import"
+        }
+      ],
+      "placement_check": {
+        "mps_input_weight_output": {
+          "Conv2d/torch.float32": 73,
+          "ConvTranspose2d/torch.float32": 8
+        },
+        "implicit_fallback": false,
+        "synchronized": true,
+        "live_driver_bytes": 1270956032
+      },
+      "calls": {
+        "hub_load": 1,
+        "tensor.cuda": 132,
+        "cost_volume/shifted": 5
+      },
+      "checks": {
+        "shape": [
+          436,
+          1024,
+          2
+        ],
+        "valid_fraction": 0.9795369839449541,
+        "rgb_mae_no_warp": 8.808881759643555,
+        "rgb_mae_warped": 4.373693810023492
+      },
+      "output_sha256": "f6102afdd5155110883720cb4e2a0fe4247b713ff552320ad834c32a0330dffd",
+      "source_unchanged": true
+    },
+    "liteflownet": {
+      "review_items": [
+        {
+          "file": "run.py",
+          "line": 12,
+          "kind": "review",
+          "action": "Verify package context for relative import"
+        }
+      ],
+      "placement_check": {
+        "mps_input_weight_output": {
+          "Conv2d/torch.float32": 115,
+          "ConvTranspose2d/torch.float32": 6
+        },
+        "implicit_fallback": false,
+        "synchronized": true,
+        "live_driver_bytes": 1170243584
+      },
+      "calls": {
+        "hub_load": 1,
+        "tensor.cuda": 219,
+        "cost_volume/shifted": 5
+      },
+      "checks": {
+        "shape": [
+          436,
+          1024,
+          2
+        ],
+        "valid_fraction": 0.9813333213876146,
+        "rgb_mae_no_warp": 8.804110527038574,
+        "rgb_mae_warped": 4.062828497459469
+      },
+      "output_sha256": "f5be3ab1411c544526c486bb85693e5ede941a94b0c876a8d6353a39df79e7a2",
+      "source_unchanged": true
+    }
+  },
+  "torch": "2.9.1"
+}

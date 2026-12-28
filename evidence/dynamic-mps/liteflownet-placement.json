@@ -1,0 +1,1 @@
+{"mps_input_weight_output": {"Conv2d/torch.float32": 115, "ConvTranspose2d/torch.float32": 6}, "implicit_fallback": false, "first_logits": [], "synchronized": true, "live_driver_bytes": 1170259968}
