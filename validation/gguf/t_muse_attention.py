@@ -1,0 +1,30 @@
+"""Write the attention shaders of build_t_muse_attention and run t_muse_attention.mm on them.
+
+usage: python -m validation.gguf.t_muse_attention METAL_SRC FOLDER compile|check|rate
+METAL_SRC is ggml/src/ggml-metal of the pinned source. compile starts no GPU work, check and rate do.
+"""
+import subprocess
+import sys
+from pathlib import Path
+
+from .build_t_muse_attention import KERNEL
+from .t_muse_kernel import join
+
+STOCK = "kernels/fa_tensor.metal"
+
+
+def main(src, out, what):
+    src, out = Path(src), Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "attention.metal").write_text(join(STOCK, {}, src, {STOCK}) + KERNEL)
+    subprocess.run(["clang++", "-std=c++17", "-O2", "-fobjc-arc", Path(__file__).with_name("t_muse_attention.mm"), "-framework", "Foundation",
+                    "-framework", "Metal", "-o", out / "t_muse_attention"], check=True)
+    return subprocess.run([out / "t_muse_attention", out / "attention.metal", what], text=True, capture_output=True)
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 4 or sys.argv[3] not in ("compile", "check", "rate"):
+        raise SystemExit(__doc__)
+    done = main(*sys.argv[1:])
+    print(done.stdout + done.stderr, end="")
+    raise SystemExit(done.returncode)
