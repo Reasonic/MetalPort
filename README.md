@@ -39,6 +39,8 @@ Both builds used the same llama.cpp b13044 server, UD-IQ4_XS weights, prompts an
 
 ## Keep a local model ready
 
+**Beta 0.34.0b1.** [Install the engine and check it on your own Mac](docs/BETA.md). Tested on an M2 and an M5.
+
 The experimental [MetalPort Engine](docs/NATIVE_ENGINE.md) keeps a GGUF model in memory, streams replies and can reuse prompt state. On an M5, **repetitive copy requests took 14.7–40.9% less time** across SmolLM2, Qwen2.5 and Qwen3.5 with verified token lookup. We compared five pairs per model in the same loaded engine with fresh prompts and 64 output tokens. Ordinary prose results varied. [See the measurements and limits](docs/NATIVE_ENGINE.md#m5-results).
 
 ## What else we tested

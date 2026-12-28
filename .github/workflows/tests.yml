@@ -1,0 +1,49 @@
+name: tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  cpu:
+    # No GPU tests here. Run validation/gguf/beta_check.py on a real Mac before a release.
+    runs-on: macos-15
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2]
+    env:
+      LLAMA: b13044
+      LLAMA_SHA256: ad7830a2dbae208cf8e94ac783dc6b15b62206913311e7d0c9bfbc9c5db01f0c
+      PYTHONPATH: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: python -m pip install -e . "numpy>=1.26" pytest jinja2
+      - name: Get the pinned llama.cpp source
+        run: |
+          curl -fsSL --retry 3 -o llama.tar.gz "https://github.com/ggml-org/llama.cpp/archive/refs/tags/$LLAMA.tar.gz"
+          echo "$LLAMA_SHA256  llama.tar.gz" | shasum -a 256 -c
+          mkdir -p .cache/qwen4-bench/iq4-60
+          tar -xzf llama.tar.gz -C .cache/qwen4-bench/iq4-60
+          echo "MP_TEST_METAL_SRC=$PWD/.cache/qwen4-bench/iq4-60/llama.cpp-$LLAMA/ggml/src/ggml-metal" >> "$GITHUB_ENV"
+      - name: Engine, server and kernel source tests
+        run: |
+          ls tests/test_t_*.py tests/test_gguf_*.py tests/test_draft*.py tests/test_beta*.py \
+            | grep -vE 'test_gguf_blocks|test_gguf_route\.py' | awk 'NR % 3 == ${{ matrix.part }}' > part.txt
+          python -B -m pytest -q -rs -p no:cacheprovider $(cat part.txt)
+      - name: Compatibility tests and command line
+        if: matrix.part == 0
+        run: |
+          for t in test_framework test_compat test_motion; do python -B -m unittest discover -s tests -p "$t.py"; done
+          metalport audit examples/compat/inference.py
+          metalport gguf serve --help
