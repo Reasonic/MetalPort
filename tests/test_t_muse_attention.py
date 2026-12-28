@@ -25,7 +25,7 @@ def cpu_text(kernel):
 def run_on_cpu(tmp_path, kernel):
     (tmp_path / "kernel.inc").write_text(cpu_text(kernel))
     subprocess.run(["clang++", "-std=c++20", "-O2", f'-DKERNEL_FILE="{tmp_path / "kernel.inc"}"', GGUF / "t_muse_attention_cpu.cpp", "-o", tmp_path / "cpu"], check=True)
-    return subprocess.run([tmp_path / "cpu"], text=True, capture_output=True)
+    return subprocess.run([tmp_path / "cpu"], text=True, capture_output=True, timeout=300)
 
 
 @pytest.mark.skipif(not shutil.which("clang++"), reason="needs clang++")

@@ -3,7 +3,6 @@
 // KERNEL_FILE is the kernel text. Prints one line per kernel and shape, fails when an error is above 1% of the rms output.
 #include <algorithm>
 #include <array>
-#include <barrier>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -14,6 +13,7 @@
 #include <thread>
 #include <type_traits>
 #include <vector>
+#include "t_barrier.h"
 typedef __fp16 half;
 typedef unsigned char uchar;
 typedef unsigned short ushort_t;
@@ -48,8 +48,8 @@ using std::array;
 struct block_q4_K { half d, dmin; uint8_t scales[12], qs[128]; };
 struct mp_int8_args { int K, M, N, zero; };
 
-static std::unique_ptr<std::barrier<>> all;
-struct Simd { std::barrier<> wait{32}; float f[32]; unsigned u[32]; };
+static std::unique_ptr<Barrier> all;
+struct Simd { Barrier wait{32}; float f[32]; unsigned u[32]; };
 static thread_local Simd * simd;
 static thread_local int me;
 enum class mem_flags { mem_threadgroup };
@@ -88,7 +88,7 @@ template<int G> constexpr int execution_simdgroups = G;
 template<class F> static void team(int size, F f) {
     std::vector<std::unique_ptr<Simd>> groups;
     for (int i = 0; i < size/32; ++i) groups.push_back(std::make_unique<Simd>());
-    all = std::make_unique<std::barrier<>>(size);
+    all = std::make_unique<Barrier>(size);
     std::vector<std::thread> t;
     for (int i = 0; i < size; ++i) t.emplace_back([&, i] { me = i; simd = groups[i/32].get(); f(i); });
     for (auto & x : t) x.join();

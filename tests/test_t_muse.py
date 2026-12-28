@@ -185,7 +185,7 @@ def test_the_kernel_text_multiplies_correctly_on_the_cpu(tmp_path, kind, limit, 
     run = " & ".join(call.replace("{}", shape) for shape in ("1024, 128, 128", "1536, 64, 150"))
     subprocess.run(["clang++", "-std=c++20", "-O2", "-w", f'-DKERNEL_FILE="{tmp_path / "kernel.inc"}"', f"-DRUN=({run})",
                     Path(muse.__file__).with_name("t_muse_cpu.cpp"), "-o", tmp_path / "cpu"], check=True)
-    done = subprocess.run([tmp_path / "cpu"], text=True, capture_output=True)
+    done = subprocess.run([tmp_path / "cpu"], text=True, capture_output=True, timeout=300)
     assert (done.returncode == 0) is good, done.stdout
 
 

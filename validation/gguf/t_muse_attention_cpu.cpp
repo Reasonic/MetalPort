@@ -3,7 +3,6 @@
 // KERNEL_FILE is the kernel text. usage: PROGRAM, prints one line per shape and fails when an error is above 1e-3.
 #include <algorithm>
 #include <array>
-#include <barrier>
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
@@ -13,6 +12,7 @@
 #include <random>
 #include <thread>
 #include <vector>
+#include "t_barrier.h"
 typedef __fp16 half;
 typedef float float4 __attribute__((ext_vector_type(4)));
 typedef half half4 __attribute__((ext_vector_type(4)));
@@ -29,8 +29,8 @@ typedef unsigned long ulong_t;
 using std::array, std::max, std::exp;
 struct ggml_metal_kargs_flash_attn_ext { int32_t ne01, ne02; uint64_t nb01, nb02; int32_t ne11, ne_12_2, ns10; uint64_t nb11, nb12; int32_t ns20; uint64_t nb21, nb22; int32_t ne31; uint64_t nb31; int32_t ne1; float scale; };
 
-struct Simd { std::barrier<> wait{32}; float v[32]; };
-static std::unique_ptr<std::barrier<>> all;
+struct Simd { Barrier wait{32}; float v[32]; };
+static std::unique_ptr<Barrier> all;
 static thread_local Simd * simd;
 static thread_local int me, my_lane;
 enum class mem_flags { mem_threadgroup };
@@ -90,7 +90,7 @@ static bool test(int N, int T, int H, int window, float size) {
     std::vector<char> memory(28944);
     std::vector<std::unique_ptr<Simd>> groups(8);
     for (auto & g : groups) g = std::make_unique<Simd>();
-    all = std::make_unique<std::barrier<>>(256);
+    all = std::make_unique<Barrier>(256);
     std::vector<std::thread> team;
     for (int t = 0; t < 256; ++t) team.emplace_back([&, t] {
         me = t; my_lane = t%32; simd = groups[t/32].get();
