@@ -2,11 +2,27 @@
 
 python -m validation.gguf.build_modes --source LLAMA_CPP_b13044 --release OFFICIAL_b13044 --out BACKEND
 
-exact: t_exact_prompt:exactAllRelease. fast: t_decode_release:fastTileChain. Both get the same worker and the same libllama. Fast mode's extra kernels need the GPU
-matrix unit of M5 and later. On older Macs they stay off, and what remains of fast mode there has not been measured.
+Both modes: t_m2_decode's lossless changes for one-token graphs, t_m2_prompt's prompt kernels from 384 tokens on, t_muse's repair of the
+allocation for wide rows, and t_muse_rows' smaller tiles for checks of 9 to 16 rows (M2 with macOS 15 only, in both modes). The first two were measured on an M2 only and are on by themselves only there, in exact mode only on macOS 15, where the
+score bits were compared. Otherwise the worker's first line has a notice. All four keep the score bits of
+stock's kernel for the same number of rows. So does t_muse_prompt's pair_walk for Q4_K products of 512 tokens or more: only with a matrix unit, by
+itself only on macOS 26, MP_PAIR_WALK=0 or 1 decides elsewhere.
+exact: these on t_exact_prompt:exactAllRelease. Checks of 2 to 8 drafted rows also send Q4_K products through the one-row kernels. Drafting then has
+the score bits of direct generation if every weight is Q4_K, Q5_K, Q6_K, Q8_0, BF16 or F32: shown for lookup on Qwen3.5 Q4_K_M on an M2.
+Not covered: other formats (IQ2_XXS, Q2_K and more), more than 8 rows, and Q4_K where the M2 parts are off. These take the few-row matrix kernels
+and get other bits: seen with the 2-bit Muse file, which is mostly IQ2_XXS (same tokens, other scores). The worker generates directly there.
+fast: these on t_decode_release:fastTileChain, or on t_fast_streams:rows16 with --fast rows16, which has no quality test yet. Also:
+  draft checks of 2 rows or more use llama.cpp's few-row matrix kernels, so scores differ from direct generation there;
+  only with --ranked, the ranked output head: direct requests without an audit get the exact best token, by statistics and not by proof, and
+  estimates for the rest. Off until it passes a test with repeated requests. Some requests on an M2 take 1.6 times as long (0.8B, 65 prompt
+  tokens). That was seen with and without the ranked head, and its cause is not known.
+Exact mode does not contain that code. MP_M2_UNIT=1 turns the M2 parts on elsewhere for a test. With a matrix unit (M5 and later) the prompt
+kernels and the few-row route of fast mode stay off even then. Both modes get the same worker and the same libllama.
+Fast mode's older extra kernels need the matrix unit and stay off without it.
 """
 import argparse
 from argparse import Namespace
+from functools import partial
 from pathlib import Path
 import shutil
 import tempfile
@@ -15,11 +31,39 @@ from metalport.gguf import backend, build_moe, engine, modes
 from . import build_replay_prune
 from . import build_t_decode_release as release_build
 from . import build_t_exact_prompt as exact_build
+from . import build_t_fast_streams as streams_build
+from . import build_t_m2_decode as one_token
+from . import build_t_m2_prompt as long_prompt
+from . import build_t_muse as muse
+from . import build_t_muse_prompt as long_pairs
+from . import build_t_muse_rows as wide_checks
 
-FAST = {"fastTileChain": release_build}
+FAST = {"fastTileChain": release_build, "rows16": streams_build, "rows16Audit": streams_build}
+
+EXACT = "exactAllRelease"
 
 
-def build(source, release, out, fast="fastTileChain"):
+def hashes(mode):
+    """The pinned source files of one mode."""
+    return {**(exact_build if mode == EXACT else FAST[mode]).HASHES, **wide_checks.HASHES}
+
+
+def shared(src):
+    """What both modes get. It keeps every score bit."""
+    return long_pairs.pair_walk(wide_checks.rows16(muse.repair(long_prompt.prompt(one_token.lossless(src)))))
+
+
+def patch_sources(raw, mode, ranked=False):
+    """The Metal sources of one mode, as build() compiles them."""
+    if mode == EXACT:
+        return one_token.checked_macos(long_prompt.one_row_q4(shared({**raw, **exact_build.patch_sources(raw, mode)})))
+    if mode not in FAST:
+        raise ValueError(mode)
+    src = shared({**raw, **FAST[mode].patch_sources(raw, mode)})
+    return long_prompt.few_rows(one_token.rank(src, False) if ranked else src)
+
+
+def build(source, release, out, fast="fastTileChain", ranked=False):
     source, release, out = (Path(p).resolve() for p in (source, release, out))
     if fast not in FAST or any(out.is_relative_to(p) for p in (source, release)):
         raise ValueError("Use a known fast build and a separate output directory")
@@ -30,9 +74,9 @@ def build(source, release, out, fast="fastTileChain"):
     with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
         tmp = Path(tmp)
         bases = {}
-        for mode, module in (("exactAllRelease", exact_build), (fast, FAST[fast])):
+        for mode in (EXACT, fast):
             args = Namespace(source=source, release=release, out=tmp / ("metal-" + mode))
-            build_moe.build(args, [mode], module.HASHES, module.patch_sources)
+            build_moe.build(args, [mode], hashes(mode), partial(patch_sources, ranked=ranked))
             bases[mode] = tmp / ("base-" + mode)
             bases[mode].mkdir()
             shutil.move(args.out / mode, bases[mode] / "packed")
@@ -43,9 +87,9 @@ def build(source, release, out, fast="fastTileChain"):
         for mode, base in bases.items():
             shutil.copy2(tmp / "replay/runtime" / build_replay_prune.LIB, base / "packed" / build_replay_prune.LIB)
             engine.build_engine(source, base)          # gives a valid manifest, then the final worker replaces it
-            release_build.build_worker(source, base, tmp / mode)
+            one_token.build_worker(source, base, tmp / mode)
             made[mode] = tmp / mode / "packed"
-        modes.install(made["exactAllRelease"], made[fast], out, stock=release)
+        modes.install(made[EXACT], made[fast], out, stock=release)
     return out
 
 
@@ -54,5 +98,6 @@ if __name__ == "__main__":
     for name in ("source", "release", "out"):
         p.add_argument("--" + name, type=Path, required=True)
     p.add_argument("--fast", choices=FAST, default="fastTileChain")
+    p.add_argument("--ranked", action="store_true", help="fast mode with the ranked output head, for tests")
     a = p.parse_args()
-    print(build(a.source, a.release, a.out, a.fast))
+    print(build(a.source, a.release, a.out, a.fast, a.ranked))

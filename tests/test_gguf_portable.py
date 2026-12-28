@@ -59,12 +59,12 @@ def test_builds_target_the_same_macos_as_the_release(monkeypatch):
 
 @needs_sources
 def test_final_builds_compile_without_the_unit():
-    from validation.gguf import build_modes, build_t_exact_prompt as exact
+    from validation.gguf import build_modes as modes
 
     root = Path(os.environ["MP_TEST_METAL_SRC"])
-    for module, mode in ((exact, "exactAllRelease"), *((m, k) for k, m in build_modes.FAST.items())):
-        raw = {name: (root / name).read_text() for name in module.HASHES}
-        out = portable.guard_all(module.patch_sources(raw, mode))
+    for mode in (modes.EXACT, *modes.FAST):
+        raw = {name: (root / name).read_text() for name in modes.hashes(mode)}
+        out = portable.guard_all(modes.patch_sources(raw, mode))
         for name, text in out.items():
             if name.endswith(".metal"):
                 assert portable.unguarded(text) == [], (mode, name)
