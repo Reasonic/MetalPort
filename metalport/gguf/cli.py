@@ -73,7 +73,10 @@ def arguments(parser):
             default="direct",
         )
         cmd.add_argument("--plugin", choices=PLUGINS, default="none")
-        cmd.add_argument("--depth", type=int, choices=range(1, 8), default=3)
+        cmd.add_argument("--draft-model", type=Path, help="DFlash2 GGUF, for --plugin dflash2 --predictor draft")
+        cmd.add_argument("--draft-sure", type=float, default=0.0, help="Stop a draft below this probability")
+        cmd.add_argument("--batch", type=int, default=0, help="Prompt batch. A smaller one needs less memory")
+        cmd.add_argument("--depth", type=int, choices=range(1, 16), default=3, help="Above 7 only with dflash2 in fast mode")
         cmd.add_argument("--gpu-select", action="store_true")
         cmd.add_argument(
             "--draft-rows",
@@ -155,6 +158,9 @@ def native(args):
         draft_rows=args.draft_rows,
         replay=args.replay,
         retain_first=args.retain_first,
+        draft_model=args.draft_model,
+        draft_sure=args.draft_sure,
+        batch=args.batch,
         mode=getattr(args, "mode", "exact"),
         allow_untested=getattr(args, "allow_untested", False),
     )
@@ -221,6 +227,8 @@ def run(args):
         or args.replay
         or args.retain_first
         or args.draft_rows
+        or args.draft_model
+        or args.batch
         or args.mode != "exact"
         or args.allow_untested
     ):

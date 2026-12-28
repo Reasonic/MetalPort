@@ -144,6 +144,7 @@ struct ProposalSource {
     virtual double prefill(const Ids & input,int pos,int end) = 0;
     virtual Ids propose(const Ids & history,int pos,int depth) = 0;
     virtual void commit(const llama_token * tokens,int pos,int count) = 0;
+    virtual Json report() const { return nullptr; }
 };
 
 // Index only the current prompt and *committed* output. Check actual token
@@ -315,7 +316,8 @@ struct Runtime {
     }
 
     Runtime(const char * path, int context, int depth, const std::string & name): capacity(context), max_depth(depth) {
-        check(depth >= 0 && depth <= 7 && context > 1, "invalid engine settings");
+        check(depth >= 0 && depth <= 15 && context > 1, "invalid engine settings");
+        const bool separate = separate_draft(name);
         llama_model_tensor_buft_override placement[] = {
             {"per_layer_token_embd", ggml_backend_cpu_buffer_type()}, {nullptr,nullptr}};
         auto params = llama_model_default_params();
@@ -349,10 +351,11 @@ struct Runtime {
         cp.n_ctx = context;
         cp.n_batch = 4096;
         cp.n_ubatch = 2048;
+        if (const char * rows = std::getenv("MP_ENGINE_BATCH")) cp.n_batch = cp.n_ubatch = std::clamp(std::atoi(rows),32,2048);
         cp.n_threads = cp.n_threads_batch = 4;
         cp.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED;
         // Qwen4 keeps its rows: its kernels were only measured with them.
-        late = hybrid && depth && !params.load_mtp && arch != "qwen4exp" &&
+        late = hybrid && depth && !params.load_mtp && !separate && arch != "qwen4exp" &&
                mp_arch_rolls_back(mp_arch_id(arch));
         cp.n_rs_seq = hybrid && !late ? depth : 0;
         cp.kv_unified = false;
@@ -362,7 +365,7 @@ struct Runtime {
         select_on_gpu = gpu;
         target.init(m, cp, gpu);
         if (hybrid && !late) max_depth = std::min(depth, int(llama_n_rs_seq(target.ctx.get())));
-        if (params.load_mtp && max_depth) plugin=make_plugin(name, target, m, cp, gpu);
+        if ((params.load_mtp || separate) && max_depth) plugin=make_plugin(name, target, m, cp, gpu);
         mtp = bool(plugin);
     }
 
@@ -422,7 +425,7 @@ Json Runtime::run(const Json & req) {
     }
     bool automatic = mode == "adaptive", audit = req.value("audit",false);
     bool stream = req.value("stream",false), eos = req.value("stop_eos",true);
-    check(depth >= 0 && depth <= 7, "invalid proposal depth");
+    check(depth >= 0 && depth <= 15, "invalid proposal depth");
     depth = std::min(max_depth,depth);
     if (automatic) mode = mtp && limit >= 512 ? "mtp" : "lookup";
     if (mode == "mtp" && !mtp) { mode = "direct"; fallback = "unsupported draft head"; }
@@ -447,6 +450,15 @@ Json Runtime::run(const Json & req) {
         i=end;
     }
     ProposalSource * stateful = head ? plugin.get() : nullptr;
+    if (const int most=int(settings.n_batch); most < 4096) {   // MP_ENGINE_BATCH
+        std::vector<int> parts;
+        int from=0;
+        for (int end: ends) {
+            while (end-from > most) parts.push_back(from+=most);
+            parts.push_back(from=end);
+        }
+        ends.swap(parts);
+    }
     auto restoring=Clock::now();
     Snapshot * hit=cap ? cache.restore(target,stateful,input,ends,audit) : nullptr;
     double restore_ms=cap ? ms(restoring) : 0, save_ms=0;
@@ -499,7 +511,7 @@ Json Runtime::run(const Json & req) {
     };
     auto decoding = Clock::now();
     emit(first);
-    int proposed=0, accepted=0, rejected=0, widths[9]={};
+    int proposed=0, accepted=0, rejected=0, widths[17]={};
     int cycles=0, window_tokens=0, window_guesses=0;
     double window_ms=0, best_cost=INFINITY;
     int budget = mode=="direct" ? 0 : depth;
@@ -578,7 +590,7 @@ Json Runtime::run(const Json & req) {
     }
     double decode_ms=ms(decoding);
     Json counts=Json::object();
-    for (int i=1; i<=8; ++i) if (widths[i]) counts[std::to_string(i)] = widths[i];
+    for (int i=1; i<=16; ++i) if (widths[i]) counts[std::to_string(i)] = widths[i];
     rusage usage{};
     getrusage(RUSAGE_SELF,&usage);
     double decode_n=double(history.size())-n-1;
@@ -599,6 +611,7 @@ Json Runtime::run(const Json & req) {
         }}
     };
     if (route.minimum) result["stats"]["proposal_route"]=route.stats();
+    if (head) if (Json report=plugin->report(); !report.is_null()) result["stats"]["draft"]=report;
     if (audit) result["scores_sha256"]=scores.finish();
 #ifdef MP_ENGINE_DIAGNOSTICS
     if (audit) result["rows"]=scores.rows;

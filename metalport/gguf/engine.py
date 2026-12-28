@@ -14,8 +14,10 @@ HEADERS = {
     "include/llama.h": "c959c06ffe64453f92101420bcd152dae5874a7751232b84679bb637322580a0",
     "common/chat.h": "03ed13cee4fe7e69fd6e4a8c878ab9ebc8a4b2e7a4957084d8974a9e29a3d531",
 }
-PLUGINS = ("none", "qwen4-mtp")
-PREDICTORS = ("direct", "auto", "adaptive", "lookup", "mtp")
+PLUGINS = ("none", "qwen4-mtp", "dflash2")
+PREDICTORS = ("direct", "auto", "adaptive", "lookup", "mtp", "draft")
+# Exact kernels cover checks of up to 8 rows. Wider checks round differently.
+EXACT_DEPTH, FAST_DEPTH = 7, 15
 LIBS = (
     "libllama.1.dylib",
     "libllama-common.1.dylib",
@@ -110,6 +112,11 @@ class Engine:
 
     mode="exact" keeps the reference scores. mode="fast" uses rounded arithmetic,
     so answers can differ. It is limited to tested models unless allow_untested.
+
+    plugin="dflash2" with draft_model=PATH and predictor="draft" proposes tokens
+    from a separate DFlash2 GGUF. draft_sure is an optional minimum probability.
+    draft_costs repeats an earlier run's depth choices, see its "draft" stats.
+    batch lowers the prompt batch, and with it memory. 0 keeps the default.
     """
 
     mode = "exact"
@@ -129,6 +136,10 @@ class Engine:
         draft_rows=0,
         replay=False,
         retain_first=False,
+        draft_model=None,
+        draft_sure=0.0,
+        draft_costs=None,
+        batch=0,
         mode="exact",
         allow_untested=False,
     ):
@@ -136,10 +147,16 @@ class Engine:
             variant not in gguf.VARIANTS
             or predictor not in PREDICTORS
             or plugin not in PLUGINS
-            or ((draft_rows or replay or predictor == "mtp") and plugin == "none")
+            or (predictor in ("mtp", "draft") and plugin == "none")
+            or ((draft_rows or replay) and plugin != "qwen4-mtp")
+            or (draft_model is None) != (plugin != "dflash2")
             or not _positive(context)
             or context < 2
-            or not _positive(depth, 7)
+            or not _positive(depth, FAST_DEPTH if plugin == "dflash2" else EXACT_DEPTH)
+            or type(draft_sure) not in (int, float)
+            or not 0 <= draft_sure <= 1
+            or type(batch) is not int
+            or (batch and not 32 <= batch <= 2048)
             or type(cache_mb) is not int
             or not 0 <= cache_mb <= 1024
             or type(draft_rows) is not int
@@ -153,6 +170,10 @@ class Engine:
         path = Path(model).absolute()
         if not path.is_file():
             raise ValueError("Missing model")
+        if draft_model is not None:
+            draft_model = Path(draft_model).absolute()
+            if not draft_model.is_file():
+                raise ValueError("Missing draft model")
         self._routes = {}
         self._route_depths = {}
         self._settings = dict(
@@ -167,6 +188,10 @@ class Engine:
             draft_rows=draft_rows,
             replay=replay,
             retain_first=retain_first,
+            draft_model=draft_model,
+            draft_sure=draft_sure,
+            draft_costs=draft_costs,
+            batch=batch,
         )
         self.model = path
         self.plugin = plugin
@@ -183,6 +208,8 @@ class Engine:
     def _prepare(self, mode, allow_untested=False):
         """Check the library of a mode against all settings. Starts nothing."""
         opt = self._settings
+        if mode == "exact" and opt["depth"] > EXACT_DEPTH:
+            raise ValueError("Exact mode checks at most 7 drafted tokens at a time")
         root = modes.resolve(
             opt["backend"], opt["variant"], mode, self.model, allow_untested
         )
@@ -221,6 +248,15 @@ class Engine:
             if b"MP_MTP_RETAIN_FIRST" not in (root / WORKER).read_bytes():
                 raise ValueError("Rebuild the worker to retain the first draft row")
             env["MP_MTP_RETAIN_FIRST"] = "1"
+        if opt["batch"]:
+            env["MP_ENGINE_BATCH"] = str(opt["batch"])
+        if opt["draft_model"]:
+            if b"MP_DRAFT_MODEL" not in (root / WORKER).read_bytes():
+                raise ValueError("Rebuild the worker to use a separate draft model")
+            env["MP_DRAFT_MODEL"] = str(opt["draft_model"])
+            env["MP_DRAFT_SURE"] = str(opt["draft_sure"])
+            if opt["draft_costs"]:
+                env["MP_DRAFT_COSTS"] = ",".join(map(str, opt["draft_costs"]))
         return root, env, can_verify
 
     def _start(self, mode, prepared):
@@ -314,6 +350,8 @@ class Engine:
 
     def _request(self, prompt, max_tokens, predictor, *, audit=False, ids=False):
         mode = self.predictor if predictor is None else predictor
+        if mode == "draft":
+            mode = "mtp"  # the worker's name for its draft plugin
         if (
             mode not in PREDICTORS
             or not _positive(max_tokens, self.context - 1)
@@ -346,7 +384,11 @@ class Engine:
             )
             if req["routes"] and self._route_depths:
                 req["route_depths"] = self._route_depths
-        if mode not in ("direct", "auto") and not self.can_verify:
+        if (
+            mode not in ("direct", "auto")
+            and not self.can_verify
+            and self.mode == "exact"
+        ):
             raise ValueError("Speculation requires the dedicated verification backend")
         req["ids" if ids else "messages"] = prompt if ids else _messages(prompt)
         return req
@@ -390,6 +432,7 @@ class Engine:
         qualifying workload classes can be used by predictor='auto'."""
         from .engine_benchmark import compare, qualify, qualify_depths
 
+        predictor = "mtp" if predictor == "draft" else predictor
         if self.mode != "exact":
             raise ValueError("Calibration compares exact answers. Use exact mode")
         if (
