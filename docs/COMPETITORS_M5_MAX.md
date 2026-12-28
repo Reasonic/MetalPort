@@ -88,3 +88,5 @@ One machine and one model. Weight files differ, so this compares complete produc
 - uzu: `mirai-aarch64-apple-darwin` 0.7.16 with `trymirai/Qwen4-35B-A3B-M`, revision `4d3b9b022d`. Newer revisions do not load in 0.7.16. Give the model by name, not by folder. It stores 31 GB in `~/.cache/mirai` even when `HOME` points elsewhere.
 - Inferrax: release 0.1.1 source, MLX 4-bit weights and tokenizer files in one folder.
 - Client: `.cache/m5max/t_lead_comp_job.py`. Quality: `.cache/m5max/t_lead_quiz_job.py`. Results: `.cache/m5max/results/t-lead-comp-*.json`, `t-lead-quiz-uzu.json`. All private.
+
+MetalPort is independent of the projects named here. [Licences and notes](../THIRD_PARTY.md#ideas-and-comparisons).

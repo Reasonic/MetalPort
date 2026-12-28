@@ -4,6 +4,8 @@
 
 On the M5 Max, MetalPort finished long requests sooner than stock llama.cpp and later than Splash 1.9.2. Splash also had the fastest time to first text in our older base M5 comparison. The tests below use different configurations. Read across each row within a comparison, without ranking engines from different tests.
 
+MetalPort is an independent project. It is not affiliated with or endorsed by the authors of the other engines, and all product names belong to their owners. The numbers hold only for the versions, settings, weights and Macs named here, and newer versions may be faster. If you work on one of these engines and see a mistake or a better setting, please [open an issue](https://github.com/Reasonic/MetalPort/issues).
+
 ## M5 Max, 40 GPU cores and 128 GB
 
 The [five-pair comparison per length](M5_MAX_TRIALS.md#fresh-stock-and-native-mtp-comparison) tested stock llama.cpp b13044 direct generation and the earlier MetalPort engine with Qwen4's native multi-token prediction (MTP). They used the same UD-IQ4_XS model, fresh prompts and 1,024 generated tokens. Text and token IDs matched. The server includes streaming overhead and the native engine uses worker time. These results describe complete configurations.

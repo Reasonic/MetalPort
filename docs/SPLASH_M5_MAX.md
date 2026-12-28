@@ -62,3 +62,5 @@ Splash was ready in 2.1 s and ours in 5.6 to 5.8 s, with files already in the sy
 3. **16-bit streams and fewer small operations.** Splash states 3 to 4% of prompt time for the streams and up to 2.8% per cycle for merging operations, on its own test machines. Our own measurements suggest more for us, because more of our work is still 32-bit.
 
 Not measured: a cold start from disk, our builds at 64K and 128K tokens, and which of Splash's layers are faster.
+
+MetalPort is independent of the projects named here. [Licences and notes](../THIRD_PARTY.md#ideas-and-comparisons).
