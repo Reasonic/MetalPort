@@ -11,7 +11,8 @@ m2Pair: also gives the last output rows of large products to the CPU's matrix un
 Both add the same exact half products in column order with one rounding per step, so the bits do not depend on the split.
 That SGEMM adds in this order is an observation (macOS 15.7 on an M2, macOS 26 on an M5), not a documented promise. So every
 call compares eight outputs with a plain loop (one token alone does add in another order, so no call has one token). If one bit differs, that loop computes the rows and the CPU gets no more work.
-build_modes puts prompt() into exact and fast mode, and few_rows() into fast mode. MP_M2_NO=PROMPT,FEW,Q4ROWS switches parts off.
+build_modes puts prompt() into exact and fast mode, few_rows() into fast mode, and m2Pair into fast mode only with --pair.
+MP_M2_NO=PROMPT,PAIR,FEW,Q4ROWS switches parts off.
 m2Rows: only for measuring. The exact release with the few-row matrix kernels of llama.cpp for draft checks of every type.
 Nothing changes on a GPU with the matrix unit, below 384 tokens, or for other types and shapes. Only an M2 was measured, so other chips
 without the unit need MP_M2_UNIT=1.
@@ -327,7 +328,8 @@ START = r"""if (pair) {
     } else ggml_metal_encoder_memory_barrier(enc);"""
 
 
-def apply(src, add=True, audit=False, pair=False):
+def apply(src, add=True, audit=False, pair=False, switched=False):
+    """switched: on top of one_token.lossless(), whose switches then decide where and when the CPU gets rows."""
     def fill(text):
         extra = f"64 + 4*K*(M*{SHARE}/100/32*32)" if pair else "0"
         for key, value in {"MIN": LEAST, "SLICE": extra, "SUM": str(add).lower(), "PLAN": PLAN if pair else "", "JOIN": "if (pair) mp_pair_join(enc);" if pair else "",
@@ -347,25 +349,29 @@ def apply(src, add=True, audit=False, pair=False):
     src[BUFFER] = replace_once(buffer, mark, "    if (mp_m2_chip(ggml_metal_device_get_props((ggml_metal_device_t) buft->device->context))) res += mp_m2_scratch(tensor);\n" + mark)
     if pair:
         mark = "static size_t ggml_backend_metal_buffer_type_shared_get_alignment(ggml_backend_buffer_type_t buft) {\n    return 32;"
-        src[BUFFER] = replace_once(src[BUFFER], mark, mark.replace("32", "128"))
+        wide = "mp_m2_chip(ggml_metal_device_get_props((ggml_metal_device_t) buft->device->context)) ? 128 : 32" if switched else "128"
+        src[BUFFER] = replace_once(src[BUFFER], mark, mark.replace("32", wide))
         mark = "void ggml_metal_encoder_end_encoding(ggml_metal_encoder_t encoder);"
         src[DEVICE_H] = replace_once(src[DEVICE_H], mark, mark + EVENTS_H)
         code = replace_once(src[DEVICE], "struct ggml_metal_encoder {\n", "struct ggml_metal_encoder {\n    id<MTLCommandBuffer> cmd;   // borrowed\n    bool concurrent;\n")
         code = replace_once(code, "    id<MTLCommandBuffer> cmd_buf = (id<MTLCommandBuffer>) cmd_buf_raw;\n\n    if (concurrent) {", "    id<MTLCommandBuffer> cmd_buf = (id<MTLCommandBuffer>) cmd_buf_raw;\n    res->cmd = cmd_buf;\n    res->concurrent = concurrent;\n\n    if (concurrent) {")
         mark = "void ggml_metal_encoder_end_encoding(ggml_metal_encoder_t encoder) {\n    [encoder->obj endEncoding];\n}\n"
         src[DEVICE] = replace_once(code, mark, mark + EVENTS.replace("@TIMES@", 'fprintf(stderr, "MPTRACE PAIR %llu %.3f %.3f\\n", value, from, clock_gettime_nsec_np(CLOCK_UPTIME_RAW)*1e-6);' if audit else "(void) from;"))
-        code = replace_once(src[CONTEXT], "            const int n_nodes_chunk = 256;\n", "            const int n_nodes_chunk = 256;\n            mp_pair_allow((void *) ctx->cmd_bufs_ext);\n")
-        mark = "                if (i1 == gf->n_nodes) mp_chain_after(cmd_buf);\n"
+        mark = "            const bool single = mp_m2_single(gf);\n" if switched else "            const int n_nodes_chunk = 256;\n"
+        when = 'if (!single && mp_m2_part(ctx->dev, "PAIR")) ' if switched else ""
+        code = replace_once(src[CONTEXT], mark, mark + f"            {when}mp_pair_allow((void *) ctx->cmd_bufs_ext);\n")
+        mark = "                if (reads && i1 == gf->n_nodes) ctx->mp_tag = cmd_buf;\n" if switched else "                if (i1 == gf->n_nodes) mp_chain_after(cmd_buf);\n"
         code = replace_once(code, mark, "                cmd_buf = (id<MTLCommandBuffer>) mp_pair_last((void *) cmd_buf);\n" + mark)
         end = code.index("            return GGML_STATUS_SUCCESS;", code.index("mp_pair_allow((void *)"))
         src[CONTEXT] = code[:end] + "            mp_pair_allow(NULL);\n" + code[end:]
     return src
 
 
-def prompt(src):
+def prompt(src, pair=False):
     """m2Prompt on top of an exact or a fast build, with the switch of the one-token parts. Never on a chip with a matrix unit:
-    its own prompt kernels are faster, and some of them keep their scratch in the same place behind the output."""
-    src = apply({**src, HOST: one_token.part(src[HOST])})
+    its own prompt kernels are faster, and some of them keep their scratch in the same place behind the output.
+    pair: m2Pair, the CPU's share of large products too, for fast mode only. MP_M2_NO=PAIR turns it off."""
+    src = apply({**src, HOST: one_token.part(src[HOST])}, pair=pair, switched=True)
     mark = "        if (const int done = mp_m2_encode(ctx, idx)) return done;\n"
     src[HOST] = replace_once(src[HOST], mark, mark.replace("if (const int done = mp_m2_encode(ctx, idx))", 'if (const int done = mp_m2_part(ctx->dev, "PROMPT") ? mp_m2_encode(ctx, idx) : 0)'))
     return src

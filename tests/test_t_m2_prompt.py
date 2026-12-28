@@ -84,6 +84,22 @@ def test_no_mode_gives_work_to_the_cpu(built, mode):
 
 
 @needs_sources
+def test_the_cpu_gets_rows_only_in_fast_builds_that_ask_for_it(built, raw):
+    """Its switch works, one-token graphs never use it, and other chips keep their memory layout."""
+    given = lambda mode: {f: raw[f] for f in modes.hashes(mode)}
+    assert modes.patch_sources(given(modes.EXACT), modes.EXACT, pair=True) == built[modes.EXACT]
+    for mode in modes.FAST:
+        src = modes.patch_sources(given(mode), mode, pair=True)
+        context, buffer = src[build.CONTEXT], src[build.BUFFER]
+        assert 'if (!single && mp_m2_part(ctx->dev, "PAIR")) mp_pair_allow((void *) ctx->cmd_bufs_ext);' in context
+        assert context.index("mp_pair_allow((void *)") < context.index("ggml_metal_op_init(ctx->dev, cmd_buf") < context.index("mp_pair_last(")
+        assert context.index("mp_pair_last(") < context.index("ctx->mp_tag = cmd_buf;", context.index("mp_pair_last(")) < context.index("mp_pair_allow(NULL);")
+        shared = buffer.split("static size_t ggml_backend_metal_buffer_type_shared_get_alignment(")[1].split("\n}")[0]
+        assert "mp_m2_chip(" in shared and "? 128 : 32;" in shared
+        assert "cblas_sgemm(" in src[build.HOST] and "mp_pair_ready()" in src[build.HOST]
+
+
+@needs_sources
 @pytest.mark.parametrize("mode", ALL)
 def test_parts_stay_off_with_a_matrix_unit_even_with_the_switch(built, mode):
     # MP_M2_UNIT=1 turns mp_m2_part on. These two parts must not follow it: other kernels own that scratch and those rows there.

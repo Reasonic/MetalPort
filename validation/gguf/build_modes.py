@@ -16,6 +16,8 @@ fast: these on t_decode_release:fastTileChain, or on t_fast_streams:rows16 with 
   only with --ranked, the ranked output head: direct requests without an audit get the exact best token, by statistics and not by proof, and
   estimates for the rest. Off until it passes a test with repeated requests. Some requests on an M2 take 1.6 times as long (0.8B, 65 prompt
   tokens). That was seen with and without the ranked head, and its cause is not known.
+  only with --pair, the CPU's matrix unit computes 17 to 23% of the rows of large products in prompts, beside the GPU. Tests on an M2 have to show
+  that it is worth its CPU power. MP_M2_NO=PAIR turns it off.
 Exact mode does not contain that code. MP_M2_UNIT=1 turns the M2 parts on elsewhere for a test. With a matrix unit (M5 and later) the prompt
 kernels and the few-row route of fast mode stay off even then. Both modes get the same worker and the same libllama.
 Fast mode's older extra kernels need the matrix unit and stay off without it.
@@ -48,22 +50,22 @@ def hashes(mode):
     return {**(exact_build if mode == EXACT else FAST[mode]).HASHES, **wide_checks.HASHES}
 
 
-def shared(src):
-    """What both modes get. It keeps every score bit."""
-    return long_pairs.pair_walk(wide_checks.rows16(muse.repair(long_prompt.prompt(one_token.lossless(src)))))
+def shared(src, pair=False):
+    """What both modes get. It keeps every score bit. pair, for fast mode only: the CPU computes some rows of long prompts."""
+    return long_pairs.pair_walk(wide_checks.rows16(muse.repair(long_prompt.prompt(one_token.lossless(src), pair))))
 
 
-def patch_sources(raw, mode, ranked=False):
+def patch_sources(raw, mode, ranked=False, pair=False):
     """The Metal sources of one mode, as build() compiles them."""
     if mode == EXACT:
         return one_token.checked_macos(long_prompt.one_row_q4(shared({**raw, **exact_build.patch_sources(raw, mode)})))
     if mode not in FAST:
         raise ValueError(mode)
-    src = shared({**raw, **FAST[mode].patch_sources(raw, mode)})
+    src = shared({**raw, **FAST[mode].patch_sources(raw, mode)}, pair)
     return long_prompt.few_rows(one_token.rank(src, False) if ranked else src)
 
 
-def build(source, release, out, fast="fastTileChain", ranked=False):
+def build(source, release, out, fast="fastTileChain", ranked=False, pair=False):
     source, release, out = (Path(p).resolve() for p in (source, release, out))
     if fast not in FAST or any(out.is_relative_to(p) for p in (source, release)):
         raise ValueError("Use a known fast build and a separate output directory")
@@ -76,7 +78,7 @@ def build(source, release, out, fast="fastTileChain", ranked=False):
         bases = {}
         for mode in (EXACT, fast):
             args = Namespace(source=source, release=release, out=tmp / ("metal-" + mode))
-            build_moe.build(args, [mode], hashes(mode), partial(patch_sources, ranked=ranked))
+            build_moe.build(args, [mode], hashes(mode), partial(patch_sources, ranked=ranked, pair=pair))
             bases[mode] = tmp / ("base-" + mode)
             bases[mode].mkdir()
             shutil.move(args.out / mode, bases[mode] / "packed")
@@ -99,5 +101,6 @@ if __name__ == "__main__":
         p.add_argument("--" + name, type=Path, required=True)
     p.add_argument("--fast", choices=FAST, default="fastTileChain")
     p.add_argument("--ranked", action="store_true", help="fast mode with the ranked output head, for tests")
+    p.add_argument("--pair", action="store_true", help="fast mode with a part of long prompts on the CPU, for tests on an M2")
     a = p.parse_args()
-    print(build(a.source, a.release, a.out, a.fast, a.ranked))
+    print(build(a.source, a.release, a.out, a.fast, a.ranked, a.pair))
