@@ -2,6 +2,7 @@
 
 import ipaddress
 import json
+import socketserver
 import sys
 import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -204,6 +205,13 @@ def only_this_computer():
     return ipaddress.ip_address(HOST).is_loopback
 
 
+class ChatServer(HTTPServer):
+    def server_bind(self):
+        """Without HTTPServer's search for the name of this computer. It can take many seconds and nothing uses it."""
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
+
 def make_server(engine, port, reasoning="auto"):
     """A server for one engine that does not run yet. Port 0 takes a free one.
 
@@ -216,7 +224,7 @@ def make_server(engine, port, reasoning="auto"):
     if engine.shared_mb and not only_this_computer():
         # Answer times show whether somebody used the same system prompt before.
         raise ValueError("Share prompt beginnings only on a server for this computer")
-    server = HTTPServer((HOST, port), ChatHandler)
+    server = ChatServer((HOST, port), ChatHandler)
     server.engine = engine
     server.reasoning = reasoning
     return server

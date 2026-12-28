@@ -146,7 +146,7 @@ class ModeTests(unittest.TestCase):
         self.assertTrue(service.only_this_computer())
         with service.make_server(self.engine(shared_mb=8), 0) as server:
             self.assertEqual(server.server_address[0], "127.0.0.1")
-        with patch.object(service, "HOST", "192.0.2.1"), patch.object(service, "HTTPServer") as http:
+        with patch.object(service, "HOST", "192.0.2.1"), patch.object(service, "ChatServer") as http:
             with self.assertRaisesRegex(ValueError, "this computer"):
                 service.make_server(self.engine(shared_mb=8), 0)
             http.assert_not_called()

@@ -107,3 +107,10 @@ def test_reopening_keeps_the_mode_and_the_consent(engine):
     engine._proc.kill()
     engine._proc.wait()
     assert engine.reopen() and engine.mode == "fast"
+
+
+def test_the_server_starts_without_a_name_search(engine, monkeypatch):
+    """The search is slow on Macs without a working name service."""
+    monkeypatch.setattr("socket.getfqdn", lambda *a: pytest.fail("Searched for the name of this computer"))
+    with service.make_server(engine, 0) as server:
+        assert (server.server_name, server.server_port) == server.server_address
