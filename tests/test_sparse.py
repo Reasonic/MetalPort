@@ -110,6 +110,18 @@ class Sparse(unittest.TestCase):
         with self.assertRaises(ValueError):
             estimate(np.ones_like(src), np.ones_like(dst))
 
+    def test_matching_cpu(self):
+        from metalport.matching import nearest
+        with session("cpu"):
+            gen = torch.Generator().manual_seed(97)
+            for h, w in [(1, 1), (172, 67), (64, 32), (66, 1)]:
+                a, b = (torch.randint(-3, 3, (n, 11), generator=gen).float() for n in (h, w))
+                a[-1], b[-1] = a[0].clone(), b[0].clone()
+                f, r = nearest(a, b, workspace=4*w*65)
+                ref = a @ b.T
+                self.assertTrue(torch.equal(f, ref.argmax(1)))
+                self.assertTrue(torch.equal(r, ref.argmax(0)))
+
     @unittest.skipUnless(torch.backends.mps.is_available(), "Needs MPS")
     def test_matching(self):
         from metalport.matching import nearest
@@ -122,3 +134,9 @@ class Sparse(unittest.TestCase):
                 ref = a @ b.T
                 self.assertTrue(torch.equal(f.cpu(), ref.argmax(1)))
                 self.assertTrue(torch.equal(r.cpu(), ref.argmax(0)))
+            one = torch.zeros((1, 1), device="mps")
+            many = one.expand(2**26, 1)
+            with self.assertRaises(Unsupported):
+                nearest(one, many, workspace=4*len(many))
+            with self.assertRaises(Unsupported):
+                nearest(many, one, workspace=4*len(many))

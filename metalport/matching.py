@@ -22,6 +22,10 @@ def nearest(a, b, *, metal=True, workspace=96 << 20):
         raise Unsupported("Expected compatible FP32 descriptor matrices and room for a score row")
     step = min(len(a), workspace//(4*len(b)))
     use_shader = metal and a.device.type == "mps"
+    if use_shader:
+        nx, ny = (len(b)+31)//32, (step+63)//64
+        if max(step, len(b), nx*ny)*32 >= 2**31 or max(step*nx, len(b)*ny)*2 >= 2**31:
+            raise Unsupported("Metal matching launch exceeds 32-bit dispatch limits")
     dtype = torch.int32 if use_shader else torch.long
     forward = torch.empty(len(a), device=a.device, dtype=dtype)
     backward = torch.zeros(len(b), device=a.device, dtype=dtype)
