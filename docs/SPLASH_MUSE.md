@@ -56,9 +56,18 @@ M5 with 10 GPU cores, prompt of 2,048 tokens, three runs each. Perplexity is the
 
 ### Large columns apart (`museApart`)
 
-Written on 30 December 2026. **Checked on the CPU only: no speed and no perplexity measured yet.**
+Tested on 30 December 2026 on the M5. **`museApartAll` is the fastest trial that stays within the quality limit: 299 tokens/s at 2K.** That misses the aim of 300 set before the test. `museMix` read 266 on the same morning, `museLong` in exact mode 186. The Mac was 4 to 6% slower than on 29 December.
 
-For every 128 tokens the GPU picks the columns whose values are largest compared with the size of their token: up to 64, or 256 for the long rows of the down product. The matrix unit multiplies them with 16-bit inputs, the rest as in `museFlat`. An earlier version kept a list of single large values, and normal GPU code multiplied it. That cost more than it saved.
+| Build | 2K tokens/s | Documents | Code | Codes found, llama.cpp 50 of 60 |
+|---|---:|---:|---:|---:|
+| `museMix`, 29 December | 266 (277 then) | +0.34% ± 0.11 | +0.25% ± 0.10 | 50 |
+| `museApart` | 288 | +0.13% ± 0.09 | +0.26% ± 0.08 | 50 |
+| `museApartFew` | 292 to 293 | +0.24% ± 0.10 | +0.20% ± 0.08 | 50 |
+| **`museApartAll`** | **299** | +0.14% ± 0.10 | +0.34% ± 0.09 | not run |
+
+Perplexity over 4 parts of 4,096 tokens, ± one standard error. Speeds are the median of three runs. At 8K `museApartAll` reads 283 tokens/s, 5.5% below its 2K speed, where we had allowed 5%. `museMix` reads 263.
+
+For every 128 tokens the GPU picks the columns whose values are largest compared with the size of their token: up to 64, or 256 for the long rows of the down product (128 in `museApartFew` and `museApartAll`). The matrix unit multiplies them with 16-bit inputs, the rest as in `museFlat`. An earlier version kept a list of single large values, and normal GPU code multiplied it. That cost more than it saved.
 
 Error of single products against exact arithmetic, with weights of this file and recorded inputs (13 to 14 layers, two texts of 64 tokens each, 192 weight rows of each tensor):
 
@@ -70,7 +79,11 @@ Error of single products against exact arithmetic, with weights of this file and
 | query, key, value | 0.9 to 1.8% | 2.8 to 5.7% | 0.9 to 1.8% |
 | attention output | 2.1% | 5.3% | 2.1% |
 
-`museMix`, which also passed, has the higher error for gate and up. So we expect less perplexity change than its 0.25 to 0.34%. The recordings hold 64 tokens per text and a real group 128, so the down product may turn out somewhat worse. The extra calculations are 2 to 3% of the products. Reading and sorting the inputs comes on top.
+`museMix`, which also passed, has the higher error for gate and up. The recordings hold 64 tokens per text and a real group 128, so the down product may be somewhat worse in a real prompt.
+
+**Where the time goes.** We had calculated 320 to 330 tokens/s. A gate product of 2,048 tokens takes 24.9 ms with one scale per token and 29.4 ms in `museApart`: 1.5 ms go into finding the columns and splitting the inputs (0.9 ms without the columns), about 1.8 ms into collecting the weights of the columns again for each group of 128 tokens, 1.2 ms into the small product. `museApartAll` takes the same columns for all tokens and collects their weights once: 28.0 ms. That works because large values stay in the same columns in all products except down. With one set for both recorded texts the errors rise from 0.78 to 0.79% (gate), 1.48 to 1.51% (up) and 2.6 to 2.8% (attention output), but from 3.9 to 4.7% for down with 128 columns, so down keeps a set for each group.
+
+**Next gain:** gate and up read the same inputs, and so do query, key, value and the attention gate, but each product prepares them again. Preparing them once would save about 6 ms for each layer, so roughly 310 tokens/s (calculated).
 
 The builds are in [`build_t_muse_trained`](../validation/gguf/build_t_muse_trained.py). They are trials and not part of a release. Rounding belongs to fast mode only: exact mode promises llama.cpp's scores.
 
@@ -98,7 +111,7 @@ Writing on the M4 depends on memory speed and on cheap checks of 8 rows. The M2 
 
 ## What to do, in this order
 
-1. **Separate the columns with large inputs** ([`build_t_muse_apart`](../validation/gguf/build_t_muse_apart.py), written), then repeat the same quality tests. Aim: above 300 tokens/s within the limit. Until then `museMix` is the best candidate. Either needs a harder question test before it joins fast mode.
+1. **Separate the columns with large inputs** ([`build_t_muse_apart`](../validation/gguf/build_t_muse_apart.py), tested: 299 tokens/s within the limit). Next, prepare shared inputs once. It needs the lookup test and a harder question test before it joins fast mode.
 2. **Neural Engine for the feed-forward layers**, through Apple's public Core ML. Splash uses a private interface, which Apple can change without notice. Open: some whole layers gave wrong results on the M2, and the cause is not known.
 3. **Cheaper cycles.** Checks of 9 to 16 rows with 16-bit inputs save 62 ms and showed no measurable loss (perplexity +0.02% ± 0.04 and −0.01% ± 0.01). That helps predictable text only. Ordinary text needs a cheaper draft and a cheaper check of 8 rows.
 4. On the M4 Max, run `splash` and `splash-gpu` in [compare_engines](../validation/gguf/README.md#compare-engines-on-one-mac). The difference shows what the Neural Engine is worth there.

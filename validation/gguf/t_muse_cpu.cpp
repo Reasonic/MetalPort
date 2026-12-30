@@ -108,7 +108,8 @@ template<class F> static void team(int size, F f) {
 #ifdef APART
 // Inputs like Muse's: a few columns are large for all tokens, a few single values move. MOST columns are taken out.
 // Prints the error of plain flat and of the new kernels, and checks the list against a plain count.
-static bool apart(int K, int M, int N, int MOST, double limit) {
+// ONE: the same columns for all tokens, as in museApartAll.
+static bool apart(int K, int M, int N, int MOST, double limit, bool ONE = false) {
     std::mt19937 rng(K + N + MOST);
     std::normal_distribution<float> normal;
     const int B = K/256, tiles = (N + 127)/128;
@@ -121,7 +122,8 @@ static bool apart(int K, int M, int N, int MOST, double limit) {
     }
     // Token 0 is empty, token 1 is 1,000 times as large as the others.
     for (int n = 0; n < N; ++n) for (int k = 0; k < K; ++k) x[size_t(n)*K + k] = n ? normal(rng)*(k%509 == 3 ? 60 : 1)*(n == 1 ? 1000 : 1) : 0;
-    for (int n = 2; n < N; n += 3) x[size_t(n)*K + rng()%K] = 90;
+    for (int n = 2; n < N; n += 3) x[size_t(n)*K + (ONE ? rng()%16*37 : rng()%K)] = 90;
+    if (ONE) for (int n = 128; n < N; ++n) x[size_t(n)*K + 600] = 70;       // large only after the first tile
     const mp_int8_args a = {K, M, N, MOST};
     std::vector<ushort> classes(size_t(tiles)*K);
     std::vector<unsigned> bits(size_t(tiles)*K/32), list(size_t(tiles)*MOST);
@@ -133,10 +135,12 @@ static bool apart(int K, int M, int N, int MOST, double limit) {
     for (int m = 0; m < M; ++m) kernel_mp_flat_rows<1>(a, w.data(), scales.data(), m);
     each(N, [&](unsigned n, ushort i) { kernel_mp_apart_sizes(a, x.data(), sizes.data(), n, i); });
     each(tiles*B, [&](unsigned n, ushort i) { kernel_mp_apart_peaks(a, x.data(), sizes.data(), classes.data(), uint2(n%B, n/B), i); });
-    each(tiles, [&](unsigned n, ushort i) { kernel_mp_apart_pick(a, classes.data(), bits.data(), list.data(), counts.data(), n, i); });
-    each(N, [&](unsigned n, ushort i) { kernel_mp_apart_inputs(a, x.data(), bits.data(), list.data(), codes.data(), large.data(), steps.data(), n, i); });
+    if (ONE) each(B, [&](unsigned n, ushort i) { kernel_mp_apart_join(a, classes.data(), n, i); });
+    const int lists = ONE ? 1 : tiles;
+    each(lists, [&](unsigned n, ushort i) { kernel_mp_apart_pick(a, classes.data(), bits.data(), list.data(), counts.data(), n, i); });
+    each(N, [&](unsigned n, ushort i) { (ONE ? kernel_mp_apart_inputs_all : kernel_mp_apart_inputs)(a, x.data(), bits.data(), list.data(), codes.data(), large.data(), steps.data(), n, i); });
     size_t picked = 0;
-    for (int t = 0; t < tiles; ++t) {
+    for (int t = 0; t < lists; ++t) {
         std::vector<bool> in(K);
         unsigned block = 0; int used = 0;
         for (int i = 0; i < MOST; ++i) {
@@ -156,9 +160,11 @@ static bool apart(int K, int M, int N, int MOST, double limit) {
         picked += used;
     }
     std::vector<char4> wide(4096);
-    std::vector<int8_t> weights(size_t(64)*MOST, 99);
+    std::vector<int8_t> weights(size_t(ONE ? M : 64)*MOST, 99);
+    if (ONE) each(M, [&](unsigned n, ushort i) { kernel_mp_apart_weights(a, w.data(), list.data(), scales.data(), (char *) weights.data(), n, i); });
     team(128, [&](int i) { for (unsigned r = 0; r < unsigned(M/64); ++r) for (unsigned c = 0; c < unsigned(tiles); ++c) {
-        kernel_mp_apart_matmul(a, w.data(), (char *) codes.data(), large.data(), steps.data(), list.data(), scales.data(), out.data(), wide.data(), (char *) weights.data(), uint2(c, r), i); all->arrive_and_wait(); } });
+        if (ONE) kernel_mp_apart_matmul_all(a, w.data(), (char *) codes.data(), large.data(), steps.data(), (char *) weights.data(), scales.data(), out.data(), wide.data(), uint2(c, r), i);
+        else kernel_mp_apart_matmul(a, w.data(), (char *) codes.data(), large.data(), steps.data(), list.data(), scales.data(), out.data(), wide.data(), (char *) weights.data(), uint2(c, r), i); all->arrive_and_wait(); } });
     double error = 0, plain = 0, tokens = 0, worst = 0;
     for (int n = 0; n < N; ++n) {
         double e = 0, f = 0, total = 0, top = 0;
@@ -173,7 +179,7 @@ static bool apart(int K, int M, int N, int MOST, double limit) {
         error += e/total; plain += f/total; worst = std::max(worst, e/total); ++tokens;
     }
     error = std::sqrt(error/tokens); plain = std::sqrt(plain/tokens); worst = std::sqrt(worst);
-    printf("apart K %d M %d N %d: %.1f of %d columns for a tile, error %.2e, worst token %.2e, plain flat %.2e\n", K, M, N, double(picked)/tiles, MOST, error, worst, plain);
+    printf("apart K %d M %d N %d: %.1f of %d columns for a tile, error %.2e, worst token %.2e, plain flat %.2e\n", K, M, N, double(picked)/lists, MOST, error, worst, plain);
     return error < limit && worst < 2*limit && error < plain/2;
 }
 #else
