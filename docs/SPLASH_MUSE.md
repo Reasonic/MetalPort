@@ -112,7 +112,7 @@ Writing on the M4 depends on memory speed and on cheap checks of 8 rows. The M2 
 
 ## What to do, in this order
 
-1. **Separate the columns with large inputs** ([`build_t_muse_apart`](../validation/gguf/build_t_muse_apart.py), tested: 311 tokens/s within the limit). It needs a harder question test before it joins fast mode.
+1. **Separate the columns with large inputs** ([`build_t_muse_apart`](../validation/gguf/build_t_muse_apart.py), tested: 311 tokens/s within the limit). It needs a harder question test before it joins fast mode. That test is written, but not run yet: [`t_muse_questions`](../validation/gguf/t_muse_questions.py) asks 840 short questions about 40 new texts of about 3,200 tokens. It passes if the lost share of right answers is below 3 points with 95% confidence.
 2. **Neural Engine for the feed-forward layers**, through Apple's public Core ML. Splash uses a private interface, which Apple can change without notice. Open: some whole layers gave wrong results on the M2, and the cause is not known.
 3. **Cheaper cycles.** Checks of 9 to 16 rows with 16-bit inputs save 62 ms and showed no measurable loss (perplexity +0.02% ± 0.04 and −0.01% ± 0.01). That helps predictable text only. Ordinary text needs a cheaper draft and a cheaper check of 8 rows.
 4. On the M4 Max, run `splash` and `splash-gpu` in [compare_engines](../validation/gguf/README.md#compare-engines-on-one-mac). The difference shows what the Neural Engine is worth there.

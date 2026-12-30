@@ -30,6 +30,7 @@ build compiles only. Every other step needs a free GPU and, with the model, abou
                   Expected for the attention: 52. "kept" counts products that found their inputs ready (museApartOnce).
   kl-docs-ARM, kl-code-ARM    KL divergence to stock over 4 chunks of 4,096 tokens
   klfew-docs-ARMS, klfew-code-ARMS   the same over 2 chunks, read 16 rows at a time as in a check of drafts
+  questions-pilot, questions-same, questions-main-ARMS   short questions about long texts, see t_muse_questions
   speed-SIZE-N[-ARMS]         prompt and decode speed, SIZE is 2K, 8K, 16K or 32K. N rotates the order of the arms.
 ARMS are names joined by +, for example stock+museWide. Arms that end in Attn run with MP_ATTN_SHARE=1.
 A finished step writes OUT/STEP.json and is never repeated.
@@ -167,6 +168,9 @@ def step(name, source, out, model):
         if d.returncode:
             raise SystemExit(d.stdout + d.stderr)
         return d.stdout.splitlines()
+    if what == "questions":
+        from . import t_muse_questions
+        return t_muse_questions.step("-".join(rest), source, out, model)
     if what == "kl":
         return kl(source, out, model, rest[0], rest[1].split("+"))
     if what == "klfew":
