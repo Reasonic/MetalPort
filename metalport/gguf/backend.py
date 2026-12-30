@@ -78,8 +78,9 @@ def _complete(model, root, name, text, context, tokens_limit):
         prompt = request(
             "apply-template", {"messages": [{"role": "user", "content": text}]}
         )["prompt"]
+        # The template drops a start token that the model wants. llama-server adds it to chats again.
         ids = request(
-            "tokenize", dict(content=prompt, parse_special=True, add_special=False)
+            "tokenize", dict(content=prompt, parse_special=True, add_special=True)
         )["tokens"]
         if not ids or len(ids) + tokens_limit > context:
             raise ValueError("Prompt and output budget exceed --context")

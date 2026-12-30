@@ -184,6 +184,21 @@ def test_chat_has_the_same_start_as_llama_cpp(tiny, pair):
 
 
 @needs_libs
+@pytest.mark.skipif(not (LIBS / "llama-server").exists(), reason="official server missing")
+@pytest.mark.parametrize("pair", ["sure", "start"])
+def test_one_shot_answers_start_like_llama_cpp(tiny, pair, monkeypatch):
+    """metalport.gguf.backend sends token numbers to a server, so it has to ask for the start token itself."""
+    from metalport.gguf import backend
+    monkeypatch.setattr(backend, "check_binary", lambda *a, **k: LIBS / "llama-server")
+    ids, tokens, _ = backend._complete(tiny / pair / "target.gguf", tiny, "stock", "ab<|end|>ab", 2048, 4)
+    assert ids.count(257) == (pair == "start") and (ids[0] == 257) == (pair == "start")
+    with Worker(tiny, pair) as w:
+        w.p.stdin.write(json.dumps(dict(messages=[dict(role="user", content="ab<|end|>ab")], max_tokens=4, predictor="direct", stop_eos=False)).encode() + b"\n")
+        w.p.stdin.flush()
+        assert json.loads(w.p.stdout.readline())["stats"]["prompt_n"] == len(ids)
+
+
+@needs_libs
 def test_drafting_keeps_tokens_and_every_score(tiny):
     with Worker(tiny, MP_ENGINE_BATCH=64) as rules, Worker(tiny, MP_ENGINE_BATCH=64, MP_DRAFT_FIXED=1) as fixed:
         assert rules.info["plugin"] == "dflash2" and rules.info["max_depth"] == 15
