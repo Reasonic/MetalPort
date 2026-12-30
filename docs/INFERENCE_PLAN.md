@@ -6,7 +6,7 @@
 
 - Compare both models with the competitors. A change for Muse must not slow Qwen4 down or change its scores in exact mode.
 - Work that helps only mixture-of-experts models waits. Muse is dense, so it does not exercise the expert layers.
-- Order, changed after [the study of Splash](SPLASH_MUSE.md): (1) INT8 inputs for Muse with the few very large columns calculated separately, (2) the Neural Engine for prompts, which an M4 needs to match Splash, (3) the time per drafting cycle, (4) the comparison on an M4 Max, as soon as it is here.
+- Order, changed after [the study of Splash](SPLASH_MUSE.md): (1) the Neural Engine for prompts, which an M4 needs to match Splash, (2) INT8 inputs for Muse with the few very large columns calculated separately, tested and ready for fast mode, (3) the time per drafting cycle, (4) the comparison on an M4 Max, as soon as it is here.
 
 **Next step for Qwen4, waiting** — Reduce target cost per accepted token. [Wider verification and session reuse](ENGINE_REUSE.md) show where extra work pays off. With free perfect proposals, the 16K diagnostic reached 88.0 generated tokens/s. Wider blocks slowed the 4K check. Prioritize reducing expert and projection time at widths four and eight before investing in a new predictor.
 
@@ -75,7 +75,7 @@ Tried and dropped on 27 December 2026, M5 with Muse Glimmer Q4_K:
 | Skipping gated rows | At most 0.22% of the rows |
 | Raising the CPU priority against slow requests on the M2 | Slow workers: 6 of 7 with it, 5 of 7 without |
 
-**Neural Engine for long prompts, open.** Handing work over takes 0.15 ms on the M5. 8-bit weights with one scale per row and half inputs pass on accuracy (0.55 to 0.96% error against 0.75 to 2.1% for fast mode's own method). With them it does 3.7 to 4.0 T products/s beside the GPU, more than the 3 T we asked for. Still to show: why a whole layer is wrong at some sizes on the M2.
+**Neural Engine for long prompts, the focus since 30 December.** With the large columns apart it can take rows of our INT8 products: at most 0.02% error of its own, about 8 T products/s beside a busy GPU. One feed-forward layer on both chips is 1.20 to 1.23 times as fast, below the 1.35 we asked for, because the chips wait for each other. Next: less work between the products, then two halves of a prompt that overlap. See [the study of Splash](SPLASH_MUSE.md#m4-is-a-different-case).
 
 **M4 is a target too, set 27 December 2026: at least on par with competitors.** MetalPort has not run on an M4 yet. On an M5 with its matrix unit turned off, our M2 kernels bring the first token 12% earlier at 1,927 tokens and are level at 394 (9B). The M4 has no matrix unit, so the M5 gains do not carry over, and Splash runs on M3 and newer. Needed first: a switch for every kernel that is limited to the M2 without a measured reason, and a test plan of under an hour.
 

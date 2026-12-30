@@ -92,7 +92,18 @@ Splash's contributors report −0.5% ± 0.2% and +0.6% ± 0.4% perplexity for IN
 
 **Neural Engine beside the GPU**, one large product with made-up weights: with 16-bit inputs it adds 3.7 to 4.0 T products/s (1.43 to 1.50 times the GPU alone), with INT8 inputs 6.5 to 7.1 T (1.83 to 1.92 times). A whole prompt gains less.
 
-INT8 inputs looked too inexact for it at first (2 to 10% error). With the few large columns apart they are not: the Neural Engine can take rows of the same product that `museApart` calculates. On real weights and inputs of 14 layers it adds an error of at most 0.02%, against 0.8 to 2.0% from the rounding itself ([`t_muse_share`](../validation/gguf/t_muse_share.py)). It needs weights in parts of about 3,300 columns: the long rows of "down" run at 1.7 T products/s whole and at 8.2 T in six parts. A whole layer on both chips is written ([`t_muse_layer`](../validation/gguf/t_muse_layer.py)) and not measured yet.
+INT8 inputs looked too inexact for it at first (2 to 10% error). With the few large columns apart they are not: the Neural Engine can take rows of the same product that `museApart` calculates. On real weights and inputs of 14 layers it adds an error of at most 0.02%, against 0.8 to 2.0% from the rounding itself ([`t_muse_share`](../validation/gguf/t_muse_share.py)). It needs weights in parts of about 3,300 columns: the long rows of "down" run at 1.7 T products/s whole and at 8.2 T in six parts. 
+
+A whole feed-forward layer on both chips ([`t_muse_layer`](../validation/gguf/t_muse_layer.py), real weights and inputs of layers 5 and 50, 2,048 tokens) has the same error as on the GPU alone. It takes 75 to 76 ms with the best split, not 91: 1.20 to 1.23 times as fast, where the aim was 1.35. For a whole prompt that gives about 355 tokens/s, calculated. The chips wait for each other:
+
+| Best split of layer 5, 74.6 ms | GPU | Neural Engine |
+|---|---:|---:|
+| gate and up | 33 ms | 31 ms |
+| adding the parts, activation, inputs of down | 16 ms | idle |
+| down | 19 ms | 15 ms |
+| first inputs, last sums and handovers | about 7 ms | idle |
+
+So the Neural Engine rests for about 40% of the layer, and during all of the attention. It has to work on another half of the prompt in that time, as Splash's does. Calculated, that could reach about 500 tokens/s.
 
 ## M4 is a different case
 
@@ -114,8 +125,8 @@ Writing on the M4 depends on memory speed and on cheap checks of 8 rows. The M2 
 
 ## What to do, in this order
 
-1. **Separate the columns with large inputs** ([`build_t_muse_apart`](../validation/gguf/build_t_muse_apart.py), tested: 311 tokens/s within the limit). It needs a harder question test before it joins fast mode. That test is written, but not run yet: [`t_muse_questions`](../validation/gguf/t_muse_questions.py) asks 840 short questions about 40 new texts of about 3,200 tokens. It passes if the lost share of right answers is below 3 points with 95% confidence.
-2. **Neural Engine for the feed-forward layers**, through Apple's public Core ML. Splash uses a private interface, which Apple can change without notice. Some whole layers gave wrong results on the M2, and the cause is not known. The current plan uses single products only, which were right in every test.
+1. **Separate the columns with large inputs** ([`build_t_muse_apart`](../validation/gguf/build_t_muse_apart.py), tested: 311 tokens/s within the limit). It also passed a harder question test on 30 December: [`t_muse_questions`](../validation/gguf/t_muse_questions.py) asks 840 short questions about 40 new texts of about 3,200 tokens. 489 answers were right, 483 in exact mode: +0.7 points, with 95% confidence not more than 0.7 points worse (limit 3). The test excludes heavy damage only. It did not tell `museFlat1` apart either (486 right), which lost 1.6% in perplexity. So for small losses the perplexity above counts.
+2. **Neural Engine for the feed-forward layers**, through Apple's public Core ML. First cut the 16 ms between the products, then let the two halves of a prompt overlap. Splash uses a private interface, which Apple can change without notice. Some whole layers gave wrong results on the M2, and the cause is not known. The current plan uses single products only, which were right in every test.
 3. **Cheaper cycles.** Checks of 9 to 16 rows with 16-bit inputs save 62 ms and showed no measurable loss (perplexity +0.02% ± 0.04 and −0.01% ± 0.01). That helps predictable text only. Ordinary text needs a cheaper draft and a cheaper check of 8 rows.
 4. On the M4 Max, run `splash` and `splash-gpu` in [compare_engines](../validation/gguf/README.md#compare-engines-on-one-mac). The difference shows what the Neural Engine is worth there.
 
