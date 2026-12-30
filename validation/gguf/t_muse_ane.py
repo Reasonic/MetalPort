@@ -1,6 +1,6 @@
 """Builds and runs t_muse_ane.mm: Muse's feed-forward products on the Neural Engine, alone and beside the GPU. No model file.
 
-usage: python -m validation.gguf.t_muse_ane FOLDER build|tiny|check|rate|sync [ARM,ARM] [METAL_SRC]
+usage: python -m validation.gguf.t_muse_ane FOLDER build|tiny|check|time|rate|sync [ARM,ARM] [METAL_SRC]
 build only compiles the program. tiny tests it with small products. The arms are listed in t_muse_ane.mm.
 METAL_SRC (ggml/src/ggml-metal of the pinned source) makes museWide the GPU work, for chips with a matrix unit.
 Without it, the GPU runs Apple's own matrix product in half precision.
@@ -10,8 +10,8 @@ import sys
 from pathlib import Path
 
 FRAMEWORKS = "Foundation", "CoreML", "CoreVideo", "QuartzCore", "IOSurface", "Metal", "MetalPerformanceShaders"
-MODES = "build", "tiny", "check", "rate", "sync"
-ARMS = "half4", "half8", "byte4", "byte8", "block4", "scaled4", "pieces4", "square4", "rows4", "given", "given8", "ffn4", "given8h", "given8hL", "given8L", "pieces4h"
+MODES = "build", "tiny", "check", "time", "rate", "sync"
+ARMS = "half4", "half8", "byte4", "byte8", "block4", "scaled4", "pieces4", "square4", "rows4", "given", "given8", "ffn4", "given8h", "given8hL", "given8L", "pieces4h", "given88", "given88L"
 
 
 def main(out, what, arms=",".join(ARMS), src=None):

@@ -92,6 +92,8 @@ Splash's contributors report −0.5% ± 0.2% and +0.6% ± 0.4% perplexity for IN
 
 **Neural Engine beside the GPU**, one large product with made-up weights: with 16-bit inputs it adds 3.7 to 4.0 T products/s (1.43 to 1.50 times the GPU alone), with INT8 inputs 6.5 to 7.1 T (1.83 to 1.92 times). A whole prompt gains less.
 
+INT8 inputs looked too inexact for it at first (2 to 10% error). With the few large columns apart they are not: the Neural Engine can take rows of the same product that `museApart` calculates. On real weights and inputs of 14 layers it adds an error of at most 0.02%, against 0.8 to 2.0% from the rounding itself ([`t_muse_share`](../validation/gguf/t_muse_share.py)). It needs weights in parts of about 3,300 columns: the long rows of "down" run at 1.7 T products/s whole and at 8.2 T in six parts. A whole layer on both chips is written ([`t_muse_layer`](../validation/gguf/t_muse_layer.py)) and not measured yet.
+
 ## M4 is a different case
 
 The M4's GPU has no matrix unit, and Splash states that INT8 runs there at 0.9 times the 16-bit rate. So technique 1 falls away, and 2 becomes the main one.
@@ -113,7 +115,7 @@ Writing on the M4 depends on memory speed and on cheap checks of 8 rows. The M2 
 ## What to do, in this order
 
 1. **Separate the columns with large inputs** ([`build_t_muse_apart`](../validation/gguf/build_t_muse_apart.py), tested: 311 tokens/s within the limit). It needs a harder question test before it joins fast mode. That test is written, but not run yet: [`t_muse_questions`](../validation/gguf/t_muse_questions.py) asks 840 short questions about 40 new texts of about 3,200 tokens. It passes if the lost share of right answers is below 3 points with 95% confidence.
-2. **Neural Engine for the feed-forward layers**, through Apple's public Core ML. Splash uses a private interface, which Apple can change without notice. Open: some whole layers gave wrong results on the M2, and the cause is not known.
+2. **Neural Engine for the feed-forward layers**, through Apple's public Core ML. Splash uses a private interface, which Apple can change without notice. Some whole layers gave wrong results on the M2, and the cause is not known. The current plan uses single products only, which were right in every test.
 3. **Cheaper cycles.** Checks of 9 to 16 rows with 16-bit inputs save 62 ms and showed no measurable loss (perplexity +0.02% ± 0.04 and −0.01% ± 0.01). That helps predictable text only. Ordinary text needs a cheaper draft and a cheaper check of 8 rows.
 4. On the M4 Max, run `splash` and `splash-gpu` in [compare_engines](../validation/gguf/README.md#compare-engines-on-one-mac). The difference shows what the Neural Engine is worth there.
 

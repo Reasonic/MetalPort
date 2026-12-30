@@ -1,9 +1,13 @@
 // What can the Neural Engine take over from the GPU in Muse's feed-forward layers? Made-up weights, no model file, fast mode only.
-// usage: t_muse_ane FOLDER tiny|check|rate|sync [ARM,ARM] [WIDE.metal]
+// usage: t_muse_ane FOLDER tiny|check|time|rate|sync [ARM,ARM] [WIDE.metal]
 //   check  loads each arm, runs it once and compares 256 results with sums made on the CPU
 //   tiny   check with 512 x 256 instead of 6656 x 9984, a test of this file
+//   time   the same as check, then its speed for 0.7 s. Does not use the GPU, so another program may keep the GPU busy
 //   rate   the same as check, then its speed alone, the GPU's speed alone, and both at the same time
 //   sync   the time from the end of a GPU command buffer to a prediction, and from its end to the next command buffer
+//   files  given88 with real numbers for t_muse_share.py: each line of the input names three files, INT8 inputs of 1,024 tokens,
+//          INT8 weights and the results as half, which are the sums times 2^-15. Prints the milliseconds of each run.
+//          MP_PIECES cuts the columns into so many equal parts and adds their products inside the model, MP_TOKENS sets the tokens
 // MP_CPU=1 keeps Core ML on the CPU, to test the model descriptions without the Neural Engine.
 // MP_SHAPE=K,M sets another size. MP_SHOW=1 prints the first results.
 // MP_STAGE=1..5 ends ffn4 early, to find a wrong operation: 1 gate, 2 up, 3 SiLU(gate), 4 the product, 5 the product rounded to 8 bits.
@@ -23,6 +27,8 @@
 //   given           the weights come with the call as half values, so that the model holds none
 //   given8          the same with 8-bit weights and inputs rounded to 8 bits; one scale for all, so the caller would scale each
 //                   row of the result; needs macOS 26
+//   given88         given8, but the inputs come as whole INT8 numbers, as the GPU would write them. The other arms round
+//                   inside, where the Neural Engine and nearbyint treat halves differently, which shows as an error of 1.1%
 //   an h at the end leaves the inputs as half, an L makes 2,048 tokens of the 1,024: given8h, given8hL, pieces4h
 //   ffn4            byte4 for the whole layer: gate, up, SiLU, product and down, for 9984 of the 19968 middle values
 #import <CoreML/CoreML.h>
@@ -108,10 +114,11 @@ struct Program {
     std::string conv(const std::string & x, const std::string & w, const Shape & out, std::string name = "") {
         return op("conv", {{"x", named(x)}, {"weight", named(w)}, {"strides", of(ints({1, 1}))}, {"pad_type", of(text("valid"))}, {"pad", of(ints({0, 0, 0, 0}))}, {"dilations", of(ints({1, 1}))}, {"groups", of(ints({1}, true))}}, F16, out, name);
     }
-    std::string model(const std::vector<std::pair<std::string, Shape>> & in, const Shape & out, bool bytes = false) {   // bytes: the weights that come with the call
-        auto feature = [&](const std::string & n, const Shape & s) { Msg a; Msg d; for (auto v : s) d.num(v); a.b(1, d).i(2, bytes && n == "w" ? 131080 : 65552); return Msg().b(1, n).b(3, Msg().b(5, a)); };
+    std::string model(const std::vector<std::pair<std::string, Shape>> & in, const Shape & out, bool bytes = false, bool whole = false) {   // bytes: the weights come with the call as INT8, whole: the inputs too
+        auto int8 = [&](const std::string & n) { return bytes && (n == "w" || (whole && n == "x")); };
+        auto feature = [&](const std::string & n, const Shape & s) { Msg a; Msg d; for (auto v : s) d.num(v); a.b(1, d).i(2, int8(n) ? 131080 : 65552); return Msg().b(1, n).b(3, Msg().b(5, a)); };
         Msg f, d;
-        for (auto & i : in) { f.b(1, Msg().b(1, i.first).b(2, type(bytes && i.first == "w" ? I8 : F16, i.second))); d.b(1, feature(i.first, i.second)); }
+        for (auto & i : in) { f.b(1, Msg().b(1, i.first).b(2, type(int8(i.first) ? I8 : F16, i.second))); d.b(1, feature(i.first, i.second)); }
         d.b(10, feature("y", out));
         Msg b; b.b(2, std::string("y")); b.s += block.s;
         const std::string set = bytes ? "CoreML9" : "CoreML8";
@@ -255,6 +262,31 @@ static int sync(const std::string & dir) {
     return 0;
 }
 
+static int files(const std::string & dir, int K, int M) {
+    const int N = getenv("MP_TOKENS") ? atoi(getenv("MP_TOKENS")) : 1024, pieces = getenv("MP_PIECES") ? atoi(getenv("MP_PIECES")) : 1, part = K/pieces;
+    const Shape xs = {N, K}, ws = {M, K}, ys = {N, M}; Program p; std::string sum;
+    auto wide = [&](const char * n, const Shape & s, half step) { return p.op("dequantize", {{"input", named(n)}, {"scale", of(f16(step))}, {"zero_point", of(zero8())}}, F16, s); };
+    auto cut = [&](const char * n, int rows, int at) { return pieces == 1 ? std::string(n) : p.op("slice_by_size", {{"x", named(n)}, {"begin", of(ints({0, at*part}))}, {"size", of(ints({rows, part}))}}, I8, {rows, part}); };
+    for (int i = 0; i < pieces; ++i) {
+        const std::string a = wide(cut("x", N, i).c_str(), {N, part}, 1/32.f), b = wide(cut("w", M, i).c_str(), {M, part}, 1/1024.f);
+        const std::string y = p.op("matmul", {{"x", named(a)}, {"y", named(b)}, {"transpose_x", of(yes(false))}, {"transpose_y", of(yes(true))}}, F16, ys, pieces == 1 ? "y" : "");
+        sum = i ? p.op("add", {{"x", named(sum)}, {"y", named(y)}}, F16, ys, i + 1 == pieces ? "y" : "") : y;
+    }
+    Loaded m = load(p, p.model({{"x", xs}, {"w", ws}}, ys, true, true), dir); if (!m.model) return 1;
+    printf("%d columns, %d rows, on:%s\n", K, M, m.devices.c_str());
+    MLMultiArray * x = surface(xs, true), * w = surface(ws, true), * y = surface(ys); auto in = feed(@{@"x": x, @"w": w}); auto out = into(y);
+    char name[3][1024];
+    while (scanf("%1023s %1023s %1023s", name[0], name[1], name[2]) == 3) { @autoreleasepool {
+        for (int i = 0; i < 2; ++i) { std::ifstream f(name[i], std::ios::binary); lines(i ? w : x, false, [&](size_t, half * v) { f.read((char *) v, K); }); if (!f) { printf("%s is too short\n", name[i]); return 1; } }
+        NSError * e = nil; const double t = now(); id<MLFeatureProvider> r = [m.model predictionFromFeatures:in options:out error:&e];
+        if (!r) { printf("does not run: %s\n", e.localizedDescription.UTF8String); return 1; }
+        const double took = now() - t;
+        { std::ofstream f(name[2], std::ios::binary); lines([r featureValueForName:@"y"].multiArrayValue, true, [&](size_t, half * v) { f.write((const char *) v, size_t(M)*2); }); }
+        printf("%.2f ms\n", took*1e3);       // after the file is complete
+    } }
+    return 0;
+}
+
 int main(int argc, char ** argv) { @autoreleasepool {
     if (argc < 3) return 2;
     setvbuf(stdout, nullptr, _IOLBF, 0);
@@ -262,6 +294,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
     if (what == "sync") return sync(dir);
     const bool tiny = what == "tiny"; int K = tiny ? 512 : 6656, M = tiny ? 256 : 9984; const int N = 1024;
     if (const char * shape = getenv("MP_SHAPE")) sscanf(shape, "%d,%d", &K, &M);
+    if (what == "files") return files(dir, K, M);
     const int stage = getenv("MP_STAGE") ? atoi(getenv("MP_STAGE")) : 0; const half step = 1/32.f; int bad = 0;
     Gpu * gpu = what == "rate" ? new Gpu(K, M, N, argc > 4 ? argv[4] : nullptr) : nullptr;
     if (gpu) printf("GPU alone, %s: %.2f T products/s\n", gpu->mm ? "Apple's matrix product in half" : "museWide", gpu->rate(1)/1e12);
@@ -269,21 +302,24 @@ int main(int argc, char ** argv) { @autoreleasepool {
         const size_t comma = std::min(arms.find(',', at), arms.size()); const std::string name = arms.substr(at, comma - at); at = comma + 1;
         std::string arm = name; const bool twice = arm.back() == 'L'; if (twice) arm.pop_back(); const bool exact = arm.back() == 'h'; if (exact) arm.pop_back();
         const int N = twice ? 2048 : 1024;
-        if (@available(macOS 26, *)) {} else if (arm == "given8") { printf("%s: needs macOS 26\n", name.c_str()); continue; }
-        seed = 1; const bool rows = arm == "rows4" || arm.substr(0, 5) == "given", ffn = arm == "ffn4", given = arm.substr(0, 5) == "given", bytes = arm == "given8", rounds = !exact && arm != "half4" && arm != "half8" && arm != "block4" && arm != "scaled4" && arm != "given";
+        if (@available(macOS 26, *)) {} else if (arm.substr(0, 6) == "given8") { printf("%s: needs macOS 26\n", name.c_str()); continue; }
+        seed = 1; const bool rows = arm == "rows4" || arm.substr(0, 5) == "given", ffn = arm == "ffn4", given = arm.substr(0, 5) == "given", whole = arm == "given88", bytes = arm == "given8" || whole, rounds = !exact && !whole && arm != "half4" && arm != "half8" && arm != "block4" && arm != "scaled4" && arm != "given";
         const Shape grid = arm == "square4" ? Shape{32, 32} : Shape{1, N};
         const Shape xs = rows ? Shape{N, K} : Shape{1, K, grid[0], grid[1]}, mid = rows ? Shape{N, M} : Shape{1, M, grid[0], grid[1]}, ys = ffn && !stage ? xs : mid;
         const double wired0 = wired(), foot0 = footprint();
         std::vector<Weights> w; w.push_back(make(K, M, arm.back() != '8', arm == "block4" || arm == "scaled4" || arm == "pieces4", arm == "block4")); if (ffn) { w.push_back(make(K, M, true, false)); w.push_back(make(M, K, true, false)); }
-        MLMultiArray * x = surface(xs), * y = surface(ys), * wx = given ? surface({M, K}, bytes) : nil;
+        MLMultiArray * x = surface(xs, whole), * y = surface(ys), * wx = given ? surface({M, K}, bytes) : nil;
         if (bytes) std::fill(w[0].scale.begin(), w[0].scale.end(), half(1/1024.f));
         std::vector<half> xv(size_t(K)*N);      // token by token
         for (auto & v : xv) v = half((int(rnd() >> 24) + int(rnd() >> 24) + int(rnd() >> 24) - 382)/128.f);
+        if (whole) for (auto & v : xv) v = half(std::nearbyint(v/step)*step);
         const int wide = int(xs.back());
-        lines(x, false, [&](size_t l, half * v) { for (int i = 0; i < wide; ++i) v[i] = rows ? xv[l*K + i] : xv[size_t((l%grid[0])*grid[1] + i)*K + l/grid[0]]; });
+        if (whole) lines(x, false, [&](size_t l, half * v) { for (int i = 0; i < K; ++i) ((int8_t *) v)[i] = int8_t(xv[l*K + i]/step); });
+        else lines(x, false, [&](size_t l, half * v) { for (int i = 0; i < wide; ++i) v[i] = rows ? xv[l*K + i] : xv[size_t((l%grid[0])*grid[1] + i)*K + l/grid[0]]; });
         if (given) lines(wx, false, [&](size_t l, half * v) { if (bytes) memcpy(v, &w[0].q[l*K], K); else for (int i = 0; i < K; ++i) v[i] = half(w[0].at(int(l), i)); });
         Program p; std::vector<std::pair<std::string, Shape>> in = {{"x", xs}};
-        std::string from = "x"; if (rounds) from = p.rounded("x", xs, step);
+        std::string from = "x"; if (whole) from = p.op("dequantize", {{"input", named("x")}, {"scale", of(f16(step))}, {"zero_point", of(zero8())}}, F16, xs);
+        if (rounds) from = p.rounded("x", xs, step);
         const half inner = getenv("MP_INNER") ? atof(getenv("MP_INNER")) : 2;        // the products of the made-up layer have an rms of about 25
         if (given) { in.push_back({"w", {M, K}});
             const std::string wide = bytes ? p.op("dequantize", {{"input", named("w")}, {"scale", of(f16(1/1024.f))}, {"zero_point", of(zero8())}}, F16, {M, K}) : "w";
@@ -310,7 +346,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
         } else p.conv(from, p.weights(w[0], true), ys, "y");
         printf("%s: %.0f MB of weights in the file\n", name.c_str(), p.blob.size()/1e6);
         const double wired1 = wired(), foot1 = footprint();
-        Loaded m = load(p, p.model(in, ys, bytes), dir); std::string().swap(p.blob);
+        Loaded m = load(p, p.model(in, ys, bytes, whole), dir); std::string().swap(p.blob);
         if (!m.model) { ++bad; continue; }
         printf("  Core ML plans:%s; compile %.1f s, load %.1f s\n", m.devices.c_str(), m.compile, m.load);
         auto f = feed(given ? @{@"x": x, @"w": wx} : @{@"x": x}); auto o = into(y); NSError * e = nil;
@@ -334,11 +370,12 @@ int main(int argc, char ** argv) { @autoreleasepool {
             off += (sum - g.second)*(sum - g.second); all += sum*sum;
             if (getenv("MP_SHOW") && left-- > 0) printf("    token %d value %d: %.4g, CPU %.4g\n", n, c, g.second, sum); }
         printf("  %zu results, distance to the CPU's sums: %.1e rms\n", got.size(), std::sqrt(off/all));
-        if (!gpu) continue;
+        if (!gpu && what != "time") continue;
         const double work = double(K)*M*N*(ffn ? 3 : 1); std::vector<double> times;
         for (double end = now() + 0.7; now() < end || times.size() < 5;) { @autoreleasepool { t = now(); [m.model predictionFromFeatures:f options:o error:&e]; times.push_back(now() - t); } }
         std::sort(times.begin(), times.end()); const double alone = work/times[times.size()/2];
         printf("  alone: median %.2f ms (best %.2f, worst %.2f, %zu runs), %.2f T products/s\n", times[times.size()/2]*1e3, times[0]*1e3, times.back()*1e3, times.size(), alone/1e12);
+        if (!gpu) continue;
         const double before = gpu->rate(0.4); std::atomic<bool> go{true}; double both = 0; int n = 0;
         std::thread worker([&] { both = gpu->rate(0, &go); });
         [NSThread sleepForTimeInterval:0.1]; const double t0 = now(), end = t0 + 1; double last = t0;
