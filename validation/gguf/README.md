@@ -40,9 +40,9 @@ python -m validation.gguf.beta_check --backend "$backend" --model "$model" --out
 
 ## Compare engines on one Mac
 
-[compare_engines.py](compare_engines.py) asks MetalPort, llama.cpp, Splash and uzu the same questions, one engine at a time, in rotated order. It measures reading at about 1K, 4K and 12K tokens, writing code, JSON and a story, and one whole request. It ran once on an M5 with MetalPort in exact mode, llama.cpp and Splash. `metalport-fast` and uzu have only run as stand-ins.
+[compare_engines.py](compare_engines.py) asks MetalPort, llama.cpp, Splash and uzu the same questions, one engine at a time, in rotated order. It measures reading at about 1K, 4K and 12K tokens, writing code, JSON and a story, and one whole request. It has run on an M5 with [all four engines](../../docs/INFERENCE_COMPARISONS.md#muse-glimmer-15-30b).
 
-1. Build MetalPort with the [install guide](../../docs/BETA.md#install). Get the models and the other engines yourself. The script downloads nothing. Uzu's server would load a missing model by itself, so start `mirai` once first, then set `uzu_downloaded` to `true`.
+1. Build MetalPort with the [install guide](../../docs/BETA.md#install). Get the models and the other engines yourself. The script downloads nothing. Uzu's server would load a missing model by itself, so start `mirai` once first, then set `uzu_downloaded` to `true`. Give uzu's model by its name. Version 0.7.6 could not load it from a folder of our own.
 2. Write the setup file and put your paths in. An engine without its files is left out. Models run in the order of the file, Muse Glimmer first in the example.
 
    ```sh
