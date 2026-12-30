@@ -52,11 +52,29 @@ M5 with 10 GPU cores, prompt of 2,048 tokens, three runs each. Perplexity is the
 - **Rounding the weights again is harmless:** `museToken` and `museFlat` differ only in that, and score the same.
 - **A few very large inputs do the damage.** They set the scale for the whole token. For gate, up, attention and output they sit mostly in the same columns, for the down product they move.
 - **Lookup check:** `museMix` found 50 of 60 codes in prompts of about 5,000 tokens, llama.cpp also 50, with the same ten missing. These questions are easy, so they exclude heavy damage only.
-- **Next:** calculate about 64 columns with the large inputs separately and give the rest one scale. From recorded inputs we expect the quality of `museMix` near the speed of `museFlat`. Not built.
+- **Next:** calculate the columns with the large inputs separately and give the rest one scale. Written on 30 December, see below.
+
+### Large columns apart (`museApart`)
+
+Written on 30 December 2026. **Checked on the CPU only: no speed and no perplexity measured yet.**
+
+For every 128 tokens the GPU picks the columns whose values are largest compared with the size of their token: up to 64, or 256 for the long rows of the down product. The matrix unit multiplies them with 16-bit inputs, the rest as in `museFlat`. An earlier version kept a list of single large values, and normal GPU code multiplied it. That cost more than it saved.
+
+Error of single products against exact arithmetic, with weights of this file and recorded inputs (13 to 14 layers, two texts of 64 tokens each, 192 weight rows of each tensor):
+
+| Product | `museWideWalk`, passed | One scale per token, failed | `museApart` |
+|---|---:|---:|---:|
+| gate | 0.7% | 2.1% | 0.8% |
+| up | 1.4% | 3.9% | 1.4% |
+| down | 2.1% | 11% | 2.9% |
+| query, key, value | 0.9 to 1.8% | 2.8 to 5.7% | 0.9 to 1.8% |
+| attention output | 2.1% | 5.3% | 2.1% |
+
+`museMix`, which also passed, has the higher error for gate and up. So we expect less perplexity change than its 0.25 to 0.34%. The recordings hold 64 tokens per text and a real group 128, so the down product may turn out somewhat worse. The extra calculations are 2 to 3% of the products. Reading and sorting the inputs comes on top.
 
 The builds are in [`build_t_muse_trained`](../validation/gguf/build_t_muse_trained.py). They are trials and not part of a release. Rounding belongs to fast mode only: exact mode promises llama.cpp's scores.
 
-Splash's contributors report −0.5% ± 0.2% and +0.6% ± 0.4% perplexity for INT8 inputs with this file. Splash uses a scale for every 64 inputs. We have not tested its quality.
+Splash's contributors report −0.5% ± 0.2% and +0.6% ± 0.4% perplexity for INT8 inputs with this file, and its documentation +0.06% ± 0.47% over 24 prompts (calculated from its log-likelihood). Splash uses a scale for every 64 inputs. We have not tested its quality. It also rounds while it writes, but states that a single request writes as fast without. So we need no INT8 inputs for writing.
 
 **Neural Engine beside the GPU**, one large product with made-up weights: with 16-bit inputs it adds 3.7 to 4.0 T products/s (1.43 to 1.50 times the GPU alone), with INT8 inputs 6.5 to 7.1 T (1.83 to 1.92 times). A whole prompt gains less.
 
@@ -80,7 +98,7 @@ Writing on the M4 depends on memory speed and on cheap checks of 8 rows. The M2 
 
 ## What to do, in this order
 
-1. **Separate the columns with large inputs**, then repeat the same quality tests. Aim: above 300 tokens/s within the limit. Until then `museMix` is the best candidate. Either needs a harder question test before it joins fast mode.
+1. **Separate the columns with large inputs** ([`build_t_muse_apart`](../validation/gguf/build_t_muse_apart.py), written), then repeat the same quality tests. Aim: above 300 tokens/s within the limit. Until then `museMix` is the best candidate. Either needs a harder question test before it joins fast mode.
 2. **Neural Engine for the feed-forward layers**, through Apple's public Core ML. Splash uses a private interface, which Apple can change without notice. Open: some whole layers gave wrong results on the M2, and the cause is not known.
 3. **Cheaper cycles.** Checks of 9 to 16 rows with 16-bit inputs save 62 ms and showed no measurable loss (perplexity +0.02% ± 0.04 and −0.01% ± 0.01). That helps predictable text only. Ordinary text needs a cheaper draft and a cheaper check of 8 rows.
 4. On the M4 Max, run `splash` and `splash-gpu` in [compare_engines](../validation/gguf/README.md#compare-engines-on-one-mac). The difference shows what the Neural Engine is worth there.

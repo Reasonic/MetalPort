@@ -1,0 +1,110 @@
+"""museApart without a GPU: the kernel text runs on the CPU, and the host sends what the kernels expect."""
+import os
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from validation.gguf import build_t_muse as muse, build_t_muse_apart as builds, build_t_muse_flat as flat, t_muse_flat as accuracy
+
+needs_sources = pytest.mark.skipif("MP_TEST_METAL_SRC" not in os.environ, reason="needs the pinned Metal sources")
+needs_clang = pytest.mark.skipif(not shutil.which("clang++"), reason="needs clang++")
+HOST = builds.host_code(builds.COLUMNS["museApart"], False)
+
+
+@pytest.fixture(scope="module")
+def raw():
+    return {name: (Path(os.environ["MP_TEST_METAL_SRC"])/name).read_text() for name in muse.HASHES}
+
+
+@needs_sources
+@pytest.mark.parametrize("mode", builds.MODES)
+def test_builds_name_real_kernels_and_leave_no_mark(raw, mode):
+    out = builds.patch_sources(dict(raw), mode)
+    host, shader = out[builds.HOST], out[builds.MATMUL]
+    ours = host[host.index("struct mp_muse_plan"):host.index(muse.EXTRA_HEAD)]
+    names = set(re.findall(r'"(kernel_mp_\w+)"', ours))
+    assert len(names) == 6 and all(f'host_name("{n}")' in shader or f"kernel void {n}(" in shader for n in names)
+    assert not re.search(r"@[A-Z]+@", ours + shader) and ours.count("{") == ours.count("}")
+    assert ("MPTRACE MUSE" in host) == mode.endswith("Audit")
+    assert "> 8192 ? {1} : {0};".format(*builds.COLUMNS[mode.removesuffix("Audit")]) in ours
+
+
+def test_host_sends_the_buffers_in_the_order_of_the_arguments():
+    other = {"codes": "inputs", "out": "inputs"}
+    for part in ("sizes", "peaks", "pick", "inputs", "matmul"):
+        head = builds.KERNELS.split(f"kernel void kernel_mp_apart_{part}(")[1].split(") {")[0]
+        want = re.findall(r"(\w+) \[\[buffer\([1-9]\)\]\]", head)
+        assert re.findall(r"\[\[buffer\((\d)\)\]\]", head) == [str(i) for i in range(len(want) + 1)]
+        sent = [s.replace("at(plan.", "").rstrip(")") for s in re.search(rf"start\({part}, \{{(.*?)\}}\);", HOST)[1].split(", ")]
+        names = [other.get(n, n) for n in want]
+        if part == "matmul":
+            names[names.index("x")] = "inputs"      # the product reads the codes, not the inputs of the model
+        assert sent == names
+
+
+@needs_clang
+def test_scratch_areas_are_large_enough_and_apart(tmp_path):
+    """Every area is as large as what its kernel writes, for the shapes of Muse and for a last tile that is not full."""
+    start = HOST.index("static bool mp_muse_plan_for")
+    rule = HOST[HOST.index("    plan.inputs = "):HOST.index("    return true;", start)]
+    (tmp_path / "a.cpp").write_text("""#include <cstddef>
+#include <initializer_list>
+#include <cstdint>
+#include <cstdio>
+#define GGML_PAD(x, n) (((x) + (n) - 1)/(n)*(n))
+struct ggml_tensor { long ne[2]; };
+static size_t ggml_nelements(const ggml_tensor * t) { return t->ne[0]*t->ne[1]; }
+static size_t ggml_nbytes(const ggml_tensor * t) { return 4*ggml_nelements(t); }
+""" + HOST[:HOST.index("static bool mp_muse_plan_for")] + """
+int main() { for (long K : {4096L, 6656L, 19968L}) for (long M : {4096L, 6656L, 19968L}) for (long N : {128L, 129L, 2048L}) {
+    ggml_tensor ws{{K, M}}, xs{{K, N}}, os{{M, N}}; const ggml_tensor * w = &ws, * x = &xs, * op = &os; mp_muse_plan plan;
+""" + rule + """
+    const size_t T = (N + 127)/128, C = mp_muse_columns(w), at[] = {0, plan.inputs, plan.large, plan.steps, plan.scales, plan.sizes, plan.classes, plan.bits, plan.list, plan.total};
+    const size_t need[] = {size_t(4*M*N), size_t(K*N), 2*N*C, size_t(8*N), size_t(4*M), size_t(4*N), 2*T*K, T*K/8, 4*T*C};
+    for (int i = 0; i < 9; ++i) if (at[i] % 256 || at[i] + need[i] > at[i + 1]) { std::printf("area %d, K %ld M %ld N %ld\\n", i, K, M, N); return 1; }
+} }""")
+    subprocess.run(["clang++", "-std=c++17", tmp_path / "a.cpp", "-o", tmp_path / "a"], check=True)
+    done = subprocess.run([tmp_path / "a"], text=True, capture_output=True)
+    assert done.returncode == 0, done.stdout
+
+
+@needs_clang
+@pytest.mark.parametrize("edit,good", [
+    (None, True),
+    (("2*lane + i%2", "lane + i%2*32"), False),                        # columns in their plain order
+    (("int next = lane;", "int next = 0;"), False),                    # both threads of a row take the same entries
+    (("steps[n] = float2(step, peak)", "steps[n] = float2(step, step)"), False),
+])
+def test_the_kernel_text_multiplies_correctly_on_the_cpu(tmp_path, edit, good):
+    text = builds.KERNELS.replace("#ifdef GGML_METAL_HAS_TENSOR", "").replace("#endif", "")
+    if edit:
+        text = muse.replace_once(text, *edit)
+    rows = flat.KERNELS[flat.KERNELS.index("template<int PARTS>\nkernel void kernel_mp_flat_rows"):flat.KERNELS.index("// One threadgroup of 32 for each token.")]
+    (tmp_path / "kernel.inc").write_text(re.sub(r"\[\[[^\]]*\]\]", "", rows + text))
+    run = " & ".join(f"apart({shape}, .02)" for shape in ("1024, 64, 128, 64", "1536, 128, 150, 64", "4096, 64, 200, 256"))
+    subprocess.run(["clang++", "-std=c++20", "-O2", "-w", "-DAPART", f'-DKERNEL_FILE="{tmp_path / "kernel.inc"}"', f"-DRUN=({run})",
+                    Path(muse.__file__).with_name("t_muse_cpu.cpp"), "-o", tmp_path / "cpu"], check=True)
+    done = subprocess.run([tmp_path / "cpu"], text=True, capture_output=True, timeout=300)
+    assert (done.returncode == 0) is good, done.stdout
+
+
+def test_large_columns_no_longer_set_the_scale():
+    rng = np.random.default_rng(2)
+    x, w = rng.normal(size=(130, 1024)), rng.normal(size=(32, 1024))
+    x[:, [5, 700]] *= 100
+    x[3] = 0
+    exact = x @ w.T
+    error = lambda y: np.sqrt(((y - exact)**2).mean())
+    assert set(np.flatnonzero(accuracy.picked(x[:128], 64))) >= {5, 700} and accuracy.picked(x[:128], 64).sum() <= 64
+    assert error(accuracy.apart(x, w, 64)) < error(accuracy.rounded(x, 1) @ accuracy.rounded(w, 1).T)/5
+
+
+def test_equal_columns_are_all_kept():
+    """Whole classes are picked, so none fits when all columns look the same. The result is then plain flat."""
+    x, w = np.ones((8, 1024)), np.random.default_rng(1).normal(size=(4, 1024))
+    assert not accuracy.picked(x, 64).any()
+    assert np.allclose(accuracy.apart(x, w, 64), accuracy.rounded(x, 1) @ accuracy.rounded(w, 1).T)

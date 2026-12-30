@@ -13,6 +13,7 @@ rms of that token's exact results:
   row 8 bits   weights in INT8 with one scale for a row, inputs in half
   row 4 bits, one scale   weights in 4 bits with one scale for a row, or INT8 with one for the tensor; exact inputs
   flat N    weights and inputs in INT8, N scales for a row and for a token, each for the same number of columns
+  apart C   flat 1, and up to C columns with large inputs are calculated apart with inputs in half, as in build_t_muse_apart
   flat N g  before that, every 256 columns of the inputs are divided by a constant of the layer and the weights multiplied by it
 """
 import struct
@@ -128,6 +129,27 @@ def rounded(v, parts, top=127):
     return (np.rint(p/step)*step).reshape(v.shape)
 
 
+def picked(x, most):
+    """The columns that kernel_mp_apart_pick takes out of these tokens, at most 128 of them."""
+    groups = x.reshape(len(x), -1, 64)[:, ::4]
+    size = np.sqrt((groups*groups).sum((1, 2)))
+    peak = (np.abs(x)*np.where(size > 0, 1/np.maximum(size, 1e-15), 0)[:, None]).max(0)
+    classes = np.clip(np.floor(np.log2(np.maximum(peak, 1e-30))*32) + 320, 0, 511).astype(int)
+    above = np.bincount(classes, minlength=513)[::-1].cumsum()[::-1]       # columns in this class and the higher ones
+    return classes >= np.argmax(above <= most)
+
+
+def apart(x, w, most):
+    out = np.empty((len(x), len(w)))
+    whole = rounded(w, 1)
+    for n in range(0, len(x), 128):
+        part = x[n:n + 128]
+        large = picked(part, most)
+        top = np.maximum(np.abs(part[:, large]).max(1, initial=0), 1e-30)[:, None]
+        out[n:n + 128] = rounded(np.where(large, 0, part), 1) @ whole.T + (part[:, large]/top).astype(np.float16).astype(np.float64)*top @ whole[:, large].T
+    return out
+
+
 def ways(x, w):
     half = w.astype(np.float16).astype(np.float64)
     yield "stock", x @ half.T
@@ -143,6 +165,8 @@ def ways(x, w):
         if x.shape[1]//256 % parts == 0:
             yield f"flat {parts}", rounded(x, parts) @ rounded(w, parts).T
             yield f"flat {parts} g", rounded(x/level, parts) @ rounded(w*level, parts).T
+    for most in (64, 128, 256):
+        yield f"apart {most}", apart(x, w, most)
     yield "flat 1, w only", x @ rounded(w, 1).T
     yield "flat 1, x only", rounded(x, 1) @ w.T
 
