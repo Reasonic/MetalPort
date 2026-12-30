@@ -2,9 +2,9 @@
 
 29 December 2026 · Muse Glimmer 1.5 30B, Meta's INT4 Q4_K file · sources at the end
 
-For this study we read Splash's public documentation, release notes and change descriptions, and used our own runs of the released program from 27 December. We opened no source file of Splash for it, and none of its code is in MetalPort. No GPU was used today.
+For this study we read Splash's public documentation, release notes and change descriptions, and used our own runs of the released program from 27 December. We opened no source file of Splash for it, and none of its code is in MetalPort. Our own INT8 tests were added the same night.
 
-**Splash has no single trick. On the M5 it multiplies in INT8, gives part of each layer to the Neural Engine, and checks drafts at close to memory speed. On the M4 the Neural Engine is the main one.** Meta trained this file for INT8 inputs, so that rounding costs little here.
+**Splash has no single trick. On the M5 it multiplies in INT8, gives part of each layer to the Neural Engine, and checks drafts at close to memory speed. On the M4 the Neural Engine is the main one.** INT8 inputs need care: with one scale per token, as in Meta's training, our results got measurably worse. With finer scales they did not.
 
 ## Where the time goes on the M5
 
@@ -23,33 +23,42 @@ Of the 6.6 s between us and Splash, about 4.9 s are GPU work and 1.6 s the Neura
 
 | # | What Splash does | Evidence | MetalPort today |
 |---|---|---|---|
-| 1 | **INT8 inputs.** The M5's matrix unit multiplies INT8 at twice the rate of 16-bit numbers. Splash uses it for prompts and, with this file, for writing too | It states 30 to 32% less GPU time for prompts on an M5 Max. Not measured by us on Muse | Exact mode multiplies 16-bit numbers. Fast mode has INT8 inputs, 1.1 times as fast as our best exact kernel. A faster version was dropped, see below |
+| 1 | **INT8 inputs.** The M5's matrix unit multiplies INT8 at twice the rate of 16-bit numbers. Splash uses it for prompts and, with this file, for writing too | It states 30 to 32% less GPU time for prompts on an M5 Max. Not measured by us on Muse | Exact mode multiplies 16-bit numbers. Fast mode has INT8 inputs, 1.1 times as fast as our best exact kernel. A trial build reaches 1.4 times, see below |
 | 2 | **Neural Engine for prompts.** It computes part of each feed-forward layer while the GPU does the rest, and works on one half of the prompt piece while the GPU does the attention of the other | Measured: 1.47 times the prompt speed on our M5. Off for mixture-of-experts models such as Qwen4 in the version we tested | A test program only. Not in the engine |
-| 3 | **Drafts checked near memory speed.** Weights are unpacked in registers and read once for up to 16 rows | Its log: 123 ms for a cycle with 2 rows, 124 with 16. Reading the weights and the draft once takes about 113 ms on this Mac (calculated) | About 185 ms per cycle, most with 8 rows |
+| 3 | **Drafts checked near memory speed.** Weights are unpacked in registers and read once for up to 16 rows | Its log: 123 ms for a cycle with 2 rows, 124 with 16. Reading the weights and the draft once takes about 113 ms on this Mac (calculated) | About 180 to 195 ms per cycle with 8 rows (draft 27 to 42, check 154). A check of 9 to 16 rows takes 249 to 263 ms, in a trial build 187 to 200 |
 | 4 | **Smaller weights in memory.** In this file the eight groups of a block share one scale, so the repeated scales are left out | It states 1.3 GB less memory. We found the same regularity in every block | Used in some kernels, but the file is still read whole |
 | 5 | **Draft of 16 rows, checked as a tree** with several candidates per position | It states that single candidates kept 16 to 25% fewer tokens per cycle. In our runs both engines needed about as many cycles on the texts that matched | A single chain |
 | 6 | **Settings per chip**, measured at the first start | Documentation | Fixed limits per chip |
 
 The memory figure in row 3 assumes 153.6 GB/s. It means that **drafting on the M5 has little room beyond Splash**: about 10% per cycle. Beyond that only more accepted tokens per cycle help.
 
-## A mistake we made
+## INT8 inputs: tested the same night
 
-Meta publishes how the INT4 file was trained: weights in 4 bits with one scale per 256, and **inputs in INT8 with one scale per token** for every linear layer. It also allows 16-bit inputs.
+Meta publishes how the INT4 file was trained: weights in 4 bits with one scale per 256, and inputs in INT8 with **one scale per token** for every linear layer. On 27 December we had built that input rounding (the flat kernels) and dropped it for its error of 2 to 10%. This study first called that a mistake, because the training contained the same rounding. **The test says otherwise: one scale per token costs 1.1 to 1.6% perplexity here.** Finer scales do not.
 
-On 27 December we built exactly that input rounding (the flat kernels) and dropped it, because its results were 2 to 10% away from the 16-bit ones. For most models that is the right test. For this file it is not: the training already contained that rounding. The rounding rule in our kernel is the same as Meta's, except that Meta stores the scale in 16 bits. Our kernel also rounds the weights to one scale per row, which was not part of the training (0.5 to 0.9% error).
+M5 with 10 GPU cores, prompt of 2,048 tokens, three runs each. Perplexity is the change against llama.cpp b13044 with its standard error, on four pieces of 4,096 tokens. The limit was set before: change plus two standard errors below 1% on both texts.
 
-| Kernel, 2,048 tokens on the M5 | Gate or up product | Down product | All feed-forward layers, calculated |
-|---|---:|---:|---:|
-| Stock | 56.6 ms | 60.8 ms | 9.0 s |
-| Exact mode, `musePairWalk` | 45.8 ms | 49.7 ms | 7.3 s |
-| Fast mode, `museWideWalk` | 41.4 ms | 45.1 ms | 6.7 s |
-| **Dropped, the flat kernels** | **24.9 ms** | **27.1 ms** | **4.0 s** |
+| Build | Input scales | Tokens/s | Perplexity, documents | Perplexity, code | Within the limit |
+|---|---|---:|---:|---:|---|
+| Exact mode (`museLong`) | none, 16-bit | 195 to 199 | same scores | same scores | yes |
+| `museToken` | one per token, exact weights | 225 | +1.44% ± 0.26 | +1.13% ± 0.22 | **no** |
+| `museFlat` | one per token | 338 to 342 | +1.60% ± 0.26 | +1.09% ± 0.22 | **no** |
+| `museFlat3328` | one per 3,328 columns | 307 | +0.69% ± 0.16 | +0.24% ± 0.13 | no, by 0.01 |
+| `museFlat512` | one per 512 | 195 to 196 | +0.07% ± 0.10 | +0.13% ± 0.09 | yes, but no faster |
+| `museFlat256` | one per 256 | not timed | +0.16% ± 0.09 | +0.13% ± 0.08 | yes |
+| `museWideWalk` | one per 256, exact weights | 228 | +0.03% ± 0.08 | +0.02% ± 0.07 | yes |
+| **`museMix`** | one per token for gate and up, one per 256 for the rest | **276 to 277** | +0.34% ± 0.11 | +0.25% ± 0.10 | **yes** |
 
-The same applies to the Neural Engine, where we ruled out INT8 inputs for the same reason. In our test with made-up weights it did 6.5 T products/s beside a GPU doing 5.1 T, 1.81 times the GPU alone.
+- **Rounding the weights again is harmless:** `museToken` and `museFlat` differ only in that, and score the same.
+- **A few very large inputs do the damage.** They set the scale for the whole token. For gate, up, attention and output they sit mostly in the same columns, for the down product they move.
+- **Lookup check:** `museMix` found 50 of 60 codes in prompts of about 5,000 tokens, llama.cpp also 50, with the same ten missing. These questions are easy, so they exclude heavy damage only.
+- **Next:** calculate about 64 columns with the large inputs separately and give the rest one scale. From recorded inputs we expect the quality of `museMix` near the speed of `museFlat`. Not built.
 
-**What this could bring on the M5, calculated and not built:** the flat kernels in all large layers give about 300 to 340 tokens/s, and the Neural Engine on top about 400. That closes about three quarters of the gap in time and still leaves Splash ahead. It must first pass a quality test on whole answers. It can only be fast mode: exact mode promises llama.cpp's scores.
+The builds are in [`build_t_muse_trained`](../validation/gguf/build_t_muse_trained.py). They are trials and not part of a release. Rounding belongs to fast mode only: exact mode promises llama.cpp's scores.
 
-Splash's contributors report −0.5% ± 0.2% and +0.6% ± 0.4% perplexity for INT8 inputs with this file. Splash uses a scale for every 64 inputs, finer than Meta's, so its numbers do not prove ours.
+Splash's contributors report −0.5% ± 0.2% and +0.6% ± 0.4% perplexity for INT8 inputs with this file. Splash uses a scale for every 64 inputs. We have not tested its quality.
+
+**Neural Engine beside the GPU**, one large product with made-up weights: with 16-bit inputs it adds 3.7 to 4.0 T products/s (1.43 to 1.50 times the GPU alone), with INT8 inputs 6.5 to 7.1 T (1.83 to 1.92 times). A whole prompt gains less.
 
 ## M4 is a different case
 
@@ -71,11 +80,10 @@ Writing on the M4 depends on memory speed and on cheap checks of 8 rows. The M2 
 
 ## What to do, in this order
 
-1. **Quality test** on the M5: score distance, perplexity and lookup questions, against 16-bit inputs. [Two builds](../validation/gguf/build_t_muse_trained.py) tell the two roundings apart: `museToken` rounds only the inputs, as in the training, and `museFlat` also the weights. It decides points 2 and 3.
-2. If it passes: use it in fast mode for prompts, and time whole prompts.
-3. **Neural Engine for the feed-forward layers**, through Apple's public Core ML. Splash uses a private interface, which Apple can change without notice. Open: some whole layers gave wrong results on the M2, and the cause is not known.
-4. Cheaper cycles: 8 rows cost us 38 ms more than one row, and the draft 25 to 41 ms where reading it takes about 11 (calculated).
-5. On the M4 Max, run `splash` and `splash-gpu` in [compare_engines](../validation/gguf/README.md#compare-engines-on-one-mac). The difference shows what the Neural Engine is worth there.
+1. **Separate the columns with large inputs**, then repeat the same quality tests. Aim: above 300 tokens/s within the limit. Until then `museMix` is the best candidate. Either needs a harder question test before it joins fast mode.
+2. **Neural Engine for the feed-forward layers**, through Apple's public Core ML. Splash uses a private interface, which Apple can change without notice. Open: some whole layers gave wrong results on the M2, and the cause is not known.
+3. **Cheaper cycles.** Checks of 9 to 16 rows with 16-bit inputs save 62 ms and showed no measurable loss (perplexity +0.02% ± 0.04 and −0.01% ± 0.01). That helps predictable text only. Ordinary text needs a cheaper draft and a cheaper check of 8 rows.
+4. On the M4 Max, run `splash` and `splash-gpu` in [compare_engines](../validation/gguf/README.md#compare-engines-on-one-mac). The difference shows what the Neural Engine is worth there.
 
 ## Not known
 
@@ -89,6 +97,6 @@ Writing on the M4 depends on memory speed and on cheap checks of 8 rows. The M2 
 - Change descriptions and reports: [INT8 prompts for Muse](https://github.com/incoai/splash/pull/1375), [Neural Engine for attention projections, open](https://github.com/incoai/splash/pull/691), [Neural Engine idle time on an M4 Max](https://github.com/incoai/splash/issues/328), [its share on an M4 Max](https://github.com/incoai/splash/issues/332)
 - Meta: [training recipe](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-INT4/blob/main/qat_quantization_spec.json), [model page](https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-INT4)
 - M4: [MacBook Air report](https://github.com/dimostzim/glimmer-splash-opencode#readme)
-- Our runs: `glim-*`, `muse-rate`, `muse-spikes`, `muse-ane-rate-*` of 27 December, private. Kernels: [`build_t_muse_flat`](../validation/gguf/build_t_muse_flat.py), [`build_t_muse`](../validation/gguf/build_t_muse.py)
+- Our runs: `glim-*`, `muse-rate`, `muse-spikes` of 27 December, `muse-kl-*`, `muse-speed-*`, `muse-rows-*`, `muse-ane-rate-*`, `lookup` of 29 December, private. Kernels: [`build_t_muse_flat`](../validation/gguf/build_t_muse_flat.py), [`build_t_muse`](../validation/gguf/build_t_muse.py)
 
 MetalPort is independent of the projects named here. [Licences and notes](../THIRD_PARTY.md#ideas-and-comparisons).

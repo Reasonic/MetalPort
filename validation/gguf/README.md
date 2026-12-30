@@ -40,7 +40,7 @@ python -m validation.gguf.beta_check --backend "$backend" --model "$model" --out
 
 ## Compare engines on one Mac
 
-[compare_engines.py](compare_engines.py) asks MetalPort, llama.cpp, Splash and uzu the same questions, one engine at a time, in rotated order. It measures reading at about 1K, 4K and 12K tokens, writing code, JSON and a story, and one whole request. It has not run on real engines yet, only on stand-ins.
+[compare_engines.py](compare_engines.py) asks MetalPort, llama.cpp, Splash and uzu the same questions, one engine at a time, in rotated order. It measures reading at about 1K, 4K and 12K tokens, writing code, JSON and a story, and one whole request. It ran once on an M5 with MetalPort in exact mode, llama.cpp and Splash. `metalport-fast` and uzu have only run as stand-ins.
 
 1. Build MetalPort with the [install guide](../../docs/BETA.md#install). Get the models and the other engines yourself. The script downloads nothing. Uzu's server would load a missing model by itself, so start `mirai` once first, then set `uzu_downloaded` to `true`.
 2. Write the setup file and put your paths in. An engine without its files is left out. Models run in the order of the file, Muse Glimmer first in the example.
@@ -63,7 +63,7 @@ python -m validation.gguf.beta_check --backend "$backend" --model "$model" --out
 
 One round shows whether everything works. The same command with `--rounds 3` adds the other two. A stopped run goes on where it was. `engines.md` gets the tables, with warnings if the Mac swapped or slowed down, if prompt lengths differ, or if an answer of exact mode is not llama.cpp's. The logs beside it hold paths, so keep them private.
 
-**Read the tables with care.** Uzu uses its own weights. Splash and uzu always draft, so compare them with the drafting arms of MetalPort and llama.cpp. `splash-gpu` runs Splash without the Neural Engine, on Muse Glimmer only, and shows [how much that brings](../../docs/SPLASH_MUSE.md). Drafting speed depends on the text.
+**Read the tables with care.** Uzu uses its own weights. Splash and uzu always draft, so compare them with the drafting arms of MetalPort and llama.cpp. `splash-gpu` runs Splash without the Neural Engine, on Muse Glimmer only, and shows [how much that brings](../../docs/SPLASH_MUSE.md). Drafting speed depends on the text. `metalport-draft` is exact mode, which checks drafted tokens with the one-token kernels. On the M5 that brought 8.4 to 10 tokens/s, so use `metalport-fast` to compare drafting speed.
 
 ## Tune a fresh request
 

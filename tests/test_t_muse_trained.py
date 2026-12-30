@@ -1,5 +1,6 @@
 import os
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -21,8 +22,8 @@ def test_builds_name_real_kernels_and_leave_no_mark(raw, mode):
     host, shader = out[trained.HOST], out[trained.MATMUL]
     ours = host[host.index("struct mp_muse_plan"):host.index(muse.EXTRA_HEAD)]
     names = re.findall(r'"(kernel_mp_\w+)"', ours)
-    assert len(names) == (3 if "Flat" in mode else 2) and all(f'host_name("{n}")' in shader for n in names)
-    assert not re.search(r"@[A-Z]+@", ours + shader) and "spike" not in ours and "list" not in ours.replace("initializer_list", "")
+    assert len(names) == (5 if "Mix" in mode else 3 if "Flat" in mode else 2) and all(f'host_name("{n}")' in shader or f"kernel void {n}(" in shader for n in names)
+    assert not re.search(r"@[A-Z]+@", ours + shader) and "spike" not in ours and shader.count("#define PARTS") == shader.count("#undef PARTS") and "list" not in ours.replace("initializer_list", "")
     assert ours.count("{") == ours.count("}") and ("MPTRACE MUSE" in host) == mode.endswith("Audit")
 
 
@@ -44,3 +45,21 @@ def test_flat_buffers_follow_the_kernels(raw):
         assert re.findall(r"(\w+) \[\[buffer\([1-9]\)\]\]", head) == names
         sent = re.search(rf"start\({part}, \{{(.*?)\}}\);", code)[1].split(", ")
         assert [s.replace("at(plan.", "").rstrip(")") for s in sent] == [{"out": "inputs"}.get(n, n) if part == "inputs" else {"x": "inputs"}.get(n, n) for n in names]
+
+
+@pytest.mark.parametrize("mode,want", [("museFlat", (1, 1, 1)), ("museFlat256", (16, 26, 78)), ("museFlat512", (8, 13, 39)), ("museFlat3328", (16, 2, 6))])
+def test_parts_divide_every_row(tmp_path, mode, want):
+    code = trained.PLAN.replace("@WIDTH@", str(trained.WIDTH[mode]))
+    (tmp_path / "a.cpp").write_text("#include <cstddef>\n#include <initializer_list>\n#include <cstdio>\nstruct ggml_tensor { long ne[4]; };\n" + code +
+        "int main() { for (long k : {4096L, 6656L, 19968L}) { ggml_tensor w{{k}}; std::printf(\"%d \", mp_muse_parts(&w)); } }")
+    subprocess.run(["clang++", "-std=c++17", tmp_path / "a.cpp", "-o", tmp_path / "a"], check=True)
+    assert tuple(map(int, subprocess.check_output([tmp_path / "a"], text=True).split())) == want
+
+
+@needs_sources
+def test_mix_keeps_both_paths_apart(raw):
+    out = trained.patch_sources(dict(raw), "museMix")[trained.HOST]
+    assert out.count("mp_flat_encode(ctx, op) || mp_muse_encode(ctx, op)") == 1 and "std::max(mp_muse_extra(op), mp_flat_extra(op))" in out
+    plans = re.findall(r"static bool (mp_\w+_plan_for)\(.*?return false;", out, re.S)
+    assert plans.count("mp_flat_plan_for") == plans.count("mp_muse_plan_for") == 1
+    assert out.count("w->ne[1] < 2*w->ne[0]") == 1 and out.index("w->ne[1] < 2*w->ne[0]") > out.index("mp_flat_plan_for")

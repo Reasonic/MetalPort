@@ -6,7 +6,7 @@
 
 - Compare both models with the competitors. A change for Muse must not slow Qwen4 down or change its scores in exact mode.
 - Work that helps only mixture-of-experts models waits. Muse is dense, so it does not exercise the expert layers.
-- Order, changed after [the study of Splash](SPLASH_MUSE.md): (1) a quality test for Muse in fast mode with INT8 inputs, which Meta trained this file for, (2) prompt reading with them, (3) the Neural Engine for prompts, which an M4 needs to match Splash, (4) the time per drafting cycle, (5) the comparison on an M4 Max, as soon as it is here.
+- Order, changed after [the study of Splash](SPLASH_MUSE.md): (1) INT8 inputs for Muse with the few very large columns calculated separately, (2) the Neural Engine for prompts, which an M4 needs to match Splash, (3) the time per drafting cycle, (4) the comparison on an M4 Max, as soon as it is here.
 
 **Next step for Qwen4, waiting** — Reduce target cost per accepted token. [Wider verification and session reuse](ENGINE_REUSE.md) show where extra work pays off. With free perfect proposals, the 16K diagnostic reached 88.0 generated tokens/s. Wider blocks slowed the 4K check. Prioritize reducing expert and projection time at widths four and eight before investing in a new predictor.
 
@@ -44,6 +44,13 @@ State on the evening of 27 December 2026, M5 with the Q4_K file, one run each un
 - **Prompts:** `pair_walk()` in [`build_t_muse_prompt`](../validation/gguf/build_t_muse_prompt.py) reads 2K at 210 tokens/s (three runs in a row, prompt calculation only). It is exact: no differing bit in single products of 11 shapes, and equal score digests at 1, 33, 500, 2,048 and 4,101 tokens. It needs the matrix unit of the M5 and is on by itself only with macOS 26.
 - **Drafting:** on the three prompts where both write the same text, MetalPort's draft needs about as many cycles as Splash's (20 against 20, 33 against 30, 17 against 18). The gap is time per cycle: about 180 ms or more against 126 to 138.
 
+**Tests of 29 December 2026 on the M5**, trial builds, [details](SPLASH_MUSE.md#int8-inputs-tested-the-same-night):
+
+- **Prompts:** `museMix` reads 2K at 277 tokens/s against 197 in exact mode, with perplexity +0.34% ± 0.11 on documents and +0.25% ± 0.10 on code. One input scale per token everywhere reaches 340 but costs 1.1 to 1.6%, so it stays out.
+- **Drafting is level with llama.cpp**, not ahead: 25.3 tokens/s over six prompts against 25.6 with its depth set to 7 (one run each, same text). The table above used its default depth of 3.
+- **Drafting in exact mode gains little on the M5:** 10.2 tokens/s against 8.4 without, llama.cpp 19.8 on the same three questions (one round). It checks drafted tokens with the one-token kernels, the only ones proven to keep the score bits.
+- **Checks of 9 to 16 rows** in fast mode: 187 to 200 ms instead of 249 to 263, no measurable loss.
+
 M2 with a 2-bit file: level with llama.cpp without drafting (three rounds). With drafting at the same depth of 7 it stays level: 11.1 against 11.2 tokens/s over six prompts (three passes, five runs each), whole requests 1.1% shorter in MetalPort, and the same tokens. Without drafting MetalPort reaches 6.1 tokens/s. Drafting changed the text from token 75 on one of the six prompts, so it belongs to fast mode with this file.
 
 Decided on 27 December 2026:
@@ -52,14 +59,14 @@ Decided on 27 December 2026:
 - [ ] The ranked output head in fast mode. Taken out again: repeated requests were often about 1.7 times slower. Exact mode shows the same slow state less often, so the cause is still open. The earlier gain of 19 to 23% on the M2 must not be quoted.
 - [x] GPU prompt tiles in both modes on the M2. The version that also uses the CPU stays out of exact mode, because its exactness rests on undocumented behaviour. `build_modes --pair` puts it into a fast build, off by default until three rounds show at least 8% on the 9B and nothing slower (one round so far: 12% faster).
 - [x] `pair_walk()` in both modes on the M5: 53, 57 and 55% more prompt tokens/s than stock at 2K in three rounds, whole requests of 23 to 24 s now take 17 to 18 s.
-- [ ] Checks of 9 to 16 drafted rows: exact on the M2, in fast mode on the M5. The M5 kernel reads the packed weights with half-precision inputs: 0.02% error, 264 to about 171 ms calculated, whole model still to be measured. For 3 to 8 rows on the M5 no kernel beat stock.
+- [ ] Checks of 9 to 16 drafted rows: exact on the M2, in fast mode on the M5. The M5 kernel reads the packed weights with half-precision inputs. Measured on the whole model: 16 rows in 200 ms instead of 263, no loss in the perplexity test. Still to do: put it into the fast build. For 3 to 8 rows on the M5 no kernel beat stock.
 - [x] Clean chat output, and reuse of the beginning that all chats share. Sharing is off by default since 0.34.0b1. Open: prove equal scores on more models and chips, then turn it on.
 
 Tried and dropped on 27 December 2026, M5 with Muse Glimmer Q4_K:
 
 | Idea | Why not |
 |---|---|
-| Flat INT8 (`build_t_muse_flat`). **Open again since 29 December:** its input rounding is the one Meta trained this file with | 27 and 25 ms against 45 and 41 for 2,048 tokens, but 2 to 10% error against 0.7 to 2.4%, both measured against 16-bit inputs |
+| Flat INT8 (`build_t_muse_flat`) with one input scale per token in all layers | 340 tokens/s at 2K, but 1.1 to 1.6% more perplexity. Tested again on 29 December, because Meta trained this file with that rounding. Used only for gate and up it passes (`museMix`) |
 | Fewer stages (`build_t_muse_lean`) | 66 and 61 ms against 45 and 41 |
 | New kernels for checks of 3 to 8 rows | Best 0.78 and 0.75 ms against stock's 0.72 and 0.75 |
 | INT8 with one scale per weight row, 16 rows | As fast as half inputs, but 0.5% error against 0.02% |
@@ -67,7 +74,7 @@ Tried and dropped on 27 December 2026, M5 with Muse Glimmer Q4_K:
 | Skipping gated rows | At most 0.22% of the rows |
 | Raising the CPU priority against slow requests on the M2 | Slow workers: 6 of 7 with it, 5 of 7 without |
 
-**Neural Engine for long prompts, open.** Handing work over takes 0.15 ms on the M5. 8-bit weights with one scale per row and half inputs pass on accuracy (0.55 to 0.96% error against 0.75 to 2.1% for fast mode's own method). Still to show: 3 T products/s beside the GPU, and why a whole layer is wrong at some sizes on the M2.
+**Neural Engine for long prompts, open.** Handing work over takes 0.15 ms on the M5. 8-bit weights with one scale per row and half inputs pass on accuracy (0.55 to 0.96% error against 0.75 to 2.1% for fast mode's own method). With them it does 3.7 to 4.0 T products/s beside the GPU, more than the 3 T we asked for. Still to show: why a whole layer is wrong at some sizes on the M2.
 
 **M4 is a target too, set 27 December 2026: at least on par with competitors.** MetalPort has not run on an M4 yet. On an M5 with its matrix unit turned off, our M2 kernels bring the first token 12% earlier at 1,927 tokens and are level at 394 (9B). The M4 has no matrix unit, so the M5 gains do not carry over, and Splash runs on M3 and newer. Needed first: a switch for every kernel that is limited to the M2 without a measured reason, and a test plan of under an hour.
 
