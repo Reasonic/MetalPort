@@ -36,18 +36,18 @@ The memory figure in row 3 assumes 153.6 GB/s. It means that **drafting on the M
 
 Meta publishes how the INT4 file was trained: weights in 4 bits with one scale per 256, and **inputs in INT8 with one scale per token** for every linear layer. It also allows 16-bit inputs.
 
-On 27 December we built exactly that input rounding (`museFlat1`) and dropped it, because its results were 2 to 10% away from the 16-bit ones. For most models that is the right test. For this file it is not: the training already contained that rounding. The rounding rule in our kernel is the same as Meta's, except that Meta stores the scale in 16 bits. Our kernel also rounds the weights to one scale per row, which was not part of the training (0.5 to 0.9% error).
+On 27 December we built exactly that input rounding (the flat kernels) and dropped it, because its results were 2 to 10% away from the 16-bit ones. For most models that is the right test. For this file it is not: the training already contained that rounding. The rounding rule in our kernel is the same as Meta's, except that Meta stores the scale in 16 bits. Our kernel also rounds the weights to one scale per row, which was not part of the training (0.5 to 0.9% error).
 
 | Kernel, 2,048 tokens on the M5 | Gate or up product | Down product | All feed-forward layers, calculated |
 |---|---:|---:|---:|
 | Stock | 56.6 ms | 60.8 ms | 9.0 s |
 | Exact mode, `musePairWalk` | 45.8 ms | 49.7 ms | 7.3 s |
 | Fast mode, `museWideWalk` | 41.4 ms | 45.1 ms | 6.7 s |
-| **Dropped, `museFlat1`** | **24.9 ms** | **27.1 ms** | **4.0 s** |
+| **Dropped, the flat kernels** | **24.9 ms** | **27.1 ms** | **4.0 s** |
 
 The same applies to the Neural Engine, where we ruled out INT8 inputs for the same reason. In our test with made-up weights it did 6.5 T products/s beside a GPU doing 5.1 T, 1.81 times the GPU alone.
 
-**What this could bring on the M5, calculated and not built:** `museFlat1` in all large layers gives about 300 to 340 tokens/s, and the Neural Engine on top about 400. That closes about three quarters of the gap in time and still leaves Splash ahead. It must first pass a quality test on whole answers. It can only be fast mode: exact mode promises llama.cpp's scores.
+**What this could bring on the M5, calculated and not built:** the flat kernels in all large layers give about 300 to 340 tokens/s, and the Neural Engine on top about 400. That closes about three quarters of the gap in time and still leaves Splash ahead. It must first pass a quality test on whole answers. It can only be fast mode: exact mode promises llama.cpp's scores.
 
 Splash's contributors report −0.5% ± 0.2% and +0.6% ± 0.4% perplexity for INT8 inputs with this file. Splash uses a scale for every 64 inputs, finer than Meta's, so its numbers do not prove ours.
 
@@ -71,7 +71,7 @@ Writing on the M4 depends on memory speed and on cheap checks of 8 rows. The M2 
 
 ## What to do, in this order
 
-1. **Quality test of `museFlat1`** on the M5: score distance, perplexity and the question set, against 16-bit inputs. It decides points 2 and 3.
+1. **Quality test** on the M5: score distance, perplexity and lookup questions, against 16-bit inputs. [Two builds](../validation/gguf/build_t_muse_trained.py) tell the two roundings apart: `museToken` rounds only the inputs, as in the training, and `museFlat` also the weights. It decides points 2 and 3.
 2. If it passes: use it in fast mode for prompts, and time whole prompts.
 3. **Neural Engine for the feed-forward layers**, through Apple's public Core ML. Splash uses a private interface, which Apple can change without notice. Open: some whole layers gave wrong results on the M2, and the cause is not known.
 4. Cheaper cycles: 8 rows cost us 38 ms more than one row, and the draft 25 to 41 ms where reading it takes about 11 (calculated).
