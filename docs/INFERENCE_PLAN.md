@@ -24,11 +24,12 @@
 
 **Required for benchmarking and advertising.** Use [Meta’s 30B dense model](https://research.meta.ai/blog/muse-glimmer-1-5) as the lead model, with Qwen4 as the benchmark for mixture-of-experts workloads. The [M5 Max scheduling-only comparison](M5_MAX_TRIALS.md#muse-glimmer-15-direct-generation) matched stock scores, text and tokens in 15/15 pairs. Savings of 0.11%, 0.07% and 0.25% at 2K, 16K and 32K fell below the 3% threshold. Hold all performance claims for Muse. Keep the existing Qwen4 targets and cross-model quality checks in place.
 
-**Goal, set 27 December 2026: as fast as Splash or uzu on the M2 and M5 MacBooks.**
+**Goal, set 30 December 2026: Muse Glimmer as fast as Splash, on the M5 MacBook and the M4 Max Mac Studio.** It replaces the goal of 27 December, "as fast as Splash or uzu on the M2 and M5".
 
 | Mac | Compared with | Done when |
 |---|---|---|
 | M5, 32 GB | Splash 1.9.2 on this Mac, same Q4_K file and prompts. [uzu 0.7.6](INFERENCE_COMPARISONS.md#muse-glimmer-15-30b) with its own files; newer versions need macOS 27 | Prompt reading, generation and whole requests are at least equal, at 2K, 16K and on five everyday prompts |
+| M4 Max, 32 GPU cores, 36 GB | Splash 1.9.2 on this Mac, same file and prompts. Nothing measured yet | The same as for the M5 |
 | M2, 16 GB | Neither runs there today: Splash needs an M3, uzu needs macOS 26.4 or 27, depending on its version. The Q4_K file does not fit, a 2-bit file should | At least as fast as every engine that runs there. Add uzu if it can run |
 
 Two gaps to close: prompt arithmetic (dense layers) and drafting. Without drafting, memory speed limits generation to roughly 10 tokens/s on either Mac (calculated).
@@ -77,7 +78,7 @@ Tried and dropped on 27 December 2026, M5 with Muse Glimmer Q4_K:
 
 **Neural Engine for long prompts, the focus since 30 December.** With the large columns apart it can take rows of our INT8 products: at most 0.02% error of its own, about 8 T products/s beside a busy GPU. One feed-forward layer on both chips is 1.20 to 1.23 times as fast, below the 1.35 we asked for, because the chips wait for each other. Next: less work between the products, then two halves of a prompt that overlap. See [the study of Splash](SPLASH_MUSE.md#m4-is-a-different-case).
 
-**M4 is a target too, set 27 December 2026: at least on par with competitors.** MetalPort has not run on an M4 yet. On an M5 with its matrix unit turned off, our M2 kernels bring the first token 12% earlier at 1,927 tokens and are level at 394 (9B). The M4 has no matrix unit, so the M5 gains do not carry over, and Splash runs on M3 and newer. Needed first: a switch for every kernel that is limited to the M2 without a measured reason, and a test plan of under an hour.
+**M4 is a target too, set 27 December 2026: at least on par with competitors.** First run on 30 December 2026, M4 Max with 32 GPU cores and macOS 26.5.1: `beta_check` passed its scores, tokens and server steps with Qwen3.5 0.8B Q4_K_M, plain and with `MP_M2_UNIT=1`. The PyTorch step was not run, and Muse and Qwen4 are not measured there yet. On an M5 with its matrix unit turned off, our M2 kernels bring the first token 12% earlier at 1,927 tokens and are level at 394 (9B). The M4 has no matrix unit, so the M5 gains do not carry over, and Splash runs on M3 and newer. Needed first: a switch for every kernel that is limited to the M2 without a measured reason, and a test plan of under an hour.
 
 Every new path stays off on chips where it has not been tested.
 

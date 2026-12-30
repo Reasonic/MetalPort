@@ -92,7 +92,7 @@ Splash's contributors report −0.5% ± 0.2% and +0.6% ± 0.4% perplexity for IN
 
 **Neural Engine beside the GPU**, one large product with made-up weights: with 16-bit inputs it adds 3.7 to 4.0 T products/s (1.43 to 1.50 times the GPU alone), with INT8 inputs 6.5 to 7.1 T (1.83 to 1.92 times). A whole prompt gains less.
 
-INT8 inputs looked too inexact for it at first (2 to 10% error). With the few large columns apart they are not: the Neural Engine can take rows of the same product that `museApart` calculates. On real weights and inputs of 14 layers it adds an error of at most 0.02%, against 0.8 to 2.0% from the rounding itself ([`t_muse_share`](../validation/gguf/t_muse_share.py)). It needs weights in parts of about 3,300 columns: the long rows of "down" run at 1.7 T products/s whole and at 8.2 T in six parts. 
+INT8 inputs looked too inexact for it at first (2 to 10% error). With the few large columns apart they are not: the Neural Engine can take rows of the same product that `museApart` calculates. On real weights and inputs of 14 layers it adds an error of at most 0.02%, against 0.8 to 2.0% from the rounding itself ([`t_muse_share`](../validation/gguf/t_muse_share.py)). It needs weights in parts of about 3,300 columns: the long rows of "down" run at 1.7 T products/s whole and at 8.2 T in six parts.
 
 A whole feed-forward layer on both chips ([`t_muse_layer`](../validation/gguf/t_muse_layer.py), real weights and inputs of layers 5 and 50, 2,048 tokens) has the same error as on the GPU alone. It takes 75 to 76 ms with the best split, not 91: 1.20 to 1.23 times as fast, where the aim was 1.35. For a whole prompt that gives about 355 tokens/s, calculated. The chips wait for each other:
 
