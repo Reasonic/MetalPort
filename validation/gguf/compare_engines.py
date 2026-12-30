@@ -46,14 +46,14 @@ EXAMPLE = {
     "splash": "/path/to/splash-1.9.2-arm64-macos26",
     "uzu": "/path/to/mirai",
     "models": {
-        "qwen4": {"gguf": "/path/to/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf", "splash_draft": "/path/to/Qwen4-35B-A3B-DFlash2",
-                  "uzu": "trymirai/Qwen4-35B-A3B-M", "uzu_downloaded": False},
         "muse": {"gguf": "/path/to/Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf", "draft": "/path/to/dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf",
                  "splash_draft": "/path/to/Muse-Glimmer-1.5-30B-INT4-assistant", "uzu": "trymirai/Muse-Glimmer-30B-M", "uzu_downloaded": False},
+        "qwen4": {"gguf": "/path/to/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf", "splash_draft": "/path/to/Qwen4-35B-A3B-DFlash2",
+                  "uzu": "trymirai/Qwen4-35B-A3B-M", "uzu_downloaded": False},
     },
 }
-ARMS = {"qwen4": ["llama", "llama-draft", "metalport", "metalport-m2", "metalport-draft", "metalport-fast", "splash", "uzu"],
-        "muse": ["llama", "llama-draft", "llama-draft@7", "metalport", "metalport-m2", "metalport-draft", "metalport-fast", "splash", "uzu"]}
+ARMS = {"muse": ["llama", "llama-draft", "llama-draft@7", "metalport", "metalport-m2", "metalport-draft", "metalport-fast", "splash", "uzu"],
+        "qwen4": ["llama", "llama-draft", "metalport", "metalport-m2", "metalport-draft", "metalport-fast", "splash", "uzu"]}
 WORDS = [800, 3200, 9600]       # the middle one is also the prompt of the whole request
 WRITE = dict(
     code="Write a complete Python class for an LRU cache with get, put, delete and a size limit. Include docstrings and six unit tests.",

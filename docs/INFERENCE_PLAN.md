@@ -2,7 +2,13 @@
 
 [Native engine implementation, examples and tests](NATIVE_ENGINE.md) · [Current engineering checklist](NATIVE_ENGINE.md#engineering-checklist)
 
-**Next step** — Reduce target cost per accepted token. [Wider verification and session reuse](ENGINE_REUSE.md) show where extra work pays off. With free perfect proposals, the 16K diagnostic reached 88.0 generated tokens/s. Wider blocks slowed the 4K check. Prioritize reducing expert and projection time at widths four and eight before investing in a new predictor.
+**Lead model, set 29 December 2026: Muse Glimmer 1.5.** New work is chosen, tuned and tested on [Muse](#muse-glimmer-15) first. Qwen4 stays the benchmark against other engines.
+
+- Compare both models with the competitors. A change for Muse must not slow Qwen4 down or change its scores in exact mode.
+- Work that helps only mixture-of-experts models waits. Muse is dense, so it does not exercise the expert layers.
+- Order: (1) the time per drafting cycle on the M5, (2) a quality test for Muse in fast mode, which needs `--allow-untested` today, (3) prompt reading, (4) the same comparison on an M4.
+
+**Next step for Qwen4, waiting** — Reduce target cost per accepted token. [Wider verification and session reuse](ENGINE_REUSE.md) show where extra work pays off. With free perfect proposals, the 16K diagnostic reached 88.0 generated tokens/s. Wider blocks slowed the 4K check. Prioritize reducing expert and projection time at widths four and eight before investing in a new predictor.
 
 **Earlier results** — The [Q6 and Q8 verification tests](VERIFICATION_SCHEDULES.md) measured shape-based weight sharing and fewer barriers on four models. Keep the changes opt-in while collecting more complete-request timings. The [draft replay and Q5 trials](QWEN4_VERIFIER.md#four-row-q5-on-the-full-model) saved time on both long prompts. Removing the entire measured proposal cost at fixed acceptance would still leave the two runs below 64 generated tokens/s. Profile the remaining time by verification width, including target projections, sparse attention, recurrent state and rollback. Keep the same full-vocabulary target, direct answers and forced rejection checks.
 
@@ -10,13 +16,13 @@
 
 [Whole-request comparisons including Inferrax](../benchmarks/comparison/INFERENCE.md) · [Rust and Metal layer benchmark](../validation/rust_layer/README.md)
 
-**Current focus** — Reduce dense projection and MoE expert time with original implementations. Measure both full requests and the operations they exercise. The [paired FP8 results on M2](../validation/fp8_reuse/README.md) cover dense and routed operations with DeepSeek-R1 and V3 weights. The [M5 Qwen4 trials and fresh profiles](DENSE_EXPERT_TRIALS.md) measure whole requests separately.
+**Focus until 29 December 2026** — Reduce dense projection and MoE expert time with original implementations. Measure both full requests and the operations they exercise. The [paired FP8 results on M2](../validation/fp8_reuse/README.md) cover dense and routed operations with DeepSeek-R1 and V3 weights. The [M5 Qwen4 trials and fresh profiles](DENSE_EXPERT_TRIALS.md) measure whole requests separately.
 
 **In the 0.34.0b1 beta** — Exact and fast mode, the faster exact prompt method for the M5, the M2 kernels, reasoning in its own field and server recovery. [Release notes](RELEASE_0.34.0b1.md)
 
 ## Muse Glimmer 1.5
 
-**Required for benchmarking and advertising.** Use [Meta’s 30B dense model](https://research.meta.ai/blog/muse-glimmer-1-5) alongside Qwen4 to check whether improvements transfer beyond mixture-of-experts workloads. The [M5 Max scheduling-only comparison](M5_MAX_TRIALS.md#muse-glimmer-15-direct-generation) matched stock scores, text and tokens in 15/15 pairs. Savings of 0.11%, 0.07% and 0.25% at 2K, 16K and 32K fell below the 3% threshold. Hold all performance claims for Muse. Keep the existing Qwen4 targets and cross-model quality checks in place.
+**Required for benchmarking and advertising.** Use [Meta’s 30B dense model](https://research.meta.ai/blog/muse-glimmer-1-5) as the lead model, with Qwen4 as the benchmark for mixture-of-experts workloads. The [M5 Max scheduling-only comparison](M5_MAX_TRIALS.md#muse-glimmer-15-direct-generation) matched stock scores, text and tokens in 15/15 pairs. Savings of 0.11%, 0.07% and 0.25% at 2K, 16K and 32K fell below the 3% threshold. Hold all performance claims for Muse. Keep the existing Qwen4 targets and cross-model quality checks in place.
 
 **Goal, set 27 December 2026: as fast as Splash or uzu on the M2 and M5 MacBooks.**
 
