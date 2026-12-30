@@ -27,7 +27,7 @@ build compiles only. Every other step needs a free GPU and, with the model, abou
                   stock. 545 and 2560 are contexts at which the older exact build differed.
   count[-ARMS]    how many products or attentions of a 2,048-token prompt take the new path. Expected for the products:
                   411, eight for each of 51 layers and q, k, v of the last layer, where only the output rows go further.
-                  Expected for the attention: 52.
+                  Expected for the attention: 52. "kept" counts products that found their inputs ready (museApartOnce).
   kl-docs-ARM, kl-code-ARM    KL divergence to stock over 4 chunks of 4,096 tokens
   klfew-docs-ARMS, klfew-code-ARMS   the same over 2 chunks, read 16 rows at a time as in a check of drafts
   speed-SIZE-N[-ARMS]         prompt and decode speed, SIZE is 2K, 8K, 16K or 32K. N rotates the order of the arms.
@@ -188,7 +188,7 @@ def step(name, source, out, model):
                 r = e.generate_ids(tokens(2048), max_tokens=4, stop_eos=False)
                 e._log.seek(0)
                 log = e._log.read().decode(errors="replace")
-            res[arm] = dict(products=len(re.findall("MPTRACE MUSE", log)), attentions=len(re.findall("MPTRACE SHARE", log)), **show(r))
+            res[arm] = dict(products=len(re.findall("MPTRACE MUSE", log)), kept=len(re.findall("MPTRACE MUSE.* kept", log)), attentions=len(re.findall("MPTRACE SHARE", log)), **show(r))
         return res
     count, arms = SIZES[rest[0]], list(arms)
     turn = int(rest[1]) % len(arms)

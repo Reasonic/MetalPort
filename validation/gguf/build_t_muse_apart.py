@@ -16,8 +16,10 @@ Any input gives a valid result: with the wrong columns, or none, it is that of p
   museApartFew   64 columns, 128 for those long rows
   museApartAll   as Few, but rows of up to 8,192 columns take out the same columns for all tokens of a product. The large
                  values stay in the same columns there. Their weights are then collected once and not again for every tile
+  museApartOnce  as All, but products of the same inputs (gate and up; query, key, value and the attention gate) prepare them
+                 once. The kernels are the same, so every score must equal All's. Not run on a GPU yet
 
-"Audit" at the end adds one MPTRACE MUSE line for each product that uses the new path.
+"Audit" at the end adds one MPTRACE MUSE line for each product that uses the new path, with "kept" if its inputs were ready.
 Measured on the M5 on 30 December 2026, prompt of 2,048 tokens: 288, 292 and 299 tokens/s for museApart, Few and All.
 Perplexity rises by 0.13 to 0.34% on two texts, see docs/SPLASH_MUSE.md.
 """
@@ -28,9 +30,11 @@ from .build_prefill import HOST
 from .build_prefill_v2 import MATMUL
 from .build_t_muse_flat import flat
 
-COLUMNS = {"museApart": (64, 256), "museApartFew": (64, 128), "museApartAll": (64, 128)}      # for rows of up to 8,192 columns, and for longer ones
+COLUMNS = {"museApart": (64, 256), "museApartFew": (64, 128), "museApartAll": (64, 128),
+           "museApartOnce": (64, 128)}      # for rows of up to 8,192 columns, and for longer ones
 MODES = tuple(name + end for end in ("", "Audit") for name in COLUMNS)
 HASHES = muse.HASHES
+CONTEXT = "ggml-metal-context.m"
 
 KERNELS = r"""
 #ifdef GGML_METAL_HAS_TENSOR
@@ -256,35 +260,64 @@ kernel void kernel_mp_apart_weights(constant mp_int8_args & a [[buffer(0)]], dev
 
 KERNELS += shared(KERNELS)
 
-# All scratch lies behind the output.
-PLAN = """struct mp_muse_plan { size_t inputs, large, steps, scales, sizes, classes, bits, list, weights, total; };
+# The areas lie behind the output. What depends on the inputs alone comes last: museApartOnce keeps that part in a buffer of its own.
+PLAN = """struct mp_muse_plan { size_t scales, weights, inputs, large, steps, sizes, classes, bits, list, end, total; };
 static int mp_muse_columns(const ggml_tensor * w) { return w->ne[0] > 8192 ? @LONG@ : @SHORT@; }
 """
 AREAS = """    const size_t tokens = x->ne[1], tiles = (tokens + 127)/128, columns = mp_muse_columns(w);
+    plan.scales = plan.inputs;
+    plan.weights = plan.scales + GGML_PAD(size_t(w->ne[1])*sizeof(float), 256);
+    plan.inputs = plan.weights + GGML_PAD(@ALL@ ? size_t(w->ne[1])*columns : 0, 256);
     plan.large = plan.inputs + GGML_PAD(size_t(ggml_nelements(x)), 256);
     plan.steps = plan.large + GGML_PAD(tokens*columns*2, 256);
-    plan.scales = plan.steps + GGML_PAD(tokens*2*sizeof(float), 256);
-    plan.sizes = plan.scales + GGML_PAD(size_t(w->ne[1])*sizeof(float), 256);
+    plan.sizes = plan.steps + GGML_PAD(tokens*2*sizeof(float), 256);
     plan.classes = plan.sizes + GGML_PAD(tokens*sizeof(float), 256);
     plan.bits = plan.classes + GGML_PAD(tiles*w->ne[0]*sizeof(uint16_t), 256);
     plan.list = plan.bits + GGML_PAD(tiles*w->ne[0]/32*sizeof(uint32_t), 256);
-    plan.weights = plan.list + GGML_PAD(tiles*columns*sizeof(uint32_t), 256);
-    plan.total = plan.weights + (@ALL@ ? size_t(w->ne[1])*columns : 0);
+    plan.end = plan.list + tiles*columns*sizeof(uint32_t);
+    plan.total = @ONCE@ ? plan.inputs : plan.end;
 """
-ENCODE = r"""static bool mp_muse_encode(ggml_metal_op_t ctx, const ggml_tensor * op) {
+# The inputs that this encoder prepared last. They stay valid until a node writes to the tensor they came from.
+READY = """    struct mp_muse_ready { const ggml_tensor * x = nullptr; int from = 0; ggml_metal_buffer_id at = {nullptr, 0}; } mp_ready;
+"""
+LATE = "    std::vector<const ggml_tensor *> mp_late;     // skipped nodes\n"
+KEEP = """    bool kept = false;
+    if (once) {
+        auto & ready = ctx->mp_ready;
+        const auto * x = op->src[1];
+        kept = ready.x == x;
+        for (int i = ready.from + 1; kept && i < idx; ++i) kept = mp_apart(ctx->node(i), x);
+        if (!kept) {
+            // An earlier product may still read the buffer. Another encoder waits by itself, Metal tracks this buffer.
+            if (ready.x) ggml_metal_op_concurrency_reset(ctx);
+            ready = {};
+            const ggml_metal_buffer_id own = {ggml_mp_muse_scratch(ggml_metal_device_get_obj(ctx->dev), plan.end - plan.inputs), 0};
+            if (!own.metal) return false;
+            ready.x = x; ready.from = idx; ready.at = own;
+        }
+    }
+"""
+SCRATCH = "void * ggml_mp_scratch(void * device, size_t bytes) {\n"
+ENCODE = r"""static bool mp_muse_encode(ggml_metal_op_t ctx, const ggml_tensor * op, int idx) {
     const auto * props = ggml_metal_device_get_props(ctx->dev);
     mp_muse_plan plan;
     if (!props->has_tensor || props->max_theadgroup_memory_size < 32768 || !mp_muse_plan_for(op, plan) || !mp_muse_uniform(op->src[0])) return false;
     const bool all = @ALLOP@;     // the same columns for all tokens
+    const bool once = @ONCEOP@;    // and one preparation for all products of the same inputs
     auto sizes = mp_late_pipeline(ctx, "kernel_mp_apart_sizes"), peaks = mp_late_pipeline(ctx, "kernel_mp_apart_peaks"),
          pick = mp_late_pipeline(ctx, "kernel_mp_apart_pick"), inputs = mp_late_pipeline(ctx, all ? "kernel_mp_apart_inputs_all" : "kernel_mp_apart_inputs"),
          rows = mp_late_pipeline(ctx, "kernel_mp_flat_rows_1"), matmul = mp_late_pipeline(ctx, all ? "kernel_mp_apart_matmul_all" : "kernel_mp_apart_matmul"),
          join = mp_late_pipeline(ctx, "kernel_mp_apart_join"), weights = mp_late_pipeline(ctx, "kernel_mp_apart_weights");
     for (auto * p : {&sizes, &peaks, &pick, &inputs, &rows, &matmul, &join, &weights}) if (!p->pipeline) return false;
     if (ggml_metal_pipeline_max_theads_per_threadgroup(matmul) < 128) return false;
-    int dims[4] = {int(op->src[0]->ne[0]), int(op->ne[0]), int(op->ne[1]), mp_muse_columns(op->src[0])};
+@KEEP@    int dims[4] = {int(op->src[0]->ne[0]), int(op->ne[0]), int(op->ne[1]), mp_muse_columns(op->src[0])};
     const auto dst = ggml_metal_get_buffer_id(op), w = ggml_metal_get_buffer_id(op->src[0]), x = ggml_metal_get_buffer_id(op->src[1]);
-    auto at = [&](size_t offset) { auto b = dst; b.offs += offset; return b; };
+    auto at = [&](size_t offset) {
+        const bool shared = once && offset >= plan.inputs;
+        auto b = shared ? ctx->mp_ready.at : dst;
+        b.offs += shared ? offset - plan.inputs : offset;
+        return b;
+    };
     auto enc = ctx->enc;
     auto start = [&](auto & pipeline, std::initializer_list<ggml_metal_buffer_id> buffers) {
         ggml_metal_encoder_set_pipeline(enc, pipeline);
@@ -293,29 +326,33 @@ ENCODE = r"""static bool mp_muse_encode(ggml_metal_op_t ctx, const ggml_tensor *
         for (const auto & b : buffers) ggml_metal_encoder_set_buffer(enc, b, i++);
     };
     const int tiles = (dims[2] + 127)/128;
-    start(sizes, {x, at(plan.sizes)});
-    ggml_metal_encoder_dispatch_threadgroups(enc, dims[2], 1, 1, 32, 1, 1);
+    if (!kept) {
+        start(sizes, {x, at(plan.sizes)});
+        ggml_metal_encoder_dispatch_threadgroups(enc, dims[2], 1, 1, 32, 1, 1);
+    }
     start(rows, {w, at(plan.scales)});
     ggml_metal_encoder_dispatch_threadgroups(enc, dims[1]/64, 1, 1, 64, 1, 1);
     ggml_metal_op_concurrency_reset(ctx);
-    start(peaks, {x, at(plan.sizes), at(plan.classes)});
-    ggml_metal_encoder_dispatch_threadgroups(enc, dims[0]/256, tiles, 1, 32, 1, 1);
-    ggml_metal_op_concurrency_reset(ctx);
-    if (all) {
-        start(join, {at(plan.classes)});
-        ggml_metal_encoder_dispatch_threadgroups(enc, dims[0]/256, 1, 1, 32, 1, 1);
+    if (!kept) {
+        start(peaks, {x, at(plan.sizes), at(plan.classes)});
+        ggml_metal_encoder_dispatch_threadgroups(enc, dims[0]/256, tiles, 1, 32, 1, 1);
         ggml_metal_op_concurrency_reset(ctx);
+        if (all) {
+            start(join, {at(plan.classes)});
+            ggml_metal_encoder_dispatch_threadgroups(enc, dims[0]/256, 1, 1, 32, 1, 1);
+            ggml_metal_op_concurrency_reset(ctx);
+        }
+        start(pick, {at(plan.classes), at(plan.bits), at(plan.list)});
+        ggml_metal_encoder_set_threadgroup_memory_size(enc, 2048, 0);
+        ggml_metal_encoder_dispatch_threadgroups(enc, all ? 1 : tiles, 1, 1, 32, 1, 1);
+        ggml_metal_op_concurrency_reset(ctx);
+        start(inputs, {x, at(plan.bits), at(plan.list), at(plan.inputs), at(plan.large), at(plan.steps)});
+        ggml_metal_encoder_dispatch_threadgroups(enc, dims[2], 1, 1, 32, 1, 1);
     }
-    start(pick, {at(plan.classes), at(plan.bits), at(plan.list)});
-    ggml_metal_encoder_set_threadgroup_memory_size(enc, 2048, 0);
-    ggml_metal_encoder_dispatch_threadgroups(enc, all ? 1 : tiles, 1, 1, 32, 1, 1);
-    ggml_metal_op_concurrency_reset(ctx);
     if (all) {
         start(weights, {w, at(plan.list), at(plan.scales), at(plan.weights)});
         ggml_metal_encoder_dispatch_threadgroups(enc, dims[1], 1, 1, 32, 1, 1);
     }
-    start(inputs, {x, at(plan.bits), at(plan.list), at(plan.inputs), at(plan.large), at(plan.steps)});
-    ggml_metal_encoder_dispatch_threadgroups(enc, dims[2], 1, 1, 32, 1, 1);
     ggml_metal_op_concurrency_reset(ctx);
     start(matmul, {w, at(plan.inputs), at(plan.large), at(plan.steps), at(all ? plan.weights : plan.list), at(plan.scales), dst});
     ggml_metal_encoder_set_threadgroup_memory_size(enc, 16384, 0);
@@ -327,23 +364,36 @@ ENCODE = r"""static bool mp_muse_encode(ggml_metal_op_t ctx, const ggml_tensor *
 """
 
 
-def host_code(columns, audit, all=False):
+def host_code(columns, audit, all=False, once=False):
     """The host side of museWide with other scratch areas and kernels."""
     code = replace_once(muse.HOST_CODE, "struct mp_muse_plan { size_t inputs, steps, total; };\n", PLAN)
     first, last = code.index("    plan.steps = "), code.index("    return true;\n}\nstatic size_t mp_muse_extra")
     code = code[:first] + AREAS + code[last:code.index("static bool mp_muse_encode(")] + ENCODE
-    trace = r'std::fprintf(stderr, "MPTRACE MUSE %d %d %d\n", dims[0], dims[1], dims[2]);' if audit else ""
-    return code.replace("@SHORT@", str(columns[0])).replace("@LONG@", str(columns[1])).replace("@TRACE@", trace).replace("@ALL@", "w->ne[0] <= 8192" if all else "false").replace("@ALLOP@", "op->src[0]->ne[0] <= 8192" if all else "false")
+    trace = r'std::fprintf(stderr, "MPTRACE MUSE %d %d %d%s\n", dims[0], dims[1], dims[2], kept ? " kept" : "");' if audit else ""
+    short = "->ne[0] <= 8192"
+    for mark, text in (("KEEP", KEEP if once else "    const bool kept = false;\n"), ("SHORT", str(columns[0])), ("LONG", str(columns[1])), ("TRACE", trace),
+                       ("ALL", "w" + short if all else "false"), ("ALLOP", "op->src[0]" + short if all else "false"),
+                       ("ONCE", "w" + short if once else "false"), ("ONCEOP", "all" if once else "false")):
+        code = code.replace(f"@{mark}@", text)
+    return 'extern "C" void * ggml_mp_muse_scratch(void * device, size_t bytes);\n' + code if once else code
 
 
 def patch_sources(raw, mode):
     if mode not in MODES:
         raise ValueError(mode)
+    name = mode.removesuffix("Audit")
+    once = name == "museApartOnce"
     src = flat(muse.repair(release.patch_sources(raw, "fastTileChain")))
     src[MATMUL] += KERNELS
-    host = replace_once(src[HOST], muse.EXTRA_HEAD, host_code(COLUMNS[mode.removesuffix("Audit")], mode.endswith("Audit"), "All" in mode) + muse.EXTRA_HEAD)
+    host = replace_once(src[HOST], muse.EXTRA_HEAD, host_code(COLUMNS[name], mode.endswith("Audit"), once or name == "museApartAll", once) + muse.EXTRA_HEAD)
     host = replace_once(host, muse.EXTRA_BODY, muse.EXTRA_BODY.replace(" : 0;", " : mp_muse_extra(op);"))
-    host = replace_once(host, muse.CALL, "    if (mp_muse_encode(ctx, op)) return 1;\n" + muse.CALL)
+    host = replace_once(host, muse.CALL, "    if (mp_muse_encode(ctx, op, idx)) return 1;\n" + muse.CALL)
+    if once:
+        host = replace_once(host, LATE, READY + LATE)
+        # A second buffer like the one other kernels use for a single operation: these inputs must outlive several.
+        own = src[CONTEXT][src[CONTEXT].index(SCRATCH):]
+        own = own[:own.index("\n}\n") + 3]
+        src[CONTEXT] = replace_once(src[CONTEXT], own, own + own.replace("ggml_mp_scratch", "ggml_mp_muse_scratch"))
     src[HOST] = "#include <atomic>\n#include <initializer_list>\n#include <map>\n#include <mutex>\n#include <thread>\n#include <vector>\n" + host
     return src
 

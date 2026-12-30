@@ -47,7 +47,7 @@ State on the evening of 27 December 2026, M5 with the Q4_K file, one run each un
 **Tests of 29 December 2026 on the M5**, trial builds, [details](SPLASH_MUSE.md#int8-inputs-tested-the-same-night):
 
 - **Prompts:** `museMix` reads 2K at 277 tokens/s against 197 in exact mode, with perplexity +0.34% ± 0.11 on documents and +0.25% ± 0.10 on code. One input scale per token everywhere reaches 340 but costs 1.1 to 1.6%, so it stays out.
-- **Prompts, 30 December:** [`museApartAll`](SPLASH_MUSE.md#large-columns-apart-museapart) calculates the few columns with very large inputs separately and reads 2K at 299 tokens/s, `museMix` 266 on the same morning. Perplexity +0.14% ± 0.10 on documents and +0.34% ± 0.09 on code. A trial, not part of fast mode yet.
+- **Prompts, 30 December:** [`museApartAll`](SPLASH_MUSE.md#large-columns-apart-museapart) calculates the few columns with very large inputs separately and reads 2K at 299 tokens/s, `museMix` 266 on the same morning. Perplexity +0.14% ± 0.10 on documents and +0.34% ± 0.09 on code. A trial, not part of fast mode yet. Next to test: `museApartOnce`, which prepares inputs that several products share only once (about 310 calculated, not measured).
 - **Drafting is level with llama.cpp**, not ahead: 25.3 tokens/s over six prompts against 25.6 with its depth set to 7 (one run each, same text). The table above used its default depth of 3.
 - **Drafting in exact mode gains little on the M5:** 10.2 tokens/s against 8.4 without, llama.cpp 19.8 on the same three questions (one round). It checks drafted tokens with the one-token kernels, the only ones proven to keep the score bits.
 - **Checks of 9 to 16 rows** in fast mode: 187 to 200 ms instead of 249 to 263, no measurable loss.
