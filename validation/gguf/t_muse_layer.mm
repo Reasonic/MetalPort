@@ -4,21 +4,6 @@
 #include "t_muse_ane.mm"
 #undef main
 
-// INT8 inputs and weights that come with the call, columns cut into parts of 3,328: the Neural Engine is slow with longer rows.
-static Loaded share_model(const std::string & dir, int K, int M, int N) {
-    const int pieces = K/3328; const Shape xs = {N, K}, ws = {M, K}, ys = {N, M}; Program p; std::string sum;
-    auto part = [&](const char * n, int rows, int at, half step) {
-        const std::string cut = p.op("slice_by_size", {{"x", named(n)}, {"begin", of(ints({0, at*3328}))}, {"size", of(ints({rows, 3328}))}}, I8, {rows, 3328});
-        return p.op("dequantize", {{"input", named(cut)}, {"scale", of(f16(step))}, {"zero_point", of(zero8())}}, F16, {rows, 3328});
-    };
-    for (int i = 0; i < pieces; ++i) {
-        const std::string a = part("x", N, i, 1/32.f), b = part("w", M, i, 1/1024.f);
-        const std::string y = p.op("matmul", {{"x", named(a)}, {"y", named(b)}, {"transpose_x", of(yes(false))}, {"transpose_y", of(yes(true))}}, F16, ys);
-        sum = i ? p.op("add", {{"x", named(sum)}, {"y", named(y)}}, F16, ys, i + 1 == pieces ? "y" : "") : y;
-    }
-    return load(p, p.model({{"x", xs}, {"w", ws}}, ys, true, true), dir);
-}
-
 int main(int argc, char ** argv) { @autoreleasepool {
     if (argc != 4) return 2;
     setvbuf(stdout, nullptr, _IOLBF, 0);

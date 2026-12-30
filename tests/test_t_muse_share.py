@@ -1,6 +1,8 @@
 """The Neural Engine's share of Muse's feed-forward products: Core ML on the CPU, neither the GPU nor the Neural Engine is used."""
 import os
+from pathlib import Path
 import platform
+import re
 import subprocess
 
 import numpy as np
@@ -65,3 +67,16 @@ def test_splits_and_names(tmp_path):
     for split in t_muse_layer.SPLITS.split(","):
         a, b = map(int, split.split(":"))
         assert a % 64 == b % 64 == 0 and a < 16384 and b < 6656
+
+
+def test_layer_for_the_m4_needs_no_matrix_unit():
+    from validation.gguf import t_muse_layer_m4 as m4
+    text = m4.kernels()
+    assert "tensor" not in text and "@" not in text and "HAS_TENSOR" not in text
+    host = Path(m4.__file__).with_suffix(".mm").read_text()
+    for name in re.findall(r'pipe\("(\w+)"\)', host):
+        plain = {"kernel_mp_m2_product_64": "MP_M2_PRODUCT(8, 64)"}.get(name, name)
+        assert plain in text, name
+    for split in m4.SPLITS.split(","):
+        rows = [int(v) for v in split.split(":")]
+        assert all(v % 64 == 0 for v in rows) and rows[0] < 19968 and rows[1] < 6656

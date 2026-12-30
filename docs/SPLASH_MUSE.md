@@ -119,6 +119,8 @@ Splash is faster there than the GPU could be on its own. **No GPU kernel can clo
 
 For an M4 Max with 32 GPU cores we expect roughly 230 tokens/s from a good GPU-only engine and about 470 from Splash. Both are calculated from published numbers of the 40-core version, whose Neural Engine is the same size.
 
+**Measured on 30 December 2026 on an M4 Max** (32 GPU cores, 36 GB, macOS 26.5.1): one feed-forward layer of 2,048 tokens on both chips is 1.95 times as fast as on the GPU alone, 77 ms instead of 151 ([`t_muse_layer_m4`](../validation/gguf/t_muse_layer_m4.py), layers 5 and 50, aim 1.35). The GPU calculates its rows with the half products of exact mode, the Neural Engine takes 63% of the rows in INT8. The error of the layer is 1.7% and 3.6%, below the 2.2% and 4.5% of `museApartOnce`, which passed the quality tests. Beside a busy GPU the Neural Engine does 9 T products/s there in parts of 3,328 columns, and the GPU (5.8 T with Apple's product) does not slow down. This is a test program, not part of the engine.
+
 An open proposal for Splash also moves the attention projections to the Neural Engine. Its author reports 1.5 to 1.6 times the prompt speed on an M4 Pro with another dense model. So Splash has not reached the limit there either.
 
 Writing on the M4 depends on memory speed and on cheap checks of 8 rows. The M2 kernels in MetalPort are made for GPUs without a matrix unit and are the natural start.
