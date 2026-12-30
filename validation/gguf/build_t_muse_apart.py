@@ -17,10 +17,10 @@ Any input gives a valid result: with the wrong columns, or none, it is that of p
   museApartAll   as Few, but rows of up to 8,192 columns take out the same columns for all tokens of a product. The large
                  values stay in the same columns there. Their weights are then collected once and not again for every tile
   museApartOnce  as All, but products of the same inputs (gate and up; query, key, value and the attention gate) prepare them
-                 once. The kernels are the same, so every score must equal All's. Not run on a GPU yet
+                 once. The kernels are the same, so every score equals All's
 
 "Audit" at the end adds one MPTRACE MUSE line for each product that uses the new path, with "kept" if its inputs were ready.
-Measured on the M5 on 30 December 2026, prompt of 2,048 tokens: 288, 292 and 299 tokens/s for museApart, Few and All.
+Measured on the M5 on 30 December 2026, prompt of 2,048 tokens: 288, 292, 299 and 311 tokens/s for museApart, Few, All and Once.
 Perplexity rises by 0.13 to 0.34% on two texts, see docs/SPLASH_MUSE.md.
 """
 from . import build_t_decode_release as release
