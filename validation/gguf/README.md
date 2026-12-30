@@ -38,6 +38,33 @@ python -m validation.gguf.beta_check --backend "$backend" --model "$model" --out
 
 `--soak 30` keeps the server busy for half an hour. `--steps tokens` repeats one part. Without `--use-gpu` the command only prints its plan. `$backend` comes from `validation.gguf.build_modes`, see the [install guide](../../docs/BETA.md#install). [Results on an M2 and an M5](../../evidence/beta/README.md)
 
+## Compare engines on one Mac
+
+[compare_engines.py](compare_engines.py) asks MetalPort, llama.cpp, Splash and uzu the same questions, one engine at a time, in rotated order. It measures reading at about 1K, 4K and 12K tokens, writing code, JSON and a story, and one whole request. It has not run on real engines yet, only on stand-ins.
+
+1. Build MetalPort with the [install guide](../../docs/BETA.md#install). Get the models and the other engines yourself. The script downloads nothing. Uzu's server would load a missing model by itself, so start `mirai` once first, then set `uzu_downloaded` to `true`.
+2. Write the setup file and put your paths in. An engine without its files is left out.
+
+   ```sh
+   python -m validation.gguf.compare_engines --example > setup.json
+   ```
+3. On an M1, M3 or M4, check the scores first, plain and with the M2 kernels:
+
+   ```sh
+   python -m validation.gguf.beta_check --backend "$backend" --model "$model" --out plain.json --use-gpu
+   MP_M2_UNIT=1 python -m validation.gguf.beta_check --backend "$backend" --model "$model" --out m2.json --use-gpu
+   ```
+4. Check the plan, then add `--use-gpu`. Connect the Mac to power, close other programs and leave it alone.
+
+   ```sh
+   python -m validation.gguf.compare_engines --setup setup.json --out engines.json
+   python -m validation.gguf.compare_engines --setup setup.json --out engines.json --rounds 1 --use-gpu
+   ```
+
+One round shows whether everything works. The same command with `--rounds 3` adds the other two. A stopped run goes on where it was. `engines.md` gets the tables, with warnings if the Mac swapped or slowed down, if prompt lengths differ, or if an answer of exact mode is not llama.cpp's. The logs beside it hold paths, so keep them private.
+
+**Read the tables with care.** Uzu uses its own weights. Splash and uzu always draft, so compare them with the drafting arms of MetalPort and llama.cpp. Drafting speed depends on the text.
+
 ## Tune a fresh request
 
 Set `server` to the path of the b13044 llama-server binary and `model` to the first verified UD-IQ4_XS shard. Use a new directory for each test. Start with the default settings and run an identical control again at the end. The following example tests two changes. Omit `--cpu-ple` for models without a per-layer embedding table.

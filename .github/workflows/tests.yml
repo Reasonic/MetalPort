@@ -38,7 +38,7 @@ jobs:
           echo "MP_TEST_METAL_SRC=$PWD/.cache/qwen4-bench/iq4-60/llama.cpp-$LLAMA/ggml/src/ggml-metal" >> "$GITHUB_ENV"
       - name: Engine, server and kernel source tests
         run: |
-          ls tests/test_t_*.py tests/test_gguf_*.py tests/test_draft*.py tests/test_beta*.py \
+          ls tests/test_t_*.py tests/test_gguf_*.py tests/test_draft*.py tests/test_beta*.py tests/test_compare_engines.py \
             | grep -vE 'test_gguf_blocks|test_gguf_route\.py' | awk 'NR % 3 == ${{ matrix.part }}' > part.txt
           python -B -m pytest -q -rs -p no:cacheprovider --durations=10 -o faulthandler_timeout=120 $(cat part.txt)
       - name: Compatibility tests and command line
