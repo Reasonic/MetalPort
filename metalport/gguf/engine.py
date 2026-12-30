@@ -17,6 +17,8 @@ HEADERS = {
 PLUGINS = ("none", "qwen4-mtp", "dflash2")
 # How chat requests can return a model's reasoning, see Engine.stream.
 REASONING = ("auto", "split", "raw")
+# Switches of the Metal library for tests on a Mac where a part was not measured yet. The worker gets no other MP_ variable from the caller.
+SWITCHES = ("MP_M2_UNIT", "MP_M2_NO", "MP_PAIR_WALK")
 PREDICTORS = ("direct", "auto", "adaptive", "lookup", "mtp", "draft")
 # Exact kernels cover checks of up to 8 rows. Wider checks round differently.
 EXACT_DEPTH, FAST_DEPTH = 7, 15
@@ -147,6 +149,8 @@ class Engine:
 
     mode = "exact"
 
+    _switches = ()
+
     def __init__(
         self,
         model,
@@ -257,8 +261,11 @@ class Engine:
         }:
             raise ValueError("Engine library mismatch, rebuild the worker")
         env = {
-            k: v for k, v in os.environ.items() if not k.startswith(("MP_", "LLAMA_"))
+            k: v
+            for k, v in os.environ.items()
+            if k in SWITCHES or not k.startswith(("MP_", "LLAMA_"))
         }
+        self._switches = [k + "=" + env[k] for k in SWITCHES if k in env]
         if opt["gpu_select"]:
             env["MP_ENGINE_GPU_SELECT"] = "1"
         # The b13044 verification builds expose this diagnostic string at
@@ -372,7 +379,8 @@ class Engine:
     @property
     def notices(self):
         """What a user should read at start: parts of this mode that are off here."""
-        return [n for n in (self.capabilities.get("notice"), self.drafting_off) if n]
+        test = "Test switches are set: " + ", ".join(self._switches) if self._switches else None
+        return [n for n in (self.capabilities.get("notice"), self.drafting_off, test) if n]
 
     def _exchange(self, req, result=None):
         if not self._lock.acquire(blocking=False):

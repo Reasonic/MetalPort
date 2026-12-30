@@ -9,7 +9,7 @@ what it would do. Every step must pass:
   server   one chat in one piece, streamed, and again after the worker was killed: always the same text
   soak     only with --soak: chats one after another. Always the same text, and the worker's memory grows by less than 5% after the first minute
   pytorch  a small CUDA script through "metalport run" on the GPU. The script checks its own result
-The report has no paths, prompts or names.
+The report has no paths, prompts or names. MP_M2_UNIT=1 in front of the command also tests the M2 kernels on an M1, M3 or M4.
 """
 import argparse
 import json
@@ -26,6 +26,7 @@ import urllib.request
 
 from metalport import Engine
 from metalport.gguf import backend as gguf, service
+from metalport.gguf.engine import SWITCHES
 
 ROOT = Path(__file__).resolve().parents[2]
 LENGTHS = (40, 700, 2100)       # below and above the length from which prompts use their own kernels
@@ -47,7 +48,7 @@ print("ok", y.device.type)
 
 def digests(folder, model, prompts):
     """Digest of all score rows and the tokens per prompt, straight from the worker in this folder."""
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("MP_", "LLAMA_", "GGML_"))}
+    env = {k: v for k, v in os.environ.items() if k in SWITCHES or not k.startswith(("MP_", "LLAMA_", "GGML_"))}
     p = subprocess.Popen([folder / "metalport-engine", model, "4096", "3", "none"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env)
     try:
         vocab, res = json.loads(p.stdout.readline())["vocab"], []
@@ -156,7 +157,8 @@ def main(argv=None):
         return 2
     root, model = a.backend.resolve(), a.model.resolve()
     res = dict(chip=subprocess.check_output(["sysctl", "-n", "machdep.cpu.brand_string"], text=True).strip(), macos=platform.mac_ver()[0], model=model.name,
-               metal=gguf.sha(root / "packed/libggml-metal.1.dylib"), worker=gguf.sha(root / "packed/metalport-engine"), steps={})
+               metal=gguf.sha(root / "packed/libggml-metal.1.dylib"), worker=gguf.sha(root / "packed/metalport-engine"),
+               switches={k: os.environ[k] for k in SWITCHES if k in os.environ}, steps={})
     steps = res["steps"]
 
     def step(name, run):

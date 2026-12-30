@@ -110,6 +110,15 @@ class ModeTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "closed"):
             engine.set_mode("fast")
 
+    def test_only_the_documented_switches_reach_the_worker(self):
+        with patch.dict("os.environ", {"MP_M2_UNIT": "1", "MP_DRAFT_ROWS": "9", "LLAMA_X": "1"}), self.engine() as engine:
+            env = engine._prepare("exact")[1]
+            self.assertEqual(engine.notices, ["Test switches are set: MP_M2_UNIT=1"])
+        self.assertEqual(env["MP_M2_UNIT"], "1")
+        self.assertFalse({"MP_DRAFT_ROWS", "LLAMA_X"} & set(env))
+        with self.engine() as engine:
+            self.assertEqual(engine.notices, [])
+
     def test_defaults_for_a_separate_draft(self):
         """Depth and prompt batch follow the mode and the chip. A setting by the user wins."""
         with self.engine() as engine:
