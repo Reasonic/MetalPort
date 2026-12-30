@@ -63,7 +63,7 @@ python -m validation.gguf.beta_check --backend "$backend" --model "$model" --out
 
 One round shows whether everything works. The same command with `--rounds 3` adds the other two. A stopped run goes on where it was. `engines.md` gets the tables, with warnings if the Mac swapped or slowed down, if prompt lengths differ, or if an answer of exact mode is not llama.cpp's. The logs beside it hold paths, so keep them private.
 
-**Read the tables with care.** Uzu uses its own weights. Splash and uzu always draft, so compare them with the drafting arms of MetalPort and llama.cpp. Drafting speed depends on the text.
+**Read the tables with care.** Uzu uses its own weights. Splash and uzu always draft, so compare them with the drafting arms of MetalPort and llama.cpp. `splash-gpu` runs Splash without the Neural Engine, on Muse Glimmer only, and shows [how much that brings](../../docs/SPLASH_MUSE.md). Drafting speed depends on the text.
 
 ## Tune a fresh request
 

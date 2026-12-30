@@ -16,6 +16,7 @@ Arms, each a complete server that is started, asked and stopped:
   metalport-draft  metalport-m2 with drafting
   metalport-fast   the same in fast mode. Its texts may differ
   splash, uzu      with their own drafting, as they come. Uzu uses its own weights
+  splash-gpu       Splash without the Neural Engine, which it uses for the prompts of dense models. The difference is what the Neural Engine brings
 Times are those of whole HTTP requests. No request streams, because not every server reports token counts then. Reading is a request for one token.
 Writing is n - 1 tokens over the extra time of a request for n. Every prompt starts with its own number, so saved prompts cannot help. All engines
 get the same prompts within a round.
@@ -52,7 +53,7 @@ EXAMPLE = {
                   "uzu": "trymirai/Qwen4-35B-A3B-M", "uzu_downloaded": False},
     },
 }
-ARMS = {"muse": ["llama", "llama-draft", "llama-draft@7", "metalport", "metalport-m2", "metalport-draft", "metalport-fast", "splash", "uzu"],
+ARMS = {"muse": ["llama", "llama-draft", "llama-draft@7", "metalport", "metalport-m2", "metalport-draft", "metalport-fast", "splash", "splash-gpu", "uzu"],
         "qwen4": ["llama", "llama-draft", "metalport", "metalport-m2", "metalport-draft", "metalport-fast", "splash", "uzu"]}
 WORDS = [800, 3200, 9600]       # the middle one is also the prompt of the whole request
 WRITE = dict(
@@ -130,7 +131,7 @@ def missing(setup, model, arm):
         return (absent(setup, "uzu", "the program mirai") or (None if spec.get("uzu") else "the name of uzu's model")
                 or (None if spec.get("uzu_downloaded") else 'uzu\'s model. Its server would download it by itself, so do that first and set "uzu_downloaded": true'))
     need = absent(spec, "gguf", "the GGUF file")
-    if kind == "splash":
+    if kind in ("splash", "splash-gpu"):
         return need or absent(setup, "splash", "the Splash folder") or absent(spec, "splash_draft", "Splash's draft model")
     need = need or absent(setup, "backend", "the MetalPort build")
     if model == "muse" and kind in ("llama-draft", "metalport-draft", "metalport-fast"):
@@ -144,8 +145,9 @@ def command(setup, model, arm, home):
     path = {k: Path(v).expanduser().resolve() for k, v in {**setup, **spec}.items() if isinstance(v, str) and k != "uzu"}
     if kind == "uzu":
         return [Path(setup["uzu"]).expanduser().resolve(), "server", "--model", spec["uzu"], "--port", "{port}", "--no-prefix-cache"], {}, None
-    if kind == "splash":
-        return splash_command(path["splash"], home, path["gguf"], path["splash_draft"])
+    if kind in ("splash", "splash-gpu"):
+        cmd, env, cwd = splash_command(path["splash"], home, path["gguf"], path["splash_draft"])
+        return cmd + ["--disable-ane"]*(kind == "splash-gpu"), env, cwd
     if kind in ("llama", "llama-draft"):
         cmd = [path["backend"]/"stock/llama-server", "-m", path["gguf"], "--host", "127.0.0.1", "--port", "{port}", "--offline", "--no-ui", "--no-cache-prompt",
                "--no-context-shift", "-np", 1, "-c", CONTEXT, "-b", 4096, "-ub", 2048, "-fa", "on", "-ngl", 99, "-fit", "off", "-lm", "mmap", "-t", 4]
@@ -386,7 +388,7 @@ def main(argv=None):
             p.error("This file comes from another run, these differ: " + ", ".join(changed) + ". Choose a new --out file")
         res = {**res, **settings}
     for model, arms in plan.items():
-        for kind in {x for x in arms if x in ("splash", "uzu")}:
+        for kind in {x.split("-")[0] for x in arms} & {"splash", "uzu"}:
             new = version(setup, kind)
             if res["versions"].setdefault(kind, new) != new:
                 p.error(f"{kind} has another version than in this file. Choose a new --out file")

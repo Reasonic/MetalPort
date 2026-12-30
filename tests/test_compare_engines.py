@@ -168,3 +168,11 @@ def test_drafting_commands(setup, tmp_path):
     assert "--spec-draft-n-max 7" in text("muse", "llama-draft@7") and "draft-dflash2" in text("muse", "llama-draft") and "draft-mtp" in text("qwen4", "llama-draft")
     assert "--mode fast --allow-untested" in text("muse", "metalport-fast") and "--allow-untested" not in text("qwen4", "metalport-fast")
     assert "--mode " not in text("muse", "metalport-draft") and "per_layer_token_embd" not in text("muse", "llama")
+
+
+def test_splash_without_the_neural_engine(setup, tmp_path, monkeypatch):
+    config = json.loads(setup.read_text())
+    monkeypatch.setattr(ce, "splash_command", lambda *a: (["splash"], {"HOME": "x"}, tmp_path))
+    assert ce.command(config, "muse", "splash", tmp_path) == (["splash"], {"HOME": "x"}, tmp_path)
+    assert ce.command(config, "muse", "splash-gpu", tmp_path) == (["splash", "--disable-ane"], {"HOME": "x"}, tmp_path)
+    assert ce.missing(config, "muse", "splash-gpu") is None and "splash-gpu" not in ce.ARMS["qwen4"]

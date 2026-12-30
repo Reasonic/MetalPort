@@ -6,7 +6,7 @@
 
 - Compare both models with the competitors. A change for Muse must not slow Qwen4 down or change its scores in exact mode.
 - Work that helps only mixture-of-experts models waits. Muse is dense, so it does not exercise the expert layers.
-- Order: (1) the time per drafting cycle on the M5, (2) a quality test for Muse in fast mode, which needs `--allow-untested` today, (3) prompt reading, (4) the same comparison on an M4.
+- Order, changed after [the study of Splash](SPLASH_MUSE.md): (1) a quality test for Muse in fast mode with INT8 inputs, which Meta trained this file for, (2) prompt reading with them, (3) the Neural Engine for prompts, which an M4 needs to match Splash, (4) the time per drafting cycle, (5) the comparison on an M4 Max, as soon as it is here.
 
 **Next step for Qwen4, waiting** — Reduce target cost per accepted token. [Wider verification and session reuse](ENGINE_REUSE.md) show where extra work pays off. With free perfect proposals, the 16K diagnostic reached 88.0 generated tokens/s. Wider blocks slowed the 4K check. Prioritize reducing expert and projection time at widths four and eight before investing in a new predictor.
 
@@ -59,7 +59,7 @@ Tried and dropped on 27 December 2026, M5 with Muse Glimmer Q4_K:
 
 | Idea | Why not |
 |---|---|
-| Flat 4-bit weights (`build_t_muse_flat`) | 27 and 25 ms against 45 and 41 for 16 rows, but 2 to 10% error against 0.7 to 2.4% |
+| Flat INT8 (`build_t_muse_flat`). **Open again since 29 December:** its input rounding is the one Meta trained this file with | 27 and 25 ms against 45 and 41 for 2,048 tokens, but 2 to 10% error against 0.7 to 2.4%, both measured against 16-bit inputs |
 | Fewer stages (`build_t_muse_lean`) | 66 and 61 ms against 45 and 41 |
 | New kernels for checks of 3 to 8 rows | Best 0.78 and 0.75 ms against stock's 0.72 and 0.75 |
 | INT8 with one scale per weight row, 16 rows | As fast as half inputs, but 0.5% error against 0.02% |
