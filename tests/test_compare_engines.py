@@ -24,6 +24,10 @@ class H(BaseHTTPRequestHandler):
     def do_GET(self): self.send(dict(data=[dict(id="m")]))
     def do_POST(self):
         r = json.loads(self.rfile.read(int(self.headers["Content-Length"]))); n = len(r["messages"][0]["content"].split()); new = r["max_tokens"]
+        if r.get("stream"):
+            self.send_response(200); self.end_headers()
+            def put(**d): self.wfile.write(b"data: " + json.dumps(dict(choices=[dict(delta=d)])).encode() + b"\\n\\n"); self.wfile.flush()
+            put(role="assistant"); time.sleep(n/read + 1/write); put(content=""); put(reasoning_content=answer); time.sleep(0.05); put(content="end"); self.wfile.write(b"data: [DONE]\\n\\n"); return
         time.sleep(n/read + (new - 1)/write)
         self.send(dict(choices=[dict(message=dict(content=answer + r["messages"][0]["content"][:6]))], usage=dict(prompt_tokens=n, completion_tokens=new)))
 HTTPServer(("127.0.0.1", port), H).serve_forever()
@@ -87,7 +91,7 @@ def test_measures_the_known_speeds_and_cleans_up(setup, stand_ins, tmp_path):
     text = (tmp_path / "out.md").read_text()
     assert "metalport: 22 of 22 answers equal llama.cpp's." in text and "SHOULD" not in text
     rows = [line for line in text.splitlines() if line.startswith(("| splash", "| metalport", "| llama"))]
-    assert [r.split()[1] for r in rows] == ["splash", "metalport", "llama"] and "1.00×" in rows[1]
+    assert [r.split()[1] for r in rows] == ["splash", "metalport", "llama"]*2 and "1.00×" in rows[1]     # speeds, then first tokens
     assert not any(alive(int(p)) for p in stand_ins[1].read_text().split())
     assert res["versions"] == {"splash": "1.9.2"}
     # The results can be shared: names of files, but no folders, prompts or answers.
@@ -176,3 +180,25 @@ def test_splash_without_the_neural_engine(setup, tmp_path, monkeypatch):
     assert ce.command(config, "muse", "splash", tmp_path) == (["splash"], {"HOME": "x"}, tmp_path)
     assert ce.command(config, "muse", "splash-gpu", tmp_path) == (["splash", "--disable-ane"], {"HOME": "x"}, tmp_path)
     assert ce.missing(config, "muse", "splash-gpu") is None and "splash-gpu" not in ce.ARMS["qwen4"]
+
+
+def test_first_token_of_a_streamed_answer(setup, stand_ins, tmp_path):
+    """The clock stops at the first visible text: not at the empty pieces before it, and not at the end."""
+    code, res = start(setup, "--first", "--use-gpu", "--rounds", "2")
+    assert code == 0 and res["first"] and len(res["visits"]) == 6
+    for v in res["visits"]:
+        read, _, _ = stand_ins[0][v["arm"]]
+        rows = {x["name"]: x for x in v["rows"]}
+        assert set(rows) == {"short-code", "short-json", "short-story", "first100", "first200", "first400"}
+        assert all(x["done_ms"] - x["ms"] >= 45 for x in rows.values()) and 400/read <= rows["first400"]["ms"]/1e3 < 400/read + 0.1
+    text = (tmp_path / "out.md").read_text()
+    assert [r.split()[1] for r in text.splitlines() if r.startswith(("| splash", "| metalport", "| llama"))] == ["splash", "metalport", "llama"] and "400 words" in text
+    with pytest.raises(SystemExit):         # another measurement needs another file
+        start(setup, "--use-gpu", "--rounds", "1")
+
+
+def test_one_token_requests_also_give_the_first_token(setup, stand_ins, tmp_path):
+    start(setup, "--use-gpu", "--rounds", "1")
+    text = (tmp_path / "out.md").read_text()
+    table = text[text.index("Time to the first token"):].splitlines()[2:7]
+    assert table[0].startswith("| Engine | Short question |") and table[2].split()[1] == "splash" and table[2].count(" s ") == 4

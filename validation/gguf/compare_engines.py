@@ -3,6 +3,7 @@
 python -m validation.gguf.compare_engines --example > setup.json          then put your own paths into setup.json
 python -m validation.gguf.compare_engines --setup setup.json --out NEW.json [--models muse] [--arms llama metalport]
 python -m validation.gguf.compare_engines --setup setup.json --out NEW.json --use-gpu [--rounds 3]
+python -m validation.gguf.compare_engines --setup setup.json --out FIRST.json --first --use-gpu        the time to the first token
 python -m validation.gguf.compare_engines --report NEW.json
 
 Without --use-gpu it only checks this Mac and the files, and says what it would run. It never downloads anything. A stopped run goes on where it
@@ -20,6 +21,8 @@ Arms, each a complete server that is started, asked and stopped:
 Times are those of whole HTTP requests. No request streams, because not every server reports token counts then. Reading is a request for one token.
 Writing is n - 1 tokens over the extra time of a request for n. Every prompt starts with its own number, so saved prompts cannot help. All engines
 get the same prompts within a round.
+The time to the first token is that of a request for one token. --first measures it as a chat shows it: the answer streams, and the clock stops at
+the first piece with visible text, whether reasoning or answer. Three short prompts and one of each length in --words, each new to the engine.
 The report holds no paths, prompts or answers. The servers' logs are in a folder beside it: they do hold paths, keep them private.
 """
 import argparse
@@ -196,6 +199,36 @@ def questions(sizes, turn):
     return [(name, f"{100000 + (100*turn + i)*7919 % 899999} is the number of this request.\n{text}", n) for i, (name, text, n) in enumerate(items)]
 
 
+def first_questions(sizes, turn):
+    """For --first: short everyday prompts, then longer texts."""
+    items = [("warm", filler(100, 1) + "\nWhat is this about?", 32), ("warm", filler(sizes[0], 2) + "\nWhat is this about?", 32)]
+    items += [("short-" + name, text, 32) for name, text in WRITE.items()] + [(f"first{n}", filler(n, 10 + i) + "\nSummarise this text in detail.", 32) for i, n in enumerate(sizes)]
+    return [(name, f"{100000 + (100*turn + 50 + i)*7919 % 899999} is the number of this request.\n{text}", n) for i, (name, text, n) in enumerate(items)]
+
+
+def ask_stream(port, model, text, n):
+    """The time until the first visible text of a streamed answer. The number of prompt tokens is unknown here."""
+    body = dict(model=model, messages=[dict(role="user", content=text)], max_tokens=n, temperature=0, stream=True)
+    q = urllib.request.Request(f"http://127.0.0.1:{port}/v1/chat/completions", json.dumps(body).encode(), {"Content-Type": "application/json"})
+    start, ms = time.perf_counter(), None
+    try:
+        with urllib.request.urlopen(q, timeout=ASK_LIMIT) as r:
+            for line in r:
+                if not line.startswith(b"data:") or line[5:].strip() == b"[DONE]":
+                    continue
+                d = json.loads(line[5:])
+                if "error" in d:
+                    raise RuntimeError(str(d["error"])[:400])
+                delta = (d.get("choices") or [{}])[0].get("delta") or {}
+                if ms is None and any(str(delta.get(k) or "").strip() for k in ("reasoning_content", "reasoning", "content")):
+                    ms = 1e3*(time.perf_counter() - start)
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(e.read()[:400].decode(errors="replace")) from None
+    if ms is None:
+        raise RuntimeError("The answer had no text")
+    return dict(ms=ms, done_ms=1e3*(time.perf_counter() - start))
+
+
 def ask(port, model, text, n):
     body = dict(model=model, messages=[dict(role="user", content=text)], max_tokens=n, temperature=0)
     q = urllib.request.Request(f"http://127.0.0.1:{port}/v1/chat/completions", json.dumps(body).encode(), {"Content-Type": "application/json"})
@@ -228,7 +261,7 @@ def stop(p):
         return
 
 
-def visit(cmd, env, cwd, log, items):
+def visit(cmd, env, cwd, log, items, ask=ask):
     """Start one server, ask everything, stop it."""
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
@@ -274,8 +307,32 @@ def speeds(visit):
     return out
 
 
+def seconds(ms):
+    return f"{ms/1e3:.2f} s" if ms < 1e4 else f"{ms/1e3:.1f} s"
+
+
+def first_report(res):
+    """The table of --first, fastest engine at the middle length first."""
+    mac = res["mac"]
+    out = [f"{mac['chip']}, {mac['gpu_cores']} GPU cores, {mac['memory_gb']} GB, macOS {mac['macos']}. Time to the first visible text of a streamed answer, median. Prompts are new to the engine."]
+    for model in dict.fromkeys(v["model"] for v in res["visits"]):
+        good = {}
+        for v in res["visits"]:
+            if v["model"] == model and v.get("rows"):
+                good.setdefault(v["arm"], []).append(v)
+        names = ["short", *(f"first{n}" for n in res["words"])]
+        mid = {arm: [statistics.median(x["ms"] for v in vs for x in v["rows"] if x["name"].split("-")[0] == n) for n in names] for arm, vs in good.items()}
+        out += ["", f"## {model}", "", "| Engine | Short question | " + " | ".join(f"{n:,} words" for n in res["words"]) + " | Rounds |", "|---|" + "---:|"*(len(names) + 1)]
+        out += ["| " + " | ".join([arm, *map(seconds, t), str(len(good[arm]))]) + " |" for arm, t in sorted(mid.items(), key=lambda x: x[1][-1])]
+        failed = sorted({v["arm"] for v in res["visits"] if v["model"] == model and not v.get("rows")})
+        out += [""]*bool(failed) + [f"- {arm}: at least one round failed. See its log." for arm in failed]
+    return "\n".join(out)
+
+
 def report(res):
     """The tables, in Markdown."""
+    if res.get("first"):
+        return first_report(res)
     mac, out = res["mac"], []
     out.append(f"{mac['chip']}, {mac['gpu_cores']} GPU cores, {mac['memory_gb']} GB, macOS {mac['macos']}. Tokens per second, median of the rounds.")
     for model in dict.fromkeys(v["model"] for v in res["visits"]):
@@ -295,6 +352,10 @@ def report(res):
             cell = [f"{m[k]:,.0f}" if k in m else "–" for k in reads] + [f"{m[k]:.1f}" if k in m else "–" for k in WRITE]
             cell += [f"{m['whole']:.1f} s" if "whole" in m else "–", f"{min(ours)/m['whole']:.2f}×" if ours and "whole" in m else "–", str(len(good[arm]))]
             out.append("| " + " | ".join([arm, *cell]) + " |")
+        one = lambda vs, names: statistics.median(x["ms"] for v in vs for x in v["rows"] if x["name"] in names)
+        short = ["one-" + n for n in WRITE]
+        out += ["", "Time to the first token, from requests for one token:", "", "| Engine | Short question | " + " | ".join(f"{lengths[n][len(lengths[n])//2]:,} tokens" for n in reads) + " |", "|---|" + "---:|"*(len(reads) + 1)]
+        out += ["| " + " | ".join([arm, *(seconds(one(good[arm], n)) for n in (short, *([k] for k in reads)))]) + " |" for arm in sorted(good, key=lambda k: one(good[k], reads[-1:]))]
         notes = []
         for n in reads:
             if lengths[n] and lengths[n][-1] > 1.02*lengths[n][0]:
@@ -336,10 +397,13 @@ def main(argv=None):
     p.add_argument("--models", nargs="+", choices=ARMS, help="default: all in the setup file")
     p.add_argument("--arms", nargs="+", help="default: all that this Mac has the files for")
     p.add_argument("--rounds", type=int, default=3)
-    p.add_argument("--words", type=int, nargs="+", default=WORDS, help="lengths of the reading prompts")
+    p.add_argument("--first", action="store_true", help="measure the time to the first token of streamed answers instead")
+    p.add_argument("--words", type=int, nargs="+", help=f"lengths of the reading prompts, default {WORDS}, with --first {WORDS[:2]}")
     p.add_argument("--rest", type=int, default=REST, help="seconds between two engines, so that the Mac cools down")
     p.add_argument("--use-gpu", action="store_true")
     a = p.parse_args(argv)
+    a.words = a.words or (WORDS[:2] if a.first else WORDS)
+    make = first_questions if a.first else questions
     if a.example:
         print(json.dumps(EXAMPLE, indent=2))
         return 0
@@ -376,7 +440,9 @@ def main(argv=None):
         print("Nothing was started. Add --use-gpu to run this.")
         return 2
 
-    settings = dict(mac=mac, words=sorted(a.words), count=COUNT, context=CONTEXT, questions=hashlib.sha256(json.dumps(questions(sorted(a.words), 0)).encode()).hexdigest()[:16])
+    settings = dict(mac=mac, words=sorted(a.words), count=COUNT, context=CONTEXT, questions=hashlib.sha256(json.dumps(make(sorted(a.words), 0)).encode()).hexdigest()[:16])
+    if a.first:
+        settings["first"] = True
     packed = Path(setup.get("backend", "")).expanduser()/"packed"
     if any(arm.startswith("metalport") for arms in plan.values() for arm in arms):
         settings["build"] = dict(metal=gguf.sha(packed/"libggml-metal.1.dylib"), worker=gguf.sha(packed/"metalport-engine"))
@@ -414,14 +480,14 @@ def main(argv=None):
                 busy, before, start = gpu_busy() > 10, swap_mb(), time.monotonic()
                 try:
                     cmd, env, cwd = command(setup, model, arm, home)
-                    new = visit(cmd, env, cwd, logs/f"{model}-{arm}-{turn}.log", questions(sorted(a.words), turn))
+                    new = visit(cmd, env, cwd, logs/f"{model}-{arm}-{turn}.log", make(sorted(a.words), turn), ask_stream if a.first else ask)
                 except (RuntimeError, OSError, LookupError, ValueError) as e:      # one engine must not stop the others
                     print("FAILED", model, arm, f"{type(e).__name__}: {str(e)[:400]}", flush=True)
                     new = dict(error=type(e).__name__)
                 res["visits"].append(dict(key, busy=busy, swap_mb=round(max(0, swap_mb() - before)), seconds=round(time.monotonic() - start), **new))
                 save()
                 if new.get("rows"):
-                    s = speeds(res["visits"][-1])
+                    s = {x["name"]: x["ms"]/1e3 for x in new["rows"]} if a.first else speeds(res["visits"][-1])
                     print(f"round {turn + 1} {model} {arm}: {res['visits'][-1]['seconds']} s, " + ", ".join(f"{k} {v:.1f}" for k, v in s.items()), flush=True)
     table = report(res)
     a.out.with_suffix(".md").write_text(table + "\n")
