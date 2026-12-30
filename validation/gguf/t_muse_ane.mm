@@ -8,6 +8,7 @@
 //   files  given88 with real numbers for t_muse_share.py: each line of the input names three files, INT8 inputs of 1,024 tokens,
 //          INT8 weights and the results as half, which are the sums times 2^-15. Prints the milliseconds of each run.
 //          MP_PIECES cuts the columns into so many equal parts and adds their products inside the model, MP_TOKENS sets the tokens
+//   pack   compiles the model of build_t_muse_share for MP_SHAPE and MP_TOKENS and saves it as MP_KEEP. Columns in parts of 3,328
 // MP_CPU=1 keeps Core ML on the CPU, to test the model descriptions without the Neural Engine.
 // MP_SHAPE=K,M sets another size. MP_SHOW=1 prints the first results.
 // MP_STAGE=1..5 ends ffn4 early, to find a wrong operation: 1 gate, 2 up, 3 SiLU(gate), 4 the product, 5 the product rounded to 8 bits.
@@ -184,7 +185,9 @@ static Loaded load(Program & p, const std::string & spec, const std::string & di
         for (auto & x : places) where += " " + std::to_string(x.second) + " " + x.first;
         dispatch_semaphore_signal(done); }];
     dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, 30*NSEC_PER_SEC));
-    r.devices = where; [fm removeItemAtURL:made error:nil];
+    r.devices = where;
+    if (const char * keep = getenv("MP_KEEP")) { [fm removeItemAtPath:@(keep) error:nil]; if (![fm copyItemAtURL:made toURL:[NSURL fileURLWithPath:@(keep)] error:&e]) printf("  not saved: %s\n", e.localizedDescription.UTF8String); }
+    [fm removeItemAtURL:made error:nil];
     return r;
 }
 
@@ -310,6 +313,10 @@ int main(int argc, char ** argv) { @autoreleasepool {
     const bool tiny = what == "tiny"; int K = tiny ? 512 : 6656, M = tiny ? 256 : 9984; const int N = 1024;
     if (const char * shape = getenv("MP_SHAPE")) sscanf(shape, "%d,%d", &K, &M);
     if (what == "files") return files(dir, K, M);
+    if (what == "pack") {
+        Loaded m = share_model(dir, K, M, getenv("MP_TOKENS") ? atoi(getenv("MP_TOKENS")) : 2048); if (!m.model) return 1;
+        printf("%d columns, %d rows, on:%s\n", K, M, m.devices.c_str()); return 0;
+    }
     const int stage = getenv("MP_STAGE") ? atoi(getenv("MP_STAGE")) : 0; const half step = 1/32.f; int bad = 0;
     Gpu * gpu = what == "rate" ? new Gpu(K, M, N, argc > 4 ? argv[4] : nullptr) : nullptr;
     if (gpu) printf("GPU alone, %s: %.2f T products/s\n", gpu->mm ? "Apple's matrix product in half" : "museWide", gpu->rate(1)/1e12);

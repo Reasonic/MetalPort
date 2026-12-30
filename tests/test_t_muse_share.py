@@ -80,3 +80,21 @@ def test_layer_for_the_m4_needs_no_matrix_unit():
     for split in m4.SPLITS.split(","):
         rows = [int(v) for v in split.split(":")]
         assert all(v % 64 == 0 for v in rows) and rows[0] < 19968 and rows[1] < 6656
+
+
+@pytest.mark.skipif("MP_TEST_METAL_SRC" not in os.environ, reason="needs the Metal sources of llama.cpp b13044")
+def test_trial_build_gives_rows_to_the_neural_engine_only():
+    from validation.gguf import build_modes, build_t_m2_prompt as m2, build_t_muse_share as trial
+    folder = Path(os.environ["MP_TEST_METAL_SRC"])
+    raw = {name: (folder/name).read_text() for name in trial.HASHES}
+    fast, src = build_modes.patch_sources(raw, trial.BASE), trial.patch_sources(raw, trial.MODE)
+    host, shader = src[trial.HOST], src[trial.MATMUL]
+    assert "mp_pair_cpu, &cpu" not in host and host.count("mp_pair_start(enc, mp_share_run") == host.count("share.finish()") == 1
+    for name in re.findall(r'run\((?:all \? )?"(kernel_mp_\w+)"', host):
+        assert name in shader or name.endswith("_1") and name[:-2] in shader, name
+    added = shader[len(fast[trial.MATMUL]):]
+    assert added.count("#ifndef") == added.count("#endif") and "@" not in host[host.index("struct mp_share_steps"):host.index("static int mp_m2_encode(")]
+    for (columns, rows), share_rows in trial.ROWS.items():
+        assert share_rows % 64 == 0 and (rows - share_rows) % 32 == 0 and share_rows < rows and columns % 256 == 0
+    with pytest.raises(ValueError):
+        trial.patch_sources(raw, "other")

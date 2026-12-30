@@ -121,6 +121,18 @@ For an M4 Max with 32 GPU cores we expect roughly 230 tokens/s from a good GPU-o
 
 **Measured on 30 December 2026 on an M4 Max** (32 GPU cores, 36 GB, macOS 26.5.1): one feed-forward layer of 2,048 tokens on both chips is 1.95 times as fast as on the GPU alone, 77 ms instead of 151 ([`t_muse_layer_m4`](../validation/gguf/t_muse_layer_m4.py), layers 5 and 50, aim 1.35). The GPU calculates its rows with the half products of exact mode, the Neural Engine takes 63% of the rows in INT8. The error of the layer is 1.7% and 3.6%, below the 2.2% and 4.5% of `museApartOnce`, which passed the quality tests. Beside a busy GPU the Neural Engine does 9 T products/s there in parts of 3,328 columns, and the GPU (5.8 T with Apple's product) does not slow down. This is a test program, not part of the engine.
 
+**The whole model there, the same day** ([`build_t_muse_share`](../validation/gguf/build_t_muse_share.py), a trial build on top of fast mode, not part of any mode yet):
+
+| Prompt of made-up tokens, median of 3 | 2,048 | 8,192 |
+|---|---:|---:|
+| Fast mode | 204 tokens/s | 199 |
+| Fast mode with the M2 kernels | 230 | 223 |
+| The same with the Neural Engine | **373** | **355** |
+
+That is 1.83 and 1.79 times fast mode, or 1.62 and 1.60 times the fastest GPU-only build. The aim was 1.35. Perplexity rises by 0.14% ± 0.06 on documents and 0.09% ± 0.06 on code (limit 1%), and 99.1% and 99.5% of the most likely tokens stay the same. The harder question test has not been run on it. The Neural Engine shares 153 products of each 2,048-token piece, and everything else gives the same scores as fast mode. Pieces below 1,229 tokens stay on the GPU, so short questions gain nothing.
+
+Splash 1.9.2 on this Mac, first of three rounds: 517 tokens/s at 3,929 tokens, and **231 with its Neural Engine turned off**, where MetalPort's fast mode has 226. So on an M4 Max nearly all of Splash's lead in reading is the Neural Engine. At start it measured its own split: 74% of the rows, in two overlapping steps of 1,024 tokens.
+
 An open proposal for Splash also moves the attention projections to the Neural Engine. Its author reports 1.5 to 1.6 times the prompt speed on an M4 Pro with another dense model. So Splash has not reached the limit there either.
 
 Writing on the M4 depends on memory speed and on cheap checks of 8 rows. The M2 kernels in MetalPort are made for GPUs without a matrix unit and are the natural start.
@@ -130,7 +142,7 @@ Writing on the M4 depends on memory speed and on cheap checks of 8 rows. The M2 
 1. **Separate the columns with large inputs** ([`build_t_muse_apart`](../validation/gguf/build_t_muse_apart.py), tested: 311 tokens/s within the limit). It also passed a harder question test on 30 December: [`t_muse_questions`](../validation/gguf/t_muse_questions.py) asks 840 short questions about 40 new texts of about 3,200 tokens. 489 answers were right, 483 in exact mode: +0.7 points, with 95% confidence not more than 0.7 points worse (limit 3). The test excludes heavy damage only. It did not tell `museFlat1` apart either (486 right), which lost 1.6% in perplexity. So for small losses the perplexity above counts.
 2. **Neural Engine for the feed-forward layers**, through Apple's public Core ML. First cut the 16 ms between the products, then let the two halves of a prompt overlap. Splash uses a private interface, which Apple can change without notice. Some whole layers gave wrong results on the M2, and the cause is not known. The current plan uses single products only, which were right in every test.
 3. **Cheaper cycles.** Checks of 9 to 16 rows with 16-bit inputs save 62 ms and showed no measurable loss (perplexity +0.02% ± 0.04 and −0.01% ± 0.01). That helps predictable text only. Ordinary text needs a cheaper draft and a cheaper check of 8 rows.
-4. On the M4 Max, run `splash` and `splash-gpu` in [compare_engines](../validation/gguf/README.md#compare-engines-on-one-mac). The difference shows what the Neural Engine is worth there.
+4. On the M4 Max, let the halves of a prompt overlap, as Splash does, and add smaller Core ML models for prompts of about 1,000 tokens. That is what separates 373 from 517 tokens/s there.
 
 ## Not known
 
