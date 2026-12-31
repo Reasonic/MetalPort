@@ -326,6 +326,8 @@ On the M5 they make a short question slower: 190 tokens took 674 ms instead of 5
 
 Tried and dropped: products with the same input handed over together, and the attention's gate on the Neural Engine. Both together gave 725 ms for the question, against 686 for the plain version in another run.
 
+**The first visible text.** A Muse answer begins with markup that nobody sees, and checking it took a step of its own. In fast mode the engine now remembers the markup of the last two answers to the same kind of prompt. What both have in common goes behind the next prompt as a guess and is checked in the same pass. The model still chooses every token, and wrong guesses are removed. So nothing is written down for Muse, and the first answer after a start gets no guess. The first token also leaves before the draft model reads the prompt. With a 190-token question the first text came after 869 ms instead of about 945 on the M4 Max with the short models off, and after 677 instead of 762 on the M5, there with the short models on. `MP_GREET=0` turns the guesses off.
+
 ### Where we are faster than Splash, and where not
 
 Three rounds side by side on each Mac, 31 December 2026, median. Splash 1.9.2, the same model file:

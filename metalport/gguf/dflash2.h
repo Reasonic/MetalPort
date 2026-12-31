@@ -227,7 +227,8 @@ struct DFlash2 final : ProposalSource {
     // The features sit before the last layer, so the prompt runs exactly as in direct generation.
     // The draft cannot look further back than its window, so older rows are not given to it.
     double prefill(const Ids & input,int pos,int end) override {
-        target.submit(input.data()+pos,pos,end-pos,end==int(input.size()));
+        target.submit_prompt(input,pos,end);
+        if (scored && end==int(input.size())) scored();
         const int from = window ? std::max(pos,int(input.size())-window) : pos;
         if (from>=end) return 0;
         // After a restored prefix the draft may end before its new window. Those rows are out of reach.
@@ -242,6 +243,10 @@ struct DFlash2 final : ProposalSource {
         rows.shrink_to_fit();
         return ms(t);
     }
+
+    // Kept rows behind the prompt, from the same batch of the target.
+    bool follows() const override { return true; }
+    void follow(int pos,int first,int count) override { collect(pos,first,count); }
 
     void run_block(llama_token last, int pos, int count) {
         auto * b = draft.batch.get();
