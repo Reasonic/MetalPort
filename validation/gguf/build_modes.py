@@ -72,9 +72,9 @@ def patch_sources(raw, mode, ranked=False, pair=False, pieces=False):
         raise ValueError(mode)
     if pieces:
         from . import build_t_muse_halves as halves         # it starts from this function
-        from . import build_t_draft_conv as draft_conv, build_t_m2_together as together, build_t_unit_norms as unit_norms, build_t_unit_rows as unit_rows, build_t_unit_share as unit_share
+        from . import build_t_draft_conv as draft_conv, build_t_m2_together as together, build_t_unit_norms as unit_norms, build_t_unit_rows as unit_rows, build_t_unit_share as unit_share, build_t_qwen4_read as qwen4_read
         src = draft_conv.apply(halves.patch_sources(raw, halves.MODE))
-        return together.apply(unit_norms.apply(unit_share.apply(unit_rows.apply(src))))          # most of it is for the M5
+        return qwen4_read.apply(together.apply(unit_norms.apply(unit_share.apply(unit_rows.apply(src)))))          # most of it is for the M5
     src = shared({**raw, **FAST[mode].patch_sources(raw, mode)}, pair)
     return compact.apply(few_attention.apply(cheap_checks.checks(long_prompt.few_rows(one_token.rank(src, False) if ranked else src))))
 
