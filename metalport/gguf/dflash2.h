@@ -8,8 +8,9 @@
 // Worker settings, all read once at load:
 //   MP_DRAFT_MODEL  path of the draft GGUF (required)
 //   MP_DRAFT_SURE   stop before the first token below this probability, 0 to 1 (default 0: depth rule only)
-//   MP_DRAFT_COSTS  "draft,feed,one row,two rows,...[,short draft]" in ms. Replaces the measurement at load, so a
-//                   run can be repeated with the same depths. The report of a request lists the values in use.
+//   MP_DRAFT_COSTS  "draft,feed,one row,two rows,...[,short draft]" in ms. Replaces the measurement at load, and then
+//                   requests do not correct the times either. So a run can be repeated with the same depths. The report
+//                   of a request lists the values in use.
 //   MP_DRAFT_FIXED  1: always check the full depth. For measurements only.
 //   MP_DRAFT_BLOCK  rows of every draft pass, 2 to the trained block. Default: the rule picks BRIEF rows or the
 //                   trained block each time. Fewer rows are faster, but the draft was not trained on them.
@@ -38,6 +39,9 @@ struct DFlash2 final : ProposalSource {
     // Per position of a check, in this request: how often it was reached, and how often the guess was right.
     std::vector<int> reached, right;
     int asked = 0;
+    // The clock of a chain's check: from the end of propose() to commit(). Trees keep the times measured at load.
+    Clock::time_point sent;
+    bool learning = true, timed = false;
     bool tracing = false;
     bool trees = true, branching = false;
     std::vector<DraftDepth::Guess> tree;    // the guesses of the last pass, empty for a chain
@@ -129,6 +133,7 @@ struct DFlash2 final : ProposalSource {
         check(int(v.size())==most+2 || int(v.size())==most+3,"MP_DRAFT_COSTS needs two values and one per row");
         for (double x : v) check(std::isfinite(x) && x>=0,"invalid MP_DRAFT_COSTS");
         check(v[2]>0,"invalid MP_DRAFT_COSTS");
+        learning = false;
         rule.draft = v[0]; rule.feed = v[1];
         rule.check.assign(v.begin()+1,v.begin()+most+2);    // check[0] is unused
         if (int(v.size())==most+3 && block>BRIEF) { rule.brief = BRIEF-1; rule.brief_draft = v.back(); }
@@ -187,6 +192,8 @@ struct DFlash2 final : ProposalSource {
         draft.clear();
         rows.clear();
         rows_at = waiting = 0;
+        timed = false;
+        if (learning) rule.follow();
         rule.reset();
         tree.clear(); above.clear();
         std::fill(reached.begin(),reached.end(),0); std::fill(right.begin(),right.end(),0);
@@ -261,6 +268,14 @@ struct DFlash2 final : ProposalSource {
     }
 
     Ids propose(const Ids & history,int pos,int depth) override {
+        const auto start = Clock::now();
+        const Ids guesses = guess(history,pos,depth);
+        timed = learning && !fixed && !tracing && !branching;
+        sent = Clock::now();
+        if (timed && !guesses.empty() && !rule.shorter) rule.observe(0,std::chrono::duration<double,std::milli>(sent-start).count());
+        return guesses;
+    }
+    Ids guess(const Ids & history,int pos,int depth) {
         asked = 0;
         tree.clear(); above.clear();
         if (!fixed && !rule.wanted()) return {};
@@ -312,6 +327,8 @@ struct DFlash2 final : ProposalSource {
     }
 
     void commit(const llama_token *,int pos,int count) override {
+        if (timed) rule.observe(asked+1,ms(sent));
+        timed = false;
         if (!fixed) rule.learn(count);
         for (int i=0; i<asked && i<count; ++i) { ++reached[i]; right[i] += i+1<count; }
         asked = 0;

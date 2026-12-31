@@ -76,6 +76,25 @@ int main(int, char ** v) {
             for (auto & g : d.grow([](int depth, int) { return depth ? std::vector<double>{.75,.25} : std::vector<double>{.8,.2}; },5)) std::printf("%d:%d ",g.depth,g.pick);
             std::printf("|");
         }
+    } else if (what == "price") {       // after hard text on an M4 Max, a draft whose fourth to seventh token do not pay. Then a sure one
+        DraftDepth d; d.check = {0,14.5,16.5,17.9,19.1,20.8,22.4,24,25.6}; d.draft = 4.2; d.feed = 1.2; d.reset();
+        for (int i=0; i<20; ++i) { d.wanted(); d.choose(std::vector<double>(7,.6),7); d.learn(1+i%3); }
+        std::printf("%d ",d.choose({.7,.6,.5,.4,.4,.4,.4},7));
+        std::printf("%d",d.choose({.99,.99,.99,.99,.99,.99,.99},7));
+    } else if (what == "follow") {      // checks of 2 and 4 rows took twice and half as long as at load, those of 1 row were seen too rarely
+        auto d = m2(); d.check.resize(9); d.follow(); std::printf("%.0f ",d.check[2]);
+        for (int turn=0; turn<12; ++turn) {
+            for (int i=0; i<9; ++i) { d.observe(2,i==4 ? 9000 : 590); d.observe(4,150); d.observe(0,57); }
+            d.observe(1,5); d.observe(1,-1); d.observe(1,NAN); d.observe(99,5);
+            const double before = d.check[2];
+            d.reset();                  // a new request alone changes nothing
+            if (d.check[2]!=before) std::printf("changed ");
+            d.follow();
+            if (!turn) std::printf("%.0f ",d.check[2]);
+        }
+        std::printf("%.0f %.0f %.0f %.0f %.0f %.0f ",d.check[1],d.check[2],d.check[3],d.check[4],d.check[8],d.brief_draft);
+        for (int turn=0; turn<9; ++turn) { for (int i=0; i<9; ++i) for (int r=0; r<9; ++r) if (r!=1) d.observe(r,1e6); d.follow(); }
+        std::printf("%d",d.possible());
     } else {                            // the same history gives the same depths, also in a used worker
         auto run = [](DraftDepth & d) { std::string s; d.reset(); for (int i=0; i<60; ++i) {
             if (!d.wanted()) { s += "."; continue; }
@@ -120,6 +139,20 @@ def test_without_a_short_pass_the_limit_is_kept(rule):
 
 def test_a_useless_draft_pauses(rule):
     assert rule("pause") == "1"
+
+
+def test_rows_that_do_not_pay_are_not_checked(rule):
+    """The old price took all seven here: 25.6 instead of 17.9 ms for a third of a token more."""
+    unsure, sure = map(int, rule("price").split())
+    assert 1 <= unsure <= 4 and sure == 7
+
+
+def test_the_times_follow_the_requests(rule):
+    unseen, half, one, two, three, four, eight, brief, still = map(int, rule("follow").split())
+    assert unseen == 295 and abs(half - 295 * 2 ** .5) <= 1         # nothing seen, then halfway there
+    assert abs(two - 590) <= 1 and abs(four - 150) <= 1 and brief == 26      # the draft pass took half as long, too
+    assert abs(one - 164 * 2) <= 1 and 250 < three < 340 and abs(eight - 156) <= 1        # like the nearest widths that were seen
+    assert still == 1           # times that say drafting never pays are not believed for good
 
 
 def test_the_same_history_gives_the_same_depths(rule):
