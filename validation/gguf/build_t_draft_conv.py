@@ -9,6 +9,7 @@ The operations before it are skipped. That is only right if nobody else reads th
 ggml may give their memory to a later result. The plan checks both for each convolution. Coefficients that would be overwritten are kept in the memory
 of a skipped node; any other doubt leaves the convolution alone. MP_DRAFT_CONV=0 turns it off.
 """
+from . import build_t_draft_top as top
 from .build_moe import replace_once
 from .build_prefill import HOST
 from .build_prefill_v2 import MATMUL
@@ -156,4 +157,4 @@ def apply(src):
     host = replace_once(host, mark, CODE + mark)
     mark = "    int res = ggml_metal_op_encode_impl(ctx, idx);\n"
     src[HOST] = "#include <map>\n" + replace_once(host, mark, "    int res = mp_conv_encode(ctx, idx);\n    if (!res) res = ggml_metal_op_encode_impl(ctx, idx);\n")
-    return src
+    return top.apply(src)
