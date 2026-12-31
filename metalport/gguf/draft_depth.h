@@ -259,3 +259,19 @@ struct DraftDepth {
         tokens = time = 0;
     }
 };
+
+// Whether a draft may guess from the first tokens of the vocabulary only, which saves reading the rest of the output matrix.
+// Yes while nearly all recent tokens come from there: at most LOW of the last RECENT to start, at most HIGH to stay.
+struct DraftWords {
+    static constexpr int FIRST = 98304;     // 635 instead of 636 steps on eight answers of Qwen4, 649 with 65,536
+    // Only for vocabularies that are much larger. In Muse's of about 200,000 the rare tokens are spread out: 2 to 5% of English and code.
+    static constexpr int RECENT = 192, LOW = 1, HIGH = 3;
+    bool few = false;
+    // tokens: the text so far. common(t): not a mark of the chat format, those are no words of the text.
+    template <class Tokens, class Common> int choose(const Tokens & tokens, int vocab, Common common) {
+        int rare = 0, seen = 0;
+        for (size_t i=tokens.size(); i>0 && seen<RECENT; --i) if (common(tokens[i-1])) { ++seen; rare += tokens[i-1]>=FIRST; }
+        few = 2*vocab>=5*FIRST && rare<=(few ? HIGH : LOW);
+        return few ? FIRST : 0;
+    }
+};

@@ -12,6 +12,7 @@
 //                   requests do not correct the times either. So a run can be repeated with the same depths. The report
 //                   of a request lists the values in use.
 //   MP_DRAFT_FIXED  1: always check the full depth. For measurements only.
+//   MP_DRAFT_WORDS  0: always guess from the whole vocabulary. 1: always from its first part, if the build can.
 //   MP_DRAFT_BLOCK  rows of every draft pass, 2 to the trained block. Default: the rule picks BRIEF rows or the
 //                   trained block each time. Fewer rows are faster, but the draft was not trained on them.
 //   MP_DRAFT_STEADY 1: check all of up to 7 tokens from a short pass, 0: let the depth rule choose. Default: 1 on
@@ -51,6 +52,11 @@ struct DFlash2 final : ProposalSource {
     // The clock of a chain's check: from the end of propose() to commit(). Trees keep the times measured at load.
     Clock::time_point sent;
     bool learning = true, timed = false;
+    // The libllama of build_t_draft_words can leave out the end of the vocabulary.
+    void (*see)(int32_t) = reinterpret_cast<void (*)(int32_t)>(dlsym(RTLD_DEFAULT,"mp_draft_words"));
+    DraftWords words;
+    int all_words = -1, few_words = 0;      // the switch, and passes of this request with the first part only
+    std::vector<int> word_turns;            // where this request went to the first part, back to all of it, and so on
     double spent[3] = {};                   // ms of this request: handing over the features, starting the pass, waiting for it
     bool tracing = false;
     bool trees = true, branching = false;
@@ -127,6 +133,7 @@ struct DFlash2 final : ProposalSource {
         if (const char * s = std::getenv("MP_DRAFT_FIXED")) fixed = std::atoi(s)!=0;
         // 0: chains only. 1: trees by the draft's own probabilities. 2: by flattened ones. Without it the chip decides.
         if (const char * s = std::getenv("MP_DRAFT_TREE")) { trees = std::atoi(s)!=0; rule.soften = std::atoi(s)>1; }
+        if (const char * s = std::getenv("MP_DRAFT_WORDS")) all_words = std::atoi(s)!=0;
         steady = m2_family();
         if (const char * s = std::getenv("MP_DRAFT_STEADY")) steady = std::atoi(s)!=0;
         if (const char * s = std::getenv("MP_DRAFT_TRACE")) tracing = std::atoi(s)!=0;
@@ -204,6 +211,7 @@ struct DFlash2 final : ProposalSource {
         rows_at = waiting = 0;
         timed = false;
         std::fill(spent,spent+3,0.);
+        words = {}; few_words = 0; word_turns.clear();
         if (learning) rule.follow();
         rule.reset();
         tree.clear(); above.clear();
@@ -297,6 +305,12 @@ struct DFlash2 final : ProposalSource {
         // Inside a non-causal block every position sees all others, so a cut at depth would change the guesses.
         rule.all = steady && depth<BRIEF;
         const int count = causal ? std::min(depth,block-1) : fixed ? block-1 : rule.size(block-1,depth);
+        if (see) {
+            const int some = words.choose(history,llama_vocab_n_tokens(vocab),[&](int id) { return !llama_vocab_is_control(vocab,id); });
+            see(all_words<0 ? some : all_words ? DraftWords::FIRST : 0);
+            if (words.few!=(word_turns.size()%2==1)) word_turns.push_back(pos);
+            few_words += words.few;
+        }
         run_block(history.back(),pos,count);
         spend(1);
         // Row i holds the candidates for position i, then their scores after each candidate of position i-1.
@@ -397,7 +411,7 @@ struct DFlash2 final : ProposalSource {
         for (size_t r=1; r<rule.check.size(); ++r) costs.push_back(rule.check[r]);
         if (rule.brief) costs.push_back(rule.brief_draft);
         Json out = {{"costs_ms",costs},{"can_pay",rule.possible()},{"cycles",rule.cycles},{"pauses",rule.rests},
-                {"sure",rule.sure},{"fixed",fixed},{"tree",branching},{"steady",steady},{"planned_ms",rule.planned},{"block",block},{"feed_ms",spent[0]},{"start_ms",spent[1]},{"wait_ms",spent[2]},{"short_passes",rule.briefs},{"reached",reached},{"right",right}};
+                {"sure",rule.sure},{"fixed",fixed},{"tree",branching},{"steady",steady},{"planned_ms",rule.planned},{"block",block},{"few_words",few_words},{"word_turns",word_turns},{"feed_ms",spent[0]},{"start_ms",spent[1]},{"wait_ms",spent[2]},{"short_passes",rule.briefs},{"reached",reached},{"right",right}};
         if (tracing) out["trace"] = trace;
         return out;
     }

@@ -95,6 +95,14 @@ int main(int, char ** v) {
         std::printf("%.0f %.0f %.0f %.0f %.0f %.0f ",d.check[1],d.check[2],d.check[3],d.check[4],d.check[8],d.brief_draft);
         for (int turn=0; turn<9; ++turn) { for (int i=0; i<9; ++i) for (int r=0; r<9; ++r) if (r!=1) d.observe(r,1e6); d.follow(); }
         std::printf("%d",d.possible());
+    } else if (what == "words") {       // the text, then rare tokens one by one, then the text again
+        DraftWords w; std::vector<int> t(300,42); const auto word = [](int id) { return id<248000; };
+        std::printf("%d %d ",w.choose(t,248320,word),w.choose(t,201088,word));
+        w = {}; t.push_back(200000); t.push_back(248045);
+        std::printf("%d ",w.choose(t,248320,word));
+        int rare = 0; while (w.choose(t,248320,word)) { t.push_back(150000); ++rare; }
+        int back = 0; while (!w.choose(t,248320,word)) { t.push_back(7); ++back; }
+        std::printf("%d %d %d",rare,back,DraftWords{}.choose(std::vector<int>{150000,150000},248320,word));
     } else {                            // the same history gives the same depths, also in a used worker
         auto run = [](DraftDepth & d) { std::string s; d.reset(); for (int i=0; i<60; ++i) {
             if (!d.wanted()) { s += "."; continue; }
@@ -153,6 +161,12 @@ def test_the_times_follow_the_requests(rule):
     assert abs(two - 590) <= 1 and abs(four - 150) <= 1 and brief == 26      # the draft pass took half as long, too
     assert abs(one - 164 * 2) <= 1 and 250 < three < 340 and abs(eight - 156) <= 1        # like the nearest widths that were seen
     assert still == 1           # times that say drafting never pays are not believed for good
+
+
+def test_rare_tokens_bring_back_the_whole_vocabulary(rule):
+    few, small, marks, rare, back, short = map(int, rule("words").split())
+    assert few == marks == 98304 and small == 0 == short       # Muse's vocabulary is too small to pay
+    assert rare == 3 and 185 < back < 192       # with the one before, four rare tokens end it, and all but one must be gone before it returns
 
 
 def test_the_same_history_gives_the_same_depths(rule):
