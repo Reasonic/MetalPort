@@ -6,7 +6,11 @@ In recorded drafts of 8 texts in 5 languages the best word was always among the 
 only costs a guess: the target checks every token with the whole matrix.
 
 The scores of the other words stay the rough ones of the copy. They lie below the floor of the search, so they do not get among the best.
-The copy is made on the GPU at the first draft and takes 68 bytes for 256 weights, 357 MB for Muse. So it is off until MP_DRAFT_COPY=256 is set, the number of words kept. Not yet run on an M5.
+The copy is made on the GPU at the first draft and takes 68 bytes for 256 weights, 357 MB for Muse.
+
+A failed trial, in no build. MacBook M5, 31 December 2026: the product alone took 3.8 instead of 5.0 ms, search and exact scores included. In the engine nothing of
+that was left: 21.5 instead of 21.4 ms for a draft, the same tokens per step and answers, and 0.7 to 6.5% fewer tokens/s for four texts, two rounds in turns.
+MP_DRAFT_COPY=256 turned it on, the number of words kept.
 """
 from . import build_t_muse_apart as apart
 from .build_moe import replace_once
