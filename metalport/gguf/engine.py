@@ -130,6 +130,11 @@ def _is_m4_max():
     return _chip()[:3] == ["Apple", "M4", "Max"]
 
 
+def _is_m5():
+    """The M5 itself. Neural Engine and processor are the same in an M5 Max, but its GPU is much faster."""
+    return _chip() == ["Apple", "M5"]
+
+
 def _macos():
     """The main version of macOS. platform.mac_ver() can say 16 for 26, depending on how Python was built."""
     version = subprocess.run(["sysctl", "-n", "kern.osproductversion"], capture_output=True, text=True).stdout
@@ -137,17 +142,20 @@ def _macos():
 
 
 def _pieces(root, env):
-    """What a backend built with --pieces needs. It is measured on an M4 Max only, other chips get nothing.
+    """What a backend built with --pieces needs. It is measured on an M4 Max and an M5 only, other chips get nothing.
 
     The GPU kernels work on every macOS that MetalPort supports. Core ML takes 8-bit inputs
     for the Neural Engine from macOS 26 on. Before that the GPU reads the whole prompt.
     """
     share = root / "share"
-    if not share.is_dir() or not _is_m4_max():
+    unit = _is_m5()
+    if not share.is_dir() or not (unit or _is_m4_max()):
         return {}
-    more = {"MP_M2_UNIT": env.get("MP_M2_UNIT", "1")}
+    more = {} if unit else {"MP_M2_UNIT": env.get("MP_M2_UNIT", "1")}
     if _macos() >= 26:
         more["MP_SHARE"] = str(share)
+        if unit:        # batches of 4,096 tokens took 1 GB more, and a Mac with 32 GB began to swap
+            more["MP_ENGINE_BATCH"] = env.get("MP_ENGINE_BATCH", "2048")
     return more
 
 

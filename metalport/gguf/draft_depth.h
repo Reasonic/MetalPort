@@ -60,6 +60,9 @@ struct DraftDepth {
         return (right[b]+TRUST*p)/(tried[b]+TRUST);
     }
     double plain() const { return 1/check[1]; }
+    // The widest check costs about as much as one of two rows, as with the M5's matrix unit: the time goes into reading the
+    // weights once. Then every check is full. All of them having one size also lets llama.cpp use its graph again.
+    bool level() const { return check.size()>8 && check.back()<=1.2*check[2]; }
 
     // Could drafting pay if every token were right? With kernels that read all weights again for
     // every row the answer is no, and the draft never runs.
@@ -82,7 +85,7 @@ struct DraftDepth {
     // depth of them will be checked.
     int size(int limit, int depth) {
         const double q = hits/seen;
-        shorter = brief>0 && brief<limit &&
+        shorter = brief>0 && brief<limit && !level() &&
                   (depth<=brief || best(q,brief,brief_draft) >= best(q,std::min(limit,depth),draft));
         briefs += shorter;
         return shorter ? brief : limit;
@@ -149,6 +152,7 @@ struct DraftDepth {
             if (worth>best) { best = worth; k = out.size(); }
             extend(int(out.size())-1,g.depth+1,g.pick,g.alive);
         }
+        if (level()) k = out.size();
         out.resize(k);
         // The cache wants rows in the order of their positions.
         std::vector<int> by(k), at(k);
