@@ -19,9 +19,9 @@ from .build_prefill import HOST
 from .build_prefill_v2 import MATMUL
 
 KERNEL = r"""
-struct mp_attn_args { int rows, heads, cells, shared, q_row, q_head, k_row, k_head, v_row, v_head, m_row; float scale; };
+struct mp_attn_few_args { int rows, heads, cells, shared, q_row, q_head, k_row, k_head, v_row, v_head, m_row; float scale; };
 kernel void kernel_mp_attn_part(
-        constant mp_attn_args & a [[buffer(0)]], device const char * q [[buffer(1)]], device const half * k [[buffer(2)]], device const half * v [[buffer(3)]],
+        constant mp_attn_few_args & a [[buffer(0)]], device const char * q [[buffer(1)]], device const half * k [[buffer(2)]], device const half * v [[buffer(3)]],
         device const half * mask [[buffer(4)]], device float * tmp [[buffer(6)]], constant int & groups [[buffer(7)]], threadgroup float * scores [[threadgroup(0)]],
         uint3 at [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
     const int first = at.x*8, head = at.y, rows = min(a.rows - first, 8);
@@ -92,7 +92,7 @@ kernel void kernel_mp_attn_part(
     FOR_UNROLL (short i = 0; i < 16; ++i) simdgroup_store(out[i], to + 8*i, 128);
     if (lane < 8) ((device float2 *) (to + 1024))[lane] = float2(most[lane], sum[lane]);
 }
-kernel void kernel_mp_attn_join(constant mp_attn_args & a [[buffer(0)]], device float * dst [[buffer(5)]], device const float * tmp [[buffer(6)]], constant int & groups [[buffer(7)]],
+kernel void kernel_mp_attn_join(constant mp_attn_few_args & a [[buffer(0)]], device float * dst [[buffer(5)]], device const float * tmp [[buffer(6)]], constant int & groups [[buffer(7)]],
         uint2 at [[threadgroup_position_in_grid]], ushort lane [[thread_index_in_simdgroup]]) {
     const int r = at.x%8; tmp += (at.x/8*a.heads + at.y)*groups*1040;
     float top = -FLT_MAX/2, total = 0; float4 res = 0;
@@ -105,7 +105,7 @@ kernel void kernel_mp_attn_join(constant mp_attn_args & a [[buffer(0)]], device 
 }
 """
 CODE = r"""
-struct mp_attn_args { int rows, heads, cells, shared, q_row, q_head, k_row, k_head, v_row, v_head, m_row; float scale; };
+struct mp_attn_few_args { int rows, heads, cells, shared, q_row, q_head, k_row, k_head, v_row, v_head, m_row; float scale; };
 static bool mp_attn_few(ggml_metal_op_t ctx, int idx) {
     const ggml_tensor * op = ctx->node(idx), * q = op->src[0], * k = op->src[1], * v = op->src[2], * mask = op->src[3];
     float more[3];
@@ -116,7 +116,7 @@ static bool mp_attn_few(ggml_metal_op_t ctx, int idx) {
     auto part = mp_late_pipeline(ctx, "kernel_mp_attn_part"), join = mp_late_pipeline(ctx, "kernel_mp_attn_join");
     if (!mask || op->src[4] || op->src[5] || more[1] != 0 || more[2] != 0 || mask->type != GGML_TYPE_F16 || k->type != GGML_TYPE_F16 || v->type != GGML_TYPE_F16 || q->type != GGML_TYPE_F32) return false;
     if (q->ne[0] != 128 || k->ne[0] != 128 || v->ne[0] != 128 || q->ne[1] < 4 || q->ne[1] >= 20 || q->ne[3] != 1 || k->ne[3] != 1 || k->ne[1] % 32 || k->ne[1] < 512 || mask->ne[2] != 1 || mask->ne[3] != 1 || q->ne[2] % k->ne[2]) return false;
-    const mp_attn_args args = {int(q->ne[1]), int(q->ne[2]), int(k->ne[1]), int(q->ne[2]/k->ne[2]), int(q->nb[1]), int(q->nb[2]), int(k->nb[1]/2), int(k->nb[2]/2), int(v->nb[1]/2), int(v->nb[2]/2), int(mask->nb[1]/2), more[0]};
+    const mp_attn_few_args args = {int(q->ne[1]), int(q->ne[2]), int(k->ne[1]), int(q->ne[2]/k->ne[2]), int(q->nb[1]), int(q->nb[2]), int(k->nb[1]/2), int(k->nb[2]/2), int(v->nb[1]/2), int(v->nb[2]/2), int(mask->nb[1]/2), more[0]};
     ggml_metal_encoder_t enc = ctx->enc;
     const int groups = 16;      // 8 rows of one group take 1,040 values, stock keeps 130*32 values free for every row
     ggml_metal_buffer_id to = ggml_metal_get_buffer_id(op), tmp = to;
