@@ -8,7 +8,8 @@ Run a GGUF model on your own Mac, with the same answers as llama.cpp b13044 and 
 |---|---|
 | M5 (10-core, macOS 26.6) and M2 (16 GB, macOS 15.7) | Checked with real models before this release. [Results](../evidence/beta/README.md) |
 | M5 Max | An earlier build ran there. This version did not |
-| M1, M3, M4, M5 Pro | Should start. Never tested |
+| M4 Max | Tested after the beta with Qwen3.5 0.8B, Muse Glimmer and Qwen4. [Results](INFERENCE_COMPARISONS.md#muse-glimmer-15-30b) |
+| M1, M3, other M4, M5 Pro | Should start. Never tested |
 
 - **Use exact mode.** It is the default and gives the scores of llama.cpp. The check before this release used Qwen3.5 in Q4_K_M format. Test other models yourself with `--verify`, as shown below.
 - **Fast mode is an experiment.** It rounds numbers and its answer quality was only tested with Qwen4.

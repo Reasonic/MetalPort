@@ -80,17 +80,33 @@ Uzu is not a perfect match. Version 0.7.6 runs on macOS 26.4 or later, but only 
 
 **M4 Max, 30 December 2026.** The same script on a Mac Studio with an M4 Max, 32 GPU cores, 36 GB and macOS 26.5.1, median of three rounds, all with the Q4_K file. MetalPort ran with its M2 kernels switched on (`MP_M2_UNIT=1`). They are off on an M4 by default, where exact mode reads 200 tokens/s.
 
-| | Splash 1.9.2 | Splash, GPU only | MetalPort, fast mode | llama.cpp, depth 7 | MetalPort, exact mode | llama.cpp |
-|---|---:|---:|---:|---:|---:|---:|
-| Reading 1,115 tokens, tokens/s | 446 | 232 | 214 | 191 | 214 | 193 |
-| Reading 3,929 tokens | 517 | 231 | 226 | 195 | 216 | 197 |
-| Reading 11,457 tokens | 497 | 226 | 219 | 193 | 210 | 195 |
-| First token, short question | 0.85 s | 0.85 s | 0.98 s | 1.26 s | 0.97 s | 1.24 s |
-| First token, 3,929 tokens | 7.6 s | 17.0 s | 17.4 s | 20.1 s | 18.2 s | 19.9 s |
-| Writing code / JSON / a story | 70 / 72 / 67 | 71 / 72 / 68 | 40 / 50 / 42 | 41 / 47 / 41 | 23 | 23 |
-| 3,929 tokens and a 256-token summary | 11.8 s | 21.6 s | 24.6 s | 28.2 s | 29.6 s | 31.4 s |
+| | Splash 1.9.2 | Splash, GPU only | uzu 0.7.6 | MetalPort, fast mode | llama.cpp, depth 7 | MetalPort, exact mode | llama.cpp |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Reading 1,115 tokens, tokens/s | 446 | 232 | 221 | 214 | 191 | 214 | 193 |
+| Reading 3,929 tokens | 517 | 231 | 222 | 226 | 195 | 216 | 197 |
+| Reading 11,457 tokens | 497 | 226 | 219 | 219 | 193 | 210 | 195 |
+| First token, short question | 0.85 s | 0.85 s | 0.63 s | 0.98 s | 1.26 s | 0.97 s | 1.24 s |
+| First token, 3,929 tokens | 7.6 s | 17.0 s | 17.2 s | 17.4 s | 20.1 s | 18.2 s | 19.9 s |
+| Writing code / JSON / a story | 70 / 72 / 67 | 71 / 72 / 68 | 76 / 66 / 64 | 40 / 50 / 42 | 41 / 47 / 41 | 23 | 23 |
+| 3,929 tokens and a 256-token summary | 11.8 s | 21.6 s | 22.6 s | 24.6 s | 28.2 s | 29.6 s | 31.4 s |
 
-All answers of exact mode equal llama.cpp's. First tokens are requests for one token with a prompt that is new to the engine. The script noted a busy GPU before most visits. That was the previous engine: macOS keeps showing its load for up to half a minute. Reading speeds stayed within 4% between rounds. A [trial with the Neural Engine](SPLASH_MUSE.md#m4-is-a-different-case) reads 373 tokens/s at 2,048 tokens and is not part of these builds.
+uzu uses its own 4-bit weights, so its answers cannot be compared token by token. Its prompts were 96 tokens shorter, because it formats a chat differently. It reads like the engines that use the GPU only.
+
+**The new fast mode, the same evening.** Built with `build_modes --pieces`: long prompts [on both chips at once](SPLASH_MUSE.md#m4-is-a-different-case) and a [cheaper check](../validation/gguf/build_t_m4_checks.py) of drafted tokens. Three new rounds side by side with Splash:
+
+| | Splash 1.9.2 | MetalPort, new fast mode | Fast mode before |
+|---|---:|---:|---:|
+| Reading 1,115 tokens, tokens/s | 446 | 334 | 214 |
+| Reading 3,929 tokens | 517 | 455 | 226 |
+| Reading 11,457 tokens | 497 | 414 | 219 |
+| First token, short question | 0.85 s | 0.97 s | 0.98 s |
+| First token, 3,929 tokens | 7.6 s | 8.6 s | 17.4 s |
+| Writing code / JSON / a story | 70 / 72 / 66 | 58 / 66 / 59 | 40 / 50 / 42 |
+| 3,929 tokens and a 256-token summary | 11.8 s | 14.4 s | 24.6 s |
+
+Splash is 1.22 times as fast for the whole request, 2.08 times before. Of the 2.6 seconds left, about 1.0 is reading and 1.6 is writing: after the long prompt MetalPort writes the summary at about 44 tokens/s, Splash at 61. The build option is off by default and works on an M4 Max with macOS 26 only.
+
+All answers of exact mode equal llama.cpp's. First tokens are requests for one token with a prompt that is new to the engine. The script noted a busy GPU before most visits. That was the previous engine: macOS keeps showing its load for up to half a minute. Reading speeds stayed within 4% between rounds.
 
 **Qwen4 35B A3B on the same M4 Max**, IQ4_XS file, median of three rounds:
 

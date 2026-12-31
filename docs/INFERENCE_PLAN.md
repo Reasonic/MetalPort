@@ -6,7 +6,7 @@
 
 - Compare both models with the competitors. A change for Muse must not slow Qwen4 down or change its scores in exact mode.
 - Work that helps only mixture-of-experts models waits. Muse is dense, so it does not exercise the expert layers.
-- Order, changed after [the study of Splash](SPLASH_MUSE.md): (1) the Neural Engine for prompts, which an M4 needs to match Splash, (2) INT8 inputs for Muse with the few very large columns calculated separately, tested and ready for fast mode, (3) the time per drafting cycle, (4) the comparison on an M4 Max, as soon as it is here.
+- Order, changed after [the study of Splash](SPLASH_MUSE.md): (1) the Neural Engine for prompts, which an M4 needs to match Splash, (2) INT8 inputs for Muse with the few very large columns calculated separately, tested and ready for fast mode, (3) the time per drafting cycle. The Neural Engine and a cheaper check work on the M4 Max since 30 December, as a build option.
 
 **Next step for Qwen4, waiting** — Reduce target cost per accepted token. [Wider verification and session reuse](ENGINE_REUSE.md) show where extra work pays off. With free perfect proposals, the 16K diagnostic reached 88.0 generated tokens/s. Wider blocks slowed the 4K check. Prioritize reducing expert and projection time at widths four and eight before investing in a new predictor.
 
@@ -29,7 +29,7 @@
 | Mac | Compared with | Done when |
 |---|---|---|
 | M5, 32 GB | Splash 1.9.2 on this Mac, same Q4_K file and prompts. [uzu 0.7.6](INFERENCE_COMPARISONS.md#muse-glimmer-15-30b) with its own files; newer versions need macOS 27 | Prompt reading, generation and whole requests are at least equal, at 2K, 16K and on five everyday prompts |
-| M4 Max, 32 GPU cores, 36 GB | Splash 1.9.2 on this Mac, same file and prompts. Reading 517 tokens/s against 226 in fast mode, writing 69.5 against 43.8, a whole request 11.8 s against 24.6. Reading reaches 373 at 2,048 tokens in the [trial with the Neural Engine](SPLASH_MUSE.md#m4-is-a-different-case) | The same as for the M5 |
+| M4 Max, 32 GPU cores, 36 GB | Splash 1.9.2 on this Mac, same file and prompts. Reading 517 tokens/s against 455 in the [new fast mode](SPLASH_MUSE.md#m4-is-a-different-case), writing 69.4 against 61, a whole request 11.8 s against 14.4 (24.6 before). Still open: 1,115 tokens (446 against 334), long contexts, where the summary is written at 44 tokens/s against 61, and about 8 ms per drafting step | The same as for the M5 |
 | M2, 16 GB | Neither runs there today: Splash needs an M3, uzu needs macOS 26.4 or 27, depending on its version. The Q4_K file does not fit, a 2-bit file should | At least as fast as every engine that runs there. Add uzu if it can run |
 
 Two gaps to close: prompt arithmetic (dense layers) and drafting. Without drafting, memory speed limits generation to roughly 10 tokens/s on either Mac (calculated).

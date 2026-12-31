@@ -52,7 +52,8 @@ Both builds used the same llama.cpp b13044 server, UD-IQ4_XS weights, prompts an
 | --- | --- |
 | M5, 10 GPU cores, 32 GB | Qwen3.5 9B: [same scores, tokens and text as llama.cpp](evidence/beta/README.md) |
 | M2, 16 GB | Qwen3.5 0.8B and 9B: [same scores, tokens and text as llama.cpp](evidence/beta/README.md) |
-| M1, M3, M4 | Not tested yet |
+| M4 Max, 32 GPU cores, 36 GB | Tested after the beta: Qwen3.5 0.8B and Muse Glimmer 30B [with the scores and tokens of llama.cpp](docs/INFERENCE_COMPARISONS.md#muse-glimmer-15-30b) |
+| M1, M3, other M4 | Not tested yet |
 
 **How fast is it?** On the M5 with macOS 26, exact mode read a 2,048-token Muse Glimmer 30B prompt **53–57% faster** than llama.cpp in three rounds. On the M2 it is [about as fast as llama.cpp](docs/NATIVE_ENGINE.md#which-macs). Splash and uzu finished long Qwen4 requests sooner than MetalPort on an M5 Max. [See the comparison](docs/INFERENCE_COMPARISONS.md).
 
