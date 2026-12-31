@@ -149,13 +149,14 @@ def _pieces(root, env):
     """
     share = root / "share"
     unit = _is_m5()
-    if not share.is_dir() or not (unit or _is_m4_max()):
+    if not (share / "m5" if unit else share).is_dir() or not (unit or _is_m4_max()):
         return {}
     more = {} if unit else {"MP_M2_UNIT": env.get("MP_M2_UNIT", "1")}
     if _macos() >= 26:
-        more["MP_SHARE"] = str(share)
+        more["MP_SHARE"] = str(share / "m5" if unit else share)
         if unit:        # batches of 4,096 tokens took 1 GB more, and a Mac with 32 GB began to swap
             more["MP_ENGINE_BATCH"] = env.get("MP_ENGINE_BATCH", "2048")
+            more["MP_SHARE_CORES"] = env.get("MP_SHARE_CORES", "2560,768")      # it has fewer processor cores, too
     return more
 
 

@@ -543,7 +543,7 @@ def attention(src):
     text = replace_once(text, 'mp_late_pipeline(ctx, "kernel_mp_attn_part")', 'mp_late_pipeline(ctx, tensor ? "kernel_mp_unit_attn" : "kernel_mp_attn_part")')
     text = replace_once(text, "k->ne[1] % 32 || k->ne[1] < 512 ||", "k->ne[1] % 32 || k->ne[1] < (tensor ? 256 : 512) ||")
     text = replace_once(text, "const int groups = 16;", "const int groups = !tensor ? 16 : k->ne[1] <= 1024 ? 4 : k->ne[1] <= 4096 ? 8 : 16;")
-    text = replace_once(text, "q->ne[1] < 4 || q->ne[1] >= 20 ||", "q->ne[1] < 4 || (q->ne[1] >= 20 && (!tensor || std::getenv(\"MP_TRY_NOLONG\"))) ||")
+    text = replace_once(text, "q->ne[1] < 4 || q->ne[1] >= 20 ||", "q->ne[1] < 4 || (q->ne[1] >= 20 && !tensor) ||")
     text = replace_once(text, "    ggml_metal_encoder_set_pipeline(enc, part);\n", """    const bool whole = q->ne[1] >= 20;
     if (whole) part = mp_late_pipeline(ctx, "kernel_mp_unit_attn_long");
     ggml_metal_encoder_set_pipeline(enc, part);

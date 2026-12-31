@@ -39,6 +39,7 @@ ORDER = "ggml-metal-common.cpp"
 HASHES = {**share.HASHES, ORDER: "b556954e9745a12b3581ac7557d49072a753c250bd15294dfbaa65cfbd868516"}
 ROWS = {(6656, 19968): 13312, (19968, 6656): 4352}
 SMALL_ROWS = {(6656, 19968): 12032, (19968, 6656): 3840}         # of those, what a small piece uses
+M5_ROWS, M5_SMALL_ROWS = {(6656, 19968): 12288, (19968, 6656): 4096}, {(6656, 19968): 12032, (19968, 6656): 3840}      # its GPU is faster at products. The program reads the rows from the model
 CORES = 5120, 1792       # rows of the same products for the processor's matrix unit, if it has one
 PIECES_MOST = 4
 NAMES = tuple(f"{columns}x{rows}{size}.mlmodelc" for size in ("", "-small") for columns, rows in ROWS)
@@ -639,8 +640,12 @@ def sources():
     return {GRAPH: graph, HEADER: header}
 
 
-def models(folder, tool, rows=ROWS, small=SMALL_ROWS):
-    """The four Core ML models, compiled for MP_SHARE. tool is a folder for the program that writes them."""
+def models(folder, tool, rows=None, small=None):
+    """The four Core ML models for each of the two chips, compiled for MP_SHARE. Those for the M5 are in the folder m5.
+    With rows and small, only four of those sizes. tool is a folder for the program that writes them."""
+    if rows is None:
+        models(folder, tool, ROWS, SMALL_ROWS)
+        return models(Path(folder) / "m5", tool, M5_ROWS, M5_SMALL_ROWS)
     from . import t_muse_ane
     folder, tool = Path(folder).resolve(), Path(tool).resolve()
     folder.mkdir(parents=True, exist_ok=True)

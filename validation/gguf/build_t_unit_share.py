@@ -118,9 +118,9 @@ kernel void kernel_mp_apart_wide(constant mp_share_args & a [[buffer(0)]], devic
     using mpp::tensor_ops::matmul2d;
     using mpp::tensor_ops::matmul2d_descriptor;
     constexpr int ROWS = 32, TOKENS = 256;
-    // Neighbouring threadgroups share the tokens, so they read the same inputs at about the same time.
-    const uint across = (uint(a.N) + TOKENS - 1)/TOKENS, down = uint(mine)/ROWS, slot = tg.y*across + tg.x;
-    const int ra = slot%down*ROWS, rb = slot/down*TOKENS, blocks = a.K/256, most = a.unused;
+    // Neighbouring threadgroups share the weights. That reads 44 MB for 4,096 rows of 6,656 columns and 1,024 tokens, sharing the tokens 63.
+    const uint across = (uint(a.N) + TOKENS - 1)/TOKENS, slot = tg.y*across + tg.x;
+    const int ra = slot/across*ROWS, rb = slot%across*TOKENS, blocks = a.K/256, most = a.unused;
     const ushort row = t/4, lane = t%4;         // a lane has 64 columns of a block
     w += ulong(ra/32)*(blocks*4224);
     x += ulong(rb)*a.K;

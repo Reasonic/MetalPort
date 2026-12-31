@@ -32,7 +32,13 @@ def test_only_the_option_changes_fast_mode(raw):
     # Results are added before a node is encoded, and the product itself no longer waits.
     assert host.count("    mp_share_settle(ctx, idx);\n") == 1 and "if (pair) mp_pair_join(enc)" not in host
     assert "if (mp_in_pieces(gf)) return;" in pieces[halves.ORDER]
-    assert pieces[MATMUL].count("kernel void kernel_mp_pieces_add(") == 1
+    # Once for chips without a matrix unit, and the same text once for those with one.
+    guards, seen = [], []
+    for line in pieces[MATMUL].splitlines():
+        if line.startswith("#if"): guards.append(line.strip())
+        elif line.startswith("#endif"): guards.pop()
+        elif line.startswith("kernel void kernel_mp_pieces_add("): seen.append(guards[-1])
+    assert sorted(seen) == ["#ifdef GGML_METAL_HAS_TENSOR", "#ifndef GGML_METAL_HAS_TENSOR"]
     assert "mp_share_open" in pieces[m2.DEVICE_H]
     # Products of fewer than 384 tokens have no room behind their last one. Adding the shared rows once wrote there.
     add = pieces[MATMUL][pieces[MATMUL].index("kernel void kernel_mp_pieces_add("):]
@@ -110,10 +116,22 @@ int main() { for (int n = 1; n <= 5000; ++n) { int s[%d] = {}; const int c = mp_
     assert sizes[2248] == [1024, 640, 584] and sizes[2100] == [1024, 1024, 52]
 
 
-def test_the_engine_uses_it_on_an_m4_max_only():
-    for chip, right in (("Apple M4 Max", True), ("Apple M4", False), ("Apple M4 Pro", False), ("Apple M5 Max", False), ("Apple M2", False)):
+def test_the_engine_uses_it_on_two_chips_only():
+    for chip, max4, five in (("Apple M4 Max", True, False), ("Apple M5", False, True), ("Apple M4", False, False), ("Apple M4 Pro", False, False), ("Apple M5 Max", False, False), ("Apple M5 Pro", False, False), ("Apple M2", False, False)):
         with patch.object(engine, "_chip", return_value=chip.split()):
-            assert engine._is_m4_max() is right
+            assert (engine._is_m4_max(), engine._is_m5()) == (max4, five)
+
+
+def test_the_m5_has_models_and_settings_of_its_own(tmp_path):
+    share = tmp_path / "share"
+    share.mkdir()
+    with patch.object(engine, "_chip", return_value=["Apple", "M5"]), patch.object(engine, "_macos", return_value=26) as macos:
+        assert engine._pieces(tmp_path, {}) == {}          # a build from before
+        (share / "m5").mkdir()
+        assert engine._pieces(tmp_path, {}) == {"MP_SHARE": str(share / "m5"), "MP_ENGINE_BATCH": "2048", "MP_SHARE_CORES": "2560,768"}
+        assert engine._pieces(tmp_path, {"MP_ENGINE_BATCH": "1024"})["MP_ENGINE_BATCH"] == "1024"
+        macos.return_value = 15
+        assert engine._pieces(tmp_path, {}) == {}
 
 
 def test_the_version_of_macos():

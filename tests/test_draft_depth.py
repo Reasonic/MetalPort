@@ -60,6 +60,15 @@ int main(int, char ** v) {
         show(b.grow([](int depth, int pick) { return depth==0 ? std::vector<double>{.5,.45,.01} : depth<4 ? std::vector<double>{pick ? .1 : .9,pick ? .9 : .05} : std::vector<double>{}; },7));
         show(c.grow([](int, int) { return std::vector<double>{.02,.01}; },7));
         show(e.grow([](int, int) { return std::vector<double>{.9}; },3));
+    } else if (what == "level") {       // 16 rows cost about as much as 2, or half as much again
+        for (double step : {2., 5.}) {
+            DraftDepth d; d.check = {0,100}; for (int i=0; i<15; ++i) d.check.push_back(120+step*i);
+            d.draft = 20; d.feed = 1; d.brief = 7; d.brief_draft = 15; d.reset();
+            for (int i=0; i<20; ++i) cycle(d,.5,false);
+            d.wanted();
+            const int size = d.size(15,15);
+            std::printf("%d %d ",size,int(d.grow([](int, int) { return std::vector<double>{.3,.05}; },15).size()));
+        }
     } else {                            // the same history gives the same depths, also in a used worker
         auto run = [](DraftDepth & d) { std::string s; d.reset(); for (int i=0; i<60; ++i) {
             if (!d.wanted()) { s += "."; continue; }
@@ -119,3 +128,8 @@ def test_a_tree_follows_the_draft(rule):
     for i, (parent, depth, _) in enumerate(rows):
         assert parent < i and (depth == 0) == (parent < 0) and (parent < 0 or rows[parent][1] == depth - 1)
     assert hopeless == "" and len(short.split()) == 3
+
+
+def test_a_check_that_costs_the_same_at_any_size_is_always_full(rule):
+    level = list(map(int, rule("level").split()))
+    assert level[:2] == [15, 15] and level[2] == 7 and level[3] < 15

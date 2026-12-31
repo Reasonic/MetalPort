@@ -62,7 +62,7 @@ struct DraftDepth {
     double plain() const { return 1/check[1]; }
     // The widest check costs about as much as one of two rows, as with the M5's matrix unit: the time goes into reading the
     // weights once. Then every check is full. All of them having one size also lets llama.cpp use its graph again.
-    bool level() const { return check.size()>8 && check.back()<=1.2*check[2]; }
+    bool level() const { return check.size()>8 && check.back()<=1.35*check[2]; }
 
     // Could drafting pay if every token were right? With kernels that read all weights again for
     // every row the answer is no, and the draft never runs.

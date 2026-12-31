@@ -59,10 +59,12 @@ def test_code_without_a_kernel_for_the_layout_reads_a_copy(raw):
     # The one function that gives out addresses returns the usual order. Only the places that ask for the new order get it.
     assert "if (mp_compact_is(t)) return mp_compact_plain(t);" in src[compact.DEVICE_M]
     host = src[HOST]
-    assert host.count("mp_compact_place(") == 5
+    # The two without a rule in their line are for the M5. They follow a check of the layout, see test_t_unit.
+    after = ("share.op = op; share.a = a; share.w = mp_compact_place(w);", "ggml_metal_encoder_set_buffer(ctx->enc, mp_compact_place(w), 1);")
+    assert host.count("mp_compact_place(") == 9 and all(host.count(line) == 1 for line in after)
     for line in host.splitlines():
         if "mp_compact_place(" in line:
-            assert any(rule in line for rule in ("mp_compact_checks(lib, op) ?", "mp_compact_fits(op) ?", "small ?")), line
+            assert any(rule in line for rule in ("mp_compact_checks(lib, op) ?", "mp_compact_fits(op) ?", "small ?", "small || tiles ?", *after)), line
     names = "".join(src[f] for f in (compact.FEW, compact.ONE, compact.SHORT, MATMUL))
     for name in ("kernel_mp_compact_mv", "kernel_mp_compact_mm", *(compact.ROWS_NAME % (nt, rt) for nt in (1, 2, 4) for rt in (1, 2))):
         assert names.count(f'host_name("{name}")') == 1

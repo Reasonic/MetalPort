@@ -72,7 +72,9 @@ def patch_sources(raw, mode, ranked=False, pair=False, pieces=False):
         raise ValueError(mode)
     if pieces:
         from . import build_t_muse_halves as halves         # it starts from this function
-        return halves.patch_sources(raw, halves.MODE)
+        from . import build_t_draft_conv as draft_conv, build_t_unit_norms as unit_norms, build_t_unit_rows as unit_rows, build_t_unit_share as unit_share
+        src = draft_conv.apply(halves.patch_sources(raw, halves.MODE))
+        return unit_norms.apply(unit_share.apply(unit_rows.apply(src)))          # for the M5
     src = shared({**raw, **FAST[mode].patch_sources(raw, mode)}, pair)
     return compact.apply(few_attention.apply(cheap_checks.checks(long_prompt.few_rows(one_token.rank(src, False) if ranked else src))))
 
@@ -84,8 +86,8 @@ def build(source, release, out, fast="fastTileChain", ranked=False, pair=False, 
         raise ValueError("Use a known fast build and a separate output directory")
     if pieces is not None:
         pieces = Path(pieces).resolve()
-        if fast != halves.BASE or ranked or pair or any(not (pieces / name).is_dir() for name in halves.NAMES):
-            raise ValueError("--pieces needs the four Core ML models and no other fast option")
+        if fast != halves.BASE or ranked or pair or any(not (pieces / part / name).is_dir() for part in ("", "m5") for name in halves.NAMES):
+            raise ValueError("--pieces needs the four Core ML models of both chips and no other fast option")
     backend.check_binary(release, stock=True)
     if out.exists():
         raise FileExistsError(out)
@@ -122,6 +124,6 @@ if __name__ == "__main__":
     p.add_argument("--fast", choices=FAST, default="fastTileChain")
     p.add_argument("--ranked", action="store_true", help="fast mode with the ranked output head, for tests")
     p.add_argument("--pair", action="store_true", help="fast mode with a part of long prompts on the CPU, for tests on an M2")
-    p.add_argument("--pieces", type=Path, metavar="MODELS", help="fast mode with the Neural Engine for long Muse prompts, for tests on an M4 Max")
+    p.add_argument("--pieces", type=Path, metavar="MODELS", help="fast mode with the Neural Engine for long Muse prompts, for tests on an M4 Max or M5")
     a = p.parse_args()
     print(build(a.source, a.release, a.out, a.fast, a.ranked, a.pair, a.pieces))

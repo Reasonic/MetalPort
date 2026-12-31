@@ -233,6 +233,29 @@ A draft is often unsure between two words. A chain has to pick one, and if that 
 - **More than eight rows** need a second pass over the weights here, 98 instead of 53 ms, and pay off rarely.
 - `MP_DRAFT_TREE=0` gives the chain. Only fast mode built with `--pieces` has the tree, and only without `audit`. Other chips are not tested.
 
+### What each part brings, and where we are faster than Splash
+
+Measured on the night of 30 December 2026 on the M4 Max. One part at a time is turned off in the same build, the median of two rounds. A whole request is a prompt of 3,929 tokens and 256 new ones.
+
+| Fast mode without | Reading, tokens/s | Whole request | Writing code / JSON / a story |
+|---|---:|---:|---:|
+| nothing, all parts on | **575** | **11.3 s** | 67 / 72 / 64 |
+| the Neural Engine | 217 | 22.8 s | |
+| work on two pieces at once | 204 | 24.0 s | |
+| the processor cores | 386 | 14.7 s | |
+| our kernels for checks | 573 | 13.8 s | 43 / 46 / 41 |
+| the tree of guesses | 575 | 11.6 s | 62 / 69 / 58 |
+| weights without repeated scales | 573 | 11.6 s | 64 / 69 / 62 |
+| our attention for a few rows | 574 | 11.5 s | 66 / 72 / 63 |
+| all of these | 201 | 27.1 s | 41 / 45 / 39 |
+
+Splash with its three-round median: reading 512, whole request 11.9 s, writing 70 / 72 / 67. MetalPort in the same test: 570, 11.1 s and 67 / 70 / 68.
+
+- **Reading is where we are faster, and the processor cores make the difference.** Splash uses the GPU and the Neural Engine. Without the cores we read 386 tokens/s and would be behind it. With them it is 575.
+- **The Neural Engine alone is not enough.** It has to work on one piece while the GPU does the attention of another. If the two take turns, reading is no faster than without the Neural Engine.
+- **Writing is level, not faster.** Both engines read the weights once per step, and both keep about the same number of tokens. Our own kernels for checks bring the most, half as much speed again.
+- Parts overlap, so the losses do not add up.
+
 ## What to do, in this order
 
 1. **Separate the columns with large inputs** ([`build_t_muse_apart`](../validation/gguf/build_t_muse_apart.py), tested: 311 tokens/s within the limit). It also passed a harder question test on 30 December: [`t_muse_questions`](../validation/gguf/t_muse_questions.py) asks 840 short questions about 40 new texts of about 3,200 tokens. 489 answers were right, 483 in exact mode: +0.7 points, with 95% confidence not more than 0.7 points worse (limit 3). The test excludes heavy damage only. It did not tell `museFlat1` apart either (486 right), which lost 1.6% in perplexity. So for small losses the perplexity above counts.
