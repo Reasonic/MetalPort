@@ -174,6 +174,13 @@ def test_drafting_commands(setup, tmp_path):
     text = lambda model, arm: " ".join(map(str, ce.command(config, model, arm, tmp_path)[0]))
     assert "--spec-draft-n-max 7" in text("muse", "llama-draft@7") and "draft-dflash2" in text("muse", "llama-draft") and "draft-mtp" in text("qwen4", "llama-draft")
     assert "--mode fast --allow-untested" in text("muse", "metalport-fast") and "--allow-untested" not in text("qwen4", "metalport-fast")
+    assert "--plugin qwen4-mtp" in text("qwen4", "metalport-fast") and "draft-model" not in text("qwen4", "metalport-fast")
+    dflash = text("qwen4", "metalport-dflash@5")
+    assert "--plugin dflash2 --predictor draft --draft-model" in dflash and "--depth 5 --mode fast" in dflash and "--allow-untested" not in dflash
+    assert "metalport-dflash" not in ce.ARMS["qwen4"] and "--depth" not in text("qwen4", "metalport-dflash")
+    assert ce.missing(config, "qwen4", "metalport-dflash") is None
+    del config["models"]["qwen4"]["draft"]
+    assert "DFlash2 GGUF" in ce.missing(config, "qwen4", "metalport-dflash") and ce.missing(config, "qwen4", "metalport-fast") is None
     assert "--mode " not in text("muse", "metalport-draft") and "per_layer_token_embd" not in text("muse", "llama")
 
 
