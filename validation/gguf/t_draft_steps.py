@@ -62,6 +62,7 @@ def visit(args, backend, way, texts):
     os.environ.update(switches)
     try:
         with Engine(args.model, backend=backend, context=args.context, mode=args.mode, **options) as engine:
+            print(f"{backend.name} {way}: GPU memory in GB {engine.capabilities.get('gpu_memory')}", flush=True)
             engine.generate("Hello", max_tokens=16)
             rows, parts = [], {}
             for name, text in texts:
