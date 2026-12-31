@@ -160,6 +160,8 @@ Fast mode and drafting ran with the M2 kernels, plain exact mode without. Those 
 | Writing code / JSON / a story | **207 / 188 / 157** | 116 / 107 / 98 | 93 / 93 / 78 |
 | 3,944 tokens and a 256-token summary | **3.8 s** | 5.3 s | 5.7 s |
 
+**Why Splash writes faster:** it keeps 3.1 to 4.2 tokens per step, we keep about 2.5, and its check of eight tokens is cheaper. The first half has a cause: [the draft model got the wrong input from Qwen4](DFLASH2.md#31-december-2026-m4-max-the-draft-got-the-wrong-input).
+
 uzu is missing here. Its versions for macOS 26 (up to 0.7.7) do not have Qwen4, and those that do need macOS 27. On the M5 Max [it equalled Splash with Qwen4](#current-standing-on-the-40-core-m5-max), with its own weights.
 
 Twelve of 33 answers of exact mode differ from llama-server's chat answers here, all of the long ones. The calculation is the same: `beta_check` finds equal scores and tokens, and llama-server gives exactly MetalPort's 12 answers when it gets the same prompts through its `completion` route. In a chat it also cuts the prompt where the user's message begins, to save a checkpoint, and other pieces round differently. With checkpoints switched off it gives a third version. Muse has no such cuts, and all 33 answers were equal.

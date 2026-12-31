@@ -1,6 +1,6 @@
 # DFlash2 draft: licence and trial
 
-Trial of 27 December 2026. This replaces earlier notes that exclude DFlash2. MetalPort does not use Splash's code or services.
+Trials of 27 and 31 December 2026. This replaces earlier notes that exclude DFlash2. MetalPort does not use Splash's code or services.
 
 ## Source and licence
 
@@ -16,7 +16,42 @@ DFlash: Chen, Liang and Liu, "DFlash: Block Diffusion for Flash Speculative Deco
 
 ## Results
 
-Tested on the M5 Max on 27 December 2026. **Not adopted.** The draft runs correctly in the real engine, but requests get slower on average. Native MTP with three proposals stays the default.
+### 31 December 2026, M4 Max: the draft got the wrong input
+
+**The draft guesses better than the trial below shows.** Splash keeps 3.9 / 3.9 / 3.2 tokens per step on three texts with this same draft model and at most eight rows. We kept 2.5 / 2.7 / 2.2, and so did llama.cpp's own server (2.7 / 2.3 / 2.2). The cause is what Qwen4 hands over. It keeps four streams between its layers. llama.cpp gives the draft their plain average. The draft guesses better from the signal that the next layer's attention reads.
+
+| Handed to the draft | Steps for 256 tokens: code / JSON / a story |
+|---|---:|
+| Nothing (all zero) | 246 / 244 / 254 |
+| One stream alone, the best of four | 137 / 123 / 132 |
+| Plain average, as in llama.cpp | 103 / 94 / 116 |
+| Average of the streams at the same scale | 90 / 78 / 103 |
+| **What the attention reads** | **80 / 76 / 95** |
+| The same, one layer earlier | 113 / 111 / 118 |
+| The same, one layer later | 141 / 122 / 140 |
+| What the experts of the same or the next layer read | 104 to 129 |
+
+Seven guesses checked in every step, one run each. The outputs do not depend on it: the target checks every token. [`build_t_qwen4_draft`](../validation/gguf/build_t_qwen4_draft.py) builds it into both modes with `build_modes --pieces`. We found this by trying, not from the trainers' code, so another draft for Qwen4 may need another signal.
+
+**Speed on the M4 Max, fast mode,** tokens/s for code / JSON / a story, one run:
+
+| Draft | Guesses | Tokens/s | Step |
+|---|---:|---:|---:|
+| The model's own predictor (MTP), today's setting | 3 | 105 / 122 / 101 | 24 to 25 ms |
+| DFlash2 in 8 bits | 3 | **113 / 117 / 108** | 23.5 ms |
+| DFlash2 in 8 bits | 5 | 113 / 116 / 91 | 28 ms |
+| DFlash2 in 8 bits | 7 | 109 / 112 / 91 | 30 ms |
+| Splash 1.9.2, three rounds | up to 15 | 207 / 188 / 157 | about 20 ms |
+
+`t_draft_convert.py ... q8` writes the draft in 8 bits: 561 instead of 801 MB, 4.2 instead of 4.9 ms per pass. In exact mode the own predictor stays faster (83 / 97 / 74 against 82 / 84 / 73).
+
+**What is left is the price of a check.** Eight rows take us 26 ms without the draft. Splash's log gives 18.9 ms for a whole step of eight rows and 24.9 for sixteen. At its price our guesses would give about 140 to 170 tokens/s (calculated). None of the existing kernel parts (`MP_M2_NO`) changes the time of eight rows. About a third of it goes to the experts, the rest to many small operations.
+
+The trial below ran with the plain average, so its verdict has to be checked again on an M5.
+
+### 27 December 2026, M5 Max
+
+**Not adopted.** The draft runs correctly in the real engine, but requests get slower on average. Native MTP with three proposals stays the default.
 
 Mean time for a whole request against native MTP 3 on the same Metal kernels, over 14 prompts (12 fresh ones plus the 16K and 32K benchmark prompts). A plus means slower.
 

@@ -1,8 +1,9 @@
 """Write the DFlash2 draft as a local GGUF. Tokenizer fields come from the target GGUF.
 
-usage: t_draft_convert.py GGUF_PY_DIR TARGET.gguf DRAFT_DIR OUT.gguf
+usage: t_draft_convert.py GGUF_PY_DIR TARGET.gguf DRAFT_DIR OUT.gguf [q8]
 Same names and types as llama.cpp's own converter in BF16 mode, except that the
-small convolution bases are stored as FP32, which is exact.
+small convolution bases are stored as FP32, which is exact. With q8 the large matrices
+are stored in 8 bits (Q8_0): 561 instead of 801 MB, and as good on three texts.
 """
 import hashlib
 import json
@@ -55,7 +56,14 @@ def widen(bits):
     return (bits.astype("<u4") << 16).view("<f4")
 
 
-def convert(lib, target, folder, out):
+def large(name):
+    """The matrices worth storing in 8 bits. The convolutions and the selector stay as they are."""
+    return name == "fc.weight" or name.split(".")[-2] in ("ffn_up", "ffn_down", "ffn_gate", "attn_q", "attn_k", "attn_v", "attn_output")
+
+
+def convert(lib, target, folder, out, small=""):
+    if small not in ("", "q8"):
+        raise ValueError("The last word can only be q8")
     sys.path.insert(0, str(lib))
     import gguf
     weights = Path(folder) / "model.safetensors"
@@ -66,7 +74,7 @@ def convert(lib, target, folder, out):
     w = gguf.GGUFWriter(str(out), "dflash")
     w.add_name("Qwen4-35B-A3B-DFlash2")
     w.add_license("apache-2.0")
-    w.add_file_type(gguf.LlamaFileType.MOSTLY_BF16)
+    w.add_file_type(gguf.LlamaFileType.MOSTLY_Q8_0 if small else gguf.LlamaFileType.MOSTLY_BF16)
     w.add_block_count(c["num_hidden_layers"])
     w.add_context_length(c["max_position_embeddings"])
     w.add_embedding_length(c["hidden_size"])
@@ -99,6 +107,9 @@ def convert(lib, target, folder, out):
         new = rename(name)
         if len(shape) == 1 or new.endswith("_conv_base"):
             w.add_tensor(new, widen(bits).reshape(shape))
+        elif small and large(new):
+            kind = gguf.GGMLQuantizationType.Q8_0
+            w.add_tensor(new, gguf.quants.quantize(widen(bits).reshape(shape), kind), raw_dtype=kind)
         else:
             raw = bits.reshape(shape).view(np.uint8).reshape(*shape[:-1], shape[-1] * 2)
             w.add_tensor(new, raw, raw_dtype=gguf.GGMLQuantizationType.BF16)
@@ -112,4 +123,4 @@ def convert(lib, target, folder, out):
 
 
 if __name__ == "__main__":
-    convert(*map(Path, sys.argv[1:]))
+    convert(*map(Path, sys.argv[1:5]), *sys.argv[5:])
