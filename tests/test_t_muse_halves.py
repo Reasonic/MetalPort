@@ -1,6 +1,7 @@
 """The sources of Muse prompts in pieces, and the order of their steps. Nothing here uses the GPU or the Neural Engine."""
 import os
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
@@ -79,6 +80,23 @@ def test_shares_fit_the_kernels():
 
 
 def test_the_engine_uses_it_on_an_m4_max_only():
-    for chip, system, right in (("Apple M4 Max", "26.5", True), ("Apple M4 Max", "15.7", False), ("Apple M4", "26.5", False), ("Apple M5 Max", "26.5", False), ("Apple M2", "26.5", False)):
-        with patch.object(engine, "_chip", return_value=chip.split()), patch.object(engine.platform, "mac_ver", return_value=(system, ("", "", ""), "arm64")):
+    for chip, right in (("Apple M4 Max", True), ("Apple M4", False), ("Apple M4 Pro", False), ("Apple M5 Max", False), ("Apple M2", False)):
+        with patch.object(engine, "_chip", return_value=chip.split()):
             assert engine._is_m4_max() is right
+
+
+def test_the_version_of_macos():
+    for text, version in (("26.5.1\n", 26), ("15.7\n", 15), ("13.3\n", 13), ("", 0)):
+        with patch.object(engine.subprocess, "run", return_value=SimpleNamespace(stdout=text)):
+            assert engine._macos() == version
+
+
+@pytest.mark.parametrize("chip, macos, share, unit", [("Apple M4 Max", 26, True, "1"), ("Apple M4 Max", 15, False, "1"), ("Apple M4 Max", 13, False, "1"), ("Apple M2", 26, False, None)])
+def test_older_macos_keeps_the_gpu_kernels(tmp_path, chip, macos, share, unit):
+    """Only the Neural Engine part needs macOS 26."""
+    (tmp_path / "share").mkdir()
+    with patch.object(engine, "_chip", return_value=chip.split()), patch.object(engine, "_macos", return_value=macos):
+        env = engine._pieces(tmp_path, {})
+        assert engine._pieces(tmp_path / "share", {}) == {}         # a build without --pieces
+        assert engine._pieces(tmp_path, {"MP_M2_UNIT": "0"}).get("MP_M2_UNIT", "0") == "0"
+    assert ("MP_SHARE" in env, env.get("MP_M2_UNIT")) == (share, unit)

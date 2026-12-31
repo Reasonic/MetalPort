@@ -1,22 +1,20 @@
 """m4Checks: cheaper checks of 2 to 16 drafted tokens for Q4_K on Macs without a GPU matrix unit. NOT bit-exact, fast mode only.
 
 Stock's few-row kernel turns every Q4_K weight into FP32 with its scale and minimum and multiplies that. Here the matrix products
-take the 4-bit code itself, minus 8, as FP16. The scale is applied to the sum of 32 or 64 columns, and the rest of the minimum through
-the sum of the inputs of these columns. Weights stay exact, only the order of the additions and roundings changes.
-  two   a scale for every 32 weights, for any Q4_K file
-  one   a scale for every 64, for files in which all groups of a block share scale and minimum, such as the published Muse file
-  fp16  the same with the inputs as FP16
-Only "one" is built into fast mode, and only with MP_M2_UNIT=1. MP_M2_NO=CHECKS turns it off.
+take the 4-bit code itself. With 8 tokens the arithmetic is the limit, not the memory (without any reads a product takes nearly as long),
+and unpacking is a large part of it. So two codes at a time become FP16 numbers with a shift, an AND and an OR: their bits are the upper
+bits of the fraction of 8 + code/2. The scale is applied to the sum of 128 columns, for more than 8 rows of 64, and the 8 and the minimum
+through the sum of the inputs of these columns. Weights stay exact, only the order of the additions and roundings changes.
+For files in which all groups of a block share scale and minimum, such as the published Muse file.
+Built into fast mode, only with MP_M2_UNIT=1. MP_M2_NO=CHECKS turns it off.
 
-Measured on an M4 Max with 32 GPU cores and macOS 26.5, 8 rows, stock against "one":
-  6656 x 19968   0.36 -> 0.25 ms
-  19968 x 6656   0.43 -> 0.26 ms
-  6656 x 4096    0.06 -> 0.05 ms       16 rows gain 6 to 15%
-  Muse checks 8 tokens in 56 ms instead of 75, and fast mode writes code, JSON and a story with 61, 67 and 62 tokens/s, before 40, 49 and 44.
-Scores of 4,096 tokens read 8 at a time, against stock reading them at once: perplexity -0.002% +- 0.005 (docs)
-and +0.004% +- 0.005 (code), the same best token for 100% and 99.95%.
-Early loads, whole ranges of columns for each SIMD group, 4 or 16 groups and 64 rows were not faster. Reading the weights is the limit.
-"two" is no faster than stock for most shapes.
+Measured on an M4 Max with 32 GPU cores and macOS 26.5, 8 rows, ms for stock, the first version (codes minus 8 by conversion, a scale for
+every 64 columns), this one, and this one without unpacking (wrong results, the floor of this design):
+  6656 x 19968   0.36    0.253   0.240   0.23
+  19968 x 6656   0.43    0.265   0.242   0.23
+  6656 x 4096    0.071   0.057   0.054   0.05
+FP16 inputs, or half of the SIMD groups in FP16, gained at most 0.004 ms. 256 columns with one scale were slower.
+Early loads, 4 or 16 groups and 64 rows were not faster either.
 usage: python -m validation.gguf.build_t_m4_checks METAL_SRC FOLDER   writes FOLDER/checks.metal for t_muse_rows.mm
 """
 import sys
@@ -29,8 +27,9 @@ from .build_t_muse_rows import AUTO, BASE, DEVICE, FUNCTION, KERNELS as FEW
 
 KERNELS = r"""
 // Lane (fm, fn) of a simdgroup holds the codes of weight row fm: bytes 8*(fn/2) .. +7 of the 32 bytes of 64 columns.
-// Step s of the first four multiplies columns 4*j + s (low halves of the bytes), step s of the last four columns 32 + 4*j + s.
-template<short NT, short RT, bool ONE, typename IN, typename IN4>
+// Matrix a of step s multiplies columns 4*j + s (low halves of the bytes), matrix b columns 32 + 4*j + s.
+// SPAN chunks of 64 columns share a scale and stay in one SIMD group.
+template<short NT, short RT, short SPAN>
 kernel void kernel_mp_rows_q4_K(
         constant ggml_metal_kargs_mul_mv_ext & args, device const char * src0, device const char * src1, device char * dst, device const char * src2,
         threadgroup char * shmem [[threadgroup(0)]], uint3 tgpig [[threadgroup_position_in_grid]],
@@ -42,58 +41,56 @@ kernel void kernel_mp_rows_q4_K(
     device const float4 * x[RT][2];
     FOR_UNROLL (short r = 0; r < RT; ++r) FOR_UNROLL (short e = 0; e < 2; ++e) x[r][e] = (device const float4 *) mul_mv_mma_src1_row(tile, args, src1, r, e) + tile.fm;
     float acc[RT][NT][2] = {};
-    const int chunks = args.ne00/64;
-    for (int g = sgitg; g < chunks; g += NSG) {
-        const short p = g%4;
-        simdgroup_matrix<IN, 8, 8> in[RT][8];
-        float2 sums[RT][2];         // of the inputs of 32 columns, for the two tokens of this lane
-        FOR_UNROLL (short r = 0; r < RT; ++r) {
-            float4 v[2][2];
-            FOR_UNROLL (short h = 0; h < 2; ++h) {
-                FOR_UNROLL (short e = 0; e < 2; ++e) v[h][e] = x[r][e][16*g + 8*h];
-                FOR_UNROLL (short s = 0; s < 4; ++s) FOR_UNROLL (short e = 0; e < 2; ++e) in[r][4*h + s].thread_elements()[e] = IN(v[h][e][s]);
-                sums[r][h] = float2(dot(v[h][0], float4(1)), dot(v[h][1], float4(1)));
+    const int spans = args.ne00/(64*SPAN);
+    for (int g = sgitg; g < spans; g += NSG) {
+        simdgroup_float8x8 sum[NT][RT];
+        float2 sums[RT];
+        FOR_UNROLL (short r = 0; r < RT; ++r) { sums[r] = 0; FOR_UNROLL (short t = 0; t < NT; ++t) sum[t][r] = make_filled_simdgroup_matrix<float, 8>(0.0f); }
+        FOR_UNROLL (short c = 0; c < SPAN; ++c) {
+            const int at = g*SPAN + c;
+            simdgroup_float8x8 in[RT][8];
+            FOR_UNROLL (short r = 0; r < RT; ++r) FOR_UNROLL (short h = 0; h < 2; ++h) FOR_UNROLL (short e = 0; e < 2; ++e) {
+                const float4 v = x[r][e][16*at + 8*h];
+                FOR_UNROLL (short s = 0; s < 4; ++s) in[r][4*h + s].thread_elements()[e] = v[s];
+                sums[r][e] += dot(v, float4(1));
             }
-            if (ONE) sums[r][0] += sums[r][1];
-            FOR_UNROLL (short h = 0; h < (ONE ? 1 : 2); ++h) {
-                sums[r][h] += simd_shuffle_xor(sums[r][h], 2);
-                sums[r][h] += simd_shuffle_xor(sums[r][h], 4);
-                sums[r][h] += simd_shuffle_xor(sums[r][h], 16);
+            FOR_UNROLL (short t = 0; t < NT; ++t) {
+                const ushort4 q = *(device const ushort4 *)(w[t][at/4].qs + 32*(at%4) + 4*tile.fn);
+                // Two codes at once: their four bits become the upper bits of an FP16 fraction, which gives 8 + code/2.
+                FOR_UNROLL (short s = 0; s < 4; ++s) {
+                    const uint two = as_type<uint>(s < 2 ? q.xz : q.yw);
+                    const uint low = s%2 ? two >> 2 : two << 6, high = s%2 ? two >> 6 : two << 2;
+                    simdgroup_half8x8 a, b;
+                    const half2 l = as_type<half2>((low & 0x03c003c0u) | 0x48004800u), u = as_type<half2>((high & 0x03c003c0u) | 0x48004800u);
+                    a.thread_elements()[0] = l.x; a.thread_elements()[1] = l.y; b.thread_elements()[0] = u.x; b.thread_elements()[1] = u.y;
+                    FOR_UNROLL (short r = 0; r < RT; ++r) { simdgroup_multiply_accumulate(sum[t][r], a, in[r][s], sum[t][r]); simdgroup_multiply_accumulate(sum[t][r], b, in[r][4 + s], sum[t][r]); }
+                }
             }
         }
+        FOR_UNROLL (short r = 0; r < RT; ++r) {
+            sums[r] += simd_shuffle_xor(sums[r], 2);
+            sums[r] += simd_shuffle_xor(sums[r], 4);
+            sums[r] += simd_shuffle_xor(sums[r], 16);
+        }
         FOR_UNROLL (short t = 0; t < NT; ++t) {
-            device const block_q4_K & from = w[t][g/4];
-            const uint2 q = *(device const uint2 *)(from.qs + 32*p + 4*tile.fn);
-            const float2 whole = float2(from.d, from.dmin);
-            simdgroup_float8x8 sum[RT];
-            FOR_UNROLL (short h = 0; h < 2; ++h) {
-                if (h == 0 || !ONE) FOR_UNROLL (short r = 0; r < RT; ++r) sum[r] = make_filled_simdgroup_matrix<float, 8>(0.0f);
-                const uint2 part = (h ? q >> 4 : q) & 0x0f0f0f0fu;
-                const half4 a = half4(as_type<uchar4>(part.x)) - 8, b = half4(as_type<uchar4>(part.y)) - 8;
-                FOR_UNROLL (short s = 0; s < 4; ++s) {
-                    simdgroup_half8x8 code;
-                    code.thread_elements()[0] = a[s];
-                    code.thread_elements()[1] = b[s];
-                    FOR_UNROLL (short r = 0; r < RT; ++r) simdgroup_multiply_accumulate(sum[r], code, in[r][4*h + s], sum[r]);
-                }
-                if (ONE && h == 0) continue;
-                const float2 scale = whole*float2(ONE ? uchar2(from.scales[0] & 63, from.scales[4] & 63) : get_scale_min_k4_just2(2*p, h, from.scales));
-                const float rest = 8*scale.x - scale.y;
-                FOR_UNROLL (short r = 0; r < RT; ++r) FOR_UNROLL (short e = 0; e < 2; ++e)
-                    acc[r][t][e] = fma(scale.x, sum[r].thread_elements()[e], fma(rest, sums[r][ONE ? 0 : h][e], acc[r][t][e]));
-            }
+            device const block_q4_K & from = w[t][g*SPAN/4];
+            const float2 scale = float2(from.d, from.dmin)*float2(from.scales[0] & 63, from.scales[4] & 63);
+            const float rest = -16*scale.x - scale.y;
+            FOR_UNROLL (short r = 0; r < RT; ++r) FOR_UNROLL (short e = 0; e < 2; ++e)
+                acc[r][t][e] = fma(2*scale.x, sum[t][r].thread_elements()[e], fma(rest, sums[r][e], acc[r][t][e]));
         }
     }
     mul_mv_mma_store<NT, RT>(acc, args, src2, dst, shmem, tile, tiisg, sgitg);
 }
 @NAMES@
 """
-NAME = 'template [[host_name("kernel_mp_rows_q4_K_%s_nt%d_rt%d")]] kernel mul_mv_mma_t kernel_mp_rows_q4_K<%d, %d, %s, %s, %s>;'
-KINDS = {"two": ("false", "float", "float4"), "one": ("true", "float", "float4"), "fp16": ("true", "half", "half4")}
+NAME = 'template [[host_name("kernel_mp_rows_q4_K_bits_nt%d_rt%d")]] kernel mul_mv_mma_t kernel_mp_rows_q4_K<%d, %d, %d>;'
 
 
-def kernels(kinds=KINDS):
-    return KERNELS.replace("@NAMES@", "\n".join(NAME % (kind, nt, rt, nt, rt, *KINDS[kind]) for kind in kinds for nt in (1, 2, 4) for rt in (1, 2)))
+def kernels():
+    """Up to 8 rows take 128 columns with one scale. For 16 rows that needs too many registers."""
+    return KERNELS.replace("@NAMES@", "\n".join(NAME % (nt, rt, nt, rt, 2 if rt == 1 else 1) for nt in (1, 2, 4) for rt in (1, 2)))
+
 
 CODE = r"""
 static bool mp_checks_on(ggml_metal_library_t lib, const ggml_tensor * op) {
@@ -112,9 +109,9 @@ def checks(src):
     first = text.index("static bool mp_muse_even(")
     even = text[first:text.index("\n}\n", text.index("static bool mp_muse_uniform(")) + 3]
     device = replace_once(src[DEVICE].replace(one_token.PART, ""), FUNCTION, one_token.PART + even + CODE + FUNCTION)
-    device = replace_once(device, AUTO, AUTO + "    if (op->src[0]->ne[0] > 8192 && tiling.nt == 4 && mp_checks_on(lib, op)) tiling.nt = 2;     // fastest for 19,968 columns\n")
-    device = replace_once(device, BASE, BASE + '    if (mp_checks_on(lib, op)) snprintf(base, 256, "kernel_mp_rows_q4_K_one_nt%d_rt%d", nt, rt);\n')
-    return {**src, DEVICE: INCLUDES + device, FEW: src[FEW] + kernels(("one",))}
+    device = replace_once(device, AUTO, AUTO + "    if ((op->src[0]->ne[0] > 8192 || tiling.rt == 1) && tiling.nt == 4 && mp_checks_on(lib, op)) tiling.nt = 2;     // fewer registers\n")
+    device = replace_once(device, BASE, BASE + '    if (mp_checks_on(lib, op)) snprintf(base, 256, "kernel_mp_rows_q4_K_bits_nt%d_rt%d", nt, rt);\n')
+    return {**src, DEVICE: INCLUDES + device, FEW: src[FEW] + kernels()}
 
 
 def write(src, out):

@@ -4,7 +4,6 @@ import codecs
 import json
 import os
 from pathlib import Path
-import platform
 import subprocess
 import tempfile
 import threading
@@ -128,8 +127,28 @@ def _chip_is_m2():
 
 
 def _is_m4_max():
-    """The only chip that the shares of a backend built with --pieces are measured on. 8-bit inputs need macOS 26."""
-    return _chip()[:3] == ["Apple", "M4", "Max"] and int(platform.mac_ver()[0].split(".")[0] or 0) >= 26
+    return _chip()[:3] == ["Apple", "M4", "Max"]
+
+
+def _macos():
+    """The main version of macOS. platform.mac_ver() can say 16 for 26, depending on how Python was built."""
+    version = subprocess.run(["sysctl", "-n", "kern.osproductversion"], capture_output=True, text=True).stdout
+    return int(version.split(".")[0]) if version[:1].isdigit() else 0
+
+
+def _pieces(root, env):
+    """What a backend built with --pieces needs. It is measured on an M4 Max only, other chips get nothing.
+
+    The GPU kernels work on every macOS that MetalPort supports. Core ML takes 8-bit inputs
+    for the Neural Engine from macOS 26 on. Before that the GPU reads the whole prompt.
+    """
+    share = root / "share"
+    if not share.is_dir() or not _is_m4_max():
+        return {}
+    more = {"MP_M2_UNIT": env.get("MP_M2_UNIT", "1")}
+    if _macos() >= 26:
+        more["MP_SHARE"] = str(share)
+    return more
 
 
 class Engine:
@@ -301,10 +320,7 @@ class Engine:
             if b"MP_MTP_RETAIN_FIRST" not in (root / WORKER).read_bytes():
                 raise ValueError("Rebuild the worker to retain the first draft row")
             env["MP_MTP_RETAIN_FIRST"] = "1"
-        if (root / "share").is_dir() and _is_m4_max():
-            # Built with --pieces: long Muse prompts on the GPU and the Neural Engine, and with them the kernels for this chip.
-            env["MP_SHARE"] = str(root / "share")
-            env.setdefault("MP_M2_UNIT", "1")
+        env.update(_pieces(root, env))
         batch = opt["batch"]
         if not batch and mode == "fast" and self.plugin == "dflash2" and _chip_is_m2():
             batch = DRAFT_BATCH
