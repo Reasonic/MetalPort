@@ -222,6 +222,23 @@ A Q4_K block has room for eight scales and eight minimums. In the Muse file and 
 - **Code that does not know the layout** gets a copy of the matrix in the usual one, so it stays right and costs memory only. In all tests with Muse no copy was needed. [`t_compact_check`](../validation/gguf/t_compact_check.cpp) tries every row count, a view and a matrix with several scales.
 - It works only with files like this one. Others stay as they are. It is part of fast mode with `MP_M2_UNIT=1`, which the engine sets on an M4 Max for builds with `--pieces`. `MP_M2_NO=COMPACT` turns it off. The kernels use nothing that needs macOS 26. They were run on the M4 Max only.
 
+### Inputs in 16 bits for checks on the M4 Max
+
+A check of 16 rows needed two readings of the weights here, and its kernel shuffled the inputs and added them up again for every 16 rows of weights. [`build_t_m4_half`](../validation/gguf/build_t_m4_half.py) prepares the inputs once for each product: 16-bit numbers with a factor for every token, and their sums over 256 columns.
+
+| M4 Max with 32 GPU cores, one product alone, ms | 16 rows | 8 rows |
+|---|---:|---:|
+| 6656 x 19968 | 0.449 → 0.374 | 0.232 → 0.207 |
+| 19968 x 6656 | 0.489 → 0.378 | 0.240 → 0.210 |
+| 6656 x 4096 | 0.112 → 0.084 | 0.057 → 0.056 |
+
+- **Writing:** steps with mostly 8 rows take 61 instead of 64 ms. Checks of 16 rows pay off more often, and the engine finds that out by itself when it starts.
+- **Perplexity against llama.cpp** on documents, 4 pieces of 4,096 tokens: +0.020% ± 0.018 with 8 rows at a time and +0.020% ± 0.018 with 16 (limit 1%). The most likely token was the same in 99.99% of places.
+- Taking the norms and SwiGLU into the same pass, as on the M5, made steps 0.6 to 0.8 ms longer here. It stays off, `MP_HALF_ROWS=2` turns it on, and `MP_HALF_ROWS=0` turns all of it off.
+- Only fast mode has it, only for weights in the compact order, and only on Macs without a matrix unit where the M2 parts are on. The shaders compile for macOS 13 to 15, but they were run on macOS 26 only.
+
+**Tried on the M5 and left out: a small copy of the output matrix for the draft.** With 2 of the 4 bits of each weight ([`build_t_draft_copy`](../validation/gguf/build_t_draft_copy.py), 357 MB) the product alone took 3.8 instead of 5.0 ms. In the engine a draft took 21.5 instead of 21.4 ms, so nothing was gained.
+
 ### A tree of guesses
 
 A draft is often unsure between two words. A chain has to pick one, and if that is wrong, all later guesses are lost. A check of 8 rows costs the same whatever they hold, so [`build_t_tree`](../validation/gguf/build_t_tree.py) lets some rows hold the second choice. The rows of a branch see the text and their own ancestors only.
