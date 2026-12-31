@@ -60,6 +60,10 @@ The trial below ran with the plain average, so its verdict has to be checked aga
 | DFlash2, always 3 guesses | 110.7 | 114 | 117 | **109** | 125 | **105** | 104 | 111 | 104 |
 | **DFlash2, the engine chooses** | **113.8** | **119** | **128** | 106 | **129** | 103 | **109** | 114 | **108** |
 
+**Why answers can differ in fast mode:** its scores change in the last digits with the number of rows checked together (by at most 0.003 in a test of 48 positions), and that number follows measured times, so two almost equal tokens can change places from run to run. With always 8 rows four runs gave the same eight answers, and in exact mode, also with always 8 rows, all eight equal plain generation (160 tokens each).
+
+**Memory:** Qwen4 needs less with DFlash2 than with its own predictor, probably because the predictor's layers then stay unloaded: 21.7 against 23.3 GB at the peak with a context of 4,096, and 21.7 against 23.9 GB with 16,384 (M4 Max, 2,880 tokens read, 300 written, one run).
+
 Later changes of the same day are measured one by one, each against the version without it, in turns:
 
 | Change | Before | After | Test |
