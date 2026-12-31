@@ -19,7 +19,7 @@
 typedef std::vector<float> Values;
 constexpr int TOKENS = 2048, KEEP = 128, ROWS = 256;
 static const char * KINDS[] = {"attn_qkv_gate.weight", "ssm_out.weight", "attn_q.weight", "attn_output.weight"};
-struct Product { int K = 0; Values x, w, peak; };      // peak: the largest |x|/size of each column over all tokens of the batch
+struct Product { int K = 0; Values x, w, peak, top, size; };      // top, size: the largest weight of each column and its root mean square, over all rows. peak: the largest |x|/size of each column over all tokens of the batch
 static std::map<std::pair<int, int>, Product> products;
 
 static bool watch(ggml_tensor * t, bool ask, void *) {
@@ -40,11 +40,14 @@ static bool watch(ggml_tensor * t, bool ask, void *) {
         if (n % (N/KEEP) == 0) p.x.insert(p.x.end(), v, v + K);
     }
     const size_t row = ggml_row_size(w->type, K); std::vector<char> raw(row); Values one(K);
-    for (int i = 0; i < ROWS; ++i) {
-        ggml_backend_tensor_get(w, raw.data(), size_t(i)*(M/ROWS)*row, row);
+    p.top.assign(K, 1e-30f); p.size.assign(K, 1e-30f);
+    for (int i = 0; i < M; ++i) {
+        ggml_backend_tensor_get(w, raw.data(), size_t(i)*row, row);
         ggml_get_type_traits(w->type)->to_float(raw.data(), one.data(), K);
-        p.w.insert(p.w.end(), one.begin(), one.end());
+        for (int k = 0; k < K; ++k) { p.top[k] = std::max(p.top[k], std::fabs(one[k])); p.size[k] += one[k]*one[k]/M; }
+        if (i % (M/ROWS) == 0) p.w.insert(p.w.end(), one.begin(), one.end());
     }
+    for (float & v : p.size) v = std::sqrt(v);
     return true;
 }
 static Values times(const Values & x, const Values & w, int K) {
@@ -78,6 +81,14 @@ static Values apart(const Product & p, int most, const std::function<Values(Valu
     return y;
 }
 
+// Every column of the weights is divided by a scale of its own and its inputs are multiplied by it. Same cost, but a row's weights are closer in size.
+static Values level(const Product & p, const Values & scale, float power, float steps) {
+    Values x = p.x, w = p.w;
+    for (size_t i = 0; i < w.size(); ++i) w[i] /= std::pow(scale[i % p.K], power);
+    for (size_t i = 0; i < x.size(); ++i) x[i] *= std::pow(scale[i % p.K], power);
+    return times(steps > 0 ? rounded(x, p.K, p.K, steps) : x, rounded(w, p.K, p.K), p.K);
+}
+
 int main(int argc, char ** argv) {
     if (argc < 3) return 2;
     llama_log_set([](ggml_log_level level, const char * text, void *) { if (level >= GGML_LOG_LEVEL_ERROR) fputs(text, stderr); }, nullptr);
@@ -109,6 +120,10 @@ int main(int argc, char ** argv) {
             {"both, 64 apart (now)", [&](const Product & p) { return apart(p, 64, by(p.K, p.K), by(p.K, p.K)); }},
             {"now, few exact weights", [&](const Product & p) { return apart(p, 64, by(p.K, p.K), by(p.K, p.K), false); }},
             {"both, 256 apart", [&](const Product & p) { return apart(p, 256, by(p.K, p.K), by(p.K, p.K)); }},
+            {"level by top^0.5", [&](const Product & p) { return level(p, p.top, .5f, 16256); }},
+            {"level by top", [&](const Product & p) { return level(p, p.top, 1, 16256); }},
+            {"level by rms^0.5", [&](const Product & p) { return level(p, p.size, .5f, 16256); }},
+            {"level by rms", [&](const Product & p) { return level(p, p.size, 1, 16256); }},
             {"inputs 15 bits, 0 apart", [&](const Product & p) { return apart(p, 0, by(p.K, p.K, 16256), by(p.K, p.K)); }},
         };
         printf("== %s\n%-26s", argv[a], "error in %, median/most");

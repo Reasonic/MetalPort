@@ -392,21 +392,40 @@ static void mp_read_join(ggml_metal_op_t ctx, size_t count) {
     open.erase(open.begin(), open.begin() + count);
     ggml_metal_op_concurrency_reset(ctx);
 }
-// Before a node is encoded: everything that it, or a node calculated with it, reads or writes has to be complete. Some kernels look ahead a few nodes.
+// A product with the shape and the weights of those that are handed over.
+static bool mp_read_large(const ggml_tensor * t) {
+    static const int shapes[][2] = {@SHAPES@};
+    if (t->op != GGML_OP_MUL_MAT || t->src[0]->op != GGML_OP_NONE || (t->src[0]->type != GGML_TYPE_Q5_K && t->src[0]->type != GGML_TYPE_Q8_0) || t->src[1]->ne[1] < @LEAST@) return false;
+    for (const auto & s : shapes) if (t->src[0]->ne[0] == s[0] && t->src[0]->ne[1] == s[1]) return true;
+    return false;
+}
+static bool mp_read_needs(const ggml_tensor * node, const ggml_tensor * product) {
+    bool apart = node != product && mp_apart(node, product);
+    for (const auto * src : node->src) apart = apart && (!src || mp_apart(src, product));
+    return !apart;
+}
+// Before a node is encoded: everything that it, or a node calculated with it, reads or writes has to be complete. Some kernels take a few nodes together,
+// but none goes on past a product that is handed over: without this limit the opening of a piece waited for the output product of the other one.
 static void mp_read_settle(ggml_metal_op_t ctx, int idx) {
     auto & open = mp_read_all.open;
     if (open.empty()) return;
     if (mp_read_all.graph != mp_pair_graph()) { open.clear(); return; }
+    const bool large = mp_read_large(ctx->node(idx));       // goes with products of the same input at most
     size_t need = 0;
     for (int j = idx; j < std::min(idx + 12, ctx->n_nodes()); ++j) {
         const auto * node = ctx->node(j);
-        for (size_t i = need; i < open.size(); ++i) {
-            bool apart = node == open[i].op || mp_apart(node, open[i].op);
-            for (const auto * src : node->src) apart = apart && (!src || mp_apart(src, open[i].op));
-            if (!apart) need = i + 1;
-        }
+        if (j > idx && mp_read_large(node)) break;
+        if (j > idx && large && (node->op != GGML_OP_MUL_MAT || node->src[1] != ctx->node(idx)->src[1])) break;
+        for (size_t i = need; i < open.size(); ++i) if (node != open[i].op && mp_read_needs(node, open[i].op)) need = i + 1;
     }
     mp_read_join(ctx, need);
+}
+// After it: did the nodes calculated with it need a product that is still under way? Then the result would be wrong.
+static void mp_read_check(ggml_metal_op_t ctx, int idx, int count) {
+    const auto & all = mp_read_all;
+    if (all.open.empty() || all.graph != mp_pair_graph()) return;
+    for (int j = idx + 1; j < idx + count; ++j) for (const auto & work : all.open)
+        if (mp_read_needs(ctx->node(j), work.op)) GGML_ABORT("MetalPort: %s was calculated before its input from the Neural Engine", ctx->node(j)->name);
 }
 // Hands a product to the Neural Engine. Returns whether it did.
 static bool mp_read_begin(ggml_metal_op_t ctx, int idx) {
@@ -544,10 +563,11 @@ def metal(src):
     shapes = ", ".join("{%d, %d}" % s for s in SHAPES)
     host = src[HOST]
     mark = "// Neighbours with the same input: all are prepared, then all are calculated. Returns the number of nodes, or 0.\n"
-    host = replace_once(host, mark, fill(HOST_CODE, LEAST=LEAST) + mark)
+    host = replace_once(host, mark, fill(HOST_CODE, SHAPES=shapes, LEAST=LEAST) + mark)
     host = replace_once(host, "        if (mp_slim_encode(ctx, op)) return 1;\n", "        if (mp_read_begin(ctx, idx)) return 1;\n        if (mp_slim_encode(ctx, op)) return 1;\n")
     host = replace_once(host, "\n    mp_share_settle(ctx, idx);\n", "\n    mp_share_settle(ctx, idx);\n    mp_read_settle(ctx, idx);\n")
-    host = replace_once(host, "struct ggml_metal_op {\n", "static void mp_read_settle(ggml_metal_op_t ctx, int idx);\nstruct ggml_metal_op {\n")
+    host = replace_once(host, "struct ggml_metal_op {\n", "static void mp_read_settle(ggml_metal_op_t ctx, int idx);\nstatic void mp_read_check(ggml_metal_op_t ctx, int idx, int count);\nstruct ggml_metal_op {\n")
+    host = replace_once(host, "    if (idx + res > ctx->n_nodes()) {\n        GGML_ABORT(\"fusion error", "    mp_read_check(ctx, idx, res);\n    if (idx + res > ctx->n_nodes()) {\n        GGML_ABORT(\"fusion error")
     src[HOST] = host
     src[MATMUL] += KERNELS
     mark = "void mp_pair_join (ggml_metal_encoder_t encoder);\n"

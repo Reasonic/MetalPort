@@ -1,6 +1,7 @@
 """The sources of Qwen4 prompts in pieces, and the order of their steps. Nothing here uses the GPU or the Neural Engine."""
 import os
 from pathlib import Path
+import subprocess
 
 import pytest
 
@@ -95,7 +96,6 @@ def test_steps_come_in_an_order_that_every_piece_can_follow(count, layers=5):
 
 
 def test_piece_sizes_cover_the_prompt_and_fit_the_models(tmp_path):
-    import subprocess
     text = pieces.CODE[pieces.CODE.index("static int mp_piece_sizes("):pieces.CODE.index("ggml_tensor * llama_model_qwen4exp::graph::mp_product")]
     text = pieces.fill(text, LARGE=pieces.SIZES[0], LEAST=pieces.LEAST, MOST=pieces.MOST)
     (tmp_path / "sizes.cpp").write_text("#include <algorithm>\n#include <cstdio>\n#include <cstdlib>\n" + text +
@@ -113,7 +113,6 @@ def test_piece_sizes_cover_the_prompt_and_fit_the_models(tmp_path):
 @pytest.mark.parametrize("rounded, cache", [(True, 0), (True, 1), (False, 0)])
 def test_fast_mode_without_a_cache_reads_without_extra_stops(tmp_path, rounded, cache):
     """Compiles the loop of the shipped worker."""
-    import subprocess
     from validation.gguf import build_t_expert_worker as worker
     cpp, _ = worker.sources("safe4")
     loop = cpp[cpp.index("    std::vector<int> stops;"):cpp.index("    const int rows=int(")] + cpp[cpp.index("    std::vector<int> ends;\n    for (int i=0; i<n;)"):cpp.index("    ProposalSource * stateful")]
@@ -141,3 +140,44 @@ def test_two_parts_of_an_input_are_as_good_as_15_bits():
     one = np.rint(x/(step*128)) @ codes.T*step*128*scale.T
     error = lambda a: np.linalg.norm(a - want)/np.linalg.norm(want)
     assert error(got) < 1e-3 and error(one) > 20*error(got)
+
+
+def test_only_nodes_that_need_a_product_wait_for_it(tmp_path):
+    """The opening of a piece does not wait for the other piece's output product, which is read right behind the next handed-over product."""
+    from validation.gguf.build_t_cores import fill
+    code = fill(pieces.HOST_CODE, SHAPES=", ".join("{%d, %d}" % s for s in pieces.SHAPES), LEAST=pieces.LEAST)
+    rule = code[code.index("static void mp_read_join("):code.index("// Hands a product to the Neural Engine.")]
+    (tmp_path / "t.cpp").write_text(r"""
+#include <algorithm>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <vector>
+enum { GGML_OP_NONE, GGML_OP_MUL_MAT, GGML_OP_ADD, GGML_TYPE_F32, GGML_TYPE_Q5_K, GGML_TYPE_Q8_0 };
+struct ggml_tensor { int op, type; int64_t ne[2]; ggml_tensor * src[2]; const char * name; };
+#define GGML_ABORT(...) (std::printf("abort "), std::printf(__VA_ARGS__), std::puts(""), std::exit(0))
+struct op_ { std::vector<ggml_tensor *> all; int enc = 0; int n_nodes() const { return all.size(); } ggml_tensor * node(int i) const { return all[i]; } };
+typedef op_ * ggml_metal_op_t;
+struct mp_read_work { const ggml_tensor * op; uint64_t value; void finish(ggml_metal_op_t) const { std::printf("join %s\n", op->name); } };
+static struct { uint64_t graph = 1; std::vector<mp_read_work> open; } mp_read_all;
+static uint64_t mp_pair_graph() { return 1; }
+static void mp_pair_join_at(int, uint64_t) {}
+static void ggml_metal_op_concurrency_reset(ggml_metal_op_t) {}
+static bool mp_apart(const ggml_tensor * a, const ggml_tensor * b) { return a != b; }
+""" + rule + r"""
+int main() {
+    ggml_tensor w = {GGML_OP_NONE, GGML_TYPE_Q5_K, {2048, 12288}, {}, "w"}, x = {GGML_OP_NONE, GGML_TYPE_F32, {2048, 1024}, {}, "x"};
+    ggml_tensor out = {GGML_OP_MUL_MAT, 0, {2048, 1024}, {&w, &x}, "out"}, a = {GGML_OP_ADD, 0, {2048, 1024}, {&x}, "a"}, b = {GGML_OP_ADD, 0, {2048, 1024}, {&x}, "b"}, in = {GGML_OP_MUL_MAT, 0, {12288, 1024}, {&w, &b}, "in"};
+    ggml_tensor other = {GGML_OP_ADD, 0, {2048, 1024}, {&x}, "other"}, reader = {GGML_OP_ADD, 0, {2048, 1024}, {&other, &out}, "reader"};
+    op_ g; g.all = {&a, &b, &in, &other, &reader};
+    mp_read_all.open.push_back({&out, 1});
+    for (int i = 0; i < 3; ++i) { mp_read_settle(&g, i); std::printf("%s open %zu\n", g.all[i]->name, mp_read_all.open.size()); }
+    mp_read_check(&g, 0, 2);
+    mp_read_settle(&g, 3); std::printf("other open %zu\n", mp_read_all.open.size());      // could be calculated together with its neighbour
+    mp_read_all.open.push_back({&out, 1});
+    mp_read_check(&g, 3, 2);
+}
+""")
+    subprocess.run(["clang++", "-std=c++17", "-Wno-unused-function", tmp_path / "t.cpp", "-o", tmp_path / "t"], check=True)
+    assert subprocess.run([tmp_path / "t"], text=True, capture_output=True, check=True).stdout.splitlines() == [
+        "a open 1", "b open 1", "in open 1", "join out", "other open 0", "abort MetalPort: reader was calculated before its input from the Neural Engine"]
