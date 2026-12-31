@@ -332,7 +332,10 @@ static int mp_share_glu(ggml_metal_op_t ctx, int idx) {
     if (!u.tiles || !g.tiles || u.a.inputs != g.a.inputs || u.a.index != g.a.index || u.a.alone != g.a.alone || u.a.rows != g.a.rows) return 0;
     // The one reader has to be a product that other workers share too.
     const ggml_tensor * next = nullptr;
-    for (int i = idx + 1; i < ctx->n_nodes() && !next; ++i) for (const auto * src : ctx->node(i)->src) if (src == op) next = ctx->node(i);
+    for (int i = idx + 1; i < ctx->n_nodes() && !next; ++i) {
+        if (ctx->node(i)->op == GGML_OP_GLU) return 0;          // only one result in 16 bits is remembered
+        for (const auto * src : ctx->node(i)->src) if (src == op) next = ctx->node(i);
+    }
     mp_share_area area = {};
     if (!next || next->op != GGML_OP_MUL_MAT || next->src[1] != op || !mp_tiles_fit(next) || !mp_muse_takes(next) || !mp_share_open(ctx->enc, int(next->src[0]->ne[0]), int(next->src[0]->ne[1]), int(op->ne[1]), mp_share_pieces(ctx, next), &area)) return 0;
     // Other nodes that are not complete and that this one touches: none, they are the two products.

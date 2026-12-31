@@ -49,11 +49,15 @@ def test_kept_scales_and_early_weights_follow_a_check_of_the_layout(built):
 def test_results_in_16_bits_go_to_products_only(built):
     host = built[0][HOST]
     norms = function(host, "static int mp_unit_norms(ggml_metal_op_t ctx, int idx) {")
-    assert "reader->op != GGML_OP_MUL_MAT || s != 1 || src != t[4] || !mp_tiles_fit(reader) || !mp_muse_takes(reader)) return 0;" in norms
-    assert "GGML_TENSOR_FLAG_OUTPUT" in norms and "!ctx->mp_private(idx + 4, uses)) return 0;" in norms
+    readers = function(host, "static bool mp_products_only(ggml_metal_op_t ctx, int idx) {")
+    assert "reader->op != GGML_OP_MUL_MAT || s != 1 || src != t || !mp_tiles_fit(reader) || !mp_muse_takes(reader)) return false;" in readers
+    assert "GGML_TENSOR_FLAG_OUTPUT" in readers and "ctx->mp_private(idx, uses);" in readers
+    gate = function(host, "static int mp_unit_gate(ggml_metal_op_t ctx, int idx) {")
+    assert "if (!mp_products_only(ctx, idx + 4)) return 0;" in norms and "!mp_products_only(ctx, idx + 1)" in gate
     # Written over an input only at the same place, and registered, so that the next node waits.
     assert "if (!mp_apart(t[4], t[2])) return 0;" in norms and "t[i]->data != v->data) {  return 0; }" in norms
-    assert norms.index("ggml_metal_op_concurrency_check(") < norms.index("dispatch_threadgroups(") < norms.index("ggml_metal_op_concurrency_add(")
+    for code in (norms, gate):
+        assert code.index("mp_nodes_wait(") < code.index("dispatch_threadgroups(") < code.index("mp_nodes_done(") < code.index("mp_thin.push_back(")
     for name in ("sizes", "peaks", "inputs", "inputs_all"):
         assert host.count(f'"kernel_mp_apart_{name}_spread"') == 2            # with other workers, and for the GPU alone
 
@@ -63,3 +67,32 @@ def test_the_builder_wants_the_models_of_both_chips(tmp_path):
         (tmp_path / "models" / name).mkdir(parents=True)
     with pytest.raises(ValueError, match="both chips"):
         build_modes.build(tmp_path / "source", tmp_path / "release", tmp_path / "out", pieces=tmp_path / "models")
+
+
+def test_older_chips_calculate_products_of_one_input_together(built):
+    src, plain = built
+    host = src[HOST]
+    group = function(host, "static int mp_m2_encode(ggml_metal_op_t ctx, int idx) {")
+    assert "op->src[1] != first->src[1]" in group and "ggml_get_src_scale(op, 0)" in group
+    # Asked before anything starts, prepared, one barrier, calculated.
+    order = [group.index(x) for x in ("MP_M2_ASK", "mp_nodes_wait(", "MP_M2_PREPARE", "memory_barrier(", "MP_M2_PRODUCT")]
+    assert order == sorted(order) and group.count("memory_barrier(") == 1
+    part = function(host, "static int mp_m2_encode_part(ggml_metal_op_t ctx, int idx, int part, mp_m2_state & state) {")
+    asked = part.index("if (part == MP_M2_ASK) return add ? 2 : 1;")
+    assert asked < part.index("mp_share_begin(ctx, op)") and part.rindex("return 0;") < asked
+    assert part.index("if (part == MP_M2_PREPARE) return 1;") < part.index("ggml_metal_encoder_memory_barrier(enc);")
+    assert "mp_m2_state" not in plain[HOST]
+
+
+def test_only_a_shared_product_gets_16_bits(built):
+    host, shader = built[0][HOST], built[0][MATMUL]
+    glu = function(host, "static int mp_share_glu(ggml_metal_op_t ctx, int idx) {")
+    assert "!(u.tiles && g.tiles) && !(u.small && g.small)" in glu and "mp_m2_shares(ctx, reader)" in glu
+    assert "MP_M2_ASK, none) != 1" in function(host, "static bool mp_m2_shares(ggml_metal_op_t ctx, int idx) {")
+    after = host.index("mp_m2_encode(ctx, idx) : 0) return done;")
+    assert 'GGML_ABORT("a 16-bit input for a kernel of 32 bits")' in host[after:after + 400]
+    # One kernel of each kind for both sorts of chips.
+    old = shader[shader.index("// SwiGLU of two products straight from the sums of the other workers. The parts"):]
+    assert "mpp::" not in old[:old.index("#endif")]
+    for name in ("unit_glu", "unit_glu_rest", "apart_sizes_thin", "apart_peaks_thin", "apart_inputs_thin"):
+        assert shader.count(f"kernel void kernel_mp_{name}(") == 2 and old.count(f"kernel void kernel_mp_{name}(") == 1

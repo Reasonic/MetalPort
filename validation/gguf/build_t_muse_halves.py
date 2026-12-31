@@ -15,9 +15,10 @@ So a prompt in one piece uses the Neural Engine from 430 tokens on, the last pie
 Scratch memory of a product is reserved only for the rows that stay on the GPU. If the Neural Engine cannot start after all, llama.cpp's own
 kernel does all rows. The scores stay right, but reading is slower than in fast mode without this: 198 instead of 331 tokens/s.
 For tests: MP_SHARE_CPU=1 calculates the same sums on the CPU, MP_SHARE_TRACE=1 prints the times of each product and command buffer, and 2
-gives each node a command buffer of its own. MP_PIECE sets the tokens of a piece, MP_SHARE_CORES=5120,1792 the processor's rows, 0,0 for none,
+gives each node a command buffer of its own. MP_PIECE sets the tokens of a piece, MP_SHARE_CORES=4864,1792 the processor's rows, 0,0 for none,
 and MP_SHARE_FEW the tokens from which it helps.
-Measured on an M4 Max with 32 GPU cores: 560 tokens/s at 3,906 tokens, without the processor 458, fast mode without --pieces 226. More than
+Measured on an M4 Max with 32 GPU cores and build_t_m2_together: 596 tokens/s at 3,900 tokens, without that part and with other rows 562,
+without the processor about 390, fast mode without --pieces 226. More than
 15,872 rows of 6,656 columns slow the Neural Engine down from 8.7 to 8.3 T products/s, and pieces of 512 tokens to 7.4.
 """
 import os
@@ -37,10 +38,10 @@ MODE, BASE, TOKENS, SMALL = "museHalves", "fastTileChain", 1024, 640       # tok
 LEAST, SINGLE, FEW = 256, 430, 65       # tokens: with fewer than LEAST, or SINGLE for a prompt in one piece, the Neural Engine does not help, with fewer than FEW the processor neither
 ORDER = "ggml-metal-common.cpp"
 HASHES = {**share.HASHES, ORDER: "b556954e9745a12b3581ac7557d49072a753c250bd15294dfbaa65cfbd868516"}
-ROWS = {(6656, 19968): 13312, (19968, 6656): 4352}
+ROWS = {(6656, 19968): 12288, (19968, 6656): 4864}         # with the processor's rows all of the down product: the GPU is slow at few rows of many columns
 SMALL_ROWS = {(6656, 19968): 12032, (19968, 6656): 3840}         # of those, what a small piece uses
 M5_ROWS, M5_SMALL_ROWS = {(6656, 19968): 12288, (19968, 6656): 4096}, {(6656, 19968): 12032, (19968, 6656): 3840}      # its GPU is faster at products. The program reads the rows from the model
-CORES = 5120, 1792       # rows of the same products for the processor's matrix unit, if it has one
+CORES = 4864, 1792       # rows of the same products for the processor's matrix unit, if it has one
 PIECES_MOST = 4
 NAMES = tuple(f"{columns}x{rows}{size}.mlmodelc" for size in ("", "-small") for columns, rows in ROWS)
 GRAPH, HEADER = "src/models/muse-glimmer.cpp", "src/models/models.h"

@@ -93,7 +93,7 @@ def test_steps_come_in_an_order_that_every_piece_can_follow(count, layers=5):
 def test_shares_fit_the_kernels():
     for ((columns, rows), part), cores in zip(halves.ROWS.items(), halves.CORES):
         small = halves.SMALL_ROWS[columns, rows]
-        assert part + cores < rows and columns % 256 == 0 and small <= part
+        assert part + cores <= rows and columns % 256 == 0 and small <= part          # the GPU may have none left
         assert not any(n % 64 for n in (part, cores, small, part - small))
     assert halves.NAMES == ("6656x19968.mlmodelc", "19968x6656.mlmodelc", "6656x19968-small.mlmodelc", "19968x6656-small.mlmodelc")
 
