@@ -518,15 +518,39 @@ kernel void kernel_mp_unit_attn(
 """
 
 
+def long_attention(kernel):
+    """The same kernel for prompts: a SIMD group takes all stored tokens for its 16 rows and one head, so nothing is left to add up."""
+    for a, b in (("kernel_mp_unit_attn(", "kernel_mp_unit_attn_long("),
+                 ("device float * tmp [[buffer(6)]], constant int & groups [[buffer(7)]]", "device float * dst [[buffer(5)]]"),
+                 ("for (int c = at.z*32; c < a.cells; c += groups*32) {", "for (int c = 0; c < a.cells; c += 32) {")):
+        kernel = replace_once(kernel, a, b)
+    end = kernel.index("        const int row = first + mine[i].y;\n")
+    return kernel[:end] + """        const float f = sum[i & 1] > 0 ? 1/sum[i & 1] : 0;
+        device float * to = dst + ((first + mine[i].y)*(long) a.heads + head)*128 + mine[i].x;
+        FOR_UNROLL (ushort e = 0; e < 4; ++e) { to[e] = o0[4*i + e]*f; to[32 + e] = o1[4*i + e]*f; to[64 + e] = o2[4*i + e]*f; to[96 + e] = o3[4*i + e]*f; }
+    }
+}
+#endif
+"""
+
+
 def attention(src):
     """The kernel above in build_t_attn_few's place on chips with a matrix unit."""
-    src[MATMUL] += ATTENTION
+    src[MATMUL] += ATTENTION + long_attention(ATTENTION)
     text = replace_once(src[HOST], 'if (!unit || std::strcmp(unit, "1") || ggml_metal_device_get_props(ctx->dev)->has_tensor || !mp_m2_part(ctx->dev, "ATTN")) return false;',
                         'const bool tensor = ggml_metal_device_get_props(ctx->dev)->has_tensor;\n    static const char * rows = std::getenv("MP_UNIT_ROWS"), * no = std::getenv("MP_M2_NO");\n'
                         '    if (tensor ? (rows && !std::strcmp(rows, "0")) || (no && std::strstr(no, "ATTN")) : !unit || std::strcmp(unit, "1") || !mp_m2_part(ctx->dev, "ATTN")) return false;')
     text = replace_once(text, 'mp_late_pipeline(ctx, "kernel_mp_attn_part")', 'mp_late_pipeline(ctx, tensor ? "kernel_mp_unit_attn" : "kernel_mp_attn_part")')
     text = replace_once(text, "k->ne[1] % 32 || k->ne[1] < 512 ||", "k->ne[1] % 32 || k->ne[1] < (tensor ? 256 : 512) ||")
     text = replace_once(text, "const int groups = 16;", "const int groups = !tensor ? 16 : k->ne[1] <= 1024 ? 4 : k->ne[1] <= 4096 ? 8 : 16;")
+    text = replace_once(text, "q->ne[1] < 4 || q->ne[1] >= 20 ||", "q->ne[1] < 4 || (q->ne[1] >= 20 && (!tensor || std::getenv(\"MP_TRY_NOLONG\"))) ||")
+    text = replace_once(text, "    ggml_metal_encoder_set_pipeline(enc, part);\n", """    const bool whole = q->ne[1] >= 20;
+    if (whole) part = mp_late_pipeline(ctx, "kernel_mp_unit_attn_long");
+    ggml_metal_encoder_set_pipeline(enc, part);
+""")
+    text = replace_once(text, "    ggml_metal_encoder_set_threadgroup_memory_size(enc, 8*32*4, 0);\n", """    ggml_metal_encoder_set_threadgroup_memory_size(enc, 8*32*4, 0);
+    if (whole) { ggml_metal_encoder_dispatch_threadgroups(enc, (args.rows + 15)/16, args.heads, 1, 32, 1, 1); return true; }
+""")
     src[HOST] = replace_once(text, "ggml_metal_encoder_dispatch_threadgroups(enc, (args.rows + 7)/8, args.heads, groups, 32, 1, 1);",
                              "ggml_metal_encoder_dispatch_threadgroups(enc, tensor ? (args.rows + 15)/16 : (args.rows + 7)/8, args.heads, groups, 32, 1, 1);")
     return src
