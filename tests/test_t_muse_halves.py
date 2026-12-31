@@ -55,7 +55,11 @@ def test_the_graph_is_changed_once_and_only_for_long_prompts():
     assert text.count("for (int il = first_layer; il < n_layer; ++il) {") == 1 and "@" not in halves.graph("".join(
         ('#include "models.h"\n', "    for (int il = 0; il < n_layer; ++il) {\n        // expose")))
     # With many sequences in one cache, attention reads listed cells. Every piece needs that list.
-    assert "part(mask.raw, p), mask.rows," in text
+    assert "p.mask[swa], mask.rows," in text
+    # The scheduler copies every view of an input to the GPU. Views made in each layer took 3 GB for two pieces and 7 for four.
+    layer = text[text.index("const auto attention = [&]"):text.index("first_layer = n_layer - 1;")]
+    assert "part(" not in layer
+    assert text.count("p.mask[swa] = part(") == 1
     assert "graph_nodes_per_tensor() const override { return 32; }" in halves.header((root / halves.HEADER).read_text())
 
 

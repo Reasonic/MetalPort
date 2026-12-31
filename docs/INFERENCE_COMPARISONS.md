@@ -124,14 +124,14 @@ Reading a long prompt is now 18% faster than Splash. The whole request gained li
 
 | | M4 Max: Splash 1.9.2 | M4 Max: MetalPort | M5: Splash 1.9.2 | M5: MetalPort |
 |---|---:|---:|---:|---:|
-| Reading 1,115 tokens, tokens/s | 445 | **539** | 495 | **527** |
-| Reading 3,929 tokens | 515 | **715** | 562 | **597** |
+| Reading 1,115 tokens, tokens/s | 445 | **543** | 489 | **525** |
+| Reading 3,929 tokens | 515 | **722** | 554 | **600** |
 | First token, short question | 0.85 s | 0.87 s | **0.46 s** | 0.60 s |
-| First token, 3,929 tokens | 7.6 s | **5.5 s** | 7.0 s | **6.6 s** |
-| Writing code / JSON / a story | 69 / 70 / 61 | 69 / 70 / 66 | **39 / 46 / 39** | 38 / 40 / 35 |
-| 3,929 tokens and a 256-token summary | 11.9 s | **10.2 s** | 14.9 s | 14.7 s |
+| First token, 3,929 tokens | 7.6 s | **5.4 s** | 7.1 s | **6.5 s** |
+| Writing code / JSON / a story | 69 / 70 / 61 | 69 / 70 / 66 | **38 / 48 / 39** | 38 / 43 / 35 |
+| 3,929 tokens and a 256-token summary | 12.0 s | **10.2 s** | 14.9 s | 15.1 s |
 
-On the M4 Max MetalPort is ahead or level everywhere. On the M5 it reads 6% faster, a whole request is level, and Splash is ahead with short questions and with writing. During our M5 rounds 0.4 to 1.3 GB went to swap, so those times are less certain. This is fast mode built with `--pieces`, a build option for these two chips.
+On the M4 Max MetalPort is ahead or level everywhere. On the M5 it reads 7 to 8% faster, a whole request is level, and Splash is ahead with short questions and with writing. These rounds ran after [the working memory shrank](SPLASH_MUSE.md#working-memory-for-long-prompts), and nothing went to swap in them. This is fast mode built with `--pieces`, a build option for these two chips.
 
 All answers of exact mode equal llama.cpp's. First tokens are requests for one token with a prompt that is new to the engine. The script noted a busy GPU before most visits. That was the previous engine: macOS keeps showing its load for up to half a minute. Reading speeds stayed within 4% between rounds.
 

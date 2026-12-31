@@ -80,7 +80,7 @@ int main(int argc, char ** argv) { @autoreleasepool {
         }
         for (size_t i = 0; i < tries.size(); ++i) {
             std::sort(times[i].begin(), times[i].end());
-            const double best = times[i][0], bytes = double(M)*blocks*(tries[i].compact ? 132 : 144);
+            const double best = times[i][0], bytes = double(M)*blocks*(tries[i].compact || tries[i].name.find("tiles") != std::string::npos ? 132 : 144);
             printf("%d x %d, %2d rows  %-34s best %.3f  median %.3f ms  %.0f GB/s  error %.1e\n", K, M, N, tries[i].name.c_str() + 15, best, times[i][times[i].size()/2], bytes/best/1e6, error[i]);
         }
     }

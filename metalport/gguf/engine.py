@@ -154,7 +154,7 @@ def _pieces(root, env):
     more = {} if unit else {"MP_M2_UNIT": env.get("MP_M2_UNIT", "1")}
     if _macos() >= 26:
         more["MP_SHARE"] = str(share)
-        if unit:        # batches of 4,096 tokens took 1 GB more, and a Mac with 32 GB began to swap
+        if unit:        # batches of 4,096 tokens need more memory and read no faster there
             more["MP_ENGINE_BATCH"] = env.get("MP_ENGINE_BATCH", "2048")
             more["MP_SHARE_CORES"] = env.get("MP_SHARE_CORES", "0,0")       # its fewer processor cores do not help beside the Neural Engine
     return more

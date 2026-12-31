@@ -28,8 +28,8 @@
 
 | Mac | Compared with | Done when |
 |---|---|---|
-| M5, 32 GB | Splash 1.9.2 on this Mac, same Q4_K file and prompts. [uzu 0.7.6](INFERENCE_COMPARISONS.md#muse-glimmer-15-30b) with its own files; newer versions need macOS 27 | Prompt reading, generation and whole requests are at least equal, at 2K, 16K and on five everyday prompts. **State on 31 December:** reading 597 tokens/s against 562, whole request level (14.7 s against 14.9). Still behind: writing by 4 to 12%, the first token of a short question 0.60 s against 0.46. 16K not measured |
-| M4 Max, 32 GPU cores, 36 GB | Splash 1.9.2 on this Mac, same file and prompts. **Reached in [the new fast mode](INFERENCE_COMPARISONS.md#muse-glimmer-15-30b), a build option:** reading 715 tokens/s against 515, a whole request 10.2 s against 11.9 (24.6 before). Writing and the first token of a short question are level | The same as for the M5 |
+| M5, 32 GB | Splash 1.9.2 on this Mac, same Q4_K file and prompts. [uzu 0.7.6](INFERENCE_COMPARISONS.md#muse-glimmer-15-30b) with its own files; newer versions need macOS 27 | Prompt reading, generation and whole requests are at least equal, at 2K, 16K and on five everyday prompts. **State on 31 December:** reading 600 tokens/s against 554, whole request level (15.1 s against 14.9). Still behind: writing by 0 to 11%, the first token of a short question 0.60 s against 0.46. 16K not measured |
+| M4 Max, 32 GPU cores, 36 GB | Splash 1.9.2 on this Mac, same file and prompts. **Reached in [the new fast mode](INFERENCE_COMPARISONS.md#muse-glimmer-15-30b), a build option:** reading 722 tokens/s against 515, a whole request 10.2 s against 12.0 (24.6 before). Writing and the first token of a short question are level | The same as for the M5 |
 | M2, 16 GB | Neither runs there today: Splash needs an M3, uzu needs macOS 26.4 or 27, depending on its version. The Q4_K file does not fit, a 2-bit file should | At least as fast as every engine that runs there. Add uzu if it can run |
 
 Two gaps to close: prompt arithmetic (dense layers) and drafting. Without drafting, memory speed limits generation to roughly 10 tokens/s on either Mac (calculated).

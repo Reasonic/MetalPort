@@ -522,7 +522,7 @@ PIECES = r"""
         !cparams.training && loras->empty() && inp_attn->self_attn_mask.raw && inp_attn->self_attn_mask_swa.raw &&
         inp_attn->self_attn_mask.raw->ne[1] == n_tokens && inp_attn->self_attn_mask_swa.raw->ne[1] == n_tokens &&
         !inp_attn->self_k_rot[0] && !inp_attn->self_k_rot_swa[0] && !model.layers[0].wqkv && hparams.f_clamp_kqv <= 0.0f && n_layer > 2) {
-        struct piece { int64_t at, n; ggml_tensor * x, * pos, * sum, * f, * up, * gate, * down; } all[@MOST@] = {};
+        struct piece { int64_t at, n; ggml_tensor * x, * pos, * keys[2], * values[2], * mask[2], * sum, * f, * up, * gate, * down; } all[@MOST@] = {};
         const int late = count > 2 ? 2 : 1;
         const auto part = [&](ggml_tensor * t, const piece & p) {     // some rows of a matrix, or some values of a list
             return ggml_n_dims(t) < 2 ? ggml_view_1d(ctx0, t, p.n, p.at*t->nb[0]) : ggml_view_2d(ctx0, t, t->ne[0], p.n, t->nb[1], p.at*t->nb[1]);
@@ -532,6 +532,12 @@ PIECES = r"""
             p.at = i ? all[i - 1].at + all[i - 1].n : 0;
             p.n = sizes[i];
             p.pos = part(inp_pos, p);
+            // Once for a piece, not in each layer: the scheduler copies every view of an input to the GPU. 208 copies of a mask took 7 GB.
+            for (const bool swa : {false, true}) {
+                p.keys[swa] = part(swa ? inp_attn->get_k_idxs_swa() : inp_attn->get_k_idxs(), p);
+                p.values[swa] = part(swa ? inp_attn->get_v_idxs_swa() : inp_attn->get_v_idxs(), p);
+                p.mask[swa] = part(swa ? inp_attn->self_attn_mask_swa.raw : inp_attn->self_attn_mask.raw, p);
+            }
         }
         ggml_build_forward_expand(gf, inpL);
         for (int i = 0; i < count; ++i) all[i].x = part(inpL, all[i]);
@@ -548,10 +554,10 @@ PIECES = r"""
             q = build_rope(build_norm(q, layer.attn_q_norm, NULL, LLM_NORM_RMS, il), p.pos, il);
             k = build_rope(build_norm(k, layer.attn_k_norm, NULL, LLM_NORM_RMS, il), p.pos, il);
             for (auto * t : {q, k, v}) ggml_build_forward_expand(gf, t);
-            ggml_build_forward_expand(gf, cells->cpy_k(ctx0, k, part(swa ? inp_attn->get_k_idxs_swa() : inp_attn->get_k_idxs(), p), il));
-            ggml_build_forward_expand(gf, cells->cpy_v(ctx0, v, part(swa ? inp_attn->get_v_idxs_swa() : inp_attn->get_v_idxs(), p), il));
+            ggml_build_forward_expand(gf, cells->cpy_k(ctx0, k, p.keys[swa], il));
+            ggml_build_forward_expand(gf, cells->cpy_v(ctx0, v, p.values[swa], il));
             const auto & mask = swa ? inp_attn->self_attn_mask_swa : inp_attn->self_attn_mask;      // rows: the cells to read, the same for all pieces
-            ggml_tensor * out = build_attn_mha(q, cells->get_k(ctx0, il), cells->get_v(ctx0, il), part(mask.raw, p), mask.rows, nullptr, nullptr, nullptr, nullptr, 0, kq_scale, il,
+            ggml_tensor * out = build_attn_mha(q, cells->get_k(ctx0, il), cells->get_v(ctx0, il), p.mask[swa], mask.rows, nullptr, nullptr, nullptr, nullptr, 0, kq_scale, il,
                     cells->get_k_scale(il), cells->get_v_scale(il));
             cb(out, "attn_out", il);
             out = ggml_mul(ctx0, out, ggml_sigmoid(ctx0, open));
