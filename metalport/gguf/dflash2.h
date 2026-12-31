@@ -21,6 +21,15 @@
 #include "draft_depth.h"
 #include <sys/sysctl.h>
 
+// Most tokens the draft in MP_DRAFT_MODEL guesses in one pass, or limit if that is less or the file does not say.
+inline int draft_block_depth(int limit) {
+    const char * path = std::getenv("MP_DRAFT_MODEL");
+    std::unique_ptr<gguf_context, decltype(&gguf_free)> file(path ? gguf_init_from_file(path,{true,nullptr}) : nullptr,gguf_free);
+    const auto key = file ? gguf_find_key(file.get(),"dflash.block_size") : -1;
+    if (key<0 || gguf_get_kv_type(file.get(),key)!=GGUF_TYPE_UINT32) return limit;
+    return std::clamp(int(gguf_get_val_u32(file.get(),key))-1,0,limit);
+}
+
 struct DFlash2 final : ProposalSource {
     static constexpr const char * name = "dflash2";
     static constexpr int CHUNK = 64;        // most rows given to the draft in one pass. llama.cpp reserves scores for all of them

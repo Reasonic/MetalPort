@@ -505,6 +505,8 @@ struct Runtime {
 #endif
         arch = meta("general.architecture");
         hybrid = llama_model_is_hybrid(m) || llama_model_is_recurrent(m);
+        // Every row a recurrent model may take back costs memory and time in each step.
+        if (hybrid) max_depth = depth = useful_depth(name, depth);
         vocab = llama_model_get_vocab(m);
         size = llama_vocab_n_tokens(vocab);
         check(!llama_model_has_encoder(m) && llama_model_has_decoder(m), "requires a decoder-only model");

@@ -125,6 +125,15 @@ with Engine(model, backend=backend, mode="fast") as engine:     # or "auto"
 
 `--plugin dflash2 --draft-model FILE --predictor draft` drafts with a DFlash2 GGUF, up to 7 tokens at a time in exact mode and 15 in fast mode.
 
+It works for Muse Glimmer and, since 31 December 2026, also for Qwen4 35B-A3B in fast mode, with up to 7 tokens at a time. Qwen4's default stays its own predictor (`--plugin qwen4-mtp`). Make the draft file with [`t_draft_convert`](../validation/gguf/t_draft_convert.py), then:
+
+```
+python -m metalport gguf serve --backend BUILD --model Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf --mode fast \
+  --plugin dflash2 --predictor draft --draft-model dflash2-Qwen4-35B-A3B-Q8_0.gguf
+```
+
+You need not set `--depth`. In every step the engine compares the draft's own chances with the time of a check, and checks only as many tokens as pay. The times are measured when the model loads and then follow the real requests, because they differ from chip to chip. [Results](DFLASH2.md#results).
+
 - **Exact mode** drafts only where equal scores are proven, and otherwise generates directly and says so. Proven: Qwen3.5 0.8B Q4_K_M on an M2, at depths 1, 3 and 7. Muse Glimmer Q4_K on the M5 stays direct until its digest test has run.
 - **Fast mode** can write a different text with drafting than without. A 2-bit Muse Glimmer did so from token 75 on one of six prompts.
 

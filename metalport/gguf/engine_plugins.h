@@ -15,6 +15,14 @@ bool separate_draft(const std::string & name) {
 #endif
 }
 
+// How many tokens a check needs room for. A separate draft guesses no more than its own block.
+int useful_depth(const std::string & name, int depth) {
+#ifdef MP_SEPARATE_DRAFT
+    if (separate_draft(name)) return draft_block_depth(depth);
+#endif
+    return depth;
+}
+
 // Whether the target file must load its own draft layers.
 bool accepts_plugin(const std::string & name, const char * path) {
     if (name == "none" || separate_draft(name)) return false;
