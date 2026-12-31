@@ -606,10 +606,16 @@ Json Runtime::run(const Json & req) {
     target.clear();
     // Preserve the stock hybrid server's checkpoint boundaries. Batch
     // changes can alter reductions at close decisions on long prompts.
+    // Fast mode needs them only for a cache: without one, each stop is a pass over the model for nothing.
+    const bool rounded = req.value("rounded",false);     // fast mode: scores may change in the last bits
+    std::vector<int> stops;
+    if (hybrid && !rounded) stops = {2052,4};
+    else if (hybrid && (cap || shared_cap)) stops = {4};
     std::vector<int> ends;
     for (int i=0; i<n;) {
         int end = std::min(n,i+4096);
-        if (hybrid) for (int off: {2052,4}) if (n-off > i) end = std::min(end,n-off);
+        for (int off: stops) if (n-off > i) end = std::min(end,n-off);
+        if (rounded && end < n && n-end < 512 && stops.empty()) end = i+(n-i+1)/2;     // two halves read faster than a full batch and a short rest
         ends.push_back(end);
         i=end;
     }
@@ -626,7 +632,6 @@ Json Runtime::run(const Json & req) {
     int checkpoint = ends.size() > 1 ? ends[ends.size()-2] : 0;
     // The prompt always stops after the opening, also when nothing is saved yet. So a first chat and a
     // later one that restores the opening compute the same batches, and with them the same scores.
-    const bool rounded = req.value("rounded",false);     // fast mode: scores may change in the last bits
     if (!shared_cap || opening<OPENING_MIN || opening>=n || (!rounded && !PrefixCache::keeps_scores(target,opening))) opening=0;
     else if (auto at=std::lower_bound(ends.begin(),ends.end(),opening); *at != opening) {
         // A short message: stop earlier, at the same place for all of them, so they still share most of it.
