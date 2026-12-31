@@ -149,6 +149,19 @@ All answers of exact mode equal llama.cpp's. First tokens are requests for one t
 
 Fast mode and drafting ran with the M2 kernels, plain exact mode without. Those kernels slow plain writing with Qwen4 on this chip from 71 to 61 tokens/s. One part is the cause: with `MP_M2_NO=CHUNKS` it writes 70. With drafting the M2 kernels help instead: in two rounds without them, fast mode wrote 92 / 106 / 75 and 90 / 99 / 75.
 
+**Qwen4 again with the newest build, 31 December.** The gains with Muse come from work on its own layers: the Neural Engine, the weights without repeated scales and the pieces of a prompt. None of it applies to Qwen4. So the numbers are those of the day before. Three rounds in turns, median:
+
+| | Splash 1.9.2 | MetalPort, fast mode | MetalPort, exact with drafting |
+|---|---:|---:|---:|
+| Reading 1,027 tokens, tokens/s | **1,683** | 1,222 | 1,239 |
+| Reading 3,944 tokens | **1,737** | 1,287 | 1,358 |
+| First token, short question | **0.07 s** | 0.17 s | 0.17 s |
+| First token, 3,944 tokens | **2.27 s** | 3.06 s | 2.90 s |
+| Writing code / JSON / a story | **207 / 188 / 157** | 116 / 107 / 98 | 93 / 93 / 78 |
+| 3,944 tokens and a 256-token summary | **3.8 s** | 5.3 s | 5.7 s |
+
+uzu is missing here. Its versions for macOS 26 (up to 0.7.7) do not have Qwen4, and those that do need macOS 27. On the M5 Max [it equalled Splash with Qwen4](#current-standing-on-the-40-core-m5-max), with its own weights.
+
 Twelve of 33 answers of exact mode differ from llama-server's chat answers here, all of the long ones. The calculation is the same: `beta_check` finds equal scores and tokens, and llama-server gives exactly MetalPort's 12 answers when it gets the same prompts through its `completion` route. In a chat it also cuts the prompt where the user's message begins, to save a checkpoint, and other pieces round differently. With checkpoints switched off it gives a third version. Muse has no such cuts, and all 33 answers were equal.
 
 **Time to the first streamed token, same M4 Max**, 30 December 2026, median of three rounds. Measured from sending the request to the first text that arrives, with a new prompt each time (`compare_engines --first`). MetalPort's fast mode is the first build with the Neural Engine, exact mode ran with the M2 kernels:

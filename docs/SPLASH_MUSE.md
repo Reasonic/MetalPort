@@ -336,12 +336,25 @@ We have not timed Splash's single layers, so this explains our speed and not its
 
 **Checked and not built: a shorter word list for the draft.** The output matrix has about 200,000 rows, and the draft could read the first ones only. With 131,072 rows 1 to 2% of the tokens of English, code and JSON could no longer be guessed, 12% in a small sample of Thai, French, Japanese and German. It would save about 2 of 133 ms.
 
+**Checked and not built: attention on the Neural Engine.** On the M5 the GPU is the slowest part of reading, and the Neural Engine is idle for about 30% of the time. It can take two products of the attention whole, the gate and the output (each 6,656 × 4,096), in 2.2 to 2.4 ms at 12 T products/s. The answers to the test prompts stayed the same, but reading 3,929 tokens became slower:
+
+| M5, 31 December 2026 | Tokens/s |
+|---|---:|
+| Today's build | 548 to 580 |
+| The output on the Neural Engine | 535 and 543 |
+| The gate | 488 and 493 |
+| Both | 484 to 512 |
+| Both, and fewer feed-forward rows for it | 530 to 539 |
+
+The Neural Engine takes its work in order. A short product of the attention waits there behind two long feed-forward products of another piece, 16 ms, and the GPU waits for it. Another order of the work solves this, but needs three pieces of the prompt at a time. The M5 has two, because more pieces need more memory. With three, a prompt of about 3,000 tokens was read at 560 tokens/s instead of 492 with the old order, against 545 for today's build with two. That is 3% for more memory, on a Mac where macOS already swapped (1.6 GB more during that test). On the M4 Max there is nothing to gain: the GPU, the Neural Engine and the processor are each busy for more than 90% of the time.
+
 ## What to do, in this order
 
 1. **Shorter drafting steps on the M5.** 133 ms against about 124. First find out why the products read 129 GB/s inside a step and 147 to 154 alone, and why steps are slower after a long prompt.
 2. **Short questions on the M5**, 0.60 s against 0.46. The Neural Engine does not help there, and the GPU's products already run at the speed of the bare test.
 3. **On the M4 Max:** prompts of about 400 tokens could start the Neural Engine earlier (247 instead of 222 tokens/s in a trial).
-4. **Make `--pieces` part of a normal build**, after tests on more Macs. Today it is a build option and does nothing on other chips.
+4. **Attention on the Neural Engine** only for an M5 with more memory, with three or four pieces at a time. See above.
+5. **Make `--pieces` part of a normal build**, after tests on more Macs. Today it is a build option and does nothing on other chips.
 
 Done since the first version of this list: large columns apart, the Neural Engine for the feed-forward layers, overlapping pieces and cheaper cycles.
 
