@@ -2,11 +2,11 @@
 
 A draft uses the target's output matrix, but its selector only looks at the 16 best words of each position. A copy with the upper 2 of the 4 bits
 of each weight, without calibration, finds the few hundred words that can be among them. Their scores are then calculated with all 4 bits, like today.
-In recorded drafts of 8 texts in 5 languages the best word was always among the first 256 of the copy, see docs/SPLASH_MUSE.md. A word that is lost
+In recorded drafts of 8 texts in 5 languages the best word was always among the first 256 of the copy. A word that is lost
 only costs a guess: the target checks every token with the whole matrix.
 
 The scores of the other words stay the rough ones of the copy. They lie below the floor of the search, so they do not get among the best.
-The copy is made on the GPU at the first draft and takes 68 bytes for 256 weights, 357 MB for Muse. MP_DRAFT_COPY=0 turns it off, another number sets how many words are kept.
+The copy is made on the GPU at the first draft and takes 68 bytes for 256 weights, 357 MB for Muse. So it is off until MP_DRAFT_COPY=256 is set, the number of words kept. Not yet run on an M5.
 """
 from . import build_t_muse_apart as apart
 from .build_moe import replace_once
@@ -77,7 +77,7 @@ kernel void kernel_mp_small_exact(constant mp_small_args & a [[buffer(0)]], devi
 CODE = r"""// A draft's product with the output matrix, if only a search for the best words reads it. 0: none.
 static int mp_small_wanted(ggml_metal_op_t ctx, const ggml_tensor * op, int idx) {
     static const char * set = std::getenv("MP_DRAFT_COPY");
-    const int words = set ? std::atoi(set) : WORDS;
+    const int words = set ? std::atoi(set) : 0;
     if (words < 32 || words > ROOM - 64 || op->src[0]->ne[1] < 65536 || op->src[1]->ne[1] > 16) return 0;
     for (int i = idx + 1; i < std::min(ctx->n_nodes(), idx + 16); ++i) {
         const auto * t = ctx->node(i);
@@ -134,7 +134,7 @@ static void mp_small_run(ggml_metal_op_t ctx, const ggml_tensor * op, int words,
     ggml_metal_encoder_dispatch_threadgroups(enc, ROOM/8, N, 1, 32, 8, 1);
     ggml_metal_op_concurrency_reset(ctx);
 }
-""".replace("ROOM", str(ROOM)).replace(": WORDS;", f": {WORDS};")
+""".replace("ROOM", str(ROOM))
 
 
 def shader(text):
