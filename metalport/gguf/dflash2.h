@@ -111,7 +111,8 @@ struct DFlash2 final : ProposalSource {
         reached.assign(block,0); right.assign(block,0);
         if (const char * s = std::getenv("MP_DRAFT_SURE")) rule.sure = std::stod(s);
         if (const char * s = std::getenv("MP_DRAFT_FIXED")) fixed = std::atoi(s)!=0;
-        if (const char * s = std::getenv("MP_DRAFT_TREE")) trees = std::atoi(s)!=0;
+        // 0: chains only. 1: trees by the draft's own probabilities. 2: by flattened ones. Without it the chip decides.
+        if (const char * s = std::getenv("MP_DRAFT_TREE")) { trees = std::atoi(s)!=0; rule.soften = std::atoi(s)>1; }
         steady = m2_family();
         if (const char * s = std::getenv("MP_DRAFT_STEADY")) steady = std::atoi(s)!=0;
         if (const char * s = std::getenv("MP_DRAFT_TRACE")) tracing = std::atoi(s)!=0;

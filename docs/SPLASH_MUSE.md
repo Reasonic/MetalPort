@@ -235,6 +235,16 @@ A draft is often unsure between two words. A chain has to pick one, and if that 
 - **The answers are the same.** All 12 had the same 256 tokens as with the chain. The model decides about every token as before, only the guesses differ. Rows sit in another order in the cache, so other answers can round differently, as fast mode does anyway.
 - **Which guesses:** the most likely ones first, counting the whole branch. A sure passage gives a chain, an unsure one more branches. Recorded drafts predicted 4.26 instead of 3.95 tokens per step for seven guesses.
 - **More than eight rows** need a second pass over the weights here, 98 instead of 53 ms, and pay off rarely.
+- **On the M5 the draft's probabilities are flattened first.** Muse's draft is too sure of itself: guesses it gave 83% were right in 68%. With flatter ones the tree puts some guesses less deep. Every check there has 16 rows, so nothing else changes.
+
+  | M5, 31 December 2026, two rounds in turns | Tokens per step | Tokens/s |
+  |---|---:|---:|
+  | Code | 5.10 → 5.31 | 37.8 → 38.8 |
+  | JSON | 6.38 → 6.54 | 47.2 → 47.6 |
+  | Story | 4.90 → 5.00 | 36.1 → 36.3 |
+  | Question about a long text | 4.64 → 4.81 | 31.7 → 33.0 |
+
+  All answers stayed the same. On an M4 Max it lost: 24 texts of 128 tokens, one round, were 0.9% slower on average, from −10.5% to +6.3%. In sure passages the lower numbers made checks shorter. So it is used only where a check of 16 rows costs about as much as one of 2. `MP_DRAFT_TREE=1` and `2` force the draft's own probabilities or the flatter ones.
 - `MP_DRAFT_TREE=0` gives the chain. Only fast mode built with `--pieces` has the tree, and only without `audit`. Other chips are not tested.
 
 ### Reading again: less waiting between products
@@ -335,6 +345,19 @@ We have not timed Splash's single layers, so this explains our speed and not its
 **Writing: level on the M4 Max, still behind on the M5.** A step on the M5 takes 133 to 135 ms, Splash's cycle 123 to 124 by its log. Of ours, 90 ms go to the three feed-forward products and 10 to the output matrix, which is read twice: for the check and for the draft. The products read about 129 GB/s inside a step, and the same kernel alone in a test 135 to 141. (An earlier version of this page said 147 to 154. The test program counted 144 bytes for a block of weights that has 132.) **So the kernel is close to what this memory gives, and about 5 ms per step may be left.** **Load slows it further.** The same text took 133 ms per step when the Mac was rested, 141 to 147 during and after long requests, and 134 after 30 seconds of rest or in a new engine. So the chip gets slower when it is warm. Splash's cycles grew from 124 to 128 ms in the same comparison. Swapping was our first suspect, but with none left writing is hardly faster.
 
 **Checked and not built: a shorter word list for the draft.** The output matrix has about 200,000 rows, and the draft could read the first ones only. With 131,072 rows 1 to 2% of the tokens of English, code and JSON could no longer be guessed, 12% in a small sample of Thai, French, Japanese and German. It would save about 2 of 133 ms.
+
+**Checked and not built: a small matrix for the target's own choice.** The target could look for its best word in a smaller copy of the output matrix and calculate exact scores for a few hundred words only. That needs a proof that no other word is better, because the answer may not change. The bound we tried keeps the copy in 2,048 learnt directions and limits the rest by the lengths of its two parts. In recorded texts 48 to 64% of the length of the last hidden state lies outside these directions. Even with 1,023 exact scores the proof worked in 1.5% of the rows. So the target always uses the whole matrix.
+
+**Checked and not built: checks of more than 16 rows on the M5.** The matrix unit takes 16 rows of tokens at a time, so 24 rows read the weights twice. A trial kernel unpacked them once for two times 16 rows. Its sums were right (compared with FP64), but it was slower everywhere:
+
+| M5, 31 December 2026, one product alone, two rounds | 8 to 16 rows | 24 rows |
+|---|---:|---:|
+| 6,656 × 19,968, today's kernel | 0.49 to 0.50 ms | |
+| The same, unpacked once | 0.57 to 0.58 ms | 0.67 ms |
+| 19,968 × 6,656, today's kernel | 0.51 to 0.52 ms | |
+| The same, unpacked once | 0.58 ms | 0.65 ms |
+
+On recorded drafts of 24 texts, 23 guesses instead of 15 kept 5% more tokens (4.82 instead of 4.59 per step). A third more time for these products costs far more than that. Today's kernel takes the same time for 8 and for 16 rows, so it waits for the memory, and every check on the M5 is full: 15 guesses, as many as the draft was trained to make.
 
 **Checked and not built: attention on the Neural Engine.** On the M5 the GPU is the slowest part of reading, and the Neural Engine is idle for about 30% of the time. It can take two products of the attention whole, the gate and the output (each 6,656 × 4,096), in 2.2 to 2.4 ms at 12 T products/s. The answers to the test prompts stayed the same, but reading 3,929 tokens became slower:
 
