@@ -233,7 +233,7 @@ A check of 16 rows needed two readings of the weights here, and its kernel shuff
 | 6656 x 4096 | 0.112 → 0.084 | 0.057 → 0.056 |
 
 - **Writing:** steps with mostly 8 rows take 61 instead of 64 ms. Checks of 16 rows pay off more often, and the engine finds that out by itself when it starts.
-- **Perplexity against llama.cpp** on documents, 4 pieces of 4,096 tokens: +0.020% ± 0.018 with 8 rows at a time and +0.020% ± 0.018 with 16 (limit 1%). The most likely token was the same in 99.99% of places.
+- **Perplexity against llama.cpp**, 4 pieces of 4,096 tokens (limit 1%): documents +0.020% ± 0.018 with 8 rows at a time and +0.020% ± 0.018 with 16, code −0.002% ± 0.003 and −0.004% ± 0.003. The most likely token was the same in at least 99.94% of places.
 - Taking the norms and SwiGLU into the same pass, as on the M5, made steps 0.6 to 0.8 ms longer here. It stays off, `MP_HALF_ROWS=2` turns it on, and `MP_HALF_ROWS=0` turns all of it off.
 - Only fast mode has it, only for weights in the compact order, and only on Macs without a matrix unit where the M2 parts are on. The shaders compile for macOS 13 to 15, but they were run on macOS 26 only.
 

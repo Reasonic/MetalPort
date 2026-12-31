@@ -13,7 +13,8 @@ M4 Max with 32 GPU cores, macOS 26, ms for a product alone, before and now, with
 32 or 64 rows of weights for a SIMD group instead of 16 were slower. Only for weights in the order of build_t_compact.
 In the engine, 31 December 2026: steps with checks of mostly 8 rows take 61 instead of 64 ms, and checks of 16 rows pay off more often. Twelve texts of
 256 tokens after each other: 73.8 -> 78.2 tokens/s, one round, 11 of 12 answers the same.
-Perplexity against stock, 4 pieces of 4,096 tokens of documents, 8 rows at a time: +0.020% +- 0.018, the same best token in 99.99% of places.
+Perplexity against stock, 4 pieces of 4,096 tokens, 8 / 16 rows at a time: documents +0.020% +- 0.018 / +0.020% +- 0.018, code -0.002% +- 0.003 /
+-0.004% +- 0.003, the same best token in at least 99.94% of places.
 MP_HALF_ROWS=0 turns it off, MP_HALF_ROWS=2 also takes the norms and activations.
 """
 from . import build_t_unit_rows as unit
