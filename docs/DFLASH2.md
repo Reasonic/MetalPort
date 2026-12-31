@@ -60,7 +60,7 @@ The trial below ran with the plain average, so its verdict has to be checked aga
 | DFlash2, always 3 guesses | 110.7 | 114 | 117 | **109** | 125 | **105** | 104 | 111 | 104 |
 | **DFlash2, the engine chooses** | **113.8** | **119** | **128** | 106 | **129** | 103 | **109** | 114 | **108** |
 
-**Why answers can differ in fast mode:** its scores change in the last digits with the number of rows checked together (by at most 0.003 in a test of 48 positions), and that number follows measured times, so two almost equal tokens can change places from run to run. With always 8 rows four runs gave the same eight answers, and in exact mode, also with always 8 rows, all eight equal plain generation (160 tokens each).
+**Why answers can differ in fast mode:** its scores change in the last digits with the number of rows checked together (by at most 0.003 in a test of 48 positions), and that number follows measured times, so two almost equal tokens can change places from run to run. With always 8 rows four runs gave the same eight answers. In exact mode, also with always 8 rows, all eight answers of 160 tokens and the three mixed ones of 500 equal plain generation.
 
 **Memory:** Qwen4 needs less with DFlash2 than with its own predictor, probably because the predictor's layers then stay unloaded: 21.7 against 23.3 GB at the peak with a context of 4,096, and 21.7 against 23.9 GB with 16,384 (M4 Max, 2,880 tokens read, 300 written, one run).
 
@@ -73,7 +73,7 @@ Later changes of the same day are measured one by one, each against the version 
 | [First part of the vocabulary](../validation/gguf/build_t_draft_words.py): the draft scores 98,304 of 248,320 tokens while the text stays there | 111.8 | 115.1 | 11 texts, 3 rounds |
 
 - **The times follow the requests.** They are measured at load and corrected between two requests, never within one. `MP_DRAFT_COSTS` fixes them.
-- **The first part of the vocabulary** holds nearly every token of our English, German and code texts: 0.4% of the tokens lie above. Four such tokens within 192 bring back the whole matrix. Thai and Chinese lost nothing (92 and 108 tokens/s both ways), Japanese gained 2%. It can only change guesses, because the target scores the whole vocabulary. `MP_DRAFT_WORDS=0` turns it off. Muse does not use it: there 2 to 5% of the tokens of English and code lie above.
+- **The first part of the vocabulary** holds nearly every token of our English, German and code texts: 0.4% of the tokens lie above. Four such tokens within 192 bring back the whole matrix. Thai and Chinese lost nothing (92 and 108 tokens/s both ways), Japanese gained 2%. In three answers of 500 tokens that change the language (English, Thai, English; Python with Thai comments, then English; English, Japanese, English) the steps were 359 against 358 and the speed 146.2 against 142.7 tokens/s (one run). The code with Thai comments went back to the whole matrix at token 20 and left it again at token 337; the other two never needed it. It can only change guesses, because the target scores the whole vocabulary. `MP_DRAFT_WORDS=0` turns it off. Muse does not use it: there 2 to 5% of the tokens of English and code lie above.
 - **Where the draft pass spends its time** (one command buffer per operation, so the sum is too high): the output matrix 1.5 ms, the five feed-forward parts 0.7, attention 0.5, the best tokens 0.3, taking in the features 0.2, and about 1 ms in many small operations.
 
 ### 31 December 2026: why Splash keeps more tokens, and no tree for Qwen4
