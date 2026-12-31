@@ -20,6 +20,7 @@ from pathlib import Path
 import subprocess
 
 from . import build_modes as modes
+from . import build_t_compact as compact
 from . import build_t_m2_prompt as m2
 from . import build_t_muse_share as share
 from .build_moe import replace_once
@@ -340,7 +341,7 @@ def patch_sources(raw, mode):
     code = replace_once(code, "static void mp_pair_cut(ggml_metal_encoder_t encoder, bool signal) {\n", NOTES + "static void mp_pair_cut(ggml_metal_encoder_t encoder, bool signal) {\n    mp_share_watch(encoder->cmd);\n")
     code = replace_once(code, "if (!signal) [next encodeWaitForEvent", "if (!signal && mp_pair.done) [next encodeWaitForEvent")
     src[m2.DEVICE] = code + EVENTS.replace("static uint64_t mp_pair_graphs;\n", "") + DEVICE_CODE
-    return src
+    return compact.share(src)
 
 
 APART = r"""

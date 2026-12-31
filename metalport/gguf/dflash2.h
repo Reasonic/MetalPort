@@ -62,8 +62,9 @@ struct DFlash2 final : ProposalSource {
         mp.n_gpu_layers = 99;
         // A pass reads a few hundred rows of these two tables. On the CPU side they stay in the file cache.
         llama_model_tensor_buft_override tables[] = {
-            {"selector_(predecessor|successor)", ggml_backend_cpu_buffer_type()}, {nullptr,nullptr}};
+            {"selector_(predecessor|successor)", ggml_backend_cpu_buffer_type()}, smaller_weights(path), {nullptr,nullptr}};
         mp.tensor_buft_overrides = tables;
+        if (tables[1].pattern) mp.load_mode = LLAMA_LOAD_MODE_DIRECT_IO;
         model.reset(llama_model_load_from_file(path,mp));
         check(bool(model),"failed to load the draft model");
         auto * m = model.get();

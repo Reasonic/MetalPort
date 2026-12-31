@@ -92,19 +92,19 @@ Uzu is not a perfect match. Version 0.7.6 runs on macOS 26.4 or later, but only 
 
 uzu uses its own 4-bit weights, so its answers cannot be compared token by token. Its prompts were 96 tokens shorter, because it formats a chat differently. It reads like the engines that use the GPU only.
 
-**The new fast mode, the same evening.** Built with `build_modes --pieces`: long prompts [on both chips at once](SPLASH_MUSE.md#m4-is-a-different-case) and a [cheaper check](../validation/gguf/build_t_m4_checks.py) of drafted tokens. Three new rounds side by side with Splash:
+**The new fast mode, the same evening.** Built with `build_modes --pieces`: long prompts [on both chips at once](SPLASH_MUSE.md#m4-is-a-different-case), a [cheaper check](../validation/gguf/build_t_m4_checks.py) of drafted tokens and [weights without repeated scales](SPLASH_MUSE.md#weights-without-repeated-scales). Three new rounds side by side with Splash:
 
 | | Splash 1.9.2 | MetalPort, new fast mode | First version, hours earlier | Fast mode before |
 |---|---:|---:|---:|---:|
-| Reading 1,115 tokens, tokens/s | 446 | 334 | 334 | 214 |
-| Reading 3,929 tokens | 516 | 454 | 455 | 226 |
-| Reading 11,457 tokens | 497 | 415 | 414 | 219 |
-| First token, short question | 0.85 s | 0.97 s | 0.97 s | 0.98 s |
+| Reading 1,115 tokens, tokens/s | 446 | 337 | 334 | 214 |
+| Reading 3,929 tokens | 515 | 457 | 455 | 226 |
+| Reading 11,457 tokens | 497 | 417 | 414 | 219 |
+| First token, short question | 0.85 s | 0.95 s | 0.97 s | 0.98 s |
 | First token, 3,929 tokens | 7.6 s | 8.6 s | 8.6 s | 17.4 s |
-| Writing code / JSON / a story | 70 / 72 / 66 | 60 / 69 / 61 | 58 / 66 / 59 | 40 / 50 / 42 |
-| 3,929 tokens and a 256-token summary | 11.8 s | 14.0 s | 14.4 s | 24.6 s |
+| Writing code / JSON / a story | 70 / 72 / 66 | 62 / 65 / 63 | 58 / 66 / 59 | 40 / 50 / 42 |
+| 3,929 tokens and a 256-token summary | 11.8 s | 13.9 s | 14.4 s | 24.6 s |
 
-Splash is 1.19 times as fast for the whole request, 2.08 times before. Of the 2.2 seconds left, about 1.0 is reading and 1.2 is writing: after the long prompt MetalPort writes the summary at about 47 tokens/s, Splash at 61. Both engines keep about the same number of drafted tokens per step. [The step itself takes longer](SPLASH_MUSE.md#writing-on-the-m4-max). The build option is off by default and works on an M4 Max only. Before macOS 26 it runs [without the Neural Engine](NATIVE_ENGINE.md#which-macs).
+Splash is 1.18 times as fast for the whole request, 2.08 times before. Of the 2.1 seconds left, about 1.0 is reading and 1.1 is writing: after the long prompt MetalPort writes the summary at about 48 tokens/s, Splash at 61. Writing speeds move by up to 13% between rounds with the number of guesses that are right, so [the time of a step](SPLASH_MUSE.md#writing-on-the-m4-max) shows small gains better. Both engines keep about the same number of drafted tokens per step. [The step itself takes longer](SPLASH_MUSE.md#writing-on-the-m4-max). The build option is off by default and works on an M4 Max only. Before macOS 26 it runs [without the Neural Engine](NATIVE_ENGINE.md#which-macs).
 
 All answers of exact mode equal llama.cpp's. First tokens are requests for one token with a prompt that is new to the engine. The script noted a busy GPU before most visits. That was the previous engine: macOS keeps showing its load for up to half a minute. Reading speeds stayed within 4% between rounds.
 

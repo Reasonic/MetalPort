@@ -108,16 +108,18 @@ def kl(source, out, model, text, arms, chunks=4, rows=2048):
         (t / "text").write_text("\n\n".join((source / folder / f).read_text() for f in files))
         (t / "main.cpp").write_text("int llama_perplexity(int, char **); int main(int c, char ** v) { return llama_perplexity(c, v); }")
         subprocess.run(["clang++", t / "main.cpp", out / "stock/packed/libllama-perplexity-impl.dylib", "-o", t / "ppl"], check=True)
+        subprocess.run(["clang++", "-std=c++17", "-dynamiclib", "-I", source / "include", "-I", source / "ggml/include", Path(__file__).with_name("t_compact_place.cpp"),
+                        out / "stock/packed/libllama.dylib", "-o", t / "place.dylib"], check=True)
         for name, extra in (("stock", []), *((arm, ["--kl-divergence"]) for arm in arms)):
             start = time.time()
             d = subprocess.run([t / "ppl", "-m", model, "-f", t / "text", "-c", "4096", "-b", "4096", "-ub", str(rows if extra else 2048), "-ngl", "99", "-fa", "on",
                                 "--chunks", str(chunks), "--kl-divergence-base", t / "base", *extra], text=True, capture_output=True,
-                               env=dict(os.environ, DYLD_LIBRARY_PATH=str(out / name / "packed"), MP_ATTN_SHARE="1" if "Attn" in name else "0"))
+                               env=dict(os.environ, DYLD_LIBRARY_PATH=str(out / name / "packed"), DYLD_INSERT_LIBRARIES=str(t / "place.dylib"), MP_ATTN_SHARE="1" if "Attn" in name else "0"))
             log = d.stdout + d.stderr
             if d.returncode:
                 raise SystemExit(name + "\n" + log[-2500:])
             res[name] = dict(seconds=round(time.time() - start), lines=[x.strip() for x in log.splitlines()
-                             if re.search(r"(Mean +KLD|99.0% +KLD|Same top p:|Mean ln|Final estimate|^ *\d+ +\S+ ±)", x)])
+                             if re.search(r"(MP_COMPACT|Mean +KLD|99.0% +KLD|Same top p:|Mean ln|Final estimate|^ *\d+ +\S+ ±)", x)])
     return res
 
 

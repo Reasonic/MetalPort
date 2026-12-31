@@ -15,6 +15,7 @@ fast: these on t_decode_release:fastTileChain, or on t_fast_streams:rows16 with 
   draft checks of 2 rows or more use llama.cpp's few-row matrix kernels, so scores differ from direct generation there. With MP_M2_UNIT=1 and
   without a matrix unit, Q4_K files whose blocks have one scale, such as Muse's, take t_m4_checks' faster kernels for them. MP_M2_NO=CHECKS: off;
   in the same two cases, attention of 4 to 19 rows over 512 stored tokens or more takes t_attn_few's kernels. MP_M2_NO=ATTN: off;
+  Files of that kind also get their weights in 132 instead of 144 bytes for a block, see t_compact. MP_M2_NO=COMPACT: off;
   only with --ranked, the ranked output head: direct requests without an audit get the exact best token, by statistics and not by proof, and
   estimates for the rest. Off until it passes a test with repeated requests. Some requests on an M2 take 1.6 times as long (0.8B, 65 prompt
   tokens). That was seen with and without the ranked head, and its cause is not known.
@@ -41,6 +42,7 @@ from . import build_t_exact_prompt as exact_build
 from . import build_t_fast_streams as streams_build
 from . import build_t_m2_decode as one_token
 from . import build_t_attn_few as few_attention
+from . import build_t_compact as compact
 from . import build_t_m4_checks as cheap_checks
 from . import build_t_m2_prompt as long_prompt
 from . import build_t_muse as muse
@@ -72,7 +74,7 @@ def patch_sources(raw, mode, ranked=False, pair=False, pieces=False):
         from . import build_t_muse_halves as halves         # it starts from this function
         return halves.patch_sources(raw, halves.MODE)
     src = shared({**raw, **FAST[mode].patch_sources(raw, mode)}, pair)
-    return few_attention.apply(cheap_checks.checks(long_prompt.few_rows(one_token.rank(src, False) if ranked else src)))
+    return compact.apply(few_attention.apply(cheap_checks.checks(long_prompt.few_rows(one_token.rank(src, False) if ranked else src))))
 
 
 def build(source, release, out, fast="fastTileChain", ranked=False, pair=False, pieces=None):

@@ -293,6 +293,14 @@ struct PrefixCache {
     }
 };
 
+// Places the weights that the Metal library can keep in a smaller order. With none of them, the empty entry ends its list.
+llama_model_tensor_buft_override smaller_weights(const char * path) {
+    static const auto names = reinterpret_cast<const char * (*)(const char *)>(dlsym(RTLD_DEFAULT, "mp_compact_names"));
+    static const auto type = reinterpret_cast<ggml_backend_buffer_type_t (*)()>(dlsym(RTLD_DEFAULT, "mp_compact_type"));
+    const char * pattern = names && type ? names(path) : nullptr;
+    return {pattern, pattern ? type() : nullptr};
+}
+
 #include "engine_plugins.h"
 
 // Reasoning and answer in the raw text of a chat model, cut by the parser that llama.cpp makes for the chat template.
@@ -438,10 +446,11 @@ struct Runtime {
         check(depth >= 0 && depth <= 15 && context > 1, "invalid engine settings");
         const bool separate = separate_draft(name);
         llama_model_tensor_buft_override placement[] = {
-            {"per_layer_token_embd", ggml_backend_cpu_buffer_type()}, {nullptr,nullptr}};
+            {"per_layer_token_embd", ggml_backend_cpu_buffer_type()}, smaller_weights(path), {nullptr,nullptr}};
+        const bool copied = placement[1].pattern;           // then a mapped file would only take memory
         auto params = llama_model_default_params();
         params.n_gpu_layers = 99;
-        params.load_mode = LLAMA_LOAD_MODE_MMAP;
+        params.load_mode = copied ? LLAMA_LOAD_MODE_DIRECT_IO : LLAMA_LOAD_MODE_MMAP;
         params.lazy_mode = LLAMA_LAZY_MODE_ON;
         params.tensor_buft_overrides = placement;
         params.load_mtp = accepts_plugin(name,path);
