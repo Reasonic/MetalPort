@@ -104,7 +104,7 @@ All answers of exact mode equal llama.cpp's. First tokens are requests for one t
 | Writing code / JSON / a story | 196 / 181 / 172 | 110 / 125 / 97 | 90 / 100 / 76 | 71 / 70 / 71 | 93 / 96 / 72 | 68 / 67 / 68 |
 | 3,944 tokens and a 256-token summary | 3.8 s | 5.4 s | 5.7 s | 6.7 s | 7.1 s | 7.6 s |
 
-Fast mode and drafting ran with the M2 kernels, plain exact mode without. Those kernels slow plain writing with Qwen4 on this chip from 71 to 61 tokens/s, so they should not be switched on there as a whole.
+Fast mode and drafting ran with the M2 kernels, plain exact mode without. Those kernels slow plain writing with Qwen4 on this chip from 71 to 61 tokens/s. One part is the cause: with `MP_M2_NO=CHUNKS` it writes 70. With drafting the M2 kernels help instead: in two rounds without them, fast mode wrote 92 / 106 / 75 and 90 / 99 / 75.
 
 Twelve of 33 answers of exact mode differ from llama-server's chat answers here, all of the long ones. The calculation is the same: `beta_check` finds equal scores and tokens, and llama-server gives exactly MetalPort's 12 answers when it gets the same prompts through its `completion` route. In a chat it also cuts the prompt where the user's message begins, to save a checkpoint, and other pieces round differently. With checkpoints switched off it gives a third version. Muse has no such cuts, and all 33 answers were equal.
 
