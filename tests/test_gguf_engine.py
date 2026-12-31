@@ -5,6 +5,7 @@ import io
 import json
 import threading
 import unittest
+from pathlib import Path
 from unittest.mock import Mock, patch
 
 from metalport import Engine
@@ -85,10 +86,25 @@ class WorkerTests(unittest.TestCase):
             self.assertNotIn("private", str(error.exception))
             self.assertIsNone(engine._proc)
             self.assertIsNone(engine.last_result)
-        with fake({"error": "graph execution failed"}) as engine:
-            engine._log.write(b"unrelated graph error")
-            with self.assertRaisesRegex(RuntimeError, "^graph execution failed$"):
-                engine.generate("x", max_tokens=1)
+        for left, message in ((60, "^graph execution failed$"), (8, "probably for lack of memory: only 8% is free")):
+            with fake({"error": "graph execution failed"}) as engine, patch("metalport.gguf.engine._memory_left", return_value=left):
+                engine._log.write(b"unrelated graph error")
+                with self.assertRaisesRegex(RuntimeError, message):
+                    engine.generate("x", max_tokens=1)
+
+    def test_a_draft_model_that_does_not_fit_is_refused(self):
+        for used, hybrid, fits in ((22.9, True, False), (21.0, True, True), (22.9, False, True)):
+            ready = {"protocol": 2, "hybrid": hybrid, "gpu_memory": {"used": used, "most": 22.9}}
+            with fake() as engine, patch("metalport.gguf.engine.subprocess.Popen") as start:
+                engine.model, engine.plugin, engine.context = "m", "dflash2", 16384
+                start.return_value.stdout = io.BytesIO(json.dumps(ready).encode() + b"\n")
+                start.return_value.poll.return_value = None
+                if fits:
+                    engine._start("fast", (Path("."), {}, True))
+                else:
+                    with self.assertRaisesRegex(RuntimeError, "smaller context, or the model's own predictor"):
+                        engine._start("fast", (Path("."), {}, True))
+                    self.assertIsNone(engine._proc)
 
     def test_conservative_defaults(self):
         with fake({"text": "answer"}, {"text": "answer"}) as engine:

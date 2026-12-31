@@ -130,6 +130,18 @@ def _is_m4_max():
     return _chip()[:3] == ["Apple", "M4", "Max"]
 
 
+# How Metal and llama.cpp report too little memory in the worker's log.
+OUT_OF_MEMORY = (b"kIOGPUCommandBufferCallbackErrorOutOfMemory", b"Insufficient Memory", b"failed to allocate")
+
+
+def _memory_left():
+    """Percent of this Mac's memory that macOS counts as free, 100 if it does not say."""
+    try:
+        return int(subprocess.run(["/usr/sbin/sysctl", "-n", "kern.memorystatus_level"], capture_output=True, text=True, check=True).stdout)
+    except (OSError, ValueError, subprocess.CalledProcessError):
+        return 100
+
+
 def _is_m5():
     """The M5 itself. Neural Engine and processor are the same in an M5 Max, but its GPU is much faster."""
     return _chip() == ["Apple", "M5"]
@@ -380,6 +392,14 @@ class Engine:
             if self.capabilities.get("protocol") != 2:
                 raise RuntimeError("Incompatible native engine")
             self.capabilities["mode"] = mode
+            # Qwen4 leaves little room on a 32 GB Mac. Its own predictor needs no second model.
+            gpu = self.capabilities.get("gpu_memory")
+            if gpu and gpu["used"] >= gpu["most"] > 0 and self.plugin == "dflash2" and self.capabilities.get("hybrid"):
+                raise RuntimeError(
+                    f"This model with a separate draft model and a context of {self.context} tokens needs more than the "
+                    f"{gpu['most']:.0f} GB that macOS recommends for the graphics chip here. Use a smaller context, or the "
+                    "model's own predictor (--plugin qwen4-mtp --predictor mtp)."
+                )
         except BaseException:
             self.close()
             raise
@@ -399,12 +419,14 @@ class Engine:
             # surfacing unrelated log contents or retrying a partial stream.
             if data["error"] == "graph execution failed":
                 self._log.seek(0, os.SEEK_END)
-                self._log.seek(max(0, self._log.tell() - 8192))
-                if b"kIOGPUCommandBufferCallbackErrorOutOfMemory" in self._log.read():
-                    raise RuntimeError(
-                        "Metal ran out of unified memory during graph execution. "
-                        "Free memory before starting a new engine or use a smaller context."
-                    )
+                self._log.seek(max(0, self._log.tell() - (1 << 20)))
+                log = self._log.read()
+                advice = "Free memory before starting a new engine or use a smaller context."
+                if any(sign in log for sign in OUT_OF_MEMORY):
+                    raise RuntimeError("Metal ran out of unified memory during graph execution. " + advice)
+                left = _memory_left()
+                if left < 15:       # Metal does not always say why
+                    raise RuntimeError(f"Graph execution failed, probably for lack of memory: only {left}% is free. " + advice)
             raise RuntimeError(data["error"])
         return data
 

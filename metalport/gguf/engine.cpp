@@ -422,6 +422,13 @@ constexpr int GREETING_KEY = 4, GREETING_MOST = 12;     // tokens at the end of 
 // rows cost 1.1 ms per token with Qwen3.5 0.8B and 1.5 ms with 9B. Two new contexts, there and back, cost 40 and 89 ms.
 constexpr int RELEASE_MIN = 64;
 
+// GB in use on the graphics chip, and how many macOS recommends at most. In use never shows more than that.
+Json gpu_memory() {
+    size_t left = 0, most = 0;
+    if (auto * d = ggml_backend_dev_by_type(GGML_BACKEND_DEVICE_TYPE_GPU)) ggml_backend_dev_memory(d,&left,&most);
+    return {{"used",(most-left)/1e9},{"most",most/1e9}};
+}
+
 struct Runtime {
     llama_model_ptr model;
     common_chat_templates_ptr chat;
@@ -926,7 +933,7 @@ int main(int argc, char ** argv) try {
         Runtime runtime(argv[1],std::stoi(argv[2]),std::stoi(argv[3]),argv[4]);
         send({{"protocol",2},{"route_depths",true},{"architecture",runtime.arch},{"hybrid",runtime.hybrid},
               {"experts",runtime.meta(runtime.arch+".expert_count")},{"vocab",runtime.size},
-              {"plugin",runtime.plugin ? argv[4] : "none"},{"mtp",runtime.mtp},{"max_depth",runtime.max_depth},{"unproven_drafting",runtime.unproven},{"load_ms",ms(t)}});
+              {"plugin",runtime.plugin ? argv[4] : "none"},{"mtp",runtime.mtp},{"max_depth",runtime.max_depth},{"unproven_drafting",runtime.unproven},{"gpu_memory",gpu_memory()},{"load_ms",ms(t)}});
         std::string line;
         while (std::getline(std::cin,line)) {
             auto req=Json::parse(line);
