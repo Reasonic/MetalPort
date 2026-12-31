@@ -170,5 +170,21 @@ def gate(src):
     return {**src, HOST: s, MATVEC: src[MATVEC] + GATE_SHADER}
 
 
+# For measuring only: MP_X_SKIP=CPY,SCALE leaves out the steps with these names, so the answers are wrong, but the time shows what the steps
+# cost beside the others.
+SKIP = """    static const char * mp_skip = std::getenv("MP_X_SKIP");
+    if (mp_skip) {
+        std::string name = node->op == GGML_OP_MUL_MAT ? node->src[0]->name : ggml_op_desc(node);
+        if (const auto at = name.rfind("blk."); at == 0) name = name.substr(name.find('.', 4) + 1);
+        if (std::strstr(("," + std::string(mp_skip) + ",").c_str(), ("," + name + ",").c_str())) return 1;
+    }
+"""
+
+
+def skip(src):
+    at = "    if (!ctx->mp_has(ctx->mp_late, node) && mp_check_gate_plan(ctx, idx)) return 1;\n"
+    return {**src, HOST: replace_once(src[HOST], at, SKIP + at)}
+
+
 def apply(src):
-    return gate(mix(trace(src)))
+    return skip(gate(mix(trace(src))))
