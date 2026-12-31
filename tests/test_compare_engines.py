@@ -92,7 +92,10 @@ def test_measures_the_known_speeds_and_cleans_up(setup, stand_ins, tmp_path):
     assert "metalport: 22 of 22 answers equal llama.cpp's." in text and "SHOULD" not in text
     rows = [line for line in text.splitlines() if line.startswith(("| splash", "| metalport", "| llama"))]
     assert [r.split()[1] for r in rows] == ["splash", "metalport", "llama"]*2 and "1.00×" in rows[1]     # speeds, then first tokens
-    assert not any(alive(int(p)) for p in stand_ins[1].read_text().split())
+    left, end = [int(p) for p in stand_ins[1].read_text().split()], time.time() + 5     # macOS clears away a killed helper a moment later
+    while any(map(alive, left)) and time.time() < end:
+        time.sleep(0.05)
+    assert not any(map(alive, left))
     assert res["versions"] == {"splash": "1.9.2"}
     # The results can be shared: names of files, but no folders, prompts or answers.
     assert str(tmp_path) not in json.dumps(res) + text and "lantern" not in json.dumps(res) and "number of this" not in json.dumps(res)
