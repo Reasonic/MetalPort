@@ -78,6 +78,20 @@ The last row flatters fast mode: its summary was easy to draft, uzu's was not. W
 
 Uzu is not a perfect match. Version 0.7.6 runs on macOS 26.4 or later, but only with its own files for the earlier Muse Glimmer 30B: the same size, other weights and another draft model. Its files for 1.5 come with a DFlash2 draft model and need a newer uzu with macOS 27, so its writing speed may be higher today. The other engines used the Q4_K file. Another program used a little of the GPU at the start of some rounds, and llama.cpp's first round swapped 0.8 GB. Reading speeds stayed within 2% between rounds.
 
+**M4 Max, 30 December 2026.** The same script on a Mac Studio with an M4 Max, 32 GPU cores, 36 GB and macOS 26.5.1, median of three rounds, all with the Q4_K file. MetalPort ran with its M2 kernels switched on (`MP_M2_UNIT=1`). They are off on an M4 by default, where exact mode reads 200 tokens/s.
+
+| | Splash 1.9.2 | Splash, GPU only | MetalPort, fast mode | llama.cpp, depth 7 | MetalPort, exact mode | llama.cpp |
+|---|---:|---:|---:|---:|---:|---:|
+| Reading 1,115 tokens, tokens/s | 446 | 232 | 214 | 191 | 214 | 193 |
+| Reading 3,929 tokens | 517 | 231 | 226 | 195 | 216 | 197 |
+| Reading 11,457 tokens | 497 | 226 | 219 | 193 | 210 | 195 |
+| First token, short question | 0.85 s | 0.85 s | 0.98 s | 1.26 s | 0.97 s | 1.24 s |
+| First token, 3,929 tokens | 7.6 s | 17.0 s | 17.4 s | 20.1 s | 18.2 s | 19.9 s |
+| Writing code / JSON / a story | 70 / 72 / 67 | 71 / 72 / 68 | 40 / 50 / 42 | 41 / 47 / 41 | 23 | 23 |
+| 3,929 tokens and a 256-token summary | 11.8 s | 21.6 s | 24.6 s | 28.2 s | 29.6 s | 31.4 s |
+
+All answers of exact mode equal llama.cpp's. First tokens are requests for one token with a prompt that is new to the engine. The script noted a busy GPU before most visits, for a reason we do not know. Reading speeds stayed within 4% between rounds. A [trial with the Neural Engine](SPLASH_MUSE.md#m4-is-a-different-case) reads 373 tokens/s at 2,048 tokens and is not part of these builds.
+
 ### Splash 1.9.1
 
 [Archived same-M5 comparison](SPLASH_DENSE.md#archived-same-m5-context). Median of three requests after warmup with identical GGUF shards and prompt IDs. Each generated 192 tokens. MetalPort used direct generation and FP16 KV. Splash used speculative generation and INT8 KV. The outputs differed. First text means the first nonempty streamed response.

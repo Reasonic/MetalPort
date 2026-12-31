@@ -131,7 +131,7 @@ For an M4 Max with 32 GPU cores we expect roughly 230 tokens/s from a good GPU-o
 
 That is 1.83 and 1.79 times fast mode, or 1.62 and 1.60 times the fastest GPU-only build. The aim was 1.35. Perplexity rises by 0.14% ± 0.06 on documents and 0.09% ± 0.06 on code (limit 1%), and 99.1% and 99.5% of the most likely tokens stay the same. The harder question test has not been run on it. The Neural Engine shares 153 products of each 2,048-token piece, and everything else gives the same scores as fast mode. Pieces below 1,229 tokens stay on the GPU, so short questions gain nothing.
 
-Splash 1.9.2 on this Mac, first of three rounds: 517 tokens/s at 3,929 tokens, and **231 with its Neural Engine turned off**, where MetalPort's fast mode has 226. So on an M4 Max nearly all of Splash's lead in reading is the Neural Engine. At start it measured its own split: 74% of the rows, in two overlapping steps of 1,024 tokens.
+Splash 1.9.2 on this Mac, median of three rounds: 517 tokens/s at 3,929 tokens, and **231 with its Neural Engine turned off**, where MetalPort's fast mode has 226 with the M2 kernels. So on an M4 Max nearly all of Splash's lead in reading is the Neural Engine. Its log states a split of 74% of the rows in two steps from 1,024 tokens, and estimates 74.8 ms for the feed-forward layer of 2,048 tokens. Ours takes 77 ms. So the rest of its lead, 517 against 373, should come from overlapping that layer with the attention. For writing the Neural Engine makes no difference: 69.5 and 70.4 tokens/s.
 
 An open proposal for Splash also moves the attention projections to the Neural Engine. Its author reports 1.5 to 1.6 times the prompt speed on an M4 Pro with another dense model. So Splash has not reached the limit there either.
 

@@ -29,7 +29,7 @@
 | Mac | Compared with | Done when |
 |---|---|---|
 | M5, 32 GB | Splash 1.9.2 on this Mac, same Q4_K file and prompts. [uzu 0.7.6](INFERENCE_COMPARISONS.md#muse-glimmer-15-30b) with its own files; newer versions need macOS 27 | Prompt reading, generation and whole requests are at least equal, at 2K, 16K and on five everyday prompts |
-| M4 Max, 32 GPU cores, 36 GB | Splash 1.9.2 on this Mac, same file and prompts. First round: reading 517 tokens/s against 226 in fast mode, and 373 at 2,048 tokens in the [trial with the Neural Engine](SPLASH_MUSE.md#m4-is-a-different-case) | The same as for the M5 |
+| M4 Max, 32 GPU cores, 36 GB | Splash 1.9.2 on this Mac, same file and prompts. Reading 517 tokens/s against 226 in fast mode, writing 69.5 against 43.8, a whole request 11.8 s against 24.6. Reading reaches 373 at 2,048 tokens in the [trial with the Neural Engine](SPLASH_MUSE.md#m4-is-a-different-case) | The same as for the M5 |
 | M2, 16 GB | Neither runs there today: Splash needs an M3, uzu needs macOS 26.4 or 27, depending on its version. The Q4_K file does not fit, a 2-bit file should | At least as fast as every engine that runs there. Add uzu if it can run |
 
 Two gaps to close: prompt arithmetic (dense layers) and drafting. Without drafting, memory speed limits generation to roughly 10 tokens/s on either Mac (calculated).
