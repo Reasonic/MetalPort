@@ -65,10 +65,11 @@ def test_rows_fit():
     assert len(first.names()) == len(set(first.names())) == 2*len(first.SIZES) and not set(first.names()) & set(halves.NAMES)
 
 
-def test_the_m5_does_not_use_them_by_default(tmp_path):
-    """They made a 190-token question slower there, 674 instead of 583 ms."""
+def test_the_m5_uses_them_from_350_tokens_on(tmp_path):
+    """They made a 190-token question slower there, 674 instead of 583 ms, and 450 tokens faster, 1,113 instead of 1,461."""
     (tmp_path / "share").mkdir()
-    for chip, value in (("Apple M5", "0"), ("Apple M4 Max", None)):
+    for chip, value in (("Apple M5", "350"), ("Apple M4 Max", None)):
         with patch.object(engine, "_chip", return_value=chip.split()), patch.object(engine, "_macos", return_value=26):
-            assert engine._pieces(tmp_path, {}).get("MP_FIRST") == value
-            assert engine._pieces(tmp_path, {"MP_FIRST": "1"}).get("MP_FIRST", "1") == "1"
+            more = engine._pieces(tmp_path, {})
+            assert more.get("MP_FIRST_LEAST") == value and "MP_FIRST" not in more
+            assert engine._pieces(tmp_path, {"MP_FIRST_LEAST": "128"}).get("MP_FIRST_LEAST", "128") == "128"

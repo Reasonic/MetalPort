@@ -157,7 +157,7 @@ def _pieces(root, env):
         if unit:        # batches of 4,096 tokens need more memory and read no faster there
             more["MP_ENGINE_BATCH"] = env.get("MP_ENGINE_BATCH", "2048")
             more["MP_SHARE_CORES"] = env.get("MP_SHARE_CORES", "0,0")       # its fewer processor cores do not help beside the Neural Engine
-            more["MP_FIRST"] = env.get("MP_FIRST", "0")         # models for short prompts: 190 tokens got slower there, so they are not even loaded
+            more["MP_FIRST_LEAST"] = env.get("MP_FIRST_LEAST", "350")       # models for short prompts: 450 tokens gain 24% there, 190 got slower
     return more
 
 

@@ -322,11 +322,20 @@ The M5 loses more than the M4 Max, probably because its GPU part multiplies in I
 
 At 250 tokens the change was +0.15% ± 0.10 for documents and +0.16% ± 0.08 for code. Perplexity is from two trial builds before the last one, with the same models, rows and kernels: two parts of 4,096 tokens, ± one standard error. In the documents runs every shared product ran on the Neural Engine. A chat question of 190 tokens has its first token after 693 ms instead of 868 (six requests each). Reading 3,969 tokens (5.5 s) and writing stay as they were. The models need 0.40 GB more memory once all are loaded. macOS compiles a model at its first use on a Mac, which made one prompt wait 3 seconds, so they are loaded in the background and a prompt whose model is not ready is read as before.
 
-On the M5 they make a short question slower: 190 tokens took 674 ms instead of 583 (medians of six runs), while longer ones gained: 450 tokens took 1,180 instead of 1,465, and 350 tokens 963 instead of 1,029, in a second test that slowed down while it ran. The engine leaves them off there and does not load them. 3,929 tokens also read 7.3 s instead of 6.8 in that comparison, but the same build with the models off and on (6.6, 6.8, 6.8, 6.8 s, in the order off, on, on, off) does not show that the models are the reason. `MP_FIRST=1` turns them on for tests, with `MP_FIRST_LEAST=350` only for prompts from that length on, `MP_FIRST=0` turns them off on the M4 Max.
+On the M5 they make a short question slower: 190 tokens took 674 ms instead of 583 (medians of six runs). Longer prompts gain, so the engine uses them there from 350 tokens on (`MP_FIRST_LEAST`) and does not load the two smaller ones. Medians of three rounds on the M5, old and new in turns:
+
+| Prompt tokens | before | with models from 350 tokens |
+|---|---|---|
+| 190 | 580 ms | 580 ms |
+| 450 | 1,461 ms | 1,113 ms |
+| 1,115 | 2,165 ms | 2,184 ms |
+| 3,929 | 6,743 ms | 6,780 ms |
+
+These numbers belong to models with more rows for the Neural Engine than on the M4 Max (384 tokens: 11,264 and 3,584 rows, 512 tokens: 11,520 and 3,840). Their accuracy on the M5 at these lengths is not measured yet. `MP_FIRST=0` turns all of them off.
 
 Tried and dropped: products with the same input handed over together, and the attention's gate on the Neural Engine. Both together gave 725 ms for the question, against 686 for the plain version in another run.
 
-**The first visible text.** A Muse answer begins with markup that nobody sees, and checking it took a step of its own. In fast mode the engine now remembers the markup of the last two answers to the same kind of prompt. What both have in common goes behind the next prompt as a guess and is checked in the same pass. The model still chooses every token, and wrong guesses are removed. So nothing is written down for Muse, and the first answer after a start gets no guess. The first token also leaves before the draft model reads the prompt. With a 190-token question the first text came after 869 ms instead of about 945 on the M4 Max with the short models off, and after 677 instead of 762 on the M5, there with the short models on. `MP_GREET=0` turns the guesses off.
+**The first visible text.** A Muse answer begins with markup that nobody sees, and checking it took a step of its own. In fast mode the engine now remembers the markup of the last two answers to the same kind of prompt. What both have in common goes behind the next prompt as a guess and is checked in the same pass. The model still chooses every token, and wrong guesses are removed. So nothing is written down for Muse, and the first answer after a start gets no guess. The first token also leaves before the draft model reads the prompt. With a 190-token question the first text came after 869 ms instead of about 945 on the M4 Max with the short models off, and after 579 instead of 717 on the M5 (three rounds in turns). On the M4 Max both together bring it from 946 to 693 ms (five rounds in turns), where Splash 1.9.3 took 850 in a separate test. `MP_GREET=0` turns the guesses off.
 
 ### Where we are faster than Splash, and where not
 
