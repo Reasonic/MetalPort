@@ -107,6 +107,19 @@ uzu uses its own 4-bit weights, so its answers cannot be compared token by token
 
 MetalPort reads 5 to 11% faster than Splash here and finishes the whole request 7% sooner. One of its three rounds took 11.8 s: it wrote the summary at 52 tokens/s. Writing is level within the spread between rounds: the average of the three texts was 68.4 to 69.3 tokens/s, for Splash 68.6 to 72.5. [A drafting step still takes about 3 ms longer](SPLASH_MUSE.md#writing-on-the-m4-max). The build option is off by default and works on an M4 Max only. Before macOS 26 it runs [without the Neural Engine](NATIVE_ENGINE.md#which-macs), and reading is then much slower.
 
+**Reading once more, 31 December.** [Products of the same input side by side, and fewer results written to memory](SPLASH_MUSE.md#reading-again-less-waiting-between-products). Splash measured again in turns, median of three rounds:
+
+| | Splash 1.9.2 | MetalPort, new fast mode |
+|---|---:|---:|
+| Reading 1,115 tokens, tokens/s | 446 | **477** |
+| Reading 3,929 tokens | 515 | **606** |
+| First token, short question | 0.85 s | 0.85 s |
+| First token, 3,929 tokens | 7.6 s | **6.5 s** |
+| Writing code / JSON / a story | 69 / 70 / 61 | 68 / 70 / 66 |
+| 3,929 tokens and a 256-token summary | 11.9 s | **11.0 s** |
+
+Reading a long prompt is now 18% faster than Splash. The whole request gained little against the day before, because writing its 256 tokens takes more than a third of the time and varied from round to round.
+
 All answers of exact mode equal llama.cpp's. First tokens are requests for one token with a prompt that is new to the engine. The script noted a busy GPU before most visits. That was the previous engine: macOS keeps showing its load for up to half a minute. Reading speeds stayed within 4% between rounds.
 
 **Qwen4 35B A3B on the same M4 Max**, IQ4_XS file, median of three rounds:

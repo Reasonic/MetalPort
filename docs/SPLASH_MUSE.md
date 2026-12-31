@@ -233,6 +233,18 @@ A draft is often unsure between two words. A chain has to pick one, and if that 
 - **More than eight rows** need a second pass over the weights here, 98 instead of 53 ms, and pay off rarely.
 - `MP_DRAFT_TREE=0` gives the chain. Only fast mode built with `--pieces` has the tree, and only without `audit`. Other chips are not tested.
 
+### Reading again: less waiting between products
+
+A timeline of each step, 31 December 2026, showed 7 of the GPU's 33 ms per piece and layer in products of few rows, at half the speed of the large ones, and 6 ms in putting the other workers' rows together. [`build_t_m2_together`](../validation/gguf/build_t_m2_together.py) changes three things:
+
+- **Products of the same input run side by side.** Up and gate read the same input, and so do four products of the attention. Each wrote it out again and waited for the last thread of the one before. That took 1.5 ms per layer. It changes no score bit.
+- **SwiGLU in one step.** The sums of the Neural Engine and the processor became 32-bit results of up and gate, then a SwiGLU result, and then the rounded input of the next product. Now one kernel writes the SwiGLU result in 16 bits: +4%.
+- **No rows of the down product for the GPU.** 512 rows of 19,968 columns took 2.6 ms, the same work in the other two products 1.2 ms. The Neural Engine takes 4,864 rows of it now instead of 4,352, and 12,288 instead of 13,312 of the other two.
+
+Together 562 became 596 tokens/s at 3,900 tokens. The first change alone brought nothing: the GPU got faster, and then the Neural Engine and the processor were what everyone waited for. Only the new split used the gain. Now the GPU and the Neural Engine are both busy for about 94% of the time.
+
+Perplexity against llama.cpp (limit 1%): +0.09% ± 0.12 on documents and +0.00% ± 0.10 on code with long prompts, +0.10% ± 0.14 with pieces of 700 tokens, −0.01% ± 0.01 with 16.
+
 ### What each part brings, and where we are faster than Splash
 
 Measured on the night of 30 December 2026 on the M4 Max. One part at a time is turned off in the same build, the median of two rounds. A whole request is a prompt of 3,929 tokens and 256 new ones.
@@ -249,7 +261,7 @@ Measured on the night of 30 December 2026 on the M4 Max. One part at a time is t
 | our attention for a few rows | 574 | 11.5 s | 66 / 72 / 63 |
 | all of these | 201 | 27.1 s | 41 / 45 / 39 |
 
-Splash with its three-round median: reading 512, whole request 11.9 s, writing 70 / 72 / 67. MetalPort in the same test: 570, 11.1 s and 67 / 70 / 68.
+Splash with its three-round median: reading 512, whole request 11.9 s, writing 70 / 72 / 67. MetalPort in the same test: 570, 11.1 s and 67 / 70 / 68. [The next step](#reading-again-less-waiting-between-products) is not in this table.
 
 - **Reading is where we are faster, and the processor cores make the difference.** Splash uses the GPU and the Neural Engine. Without the cores we read 386 tokens/s and would be behind it. With them it is 575.
 - **The Neural Engine alone is not enough.** It has to work on one piece while the GPU does the attention of another. If the two take turns, reading is no faster than without the Neural Engine.
@@ -261,7 +273,7 @@ Splash with its three-round median: reading 512, whole request 11.9 s, writing 7
 1. **Separate the columns with large inputs** ([`build_t_muse_apart`](../validation/gguf/build_t_muse_apart.py), tested: 311 tokens/s within the limit). It also passed a harder question test on 30 December: [`t_muse_questions`](../validation/gguf/t_muse_questions.py) asks 840 short questions about 40 new texts of about 3,200 tokens. 489 answers were right, 483 in exact mode: +0.7 points, with 95% confidence not more than 0.7 points worse (limit 3). The test excludes heavy damage only. It did not tell `museFlat1` apart either (486 right), which lost 1.6% in perplexity. So for small losses the perplexity above counts.
 2. **Neural Engine for the feed-forward layers**, through Apple's public Core ML. First cut the 16 ms between the products, then let the two halves of a prompt overlap. Splash uses a private interface, which Apple can change without notice. Some whole layers gave wrong results on the M2, and the cause is not known. The current plan uses single products only, which were right in every test.
 3. **Cheaper cycles.** Checks of 9 to 16 rows with 16-bit inputs save 62 ms and showed no measurable loss (perplexity +0.02% ± 0.04 and −0.01% ± 0.01). That helps predictable text only. Ordinary text needs a cheaper draft and a cheaper check of 8 rows.
-4. **On the M4 Max:** pieces of a prompt overlap now, and a drafting step takes 64 to 66 ms. The processor helps with reading, and small pieces with prompts from 641 tokens on. The attention products are the largest part left on the GPU, about 16 of the 33 ms that a piece of 1,024 tokens takes per layer.
+4. **On the M4 Max:** pieces of a prompt overlap now, and a drafting step takes 64 to 66 ms. The processor helps with reading, and small pieces with prompts from 641 tokens on. The attention products are the largest part left on the GPU, about 16 of the 30 ms that a piece of 1,024 tokens takes per layer.
 
 ## Not known
 
