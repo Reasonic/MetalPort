@@ -202,6 +202,8 @@ Splash and MetalPort keep about the same number of tokens per drafting step: 3.9
 
 Perplexity with 8 rows at a time, 4,096 tokens, against llama.cpp: −0.001% ± 0.004 on documents and +0.008% ± 0.005 on code. The most likely token was the same every time.
 
+**Checked and not built: the processor as a second worker for checks.** While MetalPort writes, the M4 Max GPU is fully busy and reads about 254 GB/s, less than the memory can deliver. Four cores that read another 40 GB/s slow it by 1% only. But a hand-over from the GPU to the processor and back takes about 100 µs with Metal's shared events, and a whole layer of a check about 1 ms. The up and gate products together would save about 0.03 ms per layer, the down product nothing. That is 1.5 of 62 ms at best. Reading is different: there a product takes 10 ms.
+
 ### Weights without repeated scales
 
 A Q4_K block has room for eight scales and eight minimums. In the Muse file and in its draft model all eight are the same. [`build_t_compact`](../validation/gguf/build_t_compact.py) keeps one pair for each block, 132 bytes instead of 144, and puts all codes of a row side by side. It converts the weights while they are loaded and checks every block. The scale stays exact, the minimum is rounded to 16 bits.
