@@ -13,6 +13,7 @@ import hashlib
 import os
 from pathlib import Path
 import statistics
+import time
 
 from metalport import Engine
 from metalport.gguf import engine as native
@@ -92,6 +93,7 @@ def main(argv=None):
     p.add_argument("--rounds", type=int, default=1)
     p.add_argument("--count", type=int, default=256)
     p.add_argument("--context", type=int, default=16384)
+    p.add_argument("--rest", type=float, default=0, help="seconds to wait before every way but the first, so that a small Mac cools down")
     a = p.parse_args(argv)
     texts = [t for name in a.texts for t in TEXTS[name]]
     for way in a.ways:
@@ -99,6 +101,8 @@ def main(argv=None):
     plan, seen = [(b, w) for w in a.ways for b in a.backend], {}
     for turn in range(a.rounds):
         for key in plan[::-1] if turn % 2 else plan:
+            if seen:
+                time.sleep(a.rest)
             rows, costs, parts = visit(a, *key, texts)
             seen.setdefault(key, []).append(rows)
             steps, made, ms = (sum(r[i] for r in rows) for i in range(3))
