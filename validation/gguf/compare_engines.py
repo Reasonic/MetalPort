@@ -88,6 +88,16 @@ def gpu_busy():
     return int(m[1]) if m else 0
 
 
+def still_busy(limit=40):
+    """Whether another program uses the GPU. macOS keeps showing the last engine's load for up to half a minute after it stopped."""
+    end = time.monotonic() + limit
+    while gpu_busy() > 10:
+        if time.monotonic() > end:
+            return True
+        time.sleep(2)
+    return False
+
+
 def this_mac():
     cores = re.search(r"Total Number of Cores: (\d+)", run("system_profiler", "SPDisplaysDataType"))
     return dict(chip=run("sysctl", "-n", "machdep.cpu.brand_string").strip(), gpu_cores=int(cores[1]) if cores else None,
@@ -365,7 +375,8 @@ def report(res):
             pairs = [(x["text"], stock[v["round"]][x["name"]]) for v in good.get(arm, []) if v["round"] in stock for x in v["rows"]]
             if pairs:
                 same = sum(a == b for a, b in pairs)
-                notes.append(f"{arm}: {same} of {len(pairs)} answers equal llama.cpp's" + ("." if same == len(pairs) else ". EXACT MODE SHOULD HAVE ALL EQUAL."))
+                notes.append(f"{arm}: {same} of {len(pairs)} answers equal llama.cpp's" + ("." if same == len(pairs) else ". EXACT MODE SHOULD HAVE ALL EQUAL." if model != "qwen4" else
+                             ". llama-server also cuts a chat prompt of this model where the user's message begins, which changes the rounding. beta_check compares exact mode with equal cuts."))
         for arm, vs in good.items():
             if mid[arm]["drift"] > 1.1:
                 notes.append(f"{arm}: the first question took {mid[arm]['drift']:.2f} times as long at the end. The Mac may have slowed down from heat.")
@@ -477,7 +488,7 @@ def main(argv=None):
                     continue
                 res["visits"] = [v for v in res["visits"] if any(v[k] != x for k, x in key.items())]
                 time.sleep(a.rest)
-                busy, before, start = gpu_busy() > 10, swap_mb(), time.monotonic()
+                busy, before, start = still_busy(), swap_mb(), time.monotonic()
                 try:
                     cmd, env, cwd = command(setup, model, arm, home)
                     new = visit(cmd, env, cwd, logs/f"{model}-{arm}-{turn}.log", make(sorted(a.words), turn), ask_stream if a.first else ask)

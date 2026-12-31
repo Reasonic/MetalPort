@@ -202,3 +202,12 @@ def test_one_token_requests_also_give_the_first_token(setup, stand_ins, tmp_path
     text = (tmp_path / "out.md").read_text()
     table = text[text.index("Time to the first token"):].splitlines()[2:7]
     assert table[0].startswith("| Engine | Short question |") and table[2].split()[1] == "splash" and table[2].count(" s ") == 4
+
+
+def test_the_load_of_the_last_engine_is_not_another_program(monkeypatch):
+    seen = iter([98, 98, 0])
+    monkeypatch.setattr(ce, "gpu_busy", lambda: next(seen))
+    monkeypatch.setattr(ce.time, "sleep", lambda s: None)
+    assert ce.still_busy() is False
+    monkeypatch.setattr(ce, "gpu_busy", lambda: 60)
+    assert ce.still_busy(limit=0) is True

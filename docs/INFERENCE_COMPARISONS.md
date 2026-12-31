@@ -90,7 +90,23 @@ Uzu is not a perfect match. Version 0.7.6 runs on macOS 26.4 or later, but only 
 | Writing code / JSON / a story | 70 / 72 / 67 | 71 / 72 / 68 | 40 / 50 / 42 | 41 / 47 / 41 | 23 | 23 |
 | 3,929 tokens and a 256-token summary | 11.8 s | 21.6 s | 24.6 s | 28.2 s | 29.6 s | 31.4 s |
 
-All answers of exact mode equal llama.cpp's. First tokens are requests for one token with a prompt that is new to the engine. The script noted a busy GPU before most visits, for a reason we do not know. Reading speeds stayed within 4% between rounds. A [trial with the Neural Engine](SPLASH_MUSE.md#m4-is-a-different-case) reads 373 tokens/s at 2,048 tokens and is not part of these builds.
+All answers of exact mode equal llama.cpp's. First tokens are requests for one token with a prompt that is new to the engine. The script noted a busy GPU before most visits. That was the previous engine: macOS keeps showing its load for up to half a minute. Reading speeds stayed within 4% between rounds. A [trial with the Neural Engine](SPLASH_MUSE.md#m4-is-a-different-case) reads 373 tokens/s at 2,048 tokens and is not part of these builds.
+
+**Qwen4 35B A3B on the same M4 Max**, IQ4_XS file, median of three rounds:
+
+| | Splash 1.9.2 | MetalPort, fast mode | MetalPort, exact with drafting | MetalPort, exact mode | llama.cpp, drafting | llama.cpp |
+|---|---:|---:|---:|---:|---:|---:|
+| Reading 1,027 tokens, tokens/s | 1,673 | 1,246 | 1,238 | 1,239 | 995 | 1,015 |
+| Reading 3,944 tokens | 1,735 | 1,257 | 1,359 | 1,307 | 979 | 1,032 |
+| Reading 11,742 tokens | 1,679 | 1,245 | 1,344 | 1,293 | 953 | 1,034 |
+| First token, short question | 0.07 s | 0.17 s | 0.17 s | 0.16 s | 0.21 s | 0.21 s |
+| First token, 3,944 tokens | 2.27 s | 3.14 s | 2.90 s | 3.02 s | 4.03 s | 3.82 s |
+| Writing code / JSON / a story | 196 / 181 / 172 | 110 / 125 / 97 | 90 / 100 / 76 | 71 / 70 / 71 | 93 / 96 / 72 | 68 / 67 / 68 |
+| 3,944 tokens and a 256-token summary | 3.8 s | 5.4 s | 5.7 s | 6.7 s | 7.1 s | 7.6 s |
+
+Fast mode and drafting ran with the M2 kernels, plain exact mode without. Those kernels slow plain writing with Qwen4 on this chip from 71 to 61 tokens/s, so they should not be switched on there as a whole.
+
+Twelve of 33 answers of exact mode differ from llama-server's chat answers here, all of the long ones. The calculation is the same: `beta_check` finds equal scores and tokens, and llama-server gives exactly MetalPort's 12 answers when it gets the same prompts through its `completion` route. In a chat it also cuts the prompt where the user's message begins, to save a checkpoint, and other pieces round differently. With checkpoints switched off it gives a third version. Muse has no such cuts, and all 33 answers were equal.
 
 ### Splash 1.9.1
 
