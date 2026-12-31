@@ -130,7 +130,7 @@ def test_the_m5_has_settings_of_its_own(tmp_path):
     with patch.object(engine, "_chip", return_value=["Apple", "M5"]), patch.object(engine, "_macos", return_value=26) as macos:
         assert engine._pieces(tmp_path, {}) == {}          # a build from before
         share.mkdir()
-        assert engine._pieces(tmp_path, {}) == {"MP_SHARE": str(share), "MP_ENGINE_BATCH": "2048", "MP_SHARE_CORES": "0,0"}
+        assert engine._pieces(tmp_path, {}) == {"MP_SHARE": str(share), "MP_ENGINE_BATCH": "2048", "MP_SHARE_CORES": "0,0", "MP_FIRST": "0"}
         assert engine._pieces(tmp_path, {"MP_ENGINE_BATCH": "1024"})["MP_ENGINE_BATCH"] == "1024"
         macos.return_value = 15
         assert engine._pieces(tmp_path, {}) == {}
