@@ -19,6 +19,9 @@ fast: these on t_decode_release:fastTileChain, or on t_fast_streams:rows16 with 
   tokens). That was seen with and without the ranked head, and its cause is not known.
   only with --pair, the CPU's matrix unit computes 17 to 23% of the rows of large products in prompts, beside the GPU. Tests on an M2 have to show
   that it is worth its CPU power. MP_M2_NO=PAIR turns it off.
+  only with --pieces MODELS, long Muse prompts on Macs without a matrix unit and with macOS 26: t_muse_halves' pieces of 1,024 tokens, whose
+  feed-forward rows go mostly to the Neural Engine. MODELS holds its two Core ML models and becomes fast/share. The engine then turns the
+  M2 parts on as well. MP_HALVES=0 keeps the prompt in one piece. Measured on an M4 Max with 32 GPU cores only, which the shares of the two chips are made for.
 Exact mode does not contain that code. MP_M2_UNIT=1 turns the M2 parts on elsewhere for a test. With a matrix unit (M5 and later) the prompt
 kernels and the few-row route of fast mode stay off even then. Both modes get the same worker and the same libllama.
 Fast mode's older extra kernels need the matrix unit and stay off without it.
@@ -57,20 +60,28 @@ def shared(src, pair=False):
     return long_pairs.pair_walk(wide_checks.rows16(muse.repair(long_prompt.prompt(one_token.lossless(src), pair))))
 
 
-def patch_sources(raw, mode, ranked=False, pair=False):
+def patch_sources(raw, mode, ranked=False, pair=False, pieces=False):
     """The Metal sources of one mode, as build() compiles them."""
     if mode == EXACT:
         return one_token.checked_macos(long_prompt.one_row_q4(shared({**raw, **exact_build.patch_sources(raw, mode)})))
     if mode not in FAST:
         raise ValueError(mode)
+    if pieces:
+        from . import build_t_muse_halves as halves         # it starts from this function
+        return halves.patch_sources(raw, halves.MODE)
     src = shared({**raw, **FAST[mode].patch_sources(raw, mode)}, pair)
     return cheap_checks.checks(long_prompt.few_rows(one_token.rank(src, False) if ranked else src))
 
 
-def build(source, release, out, fast="fastTileChain", ranked=False, pair=False):
+def build(source, release, out, fast="fastTileChain", ranked=False, pair=False, pieces=None):
+    from . import build_t_muse_halves as halves
     source, release, out = (Path(p).resolve() for p in (source, release, out))
     if fast not in FAST or any(out.is_relative_to(p) for p in (source, release)):
         raise ValueError("Use a known fast build and a separate output directory")
+    if pieces is not None:
+        pieces = Path(pieces).resolve()
+        if fast != halves.BASE or ranked or pair or any(not (pieces / name).is_dir() for name in halves.NAMES):
+            raise ValueError("--pieces needs the two Core ML models and no other fast option")
     backend.check_binary(release, stock=True)
     if out.exists():
         raise FileExistsError(out)
@@ -80,19 +91,22 @@ def build(source, release, out, fast="fastTileChain", ranked=False, pair=False):
         bases = {}
         for mode in (EXACT, fast):
             args = Namespace(source=source, release=release, out=tmp / ("metal-" + mode))
-            build_moe.build(args, [mode], hashes(mode), partial(patch_sources, ranked=ranked, pair=pair))
+            mine = pieces is not None and mode == fast
+            build_moe.build(args, [mode], {**hashes(mode), **(halves.HASHES if mine else {})}, partial(patch_sources, ranked=ranked, pair=pair, pieces=mine))
             bases[mode] = tmp / ("base-" + mode)
             bases[mode].mkdir()
             shutil.move(args.out / mode, bases[mode] / "packed")
             shutil.rmtree(args.out)
         # One libllama for both: draft updates without output. It is built on a folder with a changed Metal library.
-        build_replay_prune.build(source, bases[fast] / "packed", tmp / "replay")
+        build_replay_prune.build(source, bases[fast] / "packed", tmp / "replay", more=halves.sources() if pieces else None)
         made = {}
         for mode, base in bases.items():
             shutil.copy2(tmp / "replay/runtime" / build_replay_prune.LIB, base / "packed" / build_replay_prune.LIB)
             engine.build_engine(source, base)          # gives a valid manifest, then the final worker replaces it
             one_token.build_worker(source, base, tmp / mode)
             made[mode] = tmp / mode / "packed"
+        if pieces:
+            shutil.copytree(pieces, made[fast] / "share")
         modes.install(made[EXACT], made[fast], out, stock=release)
     return out
 
@@ -104,5 +118,6 @@ if __name__ == "__main__":
     p.add_argument("--fast", choices=FAST, default="fastTileChain")
     p.add_argument("--ranked", action="store_true", help="fast mode with the ranked output head, for tests")
     p.add_argument("--pair", action="store_true", help="fast mode with a part of long prompts on the CPU, for tests on an M2")
+    p.add_argument("--pieces", type=Path, metavar="MODELS", help="fast mode with the Neural Engine for long Muse prompts, for tests on an M4 Max")
     a = p.parse_args()
-    print(build(a.source, a.release, a.out, a.fast, a.ranked, a.pair))
+    print(build(a.source, a.release, a.out, a.fast, a.ranked, a.pair, a.pieces))

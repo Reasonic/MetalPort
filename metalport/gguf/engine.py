@@ -4,6 +4,7 @@ import codecs
 import json
 import os
 from pathlib import Path
+import platform
 import subprocess
 import tempfile
 import threading
@@ -18,7 +19,7 @@ PLUGINS = ("none", "qwen4-mtp", "dflash2")
 # How chat requests can return a model's reasoning, see Engine.stream.
 REASONING = ("auto", "split", "raw")
 # Switches of the Metal library for tests on a Mac where a part was not measured yet. The worker gets no other MP_ variable from the caller.
-SWITCHES = ("MP_M2_UNIT", "MP_M2_NO", "MP_PAIR_WALK")
+SWITCHES = ("MP_M2_UNIT", "MP_M2_NO", "MP_PAIR_WALK", "MP_HALVES")
 PREDICTORS = ("direct", "auto", "adaptive", "lookup", "mtp", "draft")
 # Exact kernels cover checks of up to 8 rows. Wider checks round differently.
 EXACT_DEPTH, FAST_DEPTH = 7, 15
@@ -116,11 +117,19 @@ def _messages(prompt):
     return prompt
 
 
-def _chip_is_m2():
-    chip = subprocess.run(
+def _chip():
+    return subprocess.run(
         ["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True
-    ).stdout
-    return chip.split()[:2] == ["Apple", "M2"]
+    ).stdout.split()
+
+
+def _chip_is_m2():
+    return _chip()[:2] == ["Apple", "M2"]
+
+
+def _is_m4_max():
+    """The only chip that the shares of a backend built with --pieces are measured on. 8-bit inputs need macOS 26."""
+    return _chip()[:3] == ["Apple", "M4", "Max"] and int(platform.mac_ver()[0].split(".")[0] or 0) >= 26
 
 
 class Engine:
@@ -292,6 +301,10 @@ class Engine:
             if b"MP_MTP_RETAIN_FIRST" not in (root / WORKER).read_bytes():
                 raise ValueError("Rebuild the worker to retain the first draft row")
             env["MP_MTP_RETAIN_FIRST"] = "1"
+        if (root / "share").is_dir() and _is_m4_max():
+            # Built with --pieces: long Muse prompts on the GPU and the Neural Engine, and with them the kernels for this chip.
+            env["MP_SHARE"] = str(root / "share")
+            env.setdefault("MP_M2_UNIT", "1")
         batch = opt["batch"]
         if not batch and mode == "fast" and self.plugin == "dflash2" and _chip_is_m2():
             batch = DRAFT_BATCH

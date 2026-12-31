@@ -141,7 +141,8 @@ def patch(source):
     )
 
 
-def build(source, base, out, jobs=4):
+def build(source, base, out, jobs=4, more=None):
+    """more: other files of llama.cpp, each with a function that changes its text."""
     source, base, out = map(Path.resolve, (source, base, out))
     if out.is_relative_to(source) or out.is_relative_to(base) or jobs < 1:
         raise ValueError("Use a fresh independent directory and positive job count")
@@ -153,6 +154,8 @@ def build(source, base, out, jobs=4):
     shutil.copytree(source, tree, ignore=shutil.ignore_patterns(".git", "build"))
     target = tree / SOURCE
     target.write_text(patch(target.read_text()))
+    for name, change in (more or {}).items():
+        (tree / name).write_text(change((tree / name).read_text()))
     dest = out / "build"
     subprocess.run(
         [
