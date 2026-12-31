@@ -94,17 +94,17 @@ uzu uses its own 4-bit weights, so its answers cannot be compared token by token
 
 **The new fast mode, the same evening.** Built with `build_modes --pieces`: long prompts [on both chips at once](SPLASH_MUSE.md#m4-is-a-different-case) and a [cheaper check](../validation/gguf/build_t_m4_checks.py) of drafted tokens. Three new rounds side by side with Splash:
 
-| | Splash 1.9.2 | MetalPort, new fast mode | Fast mode before |
-|---|---:|---:|---:|
-| Reading 1,115 tokens, tokens/s | 446 | 334 | 214 |
-| Reading 3,929 tokens | 517 | 455 | 226 |
-| Reading 11,457 tokens | 497 | 414 | 219 |
-| First token, short question | 0.85 s | 0.97 s | 0.98 s |
-| First token, 3,929 tokens | 7.6 s | 8.6 s | 17.4 s |
-| Writing code / JSON / a story | 70 / 72 / 66 | 58 / 66 / 59 | 40 / 50 / 42 |
-| 3,929 tokens and a 256-token summary | 11.8 s | 14.4 s | 24.6 s |
+| | Splash 1.9.2 | MetalPort, new fast mode | First version, hours earlier | Fast mode before |
+|---|---:|---:|---:|---:|
+| Reading 1,115 tokens, tokens/s | 446 | 334 | 334 | 214 |
+| Reading 3,929 tokens | 516 | 454 | 455 | 226 |
+| Reading 11,457 tokens | 497 | 415 | 414 | 219 |
+| First token, short question | 0.85 s | 0.97 s | 0.97 s | 0.98 s |
+| First token, 3,929 tokens | 7.6 s | 8.6 s | 8.6 s | 17.4 s |
+| Writing code / JSON / a story | 70 / 72 / 66 | 60 / 69 / 61 | 58 / 66 / 59 | 40 / 50 / 42 |
+| 3,929 tokens and a 256-token summary | 11.8 s | 14.0 s | 14.4 s | 24.6 s |
 
-Splash is 1.22 times as fast for the whole request, 2.08 times before. Of the 2.6 seconds left, about 1.0 is reading and 1.6 is writing: after the long prompt MetalPort writes the summary at about 44 tokens/s, Splash at 61. The build option is off by default and works on an M4 Max with macOS 26 only.
+Splash is 1.19 times as fast for the whole request, 2.08 times before. Of the 2.2 seconds left, about 1.0 is reading and 1.2 is writing: after the long prompt MetalPort writes the summary at about 47 tokens/s, Splash at 61. Both engines keep about the same number of drafted tokens per step. [The step itself takes longer](SPLASH_MUSE.md#writing-on-the-m4-max). The build option is off by default and works on an M4 Max only. Before macOS 26 it runs [without the Neural Engine](NATIVE_ENGINE.md#which-macs).
 
 All answers of exact mode equal llama.cpp's. First tokens are requests for one token with a prompt that is new to the engine. The script noted a busy GPU before most visits. That was the previous engine: macOS keeps showing its load for up to half a minute. Reading speeds stayed within 4% between rounds.
 
@@ -123,6 +123,27 @@ All answers of exact mode equal llama.cpp's. First tokens are requests for one t
 Fast mode and drafting ran with the M2 kernels, plain exact mode without. Those kernels slow plain writing with Qwen4 on this chip from 71 to 61 tokens/s. One part is the cause: with `MP_M2_NO=CHUNKS` it writes 70. With drafting the M2 kernels help instead: in two rounds without them, fast mode wrote 92 / 106 / 75 and 90 / 99 / 75.
 
 Twelve of 33 answers of exact mode differ from llama-server's chat answers here, all of the long ones. The calculation is the same: `beta_check` finds equal scores and tokens, and llama-server gives exactly MetalPort's 12 answers when it gets the same prompts through its `completion` route. In a chat it also cuts the prompt where the user's message begins, to save a checkpoint, and other pieces round differently. With checkpoints switched off it gives a third version. Muse has no such cuts, and all 33 answers were equal.
+
+**Time to the first streamed token, same M4 Max**, 30 December 2026, median of three rounds. Measured from sending the request to the first text that arrives, with a new prompt each time (`compare_engines --first`). MetalPort's fast mode is the first build with the Neural Engine, exact mode ran with the M2 kernels:
+
+| Muse Glimmer | Short question | 800 words | 3,200 words |
+|---|---:|---:|---:|
+| Splash 1.9.2 | 0.91 s | 2.56 s | 7.67 s |
+| **MetalPort, new fast mode** | 1.06 s | 3.49 s | 8.94 s |
+| Splash, GPU only | 0.91 s | 4.86 s | 17.1 s |
+| uzu 0.7.6 | 0.62 s | 4.62 s | 17.2 s |
+| MetalPort, exact mode | 1.10 s | 5.34 s | 18.3 s |
+| llama.cpp | 1.37 s | 5.89 s | 20.0 s |
+| llama.cpp, depth 7 | 1.35 s | 5.93 s | 20.2 s |
+
+| Qwen4 35B A3B | Short question | 800 words | 3,200 words |
+|---|---:|---:|---:|
+| Splash 1.9.2 | 0.07 s | 0.61 s | 2.27 s |
+| MetalPort, exact mode | 0.16 s | 0.82 s | 2.90 s |
+| MetalPort, fast mode | 0.21 s | 0.89 s | 3.17 s |
+| llama.cpp | 0.21 s | 1.01 s | 3.82 s |
+
+With Qwen4 fast mode reads slower than exact mode on this chip. The cause is not known yet.
 
 ### Splash 1.9.1
 

@@ -150,20 +150,34 @@ What we learned on the way:
 - **Pieces of 512 tokens are worse**, 410 tokens/s: the Neural Engine does 7.4 T products/s with them instead of 8.7. More than 15,872 rows also slow it down.
 - Reading 4,096 tokens at once keeps four pieces under way and gives 480 tokens/s instead of 457, but needs another 1 GB. It is not used.
 
-Perplexity rises by 0.17% ± 0.08 on documents and 0.17% ± 0.06 on code (limit 1%). 98.9% and 99.4% of the most likely tokens stay the same. The engine needs 0.7 GB more memory. `build_modes --pieces` builds it into fast mode, and the engine turns it on only on an M4 Max with macOS 26. Prompts with fewer than 615 tokens stay on the GPU. So does the end of a prompt after its last full piece, if it is that short.
+Perplexity rises by 0.17% ± 0.08 on documents and 0.17% ± 0.06 on code (limit 1%). 98.9% and 99.4% of the most likely tokens stay the same. The engine needs 0.7 GB more memory. `build_modes --pieces` builds it into fast mode, and the engine turns it on only on an M4 Max with macOS 26. Before that the GPU reads the whole prompt. Prompts with fewer than 615 tokens stay on the GPU. So does the end of a prompt after its last full piece, if it is that short.
 
 The harder question test, run there with this build: 490 of 840 answers right, 483 in exact mode, with 95% confidence at most 0.03 points worse (limit 3). A trace of one of its texts of about 3,200 tokens showed 459 products on the Neural Engine, so all full pieces used it. In a first run it was off: attention gets a list of cache rows when many sequences share one cache, and the pieces refused that. That run was stopped and does not count. MetalPort's own engine does not use such lists.
 
 An open proposal for Splash also moves the attention projections to the Neural Engine. Its author reports 1.5 to 1.6 times the prompt speed on an M4 Pro with another dense model. So Splash has not reached the limit there either.
 
-Writing on the M4 depends on memory speed and on cheap checks of 8 rows. The M2 kernels in MetalPort are made for GPUs without a matrix unit and are the natural start.
+### Writing on the M4 Max
+
+Splash and MetalPort keep about the same number of tokens per drafting step: 3.9 to 4.7 against 3.8 to 5.0 for short prompts, 3.8 against 3.6 after 3,929 tokens. The difference is the time of a step. Splash's log gives 59 ms for a check of 8 rows, and its steps take about 61 ms in all. Ours, with 11 ms of drafting included:
+
+| ms per step | Short prompt | After 3,929 tokens |
+|---|---:|---:|
+| Before | 87 to 102 | |
+| [Weights as 4-bit codes](../validation/gguf/build_t_m4_checks.py) in the check | 69 | 74.5 |
+| The same, two weights unpacked at a time, and [attention for a few rows](../validation/gguf/build_t_attn_few.py) | **66** | **69** |
+
+- **Attention over a long text** kept too few threads busy: 7.7 ms of a step. Each head's stored text is now divided among 16 groups, which takes about 4.
+- **The large feed-forward products** are limited by calculation as much as by memory. A 6656 x 19968 product of 8 rows takes 0.24 ms now, 0.36 in llama.cpp, and 0.21 if the GPU only reads the weights. Mixing 16-bit and 32-bit numbers brings at most 2%.
+- So better kernels of this kind can save perhaps 3 ms more. The scales in the Q4_K file are repeated within each block. Without the repeats the model would be about 8% smaller in memory, which we expect to save another 3 to 4 ms. That changes every kernel that reads the weights, and it isn't written.
+
+Perplexity with 8 rows at a time, 4,096 tokens, against llama.cpp: −0.001% ± 0.004 on documents and +0.008% ± 0.005 on code. The most likely token was the same every time.
 
 ## What to do, in this order
 
 1. **Separate the columns with large inputs** ([`build_t_muse_apart`](../validation/gguf/build_t_muse_apart.py), tested: 311 tokens/s within the limit). It also passed a harder question test on 30 December: [`t_muse_questions`](../validation/gguf/t_muse_questions.py) asks 840 short questions about 40 new texts of about 3,200 tokens. 489 answers were right, 483 in exact mode: +0.7 points, with 95% confidence not more than 0.7 points worse (limit 3). The test excludes heavy damage only. It did not tell `museFlat1` apart either (486 right), which lost 1.6% in perplexity. So for small losses the perplexity above counts.
 2. **Neural Engine for the feed-forward layers**, through Apple's public Core ML. First cut the 16 ms between the products, then let the two halves of a prompt overlap. Splash uses a private interface, which Apple can change without notice. Some whole layers gave wrong results on the M2, and the cause is not known. The current plan uses single products only, which were right in every test.
 3. **Cheaper cycles.** Checks of 9 to 16 rows with 16-bit inputs save 62 ms and showed no measurable loss (perplexity +0.02% ± 0.04 and −0.01% ± 0.01). That helps predictable text only. Ordinary text needs a cheaper draft and a cheaper check of 8 rows.
-4. **On the M4 Max:** pieces of a prompt overlap now. Core ML models for 512 tokens would help prompts of 500 to 1,600 tokens. For longer ones the attention products are the largest part left on the GPU, 34 ms of 83 per layer.
+4. **On the M4 Max:** pieces of a prompt overlap now, and a drafting step takes 66 to 69 ms. Core ML models for 512 tokens would help prompts of 500 to 1,600 tokens. For longer ones the attention products are the largest part left on the GPU, 34 ms of 83 per layer.
 
 ## Not known
 

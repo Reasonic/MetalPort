@@ -126,6 +126,17 @@ with Engine(model, backend=backend, mode="fast") as engine:
 
 Builds target macOS 13.3, the same minimum as the official llama.cpp release. ggml compiles every shader file on every Mac, so a single kernel that names the matrix unit outside `GGML_METAL_HAS_TENSOR` stops the engine on M1 to M4. That was the case for both M5 Max builds of 27 December and for the optional `q6-q8-joint` build before this fix. [portable.py](../metalport/gguf/portable.py) now guards such kernels in every build and refuses what it cannot guard. The default verification build was not affected.
 
+**Older macOS.** Only the parts that a macOS version cannot run are turned off. The rest stays on:
+
+| | macOS 13.3, 14, 15 | macOS 26 |
+|---|---|---|
+| Exact and fast mode | Yes | Yes |
+| Matrix unit of the M5 | Those Macs start with macOS 26 | Yes |
+| Fast mode built with `--pieces`, on an M4 Max: faster checks of drafted tokens | Yes | Yes |
+| The same build: long Muse prompts on the Neural Engine too | Off, the GPU reads the whole prompt | Yes |
+
+The Neural Engine part passes 8-bit numbers to Core ML, which needs macOS 26. What was checked on 30 December 2026: [`t_shader_versions`](../validation/gguf/t_shader_versions.py) compiles all 39 shader files of stock, exact and fast mode in the language versions of macOS 13, 14 and 15. On an M2 with macOS 15.7 the libraries load and both engines start, without a model. On an M4 Max with macOS 26 whose engine was told that it runs on macOS 15, the Neural Engine part stayed off and the faster checks stayed on. Not checked: a model with this newest build on a real Mac with an older macOS. The beta itself ran five models on macOS 15.7.
+
 **M2 kernels added on 27 December.** Both modes have faster kernels for prompts and single tokens. They are on by themselves only on the M2, in exact mode only with macOS 15, where the score bits were compared. `MP_M2_UNIT=1` turns them on for a test on another chip, where their scores are not checked yet. Set it in front of `metalport gguf serve`, `run` or `beta_check`, and the start message names it. In the first 0.34.0b1 source `Engine` and the command line dropped this switch, `MP_M2_NO` and `MP_PAIR_WALK` without a word. The table below was measured before them.
 
 **M4.** Tested on an M4 Max only, [with Muse and Qwen4](INFERENCE_COMPARISONS.md#muse-glimmer-15-30b). Before that, an M5 with its matrix unit turned off stood in for ordinary GPU cores: with `MP_M2_UNIT=1`, Qwen3.5 9B reached its first token 12% faster than stock after 1,927 prompt tokens, and whole requests took 7% less time. At 394 tokens and in generation the difference is within about 1%. All tokens were equal.
