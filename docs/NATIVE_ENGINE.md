@@ -135,7 +135,14 @@ Builds target macOS 13.3, the same minimum as the official llama.cpp release. gg
 | Fast mode built with `--pieces`, on an M4 Max: faster checks of drafted tokens | Yes | Yes |
 | The same build: long Muse prompts on the Neural Engine too | Off, the GPU reads the whole prompt | Yes |
 
-The Neural Engine part passes 8-bit numbers to Core ML, which needs macOS 26. What was checked on 30 December 2026: [`t_shader_versions`](../validation/gguf/t_shader_versions.py) compiles all 39 shader files of stock, exact and fast mode in the language versions of macOS 13, 14 and 15. On an M2 with macOS 15.7 the libraries load and both engines start, without a model. On an M4 Max with macOS 26 whose engine was told that it runs on macOS 15, the Neural Engine part stayed off and the faster checks stayed on. Not checked: a model with this newest build on a real Mac with an older macOS. The beta itself ran five models on macOS 15.7.
+The Neural Engine part passes 8-bit numbers to Core ML, which needs macOS 26. Checked on 30 December 2026:
+
+- [`t_shader_versions`](../validation/gguf/t_shader_versions.py) compiles all 39 shader files of stock, exact and fast mode in the language versions of macOS 13, 14 and 15.
+- On an M2 with macOS 15.7, exact mode passes `beta_check` with Qwen3.5 0.8B: the score bits of llama.cpp at three prompt lengths, and the server steps.
+- On the same M2, fast mode ran Muse Glimmer (2-bit file, 856 prompt tokens, guesses from the prompt) with the new kernels switched on. All 72 tokens were the same as without them. A folder for the Neural Engine, forced on, was ignored there. Muse with its draft model did not fit into the memory that was free.
+- On an M4 Max with macOS 26 whose engine was told that it runs on macOS 15, the Neural Engine part stayed off and the faster checks stayed on.
+
+This test found a real fault. The [attention kernel for a few rows](../validation/gguf/build_t_attn_few.py) ordered its memory with `simdgroup_barrier`. That was right on the M4 Max, but on the M2 four of every eight rows were wrong. With `threadgroup_barrier` both are right, at the same speed. The M2's prompt kernel had the same barrier and always gave the right bits. It has the stronger one now, too. The faulty kernel was never published. Not checked: an M4 Max with an older macOS, and macOS 13 and 14 beyond compiling.
 
 **M2 kernels added on 27 December.** Both modes have faster kernels for prompts and single tokens. They are on by themselves only on the M2, in exact mode only with macOS 15, where the score bits were compared. `MP_M2_UNIT=1` turns them on for a test on another chip, where their scores are not checked yet. Set it in front of `metalport gguf serve`, `run` or `beta_check`, and the start message names it. In the first 0.34.0b1 source `Engine` and the command line dropped this switch, `MP_M2_NO` and `MP_PAIR_WALK` without a word. The table below was measured before them.
 

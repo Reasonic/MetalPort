@@ -85,7 +85,7 @@ kernel void kernel_mp_m2_product(constant mp_m2_args & a [[buffer(0)]], device c
     const ulong at = ulong(stripe)*64*a.pitch + tg.y*32;
     FOR_UNROLL (short i = 0; i < 4*T; ++i) simdgroup_store(mc[i], dst + at + 8*(i%4) + ulong(8)*a.pitch*(i/4), a.pitch, 0, false);
     if (!ADD) return;
-    simdgroup_barrier(mem_flags::mem_device);
+    threadgroup_barrier(mem_flags::mem_device);
     for (short t = lane; t < 8*T; t += 32) {
         if (stripe*64 + t >= a.N) break;
         const ulong to = at + ulong(t)*a.pitch;

@@ -10,6 +10,9 @@ Measured on an M4 Max with 32 GPU cores and macOS 26.5 on random values shaped l
   one group of 8 SIMD groups for each head   7.9 ms
   8 / 16 / 32 parts and a second kernel      7.5 / 4.7 / 5.2 ms
   2 / 4 heads in each SIMD group             5.9 / 11.9 ms    they share the reads of the keys, but need too many registers
+
+A group is one SIMD group, but its barriers have to be threadgroup_barrier. With simdgroup_barrier an M2 with macOS 15.7 gave wrong and changing
+results for rows 4 to 7 (error 0.25 to 0.35 instead of 4e-4), while an M4 Max with macOS 26.5 was right. Both take the same time.
 """
 from metalport.gguf.build_moe import replace_once
 from .build_prefill import HOST
@@ -28,19 +31,19 @@ kernel void kernel_mp_attn_part(
     FOR_UNROLL (short i = 0; i < 16; ++i) {
         device const char * from = q + head*(long) a.q_head + first*(long) a.q_row;
         FOR_UNROLL (short e = 0; e < 2; ++e) { const short x = lane + 32*e; scores[x] = x/8 < rows ? ((device const float *) (from + x/8*(long) a.q_row))[8*i + x%8] : 0; }
-        simdgroup_barrier(mem_flags::mem_threadgroup);
+        threadgroup_barrier(mem_flags::mem_threadgroup);
         simdgroup_float8x8 x;
         simdgroup_load(x, scores, 8);
         FOR_UNROLL (short e = 0; e < 2; ++e) in[i].thread_elements()[e] = half(x.thread_elements()[e]);
         out[i] = make_filled_simdgroup_matrix<float, 8>(0.0f);
-        simdgroup_barrier(mem_flags::mem_threadgroup);
+        threadgroup_barrier(mem_flags::mem_threadgroup);
     }
     scores[lane] = lane/8; scores[lane + 32] = lane/8 + 4;
-    simdgroup_barrier(mem_flags::mem_threadgroup);
+    threadgroup_barrier(mem_flags::mem_threadgroup);
     simdgroup_float8x8 where;
     simdgroup_load(where, scores, 8);
     const short row[2] = {short(where.thread_elements()[0]), short(where.thread_elements()[1])};
-    simdgroup_barrier(mem_flags::mem_threadgroup);
+    threadgroup_barrier(mem_flags::mem_threadgroup);
     float most[8], sum[8];
     FOR_UNROLL (short r = 0; r < 8; ++r) { most[r] = -FLT_MAX/2; sum[r] = 0; }
     for (int c = at.z*32; c < a.cells; c += groups*32) {
@@ -57,7 +60,7 @@ kernel void kernel_mp_attn_part(
             }
             simdgroup_store(s, scores + 8*b, 32);
         }
-        simdgroup_barrier(mem_flags::mem_threadgroup);
+        threadgroup_barrier(mem_flags::mem_threadgroup);
         {
             float keep[8];
             bool less = false;
@@ -73,7 +76,7 @@ kernel void kernel_mp_attn_part(
             }
             if (less) FOR_UNROLL (short e = 0; e < 2; ++e) { const float f = keep[row[e]]; FOR_UNROLL (short i = 0; i < 16; ++i) out[i].thread_elements()[e] *= f; }
         }
-        simdgroup_barrier(mem_flags::mem_threadgroup);
+        threadgroup_barrier(mem_flags::mem_threadgroup);
         FOR_UNROLL (short b = 0; b < 4; ++b) {
             simdgroup_float8x8 x;
             simdgroup_load(x, scores + 8*b, 32);
@@ -83,6 +86,7 @@ kernel void kernel_mp_attn_part(
                 simdgroup_multiply_accumulate(out[i], x, value, out[i]);
             }
         }
+        threadgroup_barrier(mem_flags::mem_threadgroup);     // the next block writes over these scores
     }
     device float * to = tmp + ((first/8*a.heads + head)*groups + at.z)*1040;
     FOR_UNROLL (short i = 0; i < 16; ++i) simdgroup_store(out[i], to + 8*i, 128);

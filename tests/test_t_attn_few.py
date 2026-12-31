@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from validation.gguf import build_modes, build_t_attn_few as few
+from validation.gguf import build_modes, build_t_attn_few as few, build_t_m2_prompt as prompt, build_t_m4_checks as checks
 
 SOURCE = os.environ.get("MP_TEST_METAL_SRC")
 
@@ -40,3 +40,10 @@ def test_joined_parts_are_the_whole_softmax():
     top = max(p[0] for p in parts)
     w = [np.exp(p[0] - top) for p in parts]
     assert np.allclose(sum(a*p[2] for a, p in zip(w, parts))/sum(a*p[1] for a, p in zip(w, parts)), whole @ v/whole.sum())
+
+
+def test_memory_is_ordered_for_the_whole_group():
+    """An M2 with macOS 15.7 mixed up rows of the attention kernel with simdgroup_barrier. An M4 Max did not show it."""
+    for text in (few.KERNEL, checks.KERNELS, Path(prompt.__file__).read_text()):
+        assert "simdgroup_barrier(" not in text
+    assert few.KERNEL.count("threadgroup_barrier(") == 7
