@@ -72,15 +72,15 @@ def patch_sources(raw, mode, ranked=False, pair=False, pieces=False):
         raise ValueError(mode)
     if pieces:
         from . import build_t_muse_halves as halves         # it starts from this function
-        from . import build_t_draft_conv as draft_conv, build_t_m2_together as together, build_t_unit_norms as unit_norms, build_t_unit_rows as unit_rows, build_t_unit_share as unit_share, build_t_qwen4_read as qwen4_read
+        from . import build_t_draft_conv as draft_conv, build_t_m2_together as together, build_t_unit_norms as unit_norms, build_t_unit_rows as unit_rows, build_t_unit_share as unit_share, build_t_qwen4_read as qwen4_read, build_t_qwen4_pieces as qwen4_pieces
         src = draft_conv.apply(halves.patch_sources(raw, halves.MODE))
-        return qwen4_read.apply(together.apply(unit_norms.apply(unit_share.apply(unit_rows.apply(src)))))          # most of it is for the M5
+        return qwen4_pieces.metal(qwen4_read.apply(together.apply(unit_norms.apply(unit_share.apply(unit_rows.apply(src))))))          # most of it is for the M5
     src = shared({**raw, **FAST[mode].patch_sources(raw, mode)}, pair)
     return compact.apply(few_attention.apply(cheap_checks.checks(long_prompt.few_rows(one_token.rank(src, False) if ranked else src))))
 
 
 def build(source, release, out, fast="fastTileChain", ranked=False, pair=False, pieces=None):
-    from . import build_t_muse_halves as halves, build_t_tree as tree, build_t_qwen4_draft as qwen4_draft
+    from . import build_t_muse_halves as halves, build_t_tree as tree, build_t_qwen4_draft as qwen4_draft, build_t_qwen4_pieces as qwen4_pieces
     source, release, out = (Path(p).resolve() for p in (source, release, out))
     if fast not in FAST or any(out.is_relative_to(p) for p in (source, release)):
         raise ValueError("Use a known fast build and a separate output directory")
@@ -104,7 +104,7 @@ def build(source, release, out, fast="fastTileChain", ranked=False, pair=False, 
             shutil.move(args.out / mode, bases[mode] / "packed")
             shutil.rmtree(args.out)
         # One libllama for both: draft updates without output. It is built on a folder with a changed Metal library.
-        build_replay_prune.build(source, bases[fast] / "packed", tmp / "replay", more={**halves.sources(), **tree.sources(), **qwen4_draft.sources()} if pieces else None)
+        build_replay_prune.build(source, bases[fast] / "packed", tmp / "replay", more=qwen4_pieces.sources({**halves.sources(), **tree.sources(), **qwen4_draft.sources()}) if pieces else None)
         made = {}
         for mode, base in bases.items():
             shutil.copy2(tmp / "replay/runtime" / build_replay_prune.LIB, base / "packed" / build_replay_prune.LIB)
