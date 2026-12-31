@@ -1,5 +1,7 @@
 """The sources of Muse prompts in pieces, and the order of their steps. Nothing here uses the GPU or the Neural Engine."""
 import os
+import shutil
+import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -32,13 +34,17 @@ def test_only_the_option_changes_fast_mode(raw):
     assert "if (mp_in_pieces(gf)) return;" in pieces[halves.ORDER]
     assert pieces[MATMUL].count("kernel void kernel_mp_pieces_add(") == 1
     assert "mp_share_open" in pieces[m2.DEVICE_H]
+    # Products of fewer than 384 tokens have no room behind their last one. Adding the shared rows once wrote there.
+    add = pieces[MATMUL][pieces[MATMUL].index("kernel void kernel_mp_pieces_add("):]
+    assert "if (int(rb + t) >= a.N) break;" in add[:add.index("#endif")]
+    assert host.count("const int mp_rows = mp_share_short(ctx, op);") == 1 and "((mp_rows + nr0 - 1) / nr0)" in host
 
 
 @needs_source
 def test_the_graph_is_changed_once_and_only_for_long_prompts():
     root = Path(SOURCE).parents[2]
     text = halves.graph((root / halves.GRAPH).read_text())
-    for part in ('std::getenv("MP_SHARE")', "n_tokens > size", "ubatch.n_seqs_unq == 1", "cparams.flash_attn", "loras->empty()"):
+    for part in ('std::getenv("MP_SHARE")', "count > 1 && ubatch", "count = mp_piece_sizes(int(n_tokens), sizes)", "ubatch.n_seqs_unq == 1", "cparams.flash_attn", "loras->empty()"):
         assert text.count(part) == 1
     assert text.count("for (int il = first_layer; il < n_layer; ++il) {") == 1 and "@" not in halves.graph("".join(
         ('#include "models.h"\n', "    for (int il = 0; il < n_layer; ++il) {\n        // expose")))
@@ -56,15 +62,20 @@ def test_steps_come_in_an_order_that_every_piece_can_follow(count, layers=5):
         if il:
             assert ("down", il - 1, k) in done
             done.add(("close", il - 1, k))
+        j = i - late
+        def middle():
+            if 0 <= j < steps:
+                assert ("open", j//count, j % count) in done
+                done.add(("down", j//count, j % count))
+                engine_work.append(("down", j))
+        if late > 1:                # before the attention, so that the Neural Engine and the processor never wait for it
+            middle()
         if i < steps:
             assert not il or ("close", il - 1, k) in done
             assert all(("attention", il, before) in done for before in range(k))
             done.add(("attention", il, k))
-        j = i - late
-        if 0 <= j < steps:
-            assert ("open", j//count, j % count) in done
-            done.add(("down", j//count, j % count))
-            engine_work.append(("down", j))
+        if late < 2:
+            middle()
         if i < steps:
             done.add(("open", il, k))
             engine_work.append(("open", i))
@@ -74,9 +85,29 @@ def test_steps_come_in_an_order_that_every_piece_can_follow(count, layers=5):
 
 
 def test_shares_fit_the_kernels():
-    for (columns, rows), part in halves.ROWS.items():
-        assert part < rows and part % 64 == 0 and (rows - part) % 32 == 0 and columns % 256 == 0
-    assert halves.NAMES == ("6656x19968.mlmodelc", "19968x6656.mlmodelc")
+    for ((columns, rows), part), cores in zip(halves.ROWS.items(), halves.CORES):
+        small = halves.SMALL_ROWS[columns, rows]
+        assert part + cores < rows and columns % 256 == 0 and small <= part
+        assert not any(n % 64 for n in (part, cores, small, part - small))
+    assert halves.NAMES == ("6656x19968.mlmodelc", "19968x6656.mlmodelc", "6656x19968-small.mlmodelc", "19968x6656-small.mlmodelc")
+
+
+@pytest.mark.skipif(not shutil.which("clang++"), reason="needs a C++ compiler")
+def test_pieces_of_every_prompt(tmp_path):
+    code = halves.cores.fill(halves.SIZES, TOKENS=halves.TOKENS, SMALL=halves.SMALL, MOST=halves.PIECES_MOST)
+    (tmp_path / "main.cpp").write_text("#include <algorithm>\n#include <cstdio>\n" + code + """
+int main() { for (int n = 1; n <= 5000; ++n) { int s[%d] = {}; const int c = mp_piece_sizes(n, s); std::printf("%%d", c); for (int i = 0; i < c; ++i) std::printf(" %%d", s[i]); std::puts(""); } }
+""" % halves.PIECES_MOST)
+    subprocess.run(["clang++", "-std=c++17", "-fsanitize=address", tmp_path / "main.cpp", "-o", tmp_path / "main"], check=True)
+    lines = subprocess.run([tmp_path / "main"], check=True, capture_output=True, text=True).stdout.splitlines()
+    sizes = {n: list(map(int, line.split()))[1:] for n, line in enumerate(lines, 1)}
+    for n, pieces in sizes.items():
+        assert bool(pieces) == (halves.SMALL < n <= halves.PIECES_MOST*halves.TOKENS)
+        if pieces:
+            assert sum(pieces) == n and 2 <= len(pieces) <= halves.PIECES_MOST and all(0 < p <= halves.TOKENS for p in pieces)
+            assert all(p >= halves.LEAST for p in pieces) or pieces[-1] < halves.LEAST     # only the last one may be left to the GPU
+    assert sizes[1129] == [576, 553] and sizes[2048] == [1024, 1024] and sizes[3400] == [1024, 1024, 1024, 328]
+    assert sizes[2248] == [1024, 640, 584] and sizes[2100] == [1024, 1024, 52]
 
 
 def test_the_engine_uses_it_on_an_m4_max_only():

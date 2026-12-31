@@ -12,6 +12,7 @@
 #pragma once
 #include <algorithm>
 #include <cmath>
+#include <queue>
 #include <vector>
 
 struct DraftDepth {
@@ -25,6 +26,7 @@ struct DraftDepth {
                                     // as much as one of many. Pausing stays: useless drafts still stop.
 
     // Tuning. Counts are cycles.
+    static constexpr int BRANCHES = 4;      // most candidates to try after one guess
     static constexpr int BINS = 8, FIRST = 4, PROBE = 2, REST = 12, REST_MAX = 192;
     static constexpr double KEEP = .95, TRUST = 4, MARGIN = 1.02, HIT = .8;
 
@@ -109,6 +111,62 @@ struct DraftDepth {
         for (int i=0; i<k; ++i) bins.push_back(bin(p[i]));
         return k;
     }
+    // A guess in a tree. parent: the guess before it, -1 after the last known token. pick: which candidate of its position.
+    struct Guess { int parent, depth, pick; double p, alive; };
+    double best_rate(int limit) const { return best(HIT,limit,cost()); }
+    // The same choice for a tree, where one check may hold several candidates for a position. options(depth, pick) gives the
+    // probabilities of the candidates at that depth after candidate pick of the depth before, or nothing where a branch ends.
+    // Guesses are added in the order of their chance to be kept, so a sure passage gives a chain and an unsure one more branches.
+    // The probabilities are used as they are: on recorded drafts of Muse no other weighting kept more tokens. Sorted by depth.
+    template<class F> std::vector<Guess> grow(const F & options, int limit) {
+        struct Wait { double alive; int order; Guess guess; bool operator<(const Wait & o) const { return alive!=o.alive ? alive<o.alive : order>o.order; } };
+        std::priority_queue<Wait> open;
+        int order = 0;
+        const auto extend = [&](int parent, int depth, int pick, double alive) {
+            const std::vector<double> p = options(depth,pick);
+            std::vector<int> by(p.size());
+            for (size_t i=0; i<by.size(); ++i) by[i] = int(i);
+            const size_t n = std::min(by.size(),size_t(BRANCHES));
+            std::partial_sort(by.begin(),by.begin()+n,by.end(),[&](int a, int b) { return p[a]!=p[b] ? p[a]>p[b] : a<b; });
+            for (size_t i=0; i<n; ++i) if (p[by[i]]>0 && p[by[i]]>=sure) open.push({alive*p[by[i]],order++,{parent,depth,by[i],p[by[i]],alive*p[by[i]]}});
+        };
+        drafted = true;
+        bins.clear();
+        limit = std::min(limit,int(check.size())-2);
+        // A row more is worth its time only at the speed this request reaches anyway. The lower price of choose() made trees
+        // ask for a second pass over the weights too often: 58 tokens/s on the recorded drafts, 66 with this one.
+        const double r = std::max(plain(),time>0 ? tokens/time : best_rate(limit));
+        double gain = 0, best = -check[1]*r;
+        size_t k = 0;
+        std::vector<Guess> out;
+        extend(-1,0,0,1);
+        while (!open.empty() && int(out.size())<limit) {
+            const Guess g = open.top().guess;
+            open.pop();
+            out.push_back(g);
+            gain += g.alive;
+            const double worth = gain-check[out.size()+1]*r;
+            if (worth>best) { best = worth; k = out.size(); }
+            extend(int(out.size())-1,g.depth+1,g.pick,g.alive);
+        }
+        out.resize(k);
+        // The cache wants rows in the order of their positions.
+        std::vector<int> by(k), at(k);
+        for (size_t i=0; i<k; ++i) by[i] = int(i);
+        std::stable_sort(by.begin(),by.end(),[&](int a, int b) { return out[a].depth<out[b].depth; });
+        for (size_t i=0; i<k; ++i) at[by[i]] = int(i);
+        std::vector<Guess> sorted;
+        for (int i : by) { sorted.push_back(out[i]); if (out[i].parent>=0) sorted.back().parent = at[out[i].parent]; }
+        return sorted;
+    }
+    // After a tree of size guesses. Of the positions the target reached, tried had guesses, and at right of them the best one held.
+    void learn(int kept, int size, int tried_first, int right_first) {
+        if (!drafted) return;
+        drafted = false;
+        seen += tried_first;
+        hits += right_first;
+        account(kept,size);
+    }
     // kept: tokens the target emitted in the last cycle, 1 + accepted ones.
     void learn(int kept) {
         if (!drafted) return;
@@ -120,6 +178,9 @@ struct DraftDepth {
             seen += 1;
             hits += i+1<kept;
         }
+        account(kept,k);
+    }
+    void account(int kept, int k) {
         hits *= KEEP; seen *= KEEP;
         const double spent = cost()+feed+check[k+1];
         tokens = tokens*KEEP+kept;

@@ -8,7 +8,8 @@
 //   files  given88 with real numbers for t_muse_share.py: each line of the input names three files, INT8 inputs of 1,024 tokens,
 //          INT8 weights and the results as half, which are the sums times 2^-15. Prints the milliseconds of each run.
 //          MP_PIECES cuts the columns into so many equal parts and adds their products inside the model, MP_TOKENS sets the tokens
-//   pack   compiles the model of build_t_muse_share for MP_SHAPE and MP_TOKENS and saves it as MP_KEEP. Columns in parts of 3,328
+//   pack   compiles the model of build_t_muse_share for MP_SHAPE and MP_TOKENS and saves it as MP_KEEP. Columns in parts of 3,328.
+//          MP_USE takes only the last rows of the weights
 // MP_CPU=1 keeps Core ML on the CPU, to test the model descriptions without the Neural Engine.
 // MP_SHAPE=K,M sets another size. MP_SHOW=1 prints the first results.
 // MP_STAGE=1..5 ends ffn4 early, to find a wrong operation: 1 gate, 2 up, 3 SiLU(gate), 4 the product, 5 the product rounded to 8 bits.
@@ -238,14 +239,14 @@ static MLDictionaryFeatureProvider * feed(NSDictionary * d) { NSError * e = nil;
 static MLPredictionOptions * into(MLMultiArray * y) { MLPredictionOptions * o = [MLPredictionOptions new]; o.outputBackings = @{@"y": y}; return o; }
 
 // INT8 inputs and weights that come with the call, columns cut into parts of 3,328: the Neural Engine is slow with longer rows.
-[[maybe_unused]] static Loaded share_model(const std::string & dir, int K, int M, int N) {
-    const int pieces = K/3328; const Shape xs = {N, K}, ws = {M, K}, ys = {N, M}; Program p; std::string sum;
-    auto part = [&](const char * n, int rows, int at, half step) {
-        const std::string cut = p.op("slice_by_size", {{"x", named(n)}, {"begin", of(ints({0, at*3328}))}, {"size", of(ints({rows, 3328}))}}, I8, {rows, 3328});
+[[maybe_unused]] static Loaded share_model(const std::string & dir, int K, int M, int N, int use) {
+    const int pieces = K/3328; const Shape xs = {N, K}, ws = {M, K}, ys = {N, use}; Program p; std::string sum;
+    auto part = [&](const char * n, int skip, int rows, int at, half step) {
+        const std::string cut = p.op("slice_by_size", {{"x", named(n)}, {"begin", of(ints({skip, at*3328}))}, {"size", of(ints({rows, 3328}))}}, I8, {rows, 3328});
         return p.op("dequantize", {{"input", named(cut)}, {"scale", of(f16(step))}, {"zero_point", of(zero8())}}, F16, {rows, 3328});
     };
     for (int i = 0; i < pieces; ++i) {
-        const std::string a = part("x", N, i, 1/32.f), b = part("w", M, i, 1/1024.f);
+        const std::string a = part("x", 0, N, i, 1/32.f), b = part("w", M - use, use, i, 1/1024.f);
         const std::string y = p.op("matmul", {{"x", named(a)}, {"y", named(b)}, {"transpose_x", of(yes(false))}, {"transpose_y", of(yes(true))}}, F16, ys);
         sum = i ? p.op("add", {{"x", named(sum)}, {"y", named(y)}}, F16, ys, i + 1 == pieces ? "y" : "") : y;
     }
@@ -314,16 +315,17 @@ int main(int argc, char ** argv) { @autoreleasepool {
     if (const char * shape = getenv("MP_SHAPE")) sscanf(shape, "%d,%d", &K, &M);
     if (what == "files") return files(dir, K, M);
     if (what == "pack") {
-        Loaded m = share_model(dir, K, M, getenv("MP_TOKENS") ? atoi(getenv("MP_TOKENS")) : 2048); if (!m.model) return 1;
-        printf("%d columns, %d rows, on:%s\n", K, M, m.devices.c_str());
+        const int use = getenv("MP_USE") ? atoi(getenv("MP_USE")) : M; if (use < 1 || use > M) return 2;
+        Loaded m = share_model(dir, K, M, getenv("MP_TOKENS") ? atoi(getenv("MP_TOKENS")) : 2048, use); if (!m.model) return 1;
+        printf("%d columns, %d of %d rows, on:%s\n", K, use, M, m.devices.c_str());
         if (const char * runs = getenv("MP_RUNS")) {        // how long one product takes, with made-up bytes
             const int N = getenv("MP_TOKENS") ? atoi(getenv("MP_TOKENS")) : 2048;
-            MLMultiArray * x = surface({N, K}, true), * w = surface({M, K}, true), * y = surface({N, M}); auto in = feed(@{@"x": x, @"w": w}); auto out = into(y);
+            MLMultiArray * x = surface({N, K}, true), * w = surface({M, K}, true), * y = surface({N, use}); auto in = feed(@{@"x": x, @"w": w}); auto out = into(y);
             for (MLMultiArray * v : {x, w}) lines(v, false, [&](size_t l, half * to) { for (int i = 0; i < K; ++i) ((int8_t *) to)[i] = int8_t((l*31 + i*17)%255 - 127); });
             std::vector<double> times;
             for (int i = 0; i < atoi(runs); ++i) @autoreleasepool { NSError * e = nil; const double t = now(); if (![m.model predictionFromFeatures:in options:out error:&e]) return 1; times.push_back(now() - t); }
             std::sort(times.begin(), times.end());
-            printf("  %d tokens: median %.2f ms, best %.2f, %.2f T products/s\n", N, times[times.size()/2]*1e3, times[0]*1e3, double(K)*M*N/times[times.size()/2]/1e12);
+            printf("  %d tokens: median %.2f ms, best %.2f, %.2f T products/s\n", N, times[times.size()/2]*1e3, times[0]*1e3, double(K)*use*N/times[times.size()/2]/1e12);
         }
         return 0;
     }

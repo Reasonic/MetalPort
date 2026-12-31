@@ -49,4 +49,4 @@ def test_chain_keeps_everything_but_the_pieces(mode):
     assert header == same and "ends.swap(merged);" in cpp and "cp.n_ubatch = 4096;" in cpp
     start, stop = "    std::vector<int> ends;\n", "    ProposalSource * stateful"
     assert cpp[cpp.index(stop):] == old[old.index(stop):]
-    assert cpp[:cpp.index("    const int rows=int(llama_n_rs_seq")].replace("n_ubatch = 4096", "n_ubatch = 2048") == old[:old.index(start)]
+    assert cpp[:cpp.index("    const int rows=int(llama_n_rs_seq")].replace("n_ubatch = 4096", "n_ubatch = 2048", 1) == old[:old.index(start)]

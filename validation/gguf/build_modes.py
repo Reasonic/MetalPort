@@ -22,7 +22,7 @@ fast: these on t_decode_release:fastTileChain, or on t_fast_streams:rows16 with 
   only with --pair, the CPU's matrix unit computes 17 to 23% of the rows of large products in prompts, beside the GPU. Tests on an M2 have to show
   that it is worth its CPU power. MP_M2_NO=PAIR turns it off.
   only with --pieces MODELS, long Muse prompts on Macs without a matrix unit and with macOS 26: t_muse_halves' pieces of 1,024 tokens, whose
-  feed-forward rows go mostly to the Neural Engine. MODELS holds its two Core ML models and becomes fast/share. The engine then turns the
+  feed-forward rows go mostly to the Neural Engine. MODELS holds its four Core ML models and becomes fast/share. The engine then turns the
   M2 parts on as well. MP_HALVES=0 keeps the prompt in one piece. Measured on an M4 Max with 32 GPU cores only, which the shares of the two chips are made for.
 Exact mode does not contain that code. MP_M2_UNIT=1 turns the M2 parts on elsewhere for a test. With a matrix unit (M5 and later) the prompt
 kernels and the few-row route of fast mode stay off even then. Both modes get the same worker and the same libllama.
@@ -78,14 +78,14 @@ def patch_sources(raw, mode, ranked=False, pair=False, pieces=False):
 
 
 def build(source, release, out, fast="fastTileChain", ranked=False, pair=False, pieces=None):
-    from . import build_t_muse_halves as halves
+    from . import build_t_muse_halves as halves, build_t_tree as tree
     source, release, out = (Path(p).resolve() for p in (source, release, out))
     if fast not in FAST or any(out.is_relative_to(p) for p in (source, release)):
         raise ValueError("Use a known fast build and a separate output directory")
     if pieces is not None:
         pieces = Path(pieces).resolve()
         if fast != halves.BASE or ranked or pair or any(not (pieces / name).is_dir() for name in halves.NAMES):
-            raise ValueError("--pieces needs the two Core ML models and no other fast option")
+            raise ValueError("--pieces needs the four Core ML models and no other fast option")
     backend.check_binary(release, stock=True)
     if out.exists():
         raise FileExistsError(out)
@@ -102,7 +102,7 @@ def build(source, release, out, fast="fastTileChain", ranked=False, pair=False, 
             shutil.move(args.out / mode, bases[mode] / "packed")
             shutil.rmtree(args.out)
         # One libllama for both: draft updates without output. It is built on a folder with a changed Metal library.
-        build_replay_prune.build(source, bases[fast] / "packed", tmp / "replay", more=halves.sources() if pieces else None)
+        build_replay_prune.build(source, bases[fast] / "packed", tmp / "replay", more={**halves.sources(), **tree.sources()} if pieces else None)
         made = {}
         for mode, base in bases.items():
             shutil.copy2(tmp / "replay/runtime" / build_replay_prune.LIB, base / "packed" / build_replay_prune.LIB)

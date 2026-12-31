@@ -18,7 +18,7 @@ PLUGINS = ("none", "qwen4-mtp", "dflash2")
 # How chat requests can return a model's reasoning, see Engine.stream.
 REASONING = ("auto", "split", "raw")
 # Switches of the Metal library for tests on a Mac where a part was not measured yet. The worker gets no other MP_ variable from the caller.
-SWITCHES = ("MP_M2_UNIT", "MP_M2_NO", "MP_PAIR_WALK", "MP_HALVES")
+SWITCHES = ("MP_M2_UNIT", "MP_M2_NO", "MP_PAIR_WALK", "MP_HALVES", "MP_DRAFT_TREE")
 PREDICTORS = ("direct", "auto", "adaptive", "lookup", "mtp", "draft")
 # Exact kernels cover checks of up to 8 rows. Wider checks round differently.
 EXACT_DEPTH, FAST_DEPTH = 7, 15
@@ -165,7 +165,8 @@ class Engine:
     7 in exact and 15 in fast mode, where the plugin picks a depth up to it.
     draft_costs repeats an earlier run's depth choices, see its "draft" stats.
     batch lowers the prompt batch, and with it memory. 0 keeps the default, which is
-    512 for dflash2 in fast mode on an M2, because the draft copies data of every row.
+    512 for dflash2 in fast mode on an M2, because the draft copies data of every row,
+    and 4096 for Muse with the Neural Engine. 2048 is the usual one.
 
     cache_mb keeps whole prompts for repeats. shared_mb keeps only what comes before
     the first user message, so different chats read the same system prompt once.
@@ -218,7 +219,7 @@ class Engine:
             or type(draft_sure) not in (int, float)
             or not 0 <= draft_sure <= 1
             or type(batch) is not int
-            or (batch and not 32 <= batch <= 2048)
+            or (batch and not 32 <= batch <= 4096)
             or type(cache_mb) is not int
             or not 0 <= cache_mb <= 1024
             or type(shared_mb) is not int

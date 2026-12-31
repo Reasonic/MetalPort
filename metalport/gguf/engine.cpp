@@ -69,6 +69,7 @@ struct Digest {
 };
 
 struct Context {
+    const int * depths = nullptr;           // for a check with branches: how far each row is from the first one
     llama_sampler_ptr greedy;
     llama_context_ptr ctx;
     std::unique_ptr<llama_batch_ext, decltype(&llama_batch_ext_free)> batch{nullptr, llama_batch_ext_free};
@@ -102,7 +103,7 @@ struct Context {
         auto * b = batch.get();
         llama_batch_ext_clear(b);
         for (int i = 0; i < count; ++i) {
-            llama_pos p = pos + i;
+            llama_pos p = pos + (depths ? depths[i] : i);
             check(llama_batch_ext_add_token(b, 0, ids[i]) == i &&
                   llama_batch_ext_set_pos(b, i, &p) &&
                   llama_batch_ext_set_output_logits(b, i, i >= count - outputs), "invalid batch");
@@ -148,6 +149,12 @@ struct ProposalSource {
     virtual double prefill(const Ids & input,int pos,int end) = 0;
     virtual Ids propose(const Ids & history,int pos,int depth) = 0;
     virtual void commit(const llama_token * tokens,int pos,int count) = 0;
+    // Guesses may branch: several for one position, each after a guess of its own. A request allows it or not. parents() then
+    // names the guess before each guess of the last propose(), -1 for the last known token. Empty: every guess follows the one
+    // before. commit_rows() names the rows of the check that were kept.
+    virtual void branch(bool) {}
+    virtual const std::vector<int> & parents() const { static const std::vector<int> chain; return chain; }
+    virtual void commit_rows(const llama_token * tokens,int pos,const std::vector<int> & rows) { commit(tokens,pos,int(rows.size())); }
     virtual Json report() const { return nullptr; }
     // Depth of a request that names none. most is the limit of this worker.
     virtual int usual_depth(int most) const { return most; }
@@ -479,7 +486,9 @@ struct Runtime {
         cp.n_ctx = context;
         cp.n_batch = 4096;
         cp.n_ubatch = 2048;
-        if (const char * rows = std::getenv("MP_ENGINE_BATCH")) cp.n_batch = cp.n_ubatch = std::clamp(std::atoi(rows),32,2048);
+        // With the Neural Engine, Muse prompts are read in pieces of 1,024 tokens, and only three or four of them keep every unit busy.
+        if (std::getenv("MP_SHARE") && arch == "muse-glimmer") cp.n_ubatch = 4096;
+        if (const char * rows = std::getenv("MP_ENGINE_BATCH")) cp.n_batch = cp.n_ubatch = std::clamp(std::atoi(rows),32,4096);
         cp.n_threads = cp.n_threads_batch = 4;
         cp.flash_attn_type = LLAMA_FLASH_ATTN_TYPE_ENABLED;
         // Qwen4 keeps its rows: its kernels were only measured with them.
@@ -698,6 +707,10 @@ Json Runtime::run(const Json & req) {
     int cycles=0, window_tokens=0, window_guesses=0;
     double window_ms=0, best_cost=INFINITY;
     int budget = mode=="direct" ? 0 : depth;
+    // Branches need the changed cache of build_t_tree. They change the order of stored rows, so only fast mode may use them.
+    static const auto tree_rows = reinterpret_cast<void (*)(const int32_t *,int32_t)>(dlsym(RTLD_DEFAULT,"mp_tree_rows"));
+    static const auto tree_drop = reinterpret_cast<void (*)(const int32_t *,int32_t)>(dlsym(RTLD_DEFAULT,"mp_tree_drop"));
+    if (source) source->branch(tree_rows && tree_drop && rounded && !hybrid && !audit && !target.greedy);
     while (!done) {
         auto start = Clock::now();
         int width=std::min(budget,n+limit-int(history.size())-1);
@@ -729,29 +742,49 @@ Json Runtime::run(const Json & req) {
         Ids block{history.back()};
         block.insert(block.end(),guesses.begin(),guesses.end());
         auto t=Clock::now();
+        // Row i of the check follows row before[i]. Only rows of one branch see each other.
+        const bool branched = !retrieved && k>0 && !source->parents().empty();
+        std::vector<int> before(k+1,-1), depths(k+1,0), path;
+        for (int i=1; i<=k; ++i) {
+            before[i] = branched ? source->parents()[i-1]+1 : i-1;
+            depths[i] = depths[before[i]]+1;
+        }
+        if (branched) tree_rows(before.data(),k+1);
+        target.depths = branched ? depths.data() : nullptr;
         target.submit(block.data(),pos,k+1,k+1);
         llama_synchronize(target.ctx.get());
         target_ms+=ms(t);
+        target.depths = nullptr;
+        if (branched) tree_rows(nullptr,0);
         t=Clock::now();
         int kept = 0;
-        for (int j=0; j<=k; ++j) {
+        for (int j=0; j>=0; ) {
             int id = target.choose(j,size,digest);
             ++kept;
+            path.push_back(j);
             emit(id);
-            if (j==k || id!=guesses[j] || done) break;
+            int next = -1;
+            for (int i=j+1; i<=k && next<0; ++i) if (before[i]==j && block[i]==id) next = i;
+            if (next<0 || done) break;
+            j = next;
             ++accepted;
             if (retrieved) ++route.accepted;
         }
         select_ms+=ms(t);
         t=Clock::now();
         if (kept < k+1) {
+            if (branched) {     // also the other candidates for positions that were kept
+                std::vector<int> others;
+                for (int i=0; i<=k; ++i) if (!std::binary_search(path.begin(),path.end(),i)) others.push_back(i);
+                tree_drop(others.data(),int(others.size()));
+            }
             target.trim(pos+kept);
             ++rejected;
         }
         rollback_ms+=ms(t);
         if (!done && budget>0) {
             t=Clock::now();
-            source->commit(block.data(),pos,kept);
+            source->commit_rows(block.data(),pos,path);
             replay_ms+=ms(t);
         }
         pos+=kept;

@@ -111,10 +111,10 @@ class ModeTests(unittest.TestCase):
             engine.set_mode("fast")
 
     def test_only_the_documented_switches_reach_the_worker(self):
-        with patch.dict("os.environ", {"MP_M2_UNIT": "1", "MP_DRAFT_ROWS": "9", "LLAMA_X": "1"}), self.engine() as engine:
+        with patch.dict("os.environ", {"MP_M2_UNIT": "1", "MP_DRAFT_TREE": "0", "MP_DRAFT_ROWS": "9", "LLAMA_X": "1"}), self.engine() as engine:
             env = engine._prepare("exact")[1]
-            self.assertEqual(engine.notices, ["Test switches are set: MP_M2_UNIT=1"])
-        self.assertEqual(env["MP_M2_UNIT"], "1")
+            self.assertEqual(engine.notices, ["Test switches are set: MP_M2_UNIT=1, MP_DRAFT_TREE=0"])
+        self.assertEqual((env["MP_M2_UNIT"], env["MP_DRAFT_TREE"]), ("1", "0"))
         self.assertFalse({"MP_DRAFT_ROWS", "LLAMA_X"} & set(env))
         with self.engine() as engine:
             self.assertEqual(engine.notices, [])

@@ -53,6 +53,13 @@ int main(int, char ** v) {
         auto d = m2(); int plain = 0;
         for (int i=0; i<200; ++i) { if (!d.wanted()) { ++plain; continue; } d.choose(std::vector<double>(d.size(15,15),.9),15); d.learn(1); }
         std::printf("%d",plain > 150);
+    } else if (what == "tree") {        // candidates by depth and pick: a sure passage, an unsure first guess, and a hopeless draft
+        const auto show = [](std::vector<DraftDepth::Guess> t) { std::string s; for (auto & g : t) s += std::to_string(g.parent)+":"+std::to_string(g.depth)+":"+std::to_string(g.pick)+" "; std::printf("%s|",s.c_str()); };
+        auto a = m2(), b = m2(), c = m2(), e = m2();
+        show(a.grow([](int, int) { return std::vector<double>{.01,.98}; },7));
+        show(b.grow([](int depth, int pick) { return depth==0 ? std::vector<double>{.5,.45,.01} : depth<4 ? std::vector<double>{pick ? .1 : .9,pick ? .9 : .05} : std::vector<double>{}; },7));
+        show(c.grow([](int, int) { return std::vector<double>{.02,.01}; },7));
+        show(e.grow([](int, int) { return std::vector<double>{.9}; },3));
     } else {                            // the same history gives the same depths, also in a used worker
         auto run = [](DraftDepth & d) { std::string s; d.reset(); for (int i=0; i<60; ++i) {
             if (!d.wanted()) { s += "."; continue; }
@@ -101,3 +108,14 @@ def test_a_useless_draft_pauses(rule):
 
 def test_the_same_history_gives_the_same_depths(rule):
     assert rule("same") == "1"
+
+
+def test_a_tree_follows_the_draft(rule):
+    sure, unsure, hopeless, short, _ = rule("tree").split("|")
+    assert sure.split() == [f"{i - 1}:{i}:1" for i in range(7)]          # a chain of the better candidate
+    rows = [tuple(map(int, x.split(":"))) for x in unsure.split()]
+    assert len(rows) == 7 and [d for _, d, _ in rows] == sorted(d for _, d, _ in rows)
+    assert [pick for parent, _, pick in rows if parent < 0] == [0, 1]           # both candidates of the unsure position
+    for i, (parent, depth, _) in enumerate(rows):
+        assert parent < i and (depth == 0) == (parent < 0) and (parent < 0 or rows[parent][1] == depth - 1)
+    assert hopeless == "" and len(short.split()) == 3

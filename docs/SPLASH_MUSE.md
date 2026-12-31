@@ -148,13 +148,42 @@ What we learned on the way:
 - **The order alone changes no score bit.** With fused operations off, or with llama.cpp's reordering off, the pieces give the scores of fast mode exactly. With both on, other operations get fused, and fast mode rounds those anyway.
 - **Adding the Neural Engine's results took about 16 ms per layer**, because a few weights were looked up again for every 64 tokens. They are now fetched once for a product, with the same scores.
 - **Pieces of 512 tokens are worse**, 410 tokens/s: the Neural Engine does 7.4 T products/s with them instead of 8.7. More than 15,872 rows also slow it down.
-- Reading 4,096 tokens at once keeps four pieces under way and gives 480 tokens/s instead of 457, but needs another 1 GB. It is not used.
+- Reading 4,096 tokens at once keeps four pieces under way and gives 480 tokens/s instead of 457, but needs more memory. It was not used in that version, [now it is](#the-processor-as-a-third-worker).
 
-Perplexity rises by 0.17% ± 0.08 on documents and 0.17% ± 0.06 on code (limit 1%). 98.9% and 99.4% of the most likely tokens stay the same. The engine needs 0.7 GB more memory for it. `build_modes --pieces` builds it into fast mode, and the engine turns it on only on an M4 Max with macOS 26. Before that the GPU reads the whole prompt. Prompts with fewer than 615 tokens stay on the GPU. So does the end of a prompt after its last full piece, if it is that short.
+Perplexity rises by 0.17% ± 0.08 on documents and 0.17% ± 0.06 on code (limit 1%). 98.9% and 99.4% of the most likely tokens stay the same. The engine needs 0.7 GB more memory for it. `build_modes --pieces` builds it into fast mode, and the engine turns it on only on an M4 Max with macOS 26. Before that the GPU reads the whole prompt. In that version, prompts with fewer than 615 tokens and short ends of longer prompts stayed on the GPU.
 
 The harder question test, run there with this build: 490 of 840 answers right, 483 in exact mode, with 95% confidence at most 0.03 points worse (limit 3). A trace of one of its texts of about 3,200 tokens showed 459 products on the Neural Engine, so all full pieces used it. In a first run it was off: attention gets a list of cache rows when many sequences share one cache, and the pieces refused that. That run was stopped and does not count. MetalPort's own engine does not use such lists.
 
 An open proposal for Splash also moves the attention projections to the Neural Engine. Its author reports 1.5 to 1.6 times the prompt speed on an M4 Pro with another dense model. So Splash has not reached the limit there either.
+
+### The processor as a third worker
+
+With prompts in pieces, the GPU and the Neural Engine were both busy nearly all the time. So a third unit had to help. From the M4 on, each cluster of processor cores has a matrix unit of its own (SME). [`build_t_cores`](../validation/gguf/build_t_cores.py) uses it for the same INT8 products as the Neural Engine, with exact 32-bit sums. On the M4 Max it does 3.5 T products/s. **All three work at full speed at the same time:** 3.5 T beside 5.8 on the GPU and 7.3 on the Neural Engine.
+
+| Rows of a feed-forward product, pieces of 1,024 tokens | Neural Engine | Processor | GPU |
+|---|---:|---:|---:|
+| Gate and up, 19,968 rows | 13,312 | 5,120 | 1,536 |
+| Down, 6,656 rows | 4,352 | 1,792 | 512 |
+
+Before, the Neural Engine had 15,872 and 5,312 rows and the GPU the rest. What brought the time down for 3,921 tokens, prompt only:
+
+| Step | Reading |
+|---|---:|
+| Before | 458 tokens/s |
+| Processor takes the GPU's rows | 470 |
+| New split among the three | 512 |
+| 4,096 tokens at once instead of 2,048, and the last product of a piece handed over before the attention of the next | **562** |
+
+- **The split decides.** In the second line the GPU was idle for a third of the time and the Neural Engine set the pace.
+- **4,096 tokens at once** keep four pieces under way. With two pieces the other units waited about 3 ms per piece for the GPU. Memory for a step is reserved only for the rows that stay on the GPU, which saves 2.8 GB. `batch=2048` saves another 3 to 4 GB and reads at 507 tokens/s.
+- **Prompts of 641 to 1,280 tokens** are read in two small pieces, with a second pair of Core ML models for 640 tokens. The small models use fewer rows, because the Neural Engine is less efficient there (7.4 T instead of 8.7), and share the unpacked weights with the large ones. 1,218 tokens read at 463 tokens/s instead of about 340.
+- **Prompts of 65 to 429 tokens** stay on the GPU, but the processor takes its 5,120 and 1,792 rows. 199 tokens take 0.96 s instead of 1.11, 256 take 1.08 s instead of 1.26. The Neural Engine does not help there: a model for 640 tokens takes the same time for 256.
+- A first version of this wrote past the end of short products and gave invalid scores. The engine stopped with an error, and a test now checks the bound.
+- A chip without this unit, M1 to M3, gives those rows to the GPU. The option is still for the M4 Max only.
+
+Perplexity against llama.cpp, four texts of 4,096 tokens: +0.13% ± 0.08 on documents and +0.02% ± 0.07 on code with 4,096 rows at a time, +0.11% ± 0.08 and +0.09% ± 0.06 with 1,216. With 200 rows at a time and two texts: +0.04% ± 0.07 and −0.06% ± 0.05. The limit is 1%. In the [harder question test](../validation/gguf/t_muse_questions.py), 488 of 840 answers were right, 483 in exact mode: +0.6 points, with 95% confidence not more than 0.3 points worse (limit 3). The part with the older split had +0.26% ± 0.12 and +0.16% ± 0.09.
+
+**The cost:** the processor's performance cores are busy while a prompt is read, so other programs get less of them in these seconds, and the Mac draws more power. We have not measured the power.
 
 ### Writing on the M4 Max
 
@@ -189,12 +218,27 @@ A Q4_K block has room for eight scales and eight minimums. In the Muse file and 
 - **Code that does not know the layout** gets a copy of the matrix in the usual one, so it stays right and costs memory only. In all tests with Muse no copy was needed. [`t_compact_check`](../validation/gguf/t_compact_check.cpp) tries every row count, a view and a matrix with several scales.
 - It works only with files like this one. Others stay as they are. It is part of fast mode with `MP_M2_UNIT=1`, which the engine sets on an M4 Max for builds with `--pieces`. `MP_M2_NO=COMPACT` turns it off. The kernels use nothing that needs macOS 26. They were run on the M4 Max only.
 
+### A tree of guesses
+
+A draft is often unsure between two words. A chain has to pick one, and if that is wrong, all later guesses are lost. A check of 8 rows costs the same whatever they hold, so [`build_t_tree`](../validation/gguf/build_t_tree.py) lets some rows hold the second choice. The rows of a branch see the text and their own ancestors only.
+
+| M4 Max, 12 texts of 256 tokens, fast mode | Chain | Tree |
+|---|---:|---:|
+| Tokens per step, after a long prompt | 3.42 | 3.70 |
+| Writing after a long prompt, tokens/s | 51.5 | 55.9 |
+| Writing code / JSON / a story | 63 / 68 / 63 | 68 / 75 / 69 |
+
+- **The answers are the same.** All 12 had the same 256 tokens as with the chain. The model decides about every token as before, only the guesses differ. Rows sit in another order in the cache, so other answers can round differently, as fast mode does anyway.
+- **Which guesses:** the most likely ones first, counting the whole branch. A sure passage gives a chain, an unsure one more branches. Recorded drafts predicted 4.26 instead of 3.95 tokens per step for seven guesses.
+- **More than eight rows** need a second pass over the weights here, 98 instead of 53 ms, and pay off rarely.
+- `MP_DRAFT_TREE=0` gives the chain. Only fast mode built with `--pieces` has the tree, and only without `audit`. Other chips are not tested.
+
 ## What to do, in this order
 
 1. **Separate the columns with large inputs** ([`build_t_muse_apart`](../validation/gguf/build_t_muse_apart.py), tested: 311 tokens/s within the limit). It also passed a harder question test on 30 December: [`t_muse_questions`](../validation/gguf/t_muse_questions.py) asks 840 short questions about 40 new texts of about 3,200 tokens. 489 answers were right, 483 in exact mode: +0.7 points, with 95% confidence not more than 0.7 points worse (limit 3). The test excludes heavy damage only. It did not tell `museFlat1` apart either (486 right), which lost 1.6% in perplexity. So for small losses the perplexity above counts.
 2. **Neural Engine for the feed-forward layers**, through Apple's public Core ML. First cut the 16 ms between the products, then let the two halves of a prompt overlap. Splash uses a private interface, which Apple can change without notice. Some whole layers gave wrong results on the M2, and the cause is not known. The current plan uses single products only, which were right in every test.
 3. **Cheaper cycles.** Checks of 9 to 16 rows with 16-bit inputs save 62 ms and showed no measurable loss (perplexity +0.02% ± 0.04 and −0.01% ± 0.01). That helps predictable text only. Ordinary text needs a cheaper draft and a cheaper check of 8 rows.
-4. **On the M4 Max:** pieces of a prompt overlap now, and a drafting step takes 64 to 66 ms. Core ML models for 512 tokens would help prompts of 500 to 1,600 tokens. For longer ones the attention products are the largest part left on the GPU, 34 ms of 83 per layer.
+4. **On the M4 Max:** pieces of a prompt overlap now, and a drafting step takes 64 to 66 ms. The processor helps with reading, and small pieces with prompts from 641 tokens on. The attention products are the largest part left on the GPU, about 16 of the 33 ms that a piece of 1,024 tokens takes per layer.
 
 ## Not known
 

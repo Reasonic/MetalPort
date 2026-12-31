@@ -144,6 +144,13 @@ The Neural Engine part passes 8-bit numbers to Core ML, which needs macOS 26. Ch
 
 The same build also keeps Muse's weights [without repeated scales](SPLASH_MUSE.md#weights-without-repeated-scales), which saves memory and about 3 ms per drafting step. That was added after the M2 test and has run on the M4 Max only, there also with the engine told that it runs on macOS 15. `MP_M2_NO=COMPACT` turns it off.
 
+Two more parts came with it on the evening of 30 December, both on the M4 Max only:
+
+- **The processor's matrix unit** calculates some rows of Muse's prompts [beside the GPU and the Neural Engine](SPLASH_MUSE.md#the-processor-as-a-third-worker). It belongs to the Neural Engine part and is off with it, so before macOS 26 too. The performance cores are busy while a prompt is read. `--pieces` needs four Core ML models now instead of two.
+- **[A tree of guesses](SPLASH_MUSE.md#a-tree-of-guesses)** gives a drafting step second choices. It does not need the Neural Engine. `MP_DRAFT_TREE=0` turns it off.
+
+Muse then reads up to 4,096 tokens at once. The engine takes about 20.7 GB after a long request, about 2 GB more than before these parts. `batch=2048` in `Engine` takes less memory and reads about 10% slower.
+
 This test found a real fault. The [attention kernel for a few rows](../validation/gguf/build_t_attn_few.py) ordered its memory with `simdgroup_barrier`. That was right on the M4 Max, but on the M2 four of every eight rows were wrong. With `threadgroup_barrier` both are right, at the same speed. The M2's prompt kernel had the same barrier and always gave the right bits. It has the stronger one now, too. The faulty kernel was never published. Not checked: an M4 Max with an older macOS, and macOS 13 and 14 beyond compiling.
 
 **M2 kernels added on 27 December.** Both modes have faster kernels for prompts and single tokens. They are on by themselves only on the M2, in exact mode only with macOS 15, where the score bits were compared. `MP_M2_UNIT=1` turns them on for a test on another chip, where their scores are not checked yet. Set it in front of `metalport gguf serve`, `run` or `beta_check`, and the start message names it. In the first 0.34.0b1 source `Engine` and the command line dropped this switch, `MP_M2_NO` and `MP_PAIR_WALK` without a word. The table below was measured before them.

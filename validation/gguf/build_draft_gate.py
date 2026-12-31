@@ -61,7 +61,7 @@ def sources(mode):
         int k = int(guesses.size());""")
     cpp = replace_once(cpp, "        target_ms+=ms(t);", "        const double target_cycle=ms(t);\n        target_ms+=target_cycle;")
     # Keep one verified token per cycle so every position gets a chain.
-    cpp = replace_once(cpp, "            if (j==k || id!=guesses[j] || done) break;",
+    cpp = replace_once(cpp, "            if (next<0 || done) break;",
                        "            break;")
     cpp = replace_once(cpp, "            ++accepted;\n            if (retrieved) ++route.accepted;\n", "")
     cpp = replace_once(cpp, "            replay_ms+=ms(t);\n        }\n        pos+=kept;", """\

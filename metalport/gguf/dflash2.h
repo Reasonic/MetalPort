@@ -15,6 +15,7 @@
 //                   trained block each time. Fewer rows are faster, but the draft was not trained on them.
 //   MP_DRAFT_STEADY 1: check all of up to 7 tokens from a short pass, 0: let the depth rule choose. Default: 1 on
 //                   the M2 family, where that was the fastest for six kinds of text, 0 elsewhere.
+//   MP_DRAFT_TREE   0: check a chain of guesses also where the engine allows branches. Default: 1.
 //   MP_DRAFT_TRACE  1: the report lists every draft as [position, tokens, probabilities]. For measurements only.
 #include "draft_depth.h"
 #include <sys/sysctl.h>
@@ -38,6 +39,9 @@ struct DFlash2 final : ProposalSource {
     std::vector<int> reached, right;
     int asked = 0;
     bool tracing = false;
+    bool trees = true, branching = false;
+    std::vector<DraftDepth::Guess> tree;    // the guesses of the last pass, empty for a chain
+    std::vector<int> above;                 // the guess before each of them
     Json trace = Json::array();
     int rows_at = 0, waiting = 0;
 
@@ -107,6 +111,7 @@ struct DFlash2 final : ProposalSource {
         reached.assign(block,0); right.assign(block,0);
         if (const char * s = std::getenv("MP_DRAFT_SURE")) rule.sure = std::stod(s);
         if (const char * s = std::getenv("MP_DRAFT_FIXED")) fixed = std::atoi(s)!=0;
+        if (const char * s = std::getenv("MP_DRAFT_TREE")) trees = std::atoi(s)!=0;
         steady = m2_family();
         if (const char * s = std::getenv("MP_DRAFT_STEADY")) steady = std::atoi(s)!=0;
         if (const char * s = std::getenv("MP_DRAFT_TRACE")) tracing = std::atoi(s)!=0;
@@ -182,6 +187,7 @@ struct DFlash2 final : ProposalSource {
         rows.clear();
         rows_at = waiting = 0;
         rule.reset();
+        tree.clear(); above.clear();
         std::fill(reached.begin(),reached.end(),0); std::fill(right.begin(),right.end(),0);
         asked = 0;
         trace = Json::array();
@@ -250,6 +256,7 @@ struct DFlash2 final : ProposalSource {
 
     Ids propose(const Ids & history,int pos,int depth) override {
         asked = 0;
+        tree.clear(); above.clear();
         if (!fixed && !rule.wanted()) return {};
         flush();
         // Inside a non-causal block every position sees all others, so a cut at depth would change the guesses.
@@ -260,6 +267,25 @@ struct DFlash2 final : ProposalSource {
         const float * lattice = llama_get_embeddings_nextn(draft.ctx.get());
         check(lattice,"missing draft scores");
         Ids guesses;
+        if (branching) {
+            tree = rule.grow([&](int d, int from) {
+                std::vector<double> p;
+                if (d>=std::min(depth,count) || (d && llama_vocab_is_eog(vocab,int(lattice[size_t(d)*dim+from])))) return p;
+                const float * row = lattice+size_t(d+1)*dim, * s = row+choices+from*choices;
+                const double top = *std::max_element(s,s+choices);
+                double sum = 0;
+                for (int k=0; k<choices; ++k) { p.push_back(std::exp(double(s[k])-top)); sum += p.back(); }
+                if (!std::isfinite(sum)) return std::vector<double>{};
+                for (int k=0; k<choices; ++k) p[k] = row[k]>=0 && row[k]<llama_vocab_n_tokens(vocab) ? p[k]/sum : 0;
+                return p;
+            },depth);
+            draft.trim(pos);
+            for (const auto & g : tree) {
+                guesses.push_back(int(lattice[size_t(g.depth+1)*dim+g.pick]));
+                above.push_back(g.parent);
+            }
+            return guesses;
+        }
         std::vector<double> chance;
         for (int i=1, from=0; i<=(tracing ? count : std::min(depth,count)); ++i) {
             const float * row = lattice+size_t(i)*dim, * s = row+choices+from*choices;
@@ -287,6 +313,27 @@ struct DFlash2 final : ProposalSource {
         if (waiting>=CHUNK) flush();
     }
 
+    // Fixed depths, traces and the steady rule of the M2 are made for chains.
+    void branch(bool on) override { branching = on && trees && !fixed && !tracing && !steady; }
+    const std::vector<int> & parents() const override { return above; }
+    void commit_rows(const llama_token * tokens,int pos,const std::vector<int> & kept) override {
+        if (tree.empty()) return commit(tokens,pos,int(kept.size()));
+        int tried = 0, held = 0;
+        for (size_t j=0; j<kept.size(); ++j) {
+            // Of the guesses after a row, the first in the list is the most likely one.
+            const auto first = std::find(above.begin(),above.end(),kept[j]-1);
+            if (first!=above.end()) {
+                ++tried; ++reached[j];
+                held += j+1<kept.size() && kept[j+1]-1==int(first-above.begin());
+                right[j] += j+1<kept.size();
+            }
+            collect(pos+int(j),kept[j],1);
+        }
+        rule.learn(int(kept.size()),int(tree.size()),tried,held);
+        tree.clear(); above.clear();
+        if (waiting>=CHUNK) flush();
+    }
+
     // The draft holds nothing yet while the prompt is still before its window. One byte tells the two cases
     // apart. A shorter prompt with the same prefix may miss a few old rows: weaker drafts, same output.
     size_t checkpoint_size() override {
@@ -311,7 +358,7 @@ struct DFlash2 final : ProposalSource {
         for (size_t r=1; r<rule.check.size(); ++r) costs.push_back(rule.check[r]);
         if (rule.brief) costs.push_back(rule.brief_draft);
         Json out = {{"costs_ms",costs},{"can_pay",rule.possible()},{"cycles",rule.cycles},{"pauses",rule.rests},
-                {"sure",rule.sure},{"fixed",fixed},{"steady",steady},{"planned_ms",rule.planned},{"block",block},{"short_passes",rule.briefs},{"reached",reached},{"right",right}};
+                {"sure",rule.sure},{"fixed",fixed},{"tree",branching},{"steady",steady},{"planned_ms",rule.planned},{"block",block},{"short_passes",rule.briefs},{"reached",reached},{"right",right}};
         if (tracing) out["trace"] = trace;
         return out;
     }

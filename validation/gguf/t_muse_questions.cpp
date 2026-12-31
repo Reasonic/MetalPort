@@ -80,7 +80,7 @@ int main(int argc, char ** argv) {
     auto cp = llama_context_default_params();
     cp.n_ctx = uint32_t((longest + widest + 255)/256*256);
     cp.n_batch = uint32_t(std::max<size_t>(longest + widest, 2048));
-    cp.n_ubatch = 2048;
+    cp.n_ubatch = std::getenv("MP_SHARE") ? 4096 : 2048;       // as the engine reads Muse with and without the Neural Engine
     cp.n_seq_max = uint32_t(most + 1);
     cp.kv_unified = true;
     cp.swa_full = true;      // the questions branch off behind the text, also in layers with a sliding window
