@@ -12,7 +12,8 @@ the score bits of direct generation if every weight is Q4_K, Q5_K, Q6_K, Q8_0, B
 Not covered: other formats (IQ2_XXS, Q2_K and more), more than 8 rows, and Q4_K where the M2 parts are off. These take the few-row matrix kernels
 and get other bits: seen with the 2-bit Muse file, which is mostly IQ2_XXS (same tokens, other scores). The worker generates directly there.
 fast: these on t_decode_release:fastTileChain, or on t_fast_streams:rows16 with --fast rows16, which has no quality test yet. Also:
-  draft checks of 2 rows or more use llama.cpp's few-row matrix kernels, so scores differ from direct generation there;
+  draft checks of 2 rows or more use llama.cpp's few-row matrix kernels, so scores differ from direct generation there. With MP_M2_UNIT=1 and
+  without a matrix unit, Q4_K files whose blocks have one scale, such as Muse's, take t_m4_checks' faster kernels for them. MP_M2_NO=CHECKS: off;
   only with --ranked, the ranked output head: direct requests without an audit get the exact best token, by statistics and not by proof, and
   estimates for the rest. Off until it passes a test with repeated requests. Some requests on an M2 take 1.6 times as long (0.8B, 65 prompt
   tokens). That was seen with and without the ranked head, and its cause is not known.
@@ -35,6 +36,7 @@ from . import build_t_decode_release as release_build
 from . import build_t_exact_prompt as exact_build
 from . import build_t_fast_streams as streams_build
 from . import build_t_m2_decode as one_token
+from . import build_t_m4_checks as cheap_checks
 from . import build_t_m2_prompt as long_prompt
 from . import build_t_muse as muse
 from . import build_t_muse_prompt as long_pairs
@@ -62,7 +64,7 @@ def patch_sources(raw, mode, ranked=False, pair=False):
     if mode not in FAST:
         raise ValueError(mode)
     src = shared({**raw, **FAST[mode].patch_sources(raw, mode)}, pair)
-    return long_prompt.few_rows(one_token.rank(src, False) if ranked else src)
+    return cheap_checks.checks(long_prompt.few_rows(one_token.rank(src, False) if ranked else src))
 
 
 def build(source, release, out, fast="fastTileChain", ranked=False, pair=False):

@@ -315,7 +315,17 @@ int main(int argc, char ** argv) { @autoreleasepool {
     if (what == "files") return files(dir, K, M);
     if (what == "pack") {
         Loaded m = share_model(dir, K, M, getenv("MP_TOKENS") ? atoi(getenv("MP_TOKENS")) : 2048); if (!m.model) return 1;
-        printf("%d columns, %d rows, on:%s\n", K, M, m.devices.c_str()); return 0;
+        printf("%d columns, %d rows, on:%s\n", K, M, m.devices.c_str());
+        if (const char * runs = getenv("MP_RUNS")) {        // how long one product takes, with made-up bytes
+            const int N = getenv("MP_TOKENS") ? atoi(getenv("MP_TOKENS")) : 2048;
+            MLMultiArray * x = surface({N, K}, true), * w = surface({M, K}, true), * y = surface({N, M}); auto in = feed(@{@"x": x, @"w": w}); auto out = into(y);
+            for (MLMultiArray * v : {x, w}) lines(v, false, [&](size_t l, half * to) { for (int i = 0; i < K; ++i) ((int8_t *) to)[i] = int8_t((l*31 + i*17)%255 - 127); });
+            std::vector<double> times;
+            for (int i = 0; i < atoi(runs); ++i) @autoreleasepool { NSError * e = nil; const double t = now(); if (![m.model predictionFromFeatures:in options:out error:&e]) return 1; times.push_back(now() - t); }
+            std::sort(times.begin(), times.end());
+            printf("  %d tokens: median %.2f ms, best %.2f, %.2f T products/s\n", N, times[times.size()/2]*1e3, times[0]*1e3, double(K)*M*N/times[times.size()/2]/1e12);
+        }
+        return 0;
     }
     const int stage = getenv("MP_STAGE") ? atoi(getenv("MP_STAGE")) : 0; const half step = 1/32.f; int bad = 0;
     Gpu * gpu = what == "rate" ? new Gpu(K, M, N, argc > 4 ? argv[4] : nullptr) : nullptr;
